@@ -65,7 +65,12 @@
       "damage_taken_increased_poison": 0,
       "damage_taken_mult": 1,
       "layoutRef": "46d57f8f0b9b6811",
+      "opp_calamity": 0,
+      "opp_calm": 0,
       "opp_lucky": 0,
+      "opp_misfortune": 0,
+      "opp_sooth": 0,
+      "opp_succor": 0,
       "reviveKillImmune": true,
       "spriteShadow": true
     },

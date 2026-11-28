@@ -30,7 +30,8 @@
         ],
         "goopDishId": "Vp2ssK4jo3hm2gp0",
         "hints": [
-          "Herbal Tea"
+          "Herbal Tea",
+          "Sage Congee"
         ],
         "ingredientKinds": {
           "Animal Fang": "meat",
@@ -351,7 +352,11 @@
           "Honey",
           "Flame Salmon",
           "Shadow Sturgeon",
-          "Rock Salt"
+          "Rock Salt",
+          "Golden Koi",
+          "Venom Jellyfish",
+          "Mindful Sole",
+          "Dewdrop"
         ],
         "yaminabe": {
           "bonus": 2,

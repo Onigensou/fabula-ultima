@@ -56,7 +56,12 @@
         ]
       },
       "layoutRef": "db62b3074a4e6674",
-      "opp_lucky": 0
+      "opp_calamity": 0,
+      "opp_calm": 0,
+      "opp_lucky": 0,
+      "opp_misfortune": 0,
+      "opp_sooth": 0,
+      "opp_succor": 0
     },
     "theatre": {
       "baseinsert": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/Hilde_Portrait.png",
