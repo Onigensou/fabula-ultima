@@ -28,6 +28,7 @@ import { attrDieSize, readPropNum } from "../snapshot.js";
 import { getLinkedSkillUuid } from "../item-resource.js";
 import { freeActions } from "../free-actions.js";
 import { splitKindRefs, matchesSkillKinds } from "../skill-picker.js";
+import { isOutOfPlay } from "../out-of-play.js";
 
 // Strip the sim clone's " [SIM]" suffix so a directive keyed by the real actor name
 // matches the clone on the field. Mirrors profiles.js `profileFor`.
@@ -48,7 +49,8 @@ function sides(director, self) {
   const all = (director?.dCombat?.combatants ?? []).filter((c) => !c.isDefeatedLive?.());
   return {
     allies: all.filter((c) => c.side === mine),
-    foes: all.filter((c) => c.side !== mine),
+    // out-of-play foes (untargetable) are never directive targets
+    foes: all.filter((c) => c.side !== mine && !isOutOfPlay(c.actorDoc)),
   };
 }
 

@@ -29,6 +29,7 @@
 
 import { SimMode } from "./sim-mode.js";
 import { rodDisplacementTarget, noteDisplacement, soulFragmentTarget } from "./hazard-brain.js";
+import { elementChoices, AFF_MULT } from "./damage-estimate.js";
 
 // ── Tuning ──────────────────────────────────────────────────────────────────
 // The judgement calls, in one place, so they can be moved from what the fights
@@ -44,8 +45,17 @@ export const TUNING = {
   strongHitFractionEndgame: 0.12,
   // What counts as "she can take it": at most this fraction of HER max hp.
   safeDamageFraction: 0.10,
-  // Blanche's Protect, per round.
+  // Protect, per round PER PROTECTOR (Blanche and Hina both own it).
   protectPerRound: 1,
+  // Protect covers an ally the hit would DROP, or leave at/below this much max HP…
+  protectLowHpFraction: 0.30,
+  // …as long as the protector keeps at least this much of HER max HP (any HP at all
+  // when it saves a KO).
+  protectorFloorFraction: 0.15,
+  // Cataclysm on a normal (non-Bimagus) cast: worst-case overcharge, and the MP she
+  // must keep after paying it (a 40+ MP Bimagus next turn).
+  overchargeMaxMp: 30,
+  overchargeMpReserve: 40,
   // Hina only bothers redirecting an action onto herself if it hits this many.
   propheticMinTargets: 2,
 
@@ -69,8 +79,69 @@ export const TUNING = {
   // Acceleration grants an ally an extra action. Gated on the AE not already being
   // on the field rather than on a round cadence — re-casting it on someone who is
   // still accelerated is a wasted turn, and Hina's time is better spent on damage.
-  accelerationPriority: ["Zarg", "Keren"],   // damage dealers, not the tank
+  // 2026-11-29: the target is now chosen by the EV of the free follow-up it buys
+  // (api.followUpEv: weapon attack vs best spell <= accelerationSpellCap MP), self
+  // included. This list only breaks near-ties (within accelerationTieFraction).
+  accelerationPriority: ["Hina", "Zarg", "Keren"],
   accelerationAe: /accelerat/i,
+  accelerationSpellCap: 10,        // Acceleration's free spell: MP cost <= 10
+  accelerationTieFraction: 0.10,
+  // 2026-11-29 (user ruling): "Acceleration on Hina is a more defensive use case since
+  // she can cast supportive spells." So the target depends on the SITUATION. Under
+  // pressure -> the caster herself (her free follow-up becomes a cheap support spell,
+  // see freeSupport); otherwise -> the expected-damage pick above (normally Zarg).
+  // "Under pressure" (partyPressure) = someone at/below lowHpFraction OR hurtCount+
+  // allies below hurtFraction. Same numbers as the heal gate (healKoRiskFraction /
+  // healWorthItFraction / healMinTargets), kept here as data so they can move apart.
+  accelerationPressure: { lowHpFraction: 0.30, hurtFraction: 0.60, hurtCount: 2 },
+  // Do not cast it when the foes' total HP is already this low: two follow-ups cannot matter.
+  accelerationMinFoeHp: 120,
+  // After a cast in round R, no new cast until round R + this (so it does not crowd out
+  // Bimagus every turn). The AE-already-running gate still applies on top.
+  accelerationCooldownRounds: 3,
+  // The free follow-up when the caster holds Acceleration herself and the party is under
+  // pressure: a SUPPORT spell within the grant's MP cap instead of damage. Heal is
+  // "10 x T MP", so a 10 MP cap buys ONE target. (Barrier / Cleanse / Elemental Shroud /
+  // Dispel / Symptom Shift / Divination also fit but need a situational target; not auto-picked.)
+  freeSupport: { source: /accelerat/i, spell: "Heal", mpPerTarget: 10, maxTargets: 3 },
+
+  // Bimagus (two free spells for one action, budget 20 + spend, spend 20-50 MP): her
+  // default damage turn once she can fund a real pair.
+  bimagusMinMp: 40,
+
+  // SAFE ROUND (no foe can act this round: Nidhogg's Crystal Round, where the Sealing Crystal
+  // takes no turns and is weak to every type): everything goes into damage. The only support
+  // allowed is ONE heal, by the party's best healer, for an ally at or below healAtOrBelow.
+  // No Acceleration (its payoff comes after the round), no MP / HP items, no Protect-style
+  // spend. healerOrder = who heals (first that can pay); healSpells = spell -> MP per cast.
+  safeRound: {
+    healAtOrBelow: 0.30,
+    healerOrder: ["Blanche", "Hina", "Keren"],
+    healSpells: { "Heal": 10, "Life Transference": 20 },
+    healsPerRound: 1,
+  },
+
+  // Lion Dance (cure ONE status): worth a free action only for a status that matters this turn.
+  // cureScore ranks it above an ordinary free dance (1). tickDropFraction: a damage-tick debuff
+  // counts as mattering only when his HP is at/below this fraction.
+  lionDance: { cureScore: 3, tickDropFraction: 0.35 },
+
+  // Companion Protect: a body that deals no damage (King Gorger) is covered only when the hit
+  // would drop it AND covering costs her at most this fraction of her max HP, and never ahead
+  // of a PC (those are always considered first).
+  companionProtect: { maxCostFraction: 0.05 },
+
+  // Potion Rain splashes the whole party: skip it when MORE than this fraction of the slots
+  // would be wasted (Servants, full HP and MP, out of play).
+  potionRainWasteFraction: 0.5,
+
+  // Team healing (user 2026-11-29: "player can top up the team quickly in one
+  // turn"). One multi-target heal per round, unless somebody is critical.
+  teamHealsPerRound: 1,
+
+  // Keren holds her Zero Power while her Numen still has MP for a Crescent Cut:
+  // the Zero Power shatters the Numen.
+  numenHoldMp: 25,
   // Stop strips an enemy activation. Only worth the turn when it removes a
   // meaningful share of the enemy's economy — i.e. when there is exactly one enemy
   // left. With two or more there is always somebody else to act anyway.
@@ -157,16 +228,74 @@ function weakestAlly(api) {
   return scored[0];
 }
 
+// SAFE ROUND heal (api.safeRound()): at most ONE healer heals, only allies at or below
+// TUNING.safeRound.healAtOrBelow; every other brain attacks instead. `spellName` / `mpPerTarget`
+// = this caller's own heal. Returns a bundle, or null (caller then attacks).
+export function safeRoundHeal(api, spellName, mpPerTarget) {
+  const sr = TUNING.safeRound;
+  if (!api.isSafeHealer?.()) return null;
+  if (api.budgetSpent(api.round, "safe-heal") >= sr.healsPerRound) return null;
+  const item = api.findItem(spellName);
+  if (!item) return null;
+  const hurt = api.allies()
+    .map((dc) => ({ dc, frac: pct(propNum(dc.actorDoc, "current_hp"), propNum(dc.actorDoc, "max_hp")) }))
+    .filter((a) => a.frac <= sr.healAtOrBelow)
+    .sort((a, b) => a.frac - b.frac);
+  if (!hurt.length) return null;
+  const n = Math.min(TUNING.healMaxTargets, Math.floor(propNum(api.self, "current_mp") / mpPerTarget), hurt.length);
+  if (n < 1) return null;
+  const bundle = api.castOn(item, hurt.slice(0, n).map((a) => a.dc));
+  if (bundle) {
+    api.spendBudget(api.round, "safe-heal");
+    SimMode.note("safe-round", `${api.selfDc?.()?.name ?? "healer"} is the one healer: ${item.name} on ${hurt.slice(0, n).map((a) => `${a.dc.name} ${Math.round(a.frac * 100)}%`).join(", ")}`);
+  }
+  return bundle;
+}
+
 // A simple heal: worst-off ally below `threshold`, pay, cast. Used by anyone whose
 // heal is a straightforward "top someone up" (Blanche, Keren).
 function healPolicy({ spellName, threshold = 0.45, mpCost = 10 }) {
   return (api) => {
+    if (api.safeRound?.()) return safeRoundHeal(api, spellName, mpCost);
     const worst = weakestAlly(api);
     if (!worst || worst.frac > threshold) return null;
     if (propNum(api.self, "current_mp") < mpCost) return null;
     const item = api.findItem(spellName);
     if (!item) return null;
     return api.castOn(item, [worst.dc]);
+  };
+}
+
+// TEAM heal: one cast that tops up several hurt allies (Heal: "Up to three
+// creatures", "10 x T MP"). Run 6: Blanche cast Heal 32 times, always on ONE target,
+// on 57 % of her turns, 6 of them on Nox Servants. Rules:
+//   - only allies who can benefit (api.allies(): no summons, Servants, out-of-play),
+//     below healWorthItFraction;
+//   - cast when somebody is at KO risk, or when at least healMinTargets are hurt (a
+//     real top-up), never for one scratched ally;
+//   - bring every hurt ally the spell and the MP cover, worst first;
+//   - one team heal per round for the whole party unless somebody is at KO risk.
+export function teamHealPolicy({ spellName = "Heal", mpPerTarget = 10, perTarget = true } = {}) {
+  return (api) => {
+    if (api.safeRound?.()) return safeRoundHeal(api, spellName, mpPerTarget);
+    const item = api.findItem(spellName);
+    if (!item) return null;
+    const hurt = api.allies()
+      .map((dc) => ({ dc, frac: pct(propNum(dc.actorDoc, "current_hp"), propNum(dc.actorDoc, "max_hp")) }))
+      .filter((a) => a.frac < TUNING.healWorthItFraction)
+      .sort((a, b) => a.frac - b.frac);
+    if (!hurt.length) return null;
+    const atRisk = hurt.some((a) => a.frac <= TUNING.healKoRiskFraction);
+    if (!atRisk && hurt.length < TUNING.healMinTargets) return null;
+    if (!atRisk && api.budgetSpent(api.round, "team-heal") >= TUNING.teamHealsPerRound) return null;
+
+    const mp = propNum(api.self, "current_mp");
+    const payable = perTarget ? Math.floor(mp / mpPerTarget) : (mp >= mpPerTarget ? Infinity : 0);
+    const n = Math.min(TUNING.healMaxTargets, payable, hurt.length);
+    if (n < 1) return null;
+    const bundle = api.castOn(item, hurt.slice(0, n).map((a) => a.dc));
+    if (bundle) api.spendBudget(api.round, "team-heal");
+    return bundle;
   };
 }
 
@@ -181,6 +310,7 @@ function healPolicy({ spellName, threshold = 0.45, mpCost = 10 }) {
 //   3. Is it worth the action yet — enough hurt allies to fill the cast —
 //      unless somebody is critical, in which case go now and don't be clever.
 function hinaHealPolicy(api) {
+  if (api.safeRound?.()) return safeRoundHeal(api, "Heal", 10);
   const round = api.round;
   const allies = api.allies();
   if (!allies.length) return null;
@@ -211,6 +341,8 @@ function hinaHealPolicy(api) {
 
   // 3. Action economy: hold until the cast is worth its slot — unless critical.
   if (!critical && hurt.length < TUNING.healMinTargets) return null;
+  // …and someone already spent the party's team heal this round.
+  if (!critical && api.budgetSpent(round, "team-heal") >= TUNING.teamHealsPerRound) return null;
 
   const item = api.findItem("Heal");
   if (!item) return null;
@@ -221,7 +353,44 @@ function hinaHealPolicy(api) {
   const targets = hurt.slice(0, Math.min(TUNING.healMaxTargets, affordable)).map((a) => a.dc);
   if (!targets.length || mp < 10) return null;
 
-  return api.castOn(item, targets);
+  const bundle = api.castOn(item, targets);
+  if (bundle) api.spendBudget(round, "team-heal");
+  return bundle;
+}
+
+// Is the party under pressure? Same notions as the heal gate: somebody at/below the
+// low-HP fraction, or two+ allies below the hurt fraction. `allies` = api.allies()
+// (real, in-play, non-Servant party members).
+export function partyPressure(api, allies = api.allies()) {
+  const c = TUNING.accelerationPressure;
+  const rows = allies
+    .map((dc) => ({ dc, frac: pct(propNum(dc.actorDoc, "current_hp"), propNum(dc.actorDoc, "max_hp")) }))
+    .sort((a, b) => a.frac - b.frac);
+  const low = rows.filter((a) => a.frac <= c.lowHpFraction);
+  if (low.length) return { under: true, why: `${low[0].dc.name} at ${Math.round(low[0].frac * 100)}% HP`, rows };
+  const hurt = rows.filter((a) => a.frac < c.hurtFraction);
+  if (hurt.length >= c.hurtCount) return { under: true, why: `${hurt.length} allies below ${Math.round(c.hurtFraction * 100)}% HP`, rows };
+  return { under: false, why: "", rows };
+}
+
+// The free follow-up of Acceleration when the party is under pressure: a supportive
+// spell inside the grant's MP cap, on the neediest valid allies. Null = take damage.
+export function freeSupportSpell(api, { maxMp = Infinity, sourceLabel = "", freeOfCost = false, isBlocked = null } = {}) {
+  const c = TUNING.freeSupport;
+  if (freeOfCost || !c.source.test(String(sourceLabel ?? ""))) return null;
+  const item = api.findItem(c.spell);
+  if (!item || (isBlocked && isBlocked(item.name))) return null;
+  const pr = partyPressure(api);
+  if (!pr.under) return null;
+  const mp = propNum(api.self, "current_mp");
+  const n = Math.min(c.maxTargets, Math.floor(Math.min(maxMp, mp) / c.mpPerTarget));
+  if (n < 1) return null;
+  const needy = pr.rows.filter((a) => a.frac < TUNING.healWorthItFraction).slice(0, n).map((a) => a.dc);
+  if (!needy.length) return null;
+  const bundle = api.castOn(item, needy);
+  if (bundle) SimMode.note("free-action", `${api.selfDc?.()?.name ?? "caster"} support follow-up: ${item.name} on ${needy.map((d) => d.name).join(", ")} `
+    + `(party under pressure: ${pr.why}; cap ${maxMp} MP)`);
+  return bundle;
 }
 
 export const ELEMENTS = ["air", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
@@ -365,27 +534,55 @@ function zeroPowerFor(name) {
       case "Blanche": {
         const worst = weakestAlly(api);
         if (!worst || worst.frac > TUNING.zeroPowerHealFraction) return null;
+        // safe round: only for the one healer, and only for a really hurt ally
+        if (api.safeRound?.() && !(api.isSafeHealer?.() && worst.frac <= TUNING.safeRound.healAtOrBelow)) return null;
         return api.castOn(skill, api.allies());
       }
       case "Keren": {
-        const hasPhantasm = api.alliesAll().some((dc) => /phantasm|numen/i.test(dc.name ?? ""));
-        if (!hasPhantasm) return null;
-        return api.castOn(skill, api.foes());
+        // Her summons, counted the way the engine counts them (the old NAME test never
+        // matched her phantasm "Fox fire", so this never fired).
+        const own = ownSummonsFor(api);
+        if (!own.all.length) return null;
+        // It shatters the Numen: hold it while the Numen can still Crescent Cut.
+        if (own.numen.some((dc) => propNum(dc.actorDoc, "current_mp") >= TUNING.numenHoldMp)) return null;
+        return castAllFoes(api, skill);
       }
       case "Zarg": {
-        const foes = api.foes();
-        if (!foes.length) return null;
-        // Poison, hitting everything. If anyone shrugs it off entirely the blast is
-        // half-wasted — hold it for a field it can actually clear.
-        const immune = foes.some((f) => ["IM", "AB"].includes(api.affinityOf(f, "poison")));
-        if (immune) return null;
-        return api.castOn(skill, foes);
+        // Meteor Shower is VAR_ELEMENT: he PICKS the element. The old gate tested
+        // Poison only, the dragon is Poison IM, so it never fired (ZP 6/6 all fight).
+        return castAllFoes(api, skill);
       }
       default:
         return null;   // Hina: never. It's a gimmick, not a nuke.
     }
   };
 }
+
+// Cast an all-enemies skill with the best element it can carry: one that feeds NO foe
+// (IM/AB), highest summed multiplier. A VAR_ELEMENT pick is pre-answered for the
+// element menu (api.hintPick).
+function castAllFoes(api, skill) {
+  const foes = api.foes();
+  if (!foes.length) return null;
+  const el = bestElementVs(api, skill, foes);
+  if (!el) return null;
+  if (/^var_/i.test(String(skill?.system?.props?.type_damage ?? ""))) api.hintPick({ label: el.element });
+  return api.castOn(skill, foes);
+}
+
+export function bestElementVs(api, item, foes) {
+  let best = null;
+  for (const el of elementChoices(item)) {
+    if (!el || el === "null") { if (!best) best = { element: el, score: foes.length }; continue; }
+    const affs = foes.map((f) => api.affinityOf(f, el));
+    if (affs.some((a) => a === "IM" || a === "AB")) continue;
+    const score = affs.reduce((t, a) => t + (AFF_MULT[a] ?? 1), 0);
+    if (!best || score > best.score) best = { element: el, score };
+  }
+  return best;
+}
+
+const ownSummonsFor = (api) => api.ownSummons?.() ?? { phantasms: [], numen: [], all: [] };
 
 // ── Revival (party-wide, runs before everything) ────────────────────────────
 // A downed ally is a death spiral: the party loses a quarter of its output, takes
@@ -435,6 +632,7 @@ export function revivePolicy(api) {
 // else defers to him while he is alive and holding one; if he isn't, whoever has a
 // potion picks up the duty rather than letting the party grind to a halt.
 export function mpItemPolicy(api) {
+  if (api.safeRound?.()) return null;   // a safe round is for damage; MP pays off later
   const round = api.round;
   if (api.budgetSpent(round, "mp-item") >= TUNING.mpItemsPerRound) return null;
 
@@ -474,6 +672,7 @@ export function mpItemPolicy(api) {
 // ally is about to die: they can conjure an Apple Juice. Only fires when somebody is
 // genuinely at KO risk, so it never competes with putting damage out.
 export function hpItemPolicy(api) {
+  if (api.safeRound?.() && (api.safeHealer?.() ?? null)) return null;   // the one healer handles it
   const round = api.round;
   if (api.budgetSpent(round, "hp-item") >= TUNING.hpItemsPerRound) return null;
 
@@ -518,97 +717,136 @@ export function hpItemPolicy(api) {
 // version of the question and it is a knob (TUNING.icebergKoHp), not a guess
 // buried in the logic.
 function hinaOffense(api) {
+  // 2026-11-29: by EXPECTED DAMAGE over all her damaging spells (damage-estimate.js),
+  // not "ice, always". Run 6: 26 Icebergs (Ice NE) and 0 Lux into a Light-VU dragon.
+  // The estimator already weighs Glacies/Lux "up to three" against Iceberg's bigger
+  // single hit, and keeps the called target unless another is worth 1.5x.
+  if (!api.foes().length) return null;
+  const plan = api.bestDamaging?.({ types: ["spell"] });
+  if (!plan) return null;
+  if (/^var_/i.test(String(plan.item?.system?.props?.type_damage ?? ""))) api.hintPick({ label: plan.element });
+  return api.castOn(plan.item, plan.targets);
+}
+
+// Bimagus: one action, two free spells from a budget of 20 + spend (the sim's prompt
+// takes the max spend, min(50, MP)). Her best damage turn by far (dps-hina S3: two
+// Light spells per action), and run 6 never once declared it — no policy named it.
+// The two spells themselves are chosen in the free-action frames that follow
+// (player-brain.bestDamagingSpell, DOUBLE_CAST).
+function hinaDoubleCast(api) {
+  const item = api.findItem("Bimagus");
+  if (!item || !api.foes().length) return null;
+  if (propNum(api.self, "current_mp") < TUNING.bimagusMinMp) return null;
+  if (api.isAvailable && !api.isAvailable(item)) return null;   // needs an arcane weapon
+  const me = api.selfDc?.();
+  if (!me) return null;
+  // Only if a damaging pair actually exists for the budget she can fund.
+  const budget = 20 + Math.min(50, propNum(api.self, "current_mp"));
+  const plan = api.planDouble?.(budget, api.findItem("Cataclysm") ? { maxMp: 30, dmgPer10: 5 } : null);
+  // Two DIFFERENT spells or nothing: a lone first spell wastes the cast (the Encore refuses a repeat).
+  if (api.planDouble && !(plan?.first && plan?.second)) return null;
+  return api.castOn(item, [me]);
+}
+
+// Two follow-ups only matter if the fight outlasts them, and not twice in a row.
+function accelerationWorthIt(api) {
   const foes = api.foes();
-  if (!foes.length) return null;
-
-  const iceberg = api.findItem("Iceberg");
-  const glacies = api.findItem("Glacies");
-  const takesIce = (f) => !["RS", "IM", "AB"].includes(api.affinityOf(f, "ice"));
-
-  // 1. Can Iceberg finish someone off? Then do that — a dead enemy stops acting.
-  if (iceberg) {
-    const finishable = foes
-      .filter((f) => takesIce(f) && propNum(f.actorDoc, "current_hp") <= TUNING.icebergKoHp)
-      .sort((a, b) => propNum(a.actorDoc, "current_hp") - propNum(b.actorDoc, "current_hp"))[0];
-    if (finishable) return api.castOn(iceberg, [finishable]);
+  const hp = foes.reduce((n, f) => n + (propNum(f.actorDoc, "current_hp") || 0), 0);
+  if (foes.length && hp <= TUNING.accelerationMinFoeHp) return false;
+  for (let r = api.round - TUNING.accelerationCooldownRounds + 1; r < api.round; r++) {
+    if (api.budgetSpent?.(r, "acceleration") > 0) return false;
   }
-
-  // 2. Enough targets weak to ice → Glacies hits up to three of them. (Only worth
-  //    breaking focus for: an AOE isn't spreading damage, it's adding it.)
-  if (glacies) {
-    const weak = foes.filter((f) => api.affinityOf(f, "ice") === "VU");
-    if (weak.length >= TUNING.glaciesMinWeak) {
-      return api.castOn(glacies, weak.slice(0, TUNING.glaciesMaxTargets));
-    }
-  }
-
-  // 3. Single hit — on the party's CALLED target if ice does anything to them.
-  if (iceberg) {
-    const called = focusFor(api, "ice");
-    if (called) return api.castOn(iceberg, [called]);
-
-    const target = foes
-      .filter(takesIce)
-      .sort((a, b) => {
-        const av = api.affinityOf(a, "ice") === "VU" ? 0 : 1;
-        const bv = api.affinityOf(b, "ice") === "VU" ? 0 : 1;
-        return av - bv || propNum(a.actorDoc, "current_hp") - propNum(b.actorDoc, "current_hp");
-      })[0];
-    if (target) return api.castOn(iceberg, [target]);
-  }
-
-  return null;   // no ice available (or nobody takes it) → rotation / basic attack
+  return true;
 }
 
 function hinaPolicy(api) {
   // NOTE: no Zero Power. Hers is a gimmick (re-roll opportunities), not a nuke, and
-  // spending a turn on it is worse than casting ice. User's explicit call.
+  // spending a turn on it is worse than casting a spell. User's explicit call.
 
-  // 1. Heal — last resort, fully gated.
+  // 1. Heal — last resort, fully gated (team heal: up to three).
   const heal = hinaHealPolicy(api);
   if (heal) return heal;
+
+  // SAFE ROUND (nobody on the other side can act): damage only. Bimagus is her default,
+  // then her best single spell; Acceleration (its payoff comes after the round) and Stop
+  // are only a fallback when she has no damage at all.
+  if (api.safeRound?.()) {
+    const d = hinaDoubleCast(api) ?? hinaOffense(api);
+    if (d) {
+      SimMode.note("safe-round", `Hina: no foe can act - ${d._name} for damage (no Acceleration)`);
+      return d;
+    }
+  }
 
   const allies = api.allies();
   const anyoneHurt = allies.some(
     (dc) => pct(propNum(dc.actorDoc, "current_hp"), propNum(dc.actorDoc, "max_hp")) < TUNING.healWorthItFraction
   );
 
-  // 2. Acceleration — an extra action for an ally is the strongest thing she can do
-  //    with a quiet turn. Gated on nobody ALREADY being accelerated: re-casting it
-  //    on someone who still has the AE is a thrown-away turn, and the point of the
-  //    gate is to buy her more time on damage.
-  if (!anyoneHurt && !allies.some((dc) => api.hasAe(dc, TUNING.accelerationAe))) {
+  // 2. Acceleration — an extra action is the strongest thing she can do with a quiet
+  //    turn, and she casts it EARLY (user: "Hina utilizes her Bimagus + Acceleration").
+  //    ORDER vs Bimagus: Acceleration goes first only when nobody carries it, the
+  //    cooldown has passed and the fight will last (accelerationWorthIt); otherwise
+  //    Bimagus is her turn. WHO: party under pressure -> herself (defensive: her free
+  //    follow-up is a support spell, freeSupportSpell); healthy -> the free action with
+  //    the best expected damage (pickAccelerationTarget, normally Zarg).
+  const pressure = partyPressure(api, allies);
+  if ((!anyoneHurt || pressure.under) && !allies.some((dc) => api.hasAe(dc, TUNING.accelerationAe))) {
     const acc = api.findItem("Acceleration");
-    if (acc) {
-      const target = pickAccelerationTarget(api, allies);
-      if (target) return api.castOn(acc, [target]);
+    if (acc && propNum(api.self, "current_mp") >= 20 && accelerationWorthIt(api)) {
+      const pool = allies.filter((dc) => !api.hasAe(dc, TUNING.accelerationAe));
+      const me = api.selfDc?.();
+      let target = null;
+      if (pressure.under && me && pool.some((dc) => dc.tokenUuid === me.tokenUuid)) {
+        target = me;
+        SimMode.note("acceleration", `Acceleration → ${me.name} (party under pressure: ${pressure.why}; defensive use, free action goes to support)`);
+      } else {
+        target = pickAccelerationTarget(api, pool);
+      }
+      const bundle = target ? api.castOn(acc, [target]) : null;
+      if (bundle) { api.spendBudget?.(api.round, "acceleration"); return bundle; }
     }
   }
 
-  // 3. Stop — strips an activation. Only worth the turn when it takes a real bite
-  //    out of the enemy's economy (i.e. one enemy left), and only against somebody
-  //    who still has an activation to lose this round.
+  // 3. Stop — strips an activation, only when one enemy is left.
   if (api.foes().length <= TUNING.stopMaxEnemies) {
     const stop = api.findItem("Stop");
     const victim = api.foes()
       .filter((f) => (f.turnsRemaining ?? 0) >= 1)
       .sort((a, b) => (b.turnsRemaining ?? 0) - (a.turnsRemaining ?? 0))[0];
-    if (stop && victim) return api.castOn(stop, [victim]);
+    // Bimagus outranks it when she can fund the pair: two spells beat one lost action.
+    if (stop && victim && propNum(api.self, "current_mp") < TUNING.bimagusMinMp) return api.castOn(stop, [victim]);
   }
 
-  // 4. Ice.
+  // 4. Bimagus — the default damage turn.
+  const dbl = hinaDoubleCast(api);
+  if (dbl) return dbl;
+
+  // 5. One spell, the best by expected damage.
   return hinaOffense(api);
 }
 
-// Whoever benefits most from an extra action: a damage dealer, not the tank and
-// not herself. Name-ordered so it's obvious and editable rather than inferred.
+// Whoever turns the free "Attack or Spell (<= 10 MP)" into the most damage: their
+// weapon attack vs their best cheap spell, priced by api.followUpEv against the live
+// foes. Against the Light-weak dragon Zarg's Light bow (~64 EV) beats Hina's Lux
+// (~33 EV), so this normally picks Zarg; TUNING.accelerationPriority only breaks a
+// near-tie. Without followUpEv (old api) the priority list decides alone.
 function pickAccelerationTarget(api, allies) {
-  const others = allies.filter((dc) => dc.actorDoc?.uuid !== api.self?.uuid);
-  for (const want of TUNING.accelerationPriority) {
-    const hit = others.find((dc) => new RegExp(want, "i").test(dc.name ?? ""));
-    if (hit) return hit;
-  }
-  return others[0] ?? null;
+  const rank = (dc) => {
+    const i = TUNING.accelerationPriority.findIndex((n) => new RegExp(n, "i").test(dc.name ?? ""));
+    return i < 0 ? 99 : i;
+  };
+  const pool = allies.slice();
+  if (typeof api.followUpEv !== "function") return pool.sort((a, b) => rank(a) - rank(b))[0] ?? null;
+  const scored = pool.map((dc) => ({ dc, ...api.followUpEv(dc, TUNING.accelerationSpellCap) }));
+  const top = Math.max(0, ...scored.map((x) => x.ev));
+  if (top <= 0) return pool.sort((a, b) => rank(a) - rank(b))[0] ?? null;
+  const near = scored.filter((x) => x.ev >= top * (1 - TUNING.accelerationTieFraction));
+  near.sort((a, b) => rank(a.dc) - rank(b.dc));
+  const pick = near[0];
+  SimMode.note("acceleration", `Acceleration → ${pick.dc.name} (free ${pick.how} EV ${Math.round(pick.ev)}; `
+    + scored.map((x) => `${x.dc.name} ${Math.round(x.ev)}`).join(", ") + "; party not under pressure)");
+  return pick.dc;
 }
 
 // ── The profiles ────────────────────────────────────────────────────────────
@@ -671,20 +909,33 @@ export const PROFILES = {
 
       const heal = healPolicy({ spellName: "Life Transference", threshold: 0.3, mpCost: 20 })(api);
       if (heal) return heal;
+      if (!api.foes().length) return null;
 
-      const hasPhantasm = api.alliesAll().some((dc) => /phantasm|numen/i.test(dc.name ?? ""));
-      if (!hasPhantasm) return null;   // nothing to detonate → rotation conjures one
+      const own = ownSummonsFor(api);
+      const k = KEREN;
 
-      const spell = api.findItem("Detonate Phantasm");
-      if (!spell || propNum(api.self, "current_mp") < 20) return null;
+      // 1. Numen first (dps-keren S3 round 1): a Light attacker that acts at the end of
+      //    her turn. Run 6: never summoned once.
+      if (!own.numen.length) {
+        const numen = api.findItem(k.numen);
+        if (numen && propNum(api.self, "current_mp") >= k.numenMp && (!api.isAvailable || api.isAvailable(numen))) {
+          const me = api.selfDc?.();
+          if (me) { const b = api.castOn(numen, [me]); if (b) return b; }
+        }
+      }
 
-      const foes = api.foes();
-      if (!foes.length) return null;
-      // Detonate is VAR_ELEMENT, so there is no element to reason about — just put
-      // it on the called target.
-      const target = focusFor(api) ?? foes.slice().sort((a, b) =>
-        propNum(a.actorDoc, "current_hp") - propNum(b.actorDoc, "current_hp"))[0];
-      return api.castOn(spell, [target]);
+      // 2. Otherwise her best damaging spell by expected damage. Detonate (VAR_ELEMENT:
+      //    light|dark -> Light on the dragon) needs a phantasm of hers on the field, a
+      //    precondition the item does not carry, so it is filtered here. Strike (EV ~6
+      //    vs MDEF 18) is chosen only when nothing better is castable.
+      const needs = new Set(k.needsPhantasm.map((n) => n.toLowerCase()));
+      const plan = api.bestDamaging?.({
+        types: ["spell"],
+        accept: (item) => own.phantasms.length > 0 || !needs.has(String(item.name).trim().toLowerCase()),
+      });
+      if (!plan) return null;   // -> rotation (Strike) / basic attack
+      if (/^var_/i.test(String(plan.item?.system?.props?.type_damage ?? ""))) api.hintPick({ label: plan.element });
+      return api.castOn(plan.item, plan.targets);
     },
     rows: [
       row(0, { name: "Create Phantasm: Strike", cond: "always", prio: 14, focus: "lowest_hp" }),
@@ -695,13 +946,42 @@ export const PROFILES = {
   // cannot see (it only parses MP/IP), so the rotation stays thin on purpose and
   // she leans on Heal + her weapon. Guarding is handled by the terminal fallback.
   Blanche: {
-    label: "Blanche — tank, healing support",
-    policy: (api) => zeroPowerFor("Blanche")(api) ?? healPolicy({ spellName: "Heal", threshold: 0.5, mpCost: 10 })(api),
+    label: "Blanche — tank, team heals, Invocation damage",
+    policy: (api) => zeroPowerFor("Blanche")(api)
+      ?? teamHealPolicy({ spellName: "Heal", mpPerTarget: 10 })(api)
+      ?? invocationPolicy(api, BLANCHE_INVOCATION),
     rows: [
       row(0, { name: "Muleta", cond: "always", prio: 12, focus: "lowest_hp" }),
     ],
   },
 };
+
+// Keren's kit facts the policy needs (data, not logic).
+const KEREN = {
+  numen: "Create Phantasm: Numen",
+  numenMp: 50,
+  needsPhantasm: ["Detonate Phantasm", "Multi Shatter"],
+};
+
+// Blanche's damage when nobody needs healing (dps-blanche S3): Invocation -> Electro
+// Blast, 30 Bolt, auto-hit, 5 MP, from her own Inner Wellspring (Lightning). The
+// option is picked in a menu, so the label is pre-answered. Twin Shields vs DEF 18
+// is ~4.5 expected; Muleta needs Adoration she rarely has (run 6: "can't afford
+// Muleta (0/1)").
+const BLANCHE_INVOCATION = { item: "Invocation", option: "Electro Blast", element: "bolt", mp: 5 };
+
+function invocationPolicy(api, inv) {
+  const item = api.findItem(inv.item);
+  if (!item || propNum(api.self, "current_mp") < inv.mp) return null;
+  const foes = api.foes().filter((f) => !["IM", "AB"].includes(api.affinityOf(f, inv.element)));
+  if (!foes.length) return null;
+  const rank = (f) => AFF_MULT[api.affinityOf(f, inv.element)] ?? 1;
+  const target = focusFor(api, inv.element) ?? foes.slice().sort((a, b) => rank(b) - rank(a))[0];
+  if (!target) return null;
+  const bundle = api.castOn(item, [target]);
+  if (bundle) api.hintPick({ label: inv.option });
+  return bundle;
+}
 
 // Anything not named above: no rotation, no policy — the brain falls straight
 // through to an affinity-aware basic attack. A sane floor for a guest or a PC

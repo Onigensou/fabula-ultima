@@ -764,12 +764,28 @@ export const ActionReaderCore = {
   },
 
   /* Is this creature one of the allies `player_in_crisis` watches? A same-side
-     creature that is neither untargetable nor summoned — on the party side that
-     is the four player characters (guests are untargetable, so already gone).
+     creature that is neither untargetable, summoned, nor a Nox Servant (a downed
+     PC converted to the enemy-proof helper; healing it is wasted) — on the party
+     side that is the living player characters (guests are untargetable, so gone).
      `ally_in_crisis` deliberately does NOT use this: it still counts summons. */
   isPlayerAlly(actor, tokenLike = null) {
     if (!actor || this.isUntargetableActor(actor)) return false;
+    if (this.isNoxServantActor(actor)) return false; // a Servant is not who a player-crisis row aims at
     return !this.isSummonedActor(actor, tokenLike);
+  },
+
+  /* Zero-import MIRROR of isNoxServant (battle-director/nox-servant.js, the single definition):
+     an ENABLED effect with flags[fu].noxServant === true. Reads the actor's own effects AND
+     appliedEffects (as _noxOpponentBlockedFor does), so live actors and the Snapshot Runner's
+     actor objects both work. Drift-tested by shared/nox-servant-mirror-drift.test.mjs. */
+  isNoxServantActor(actor) {
+    const lists = [actor?.effects, actor?.appliedEffects];
+    for (const l of lists) {
+      if (!l) continue;
+      const arr = Array.isArray(l) ? l : (l.contents ?? Array.from(l));
+      for (const e of arr) if (!e?.disabled && e?.flags?.[FU_MODULE_ID]?.noxServant === true) return true;
+    }
+    return false;
   },
 
   /* The token ids that can actually PARTICIPATE, or null when there is no roster

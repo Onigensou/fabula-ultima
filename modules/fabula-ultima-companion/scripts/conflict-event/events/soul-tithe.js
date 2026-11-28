@@ -271,17 +271,24 @@ export function rankFragments(list = []) {
 /**
  * Soul Strike (Nidhogg): what throwing the top fragment does. Pure. `list` = standing
  * fragments [{ id, hp, max, slot }]; `hit` / `pierceMiss` = the enemy's outcome from the card.
- * Pick = rankFragments(live)[0]; amount = its current HP (an overflowed one throws whole).
- * loss = amount on a hit, ceil(amount / 2) on a Pierce miss (same ceil as the enemy's half,
- * action-profile.js:762 `Math.ceil(shareBase / 2)`), else 0. No standing fragment -> null.
+ * Pick = rankFragments(live)[0]. User ruling 2026-11-28: the damage X is HALF the fragment's
+ * current HP, floor(hp / 2) (the item's `damage_bonus` reads the same number at COMPUTE:
+ * `floor(CONFLICT_OBJECT_TOP_HP_SOUL_FRAGMENT / 2)`). `amount` = X, `hp` = the fragment's
+ * current HP before the throw (an overflowed one counts whole).
+ * loss = X on a hit, ceil(X / 2) on a Pierce miss (same ceil as the enemy's half,
+ * action-profile.js:762 `Math.ceil(shareBase / 2)`), else 0; the fragment loses the ORIGINAL X,
+ * the target's defences change only the target's number. newHp = hp - loss, so a hit leaves
+ * about half the fragment standing; `destroys` only when loss takes it to 0 (never for X = hp/2,
+ * kept general). No standing fragment -> null.
  */
 export function planStrike({ list = [], hit = false, pierceMiss = false } = {}) {
   const live = (list ?? []).filter((f) => f && whole(f.hp) > 0);
   const top = rankFragments(live)[0];
   if (!top) return null;
-  const amount = whole(top.hp);
+  const hp = whole(top.hp);
+  const amount = Math.floor(hp / 2);
   const loss = hit ? amount : pierceMiss ? Math.ceil(amount / 2) : 0;
-  return { fragmentId: top.id, amount, loss, newHp: amount - loss, destroys: loss > 0 && amount - loss <= 0 };
+  return { fragmentId: top.id, hp, amount, loss, newHp: hp - loss, destroys: loss > 0 && hp - loss <= 0 };
 }
 
 /**
@@ -1721,17 +1728,19 @@ registerConflictEvent({
      * skill, One Enemy, on_activate):
      *   { effect_kind: "conflict_event_action", conflict_action: "strikeFragment show=none",
      *     target_ref: "action_targets" }
-     * The ENEMY's damage is the card's own (damage_bonus CONFLICT_OBJECT_TOP_HP_SOUL_FRAGMENT,
-     * read at COMPUTE, Pierce halves it on a miss). This action does the FRAGMENT's half: it
-     * reads the enemy's outcome from the card's single result row
-     * (effectCtx.actionResult.perTargetResults[0]: `hit`, `pierceMiss`) and the fragment loses
-     * the same amount: all of its HP on a hit, ceil(half) on a Pierce miss, nothing otherwise.
-     * A kill is a destroy max_only (owner's Max HP back, current HP not): 0 HP is NEVER written,
+     * The ENEMY's damage is the card's own (damage_bonus
+     * `floor(CONFLICT_OBJECT_TOP_HP_SOUL_FRAGMENT / 2)`, read at COMPUTE, Pierce halves it on a
+     * miss). This action does the FRAGMENT's half: it reads the enemy's outcome from the card's
+     * single result row (effectCtx.actionResult.perTargetResults[0]: `hit`, `pierceMiss`) and the
+     * fragment loses the same amount X = floor(hp / 2) (planStrike): X on a hit, so it SURVIVES
+     * with the rest (hp 1: X = 0, nothing lost); ceil(X / 2) on a Pierce miss; nothing otherwise.
+     * A kill (planStrike `destroys`, only reachable if the rule ever takes the fragment to 0) is
+     * a destroy max_only (owner's Max HP back, current HP not): 0 HP is NEVER written,
      * because a 0 HP fragment pays the FULL refund (onObjectDestroyed / sweepDestroyed). A
      * partial loss is an absolute HP set. Stamps first (`soulStrikeRound`, `soulStrikeHp`,
      * `soulStrikeKill`, `soulStrikeAmount`), so an F5 mid-throw is finished, not repeated
      * (finishStrikes). A permanent (Nox Servant) fragment goes the same way and is re-torn at
-     * the round end. Leaves VAR_STRIKE_AMOUNT (the thrown fragment's HP) on the chain for a show;
+     * the round end. Leaves VAR_STRIKE_AMOUNT (X = half the thrown fragment's HP) on the chain for a show;
      * never use it as the damage (it is set at RESOLVE, after the card's damage was computed).
      * Returns false when there is no result row or no standing fragment.
      */
@@ -1774,7 +1783,7 @@ registerConflictEvent({
       setVar(plan.amount);
       const name = c.actorDoc?.name;
       if (plan.loss <= 0) {
-        ctx.log(`strikeFragment: ${name} ${plan.amount} untouched (neither hit nor pierce-miss)`);
+        ctx.log(`strikeFragment: ${name} ${plan.hp} untouched (neither hit nor pierce-miss)`);
         return true;
       }
       // Never a 0 HP write: anything that would leave it at 0 or below is the max_only destroy.
@@ -1794,7 +1803,7 @@ registerConflictEvent({
         await setFragmentHp(c, plan.newHp, max);
         await clearStrikeStamp(c.actorDoc);
       }
-      ctx.log(`strikeFragment: ${name} ${plan.amount} -> ${kill ? 0 : plan.newHp} (${hit ? "hit" : "pierce-miss"})${kill ? " destroyed, max_only" : ""}`);
+      ctx.log(`strikeFragment: ${name} ${plan.hp} -> ${kill ? 0 : plan.newHp} (${hit ? "hit" : "pierce-miss"})${kill ? " destroyed, max_only" : ""}`);
       await saveNow(ctx);
       return true;
     },

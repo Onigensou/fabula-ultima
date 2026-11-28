@@ -91,7 +91,7 @@ At the end of the Crystal Round:
 | Who acts in the Crystal Round | Only the party, each PC with all their turns. Nidhogg and the fragments are gone and the Crystal takes no turns: a round with an empty enemy side, so no Free Round machinery is needed. |
 | Crystal HP | Persists across the whole fight. Damage never heals. |
 | Crystal fights back | No (v1). It is an object: no turns, immune to statuses. |
-| Crystal defenses | DEF / MDEF and affinities TBD (§5). Immune to statuses, like the Soul Fragment. |
+| Crystal defenses | DEF / MDEF 16/17 (placeholder), vulnerable to all nine damage types, every weapon 100 % (§4b). HP 1500 (RULED user 2026-11-29; was 2000 earlier the same day: measured Crystal Rounds average about 410 damage, about 720 with nobody down and the minion alive, and no Zero Power bursts: tools/handoffs/nidhogg-balance-sim-run8-2026-11-29.md); before that 2000 ('for now'; raised after a per-character damage analysis put the party at about 900 in one all-in Crystal Round and about 330 per round on the dragon: tools/handoffs/dps-*-2026-11-29.md); was 900 (RULED, user, 2026-11-28). Immune to statuses, like the Soul Fragment. |
 | Nidhogg's fall counts as a defeat for on-defeat skills | Yes. It is a real 0 HP. |
 | Statuses and buffs on Nidhogg when he falls | Cleared. He comes back fresh. |
 | Nidhogg falls to a `round_end` effect (a DoT) | Same transition; the next round is the Crystal Round. |
@@ -143,7 +143,7 @@ Breaking the Crystal frees nothing: it destroys the soul.
 |---|---|
 | Level | **60** (past the game's level cap of 50, on purpose) |
 | Attributes | MIG / DEX / INS / WLP all **d12** |
-| HP / MP | **1500 / 400**, placeholder (user, 2026-11-11). Resized by sim once the kit exists. |
+| HP / MP | **700 HP** (RULED user 2026-11-29: 'for now'; raised after a per-character damage analysis put the party at about 900 in one all-in Crystal Round and about 330 per round on the dragon: tools/handoffs/dps-*-2026-11-29.md); was 600 (RULED 2026-11-28), 1500 from 2026-11-11 / **400 MP** (placeholder, pending the balance sim). Reason on record: five seeded full fights at 1500 (Crystal 2500) never brought him down once; after the cut and the changes below he falls once per fight in 5 of 5 (see "Balance runs", §5). |
 | Rank | **the highest there is**: Champion, at the 🌟 Super Boss tier (champion rank, unfair budget, optional/secret; see [hako-superboss-design.md](hako-superboss-design.md)) |
 | Turns per round | **4** (`activation: 4`) |
 
@@ -153,10 +153,19 @@ the user's `worlds/fabula-ultima-2/assets/Beastiary/Nidhoggr_Standard.png` (859 
 sprite; enemies are mirrored to face right in battle). A SHELL: no skills, no action pattern, no entrance or defeat
 style yet. Built by `tools/fvtt-playwright/scripts/_author-nidhogg-dragon.mjs` (idempotent) as a clone of ⭐️ Fafnir with
 every item, effect and table dropped and every Fafnir value reset.
-- Ruled: L60, d12 ×4, Champion, 4 turns, 1500 HP / 400 MP (placeholder), affinities all neutral (decide with the kit).
-- Placeholders of mine, NOT ruled: status immunities none, weapon efficiencies all 100, Init 16, DEF/M.DEF +6/+6
-  (Hilde-Fafnir's, the highest-level champion), Boss + Villain on, 10 Ultima Points, Zero gauge 6, 6000 zenit,
-  traits "King of Dragons, Dragon, Sealed Soul", study text = the ruled description (§4a).
+- Ruled: L60, d12 ×4, Champion, 4 turns, **700 HP** (RULED user 2026-11-29: 'for now'; raised after a per-character damage analysis put the party at about 900 in one all-in Crystal Round and about 330 per round on the dragon: tools/handoffs/dps-*-2026-11-29.md); was 600 (RULED 2026-11-28), 1500 before, 400 MP (**PLACEHOLDER, pending
+  the balance sim**).
+- **Damage affinities (RULED, user, 2026-11-29; before that all neutral):** weak to **Light**; immune to **Poison**;
+  resistant to **Dark** and **Fire**; the other five neutral. **Weapon efficiency (RULED, user, 2026-11-29):** Spear
+  150 %, Heavy 125 %, Bow 125 %, Dagger 75 % (first set to 50 %, eased the same day); every other weapon 100 %. Note for the reader: weapon efficiency applies
+  **before** the element, so a Light spear attack is tripled; Keren's Dark dagger deals about 38 %.
+- Placeholders of mine, NOT ruled, all **pending the balance sim**: Init 16, DEF/M.DEF +6/+6
+  (Hilde-Fafnir's, the highest-level champion; authored DEF/MDEF 18/18), Boss + Villain on, 10 Ultima Points, Zero gauge 6,
+  6000 zenit, traits "King of Dragons, Dragon, Sealed Soul", study text = the ruled description (§4a).
+  (Status stances are no longer a placeholder: see the 2026-11-27 and 2026-11-28 rulings in §4c.)
+- The Sealing Crystal (`nR6asin3do1U1eLj`, **1500 HP** (RULED user 2026-11-29; was 2000 earlier the same day: measured Crystal Rounds average about 410 damage, about 720 with nobody down and the minion alive, and no Zero Power bursts: tools/handoffs/nidhogg-balance-sim-run8-2026-11-29.md); before that 2000 ('for now'; raised after a per-character damage analysis put the party at about 900 in one all-in Crystal Round and about 330 per round on the dragon: tools/handoffs/dps-*-2026-11-29.md); was 900 (RULED 2026-11-28), 2500 before, 0 MP, DEF/MDEF 16/17) is
+  authored **vulnerable to all 9 damage types**, every weapon 100 % (unchanged by the 2026-11-29 affinity ruling): a
+  **PLACEHOLDER** for the type spread and DEF/MDEF, pending the balance sim.
 - Token: 1.5 × 1.5 grid, scale 5 (Fafnir's), linked, hostile, auto sprite shadow on. Visible size 824 × 802 scene px =
   Fafnir's width, taller than Fafnir (618), about 4.7× a PC (~170 px); the crystal is ~3× a PC.
 
@@ -168,7 +177,8 @@ moves the user hands over are recorded here as they come.
 
 Moves (in the order given):
 
-1. **Call of the Master** (given 2026-11-19). Skill Action. Accuracy MIG + WLP + 10. Damage HR + 20 Poison.
+1. **Call of the Master** (given 2026-11-19). Skill Action. Accuracy MIG + WLP + 8 (RULED, user, 2026-11-28; was +10).
+   Damage HR + 30 Poison (RULED, user, 2026-11-28; was HR + 20).
    Overflow. Each HIT target has Soul Tithe activated on it right after the damage lands. Visual: he roars and a
    wave of green energy spreads across the field; targets that are hit turn green as the Soul Tithe animation is
    applied to them. AI: only on his first turn of each round, and only when no player's Soul Fragment is in the
@@ -193,6 +203,10 @@ Moves (in the order given):
    **Massive**: the damage is divided equally among the targets; an untargeted player can choose to join as an
    extra target by playing the reaction card put in their hand. AI: when his MP is **300 or more** and no
    turn-locked move (e.g. Call of the Master on his first turn) applies. (His Max MP is 400, placeholder.)
+   **AI gate as authored: `CUR_MP >= 300 && BOSS_STAGE >= 2`** (the Crystal at 50 % or less), ruled by the user
+   2026-11-24 ("WB unlock <=50% intended", `tools/handoffs/SESSION-2026-11-24-lead.md` line 7). It is the **only
+   crack-stage escalation** in the kit. It is a gate on an existing move, not an added move, so the 2026-11-19 ruling
+   "no extra move per crack stage" still stands.
    Visual: he opens his mouth as soul gathers there; at the peak a thin beam shoots almost instantly across the
    screen to the party, then swells into a massive beam nearly the screen's height for 3 s, then dies down leaving a
    trail of burn and soul flame. Camera: pan toward him during the charge, then quickly to the party on release.
@@ -259,7 +273,8 @@ Moves (in the order given):
    two items already use). Skill. Uses his turn, no MP. Select the one Soul Fragment with the
    **highest HP** and transfer the HP of **all other** Soul Fragments into it; it **can go above its Max HP**.
    AI: only on his **1st turn of the round** (he has 4 activations), when the **total HP of all Soul Fragments is
-   200 or more**. Spec: `tools/handoffs/nidhogg-soul-confluence-spec.md`. Animation: a show is still to be made.
+   200 or more**. Spec: `tools/handoffs/nidhogg-soul-confluence-spec.md` (the spec said AI priority 19; **authored
+   priority is 23**, cooldown 2). Animation: shipped 2026-11-28 (see "Animations" below).
    Ruled by the user 2026-11-24:
    - The donor fragments are **destroyed**; their owners get their **Max HP back but no current HP** (the same
      refund as Soul Devour, item 5).
@@ -270,28 +285,38 @@ Moves (in the order given):
    fragment follows every normal rule: it can be the recipient, and as a donor it is destroyed like a devoured one
    and returns at the end of the round (item 7). The Nox Priest's "Soul Siphon" trigger fires once per destroyed
    donor, as written. A destroyed donor triggers no on-kill passive (a fragment is not a creature).
-11. **Soul Strike** (given 2026-11-27). Type: Skill. Accuracy: MIG + WLP + 9. Target: one enemy creature.
-   "Select the soul fragment with the highest HP and throw it at the target creature. On hit, deal poison damage equal
-   to the fragment's current HP to both the fragment and the target. On miss, the damage is halved." Spec:
-   `tools/handoffs/nidhogg-soul-strike-spec.md`. Ruled by the user 2026-11-27:
-   - The miss-for-half rule IS the existing keyword **Pierce** (author it with the keyword, do not hand-roll it).
-   - A fragment destroyed by Soul Strike refunds **Max HP only** to its owner (as Soul Devour / Soul Confluence).
-   - AI: "prefer a big fragment".
-   Lead calls (the user can overrule): AI row only when the highest fragment's current HP is **100 or more**, ordinary
-   priority tier (20, with Call of the Master / Army), needs 1 or more fragment. No MP cost. Same defense as Call of
-   the Master. Fragment pick = highest current HP, tie -> highest Max HP, then party order (same ordering as Soul
-   Confluence). The damage amount is read once before either write; on a miss both take half (the fragment survives a
-   miss with half HP). An overflowed fragment throws its full current HP. The permanent (Nox Servant) fragment can be
-   thrown and returns at round end like a devoured one. Any enemy creature (PC, guest, summon) can be the target.
+11. **Soul Strike** (given 2026-11-27). Type: Skill. Accuracy: MIG + WLP + 7 (RULED, user, 2026-11-28; was +9). Target: one enemy creature.
+   The user's words (2026-11-27): "Select the soul fragment with the highest HP and throw it at the target creature."
+   **Current rule (RULED, user, 2026-11-28):** "Let's make the Soul Strike damage half the current HP of the soul
+   fragment, then make the AI use it at more than 150 HP." Picked by the user: the fragment "loses half, survives".
+   - Pick: the fragment with the highest current HP (tie -> highest Max HP, then party order, as Soul Confluence).
+   - Damage X = **half the thrown fragment's current HP, rounded down**, Poison. No MP cost. Same defence as Call of
+     the Master.
+   - On a hit the target takes X and the thrown fragment loses the same X. The fragment **survives** with about half its
+     HP. Its owner gets **no Max HP back** from the throw (nothing is destroyed).
+   - The miss-for-half rule IS the existing keyword **Pierce** (user, 2026-11-27): on a miss **both numbers are halved
+     again** (rounded up), so the target takes half of X and the fragment loses half of X.
+   - The fragment's loss is the number **before the target's own reductions** (user, 2026-11-27: "Fragment loses the
+     original damage, not damage after target reduction"). Resistance, reductions and reactions change only the
+     target's damage. A hit on a target that takes 0 still costs the fragment X.
+   - An overflowed fragment is thrown by its current HP like any other (half of that). The permanent (Nox Servant)
+     fragment can be thrown and returns at round end like a devoured one. Any enemy creature (PC, guest, summon) can
+     be the target.
+   - AI: "prefer a big fragment" (user, 2026-11-27). Row: priority 20 (with Call of the Master / Army), cooldown 1,
+     needs 1 or more fragment **and the top fragment's current HP above 150** (RULED 2026-11-28; was 100 or more), so X
+     is at least 76.
+   - Spec: `tools/handoffs/nidhogg-soul-strike-spec.md`; the 2026-11-28 change is in `soul-strike-half-step1.md` and
+     `soul-strike-half-write.md` (`tools/handoffs/`).
+   Before 2026-11-28: damage = the fragment's full current HP, dealt to both the target and the fragment (so a hit
+   spent the fragment and refunded its owner's Max HP only), AI gate 100 or more, accuracy +9. Shipped in commit
+   7f93ff055; superseded.
+   **Known follow-up (not built):** the shipped Soul Strike animation still shows the fragment bursting on a hit. It
+   needs a third ending: the hit lands and the fragment re-forms.
    **Rule for ALL his moves (user, 2026-11-27):** each move is used **at most once per round**, unless there is no
    other move, in which case he uses Claw or Tail Stab.
-   **Fragment loses the original damage (user, 2026-11-27):** "Fragment loses the original damage, not damage after
-   target reduction." The fragment always loses the **full** amount on a hit (half, rounded up, on a Pierce miss). The
-   target's resistance, reductions and reactions change only the **target's** damage. A hit on a target that takes 0
-   still spends the fragment. Built and shipped in commit 7f93ff055.
    **AI as built (2026-11-27):** every move is at most once per round, except the Claw / Tail Stab fallback. Soulflare is
    priority 4, once per round, plus a last-resort Soulflare row (priority -2, no cooldown) that is eligible only when
-   neither Claw nor Tail Stab can act. Soul Strike AI row: priority 20, needs a fragment with current HP 100 or more.
+   neither Claw nor Tail Stab can act.
    Known and accepted: out of MP with no usable row, the GM picks.
 
    **Status stances (user, 2026-11-27):** "We will make Nidhogg immune to Frightened, and resistance to most status
@@ -300,11 +325,63 @@ Moves (in the order given):
    stance, including Paralyzed, Silence, Berserk and Suppress (lead call, the user can overrule). Open: no stance
    exists for Snared, Provoked, Armor Break, Magic Break, Stop-style turn removal, or kill effects that are plain
    damage. Open: the Sealing Crystal lacks the Sleep and Stunned stance (meant to be immune to everything); the fix
-   waits for the user's OK.
+   waits for the user's OK. **Update 2026-11-28:** the Sealing Crystal is now **immune to all 39 statuses**
+   (commit 2b7b883f9), so Sleep and Stunned are covered.
+
+   **Status stances, as ruled 2026-11-28 (supersedes the list above where they differ):** the dragon is **immune** to
+   Doom, Frightened, Sleep, Stunned, **Paralyzed** and **Silence**. (Paralyzed and Silence were added 11-28: in a test
+   fight Paralyzed blocked Skill-type actions and switched off Call of the Master, Soul Devour, Army of the Damned,
+   Soul Confluence and Soul Strike.) The six basic stat debuffs **Slow, Dazed, Weak, Shaken, Enraged, Poisoned have no
+   stance and land normally** (user, 2026-11-28: "Remove the immune/resistance on basic debuff"). He stays **resistant**
+   to the remaining statuses (Envenomed included). The Sealing Crystal stays immune to every status. Source:
+   `nidhogg-balance-write-2026-11-28.md`, `nidhogg-tune-write-2026-11-28.md`.
+   **Design rule, not an open issue (user, 2026-11-28: "Don't change how debuff work currently. It's part of the
+   game."):** a debuff loses one charge at the end of each turn its bearer takes. On a boss with 4 turns per round, a
+   debuff therefore lasts about one round. This is intended.
 
    **Animations (2026-11-27):** Soul Confluence and Soul Strike have candidate clips on the review board, awaiting the
    user's verdict. Both keep the engine action at `show=none` and play from the item's animation script, with the
-   engine writes on the surge / impact gate. The live items do not carry the scripts yet.
+   engine writes on the surge / impact gate. **Update 2026-11-28:** the live items now carry the scripts (shipped in
+   commits 84fc1588a and 2b7b883f9).
+
+12. **Soulflare** — AUTHORED (recorded 2026-11-28 from the world data). Spell. Accuracy INS + WLP + 5 (RULED, user,
+   2026-11-28; was +7), vs **M.DEF**,
+   Range. Up to 3 targets. Damage HR + 40 Poison (RULED, user, 2026-11-28; was HR + 60). Costs **50 MP per target** (150 for three). Adds Burn to each target
+   hit. AI: priority 4, once per round (cooldown 1), plus a last-resort row (priority -2, no cooldown) used only when
+   Claw and Tail Stab cannot act. Authoring record: `tools/handoffs/nidhogg-soulflare-author.md` (authored 2026-11-21;
+   lead pre-test gate rulings 2026-11-22). No dated user ruling for this move is recorded in that file.
+13. **Requiem of Soul** — AUTHORED (recorded 2026-11-28 from the world data). Spell. No accuracy roll; each enemy makes
+   a MIG + WLP save at DL 16 (interactive). Costs **100 MP**. All Enemies, Overflow. A failed save applies Poisoned and
+   Envenomed; no damage. AI: priority 5, cooldown 1, only when 2 or more legal targets lack Poisoned or Envenomed.
+   Authoring record: `tools/handoffs/nidhogg-requiem-author.md` (dated 2026-11-22; lead rulings 2026-11-22). No dated
+   user ruling for this move is recorded in that file.
+14. **Army of the Damned** — AUTHORED (recorded 2026-11-28 from the world data). Skill, self, no cost. Every Soul
+   Fragment, permanent ones included, takes **1 extra turn this round, before his other turns**. AI: priority 20,
+   cooldown 2, only on his first turn and with 3 or more fragments. Authoring record:
+   `tools/handoffs/SESSION-2026-11-20-nidhogg.md`. No dated user ruling for this move is recorded there.
+
+   **AI table as authored (2026-11-29)** (dragon `action_pattern_table`, target focus auto unless noted):
+
+   | # | Skill | Condition | Pri | Cd | Formula |
+   |---|---|---|---|---|---|
+   | 0 | Call of the Master | formula | 20 | 0 | `ACTIVATION_NO == 1 && CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT == 0` |
+   | 1 | Claw | always | 1 | 0 | |
+   | 2 | Tail Stab | always | 1 | 0 | |
+   | 3 | Soul Devour | formula | 15 | 1 | `CUR_MP < 100 && CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT > 0 && AE_COUNT_SOUL_DEVOUR == 0` (focus highest_max_hp) |
+   | 4 | Wailing Breath | formula | 10 | 1 | `CUR_MP >= 300 && BOSS_STAGE >= 2` |
+   | 5 | Soulflare | always | 4 | 1 | |
+   | 6 | Requiem of Soul | formula | 5 | 1 | `ENEMY_COUNT_LACKING_POISONED__ENVENOMED >= 2` |
+   | 7 | Army of the Damned | formula | 20 | 2 | `ACTIVATION_NO == 1 && CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT >= 3` |
+   | 8 | Soul Confluence | formula | 23 | 2 | `ACTIVATION_NO == 1 && CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT >= 2 && CONFLICT_OBJECT_HP_SOUL_FRAGMENT >= 200` |
+   | 9 | Soul Strike | formula | 20 | 1 | `CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT >= 1 && CONFLICT_OBJECT_TOP_HP_SOUL_FRAGMENT > 150` |
+   | 10 | Soulflare | always | -2 | 0 | last resort (only when Claw and Tail Stab cannot act) |
+
+   **Design intent for the round (user, 2026-11-28, verbatim):** "The idea is to let the special move on the first turn
+   to set the tone of the round. The 3 other turns are the compliment moves."
+   Measured state (balance run 2, 33 rounds): turn-1 openers today are Call of the Master, Army of the Damned and
+   Soul Confluence. 24 rounds opened with one of them, 7 with Soul Strike (mostly the round after a Confluence), 2 with
+   Soulflare / Soul Devour. **OPEN (no ruling yet):** whether Wailing Breath becomes a turn-1 move for rounds with no
+   other opener.
 
    Claw and Tail Stab are his **fallback moves**: used when no other move can be used (by the AI's rules or for lack
    of resources). Moves without a specific visual from the user get a simple animation; all of them get SFX.
@@ -336,7 +413,29 @@ the main balance lever, more than any single number.
   Round)). RULED 2026-11-10: that is the goal.
 - **Crystal HP ≈ 2.5 × the party's focused one-round damage** at this level, so the
   third Crystal Round is the break, and a great round can finish it in two.
+  (Early estimate, superseded 2026-11-29: the Crystal is 1500 HP and measured Crystal
+  Rounds average about 390-410 damage, so it takes about four. See the balance runs below.)
 - Measure with the sim (`conflictEvent: "soul-tithe"`) and Mindscape once the kit exists.
+
+### Balance runs (2026-11-28/29)
+
+Five seeded full-fight sim runs (5 fights each) set the HP cut and the move tuning. Detail:
+`tools/handoffs/nidhogg-balance-sim-run5-2026-11-28.md`.
+
+| Run | What changed | Fights where he fell to damage | Fight length (rounds) | Party HP lost per round | Party damage to him per round |
+|---|---|---|---|---|---|
+| 1 | Dragon 1500 HP, Crystal 2500 HP | 0 of 5 | 6-9 | 206 | 76 |
+| 2 | 600 / 900 HP + sim party fixes | 1 of 5 | 8-11 | 227 | 82 |
+| 3 | Run 2 + party Poison-resistant (test only) | 4 of 5 | 8-14 | 214 | 79 |
+| 4 | Soul Strike half + gate 150, accuracy -2, Call of the Master +10, six debuffs opened | 1 of 5 | 6-11 | 224 | 85 |
+| 5 | Soulflare HR + 40 | 5 of 5 | 11-15 | 192 | 82 |
+
+All five runs ended in a party loss. The party side is the sim's automated brain (about 80 damage per round), so
+real-table damage is unknown. That is the open question for the playtest.
+
+After these runs the HP was raised to 700 (dragon) / 2000 (Crystal) on 2026-11-29; the runs above were at 600 / 900. The Crystal was then lowered to 1500 (RULED user 2026-11-29; was 2000 earlier the same day: measured Crystal Rounds average about 410 damage, about 720 with nobody down and the minion alive, and no Zero Power bursts: tools/handoffs/nidhogg-balance-sim-run8-2026-11-29.md).
+
+**HP is closed at 700 / 1500 (RULED, user, 2026-11-29, after run 9).** Run 9 gave the automated party its first wins (2 of 5, rounds 12 and 15, both through the Oath's back-to-back Crystal Rounds; 3 defeats by Ascension with the Crystal at 422 / 273 / 104): tools/handoffs/nidhogg-balance-sim-run9-2026-11-29.md. User: "I think player should do better as time goes on and they learn the moveset. The player winning during Oath is perfect, tho I doubt it will happen in actual play." Do not lower HP to make the automated party win; re-open only if the playtest says so.
 
 ---
 
@@ -686,7 +785,7 @@ its own "eat the soul" animation.
 
 ## 9. Open questions (for the user)
 
-1. Nidhogg's kit theme (§4c). HP / MP set to a 1500 / 400 placeholder.
+1. Nidhogg's kit theme (§4c). HP is ruled at 700 (2026-11-29, for now; was 600 on 2026-11-28); MP 400 is still a placeholder.
 2. ~~Who makes the Nidhogg actor and sprite~~: the user drew the sprite; the dragon actor is made (§4b).
 3. Rise / sink animations (§7b) are not mocked up yet; the death is (§8).
 
@@ -773,7 +872,7 @@ voidWhileExposed: true }`.
   of its HP — his kit escalates on it (§3). 0 in any battle no rule claims.
 - The crystal actor **"Nidhogg"** (`nR6asin3do1U1eLj`, Current Dungeon): Soldier, no items, activation 0, immune to
   every status, **weak to all nine damage types and every weapon at 100 %** (ruled 2026-11-12: nothing can add a
-  weakness), unlinked, `sealingCrystal` + `noRewards` + `defeatStyle: crystal_death`. HP 2500 / DEF +0 are placeholders.
+  weakness), unlinked, `sealingCrystal` + `noRewards` + `defeatStyle: crystal_death`. HP 1500 (RULED user 2026-11-29; was 2000 earlier the same day: measured Crystal Rounds average about 410 damage, about 720 with nobody down and the minion alive, and no Zero Power bursts: tools/handoffs/nidhogg-balance-sim-run8-2026-11-29.md); before that 2000 ('for now'; raised after a per-character damage analysis put the party at about 900 in one all-in Crystal Round and about 330 per round on the dragon: tools/handoffs/dps-*-2026-11-29.md); was 900 (RULED 2026-11-28), 2500 before / DEF +0 is a placeholder.
 - General pieces it uses: Out of Play (`out-of-play.js` + `out-of-play-render.js`), the HUD curtain
   (`shared/hud-curtain.js`), `noRewards`, Soul Tithe's `destroyAllFragments` action, the arena void source.
 - Arena: Valley_Battlemap003's conflict event set to Soul Tithe (ruling 8).

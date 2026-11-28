@@ -683,7 +683,15 @@ export async function buildAndPickActionReaderTargets(context, options = {}) {
     // enemy, self) finds no overlap and keeps its pool. An ALL-target row is left
     // whole — "heal everyone when someone is in Crisis" means everyone.
     // `ally_in_crisis` rows are untouched: their targeting is the focus mode's.
+    // A Nox Servant is not "a player" (the condition skips it), so ally Servants are
+    // dropped from the pool BEFORE the fail-open below: if the hurt player who tripped
+    // the row is missing from the pool (the survey dropped a heal-reversed PC), the
+    // fallback pool must still never hold a Servant. Enemy/self candidates stay. An
+    // emptied pool is fine: "No legal targets" ends the stage with nobody chosen and
+    // resolveTargetsWithRetry (feasibility-fallback.js) re-picks another action.
     if (context?.chosenAction?.row?.conditionKey === "player_in_crisis" && !targetRule?.isAll) {
+      legalCandidates = legalCandidates.filter(c =>
+        c.isSelf || c.relationToPerformer !== "ally" || !AR.isNoxServantActor(c.actor));
       const inCrisis = legalCandidates.filter(c =>
         !c.isSelf
         && c.relationToPerformer === "ally"

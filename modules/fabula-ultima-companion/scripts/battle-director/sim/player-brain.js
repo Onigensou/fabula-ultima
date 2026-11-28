@@ -24,15 +24,20 @@
 // See [[project_action_pattern_ai]] and [[project_enemy_autopilot]].
 
 import { log, warn } from "../logger.js";
-import { profileFor, GENERIC_PROFILE, mpItemPolicy, hpItemPolicy, revivePolicy, refreshFocus, TUNING } from "./profiles.js";
+import { profileFor, GENERIC_PROFILE, mpItemPolicy, hpItemPolicy, revivePolicy, refreshFocus, freeSupportSpell, TUNING } from "./profiles.js";
 import { isPolymorphed, polymorphItemInPlay } from "../../polymorph/polymorph-gates.js";
 import { SimMode } from "./sim-mode.js";
 import { Journal } from "./sim-journal.js";
+import { isOutOfPlay } from "../out-of-play.js";
 import { canAffordItem, parseCost } from "./cost.js";
 import { getLinkedSkillUuid } from "../item-resource.js";
 import { protectExhausted } from "./reaction-brain.js";
 import { resolveAttackerWeapon, resolveVirtualAttacks, resolvePrimaryAttackWeapon, getTargetSideBlocks } from "../snapshot.js";
 import { isLockedUuidBlockedInCombat, targetableRows } from "../free-action-lock-gate.js";
+import { isNoxServant } from "../nox-servant.js";
+import { evaluateSkillAvailability } from "../skill-formulas.js";
+import { bestPlan, planOn, planDoubleCast, isDamaging, aimsAtFoes, attackAsItem } from "./damage-estimate.js";
+import { safeRound, isInconsequential, debuffValue } from "./support-value.js";
 
 import { ActionReaderCore as AR } from "../../action-reader/actionReader-core.js";
 import { resolveActionReaderPerformer } from "../../action-reader/actionReader-resolvePerformer.js";
@@ -58,7 +63,21 @@ export function isSummon(actorDoc) {
   return v === true || v === "true" || v === 1 || v === "1";
 }
 
-function sides(director, snap) {
+// A Nox Servant (a downed PC Nidhogg converted: untargetable by the boss, HP floored
+// at 1) gains nothing from a heal, a buff or a Protect. Run 6 spent half its heals on
+// them. Never throws: an unreadable actor is treated as NOT a servant.
+export function isServant(actorDoc) {
+  try { return isNoxServant(actorDoc); } catch { return false; }
+}
+
+// Who may receive SUPPORT (heal / buff / Protect / revive): a real party member who
+// is in play and not a Nox Servant.
+export function isSupportable(dc) {
+  const a = dc?.actorDoc;
+  return !!a && !isSummon(a) && !isServant(a) && !isOutOfPlay(a);
+}
+
+export function sides(director, snap) {
   const dc = director?.dCombat;
   const mine = selfCombatant(director, snap)?.side ?? "party";
   const all = (dc?.combatants ?? []).filter((c) => !c.isDefeatedLive?.());
@@ -66,12 +85,17 @@ function sides(director, snap) {
   return {
     // `allies` is the SUPPORT-eligible list — real party members. Summons are
     // deliberately absent: the party does not spend its healing on something that is
-    // meant to be spent.
-    allies: allies.filter((c) => !isSummon(c.actorDoc)),
+    // meant to be spent. Nox Servants and out-of-play allies likewise (isSupportable).
+    // A companion / summon that deals no damage (King Gorger) is never a support target
+    // either: nothing is lost if it falls (support-value.isInconsequential).
+    allies: allies.filter((c) => isSupportable(c) && !isInconsequential(c)),
     // …but some decisions need the whole side (Keren checking whether her phantasm is
     // on the field, for one — it's a summon, and that's the point).
     alliesAll: allies,
-    foes: all.filter((c) => c.side !== mine),
+    // A foe that is OUT OF PLAY (Nidhogg's Sealing Crystal while the dragon stands:
+    // cannot_be_targeted_by any) is not a target. Left in, it is vulnerable to everything
+    // and becomes the party's called focus; every attack at it bounces at DECLARE.
+    foes: all.filter((c) => c.side !== mine && !isOutOfPlay(c.actorDoc)),
   };
 }
 
@@ -367,7 +391,7 @@ export async function fetchCreatables(actorDoc) {
 }
 
 // ── The policy API handed to profile.policy() ────────────────────────────────
-function makePolicyApi(director, snap, self, creatables = []) {
+export function makePolicyApi(director, snap, self, creatables = []) {
   const { allies, alliesAll, foes } = sides(director, snap);
   return {
     self: self?.actorDoc ?? null,
@@ -375,6 +399,21 @@ function makePolicyApi(director, snap, self, creatables = []) {
     allies: () => allies,            // support-eligible: summons excluded
     alliesAll: () => alliesAll,      // the whole side, summons included
     foes: () => foes,
+
+    // SAFE ROUND: no foe on the field can act this round (the Crystal Round). From the
+    // roster's activation counts, never from a name.
+    safeRound: () => safeRound(foes),
+    // In a safe round ONE healer heals: the first of TUNING.safeRound.healerOrder that can
+    // pay a heal. Null = nobody can.
+    safeHealer() {
+      const sr = TUNING.safeRound;
+      const can = (dc) => Object.entries(sr.healSpells).some(([n, mp]) =>
+        (dc?.actorDoc?.items ?? []).some((i) => String(i.name).trim().toLowerCase() === n.toLowerCase())
+        && (num(dc?.actorDoc?.system?.props?.current_mp) ?? 0) >= mp);
+      const rank = (dc) => { const i = sr.healerOrder.findIndex((n) => new RegExp(n, "i").test(dc?.name ?? "")); return i < 0 ? 99 : i; };
+      return allies.filter(can).sort((a, b) => rank(a) - rank(b))[0] ?? null;
+    },
+    isSafeHealer() { const h = this.safeHealer(); return !!h && tokenUuidOf(h) === tokenUuidOf(self); },
 
     findItem(name) {
       const want = String(name).trim().toLowerCase();
@@ -530,7 +569,105 @@ function makePolicyApi(director, snap, self, creatables = []) {
     // Has the party's defensive answer already been spent this round? Hina's heal
     // is explicitly gated on this.
     protectExhausted(round) { return protectExhausted(round); },
+
+    // ── Offence by expected damage (damage-estimate.js) ────────────────────
+    // My own combatant row (a Self-target cast needs it; may be a servant).
+    selfDc() { return self ?? null; },
+    isServant(dc) { return isServant(dc?.actorDoc); },
+
+    // The item's own board gate (Bimagus: HAS_ARCANE_WEAPON; Numen: OWN_NUMEN_COUNT
+    // == 0) — the same reading the player's skill picker makes. Fails OPEN.
+    isAvailable(item) {
+      try { return evaluateSkillAvailability({ actor: self?.actorDoc, skill: item }).available !== false; }
+      catch { return true; }
+    },
+
+    // MY summons on the field, read the way the engine counts them (token flag
+    // summonedBy = my actor uuid; isPhantasm / isNumen). The old /phantasm|numen/
+    // NAME test never matched Keren's phantasm, which is called "Fox fire" — so
+    // she never Detonated and never fired her Zero Power.
+    ownSummons() { return ownSummonsOf(self?.actorDoc, alliesAll); },
+
+    // The best damaging plan among my items (see damage-estimate.bestPlan).
+    //   { maxMp, freeOfCost, types: ["spell"], isBlocked }
+    bestDamaging(opts = {}) {
+      const actorDoc = self?.actorDoc;
+      return bestPlan(actorDoc, damagingItems(actorDoc, opts), foes, estimateOpts(this, opts));
+    },
+    // What a free "Attack or Spell (<= spellCap MP)" is worth in the hands of `dc`
+    // (Acceleration's grant): the better of their weapon attack and their best cheap
+    // spell. Decides WHO gets accelerated by the follow-up it buys, not by name.
+    followUpEv(dc, spellCap = 10) {
+      const a = dc?.actorDoc;
+      if (!a) return { ev: 0, how: "none" };
+      const o = estimateOpts(this, {});
+      let atk = 0;
+      try {
+        const w = isPolymorphed(a) ? null : resolvePrimaryAttackWeapon(a);
+        const pseudo = attackAsItem(a, w);
+        // a weapon reaching two creatures is worth two only with two foes to hit
+        if (pseudo) { pseudo.system.props.skill_target = `up to ${weaponTargetCap(a)} creatures`; atk = planOn(a, pseudo, foes, o)?.ev ?? 0; }
+      } catch { atk = 0; }
+      const sp = bestPlan(a, damagingItems(a, { types: ["spell"] }), foes, { ...o, maxMp: spellCap })?.ev ?? 0;
+      return sp > atk ? { ev: sp, how: "spell" } : { ev: atk, how: "attack" };
+    },
+    // Two free spells from one budget (Bimagus). overcharge = { maxMp, dmgPer10 } | null.
+    planDouble(budget, overcharge = null, opts = {}) {
+      const actorDoc = self?.actorDoc;
+      const spells = damagingItems(actorDoc, { ...opts, types: ["spell"], freeOfCost: true });
+      return planDoubleCast(actorDoc, spells, foes, budget, estimateOpts(this, opts), overcharge);
+    },
   };
+}
+
+const propsOf = (d) => d?.system?.props ?? {};
+
+// What the estimator needs from the board: affinities and defences, as the brain
+// already reads them (see refreshFocus: the user's explicit call), plus the focus.
+function estimateOpts(api, opts = {}) {
+  return {
+    affinityOf: (dc, el) => api.affinityOf(dc, el),
+    defOf: (dc) => {
+      try { return AR.getActorDefenses(dc?.actorDoc); }
+      catch { return { def: Number(propsOf(dc?.actorDoc).defense) || 10, mdef: Number(propsOf(dc?.actorDoc).magic_defense) || 10 }; }
+    },
+    focusUuid: api.focusUuid(),
+    maxMp: opts.maxMp ?? undefined,
+    // The item's own board gate, plus any caller filter (Keren: Detonate needs a phantasm).
+    accept: (item) => api.isAvailable(item) && (!opts.accept || opts.accept(item)),
+  };
+}
+
+// My damaging, declarable items of the given types, that I can pay for (unless the
+// action is free of cost) and that have not bounced this turn.
+export function damagingItems(actorDoc, { types = ["spell", "skill", "active"], freeOfCost = false, isBlocked = null } = {}) {
+  const want = new Set(types.map((t) => String(t).toLowerCase()));
+  return (actorDoc?.items ?? []).filter((item) => {
+    const p = propsOf(item);
+    if (!want.has(String(p.skill_type ?? "").trim().toLowerCase())) return false;
+    if (p.isZeroPower === true || /^zero power/i.test(String(item.name ?? ""))) return false;
+    if (!isDamaging(item) || !aimsAtFoes(item) || isAugment(item)) return false;
+    if (isBlocked && isBlocked(item.name)) return false;
+    if (!freeOfCost && !canAffordItem(actorDoc, item).ok) return false;
+    return true;
+  });
+}
+
+const NS = "fabula-ultima-companion";
+export function ownSummonsOf(actorDoc, side = []) {
+  const me = String(actorDoc?.uuid ?? "");
+  const out = { phantasms: [], numen: [], all: [] };
+  if (!me) return out;
+  for (const dc of side ?? []) {
+    const td = dc?.tokenDoc;
+    const f = td?.flags?.[NS] ?? {};
+    const by = String(f.summonedBy ?? propsOf(dc?.actorDoc).summonedBy ?? "");
+    if (by !== me) continue;
+    out.all.push(dc);
+    if (f.isNumen || propsOf(dc?.actorDoc).isNumen) out.numen.push(dc);
+    else if (f.isPhantasm) out.phantasms.push(dc);
+  }
+  return out;
 }
 
 // ── Spending a FREE ACTION (Acceleration's charges) ─────────────────────────
@@ -544,41 +681,55 @@ function makePolicyApi(director, snap, self, creatables = []) {
 //
 // A free action is a gift. Spend it on damage: the best damaging spell that fits under
 // the cap, and failing that, a swing. (User's rule.)
-function bestDamagingSpell(api, actorDoc, foes, maxMpCost) {
-  const cap = Number.isFinite(Number(maxMpCost)) ? Number(maxMpCost) : Infinity;
+//
+// 2026-11-29: chosen by EXPECTED DAMAGE (damage-estimate.js), so a Light-weak target
+// gets Lux, not Iceberg. A free-of-cost grant (Bimagus) is not priced against current
+// MP; a double-cast grant picks its FIRST spell so that a second one still fits
+// (profiles.js DOUBLE_CAST). `isBlocked` = names that bounced this turn: the next best
+// spell is tried instead of giving up.
+export function bestDamagingSpell(api, actorDoc, foes, maxMpCost, { freeOfCost = false, sourceLabel = "", isBlocked = null } = {}) {
+  const cap = Number.isFinite(Number(maxMpCost)) && maxMpCost !== null ? Number(maxMpCost) : Infinity;
+  const mp = Number(actorDoc?.system?.props?.current_mp) || 0;
+  const budget = freeOfCost ? cap : Math.min(cap, mp);
 
-  const candidates = [];
-  for (const item of actorDoc?.items ?? []) {
-    const p = item?.system?.props ?? {};
-    if (String(p.skill_type ?? "").trim().toLowerCase() !== "spell") continue;
-
-    // Must actually deal damage — a heal is not what a free action is for.
-    const el = String(p.type_damage ?? "").trim().toLowerCase();
-    if (!el || ["healing", "heal", "hp", "mp"].includes(el)) continue;
-
-    const cost = parseCost(p.cost);
-    if (!cost.free && cost.resource === "mp" && cost.amount > cap) continue;   // over the cap
-    if (!canAffordItem(actorDoc, item).ok) continue;
-
-    // Who does this land hardest on? A vulnerable target is worth more than a big spell.
-    const vu = foes.find((f) => api.affinityOf(f, el) === "VU") ?? null;
-    const usable = foes.filter((f) => !["IM", "AB"].includes(api.affinityOf(f, el)));
-    if (!usable.length) continue;
-
-    candidates.push({
-      item,
-      element: el,
-      target: vu ?? usable.find((f) => f.tokenUuid === api.focusUuid()) ?? usable[0],
-      vu: vu ? 1 : 0,
-      power: cost.amount || 0,   // a pricier spell is a bigger spell, near enough
-    });
+  let plan = null;
+  const dbl = DOUBLE_CAST.find((d) => d.source.test(String(sourceLabel ?? "")));
+  // Only the FIRST cast of the pair is planned; the Encore grant that follows is a
+  // plain capped free cast (its own label carries no second follow-up).
+  const hasEncore = (actorDoc?.effects ?? []).some?.((e) => !e?.disabled && dbl?.encoreAe?.test(String(e?.name ?? "")));
+  if (dbl && freeOfCost && Number.isFinite(budget) && !hasEncore) {
+    const oc = dbl.overcharge && api.findItem?.(dbl.overcharge.item) ? dbl.overcharge : null;
+    const pair = api.planDouble?.(budget, oc, { isBlocked }) ?? null;
+    if (pair?.first) {
+      plan = pair.first;
+      doubleFirst.set(String(actorDoc?.uuid ?? ""), plan.item.name);
+      SimMode.note("free-action", `${actorDoc?.name}: ${sourceLabel} plan ${pair.first.item.name}`
+        + (pair.overcharge ? ` (+${pair.overcharge} overcharge)` : "")
+        + ` then ${pair.second?.item?.name ?? "nothing"} - EV ${Math.round(pair.total)}`);
+    }
   }
-
-  if (!candidates.length) return null;
-  candidates.sort((a, b) => (b.vu - a.vu) || (b.power - a.power));
-  const best = candidates[0];
-  return api.castOn(best.item, [best.target]);
+  // The Encore grant refuses a repeat of the first spell: the second is never the same one.
+  const first = hasEncore ? doubleFirst.get(String(actorDoc?.uuid ?? "")) : null;
+  const blockedOrFirst = first ? (n) => String(n ?? "") === first || !!isBlocked?.(n) : isBlocked;
+  if (!plan) plan = api.bestDamaging?.({ types: ["spell"], freeOfCost, maxMp: budget, isBlocked: blockedOrFirst }) ?? null;
+  if (!plan) return null;
+  if (first) SimMode.note("free-action", `${actorDoc?.name}: Bimagus second spell ${plan.item.name} (differs from ${first}; cap ${budget} MP)`);
+  if (plan.element && /^var_/i.test(String(plan.item?.system?.props?.type_damage ?? ""))) api.hintPick?.({ label: plan.element });
+  if (freeOfCost) {
+    // castOn's affordability check would refuse a free spell she could not pay for.
+    const uuids = plan.targets.map(tokenUuidOf).filter(Boolean);
+    return uuids.length ? castBundle(plan.item, uuids) : null;
+  }
+  return api.castOn(plan.item, plan.targets);
 }
+
+// Two free spells from one action. `source` matches the grant's sourceLabel;
+// `encoreAe` marks the second grant (already the follow-up); `overcharge` is the rider
+// that raises the first spell's cost and so the second's cap. Data, not logic.
+const doubleFirst = new Map();   // actor uuid -> name of the first spell of the current double cast
+export const DOUBLE_CAST = [
+  { source: /bimagus/i, encoreAe: /bimagus encore/i, overcharge: { item: "Cataclysm", maxMp: 30, dmgPer10: 5 } },
+];
 
 // A free action that grants a SKILL (Blanche's Counter Pass, Zarg's Dance) rather than
 // a Spell or an Attack. The brain used to have no answer for these, so it returned
@@ -588,7 +739,7 @@ function bestDamagingSpell(api, actorDoc, foes, maxMpCost) {
 // The grant may restrict WHICH skills are legal (`allowedSkillRefs`, matched by name or
 // uuid — Counter Pass only permits Passes), and may lock the target (the enemy that
 // triggered it). Both are honoured.
-function bestFreeSkill(api, actorDoc, allFoes, { allowedSkillRefs = null, lockedTargetTokenUuid = null, dCombat = null } = {}) {
+export function bestFreeSkill(api, actorDoc, allFoes, { allowedSkillRefs = null, lockedTargetTokenUuid = null, dCombat = null } = {}) {
   // A lock on a creature this actor may not target (party vs a permanent Soul Fragment) is
   // unanswerable: decline, never fall back to a different foe (the grant locks the target).
   if (lockedTargetTokenUuid && isLockedUuidBlockedInCombat(lockedTargetTokenUuid, actorDoc, dCombat)) return null;
@@ -639,10 +790,25 @@ function bestFreeSkill(api, actorDoc, allFoes, { allowedSkillRefs = null, locked
     const targetText = String(p.skill_target ?? "").trim().toLowerCase();
     const el = String(p.type_damage ?? "").trim().toLowerCase();
     const hurts = !!el && !["healing", "heal", "hp", "mp"].includes(el);
+    // A skill whose only job is to cure MY OWN statuses (Lion Dance) is worth nothing
+    // with no status to cure — run 6: 56 free Lion Dances, 10 MP each, curing nothing.
+    // 2026-11-29: it competes by VALUE. A debuff that matters this turn (lowers the attribute
+    // dice his next attack rolls, or ticks damage that could drop him) is worth the free
+    // action; one that does not (Bleed: -50% healing received) is declined, so another dance
+    // with a real effect, or nothing, takes the grant instead.
+    const cure = selfCleanseOnly(item);
+    let cureVal = null;
+    if (cure) {
+      cureVal = debuffValue(actorDoc, cure, { attackAttrs: attackAttrsOf(actorDoc), hpFraction: pctOf(actorDoc, "current_hp", "max_hp"), tickBelow: TUNING.lionDance.tickDropFraction });
+      if (!cureVal.matters) {
+        SimMode.note("free-action", `${actorDoc?.name}: declines ${item.name} - ${cureVal.why}`);
+        continue;
+      }
+    }
 
     let target = null;
     if (/self/.test(targetText)) {
-      target = api.allies().find((a) => a.actorDoc?.uuid === actorDoc.uuid) ?? null;
+      target = api.alliesAll().find((a) => a.actorDoc?.uuid === actorDoc.uuid) ?? null;
     } else if (/ally|allies/.test(targetText)) {
       target = api.allies()
         .slice()
@@ -658,13 +824,51 @@ function bestFreeSkill(api, actorDoc, allFoes, { allowedSkillRefs = null, locked
     }
     if (!target) continue;
 
-    candidates.push({ item, target, score: hurts ? 2 : 1, power: parseCost(p.cost).amount || 0 });
+    candidates.push({ item, target, cureVal, score: hurts ? 2 : cure ? TUNING.lionDance.cureScore : 1, power: parseCost(p.cost).amount || 0 });
   }
 
   if (!candidates.length) return null;
   candidates.sort((a, b) => (b.score - a.score) || (b.power - a.power));
   const best = candidates[0];
+  if (best.cureVal?.best) {
+    SimMode.note("free-action", `${actorDoc?.name}: ${best.item.name} cures ${best.cureVal.best.name} (${best.cureVal.why})`);
+    api.hintPick?.({ label: best.cureVal.best.name });   // the dance's menu: recover from ONE status of his choice
+  }
   return api.castOn(best.item, [best.target]);
+}
+
+// The attribute dice his next weapon attack rolls (["dex","ins"]); null = unknown.
+function attackAttrsOf(actorDoc) {
+  try {
+    const w = isPolymorphed(actorDoc) ? null : resolvePrimaryAttackWeapon(actorDoc);
+    const a = [w?.A1, w?.A2].map((x) => String(x ?? "").trim().toLowerCase()).filter(Boolean);
+    return a.length ? a : null;
+  } catch { return null; }
+}
+
+// The debuff tag a skill cures, when curing a status on its own caster is ALL it does
+// (every live effect row is remove_tagged_ae on self). null otherwise.
+export function selfCleanseOnly(item) {
+  // targeting / chain rows are structure, not effects (Lion Dance: targeting + chain + the cure).
+  const rows = Object.values(item?.system?.props?.effect_table ?? {}).filter((r) => r && !r.$deleted && r.effect_kind && !["targeting", "chain"].includes(r.effect_kind));
+  const cures = rows.filter((r) => r.effect_kind === "remove_tagged_ae" && String(r.target_ref ?? "self").trim().toLowerCase() === "self");
+  if (!cures.length || cures.length !== rows.length) return null;
+  const tag = String(cures[0].filter_tag ?? "").trim().toLowerCase();
+  return tag || null;
+}
+
+// Does the actor carry a live AE tagged `tag`? Same field remove_tagged_ae filters on
+// (AE `system.tags`, skill-effects.js isBuffOrDebuffAE); resource clocks excluded.
+export function hasTaggedAe(actorDoc, tag) {
+  const want = String(tag ?? "").toLowerCase();
+  for (const e of actorDoc?.effects ?? []) {
+    if (!e || e.disabled) continue;
+    if (String(e.flags?.[NS]?.lifetimeMode ?? "").toLowerCase() === "persistent_counter") continue;
+    const tags = e.system?.tags;
+    const list = Array.isArray(tags) ? tags : (tags instanceof Set ? [...tags] : []);
+    if (list.map((t) => String(t).toLowerCase()).includes(want)) return true;
+  }
+  return false;
 }
 
 const pctOf = (actor, cur, max) => {
@@ -790,7 +994,19 @@ export async function decidePlayerAction(director, snap, blocked = new Set(), gr
   // 20 MP Iceberg into a 10 MP window and bounce it away to nothing.
   if (allow) {
     if (permits("Spell")) {
-      const spell = bestDamagingSpell(policyApi, actorDoc, foes, maxMpCost);
+      // Acceleration's follow-up while the party is under pressure: a cheap SUPPORT
+      // spell (Heal, one target at a 10 MP cap) beats damage. Null -> damage below.
+      const support = freeSupportSpell(policyApi, {
+        maxMp: Number.isFinite(Number(maxMpCost)) && maxMpCost !== null ? Number(maxMpCost) : Infinity,
+        sourceLabel: grant?.sourceLabel ?? "", freeOfCost: grant?.freeOfCost === true, isBlocked,
+      });
+      if (support && !isBlocked(support._name)) {
+        SimMode.note("free-action", `${snap?.name} spends it on ${support._name} (support)`);
+        return support;
+      }
+      const spell = bestDamagingSpell(policyApi, actorDoc, foes, maxMpCost, {
+        freeOfCost: grant?.freeOfCost === true, sourceLabel: grant?.sourceLabel ?? "", isBlocked,
+      });
       if (spell && !isBlocked(spell._name)) {
         SimMode.note("free-action", `${snap?.name} spends it on ${spell._name}`);
         return spell;

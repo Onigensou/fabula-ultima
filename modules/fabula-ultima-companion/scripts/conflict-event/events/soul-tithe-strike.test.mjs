@@ -1,4 +1,4 @@
-// Bare-Node harness for Soul Strike (2026-11-27): step 1 rankFragments + planStrike (pure),
+// Bare-Node harness for Soul Strike (2026-11-27, damage = HALF the fragment's HP per the 2026-11-28 ruling): step 1 rankFragments + planStrike (pure),
 // step 2 the strikeFragment action + its F5 repair (finishStrikes, run by sweepDestroyed).
 //   node scripts/conflict-event/events/soul-tithe-strike.test.mjs
 globalThis.game = { user: { isGM: false } };   // emitBattlefieldObjectTrigger returns at once
@@ -24,11 +24,14 @@ eq("confluence still uses the same order", planConfluence([{ id: "a", hp: 50, ma
 
 // planStrike
 const big = [{ id: "a", hp: 310, max: 120, slot: 0 }, { id: "b", hp: 40, max: 40, slot: 1 }];
-eq("strike: hit 310/120 destroys", planStrike({ list: big, hit: true }), { fragmentId: "a", amount: 310, loss: 310, newHp: 0, destroys: true });
-eq("strike: pierce miss halves (ceil)", planStrike({ list: [{ id: "a", hp: 310, max: 120, slot: 0 }], pierceMiss: true }), { fragmentId: "a", amount: 310, loss: 155, newHp: 155, destroys: false });
-eq("strike: odd pierce miss ceil", planStrike({ list: [{ id: "a", hp: 151, max: 120, slot: 0 }], pierceMiss: true }), { fragmentId: "a", amount: 151, loss: 76, newHp: 75, destroys: false });
-eq("strike: 1 HP miss -> loss 1, destroys", planStrike({ list: [{ id: "a", hp: 1, max: 5, slot: 0 }], pierceMiss: true }), { fragmentId: "a", amount: 1, loss: 1, newHp: 0, destroys: true });
-eq("strike: neither hit nor pierceMiss -> loss 0", planStrike({ list: big }), { fragmentId: "a", amount: 310, loss: 0, newHp: 310, destroys: false });
+eq("strike: hit 310/120 -> X 155, fragment keeps 155", planStrike({ list: big, hit: true }), { fragmentId: "a", hp: 310, amount: 155, loss: 155, newHp: 155, destroys: false });
+eq("strike: hit 120 -> X 60", planStrike({ list: [{ id: "a", hp: 120, max: 120, slot: 0 }], hit: true }), { fragmentId: "a", hp: 120, amount: 60, loss: 60, newHp: 60, destroys: false });
+eq("strike: odd hit 151 -> X 75 (floor)", planStrike({ list: [{ id: "a", hp: 151, max: 120, slot: 0 }], hit: true }), { fragmentId: "a", hp: 151, amount: 75, loss: 75, newHp: 76, destroys: false });
+eq("strike: pierce miss halves X (ceil)", planStrike({ list: [{ id: "a", hp: 310, max: 120, slot: 0 }], pierceMiss: true }), { fragmentId: "a", hp: 310, amount: 155, loss: 78, newHp: 232, destroys: false });
+eq("strike: odd pierce miss ceil of X", planStrike({ list: [{ id: "a", hp: 151, max: 120, slot: 0 }], pierceMiss: true }), { fragmentId: "a", hp: 151, amount: 75, loss: 38, newHp: 113, destroys: false });
+eq("strike: 1 HP -> X 0, nothing lost, still standing", planStrike({ list: [{ id: "a", hp: 1, max: 5, slot: 0 }], hit: true }), { fragmentId: "a", hp: 1, amount: 0, loss: 0, newHp: 1, destroys: false });
+eq("strike: neither hit nor pierceMiss -> loss 0", planStrike({ list: big }), { fragmentId: "a", hp: 310, amount: 155, loss: 0, newHp: 310, destroys: false });
+{ let never = true; for (let hp = 1; hp <= 400; hp++) { const r = planStrike({ list: [{ id: "a", hp, max: 9, slot: 0 }], hit: true }); if (r.destroys || r.newHp <= 0 || r.newHp !== hp - Math.floor(hp / 2)) never = false; } ok("strike: a hit never destroys (hp 1..400), newHp = ceil(hp/2)", never); }
 eq("strike: empty -> null", planStrike({ list: [] }), null);
 eq("strike: no args -> null", planStrike(), null);
 eq("strike: only dead -> null", planStrike({ list: [{ id: "a", hp: 0, max: 9, slot: 0 }], hit: true }), null);
@@ -153,63 +156,63 @@ async function twoWorld({ hinaHp = 120, hinaMax = 120, permanent = false } = {})
   return { w, hina, keren, fH, fK };
 }
 
-// Kill path (hit): max_only, announced once, never 0 HP
+// Hit: the fragment loses X = half its HP and SURVIVES; owner not refunded; no 0 write
 {
   WRITES.length = 0;
   const { w, hina, keren, fH, fK } = await twoWorld();
   const e = card({ tokenUuid: "Scene.sc.Token.pc", hit: true });
   eq("hit: done", await strike(w, e), true);
-  ok("hit: thrown fragment gone, the other stands untouched", !onField(w, fH) && onField(w, fK) && fhp(fK) === 40);
-  eq("hit: owner Max restored, current HP unchanged (max_only)", owned(hina), { max: 300, hp: 100 });
+  ok("hit: thrown fragment STILL on the field, other untouched", onField(w, fH) && onField(w, fK) && fhp(fK) === 40);
+  eq("hit: 120 -> 60, one absolute write", [fhp(fH), hpWrites("HinaFrag")], [60, [60]]);
+  eq("hit: owner NOT refunded (Max stays torn, HP unchanged)", owned(hina), { max: 180, hp: 100 });
   eq("hit: the other owner unchanged", owned(keren), { max: 260, hp: 100 });
-  eq("hit: strike_amount on the chain", e.payload._chainVars.strike_amount, 120);
-  eq("hit: soul_fragment_destroyed raised once", announced(w), 1);
-  ok("hit: refund done, never full", mark(fH).soulRefundDone === true && mark(fH).soulRefundHp === 100);
-  ok("hit: fragment current_hp never written (no 0 write)", hpWrites("HinaFrag").length === 0 && noZeroFragmentWrite());
-  ok("hit: log line", w.logs.some((m) => String(m).startsWith("strikeFragment: HinaFrag 120 -> 0 (hit)")));
+  eq("hit: strike_amount on the chain = X", e.payload._chainVars.strike_amount, 60);
+  eq("hit: soul_fragment_destroyed not raised", announced(w), 0);
+  ok("hit: no refund stamps, strike stamps cleared", mark(fH).soulRefundDone !== true && stampClear(fH));
+  ok("hit: no 0 write", noZeroFragmentWrite());
+  ok("hit: log line", w.logs.some((m) => String(m).startsWith("strikeFragment: HinaFrag 120 -> 60 (hit)")));
 }
-// Overflowed fragment throws its whole HP and still pays only the Max back
+// Overflowed fragment: X is half its whole HP; it survives with the rest
 {
   WRITES.length = 0;
   const { w, hina, fH } = await twoWorld({ hinaHp: 310, hinaMax: 120 });
   const e = card({ hit: true });
   eq("overflow hit: done", await strike(w, e), true);
-  eq("overflow hit: amount 310", e.payload._chainVars.strike_amount, 310);
-  ok("overflow hit: destroyed, owner Max back, HP unchanged", !onField(w, fH) && JSON.stringify(owned(hina)) === JSON.stringify({ max: 300, hp: 100 }));
+  eq("overflow hit: amount 155", e.payload._chainVars.strike_amount, 155);
+  ok("overflow hit: survives at 155, owner not refunded", onField(w, fH) && fhp(fH) === 155 && JSON.stringify(owned(hina)) === JSON.stringify({ max: 180, hp: 100 }));
   ok("overflow hit: no 0 write", noZeroFragmentWrite());
 }
-// Pierce miss: absolute set to floor(hp/2), stamps cleared, owner not refunded
+// Pierce miss: fragment loses ceil(X/2), absolute set, stamps cleared, owner not refunded
 {
   WRITES.length = 0;
   const { w, hina, fH, fK } = await twoWorld({ hinaHp: 151, hinaMax: 120 });
   const e = card({ hit: false, pierceMiss: true });
   eq("pierce miss: done", await strike(w, e), true);
-  eq("pierce miss: 151 -> 75 (loss ceil 76), Max unchanged", { hp: fhp(fH), max: fH.actorDoc.system.props.max_hp }, { hp: 75, max: 120 });
-  eq("pierce miss: one absolute HP write", hpWrites("HinaFrag"), [75]);
+  eq("pierce miss: 151 -> 113 (X 75, loss ceil 38), Max unchanged", { hp: fhp(fH), max: fH.actorDoc.system.props.max_hp }, { hp: 113, max: 120 });
+  eq("pierce miss: one absolute HP write", hpWrites("HinaFrag"), [113]);
   ok("pierce miss: still standing, stamps cleared", onField(w, fH) && stampClear(fH));
   eq("pierce miss: owner not refunded", owned(hina), { max: 180, hp: 100 });
   ok("pierce miss: other fragment untouched, nothing announced", fhp(fK) === 40 && announced(w) === 0);
-  ok("pierce miss: log line", w.logs.some((m) => String(m).startsWith("strikeFragment: HinaFrag 151 -> 75 (pierce-miss)")));
+  ok("pierce miss: log line", w.logs.some((m) => String(m).startsWith("strikeFragment: HinaFrag 151 -> 113 (pierce-miss)")));
   // apply the stamped write twice = same HP: stamp as the action did, the sweep re-runs it
   // (one fragment on the field, so the sweep driver merges nothing)
   await w.scene.deleteEmbeddedDocuments("Token", [fK.tokenDoc.id]);
-  await markAeOf(fH).update({ [`flags.${NS}.soulStrikeRound`]: 4, [`flags.${NS}.soulStrikeHp`]: 75, [`flags.${NS}.soulStrikeKill`]: false });
+  await markAeOf(fH).update({ [`flags.${NS}.soulStrikeRound`]: 4, [`flags.${NS}.soulStrikeHp`]: 113, [`flags.${NS}.soulStrikeKill`]: false });
   await sweep(w);
-  eq("partial replayed by the sweep: same HP", fhp(fH), 75);
+  eq("partial replayed by the sweep: same HP", fhp(fH), 113);
   ok("partial replayed: stamps cleared", stampClear(fH));
 }
-// Pierce miss on a 1 HP fragment: loss 1 = a kill, max_only, no 0 write
+// 1 HP fragment: X = 0, nothing lost, nothing written (never destroyed by a strike)
 {
   WRITES.length = 0;
   const w = makeWorld();
   const hina = w.addPlayer("Hina", 300, 100);
   await w.addTorn(hina, 120);
   const fH = await w.addFragment(hina, 1, 120);
-  eq("1 HP miss: done", await strike(w, card({ pierceMiss: true })), true);
-  ok("1 HP miss: destroyed max_only", !onField(w, fH) && JSON.stringify(owned(hina)) === JSON.stringify({ max: 300, hp: 100 }));
-  ok("1 HP miss: no 0 write", noZeroFragmentWrite() && hpWrites("HinaFrag").length === 0);
+  eq("1 HP: done", await strike(w, card({ pierceMiss: true })), true);
+  ok("1 HP: still standing, owner not refunded, no write", onField(w, fH) && fhp(fH) === 1 && JSON.stringify(owned(hina)) === JSON.stringify({ max: 180, hp: 100 }) && WRITES.length === 0);
 }
-// Permanent (Nox Servant) fragment: same path, re-torn at the round end
+// Permanent (Nox Servant) fragment: halved like any other, stays on the field
 {
   WRITES.length = 0;
   const w = makeWorld();
@@ -217,10 +220,8 @@ async function twoWorld({ hinaHp = 120, hinaMax = 120, permanent = false } = {})
   await w.addTorn(hina, 119);
   const fP = await w.addFragment(hina, 119, 119, true);
   eq("servant hit: done", await strike(w, card({ hit: true })), true);
-  ok("servant hit: destroyed", !onField(w, fP));
-  eq("servant hit: owner's Max back, HP unmoved", owned(hina), { max: 120, hp: 1 });
+  ok("servant hit: stands at 60 (X 59), owner not refunded", onField(w, fP) && fhp(fP) === 60 && JSON.stringify(owned(hina)) === JSON.stringify({ max: 1, hp: 1 }));
   ok("servant hit: no 0 write", noZeroFragmentWrite());
-  eq("servant: round end re-tears it (no fragment standing)", servantStep({ hasFragment: false, fragmentPermanent: false, ownerMax: 120, ownerHp: 1 }), "tear");
 }
 // No result row -> false, nothing written
 {
@@ -238,7 +239,7 @@ async function twoWorld({ hinaHp = 120, hinaMax = 120, permanent = false } = {})
   const e = card({ hit: false });
   eq("loss 0: true", await strike(w, e), true);
   ok("loss 0: nothing written, no stamp", WRITES.length === 0 && fhp(fH) === 120 && stampClear(fH) && onField(w, fH));
-  eq("loss 0: amount still on the chain", e.payload._chainVars.strike_amount, 120);
+  eq("loss 0: X still on the chain (120 -> 60)", e.payload._chainVars.strike_amount, 60);
 }
 // No standing fragment -> false
 {
@@ -361,7 +362,7 @@ async function twoWorld({ hinaHp = 120, hinaMax = 120, permanent = false } = {})
   const { w, fH, fK } = await twoWorld();
   await markAeOf(fK).update({ [`flags.${NS}.soulStrikeRound`]: 2, [`flags.${NS}.soulStrikeHp`]: 20, [`flags.${NS}.soulStrikeKill`]: false });
   eq("old stamp + new throw: true", await strike(w, card({ pierceMiss: true })), true);
-  ok("old stamp + new throw: old one cleared untouched, top fragment halved", fhp(fK) === 40 && stampClear(fK) && fhp(fH) === 60);
+  ok("old stamp + new throw: old one cleared untouched, top fragment lost ceil(X/2)", fhp(fK) === 40 && stampClear(fK) && fhp(fH) === 90);
 }
 ok("never a 0 HP write to any fragment across the F5 cases", noZeroFragmentWrite());
 

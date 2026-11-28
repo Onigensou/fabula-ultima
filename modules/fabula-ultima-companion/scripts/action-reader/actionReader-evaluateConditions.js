@@ -518,7 +518,7 @@ function evaluateAllyHasStatus(context, row) {
 
    Two keys share this:
      • ally_in_crisis   — any ally, summons included.
-     • player_in_crisis — players only: summons are skipped (AR.isPlayerAlly),
+     • player_in_crisis — players only: summons and Nox Servants are skipped (AR.isPlayerAlly),
        and the row's single-target pick then goes to the player in Crisis
        (see buildAndPickTargets). Written for Kalina's Remedy, which on
        ally_in_crisis tripped on a wounded summon and then healed it. */

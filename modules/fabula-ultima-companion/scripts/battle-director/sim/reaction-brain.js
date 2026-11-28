@@ -28,12 +28,23 @@ import { Journal } from "./sim-journal.js";
 import { TUNING, ELEMENTS } from "./profiles.js";
 import { ActionReaderCore as AR } from "../../action-reader/actionReader-core.js";
 import { resolvesVsMagicDefense } from "../snapshot.js";
+import { isNoxServant } from "../nox-servant.js";
+import { isOutOfPlay } from "../out-of-play.js";
+import { isInconsequential, mostSlotsWasted } from "./support-value.js";
 
 // Local copy — importing it from player-brain would close a cycle (player-brain already
 // imports protectExhausted from here).
 function isSummon(actorDoc) {
   const v = actorDoc?.system?.props?.isSummon;
   return v === true || v === "true" || v === 1 || v === "1";
+}
+
+// Nobody spends a reaction on a Nox Servant (untargetable by the boss, HP floored
+// at 1) or an out-of-play ally. Never throws.
+function cannotBenefit(actor) {
+  try { if (isNoxServant(actor)) return true; } catch { /* not a servant */ }
+  try { if (isOutOfPlay(actor)) return true; } catch { /* in play */ }
+  return false;
 }
 
 const norm = (s) => String(s ?? "").trim().toLowerCase();
@@ -183,45 +194,92 @@ function canTankIt(ar, reactorActor) {
 // picker the reaction is about to open (WHICH ally to cover), so the sim doesn't
 // fall back to blindly taking the first option.
 
-// Blanche: Protect. At most once a round, on a hit that actually hurts, and only
-// when she can take it herself without trading one problem for another.
+// Protect (Blanche, and Hina owns it too): take an ally's place.
+//
+// BEFORE (to 2026-11-28): she only stepped in when she had POSITIVE evidence the hit
+// could not hurt HER (she is IM/AB/RS to it, it missed her, its accuracy is under her
+// DEF, or her own row was <= 10 % of her max HP). She is almost never a target of the
+// action she is looking at, so "her damage" was unknown -> "she'd take the hit badly
+// herself" -> skip. Run 6: Blanche offered 73 / used 18, Hina offered 98 / used 2,
+// and 7 of 13 Soul Strike / Soulflare KOs had a Protect on offer that was declined.
+//
+// NOW: cover the ally who would DROP to 0, or be left at/below protectLowHpFraction,
+// or take a strong hit — provided the protector SURVIVES it. Her damage is estimated
+// from the victim's own row: the row is post-affinity for the victim, so it is undone
+// (/ victim multiplier) and redone with hers (x her multiplier); if she is already a
+// target too, the hit lands on her twice (the skill's own rule). Unknown affinity
+// (victim IM: raw damage unknowable) -> she does not guess.
+const AFF_X = { VU: 2, NA: 1, NE: 1, RS: 0.5, IM: 0, AB: -1 };
+
+export function protectorCost(ar, victimRow, reactorActor) {
+  const strict = takesNothingFrom(ar, reactorActor);
+  if (strict.safe) return { dmg: 0, why: strict.why };
+  const vAff = String(victimRow?.affinity ?? "NA").toUpperCase();
+  const vx = AFF_X[vAff] ?? 1;
+  if (vx <= 0) return null;                          // can't recover the raw damage
+  const raw = numOr(victimRow?.damage, 0) / vx;
+  const mine = affinityTo(reactorActor, actionElement(ar)) ?? "NA";
+  const mx = AFF_X[mine] ?? 1;
+  const own = projectedDamage(ar, reactorActor);     // already a target? -> twice
+  const extra = Math.max(0, Math.ceil(raw * Math.max(0, mx)));
+  return { dmg: extra + (own.known && !own.missed ? own.dmg : 0), why: `she'd take ~${extra}${own.known && own.dmg ? ` (+${own.dmg} already aimed at her)` : ""}` };
+}
+
 function protectPolicy({ ar, reactorActor, director }) {
   const round = director?.dCombat?.round ?? 0;
+  const myKey = `protect:${reactorActor?.uuid ?? "?"}`;
 
-  if (SimMode.spent(round, "blanche-protect") >= TUNING.protectPerRound) {
+  if (SimMode.spent(round, myKey) >= TUNING.protectPerRound) {
     return { decision: "skip", why: "already protected this round" };
   }
+  if (cannotBenefit(reactorActor)) return { decision: "skip", why: "a Nox Servant / out-of-play body can't cover anyone" };
 
-  const safe = canTankIt(ar, reactorActor);
-  if (!safe.safe) return { decision: "skip", why: "she'd take the hit badly herself" };
-
-  // ENDGAME: one enemy left, so the fight is won on action economy and the only way
-  // to lose it now is to drop somebody. She stops holding Protect for the "big" hit
-  // and starts eating anything worth eating — there is no later to save it for.
   const lastOne = (director?.dCombat?.combatants ?? [])
     .filter((c) => c.side === "enemy" && !c.isDefeatedLive?.()).length <= 1;
   const bar = lastOne ? TUNING.strongHitFractionEndgame : TUNING.strongHitFraction;
 
-  // Whom is it aimed at? Anyone but her, who is about to get hit hard.
+  const myHp = curHpOf(reactorActor), myMax = maxHpOf(reactorActor);
   const victims = rowsOf(ar)
-    .filter((r) => r?.actorUuid && r.actorUuid !== reactorActor?.uuid)
+    .filter((r) => r?.actorUuid && r.actorUuid !== reactorActor?.uuid && r.hit !== false && numOr(r.damage, 0) > 0)
     .map((r) => ({ row: r, actor: rowActor(r, director) }))
-    // Never step in front of a SUMMON. A phantasm exists to be spent; taking a hit for
-    // one trades a real body for a disposable one, which is the wrong way round.
-    .filter((v) => v.actor && !isSummon(v.actor) && isStrongHit(v.row, v.actor, bar));
+    // Never a summon (built to be spent), a Nox Servant or an out-of-play ally.
+    .filter((v) => v.actor && !isSummon(v.actor) && !cannotBenefit(v.actor))
+    .map((v) => {
+      const after = curHpOf(v.actor) - numOr(v.row.damage, 0);
+      const max = maxHpOf(v.actor);
+      const vdc = (director?.dCombat?.combatants ?? []).find((c) => c.tokenUuid === v.row?.tokenUuid) ?? { actorDoc: v.actor };
+      return { ...v, after, inconsequential: isInconsequential(vdc), drops: after <= 0, low: max > 0 && after / max <= TUNING.protectLowHpFraction, strong: isStrongHit(v.row, v.actor, bar) };
+    })
+    .filter((v) => v.drops || v.low || v.strong);
 
   if (!victims.length) return { decision: "skip", why: "nothing worth stepping in front of" };
 
-  // Cover whoever is closest to dying.
-  victims.sort((a, b) => (curHpOf(a.actor) - numOr(a.row.damage, 0)) - (curHpOf(b.actor) - numOr(b.row.damage, 0)));
-  const pick = victims[0];
+  // Worst first: a KO, then whoever is left lowest.
+  // A PC always ranks ahead of a companion that deals no damage (King Gorger): a body whose
+  // loss costs nothing is covered only as a last, nearly free, favour (see below).
+  victims.sort((a, b) => (Number(a.inconsequential) - Number(b.inconsequential)) || (Number(b.drops) - Number(a.drops)) || (a.after / Math.max(1, maxHpOf(a.actor))) - (b.after / Math.max(1, maxHpOf(b.actor))));
 
-  SimMode.spend(round, "blanche-protect");
-  return {
-    decision: "apply",
-    why: `covering ${pick.actor.name} (${numOr(pick.row.damage, 0)} incoming) — ${safe.why}`,
-    hint: { actorUuid: pick.actor.uuid, tokenUuid: pick.row.tokenUuid ?? null, label: pick.actor.name },
-  };
+  for (const pick of victims) {
+    const cost = protectorCost(ar, pick.row, reactorActor);
+    if (!cost) continue;
+    if (pick.inconsequential) {
+      // no PC needed it (they sort first), and it must be a KO that costs her next to nothing
+      if (!pick.drops || cost.dmg > myMax * TUNING.companionProtect.maxCostFraction) continue;
+    }
+    const left = myHp - cost.dmg;
+    // She must survive it: above 0 and above the floor fraction, unless it saves a KO
+    // and she still stands (a body on the field either way beats a body on the floor).
+    const floor = pick.drops ? 1 : Math.max(1, Math.ceil(myMax * TUNING.protectorFloorFraction));
+    if (left < floor) continue;
+    SimMode.spend(round, myKey);
+    SimMode.spend(round, "blanche-protect");   // the party flag Hina's heal gate reads
+    return {
+      decision: "apply",
+      why: `covering ${pick.actor.name}${pick.inconsequential ? " (no-damage companion, nearly free)" : ""} (${numOr(pick.row.damage, 0)} incoming${pick.drops ? ", would drop" : pick.low ? ", would be left low" : ""}) — ${cost.why}, she keeps ${left}`,
+      hint: { actorUuid: pick.actor.uuid, tokenUuid: pick.row.tokenUuid ?? null, label: pick.actor.name },
+    };
+  }
+  return { decision: "skip", why: "she would not survive covering anyone worth covering" };
 }
 
 // Hina: Prophetic Defender. Pull a MULTI-target action onto herself — but only
@@ -430,8 +488,64 @@ function barragePolicy() {
 // Potion Rain turns Zarg's consumable into an area effect — one turn, the whole
 // party topped up. Free, and it only ever fires on an item he was already using, so
 // there is nothing to weigh: take it.
-function potionRainPolicy() {
-  return { decision: "apply", why: "spreads the potion across the party" };
+function potionRainPolicy({ director }) {
+  // 2026-11-29: not when MOST of the slots would land on Nox Servants, full-HP/MP allies or
+  // out-of-play bodies (run 7: 12 splashes reached Servants). Slots = the party side.
+  const party = (director?.dCombat?.combatants ?? []).filter((c) => c.side !== "enemy" && !c.isDefeatedLive?.());
+  const isSup = (c) => !!c?.actorDoc && !isSummon(c.actorDoc) && !cannotBenefit(c.actorDoc);
+  const m = mostSlotsWasted(party, isSup, { wasteFraction: TUNING.potionRainWasteFraction });
+  if (m.wasted) return { decision: "skip", why: `only ${m.useful} of ${m.slots} slots would help (Servants / full HP and MP)` };
+  return { decision: "apply", why: `spreads the potion: ${m.useful} of ${m.slots} slots help` };
+}
+
+// Hina: Fugitive Experiment. An OPTIONAL cost waiver paid in a self-harm counter
+// (Instability; 10 of it drops her to 0 HP). A player is asked and declines while the
+// normal price is payable; the sim's blanket default `apply` burned it on every spell
+// and killed her by round 3. GENERAL rule (see isSelfHarmWaiver): any ask-mode carrier
+// whose own effect_table both waives a cost (adjust_cost subtract) and ADDS charges to
+// self (adjust_charges add, target self). Fugitive Experiment is also named in POLICIES
+// so it still works if its effect rows are ever renamed.
+export function isSelfHarmWaiver(carrierDoc) {
+  const rows = Object.values(carrierDoc?.system?.props?.effect_table ?? {}).filter((r) => r && !r.$deleted);
+  const waives = rows.some((r) => r.effect_kind === "adjust_cost" && norm(r.cost_operation) === "subtract");
+  const harms = rows.some((r) => r.effect_kind === "adjust_charges" && norm(r.charge_operation) === "add"
+    && (!r.target_ref || norm(r.target_ref) === "self"));
+  return waives && harms;
+}
+
+function selfHarmWaiverPolicy({ ar, reactorActor, carrierName }) {
+  const c = ar?.costSerialized ?? {};
+  const props = reactorActor?.system?.props ?? {};
+  const price = [["hp", "current_hp"], ["mp", "current_mp"], ["ip", "current_ip"]]
+    .map(([k, prop]) => ({ k, need: numOr(c[k], 0), have: numOr(props[prop], 0) }))
+    .filter((x) => x.need > 0);
+  if (!price.length) return { decision: "skip", why: "nothing to waive" };
+  // HP must stay above 0 after paying; MP/IP just need to cover it.
+  const short = price.find((x) => (x.k === "hp" ? x.have <= x.need : x.have < x.need));
+  if (short) return { decision: "apply", why: `cannot pay ${short.need} ${short.k.toUpperCase()} (has ${short.have}) - ${carrierName} is the only way` };
+  return { decision: "skip", why: `can pay ${price.map((x) => `${x.need} ${x.k.toUpperCase()}`).join(" + ")}; declines the self-harm waiver` };
+}
+
+// Cataclysm: an MP overcharge on her spell (+5 damage per 10 MP, the sim's prompt
+// takes the max). Inside a Bimagus free cast it is paid from the Bimagus budget, not
+// her MP, and it is what lets the SECOND spell exist (the Encore cap is half the first
+// spell's cost, overcharge included) — so there it is always taken. On a normal cast
+// it costs real MP: taken only if she keeps enough for her next Bimagus.
+// Run 6: applied 22 times by the run default, always inside Iceberg.
+function overchargePolicy({ ar, reactorActor, carrierName }) {
+  const landing = rowsOf(ar).filter((r) => r?.hit !== false);
+  if (rowsOf(ar).length && !landing.length) return { decision: "skip", why: "nothing is landing" };
+  if (landing.length && landing.every((r) => ["IM", "AB"].includes(String(r?.affinity ?? "NA").toUpperCase()))) {
+    return { decision: "skip", why: "every target ignores it" };
+  }
+  const budgetCast = ar?.actionIsFreeCast === true
+    || (reactorActor?.effects ?? []).some?.((e) => !e?.disabled && /bimagus/i.test(String(e?.name ?? "")));
+  if (budgetCast) return { decision: "apply", why: `${carrierName} inside a free double cast — paid from its budget` };
+  const mp = numOr(reactorActor?.system?.props?.current_mp, 0);
+  const cost = numOr(ar?.costSerialized?.mp, 0);
+  const left = mp - cost - TUNING.overchargeMaxMp;
+  if (left >= TUNING.overchargeMpReserve) return { decision: "apply", why: `${carrierName}: keeps ${left} MP` };
+  return { decision: "skip", why: `${carrierName}: would leave ${left} MP (< ${TUNING.overchargeMpReserve})` };
 }
 
 const POLICIES = {
@@ -453,6 +567,12 @@ const POLICIES = {
 
   // Economy.
   "potion rain": potionRainPolicy,
+
+  // MP overcharge riders.
+  "cataclysm": overchargePolicy,
+
+  // Optional cost waivers paid in self-harm.
+  "fugitive experiment": selfHarmWaiverPolicy,
 };
 
 // ── Public ───────────────────────────────────────────────────────────────────
@@ -505,7 +625,12 @@ export function decideReactions({ cardReactions, ar, director, decided }) {
       out.push({ rowKey: p.rowKey, carrierUuid: p.carrierUuid, decision: "apply" });
       continue;
     }
-    const policy = POLICIES[name];
+    let policy = POLICIES[name];
+    if (!policy) {
+      let carrierDoc = null;
+      try { carrierDoc = p.carrierUuid ? globalThis.fromUuidSync?.(p.carrierUuid) : null; } catch { carrierDoc = null; }
+      if (isSelfHarmWaiver(carrierDoc)) policy = selfHarmWaiverPolicy;
+    }
 
     if (!policy) {
       SimMode.note("reaction", `${reactorActor.name}: ${p.carrierName} → ${fallback} (no policy; run default)`);
