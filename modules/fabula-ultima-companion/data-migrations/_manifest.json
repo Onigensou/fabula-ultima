@@ -853,6 +853,70 @@
     {
       "key": "2026-11-27-condition-sleep-stunned-fields",
       "path": "data-migrations/2026-11-27-condition-sleep-stunned-fields.js"
+    },
+    {
+      "key": "2026-11-28-berserker-gear",
+      "path": "data-migrations/2026-11-28-berserker-gear.js"
+    },
+    {
+      "key": "2026-11-28-crysta-heal-reversal-exempt",
+      "path": "data-migrations/2026-11-28-crysta-heal-reversal-exempt.js"
+    },
+    {
+      "key": "2026-11-28-botc-minion-zombie",
+      "path": "data-migrations/2026-11-28-botc-minion-zombie.js"
+    },
+    {
+      "key": "2026-11-28-forget-me-nut-out-of-battle",
+      "path": "data-migrations/2026-11-28-forget-me-nut-out-of-battle.js"
+    },
+    {
+      "key": "2026-11-28-adaptive-defense-miss-source",
+      "path": "data-migrations/2026-11-28-adaptive-defense-miss-source.js"
+    },
+    {
+      "key": "2026-11-28-asura-update",
+      "path": "data-migrations/2026-11-28-asura-update.js"
+    },
+    {
+      "key": "2026-11-28-deva-anims",
+      "path": "data-migrations/2026-11-28-deva-anims.js"
+    },
+    {
+      "key": "2026-11-28-deva-tuning",
+      "path": "data-migrations/2026-11-28-deva-tuning.js"
+    },
+    {
+      "key": "2026-11-28-opportunity-charms",
+      "path": "data-migrations/2026-11-28-opportunity-charms.js"
+    },
+    {
+      "key": "2026-11-28-deva-form-lines",
+      "path": "data-migrations/2026-11-28-deva-form-lines.js"
+    },
+    {
+      "key": "2026-11-28-deva-playtest-fixes",
+      "path": "data-migrations/2026-11-28-deva-playtest-fixes.js"
+    },
+    {
+      "key": "2026-11-28-adaptive-defense-hits-only",
+      "path": "data-migrations/2026-11-28-adaptive-defense-hits-only.js"
+    },
+    {
+      "key": "2026-11-28-asura-enchant-gate",
+      "path": "data-migrations/2026-11-28-asura-enchant-gate.js"
+    },
+    {
+      "key": "2026-11-28-missile-fist-field-object",
+      "path": "data-migrations/2026-11-28-missile-fist-field-object.js"
+    },
+    {
+      "key": "2026-11-28-deva-area-skills",
+      "path": "data-migrations/2026-11-28-deva-area-skills.js"
+    },
+    {
+      "key": "2026-11-28-botc-untoll-minion-only",
+      "path": "data-migrations/2026-11-28-botc-untoll-minion-only.js"
     }
   ]
 }
