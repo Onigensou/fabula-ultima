@@ -32,7 +32,7 @@ The other 15 symbols, and Personal Touch, Magic Symbols, Mirage, Arcane Mark, Cl
 
 ## Tests
 - Runner checks `tools/snapshot-runner/checks/symbolist-w2.js, w2b, w2c, w3, w3b, w4`: every symbol and skill, Growth's count, Rebellion's critical, a free attack that misses, copies on two enemies hit.
-- Skill gate (compute): 0 changed. Simulate stage, branch against main: 693 of 713 identical; the rest are timeouts under load and random picks (statuses, dice, battle-log order).
+- Compute: 713 of 713 identical with v1.0.708 loaded (the runner, not `skill-regression check --code`, which ignores the branch). Simulate: 703 of 713 (main against itself 706); the rest are timeouts and random picks.
 - First boot on a copy of the world: the three migrations ran, a second run changed nothing.
 - **Two real clients** (GM + a player as Zarg, copy of the world): picker with texts and the true cost, plate slots, destroying from the plate, the limit prompt, the Sacrifice prompt, the Creation prompt on a Remedy at 0 IP, Elements offered on Hina's spell (Zarg paid 16 MP, Ice became Fire), Magic Symbols (Zarg cast Hina's Iceberg, the symbol was spent), Forbiddance (Objective).
 - GPU playback of every new move type: 57-59 fps, lengths within about 130 ms of plan.
