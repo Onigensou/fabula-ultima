@@ -22,6 +22,8 @@
 // - Only the primary GM runs this (two GM clients are normal in a real session;
 //   an ungated run rolls and awards twice).
 // - Only the Movement Control MAIN CONTROLLER (or any GM) can touch the screens.
+//   The picker is stricter: the controller alone (a hand-off mid-pick moves it),
+//   and a GM only after pressing Take over. It also has no time limit.
 //   Everyone else gets the same overlay in spectator state. The GM holds a
 //   first-response-wins lock per screen so a GM click and a controller click
 //   can't both resolve it.
@@ -29,7 +31,8 @@
 // FAILURE POLICY
 // Once a winner is locked the tile is consumed, and once a Skeletal Key is
 // spent a winner WILL be locked — so from either point on the party MUST end up
-// with the reward. Every await has a timeout and a safe default, and the finally
+// with the reward. Every await has a timeout and a safe default
+// (the picker aside: it waits for the party), and the finally
 // block locks a random pick (if a key was spent), clears the tile, and grants to
 // Party Inventory if the flow died before awarding.
 // ============================================================================
@@ -48,6 +51,11 @@
   // Screens are broadcast so spectators see the decision happen.
   const MSG_SHOW  = "ONI_TRF_SHOW";   // GM     -> all    { screen, requestId, payload, controllerUserId }
   const MSG_PICK  = "ONI_TRF_PICK";   // client -> GM     { screen, requestId, choice, userId }
+  const MSG_AUTH  = "ONI_TRF_AUTH";   // GM     -> all    picker: { requestId, authority }
+  const MSG_CONSIDER = "ONI_TRF_CONSIDER"; // picker -> all  { requestId, userId, tableResultId }
+  const MSG_TAKE  = "ONI_TRF_TAKE";   // any GM -> GM     picker: { requestId, userId, take }
+  const MSG_FAIL  = "ONI_TRF_FAIL";   // client -> GM     picker could not open
+  const MSG_SYNC  = "ONI_TRF_SYNC";   // client -> GM     just loaded: is a picker open?
   const MSG_CLOSE = "ONI_TRF_CLOSE";  // GM     -> all    { screen, requestId, keep }
   const MSG_END   = "ONI_TRF_END";    // GM     -> all    { requestId }  sequence over: drop stage + dim
 
@@ -55,7 +63,9 @@
   const RECIPIENT_TIMEOUT_MS  = 60000;
   const EQUIP_TIMEOUT_MS      = 45000;
   const KEY_PROMPT_TIMEOUT_MS = 30000;   // default: spin, key kept
-  const PICKER_TIMEOUT_MS     = 90000;   // default: random pick from the pool (key already spent)
+  // The picker has no budget: it once ran out at 90 s while the party was still
+  // talking, and took an item at random (session 2026-11-28).
+  const PICKER_AUTHORITY_POLL_MS = 1500; // how soon a controller hand-off reaches an open picker
 
   const DEFAULT_POOL_SIZE = 8;
   const DEFAULT_SPIN_MS   = 6000;
@@ -106,7 +116,9 @@
   // Tiles with a flow in progress (GM-side re-entry guard).
   const _busy = new Set();
 
-  // Open screens awaiting a decision: `${requestId}:${screen}` -> finish(choice, reason)
+  // Open screens awaiting a decision: `${requestId}:${screen}` -> entry
+  //   { screen, requestId, payload, fallback, finish(choice, reason), controllerUserId }
+  // and for the picker also { authority, failed, poll }.
   const _pending = new Map();
 
   // --------------------------------------------------------------------------
@@ -195,16 +207,23 @@
     return { cur, max };
   }
 
-  // The Movement Control main controller — the only player allowed to drive the
-  // screens. GMs are always eligible on top of this.
-  function resolveControllerUserId(explicit) {
-    if (explicit) return explicit;
+  // The Movement Control main controller, read the way Movement Control itself
+  // answers it (its stored controller), so it always agrees with who may move the
+  // party. Null when nobody is eligible.
+  async function liveControllerUserId() {
     try {
       const api = globalThis.__ONI_MOVEMENT_CONTROL_API__
         ?? globalThis.FUCompanion?.api?.MovementControl
         ?? null;
-      return api?.getLastSnapshot?.()?.resolvedController?.userId ?? null;
+      const live = await api?.getCurrentControllerUser?.();
+      return live?.userId ?? api?.getLastSnapshot?.()?.resolvedController?.userId ?? null;
     } catch { return null; }
+  }
+
+  // The only player allowed to drive the screens. GMs are eligible on top of
+  // this (on the picker, after Take over).
+  async function resolveControllerUserId(explicit) {
+    return (await liveControllerUserId()) ?? explicit ?? null;
   }
 
   // --------------------------------------------------------------------------
@@ -341,6 +360,7 @@
 
   /**
    * Show a screen on every client, accept exactly one answer, close everywhere.
+   * @param {number|null} [timeoutMs]  null waits for an answer (the picker)
    * @param {boolean} [keepOnClose]  tell the screen to stay up when it resolves
    *   (the picker's ring, which the reveal adopts). A flow teardown still closes it.
    * @returns {Promise<{choice:any, reason:string}>}
@@ -363,7 +383,7 @@
         if (done) return;                    // first response wins
         done = true;
         _pending.delete(key);
-        try { clearTimeout(timer); } catch {}
+        try { clearTimeout(timer); clearInterval(entry.poll); } catch {}
 
         const keep = !!keepOnClose && reason !== "flow-ended";
         emit(MSG_CLOSE, { screen, requestId, keep });
@@ -373,8 +393,11 @@
         resolve({ choice: choice ?? fallback, reason });
       };
 
-      _pending.set(key, finish);
-      timer = setTimeout(() => finish(fallback, "timeout"), timeoutMs);
+      const entry = { screen, requestId, payload: shown, fallback, finish, controllerUserId };
+      _pending.set(key, entry);
+      if (timeoutMs != null) timer = setTimeout(() => finish(fallback, "timeout"), timeoutMs);
+
+      if (screen === "picker") { openPicker(entry); return; }
 
       // Spectators + the controller.
       emit(MSG_SHOW, { screen, requestId, payload: shown, controllerUserId });
@@ -395,6 +418,130 @@
         finish(fallback, "ui-error");
       }
     });
+  }
+
+  // --------------------------------------------------------------------------
+  // Picker — one user's clicks count, and it waits for them
+  // --------------------------------------------------------------------------
+  const userName = (id) => (id && game.users?.get?.(id)?.name) || null;
+
+  function authorityFor(userId, takenOver = false) {
+    // Nobody eligible (a GM running the dungeon alone): the host picks.
+    const id = userId ?? game.user?.id ?? null;
+    return { userId: id, name: userName(id), takenOver };
+  }
+
+  // Host side of a picker message: the entry it is about, if it is open.
+  const pickerEntry = (requestId) => _pending.get(`${requestId}:picker`) ?? null;
+
+  function setPickerAuthority(entry, authority) {
+    const prev = entry.authority;
+    if (prev?.userId === authority.userId && prev?.takenOver === authority.takenOver) return;
+    log("picker authority:", prev?.name, "→", authority.name, authority.takenOver ? "(GM took over)" : "");
+    entry.authority = authority;
+    entry.payload.authority = authority;
+    if (prev?.userId !== authority.userId) entry.payload.considering = null;
+    emit(MSG_AUTH, { requestId: entry.requestId, authority });
+    try { localUiFor("picker")?.setAuthority?.(entry.requestId, authority); }
+    catch (e) { warn("setAuthority failed:", e); }
+  }
+
+  function pickerTake(requestId, userId, take) {
+    const entry = pickerEntry(requestId);
+    if (!entry || !game.users?.get?.(userId)?.isGM) return;
+    if (take) setPickerAuthority(entry, authorityFor(userId, true));
+    else if (entry.authority?.userId === userId) setPickerAuthority(entry, authorityFor(entry.controllerUserId));
+  }
+
+  function pickerConsider(requestId, userId, tableResultId) {
+    const entry = pickerEntry(requestId);
+    if (entry && entry.authority?.userId === userId) entry.payload.considering = tableResultId ?? null;
+  }
+
+  function pickerChoice(requestId, userId, choice) {
+    const entry = pickerEntry(requestId);
+    if (!entry) return;
+    const known = entry.payload.displayPool?.some((r) => r.tableResultId && r.tableResultId === choice?.tableResultId);
+    if (entry.authority?.userId !== userId || !known) {
+      warn("rejected picker choice", { from: userName(userId), pickIsWith: entry.authority?.name, choice });
+      return;   // that client's screen unlocks itself
+    }
+    entry.finish(choice, `client:${userName(userId) ?? userId}`);
+  }
+
+  function pickerFailed(requestId, userId) {
+    const entry = pickerEntry(requestId);
+    if (!entry) return;
+    warn("picker could not open for", userName(userId));
+    entry.failed.add(userId);
+    const hostFailed = entry.failed.has(game.user?.id);
+    const pickerIsOut = entry.failed.has(entry.authority?.userId);
+    if (hostFailed && pickerIsOut) {
+      // Nobody can pick, and the host has no screen to take over with: the spent
+      // key still has to become a reward.
+      entry.finish(entry.fallback, "ui-missing");
+    } else if (pickerIsOut) {
+      ui.notifications?.warn?.(`The reward picker could not open for ${entry.authority?.name ?? "the controller"}. Use Take over to pick for them.`);
+    }
+  }
+
+  // Callbacks for this client's own copy of the picker. The host acts directly;
+  // every other client goes through the socket.
+  function pickerHandlers(requestId) {
+    const me = game.user?.id;
+    const toHost = (type, data, onHost) => {
+      if (isPrimaryGM()) onHost();
+      else emit(type, { requestId, userId: me, ...data });
+    };
+    return {
+      onChoice: (choice) => toHost(MSG_PICK, { screen: "picker", choice }, () => pickerChoice(requestId, me, choice)),
+      onTakeOver: (take) => toHost(MSG_TAKE, { take }, () => pickerTake(requestId, me, take)),
+      onFail: () => toHost(MSG_FAIL, {}, () => pickerFailed(requestId, me)),
+      onConsider: (tableResultId) => {
+        emit(MSG_CONSIDER, { requestId, userId: me, tableResultId });   // watchers + host
+        if (isPrimaryGM()) pickerConsider(requestId, me, tableResultId);
+      },
+    };
+  }
+
+  function showPickerLocal(requestId, payload) {
+    const handlers = pickerHandlers(requestId);
+    const picker = localUiFor("picker");
+    if (!picker?.show) { handlers.onFail(); return; }
+    try {
+      Promise.resolve(picker.show({ payload, requestId, ...handlers }))
+        .catch((e) => { warn("picker UI threw:", e); handlers.onFail(); });
+    } catch (e) {
+      warn("picker UI failed:", e);
+      handlers.onFail();
+    }
+  }
+
+  function openPicker(entry) {
+    entry.failed = new Set();
+    entry.authority = authorityFor(entry.controllerUserId);
+    entry.payload.authority = entry.authority;
+    entry.payload.considering = null;
+
+    emit(MSG_SHOW, { screen: "picker", requestId: entry.requestId, payload: entry.payload });
+    showPickerLocal(entry.requestId, entry.payload);
+
+    // Movement Control can hand the party to somebody else while the picker is
+    // open (the controller leaves, or passes it on); the pick goes with it.
+    let busy = false;
+    entry.poll = setInterval(async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const live = await liveControllerUserId();
+        if (pickerEntry(entry.requestId) !== entry) return;
+        if (live) entry.controllerUserId = live;
+        const a = entry.authority;
+        // A GM who took over keeps it until they give it back, or leave.
+        if (a.takenOver && game.users?.get?.(a.userId)?.active) return;
+        setPickerAuthority(entry, authorityFor(entry.controllerUserId));
+      } finally { busy = false; }
+    }, PICKER_AUTHORITY_POLL_MS);
   }
 
   // --------------------------------------------------------------------------
@@ -516,7 +663,7 @@
       return { ok: false, reason: "core-missing" };
     }
 
-    const decider = resolveControllerUserId(controllerUserId);
+    const decider = await resolveControllerUserId(controllerUserId);
     const { db, dbUuid } = await getDb();
     const autoRoute = await readAutoRouteOption(db);
     const members = await resolvePartyMembers(db);
@@ -531,7 +678,7 @@
     let recipientActorUuid = null;
     let keyUse = null;   // { remaining } once a Skeletal Key has been spent
 
-    // A timed-out picker still spent the key; say so rather than claim a choice.
+    // A picker that died still spent the key; say so rather than claim a choice.
     const chatNote = () => !keyUse ? ""
       : packet?.chosen === false
         ? `Skeletal Key used, picked at random (${keyUse.remaining} left)`
@@ -604,7 +751,7 @@
             screen: "picker",
             requestId,
             controllerUserId: decider,
-            timeoutMs: PICKER_TIMEOUT_MS,
+            timeoutMs: null,   // the party decides in its own time
             fallback: { tableResultId: null },
             keepOnClose: true,
             payload: {
@@ -775,7 +922,7 @@
         for (const screen of ALL_SCREENS) {
           const k = `${id}:${screen}`;
           if (_pending.has(k)) {
-            try { _pending.get(k)(null, "flow-ended"); } catch {}
+            try { _pending.get(k).finish(null, "flow-ended"); } catch {}
           }
         }
       }
@@ -829,7 +976,7 @@
     try { item = await fromUuid(itemUuid); } catch {}
     if (!item) return { ok: false, reason: "item-not-found" };
 
-    const decider = resolveControllerUserId(controllerUserId);
+    const decider = await resolveControllerUserId(controllerUserId);
     const { db, dbUuid } = await getDb();
     if (!dbUuid) return { ok: false, reason: "no-db" };
     const autoRoute = await readAutoRouteOption(db);
@@ -904,7 +1051,7 @@
       for (const screen of ALL_SCREENS) {
         const k = `${packet.requestId}:${screen}`;
         if (_pending.has(k)) {
-          try { _pending.get(k)(null, "flow-ended"); } catch {}
+          try { _pending.get(k).finish(null, "flow-ended"); } catch {}
         }
       }
       globalThis.ONI?.TreasureRoulette?.UIKit?.stage?.clear?.();
@@ -1038,6 +1185,15 @@
           // same as the primary.
           if (isPrimaryGM()) return;
 
+          if (screen === "picker") {
+            // A re-send (see MSG_SYNC) is for the client that just loaded.
+            const { onlyUserId } = msg.payload;
+            if (onlyUserId && onlyUserId !== game.user?.id) return;
+            if (localUiFor("picker")?.openRequestId?.() === requestId) return;
+            showPickerLocal(requestId, payload);
+            return;
+          }
+
           const interactive = !!game.user?.isGM || (!!controllerUserId && game.user?.id === controllerUserId);
           const uiApi = localUiFor(screen);
           if (!uiApi?.show) return;
@@ -1065,6 +1221,35 @@
           return;
         }
 
+        // ── Picker: whose pick it is, and what they are looking at ─────────
+        if (msg.type === MSG_AUTH) {
+          const { requestId, authority } = msg.payload ?? {};
+          localUiFor("picker")?.setAuthority?.(requestId, authority ?? {});
+          return;
+        }
+        if (msg.type === MSG_CONSIDER) {
+          const { requestId, userId, tableResultId } = msg.payload ?? {};
+          if (isPrimaryGM()) pickerConsider(requestId, userId, tableResultId);
+          localUiFor("picker")?.setConsidering?.(requestId, tableResultId ?? null, userId);
+          return;
+        }
+        if (msg.type === MSG_TAKE) {
+          if (isPrimaryGM()) pickerTake(msg.payload?.requestId, msg.payload?.userId, !!msg.payload?.take);
+          return;
+        }
+        if (msg.type === MSG_FAIL) {
+          if (isPrimaryGM()) pickerFailed(msg.payload?.requestId, msg.payload?.userId);
+          return;
+        }
+        if (msg.type === MSG_SYNC) {
+          if (!isPrimaryGM()) return;
+          for (const e of _pending.values()) {
+            if (e.screen !== "picker") continue;
+            emit(MSG_SHOW, { screen: "picker", requestId: e.requestId, payload: e.payload, onlyUserId: msg.payload?.userId });
+          }
+          return;
+        }
+
         if (msg.type === MSG_CLOSE) {
           const { screen, keep } = msg.payload ?? {};
           try { localUiFor(screen)?.hide?.({ keep: !!keep }); } catch {}
@@ -1076,18 +1261,21 @@
           if (!isPrimaryGM()) return;
           const { screen, requestId, choice, userId } = msg.payload ?? {};
 
-          const finish = _pending.get(`${requestId}:${screen}`);
-          if (!finish) return;   // already resolved, or never ours
+          const entry = _pending.get(`${requestId}:${screen}`);
+          if (!entry) return;   // already resolved, or never ours
 
-          // Only the main controller (or a GM) may decide.
-          const decider = resolveControllerUserId(null);
+          if (screen === "picker") { pickerChoice(requestId, userId, choice); return; }
+
+          // Only the main controller (or a GM) may decide — the same user whose
+          // screen was opened interactive, or a legitimate answer would be lost.
+          const decider = entry.controllerUserId;
           const user = game.users?.get?.(userId) ?? null;
           if (!user?.isGM && userId !== decider) {
             warn(`rejected ${screen} pick from non-controller`, { userId, decider });
             return;
           }
 
-          finish(choice, `client:${user?.name ?? userId}`);
+          entry.finish(choice, `client:${user?.name ?? userId}`);
           return;
         }
       } catch (e) {
@@ -1101,7 +1289,11 @@
   // --------------------------------------------------------------------------
   // Install
   // --------------------------------------------------------------------------
-  Hooks.once("ready", () => { installSocket(); });
+  Hooks.once("ready", () => {
+    installSocket();
+    // Loaded (or reloaded) while the party is choosing: ask for the open picker.
+    if (!isPrimaryGM()) emit(MSG_SYNC, { userId: game.user?.id });
+  });
 
   const api = {
     run,

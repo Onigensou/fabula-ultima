@@ -26,12 +26,15 @@
   const MSG_TRIGGER = "DP_TRIGGER_TREASURE";
   const MSG_DONE    = "DP_TREASURE_DONE";
 
-  // Hard ceiling on how long a player client will block waiting for the GM's
-  // flow. The flow's own budgets sit under this — worst case with a Skeletal Key
-  // is 30s key prompt + 90s picker + 60s recipient + 45s equip + reveal, about
-  // 230s. If it is ever hit, something is wrong GM-side and freeing the player's
-  // turn is better than freezing the party.
+  const MSG_ALIVE   = "DP_TREASURE_ALIVE";
+
+  // How long a player client blocks WITHOUT hearing from the GM's flow. The flow
+  // itself may take as long as the party likes (the Skeletal Key picker has no
+  // time limit), so the GM sends a keepalive while it runs and each one restarts
+  // this clock. Running out means the GM is gone, and freeing the player's turn is
+  // then better than freezing the party.
   const PLAYER_WAIT_TIMEOUT_MS = 300000;
+  const KEEPALIVE_MS           = 30000;
 
   if (!DP?.TileEventRegistry) {
     console.warn(TAG, "TileEventRegistry not ready.");
@@ -40,7 +43,7 @@
 
   const getFlow = () => window["oni.TreasureRoulette.Flow"] ?? null;
 
-  // requestKey -> resolve fn, for player clients awaiting the GM's DONE.
+  // requestKey -> { finish, restart }, for player clients awaiting the GM's DONE.
   const _waiting = new Map();
 
   function waitKey(sceneId, tileId) {
@@ -81,11 +84,16 @@
           return;
         }
 
+        const alive = setInterval(() => {
+          game.socket.emit(SOCKET_CH, { type: MSG_ALIVE, payload: { sceneId, tileId } });
+        }, KEEPALIVE_MS);
+
         try {
           await flow.run({ tileDoc, tokenDoc, scene, dpTypeKey, controllerUserId, keyDecision: keyDecision ?? null });
         } catch (e) {
           console.error(TAG, "TR.Flow.run (socket) failed:", e);
         } finally {
+          clearInterval(alive);
           game.socket.emit(SOCKET_CH, { type: MSG_DONE, payload: { sceneId, tileId } });
         }
         return;
@@ -94,12 +102,14 @@
       // ── Triggering player: unblock the turn ───────────────────────────────
       if (msg.type === MSG_DONE) {
         const { sceneId, tileId } = msg.payload ?? {};
-        const key = waitKey(sceneId, tileId);
-        const resolve = _waiting.get(key);
-        if (resolve) {
-          _waiting.delete(key);
-          resolve();
-        }
+        _waiting.get(waitKey(sceneId, tileId))?.finish();
+        return;
+      }
+
+      // ── Triggering player: the GM is still on it ──────────────────────────
+      if (msg.type === MSG_ALIVE) {
+        const { sceneId, tileId } = msg.payload ?? {};
+        _waiting.get(waitKey(sceneId, tileId))?.restart();
         return;
       }
     });
@@ -148,14 +158,23 @@
       const key = waitKey(scene?.id, tileDoc?.id);
 
       const done = new Promise((resolve) => {
-        _waiting.set(key, resolve);
-        setTimeout(() => {
-          if (_waiting.has(key)) {
-            _waiting.delete(key);
-            console.warn(TAG, "timed out waiting for GM to finish the loot flow.");
+        let timer = null;
+        const wait = {
+          finish: () => {
+            clearTimeout(timer);
+            if (_waiting.get(key) === wait) _waiting.delete(key);
             resolve();
-          }
-        }, PLAYER_WAIT_TIMEOUT_MS);
+          },
+          restart: () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+              console.warn(TAG, "lost contact with the GM's loot flow.");
+              wait.finish();
+            }, PLAYER_WAIT_TIMEOUT_MS);
+          },
+        };
+        _waiting.set(key, wait);
+        wait.restart();
       });
 
       game.socket.emit(SOCKET_CH, {
