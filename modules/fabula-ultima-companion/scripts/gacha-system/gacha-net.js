@@ -146,9 +146,13 @@ export function announceStart(count, { bannerId = null, bannerName = "" } = {}) 
  * The roller's reveal was dismissed: the machine is free. Sent by the roller
  * only. Sockets do not echo, so the local side (and, when the roller IS the
  * primary GM, the lock) is handled here too.
+ *
+ * @param {{failed?: boolean, unplayed?: boolean}} [how]
+ *   failed    the wish itself failed: there is nothing to reveal
+ *   unplayed  this client shows no reveal (VFX off), so watchers are mid-show
  */
-export function announceEnd() {
-  const msg = { type: GACHA.MSG.REVEAL_END, byUserId: game.user.id };
+export function announceEnd({ failed = false, unplayed = false } = {}) {
+  const msg = { type: GACHA.MSG.REVEAL_END, byUserId: game.user.id, failed, unplayed };
   emit(msg);
   if (isPrimaryGM()) releaseMachine(game.user.id);
   _onEnd?.(msg);

@@ -364,6 +364,7 @@
       // World-map Travel tile threat — blank = the scene's Threat Level
       const travelThreat = tileDoc?.getFlag?.(MODULE_ID, `${pathingKey}.travelThreat`) ?? "";
       const clearedSwitch = tileDoc?.getFlag?.(MODULE_ID, `${pathingKey}.clearedSwitch`) ?? "";
+      const expireSwitch = String(tileDoc?.getFlag?.(MODULE_ID, `${pathingKey}.expireSwitch`) ?? "");
       const storyBattleRaw = tileDoc?.getFlag?.(MODULE_ID, `${pathingKey}.storyBattle`);
       const storyBattle = storyBattleRaw === true || storyBattleRaw === "true";
       // Fixed battle: Encounter-row syntax ("Goblin, Goblin, Random"), read GM-side
@@ -665,6 +666,18 @@
             Fixed battles only. Winning turns this Event System switch ON, and while it is ON the tile no
             longer fights — a one-time battle. Put the same name in <b>Cleared when switch</b> to stamp
             the tile ✓ Cleared. Blank = it fights on every landing.
+          </p>
+        </div>
+
+        <div class="form-group">
+          <label>Expire when switch is ON</label>
+          <div class="form-fields">
+            <input type="text" name="flags.${MODULE_ID}.${pathingKey}.expireSwitch"
+                   value="${esc(expireSwitch)}" placeholder="e.g. Rakshasa Defeated" />
+          </div>
+          <p class="notes">
+            Story / Final Story tiles only. The tile greys out when this Event System switch turns ON
+            instead of on landing (e.g. a boss the party can still walk away from). Blank = on landing.
           </p>
         </div>
 

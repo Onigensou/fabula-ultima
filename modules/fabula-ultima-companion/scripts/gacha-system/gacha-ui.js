@@ -23,7 +23,7 @@ import { listBanners, imgOf, FALLBACK_IMG } from "./gacha-banners.js";
 import { partyActor, readPool, readPity, isPartyMemberClient, couponCost } from "./gacha-state.js";
 import { request, announceStart, announceEnd } from "./gacha-net.js";
 import { beginReveal, isPlaying, stop as stopFx } from "./gacha-fx.js";
-import { renderPanel, confirmModal } from "./gacha-panels.js";
+import { renderPanel, closePanel, onPanelClosed, confirmModal } from "./gacha-panels.js";
 import { ensureTheme } from "./gacha-theme.js";
 import { sfx } from "./gacha-sfx.js";
 import * as Presence from "./gacha-presence.js";
@@ -67,6 +67,9 @@ const CSS = `
   opacity: 0; transition: opacity 280ms ease-out;
 }
 #${BACKDROP_ID}.is-on { opacity: 1; }
+/* A mirror shows what its player does; nothing on it can be pressed. */
+body.fu-gacha-mirror #${ROOT_ID}, body.fu-gacha-mirror #${ROOT_ID} *,
+body.fu-gacha-mirror #gacha-panel, body.fu-gacha-mirror #gacha-panel * { pointer-events: none !important; }
 body.fu-gacha-open ${MAP_LAYERS.join(", body.fu-gacha-open ")} { visibility: hidden !important; }
 
 #${ROOT_ID} {
@@ -490,6 +493,8 @@ const S = {
   machine: { busy: false, byUserId: null },   // someone ELSE's reveal is running
   onLeave: null,
   unsubPresence: null,
+  mirror: false,                // read-only copy of a player's machine (stream Spectator)
+  mirrorPanel: null,
 };
 
 // A clicked <button> keeps keyboard focus, and then Enter re-clicks it and the
@@ -505,6 +510,8 @@ document.addEventListener("click", (ev) => {
     if (a && a !== document.body && a.closest?.(GACHA_ROOTS)) a.blur?.();
   }, 0);
 }, true);
+
+onPanelClosed(() => { if (S.el && !S.mirror) Presence.panel(null); });
 
 /** Bootstrap owns what leaving means (audio, presence, movement). */
 export function setLeaveHandler(fn) { S.onLeave = fn; }
@@ -540,7 +547,8 @@ async function build() {
   if (!S.banners.length) { ui.notifications?.warn("Gacha: no banner tables found."); return; }
 
   S.index   = 0;
-  S.canPlay = isPartyMemberClient(S.actor) || game.user.isGM;
+  S.mirror  = S.source === "mirror";
+  S.canPlay = !S.mirror && (isPartyMemberClient(S.actor) || game.user.isGM);
   S.pool    = readPool(S.actor);
   S.cost    = await couponCost();
 
@@ -561,6 +569,7 @@ async function build() {
   S.el.innerHTML = shellHTML();
   document.body.appendChild(S.el);
   document.body.classList.add("fu-gacha-open");
+  document.body.classList.toggle("fu-gacha-mirror", S.mirror);
 
   bindShell();
   paintRail();
@@ -578,7 +587,7 @@ export function close() {
   document.querySelectorAll(`#${ROOT_ID}`).forEach((n) => n.remove());
   const bd = document.getElementById(BACKDROP_ID);
   if (bd) { bd.classList.remove("is-on"); setTimeout(() => bd.remove(), 300); }
-  document.body.classList.remove("fu-gacha-open");
+  document.body.classList.remove("fu-gacha-open", "fu-gacha-mirror");
   S.unbindKeys?.();
   S.unbindKeys = null;
   S.unsubPresence?.();
@@ -586,11 +595,13 @@ export function close() {
   S.el = null;
   S.busy = false;
   S.source = null;
+  S.mirror = false;
+  S.mirrorPanel = null;
 }
 
 /** Leave from the screen itself (← button, Esc / Cancel). */
 function requestLeave() {
-  if (!S.el || S.source === "scene") return;          // the GM's scene: the GM ends it
+  if (!S.el || S.source === "scene" || S.mirror) return;   // the GM's scene: the GM ends it
   if (isPlaying()) return;                             // the reveal handles its own keys
   if (document.getElementById("gacha-panel") || document.getElementById("gacha-confirm")) return;
   sfx.close?.();
@@ -615,7 +626,7 @@ export function refreshPool(pool) {
 
 function shellHTML() {
   return `
-    ${S.source === "scene" ? "" : `<button class="gu-back gu-on" data-leave title="Leave (Esc)" aria-label="Leave">←</button>`}
+    ${S.source === "scene" || S.mirror ? "" : `<button class="gu-back gu-on" data-leave title="Leave (Esc)" aria-label="Leave">←</button>`}
     <div class="gu-rail gu-on">
       <div class="gu-arrow" data-nav="-1">‹</div>
       <div class="gu-rail-view"><div class="gu-rail-strip"></div></div>
@@ -641,9 +652,7 @@ function bindShell() {
   );
 
   el.querySelectorAll("[data-act]").forEach((b) =>
-    b.addEventListener("click", () =>
-      renderPanel(b.dataset.act, { banner: current(), state: S, refresh: refreshPool })
-    )
+    b.addEventListener("click", () => openPanel(b.dataset.act))
   );
 
   el.querySelector("[data-leave]")?.addEventListener("click", requestLeave);
@@ -735,10 +744,39 @@ function step(dir) {
   select(i, dir);
 }
 
+/** Open a panel here, and tell the mirror (stream Spectator) which one. */
+function openPanel(kind) {
+  if (S.mirror) return;
+  Presence.panel(kind);
+  renderPanel(kind, { banner: current(), state: S, refresh: refreshPool });
+}
+
+/**
+ * Mirror side: match the followed player's banner and open panel. The coupon
+ * Shop is not copied: it shows that player's own purse.
+ */
+const MIRROR_PANELS = new Set(["details", "exchange", "history"]);
+export function mirrorTo({ bannerId = null, panel = null } = {}) {
+  if (!S.el || !S.mirror || isPlaying()) return;
+  const i = S.banners.findIndex((b) => b.id === bannerId);
+  if (i >= 0 && i !== S.index) {
+    closePanel({ silent: true });
+    S.mirrorPanel = null;
+    select(i, Math.sign(i - S.index));
+  }
+  const want = MIRROR_PANELS.has(panel) ? panel : null;
+  if (want === S.mirrorPanel) return;
+  S.mirrorPanel = want;
+  if (!want) { closePanel(); return; }
+  // Exchange loads before it draws: if its player closed it meanwhile, drop it.
+  Promise.resolve(renderPanel(want, { banner: current(), state: S, refresh: refreshPool }))
+    .then(() => { if (S.mirrorPanel !== want) closePanel({ silent: true }); });
+}
+
 function select(i, dir) {
   S.index = i;
   sfx.scroll();
-  Presence.select(current()?.id ?? null);
+  if (!S.mirror) Presence.select(current()?.id ?? null);
 
   S.el.querySelectorAll(".gu-thumb").forEach((n) =>
     n.classList.toggle("is-active", Number(n.dataset.i) === i)
@@ -931,9 +969,7 @@ function paintConsole() {
     </div>
     ${here.length > 1 ? `<div class="gu-here">At the machine ${faces}</div>` : ""}`;
 
-  box.querySelector('[data-act="buy"]')?.addEventListener("click", () =>
-    renderPanel("shop", { banner: current(), state: S, refresh: refreshPool })
-  );
+  box.querySelector('[data-act="buy"]')?.addEventListener("click", () => openPanel("shop"));
   bindFallbacks(box);
 }
 
@@ -1016,13 +1052,13 @@ async function wish(count) {
     stopFx();
     // Watchers were told a wish started; tell them it is over so their
     // call-out clears and the machine shows free again.
-    announceEnd();
+    announceEnd({ failed: true });
     toast(failureText(res), true);
   } else {
     if (res.pool) S.pool = res.pool;
     // No reveal on this client (VFX suppressed): free the machine now rather
     // than leave everyone waiting on the lock timeout.
-    if (!isPlaying()) announceEnd();
+    if (!isPlaying()) announceEnd({ unplayed: true });
   }
 
   paintActions();

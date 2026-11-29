@@ -140,5 +140,17 @@ check("block: owned is NOT a block", !E.blockReason(C("weapon", "Rare", { owned:
   check("odds: per-rarity sums to roster size", Math.abs(total - 19) < 1e-9, total);
 }
 
+// ── extra goods (Skeletal Key) ──────────────────────────────────────────────
+{
+  const e = { id: "key", price: 1500, qty: 1, chance: 50 };
+  check("stocked: under the chance comes in", E.rollStocked([e], new Set(), () => 0.49).length === 1);
+  check("stocked: over the chance stays out", E.rollStocked([e], new Set(), () => 0.5).length === 0);
+  check("stocked: an unsold one is left alone", E.rollStocked([e], new Set(["key"]), () => 0).length === 0);
+  check("stocked: no list = nothing", E.rollStocked(null, new Set(), () => 0).length === 0);
+  const rng = E.mulberry32(7); let hits = 0;
+  for (let i = 0; i < 4000; i++) hits += E.rollStocked([e], new Set(), rng).length;
+  check("stocked: about half of 4000 Rests", Math.abs(hits / 4000 - 0.5) < 0.03, hits);
+}
+
 console.log(fail ? `\n${fail} FAILED` : "\nall passed");
 process.exit(fail ? 1 : 0);

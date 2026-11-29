@@ -9,7 +9,8 @@
 //   • Right column: what the wellspring gives, and the Invocations it unlocks
 //     (read from the holder's own Invocation skill, with SL locks).
 //   • Camp mode: the button sits beside the camp button in Free Roam / Sleep
-//     lobby; picks are queued for tonight (applied at rest).
+//     lobby; picks are queued for tonight (applied at rest). In the set-out
+//     lobby the same button is there and a pick applies at once.
 //   • First-pick mode: opens on its own once the skill is held and nothing has
 //     been chosen; it can't be closed until a pick, and the pick applies at once.
 // The pixel effects ignore prefers-reduced-motion ON PURPOSE (user, 2026-11-01:
@@ -21,7 +22,7 @@ import { spriteSrc, spriteHTML } from "../orbment/alchemist-window.js";
 import { interpolateMenuText } from "../battle-director/skill-effects.js";
 import { buildSkillResolver, evaluateFormula } from "../battle-director/skill-formulas.js";
 import {
-  IW_ELEMENTS, elementOf, hasInnerWellspring, iwState, needsFirstPick, iwCampOpen, iwFailText, requestIw,
+  IW_ELEMENTS, elementOf, hasInnerWellspring, iwState, needsFirstPick, iwCampOpen, iwMorning, iwFailText, requestIw,
 } from "./inner-wellspring.js";
 
 const TAG = "[InnerWellspring][UI]";
@@ -290,7 +291,7 @@ export class WellspringWindow {
     const name = this.holder.name;
     this.el.querySelector(".iw-tb-sub").textContent = this.mode === "first"
       ? `${name} · new Invoker heroic skill · choose the wellspring you carry within`
-      : `${name} · Invoker heroic skill · changes when the party rests`;
+      : `${name} · Invoker heroic skill · ${iwMorning() ? "can be changed until the party sets out" : "changes when the party rests"}`;
     this.el.querySelector(".iw-tb-close").hidden = this.locked();
     const nowEl = now ? elementOf(now) : null;
     this.el.querySelector(".iw-tb-chip").innerHTML = nowEl ? `<i style="background:rgb(${nowEl.rgb})"></i>Active: ${nowEl.label}` : "Nothing chosen yet";
@@ -349,7 +350,11 @@ export class WellspringWindow {
       return;
     }
     const nowL = elementOf(now)?.label ?? "", planL = elementOf(plan)?.label ?? "";
-    if (!sel || this.sel === plan) {
+    if (iwMorning()) {
+      go.hidden = !sel || this.sel === now;
+      go.textContent = sel ? `Attune to ${sel.label}` : "";
+      st.innerHTML = go.hidden ? `Active: <b>${esc(nowL)}</b>. You can change it until the party sets out.` : `Takes effect now, in place of ${esc(nowL)}.`;
+    } else if (!sel || this.sel === plan) {
       go.hidden = true;
       if (plan === now) st.innerHTML = `Tonight: <b>${esc(nowL)}</b>, kept from last night.`;
       else {

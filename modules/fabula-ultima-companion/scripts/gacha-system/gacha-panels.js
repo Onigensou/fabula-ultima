@@ -582,17 +582,22 @@ const hideTip = () => document.getElementById(TIP_ID)?.classList.remove("is-on")
  *   a panel is being torn down only to be immediately rebuilt, where the pair
  *   of close+open sounds reads as a stutter rather than as feedback.
  */
-export function closePanel({ silent = false } = {}) {
+let _onClosed = null;
+/** Told when a panel closes for good (not when another panel replaces it). */
+export function onPanelClosed(fn) { _onClosed = fn; }
+
+export function closePanel({ silent = false, replacing = false } = {}) {
   const had = !!document.getElementById(PANEL_ID);
   document.getElementById(PANEL_ID)?.remove();
   hideTip();
   if (_ctx?.onKey) window.removeEventListener("keydown", _ctx.onKey);
   _ctx = null;
   if (had && !silent) sfx.close();
+  if (had && !replacing) _onClosed?.();
 }
 
 function frame(title, bodyHTML, { width = 900, foot = "", topTabs = "" } = {}) {
-  closePanel({ silent: true });
+  closePanel({ silent: true, replacing: true });
   ensureStyle();
   sfx.open();
 
