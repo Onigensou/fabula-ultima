@@ -289,7 +289,7 @@
           "requires_skill": ""
         },
         "1": {
-          "condition_formula": "SUBJECT_IS_MY_SUMMON == 1 && AE_COUNT_GRAVE_TOLL >= 1",
+          "condition_formula": "SUBJECT_IS_MY_MINION == 1 && AE_COUNT_GRAVE_TOLL >= 1",
           "reaction_action_intent": "",
           "reaction_action_kind": "",
           "reaction_action_target": "",

@@ -38,7 +38,12 @@
         "float": false
       },
       "layoutRef": "36f07356c8e6b280",
-      "opp_lucky": 0
+      "opp_calamity": 0,
+      "opp_calm": 0,
+      "opp_lucky": 0,
+      "opp_misfortune": 0,
+      "opp_sooth": 0,
+      "opp_succor": 0
     }
   },
   "folder": "MJiFIdO1Fzd4tOu2",

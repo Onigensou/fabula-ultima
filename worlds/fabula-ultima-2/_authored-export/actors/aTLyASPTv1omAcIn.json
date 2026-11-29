@@ -57,7 +57,12 @@
         ]
       },
       "layoutRef": "d5b317282d1661b5",
-      "opp_lucky": 0
+      "opp_calamity": 0,
+      "opp_calm": 0,
+      "opp_lucky": 0,
+      "opp_misfortune": 0,
+      "opp_sooth": 0,
+      "opp_succor": 0
     },
     "theatre": {
       "settings": {
