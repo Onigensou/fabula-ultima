@@ -9798,6 +9798,10 @@ export async function postActionCard({ director, kind, payload }) {
             return { cancelled: true };
           }
           lastRollMutation = {
+            // Invoke Bond's flat bonus: computeCheck rebuilds the total from the dice
+            // and folds this in. Unnamed, every recompute after a Bond dropped it and
+            // repainted MISS over a hit that the commit (full ar) still landed.
+            invokeCheckBonus: Number(base?.invokeCheckBonus) || 0,
             reactionRoll: mutationResult.reactionRoll ?? null,
             rollChangers: mutationResult.rollChangers ?? [],
             chargeWrites: mutationResult.chargeWrites ?? null,
