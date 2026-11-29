@@ -1,4 +1,4 @@
-// Flight gear outside battle (Icarus Wing, Bamboo Copter).
+// Flight gear outside battle (Bamboo Copter; Icarus Wing uses a derived-status rule).
 //
 // A gear `_skill`'s creature_equips_item / creature_unequips_item rows fire in a
 // battle only (director-boot). Firing EVERY gear's rows out of battle would also
