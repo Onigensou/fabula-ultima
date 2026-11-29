@@ -921,6 +921,10 @@
     {
       "key": "2026-11-29-hako-skeletal-key",
       "path": "data-migrations/2026-11-29-hako-skeletal-key.js"
+    },
+    {
+      "key": "2026-11-29-hako-trinkets",
+      "path": "data-migrations/2026-11-29-hako-trinkets.js"
     }
   ]
 }
