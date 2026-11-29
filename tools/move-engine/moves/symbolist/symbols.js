@@ -22,7 +22,7 @@ async function paintInAir(C, k, rateMul = 1) {
   lean(a, 0, 220, EASE.sine).catch(() => {});
 }
 
-def("inscribe", { boss: "core", name: "Symbolism · yourself or an ally", icon: "truth", tag: "Inventory action · 2 IP",
+def("inscribe", { status: "approved", boss: "core", name: "Symbolism · yourself or an ally", icon: "truth", tag: "Inventory action · 2 IP",
   intro: "Zarg whips a loaded brush round the body (white paint that takes the symbol's pigment), roughs the glyph in charcoal, then paints it stroke by stroke. It shines, gathers into one drop, flies to the bearer and slams on as a wet splat. The held mark stays.",
   rules: "Pick any of the 19 symbols and any bearer: same choreography, the glyph and its pigment change. Where a symbol has a choice (element, Species…) the action card shows it; the held mark carries it as a small chip.",
   tune: [TO("sym", "Symbol", SYM_OPTS, 3), TO("to", "Bearer", ["Zarg (yourself)", "Hina", "Keren", "Blanche"], 3), ...PAINT_TUNE, T("fly", "Drop flight (ms)", 380, 150, 900, 10), T("arc", "Drop arc (px)", 90, 0, 260, 5), ...PLACE_TUNE, T("tail", "Wait after (ms)", 700, 0, 1500, 50)],
@@ -34,7 +34,7 @@ def("inscribe", { boss: "core", name: "Symbolism · yourself or an ally", icon: 
     { name: "Stamp", gate: true, note: "slams on, white frame, splat; the held mark appears", run: async (C) => { if (tv(C, "dim") > 0) fdim(0, 420).catch(() => {}); await symStamp(C, C.t, C.k); await wait(tv(C, "tail")); } },
   ] });
 
-def("inscribe_shot", { boss: "core", name: "Symbolism · free attack", icon: "forbiddance", tag: "Inventory action · copies on every enemy hit",
+def("inscribe_shot", { status: "approved", boss: "core", name: "Symbolism · free attack", icon: "forbiddance", tag: "Inventory action · copies on every enemy hit",
   intro: "The same sweep, quicker. The drop goes onto the arrowhead, Zarg shoots, and the arrow bursts into paint on each enemy it hits: no damage number, a copy of the symbol on each. A miss splashes past and leaves no mark.",
   rules: "The free attack is a normal Accuracy Check with no damage, so the game still shows MISS. Multi comes from Barrage; each copy counts toward the limit. A melee weapon uses the same stamp on contact after its own step-in (round 2 if you want it shown).",
   tune: [TO("sym", "Symbol", SYM_OPTS, 1), TO("n", "Targets", ["One", "Two (Multi 2)"], 1), TO("res", "Second target", ["Hit", "Miss"], 0), ...PAINT_TUNE, T("ratex", "Extra painting speed for the shot (%)", 135, 80, 220, 5), T("aim", "Aim hold (ms)", 260, 0, 900, 20), T("fly", "Arrow flight (ms)", 260, 120, 700, 10), T("gap", "Gap between arrows (ms)", 160, 0, 600, 10), ...PLACE_TUNE, T("tail", "Wait after (ms)", 700, 0, 1500, 50)],
@@ -54,7 +54,7 @@ def("inscribe_shot", { boss: "core", name: "Symbolism · free attack", icon: "fo
 
 // ───────── the symbols at work
 const PULSE = [T("psize", "Glyph pulse size (%)", 80, 40, 170, 2), TO("chime", "Chime", CHIME_SND, 0), T("chimev", "Chime volume", .3, 0, 1, .05)];
-def("truth", { boss: "fire", name: "Symbol of Truth", icon: "truth", tag: "+2 to Accuracy and Magic Checks against the bearer",
+def("truth", { status: "approved", boss: "fire", name: "Symbol of Truth", icon: "truth", tag: "+2 to Accuracy and Magic Checks against the bearer",
   intro: "As an attack or offensive spell takes aim at the bearer, one circle of azure ink closes round them, four ticks snap in and the eye opens: seen. Then the attack plays as usual.",
   rules: "Plays once per action, at targeting. The +2 itself is on the action card; no text here. Two marked targets: both circles close together.",
   tune: [T("enso", "Ink circle size (%)", 100, 50, 160, 2), ...PULSE, T("lead", "Circle → attack (ms)", 820, 300, 1600, 20), TO("atk", "Show the attack after", ["On", "Off"], 0)],
@@ -63,7 +63,7 @@ def("truth", { boss: "fire", name: "Symbol of Truth", icon: "truth", tag: "+2 to
       symGlyph("pulse", "truth", { x: OX(t), y: OY(t) - hgt(t) * .52 }, t, tv(C, "psize") * .75); snd(C, "chime", CHIME_KEY, tv(C, "chimev")); await wait(tv(C, "lead") - 340); } },
     { name: "The attack", note: "Keren's, stand-in", run: async (C) => { if (tv(C, "atk")) return; const a = ACT.keren, t = ACT.orc; await stepInFor(a, t); sfx("sword2", .38); slashSheet(center(t), -.42, { L: hgt(t), w: 28 * t.s, ms: 280 }); clip("006_slash_physical", center(t), { scale: t.s, z: 4000 }); gameNum(t, 31, { element: "physical" }); hitReact(t, "normal"); await wait(420); await goHome(a, 480, { hop: 14 }); await wait(250); } },
   ] });
-def("forbiddance", { boss: "fire", name: "Symbol of Forbiddance", icon: "forbiddance", tag: "The forbidden action costs 20 HP and 20 MP first",
+def("forbiddance", { status: "approved", boss: "fire", name: "Symbol of Forbiddance", icon: "forbiddance", tag: "The forbidden action costs 20 HP and 20 MP first",
   intro: "The bearer starts the forbidden action. Two heavy vermilion strokes slash an X over them, a third bars it, the seal presses shut and bursts: HP and MP go, then the action happens anyway.",
   rules: "Plays before the bearer's action, every time. Numbers are the game's own (HP, then MP). If the loss drops the bearer to 0 HP, the defeat plays and the action does not.",
   tune: [T("cross", "Slashed seal size (%)", 92, 50, 170, 2), ...PULSE, T("press", "Strokes → press (ms)", 500, 500, 500, 1), T("shake", "Shake at the press (px)", 6, 0, 16, 1), T("hp", "HP lost, example", 20, 5, 20, 5), T("mp", "MP lost, example", 20, 5, 20, 5), T("after", "Hold after (ms)", 700, 200, 1500, 50), TO("act", "Show the action starting", ["On", "Off"], 0)],
@@ -74,7 +74,7 @@ def("forbiddance", { boss: "fire", name: "Symbol of Forbiddance", icon: "forbidd
       gameNum(t, tv(C, "hp"), { element: "untyped" }); hitReact(t, "strong"); npcBar(t, 240, 240 - tv(C, "hp"), 240); await wait(160); gameNum(t, tv(C, "mp"), { resource: "mp" });
       await slide(t, 0, 200, 0); lean(t, 0, 260).catch(() => {}); await wait(tv(C, "after")); } },
   ] });
-def("metamorphosis", { boss: "fire", name: "Symbol of Metamorphosis", icon: "metamorphosis", tag: "Enemies only · counts as the chosen Species",
+def("metamorphosis", { status: "approved", boss: "fire", name: "Symbol of Metamorphosis", icon: "metamorphosis", tag: "Enemies only · counts as the chosen Species",
   intro: "On placing: two violet ribbons wind up the body, in front and behind, close over the head, and the body flashes as something else for a beat. Its look does not change; the mark's chip shows the Species.",
   rules: "Plays right after the stamp. A short glyph pulse plays again whenever a Species effect (Bane Oils…) works because of it.",
   tune: [T("wash", "Ribbon size (%)", 104, 50, 170, 2), ...PULSE, T("flash", "Body flash (ms)", 620, 0, 1400, 20), T("after", "Hold after (ms)", 900, 200, 1600, 50)],
@@ -83,7 +83,7 @@ def("metamorphosis", { boss: "fire", name: "Symbol of Metamorphosis", icon: "met
     { name: "Reads as another", gate: true, note: "flash, glyph pulse", run: async (C) => { const t = ACT.orc; markGate(); symMarkPulse(t); if (tv(C, "flash") > 0) flashActor(t, "rgb(174,102,238)", tv(C, "flash")).catch(() => {}); symGlyph("pulse", "metamorphosis", symChest(t), t, tv(C, "psize")); snd(C, "chime", CHIME_KEY, tv(C, "chimev")); sfx("raise1", .25);
       squash(t, 1.1, .92, 80).then(() => squash(t, 1, 1, 300, EASE.sine)).catch(() => {}); await wait(tv(C, "after")); } },
   ] });
-def("rebirth", { boss: "fire", name: "Symbol of Rebirth", icon: "rebirth", tag: "Destroyed at lethal damage · the bearer stays at 1 HP",
+def("rebirth", { status: "approved", boss: "fire", name: "Symbol of Rebirth", icon: "rebirth", tag: "Destroyed at lethal damage · the bearer stays at 1 HP",
   intro: "The killing blow lands and the scene holds its breath. The glyph answers over the bearer, cracks apart, and gold strokes fan open like wings from the splash at the heart. The bearer stands at 1 HP; the mark is gone.",
   rules: "Plays after the bearer's player says yes at the prompt. The damage number shows first; the bearer never falls.",
   tune: [T("hold", "Breath after the blow (ms)", 420, 100, 1200, 20), ...PULSE, T("bloom", "Wings size (%)", 118, 60, 190, 2), T("dim", "Scene dim (0 = off)", .5, 0, .85, .05), T("wflash", "Screen flash peak", .35, 0, 1, .05), T("shake", "Shake at the bloom (px)", 5, 0, 16, 1), T("after", "Hold after (ms)", 1100, 300, 2200, 50), TO("buff", "Game heal beat at the bloom (051 + Powerup)", ["On", "Off"], 0)],
@@ -96,7 +96,7 @@ def("rebirth", { boss: "fire", name: "Symbol of Rebirth", icon: "rebirth", tag: 
       await wait(700); fdim(0, 500).catch(() => {}); await wait(Math.max(0, tv(C, "after") - 700)); } },
   ] });
 
-def("destroy", { boss: "end", name: "A symbol is destroyed", icon: "rebirth", tag: "Replaced · over the limit · your choice · a death",
+def("destroy", { status: "approved", boss: "end", name: "A symbol is destroyed", icon: "rebirth", tag: "Replaced · over the limit · your choice · a death",
   intro: "The mark leaves the bearer's head, comes up full size, cracks white and falls apart in shards of wet paint. Short, so several can go at once. A replaced symbol breaks just before the new one stamps on.",
   tune: [TO("sym", "Symbol", ["Truth", "Forbiddance", "Metamorphosis", "Rebirth"], 1), TO("n", "Bearers at once", ["One", "Two"], 0), T("psize", "Glyph size (%)", 84, 40, 170, 2), T("crackv", "Crack volume", .35, 0, 1, .05), T("after", "Hold after (ms)", 900, 300, 1600, 50)],
   beats: [{ name: "Cracks apart", gate: true, run: async (C) => { const k = ["truth", "forbiddance", "metamorphosis", "rebirth"][tv(C, "sym")], list = [ACT.orc, ACT.orcB].slice(0, tv(C, "n") + 1); list.forEach((t) => symMark(t, k)); await wait(350);
