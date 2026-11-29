@@ -4647,6 +4647,18 @@ export function applyAdjustOp(base, op, value) {
   }
 }
 
+// "The attack deals no damage" (Warning Shot, Breach, Bone Crusher, Glowstick): an
+// outgoing ×0 or "set 0". It decides the hit by itself: no flat bonus listed after it
+// may add damage back (Giant Killer's +4 landed on a Warning Shot, 2026-11-28).
+export const isNullifyOp = (o) =>
+  !!o && !o.finalFormula && (o.op === "multiply" || o.op === "set") && Number(o.amount) === 0;
+
+// The numeric ops a hit really folds: only the nullifying one when there is one.
+export function effectiveDamageOps(ops) {
+  const nullify = (ops ?? []).find(isNullifyOp);
+  return nullify ? [nullify] : (ops ?? []);
+}
+
 // Unified adjustment row reader — maps a namespaced adjustment row
 // (<prefix>_operation / _amount / _round / _stage / _scope) onto ONE descriptor,
 // so adjust_accuracy ("accuracy", defaultOp "set"), adjust_damage ("damage") and
