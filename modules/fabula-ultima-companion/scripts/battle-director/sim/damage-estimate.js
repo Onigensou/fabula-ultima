@@ -163,8 +163,17 @@ export function estimateOn(actor, item, dc, { affinityOf, defOf, vars = {} } = {
 // feed the foe (IM/AB) are never included.
 //   opts.maxMp      — MP budget for this item (a free-action cap, or current MP)
 //   opts.focusUuid  — the party's called target leads unless it is clearly worse
+//   opts.avoid      — (item, dc) => true: never aim this item at dc (a grappler whose
+//                     held ally the splash would endanger, grapple-brain.js). An item that
+//                     hits ALL foes cannot leave one out, so it is dropped whole.
 export function planOn(actor, item, foes, opts = {}) {
-  const per = foes
+  let pool = foes;
+  if (typeof opts.avoid === "function") {
+    const avoided = foes.filter((dc) => opts.avoid(item, dc));
+    if (avoided.length && targetCap(item) === Infinity) return null;
+    if (avoided.length) pool = foes.filter((dc) => !avoided.includes(dc));
+  }
+  const per = pool
     .map((dc) => ({ dc, ...estimateOn(actor, item, dc, opts) }))
     .filter((s) => s.ev > 0)
     .sort((a, b) => b.ev - a.ev);

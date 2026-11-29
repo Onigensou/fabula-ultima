@@ -185,6 +185,23 @@ export const TUNING = {
   // terrible target for THIS character (they'd feed an absorb). Otherwise everyone
   // hits the same thing, because concentrated damage is what actually kills.
   focusRespectAffinity: true,
+
+  // ── Grappled (grapple-brain.js) ───────────────────────────────────────────
+  // Attacks on a grappler also hit whoever it holds. Party members hold fire on the
+  // grappler when the splash (damage IF it lands) would defeat the held ally, push them
+  // from above crisisFraction into Crisis, or, already in Crisis, leave them at/below
+  // reserveFraction of max HP. A smaller splash is accepted.
+  grapple: {
+    crisisFraction: 0.5,
+    reserveFraction: 0.25,
+    unknownSplashDamage: 30,     // an attack the estimator cannot price
+    // The victim spends its action on the Break Free Objective only at this chance or
+    // better (DEX+MIG vs the DL; d6+d8 vs 10 is ~0.31). The free turn-start try always runs.
+    breakFreeMinChance: 0.25,
+    // While holding fire, heal the held ally if they are below this fraction of max HP.
+    supportHealBelow: 0.9,
+    supportHeals: ["Heal", "Life Transference"],
+  },
 };
 
 // Build one pattern row in the raw shape readPatternTable expects
@@ -973,10 +990,13 @@ const BLANCHE_INVOCATION = { item: "Invocation", option: "Electro Blast", elemen
 function invocationPolicy(api, inv) {
   const item = api.findItem(inv.item);
   if (!item || propNum(api.self, "current_mp") < inv.mp) return null;
-  const foes = api.foes().filter((f) => !["IM", "AB"].includes(api.affinityOf(f, inv.element)));
+  // A grappler whose held ally the splash would endanger is not a target (grapple-brain).
+  const avoided = (f) => !!api.grappleAvoid?.(item, f);
+  const foes = api.foes().filter((f) => !["IM", "AB"].includes(api.affinityOf(f, inv.element)) && !avoided(f));
   if (!foes.length) return null;
   const rank = (f) => AFF_MULT[api.affinityOf(f, inv.element)] ?? 1;
-  const target = focusFor(api, inv.element) ?? foes.slice().sort((a, b) => rank(b) - rank(a))[0];
+  const focus = focusFor(api, inv.element);
+  const target = (focus && !avoided(focus) ? focus : null) ?? foes.slice().sort((a, b) => rank(b) - rank(a))[0];
   if (!target) return null;
   const bundle = api.castOn(item, [target]);
   if (bundle) api.hintPick({ label: inv.option });

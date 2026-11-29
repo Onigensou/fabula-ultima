@@ -33,7 +33,8 @@ import { canAffordItem, parseCost } from "./cost.js";
 import { getLinkedSkillUuid } from "../item-resource.js";
 import { isOutOfBattleOnlyItem } from "../field-only-items.js";
 import { protectExhausted } from "./reaction-brain.js";
-import { resolveAttackerWeapon, resolveVirtualAttacks, resolvePrimaryAttackWeapon, getTargetSideBlocks } from "../snapshot.js";
+import { resolveAttackerWeapon, resolveVirtualAttacks, resolvePrimaryAttackWeapon, getTargetSideBlocks, escapeDlFacing } from "../snapshot.js";
+import { heldAllies, makeGrappleGuard, breakFreeChoice, holdFireSupport, noteBreakFreeDeclared, noteRedirect, installGrappleTracker, BREAK_FREE_NAME } from "./grapple-brain.js";
 import { isLockedUuidBlockedInCombat, targetableRows } from "../free-action-lock-gate.js";
 import { isNoxServant } from "../nox-servant.js";
 import { evaluateSkillAvailability } from "../skill-formulas.js";
@@ -308,7 +309,7 @@ function bestAttackTargets(actorDoc, foes, focusUuid = null, cap = 1) {
 // Shadowbringers) — or that simply has no rotation left — could never swing, and
 // the sim would silently forfeit the whole boss combo. Pick the attack whose
 // element lands best on the called target, exactly like bestAttackTargets does.
-function bestNpcAttack(actorDoc, foes, focusUuid = null) {
+function bestNpcAttack(actorDoc, allFoes, focusUuid = null, avoid = null) {
   const attacks = (actorDoc?.items ?? []).filter(
     (i) => String(i?.system?.props?.skill_type ?? "").trim().toLowerCase() === "attack"
       // Containered strikes (launcher pattern) are performed via their
@@ -324,6 +325,8 @@ function bestNpcAttack(actorDoc, foes, focusUuid = null) {
   for (const item of attacks) {
     const p = item?.system?.props ?? {};
     const el = String(p.type_damage ?? p.weapon1_damagetype ?? "").trim().toLowerCase();
+    // Grappled: skip a grappler this swing would splash a held ally from into danger.
+    const foes = avoid ? allFoes.filter((dc) => !avoid(item, dc)) : allFoes;
     const scored = foes.map((dc) => {
       let aff = "NA";
       try { if (el) aff = AR.getAffinityForType(dc.actorDoc, el) ?? "NA"; } catch { /* neutral */ }
@@ -396,6 +399,20 @@ export async function fetchCreatables(actorDoc) {
 // ── The policy API handed to profile.policy() ────────────────────────────────
 export function makePolicyApi(director, snap, self, creatables = []) {
   const { allies, alliesAll, foes } = sides(director, snap);
+  // Grappled (grapple-brain.js): who on my side is held, and the splash guard for MY
+  // actions. Built on first use so the estimator reads the api's (possibly overridden)
+  // affinity / defence readers.
+  let guard = null;
+  const grappleGuard = (api) => {
+    if (!guard) {
+      const held = heldAllies(alliesAll, foes, { isServant: (dc) => isServant(dc?.actorDoc) });
+      guard = makeGrappleGuard({ selfDc: self, held, opts: {
+        affinityOf: (dc, el) => api.affinityOf(dc, el),
+        defOf: (dc) => defOfDc(dc),
+      } });
+    }
+    return guard;
+  };
   return {
     self: self?.actorDoc ?? null,
     round: director?.dCombat?.round ?? 0,
@@ -444,8 +461,27 @@ export function makePolicyApi(director, snap, self, creatables = []) {
       // Only offer an action we can actually pay for — feasibility upstream can't
       // price custom resources (see cost.js).
       if (!canAffordItem(self?.actorDoc, item).ok) return null;
+      // Grappled: a cast that would splash a held ally into danger is refused here, the
+      // one place every policy's bundle passes, so the caller falls through to its next
+      // option. (The planners already skip that target; this catches the rest: an
+      // all-foes Zero Power, a fixed-target policy.)
+      const r = this.grappleRefusal?.(item, targetDcs);
+      if (r) {
+        SimMode.note("grapple-guard", `${self?.name ?? "?"}: not ${item.name} on ${r.grappler?.name} - splash ~${r.dmg} would leave ${r.victim?.name} at ${r.hpAfter} HP`);
+        return null;
+      }
       return castBundle(item, uuids);
     },
+
+    // ── Grappled (grapple-brain.js) ────────────────────────────────────────
+    // Allies held by an in-play foe: [{ victim, grappler }] (my own hold included).
+    held() { return grappleGuard(this).held; },
+    // Would `item` aimed at foe `dc` splash a held ally (not me) into danger?
+    grappleAvoid(item, dc) { return grappleGuard(this).avoid(item, dc); },
+    // The danger record if `item` on these targets would, else null.
+    grappleRefusal(item, targetDcs) { return grappleGuard(this).refusal(item, targetDcs); },
+    // Every option refused this decision for splash danger (the redirect log).
+    grappleRefused() { return guard ? guard.refused() : []; },
 
     // A combatant's affinity to an element ("VU"/"RS"/"IM"/"AB"/"NA").
     affinityOf(dc, element) {
@@ -604,7 +640,8 @@ export function makePolicyApi(director, snap, self, creatables = []) {
     followUpEv(dc, spellCap = 10) {
       const a = dc?.actorDoc;
       if (!a) return { ev: 0, how: "none" };
-      const o = estimateOpts(this, {});
+      // The grapple guard is MY splash read; it says nothing about `dc`'s follow-up.
+      const o = { ...estimateOpts(this, {}), avoid: null };
       let atk = 0;
       try {
         const w = isPolymorphed(a) ? null : resolvePrimaryAttackWeapon(a);
@@ -628,17 +665,21 @@ const propsOf = (d) => d?.system?.props ?? {};
 
 // What the estimator needs from the board: affinities and defences, as the brain
 // already reads them (see refreshFocus: the user's explicit call), plus the focus.
+function defOfDc(dc) {
+  try { return AR.getActorDefenses(dc?.actorDoc); }
+  catch { return { def: Number(propsOf(dc?.actorDoc).defense) || 10, mdef: Number(propsOf(dc?.actorDoc).magic_defense) || 10 }; }
+}
+
 function estimateOpts(api, opts = {}) {
   return {
     affinityOf: (dc, el) => api.affinityOf(dc, el),
-    defOf: (dc) => {
-      try { return AR.getActorDefenses(dc?.actorDoc); }
-      catch { return { def: Number(propsOf(dc?.actorDoc).defense) || 10, mdef: Number(propsOf(dc?.actorDoc).magic_defense) || 10 }; }
-    },
+    defOf: (dc) => defOfDc(dc),
     focusUuid: api.focusUuid(),
     maxMp: opts.maxMp ?? undefined,
     // The item's own board gate, plus any caller filter (Keren: Detonate needs a phantasm).
     accept: (item) => api.isAvailable(item) && (!opts.accept || opts.accept(item)),
+    // Grappled: never aim at a grappler whose held ally the splash would endanger.
+    avoid: (item, dc) => !!api.grappleAvoid?.(item, dc),
   };
 }
 
@@ -721,6 +762,8 @@ export function bestDamagingSpell(api, actorDoc, foes, maxMpCost, { freeOfCost =
   if (plan.element && /^var_/i.test(String(plan.item?.system?.props?.type_damage ?? ""))) api.hintPick?.({ label: plan.element });
   if (freeOfCost) {
     // castOn's affordability check would refuse a free spell she could not pay for.
+    // (Its grapple guard still applies: planOn already skipped a dangerous grappler.)
+    if (api.grappleRefusal?.(plan.item, plan.targets)) return null;
     const uuids = plan.targets.map(tokenUuidOf).filter(Boolean);
     return uuids.length ? castBundle(plan.item, uuids) : null;
   }
@@ -946,7 +989,7 @@ async function runRotation({ token, combat, combatant, actorDoc, rows, blocked }
     const uuids = ctx.chosenTargets.map((t) => t?.tokenDocument?.uuid ?? t?.uuid).filter(Boolean);
     if (!uuids.length) return null;
 
-    return { bundle: castBundle(item, uuids), name: item.name };
+    return { bundle: castBundle(item, uuids), name: item.name, item, uuids };
   } catch (e) {
     warn("[SIM] player-brain: rotation threw", e);
     return null;
@@ -958,6 +1001,24 @@ async function runRotation({ token, combat, combatant, actorDoc, rows, blocked }
 // `blocked` = action names that already bounced this turn (SimMode's re-declare
 // guard) — skip them at every layer, or we just re-offer the thing that failed.
 export async function decidePlayerAction(director, snap, blocked = new Set(), grant = null) {
+  // Grappled counters for the balance run (grapple-brain.js). Idempotent; sim-only hooks.
+  try { installGrappleTracker(); } catch (e) { warn("[SIM] grapple tracker install threw", e); }
+  const out = { api: null };
+  const bundle = await decideTurn(director, snap, blocked, grant, out);
+  // A decision in which an option was refused because it would splash a held ally into
+  // danger is a REDIRECT: log it once per (round, actor, choice).
+  try {
+    const refused = out.api?.grappleRefused?.() ?? [];
+    if (refused.length) {
+      const key = `${out.api.round}|${snap?.name}|${bundle?.command ?? "Guard"}|${bundle?._name ?? ""}|${grant?.sourceLabel ?? ""}`;
+      if (!redirectLogged.has(key)) { redirectLogged.add(key); noteRedirect(snap?.name ?? "?", bundle, refused, out.api.round); }
+    }
+  } catch (e) { warn("[SIM] grapple redirect log threw", e); }
+  return bundle;
+}
+const redirectLogged = new Set();
+
+async function decideTurn(director, snap, blocked, grant, out) {
   const allowedLabels = grant?.enabledLabels ?? null;
   const maxMpCost = grant?.maxMpCost ?? null;
   const self = selfCombatant(director, snap);
@@ -986,6 +1047,17 @@ export async function decidePlayerAction(director, snap, blocked = new Set(), gr
   // turn because the API is async and the policies are not.
   const creatables = await fetchCreatables(actorDoc);
   const policyApi = makePolicyApi(director, snap, self, creatables);
+  out.api = policyApi;
+
+  // Grappled, while holding fire: heal the held ally rather than Guard (grapple-brain).
+  // Only after an option was actually refused for splash danger.
+  const holdFire = () => {
+    if (!policyApi.grappleRefused().length) return null;
+    const s = holdFireSupport({ held: policyApi.held(), selfDc: self, findItem: (n) => policyApi.findItem(n), castOn: (i, d) => policyApi.castOn(i, d) });
+    if (!s || isBlocked(s.bundle._name) || !permits(s.bundle.command)) return null;
+    SimMode.note("grapple-guard", `${snap?.name}: heals the held ${s.victim.name} with ${s.bundle._name} instead of attacking`);
+    return s.bundle;
+  };
 
   // Agree on a target before anyone swings. Re-checked every turn so a wounded
   // enemy pulls the whole party onto them mid-round, exactly as a table would.
@@ -1055,6 +1127,41 @@ export async function decidePlayerAction(director, snap, blocked = new Set(), gr
     }
   }
 
+  // Grappled: the HELD unit is the only one who can end it (Break Free, an Objective
+  // action: DEX+MIG vs the grappler's escape DL). It goes ahead of the profile's own plan,
+  // after the party-wide rescues above. See grapple-brain.breakFreeChoice for the gate.
+  if (permits("Objective") && !isBlocked(BREAK_FREE_NAME)) {
+    try {
+      const held = policyApi.held();
+      if (held.some((h) => h.victim === self || tokenUuidOf(h.victim) === tokenUuidOf(self))) {
+        let row = null;
+        const gated = (snap?.blockedActions ?? []).some((b) => b?.label === "Objective");   // Dazed
+        if (!gated) {
+          const { validateObjectivePick } = await import("../objectives.js");
+          row = validateObjectivePick({ actor: actorDoc, director, id: "break_free" }) ?? null;
+        }
+        const available = !!row;
+        let dl = 10;
+        try { dl = Number(escapeDlFacing(actorDoc)) || 10; } catch { dl = 10; }
+        const why = {};
+        const choice = breakFreeChoice({ selfDc: self, held, side: policyApi.alliesAll(), available, dl, isServant: (dc) => isServant(dc?.actorDoc), why });
+        if (choice) {
+          // TARGET's Objective branch reads the VALIDATED row from ctx.objectiveRow. Only
+          // DECLARE's compose-race backstop stamps it (state-handlers "Objective backstop");
+          // a machine-declared bundle returns before that backstop, so without this stamp
+          // TARGET finds no row and bounces the action straight back to DECLARE (balance
+          // run 11). The row is the same live re-derivation the backstop would make.
+          if (director?.ctx) director.ctx.objectiveRow = row;
+          noteBreakFreeDeclared(self, choice.grappler, policyApi.round, choice.chance);
+          return choice.bundle;
+        }
+        SimMode.note("grapple-guard", `${snap?.name}: held, no Break Free (${!available ? (gated ? "Objective gated" : "Objective not available") : (why.reason ?? "chance too low or nobody else to hit the grappler")})`);
+      }
+    } catch (e) {
+      warn(`[SIM] player-brain: Break Free check threw`, e);
+    }
+  }
+
   // 1. Policy — the things a rotation table cannot say (heal a dying ally).
   if (typeof profile.policy === "function") {
     try {
@@ -1075,27 +1182,43 @@ export async function decidePlayerAction(director, snap, blocked = new Set(), gr
   const rotationAllowed = permits("Skill") || permits("Spell");
 
   if (token && rotationAllowed) {
-    const picked = await runRotation({ token, combat, combatant, actorDoc, rows: profile.rows, blocked });
-    if (picked && permits(picked.bundle.command)) return picked.bundle;
+    // ActionReader picks the rotation's targets itself, so its pick is checked against
+    // the grapple guard; a dangerous pick drops that row and the rotation runs again.
+    let rotBlocked = blocked;
+    for (let i = 0; i <= profile.rows.length; i++) {
+      const picked = await runRotation({ token, combat, combatant, actorDoc, rows: profile.rows, blocked: rotBlocked });
+      if (!picked) break;
+      const r = policyApi.grappleRefusal(picked.item, foes.filter((f) => picked.uuids.includes(tokenUuidOf(f))));
+      if (r) {
+        SimMode.note("grapple-guard", `${snap?.name}: rotation's ${picked.name} on ${r.grappler?.name} refused - splash ~${r.dmg} would leave ${r.victim?.name} at ${r.hpAfter} HP`);
+        rotBlocked = new Set([...rotBlocked, String(picked.name).trim().toLowerCase()]);
+        continue;
+      }
+      if (permits(picked.bundle.command)) return picked.bundle;
+      break;
+    }
   }
 
   // 3. Basic attack, aimed with its head up. Also the landing spot for a granted
   // free Attack.
-  if (!permits("Attack")) return null;
-  if (!foes.length) return null;
+  if (!permits("Attack")) return holdFire();
+  if (!foes.length) return holdFire();
+  const avoid = (item, dc) => policyApi.grappleAvoid(item, dc);
 
   const mode = resolveAttackMode(actorDoc);
   if (!mode) {
     // No PC weapon — but a monster attacks with its `skill_type: "attack"` items.
     // This is the landing spot for an NPC's granted free Attack (Shadow Strike,
     // Shadowbringers): compose the best-landing one instead of forfeiting it.
-    const npc = bestNpcAttack(actorDoc, foes, SimMode.focus());
+    const npc = bestNpcAttack(actorDoc, foes, SimMode.focus(), avoid);
     if (npc) {
       const uuid = tokenUuidOf(npc.target.dc);
       if (!uuid) return null;
       SimMode.note("attack", `${snap?.name} attacks with ${npc.item.name} → ${npc.target.dc.name} [${npc.target.aff}] (npc attack)`);
       return npcAttackBundle([uuid], npc.item.uuid, npc.item.name);
     }
+    const support = holdFire();
+    if (support) return support;
     log(`[SIM] player-brain: ${snap?.name} has nothing to attack with`);
     return null;
   }
@@ -1106,8 +1229,13 @@ export async function decidePlayerAction(director, snap, blocked = new Set(), gr
   const cap = mode === "main" ? weaponTargetCap(actorDoc) : 1;
   // A swing declared multi-target can't pick a `cannot_be_targeted_by: "area"` bearer
   // (Fulgimite's Evasion), the same as the player's picker. Nobody left = no swing.
-  const reachable = cap > 1 ? foes.filter((dc) => !getTargetSideBlocks(dc.actorDoc).some((b) => b?.ranges?.has?.("area"))) : foes;
-  if (!reachable.length) return null;
+  const inReach = cap > 1 ? foes.filter((dc) => !getTargetSideBlocks(dc.actorDoc).some((b) => b?.ranges?.has?.("area"))) : foes;
+  // Grappled: no swing at a grappler whose held ally the splash would endanger. The
+  // weapon is priced as an item (attackAsItem); unpriceable -> grapple-brain's fallback.
+  let weaponItem = null;
+  try { weaponItem = attackAsItem(actorDoc, resolvePrimaryAttackWeapon(actorDoc)); } catch { weaponItem = null; }
+  const reachable = inReach.filter((dc) => !avoid(weaponItem, dc));
+  if (!reachable.length) return holdFire();
   const picks = bestAttackTargets(actorDoc, reachable, SimMode.focus(), cap);
   const uuids = picks.map((p) => tokenUuidOf(p.dc)).filter(Boolean);
   if (!uuids.length) return null;

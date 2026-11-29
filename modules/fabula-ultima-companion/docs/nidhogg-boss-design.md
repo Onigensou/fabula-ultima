@@ -380,8 +380,12 @@ Moves (in the order given):
    to set the tone of the round. The 3 other turns are the compliment moves."
    Measured state (balance run 2, 33 rounds): turn-1 openers today are Call of the Master, Army of the Damned and
    Soul Confluence. 24 rounds opened with one of them, 7 with Soul Strike (mostly the round after a Confluence), 2 with
-   Soulflare / Soul Devour. **OPEN (no ruling yet):** whether Wailing Breath becomes a turn-1 move for rounds with no
-   other opener.
+   Soulflare / Soul Devour. **RULED (user, 2026-11-30): Wailing Breath does NOT become a turn-1 opener;**
+   its row and gate stay as they are (it fired 13 times in the five fights of balance run 10 unaided).
+   **RULED (user, 2026-11-30): Soul Master's Poison-resistance strip stays as written** ("No. Keep as is."): after a
+   hit, later attacks only, until the end of the round.
+   **RULED (user, 2026-11-30): Soul Strike has two endings only, burst (fragment destroyed) and survive (fragment
+   alive, hit or miss);** the re-form ending is dropped.
 
    Claw and Tail Stab are his **fallback moves**: used when no other move can be used (by the AI's rules or for lack
    of resources). Moves without a specific visual from the user get a simple animation; all of them get SFX.
