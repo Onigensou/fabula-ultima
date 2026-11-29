@@ -305,7 +305,7 @@
       paid = true;
       await tokenDoc.update({ [`flags.${MODULE_ID}.${FISHING_FLAG}`]: { actorId: actor.id, userId } }, { oniBypassGate: true });
 
-      // Camp: only the angler (and the GMs) open the minigame; the others roam.
+      // Camp: only the angler opens the minigame; the others roam, and may watch.
       const audience = isCampScene(scene) ? [userId] : null;
       const ran = await fishing.execute(actor, scene, {
         totalRounds: ROUNDS_PER_BAIT,
@@ -321,10 +321,12 @@
     } catch (e) {
       console.error(INSTALL_TAG, "Fishing session failed.", e);
       if (paid) {
-        // Refund only if the minigame never got going.
-        try { if (!document.getElementById(FISH_OVERLAY_ID)) await actor.update({ "system.props.current_ip": ipOf(actor).cur + BAIT_IP }); } catch (_) {}
+        // Refund only if the minigame never got going. (Not "is the panel on this
+        // screen": the GM does not have to be watching.)
+        try { if (!globalThis.CampSystem?.FishingWatch?.isRunning?.(actor.id)) await actor.update({ "system.props.current_ip": ipOf(actor).cur + BAIT_IP }); } catch (_) {}
       }
     } finally {
+      globalThis.CampSystem?.FishingWatch?.forget?.(actor.id);
       state.running.delete(scene.id);
       try {
         if (fishingOf(tokenDoc)) await tokenDoc.update({ [`flags.${MODULE_ID}.-=${FISHING_FLAG}`]: null }, { oniBypassGate: true });
