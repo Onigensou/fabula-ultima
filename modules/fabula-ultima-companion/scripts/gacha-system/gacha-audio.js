@@ -11,9 +11,12 @@
 // latter. The theme itself is a plain HTMLAudioElement, so it is never caught
 // by that duck; its volume follows the player's Music volume setting.
 //
+// Everyone who sees the machine hears its theme (user 2026-11-29): the client
+// that opened it, anyone watching a reveal, and the stream Spectator.
+//
 // Reference-counted by reason ("machine", "watch") so a watcher who opens the
 // machine mid-reveal, or a roller whose reveal ends while the machine is still
-// open, never restores the scene music too early.
+// open, never restores the scene music (or cuts the theme) too early.
 // ============================================================================
 
 import { BGM_SRC, log, warn } from "./gacha-const.js";
@@ -44,9 +47,10 @@ function musicVolume() {
   let v = 0.5;
   try { v = Number(game.settings.get("core", "globalPlaylistVolume")); } catch {}
   if (!Number.isFinite(v)) v = 0.5;
-  // Foundry maps the slider through inputToVolume (a curve); match it when available.
-  try { const f = foundry?.audio?.AudioHelper?.inputToVolume; if (typeof f === "function") return f(v); } catch {}
-  return v;
+  // The setting already holds the curved volume (Foundry runs the slider through
+  // inputToVolume before saving it). Curving it again played the theme at about
+  // 60% of the scene music (0.21 for a 0.35 setting, measured 2026-11-28).
+  return Math.max(0, Math.min(1, v));
 }
 
 function duck(on) {
@@ -66,17 +70,23 @@ function duck(on) {
   }
 }
 
+// One fade at a time: a new one replaces the one still running. Timer-driven,
+// not requestAnimationFrame, which never ticks in a background window and would
+// leave the theme playing at volume 0.
+let fadeTimer = null;
 function fadeTheme(to, ms) {
+  clearInterval(fadeTimer);
+  fadeTimer = null;
   if (!theme) return;
   const from = theme.volume, t0 = performance.now();
-  const step = (now) => {
-    if (!theme) return;
-    const k = Math.min(1, (now - t0) / ms);
+  fadeTimer = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / ms);
     theme.volume = Math.max(0, Math.min(1, from + (to - from) * k));
-    if (k < 1) requestAnimationFrame(step);
-    else if (to === 0 && !themeWanted) { theme.pause(); }
-  };
-  requestAnimationFrame(step);
+    if (k < 1) return;
+    clearInterval(fadeTimer);
+    fadeTimer = null;
+    if (!themeWanted) theme.pause();
+  }, 40);
 }
 
 function startTheme() {
@@ -93,21 +103,16 @@ function stopTheme() {
   fadeTheme(0, 600);
 }
 
-/**
- * @param {string} reason  "machine" (screen open; plays the theme) or "watch"
- *   (joined someone else's reveal; duck only — the reveal has its own cues)
- */
+/** @param {string} reason  "machine" (screen open) or "watch" (someone else's reveal) */
 export function hold(reason) {
   const first = holds.size === 0;
   holds.add(reason);
-  if (first) duck(true);
-  if (reason === "machine") startTheme();
+  if (first) { duck(true); startTheme(); }
 }
 
 export function release(reason) {
   if (!holds.delete(reason)) return;
-  if (reason === "machine") stopTheme();
-  if (holds.size === 0) duck(false);
+  if (holds.size === 0) { stopTheme(); duck(false); }
 }
 
 export function releaseAll() {
@@ -116,10 +121,16 @@ export function releaseAll() {
   duck(false);
 }
 
-/** Follow the player's Music slider while the theme plays. */
-Hooks.on("updateSetting", (s) => {
-  if (s?.key === "core.globalPlaylistVolume" && theme && themeWanted) theme.volume = musicVolume();
-});
+// Follow the player's sliders while the machine is up. They are client settings,
+// so no updateSetting hook fires; these two do. Foundry also drives the channel's
+// gain to the new value, so the duck has to be put back on.
+const onSlider = (music) => setTimeout(() => {
+  if (!holds.size) return;
+  duck(true);
+  if (music && theme && themeWanted) fadeTheme(musicVolume(), 150);
+}, 0);
+Hooks.on("globalPlaylistVolumeChanged", () => onSlider(true));
+Hooks.on("globalAmbientVolumeChanged", () => onSlider(false));
 
 export const audioDebug = () => ({ holds: [...holds], saved: Object.fromEntries(saved), theme: theme ? { paused: theme.paused, volume: theme.volume } : null });
 log("Local audio ready.");
