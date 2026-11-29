@@ -40,6 +40,7 @@
 import { log, warn } from "./logger.js";
 import { playSfx } from "./director-sfx.js";
 import { setPlateCard } from "./drawer-views.js";
+import { symbolsOf, symbolLimit, symbolRow, symbolTip, requestDestroySymbols } from "./symbols.js";
 import { buildDesk, destroyDesk, deskActive, deskEnabled, deskOpenDrawer, deskHold, deskDrawerHost, deskTurnStatus, sendDeskMirror } from "./gm-desk.js";
 import { publishAllyWatch } from "./ally-watch.js";
 import { tabAlert, tabAlertClear } from "./tab-alert.js";
@@ -440,20 +441,52 @@ function cardGridHTML(list, fresh) {
   })).join("") + (rest.length ? moreSlot(CARD_RING_PX, rest) : "");
 }
 
+// A Symbolist's plate also shows their active symbols (approved mockup, 2026-11-29): up to four glyphs, "n / limit", and a
+// click that opens the list to destroy some (free, any time). Plate only, and only for an actor that has Symbolism.
+function symbolShelf(card, actor) {
+  if (card.kind !== "plate") return null;
+  let limit = 0, mine = [];
+  try { limit = symbolLimit(actor); if (limit) mine = symbolsOf(actor.uuid); } catch { return null; }
+  if (!limit) return null;
+  const slots = Math.min(4, Math.max(limit, mine.length));
+  const glyphs = Array.from({ length: slots }, (_, i) => (mine[i] ? `<img src="${esc(mine[i].eff.img ?? "")}" alt="">` : "<i></i>")).join("");
+  const tip = mine.length ? symbolTip(mine) : "No active symbols";
+  return { sig: [limit, mine.map((s) => s.eff.uuid)], html: `<div class="dhud-ritem dhud-symbols" data-symbols role="button" data-tooltip="${esc(tip)}"><span class="dhud-symstack">${glyphs}</span><div><div class="dhud-rn">Symbols</div><div class="dhud-rv">${mine.length} / ${limit}</div></div></div>` };
+}
+let _mySymbolsOpen = false;
+async function openMySymbols(actor) {
+  if (_mySymbolsOpen || !actor?.isOwner) return;
+  const list = symbolsOf(actor.uuid);
+  if (!list.length) return;
+  _mySymbolsOpen = true;
+  try {
+    const { pickFromList } = await import("./list-picker.js");
+    const picks = await pickFromList({ title: "My symbols", subtitle: "Destroy any of your symbols. No action needed.", options: list.map(symbolRow), multiSelect: true, maxSelect: 0, confirmLabel: "Destroy", cancelLabel: "Back" });
+    if (Array.isArray(picks) && picks.length) await requestDestroySymbols(actor.uuid, picks.map((i) => list[i]?.eff?.uuid).filter(Boolean));
+  } catch (e) { warn("[DirectorHud] My symbols threw", e); }
+  finally { _mySymbolsOpen = false; }
+}
+// a symbol can land on or leave ANOTHER creature: the owner's own card gets no update for that
+Hooks.on("fuSymbolsChanged", (ownerUuid) => {
+  for (const owner of byKey.values()) { const p = owner.plate; const id = p?.el?.dataset?.actorId; const a = id ? game.actors?.get(id) : null; if (a && (!ownerUuid || a.uuid === ownerUuid)) renderResources(p, a); }
+});
+
 // Reconcile one surface's Clocks against the actor. Re-renders only when the
 // data changed; a Clock that is new since the last render entrance-animates.
 function renderResources(card, actor) {
   const host = card.resHost;
   if (!host) return;
   const list = collectHudResources(actor);
-  const sig = JSON.stringify(list);
+  const sym = symbolShelf(card, actor);
+  const sig = JSON.stringify([list, sym?.sig ?? null]);
   if (sig === host._sig) return;
   const prev = host._uids ?? null;
   const fresh = new Set(prev ? list.filter(r => !prev.has(r.uid)).map(r => r.uid) : []);
   host._sig = sig;
   host._uids = new Set(list.map(r => r.uid));
-  host.innerHTML = card.kind === "plate" ? plateShelfHTML(list, fresh) : cardGridHTML(list, fresh);
-  host.classList.toggle("is-empty", !list.length);
+  host.innerHTML = (card.kind === "plate" ? plateShelfHTML(list, fresh) : cardGridHTML(list, fresh)) + (sym?.html ?? "");
+  host.querySelector("[data-symbols]")?.addEventListener("click", (e) => { e.stopPropagation(); openMySymbols(actor); });
+  host.classList.toggle("is-empty", !list.length && !sym);
   host.classList.toggle("is-compact", card.kind === "plate" && list.length > PLATE_NAMED_MAX);
   if (prev) flash(host);
 }
@@ -947,6 +980,10 @@ function injectStyles() {
 .dhud-shelf.is-compact { gap: 8px; }
 .dhud-shelf.is-empty { display: none; }
 .dhud-ritem { display: flex; align-items: center; gap: 8px; }
+.dhud-symbols { cursor: pointer; pointer-events: auto; }
+.dhud-symstack { display: inline-flex; gap: 3px; }
+.dhud-symstack img, .dhud-symstack i { width: 26px; height: 26px; border-radius: 6px; background: #241c26; box-shadow: 0 0 0 1px rgba(122,106,85,.8); image-rendering: pixelated; display: block; border: 0 !important; }
+.dhud-symstack i { background: rgba(58,50,40,.12); }
 .dhud-rn { font: 900 10px var(--dhud-ui); letter-spacing: .08em; text-transform: uppercase; line-height: 1.3; color: var(--dhud-stroke); }
 .dhud-rv { font: 800 14px var(--dhud-ui); font-variant-numeric: tabular-nums; color: var(--dhud-ink); }
 .dhud-def { display: flex; gap: 10px; align-items: baseline; margin-left: auto; }

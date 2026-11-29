@@ -142,7 +142,7 @@ export function isReactionOnlySkill(p) {
 // registry: add a family's tag here (or set `menu_hidden: true` on the individual
 // skill) as new sub-action families ship. Keeps the engine general — no per-skill
 // wiring needed for a whole tagged family.
-const MENU_HIDDEN_TAGS = new Set(["dance"]);
+const MENU_HIDDEN_TAGS = new Set(["dance", "symbol"]);   // symbol: created through Symbolism
 
 // True when a skill should be HIDDEN from the UNRESTRICTED (standalone) action
 // menu — either an explicit `menu_hidden` prop or membership in a

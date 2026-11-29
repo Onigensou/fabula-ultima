@@ -9325,6 +9325,8 @@ export async function postActionCard({ director, kind, payload }) {
           attackerTokenUuid: payload?.attacker?.tokenUuid ?? payload?.attackerTokenUuid ?? null,
           actionIntent: payload?.actionIntent ?? (kind === "Attack" ? "harmful" : null),
           actionKind: kind,
+          actionSkillType: String(payload?.skillType ?? "").toLowerCase(),
+          actionIsCheck: !!(payload?.isCheck ?? payload?.roll),
           actionName: payload?.skillName ?? payload?.weapon?.name ?? kind,
           // No `?? kind` fallback — see buildTargetedPayload.
           sourceSkillName: payload?.skillName ?? payload?.weapon?.name ?? null,

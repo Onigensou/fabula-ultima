@@ -1507,7 +1507,7 @@ async function resolveAction(director, ar, opts = {}) {
             director, skill: _srcSkill, reactorActor: casterActor,
             reactorToken: ar.attacker?.tokenUuid ? { uuid: ar.attacker.tokenUuid } : null,
             hitActionTargetUuids: _hitTokenUuids,
-            payload: { hitTargets: _hitTokenUuids, targetTokenUuids: _hitTokenUuids },
+            payload: { hitTargets: _hitTokenUuids, targetTokenUuids: _hitTokenUuids, ...(ar.freeActionGrant?.carryVars ? { _chainVars: { ...ar.freeActionGrant.carryVars } } : {}) },
           };
           for (const ref of _onHitRefs) {
             try { await SE().applyEffectByLabel(String(ref).trim(), riderCtx); }
@@ -5469,6 +5469,13 @@ async function computeStudy(director, { attacker, tokenUuids }) {
       for (const p of studyBuffs.parts) studyCheckBonusParts.push(p);
       log(`Study COMPUTE: applied +${studyBuffs.total} from equipped check_buff (${studyBuffs.parts.map((p) => p.source).join(", ")})`);
     }
+    // ...and what the STUDIED creature carries (Symbol of Truth: +2 to Checks that examine its bearer)
+    const borne = SE().sumTargetCheckBuffs?.(await fromUuid(targetSnap.actorUuid).catch(() => null), "study") ?? { total: 0, parts: [] };
+    if (borne.total) {
+      studyCheckBonus += borne.total;
+      for (const p of borne.parts) studyCheckBonusParts.push(p);
+      log(`Study COMPUTE: applied +${borne.total} from the studied creature (${borne.parts.map((p) => p.source).join(", ")})`);
+    }
   } catch (e) { warn("Study COMPUTE: sumEquippedCheckBuffs threw", e); }
 
   const check = await rollCheck({ actor: liveActor, A1, A2, checkBonus: studyCheckBonus });
@@ -6084,6 +6091,8 @@ const Compute = {
             // COMPUTE; carried here only for card/debug parity.
             elementOverride: attackGrant.elementOverride ?? null,
             onHitEffectRefs: attackGrant.onHitEffectRefs ?? null,
+            noDamage: attackGrant.noDamage === true,
+            carryVars: attackGrant.carryVars ?? null,
             sourceItemUuid: attackGrant.sourceItemUuid ?? null } } : {}),
         });
         if (_chainDraw) await attachChainPreview(director);
@@ -6791,6 +6800,14 @@ const Confirm = {
           includeUnavailable: true,   // surface unaffordable reactions dimmed (cost only)
           payload: performPayload,
         }) ?? [];
+        // A Guard carries no attackerActorRef, so every "I act" row fails its self filter there. Kept that way for existing
+        // content (Envenomed, Thread the Horns); Symbol of Forbiddance (Guard) is the exception.
+        if (!ar.attackerActorRef) {
+          const { isForbiddanceCandidate } = await import("./symbols.js");
+          const own = { ...performPayload, sourceActorUuid: attackerActor.uuid, subjectActorUuid: attackerActor.uuid };
+          const more = await findPassiveCandidates({ casterActor: attackerActor, trigger: "creature_performs_action", includeUnavailable: true, payload: own }) ?? [];
+          cands.push(...more.filter((c) => isForbiddanceCandidate(c) && !cands.some((x) => x.carrierUuid === c.carrierUuid)));
+        }
         for (const cand of cands) {
           if (cand.kind === "passive" && cand.mode === "off") continue;
           // Capture-time payload → used at RESOLVE (round-trips apply-click rolls via
@@ -9605,6 +9622,8 @@ const FreeActionWindow = {
       // ally's) + run on-hit effect refs from the granting skill after it lands.
       elementOverride:       req.elementOverride ?? null,
       onHitEffectRefs:       req.onHitEffectRefs ?? null,
+      noDamage:              req.noDamage === true,
+      carryVars:             req.carryVars ?? null,
       // free_action preset (null for compose-style free_mode grants): a fully
       // determined action bundle. DECLARE reads this to skip composeAction and
       // stage the exact action directly. See applyFreeActionEffect.
@@ -9692,6 +9711,14 @@ const Stopped = {
 const Animation = {
   async onEnter(director) {
     let ar = director.ctx.actionResult;
+    // Symbol of Forbiddance: its loss comes before the action. Defeated by it = the action never happens.
+    try {
+      const next = await (await import("./symbols.js")).fireForbiddance(director, ar);
+      if (next !== ar) {
+        ar = director.ctx.actionResult = freezeActionResult(next);
+        if (ar.negated && next.negated) { director.enqueue({ type: INTENTS.INTERNAL_DONE }); return; }
+      }
+    } catch (e) { warn("ANIMATION: Forbiddance threw", e); }
     // Chain N: the card is final, so strikes 2..N are rolled and planned NOW —
     // before the animation, whose hit cues reveal them one by one. The plan
     // rides the action result; its hit list is every target a strike landed on.
@@ -9713,6 +9740,9 @@ const Animation = {
         beginHitCounter({ id: ar._instanceId ?? null, side: disp === -1 ? "enemy" : "party" });
       }
     } catch (e) { warn("ANIMATION: hit counter begin threw", e); }
+    // Symbol of Truth: the ink circle closes on its bearers before the attack plays.
+    try { const { playTruthCircles } = await import("./symbols.js"); await playTruthCircles(ar); }
+    catch (e) { warn("ANIMATION: Truth circle threw", e); }
     // allowDefault: an Attack / Skill with no script of its own gets the short
     // default (action-anim-rules.js), per the "default action animations" setting.
     const spec = await resolveAnimationSpec(ar, { allowDefault: true });

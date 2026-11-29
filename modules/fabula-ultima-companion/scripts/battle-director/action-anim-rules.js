@@ -361,7 +361,7 @@ export function composeBeats(props = {}, { aeTagOf = null, intent = "neutral" } 
 // (Renzokuken) is its own cinematic too: timed-strike-cinematic.js plays the
 // intro, every strike and the finisher on the gauge's cues, so a default beat
 // before RESOLVE would only play a stray debuff flash on the target.
-const OWN_ANIMATION_KINDS = new Set(["play_animation", "timed_strikes"]);
+const OWN_ANIMATION_KINDS = new Set(["play_animation", "timed_strikes", "place_symbol"]);
 export function hasOwnAnimationRow(props = {}) {
   return rowsOf(props).some((r) => OWN_ANIMATION_KINDS.has(lc(r.effect_kind)));
 }

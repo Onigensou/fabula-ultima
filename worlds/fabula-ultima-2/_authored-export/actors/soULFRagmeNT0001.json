@@ -14,7 +14,6 @@
     },
     "fabula-ultima-companion": {
       "bdObject": true,
-      "bdObjectAiEnemy": true,
       "bdObjectHpBar": true,
       "conflictObject": "soul-fragment",
       "idleAnimation": {

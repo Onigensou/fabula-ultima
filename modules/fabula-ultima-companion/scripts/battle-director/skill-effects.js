@@ -4798,6 +4798,77 @@ async function applySetBattleOutcomeEffect(row, ctx) {
   return { ok: true, kind: "set_battle_outcome", applied: [value] };
 }
 
+// ── place_symbol — a Symbolist's symbol lands on its bearer(s) (symbols.js) ──
+//
+// apply_ae with the symbol rules around it: the new symbol replaces whatever the
+// bearer bears (one per creature), and when the symbolist is at the Symbolism
+// limit (SL + 1) the owner chooses which of their other symbols to destroy FIRST
+// (High Fantasy Atlas p.147). Backing out of that choice places nothing.
+//   { effect_kind: "place_symbol", symbol_code: "VAR_SY", target_ref: "...", symbol_fx: "inscribe" }
+// symbol_code picks the symbol: every symbol AE template carries flags.symbol.code, and
+// lives on a world item tagged "symbol" (one effect per choice, so no row per choice).
+// symbol_fx plays the symbol animation with the symbol's key as its variant:
+//   inscribe (paint + stamp on the bearer) · stamp (on each enemy the free attack hit)
+//   load (paint the symbol onto the weapon: an animation only, nothing is placed)
+async function applyPlaceSymbolEffect(row, ctx) {
+  const owner = ctx?.reactorActor;
+  if (!owner) return { ok: false, kind: "place_symbol", reason: "no-owner" };
+  const tr = await resolveTargetRef(row.target_ref || "action_targets", ctx);
+  if (!tr.ok) return { ok: false, kind: "place_symbol", reason: tr.reason ?? "no-targets", cancelled: !!tr.cancelled };
+  const S = await import("./symbols.js");
+  const { buildSkillResolver, evaluateFormula } = await getSkillFormulas();
+  const code = Math.trunc(Number(evaluateFormula(String(row.symbol_code ?? ""), buildSkillResolver({ actor: owner, payload: ctx.payload, skill: ctx.skill, round: ctx.dCombat?.round ?? 0 }), 0)) || 0);
+  const tpl = S.symbolTemplate(code);
+  if (!tpl) { warn(`skill-effects.place_symbol: no symbol with code ${code} (${row.symbol_code})`); return { ok: false, kind: "place_symbol", reason: "unknown-symbol" }; }
+  const meta = S.symbolData(tpl), fx = String(row.symbol_fx ?? "").trim().toLowerCase();
+  const playFx = async (targetTokenUuids) => {
+    if (!fx || ctx?.captureMode || ctx?.mode === "preview") return;
+    // the same etiquette as a play_animation row: overlays away, and the chain's caller waits for the whole cinematic
+    const res = await applyPlayAnimationEffect({ action_ref: `${S.SYMBOL_FX_UUID}#${fx}:${meta.key}`, target_ref: "__symbol_fx" },
+      { ...ctx, resolvedTargets: new Map([...(ctx.resolvedTargets ?? new Map()), ["__symbol_fx", { ok: true, tokens: targetTokenUuids.map((u) => fromUuidSync(u)).filter(Boolean) }]]) });
+    if (!res?.played) log(`skill-effects.place_symbol: no animation (${fx}:${meta.key})`);
+  };
+  if (fx === "load") { await playFx([]); return { ok: true, kind: "place_symbol", applied: [], loaded: meta.key }; }
+  const npcOnly = meta.npcOnly === true;
+  let tokens = (tr.tokens ?? []).filter((t) => t?.actor && (!npcOnly || String(t.actor.system?.props?.npc_rank ?? "").trim()));
+  if (!tokens.length) return { ok: true, kind: "place_symbol", applied: [], reason: "no-targets" };
+  const limit = S.symbolLimit(owner);
+  const active = S.symbolsOf(owner.uuid);
+  if (limit > 0 && tokens.length > limit) {
+    log(`skill-effects.place_symbol: ${tokens.length} bearers over the limit of ${limit} — the first ${limit} get one`);
+    tokens = tokens.slice(0, limit);
+  }
+  const { need, candidates } = S.roomNeeded({ active, targetIds: tokens.map((t) => t.actor.uuid), limit });
+  let doomed = [];
+  if (need > 0 && limit > 0) {
+    let picks;
+    if (noHumanToAsk(ctx)) picks = candidates.slice(0, need).map((_, i) => i);   // the oldest go
+    else {
+      do {
+        picks = await promptMenuList({
+          title: "Symbol limit", subtitle: `Limit ${limit}: destroy ${need} of your symbols to place ${tokens.length > 1 ? `${tokens.length} copies` : "this one"}.`,
+          options: candidates.map(S.symbolRow), multiSelect: true, maxSelect: need, confirmLabel: "Destroy", cancelLabel: "Back",
+        }, ctx, { effect_label: row.effect_label });
+        if (picks == null) { log("skill-effects.place_symbol: the limit choice was cancelled — nothing placed"); return { ok: true, kind: "place_symbol", applied: [], reason: "cancelled", abort: true }; }
+      } while (picks.length < need);
+    }
+    doomed = picks.map((i) => candidates[i]).filter(Boolean);
+  }
+  // what the new symbol replaces breaks too, whoever made it
+  const replaced = tokens.map((t) => { const eff = S.symbolBorneBy(t.actor); return eff ? { eff, actor: t.actor, bearerId: t.actor.uuid, name: eff.name } : null; }).filter(Boolean);
+  if (doomed.length || replaced.length) await S.destroySymbols([...doomed, ...replaced], { reason: doomed.length ? "over the limit / replaced" : "replaced" });
+  await playFx(tokens.map((t) => t.uuid ?? t.document?.uuid).filter(Boolean));
+  const inner = { ...row, effect_kind: "apply_ae", ae_template_ref: tpl.uuid, ae_family: S.SYMBOL_FAMILY, ae_duplicate_mode: "replace_family", ae_duration_rounds: "scene" };
+  const res = npcOnly || tokens.length !== (tr.tokens ?? []).length
+    ? await applyApplyAeEffect({ ...inner, target_ref: "__symbol_targets" }, { ...ctx, resolvedTargets: new Map([...(ctx.resolvedTargets ?? new Map()), ["__symbol_targets", { ok: true, tokens }]]) })
+    : await applyApplyAeEffect(inner, ctx);
+  if (res.ok && S.LANDED_FX[meta.key] && (res.applied ?? []).length && !ctx?.captureMode && ctx?.mode !== "preview") {
+    await applyPlayAnimationEffect({ action_ref: `${S.SYMBOL_FX_UUID}#${S.LANDED_FX[meta.key]}`, target_ref: "__symbol_fx" },
+      { ...ctx, resolvedTargets: new Map([["__symbol_fx", { ok: true, tokens }]]) });
+  }
+  return { ...res, kind: "place_symbol" };
+}
+
 // ── break_free — end a Grapple, with the grappler-side cleanup ────────────
 //
 // NOT a `remove_ae` on "Grappled". Grappling is a RECIPROCAL pair: the victim
@@ -5828,6 +5899,7 @@ const EFFECT_KIND_DISPATCH = {
   clock_advance:       applyClockAdvanceEffect,
   conflict_event_action: applyConflictEventActionEffect,
   break_free:          applyBreakFreeEffect,
+  place_symbol:        applyPlaceSymbolEffect,
   polymorph_revert:    applyPolymorphRevertEffect,
   destroy_summon:      applyDestroySummonEffect,
   add_target:          applyAddTargetEffect,
@@ -5988,6 +6060,7 @@ export const EFFECT_KIND_LABELS = {
   clock_advance:       "Clock Advance (move a Clock System clock — roll mode commits this action's own check)",
   conflict_event_action: "Conflict Event Action (ask the active conflict event to act — adjust a Crystal's countdown, reveal an impostor)",
   break_free:          "Break Free (end a Grapple, incl. the grappler-side Grappling cleanup)",
+  place_symbol:        "Place Symbol (Symbolist: one per creature, limit SL + 1)",
   polymorph_revert:    "Polymorph Revert (end the target's Polymorph form; HP/MP carry back)",
   destroy_summon:      "Destroy Summon (shatter/despawn one of my summons)",
   add_target:          "Add Target",
@@ -6215,6 +6288,7 @@ const EFFECT_KIND_PREVIEW = {
   clock_advance: () => null,
   conflict_event_action: () => null,
   break_free: () => null,
+  place_symbol: () => null,
   polymorph_revert: () => null,
   destroy_summon: () => null,
 
@@ -9422,7 +9496,19 @@ function findSameStatusAe(actor, template) {
 // Read-time only (nothing is written), so it is reload-safe and stacks across
 // every equipped source that matches the command. `check_buff_amount` may be a
 // literal or a wielder-relative formula (CHAR_LEVEL, etc.).
-export function sumEquippedCheckBuffs(actor, command, { payload = null, round = null } = {}) {
+export function sumEquippedCheckBuffs(actor, command, opts = {}) { return sumEquippedCheckBuffsImpl(actor, command, opts); }
+// The check's TARGET side: an effect on the creature being checked that raises Checks made against it (Symbol of Truth:
+// +2 to Checks that examine or locate its bearer). flags.fabula-ultima-companion.checksAgainst = { study: 2, ... }.
+export function sumTargetCheckBuffs(actor, command) {
+  const cmd = String(command ?? "").trim().toLowerCase(), out = { total: 0, parts: [] };
+  for (const eff of actor?.effects ?? []) {
+    if (!eff || eff.disabled) continue;
+    const n = Number(eff.flags?.[FLAG_NS]?.checksAgainst?.[cmd]);
+    if (Number.isFinite(n) && n) { out.total += n; out.parts.push({ source: eff.name, amount: n }); }
+  }
+  return out;
+}
+function sumEquippedCheckBuffsImpl(actor, command, { payload = null, round = null } = {}) {
   const cmd = String(command ?? "").trim().toLowerCase();
   const out = { total: 0, parts: [] };
   if (!actor?.items || !cmd) return out;
@@ -11952,6 +12038,11 @@ async function applyFreeActionEffect(row, ctx) {
     // effect refs from THIS skill after it resolves. Both null/empty when unset.
     elementOverride,
     onHitEffectRefs: onHitEffectRefs.length ? onHitEffectRefs : null,
+    // free_no_damage — "this attack deals no damage" (Symbolism's free attack): every hit
+    // ends at 0 like a ×0 reaction op, and later damage bonuses are skipped.
+    noDamage: isTruthyRowFlag(row.free_no_damage),
+    // The choices this chain already made, for the on-hit effect refs (which symbol to stamp).
+    carryVars: ctx.payload?._chainVars && onHitEffectRefs.length ? { ...ctx.payload._chainVars } : null,
     preset,                                    // null = compose; set = staged directly in DECLARE
     // chain: this free action is a CHAIN strike, not a "free attack" — it
     // BYPASSES preventFreeAttack (a "no Free Attacks" debuff must not stop a
