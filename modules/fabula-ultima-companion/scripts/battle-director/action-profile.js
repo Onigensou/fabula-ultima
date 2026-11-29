@@ -666,7 +666,9 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
     // counted once for it and shared over the shots aimed at it. Multiply ops,
     // element / keyword ops stay per shot; a final-stage (formula) bonus is sized per
     // shot and then shared (volleyFinalShare, in the final-stage fold below).
-    const targetOps = volley ? volleyShareOps(targetOpsAll, volley, e.tokenUuid) : targetOpsAll;
+    const targetOpsShared = volley ? volleyShareOps(targetOpsAll, volley, e.tokenUuid) : targetOpsAll;
+    // A free attack that "deals no damage" (Symbolism): the grant's own ×0, folded as any other op.
+    const targetOps = kind === "Attack" && ctx?.grant?.noDamage ? [...targetOpsShared, { op: "multiply", amount: 0, source: ctx.grant.sourceLabel || "No damage" }] : targetOpsShared;
     // "Deal no damage" (isNullifyOp): every later bonus on this hit is skipped.
     const noDamage = targetOps.some(isNullifyOp);
 

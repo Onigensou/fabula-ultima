@@ -146,6 +146,9 @@ export function buildTargetedPayload(subject, cardCtx) {
     attackerTokenUuid: cardCtx?.attackerTokenUuid ?? null,
     actionIntent:      cardCtx?.actionIntent ?? null,
     actionKind:        cardCtx?.actionKind ?? null,
+    // ACTION_IS_SPELL / ACTION_IS_OFFENSIVE_SPELL (Symbol of Truth); the CONFIRM scan gets them from actionBase.
+    actionSkillType:   cardCtx?.actionSkillType ?? "",
+    actionIsCheck:     cardCtx?.actionIsCheck === true,
     actionName:        cardCtx?.actionName ?? null,
     // Must mirror CONFIRM's third-party scan — `reaction_source_skill` fails
     // closed without it. Unlike `actionName` this must NOT fall back to the

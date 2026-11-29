@@ -2,6 +2,9 @@
 // Runs in the mockup page AND the game. Art: pixelfx fu/symbol-glyph + fu/paint-strokes (calligraphy, rune rim, wet paint).
 const GROUPS = { core: "Symbolism · placing a symbol", fire: "The symbols at work · Zarg's four", end: "A symbol ends", held: "Held marks + the 19 glyphs" };
 const WA = () => moveCaster();
+// in the game a move plays on the action's own target (a symbol's bearer); the stand-in attackers exist on the page only
+const IN_GAME_SYM = typeof TARGETS !== "undefined";
+const symT = (pageActor, i = 0) => (IN_GAME_SYM ? moveTarget(i) || moveCaster() : pageActor);
 const ORC = moveTarget(0);
 // symbol → pigment (the clip's colour family) and the rgb its small canvas accents use
 const SYM = {

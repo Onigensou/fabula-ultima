@@ -93,6 +93,8 @@ import { initTokenTint } from "./token-tint.js";
 import { initStatusCues } from "./status-cues.js";
 import { initSpellFencerGlow } from "./spell-fencer-glow.js";
 import { initBrandMark } from "./brand-mark.js";
+import { initSymbols } from "./symbols.js";
+import { initSymbolMark } from "./symbol-mark.js";
 import { initCameraAuthority } from "./camera-authority.js";
 import { initBattleStage3d } from "./battle-stage-3d.js";
 import { initBattleStageAmbient } from "./battle-stage-ambient.js";
@@ -2108,6 +2110,9 @@ Hooks.once("ready", () => {
   // AE itself, so a mark that is passed to an ally takes its badge along.
   try { initBrandMark(); }
   catch (e) { warn("initBrandMark on ready threw", e); }
+  // Symbolist: the symbols' API / socket and the glyph a bearer carries over its head.
+  try { initSymbols(); initSymbolMark(); }
+  catch (e) { warn("initSymbols on ready threw", e); }
 
   // Camera Authority — our own bounding box + sidebar-aware framing. Installs
   // a single _constrainView wrapper; no-ops on scenes LockView still owns.

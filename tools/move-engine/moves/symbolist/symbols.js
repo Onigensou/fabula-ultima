@@ -29,7 +29,7 @@ def("inscribe", { status: "approved", boss: "core", name: "Symbolism · yourself
   beats: [
     { name: "Namecard", run: async () => { namecard("Symbolism", "🖌️"); await wait(350); } },
     { name: "Sweep + paint", note: "brush sweep, charcoal under-drawing, strokes in order, shine, gathers", run: async (C) => { C.k = symKey(C); await paintInAir(C, C.k); } },
-    { name: "Send", note: "the drop flies to the bearer", run: async (C) => { const t = [ACT.zarg, ACT.hina, ACT.keren, ACT.blanche][tv(C, "to")] || WA(); C.t = t; sfx("jump1", .25);
+    { name: "Send", note: "the drop flies to the bearer", run: async (C) => { const t = symT([ACT.zarg, ACT.hina, ACT.keren, ACT.blanche][tv(C, "to")] || WA()); C.t = t; sfx("jump1", .25);
       await sendDrop(C.air, symChest(t), symRgb(C.k), t.s, { ms: tv(C, "fly"), arc: tv(C, "arc") }); } },
     { name: "Stamp", gate: true, note: "slams on, white frame, splat; the held mark appears", run: async (C) => { if (tv(C, "dim") > 0) fdim(0, 420).catch(() => {}); await symStamp(C, C.t, C.k); await wait(tv(C, "tail")); } },
   ] });
@@ -59,19 +59,19 @@ def("truth", { status: "approved", boss: "fire", name: "Symbol of Truth", icon: 
   rules: "Plays once per action, at targeting. The +2 itself is on the action card; no text here. Two marked targets: both circles close together.",
   tune: [T("enso", "Ink circle size (%)", 100, 50, 160, 2), ...PULSE, T("lead", "Circle → attack (ms)", 820, 300, 1600, 20), TO("atk", "Show the attack after", ["On", "Off"], 0)],
   beats: [
-    { name: "Seen", gate: true, note: "ink circle, ticks, the eye opens", run: async (C) => { const t = ACT.orc; symMark(t, "truth"); symMarkPulse(t); symStroke("enso", "azure", t, tv(C, "enso")); sfx("twine", .35); await wait(340); markGate();
-      symGlyph("pulse", "truth", { x: OX(t), y: OY(t) - hgt(t) * .52 }, t, tv(C, "psize") * .75); snd(C, "chime", CHIME_KEY, tv(C, "chimev")); await wait(tv(C, "lead") - 340); } },
-    { name: "The attack", note: "Keren's, stand-in", run: async (C) => { if (tv(C, "atk")) return; const a = ACT.keren, t = ACT.orc; await stepInFor(a, t); sfx("sword2", .38); slashSheet(center(t), -.42, { L: hgt(t), w: 28 * t.s, ms: 280 }); clip("006_slash_physical", center(t), { scale: t.s, z: 4000 }); gameNum(t, 31, { element: "physical" }); hitReact(t, "normal"); await wait(420); await goHome(a, 480, { hop: 14 }); await wait(250); } },
+    { name: "Seen", gate: true, note: "ink circle, ticks, the eye opens", run: async (C) => { const list = IN_GAME_SYM ? TARGETS.map((_, i) => moveTarget(i)) : [ACT.orc]; list.forEach((t) => { symMark(t, "truth"); symMarkPulse(t); symStroke("enso", "azure", t, tv(C, "enso")); }); sfx("twine", .35); await wait(340); markGate();
+      list.forEach((t) => symGlyph("pulse", "truth", { x: OX(t), y: OY(t) - hgt(t) * .52 }, t, tv(C, "psize") * .75)); snd(C, "chime", CHIME_KEY, tv(C, "chimev")); await wait(tv(C, "lead") - 340); } },
+    { name: "The attack", note: "Keren's, stand-in", run: async (C) => { if (tv(C, "atk") || IN_GAME_SYM) return; const a = ACT.keren, t = ACT.orc; await stepInFor(a, t); sfx("sword2", .38); slashSheet(center(t), -.42, { L: hgt(t), w: 28 * t.s, ms: 280 }); clip("006_slash_physical", center(t), { scale: t.s, z: 4000 }); gameNum(t, 31, { element: "physical" }); hitReact(t, "normal"); await wait(420); await goHome(a, 480, { hop: 14 }); await wait(250); } },
   ] });
 def("forbiddance", { status: "approved", boss: "fire", name: "Symbol of Forbiddance", icon: "forbiddance", tag: "The forbidden action costs 20 HP and 20 MP first",
   intro: "The bearer starts the forbidden action. Two heavy vermilion strokes slash an X over them, a third bars it, the seal presses shut and bursts: HP and MP go, then the action happens anyway.",
   rules: "Plays before the bearer's action, every time. Numbers are the game's own (HP, then MP). If the loss drops the bearer to 0 HP, the defeat plays and the action does not.",
   tune: [T("cross", "Slashed seal size (%)", 92, 50, 170, 2), ...PULSE, T("press", "Strokes → press (ms)", 500, 500, 500, 1), T("shake", "Shake at the press (px)", 6, 0, 16, 1), T("hp", "HP lost, example", 20, 5, 20, 5), T("mp", "MP lost, example", 20, 5, 20, 5), T("after", "Hold after (ms)", 700, 200, 1500, 50), TO("act", "Show the action starting", ["On", "Off"], 0)],
   beats: [
-    { name: "The bearer moves to act", run: async (C) => { const t = ACT.orc; symMark(t, "forbiddance"); if (tv(C, "act")) return; await lean(t, -10 * t.baseFlip, 180); await slide(t, 22 * face(t), 140, 0); } },
-    { name: "Forbidden", note: "two strokes, a bar, the press", run: async (C) => { const t = ACT.orc; symMarkPulse(t); symStroke("cross", "vermilion", t, tv(C, "cross")); sfx("swingf", .4); await wait(150); sfx("swingf", .42, 1.1); await wait(150); sfx("slashL", .3); await wait(200); } },
-    { name: "Press", gate: true, note: "burst, −HP, −MP", run: async (C) => { const t = ACT.orc; markGate(); sfx("crack", .4); snd(C, "chime", CHIME_KEY, tv(C, "chimev") * .6); shake(tv(C, "shake"), 240).catch(() => {}); flash("#ffb090", .22, 30, 200).catch(() => {});
-      gameNum(t, tv(C, "hp"), { element: "untyped" }); hitReact(t, "strong"); npcBar(t, 240, 240 - tv(C, "hp"), 240); await wait(160); gameNum(t, tv(C, "mp"), { resource: "mp" });
+    { name: "The bearer moves to act", run: async (C) => { const t = symT(ACT.orc); symMark(t, "forbiddance"); if (tv(C, "act")) return; await lean(t, -10 * t.baseFlip, 180); await slide(t, 22 * face(t), 140, 0); } },
+    { name: "Forbidden", note: "two strokes, a bar, the press", run: async (C) => { const t = symT(ACT.orc); symMarkPulse(t); symStroke("cross", "vermilion", t, tv(C, "cross")); sfx("swingf", .4); await wait(150); sfx("swingf", .42, 1.1); await wait(150); sfx("slashL", .3); await wait(200); } },
+    { name: "Press", gate: true, note: "burst, −HP, −MP", run: async (C) => { const t = symT(ACT.orc); markGate(); sfx("crack", .4); snd(C, "chime", CHIME_KEY, tv(C, "chimev") * .6); shake(tv(C, "shake"), 240).catch(() => {}); flash("#ffb090", .22, 30, 200).catch(() => {});
+      if (!IN_GAME_SYM) { gameNum(t, tv(C, "hp"), { element: "untyped" }); hitReact(t, "strong"); npcBar(t, 240, 240 - tv(C, "hp"), 240); } await wait(160); if (!IN_GAME_SYM) gameNum(t, tv(C, "mp"), { resource: "mp" });
       await slide(t, 0, 200, 0); lean(t, 0, 260).catch(() => {}); await wait(tv(C, "after")); } },
   ] });
 def("metamorphosis", { status: "approved", boss: "fire", name: "Symbol of Metamorphosis", icon: "metamorphosis", tag: "Enemies only · counts as the chosen Species",
@@ -79,8 +79,8 @@ def("metamorphosis", { status: "approved", boss: "fire", name: "Symbol of Metamo
   rules: "Plays right after the stamp. A short glyph pulse plays again whenever a Species effect (Bane Oils…) works because of it.",
   tune: [T("wash", "Ribbon size (%)", 104, 50, 170, 2), ...PULSE, T("flash", "Body flash (ms)", 620, 0, 1400, 20), T("after", "Hold after (ms)", 900, 200, 1600, 50)],
   beats: [
-    { name: "Ribbons wind up", run: async (C) => { const t = ACT.orc; symMark(t, "metamorphosis"); symStroke("wash", "violet", t, tv(C, "wash")); sfx("manto", .35); squash(t, .95, 1.05, 420, EASE.sine).catch(() => {}); await wait(700); } },
-    { name: "Reads as another", gate: true, note: "flash, glyph pulse", run: async (C) => { const t = ACT.orc; markGate(); symMarkPulse(t); if (tv(C, "flash") > 0) flashActor(t, "rgb(174,102,238)", tv(C, "flash")).catch(() => {}); symGlyph("pulse", "metamorphosis", symChest(t), t, tv(C, "psize")); snd(C, "chime", CHIME_KEY, tv(C, "chimev")); sfx("raise1", .25);
+    { name: "Ribbons wind up", run: async (C) => { const t = symT(ACT.orc); symMark(t, "metamorphosis"); symStroke("wash", "violet", t, tv(C, "wash")); sfx("manto", .35); squash(t, .95, 1.05, 420, EASE.sine).catch(() => {}); await wait(700); } },
+    { name: "Reads as another", gate: true, note: "flash, glyph pulse", run: async (C) => { const t = symT(ACT.orc); markGate(); symMarkPulse(t); if (tv(C, "flash") > 0) flashActor(t, "rgb(174,102,238)", tv(C, "flash")).catch(() => {}); symGlyph("pulse", "metamorphosis", symChest(t), t, tv(C, "psize")); snd(C, "chime", CHIME_KEY, tv(C, "chimev")); sfx("raise1", .25);
       squash(t, 1.1, .92, 80).then(() => squash(t, 1, 1, 300, EASE.sine)).catch(() => {}); await wait(tv(C, "after")); } },
   ] });
 def("rebirth", { status: "approved", boss: "fire", name: "Symbol of Rebirth", icon: "rebirth", tag: "Destroyed at lethal damage · the bearer stays at 1 HP",
@@ -99,5 +99,5 @@ def("rebirth", { status: "approved", boss: "fire", name: "Symbol of Rebirth", ic
 def("destroy", { status: "approved", boss: "end", name: "A symbol is destroyed", icon: "rebirth", tag: "Replaced · over the limit · your choice · a death",
   intro: "The mark leaves the bearer's head, comes up full size, cracks white and falls apart in shards of wet paint. Short, so several can go at once. A replaced symbol breaks just before the new one stamps on.",
   tune: [TO("sym", "Symbol", ["Truth", "Forbiddance", "Metamorphosis", "Rebirth"], 1), TO("n", "Bearers at once", ["One", "Two"], 0), T("psize", "Glyph size (%)", 84, 40, 170, 2), T("crackv", "Crack volume", .35, 0, 1, .05), T("after", "Hold after (ms)", 900, 300, 1600, 50)],
-  beats: [{ name: "Cracks apart", gate: true, run: async (C) => { const k = ["truth", "forbiddance", "metamorphosis", "rebirth"][tv(C, "sym")], list = [ACT.orc, ACT.orcB].slice(0, tv(C, "n") + 1); list.forEach((t) => symMark(t, k)); await wait(350);
+  beats: [{ name: "Cracks apart", gate: true, run: async (C) => { const k = IN_GAME_SYM ? symKey(C) : ["truth", "forbiddance", "metamorphosis", "rebirth"][tv(C, "sym")], list = IN_GAME_SYM ? [moveCaster(), ...TARGETS.map((_, i) => moveTarget(i))] : [ACT.orc, ACT.orcB].slice(0, tv(C, "n") + 1); list.forEach((t) => symMark(t, k)); if (!IN_GAME_SYM) await wait(350);
     list.forEach((t) => { symUnmark(t); symGlyph("break", k, symChest(t), t, tv(C, "psize")); }); await wait(160); markGate(); sfx("crack", tv(C, "crackv")); await wait(tv(C, "after")); } }] });

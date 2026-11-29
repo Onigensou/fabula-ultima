@@ -1,0 +1,3 @@
+{ "_comment": "Symbolist wave 1 (11-29, feat/symbolist): duel staging + a hellhound and the Symbolist class actor", "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField", "isPersistentSummon"], "folders": [], "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg", "Symbolist", "Hellhound"] },
+  "place": { "scene": "Training Ground", "from": "Training Ground", "actors": ["Hina", "Keren", "Blanche", "Zarg", "Test Target Enemy"] }, "items": "referenced" }

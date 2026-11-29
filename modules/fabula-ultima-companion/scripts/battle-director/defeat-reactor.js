@@ -900,6 +900,9 @@ async function defeatReactorBody(director, actor, payload, extra, down) {
     // a grappler that goes down releases everyone it holds (grapple-hold.js).
     try { await releaseGrappleOnDown(actor); }
     catch (e) { warn("defeat-reactor: grapple release threw", e); }
+    // Symbols: an NPC at 0 HP is dead, so what it bears and what it made are destroyed (symbols.js).
+    try { const { onCreatureDefeated } = await import("./symbols.js"); await onCreatureDefeated(actor); }
+    catch (e) { warn("defeat-reactor: symbols on defeat threw", e); }
   }
   // Its event hears about it here, ahead of the removal below, which can land at
   // once on a path with nothing to animate.

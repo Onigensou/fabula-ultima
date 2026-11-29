@@ -18,6 +18,8 @@ const MOVE_HOST = "game";
 const ME_CFG = (ctx && ctx.params && ctx.params.cfg) || {};
 const ME_ASSETS = (ctx && ctx.params && ctx.params.assets) || {};
 const M = { clips: ME_ASSETS.clips || {}, sfx: ME_ASSETS.sfx || {}, sprites: ME_ASSETS.sprites || {} };
+// cfg.variantClips { variant: [clip keys] }: one script carrying many takes loads only the clips of the take being played
+{ const keep = ME_CFG.variantClips && ME_CFG.variantClips[(ctx.params && ctx.params.variant) || ""]; if (keep) M.clips = Object.fromEntries(Object.entries(M.clips).filter(([k]) => keep.includes(k))); }
 const ME_WARN = new Set();
 const meWarn = (k, ...a) => { if (ME_WARN.has(k)) return; ME_WARN.add(k); console.warn("[move-engine]", k, ...a); };
 
@@ -48,6 +50,8 @@ ME_TARGET_TOKS.forEach((t, i) => { ME_TOKENS["t" + i] = { token: t, foot: ME_CFG
 const ME_POSES = ME_CFG.poses ? { k: Object.fromEntries(Object.entries(ME_CFG.poses).map(([p, url]) => [p, { url }])) } : {};
 // cfg.targetPoses { pose: sheetProp } (1.3.0): each target's own sheet art as poses (a.pose = name), e.g. its walk clips
 if (ME_CFG.targetPoses) ME_TARGET_TOKS.forEach((t, i) => { ME_POSES["t" + i] = Object.fromEntries(Object.entries(ME_CFG.targetPoses).map(([p, prop]) => [p, { prop }])); });
+// cfg.casterPoses { pose: sheetProp }: the same for the caster (a move played on its own bearer, e.g. Symbol of Rebirth's KO art)
+if (ME_CFG.casterPoses) ME_POSES.k = { ...(ME_POSES.k || {}), ...Object.fromEntries(Object.entries(ME_CFG.casterPoses).map(([p, prop]) => [p, { prop }])) };
 const ME_CAM = !!ME_CFG.camera;
 const TL = oni.timeline({ tokens: ME_TOKENS, clips: M.clips, images: {}, poses: ME_POSES, live: !ME_CAM, depthRef: "k" });
 await TL.load();
