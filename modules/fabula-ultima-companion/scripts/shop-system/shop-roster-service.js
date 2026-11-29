@@ -12,7 +12,7 @@
 //   flags.fabula-ultima-companion.shopRoster = {
 //     enabled, locked, config,
 //     pool:    [{ id, price?, pin?, off?, authoring?: "needed", retired? }],
-//     stocked: [{ id, price, qty, chance }]   extra goods (Skeletal Key): at a
+//     stocked: [{ id, price, qty, chance }]   extra goods (Skeletal Key, Magic Mirror, Life Charm): at a
 //              restock, one that is not on sale comes in with chance % odds.
 //              (Buying the last one deletes a listing, so a baseQty refill
 //              alone would never bring it back.)
@@ -229,11 +229,11 @@ async function deleteListings(actor, items) {
 async function createListings(actor, entries) {
   const kidsOf = entries.length ? worldChildren() : null;
   let level = [], made = 0;
-  for (const { id, price } of entries) {
+  for (const { id, price, qty = 1 } of entries) {
     const src = game.items.get(id);
     if (!src) { console.warn(TAG, `world item ${id} missing, listing skipped`); continue; }
     const data = src.toObject();
-    data.system.props = { ...data.system.props, item_cost: String(price), item_quantity: "1" };
+    data.system.props = { ...data.system.props, item_cost: String(price), item_quantity: String(qty) };
     foundry.utils.setProperty(data, `flags.${M}.rosterSource`, src.id);
     level.push({ src, data, parentId: null });
     made++;
@@ -314,22 +314,14 @@ async function refillConsumables(actor) {
 /** Extra goods (state.stocked) that came in at this restock. Returns their names. */
 async function restockExtras(actor, state) {
   const onSale = new Set(actor.items.filter((i) => !i.system?.container).map(listingSource).filter(Boolean));
-  const data = [];
-  for (const e of rollStocked(state?.stocked, onSale, Math.random)) {
-    const src = game.items.get(e.id);
-    if (!src) { console.warn(TAG, `stocked item ${e.id} missing, skipped`); continue; }
-    const d = src.toObject(); delete d._id;
-    d.system.container = null;
-    d.system.props = {
-      ...d.system.props,
-      item_cost: String(Number(e.price) > 0 ? Number(e.price) : Number(d.system.props?.item_cost) || 0),
-      item_quantity: String(Math.max(1, Math.floor(Number(e.qty) || 1))),
-    };
-    foundry.utils.setProperty(d, `flags.${M}.rosterSource`, src.id);
-    data.push(d);
-  }
-  if (data.length) await actor.createEmbeddedDocuments("Item", data);
-  return data.map((d) => d.name);
+  // createListings brings the contained skill along (Magic Mirror works through one).
+  const entries = rollStocked(state?.stocked, onSale, Math.random).filter((e) => game.items.get(e.id)).map((e) => ({
+    id: e.id,
+    price: Number(e.price) > 0 ? Number(e.price) : Number(props(game.items.get(e.id)).item_cost) || 0,
+    qty: Math.max(1, Math.floor(Number(e.qty) || 1)),
+  }));
+  if (entries.length) await createListings(actor, entries);
+  return entries.map((e) => game.items.get(e.id).name);
 }
 
 // ── Roll / undo / lock ───────────────────────────────────────────────────────
