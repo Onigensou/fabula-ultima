@@ -10,7 +10,7 @@
 // the number behind as an orphan bullet ("• 2 Pick") or a sentence starting
 // "3: call down…". The card-game read is one chip: CHAIN 2.
 //
-// Two shapes are absorbed, and only these two:
+// Three shapes are absorbed, and only these three:
 //   1. value-only  — the rest of the keyword's block (its <li>/<p>) is just a
 //      number, optionally a mode word (Pick/Random/Seek) and a , . or ;
 //      → the number joins the label; the whole tail is deleted. The mode word
@@ -18,12 +18,23 @@
 //   2. lead-in     — the keyword opens its block and is followed by "N:" and
 //      prose → the number joins the label; "N: " is deleted and the prose's
 //      first letter is capitalised ("Call down three bolts…").
+//   3. keyword list — the block holds only links, numbers, mode words and
+//      separators ("Chain 4 · Pierce") → the number between this keyword and the
+//      next link joins the label and that stretch is deleted (Asura Strike left a
+//      stray "4 ·" line).
 // Anything else (a keyword mid-sentence: "…the Multi 3, its damage…") is left
 // exactly as before. Pure DOM, no Foundry imports, so it is testable in any
 // browser page.
 
-const VALUE_ONLY = /^\s*(\d+)(?:\s+(?:pick|random|seek))?\s*[,.;]?\s*$/i;
+// "2", "2 Pick", "(10)", ": 5"
+const VALUE_ONLY = /^\s*[:：]?\s*\(?(\d+)\)?(?:\s+(?:pick|random|seek))?\s*[,.;]?\s*$/i;
 const VALUE_LEAD = /^(\s*(\d+)\s*[:：]\s*)(?=\S)/;
+
+const LIST_VALUE = /^\s*\(?(\d+)\)?(?:\s+(?:pick|random|seek))?\s*[·•,;\/|&+–—-]?\s*$/i;
+const LIST_REST = /^(?:[\s\d()·•,;.\/|&+–—-]|\b(?:pick|random|seek)\b)*$/i;
+
+// A line left holding nothing but separators once its keywords are lifted.
+export const isSeparatorResidue = (text) => /^[\s·•,;.\/|&+–—-]+$/.test(String(text ?? ""));
 
 // The anchor's block: nearest <li>/<p> inside `root`, else `root` itself.
 function blockOf(anchor, root) {
@@ -69,7 +80,7 @@ export function normalizeKeywordLabel(label) {
 }
 
 // Returns the absorbed number as a string ("2"), or null when the text after
-// the keyword is not one of the two shapes above (DOM left untouched).
+// the keyword is not one of the three shapes above (DOM left untouched).
 // Call BEFORE removing the anchor — it reads the anchor's position.
 export function absorbKeywordValue(anchor, root) {
   try {
@@ -95,6 +106,25 @@ export function absorbKeywordValue(anchor, root) {
       if (before.toString().trim()) return null;   // mid-sentence — leave it
       consumeLeadIn(anchor, block, lead[1].length);
       return lead[2];
+    }
+
+    const links = Array.from(block.querySelectorAll("a"));
+    const next = links.find((a) => a !== anchor && (anchor.compareDocumentPosition(a) & 4 /* FOLLOWING */));
+    if (next) {
+      const whole = doc.createRange();
+      whole.selectNodeContents(block);
+      let rest = whole.toString();
+      for (const a of links) rest = rest.replace(a.textContent || "", " ");
+      const between = doc.createRange();
+      between.setStartAfter(anchor);
+      between.setEndBefore(next);
+      const item = LIST_REST.test(rest) ? LIST_VALUE.exec(between.toString()) : null;
+      if (item) {
+        for (const n of textNodesAfter(anchor, block)) {
+          if (next.compareDocumentPosition(n) & 2 /* PRECEDING */) n.data = "";
+        }
+        return item[1];
+      }
     }
     return null;
   } catch {
