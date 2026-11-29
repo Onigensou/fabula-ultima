@@ -135,7 +135,6 @@ import { registerSummonAutopilotSetting, registerSummonAutopilotDevTool } from "
 import { isRewardRecipient } from "./battle-end/battle-end-rewards.js";
 import { initDirectorSurfaces, getActiveSurfaces, hasSurface, countSurfaces, clearAllSurfaces } from "./director-surfaces.js";
 import { sweepTransientAEsAtSceneEnd, sweepRetainedSummonsAtSceneEnd, clearQuickSummonLocks, firePassiveTriggers, installRiderAeLinkage, installOnRemoveFollowup, fireResourceChangeTrigger } from "./skill-effects.js";
-import { installFlightGear, rearmFlightGear } from "./flight-gear.js";
 import { installMaxPoolClamp } from "../shared/max-pool-clamp.js";
 import { LEGACY_BRIDGED_TRIGGERS } from "./director-triggers.js";
 import { PassiveManager } from "./passive-manager.js";
@@ -595,11 +594,6 @@ async function stopNow({ reason = "manual", clearFlags = true, cleanupTokens = t
     try {
       await sweepTransientAEsAtSceneEnd();
     } catch (e) { warn("stop: sweepTransientAEsAtSceneEnd threw", e); }
-    // Worn flight gear keeps its Flying between fights (flight-gear.js).
-    try {
-      await rearmFlightGear((_instance.dCombat?.combatants ?? []).map((c) => c?.actorDoc)
-        .filter((a) => a && a.hasPlayerOwner && !a.isToken));
-    } catch (e) { warn("stop: rearmFlightGear threw", e); }
     try { await clearQuickSummonLocks(); }
     catch (e) { warn("stop: clearQuickSummonLocks threw", e); }
     // A retained persistent summon that fell this battle (Faithful Companion:
@@ -1782,14 +1776,6 @@ Hooks.once("ready", () => {
     } catch (e) { warn("equip-lifecycle reaction dispatch threw", e); }
   });
 
-  // The same for FLIGHT gear outside a battle; curses and auras stay battle-only.
-  installFlightGear({
-    inBattle: (actor) => {
-      const dc = _instance?.dCombat;
-      return !!dc?.started && !dc.ended
-        && (dc.combatants ?? []).some((c) => c?.actorDoc?.uuid === actor.uuid || c?.actorUuid === actor.uuid);
-    },
-  });
   installMaxPoolClamp();
 
   // Fabula Point spend → resource ledger. Every FP spend in the game ends in a

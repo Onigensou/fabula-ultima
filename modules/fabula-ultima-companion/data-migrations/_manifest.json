@@ -929,6 +929,10 @@
     {
       "key": "2026-11-29-icarus-wing-flight",
       "path": "data-migrations/2026-11-29-icarus-wing-flight.js"
+    },
+    {
+      "key": "2026-11-29-bamboo-copter-flight",
+      "path": "data-migrations/2026-11-29-bamboo-copter-flight.js"
     }
   ]
 }

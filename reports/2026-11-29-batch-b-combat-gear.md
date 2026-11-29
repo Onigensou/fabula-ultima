@@ -6,7 +6,7 @@ Code plus one migration. Restart the server, load a GM client once, then F5 ever
 
 - **2 Bimagus.** A `free_of_cost` cast no longer runs the caster's MP through `affordableTargetCount`, and the GM-side cost gate (state-handlers, skill TARGET) no longer refuses it or offers Vismagus. That gate was the real cause of "no card" at 5 MP. The grant's own budget (`mpCapTargetCount`) still applies. Acceleration is unchanged: its text says the MP is paid.
 - **3 Icarus Wing.** `resolveAeTemplate`: when an effect link is dead, the skill's own effect with the same id is used. Items copied stash → PC keep their effect ids, so this covers any of them.
-- **3b Flight gear outside battle** (`flight-gear.js`). Gear that grants Flying through equip rows (Bamboo Copter; Icarus Wing moved to the rule below) now arms on equip and drops on unequip outside battle, and is re-armed after a fight. Other gear's equip rows stay battle-only, so curses (Muramasa, Ball Gag, Blindfold, Cursed Ivory Statue) do not arm on the map.
+- **3b Flight gear outside battle.** v1.0.704 did this with `flight-gear.js`; v1.0.705 removes that file, because Icarus Wing and Bamboo Copter both use a derived-status rule now (below). Other gear's equip rows stay battle-only, so curses do not arm on the map.
 - **7 HP/MP clamp** (`shared/max-pool-clamp.js`). Party characters only, on the primary GM, 800 ms after the last change. It stands down during a save load and a battle rewind.
 - **10 Gevurah Robe.** No change: it was already automated (+3 / +6 / +9 for 1 / 2 / 3 targets, nothing when unequipped).
 - **16 Invoke Bond.** The card's recompute snapshot now carries `invokeCheckBonus`.
@@ -29,4 +29,4 @@ Migration `2026-11-29-icarus-wing-flight` runs on the GM's boot and changes the 
 
 If one of your save slots holds an Icarus Wing (Hina, Zarg), tell me and I'll send the slot patch.
 
-Bamboo Copter still has the 3-turn counter and no Crisis rule. Not changed.
+Bamboo Copter gets the same rule in v1.0.705, with Bolt damage (migration `2026-11-29-bamboo-copter-flight`). No character, stash or slot copy exists today; it is the world item.
