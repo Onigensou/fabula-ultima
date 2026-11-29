@@ -563,9 +563,9 @@ export function ensureStyles() {
     .fud-bf-card .fud-bf-attacker-row .is-targets .fud-bf-role-tag {
       color: var(--fud-ink-soft, #4b4338);
     }
-    /* A name breaks between words only when it is wider than its column. */
+    /* A name may break between its words, so a long one never runs over the swords. */
     .fud-bf-card .fud-bf-attacker-row .is-targets .t-name {
-      display: inline-block; max-width: 100%; vertical-align: top;
+      white-space: normal;
     }
 
     /* Accuracy widget */
