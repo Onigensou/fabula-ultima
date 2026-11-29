@@ -76,8 +76,8 @@
       "Zarg"
     ],
     "enemyTarget": "Test Target Enemy",
-    "count": 502,
-    "engineVersion": "1.0.705",
+    "count": 504,
+    "engineVersion": "1.0.707",
     "override": {
       "SL": 5,
       "CHAR_LEVEL": 50,
@@ -6228,6 +6228,19 @@
       "skillType": "Active",
       "targets": 1
     },
+    "Symbolist / Symbolism": {
+      "caster": "Symbolist",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": false,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Symbolism",
+      "skillType": "Active",
+      "targets": 1
+    },
     "Tactician / Art of War": {
       "caster": "Tactician",
       "element": "",
@@ -6801,6 +6814,19 @@
       "perTarget": [],
       "roll": null,
       "skill": "Symbol of Truth",
+      "skillType": "Active",
+      "targets": 1
+    },
+    "Zarg / Symbolism": {
+      "caster": "Zarg",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": false,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Symbolism",
       "skillType": "Active",
       "targets": 1
     },
