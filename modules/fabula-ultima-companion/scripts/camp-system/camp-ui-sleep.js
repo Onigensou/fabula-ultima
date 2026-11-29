@@ -9,12 +9,16 @@
   const TAG        = "[CampSystem][SleepUI]";
   const SCREEN_ID  = "oni-camp-sleep-screen";
 
+  const SLOW_MS    = 15000;   // a rest still black after this shows "Resting…"
+  const MORNING_MS = 10000;   // putting members to bed may not hold the ceremony
+
   let _resting = false;   // a canvas redraw re-enters run(); the rest runs once
 
   CAMP.SleepUI = {
     async run() {
       _ensureScreen();
       await _fadeToBlack();
+      _armSlowNote();
 
       // PRIMARY GM only. run() executes on every client via the phase hook, so
       // an `isGM` gate lets BOTH GM clients perform the rest: two jingle
@@ -31,7 +35,11 @@
         // Morning, unseen: every member into their own bed (camp-walk.js).
         // Before the save ceremony, so a save taken there wakes them in bed.
         try {
-          await CAMP.Walk?.morning?.();
+          const done = await Promise.race([
+            Promise.resolve(CAMP.Walk?.morning?.()).then(() => true),
+            new Promise(r => setTimeout(() => r(false), MORNING_MS)),
+          ]);
+          if (!done) console.warn(TAG, `Putting members to bed took over ${MORNING_MS / 1000} s; moving on.`);
         } catch (e) {
           console.error("[CampSystem][SleepUI]", "Putting members to bed failed:", e);
         }
@@ -45,6 +53,7 @@
     },
 
     fadeIn() {
+      _clearSlowNote();
       _fadeFromBlack();
     },
 
@@ -55,6 +64,7 @@
     },
 
     cleanup() {
+      _clearSlowNote();
       const el = document.getElementById(SCREEN_ID);
       if (el) { el.classList.remove("dark"); }
     },
@@ -69,6 +79,33 @@
     el.id = SCREEN_ID;
     document.body.appendChild(el);
   }
+
+  // A long rest (a big shop restock, a slow host) says so instead of looking
+  // frozen. Any phase change takes the note off again.
+  let _slowTimer = null;
+  function _armSlowNote() {
+    _clearSlowNote();
+    if (CAMP.State?.getPhase?.() !== CAMP.PHASE.SLEEPING) return;
+    _slowTimer = setTimeout(() => {
+      const el = document.getElementById(SCREEN_ID);
+      if (!el?.classList.contains("dark") || CAMP.State?.getPhase?.() !== CAMP.PHASE.SLEEPING) return;
+      const note = document.createElement("div");
+      note.className = "oni-camp-sleep-note";
+      note.textContent = "Resting…";
+      el.appendChild(note);
+      requestAnimationFrame(() => requestAnimationFrame(() => note.classList.add("show")));
+    }, SLOW_MS);
+  }
+  function _clearSlowNote() {
+    clearTimeout(_slowTimer);
+    _slowTimer = null;
+    document.querySelectorAll(`#${SCREEN_ID} .oni-camp-sleep-note`).forEach(n => n.remove());
+  }
+
+  Hooks.on("updateSetting", (setting) => {
+    if (setting?.key === `${CAMP.MODULE_ID}.${CAMP.SETTING.PHASE}`
+      && CAMP.State?.getPhase?.() !== CAMP.PHASE.SLEEPING) _clearSlowNote();
+  });
 
   function _fadeToBlack() {
     return new Promise(resolve => {

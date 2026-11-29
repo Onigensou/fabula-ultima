@@ -2,6 +2,7 @@
 //
 // INNER WELLSPRING (Invoker heroic skill): the holder carries one wellspring
 // within. Modelled on the Upgrade heroic's camp flow (orbment-upgrade.js):
+//   • In the set-out lobby (awake, still at camp) a pick applies at once.
 //   • At camp (Free Roam / Sleep lobby) the holder picks tonight's wellspring.
 //     The pick is queued on the HOLDER: flags.<ns>.innerWellspring =
 //       { current, tonight, setAt }
@@ -37,7 +38,8 @@ export const IW_FLAG = "innerWellspring";        // holder state + the AE's mark
 export const IW_TAG = "inner_wellspring";
 export const IW_MSG = Object.freeze({ REQ: "innerWellspring:req", RES: "innerWellspring:res" });
 const TIMEOUT_MS = 15000;
-const OPEN_PHASES = ["free_roam", "sleep_lobby"];
+const OPEN_PHASES = ["free_roam", "sleep_lobby"];   // before sleep: queued for tonight
+const MORNING_PHASE = "set_out_lobby";             // after it: applies at once (host, 2026-11-29)
 
 // The five scene wellsprings. Labels are the WELLSPRING names (user, 2026-11-01:
 // Air, Earth, Fire, Lightning, Water whatever their damage type); `id` is the
@@ -78,13 +80,15 @@ export function iwState(actor) {
 export const needsFirstPick = (actor) => hasInnerWellspring(actor) && !iwState(actor).current;
 
 export const campPhase = () => globalThis.CampSystem?.State?.getPhase?.() ?? null;
-// Open = the party is at camp (the ACTIVE scene) and hasn't gone to sleep yet.
-export const iwCampOpen = () => OPEN_PHASES.includes(campPhase())
-  && game.scenes?.active?.flags?.[FLAG_NS]?.oniFabula?.general?.sceneMode === "camp";
+// Open = the party is at camp (the ACTIVE scene), before it sleeps or while it
+// gets ready to set out.
+const atCamp = () => game.scenes?.active?.flags?.[FLAG_NS]?.oniFabula?.general?.sceneMode === "camp";
+export const iwMorning = () => campPhase() === MORNING_PHASE && atCamp();
+export const iwCampOpen = () => iwMorning() || (OPEN_PHASES.includes(campPhase()) && atCamp());
 
 export function iwFailText(r) {
   switch (r?.reason) {
-    case "not_now": return "The wellspring is changed at camp, before the party sleeps.";
+    case "not_now": return "The wellspring is changed at camp, before the party sleeps or before it sets out.";
     case "needs_first_pick": return "Choose your first wellspring before you change it.";
     case "already_chosen": return "A wellspring is already chosen. Change it at camp.";
     case "bad_element": return "Choose one of the five wellsprings.";
@@ -188,6 +192,15 @@ export async function executeIwOp({ op, holderUuid, elem, requesterUserId = null
     if (op !== "queue") return fail("bad_op");
     if (!st.current) return fail("needs_first_pick");
     if (!iwCampOpen()) return fail("not_now");
+    // Set-out lobby: the night is over, so the pick takes effect now.
+    if (iwMorning()) {
+      await withBusy(holder, async () => {
+        await writeState(holder, { current: elem, tonight: null });
+        await applyIwEffect(holder, elem);
+      });
+      console.debug(TAG, "changed before setting out", holder.name, elem);
+      return { ok: true, op, current: elem, tonight: null };
+    }
     const tonight = elem === st.current ? null : elem;
     await writeState(holder, { current: st.current, tonight });
     console.debug(TAG, "queued", holder.name, tonight ?? `(keep ${st.current})`);
