@@ -36,7 +36,7 @@ import { computeEffectiveCost, formatCostMap } from "./skill-cost.js";
 import { displayElement } from "./skill-formulas.js";
 import { formatRange, chainAccuracyRange, isDrawnChainPreviewSpec, extendChainPreview } from "./chain-preview.js";
 import { lookupTerm, lookupLinkTerm } from "./keyword-registry.js";
-import { absorbKeywordValue, absorbKeywordLinkTail, normalizeKeywordLabel } from "./keyword-value.js";
+import { absorbKeywordValue, absorbKeywordLinkTail, isSeparatorResidue, normalizeKeywordLabel } from "./keyword-value.js";
 import { DAMAGE as DAMAGE_TYPE_STYLE } from "../linked-text/lt-terms.js";
 import { formatHitChance, isConcealedRoll } from "./check.js";
 import { toggleKeywordTooltip, dismissKeywordTooltip } from "./keyword-tooltip.js";
@@ -5818,7 +5818,7 @@ function isInlineKeyword(a) {
     const entry = lookupLinkTerm(k.getAttribute("data-uuid") || "", (k.textContent || "").trim());
     if (entry?.kind === "keyword") rest = rest.replace((k.textContent || "").trim(), " ");
   }
-  return /[A-Za-z]{2,}/.test(rest);
+  return /[A-Za-z]{2,}/.test(rest.replace(/\d+\s+(?:pick|random|seek)\b/gi, " "));   // "2 Pick" is the value's mode, not prose
 }
 
 function statusChipHTML({ key, label, icon }) {
@@ -5943,14 +5943,16 @@ export function parseEffectDescription(html) {
     // empty after keyword extraction — strip empty list items / lists so the
     // prose doesn't start with a stray bullet.
     for (const li of Array.from(root.querySelectorAll("li"))) {
-      if (!li.textContent.trim() && !li.querySelector("img, .fud-bf-effect-chip")) li.remove();
+      const bare = !li.textContent.trim() || (keywords.length > 0 && isSeparatorResidue(li.textContent));
+      if (bare && !li.querySelector("img, .fud-bf-effect-chip")) li.remove();
     }
     for (const ul of Array.from(root.querySelectorAll("ul, ol"))) {
       if (!ul.querySelector("li")) ul.remove();
     }
     // A lead-in line lifted whole (keyword + Item) leaves an empty <p>.
     for (const p of Array.from(root.querySelectorAll("p"))) {
-      if (!p.textContent.replace(/[\s ]/g, "") && !p.querySelector("img, .fud-bf-effect-chip, .fud-kw-term")) p.remove();
+      const bare = !p.textContent.trim() || (keywords.length > 0 && isSeparatorResidue(p.textContent));
+      if (bare && !p.querySelector("img, .fud-bf-effect-chip, .fud-kw-term")) p.remove();
     }
 
     const bodyHtml = root.innerHTML.trim();
