@@ -9161,6 +9161,12 @@ async function resolveAeTemplate(aeRef, ctx) {
       const eff = await fromUuid(aeRef);
       if (eff) return eff.toObject();
     } catch {}
+    // 1b. Dead link. An item copied between actors (stash → PC) keeps its effects'
+    //     ids but its rows still point at the SOURCE copy; once that is gone, the
+    //     skill's own effect with that id is the same template (Icarus Wing, 11-28).
+    const deadId = aeRef.split("ActiveEffect.").pop();
+    const own = ctx.skill?.effects?.get?.(deadId) ?? [...(ctx.skill?.effects ?? [])].find((e) => e?.id === deadId);
+    if (own) return own.toObject();
   }
   // 2. Search skill's own effects by name / id (per-skill local templates,
   //    e.g. Reinforce's "Reinforced (Dazed)").
