@@ -135,6 +135,7 @@ import { registerSummonAutopilotSetting, registerSummonAutopilotDevTool } from "
 import { isRewardRecipient } from "./battle-end/battle-end-rewards.js";
 import { initDirectorSurfaces, getActiveSurfaces, hasSurface, countSurfaces, clearAllSurfaces } from "./director-surfaces.js";
 import { sweepTransientAEsAtSceneEnd, sweepRetainedSummonsAtSceneEnd, clearQuickSummonLocks, firePassiveTriggers, installRiderAeLinkage, installOnRemoveFollowup, fireResourceChangeTrigger } from "./skill-effects.js";
+import { installMaxPoolClamp } from "../shared/max-pool-clamp.js";
 import { LEGACY_BRIDGED_TRIGGERS } from "./director-triggers.js";
 import { PassiveManager } from "./passive-manager.js";
 import { initPassiveCardUi, passiveCardQueue } from "./passive-card-ui/director-passive-card-ui.js";
@@ -1774,6 +1775,8 @@ Hooks.once("ready", () => {
       });
     } catch (e) { warn("equip-lifecycle reaction dispatch threw", e); }
   });
+
+  installMaxPoolClamp();
 
   // Fabula Point spend → resource ledger. Every FP spend in the game ends in a
   // raw `actor.update({"system.props.fabula_point": n - k})` — the Check

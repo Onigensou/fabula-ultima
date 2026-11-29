@@ -212,7 +212,7 @@ function classifyTargetCategory(skillTargetText, action = null, creatureMeans = 
 // while the player-side caller (compose-action) passed raw — so the same skill
 // offered a different number of targets depending on who resolved it. Every mode
 // test here is `/i`, so nothing needed the lower-casing.
-export function resolveTargetPlan({ actor, skill, skillTargetText, eligibleCount = Infinity, round = 0, maxMpCost = null }) {
+export function resolveTargetPlan({ actor, skill, skillTargetText, eligibleCount = Infinity, round = 0, maxMpCost = null, freeOfCost = false }) {
   const text = String(skillTargetText ?? "").trim();
   // Build the count resolver from the ACTOR alone — a backing skill Item is NOT
   // required. Literal/word counts ("Up to two creatures") and actor-derived
@@ -281,7 +281,9 @@ export function resolveTargetPlan({ actor, skill, skillTargetText, eligibleCount
     }
   }
   if ((mode === "up_to" || (mode === "random" && randomize)) && count > 1) {
-    const cap = affordableTargetCount(actor, skill?.system?.props?.cost, count);
+    // A freeOfCost grant (Bimagus) pays nothing, so what the caster can afford
+    // never limits it; the grant's own MP budget (below) still does.
+    const cap = freeOfCost ? { capped: false } : affordableTargetCount(actor, skill?.system?.props?.cost, count);
     if (cap.capped) {
       count = cap.count;
       capped = true;
@@ -289,7 +291,7 @@ export function resolveTargetPlan({ actor, skill, skillTargetText, eligibleCount
       capNote = `${skill?.name ?? "Action"}: only enough ${resTxt} for ${count} target${count === 1 ? "" : "s"} — capped.`;
     }
     // Free-action MP-cap clamp (Bimagus / Acceleration) — a freeOfCost ×T spell
-    // pays nothing, so the affordability cap above never clamps it. Clamp the
+    // pays nothing, so the affordability cap above is skipped for it. Clamp the
     // up-to-N count so the spell's printed MP stays within the grant cap, so a
     // free ×T spell auto-fits the cap during targeting instead of over-picking
     // and getting bounced by COMPUTE's re-check. Same variable-count gate.
@@ -481,6 +483,7 @@ function applyActionPoolFocus(pool, { action, dCombat, round }) {
  * @param {Function} [opts.postFilter]     TURN-STATE narrowing only (see header)
  * @param {number}   [opts.round]          for count formulas (defaults to dCombat.round)
  * @param {number}   [opts.maxMpCost]      free-action MP ceiling, if any
+ * @param {boolean}  [opts.freeOfCost]     the action pays no cost, so the caster's pools never limit its targets
  * @param {Actor}    [opts.performerActor] resolved actor doc (saves a lookup)
  * @param {string}   [opts.creatureMeans] what a "Creature" target means to the
  *                   picker that will run: "any" (GM TARGET state, default) or
@@ -513,6 +516,7 @@ export function surveyActionTargets({
   postFilter = null,
   round = null,
   maxMpCost = null,
+  freeOfCost = false,
   performerActor = null,
   creatureMeans = "any",
 } = {}) {
@@ -629,6 +633,7 @@ export function surveyActionTargets({
     eligibleCount: eligible.length,
     round: theRound,
     maxMpCost,
+    freeOfCost,
   });
 
   // ⚠ `available` is the LENGTH of the real picker payload, built in full —

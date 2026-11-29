@@ -143,9 +143,10 @@
       if (type) _starts.set(gameKey, { type, payload: payload ?? {} });
     },
 
-    requestSync() {
+    // gameKey: only this game (a watcher joining one session); none: whatever runs.
+    requestSync(gameKey = null) {
       try {
-        game.socket.emit(CAMP.SOCKET_CH, { type: CAMP.MSG.MG_SYNC_REQ, payload: { userId: game.user?.id } });
+        game.socket.emit(CAMP.SOCKET_CH, { type: CAMP.MSG.MG_SYNC_REQ, payload: { userId: game.user?.id, g: gameKey } });
       } catch {}
     },
 
@@ -163,6 +164,7 @@
         const userId = payload.userId;
         if (!userId || userId === game.user?.id) return;
         for (const [key, spec] of _games) {
+          if (payload.g && payload.g !== key) continue;
           let snap = null;
           try { snap = spec.snapshot?.() ?? null; } catch (e) { console.warn(TAG, "snapshot failed", key, e); }
           if (!snap) continue;

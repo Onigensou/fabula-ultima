@@ -185,6 +185,12 @@
   transition: opacity 1.2s ease;
 }
 #oni-camp-sleep-screen.dark { opacity: 1; pointer-events: all; }
+.oni-camp-sleep-note {
+  position: absolute; right: 40px; bottom: 32px;
+  font-family: "Signika", sans-serif; font-size: 20px; letter-spacing: .04em; color: #d9c79a;
+  opacity: 0; transition: opacity .8s ease;
+}
+.oni-camp-sleep-note.show { opacity: 1; }
 
 /* ── Activity Select UI — 2-column layout ────────────────────────────────────── */
 .oni-camp-activity-panel {

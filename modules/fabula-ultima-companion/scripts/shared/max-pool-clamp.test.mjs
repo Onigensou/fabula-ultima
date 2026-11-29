@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import { poolClampUpdate } from "./max-pool-clamp.js";
+assert.deepEqual(poolClampUpdate({ current_hp: "46", max_hp: 37, current_mp: 10, max_mp: 50 }), { "system.props.current_hp": 37 });
+assert.deepEqual(poolClampUpdate({ current_hp: 90, max_hp: 60, current_mp: 80, max_mp: 70 }), { "system.props.current_hp": 60, "system.props.current_mp": 70 });
+assert.equal(poolClampUpdate({ current_hp: 37, max_hp: 37, current_mp: 0, max_mp: 50 }), null, "at max / 0: untouched");
+assert.equal(poolClampUpdate({ current_hp: 46, max_hp: 0 }), null, "a Max of 0 says nothing");
+assert.equal(poolClampUpdate({ current_hp: 46, max_hp: "" }), null, "blank Max");
+assert.equal(poolClampUpdate({ current_hp: "", max_hp: 30 }), null, "blank current");
+assert.equal(poolClampUpdate(null), null);
+console.log("max-pool-clamp: ok");

@@ -163,6 +163,10 @@ const KW_EXTRA = [
   ["Range",         "Fcq1HgCEh3jxxELa", null],
 ];
 
+// Terms that are a class RESOURCE, not a rule of the action: the card gives them no
+// keyword badge, only an icon + hover where the sentence names them.
+const RESOURCE_TERMS = new Set(["SpFnResonanceKw1"]);
+
 // ── Equipment Keywords (Equipment Keyword section) ──────────────────────────
 // [ name, journalIdTail, iconFile (under SK) ]
 const EQUIP = [
@@ -351,7 +355,8 @@ const _allEntries = [
     _mk("Item." + tail, name, BF + file, "damage", tail)),
   // Additional action keywords.
   ...KW_EXTRA.map(([name, tail, file]) =>
-    _mk("JournalEntry." + tail, name, file ? SK + file : null, "keyword", tail)),
+    _mk("JournalEntry." + tail, name, file ? SK + file : null, "keyword", tail,
+        RESOURCE_TERMS.has(tail) ? { resource: true } : {})),
   // Equipment keywords.
   ...EQUIP.map(([name, tail, file]) =>
     _mk("JournalEntry." + tail, name, SK + file, "equipment", tail)),

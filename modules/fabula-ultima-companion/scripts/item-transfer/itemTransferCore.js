@@ -723,9 +723,20 @@
   // --------------------------------------------------------------------------
 
   /**
+   * A shop listing with a refill quantity (flag baseQty, shop-roster-service.js)
+   * outlives its last sale. Deleting it would leave the Rest restock nothing to
+   * refill, so a sold-out consumable never came back (found 2026-11-29).
+   */
+  function keepsEmptyListing(senderActor, item) {
+    return senderActor?.system?.props?.isShop === true
+      && Number(item?.flags?.["fabula-ultima-companion"]?.baseQty) > 0;
+  }
+
+  /**
    * Actor → Actor transfer:
    *  - Decrease quantity from sender's embedded item
-   *  - If sender's quantity hits 0, delete that item
+   *  - If sender's quantity hits 0, delete that item (a shop listing that
+   *    refills stays at 0, "Sold Out": see keepsEmptyListing)
    *  - On receiver, increase quantity if a stackable item exists,
    *    otherwise create a new cloned item with the transferred quantity.
    */
@@ -826,8 +837,9 @@
     // the sender keeping theirs is not the receiver getting any.
     const childNodesToCopy = snapshotChildTree(sourceItem);
     const sourceChildSignature = childTreeSignature(sourceItem);
+    const senderKeepsItem = senderRemaining > 0 || keepsEmptyListing(senderActor, sourceItem);
 
-    if (senderRemaining > 0) {
+    if (senderKeepsItem) {
       await sourceItem.update(makeQuantityUpdate(senderRemaining));
       console.log("[ItemTransferCore] Updated sender item quantity.", {
         itemUuid: sourceItem.uuid,
@@ -907,7 +919,7 @@
 
     // Only prune the sender's children when the sender's parent itself went
     // away. A partial transfer leaves the parent (and its children) in place.
-    if (senderRemaining <= 0) {
+    if (!senderKeepsItem) {
       await deleteChildTreeFromSender(childNodesToCopy, senderActor);
     }
 

@@ -917,6 +917,22 @@
     {
       "key": "2026-11-28-botc-untoll-minion-only",
       "path": "data-migrations/2026-11-28-botc-untoll-minion-only.js"
+    },
+    {
+      "key": "2026-11-29-hako-skeletal-key",
+      "path": "data-migrations/2026-11-29-hako-skeletal-key.js"
+    },
+    {
+      "key": "2026-11-29-hako-trinkets",
+      "path": "data-migrations/2026-11-29-hako-trinkets.js"
+    },
+    {
+      "key": "2026-11-29-icarus-wing-flight",
+      "path": "data-migrations/2026-11-29-icarus-wing-flight.js"
+    },
+    {
+      "key": "2026-11-29-bamboo-copter-flight",
+      "path": "data-migrations/2026-11-29-bamboo-copter-flight.js"
     }
   ]
 }

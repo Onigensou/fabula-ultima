@@ -212,6 +212,15 @@
   // older save means. Refinement, by contrast, is still treated as definition
   // (see `name` above).
 
+  // Class-skill LEVELS on party members are STATE as well (2026-11-29). The load
+  // restores the actor's `skill_point` and `class_list`, and a skill's level is
+  // the other half of that purchase: leaving it behind gave Blanche the point back
+  // AND kept the skill. So with `progress` on, a skill the level-up system owns
+  // gets its saved level and per-level choices, and one it GRANTED after the save
+  // (levelupGrant flag) is taken off, with a copy kept in the level-up stash.
+  // Anything unflagged still falls to rule 2.
+  const levelUpApi = () => globalThis.FUCompanion?.api?.levelUp;
+
   // "Is this copy still the master's content?" — compared by DENYLIST, never by a
   // list of props to check. A checked-list fails PERMISSIVE: any prop not on it
   // differs unnoticed, the copy reads as a pure instance, and it gets deleted.
@@ -293,6 +302,7 @@
     "custom-system-builder.templateHistory",
     "custom-system-builder.templateHistoryRedo",
     "fabula-ultima-companion.hiddenUntilBattleEnd",
+    "fabula-ultima-companion.levelupGrant",
     "fabula-ultima-companion.activeForm",
     "fabula-ultima-companion.transformFreeUsedRound",
   ]);
@@ -436,7 +446,7 @@
   // an ITEM's effects through the ACTOR-AE keep rule and deleted any item effect
   // absent from the snapshot — the exact opposite of the invariant below, and it
   // would drop things like "+4 Full Plate"'s Armor DEF / Armor MDEF.
-  async function applyEmbedsDiff(owner, type, savedArr = []) {
+  async function applyEmbedsDiff(owner, type, savedArr = [], { progress = false } = {}) {
     const collection = owner.getEmbeddedCollection(type);
     const liveById   = new Map([...collection.values()].map(d => [d.id, d]));
     const savedById  = new Map((savedArr ?? []).map(d => [d._id, d]));
@@ -451,6 +461,9 @@
     const keptUnique = [];
 
     const guarded = type === "Item";
+    const lvApi = guarded && progress && levelUpApi()?.isProgressSkill ? levelUpApi() : null;
+    const stateProps = (live) => lvApi?.isProgressSkill(live) ? [...ITEM_STATE_PROPS, "level"] : ITEM_STATE_PROPS;
+    const rolledBack = [];   // granted by the level-up system after the save
 
     // A document deleted and re-created since the save carries a NEW _id, so an
     // id-only diff sees ONE document as a delete plus a create — and the create
@@ -544,7 +557,8 @@
         // load, so the unit is kept whenever the save wants any member.
         const removable = !unit.some(u => savedById.has(u)) &&
           unit.every(u => restorableFromMaster(objs.get(u)));
-        if (removable) { toDelete.push(id); continue; }
+        if (removable) { toDelete.push(id); if (lvApi?.isGrantedSkill(live)) rolledBack.push(live); continue; }
+        if (unit.length === 1 && lvApi?.isGrantedSkill(live)) { toDelete.push(id); rolledBack.push(live); continue; }
         keptUnique.push(live.name ?? id);
         // The save does not carry this document, so the actor was not wearing it
         // at save time. Keeping the DEFINITION is the whole point of the guard;
@@ -649,7 +663,7 @@
         // them on slot 1, each costing a document write plus a CSB re-render
         // (~360 ms of synchronous block). Compare coerced.
         const sameState = (a, b) => String(a ?? "") === String(b ?? "");
-        const stateDiffers = ITEM_STATE_PROPS.some(k =>
+        const stateDiffers = stateProps(live).some(k =>
           Object.prototype.hasOwnProperty.call(sp, k) && !sameState(lp[k], sp[k]));
         // An equip flag present in the snapshot still needs the AE sync pass even
         // when the flag itself matches, so route those through toUpdate too.
@@ -659,7 +673,8 @@
         const needsEquipSync = Object.prototype.hasOwnProperty.call(sp, "isEquipped") &&
           [...live.getEmbeddedCollection("ActiveEffect").values()]
             .some(e => isEquipLinked(e) && !!e.disabled === (sp.isEquipped === true));
-        if (stateDiffers || needsEquipSync || socketsDiffer(live, saved)) toUpdate.push(saved); else skip++;
+        const choicesDiffer = !!lvApi?.isProgressSkill(live) && lvApi.choicesDiffer(live, saved);
+        if (stateDiffers || needsEquipSync || choicesDiffer || socketsDiffer(live, saved)) toUpdate.push(saved); else skip++;
         continue;
       }
       if (foundry.utils.objectsEqual(canonicalizeEmbed(live.toObject()), canonicalizeEmbed(saved))) skip++;
@@ -667,6 +682,11 @@
     }
 
     // safeDeleteEmbeds mutes any residual cascade "does not exist".
+    if (rolledBack.length) {
+      try { await lvApi.stashForRollback(owner, rolledBack); }
+      catch (e) { console.warn(TAG, "level-up stash failed", owner.name, e); }
+      console.log(`${TAG} ${owner.name}: took back ${rolledBack.length} skill(s) bought after the save: ${rolledBack.map(d => d.name).join(", ")}`);
+    }
     if (toDelete.length) await safeDeleteEmbeds(owner, type, toDelete);
 
     if (toUpdate.length) {
@@ -679,7 +699,7 @@
           const state = { _id: d._id };
           const sp = d.system?.props;
           if (sp) {
-            for (const k of ITEM_STATE_PROPS) {
+            for (const k of stateProps(liveById.get(d._id))) {
               if (Object.prototype.hasOwnProperty.call(sp, k)) {
                 ((state.system ??= {}).props ??= {})[k] = sp[k];
               }
@@ -701,6 +721,10 @@
         for (const saved of toUpdate) {
           const item = owner.getEmbeddedCollection("Item").get(saved._id);
           if (!item) continue;
+          if (lvApi?.isProgressSkill(item)) {
+            try { await lvApi.restoreChoices(item, saved); }
+            catch (e) { console.warn(TAG, "per-level choice restore failed", item.name, e); }
+          }
           // Sockets first: the compiler builds the Orbment AEs disabled or not
           // from the isEquipped just written, and the equip sync below agrees.
           if (socketsDiffer(item, saved)) {
@@ -785,9 +809,9 @@
   // can remove it, whereas a deleted gear-skill is silent and unrecoverable.
   // Stock spawned straight from a master is still identical to it and is still
   // cleared, which is what the reset use case actually needs.
-  async function applyActorEmbeds(actor, { items = [], effects = [] }) {
+  async function applyActorEmbeds(actor, { items = [], effects = [] }, opts = {}) {
     const t0 = performance.now();
-    const item   = await applyEmbedsDiff(actor, "Item", items);
+    const item   = await applyEmbedsDiff(actor, "Item", items, opts);
     const effect = await applyEmbedsDiff(actor, "ActiveEffect", effects);
     const ms = Math.round(performance.now() - t0);
     const record = { actor: actor.name, ms, item, effect, slotsRepointed: 0 };
@@ -943,7 +967,7 @@
         if (!actor) { console.warn(TAG, "partyData apply: not found", uuid); continue; }
         await wipeStaleCsbListEntries(actor, actorData.system?.props);
         await actor.update({ system: actorData.system, flags: actorData.flags });
-        await applyActorEmbeds(actor, actorData);
+        await applyActorEmbeds(actor, actorData, { progress: true });
       }
     },
   });

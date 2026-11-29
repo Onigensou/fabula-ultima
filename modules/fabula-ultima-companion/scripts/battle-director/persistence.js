@@ -45,6 +45,7 @@
 
 import { log, warn } from "./logger.js";
 import { RESOURCE_REGISTRY } from "./resources.js";
+import { holdMaxPoolClamp } from "../shared/max-pool-clamp.js";
 import { DirectorCombat, DirectorCombatant } from "./director-combat.js";
 import { freeActions } from "./free-actions.js";
 import { freeActionQueue } from "./free-action-queue.js";
@@ -1288,6 +1289,13 @@ export async function restoreActorsFromSnapshot(snapshot, futureSaves = []) {
 // error }` on failure. Does NOT call mountResumedDirector; that's the
 // caller's job after stopping any live director.
 export async function rewindToHistorySnapshot(snapshotId) {
+  // Pools, items and effects come back in stages: no HP/MP clamp meanwhile.
+  const releaseClamp = holdMaxPoolClamp();
+  try { return await _rewindToHistorySnapshot(snapshotId); }
+  finally { releaseClamp(); }
+}
+
+async function _rewindToHistorySnapshot(snapshotId) {
   if (!game.user?.isGM) {
     return { ok: false, error: "GM only" };
   }

@@ -172,6 +172,8 @@
     if (blocked) return { ok: false, error: blocked };
 
     _inFlight = "load";
+    // Pools, items and effects come back in stages: no HP/MP clamp meanwhile.
+    const releaseClamp = globalThis.FUCompanionMaxPoolClamp?.hold?.() ?? (() => {});
     try {
       const blob = await SS.Storage.getSlotFull(slotId);
       if (!blob) return { ok: false, error: "empty slot" };
@@ -238,6 +240,7 @@
       console.log(TAG, `Loaded slot ${slotId}`);
       return { ok: true, label: blob.label, warnings: failedCosmetic };
     } finally {
+      releaseClamp();
       _inFlight = null;
     }
   }

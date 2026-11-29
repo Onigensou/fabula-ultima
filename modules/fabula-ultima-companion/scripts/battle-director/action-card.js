@@ -36,7 +36,7 @@ import { computeEffectiveCost, formatCostMap } from "./skill-cost.js";
 import { displayElement } from "./skill-formulas.js";
 import { formatRange, chainAccuracyRange, isDrawnChainPreviewSpec, extendChainPreview } from "./chain-preview.js";
 import { lookupTerm, lookupLinkTerm } from "./keyword-registry.js";
-import { absorbKeywordValue, absorbKeywordLinkTail, normalizeKeywordLabel } from "./keyword-value.js";
+import { absorbKeywordValue, absorbKeywordLinkTail, isSeparatorResidue, normalizeKeywordLabel } from "./keyword-value.js";
 import { DAMAGE as DAMAGE_TYPE_STYLE } from "../linked-text/lt-terms.js";
 import { formatHitChance, isConcealedRoll } from "./check.js";
 import { toggleKeywordTooltip, dismissKeywordTooltip } from "./keyword-tooltip.js";
@@ -462,10 +462,13 @@ export function ensureStyles() {
       font-weight: 900; letter-spacing: 0.32px; text-transform: uppercase;
       font-size: 16px;
       color: var(--fud-ink, #3a3228);
-      /* A long name truncates instead of pushing the caster sprite off the card. */
+      /* A long name takes two lines, then smaller type (fitCardRows), then an
+         ellipsis; it never pushes the caster sprite off the card. */
       min-width: 0;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+      overflow: hidden; line-height: 1.15; text-wrap: balance;
     }
+    .fud-bf-card .fud-bf-title.is-broken { overflow-wrap: anywhere; }
     .fud-bf-card .fud-bf-subtitle {
       font-size: 11.5px;
       color: #6b3e1e;
@@ -494,6 +497,9 @@ export function ensureStyles() {
       border-radius: 8px;
       padding: 4px 9px 7px;
       margin: 0 0 7px 0;
+      /* A fieldset defaults to min-content: one wide row would stretch the panel
+         past the card instead of being fitted inside it. */
+      min-width: 0;
       background: rgba(255, 255, 255, 0.20);
     }
     .fud-bf-card fieldset.fud-bf-section legend {
@@ -503,7 +509,7 @@ export function ensureStyles() {
     }
 
     .fud-bf-card .fud-bf-attacker-row {
-      display: grid; grid-template-columns: 1fr auto 1fr;
+      display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: center; gap: 6px;
       font-size: 13px;
     }
@@ -557,8 +563,9 @@ export function ensureStyles() {
     .fud-bf-card .fud-bf-attacker-row .is-targets .fud-bf-role-tag {
       color: var(--fud-ink-soft, #4b4338);
     }
+    /* A name may break between its words, so a long one never runs over the swords. */
     .fud-bf-card .fud-bf-attacker-row .is-targets .t-name {
-      white-space: nowrap;
+      white-space: normal;
     }
 
     /* Accuracy widget */
@@ -568,7 +575,20 @@ export function ensureStyles() {
     .fud-bf-card .fud-bf-acc-row {
       display: flex; align-items: center; gap: 6px;
       font-size: 13px;
+      min-width: 0;
     }
+    /* A wide roll gives up space in steps (fitCardRows sets data-fit): gaps, then
+       the attribute icons, then the "d10" labels, then type size. The dice, the
+       bonus and the total are never dropped. */
+    .fud-bf-card .fud-bf-acc-row[data-fit] { gap: 3px; }
+    .fud-bf-card .fud-bf-acc-row[data-fit] .die-block { gap: 3px; }
+    .fud-bf-card .fud-bf-acc-row[data-fit] .die-result { min-width: 0; }
+    .fud-bf-card .fud-bf-acc-row[data-fit] .bonus { margin-left: 0; padding: 1px 4px; }
+    .fud-bf-card .fud-bf-acc-row[data-fit] .strike-icon { width: 18px; height: 18px; }
+    .fud-bf-card .fud-bf-acc-row:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .die-block > :is(i, img, svg) { display: none; }
+    .fud-bf-card .fud-bf-acc-row:is([data-fit="3"], [data-fit="4"]) .die-size { display: none; }
+    .fud-bf-card .fud-bf-acc-row[data-fit="4"] .die-result { font-size: 15px; }
+    .fud-bf-card .fud-bf-acc-row[data-fit="4"] .total { font-size: 17px; }
     .fud-bf-card .fud-bf-acc-row .die-block {
       display: inline-flex; align-items: center; gap: 4px;
       font-weight: 700;
@@ -601,9 +621,10 @@ export function ensureStyles() {
       color: #8a4b22; background: #f7ecd9;
       margin-left: 2px;
     }
-    .fud-bf-card .fud-bf-acc-row .spacer { flex: 1; }
+    .fud-bf-card .fud-bf-acc-row .spacer { flex: 1 1 0; min-width: 0; }
     .fud-bf-card .fud-bf-acc-row .total-wrap {
       display: inline-flex; align-items: center; gap: 5px;
+      flex: 0 0 auto; margin-left: auto; white-space: nowrap;
       font-weight: 900;
     }
     .fud-bf-card .fud-bf-acc-row .strike-icon { width: 22px; height: 22px; object-fit: contain; }
@@ -840,6 +861,9 @@ export function ensureStyles() {
     .fud-bf-card .fud-kw-term.is-keyword .fud-kw-label {
       text-transform: uppercase; letter-spacing: .3px; font-size: 12px;
     }
+    /* A class resource in a sentence (Resonance): icon + label, sitting on the text line. */
+    .fud-bf-card .fud-kw-term.is-resource { display: inline; white-space: nowrap; vertical-align: baseline; }
+    .fud-bf-card .fud-kw-term.is-resource .fud-kw-term-icon { vertical-align: -3px; margin: 0 3px 0 0; }
     /* "Transform 【Zarg's Bow - Light】": the lead-in's Item sits after the label, as written. */
     .fud-bf-card .fud-kw-term.is-keyword .fud-kw-detail { margin-left: 4px; font-size: 12px; font-weight: 600; color: #4a3a22; }
     .fud-bf-card .fud-kw-term .fud-kw-bullet {
@@ -1037,6 +1061,8 @@ export function ensureStyles() {
         0 0 6px rgba(255, 207, 64, 0.85),
         0 1px 0 #5a3a12;
     }
+    /* The slanted last digit leans past its box: keep it off the list's clip edge. */
+    .fud-bf-card .fud-bf-target-row .t-result.weak .t-num { padding-right: 4px; }
     .fud-bf-card .fud-bf-target-row .t-result.resist { color: #5a6a85; font-weight: 800; }
     /* Fickle — one neutral hue for EVERY row, hit or miss. The classes above are
        outcome colours; any of them would read the concealed result off the card
@@ -3434,6 +3460,23 @@ function appendTargetRow(root, r, kind, payload) {
   } catch (e) { warn("appendTargetRow threw", e); }
 }
 
+// What a mirror needs to draw an added row (appendTargetRow's reads). An unstudied
+// row ships masked: no defense, verdict or damage leaves the host.
+export function projectAddedRows(rows) {
+  return (rows ?? []).filter(Boolean).map((r) => (r.studied === false
+    ? { tokenUuid: r.tokenUuid ?? null, actorUuid: r.actorUuid ?? null, name: r.name ?? null, studied: false }
+    : {
+        tokenUuid: r.tokenUuid ?? null, actorUuid: r.actorUuid ?? null, name: r.name ?? null,
+        studied: r.studied, defense: r.defense ?? null,
+        hit: r.hit, crit: r.crit, isCrit: r.isCrit, pierceMiss: !!r.pierceMiss,
+        damage: r.damage, affinity: r.affinity ?? null, resource: r.resource ?? null,
+        ...(typeof r.hitChance === "number" ? { hitChance: r.hitChance } : {}),
+        grantAmount: r.grantAmount ?? null, grantResource: r.grantResource ?? null,
+        resourceCur: r.resourceCur ?? null, resourceMax: r.resourceMax ?? null,
+        damageOverride: r.damageOverride ? { from: r.damageOverride.from ?? null, to: r.damageOverride.to ?? null } : null,
+      }));
+}
+
 function buildButtonsHTML({ isFumble = false, hasRoll = true, invokeCapability = "full", invokePointCount = null, confirmLabel = "Confirm" }) {
   // Invoke buttons: locked on Fumble, locked by actor rank (none/trait-only), or active.
   // For no-Check skills the row is hidden — no roll = nothing to invoke.
@@ -5792,7 +5835,7 @@ function isInlineKeyword(a) {
     const entry = lookupLinkTerm(k.getAttribute("data-uuid") || "", (k.textContent || "").trim());
     if (entry?.kind === "keyword") rest = rest.replace((k.textContent || "").trim(), " ");
   }
-  return /[A-Za-z]{2,}/.test(rest);
+  return /[A-Za-z]{2,}/.test(rest.replace(/\d+\s+(?:pick|random|seek)\b/gi, " "));   // "2 Pick" is the value's mode, not prose
 }
 
 function statusChipHTML({ key, label, icon }) {
@@ -5840,7 +5883,16 @@ export function parseEffectDescription(html) {
       // the registry label for plain-text matches.
       const label = text || entry?.label || "";
 
-      // A keyword INSIDE a sentence ("Generates no Resonance this turn") still gets its badge (unchanged), but the word
+      // A class RESOURCE (Resonance) is not a keyword rule: no badge, only its icon + label in the sentence.
+      if (entry?.resource) {
+        const span = document.createElement("span");
+        span.innerHTML = `<span class="fud-kw-term is-keyword is-resource" role="button" tabindex="0" data-fud-kw="${escapeHtml(entry.key ?? uuid)}">`
+          + `${chipIconHTML(entry.icon)}<span class="fud-kw-label">${escapeHtml(label)}</span></span>`;
+        a.replaceWith(span.firstElementChild ?? document.createTextNode(text));
+        continue;
+      }
+
+      // A keyword INSIDE a sentence ("Backstab 10 this turn") still gets its badge (unchanged), but the word
       // also stays in the prose as a clickable term: removing the anchor left a hole in the sentence. A keyword that IS
       // its line ("Chain 2", "Unleash") is lifted as before.
       //
@@ -5908,14 +5960,16 @@ export function parseEffectDescription(html) {
     // empty after keyword extraction — strip empty list items / lists so the
     // prose doesn't start with a stray bullet.
     for (const li of Array.from(root.querySelectorAll("li"))) {
-      if (!li.textContent.trim() && !li.querySelector("img, .fud-bf-effect-chip")) li.remove();
+      const bare = !li.textContent.trim() || (keywords.length > 0 && isSeparatorResidue(li.textContent));
+      if (bare && !li.querySelector("img, .fud-bf-effect-chip")) li.remove();
     }
     for (const ul of Array.from(root.querySelectorAll("ul, ol"))) {
       if (!ul.querySelector("li")) ul.remove();
     }
     // A lead-in line lifted whole (keyword + Item) leaves an empty <p>.
     for (const p of Array.from(root.querySelectorAll("p"))) {
-      if (!p.textContent.replace(/[\s ]/g, "") && !p.querySelector("img, .fud-bf-effect-chip, .fud-kw-term")) p.remove();
+      const bare = !p.textContent.trim() || (keywords.length > 0 && isSeparatorResidue(p.textContent));
+      if (bare && !p.querySelector("img, .fud-bf-effect-chip, .fud-kw-term")) p.remove();
     }
 
     const bodyHtml = root.innerHTML.trim();
@@ -7693,6 +7747,7 @@ export function fitActionCardToViewport(rootEl) {
   // The random-target Chain card's range font needs layout, so it fits here —
   // the one call every client makes once the card is in the document.
   fitChainRangeDamage(card);
+  fitCardRows(card);
   try {
     const regions = [
       card.querySelector(".fud-bf-target-list"),
@@ -7889,6 +7944,26 @@ function freshNode(el) {
   copy.classList.remove("fud-num-up", "fud-num-down");
   el.replaceWith(copy);
   return copy;
+}
+
+// Nothing may be cut off at the card's edge: the Accuracy row tightens in steps
+// until it fits (VOD 2026-11-28: a total of 22 read as "2"), and a long title takes
+// two lines, then smaller type. Needs layout, so every client runs it on its own card.
+export function fitCardRows(card) {
+  try {
+    for (const row of card?.querySelectorAll?.(".fud-bf-acc-row") ?? []) {
+      row.removeAttribute("data-fit");
+      for (let lvl = 1; lvl <= 4 && row.scrollWidth > row.clientWidth; lvl++) row.dataset.fit = String(lvl);
+    }
+    const title = card?.querySelector?.(".fud-bf-title");
+    if (title) {
+      title.style.fontSize = "";
+      title.classList.remove("is-broken");
+      const cut = () => title.scrollHeight > title.clientHeight + 1 || title.scrollWidth > title.clientWidth;
+      for (const size of [15, 14, 13, 12]) { if (!cut()) break; title.style.fontSize = `${size}px`; }
+      if (cut()) title.classList.add("is-broken");
+    }
+  } catch (e) { warn("fitCardRows threw", e); }
 }
 
 // The range font steps down from 30 px (never below 16) while it would come
@@ -9436,7 +9511,30 @@ export async function postActionCard({ director, kind, payload }) {
               } catch (e) { warn("recordPillDecision: body-update broadcast threw", e); }
             }
           } else {
-            for (const r of (res.addedRows ?? [])) appendTargetRow(root, r, kind, payload);
+            const added = res.addedRows ?? [];
+            for (const r of added) appendTargetRow(root, r, kind, payload);
+            // The card's own snapshot follows the splice: an Invoke works from it,
+            // and an Invoke from the pre-splice one wrote the action back WITHOUT
+            // the added target.
+            const liveAr = director.ctx.actionResult;
+            if (liveAr && (liveAr._instanceId ?? null) === cardInstanceId) cardAr = liveAr;
+            // Every mirror draws the same rows (they hold no actionResult to derive them).
+            if (added.length) {
+              try {
+                director?.intentChannel?.broadcastMenuOpen({
+                  targetUserIds: cardAudience().map((u) => u.id),
+                  menuSpec: {
+                    kind: "action-card-rows-append",
+                    combatId: director.combatId,
+                    rows: toWireSafe(projectAddedRows(added)),
+                  },
+                });
+              } catch (e) { warn("recordPillDecision: added-rows broadcast threw", e); }
+              // The splice knows none of the card's other accepted reactions (Gadgets'
+              // element): the shared preview repaints every row with them, and the
+              // cost bullet with this one's surcharge, here and on the mirrors.
+              try { await recomputeTargetPreviews(); } catch (e) { warn("recordPillDecision: add_target recompute threw", e); }
+            }
           }
         }
         // skip → no row added; just commit the decision.
@@ -9700,6 +9798,10 @@ export async function postActionCard({ director, kind, payload }) {
             // must not re-apply on top of it (see bakeReactionRoll). Same
             // explicit-field-list hazard as gmOverride above.
             bakedRollReactions: base?.bakedRollReactions ?? null,
+            // Invoke Bond's flat bonus: computeCheck rebuilds the total from the dice
+            // and folds this in. Unnamed, every recompute after a Bond dropped it and
+            // repainted MISS over a hit that the commit (full ar) still landed.
+            invokeCheckBonus: Number(base?.invokeCheckBonus) || 0,
             // Create vs use: refreshReactionSubjects re-matches accepted
             // will_deal_damage rows against this snapshot, and ACTION_IS_ITEM_CREATE
             // reads it. Dropped, Stubborn Scion's shard bonus lost its subjects
@@ -11981,6 +12083,8 @@ export function registerPlayerActionCardHandler(channel, isActiveDirector = () =
   // `gmTargetSurface`. Null until the first recompute reaches this client.
   let playerGmTargets = null;
   let playerInvokeState = { trait: false, bond: false };
+  // Kind + render payload of the posted card, for rows appended later.
+  let playerCard = { kind: "", payload: null };
 
   // Invoke-update handler — GM calls this after processing an INVOKE_CHOICE
   // so the player's mirror card reflects the new roll/damage/target results.
@@ -12134,6 +12238,20 @@ export function registerPlayerActionCardHandler(channel, isActiveDirector = () =
     const n = Math.max(0, Number(menuSpec.pendingCount ?? 0));
     if (n > 0) cardEl.dataset.fudReactionsPending = String(n);
     else delete cardEl.dataset.fudReactionsPending;
+  });
+
+  // Target rows the host spliced in after posting (Barrage): same rows, same order.
+  const offRowsAppend = channel.onMenuOpen((menuSpec) => {
+    if (!menuSpec || menuSpec.kind !== "action-card-rows-append" || isActiveDirector()) return;
+    const wrapper = document.getElementById(MIRROR_ROOT_ID);
+    if (!wrapper || !Array.isArray(menuSpec.rows)) return;
+    for (const r of menuSpec.rows) {
+      if (r?.tokenUuid && wrapper.querySelector(`.fud-bf-target-row[data-fud-target-token-uuid="${CSS.escape(String(r.tokenUuid))}"]`)) continue;
+      appendTargetRow(wrapper, r, playerCard.kind, playerCard.payload);
+      if (playerAr && Array.isArray(playerAr.perTargetResults)) {
+        playerAr = { ...playerAr, perTargetResults: [...playerAr.perTargetResults, r] };
+      }
+    }
   });
 
   const offPillUpdate = channel.onMenuOpen((menuSpec) => {
@@ -12303,6 +12421,8 @@ export function registerPlayerActionCardHandler(channel, isActiveDirector = () =
 
     // Reset per-card state for the new card.
     playerAr = menuSpec.actionResult ?? null;
+    // A copy: appendTargetRow reassigns its row lists.
+    playerCard = { kind: menuSpec.cardKind ?? "", payload: menuSpec.renderPayload ? { ...menuSpec.renderPayload } : null };
     playerEffRoll = null;
     playerGmOverride = undefined;
     playerGmReactions = null;
@@ -13028,6 +13148,7 @@ export function registerPlayerActionCardHandler(channel, isActiveDirector = () =
     try { offPillHold?.(); } catch {}
     try { offPillsAppend?.(); } catch {}
     try { offTargetMutation?.(); } catch {}
+    try { offRowsAppend?.(); } catch {}
     try { offBodyUpdate?.(); } catch {}
     try { offInvokeUpdate?.(); } catch {}
     try { offSpectatorOpen?.(); } catch {}

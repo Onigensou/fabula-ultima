@@ -471,13 +471,9 @@
 
         // ── Fishing minigame (two-phase: Cast + Battle) ───────────────────
         if (type === CAMP.MSG.FISHING_START) {
-          // A camp fishing spot plays to the angler, the GMs and the stream
-          // Spectator account; other players keep roaming (the later FISHING_*
-          // messages find no overlay on their screen and do nothing).
-          const audience = Array.isArray(payload?.audience) ? payload.audience : null;
-          if (audience && !game.user?.isGM && !audience.includes(game.user?.id)
-              && !CAMP.MG?.isStreamSpectator?.()) return;
-          CAMP.FishingUI?.show(payload?.actorId, payload?.actorName, payload?.stats, payload ?? {});
+          // Opens the panel, or offers to watch (activity-fishing-watch.js).
+          // Without a panel the later FISHING_* messages do nothing here.
+          CAMP.FishingWatch?.start(payload ?? {});
           return;
         }
         if (type === CAMP.MSG.FISHING_BEGIN) {
@@ -506,6 +502,7 @@
           return;
         }
         if (type === CAMP.MSG.FISHING_DONE) {
+          CAMP.FishingWatch?.done(payload?.actorId);
           CAMP.FishingUI?.hide();
           return;
         }

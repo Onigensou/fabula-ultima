@@ -1065,7 +1065,7 @@ async function composeHinder({ director, snap, eligible, cancelSentinel }) {
 // so the Item action targets identically. Returns { cancelled, targetUuids,
 // reason }. `actor` is the caster doc (for SL/HAS_SKILL formula identifiers in
 // the target-count resolver). `eligible` = { allies, enemies }.
-export async function resolveTargetsForSource({ director, snap, actor, eligible, source, cancelSentinel, maxMpCost = null, lockedTargetTokenUuid = null }) {
+export async function resolveTargetsForSource({ director, snap, actor, eligible, source, cancelSentinel, maxMpCost = null, freeOfCost = false, lockedTargetTokenUuid = null }) {
   // target_sequence skills do their multi-step picking at the TARGET phase
   // (state-handlers resolveActionTargets), NOT here in the compose pre-target.
   // Defer with empty targets so TARGET doesn't see pre-composed uuids and runs
@@ -1209,6 +1209,7 @@ export async function resolveTargetsForSource({ director, snap, actor, eligible,
     // Free-action MP cap (Bimagus / Acceleration) — clamps a free ×T spell's
     // up-to-N target count so its printed MP fits the cap. Null on a normal cast.
     maxMpCost,
+    freeOfCost,
   });
   if (stealLockedNoneLeft) {
     // Every creature is already stolen from: open the same picker anyway, all
@@ -1417,7 +1418,7 @@ async function composeSkill({ director, snap, eligible, cancelSentinel, isSpell,
   // the Pass targets an enemy …") this does not model, so Skills keep the
   // ordinary picker.
   const lockedTargetTokenUuid = isSpell ? (grant?.lockedTargetTokenUuid ?? null) : null;
-  const tr = await resolveTargetsForSource({ director, snap, actor, eligible, source: skill, cancelSentinel, maxMpCost, lockedTargetTokenUuid });
+  const tr = await resolveTargetsForSource({ director, snap, actor, eligible, source: skill, cancelSentinel, maxMpCost, freeOfCost: grant?.freeOfCost === true, lockedTargetTokenUuid });
   if (tr.cancelled) {
     return { cancelled: true, reason: tr.reason ?? "target-cancelled", picked: pick };
   }

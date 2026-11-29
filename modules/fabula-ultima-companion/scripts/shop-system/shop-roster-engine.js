@@ -169,6 +169,21 @@ export function rollRoster(candidates, cfg, { seed, lastIds = new Set() } = {}) 
 }
 
 /**
+ * Which extra goods come into stock at this Rest. An entry already on sale is
+ * left alone (an unsold one stays); a missing one rolls its own chance.
+ * @param {{id:string, price?:number, qty?:number, chance?:number}[]} entries
+ * @param {Set<string>} onSale  world item ids she already sells
+ * @returns {object[]} the entries to put on sale
+ */
+export function rollStocked(entries, onSale, rng) {
+  return (Array.isArray(entries) ? entries : []).filter((e) => {
+    if (!e?.id || onSale.has(e.id)) return false;
+    const chance = Number(e.chance ?? 100);
+    return Number.isFinite(chance) && rng() * 100 < chance;
+  });
+}
+
+/**
  * Chance that each candidate appears in the next roll, by simulation.
  * @returns {{hit: Record<string, number>, perRarity: Record<string, number>}}
  */

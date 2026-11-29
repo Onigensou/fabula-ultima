@@ -13456,7 +13456,7 @@
           "$deleted": false,
           "benefit": "mp",
           "class_name": "Entropist",
-          "level": 1
+          "level": 3
         }
       },
       "clock_adoration": "0",
@@ -15037,7 +15037,7 @@
       },
       "skill_class_filter": "Invoker",
       "skill_hideEffect": false,
-      "skill_point": 2,
+      "skill_point": 0,
       "skill_point_bonus": "0",
       "skill_type_filter": "All",
       "slow_status": 0,

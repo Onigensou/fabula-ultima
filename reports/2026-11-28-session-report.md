@@ -72,6 +72,7 @@ Before the next session:
 - [ ] **3. Icarus Wing: Flying on equip.** Repoint the template refs (gs_grant, gs_mark) to effects that exist, on every Icarus Wing copy; check the equip trigger out of battle; check Fire damage removes the hand-made AE on Zarg.
 - [ ] **4. Camp end hang** between rest and save prompt (Walk.morning). Timeout + log; the phase change must not wait on it.
 - [ ] **5. Inner Wellspring in the set-out lobby** (design call: allow it, or the "pick before sleeping" hint).
+- [x] **20. Skill Points spent at the title screen before a load are half undone.** Blanche spent 2 (Entropist 2, Absorb MP SL 2), then the slot was loaded. A load restores the actor's props (`skill_point`, `class_list`) but keeps live items and their levels (`ITEM_STATE_PROPS` = isEquipped + item_quantity), so the points came back and the skill stayed. Blanche is now Entropist 1, Absorb MP SL 3, 2 unspent points. Replaces 18: that badge was right. **Done 11-29:** a load now also rolls back class-skill levels, per-level choices, and skills the level-up system granted after the save (new `levelupGrant` item flag, a copy kept in the stash). Blanche corrected to Entropist 3, 0 points, in the world and the host's slot 1.
 
 ### 🟠 High
 
@@ -81,19 +82,33 @@ Before the next session:
 - [ ] **9. Fishing spectating opt-in**, never auto-open over another open panel.
 - [ ] **10. Gevurah Robe automation** check (+3 × targets spell damage).
 - [ ] **11. Gacha BGM:** fix the fade race (one tween, cancel the old one) and decide whether watchers hear the theme.
+- [ ] **21. Author Zarg's Symbolist kit** (no automation): Symbolism SL 2 (create a symbol: Inventory action, 2 IP, SL + 1 active), Symbol of Metamorphosis, Truth, Forbiddance, Rebirth.
+- [x] **22. Giving a skill level back must give back its Facet.** The give-back picker exists (a7d877b1), but `facetGrantCount` in class-registry.js only recognises the words "see Facet". Hexer's Curse Magic says "see the Facet", so it grants 0 and never asks: Hina refunded Hexer and kept Symptom Shift. The same wording gap affects Illusionist Magic, Pases, Pirate Gadget and Six Shooter, on taking a level as well as giving one back; also check Chrolomancy (Floralist) and Gadgets (Tinkerer). **Done 11-29:** the wording check covers Hexer, Illusionist, Matador, Pirate and Floralist (Gadgets grants no Facets, so it needs nothing). Symptom Shift removed from Hina. Not covered: Six Shooter (6 bullets on the first level, 1 after, which a fixed count cannot express; no party member has it).
+- [x] **23. Keren had 49 class levels at character level 48** (48 at 47 before the session; on 11-22 three Spell Fencer levels were bought where the save shows 2 points; the source of the extra point was not found). **Done 11-29:** the latest level, Bladework (Spell Fencer 4), taken back; now 48.
+- [ ] **24. Skeletal Key: confirm the pick, main controller only.** Last session a player picked an item by accident while the party was still choosing from a treasure chest; the game moved on at once, with no way back. Wanted: the key opens the roulette picker as now; only the main controller can pick (add that gate if it isn't there already); everyone else watches and can still read what each item does, and the party tells the main controller what they want; a pick opens a second confirmation (confirm / go back) before anything is awarded. Code: `treasure-roulette/` (`treasureRoulette-pickerUI.js`, `treasureRoulette-skeletalKey.js`).
+- [x] **29. Warning Shot's "deal no damage" still lets later flat bonuses through.** Found on the VOD: Zarg's High Speed attack on Rakshasa, Warning Shot accepted, 8 damage dealt. `buildPerTarget` (action-profile.js) folds the accepted damage ops in item order: Warning Shot (×0), then Giant Killer (+4, Elite = 2 soldiers). Reproduced in the runner: ×0 then +4 = 4, the other order = 0. The 8 fits the bow's Light form on Rakshasa (Light VU ×2); not confirmed from a battle log. By reading the code, the same leak applies to any flat add listed after Warning Shot (Rakshasa Armor +5), to `damage_taken_increased_*` (added after the ops) and to final-stage bonuses. RAW: Giant Killer needs an attack that deals damage. Fix: a hit carrying an outgoing ×0 / set 0 op ends at 0 whatever the order, later bonuses are skipped, and those passives show no card.
 
 ### 🟡 Medium
 
 - [ ] **12. Passive card stagger in later fights:** read the recorded data, battle 1 vs later (arrive → spawn delay, plate time, live count).
 - [ ] **13. GM host performance** (carried over, to-do #11 of 11-22): compare early vs late samples in `session-mode/perf-logs/2026-11-28-perf.jsonl`.
 - [ ] **14. Gacha: Spectator mirror of a player's browsing** (design call).
+- [ ] **25. Hako can sell a Skeletal Key:** add it to the consumable loot roll of Hako's shop. (The shop pool is saved in slots, so check whether slot 1 needs the same change.)
+- [ ] **26. Fast Travel destination picker: easier to find a map.** Players have trouble finding the right map. Dungeon and Town tabs get a sub-tab list on the left of the panel, one per area (Valley of the Dragon, The Wyrmwood, ...), in place of today's horizontal headers inside one panel. Plus dynamic relevance: the area the party is in comes first (in Valley of the Dragon, that area is listed first). Code: `dungeon-pathing-system/dp-fast-travel.js`.
+- [ ] **28. Author 3 text-only weapons the party got on 11-28** (all in the stash, nobody wears them yet; world item + stash copy + host slot 1):
+  - **Beowulf** (Heavy): 5 extra damage to Monsters. Same shape as Forest Hatchet (Passive), which is automated.
+  - **Rocket Punch** (Brawling): may attack at Ranged range; when attacking, may unequip it to perform the Equipment action as a Free Action. Encyclopedia Strike already does the free Equipment action. The party already had a copy before the session.
+  - **Therion Ripper** (Brawling): extra damage = Akromorphosis SL, Category matches the bearer's unarmed strikes, benefits from Greater Akromorphosis. Needs the Mutant class, which no party member has, so lowest of the three.
 
 ### 🟢 Minor
 
 - [ ] **15. Gacha: colour the burst, dust and beam by the best rarity** (gold only for a 5★).
 - [ ] **16. Action card: refresh hit/miss after Invoke Bond.**
 - [ ] **17. Action card: refresh targets after Barrage adds one.**
-- [ ] **18. Unspent skill point badge** refresh after a title-screen respec + load.
+- [ ] **27. Player Study card to match the monster one.** Alt-hover / Alt-click on an ally still shows the older look; bring it up to the flair of the updated monster Study card. Code: `battle-director/unit-inspect/`.
+- [x] **30. Action card: the Accuracy total is cut off** (VOD: Rakshasa's Severing Verdict, 5 + 5 + 12 = 22, shows as "2"). `.fud-bf-acc-row` in action-card.js is one line that can't wrap or shrink, so a wide roll pushes the total past the card edge. Fickle rolls already have a fix of the same kind. Check the other card rows too.
+- [x] **31. Action card: Resonance shows as a keyword badge** above Spellblade Rhapsody's text. It is a resource, so no badge; the Resonance word in the sentence gets its icon before the label and keeps its hover. Code: `parseEffectDescription` (action-card.js), `keyword-registry.js`.
+- [x] **18. Unspent skill point badge:** not a badge bug, see 20.
 
 ### 💡 Ideas (not requested)
 

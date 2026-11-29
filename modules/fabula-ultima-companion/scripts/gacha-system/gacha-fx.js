@@ -172,6 +172,21 @@ export function stop() {
   try { Hooks.callAll("fuGachaRevealEnd", { byUserId: state.byUserId ?? null }); } catch {}
 }
 
+/**
+ * The roller is finished with this reveal, but this screen (the stream
+ * Spectator) has nobody to press the button. Close the summary, or let the
+ * reveal reach it and hold it long enough to be read.
+ * @param {{wait?: number, rush?: boolean}} [opts] rush: skip what is left of the
+ *   animation. Off when the roller never played it (VFX suppressed there).
+ */
+export function closeSoon({ wait = 4000, rush = true } = {}) {
+  const active = _active;
+  if (!active) return;
+  if (active.state.done) { stop(); return; }
+  active.state.autoClose = wait;
+  if (rush) active.state.onSkip?.();
+}
+
 /** The live reveal root, for the watch layer's badges. Null when nothing plays. */
 export const activeRoot = () => _active?.el ?? null;
 export const isPlaying = () => !!_active;
@@ -479,6 +494,9 @@ function showSummary(el, state, results) {
          ${results.length * FX.SUMMARY_STAGGER + 700}ms">— Press Any Button —</div>`;
   el.appendChild(wrap);
   wrap.querySelectorAll("img").forEach(markPixel);
+
+  // Nobody here to dismiss it: the roller has already left (closeSoon).
+  if (state.autoClose) setTimeout(() => { if (_active?.state === state) stop(); }, state.autoClose);
 
   // Dismiss on anything, but not on the click that opened this — a stray
   // mouseup from the Skip press would otherwise close it instantly.
