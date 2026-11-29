@@ -76,8 +76,8 @@
       "Zarg"
     ],
     "enemyTarget": "Test Target Enemy",
-    "count": 503,
-    "engineVersion": "1.0.699",
+    "count": 502,
+    "engineVersion": "1.0.705",
     "override": {
       "SL": 5,
       "CHAR_LEVEL": 50,
@@ -3081,13 +3081,6 @@
       "skill": "Stop",
       "skillType": "Spell",
       "targets": 1
-    },
-    "Hina / Symptom Shift": {
-      "caster": "Hina",
-      "ok": false,
-      "reason": "skipped",
-      "skill": "Symptom Shift",
-      "skillType": "Spell"
     },
     "Hina / Zero Power: A Million Possibility": {
       "caster": "Hina",
