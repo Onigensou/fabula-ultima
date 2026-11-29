@@ -106,6 +106,8 @@ Before the next session:
 - [ ] **16. Action card: refresh hit/miss after Invoke Bond.**
 - [ ] **17. Action card: refresh targets after Barrage adds one.**
 - [ ] **27. Player Study card to match the monster one.** Alt-hover / Alt-click on an ally still shows the older look; bring it up to the flair of the updated monster Study card. Code: `battle-director/unit-inspect/`.
+- [ ] **30. Action card: the Accuracy total is cut off** (VOD: Rakshasa's Severing Verdict, 5 + 5 + 12 = 22, shows as "2"). `.fud-bf-acc-row` in action-card.js is one line that can't wrap or shrink, so a wide roll pushes the total past the card edge. Fickle rolls already have a fix of the same kind. Check the other card rows too.
+- [ ] **31. Action card: Resonance shows as a keyword badge** above Spellblade Rhapsody's text. It is a resource, so no badge; the Resonance word in the sentence gets its icon before the label and keeps its hover. Code: `parseEffectDescription` (action-card.js), `keyword-registry.js`.
 - [x] **18. Unspent skill point badge:** not a badge bug, see 20.
 
 ### 💡 Ideas (not requested)
