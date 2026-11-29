@@ -1163,6 +1163,7 @@
     },
 
     hide() {
+      CAMP.FishingWatch?.closed();
       const o = document.getElementById(OVL_ID);
       _teardown();
       if (!o) return;

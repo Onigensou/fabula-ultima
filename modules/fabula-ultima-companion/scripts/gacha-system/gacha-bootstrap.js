@@ -36,6 +36,41 @@ function isGachaScene(scene) {
   return mode === GACHA.SCENE_MODE;
 }
 
+// ── mirror (stream Spectator) ───────────────────────────────────────────────
+// Browsing is private, except on the stream: while a player stands at the
+// machine, the stream account shows a read-only copy of their screen. It follows
+// the first player who walked up until they leave. Never a GM, whose visits are
+// prep. It stands down for anything else on the stream's screen.
+
+/** A full-screen window of another system is up on this client. */
+const otherWindow = () => !!document.querySelector('[id^="oni-camp-"][id$="-ovl"]');
+
+function followed() {
+  const Sp = globalThis.FUCompanion?.api?.Spectator;
+  return Presence.inOrder().find((id) => {
+    const u = game.users?.get(id);
+    return u && !u.isGM && id !== game.user.id && !Sp?.isSpectator?.(u);
+  }) ?? null;
+}
+
+let _mirroring = false;
+async function syncMirror() {
+  if (_mirroring || !Watch.isStream() || isPlaying()) return;
+  const by = UI.openedBy();
+  if (by && by !== "mirror") return;                      // the GM's gacha scene
+  const target = followed();
+  const want = !!target && !Watch.busyReason() && !otherWindow() && !isGachaScene(canvas?.scene);
+  if (!want) { if (by) leave(); return; }
+  if (!by) {
+    _mirroring = true;
+    try {
+      if (!(await UI.open({ source: "mirror" }))) return;
+      Audio.hold("machine");
+    } finally { _mirroring = false; }
+  }
+  UI.mirrorTo(Presence.viewOf(target) ?? {});
+}
+
 const isSpectator = () => globalThis.FUCompanion?.api?.Spectator?.isSpectator?.() === true;
 const runtime = () => globalThis.FUCompanion?.api?.MovementControlCameraRuntime ?? null;
 const lockMove = (on) => { try { on ? runtime()?.lockMovement?.(MOVE_LOCK) : runtime()?.unlockMovement?.(MOVE_LOCK); } catch {} };
@@ -79,13 +114,26 @@ function leave() {
 UI.setLeaveHandler(() => leave());
 
 function sync(scene) {
-  if (isGachaScene(scene)) { open({ source: "scene" }); return; }
+  if (isGachaScene(scene)) {
+    if (UI.openedBy() === "mirror") leave();
+    open({ source: "scene" });
+    return;
+  }
   if (UI.openedBy() === "scene") { stopFx(); leave(); }
 }
 
 // ── install ─────────────────────────────────────────────────────────────────
 
 let _installed = false;
+let _revealBy = null;        // whose reveal is running at the table (someone else's)
+
+function onEnd(msg) {
+  UI.setMachine(false);
+  if (msg?.byUserId === _revealBy) _revealBy = null;
+  // At the machine the reveal plays in place; elsewhere the watch party owns it.
+  if (UI.isOpen()) Watch.endLiveReveal(msg);
+  else Watch.onRemoteEnd(msg);
+}
 
 function install() {
   if (_installed) return;
@@ -98,6 +146,7 @@ function install() {
     // anywhere else, the watch party decides (call-out / join / results card).
     onStart: (payload) => {
       if (payload?.byUserId === game.user.id) return;
+      _revealBy = payload?.byUserId ?? null;
       if (UI.isOpen()) {
         UI.setMachine(true, payload?.byUserId);
         beginReveal(payload?.count ?? 1);
@@ -115,10 +164,23 @@ function install() {
       Watch.onRemoteReveal(payload);
     },
     onPool:     (payload) => UI.refreshPool(payload?.pool),
-    onEnd:      (msg) => { UI.setMachine(false); Watch.onRemoteEnd(msg); },
+    onEnd:      onEnd,
     onPresence: (msg) => Presence.onPresence(msg),
     onCheer:    (msg) => Watch.onCheer(msg),
   });
+
+  // A roller who drops out never sends the end of their reveal.
+  Hooks.on("userConnected", (user, connected) => {
+    if (!connected && user?.id && user.id === _revealBy) onEnd({ byUserId: user.id, unplayed: true });
+  });
+
+  if (Watch.isStream()) {
+    Presence.subscribe(syncMirror);
+    // Also on a slow beat: what it stands down for (events, battles, minigames)
+    // has no single "over" signal.
+    setInterval(syncMirror, 1000);
+    Presence.ask();
+  }
 
   // The roller's own reveal ended: the machine is free for the next wish.
   Hooks.on("fuGachaRevealEnd", ({ byUserId } = {}) => {

@@ -400,8 +400,8 @@
         const fromSpot = opts?.source === "spot";
 
         // Who opens the minigame: null = every client (camp activity, dungeon
-        // tile, walk-map spot); a list of user ids = those users and the GMs
-        // only (a camp spot: the others keep roaming).
+        // tile, walk-map spot); a list of user ids = those users only (a camp
+        // spot: the others keep roaming and may opt in, activity-fishing-watch.js).
         const audience = Array.isArray(opts?.audience) ? opts.audience : null;
         _sessionFish.set(actor.id, pools.flat());
         // img rides along only so clients can preload the reveal picture at the strike.
@@ -431,7 +431,7 @@
           audience,
         };
         CAMP.Socket.broadcast(CAMP.MSG.FISHING_START, startPayload);
-        CAMP.FishingUI?.show(actor.id, actor.name, stats, startPayload);
+        CAMP.FishingWatch?.start(startPayload);
 
         await new Promise(r => setTimeout(r, 300));
 
@@ -506,6 +506,7 @@
         _sessionFish.delete(actor.id);
 
         CAMP.Socket.broadcast(CAMP.MSG.FISHING_DONE, { actorId: actor.id });
+        CAMP.FishingWatch?.done(actor.id);
         CAMP.FishingUI?.hide();
         return true;
       },

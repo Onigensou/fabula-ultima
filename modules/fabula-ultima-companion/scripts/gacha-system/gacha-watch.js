@@ -23,7 +23,7 @@
 
 import { GACHA, log } from "./gacha-const.js";
 const MODULE_ID_SAFE = GACHA.MODULE_ID;
-import { beginReveal, playReveal, activeRoot, isPlaying, stop as stopFx } from "./gacha-fx.js";
+import { beginReveal, playReveal, activeRoot, isPlaying, closeSoon, stop as stopFx } from "./gacha-fx.js";
 import { sendCheer } from "./gacha-net.js";
 import * as Audio from "./gacha-audio.js";
 
@@ -50,6 +50,10 @@ export function busyReason() {
 }
 
 const isSpectator = () => globalThis.FUCompanion?.api?.Spectator?.isSpectator?.() === true;
+/** The stream account: nobody sits at it, so nothing may wait for a click. */
+export const isStream = () => {
+  try { return !!globalThis.FUCompanion?.api?.Spectator?.isAlwaysSpectator?.(game.user); } catch { return false; }
+};
 
 export function watchMode() {
   if (isSpectator()) return "follow";
@@ -133,7 +137,18 @@ export function onRemoteEnd(msg) {
     if (W.payload) showCard(W.payload);
     reset();
   }
-  // "watching": this client leaves on its own fuGachaRevealEnd (its own dismiss).
+  // "watching": a player leaves on their own dismiss (fuGachaRevealEnd).
+  if (W.phase === "watching") endLiveReveal(msg);
+}
+
+/**
+ * The roller is done with the reveal playing on this screen. A wish that failed
+ * has nothing to show; the stream account has nobody to dismiss the summary.
+ */
+export function endLiveReveal(msg = {}) {
+  if (!isPlaying() || msg.byUserId === game.user.id) return;
+  if (msg.failed) stopFx();
+  else if (isStream()) closeSoon({ rush: !msg.unplayed });
 }
 
 // ── join / leave ────────────────────────────────────────────────────────────

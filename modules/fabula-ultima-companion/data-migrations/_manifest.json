@@ -917,6 +917,10 @@
     {
       "key": "2026-11-28-botc-untoll-minion-only",
       "path": "data-migrations/2026-11-28-botc-untoll-minion-only.js"
+    },
+    {
+      "key": "2026-11-29-hako-skeletal-key",
+      "path": "data-migrations/2026-11-29-hako-skeletal-key.js"
     }
   ]
 }

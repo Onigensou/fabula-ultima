@@ -419,6 +419,7 @@
     "scripts/camp-system/activities/fishing-tuning.js",
     "scripts/camp-system/activities/activity-fishing.js",
     "scripts/camp-system/activities/activity-fishing-ui.js",
+    "scripts/camp-system/activities/activity-fishing-watch.js",
     "scripts/camp-system/activities/activity-gathering.js",
     "scripts/camp-system/activities/activity-gathering-ui.js",
     "scripts/camp-system/activities/activity-magic-lesson.js",
