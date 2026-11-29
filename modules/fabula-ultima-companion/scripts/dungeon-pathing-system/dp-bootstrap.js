@@ -331,6 +331,16 @@
     return true;
   }
 
+  // A tile with a forceMoveDirection flag resolves as FORCE_MOVE whatever its
+  // stored type: any tile can act as a conveyor without being retyped. Except
+  // Gusty, which has its own push-back behind a check: a stray PUSH_BACK there
+  // made the wind blow with no check at all (2026-11-28).
+  function effectiveType(stored, tileDoc) {
+    if (stored === DP.TILE_TYPES.GUSTY) return stored;
+    const dir = tileDoc?.getFlag(MOD, `${DP.PATHING_ROOT_KEY}.forceMoveDirection`) ?? "";
+    return (dir && DP.Direction?.DIRS?.[dir]) ? DP.TILE_TYPES.FORCE_MOVE : stored;
+  }
+
   // ---------------------------------------------------------------------------
   // Arrival processing — shared by handleClick and force-move (+ any future
   // tile that programmatically lands the token on another tile).
@@ -365,11 +375,7 @@
       const SK   = window["oni.TreasureRoulette.SkeletalKey"];
       if (!flow?.DP_TYPE_CONFIG || !SK?.count) return null;
 
-      // A conveyor override resolves as FORCE_MOVE whatever the stored type is.
-      const fmDir = tileDoc?.getFlag(MOD, `${DP.PATHING_ROOT_KEY}.forceMoveDirection`) ?? "";
-      if (fmDir && DP.Direction?.DIRS?.[fmDir]) return null;
-
-      const type = (tileDoc && DP.TileState.getCurrentType(scene, tileDoc.id)) ?? node?.tileType ?? null;
+      const type = effectiveType((tileDoc && DP.TileState.getCurrentType(scene, tileDoc.id)) ?? node?.tileType ?? null, tileDoc);
       if (!type || !flow.DP_TYPE_CONFIG[type]) return null;
 
       const res = await globalThis.FUCompanion?.api?.getCurrentGameDb?.();
@@ -457,9 +463,7 @@
       // — Resolve tile type (same override logic as handleClick) —
       const _storedType   = (tileDoc && DP.TileState.getCurrentType(scene, tileDoc.id))
         ?? node.tileType ?? DP.TILE_TYPES.UNKNOWN;
-      const _forceMoveDir = tileDoc?.getFlag(MOD, `${DP.PATHING_ROOT_KEY}.forceMoveDirection`) ?? "";
-      const tileType      = (_forceMoveDir && DP.Direction?.DIRS?.[_forceMoveDir])
-        ? DP.TILE_TYPES.FORCE_MOVE : _storedType;
+      const tileType      = effectiveType(_storedType, tileDoc);
 
       console.debug(TAG, `[processArrivalAt][depth ${state._arrivalDepth}] tileType="${tileType}" at "${node.name}"`);
 
@@ -530,8 +534,7 @@
 
       state.pendingUse = null;
       const stored   = typeNow ?? node.tileType ?? DP.TILE_TYPES.UNKNOWN;
-      const fmDir    = tileDoc.getFlag(MOD, `${DP.PATHING_ROOT_KEY}.forceMoveDirection`) ?? "";
-      const tileType = (fmDir && DP.Direction?.DIRS?.[fmDir]) ? DP.TILE_TYPES.FORCE_MOVE : stored;
+      const tileType = effectiveType(stored, tileDoc);
       console.debug(TAG, `[useTileInPlace] tileType="${tileType}" at "${node.name}" (no turn)`);
 
       DP.Events.tileEvent(token.document, node, tileDoc, tileType);
@@ -802,15 +805,9 @@
         ?? clicked.tileType
         ?? DP.TILE_TYPES.UNKNOWN;
 
-      // If the tile has a forceMoveDirection flag, treat it as FORCE_MOVE
-      // regardless of stored type — any tile can act as a conveyor without
-      // needing to be named or retyped.
-      const _forceMoveDir = tileDoc?.getFlag(MOD, `${DP.PATHING_ROOT_KEY}.forceMoveDirection`) ?? "";
-      const tileType = (_forceMoveDir && DP.Direction?.DIRS?.[_forceMoveDir])
-        ? DP.TILE_TYPES.FORCE_MOVE
-        : _storedType;
+      const tileType = effectiveType(_storedType, tileDoc);
 
-      console.debug(TAG, `[tileType] stored="${_storedType}" forceMoveDir="${_forceMoveDir || "(none)"}" effective="${tileType}"`);
+      console.debug(TAG, `[tileType] stored="${_storedType}" effective="${tileType}"`);
 
       // Mark visited on any positive confirmation (land or use).
       if (tileDoc) _deferredVisitTileId = tileDoc.id;

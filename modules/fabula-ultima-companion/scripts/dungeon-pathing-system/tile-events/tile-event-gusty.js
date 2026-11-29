@@ -53,50 +53,104 @@
     return members;
   }
 
+  // ── The check (GM client) ─────────────────────────────────────────────────
+  async function runGate(tileDoc) {
+    // Config from the tile (defaults: group, DEX+MIG, DL 10, on failure).
+    const cfg = DP.TileCheckGate?.readConfig(tileDoc) ?? {
+      enabled:    true,
+      mode:       "group",
+      leaderMode: "players_choose",
+      attrA:      "DEX",
+      attrB:      "MIG",
+      dl:         10,
+      triggerOn:  "failure",
+      label:      "",
+    };
+    // Force enabled for Gusty — the check is the tile's core mechanic.
+    cfg.enabled   = true;
+    cfg.triggerOn = cfg.triggerOn || "failure";
+    if (!cfg.label) cfg.label = tileDoc?.name || "Resist the Wind";
+
+    const actors = await resolvePartyMembers();
+    if (!actors.length) throw new Error("no party members found");
+    if (!DP.TileCheckGate?.request) throw new Error("TileCheckGate not available");
+    return !!(await DP.TileCheckGate.request(actors, cfg)).triggered;
+  }
+
+  // ── Relay: the check only runs on a GM client, the party is moved by a player
+  // The mover asks, the primary GM runs the check and answers, the mover moves.
+  // Players can take minutes to roll, so the answer has no time limit: only the
+  // GM's "started" does, and that GM going offline ends the wait.
+  const RAW_CH  = `module.${DP.MODULE_ID ?? "fabula-ultima-companion"}`;
+  const MSG     = "DP_GUSTY";
+  const ACK_MS  = 8000;
+  const _waits  = new Map();   // reqId -> (payload) => void
+
+  // → { triggered } or { error }
+  function askGM(scene, tileDoc) {
+    if (game.user?.isGM) return runGate(tileDoc).then(triggered => ({ triggered }), e => ({ error: String(e?.message ?? e) }));
+    const reqId = foundry.utils.randomID();
+    return new Promise((resolve) => {
+      let gmId = null;
+      const onConn = (user, connected) => { if (!connected && user?.id === gmId) finish({ error: "the GM left during the check" }); };
+      const ack = setTimeout(() => finish({ error: "no GM answered" }), ACK_MS);
+      const hook = Hooks.on("userConnected", onConn);
+      function finish(res) {
+        clearTimeout(ack);
+        Hooks.off("userConnected", hook);
+        _waits.delete(reqId);
+        resolve(res);
+      }
+      _waits.set(reqId, (p) => {
+        if (p.op === "started") { clearTimeout(ack); gmId = p.gmId; return; }
+        finish(p.error ? { error: p.error } : { triggered: p.triggered === true });
+      });
+      game.socket.emit(RAW_CH, { type: MSG, payload: { op: "ask", reqId, userId: game.user.id, sceneId: scene.id, tileId: tileDoc.id } });
+    });
+  }
+
+  async function onSocket(msg) {
+    if (msg?.type !== MSG) return;
+    const p = msg.payload ?? {};
+    if (p.op !== "ask") {
+      if (p.userId === game.user?.id) _waits.get(p.reqId)?.(p);
+      return;
+    }
+    if (!game.user?.isGM || (DP.isPrimaryGM && !DP.isPrimaryGM())) return;
+    const reply = (data) => game.socket.emit(RAW_CH, { type: MSG, payload: { reqId: p.reqId, userId: p.userId, ...data } });
+    reply({ op: "started", gmId: game.user.id });
+    try {
+      const tileDoc = game.scenes.get(p.sceneId)?.tiles.get(p.tileId);
+      if (!tileDoc) throw new Error("tile not found");
+      reply({ op: "result", triggered: await runGate(tileDoc) });
+    } catch (e) {
+      console.warn(TAG, "Gusty check did not finish:", e);
+      reply({ op: "result", error: String(e?.message ?? e) });
+    }
+  }
+  if (game?.ready) game.socket?.on(RAW_CH, onSocket);
+  else Hooks.once("ready", () => game.socket?.on(RAW_CH, onSocket));
+
   DP.TileEventRegistry.register(DP.TILE_TYPES.GUSTY, {
     label:             "Gusty",
     clearAfterTrigger: false,
 
     async handler(tileDoc, tokenDoc, scene) {
-      // ── 1. Read check gate config (defaults: group, DEX+MIG, DL 10, on failure) ──
-      const cfg = DP.TileCheckGate?.readConfig(tileDoc) ?? {
-        enabled:    true,
-        mode:       "group",
-        leaderMode: "players_choose",
-        attrA:      "DEX",
-        attrB:      "MIG",
-        dl:         10,
-        triggerOn:  "failure",
-        label:      "",
-      };
-
-      // Force enabled for Gusty — the check is the tile's core mechanic.
-      cfg.enabled   = true;
-      cfg.triggerOn = cfg.triggerOn || "failure";
-      if (!cfg.label) cfg.label = tileDoc?.name || "Resist the Wind";
-
-      // ── 2. Resolve party members ────────────────────────────────────────────
-      const actors = await resolvePartyMembers();
-      if (!actors.length) {
-        console.warn(TAG, "No party members found — skipping Gusty check.");
+      const res = await askGM(scene, tileDoc);
+      if (res.error) {
+        console.warn(TAG, "Gusty check skipped:", res.error);
+        ui.notifications?.warn(`Gusty | The check did not run (${res.error}).`);
         return;
       }
+      const { triggered } = res;
 
-      // ── 3. Run the check gate ───────────────────────────────────────────────
-      if (!DP.TileCheckGate?.request) {
-        console.warn(TAG, "DP.TileCheckGate not available — skipping check.");
-        return;
-      }
-
-      const { triggered } = await DP.TileCheckGate.request(actors, cfg);
-
-      // ── 4a. Success — party holds ground ───────────────────────────────────
+      // ── Success — party holds ground ───────────────────────────────────
       if (!triggered) {
         ui.notifications?.info("The wind subsides — the party holds their ground.");
         return;
       }
 
-      // ── 4b. Failure — push the token back ──────────────────────────────────
+      // ── Failure — push the token back ──────────────────────────────────
       const graph = globalThis.__ONI_DUNGEON_PATHING__?.graph;
       if (!graph) { console.warn(TAG, "Graph not available."); return; }
 
