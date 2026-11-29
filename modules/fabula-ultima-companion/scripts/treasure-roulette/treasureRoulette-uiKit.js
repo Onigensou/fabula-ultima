@@ -430,11 +430,18 @@
         flex: 1; padding: 9px 6px; border-radius: 7px; cursor: pointer;
         font-size: 20px; font-weight: 800; color: #3b2314;
         background: rgba(120,85,40,.06);
-        transition: background 120ms ease, transform 80ms ease;
+        transition: background 120ms ease, transform 80ms ease, opacity 160ms ease;
       }
+      #${CONFIRM_ID}.tr-cf-unarmed .tr-cf-btn { opacity: .45; cursor: default; }
       #${CONFIRM_ID} .tr-cf-btn:hover { background: rgba(120,85,40,.18); }
       #${CONFIRM_ID} .tr-cf-btn:active { transform: translateY(1px); }
       #${CONFIRM_ID} .tr-cf-btn.tr-cf-default { box-shadow: inset 0 0 0 2px rgba(120,85,40,.5); }
+      /* Around an item card: the frame hugs it. */
+      #${CONFIRM_ID}.tr-cf-auto .tr-cf-frame { width: auto; min-width: 380px; }
+      #${CONFIRM_ID}.tr-cf-auto .tr-cf-body { display: flex; justify-content: center; text-align: left; }
+      #${CONFIRM_ID}.tr-cf-auto .tr-tip-gear { width: 315px; height: 390px; }
+      #${CONFIRM_ID}.tr-cf-auto .tr-tip-gear .tr-eq-card { transform: scale(.75); transform-origin: top left; }
+      #${CONFIRM_ID}.tr-cf-auto .tr-tip-desc { overflow-y: auto; }
       #${CONFIRM_ID} .tr-cf-wait { font-size: 13px; font-style: italic; opacity: .7; }
       #${CONFIRM_ID}.tr-cf-spectator { background: rgba(10,7,4,.3); }
     `;
@@ -832,6 +839,9 @@
    * @param {boolean} [opts.defaultYes]  Enter answers Yes (and Yes is outlined).
    *   Off by default: a prompt that SPENDS something must not be one stray
    *   Enter away from doing it. Escape always answers No.
+   * @param {number}  [opts.armMs]  the buttons and keys ignore input for this
+   *   long after opening, so a double-click on whatever opened it can't answer.
+   * @param {boolean} [opts.auto]   size the frame to its body (an item card).
    * @returns {{ result: Promise<boolean|null>, close: (value?: boolean|null) => void }}
    *   result is true (Yes), false (No) or null (closed from outside).
    */
@@ -839,6 +849,7 @@
     title = "", bodyHTML = "", yes = "Yes", no = "No",
     interactive = true, waitingText = "", defaultYes = false,
     yesSound = "CONFIRM", noSound = "EQUIP_NO",
+    armMs = 0, auto = false,
   } = {}) {
     ensureKitStyles();
     _confirm?.close(null);
@@ -846,6 +857,13 @@
     const el = document.createElement("div");
     el.id = CONFIRM_ID;
     if (!interactive) el.classList.add("tr-cf-spectator");
+    if (auto) el.classList.add("tr-cf-auto");
+    const openedAt = performance.now();
+    const armed = () => performance.now() - openedAt >= armMs;
+    if (armMs > 0) {
+      el.classList.add("tr-cf-unarmed");
+      setTimeout(() => el.classList.remove("tr-cf-unarmed"), armMs);
+    }
     el.innerHTML = `
       <div class="tr-cf-frame">
         <div class="tr-cf-title">${esc(title)}</div>
@@ -876,7 +894,7 @@
     };
 
     const answer = (value) => {
-      if (done) return;
+      if (done || !armed()) return;
       play(value ? yesSound : noSound);
       close(value);
     };

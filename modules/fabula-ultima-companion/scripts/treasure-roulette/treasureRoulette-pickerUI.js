@@ -13,14 +13,22 @@
 //
 // PickerUI — the roulette ring itself, opened through UI.openRing so it is the
 //   exact screen a spin would show, with the wheel replaced by the player's
-//   hand: hover a panel for its tooltip, click it, confirm.
-//     -> { tableResultId }
+//   hand: hover a panel for its tooltip, click it, confirm on its full card.
+//   Unlike the other screens it does not answer through its promise: every
+//   confirmed pick goes to opts.onChoice({ tableResultId }), because the host may
+//   turn a pick down (control was handed over meanwhile) and the picker must
+//   then still be usable. The promise only settles (null) when it closes.
+//   There is no time limit: the party may talk it over for as long as it likes.
 //   hide({ keep: true }) leaves the ring on screen, inert, so the reveal
 //   (UI.play on the locked packet) can adopt it without a blink. A safety timer
 //   takes it down if no reveal ever claims it.
 //
-// Spectators see both screens inert with "Waiting for <name>…". They can still
-// hover the picker's panels to read what is on offer.
+// WHO PICKS
+// payload.authority names the one user whose clicks count; TR.Flow keeps it on
+// the Movement Control main controller and pushes changes through setAuthority().
+// Everyone else watches: they can hover every panel, and see which one the
+// picker has open in its confirmation. A GM also gets a Take over button, for
+// when the controller is gone. The key prompt is simply inert for watchers.
 // ============================================================================
 
 (() => {
@@ -36,6 +44,13 @@
   const kit = () => globalThis.ONI?.TreasureRoulette?.UIKit;
   const rouletteUI = () => window["oni.TreasureRoulette.UI"];
   const esc = (s) => (kit()?.esc ?? ((v) => String(v ?? "")))(s);
+
+  // The confirmation ignores input this long, so a double-click on a panel
+  // cannot answer it.
+  const CONFIRM_ARM_MS = 500;
+
+  // A pick the host never acted on (lost message, refused) unlocks after this.
+  const SUBMIT_UNLOCK_MS = 4000;
 
   const waitingFor = (who, what = "") =>
     who ? `Waiting for ${who}${what}…` : `Waiting for the party leader${what}…`;
@@ -88,15 +103,32 @@
         font-size: 13px; font-style: italic; color: rgba(240,220,176,.7);
       }
 
-      /* Bodies for the two confirmations. */
+      /* The panel the picker is considering, as watchers see it. Not
+         .oni-selected: that one belongs to the spin and the reveal. */
+      .oni-treasure-roulette-overlay.tr-pk-live .oni-roulette-panel.tr-pk-considered {
+        opacity: 1; filter: brightness(1.06);
+        box-shadow:
+          0 14px 26px rgba(0,0,0,0.35),
+          0 0 0 4px rgba(255, 214, 120, 0.9),
+          0 0 26px rgba(255, 200, 110, 0.55);
+      }
+      .${FOOT_CLASS} .tr-pk-status b { font-style: normal; color: #fff0cf; }
+      .${FOOT_CLASS} .tr-pk-take {
+        pointer-events: auto; display: inline-block; margin-top: 8px;
+        padding: 5px 14px; border-radius: 7px; cursor: pointer;
+        font-size: 13px; font-style: normal; font-weight: 700; color: #3b2314;
+        background: linear-gradient(178deg, #f3e5c4, #dcc9a4);
+        border: 1px solid #8B6914; opacity: .75;
+      }
+      .${FOOT_CLASS} .tr-pk-take:hover { opacity: 1; }
+
+      /* Body of the key prompt. */
       .tr-kp-key {
         display: flex; align-items: center; justify-content: center;
         gap: 12px; margin-bottom: 10px;
       }
       .tr-kp-count { font-size: 22px; font-weight: 800; }
       .tr-kp-text { font-size: 15px; line-height: 1.45; }
-      .tr-kp-pick { display: flex; align-items: center; justify-content: center; gap: 12px; }
-      .tr-kp-pick-name { font-size: 22px; font-weight: 800; }
     `;
     document.head.appendChild(s);
   }
@@ -151,27 +183,119 @@
   // --------------------------------------------------------------------------
   // Picker
   // --------------------------------------------------------------------------
-  // { ring, resolve, confirm } for the open picker, if any.
+  // The open picker, if any.
   let _pick = null;
 
-  function stripLive(overlay) {
+  const canPick = (st) => !!st.authority && st.authority === game.user?.id;
+
+  function stripLive(overlay, panels) {
     overlay.classList.remove("tr-pk-live", "tr-pk-interactive");
     overlay.querySelector(`.${HEAD_CLASS}`)?.remove();
     overlay.querySelector(`.${FOOT_CLASS}`)?.remove();
+    panels?.forEach((p) => p.classList.remove("tr-pk-considered"));
+  }
+
+  // Everything that depends on who may pick and what they are considering.
+  function render(st) {
+    const mine = canPick(st);
+    const { overlay, panels } = st.ring;
+    overlay.classList.toggle("tr-pk-interactive", mine && !st.submitted);
+
+    const at = st.rows.findIndex((r) => r?.tableResultId === st.considering);
+    panels.forEach((p, i) => p.classList.toggle("tr-pk-considered", i === at));
+
+    let status;
+    if (st.submitted) status = "Taking it…";
+    else if (mine) status = "Hover to inspect · Click to choose";
+    else if (at >= 0) {
+      status = `${esc(st.authorityName || "The party leader")} is considering <b>${esc(st.rows[at].name)}</b>…`;
+    } else {
+      status = `${esc(waitingFor(st.authorityName, " to choose"))} · Hover to inspect`;
+    }
+    st.statusEl.innerHTML = status;
+
+    if (st.takeEl) {
+      st.takeEl.textContent = st.takenOver && mine ? "Give back control" : "Take over (GM)";
+      // Nothing to take when the pick is already this GM's by default.
+      st.takeEl.style.display = mine && !st.takenOver ? "none" : "";
+    }
+  }
+
+  function consider(st, tableResultId) {
+    if (st.considering === tableResultId) return;
+    st.considering = tableResultId;
+    render(st);
+    st.opts.onConsider?.(tableResultId);
+  }
+
+  function dropConfirm(st) {
+    st.confirmToken = null;
+    const c = st.confirm;
+    st.confirm = null;
+    c?.close(null);
+  }
+
+  async function askConfirm(st, row) {
+    const K = kit();
+    const token = (st.confirmToken = {});   // also blocks a second click while the card renders
+    K.tooltip.hide();
+    K.Sound.play("SELECT");
+    consider(st, row.tableResultId);
+
+    // The card the hover shows, so the last look before taking it is the full one.
+    const card = await K.tooltip.html(
+      st.details[row.tableResultId] ?? { kind: "text", name: row.name, img: row.img }
+    );
+    if (_pick !== st || st.confirmToken !== token || !canPick(st)) return;
+
+    const c = K.confirm({
+      title: "Take this reward?",
+      bodyHTML: card,
+      yes: "Take it",
+      no: "Go Back",
+      defaultYes: false,      // Enter and Escape both go back
+      armMs: CONFIRM_ARM_MS,
+      auto: true,
+    });
+    st.confirm = c;
+    const ok = await c.result;
+    if (st.confirm === c) st.confirm = null;
+    if (st.confirmToken === token) st.confirmToken = null;
+    if (_pick !== st || !canPick(st)) return;   // closed, or handed over, meanwhile
+
+    if (ok !== true) { consider(st, null); return; }
+
+    st.submitted = true;
+    render(st);
+    clearTimeout(st.unlockTimer);
+    st.unlockTimer = setTimeout(() => {
+      if (_pick !== st || !st.submitted) return;
+      st.submitted = false;
+      consider(st, null);
+      render(st);
+    }, SUBMIT_UNLOCK_MS);
+    st.opts.onChoice?.({ tableResultId: row.tableResultId });
   }
 
   const PickerUI = {
-    /** @returns {Promise<{tableResultId: string|null} | null>} */
-    show({ payload, interactive = false, requestId = null } = {}) {
+    /**
+     * @param {object}   opts
+     * @param {object}   opts.payload      see TR.Flow; carries authority/considering
+     * @param {function} [opts.onChoice]   a confirmed pick: ({ tableResultId })
+     * @param {function} [opts.onConsider] the panel being confirmed, or null
+     * @param {function} [opts.onTakeOver] GM only: (take: boolean)
+     * @param {function} [opts.onFail]     the screen could not open
+     * @returns {Promise<null>} settles when the picker closes
+     */
+    show({ payload, requestId = null, ...opts } = {}) {
       const K = kit();
       const UI = rouletteUI();
       const rows = Array.isArray(payload?.displayPool) ? payload.displayPool : [];
 
       if (!K?.confirm || !UI?.openRing || !rows.length) {
         console.warn(TAG, "picker cannot open (UI/UIKit missing or empty pool).");
-        // Answering null would leave the flow waiting out the full timeout, which
-        // ends in a random pick from the pool anyway — so say that now.
-        return Promise.resolve(interactive ? { tableResultId: null } : null);
+        opts.onFail?.();
+        return Promise.resolve(null);
       }
 
       ensureStyles();
@@ -180,7 +304,6 @@
       const ring = UI.openRing({ requestId: requestId ?? payload?.requestId, rows });
       const { overlay, panels } = ring;
       overlay.classList.add("tr-pk-live");
-      if (interactive) overlay.classList.add("tr-pk-interactive");
 
       // The key tracker: the player has just spent one, so say how many are left.
       const remaining = Number(payload?.keysRemaining);
@@ -196,66 +319,90 @@
 
       const foot = document.createElement("div");
       foot.className = FOOT_CLASS;
-      foot.textContent = interactive
-        ? "Hover to inspect · Click to choose"
-        : waitingFor(payload?.controllerName, " to choose");
+      const statusEl = document.createElement("div");
+      statusEl.className = "tr-pk-status";
+      foot.appendChild(statusEl);
       overlay.appendChild(foot);
 
-      const details = payload?.details ?? {};
-
       return new Promise((resolve) => {
-        const st = { ring, resolve, confirm: null };
+        const st = {
+          ring, rows, resolve, opts, statusEl,
+          requestId: requestId ?? payload?.requestId ?? null,
+          details: payload?.details ?? {},
+          authority: payload?.authority?.userId ?? null,
+          authorityName: payload?.authority?.name ?? null,
+          takenOver: !!payload?.authority?.takenOver,
+          considering: payload?.considering ?? null,
+          confirm: null, confirmToken: null,
+          submitted: false, unlockTimer: null, takeEl: null,
+        };
+        // A picker who reloaded with a confirmation open starts over.
+        if (canPick(st)) st.considering = null;
         _pick = st;
+
+        if (game.user?.isGM && opts.onTakeOver) {
+          st.takeEl = document.createElement("div");
+          st.takeEl.className = "tr-pk-take";
+          st.takeEl.addEventListener("click", () => {
+            if (_pick === st) st.opts.onTakeOver(!(st.takenOver && canPick(st)));
+          });
+          foot.appendChild(st.takeEl);
+        }
 
         panels.forEach((panel, i) => {
           const row = rows[i];
 
           panel.addEventListener("mouseenter", () => {
-            if (_pick !== st || st.confirm) return;
+            if (_pick !== st || st.confirmToken) return;
             K.Sound.play("HOVER");
-            K.tooltip.show(panel, details[row?.tableResultId]);
+            K.tooltip.show(panel, st.details[row?.tableResultId]);
           });
           panel.addEventListener("mouseleave", () => {
             if (_pick === st) K.tooltip.hide();
           });
-
-          if (!interactive) return;
-
-          panel.addEventListener("click", async () => {
-            if (_pick !== st || st.confirm || !row) return;
-            K.tooltip.hide();
-            K.Sound.play("SELECT");
-            panels.forEach((p) => p.classList.toggle("oni-selected", p === panel));
-
-            const c = K.confirm({
-              title: "Take this reward?",
-              bodyHTML: `
-                <div class="tr-kp-pick">
-                  ${K.imgHTML(row.img, { size: 46, alt: row.name })}
-                  <div class="tr-kp-pick-name">${esc(row.name)}</div>
-                </div>`,
-              yes: "Take it",
-              no: "Back",
-              defaultYes: true,
+          panel.addEventListener("click", () => {
+            if (_pick !== st || !row || !canPick(st) || st.confirmToken || st.submitted) return;
+            askConfirm(st, row).catch((e) => {
+              console.error(TAG, "confirm failed:", e);
+              if (_pick === st) { dropConfirm(st); consider(st, null); }
             });
-            st.confirm = c;
-            const ok = await c.result;
-            if (st.confirm === c) st.confirm = null;
-            if (_pick !== st) return;   // closed from outside meanwhile
-
-            if (ok === true) {
-              const done = st.resolve;
-              st.resolve = null;
-              done?.({ tableResultId: row.tableResultId });
-            } else {
-              panel.classList.remove("oni-selected");
-            }
           });
         });
 
+        render(st);
         UI.easeIn?.(ring);
       });
     },
+
+    /** The pick moved to another user (hand-off, take over, give back). */
+    setAuthority(requestId, { userId = null, name = null, takenOver = false } = {}) {
+      const st = _pick;
+      if (!st || st.requestId !== requestId) return;
+      const changed = st.authority !== userId;
+      st.authority = userId;
+      st.authorityName = name;
+      st.takenOver = !!takenOver;
+      if (changed) {
+        // Whatever was open belonged to the previous picker.
+        dropConfirm(st);
+        st.submitted = false;
+        st.considering = null;
+        clearTimeout(st.unlockTimer);
+      }
+      render(st);
+    },
+
+    /** Watchers: the panel the picker has open in its confirmation. */
+    setConsidering(requestId, tableResultId = null, userId = null) {
+      const st = _pick;
+      if (!st || st.requestId !== requestId || canPick(st)) return;
+      if (userId && userId !== st.authority) return;
+      st.considering = tableResultId;
+      render(st);
+    },
+
+    /** The request id on screen, or null. */
+    openRequestId: () => _pick?.requestId ?? null,
 
     /**
      * @param {object}  [opts]
@@ -268,12 +415,12 @@
 
       const done = st.resolve;
       st.resolve = null;
-      st.confirm?.close(null);
-      st.confirm = null;
+      clearTimeout(st.unlockTimer);
+      dropConfirm(st);
       kit()?.tooltip?.hide?.();
 
       const { overlay } = st.ring;
-      stripLive(overlay);
+      stripLive(overlay, st.ring.panels);
 
       if (keep && overlay.isConnected) {
         overlay.dataset.awaitReveal = "1";
