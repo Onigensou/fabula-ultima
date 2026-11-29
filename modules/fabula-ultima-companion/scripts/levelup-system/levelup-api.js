@@ -185,7 +185,57 @@ async function skillDataFor(actor, key, sourceUuid) {
   if (!data) return null;
   delete data._id;
   foundry.utils.setProperty(data, "system.props.level", 1);
+  foundry.utils.setProperty(data, `flags.${LEVELUP.MODULE_ID}.${LEVELUP.GRANT_FLAG}`, true);
   return data;
+}
+
+// ── save load ──────────────────────────────────────────────────────────────
+//
+// A load restores `skill_point` and `class_list` with the actor, so the skills
+// those points bought must roll back with them. Otherwise a purchase made after
+// the save (the title screen allows it) is half undone: the point comes back and
+// the skill stays (Blanche, 2026-11-28).
+
+/** Is this a skill the level-up system owns (a class's skill, Heroic, Facet or companion)? */
+export function isProgressSkill(item) {
+  const p = item?.system?.props ?? {};
+  if (!p.skill_type || String(item?.system?.container ?? "").trim()) return false;
+  const key = idKey(item.name);
+  return getRegistry().list.some((c) =>
+    [c.skills, c.heroics, c.facets, c.companions].some((l) => l.some((s) => s.key === key)));
+}
+
+/** Did this system put it on the sheet? Only these may be removed by a load. */
+export const isGrantedSkill = (item) =>
+  item?.flags?.[LEVELUP.MODULE_ID]?.[LEVELUP.GRANT_FLAG] === true && isProgressSkill(item);
+
+const heldChoiceKeys = (x) => (readChoices(x)?.options ?? []).filter((o) => o.held).map((o) => o.key).sort();
+
+/** Do the save's per-level choices (Bane Oils' species) differ from the sheet's? */
+export function choicesDiffer(item, saved) {
+  return !!readChoices(item) && !!readChoices(saved) &&
+    heldChoiceKeys(item).join() !== heldChoiceKeys(saved).join();
+}
+
+/** Per-level choices back to what the save held. */
+export async function restoreChoices(item, saved) {
+  if (!choicesDiffer(item, saved)) return 0;
+  const want = new Set(heldChoiceKeys(saved));
+  const { options } = readChoices(item);
+  const on = options.filter((o) => !o.held && want.has(o.key));
+  const off = options.filter((o) => o.held && !want.has(o.key));
+  await setPicks(item, on, true);
+  await setPicks(item, off, false);
+  return on.length + off.length;
+}
+
+/** Keep a copy (nothing chosen) of skills a load is about to remove. */
+export async function stashForRollback(actor, items) {
+  for (const item of items) {
+    const held = (readChoices(item)?.options ?? []).filter((o) => o.held);
+    if (held.length) await setPicks(item, held, false);
+  }
+  await stashItems(actor, items);
 }
 
 /** Drop stash entries now the skills are back on the sheet. */
@@ -914,6 +964,8 @@ function registerApi() {
   globalThis.FUCompanion.api.levelUp = {
     getState, spendPoint, refundPoint, pickHeroic, unlearnHeroic, chooseOptions, previewChange, healPoints,
     heroicSlots, gateState, invalidateRegistry,
+    // Used by save-extractors.js (see "save load" above).
+    isProgressSkill, isGrantedSkill, choicesDiffer, restoreChoices, stashForRollback,
     // The companion backfill lever — see reconcileCompanions. Exposed because
     // declaring a companion on an already-held skill reaches nobody otherwise,
     // and a GM needs a way to run it without a level-up.

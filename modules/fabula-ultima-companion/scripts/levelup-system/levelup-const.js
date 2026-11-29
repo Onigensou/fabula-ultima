@@ -36,6 +36,12 @@ export const LEVELUP = Object.freeze({
   // and some Heroic Skills exist on no class at all.
   STASH_FLAG: "levelupStash",
 
+  // Item flag on every skill this system puts on a sheet. A save load may remove
+  // a live-only copy that carries it (the save predates the purchase, and takes
+  // the Skill Point and class row back too). Unflagged documents keep the load's
+  // "never delete what cannot be restored" rule.
+  GRANT_FLAG: "levelupGrant",
+
   // Actor props.
   PROP: Object.freeze({
     LEVEL: "level",
