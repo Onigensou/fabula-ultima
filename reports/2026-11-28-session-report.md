@@ -72,6 +72,7 @@ Before the next session:
 - [ ] **3. Icarus Wing: Flying on equip.** Repoint the template refs (gs_grant, gs_mark) to effects that exist, on every Icarus Wing copy; check the equip trigger out of battle; check Fire damage removes the hand-made AE on Zarg.
 - [ ] **4. Camp end hang** between rest and save prompt (Walk.morning). Timeout + log; the phase change must not wait on it.
 - [ ] **5. Inner Wellspring in the set-out lobby** (design call: allow it, or the "pick before sleeping" hint).
+- [x] **20. Skill Points spent at the title screen before a load are half undone.** Blanche spent 2 (Entropist 2, Absorb MP SL 2), then the slot was loaded. A load restores the actor's props (`skill_point`, `class_list`) but keeps live items and their levels (`ITEM_STATE_PROPS` = isEquipped + item_quantity), so the points came back and the skill stayed. Blanche is now Entropist 1, Absorb MP SL 3, 2 unspent points. Replaces 18: that badge was right. **Done 11-29:** a load now also rolls back class-skill levels, per-level choices, and skills the level-up system granted after the save (new `levelupGrant` item flag, a copy kept in the stash). Blanche corrected to Entropist 3, 0 points, in the world and the host's slot 1.
 
 ### 🟠 High
 
@@ -81,6 +82,9 @@ Before the next session:
 - [ ] **9. Fishing spectating opt-in**, never auto-open over another open panel.
 - [ ] **10. Gevurah Robe automation** check (+3 × targets spell damage).
 - [ ] **11. Gacha BGM:** fix the fade race (one tween, cancel the old one) and decide whether watchers hear the theme.
+- [ ] **21. Author Zarg's Symbolist kit** (no automation): Symbolism SL 2 (create a symbol: Inventory action, 2 IP, SL + 1 active), Symbol of Metamorphosis, Truth, Forbiddance, Rebirth.
+- [x] **22. Giving a skill level back must give back its Facet.** The give-back picker exists (a7d877b1), but `facetGrantCount` in class-registry.js only recognises the words "see Facet". Hexer's Curse Magic says "see the Facet", so it grants 0 and never asks: Hina refunded Hexer and kept Symptom Shift. The same wording gap affects Illusionist Magic, Pases, Pirate Gadget and Six Shooter, on taking a level as well as giving one back; also check Chrolomancy (Floralist) and Gadgets (Tinkerer). **Done 11-29:** the wording check covers Hexer, Illusionist, Matador, Pirate and Floralist (Gadgets grants no Facets, so it needs nothing). Symptom Shift removed from Hina. Not covered: Six Shooter (6 bullets on the first level, 1 after, which a fixed count cannot express; no party member has it).
+- [x] **23. Keren had 49 class levels at character level 48** (48 at 47 before the session; on 11-22 three Spell Fencer levels were bought where the save shows 2 points; the source of the extra point was not found). **Done 11-29:** the latest level, Bladework (Spell Fencer 4), taken back; now 48.
 
 ### 🟡 Medium
 
@@ -93,7 +97,7 @@ Before the next session:
 - [ ] **15. Gacha: colour the burst, dust and beam by the best rarity** (gold only for a 5★).
 - [ ] **16. Action card: refresh hit/miss after Invoke Bond.**
 - [ ] **17. Action card: refresh targets after Barrage adds one.**
-- [ ] **18. Unspent skill point badge** refresh after a title-screen respec + load.
+- [x] **18. Unspent skill point badge:** not a badge bug, see 20.
 
 ### 💡 Ideas (not requested)
 
