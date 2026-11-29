@@ -76,8 +76,8 @@
       "Zarg"
     ],
     "enemyTarget": "Test Target Enemy",
-    "count": 500,
-    "engineVersion": "1.0.660",
+    "count": 503,
+    "engineVersion": "1.0.699",
     "override": {
       "SL": 5,
       "CHAR_LEVEL": 50,
@@ -2422,7 +2422,7 @@
       "skillType": "Active",
       "targets": 1
     },
-    "Hako / Renzokuken": {
+    "Hako / Aegis Field": {
       "caster": "Hako",
       "element": "",
       "hasDamage": false,
@@ -2431,8 +2431,21 @@
       "ok": true,
       "perTarget": [],
       "roll": null,
-      "skill": "Renzokuken",
-      "skillType": "Active",
+      "skill": "Aegis Field",
+      "skillType": "Spell",
+      "targets": 1
+    },
+    "Hako / Raise Dead": {
+      "caster": "Hako",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Raise Dead",
+      "skillType": "Spell",
       "targets": 1
     },
     "Hako / Wit's End": {
@@ -2852,32 +2865,6 @@
       "skill": "Elemental Weapon",
       "skillType": "Spell"
     },
-    "Hina / Encyclopedia Strike": {
-      "caster": "Hina",
-      "element": "physical",
-      "hasDamage": true,
-      "hasHealing": false,
-      "offensive": true,
-      "ok": true,
-      "perTarget": [
-        {
-          "affinity": "NE",
-          "damage": 23,
-          "grant": null,
-          "grantRes": null,
-          "hit": true,
-          "resource": "hp"
-        }
-      ],
-      "roll": {
-        "crit": false,
-        "fumble": false,
-        "hr": 6
-      },
-      "skill": "Encyclopedia Strike",
-      "skillType": "Active",
-      "targets": 1
-    },
     "Hina / Glacies": {
       "caster": "Hina",
       "element": "ice",
@@ -2904,33 +2891,7 @@
       "skillType": "Spell",
       "targets": 1
     },
-    "Hina / Glacies Finis #dafT:7vAXk1": {
-      "caster": "Hina",
-      "element": "ice",
-      "hasDamage": true,
-      "hasHealing": false,
-      "offensive": true,
-      "ok": true,
-      "perTarget": [
-        {
-          "affinity": "NE",
-          "damage": 41,
-          "grant": null,
-          "grantRes": null,
-          "hit": true,
-          "resource": "hp"
-        }
-      ],
-      "roll": {
-        "crit": false,
-        "fumble": false,
-        "hr": 6
-      },
-      "skill": "Glacies Finis",
-      "skillType": "Spell",
-      "targets": 1
-    },
-    "Hina / Glacies Finis #dafT:C3K6l9": {
+    "Hina / Glacies Finis": {
       "caster": "Hina",
       "element": "ice",
       "hasDamage": true,
@@ -3017,19 +2978,6 @@
       "skillType": "Spell",
       "targets": 1
     },
-    "Hina / Lift off": {
-      "caster": "Hina",
-      "element": "",
-      "hasDamage": false,
-      "hasHealing": false,
-      "offensive": false,
-      "ok": true,
-      "perTarget": [],
-      "roll": null,
-      "skill": "Lift off",
-      "skillType": "Active",
-      "targets": 1
-    },
     "Hina / Lux": {
       "caster": "Hina",
       "element": "light",
@@ -3082,7 +3030,7 @@
       "skillType": "Active",
       "targets": 1
     },
-    "Hina / Solar Beam": {
+    "Hina / Rock your World": {
       "caster": "Hina",
       "element": "",
       "hasDamage": false,
@@ -3091,46 +3039,20 @@
       "ok": true,
       "perTarget": [],
       "roll": null,
-      "skill": "Solar Beam",
+      "skill": "Rock your World",
       "skillType": "Spell",
       "targets": 1
     },
-    "Hina / Starfall": {
+    "Hina / Sprout Ward": {
       "caster": "Hina",
       "element": "",
       "hasDamage": false,
       "hasHealing": false,
-      "offensive": false,
+      "offensive": true,
       "ok": true,
       "perTarget": [],
       "roll": null,
-      "skill": "Starfall",
-      "skillType": "Spell",
-      "targets": 1
-    },
-    "Hina / Starfall Comet": {
-      "caster": "Hina",
-      "element": "light",
-      "hasDamage": true,
-      "hasHealing": false,
-      "offensive": true,
-      "ok": true,
-      "perTarget": [
-        {
-          "affinity": "NE",
-          "damage": 21,
-          "grant": null,
-          "grantRes": null,
-          "hit": true,
-          "resource": "hp"
-        }
-      ],
-      "roll": {
-        "crit": false,
-        "fumble": false,
-        "hr": 6
-      },
-      "skill": "Starfall Comet",
+      "skill": "Sprout Ward",
       "skillType": "Spell",
       "targets": 1
     },
@@ -4141,7 +4063,7 @@
       "perTarget": [
         {
           "affinity": "NE",
-          "damage": 20,
+          "damage": 35,
           "grant": null,
           "grantRes": null,
           "hit": true,
@@ -6837,6 +6759,58 @@
       "skillType": "Active",
       "targets": 1
     },
+    "Zarg / Symbol of Forbiddance": {
+      "caster": "Zarg",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Symbol of Forbiddance",
+      "skillType": "Active",
+      "targets": 1
+    },
+    "Zarg / Symbol of Metamorphosis": {
+      "caster": "Zarg",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": false,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Symbol of Metamorphosis",
+      "skillType": "Active",
+      "targets": 1
+    },
+    "Zarg / Symbol of Rebirth": {
+      "caster": "Zarg",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Symbol of Rebirth",
+      "skillType": "Active",
+      "targets": 1
+    },
+    "Zarg / Symbol of Truth": {
+      "caster": "Zarg",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Symbol of Truth",
+      "skillType": "Active",
+      "targets": 1
+    },
     "Zarg / Unicorn Dance": {
       "caster": "Zarg",
       "element": "hp",
@@ -7727,7 +7701,7 @@
       "perTarget": [
         {
           "affinity": "NE",
-          "damage": 26,
+          "damage": 36,
           "grant": null,
           "grantRes": null,
           "hit": true,
@@ -7756,6 +7730,19 @@
       "skillType": "Spell",
       "targets": 1
     },
+    "🌟 Nidhogg, Dragon King / Soul Confluence": {
+      "caster": "🌟 Nidhogg, Dragon King",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Soul Confluence",
+      "skillType": "Active",
+      "targets": 1
+    },
     "🌟 Nidhogg, Dragon King / Soul Devour": {
       "caster": "🌟 Nidhogg, Dragon King",
       "element": "",
@@ -7769,6 +7756,32 @@
       "skillType": "Active",
       "targets": 1
     },
+    "🌟 Nidhogg, Dragon King / Soul Strike": {
+      "caster": "🌟 Nidhogg, Dragon King",
+      "element": "poison",
+      "hasDamage": true,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [
+        {
+          "affinity": "NE",
+          "damage": 0,
+          "grant": null,
+          "grantRes": null,
+          "hit": true,
+          "resource": "hp"
+        }
+      ],
+      "roll": {
+        "crit": false,
+        "fumble": false,
+        "hr": 6
+      },
+      "skill": "Soul Strike",
+      "skillType": "Active",
+      "targets": 1
+    },
     "🌟 Nidhogg, Dragon King / Soulflare": {
       "caster": "🌟 Nidhogg, Dragon King",
       "element": "poison",
@@ -7779,7 +7792,7 @@
       "perTarget": [
         {
           "affinity": "NE",
-          "damage": 66,
+          "damage": 46,
           "grant": null,
           "grantRes": null,
           "hit": true,
