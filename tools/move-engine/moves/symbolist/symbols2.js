@@ -13,7 +13,7 @@ async function hitBy(a, t, n, o = {}) { await stepInFor(a, t); sfx("sword2", .38
 async function blow(a, t, n, o = {}) { await lean(a, -14 * a.baseFlip, 140); lean(a, 10 * a.baseFlip, 90).then(() => lean(a, 0, 300)).catch(() => {}); clip("001_hit_physical", center(t), { scale: t.s * 1.1, z: 4000 }); sfx("hammer", .4); if (n != null) gameNum(t, n, { element: o.element || "physical" }); hitReact(t, o.tier || "normal"); }
 const home = (a) => goHome(a, 460, { hop: 14 });
 const paintLine = (from, to, rgb, n = 10, ms = 620) => { for (let i = 0; i < n; i++) homing("hit", { x: from.x + rnd(-14, 14), y: from.y + rnd(-14, 14) }, to, rgb, { ms, arc: 70, r: 3 }); };
-const sym2 = (key, k, tag, o) => def("w_" + key, { ...(["sacrifice", "rebirth2"].includes(key) ? {} : { status: "approved" }), changes: o.changes, boss: o.boss || "fire2", name: o.name || symName(k), icon: k, tag, intro: o.intro, rules: o.rules, tune: o.tune, beats: o.beats });
+const sym2 = (key, k, tag, o) => def("w_" + key, { ...(["rebirth2"].includes(key) ? {} : { status: "approved" }), changes: o.changes, boss: o.boss || "fire2", name: o.name || symName(k), icon: k, tag, intro: o.intro, rules: o.rules, tune: o.tune, beats: o.beats });
 
 sym2("weakness", "weakness", "+5 damage of the chosen type", { intro: "A hit of the chosen type makes the mark split open in that element's colour on the body, as the number comes up with its 5 extra.", rules: "Folded into the one damage number. Plays only when the type matches; the mark and stamp wear the element's colour too.",
   tune: [TO("el", "Damage type", EL_OPTS, 4), ...PT(86), T("n", "Damage, example", 37, 5, 90, 1), AFTER()],

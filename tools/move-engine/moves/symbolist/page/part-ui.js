@@ -38,7 +38,7 @@ async function play(from = 0) {
 }
 
 // ───────── UI: groups → moves
-CUR = SK.w_sacrifice ? "w_sacrifice" : SKL[0];
+CUR = SK.w_rebirth2 ? "w_rebirth2" : SKL[0];
 function pickSkill(k) { CUR = k; resetStage(); GATE_AT = null; TOTAL = null; renderAll(); }
 function renderBalance() {}
 function renderSkills() { const box = $("skills"); box.innerHTML = "";
