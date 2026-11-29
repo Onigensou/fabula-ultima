@@ -19,7 +19,7 @@ import { speciesKnown } from "./heal-warning.js";
 import {
   evaluateFormula, buildSkillResolver, buildDamageBonusParts,
   resolveAccuracyParts, resolveOutgoingDamageParts, resolveOutgoingPct, resolveRestoreParts, sumRestoreParts, applyGrantAdjust,
-  applyCritDamage, resolveIncomingReduction, applyHealReceiving, applyMpReceiving, normalizeDamageType, applyAdjustOp,
+  applyCritDamage, resolveIncomingReduction, applyHealReceiving, applyMpReceiving, normalizeDamageType, applyAdjustOp, isNullifyOp, effectiveDamageOps,
   shouldReverseHeal, healReversalReason,
 } from "./skill-formulas.js";
 import { applyAffinityToDamage, readWeaponEfficiency, snapshotTargetForToken, resolvesVsMagicDefense,
@@ -546,7 +546,7 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
   const foldOps = (d, ops) => {
     if (!ops?.length) return d;
     let v = d;
-    for (const { op, amount, finalFormula } of ops) { if (!finalFormula) v = applyDamageOp(v, op, amount); }
+    for (const { op, amount, finalFormula } of effectiveDamageOps(ops)) { if (!finalFormula) v = applyDamageOp(v, op, amount); }
     return v;
   };
 
@@ -667,6 +667,8 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
     // element / keyword ops stay per shot; a final-stage (formula) bonus is sized per
     // shot and then shared (volleyFinalShare, in the final-stage fold below).
     const targetOps = volley ? volleyShareOps(targetOpsAll, volley, e.tokenUuid) : targetOpsAll;
+    // "Deal no damage" (isNullifyOp): every later bonus on this hit is skipped.
+    const noDamage = targetOps.some(isNullifyOp);
 
     // Affinity helper (MP damage / status-only → NE). Forced-VU is ATTACK-only
     // in COMPUTE today; gate to kind==="Attack". Guard's "RS to all" is NO LONGER
@@ -832,7 +834,7 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
       // op overrides the affinity element below; pierce downgrades RS→NE.
       if (hit && targetOps.length) {
         // "percent" ops already joined the Damage % family above (pctExtra).
-        const numericOps = targetOps.filter((o) => o.op !== "keyword" && o.op !== "element" && o.op !== "percent" && !o.finalFormula);
+        const numericOps = effectiveDamageOps(targetOps.filter((o) => o.op !== "keyword" && o.op !== "element" && o.op !== "percent" && !o.finalFormula));
         const kwSet = new Set(targetOps.filter((o) => o.op === "keyword").map((o) => o.keyword));
         const elementOp = [...targetOps].reverse().find((o) => o.op === "element" && o.element);
         const fromRaw = rawDamage;
@@ -849,6 +851,7 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
         reactionBreakdown = {
           ops: numericOps, from: fromRaw, to: rawDamage, baseBonus: rawDamage - fromRaw,
           keywords: [...kwSet], ...(elementOp ? { element: elementOp.element, affinity: elementOp.affinity } : {}),
+          ...(noDamage ? { noDamage: true } : {}),
         };
       }
 
@@ -863,7 +866,7 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
       if (!primary.isMpDamage && liveTarget) {
         const hexElement = reactionElement || primary.element;
         const inc = Number(liveTarget?.flags?.["fabula-ultima-companion"]?.[`damage_taken_increased_${hexElement}`]) || 0;
-        if (inc > 0) {
+        if (inc > 0 && !noDamage) {
           rawDamage += inc;
           damageModParts.push({ source: `Vulnerable +${inc} (${hexElement})`, amount: inc });
         }
@@ -917,7 +920,7 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
       // "final" stage bonuses (Vital Strike). Sized here because only now is the
       // hit's real size known, with every other bonus, element change and affinity
       // in it. A bonus goes through the same affinity steps as the rest of the hit.
-      const finalOps = hit ? targetOps.filter((o) => o.finalFormula) : [];
+      const finalOps = hit && !noDamage ? targetOps.filter((o) => o.finalFormula) : [];
       for (const o of finalOps) {
         // An HP hit only: absorbed or MP damage takes nothing off HP.
         let predictedDamage = (primary.isMpDamage || primary.resource === "mp" || affinityCode === "AB") ? 0 : damageVal;

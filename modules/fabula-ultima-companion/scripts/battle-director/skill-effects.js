@@ -22,7 +22,7 @@ import { watchGone } from "./player-presence.js";
 import { stageOf } from "./director-camera.js";
 import { readTimedStrikeConfig, strikeDamage, finisherDamage } from "./timed-strikes-rules.js";
 import { resolveOutgoingDamageParts } from "./skill-formulas.js";
-import { shortSkillName, evaluateFormula, buildSkillResolver, isFormulaString, resolveRestoreParts, sumRestoreParts, applyGrantAdjust, applyAdjustOp, readAdjustment, applyHealReceiving, applyMpReceiving, arcanumQuickSummonLock, shouldReverseHeal, isHealReversedActor, isReviveKillImmune, rowIgnoresUndead } from "./skill-formulas.js";
+import { shortSkillName, evaluateFormula, buildSkillResolver, isFormulaString, resolveRestoreParts, sumRestoreParts, applyGrantAdjust, applyAdjustOp, isNullifyOp, effectiveDamageOps, readAdjustment, applyHealReceiving, applyMpReceiving, arcanumQuickSummonLock, shouldReverseHeal, isHealReversedActor, isReviveKillImmune, rowIgnoresUndead } from "./skill-formulas.js";
 import { pickFromList } from "./list-picker.js";
 import { sourceSkillMatches } from "./source-skill-filter.js";
 import { polymorphItemInPlay } from "../polymorph/polymorph-gates.js";
@@ -3237,7 +3237,7 @@ export async function computeSenderDamageBonuses({
     if (!ops.some((o) => o.op === "keyword" && o.condition)) continue;
     const numeric = ops.filter((o) => o.op !== "keyword" && o.op !== "element" && !o.finalFormula);
     let d = Number(subjectBaseRaw.get(uuid)) || 0;
-    for (const { op, amount } of numeric) d = applyDamageOp(d, op, amount);
+    for (const { op, amount } of effectiveDamageOps(numeric)) d = applyDamageOp(d, op, amount);
     d = Math.max(0, Math.floor(d));
     let resolver = null;
     try {
@@ -3275,6 +3275,24 @@ export async function isGatedDamageBonus(cand) {
       : carrier?.system?.props?.effect_table;
     const row = Object.values(table ?? {}).find((r) => !r?.$deleted && r?.effect_label === cand?.ref);
     return String(row?.effect_kind ?? "").toLowerCase() === "adjust_damage" && String(row?.damage_stage ?? "").trim().toLowerCase() === "final";
+  } catch { return false; }
+}
+
+// True when a card reaction only adjusts outgoing damage by itself (Giant Killer,
+// Rakshasa Armor): on a hit that deals no damage it did nothing, so RESOLVE shows no
+// card for it. The reaction that nullifies the damage is never one of these.
+export async function isPlainDamageBonus(cand) {
+  if (cand?.mode === "ask") return false;
+  try {
+    const carrier = await fromUuid(cand?.carrierUuid).catch(() => null);
+    const cfg = carrier?.flags?.[FLAG_NS]?.reactionConfig ?? {};
+    const table = cand?.carrierKind === "ae"
+      ? (cfg.effect_table ?? cfg.reaction_effect_table)
+      : carrier?.system?.props?.effect_table;
+    const row = Object.values(table ?? {}).find((r) => r && !r.$deleted && r.effect_label === cand?.ref);
+    if (String(row?.effect_kind ?? "").toLowerCase() !== "adjust_damage") return false;
+    const { op, amountFormula, stage } = readAdjustRow(row);
+    return stage !== "incoming" && !isNullifyOp({ op, amount: amountFormula });
   } catch { return false; }
 }
 

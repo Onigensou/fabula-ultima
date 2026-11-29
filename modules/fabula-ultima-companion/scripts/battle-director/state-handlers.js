@@ -1378,6 +1378,19 @@ async function resolveAction(director, ar, opts = {}) {
           log(`resolveAction: card reaction "${cand?.carrierName}" not fired — no target earned its bonus`);
           continue;
         }
+        // A plain damage bonus (Giant Killer) on an attack that deals no damage to
+        // any of its targets (Warning Shot) did nothing: no card either.
+        if (cand?.phaseTrigger === "creature_will_deal_damage" || cand?.payloadAtFire?.trigger === "creature_will_deal_damage" || Array.isArray(cand?.appliesToTargetUuids)) {
+          const rows = (ar.perTargetResults ?? []).filter((r) => r?.hit
+            && (!Array.isArray(cand?.appliesToTargetUuids) || cand.appliesToTargetUuids.includes(r.actorUuid)));
+          if (rows.length && rows.every((r) => r.bonusBreakdown?.noDamage)) {
+            const { isPlainDamageBonus } = await getSkillEffectsExtras();
+            if (await isPlainDamageBonus(cand)) {
+              log(`resolveAction: card reaction "${cand?.carrierName}" not fired — the attack deals no damage`);
+              continue;
+            }
+          }
+        }
         // Third-party reactions (Protect on an Attack(ally) card) carry
         // `reactorActorUuid` identifying whose chain this is. Route the
         // firing to the reactor's actor and use the per-candidate
