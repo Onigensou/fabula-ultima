@@ -1,0 +1,27 @@
+/* ── Symbolist page ── */
+.symmark { position: absolute; z-index: 4400; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 450ms ease; }
+.symmark.is-hid { opacity: 0; }
+.symmark .pl { position: absolute; inset: -9%; border-radius: 50%; background: radial-gradient(circle, rgba(14,10,18,.72) 45%, rgba(14,10,18,.35) 66%, rgba(14,10,18,0) 74%); box-shadow: 0 0 0 1.5px rgba(var(--rgb), .55) inset; }
+.symmark.noplate .pl { display: none; }
+.symmark img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(0 0 4px rgba(var(--rgb), var(--gl))) drop-shadow(0 0 12px rgba(var(--rgb), calc(var(--gl) * .8))); animation: symBreathe 2.6s ease-in-out infinite; }
+.symmark .ch { position: absolute; right: -14%; bottom: -10%; font-size: var(--fs); line-height: 1.35; width: 1.35em; text-align: center; border-radius: 50%; background: #f6efe0; box-shadow: 0 0 0 1.5px #7a6a55, 0 1px 3px rgba(0,0,0,.5); }
+.symmark.in:not(.is-hid) { animation: symIn 380ms cubic-bezier(.2,1.4,.4,1); }
+@keyframes symBreathe { 0%,100% { opacity: .9; } 50% { opacity: 1; filter: drop-shadow(0 0 6px rgba(var(--rgb), var(--gl))) drop-shadow(0 0 18px rgba(var(--rgb), var(--gl))); } }
+@keyframes symIn { 0% { transform: translate(-50%, -20%) scale(1.5); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+.glyphwall { position: absolute; inset: 0; z-index: 30; background: radial-gradient(circle at 50% 45%, #3a3440, #18131c); }
+.glyphwall .gw { position: absolute; transform: translate(-50%, -50%); }
+.glyphwall .gw img { display: block; image-rendering: pixelated; filter: drop-shadow(0 0 10px rgba(var(--rgb), .55)); }
+.glyphwall .gw b { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 6px); color: #f3e8d0; font: 600 17px Signika, sans-serif; letter-spacing: .03em; }
+#hud .dhud-unit.is-open .dhud-drawer, #hud .symshelf, #hud .dhud-pcard.is-skill { pointer-events: auto; }
+.symshelf { cursor: pointer; }
+.symstack { display: inline-flex; gap: 3px; margin-right: 6px; } .symstack img, .symstack i { width: 26px; height: 26px; border-radius: 6px; background: #241c26; box-shadow: 0 0 0 1px rgba(122,106,85,.8); image-rendering: pixelated; display: block; } .symstack i { background: rgba(58,50,40,.12); }
+#hud .dhud-shelf .dhud-ritem.symshelf { display: flex; align-items: center; }
+#hud .dhv-ic img { image-rendering: pixelated; background: #241c26; }
+.skill img { image-rendering: pixelated; background: #241c26; }
+.flowrow { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.sbb { border: 1px solid var(--line); background: var(--page); color: var(--ink); border-radius: 5px; padding: 8px 14px; font: 600 14px var(--font-body); cursor: pointer; }
+.sbb:hover { border-color: var(--gold); } .sbb:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.sbb.rh { background: var(--wood); color: #f3e4c0; box-shadow: inset 0 0 0 1px #c79a45; } .sbb.ghost { background: transparent; }
+.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+.flowlog { display: grid; gap: 2px; margin-top: 10px; font-size: 13.5px; color: var(--muted); min-height: 1.5em; } .flowlog div:first-child { color: var(--ink); }
+.lhhead { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; } .lhhead img { width: 52px; height: 52px; border-radius: 6px; background: #241c26; image-rendering: pixelated; }
