@@ -7777,7 +7777,11 @@ const Confirm = {
             const profile = await computeActionProfile({
               view: { kind: "Attack", check_mode: "opposed", effect_table: {}, fire_points: {}, source: null },
               attacker: fullAttacker, weapon: fullWeapon, targets: newSnaps,
-              dice: { rA: ar.roll.rA, rB: ar.roll.rB },
+              // A Bond invoked before this splice is part of the shared total; it lives
+              // on the actionResult, so without it the added row was judged (and shown)
+              // against the un-bonded total. Only that field: an Attack computes with no ar.
+              ar: baseAr.invokeCheckBonus ? { invokeCheckBonus: baseAr.invokeCheckBonus } : null,
+              dice: { rA: baseAr.roll?.rA ?? ar.roll.rA, rB: baseAr.roll?.rB ?? ar.roll.rB },
               ctx: { round: director.dCombat?.round ?? 0, attackMode: director.ctx.attackMode, multiAttackKeepHr: !!director.ctx.multiAttackKeepHr, grant },
             });
             const delta = projectProfileToActionResult(profile, null, newSnaps);
