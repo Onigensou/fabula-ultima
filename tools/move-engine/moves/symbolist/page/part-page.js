@@ -35,13 +35,13 @@ function markTick() {
   }
   requestAnimationFrame(markTick);
 }
-def("held_marks", { boss: "held", page: true, name: "Held marks", icon: "truth", tag: "Loop · as long as the symbol lasts",
+if (PAGE_ROUND === 1) def("held_marks", { status: "approved", boss: "held", page: true, name: "Held marks", icon: "truth", tag: "Loop · as long as the symbol lasts",
   intro: "The painted glyph floats over the bearer's head, breathing in its pigment. If the symbol had a choice, a chip shows it (here Forbiddance: Attack; Metamorphosis: Undead). Shown on two enemies and two allies at once, so you can judge clutter.",
   rules: "In the game this is the Searing Brand badge layer: it follows the effect by itself, survives F5, and hides while an action animation plays.",
   tune: [T("size", "Mark size (% of body height)", 36, 15, 70, 1), T("gap", "Gap above the head (px)", 6, -30, 50, 1), T("bob", "Bob (px)", 4, 0, 14, 1), T("glow", "Glow strength", .7, 0, 1, .05), T("br", "Bob period (ms)", 2600, 800, 6000, 100), TO("plate", "Ink disc behind it", ["Off", "On"], 1), TO("chip", "Choice chip", ["Off", "On"], 1), T("look", "Look time per play (ms)", 9000, 3000, 20000, 500)],
   beats: [{ name: "Hold", note: "no animation plays", run: async (C) => { symMark(ACT.orc, "forbiddance", "Attack"); symMark(ORCB, "metamorphosis", "Undead"); symMark(ACT.blanche, "rebirth"); symMark(ACT.hina, "protection", "Fire");
     const t0 = performance.now(); Object.assign(HELD, { size: tv(C, "size"), gap: tv(C, "gap"), bob: tv(C, "bob"), glow: tv(C, "glow"), breathe: tv(C, "br"), plate: tv(C, "plate"), chip: tv(C, "chip") }); await wait(tv(C, "look")); } }] });
-def("glyph_wall", { boss: "held", page: true, name: "The 19 glyphs", icon: "sorcery", tag: "Every symbol, painted on",
+if (PAGE_ROUND === 1) def("glyph_wall", { status: "approved", boss: "held", page: true, name: "The 19 glyphs", icon: "sorcery", tag: "Every symbol, painted on",
   intro: "All 19 glyphs painted at once, then held. Pause and pin a comment on any glyph you want redrawn or recoloured.",
   rules: "Elements, Protection and Weakness will take the chosen damage type's colour in round 2. The names are this page's labels; the game shows none.",
   tune: [T("size", "Glyph size (px)", 250, 140, 340, 2), T("stag", "Stagger (ms)", 70, 0, 250, 5), T("hold", "Hold (ms)", 9000, 2000, 20000, 500)],

@@ -38,7 +38,7 @@ async function play(from = 0) {
 }
 
 // ───────── UI: groups → moves
-CUR = "inscribe";
+CUR = SKL[0];
 function pickSkill(k) { CUR = k; resetStage(); GATE_AT = null; TOTAL = null; renderAll(); }
 function renderBalance() {}
 function renderSkills() { const box = $("skills"); box.innerHTML = "";
@@ -71,7 +71,7 @@ $("play").onclick = () => play(0);
 $("speed").onchange = (e) => SPEED = +e.target.value;
 $("sound").onchange = (e) => SOUND = e.target.checked;
 $("sway").onchange = (e) => { SWAY = e.target.checked; };
-hudBuild(); hudForm(); mountFlow(); requestAnimationFrame(markTick);
+hudBuild(); hudForm(); if (PAGE_ROUND === 1) mountFlow(); requestAnimationFrame(markTick);
 window.__LB = { SK, SKL, pickSkill, play: (i = 0) => play(i), state: () => ({ RUN, BEAT, GATE_AT, TOTAL, CUR, BASE, LIVE }), ACT, flowSymbolism };
 setTimeout(() => { pickSkill(CUR); preloadClips(); }, 300);
 document.querySelectorAll("img[data-icon]").forEach((i) => { i.src = M.sprites["sym_" + i.dataset.icon]; });
