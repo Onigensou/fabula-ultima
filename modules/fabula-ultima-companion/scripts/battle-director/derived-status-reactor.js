@@ -381,6 +381,8 @@ export function installDerivedStatusSafetyNet() {
   _installed = true;
   Hooks.on("updateActor", (actor) => queueReconcile(actor));               // HP / props
   Hooks.on("updateItem", (item) => { if (item?.parent?.documentName === "Actor") queueReconcile(item.parent); }); // equip / carrier props
+  // The carrier left while worn (sold, moved to the stash).
+  Hooks.on("deleteItem", (item) => { if (item?.parent?.documentName === "Actor") queueReconcile(item.parent); });
   Hooks.on("createActiveEffect", onAeChange);                              // a status landed
   Hooks.on("deleteActiveEffect", onAeChange);                              // a status left
   log("derived-status: safety-net hooks installed (updateActor/updateItem/AE)");

@@ -3460,6 +3460,23 @@ function appendTargetRow(root, r, kind, payload) {
   } catch (e) { warn("appendTargetRow threw", e); }
 }
 
+// What a mirror needs to draw an added row (appendTargetRow's reads). An unstudied
+// row ships masked: no defense, verdict or damage leaves the host.
+export function projectAddedRows(rows) {
+  return (rows ?? []).filter(Boolean).map((r) => (r.studied === false
+    ? { tokenUuid: r.tokenUuid ?? null, actorUuid: r.actorUuid ?? null, name: r.name ?? null, studied: false }
+    : {
+        tokenUuid: r.tokenUuid ?? null, actorUuid: r.actorUuid ?? null, name: r.name ?? null,
+        studied: r.studied, defense: r.defense ?? null,
+        hit: r.hit, crit: r.crit, isCrit: r.isCrit, pierceMiss: !!r.pierceMiss,
+        damage: r.damage, affinity: r.affinity ?? null, resource: r.resource ?? null,
+        ...(typeof r.hitChance === "number" ? { hitChance: r.hitChance } : {}),
+        grantAmount: r.grantAmount ?? null, grantResource: r.grantResource ?? null,
+        resourceCur: r.resourceCur ?? null, resourceMax: r.resourceMax ?? null,
+        damageOverride: r.damageOverride ? { from: r.damageOverride.from ?? null, to: r.damageOverride.to ?? null } : null,
+      }));
+}
+
 function buildButtonsHTML({ isFumble = false, hasRoll = true, invokeCapability = "full", invokePointCount = null, confirmLabel = "Confirm" }) {
   // Invoke buttons: locked on Fumble, locked by actor rank (none/trait-only), or active.
   // For no-Check skills the row is hidden — no roll = nothing to invoke.
@@ -9494,7 +9511,30 @@ export async function postActionCard({ director, kind, payload }) {
               } catch (e) { warn("recordPillDecision: body-update broadcast threw", e); }
             }
           } else {
-            for (const r of (res.addedRows ?? [])) appendTargetRow(root, r, kind, payload);
+            const added = res.addedRows ?? [];
+            for (const r of added) appendTargetRow(root, r, kind, payload);
+            // The card's own snapshot follows the splice: an Invoke works from it,
+            // and an Invoke from the pre-splice one wrote the action back WITHOUT
+            // the added target.
+            const liveAr = director.ctx.actionResult;
+            if (liveAr && (liveAr._instanceId ?? null) === cardInstanceId) cardAr = liveAr;
+            // Every mirror draws the same rows (they hold no actionResult to derive them).
+            if (added.length) {
+              try {
+                director?.intentChannel?.broadcastMenuOpen({
+                  targetUserIds: cardAudience().map((u) => u.id),
+                  menuSpec: {
+                    kind: "action-card-rows-append",
+                    combatId: director.combatId,
+                    rows: toWireSafe(projectAddedRows(added)),
+                  },
+                });
+              } catch (e) { warn("recordPillDecision: added-rows broadcast threw", e); }
+              // The splice knows none of the card's other accepted reactions (Gadgets'
+              // element): the shared preview repaints every row with them, and the
+              // cost bullet with this one's surcharge, here and on the mirrors.
+              try { await recomputeTargetPreviews(); } catch (e) { warn("recordPillDecision: add_target recompute threw", e); }
+            }
           }
         }
         // skip → no row added; just commit the decision.
@@ -9758,6 +9798,10 @@ export async function postActionCard({ director, kind, payload }) {
             // must not re-apply on top of it (see bakeReactionRoll). Same
             // explicit-field-list hazard as gmOverride above.
             bakedRollReactions: base?.bakedRollReactions ?? null,
+            // Invoke Bond's flat bonus: computeCheck rebuilds the total from the dice
+            // and folds this in. Unnamed, every recompute after a Bond dropped it and
+            // repainted MISS over a hit that the commit (full ar) still landed.
+            invokeCheckBonus: Number(base?.invokeCheckBonus) || 0,
             // Create vs use: refreshReactionSubjects re-matches accepted
             // will_deal_damage rows against this snapshot, and ACTION_IS_ITEM_CREATE
             // reads it. Dropped, Stubborn Scion's shard bonus lost its subjects
@@ -12039,6 +12083,8 @@ export function registerPlayerActionCardHandler(channel, isActiveDirector = () =
   // `gmTargetSurface`. Null until the first recompute reaches this client.
   let playerGmTargets = null;
   let playerInvokeState = { trait: false, bond: false };
+  // Kind + render payload of the posted card, for rows appended later.
+  let playerCard = { kind: "", payload: null };
 
   // Invoke-update handler — GM calls this after processing an INVOKE_CHOICE
   // so the player's mirror card reflects the new roll/damage/target results.
@@ -12192,6 +12238,20 @@ export function registerPlayerActionCardHandler(channel, isActiveDirector = () =
     const n = Math.max(0, Number(menuSpec.pendingCount ?? 0));
     if (n > 0) cardEl.dataset.fudReactionsPending = String(n);
     else delete cardEl.dataset.fudReactionsPending;
+  });
+
+  // Target rows the host spliced in after posting (Barrage): same rows, same order.
+  const offRowsAppend = channel.onMenuOpen((menuSpec) => {
+    if (!menuSpec || menuSpec.kind !== "action-card-rows-append" || isActiveDirector()) return;
+    const wrapper = document.getElementById(MIRROR_ROOT_ID);
+    if (!wrapper || !Array.isArray(menuSpec.rows)) return;
+    for (const r of menuSpec.rows) {
+      if (r?.tokenUuid && wrapper.querySelector(`.fud-bf-target-row[data-fud-target-token-uuid="${CSS.escape(String(r.tokenUuid))}"]`)) continue;
+      appendTargetRow(wrapper, r, playerCard.kind, playerCard.payload);
+      if (playerAr && Array.isArray(playerAr.perTargetResults)) {
+        playerAr = { ...playerAr, perTargetResults: [...playerAr.perTargetResults, r] };
+      }
+    }
   });
 
   const offPillUpdate = channel.onMenuOpen((menuSpec) => {
@@ -12361,6 +12421,8 @@ export function registerPlayerActionCardHandler(channel, isActiveDirector = () =
 
     // Reset per-card state for the new card.
     playerAr = menuSpec.actionResult ?? null;
+    // A copy: appendTargetRow reassigns its row lists.
+    playerCard = { kind: menuSpec.cardKind ?? "", payload: menuSpec.renderPayload ? { ...menuSpec.renderPayload } : null };
     playerEffRoll = null;
     playerGmOverride = undefined;
     playerGmReactions = null;
@@ -13086,6 +13148,7 @@ export function registerPlayerActionCardHandler(channel, isActiveDirector = () =
     try { offPillHold?.(); } catch {}
     try { offPillsAppend?.(); } catch {}
     try { offTargetMutation?.(); } catch {}
+    try { offRowsAppend?.(); } catch {}
     try { offBodyUpdate?.(); } catch {}
     try { offInvokeUpdate?.(); } catch {}
     try { offSpectatorOpen?.(); } catch {}

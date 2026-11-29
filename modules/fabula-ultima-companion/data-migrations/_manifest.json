@@ -925,6 +925,10 @@
     {
       "key": "2026-11-29-hako-trinkets",
       "path": "data-migrations/2026-11-29-hako-trinkets.js"
+    },
+    {
+      "key": "2026-11-29-icarus-wing-flight",
+      "path": "data-migrations/2026-11-29-icarus-wing-flight.js"
     }
   ]
 }

@@ -3993,6 +3993,12 @@ function noEligibleResult(director, attackerSnap = null) {
   return { ok: false, cancelled: false, reason: "no_eligible", targets: [], targetUuids: [] };
 }
 
+// This action is a free_of_cost grant in flight (Bimagus's spells): it pays nothing.
+// The frame check keeps a stale grant from making a normal turn free.
+function isFreeOfCostCast(director, actorId) {
+  return !!(freeActions.get(actorId ?? null)?.freeOfCost && topIsFreeAction(director?.ctx));
+}
+
 async function resolveActionTargets(director, attackerSnap, opts = {}) {
   const {
     skillTargetText:    rawText       = "One Enemy",
@@ -4100,6 +4106,7 @@ async function resolveActionTargets(director, attackerSnap, opts = {}) {
     excludeSelf,
     postFilter:      eligiblePostFilter,
     round:           director.dCombat?.round ?? 0,
+    freeOfCost:      isFreeOfCostCast(director, attackerSnap?.actorId),
   });
 
   // A refusal is NOT an empty pool — it means the survey could not build one
@@ -4606,7 +4613,12 @@ const Target = {
         }
       }
 
-      let gate = checkAffordable(attackerActor, costMap);
+      // A free_of_cost grant (Bimagus's two spells) pays nothing at RESOLVE, so it
+      // must not be refused — or answered with a Vismagus HP swap — for MP it
+      // never spends. The grant's own MP budget was enforced just above.
+      let gate = isFreeOfCostCast(director, attackerSnap?.actorId)
+        ? { ok: true, missing: [] }
+        : checkAffordable(attackerActor, costMap);
 
       // ── Short-on-MP reactions (Vismagus + future cost-swap traits) ──
       //
@@ -7765,7 +7777,11 @@ const Confirm = {
             const profile = await computeActionProfile({
               view: { kind: "Attack", check_mode: "opposed", effect_table: {}, fire_points: {}, source: null },
               attacker: fullAttacker, weapon: fullWeapon, targets: newSnaps,
-              dice: { rA: ar.roll.rA, rB: ar.roll.rB },
+              // A Bond invoked before this splice is part of the shared total; it lives
+              // on the actionResult, so without it the added row was judged (and shown)
+              // against the un-bonded total. Only that field: an Attack computes with no ar.
+              ar: baseAr.invokeCheckBonus ? { invokeCheckBonus: baseAr.invokeCheckBonus } : null,
+              dice: { rA: baseAr.roll?.rA ?? ar.roll.rA, rB: baseAr.roll?.rB ?? ar.roll.rB },
               ctx: { round: director.dCombat?.round ?? 0, attackMode: director.ctx.attackMode, multiAttackKeepHr: !!director.ctx.multiAttackKeepHr, grant },
             });
             const delta = projectProfileToActionResult(profile, null, newSnaps);
@@ -8387,8 +8403,7 @@ const Resolve = {
       // cast truly costs no MP. Gated on actually being inside a free action so
       // a stale grant can't zero a normal turn's cost. The printed cost still
       // lives on ar.costSerialized (read for LAST_SPELL_MP in resolveAction §7).
-      const skillGrant = freeActions.get(ar.attacker?.actorId ?? null);
-      const freeCast = !!(skillGrant?.freeOfCost && topIsFreeAction(director.ctx));
+      const freeCast = isFreeOfCostCast(director, ar.attacker?.actorId);
       // Polymorph Potion (code-backed by name — polymorph-potions.js): transform
       // the target(s) FIRST, and only use the potion up when at least one
       // transform landed (a KO'd / Guest / monster target leaves it in the bag).
