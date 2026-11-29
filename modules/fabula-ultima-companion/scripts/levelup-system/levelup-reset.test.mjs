@@ -138,7 +138,7 @@ globalThis.FUCompanion = { isPrimaryGM: () => true, api: {} };
 
 const { LEVELUP } = await import("./levelup-const.js");
 const API = await import("./levelup-api.js");
-const { getRegistry, invalidate } = await import("./class-registry.js");
+const { getRegistry, invalidate, facetGrantCount } = await import("./class-registry.js");
 const { availableHeroics } = await import("./requirement-eval.js");
 
 let pass = 0, fail = 0;
@@ -299,6 +299,33 @@ console.log("Facet counts");
     actorUuid: noGrant.uuid, classKey: "guardian", skillUuid: uuidOf(guard, "Protect"), facetUuids: [uuidOf(sym, "Sun")],
   });
   eq("a skill with no grant takes no Facets", r.reason, "facet_count");
+}
+
+console.log("Facet wording");
+{
+  const n = facetGrantCount;
+  eq("see Facet", n("Each time you acquire this Skill, learn one Entropist spell (see Facet)."), 1);
+  eq("see the Facet (Hexer)", n("Each time you acquire this <b>Skill</b>, learn one Hexer spell (see the Facet)."), 1);
+  eq("no pointer (Illusionist)", n("Each time you acquire this Skill, learn one Illusionist spell."), 1);
+  eq("you learn a Pass (Matador)", n("Each time you acquire this Skill, you learn a Pass ."), 1);
+  eq("Each time you take (Pirate)", n("Each time you take this Skill, you learn one Pirate gadget"), 1);
+  eq("discover (Floralist)", n("Each time you acquire this Skill, you discover a new type of magiseed from the list."), 1);
+  eq("two symbols", n("Each time you acquire this Skill, you learn two symbols (see Facet)."), 2);
+  eq("a discovery on the road is not a Facet", n("When your group journeys, you will make a discovery."), 0);
+  eq("learning a Species is not a Facet", n("When you deal damage, you learn their Species."), 0);
+}
+
+console.log("grant flag");
+{
+  const a = pc("G1", { classes: [["Guardian", 1]], sp: 1, items: [] });
+  const r = await spend(a, guard, "Protect");
+  eq("spend works", r.ok, true);
+  const it = a.items.contents.find((i) => i.name === "Protect");
+  eq("a bought skill is stamped", it.flags?.[LEVELUP.MODULE_ID]?.[LEVELUP.GRANT_FLAG], true);
+  eq("isGrantedSkill", API.isGrantedSkill(it), true);
+  eq("an unstamped skill is not removable", API.isGrantedSkill({ name: "Protect", system: { props: { skill_type: "Passive" } } }), false);
+  eq("but its level is tracked", API.isProgressSkill({ name: "Protect", system: { props: { skill_type: "Passive" } } }), true);
+  eq("gear skills are left alone", API.isProgressSkill({ name: "Protect", system: { container: "hat", props: { skill_type: "Passive" } } }), false);
 }
 
 console.log("the stash");
