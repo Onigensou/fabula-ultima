@@ -12,6 +12,10 @@
 //   flags.fabula-ultima-companion.shopRoster = {
 //     enabled, locked, config,
 //     pool:    [{ id, price?, pin?, off?, authoring?: "needed", retired? }],
+//     stocked: [{ id, price, qty, chance }]   extra goods (Skeletal Key): at a
+//              restock, one that is not on sale comes in with chance % odds.
+//              (Buying the last one deletes a listing, so a baseQty refill
+//              alone would never bring it back.)
 //     current: [{ id, price }],  previous: [{ id, price }] | null,
 //     lastRestockAt, lastCardId, history: [{ at, seed, reason, names, repeats }]
 //   }
@@ -21,7 +25,7 @@
 // Exposed as globalThis.FUCompanion.shopRoster.
 // ============================================================================
 import {
-  EQUIP_TYPES, resolveConfig, rollRoster, simulateOdds, blockReason, normalizeName, rarityOf, tierOf,
+  EQUIP_TYPES, resolveConfig, rollRoster, rollStocked, simulateOdds, blockReason, normalizeName, rarityOf, tierOf,
 } from "./shop-roster-engine.js";
 
 const M = "fabula-ultima-companion";
@@ -39,7 +43,7 @@ export const getState = (actor) => foundry.utils.deepClone(actor?.flags?.[M]?.[K
 export const isRosterShop = (actor) => !!actor?.flags?.[M]?.[KEY]?.enabled;
 const rosterShops = () => game.actors.filter(isRosterShop);
 
-const STATE_KEYS = ["enabled", "locked", "config", "pool", "current", "previous", "lastRestockAt", "lastCardId", "history"];
+const STATE_KEYS = ["enabled", "locked", "config", "pool", "stocked", "current", "previous", "lastRestockAt", "lastCardId", "history"];
 
 async function saveState(actor, next) {
   // One merge write. Every key is written (null when empty) and the arrays
@@ -287,6 +291,27 @@ async function refillConsumables(actor) {
   return names;
 }
 
+/** Extra goods (state.stocked) that came in at this restock. Returns their names. */
+async function restockExtras(actor, state) {
+  const onSale = new Set(actor.items.filter((i) => !i.system?.container).map(listingSource).filter(Boolean));
+  const data = [];
+  for (const e of rollStocked(state?.stocked, onSale, Math.random)) {
+    const src = game.items.get(e.id);
+    if (!src) { console.warn(TAG, `stocked item ${e.id} missing, skipped`); continue; }
+    const d = src.toObject(); delete d._id;
+    d.system.container = null;
+    d.system.props = {
+      ...d.system.props,
+      item_cost: String(Number(e.price) > 0 ? Number(e.price) : Number(d.system.props?.item_cost) || 0),
+      item_quantity: String(Math.max(1, Math.floor(Number(e.qty) || 1))),
+    };
+    foundry.utils.setProperty(d, `flags.${M}.rosterSource`, src.id);
+    data.push(d);
+  }
+  if (data.length) await actor.createEmbeddedDocuments("Item", data);
+  return data.map((d) => d.name);
+}
+
 // ── Roll / undo / lock ───────────────────────────────────────────────────────
 
 /**
@@ -306,7 +331,7 @@ export async function reroll(actor, { reason = "Reroll", refill = true } = {}) {
   const entries = res.picks.map((p) => ({ id: p.id, price: byId.get(p.id).price }));
 
   const made = await writeEquipment(actor, entries);
-  const refilled = refill ? await refillConsumables(actor) : [];
+  const refilled = refill ? [...await refillConsumables(actor), ...await restockExtras(actor, state)] : [];
   const now = Date.now();
   const next = {
     ...state,
@@ -368,7 +393,7 @@ export async function onRest() {
         continue;
       }
       if (state.locked) {
-        const refilled = await refillConsumables(actor);
+        const refilled = [...await refillConsumables(actor), ...await restockExtras(actor, state)];
         await saveState(actor, { ...state, lastRestockAt: Date.now() });
         await whisper(actor, `<div class="fu-roster-card"><h3>🔒 ${esc(actor.name)}: roster locked</h3><p>Equipment kept.${refilled.length ? ` Refilled: ${refilled.map(esc).join(", ")}.` : ""}</p></div>`);
         continue;
