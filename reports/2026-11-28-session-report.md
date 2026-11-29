@@ -94,6 +94,10 @@ Before the next session:
 - [ ] **14. Gacha: Spectator mirror of a player's browsing** (design call).
 - [ ] **25. Hako can sell a Skeletal Key:** add it to the consumable loot roll of Hako's shop. (The shop pool is saved in slots, so check whether slot 1 needs the same change.)
 - [ ] **26. Fast Travel destination picker: easier to find a map.** Players have trouble finding the right map. Dungeon and Town tabs get a sub-tab list on the left of the panel, one per area (Valley of the Dragon, The Wyrmwood, ...), in place of today's horizontal headers inside one panel. Plus dynamic relevance: the area the party is in comes first (in Valley of the Dragon, that area is listed first). Code: `dungeon-pathing-system/dp-fast-travel.js`.
+- [ ] **28. Author 3 text-only weapons the party got on 11-28** (all in the stash, nobody wears them yet; world item + stash copy + host slot 1):
+  - **Beowulf** (Heavy): 5 extra damage to Monsters. Same shape as Forest Hatchet (Passive), which is automated.
+  - **Rocket Punch** (Brawling): may attack at Ranged range; when attacking, may unequip it to perform the Equipment action as a Free Action. Encyclopedia Strike already does the free Equipment action. The party already had a copy before the session.
+  - **Therion Ripper** (Brawling): extra damage = Akromorphosis SL, Category matches the bearer's unarmed strikes, benefits from Greater Akromorphosis. Needs the Mutant class, which no party member has, so lowest of the three.
 
 ### 🟢 Minor
 
