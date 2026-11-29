@@ -17,8 +17,9 @@ const SYM = {
 const SYM_KEYS = Object.keys(SYM);
 const symName = (k) => "Symbol of " + k[0].toUpperCase() + k.slice(1);
 const SYM_OPTS = SYM_KEYS.map((k) => k[0].toUpperCase() + k.slice(1));
-const symKey = (C) => SYM_KEYS[tv(C, "sym")] || "truth";
-const symRgb = (k) => SYM[k][1], symPig = (k) => SYM[k][0];
+// in the game the element symbols (Weakness, Protection, Elements) wear their element: cfg.symEl → "weakness_fire"
+const symKey = (C) => { const k = SYM_KEYS[tv(C, "sym")] || "truth"; return C.cfg.symEl == null ? k : k + "_" + EL[C.cfg.symEl]; };
+const symRgb = (k) => (SYM[k] ? SYM[k][1] : EL_RGB[k.split("_")[1]]), symPig = (k) => (SYM[k] ? SYM[k][0] : k.split("_")[1]);
 // the body's middle (a 60 px pixelfx body, centre at 30), the spot over the head the mark is held at, the painting spot
 const symChest = (a) => ({ x: OX(a), y: OY(a) - (a.lift || 0) - hgt(a) * .52 });
 const symAir = (a, C) => ({ x: OX(a) + face(a) * hgt(a) * tv(C, "gx") / 100, y: OY(a) - (a.lift || 0) - hgt(a) * tv(C, "gy") / 100 });

@@ -9,6 +9,7 @@
 //
 // Returns a Promise resolving to `{ skillUuid, sourceItemUuid? } | null`.
 
+import { borrowedSpells, sorceryOnField, sorceryTotal } from "./symbols.js";
 import { log, warn } from "./logger.js";
 import { parseSkillCost, resolveCost, checkAffordable, formatParsedCost,
          findCostSubstitution, canSubstituteForShortfall } from "./skill-cost.js";
@@ -274,6 +275,18 @@ export async function gatherSkillsForActor(actor, { freeOfCost = false } = {}) {
     }
   }
 
+  // Magic Symbols: the spells of the Symbolist whose symbol this actor bears (symbols.js; the symbol is spent when the spell goes off).
+  if (!transformed) {
+    for (const { spell, owner } of borrowedSpells(actor)) {
+      if (seenUuids.has(spell.uuid) || knownNames.has(String(spell.name ?? "").trim().toLowerCase())) continue;
+      const cand = candidateFromSkill(spell, actor, { source: "magic-symbols", sourceItem: null, freeOfCost });
+      if (!cand) continue;
+      cand.borrowedFrom = owner.name;
+      seenUuids.add(spell.uuid);
+      candidates.push(cand);
+    }
+  }
+
   // Sort by source group then alphabetic.
   candidates.sort((a, b) => {
     if (a.source !== b.source) return a.source === "actor" ? -1 : 1;
@@ -373,7 +386,9 @@ function candidateFromSkill(skill, actor, { source, sourceItem, freeOfCost = fal
   // Affordability gate = string + config merged (display keeps them separate).
   const costMap = new Map(stringCostMap);
   for (const [res, amt] of configDebit) costMap.set(res, (costMap.get(res) ?? 0) + amt);
-  const gate = checkAffordable(actor, costMap);
+  // Symbol of Sorcery: with a bearer on the field the spell may cost 5 MP less; TARGET charges the real total and refuses the rest.
+  let gate = checkAffordable(actor, costMap);
+  if (!gate.ok && String(p.skill_type ?? "").trim().toLowerCase() === "spell" && costMap.has("mp") && sorceryOnField()) gate = checkAffordable(actor, new Map([...costMap, ["mp", sorceryTotal(costMap.get("mp"), 1)]]));
   // Cost SUBSTITUTION (Vismagus and any future cost-swap trait). The engine
   // fires `caster_short_on_mp` from the TARGET state — which is unreachable if
   // the picker has already greyed the entry out, since `disabled` means
@@ -565,6 +580,7 @@ function elementLabelFor(raw, p) {
 // Map a gathered candidate to a list-picker row.
 function candidateToRow(c) {
   const subtitleParts = [];
+  if (c.borrowedFrom) subtitleParts.push(escapeHtml("Magic Symbols (" + c.borrowedFrom + ")"));
   if (c.element) subtitleParts.push(escapeHtml(c.elementLabel || c.element));
   if (c.range) subtitleParts.push(escapeHtml(c.range));
   if (c.skillTarget) subtitleParts.push(escapeHtml(c.skillTarget));

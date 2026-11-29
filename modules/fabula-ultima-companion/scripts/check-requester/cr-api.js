@@ -1500,6 +1500,7 @@
     if (!choice) return;
 
     await actor.update({ [`system.props.${res.key}`]: getTraitPoints(actor) - 1 });
+    if (res.key === "fabula_point") await globalThis.FUCompanion?.api?.symbols?.onInvokePaid?.(actor);
 
     const rA = st.rollA, rB = isSingle ? st.rollA : (st.rollB ?? st.rollA);
     let newA = rA, newB = rB;
@@ -1568,6 +1569,7 @@
 
     const oldTotal = st.result?.total ?? null;
     await actor.update({ "system.props.fabula_point": getFP(actor) - 1 });
+    await globalThis.FUCompanion?.api?.symbols?.onInvokePaid?.(actor);
     st.modifierParts = [...(st.modifierParts ?? []), { label: `Bond: ${bond.name}`, value: bond.bonus }];
     const isSingle = !!st.singleDie;
     st.result = computeCheck(st.rollA, isSingle ? st.rollA : (st.rollB ?? st.rollA), st.modifierParts, ses.dl, ses.opts?.singleDie);

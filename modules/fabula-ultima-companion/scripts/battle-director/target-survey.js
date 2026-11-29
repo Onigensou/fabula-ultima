@@ -96,6 +96,7 @@ import {
 import { buildPseudoWeaponFromNpcAttack } from "./actor-shape.js";
 import { applyNoxMassiveGate } from "./massive-keyword.js";
 import { isNoxServant } from "./nox-servant.js";
+import { isSymbol, symbolData } from "./symbols.js";
 import { applyStealLockExclusion } from "./steal-lock.js";
 
 // ── skill_target text parsing ────────────────────────────────────────────────
@@ -259,6 +260,9 @@ export function resolveTargetPlan({ actor, skill, skillTargetText, eligibleCount
     const bonus = isSpell && isOff ? getSpellExtraTargets(actor) : 0;
     if (bonus > 0) { count += bonus; if (mode === "exact") mode = "up_to"; }
   }
+  // Symbol of Growth (Atlas p.150): a spell's "Up to three creatures" reads "Up to four creatures" for the bearer.
+  if (actor && isUpTo && mode === "up_to" && countFrom(text, true) === 3 && String(skill?.system?.props?.skill_type ?? "").toLowerCase() === "spell"
+    && [...(actor.effects ?? [])].some((e) => isSymbol(e) && symbolData(e).key === "growth")) count += 1;
   if (mode !== "all") count = poolClamp(count);
 
   // Affordability cap — player-choice variable counts only (up_to / random-up-to).

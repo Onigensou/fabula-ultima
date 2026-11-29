@@ -971,6 +971,11 @@ export function getTargetSideForcedInclude(actor) {
         if (trimmed) ranges.add(trimmed);
       }
     }
+    // Symbol of Enmity: attacks and offensive spells of any range ("offensive"), only while the bearer is in Crisis.
+    if (ae?.flags?.[FLAG_NS]?.symbol?.key === "enmity" && !ae.disabled) {
+      const cur = Number(actor?.system?.props?.current_hp) || 0;
+      if (cur > 0 && cur <= crisisThreshold(actor)) ranges.add("offensive");
+    }
     if (ranges.size) {
       out.push({ aeName: String(ae.name ?? "").trim() || "Must be targeted", ranges });
     }
@@ -2567,10 +2572,13 @@ export function collectForcedIncludeTargets(eligible, weaponRange, attackerActor
   for (const e of eligible) {
     let reason = null;
     const sameSide = attackerDisp != null && attackerDisp !== 0 && Number(e.disposition) === attackerDisp;
-    if (range && !sameSide) {
+    if (!sameSide) {
       const fi = Array.isArray(e.forcedInclude) ? e.forcedInclude : [];
       for (const b of fi) {
-        const ranges = (Array.isArray(b.ranges) ? b.ranges : []).map(canonRange);
+        const raw = Array.isArray(b.ranges) ? b.ranges : [];
+        if (raw.includes("offensive") && (kind === "attack" || kind === "spell")) { reason = b.aeName; break; }
+        if (!range) continue;
+        const ranges = raw.filter((r) => r !== "offensive").map(canonRange);
         if (ranges.includes("any") || ranges.includes(range)) { reason = b.aeName; break; }
       }
     }

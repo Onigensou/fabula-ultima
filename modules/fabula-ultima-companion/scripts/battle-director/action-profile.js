@@ -35,6 +35,7 @@ import { previewEffectRow, resolveDamageElementOverride,
   getConditionAffinityFor } from "./skill-effects.js";
 import { MASSIVE_KEYWORD, massiveShare, massiveDefenseBonus } from "./massive-keyword.js";
 import { carrierDamageMults } from "./carrier-attack.js";
+import { arcaneMarkApplies } from "./symbols.js";
 
 // Resolve an open_action_menu (+ nested chains) down to the concrete leaf rows for
 // the player's CHOSEN option(s), matched by display label. Mirrors card-mutations'
@@ -350,7 +351,7 @@ function describePrimary({ view, ar, weapon, liveAttacker, resolver, grant = nul
 // ── Check stage ──────────────────────────────────────────────────────────────
 // Resolves the accuracy/check block from dice inputs (null dice = pre-roll). The
 // mode comes from the data (`view.check_mode` + kind), never a hard kind switch.
-function computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice, ctx }) {
+function computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice, ctx, targets = null }) {
   const kind = view?.kind ?? ar?.kind ?? "Skill";
   const props = liveAttacker?.system?.props ?? null;
   const fumbleThr = Math.max(1, attacker?.fumbleThreshold ?? 1);
@@ -467,7 +468,9 @@ function computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice,
   // every other check site. The former open-check special-case (hardcoded
   // rA>=6 for Hinder/Study) is gone; deriveCheck honors crit-modifier props for
   // all kinds.
-  const d = deriveCheck({ rA: dice.rA ?? 0, rB: dice.rB ?? 0, props, fumbleThreshold: fumbleThr, checkBonus: baseBonus });
+  const anyDoubles = ar?.roll?.anyDoubles === true || arcaneMarkApplies({ caster: liveAttacker, offensiveSpell: accKind === "magic", targets: targets ?? ar?.targets });
+  const d = deriveCheck({ rA: dice.rA ?? 0, rB: dice.rB ?? 0, props, fumbleThreshold: fumbleThr, checkBonus: baseBonus, anyDoubles });
+  if (anyDoubles) check.anyDoubles = true;
   Object.assign(check, { rA: d.rA, rB: d.rB, hr: d.hr, total: d.total, isCrit: d.isCrit, isFumble: d.isFumble, checkBonus: baseBonus });
 
   if (kind === "Hinder") {
@@ -1347,7 +1350,7 @@ export async function computeActionProfile(input) {
       primary.baseParts = [...(primary.outgoingParts ?? [])];
     }
   }
-  const check = computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice, ctx });
+  const check = computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice, ctx, targets });
 
   // Accuracy override from an accepted adjust_accuracy reaction (Magical Artillery,
   // Cognitive Focus). Fold the effective to-hit total INTO check.total BEFORE the
@@ -1563,6 +1566,7 @@ export function projectProfileToActionResult(profile, baseAr = {}, targets = nul
       // recompute mirror (which reads ar.roll) would silently fall back to the
       // normal rule and flip a Trick hit into a miss.
       ...(check.invertHit ? { invertHit: true } : {}),
+      ...(check.anyDoubles ? { anyDoubles: true } : {}),   // Arcane Mark: a reroll keeps it
       // Fickle rides the roll for the same reason, and carries the distribution
       // with it: every recompute mirror needs to re-derive the odds, and they all
       // already hold the roll. The baseline the odds are measured against is

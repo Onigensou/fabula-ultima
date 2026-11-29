@@ -41,6 +41,7 @@ import { captureSubjectSnapshot, readPropNum, resolveAffinity, skillDeclaresVers
 import { tokensGrappledBy } from "./grappled.js";
 import { INVENTORY_ACTION_TAG } from "./skill-intent.js";
 import { isActorDefeated, settleRevive } from "./defeat-reactor.js";
+import { bearsSymbol, inBattle } from "./symbols.js";
 import { computeIncomingDamage, aeOutgoingActionKeywords } from "./damage-ruleset.js";
 import { appendBattleLog, buildDamageRow } from "./director-battle-log.js";
 import { isAutoFireReactionMode } from "./reaction-modes.js";
@@ -304,14 +305,19 @@ function noHumanToAsk(ctx) {
     || typeof document === "undefined");
 }
 
-async function promptDefenderOptIn({ target, ae, damage }) {
+const promptDefenderOptIn = ({ target, ae, damage }) => promptOwnerOptIn({
+  target, title: ae?.name || "Reaction", img: ae?.img || null, yes: `Use ${ae?.name ?? "reaction"}`,
+  subtitle: `${target?.name ?? "Target"} is about to take ${damage} damage — use ${ae?.name ?? "this reaction"}?`,
+});
+// A yes / no put to ONE creature's own player (the GM for the rest), from anywhere in the GM's resolve.
+export async function promptOwnerOptIn({ target, title, subtitle, img = null, yes = "Yes" }) {
   if (typeof document === "undefined") return false;
   if (globalThis.__FU_HARNESS_HEADLESS__ === true) return false;   // non-answer = DECLINE
   const listArgs = {
-    title: ae?.name || "Reaction",
-    subtitle: `${target?.name ?? "Target"} is about to take ${damage} damage — use ${ae?.name ?? "this reaction"}?`,
+    title,
+    subtitle,
     options: [
-      { primary: `Use ${ae?.name ?? "reaction"}`, value: 1, imageUrl: ae?.img || null },
+      { primary: yes, value: 1, imageUrl: img, cardHtml: `<p>${subtitle}</p>` },   // the command drawer shows the row's card, not the subtitle
       { primary: "Decline", value: 0 },
     ],
     cancelLabel: "Decline",
@@ -539,6 +545,18 @@ export async function resolveDamageReactions({ target, curHp, rawDamage, sourceA
         }
       }
     }
+  }
+  // Symbol of Sacrifice: the Symbolist may take what is left of the hit. Asked last, of the Symbolist's own player.
+  if (dmg > 0) {
+    try {
+      const sac = await (await import("./symbols.js")).sacrificeFor({ target, damage: dmg, curHp });
+      if (sac) {
+        result.fired.push({ aeId: sac.ae.id, aeName: sac.ae.name, op: "set", amount: 0, from: dmg, to: 0, sacrifice: true });
+        result.consumedAeIds.push(sac.ae.id);
+        result.followUp.push({ rows: sac.rows, effectTable: {}, aeName: sac.ae.name, carrierImg: sac.ae.img ?? null, payload: { ...hitPayload, incomingDamage: dmg }, resolvedTargets: sac.resolvedTargets, ownCinematic: true });
+        dmg = 0;
+      }
+    } catch (e) { warn("resolveDamageReactions: Symbol of Sacrifice threw", e); }
   }
   result.newHp = Math.max(0, curHp - dmg);
   // The TRUE damage dealt to HP (post-reaction), NOT clamped to the HP floor —
@@ -925,7 +943,7 @@ export async function applyDamageToTarget({
     // can run for seconds, and the block is what sets them off.
     const blockedByReaction = dealtDamage <= 0
       && fired.some((f) => Number(f.to) <= 0 && Number(f.from) > 0);
-    if (blockedByReaction) vfx?.block({ tokenUuid, via: fired.find((f) => Number(f.to) <= 0 && Number(f.from) > 0)?.aeName ?? null });
+    if (blockedByReaction && !fired.some((f) => f.sacrifice)) vfx?.block({ tokenUuid, via: fired.find((f) => Number(f.to) <= 0 && Number(f.from) > 0)?.aeName ?? null });
     const reactionNote = fired.length ? ` (reactions: ${fired.map((f) => f.aeName).join(", ")})` : "";
     const shieldNote = absorbed > 0 ? ` [shield −${absorbed}]` : "";
     log(`${prefix}applied ${toHp} dmg to ${targetName} [${affinity}]: ${curHp} → ${newHp}${shieldNote}${reactionNote}${logSuffix}`);
@@ -937,6 +955,11 @@ export async function applyDamageToTarget({
       const killing = newHp === 0 && dealtDamage > 0;
       vfx?.loss({ tokenUuid, resource: "hp", amount: dealtDamage, affinity, element: _vfxElement, isCrit: _vfxIsCrit, pierce: _vfxPierce, impactOwned: !!impactClaimed },
         killing ? () => fireDefeatOnHit({ tokenUuid, actor: target, hpAfter: newHp, causeTokenUuid: sourceTokenUuid }) : null);
+    }
+    if (dealtDamage > 0 && !silent) {
+      Promise.all(_shown).catch(() => {}).then(() => import("./symbols.js"))
+        .then((m) => m.onDamageShown({ target, tokenUuid, element: _vfxElement, affinity }))
+        .catch((e) => warn("applyDamageToTarget: symbol moment failed", e));
     }
     // Transient HP bar (studied hostile NPCs only — gated inside). Carries the
     // shield band so a partially-soaked hit shows white + green shrinking in
@@ -968,7 +991,7 @@ export async function applyDamageToTarget({
           // row (skill-targeting.findTargetingRow) — without it a follow-up could
           // only aim at reserved refs like "self" (Ninja Log), never at a pick made
           // by an earlier step of the same chain (Earthen Wire's random enemy).
-          const fctx = { director: dirf, reactorActor: target, reactorToken: tokf, skill: null, carrierImg: fu.carrierImg ?? null, payload: { ...(fu.payload ?? {}) }, effect_table: fu.effectTable, runtimeEffectTable: fu.effectTable, dCombat: dirf?.dCombat ?? null };
+          const fctx = { director: dirf, reactorActor: target, reactorToken: tokf, skill: null, carrierImg: fu.carrierImg ?? null, payload: { ...(fu.payload ?? {}) }, effect_table: fu.effectTable, runtimeEffectTable: fu.effectTable, dCombat: dirf?.dCombat ?? null, ...(fu.resolvedTargets ? { resolvedTargets: fu.resolvedTargets } : {}) };
           // Passive fallback (passive-anim.js): damage dealt by a damage-reaction
           // follow-up is a redirect (Earthen Wire) — an arc from the wearer.
           fctx.__passiveRec = { records: [] };
@@ -976,7 +999,7 @@ export async function applyDamageToTarget({
             try { await applyEffectRow(frow, fctx); }
             catch (e) { warn(`applyDamageToTarget: follow-up "${frow.effect_label}" failed`, e); }
           }
-          if (!silent) {
+          if (!silent && !fu.ownCinematic) {
             import("./passive-anim.js")
               .then((m) => m.playPassiveFallback({ ctx: fctx, carrierName: fu.aeName ?? "passive", redirect: true }))
               .catch((e) => warn("applyDamageToTarget: passive fallback import failed", e));
@@ -1626,6 +1649,7 @@ export function analyzeChainCost(effectTable, startLabel, actor, skill = null, p
     const def = RESOURCE_PROPS[resource];
     if (!def) continue;
     const current = Number(actor.system?.props?.[def.prop] ?? 0) || 0;
+    if (resource === "ip" && bearsSymbol(actor, "creation") && inBattle()) continue;   // Symbol of Creation can pay it
     if (current < required) {
       out.shortfalls.push({ kind: "resource", resource, required, current });
       out.sufficient = false;
@@ -4824,21 +4848,42 @@ async function applyPlaceSymbolEffect(row, ctx) {
   const playFx = async (targetTokenUuids) => {
     if (!fx || ctx?.captureMode || ctx?.mode === "preview") return;
     // the same etiquette as a play_animation row: overlays away, and the chain's caller waits for the whole cinematic
-    const res = await applyPlayAnimationEffect({ action_ref: `${S.SYMBOL_FX_UUID}#${fx}:${meta.key}`, target_ref: "__symbol_fx" },
+    const res = await applyPlayAnimationEffect({ action_ref: `${S.SYMBOL_FX_UUID}#${fx}:${S.fxKey(meta)}`, target_ref: "__symbol_fx" },
       { ...ctx, resolvedTargets: new Map([...(ctx.resolvedTargets ?? new Map()), ["__symbol_fx", { ok: true, tokens: targetTokenUuids.map((u) => fromUuidSync(u)).filter(Boolean) }]]) });
     if (!res?.played) log(`skill-effects.place_symbol: no animation (${fx}:${meta.key})`);
   };
-  if (fx === "load") { await playFx([]); return { ok: true, kind: "place_symbol", applied: [], loaded: meta.key }; }
+  // `creation_pays_ip`: a symbolist who bears Creation is asked BEFORE the new symbol lands (it could replace Creation). Paid that way, the
+  // chain's own payment row skips itself (VAR_SY_PAID). Declined = the row pays as usual.
+  const prePay = async () => {
+    const ip = Number(row.creation_pays_ip) || 0;
+    if (!(ip > 0) || ctx?.captureMode || ctx?.mode === "preview" || !bearsSymbol(owner, "creation")) return true;
+    const need = ipReducedAmount(ip, owner);
+    if (await S.payWithCreation(owner, need)) { if (ctx.payload) (ctx.payload._chainVars ??= {}).sy_paid = 1; return true; }
+    return (Number(owner.system?.props?.current_ip) || 0) >= need;
+  };
+  if (fx === "load") { if (!(await prePay())) return { ok: true, kind: "place_symbol", applied: [], reason: "not-paid", abort: true }; await playFx([]); return { ok: true, kind: "place_symbol", applied: [], loaded: meta.key }; }
   const npcOnly = meta.npcOnly === true;
   let tokens = (tr.tokens ?? []).filter((t) => t?.actor && (!npcOnly || String(t.actor.system?.props?.npc_rank ?? "").trim()));
   if (!tokens.length) return { ok: true, kind: "place_symbol", applied: [], reason: "no-targets" };
+  // Rune Bearer (armor) is a bearer of its own: choose the wearer or the armor.
+  let slot = null;
+  if (tokens.length === 1 && fx !== "stamp" && S.runeBearerOf(tokens[0].actor)) {
+    let pick = S.symbolBorneBy(tokens[0].actor, null) ? 1 : 0;   // no one to ask: the free place
+    if (!noHumanToAsk(ctx)) {
+      pick = await promptMenuList({ title: meta.name ?? tpl.name, subtitle: "Who bears the symbol?", cancelLabel: "Back",
+        options: [{ value: 0, primary: tokens[0].actor.name, imageUrl: tokens[0].actor.img }, { value: 1, primary: "Rune Bearer", imageUrl: S.runeBearerOf(tokens[0].actor).img }] }, ctx, { effect_label: row.effect_label });
+      if (pick == null) return { ok: true, kind: "place_symbol", applied: [], reason: "cancelled", abort: true };
+    }
+    if (Number(pick) === 1) slot = S.ARMOR_SLOT;
+  }
+  const idOf = (a) => S.bearerKey(a, slot);
   const limit = S.symbolLimit(owner);
   const active = S.symbolsOf(owner.uuid);
   if (limit > 0 && tokens.length > limit) {
     log(`skill-effects.place_symbol: ${tokens.length} bearers over the limit of ${limit} — the first ${limit} get one`);
     tokens = tokens.slice(0, limit);
   }
-  const { need, candidates } = S.roomNeeded({ active, targetIds: tokens.map((t) => t.actor.uuid), limit });
+  const { need, candidates } = S.roomNeeded({ active, targetIds: tokens.map((t) => idOf(t.actor)), limit });
   let doomed = [];
   if (need > 0 && limit > 0) {
     let picks;
@@ -4854,16 +4899,18 @@ async function applyPlaceSymbolEffect(row, ctx) {
     }
     doomed = picks.map((i) => candidates[i]).filter(Boolean);
   }
+  if (!(await prePay())) return { ok: true, kind: "place_symbol", applied: [], reason: "not-paid", abort: true };
   // what the new symbol replaces breaks too, whoever made it
-  const replaced = tokens.map((t) => { const eff = S.symbolBorneBy(t.actor); return eff ? { eff, actor: t.actor, bearerId: t.actor.uuid, name: eff.name } : null; }).filter(Boolean);
+  const replaced = tokens.map((t) => { const eff = S.symbolBorneBy(t.actor, slot); return eff ? { eff, actor: t.actor, bearerId: idOf(t.actor), name: eff.name } : null; }).filter(Boolean);
   if (doomed.length || replaced.length) await S.destroySymbols([...doomed, ...replaced], { reason: doomed.length ? "over the limit / replaced" : "replaced" });
   await playFx(tokens.map((t) => t.uuid ?? t.document?.uuid).filter(Boolean));
-  const inner = { ...row, effect_kind: "apply_ae", ae_template_ref: tpl.uuid, ae_family: S.SYMBOL_FAMILY, ae_duplicate_mode: "replace_family", ae_duration_rounds: "scene" };
+  const inner = { ...row, effect_kind: "apply_ae", ae_template_ref: tpl.uuid, ae_family: slot ? S.ARMOR_FAMILY : S.SYMBOL_FAMILY, ae_duplicate_mode: "replace_family", ae_duration_rounds: "scene" };
   const res = npcOnly || tokens.length !== (tr.tokens ?? []).length
     ? await applyApplyAeEffect({ ...inner, target_ref: "__symbol_targets" }, { ...ctx, resolvedTargets: new Map([...(ctx.resolvedTargets ?? new Map()), ["__symbol_targets", { ok: true, tokens }]]) })
     : await applyApplyAeEffect(inner, ctx);
+  if (res.ok && slot && !ctx?.captureMode && ctx?.mode !== "preview") await S.moveToArmor(tokens[0].actor, owner.uuid, code);
   if (res.ok && S.LANDED_FX[meta.key] && (res.applied ?? []).length && !ctx?.captureMode && ctx?.mode !== "preview") {
-    await applyPlayAnimationEffect({ action_ref: `${S.SYMBOL_FX_UUID}#${S.LANDED_FX[meta.key]}`, target_ref: "__symbol_fx" },
+    await applyPlayAnimationEffect({ action_ref: `${S.SYMBOL_FX_UUID}#${S.LANDED_FX[meta.key](meta)}`, target_ref: "__symbol_fx" },
       { ...ctx, resolvedTargets: new Map([["__symbol_fx", { ok: true, tokens }]]) });
   }
   return { ...res, kind: "place_symbol" };
@@ -5877,6 +5924,7 @@ const EFFECT_KIND_DISPATCH = {
   open_action_menu:    applyOpenActionMenuEffect,
   summon_arcanum:      applySummonArcanumEffect,
   free_action:         applyFreeActionEffect,
+  remove_scene_spells: applyRemoveSceneSpellsEffect,
   adjust_charges:      applyAdjustChargesEffect,
   trigger_status:      triggerStatusRun,     // UNIFIED (see triggerStatusRun) — fire a status's tick N×
   prompt_number:       applyPromptNumberEffect,
@@ -6039,6 +6087,7 @@ export const EFFECT_KIND_LABELS = {
   open_action_menu:    "Open Action Menu",
   summon_arcanum:      "Summon Arcanum (Arcanist)",
   free_action:         "Free Action (perform single action)",
+  remove_scene_spells: "Remove Scene Spells (effects of spells with a Scene duration)",
   adjust_charges:      "Adjust Charges (multiply/add a target's stacks)",
   trigger_status:      "Trigger Status (fire a status's tick N×, e.g. Burn)",
   adjust_cost:         "Adjust Cost (standing MP/IP cost modifier — e.g. focus discount)",
@@ -6264,6 +6313,7 @@ const EFFECT_KIND_PREVIEW = {
   // free_action enqueues a free turn-action (drained by FREE_ACTION_WINDOW) —
   // not a target-facing inline row. No standalone card preview.
   free_action: () => null,
+  remove_scene_spells: () => null,
 
   // save_check rolls per-target saves at RESOLVE (via ONI.CheckRequester) — the
   // outcome isn't known at card time, so no inline preview row.
@@ -7063,6 +7113,7 @@ async function grantApply(row, ctx, { resource, targetRef, amount }) {
     const subjectSnapshot = resource === "hp" && recipAmount < 0 ? captureSubjectSnapshot(actor) : null;
     const result = await writeResourceDelta(actor, def, recipAmount);
     if (result.ok) {
+      if (result.applied > 0 && (resource === "hp" || resource === "mp")) import("./symbols.js").then((m) => m.onRecovery(actor, token?.uuid ?? token?.document?.uuid ?? null)).catch(() => {});
       applied.push({ actorUuid: actor.uuid, resource, delta: result.applied, newValue: result.newValue });
       // Itemize onto the director's post-commit resource ledger, the way
       // deal_damage / consume_resource / the attack path already do. The ledger
@@ -7885,6 +7936,11 @@ async function consumeResourceApply(row, ctx, { resource, targetRef, amount }) {
     // cut a 3-IP rob to 2 and left the victim 1 IP.
     const isSpend = !ctx?.reactorActor || actor.uuid === ctx.reactorActor.uuid;
     const effAmount = (resource === "ip" && isSpend) ? ipReducedAmount(rowAmount, actor) : rowAmount;
+    if (resource === "ip" && isSpend && !ctx?.captureMode && bearsSymbol(actor, "creation")
+        && await (await import("./symbols.js")).payWithCreation(actor, effAmount)) {
+      applied.push({ actorUuid: actor.uuid, resource, amount: 0, waivedBy: "Symbol of Creation" });
+      continue;
+    }
     // An HP loss on a creature whose damage-reaction chain is still pending
     // (deferred-followups.js): the chain lands first, as it did inline.
     if (resource === "hp") {
@@ -8426,6 +8482,7 @@ async function applyApplyAeEffect(row, ctx) {
       || applierIgnoresImmunity(ctx.reactorActor, template.name);
     const conditionAffinity = ignoreImmunity ? null : getConditionAffinityFor(actor, { statuses: template.statuses, name: template.name });
     if (conditionAffinity === "IM") {
+      if (!ctx?.captureMode && ctx?.mode !== "preview") import("./symbols.js").then((m) => m.onStatusBlocked(actor, template.name)).catch(() => {});
       log(`skill-effects.apply_ae: ${actor.name} immune to "${template.name}" (condition_<slug>=IM)`);
       fireStatusImmuneVfx({ tokenUuid: token?.document?.uuid ?? token?.uuid ?? null, statusName: template.name });
       continue;
@@ -8814,7 +8871,7 @@ async function applyApplyAeEffect(row, ctx) {
         // They are function calls, so `looksLikeNumericFormula` says yes and the
         // bake would fold the whole directive to "0" — the same corruption, one
         // level up. Leave them verbatim for the gate to interpret.
-        if (/\b(?:aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeAffinityFloor|aeAffinityStep|aeAffinityCap)\s*\(/i.test(ch.value)) continue;
+        if (/\b(?:aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeAttrCap)\s*\(/i.test(ch.value)) continue;
         if (!isFormulaString(ch.value)) continue;
         // Only bake values that actually LOOK like a numeric formula. A bare
         // word string-literal change ("melee", "Light", "ranged" — used by
@@ -14182,6 +14239,26 @@ export function selectAEsOnActor(actor, { aeName = "", filterTag = "", includePe
 //
 // Fields: ae_template_ref / filter_tag (at least one), include_persistent, count,
 //         target_ref.
+// remove_scene_spells — end every effect a SPELL with a "Scene" duration left on the target (Clean Slate). A symbol is not a spell.
+async function applyRemoveSceneSpellsEffect(row, ctx) {
+  const tr = await resolveTargetRef(row.target_ref || "action_targets", ctx);
+  if (!tr.ok) return { ok: false, kind: "remove_scene_spells", reason: tr.reason ?? "no-targets", cancelled: !!tr.cancelled };
+  const applied = [];
+  for (const token of tr.tokens ?? []) {
+    const actor = token.actor, ids = [];
+    for (const ae of actor?.effects ?? []) {
+      const uuid = ae.flags?.[FLAG_NS]?.directorAppliedBy?.skillUuid;
+      const skill = uuid ? await fromUuid(uuid).catch(() => null) : null, p = skill?.system?.props ?? {};
+      if (String(p.skill_type ?? "").trim().toLowerCase() === "spell" && /scene/i.test(String(p.duration ?? ""))) ids.push(ae.id);
+    }
+    if (!ids.length || ctx?.captureMode) continue;
+    await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
+    applied.push({ actorUuid: actor.uuid, count: ids.length });
+    log(`skill-effects.remove_scene_spells: ${ids.length} effect(s) ended on ${actor.name}`);
+  }
+  return { ok: true, kind: "remove_scene_spells", applied };
+}
+
 async function applyRemoveTaggedAeEffect(row, ctx) {
   const filterTag = String(row.filter_tag ?? "").trim().toLowerCase();
   const aeName = String(row.ae_template_ref ?? "").trim();

@@ -30,6 +30,7 @@ export const SKILL_FORMULAS_SCHEMA = 13; // 13: ATTACKER_CURRENT_HP / ATTACKER_M
 //
 // No `eval` / `new Function`. Tokenizer + recursive-descent parser.
 
+import { bearsSymbol, symbolsBorne, symbolData, symbolOwnerUuid, personalTouch } from "./symbols.js";
 import { log, warn } from "./logger.js";
 import { aliasCategories } from "./weapon-alias.js";
 import { crisisThreshold } from "./crisis-reactor.js";
@@ -786,6 +787,9 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // Heal, buffs) or an attack that misses/is nullified predicts 0, so the
       // reaction stays dormant. Matches RAW "when you take damage" (Ninja Log).
       // 0 outside that trigger (payload doesn't carry it), so a stray gate is safe.
+      // The whole action's damage, every target hit added up (creature_will_deal_damage payload): Symbol of Elements.
+      case "ACTION_TOTAL_DAMAGE":
+        return Math.max(0, Number(payload?.actionTotalDamage ?? 0) || 0);
       case "INCOMING_DAMAGE":
         return Math.max(0, Number(payload?.incomingDamage ?? 0) || 0);
       // On a creature_takes_damage row: 1 when the action landing this hit picked
@@ -2196,6 +2200,14 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
           const needle = name.slice("AFFECTED_BY_".length).replace(/_/g, " ").toLowerCase().trim();
           const tags = Array.isArray(payload?.appliedEffectTags) ? payload.appliedEffectTags : [];
           return tags.map((t) => String(t ?? "").toLowerCase().trim()).includes(needle) ? 1 : 0;
+        }
+        // Symbolist: BEARS_SYMBOL_<KEY> (this actor bears it, whoever made it); SUBJECT_BEARS_MY_SYMBOL_<KEY> (the trigger's
+        // subject bears one THIS actor made).
+        if (name.startsWith("BEARS_SYMBOL_")) return bearsSymbol(actor, name.slice("BEARS_SYMBOL_".length).toLowerCase()) ? 1 : 0;
+        if (name.startsWith("SUBJECT_BEARS_MY_SYMBOL_")) {
+          const key = name.slice("SUBJECT_BEARS_MY_SYMBOL_".length).toLowerCase();
+          const a = _resolveActorByUuidSync(String(payload?.subjectActorUuid ?? payload?.sourceActorUuid ?? ""));
+          return a && symbolsBorne(a).some((e) => symbolData(e).key === key && symbolOwnerUuid(e) === actor?.uuid) ? 1 : 0;
         }
         // Dynamic ANY_TARGET_HAS_MY_<STATUS> — per-applier twin of
         // ANY_TARGET_HAS_<STATUS>: 1 if ANY of the action's targets carries the
@@ -4496,7 +4508,7 @@ export function applyHealReceiving(targetActor, amount) {
   const base = Number(amount) || 0;
   if (!targetActor || base <= 0) return base;
   const mult = Math.max(0, 1 + sumAeChangeKey(targetActor, "heal_receiving_mod_all"));
-  const flat = sumAeChangeKey(targetActor, "heal_receiving_flat_all");
+  const flat = sumAeChangeKey(targetActor, "heal_receiving_flat_all") + (mult > 0 ? personalTouch(targetActor, "recovery") : 0);
   const scaled = mult === 1 ? base : Math.floor(base * mult);
   return Math.max(0, scaled + flat);
 }
@@ -4616,7 +4628,7 @@ export function applyMpReceiving(targetActor, amount) {
   // False Idol: the gain becomes a loss of the same (unscaled) amount.
   if (isRecoveryReversedByEffect(targetActor, "mp")) return -base;
   const mult = Math.max(0, 1 + sumAeChangeKey(targetActor, "mp_receiving_mod_all"));
-  const flat = sumAeChangeKey(targetActor, "mp_receiving_flat_all");
+  const flat = sumAeChangeKey(targetActor, "mp_receiving_flat_all") + (mult > 0 ? personalTouch(targetActor, "recovery") : 0);
   const scaled = mult === 1 ? base : Math.floor(base * mult);
   return Math.max(0, scaled + flat);
 }
@@ -4781,6 +4793,9 @@ export function resolveIncomingReduction({ actor = null, props = null, elementTy
   const orb = orbmentReduction(actor, isNullElement(el) ? null : el);
   if (orb.flat) { flat += orb.flat; parts.push({ source: "Orbment", amount: -orb.flat }); }
 
+  if (base > 0 && actor) { const touch = personalTouch(actor, "damage"); if (touch > 0) { flat -= touch; parts.push({ source: "Personal Touch", amount: touch }); } }
+  // Extra damage (a negative reduction: Symbol of Weakness) adds to damage being dealt; it never makes a no-damage hit deal some.
+  if (base <= 0 && flat < 0) return { value: 0, parts: [] };
   let v = base - flat;
 
   // % reduction: sum the family (Orbment included), then the quiet diminishing

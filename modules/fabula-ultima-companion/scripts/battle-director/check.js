@@ -22,11 +22,12 @@ import { SimMode } from "./sim/sim-mode.js";
 
 // Pure derivation: given the two die faces (+ the roller's props + bonus), decide
 // the outcome. The single source of truth for crit / fumble. Sync — no rolling.
-export function deriveCheck({ rA = 0, rB = 0, props = null, fumbleThreshold = 1, checkBonus = 0 } = {}) {
+// anyDoubles: this one Check is a critical on any doubles (Arcane Mark), fumbles excepted.
+export function deriveCheck({ rA = 0, rB = 0, props = null, fumbleThreshold = 1, checkBonus = 0, anyDoubles = false } = {}) {
   const a = Number(rA) || 0, b = Number(rB) || 0;
   const thr = Math.max(1, Number(fumbleThreshold) || 1);
   const isFumble = a <= thr && b <= thr;
-  const isCrit = isCriticalHit({ rA: a, rB: b, props, isFumble });
+  const isCrit = isCriticalHit({ rA: a, rB: b, props, isFumble }) || (anyDoubles === true && !isFumble && a > 0 && a === b);
   return { rA: a, rB: b, hr: Math.max(a, b), total: (a + b + (Number(checkBonus) || 0)) | 0, checkBonus: Number(checkBonus) || 0, isFumble, isCrit };
 }
 

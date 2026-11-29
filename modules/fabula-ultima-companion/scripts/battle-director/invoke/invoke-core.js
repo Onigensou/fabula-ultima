@@ -43,6 +43,7 @@ export async function payPoint(actor) {
   if (cur < 1) return { ok: false, key, label, cur };
   try {
     await actor.update({ [`system.props.${key}`]: cur - 1 });
+    if (key === "fabula_point") await globalThis.FUCompanion?.api?.symbols?.onInvokePaid?.(actor);
     return { ok: true, key, label, cur: cur - 1 };
   } catch (e) {
     console.warn("[BD][Invoke] payPoint failed:", e);
@@ -114,7 +115,7 @@ export async function rerollDice({ roll, choice, actor }) {
   const fumbleThreshold = Math.max(1, Number(actor?.system?.props?.fumble_threshold ?? 1) || 1);
   const props      = actor?.system?.props ?? null;
   const checkBonus = Number(roll.checkBonus) || 0;
-  const derived    = deriveCheck({ rA, rB, props, fumbleThreshold, checkBonus });
+  const derived    = deriveCheck({ rA, rB, props, fumbleThreshold, checkBonus, anyDoubles: roll.anyDoubles === true });
 
   return {
     ...roll,

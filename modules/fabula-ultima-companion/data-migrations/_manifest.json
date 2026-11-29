@@ -937,6 +937,14 @@
     {
       "key": "2026-11-29-symbolist-wave1",
       "path": "data-migrations/2026-11-29-symbolist-wave1.js"
+    },
+    {
+      "key": "2026-11-29-symbolist-wave2",
+      "path": "data-migrations/2026-11-29-symbolist-wave2.js"
+    },
+    {
+      "key": "2026-11-29-symbolist-wave3",
+      "path": "data-migrations/2026-11-29-symbolist-wave3.js"
     }
   ]
 }

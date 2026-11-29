@@ -10,8 +10,8 @@ await wait(12000); await local();
 const sc = game.scenes.getName("Training Ground"); await sc.view(); for (let i = 0; i < 80 && !canvas.ready; i++) await wait(250); await wait(1500);
 const z = canvas.tokens.placeables.find((t) => t.name === "Zarg"), b = canvas.tokens.placeables.find((t) => t.name === "Blanche"), e = canvas.tokens.placeables.find((t) => t.name === "Test Target Enemy");
 const sr = canvas.dimensions.sceneRect, put = (t, fx, fy) => t.document.update({ x: Math.round(sr.x + sr.width * fx), y: Math.round(sr.y + sr.height * fy) }, { animate: false });
-await put(z, .62, .5); await put(b, .72, .6); await put(e, .34, .5); await wait(800);
-canvas.animatePan({ x: (z.center.x + e.center.x) / 2, y: z.center.y, scale: 1.6, duration: 0 }); await wait(600);
+await put(z, .62, .5); await put(b, .52, .56); await put(e, .42, .5); await wait(800);
+canvas.animatePan({ x: (z.center.x + e.center.x) / 2, y: z.center.y, scale: 2.6, duration: 0 }); await wait(600);
 function grab() { const app = canvas.app; app.renderer.render(app.stage); const v = app.view, out = document.createElement("canvas"); out.width = 640; out.height = Math.round(640 * v.height / v.width); const g = out.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, 640, out.height); g.drawImage(v, 0, 0, 640, out.height);
   const ov = document.querySelector(".oni-timeline-overlay"); if (ov) { const r = ov.getBoundingClientRect(), vr = v.getBoundingClientRect(), k = 640 / vr.width; g.drawImage(ov, (r.left - vr.left) * k, (r.top - vr.top) * k, r.width * k, r.height * k); } return out.toDataURL("image/jpeg", 0.8); }
 const DA = await import(`/modules/${NS}/scripts/battle-director/director-animation.js`);

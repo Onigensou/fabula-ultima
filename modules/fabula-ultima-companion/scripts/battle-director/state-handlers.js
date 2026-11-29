@@ -485,6 +485,10 @@ async function resolveAction(director, ar, opts = {}) {
     if (ar.itemSelection?.mode === "create" && costMap.has("ip") && (Number(ar.costSerialized?.ip) || 0) > 0) {
       costMap.set("ip", Math.max(1, Number(costMap.get("ip")) || 0));
     }
+    if ((Number(costMap.get("ip")) || 0) > 0) {
+      const { payWithCreation } = await import("./symbols.js");
+      if (await payWithCreation(casterActor, Number(costMap.get("ip")))) costMap.delete("ip");
+    }
     // Snapshot AFTER the IP floor — this is the real figure §3b reconciles to.
     _debitedCost = Object.fromEntries(costMap);
     if (costMap.size > 0) {
@@ -1691,6 +1695,13 @@ async function resolveAction(director, ar, opts = {}) {
     });
   }
 
+  // Symbol of Revenge: a creature in Crisis that hits a bearer recovers 5 HP and 5 MP. The bearers were noted before the action.
+  // Arcane Mark: the next offensive spell spends it, whoever it was aimed at.
+  try { await (await import("./symbols.js")).spendArcaneMark(ar, casterActor); } catch (e) { warn("Arcane Mark: spending it threw", e); }
+  if (Array.isArray(director.ctx?.symbolRevenge) && director.ctx.symbolRevenge.length && Array.isArray(hits)) {
+    try { await (await import("./symbols.js")).fireRevenge({ director, ar, casterActor, hits, bearers: director.ctx.symbolRevenge }); }
+    catch (e) { warn("Symbol of Revenge threw", e); }
+  }
   // 7c-bis. Defender-side `creature_hit_by_action`. Declared in the reaction
   //     registry but never emitted by the Battle Director — only by the legacy
   //     Action Pipeline macro — so every authored row on it was dead in BD
@@ -4585,6 +4596,22 @@ const Target = {
       // 3) Re-check affordability with the actual target count (×T tokens).
       const parsedCost = parseSkillCost(String(skill.system?.props?.cost ?? ""));
       let costMap = resolveCost(parsedCost, { actor: attackerActor, targetCount: targets.length });
+      // Symbol of Sorcery: part of the total cost itself (the MP gates below read the reduced total).
+      if (isSpellAction) {
+        const { sorceryCost } = await import("./symbols.js");
+        const full = Number(costMap.get?.("mp") ?? 0) || 0, less = sorceryCost(full, targets.map((t) => t?.tokenUuid));
+        if (less !== full) { costMap.set("mp", less); log(`Symbol of Sorcery: ${skill.name} ${full} → ${less} MP`); }
+      }
+      // Magic Symbols: a borrowed spell's total cost may not pass SL × 10 once the real targets are chosen.
+      if (isSpellAction) {
+        const { borrowedSpellCap } = await import("./symbols.js");
+        const cap = borrowedSpellCap(attackerActor, skill), total = Number(costMap.get?.("mp") ?? 0) || 0;
+        if (cap != null && total > cap) {
+          ui.notifications?.warn(`${skill.name}: ${total} MP is over the ${cap} MP limit of Magic Symbols. Choose fewer targets or a cheaper spell.`);
+          director.dispatch({ type: INTENTS.TARGET_BACK });
+          return;
+        }
+      }
       // The spell's MP cost as composed for the real target count, captured
       // BEFORE any substitution / waiver below (Vismagus pays HP instead, a
       // cost-waiver zeroes it). RAW "total MP cost" gates (Spellblade) read
@@ -6574,6 +6601,7 @@ const Confirm = {
             targets: allTargetUuids,
             hitTargets: hitTargetUuids,
             rawDamage: entry.rawDamage,
+            actionTotalDamage: ar.perTargetResults.reduce((n, r) => n + (r?.hit ? Math.max(0, Number(r.damage) || 0) : 0), 0),
             hr: ar.roll?.hr ?? 0,
             damageType: ar.damageType ?? ar.damage?.element ?? null,
             // Canonical alias, as on creature_performs_action below: the
@@ -6675,6 +6703,10 @@ const Confirm = {
           }
         }
         for (const cand of byKey.values()) delete cand._payloadFromHit;
+        {
+          const { routeElements } = await import("./symbols.js");
+          for (const [k, agg] of byKey) if (!routeElements(agg, attackerActor)) byKey.delete(k);
+        }
         {
           const { isGatedDamageBonus } = await getSkillEffectsExtras();
           for (const agg of byKey.values()) agg.gatedBonusOnly = await isGatedDamageBonus(agg);
@@ -9741,8 +9773,9 @@ const Animation = {
       }
     } catch (e) { warn("ANIMATION: hit counter begin threw", e); }
     // Symbol of Truth: the ink circle closes on its bearers before the attack plays.
-    try { const { playTruthCircles } = await import("./symbols.js"); await playTruthCircles(ar); }
-    catch (e) { warn("ANIMATION: Truth circle threw", e); }
+    // The other symbols that answer before the action plays (Sorcery, Growth), and who bears Revenge (a killing hit ends the symbol).
+    try { const { playTruthCircles, beforeAction } = await import("./symbols.js"); director.ctx.symbolRevenge = await beforeAction(ar); await playTruthCircles(ar); }
+    catch (e) { warn("ANIMATION: symbol moments threw", e); }
     // allowDefault: an Attack / Skill with no script of its own gets the short
     // default (action-anim-rules.js), per the "default action animations" setting.
     const spec = await resolveAnimationSpec(ar, { allowDefault: true });

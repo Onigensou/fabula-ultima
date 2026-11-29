@@ -32,6 +32,7 @@
 //
 // See [[director-player-driven-input]] for the design.
 
+import { bearsSymbol, inBattle } from "./symbols.js";
 import { log, warn } from "./logger.js";
 import { SimMode } from "./sim/sim-mode.js";
 import { INTENTS } from "./intents.js";
@@ -376,7 +377,7 @@ async function unavailableCommands(snap, actorUuid) {
     // as something to do (to-do #13).
     const use = allUse.filter((c) => !c.outOfBattleOnly);
     const create = allCreate.filter((c) => !c.outOfBattleOnly);
-    const ip = Number(readActorIp(actor)?.current ?? 0) || 0;
+    const ip = bearsSymbol(actor, "creation") && inBattle() ? Infinity : Number(readActorIp(actor)?.current ?? 0) || 0;   // Symbol of Creation can pay
     if (!use.length && !create.length && (allUse.length || allCreate.length)) {
       out.push({ label: "Item", reason: "Your items can only be used out of battle.", tag: "Field only" });
     } else if (!use.length && !create.length) out.push({ label: "Item", reason: "No items to use and no recipes to craft.", tag: "None" });

@@ -118,6 +118,7 @@
         a: null, b: null, mods, accepted: false, out: false,
         res: { kind: pts > 0 || !npc ? (npc ? "up" : "fp") : "none", n: pts, key: res.key },
         usedTrait: false, usedBond: false, usedLucky: false, usedDiv: false,
+        anyDoubles: globalThis.FUCompanion?.api?.symbols?.rebellionActive?.(actor) === true,   // Symbol of Rebellion
         lucky: luck?.luckyNumber ?? null,
       },
       actor,
@@ -129,7 +130,7 @@
     const s = C.state;
     return {
       sides: s.sides.map((x) => ({ a: x.a, b: x.b, mods: x.mods, accepted: x.accepted, out: x.out, res: { kind: x.res.kind, n: x.res.n },
-        usedTrait: x.usedTrait, usedBond: x.usedBond, usedLucky: x.usedLucky, usedDiv: x.usedDiv, lucky: x.lucky })),
+        usedTrait: x.usedTrait, usedBond: x.usedBond, usedLucky: x.usedLucky, usedDiv: x.usedDiv, lucky: x.lucky, anyDoubles: x.anyDoubles === true })),
       phase: s.phase, answering: s.answering, windowSeq: s.windowSeq, windowSeconds: C.opts.answerSeconds,
       options: s.options, bench: s.bench, benchOpen: s.phase === "answer", notes: s.notes, round: s.round, rolling: s.rolling,
     };
@@ -199,6 +200,7 @@
     const both = st.a != null && st.b != null;
     const crit = both && L().isCrit(st), fumble = both && L().isFumble(st);
     const allIn = L().allRolled(s.sides);
+    if (both && crit && st.anyDoubles && st.a < 6) globalThis.FUCompanion?.api?.symbols?.momentFor?.("rebellion", C.actors[i]);   // only when the symbol made it one
     if (both) { if (crit) C.crits.push(i); if (fumble) C.fumbles.push({ i, a: st.a, b: st.b }); }
     await emit({ t: "roll", side: i, die, value, crit: crit && other != null, fumble, total: both ? L().total(st) : null, allIn }, { withState: true });
     if (allIn) { await idle(); await startAnswering(); }
@@ -294,6 +296,7 @@
       const pts = S.getTraitPoints(actor); if (pts < 1) return nextStep();
       await actor.update({ [`system.props.${st.res.key}`]: pts - 1 });
       st.res.n = pts - 1; st.usedTrait = true;
+      if (st.res.key === "fabula_point") await globalThis.FUCompanion?.api?.symbols?.onInvokePaid?.(actor);
       const unit = st.res.kind === "up" ? "UP" : "FP";
       await rerollDice(i, dice, `🎭 ${esc(snap.name)} invokes a Trait · ${unit} ${pts} → ${pts - 1}`);
       return changed(i);
@@ -302,6 +305,7 @@
       const bond = snap.bonds.find((b) => String(b.idx) === String(it.choice)) ?? snap.bonds[0];
       const fp = S.getFP(actor); if (!bond || fp < 1) return nextStep();
       await actor.update({ "system.props.fabula_point": fp - 1 });
+      await globalThis.FUCompanion?.api?.symbols?.onInvokePaid?.(actor);
       st.res.n = fp - 1; st.usedBond = true;
       st.mods = [...st.mods, { label: `Bond: ${bond.name}`, value: bond.bonus, perCheck: true }];
       await emit({ t: "bond", side: i, toast: `🤝 Bond with ${esc(bond.name)} · +${bond.bonus} · FP ${fp} → ${fp - 1}`, total: L().total(st) }, { withState: true });

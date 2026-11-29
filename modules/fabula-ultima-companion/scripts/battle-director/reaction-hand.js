@@ -406,7 +406,11 @@ function sourceSkillOf(row, actor) {
 }
 const isOwnRow = (row) => { const s = String(row?.reaction_source ?? "").trim().toLowerCase(); return s === "self" || !s; };
 
+// A row may word its own face (reaction_when_text / reaction_cost_text): Symbol of Elements is offered to the Symbolist about someone
+// else's damage, at a price only the card knows.
 async function whenText(row, actor = null) {
+  const said0 = String(row?.reaction_when_text ?? "").trim();
+  if (said0) return said0;
   const trig = String(row?.reaction_trigger ?? "").trim();
   const t = TRIGGER_TEXT[trig];
   const src = String(row?.reaction_source ?? "").trim().toLowerCase();
@@ -475,6 +479,8 @@ function chargePoolAe(actor, key) {
 }
 
 async function costText(item, row, actor) {
+  const said0 = String(row?.reaction_cost_text ?? "").trim();
+  if (said0) return said0;
   const m = await fxMod();
   if (!m?.analyzeChainCost || !item || !actor) return "";
   const ref = String(row?.reaction_effect_ref ?? "").trim();
