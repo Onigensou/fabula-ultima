@@ -674,14 +674,20 @@ export const ActionReaderCore = {
      The CONTRACT is shared (an AE change key), not the code. Canonical reader +
      the range grammar: `getTargetSideBlocks` / `hasUnconditionalTargetBlock` in
      battle-director/snapshot.js — keep the two in step. */
-  isUntargetableActor(actor) {
+  isUntargetableActor(actor, { asAiEnemy = false } = {}) {
     // A battlefield object (battle-director/battlefield-object.js — a Lightning
     // Crystal) is never an AI's candidate either: monsters must not spend a
     // heal or a buff on it, an autopiloted summon must not waste its attack on
     // it, and it is not a creature for any pattern's count. Players still
     // target it freely — that goes through the Battle Director's own pickers.
     // Same flag, read directly, for the zero-imports reason given above.
-    if (actor?.flags?.["fabula-ultima-companion"]?.bdObject === true) return true;
+    // `asAiEnemy`: the caller is asking an ENEMY question (an enemy head-count, an
+    // "All enemies" pool), where an object opted in via isAiEnemyObject is counted
+    // as an ordinary enemy, while it has HP left. The caller still applies the side.
+    if (actor?.flags?.["fabula-ultima-companion"]?.bdObject === true) {
+      if (!(asAiEnemy && this.isAiEnemyObject(actor))) return true;
+      if (this.isDefeatedParticipant(null, actor)) return true;
+    }
     const effects = actor?.effects?.contents ?? actor?.effects ?? [];
     for (const ae of effects) {
       if (ae?.disabled) continue;
@@ -692,6 +698,19 @@ export const ActionReaderCore = {
       }
     }
     return false;
+  },
+
+  /* A battlefield object that OPTS IN to being an AI's ordinary enemy: actor flag
+     `bdObjectAiEnemy` beside `bdObject` (world template: the Soul Fragment, so a
+     party AI's area move such as Kalina's Dragonfire Dive counts and hits them; user
+     ruling 2026-11-29). Read in two places only: countSceneTargetsForRelation for an
+     enemy relation, and the AI pool of an "All enemies" action
+     (actionReader-buildAndPickTargets.js). Objects without it (the Lightning
+     Crystal) stay invisible to the AI. The opponent block still removes a Servant's
+     permanent fragment from both. Zero-import flag contract, like bdObject. */
+  isAiEnemyObject(actor) {
+    const fl = actor?.flags?.["fabula-ultima-companion"];
+    return fl?.bdObject === true && fl?.bdObjectAiEnemy === true;
   },
 
   /* `cannot_be_targeted_by: "opponent"` (Nox Servant) for THIS performer. Opponent = opposite
@@ -918,7 +937,9 @@ export const ActionReaderCore = {
       // target the guest" is about other creatures; applied to the performer it
       // would make relation "self" count 0, and feasibility would silently drop
       // any Self-targeted skill a guest ever gets.
-      if (!isSelf && this.isUntargetableActor(actor)) continue;
+      // An opted-in battlefield object (isAiEnemyObject) is exempt for an enemy
+      // count only; the side check below still decides whether it is an enemy.
+      if (!isSelf && this.isUntargetableActor(actor, { asAiEnemy: relation === "enemy" || relation === "creature" })) continue;
       // Opponent-only block (Nox Servant): not a body this performer can ever reach.
       if (!isSelf && this.isOpponentBlockedFor(actor, tokenDoc, performerActor, performerTokenDoc)) continue;
       const rel = this.relationToPerformer(this.getTokenDisposition(tokenDoc), performerDisposition);

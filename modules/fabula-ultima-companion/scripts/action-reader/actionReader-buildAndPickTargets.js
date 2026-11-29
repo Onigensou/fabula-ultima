@@ -99,7 +99,7 @@ function getParticipantTokens(context = null) {
   return AR.participantTokens(context);
 }
 
-function normalizeSceneToken(tokenLike, performerTokenId = null, { allowObject = false, performerActor = null, performerTokenDoc = null } = {}) {
+function normalizeSceneToken(tokenLike, performerTokenId = null, { allowObject = false, aiEnemyObjects = false, performerActor = null, performerTokenDoc = null } = {}) {
   const token = tokenLike?.object ?? tokenLike ?? null;
   const tokenDocument = AR.getTokenDocument(token);
   const actor = AR.getTokenActor(token);
@@ -111,7 +111,10 @@ function normalizeSceneToken(tokenLike, performerTokenId = null, { allowObject =
   // exempt: a guest must still be able to see itself, or a Self-targeted skill
   // would be dropped as infeasible with a plausible-looking reason.
   const isPerformer = performerTokenId && tokenDocument.id === performerTokenId;
-  if (!isPerformer && !allowObject && AR.isUntargetableActor(actor)) return null;
+  // `aiEnemyObjects`: an "All enemies" pool, where an opted-in battlefield object
+  // (AR.isAiEnemyObject: a Soul Fragment) is an ordinary candidate; the relation
+  // filter / survey still decides its side.
+  if (!isPerformer && !allowObject && AR.isUntargetableActor(actor, { asAiEnemy: aiEnemyObjects })) return null;
   // `cannot_be_targeted_by: "opponent"` (Nox Servant): dropped for a performer that is an
   // opponent of the holder (natural side or Charm override). FAIL CLOSED: an unresolved
   // performer reads as "unknown", and the mirror refuses a holder of the block for it.
@@ -152,7 +155,7 @@ function getCandidatePool(context, options = {}) {
   const performerActor = getPerformerActor(context);
 
   const normalized = rawTokens
-    .map((t) => normalizeSceneToken(t, performerTokenId, { performerActor, performerTokenDoc }))
+    .map((t) => normalizeSceneToken(t, performerTokenId, { performerActor, performerTokenDoc, aiEnemyObjects: options?.aiEnemyObjects === true }))
     .filter(Boolean);
 
   const seen = new Set();
@@ -596,9 +599,16 @@ export async function buildAndPickActionReaderTargets(context, options = {}) {
       return context;
     }
 
-    const allCandidates = buildDecoratedCandidates(context, options);
     const focusCtx = getFocusContext(context);
     const creatureWide = focusCtx.focus === "burn_spread" || focusCtx.focus === "burn_focus";
+    // An "All enemies" action also sweeps the battlefield objects that opted in as
+    // ordinary enemies (AR.isAiEnemyObject: Soul Fragments, user ruling 2026-11-29).
+    // ALL only: a single-target pick weights candidates by enmity, so a field of
+    // full-HP fragments would draw most single-target damage off the boss.
+    const relationKey = AR.toString(targetRule?.relation, "creature");
+    const aiEnemyObjects = Boolean(targetRule?.isAll) && !creatureWide
+      && (relationKey === "enemy" || relationKey === "creature");
+    const allCandidates = buildDecoratedCandidates(context, aiEnemyObjects ? { ...options, aiEnemyObjects } : options);
 
     // Creature-wide focus modes ignore relation filtering (ally+enemy, excl. self).
     let legalCandidates = creatureWide
@@ -629,7 +639,8 @@ export async function buildAndPickActionReaderTargets(context, options = {}) {
         // Devour: "TARGET_IS_CONFLICT_OBJECT_SOUL_FRAGMENT == 1"). Without this the
         // survey would say a Crystal is reachable and the pool would not hold it.
         // The identifier is the opt-in, so a party brain's "All Enemies" still
-        // doesn't start hitting Crystals.
+        // doesn't start hitting Crystals. (Objects that opt in with bdObjectAiEnemy,
+        // the Soul Fragments, are already in an "All enemies" pool: see aiEnemyObjects.)
         const props = context?.chosenAction?.itemSnapshot?.props ?? context?.chosenAction?.item?.system?.props ?? {};
         if (OBJECT_OPT_IN.test(AR.toString(props.target_eligibility, ""))) {
           const have = new Set(legalCandidates.map(c => c.tokenId));

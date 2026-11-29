@@ -46,7 +46,8 @@ async function buildActor(write) {
     const a = JSON.parse(JSON.stringify(crystal));
     a._id = FRAGMENT_ID;
     a.name = "Soul Fragment";
-    a.flags[NS] = { ...a.flags[NS], bdObject: true, bdObjectHpBar: true, conflictObject: "soul-fragment" };
+    // bdObjectAiEnemy (2026-11-29): a party AI counts + sweeps fragments as enemies (actionReader isAiEnemyObject).
+    a.flags[NS] = { ...a.flags[NS], bdObject: true, bdObjectHpBar: true, bdObjectAiEnemy: true, conflictObject: "soul-fragment" };
     const p = a.system.props;
     p.id = FRAGMENT_ID;
     p.uuid = `Actor.${FRAGMENT_ID}`;

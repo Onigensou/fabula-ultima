@@ -23,6 +23,9 @@
 //                            (ActionReader has zero imports by design, so it
 //                            reads the same flag itself; the CONTRACT is
 //                            shared, not this function.)
+//                            Opt-out: actor flag `bdObjectAiEnemy` (Soul Fragment
+//                            template) makes it an ordinary enemy for an enemy
+//                            count and an "All enemies" AI pool (isAiEnemyObject).
 //   conflict-event/events/soul-tithe.js
 //                            destroyAllFragments skips a PERMANENT Soul Fragment
 //                            (isPermanentSoulFragment below). The party-only target
