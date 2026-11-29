@@ -17,7 +17,7 @@ function resetStage() {
   $("flash").style.opacity = 0; $("black").style.opacity = 0; $("vig").style.opacity = 0; $("fdim").style.opacity = 0; $("fdim").style.background = "#000";
   $("shake").style.transform = "";
   FCAM.set({ x: W / 2, y: H / 2, z: 1, r: 0 });
-  resetExtra(); marksReset(); npcBarReset(); [...DN2.children].forEach((c) => c.remove()); [...OVL.children].forEach((c) => c.remove());
+  resetExtra(); symPoseReset(); marksReset(); npcBarReset(); [...DN2.children].forEach((c) => c.remove()); [...OVL.children].forEach((c) => c.remove());
   BEAT = -1; renderBeats();
 }
 let TOTAL = null;

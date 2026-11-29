@@ -128,3 +128,10 @@ async function preloadClips() { if (Object.values(M.clips)[0].src.startsWith("da
   const okBlob = await (async () => { try { const u = URL.createObjectURL(new Blob([await (await fetch(list[0].src)).blob()], { type: "video/webm" })), v = document.createElement("video"); v.muted = true; return await new Promise((res) => { v.onloadeddata = () => res(true); v.onerror = () => res(false); v.src = u; v.load(); setTimeout(() => res(false), 4000); }); } catch (e) { return false; } })(); const note = $("stagetag"); const work = async () => { while (list.length) { const c = list.shift(); try { const b = await (await fetch(c.src)).blob(); if (okBlob) c.src = URL.createObjectURL(new Blob([b], { type: "video/webm" })); } catch (e) {} n++; } };
   const total = list.length, base = note.textContent; const iv = setInterval(() => { note.textContent = n < total ? base + " · loading " + n + " / " + total : base; if (n >= total) clearInterval(iv); }, 200);
   await Promise.all([1, 2, 3, 4, 5, 6].map(work)); window.__LB.ready = true; }
+
+// a battler's pose on the page: the new art is loaded first, then swapped in at the idle art's pixel size (no blank frame)
+function symPagePose(a, pose, ask) { const src = pose ? M.sprites["pose_" + a.id + "_" + pose] : a.src; if (ask) return !!src; if (!src) return; const want = (a.poseWant = (a.poseWant || 0) + 1), rid = RUN; clearTimeout(a.hurtT);
+  const n = document.createElement("video"); n.muted = true; n.loop = true; n.playsInline = true; n.src = src;
+  n.addEventListener("loadeddata", () => { if (a.poseWant !== want || rid !== RUN) return; const old = a.media; if (old._fl) old._fl.stop(); if (pose) a.pxK = a.pxK || boxSize(old.videoWidth, old.videoHeight, a.sc).w / old.videoWidth; else a.pxK = null;
+    n.className = "media"; old.replaceWith(n); releaseVideos(old); a.media = n; n.addEventListener("loadedmetadata", a.resize); a.resize(); n.play().catch(() => {}); }, { once: true }); n.load(); }
+function symPoseReset() { for (const a of Object.values(ACT)) { a.poseWant = (a.poseWant || 0) + 1; if (a.pxK) { a.pxK = null; swapArt(a, a.src); a.pxK = null; } } }

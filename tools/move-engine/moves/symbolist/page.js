@@ -18,7 +18,7 @@ const SB = "Sound/Soundboard/";
 const SFX = { book1: SB + "Book1.ogg", liquid: SB + "Liquid.ogg", twine: SB + "Twine.ogg", water2: SB + "Water2.ogg", splash: SB + "Splash.ogg", water5: SB + "Water5.ogg", sewater: SB + "SE_WATER.wav", hammer: SB + "Hammer.ogg",
   magic1: SB + "Magic1.ogg", skill2: SB + "Skill2.ogg", skill1: SB + "Skill1.ogg", bell3: SB + "Bell3.ogg", starlight: SB + "Starlight.ogg", manto: SB + "SE_manto.wav", wind7: SB + "Wind7.ogg", swingf: SB + "SE_SWINGF.wav", jump1: SB + "Jump1.ogg",
   key: SB + "Key.ogg", shot1: SB + "Shot1.ogg", evade: SB + "Evasion1.ogg", sword2: SB + "Sword2.ogg", move1: SB + "Move1.ogg", slashL: SB + "SE_BTL_HitSlashL.ogg", crack: SB + "Break.ogg", raise1: SB + "Raise1.ogg", saint3: SB + "Saint3.ogg", powerup: SB + "Powerup.ogg",
-  coin: SB + "Coin.ogg", flower: "Sound/Flower.ogg", guard: SB + "SE_GUARDC.wav", cursor: SB + "Cursor1.ogg", decide: SB + "Decision1.ogg" };
+  down: SB + "Down1.ogg", coin: SB + "Coin.ogg", flower: "Sound/Flower.ogg", guard: SB + "SE_GUARDC.wav", cursor: SB + "Cursor1.ogg", decide: SB + "Decision1.ogg" };
 
 function assetFiles(round = 1) {
   // round 2 leaves out what only round 1 plays (painting, stamping); round 1 leaves out the element-tinted and round-2 strokes
@@ -29,6 +29,7 @@ function assetFiles(round = 1) {
   m.sprites.tg_bg = add("valley001.webp", path.join(SONIC, "valley001.webp")); m.sprites.tg_depth = add("valley001_depth.webp", path.join(SONIC, "valley001_depth.webp"));
   for (const id of ["hina", "zarg", "keren", "blanche"]) { m.sprites[id] = add("spr_" + id + ".webm", path.join(SONIC, "spr_" + id + ".webm")); m.sprites["pose_" + id + "_hurt"] = add("spr_" + id + "_hurt.webm", path.join(SONIC, "spr_" + id + "_hurt.webm"));
     m.sprites["portrait_" + id] = add("portrait_" + id + ".webp", path.join(SONIC, "portrait_" + id + ".webp")); }
+  if (round === 2) m.sprites.pose_blanche_ko = add("spr_pose_blanche_ko.webm", path.join(ANIM, "Deva/src/assets/spr_pose_blanche_ko.webm"));
   m.sprites.orc = m.sprites.orcB = add("orc.webm", path.join(SONIC, "orc.webm"));
   for (const k of ["001_hit_physical", "006_slash_physical", "051_powerup_1"]) m.clips[k] = { ...sk.clips[k], src: add(k + ".webm", path.join(SONIC, sk.clips[k].src)) };
   for (const k of fs.readdirSync(path.join(PXOUT, "symbols"))) m.sprites["sym_" + k.replace(".png", "")] = add("sym_" + k, path.join(PXOUT, "symbols", k));
