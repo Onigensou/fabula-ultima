@@ -462,10 +462,13 @@ export function ensureStyles() {
       font-weight: 900; letter-spacing: 0.32px; text-transform: uppercase;
       font-size: 16px;
       color: var(--fud-ink, #3a3228);
-      /* A long name truncates instead of pushing the caster sprite off the card. */
+      /* A long name takes two lines, then smaller type (fitCardRows), then an
+         ellipsis; it never pushes the caster sprite off the card. */
       min-width: 0;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+      overflow: hidden; line-height: 1.15; text-wrap: balance;
     }
+    .fud-bf-card .fud-bf-title.is-broken { overflow-wrap: anywhere; }
     .fud-bf-card .fud-bf-subtitle {
       font-size: 11.5px;
       color: #6b3e1e;
@@ -494,6 +497,9 @@ export function ensureStyles() {
       border-radius: 8px;
       padding: 4px 9px 7px;
       margin: 0 0 7px 0;
+      /* A fieldset defaults to min-content: one wide row would stretch the panel
+         past the card instead of being fitted inside it. */
+      min-width: 0;
       background: rgba(255, 255, 255, 0.20);
     }
     .fud-bf-card fieldset.fud-bf-section legend {
@@ -503,7 +509,7 @@ export function ensureStyles() {
     }
 
     .fud-bf-card .fud-bf-attacker-row {
-      display: grid; grid-template-columns: 1fr auto 1fr;
+      display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: center; gap: 6px;
       font-size: 13px;
     }
@@ -568,7 +574,20 @@ export function ensureStyles() {
     .fud-bf-card .fud-bf-acc-row {
       display: flex; align-items: center; gap: 6px;
       font-size: 13px;
+      min-width: 0;
     }
+    /* A wide roll gives up space in steps (fitCardRows sets data-fit): gaps, then
+       the attribute icons, then the "d10" labels, then type size. The dice, the
+       bonus and the total are never dropped. */
+    .fud-bf-card .fud-bf-acc-row[data-fit] { gap: 3px; }
+    .fud-bf-card .fud-bf-acc-row[data-fit] .die-block { gap: 3px; }
+    .fud-bf-card .fud-bf-acc-row[data-fit] .die-result { min-width: 0; }
+    .fud-bf-card .fud-bf-acc-row[data-fit] .bonus { margin-left: 0; padding: 1px 4px; }
+    .fud-bf-card .fud-bf-acc-row[data-fit] .strike-icon { width: 18px; height: 18px; }
+    .fud-bf-card .fud-bf-acc-row:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .die-block > :is(i, img, svg) { display: none; }
+    .fud-bf-card .fud-bf-acc-row:is([data-fit="3"], [data-fit="4"]) .die-size { display: none; }
+    .fud-bf-card .fud-bf-acc-row[data-fit="4"] .die-result { font-size: 15px; }
+    .fud-bf-card .fud-bf-acc-row[data-fit="4"] .total { font-size: 17px; }
     .fud-bf-card .fud-bf-acc-row .die-block {
       display: inline-flex; align-items: center; gap: 4px;
       font-weight: 700;
@@ -601,9 +620,10 @@ export function ensureStyles() {
       color: #8a4b22; background: #f7ecd9;
       margin-left: 2px;
     }
-    .fud-bf-card .fud-bf-acc-row .spacer { flex: 1; }
+    .fud-bf-card .fud-bf-acc-row .spacer { flex: 1 1 0; min-width: 0; }
     .fud-bf-card .fud-bf-acc-row .total-wrap {
       display: inline-flex; align-items: center; gap: 5px;
+      flex: 0 0 auto; margin-left: auto; white-space: nowrap;
       font-weight: 900;
     }
     .fud-bf-card .fud-bf-acc-row .strike-icon { width: 22px; height: 22px; object-fit: contain; }
@@ -840,6 +860,9 @@ export function ensureStyles() {
     .fud-bf-card .fud-kw-term.is-keyword .fud-kw-label {
       text-transform: uppercase; letter-spacing: .3px; font-size: 12px;
     }
+    /* A class resource in a sentence (Resonance): icon + label, sitting on the text line. */
+    .fud-bf-card .fud-kw-term.is-resource { display: inline; white-space: nowrap; vertical-align: baseline; }
+    .fud-bf-card .fud-kw-term.is-resource .fud-kw-term-icon { vertical-align: -3px; margin: 0 3px 0 0; }
     /* "Transform 【Zarg's Bow - Light】": the lead-in's Item sits after the label, as written. */
     .fud-bf-card .fud-kw-term.is-keyword .fud-kw-detail { margin-left: 4px; font-size: 12px; font-weight: 600; color: #4a3a22; }
     .fud-bf-card .fud-kw-term .fud-kw-bullet {
@@ -5840,7 +5863,16 @@ export function parseEffectDescription(html) {
       // the registry label for plain-text matches.
       const label = text || entry?.label || "";
 
-      // A keyword INSIDE a sentence ("Generates no Resonance this turn") still gets its badge (unchanged), but the word
+      // A class RESOURCE (Resonance) is not a keyword rule: no badge, only its icon + label in the sentence.
+      if (entry?.resource) {
+        const span = document.createElement("span");
+        span.innerHTML = `<span class="fud-kw-term is-keyword is-resource" role="button" tabindex="0" data-fud-kw="${escapeHtml(entry.key ?? uuid)}">`
+          + `${chipIconHTML(entry.icon)}<span class="fud-kw-label">${escapeHtml(label)}</span></span>`;
+        a.replaceWith(span.firstElementChild ?? document.createTextNode(text));
+        continue;
+      }
+
+      // A keyword INSIDE a sentence ("Backstab 10 this turn") still gets its badge (unchanged), but the word
       // also stays in the prose as a clickable term: removing the anchor left a hole in the sentence. A keyword that IS
       // its line ("Chain 2", "Unleash") is lifted as before.
       //
@@ -7693,6 +7725,7 @@ export function fitActionCardToViewport(rootEl) {
   // The random-target Chain card's range font needs layout, so it fits here —
   // the one call every client makes once the card is in the document.
   fitChainRangeDamage(card);
+  fitCardRows(card);
   try {
     const regions = [
       card.querySelector(".fud-bf-target-list"),
@@ -7889,6 +7922,26 @@ function freshNode(el) {
   copy.classList.remove("fud-num-up", "fud-num-down");
   el.replaceWith(copy);
   return copy;
+}
+
+// Nothing may be cut off at the card's edge: the Accuracy row tightens in steps
+// until it fits (VOD 2026-11-28: a total of 22 read as "2"), and a long title takes
+// two lines, then smaller type. Needs layout, so every client runs it on its own card.
+export function fitCardRows(card) {
+  try {
+    for (const row of card?.querySelectorAll?.(".fud-bf-acc-row") ?? []) {
+      row.removeAttribute("data-fit");
+      for (let lvl = 1; lvl <= 4 && row.scrollWidth > row.clientWidth; lvl++) row.dataset.fit = String(lvl);
+    }
+    const title = card?.querySelector?.(".fud-bf-title");
+    if (title) {
+      title.style.fontSize = "";
+      title.classList.remove("is-broken");
+      const cut = () => title.scrollHeight > title.clientHeight + 1 || title.scrollWidth > title.clientWidth;
+      for (const size of [15, 14, 13, 12]) { if (!cut()) break; title.style.fontSize = `${size}px`; }
+      if (cut()) title.classList.add("is-broken");
+    }
+  } catch (e) { warn("fitCardRows threw", e); }
 }
 
 // The range font steps down from 30 px (never below 16) while it would come
