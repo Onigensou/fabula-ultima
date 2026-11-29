@@ -563,8 +563,9 @@ export function ensureStyles() {
     .fud-bf-card .fud-bf-attacker-row .is-targets .fud-bf-role-tag {
       color: var(--fud-ink-soft, #4b4338);
     }
+    /* A name breaks between words only when it is wider than its column. */
     .fud-bf-card .fud-bf-attacker-row .is-targets .t-name {
-      white-space: nowrap;
+      display: inline-block; max-width: 100%; vertical-align: top;
     }
 
     /* Accuracy widget */
@@ -1060,6 +1061,8 @@ export function ensureStyles() {
         0 0 6px rgba(255, 207, 64, 0.85),
         0 1px 0 #5a3a12;
     }
+    /* The slanted last digit leans past its box: keep it off the list's clip edge. */
+    .fud-bf-card .fud-bf-target-row .t-result.weak .t-num { padding-right: 4px; }
     .fud-bf-card .fud-bf-target-row .t-result.resist { color: #5a6a85; font-weight: 800; }
     /* Fickle — one neutral hue for EVERY row, hit or miss. The classes above are
        outcome colours; any of them would read the concealed result off the card
