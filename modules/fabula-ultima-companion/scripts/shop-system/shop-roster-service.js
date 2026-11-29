@@ -160,33 +160,48 @@ export async function buildCandidates(actor, state = getState(actor)) {
 // "does not exist" on a real server (not in the snapshot runner). Skip those.
 // Foundry also raises an error toast for it, so that one message is filtered
 // while we delete (same pattern as the Chapter 4 restock migration).
+//
+// One bulk call per batch: a restock is ~140 items, and one call each held the
+// party on the black rest screen for a minute (2026-11-28). One stale id fails
+// the whole call, so on that error only, fall back to one by one.
 async function safeDelete(actor, ids) {
   const n = ui?.notifications;
   const orig = n?.error?.bind(n);
   if (n) n.error = (msg, ...rest) => (typeof msg === "string" && /does not exist/i.test(msg) ? null : orig?.(msg, ...rest));
+  const gone = (e) => /does not exist/i.test(String(e?.message ?? e));
   try {
-    for (const id of ids) {
+    const live = ids.filter((id) => actor.items.get(id));
+    if (!live.length) return;
+    try { await actor.deleteEmbeddedDocuments("Item", live); return; }
+    catch (e) { if (!gone(e)) throw e; }
+    for (const id of live) {
       if (!actor.items.get(id)) continue;
       try { await actor.deleteEmbeddedDocuments("Item", [id]); }
-      catch (e) { if (!/does not exist/i.test(String(e?.message ?? e))) throw e; }
+      catch (e) { if (!gone(e)) throw e; }
     }
   } finally { if (n) n.error = orig; }
 }
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function subtreeIds(actor, rootId) {
-  const out = [];
-  const walk = (id) => { for (const c of actor.items.filter((i) => i.system?.container === id)) { out.push(c.id); walk(c.id); } };
-  walk(rootId);
-  return out;
+/** A listing and everything inside it, as levels of ids: [[root], [children], ...]. */
+function subtreeLevels(actor, rootId) {
+  const levels = [[rootId]];
+  for (let at = levels[0]; at.length;) {
+    at = actor.items.filter((i) => at.includes(i.system?.container)).map((i) => i.id);
+    if (at.length) levels.push(at);
+  }
+  return levels;
 }
 
-function worldSubtree(rootId) {
-  const out = [];
-  const walk = (id) => { for (const c of game.items.filter((i) => i.system?.container === id)) { out.push(c); walk(c.id); } };
-  walk(rootId);
-  return out;
+/** world item id -> the world items contained in it. Built once per write. */
+function worldChildren() {
+  const by = new Map();
+  for (const i of game.items) {
+    const c = i.system?.container;
+    if (!c) continue;
+    if (!by.has(c)) by.set(c, []);
+    by.get(c).push(i);
+  }
+  return by;
 }
 
 const equipmentListings = (actor) => actor.items.filter((i) => !i.system?.container && EQUIP_TYPES.includes(itemType(i)));
@@ -199,39 +214,43 @@ function listingSource(it) {
   return game.items.find((w) => !w.system?.container && w.folder?.name !== EMBED_FOLDER && normalizeName(w.name) === key)?.id ?? null;
 }
 
-async function deleteListing(actor, it) {
-  const kids = subtreeIds(actor, it.id);
-  await safeDelete(actor, [it.id]);
-  // CSB cascades the contained items itself. Give that a moment to land on
-  // this client before sweeping, or we race it (real server: "does not exist").
-  for (let i = 0; i < 20 && kids.some((id) => actor.items.get(id)); i++) await wait(100);
-  await safeDelete(actor, kids.reverse());
+/**
+ * Delete listings with their contents, deepest level first: CSB deletes an
+ * item's children itself when a parent goes (un-awaited), and with none left
+ * there is nothing to race.
+ */
+async function deleteListings(actor, items) {
+  const levels = [];
+  for (const it of items) subtreeLevels(actor, it.id).forEach((ids, d) => (levels[d] ??= []).push(...ids));
+  for (const ids of levels.reverse()) await safeDelete(actor, ids);
 }
 
-async function createListing(actor, { id, price }) {
-  const src = game.items.get(id);
-  if (!src) { console.warn(TAG, `world item ${id} missing, listing skipped`); return false; }
-  const data = src.toObject(); delete data._id;
-  data.system.container = null;
-  data.system.props = { ...data.system.props, item_cost: String(price), item_quantity: "1" };
-  foundry.utils.setProperty(data, `flags.${M}.rosterSource`, src.id);
-  const [parent] = await actor.createEmbeddedDocuments("Item", [data]);
-  const map = new Map([[src.id, parent.id]]);
-  for (const child of worldSubtree(src.id)) {
-    const cd = child.toObject(); delete cd._id;
-    cd.system.container = map.get(child.system.container) ?? parent.id;
-    const [c] = await actor.createEmbeddedDocuments("Item", [cd]);
-    map.set(child.id, c.id);
+/** Create a listing for each { id, price }, with contents. @returns how many. */
+async function createListings(actor, entries) {
+  const kidsOf = entries.length ? worldChildren() : null;
+  let level = [], made = 0;
+  for (const { id, price } of entries) {
+    const src = game.items.get(id);
+    if (!src) { console.warn(TAG, `world item ${id} missing, listing skipped`); continue; }
+    const data = src.toObject();
+    data.system.props = { ...data.system.props, item_cost: String(price), item_quantity: "1" };
+    foundry.utils.setProperty(data, `flags.${M}.rosterSource`, src.id);
+    level.push({ src, data, parentId: null });
+    made++;
   }
-  return true;
+  // Parents before contents; ids are chosen here so contents can name theirs.
+  while (level.length) {
+    for (const e of level) { e.data._id = foundry.utils.randomID(); e.data.system.container = e.parentId; }
+    await actor.createEmbeddedDocuments("Item", level.map((e) => e.data), { keepId: true });
+    level = level.flatMap((e) => (kidsOf.get(e.src.id) ?? []).map((src) => ({ src, data: src.toObject(), parentId: e.data._id })));
+  }
+  return made;
 }
 
 /** Replace every equipment listing with `entries` ([{id, price}]). */
 async function writeEquipment(actor, entries) {
-  for (const it of equipmentListings(actor)) await deleteListing(actor, it);
-  let made = 0;
-  for (const e of entries) if (await createListing(actor, e)) made++;
-  return made;
+  await deleteListings(actor, equipmentListings(actor));
+  return createListings(actor, entries);
 }
 
 /**
@@ -246,14 +265,15 @@ export async function syncToState(actor) {
   if (!state?.enabled) return { removed: 0, added: 0 };
   const want = new Map((state.current ?? []).map((e) => [e.id, e]));
   const seen = new Set();
-  let removed = 0, added = 0;
+  const stale = [];
   for (const it of equipmentListings(actor)) {
     const src = listingSource(it);
-    if (src && want.has(src) && !seen.has(src)) { seen.add(src); continue; }
-    await deleteListing(actor, it);
-    removed++;
+    if (src && want.has(src) && !seen.has(src)) seen.add(src);
+    else stale.push(it);
   }
-  for (const [id, e] of want) if (!seen.has(id) && await createListing(actor, e)) added++;
+  await deleteListings(actor, stale);
+  const removed = stale.length;
+  const added = await createListings(actor, [...want].filter(([id]) => !seen.has(id)).map(([, e]) => e));
   if (removed || added) console.log(TAG, `${actor.name}: synced to saved roster (−${removed} +${added})`);
   return { removed, added };
 }
