@@ -7,7 +7,9 @@
 //
 // Flow:
 //   1. Player clicks travel button → showDialog()
-//   2. JRPG-styled dialog lists visited Town + Dungeon scenes as panel buttons
+//   2. JRPG-styled dialog lists visited Town + Dungeon scenes as panel buttons,
+//      one area (region) at a time: area tabs hang off the panel's left edge,
+//      the party's area first
 //   3. Player clicks or presses Enter on a destination → confirmation prompt
 //   4. Gryphon pick-up animation → GM activates scene + places token at spawn
 //   5. On arrival: token hidden → gryphon drops token off → gryphon flies away
@@ -498,8 +500,66 @@
     #000 100%);
 }
 
-/* Long lists scroll instead of running off screen */
-.oni-travel-list { max-height: 62vh; overflow-y: auto; overflow-x: hidden; padding-right: 4px !important; }
+/* Long lists scroll instead of running off screen; one height for every area,
+   so the window and its area tabs stay put. */
+.oni-travel-list { height: 62vh; overflow-y: auto; overflow-x: hidden; padding: 2px 4px 2px 2px;
+  scrollbar-width: thin; scrollbar-color: #8b5a2b transparent; }
+
+/* Area tabs: outside the panel, joined to its left edge. Each button is a fixed
+   window that ends at the panel's edge; the tab slides inside it. Values come
+   from the approved mockup (claude.ai/artifact/TDZT3T2k5YZtkbwmuRqBWF). */
+.oni-jrpg-travel-dialog { overflow: visible !important; }
+.oni-jrpg-travel-dialog.minimized .oni-travel-marks { display: none !important; }
+.oni-travel-marks {
+  --slide: 240ms;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  position: absolute; right: 100%; top: 78px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 7px;
+}
+.oni-travel-marks .oni-travel-mark,
+.oni-travel-marks .oni-travel-mark:hover,
+.oni-travel-marks .oni-travel-mark:focus {
+  position: relative; display: block; width: 184px; height: auto; min-height: 0;
+  margin: 0; padding: 0; border: 0; outline: none; box-shadow: none; background: none;
+  line-height: 1.1; cursor: pointer; pointer-events: none;
+  clip-path: inset(-12px 0 -12px -12px);
+}
+.oni-travel-mark .rib {
+  position: relative; isolation: isolate; box-sizing: border-box;
+  display: flex; align-items: center; gap: 6px; min-height: 44px;
+  padding: 5px 34px 5px 14px; text-align: left;
+  font: 700 15px/1.1 serif; color: #6b3410; text-shadow: 0 1px 0 rgba(255,255,255,0.5);
+  border: 2px solid #8b5a2b; border-right: 0; border-radius: 10px 0 0 10px;
+  background: linear-gradient(165deg, #e6d6a6 0%, #d8c48e 100%);
+  box-shadow: -2px 2px 6px rgba(0,0,0,0.4);
+  pointer-events: auto;
+  transform: translateX(28px);
+  transition: transform var(--slide) var(--ease), color var(--slide) ease;
+}
+/* lighter fill of the open tab, faded in */
+.oni-travel-mark .rib::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 8px 0 0 8px;
+  background: linear-gradient(90deg, #f7eacc 0%, #efe2b8 70%, #e2d2a2 97%, #dfcf9f 100%);
+  opacity: 0; transition: opacity var(--slide) ease;
+}
+/* shade where a closed tab goes under the panel */
+.oni-travel-mark::after {
+  content: ""; position: absolute; right: 0; top: 2px; bottom: 2px; width: 14px;
+  background: linear-gradient(90deg, rgba(60,30,5,0), rgba(60,30,5,0.42));
+  pointer-events: none; transition: opacity var(--slide) ease;
+}
+.oni-travel-mark .nm { flex: 1; }
+.oni-travel-mark .here { font-size: 15px; color: #b8791a; transition: color var(--slide) ease; }
+.oni-travel-mark .here i { margin: 0; }
+.oni-travel-mark:hover .rib { transform: translateX(20px); }
+.oni-travel-mark.active .rib { transform: none; color: #3d1f00; }
+.oni-travel-mark.active .rib::before { opacity: 1; }
+.oni-travel-mark.active::after { opacity: 0; }
+.oni-travel-mark.active .here { color: #a8481a; }
+.oni-travel-marks.readonly .rib { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .oni-travel-mark .rib, .oni-travel-mark .rib::before, .oni-travel-mark::after { transition: none; }
+}
     `;
     document.head.appendChild(s);
   }
@@ -508,16 +568,40 @@
   // The same destination list, display only, with the controller's focus.
   const ST_MIRROR_KIND = "dp.sceneTravel";
 
-  // Show one bookmark tab's list; returns that list's destination buttons.
-  function showTab(container, tab) {
-    container.querySelectorAll(".oni-travel-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
-    let btns = [];
-    container.querySelectorAll(".oni-travel-list[data-panel]").forEach(p => {
-      const on = p.dataset.panel === tab;
-      p.style.display = on ? "" : "none";
-      if (on) btns = Array.from(p.querySelectorAll(".oni-travel-dest"));
-    });
-    return btns;
+  // Wire up a rendered destination window (operator's or a watcher's copy).
+  // The area tabs arrive inside the content and move onto the window itself, so
+  // they can hang outside the panel. Returns { show(tab, area), areasOf(tab), marks }.
+  function mountTravel(container, { readOnly = false } = {}) {
+    const app    = container.closest(".window-app") ?? container;
+    const groups = Array.from(container.querySelectorAll(".oni-travel-marks"));
+    for (const g of groups) { g.classList.toggle("readonly", readOnly); app.appendChild(g); }
+    const marks   = groups.flatMap(g => Array.from(g.querySelectorAll(".oni-travel-mark")));
+    const panels  = Array.from(container.querySelectorAll(".oni-travel-list[data-panel]"));
+    const areasOf = (tab) => marks.filter(b => b.dataset.tab === tab).map(b => b.dataset.area);
+    const setActive = (tab, area) =>
+      marks.forEach(b => b.classList.toggle("active", b.dataset.tab === tab && b.dataset.area === area));
+    let shownTab = null;
+
+    // Show one area's list; returns its destination buttons.
+    const show = (tab, area) => {
+      container.querySelectorAll(".oni-travel-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+      groups.forEach(g => { g.style.display = g.dataset.panel === tab ? "" : "none"; });
+      if (shownTab !== tab) {
+        // Just opened / other bookmark tab: start closed, so the open one slides out.
+        shownTab = tab;
+        setActive(null, null);
+        void app.offsetWidth;
+      }
+      setActive(tab, area);
+      let btns = [];
+      panels.forEach(p => {
+        const on = p.dataset.panel === tab && p.dataset.area === area;
+        p.style.display = on ? "" : "none";
+        if (on) { p.scrollTop = 0; btns = Array.from(p.querySelectorAll(".oni-travel-dest")); }
+      });
+      return btns;
+    };
+    return { show, areasOf, marks };
   }
 
   function registerWatcher() {
@@ -525,11 +609,17 @@
       show(ctx) {
         if (!ctx.payload?.content) return null;
         injectTravelStyles();
-        let root = null, btns = [];
-        const setFocus = (idx) => btns.forEach((b, i) => b.classList.toggle("oni-travel-focused", i === idx));
+        let root = null, view = null, btns = [], tab = null, area = null;
+        const setFocus = (idx) => btns.forEach((b, i) => {
+          b.classList.toggle("oni-travel-focused", i === idx);
+          if (i === idx) b.scrollIntoView?.({ block: "nearest" });
+        });
         const apply = (state) => {
           if (!root) return;
-          if (state?.tab) { btns = showTab(root, state.tab); try { d.setPosition({ height: "auto" }); } catch {} }
+          if (state?.tab && state?.area && (state.tab !== tab || state.area !== area)) {
+            tab = state.tab; area = state.area;
+            btns = view.show(tab, area);
+          }
           if (Number.isInteger(state?.focus)) setFocus(state.focus);
         };
         const d = new Dialog(
@@ -540,8 +630,10 @@
             render:  (html) => {
               root = html[0];
               root.querySelectorAll(".oni-travel-dest, .oni-travel-tab").forEach(b => { b.disabled = true; b.style.pointerEvents = "none"; });
-              const first = root.querySelector(".oni-travel-tab.active")?.dataset.tab ?? "dungeon";
-              btns = showTab(root, ctx.state?.tab ?? first);
+              view = mountTravel(root, { readOnly: true });
+              tab  = ctx.state?.tab ?? root.querySelector(".oni-travel-tab.active")?.dataset.tab ?? "dungeon";
+              area = ctx.state?.area ?? ctx.payload.startArea ?? view.areasOf(tab)[0] ?? null;
+              btns = view.show(tab, area);
               setFocus(ctx.state?.focus ?? 0);
             },
           },
@@ -822,7 +914,57 @@
   }
 
   // ── Travel dialog ───────────────────────────────────────────────────────────
-  async function showDialog() {
+  // The area (region) the party is in. On the world map: the area behind the
+  // nearest place the players can see there.
+  function partyRegion(scene = canvas?.scene) {
+    if (!DP.isWorldMap?.(scene)) return regionOf(scene);
+    const st   = globalThis.__ONI_DUNGEON_PATHING__?.state ?? null;
+    const node = st?.currentNode?.center ?? null;
+    const doc  = st?.partyToken?.document ?? null;
+    const g    = Number(scene?.grid?.size ?? 100) || 100;
+    const pos  = node ?? (doc ? { x: doc.x + (doc.width ?? 1) * g / 2, y: doc.y + (doc.height ?? 1) * g / 2 } : null);
+    if (!pos) return null;
+    let best = null, bestD = Infinity;
+    for (const t of scene.tiles ?? []) {
+      if (t.hidden || !isEnabledTeleporter(t)) continue;
+      const dest = game.scenes.get(t.flags[MODULE_ID].teleporter.destination.sceneId);
+      const rid  = dest && dest.id !== scene.id && isPlaceVisited(dest) ? regionOf(dest) : null;
+      if (!rid) continue;
+      const dist = Math.hypot(t.x + t.width / 2 - pos.x, t.y + t.height / 2 - pos.y);
+      if (dist < bestD) { bestD = dist; best = rid; }
+    }
+    return best;
+  }
+
+  // Every destination sorted into bookmark tab → area:
+  //   dungeon  regions with a dungeon map (Valley, Wyrmwood…), their dungeon
+  //            maps first, then their places
+  //   town     towns, the world map, and regions made only of places
+  // Area order: the party's area, then World Map, then A→Z.
+  function buildAreas(towns, maps, hereRegion) {
+    const dungeonRegions = new Set(maps.filter(m => m.kind === "dungeon").map(m => m.regionId));
+    const tabs  = { dungeon: new Map(), town: new Map() };
+    const areaIn = (tab, rid, name, world = false) => {
+      const id = rid ?? "__other__";
+      if (!tabs[tab].has(id)) tabs[tab].set(id, { id, name, world, here: !world && rid != null && rid === hereRegion, entries: [] });
+      return tabs[tab].get(id);
+    };
+    for (const t of towns) {
+      const rid = regionOf(t.scene);
+      areaIn("town", rid, regionName(rid)).entries.push({ name: getNavigationName(t.scene), scene: t.scene, kind: "town",
+        dest: { sceneId: t.id, point: null, label: getNavigationName(t.scene) } });
+    }
+    for (const m of maps) {
+      const tab = (!m.world && dungeonRegions.has(m.regionId)) ? "dungeon" : "town";
+      areaIn(tab, m.regionId, m.regionName, m.world).entries.push({ name: m.name, scene: m.scene, kind: m.kind, dest: { sceneId: m.id, map: m } });
+    }
+    const sorted = (map) => [...map.values()].sort((a, b) =>
+      (b.here - a.here) || (b.world - a.world) || a.name.localeCompare(b.name));
+    return { dungeon: sorted(tabs.dungeon), town: sorted(tabs.town), dungeonRegions };
+  }
+
+  // resume = { tab, area, focus }: where to reopen after backing out of a map preview.
+  async function showDialog(resume = null) {
     const currentScene = canvas?.scene;
 
     if (!isFtEnabled(currentScene)) {
@@ -860,65 +1002,55 @@
       return thumb ? `<div class="oni-dest-thumb" style="background-image:url('${thumb}');"></div>` : "";
     };
 
-    // Two bookmark tabs:
-    //   Dungeons             — every region with a dungeon map (Valley, Wyrmwood…),
-    //                          its Dungeon maps first, then its Places;
-    //   Towns                — towns, the world map, and regions made only of
-    //                          places (Eisendrache, Midgard…).
-    const dungeonRegions = new Set(maps.filter(m => m.kind === "dungeon").map(m => m.regionId));
-    const tabOf = (m) => (!m.world && dungeonRegions.has(m.regionId)) ? "dungeon" : "town";
-    const panel = { dungeon: "", town: "" };
+    const hereRegion = partyRegion(currentScene);
+    const areas = buildAreas(towns, maps, hereRegion);
     const button = (i, name, scene) => `
       <button type="button" class="oni-travel-dest" data-dest="${i}" tabindex="-1">
         <div class="oni-dest-left"><div class="oni-dest-name">${esc(name)}</div></div>
         ${thumbOf(scene)}
       </button>`;
 
-    if (towns.length) {
-      panel.town += `<div class="oni-travel-category"><i class="fas fa-city"></i> Towns</div>`;
-      for (const e of towns) {
-        const i = dests.push({ sceneId: e.id, point: null, label: getNavigationName(e.scene) }) - 1;
-        panel.town += button(i, getNavigationName(e.scene), e.scene);
-      }
-    }
-
-    let lastRegion = null, lastKind = null;
-    for (const m of maps) {
-      const tab = tabOf(m);
-      if (m.regionId !== lastRegion) {
-        lastRegion = m.regionId; lastKind = null;
-        panel[tab] += `<div class="oni-travel-category"><i class="fas fa-map"></i> ${esc(m.regionName)}</div>`;
-      }
-      // Dungeon / Places sub-groups only where a region has both kinds.
-      if (tab === "dungeon" && m.kind !== lastKind) {
-        lastKind = m.kind;
-        panel[tab] += m.kind === "dungeon"
-          ? `<div class="oni-travel-sub"><i class="fas fa-dungeon"></i> Dungeon</div>`
-          : `<div class="oni-travel-sub"><i class="fas fa-location-dot"></i> Places</div>`;
-      }
-      // One button per map; a dungeon map's landing point is chosen on the
-      // map preview that opens next.
-      const i = dests.push({ sceneId: m.id, map: m }) - 1;
-      panel[tab] += button(i, m.name, m.scene);
-    }
-
     // Open on the tab for where the party is now (else whichever has entries).
-    const hereRegion = regionOf(currentScene);
-    let startTab = (dungeonRegions.has(hereRegion) || (sceneModeOf(currentScene) === "dungeon" && !DP.isWorldMap?.(currentScene)))
+    let startTab = (areas.dungeonRegions.has(hereRegion) || (sceneModeOf(currentScene) === "dungeon" && !DP.isWorldMap?.(currentScene)))
       ? "dungeon" : "town";
-    if (!panel[startTab]) startTab = startTab === "dungeon" ? "town" : "dungeon";
+    if (areas[resume?.tab]?.some(a => a.id === resume.area)) startTab = resume.tab;
+    if (!areas[startTab].length) startTab = startTab === "dungeon" ? "town" : "dungeon";
+    const resumed   = startTab === resume?.tab && areas[startTab].some(a => a.id === resume.area);
+    const startArea = resumed ? resume.area : areas[startTab][0].id;
 
+    const panelHtml = (tab, area) => {
+      let html = "", lastKind = null;
+      for (const en of area.entries) {
+        // Dungeon / Places sub-groups only on the Dungeons tab (a region with both kinds).
+        if (tab === "dungeon" && en.kind !== lastKind) {
+          lastKind = en.kind;
+          html += en.kind === "dungeon"
+            ? `<div class="oni-travel-sub"><i class="fas fa-dungeon"></i> Dungeon</div>`
+            : `<div class="oni-travel-sub"><i class="fas fa-location-dot"></i> Places</div>`;
+        }
+        // One button per map; a dungeon map's landing point is chosen on the
+        // map preview that opens next.
+        html += button(dests.push(en.dest) - 1, en.name, en.scene);
+      }
+      return `<div class="oni-travel-list" data-panel="${tab}" data-area="${esc(area.id)}" style="display:none;">${html}</div>`;
+    };
+    const marksHtml = (tab) =>
+      `<div class="oni-travel-marks" data-panel="${tab}" style="display:none;">` + areas[tab].map(a =>
+        `<button type="button" class="oni-travel-mark" data-tab="${tab}" data-area="${esc(a.id)}" tabindex="-1"><span class="rib">` +
+        `<span class="nm">${esc(a.name)}</span>` +
+        (a.here ? `<span class="here" title="The party is here"><i class="fas fa-location-dot"></i></span>` : "") +
+        `</span></button>`).join("") + `</div>`;
     const tabBtn = (tab, icon, label) =>
-      `<button type="button" class="oni-travel-tab${tab === startTab ? " active" : ""}" data-tab="${tab}"${panel[tab] ? "" : " disabled"} tabindex="-1">` +
+      `<button type="button" class="oni-travel-tab${tab === startTab ? " active" : ""}" data-tab="${tab}"${areas[tab].length ? "" : " disabled"} tabindex="-1">` +
       `<i class="fas ${icon}"></i> ${label}</button>`;
     const content =
       `<div class="oni-travel-tabs">${tabBtn("dungeon", "fa-dungeon", "Dungeons")}${tabBtn("town", "fa-city", "Towns")}</div>` +
-      `<div class="oni-travel-list" data-panel="dungeon" style="padding:2px 0;${startTab === "dungeon" ? "" : "display:none;"}">${panel.dungeon}</div>` +
-      `<div class="oni-travel-list" data-panel="town" style="padding:2px 0;${startTab === "town" ? "" : "display:none;"}">${panel.town}</div>`;
+      ["dungeon", "town"].map(tab => areas[tab].map(a => panelHtml(tab, a)).join("") + marksHtml(tab)).join("");
 
     // Everyone else watches the destination list read-only, focus echoed.
-    const mirror = globalThis.FUCompanion?.api?.MirrorPrompt?.open?.(ST_MIRROR_KIND, { content }) ?? null;
+    const mirror = globalThis.FUCompanion?.api?.MirrorPrompt?.open?.(ST_MIRROR_KIND, { content, startArea }) ?? null;
 
+    let last = { tab: startTab, area: startArea, focus: 0 };
     const selectedId = await new Promise(resolve => {
       let resolved = false;
       let focusedIdx = 0;
@@ -940,8 +1072,10 @@
           default: "cancel",
           render:  (html) => {
             const container = html[0];
+            const view = mountTravel(container);
             let tab  = startTab;
-            let btns = showTab(container, tab);
+            let area = startArea;
+            let btns = view.show(tab, area);
 
             const setFocus = (idx, sound = true) => {
               if (!btns.length) return;
@@ -949,23 +1083,37 @@
               focusedIdx = ((idx % btns.length) + btns.length) % btns.length;
               btns[focusedIdx]?.classList.add("oni-travel-focused");
               btns[focusedIdx]?.scrollIntoView?.({ block: "nearest" });
-              mirror?.patch({ tab, focus: focusedIdx });
+              last = { tab, area, focus: focusedIdx };
+              mirror?.patch(last);
               if (sound) DP.Sound?.playHover?.();
             };
             const switchTab = (next) => {
-              if (next === tab || !panel[next]) return;
+              const first = view.areasOf(next)[0];
+              if (next === tab || !first) return;
               tab  = next;
-              btns = showTab(container, tab);
-              try { d.setPosition({ height: "auto" }); } catch {}   // fit the shorter / longer list
+              area = first;
+              btns = view.show(tab, area);
               DP.Sound?.playFastTravelCycle?.();
               setFocus(0, false);
             };
+            const switchArea = (next) => {
+              if (!next || next === area) return;
+              area = next;
+              btns = view.show(tab, area);
+              DP.Sound?.playFastTravelCycle?.();
+              setFocus(0, false);
+            };
+            const stepArea = (d) => {
+              const ids = view.areasOf(tab);
+              switchArea(ids[(ids.indexOf(area) + d + ids.length) % ids.length]);
+            };
 
             // Auto-select first button (no sound on init)
-            setFocus(0, false);
+            setFocus(resumed ? resume.focus : 0, false);
 
             container.querySelectorAll(".oni-travel-tab").forEach(t =>
               t.addEventListener("click", () => switchTab(t.dataset.tab)));
+            view.marks.forEach(b => b.addEventListener("click", () => switchArea(b.dataset.area)));
             container.querySelectorAll(".oni-travel-dest").forEach((btn) => {
               btn.addEventListener("mouseenter", () => { const i = btns.indexOf(btn); if (i >= 0) setFocus(i); });
               btn.addEventListener("click", () => {
@@ -984,12 +1132,16 @@
                 switchTab(tab === "dungeon" ? "town" : "dungeon");
                 return;
               }
-              if (ev.key === "ArrowDown" || ev.key === "ArrowRight") {
+              // ↑ ↓ pick a map, ← → change area.
+              if (ev.key === "ArrowDown") {
                 ev.preventDefault(); ev.stopPropagation();
                 setFocus(focusedIdx + 1);
-              } else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") {
+              } else if (ev.key === "ArrowUp") {
                 ev.preventDefault(); ev.stopPropagation();
                 setFocus(focusedIdx - 1);
+              } else if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+                ev.preventDefault(); ev.stopPropagation();
+                stepArea(ev.key === "ArrowRight" ? 1 : -1);
               } else if (ev.key === "Enter") {
                 ev.preventDefault(); ev.stopPropagation();
                 const btn = btns[focusedIdx];
@@ -1028,9 +1180,9 @@
     if (dest.map) {
       // Dungeon map: pick the landing point on the map preview; Esc = back.
       const point = await pickPointOnMap(dest.map);
-      if (!point) return showDialog();
+      if (!point) return showDialog(last);
       const went = await confirmAndTravel(dest.sceneId, point, `${dest.map.name} — ${point.label}`);
-      if (!went) return showDialog();
+      if (!went) return showDialog(last);
       return;
     }
     await confirmAndTravel(dest.sceneId, null, dest.label);
