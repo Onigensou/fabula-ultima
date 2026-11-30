@@ -24,7 +24,7 @@
 
 import { log, warn } from "./logger.js";
 import { isOutOfPlay } from "./out-of-play.js";
-import { registerSurface, unregisterSurface } from "./director-surfaces.js";
+import { registerSurface, unregisterSurface, hasSurface } from "./director-surfaces.js";
 import { pWait } from "./presentation-clock.js";
 import { deskUnits } from "./gm-desk.js";
 import { setTurnGlow } from "./turn-glow.js";
@@ -680,7 +680,10 @@ const TX_ABOVE = `translate(-50%, calc(-50% + ${TX_DOCK_SHIFT_VH - 6}vh)) scale(
 
 function activateLayer(layer) {
   layer.classList.add("active");
-  if (!_bannerSurfaceId) _bannerSurfaceId = registerSurface({ kind: "round-banner" });
+  // A rewind stops the director without hiding the bar: the stop wipes the surface registry
+  // (director-boot.js → clearAllSurfaces) while this id stays set. Without the second check the
+  // bar was then redrawn unlisted, and the GM's registry had no round bar until the next round.
+  if (!_bannerSurfaceId || !hasSurface("round-banner")) _bannerSurfaceId = registerSurface({ kind: "round-banner" });
 }
 
 // Assemble the bar where it rests, as the round plate lifts away: the rules

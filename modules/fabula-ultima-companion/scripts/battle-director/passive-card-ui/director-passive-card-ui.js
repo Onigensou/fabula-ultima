@@ -39,8 +39,9 @@ const NS          = "fabula-ultima-companion";
 
 const T = CFG.timing;
 const WAIST_FRACTION = 0.58;
-// Surfaces a new card waits for (director-surfaces kinds), up to PLATE_WAIT.
-const PLATES = ["round-plate", "round-banner", "turn-banner", "battle-loader"];
+// Surfaces a new card waits for, up to PLATE_WAIT: passive-card-config.js `plates`
+// (the plates that pass by themselves, never the docked round bar).
+const PLATES = CFG.plates;
 const TIER_RANK = Object.fromEntries(CARD_TIERS.map((t, i) => [t, i]));
 
 let _socket = null;
