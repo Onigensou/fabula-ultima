@@ -38,3 +38,11 @@ The save's heal already used the wearer's level (baked when the aura is applied)
 - Server restart + GM boot (runs the migration), then one whole-world commit.
 - Real-table look at the 3-piece. Hina wears only 2 pieces today.
 - Open question: Fey Light can still pick an Undead ally and hurt it.
+
+## Follow-up (v1.0.717, 2026-12-01)
+
+- **Fairy:** HP 【40 + ½ level】 → 【20 + ½ level】 (44 at Lv 48); the 50% from multi-target attacks stays.
+- **Fey Light:** its automatic pick skips allies that healing hurts (Undead, Zombie). Players can still heal them on purpose. AI-chosen actions (Kalina's Remedy) already skipped them.
+- **Fey Regen:** stays at 【5 + ¼ level】.
+- Migration `2026-12-01-fey-wanderer-tuning`. The check is now 11/11. Slot 1 patched.
+- Known, unchanged: the live sim's stand-in players can still use a Remedy on an undead ally. Test tool only.

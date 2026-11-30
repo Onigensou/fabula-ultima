@@ -54,6 +54,13 @@ async function fight(tag, low) {
     rec.bake = Object.values(combat().find((a) => /Blanche/.test(a.name))?.effects.find((e) => e.name === "Fairy's Grace")?.flags?.[NS]?.reactionConfig?.effect_table ?? {}).find((r) => r.effect_label === "fg_heal")?.grant_amount;
     if (tag === "C") {
       const SE = await import(`/modules/${NS}/scripts/battle-director/skill-effects.js`); const DF = await import(`/modules/${NS}/scripts/battle-director/deferred-followups.js`);
+      // Fey Light, straight: Drakoza (undead) is the lowest ally by %, Keren next.
+      const by = (n) => combat().find((x) => x.name.startsWith(n)); const hpOf = (n) => Number(by(n).system.props.current_hp);
+      await by("Drakoza").update({ "system.props.current_hp": "5" }); await by("Keren").update({ "system.props.current_hp": "20" });
+      const fl = t.actor.items.find((i) => i.name === "Fey Light");
+      const ctx = () => ({ casterActor: t.actor, reactorActor: t.actor, reactorToken: t, skill: fl, payload: {}, isPassive: true, effect_table: fl.system.props.effect_table, runtimeEffectTable: fl.system.props.effect_table, resolvedTargets: new Map(), director: FUCompanion.api.experimental.battleDirector.getActiveDirector(), dCombat: FUCompanion.api.experimental.battleDirector.getActiveDirector()?.dCombat });
+      await SE.applyEffectByLabel("fl_heal_do", ctx()); await wait(500);
+      rec.fl = { keren: hpOf("Keren"), drakoza: hpOf("Drakoza") };
       const coll = DF.openFollowUpCollector(); rec.two = {};
       for (const n of ["Keren", "Hina"]) {
         const a = combat().find((x) => x.name.startsWith(n)); const tok = a.token ?? a.getActiveTokens?.(false, true)?.[0] ?? canvas.scene.tokens.find((x) => x.actor?.uuid === a.uuid);
@@ -65,7 +72,6 @@ async function fight(tag, low) {
       rec.two.kerenAfter = Number(combat().find((x) => x.name.startsWith("Keren")).system.props.current_hp);
       await wait(1500); rec.two.fairyOnField = combat().some((x) => x.name === "Fairy" && Number(x.system.props.current_hp) > 0);
     }
-    if (tag === "A") { const z = combat().find((x) => /Drakoza/.test(x.name)); if (z) await z.update({ "system.props.current_hp": "5" }); rec.drakoza = !!z; }
     if (low) { for (const a of combat()) if (/Keren|Blanche|Fairy/.test(a.name)) await a.update({ "system.props.current_hp": "5" }); rec.lowSet = true; }
   });
   try { await FUCompanion.api.experimental.sim.run({ enemies: [{ uuid: viper.uuid, quantity: 1 }], party: [hina.uuid, bl.uuid, ke.uuid], maxRounds: 2, reactions: low ? "apply" : "apply", guests: false, startingZp: 0, pace: "fast",
@@ -88,12 +94,8 @@ await fight("B", true);
   ok("one save in the whole fight, even with several PCs at 5 HP", saves.length === 1, saves);
   ok("one party heal, undead Drakoza left out", out.B.lines.filter((l) => /fg_heal" applied 68/.test(l)).length === 1 && !out.B.lines.some((l) => /undead reversal/.test(l)));
 }
-{
-  const hits = out.A.hp.filter(([n]) => /Drakoza/.test(n)).map(([, v]) => v);
-  const heals = out.A.lines.filter((l) => /fl_heal" applied/.test(l)).length;
-  ok("Fey Light heals someone, never the undead ally at 5 HP", out.A.drakoza && heals >= 1 && !out.A.lines.some((l) => /undead reversal/.test(l)), { hits, heals });
-}
 out.C = {}; await fight("C", false);
+ok("Fey Light skips the undead ally at 5 HP and heals Keren (20 + 34)", out.C.fl?.keren === 54 && out.C.fl?.drakoza === 5, out.C.fl);
 ok("two lethal hits in one attack: only the first is saved, one chain, Fairy leaves", out.C.two?.Keren === 1 && out.C.two?.Hina === 0 && out.C.two?.chains === 1 && out.C.two?.fairyOnField === false, out.C.two);
 console.log = oL;
 return out;
