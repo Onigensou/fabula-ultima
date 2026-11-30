@@ -12,58 +12,17 @@
 
 import { esc, play, SND, img, kbd } from "./party-menu-ui.js";
 import { who } from "./party-menu-view-gear.js";
+import { BOND_ICON as ICON, BOND_POSITIVE as POSITIVE, bondNorm as norm, bondsOf, bondTarget } from "./party-menu-bond-data.js";
 
 const PAIRS = [["admiration", "inferiority"], ["loyalty", "mistrust"], ["affection", "hatred"]];
-const POSITIVE = new Set(["admiration", "loyalty", "affection"]);
-const ICON = {
-  admiration: "fa-star", inferiority: "fa-arrow-down-wide-short", loyalty: "fa-handshake", mistrust: "fa-eye-slash",
-  affection: "fa-heart", hatred: "fa-heart-crack",
-};
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");
-// Names are typed by hand on the sheet ("⭐️ Geist", "Wanderring flame") — compare letters only.
-const norm = (s) => String(s ?? "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
-
-function bondsOf(actor) {
-  const BU = globalThis.BondUpdater;
-  if (!BU || !actor) return [];
-  return BU.readBondsAll(actor).map((b) => {
-    const feelings = [b.e1, b.e2, b.e3].map((e) => String(e ?? "").trim().toLowerCase()).filter(Boolean);
-    const pos = feelings.filter((f) => POSITIVE.has(f)).length;
-    return {
-      key: String(b.idx),
-      name: String(b.name ?? "").trim(),
-      rel: String(b.rel ?? "").trim(),
-      picks: [b.e1, b.e2, b.e3].map((e) => String(e ?? "").trim().toLowerCase()),
-      feelings,
-      strength: feelings.length,
-      tone: !feelings.length ? "none" : pos === feelings.length ? "pos" : pos === 0 ? "neg" : "mixed",
-      temp: b.idx === "temp" || b.source === "ae",
-      effectId: b.effectId ?? null,
-    };
-  });
-}
 
 function partyOf(ctx) {
   const r = ctx.roster();
   return [...(r?.active ?? []), ...(r?.reserve ?? [])];
 }
 
-/**
- * The actor a bond names, when this user may see who that is: a party member,
- * an actor they can see, or a creature in the Bestiary. Otherwise just the name —
- * a bond with a stranger must not show a portrait the party has never seen.
- */
-function targetOf(ctx, name) {
-  const n = norm(name);
-  if (!n) return null;
-  const party = partyOf(ctx).find((a) => norm(a.name) === n);
-  if (party) return { actor: party, party: true };
-  const any = game.actors?.find((a) => norm(a.name) === n);
-  if (!any) return null;
-  if (game.user?.isGM || any.testUserPermission?.(game.user, "LIMITED")) return { actor: any, party: false };
-  const seen = FUCompanion?.api?.encyclopedia?.getPageForActor?.(any.uuid);
-  return seen ? { actor: any, party: false } : null;
-}
+const targetOf = (ctx, name) => bondTarget(name, partyOf(ctx));
 
 function pips(n, tone) {
   return `<span class="pm-bpips tone-${tone}">${[0, 1, 2].map((i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>`;

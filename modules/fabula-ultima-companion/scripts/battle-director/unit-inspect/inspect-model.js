@@ -26,6 +26,8 @@ import { resolveAffinity } from "../snapshot.js";
 import { lookupTerm } from "../keyword-registry.js";
 import { ATTR_ICON, ATTR_NAME, WEAPON_ICON, costChip, rankInfo, rankKeyOf } from "./study-visuals.js";
 import { withLiveDetails } from "./live-details.js";
+import { buildHero } from "./hero-model.js";
+import { isAlwaysOn, passiveSource } from "./hero-rules.js";
 
 const NS = "fabula-ultima-companion";
 export const HP_RULE_SETTING = "unitInspectEnemyHp";
@@ -92,10 +94,13 @@ function isDebuff(row) {
   return false;
 }
 
-/** "buffs" | "debuffs" | "other" (counters & neutral timed) | "passive" (always-on). */
-function groupOf(row) {
+const hostedOnItems = (row) => !!row.sources?.length && row.sources.every((s) => s.eff?.parent?.documentName === "Item");
+
+/** "buffs" | "debuffs" | "other" (counters & neutral timed) | "passive" (always-on).
+ *  `ally`: an always-on drawback of worn gear (Ring of Magma) is gear, not a debuff. */
+function groupOf(row, ally = false) {
   if (row.inactive) return "passive";
-  if (isDebuff(row)) return "debuffs";
+  if (isDebuff(row) && !(ally && isAlwaysOn({ temporary: row.temporary, hosted: hostedOnItems(row) }))) return "debuffs";
   if (isCounter(row)) return "other";
   return row.temporary ? "buffs" : "passive";
 }
@@ -133,6 +138,7 @@ function rowView(row, group, gmOnly, id) {
     desc: row.description || row.sources?.find((s) => s.source?.description)?.source?.description || "",
     count: row.count > 1 ? row.count : 0,
     inactive: !!row.inactive, gmOnly: !!gmOnly,
+    from: passiveSource((row.sources ?? []).map((s) => s.source?.kind)),
   };
 }
 
@@ -154,6 +160,13 @@ function vitalsOf(actor, { exact = true, showMp = true, crisisOnly = false, isPc
   return { rows, crisis, crisisOnly, hp };
 }
 
+/** Player-owned actors on this scene, for bond portraits. */
+function battlePcs() {
+  const out = new Map();
+  for (const t of canvas?.tokens?.placeables ?? []) if (t.actor?.hasPlayerOwner) out.set(t.actor.id, t.actor);
+  return [...out.values()];
+}
+
 // ── the model ──────────────────────────────────────────────────────────────
 
 /**
@@ -161,9 +174,10 @@ function vitalsOf(actor, { exact = true, showMp = true, crisisOnly = false, isPc
  * @param {object} [o]
  * @param {"enemy"|"party"|"ally"} [o.side]  from the battle roster; else disposition
  * @param {number} [o.capBest]  gate as if the party's best Study were no higher (Study reveal)
+ * @param {boolean} [o.peek]  the small hover card: an ally's gear, actions and bonds are skipped
  * @returns view model, or null when the token has no actor
  */
-export function buildInspectModel(token, { side = null, asPlayer = false, capBest = null } = {}) {
+export function buildInspectModel(token, { side = null, asPlayer = false, capBest = null, peek = false } = {}) {
   const actor = token?.actor;
   if (!actor) return null;
   // `asPlayer`: a GM previewing exactly what the table sees.
@@ -173,7 +187,10 @@ export function buildInspectModel(token, { side = null, asPlayer = false, capBes
   const enemy = side ? side === "enemy" : disposition === -1;
   // CSB gives every actor the same type, so "a PC" = someone at the table owns it.
   const isPc = !enemy && !!actor.hasPlayerOwner;
-  const sideLabel = enemy ? "Enemy" : (isPc ? "Party" : "Ally");
+  // An ally's card (hero-render.js): a PC is "Party"; guests and summons, which
+  // players often own too, are "Ally".
+  const hero = enemy ? null : buildHero(actor, { info: readUnitInfo(actor), party: peek ? null : battlePcs() });
+  const sideLabel = enemy ? "Enemy" : (hero.pc ? "Party" : "Ally");
 
   // ── knowledge (enemies) ──
   let entry = null;
@@ -292,7 +309,7 @@ export function buildInspectModel(token, { side = null, asPlayer = false, capBes
   const seenIds = new Set((entry?.actions ?? []).filter((a) => a.known && !a.hidden).map((a) => a.id));
   const groups = { buffs: [], debuffs: [], other: [], passive: [] };
   for (const r of rows) {
-    const g = groupOf(r);
+    const g = groupOf(r, !enemy);
     // An enemy's always-on effects come from its passives: hidden until that
     // passive is witnessed or the creature is fully studied.
     // Battle-applied (temporary) effects are visible to all; anything always-on
@@ -346,7 +363,8 @@ export function buildInspectModel(token, { side = null, asPlayer = false, capBes
     // Champions carry a ⭐️ in their authored name; the crest does that job here.
     name: (() => { const n = token.document?.name || actor.name; return enemy ? String(n).replace(/^[^\p{L}\p{N}]+/u, "") || n : n; })(),
     img: actor.img,
-    enemy, isPc, gm, sideLabel, sideCls: enemy ? "side-enemy" : isPc ? "side-party" : "side-ally",
+    enemy, isPc, gm, sideLabel, sideCls: enemy ? "side-enemy" : hero.pc ? "side-party" : "side-ally",
+    hero,
     sub, rank, turns,
     weapons, statuses, immuneAll, detGmOnly,
     tierN, tierShort: ["Unstudied", "Identified", "Stats known", "Fully studied"][tierN],
