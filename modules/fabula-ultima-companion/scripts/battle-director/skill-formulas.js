@@ -1200,7 +1200,8 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
         return (/^one\b/.test(t) && !/^one or more\b/.test(t)) || t === "single" ? 1 : 0;
       }
       case "ACTION_TARGET_COUNT": {
-        const t = payload?.targets;
+        // creature_targeted_by_action payloads carry only targetTokenUuids.
+        const t = payload?.targets ?? payload?.targetTokenUuids;
         return Array.isArray(t) ? t.length : 0;
       }
       // How many EXTRA targets an add_target purchase is adding — the multiplier
