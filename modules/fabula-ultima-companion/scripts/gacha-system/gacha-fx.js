@@ -28,7 +28,7 @@
 import { FX, FX_TIER, FAKEOUT_CHANCE, RARITY, bestRarity } from "./gacha-const.js";
 import {
   FX_ROOT_ID, CHEST_SRC, BACKDROP_SRC, TIER_TINT, TIER_PALE, TIER_KEY,
-  ensureFxStyle, phase, flush, hold, once, dispose, clip, Sparks, fitPrize,
+  ensureFxStyle, phase, flush, hold, once, dispose, clip, ClipLayer, Sparks, fitPrize,
   preloadClips, mixHex, markPixel, reducedMotion,
 } from "./gacha-fx-kit.js";
 
@@ -243,7 +243,7 @@ function shakeScreen(u, px, ms) {
 /** The floor circle in this shake's colour, replacing the last one. */
 function setRune(u, i) {
   const old = u.rune;
-  u.rune = clip(u.cam, `rune_${TIER_KEY[i]}`, { x: 960, y: 726, loop: true, scale: 1.8, zb: 0, zf: 0, opacity: .9 });
+  u.rune = clip(u.clips, `rune_${TIER_KEY[i]}`, { x: 960, y: 726, loop: true, scale: 1.8, zb: 0, zf: 0, opacity: .9 });
   old?.stop();
 }
 
@@ -253,8 +253,9 @@ async function run(el, state, resultPromise) {
     root: el, view: q("[data-view]"), cam: q("[data-cam]"), box: q("[data-box]"), ch: q("[data-chest]"),
     lid: q("[data-lid]"), seam: q("[data-seam]"), hole: q("[data-hole]"), holeLight: q("[data-hole-light]"),
     tint: q("[data-tint]"), vig: q("[data-vig]"), white: q("[data-white]"), counter: q("[data-counter]"),
-    sparks: new Sparks(q("[data-sparks]")), rune: null, zoom: 1, seamOn: 0,
+    sparks: new Sparks(q("[data-sparks]")), clips: null, rune: null, zoom: 1, seamOn: 0,
   };
+  u.clips = { under: new ClipLayer(u.cam, 1), over: new ClipLayer(u.cam, 7) };   // either side of the chest (2)
   state.u = u;
 
   // Skip lands wherever it is pressed and jumps to the summary, so you still
@@ -363,7 +364,7 @@ async function shakeOnce(u, state, i) {
   // The rank climb. Blue is the floor every roll starts from, so it stays quiet
   // and the two climbs above it read as climbs.
   if (i) {
-    clip(u.cam, `pop_${TIER_KEY[i]}`, { ...CORE, scale: i === 2 ? 2.4 : 1.6 });
+    clip(u.clips, `pop_${TIER_KEY[i]}`, { ...CORE, scale: i === 2 ? 2.4 : 1.6 });
     if (i === 2) shakeScreen(u, 7, 260);
     u.sparks.ring(i === 2 ? 42 : 18, CORE.x, CORE.y, c, i === 2 ? 620 : 380);
   }
@@ -419,11 +420,11 @@ async function openChest(u, state, b) {
   hold(u.lid, [{ transform: "none" }, { transform: "translate(5px,-6px) rotate(31deg)", offset: .5 }, { transform: "translate(4px,-4px) rotate(26deg)" }],
     260, { easing: "cubic-bezier(.2,.9,.3,1)" });
   hold(u.ch, [{ transform: chestT("scale(1.07,.88)") }, { transform: chestT("scale(.95,1.08)"), offset: .35 }, { transform: chestT() }], 320);
-  clip(u.cam, `pillar_${TIER_KEY[b]}`, { x: 958, y: 630, scale: FX.BEAM_SCALE });
+  clip(u.clips, `pillar_${TIER_KEY[b]}`, { x: 958, y: 630, scale: FX.BEAM_SCALE });
   u.sparks.spray(T.burstSparks, MOUTH.x, MOUTH.y, c, TIER_PALE[b], T.burstPower);
   camTo(u, u.zoom + .05 + b * .03, 420);
   shakeScreen(u, T.burstShake[0], T.burstShake[1]);
-  if (b === 2) clip(u.cam, "pop_five", { ...CORE, scale: 3 });
+  if (b === 2) clip(u.clips, "pop_five", { ...CORE, scale: 3 });
   await phase(T.burst, state);
 }
 
@@ -453,6 +454,7 @@ async function revealOne(u, state, prize, first, many) {
   wrap.innerHTML = `<div class="gfx-rays"></div><div class="gfx-plate"><div class="gfx-tile"></div><img class="is-dark" alt=""></div>`;
   u.view.appendChild(wrap);
   const img = wrap.querySelector("img"), plate = wrap.querySelector(".gfx-plate"), rays = wrap.querySelector(".gfx-rays");
+  const clips = { under: new ClipLayer(wrap, 2) };   // behind the plate (3)
   const gone = () => { if (!state.skip && !state.done) return false; dispose(wrap); return true; };
 
   plate.style.visibility = "hidden";   // until the icon has its size
@@ -489,12 +491,12 @@ async function revealOne(u, state, prize, first, many) {
     hold(rays, [{ opacity: 0, transform: "scale(.6)" }, { opacity: T.rays, transform: "scale(1)" }], 700);
     rays.animate([{ rotate: "0deg" }, { rotate: "360deg" }], { duration: 16000, iterations: Infinity });
   }
-  clip(wrap, `pop_${TIER_KEY[k]}`, { ...PRIZE, scale: T.pop, zf: 2 });
+  clip(clips, `pop_${TIER_KEY[k]}`, { ...PRIZE, scale: T.pop, zf: 2 });
   if (k === 2) {
-    clip(wrap, "sun_five", { ...PRIZE, loop: true, scale: 4.2, zf: 1, opacity: .85 });
+    clip(clips, "sun_five", { ...PRIZE, loop: true, scale: 4.2, zf: 1, opacity: .85 });
     for (const [x, y, delay] of FX.FIREWORKS) {
       state.timers.push(setTimeout(() => {
-        if (!state.done && wrap.isConnected) clip(wrap, "fw_five", { x, y, scale: 1.5, zb: 0, zf: 1 });
+        if (!state.done && wrap.isConnected) clip(clips, "fw_five", { x, y, scale: 1.5, zb: 0, zf: 1 });
       }, delay));
     }
     shakeScreen(u, 12, 380);

@@ -141,48 +141,97 @@ export function preloadClips() {
 }
 
 /**
- * Play a clip with its anchor at (x, y) in stage pixels.
- * @returns {{stop(ms?:number):void}}
+ * A transparent canvas that clips are drawn into.
+ *
+ * The videos are never put on the page. With three or more video elements on
+ * it Chrome paces the whole page to THEIR frame rate: the reveal ran at 30 fps
+ * on a GTX 1070 Ti. Drawn into a canvas the same clips hold 60, with no dropped
+ * frames (measured 2026-11-30).
+ *
+ * The canvas reaches above the 1920 x 1080 stage (CLIP_TOP) so the beam is not
+ * cut off in a tall window.
  */
-export function clip(parent, key, { x, y, scale = 1, loop = false, zb = 1, zf = 7, opacity = 1 } = {}) {
-  const dims = CLIP[key.split("_")[0]];
-  if (!parent || !dims || reducedMotion()) return { stop() {} };
-  const [w, h, ax, ay] = dims;
-  const vids = [];
-  for (const l of LAYERS[key]) {
-    const f = fileOf(key, l);
-    const v = document.createElement("video");
-    v.className = "gfx-clip";
-    v.muted = true; v.playsInline = true; v.loop = loop;
-    v.disablePictureInPicture = true;
-    Object.assign(v.style, {
-      left: `${x - w * scale * ax}px`, top: `${y - h * scale * ay}px`,
-      width: `${w * scale}px`, height: `${h * scale}px`,
-      zIndex: l === "b" ? zb : zf, opacity,
-    });
-    v.onerror = () => endClip(v);
-    if (!loop) v.onended = () => endClip(v);
-    v.src = blobs.get(f) ?? FX_CLIP_BASE + f;
-    parent.appendChild(v);
-    v.play().catch(() => {});
-    vids.push(v);
+const CLIP_TOP = 260;
+export class ClipLayer {
+  constructor(parent, z) {
+    const c = this.cv = document.createElement("canvas");
+    c.className = "gfx-clips";
+    c.width = 1920;
+    c.height = 1080 + CLIP_TOP;
+    c.style.zIndex = z;
+    c._clips = this;
+    parent.appendChild(c);
+    this.g = c.getContext("2d");
+    this.list = [];
+    this.raf = 0;
   }
-  return {
-    stop(ms = 300) {
-      for (const v of vids) { v.style.opacity = 0; setTimeout(() => endClip(v), ms); }
-    },
-  };
+  add(e) {
+    this.list.push(e);
+    this.list.sort((a, b) => a.z - b.z);   // stable: same z keeps play order
+    this.raf ||= requestAnimationFrame(() => this.frame());
+  }
+  drop(e) {
+    const i = this.list.indexOf(e);
+    if (i >= 0) this.list.splice(i, 1);
+    letGo(e.v);
+  }
+  stop() {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    for (const e of this.list.splice(0)) letGo(e.v);
+    this.g?.clearRect(0, 0, this.cv.width, this.cv.height);
+  }
+  frame() {
+    this.raf = 0;
+    if (!this.cv.isConnected) { this.stop(); return; }
+    const g = this.g, now = performance.now();
+    g.clearRect(0, 0, this.cv.width, this.cv.height);
+    for (const e of [...this.list]) {
+      const left = e.fadeAt ? 1 - (now - e.fadeAt) / e.fadeMs : 1;
+      if (left <= 0 || e.v.ended) { this.drop(e); continue; }
+      if (e.v.readyState < 2) continue;
+      g.globalAlpha = e.alpha * left;
+      try { g.drawImage(e.v, e.x, e.y + CLIP_TOP, e.w, e.h); } catch {}
+    }
+    g.globalAlpha = 1;
+    if (this.list.length) this.raf = requestAnimationFrame(() => this.frame());
+  }
 }
 
-/** Let go of a clip: an element removed while playing keeps decoding. */
-function endClip(v) {
-  v.onerror = v.onended = null;
+/** A video nobody lets go of keeps decoding. */
+function letGo(v) {
+  v.onerror = null;
   try { v.pause(); v.removeAttribute("src"); v.load(); } catch {}
-  v.remove();
+}
+
+/**
+ * Play a clip with its anchor at (x, y) in stage pixels.
+ * @param {{under: ClipLayer, over?: ClipLayer}} to  z 2 and up goes over
+ * @returns {{stop(ms?:number):void}}
+ */
+export function clip(to, key, { x, y, scale = 1, loop = false, zb = 1, zf = 7, opacity = 1 } = {}) {
+  const dims = CLIP[key.split("_")[0]];
+  if (!to?.under || !dims || reducedMotion()) return { stop() {} };
+  const [w, h, ax, ay] = dims;
+  const mine = [];
+  for (const l of LAYERS[key]) {
+    const f = fileOf(key, l);
+    const z = l === "b" ? zb : zf;
+    const layer = z >= 2 && to.over ? to.over : to.under;
+    const v = document.createElement("video");
+    const e = { v, z, alpha: opacity, x: x - w * scale * ax, y: y - h * scale * ay, w: w * scale, h: h * scale, fadeAt: 0, fadeMs: 0 };
+    v.muted = true; v.playsInline = true; v.loop = loop;
+    v.crossOrigin = "anonymous";
+    v.onerror = () => layer.drop(e);
+    v.src = blobs.get(f) ?? FX_CLIP_BASE + f;
+    v.play().catch(() => {});
+    layer.add(e);
+    mine.push(e);
+  }
+  return { stop(ms = 300) { for (const e of mine) if (!e.fadeAt) { e.fadeAt = performance.now(); e.fadeMs = ms; } } };
 }
 export function stopClips(root) {
-  if (root?.matches?.("video.gfx-clip")) endClip(root);
-  for (const v of root?.querySelectorAll?.("video.gfx-clip") ?? []) endClip(v);
+  for (const c of [root, ...(root?.querySelectorAll?.("canvas.gfx-clips") ?? [])]) c?._clips?.stop();
 }
 
 // ── particles ───────────────────────────────────────────────────────────────
@@ -344,7 +393,7 @@ const CSS = `
 .gfx-cam { position: absolute; inset: 0; transform-origin: 960px 640px; }
 .gfx-sparks { position: absolute; inset: 0; width: 1920px; height: 1080px; pointer-events: none; z-index: 9; }
 .gfx-sparks.is-behind { z-index: 7; }   /* never over the prize icon */
-video.gfx-clip { position: absolute; max-width: none; pointer-events: none; transition: opacity .3s; border: 0; background: transparent; }
+.gfx-clips { position: absolute; left: 0; top: -${CLIP_TOP}px; width: 1920px; height: ${1080 + CLIP_TOP}px; pointer-events: none; }
 
 /* ── skip ─────────────────────────────────────────────────────────────── */
 /* width:auto is NOT redundant. Foundry ships a bare button rule setting width
@@ -440,7 +489,7 @@ ${MAP_OVERLAY_LAYERS.map((s) => `body:has(#gacha-fx) ${s}`).join(", ")} { visibi
 
 /* Top-centre: top-left belongs to Skip. */
 .gfx-byline {
-  position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 15; pointer-events: none;
+  position: absolute; left: 50%; top: calc(22px * min(1, var(--fit, 1))); z-index: 15; /* scales with the stage: in a small window it sat on the summary title */ transform: translateX(-50%) scale(min(1, var(--fit, 1))); transform-origin: 50% 0; pointer-events: none;
   white-space: nowrap;
   display: flex; align-items: center; gap: 10px;
   padding: 5px 16px 5px 5px; border-radius: 999px;
