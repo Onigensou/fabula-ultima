@@ -79,7 +79,7 @@ function glowTexture(img, url, rgb, strong) {            // its two drop-shadows
     return cv;
   });
 }
-const CHIP = 1.35, CS = 96, CPAD = 16, CFULL = CS + CPAD * 2;
+const CHIP = 1.35, CS = 96, CPAD = 32, CFULL = CS + CPAD * 2;
 function chipTexture(text) {                             // .ch: a paper dot with the choice's emoji
   return baked("chip|" + text, () => {
     const cv = canvasOf(CFULL), g = cv.getContext("2d"), c = CFULL / 2, r = CS / 2, px = CS / (REF * HELD.chipSize * CHIP);
