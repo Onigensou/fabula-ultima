@@ -26,7 +26,7 @@ import { requestTargeting } from "./target-picker.js";
 // and the pick must come from one place.
 import { surveyActionTargets, restoresHp } from "./target-survey.js";
 import { postActionCard, BattlefieldActionCard, composeActionCardRenderPayload, ownerUserIdForActor } from "./action-card.js";
-import { pickWeaponMode, WeaponModePicker } from "./weapon-mode-picker.js";
+import { pickWeaponMode, pickSwingRanges, applySwingRanges, WeaponModePicker } from "./weapon-mode-picker.js";
 import { pickAttributePair, AttributePairPicker } from "./attribute-pair-picker.js";
 import { runDirectorInit } from "./director-init.js";
 import { destroyDirectorHud, publishTurnStatus } from "./director-player-hud.js";
@@ -1614,6 +1614,10 @@ async function resolveAction(director, ar, opts = {}) {
           sourceTokenUuid: ar.attacker?.tokenUuid ?? null,
           actionIntent: ar.actionIntent,
           weaponUuid: ar.weapon?.uuid ?? null,
+          // Every weapon this attack swings and the swings still to come — read by
+          // CARRIER_WEAPON_ATTACK_DONE ("after attacking": once, after the last swing).
+          attackWeaponUuids: (director.ctx?.weaponsUsed ?? [ar.weapon]).map((w) => w?.uuid).filter(Boolean),
+          attackPassesLeft: (director.ctx?.pendingPasses ?? []).length,
           // Acting skill/weapon name for `reaction_source_skill` self-scoping.
           sourceSkillName: ar.skillName ?? ar.weapon?.name ?? null,
         },
@@ -3301,6 +3305,9 @@ function applyComposedBundleAndAdvance(director, winnerBundle) {
 
     if (winnerBundle.command === "Attack") {
       if (winnerBundle.attackMode) director.ctx.attackMode = winnerBundle.attackMode;
+      // Melee / Ranged per swing (Rocket Punch). Always re-set: a stale list must not
+      // reach the next attack.
+      director.ctx.swingRanges = Array.isArray(winnerBundle.swingRanges) ? [...winnerBundle.swingRanges] : null;
       if (Array.isArray(winnerBundle.targetUuids)) {
         director.ctx.pickedTargetUuids = [...winnerBundle.targetUuids];
       }
@@ -5143,6 +5150,7 @@ const Target = {
         return;
       }
       let attackMode = "main";
+      const composedMode = !!director.ctx.attackMode;
       // Pre-populated by composeAction's bundle (player- or GM-driven
       // race winner). When set, skip the weapon-mode picker — the
       // decision was already made client-side.
@@ -5198,7 +5206,7 @@ const Target = {
       // attacks in any order you prefer").
       // virtual:N modes single-pass; the synthesised profile is the
       // sole weapon for that attack (Twin Shields is RAW two-handed).
-      const weaponsUsed = attackMode.startsWith("virtual:")
+      const chosenWeapons = attackMode.startsWith("virtual:")
         ? [virtualAttacks[Number(attackMode.slice("virtual:".length)) | 0]].filter(Boolean)
         : (attackMode === "two-weapon-multi")
           // Multi-attack grant: the MAIN weapon, N passes (see actorMultiAttackGrant).
@@ -5208,6 +5216,20 @@ const Target = {
           : (attackMode === "two-weapon-off-first")
             ? [attacker.offWeapon, attacker.weapon]
             : (attackMode === "off" ? [attacker.offWeapon] : [attacker.weapon]);
+      // Pre-composed attacks bring their Melee / Ranged picks; a GM-side pick asks here.
+      if (!director.ctx.swingRanges && !composedMode && chosenWeapons.some((w) => w?.rangeChoice)) {
+        let rangeActor = null;
+        try { rangeActor = attacker.actorUuid ? await fromUuid(attacker.actorUuid) : null; } catch (_) {}
+        const ranges = await pickSwingRanges({
+          director, weapons: chosenWeapons,
+          force: (attacker?.actorId ? (freeActions.get(attacker.actorId)?.weaponRange ?? "") : ""),
+          rangeBlock: { melee: attackRangeBlockedBy(rangeActor, "Melee"), ranged: attackRangeBlockedBy(rangeActor, "Ranged") },
+        });
+        if (!ranges) { director.enqueue({ type: INTENTS.TARGET_BACK }); return; }
+        director.ctx.swingRanges = ranges;
+      }
+      const weaponsUsed = applySwingRanges(chosenWeapons, director.ctx.swingRanges);
+      director.ctx.swingRanges = null;
       director.ctx.attackMode = attackMode;
       // Whether THIS multi-pass attack keeps its High Roll (a Chain grant) — read by
       // action-profile.modeForcesHrZero via the COMPUTE ctx. Re-set on every attack.
@@ -9559,6 +9581,12 @@ const FreeActionWindow = {
         ?? null;
       log(`FREE_ACTION_WINDOW: free action complete (${popped?.reason ?? "?"}) — popped + snapshot restored`);
       if (reactorId) freeActions.clear(reactorId);
+      // Gear that this free action was not allowed to put back on (Rocket Punch).
+      try {
+        const { restoreActionHiddenItems } = await SE();
+        const performer = await fromUuid(popped?.extra?.request?.reactorActorUuid ?? "").catch(() => null);
+        if (performer) await restoreActionHiddenItems(performer);
+      } catch (e) { warn("FREE_ACTION_WINDOW: restoring unequipped gear threw", e); }
     }
 
     // Drain the next request, or exit.

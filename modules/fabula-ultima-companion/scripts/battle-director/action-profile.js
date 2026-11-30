@@ -22,7 +22,7 @@ import {
   applyCritDamage, resolveIncomingReduction, applyHealReceiving, applyMpReceiving, normalizeDamageType, applyAdjustOp, isNullifyOp, effectiveDamageOps,
   shouldReverseHeal, healReversalReason,
 } from "./skill-formulas.js";
-import { applyAffinityToDamage, readWeaponEfficiency, snapshotTargetForToken, resolvesVsMagicDefense,
+import { applyAffinityToDamage, attrDieSize, readWeaponEfficiency, snapshotTargetForToken, resolvesVsMagicDefense,
          attackerHitRuleInverted } from "./snapshot.js";
 import { applyClassAffinityAndMult, applyKeywordAffinity, hasCrush, hasExpose,
   aeOutgoingActionKeywords } from "./damage-ruleset.js";
@@ -565,9 +565,17 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
   // between DEF or MDEF" — decided per target. `exploits` is assigned just below,
   // once the action's keyword set is known (pickDef is only CALLED after that).
   let exploits = false;
+  // Greater Akromorphosis (shared/unarmed.js): DEF counts as the target's current INS die.
+  const defOf = (e) => {
+    if (!weapon?.targetsInsight) return e.defense ?? 0;
+    let a = null;
+    try { a = globalThis.fromUuidSync?.(e.tokenUuid ?? "")?.actor ?? globalThis.fromUuidSync?.(e.actorUuid ?? "") ?? null; } catch (_) { a = null; }
+    const ins = a ? Number(attrDieSize(a, "INS")) : 0;
+    return ins > 0 ? ins : (e.defense ?? 0);
+  };
   const pickDef = (e) => exploits
-    ? Math.min(e.defense ?? 0, e.magicDefense ?? 0)
-    : (vsMDef ? (e.magicDefense ?? 0) : (e.defense ?? 0));
+    ? Math.min(defOf(e), e.magicDefense ?? 0)
+    : (vsMDef ? (e.magicDefense ?? 0) : defOf(e));
 
   // Inherent action keywords for THIS action (item prop + weapon prop + the
   // primary's own set) — action-level, so resolved once; Execute / Cripple then

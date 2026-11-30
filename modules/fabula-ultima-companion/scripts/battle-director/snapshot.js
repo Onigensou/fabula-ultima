@@ -14,6 +14,7 @@ import { classifyActionIntent } from "./skill-intent.js";
 import { weightedActorKey } from "./weighted-rules.js";
 import { tokensGrappledBy, grapplerOf } from "./grappled.js";
 import { wornItem, itemAttackBonuses } from "../shared/equipped-gear.js";
+import { UNARMED_STRIKE_ID, unarmedStrikeItem, unarmedShape, unarmedAttackRules, followsUnarmed, isEmptyHand } from "../shared/unarmed.js";
 
 const FLAG_NS = "fabula-ultima-companion";
 
@@ -214,6 +215,7 @@ export function resolveAttackerWeapon(actor, { which = "main" } = {}) {
 
   const handName = isMain ? props.main_hand : props.off_hand;
   if (!handName) return null;
+  if (isEmptyHand(actor, which)) return null;   // a typed "Unarmed Strike": resolveUnarmedStrike answers
 
   // Resolve the live weapon Item FIRST, by the slot's item ID (shared/equipped-gear.js:
   // id → label → id-with-stale-label). The name props are only a label now: a refine
@@ -342,6 +344,16 @@ export function resolveAttackerWeapon(actor, { which = "main" } = {}) {
   const wtOverride = String(weaponItem?.flags?.[FLAG_NS]?.weaponTypeOverride ?? "").trim();
   if (wtOverride) weaponType = wtOverride;
 
+  // Therion Ripper: always the category (and range) of the wielder's unarmed strikes,
+  // and it benefits from Greater Akromorphosis as one (shared/unarmed.js).
+  let unarmedRules = null;
+  if (followsUnarmed(weaponItem)) {
+    const shape = unarmedShape(actor);
+    weaponType = shape.category.replace(/^./, (c) => c.toUpperCase());
+    range = shape.range;
+    unarmedRules = unarmedAttackRules(actor);
+  }
+
   return Object.freeze({
     hand: which,
     name: String(handName),
@@ -353,7 +365,11 @@ export function resolveAttackerWeapon(actor, { which = "main" } = {}) {
     weaponType,
     // Flying exception (Psychokinesis): does the wielder's kit let THIS weapon's
     // category reach Flying targets in melee? Read by applyAttackRangeGate.
-    canMeleeFlying: attackerCanMeleeFlying(actor, weaponType),
+    canMeleeFlying: attackerCanMeleeFlying(actor, weaponType) || !!unarmedRules?.reachesFlying,
+    // Greater Akromorphosis: the target's DEF counts as its current INS die.
+    ...(unarmedRules?.targetsInsight ? { targetsInsight: true } : {}),
+    // "Can perform Ranged Attacks" (Rocket Punch): Melee or Ranged is picked per swing.
+    ...(weaponItem?.flags?.[FLAG_NS]?.rangeChoice === true ? { rangeChoice: true } : {}),
     imageUrl,
     // Live weapon Item uuid — null when the weapon isn't an embedded Item
     // (on-hit reaction effects simply won't fire then; the basic attack
@@ -394,6 +410,45 @@ export function resolveAttackerWeapon(actor, { which = "main" } = {}) {
     defenseTargetType: actorAttacksTargetMagicDefense(actor)
       ? "mdef"
       : String(weaponItem?.system?.props?.defense_target_type ?? "").trim().toLowerCase(),
+  });
+}
+
+// The unarmed strike in an EMPTY hand (core p.129: "automatically equipped whenever a
+// hand slot is empty"), or null when that hand holds something. Built from the world
+// item, so it is never in the inventory; category and range follow Akromorphosis
+// (shared/unarmed.js). Damage / accuracy buffs on the hand count like a real weapon's.
+export function resolveUnarmedStrike(actor, which = "main") {
+  if (!isEmptyHand(actor, which)) return null;
+  const item = unarmedStrikeItem();
+  const p = item?.system?.props;
+  if (!p) return null;
+  const { category, range } = unarmedShape(actor);
+  const weaponType = category.replace(/^./, (c) => c.toUpperCase());
+  const rules = unarmedAttackRules(actor);
+  const live = itemAttackBonuses(actor, item, which);
+  return Object.freeze({
+    hand: which,
+    unarmed: true,
+    name: String(item.name ?? "Unarmed Strike"),
+    A1: String(p.rolled_atr1 || "DEX").toUpperCase(),
+    A2: String(p.rolled_atr2 || "MIG").toUpperCase(),
+    checkBonus: live?.checkBonus ?? (Number(p.check_bonus ?? 0) || 0),
+    damageBonus: live?.damageBonus ?? (Number(p.damage_bonus ?? 0) || 0),
+    damageType: String(p.type_damage || "Physical"),
+    range,
+    weaponType,
+    canMeleeFlying: attackerCanMeleeFlying(actor, weaponType) || rules.reachesFlying,
+    ...(rules.targetsInsight ? { targetsInsight: true } : {}),
+    imageUrl: item.img ?? null,
+    uuid: `Item.${UNARMED_STRIKE_ID}`,
+    skillTarget: String(p.skill_target ?? "").trim(),
+    // "Automatically equipped in each empty hand slot." is not an effect of the attack.
+    descriptionHtml: "",
+    actionKeywords: String(p.action_keywords ?? ""),
+    weighted: actorGrantedWeaponKeywords(actor).includes("weighted"),
+    defenseTargetType: actorAttacksTargetMagicDefense(actor)
+      ? "mdef"
+      : String(p.defense_target_type ?? "").trim().toLowerCase(),
   });
 }
 
@@ -496,7 +551,7 @@ export function resolvePrimaryAttackWeapon(actor) {
   if (off?.A1) return off;
   const virtuals = resolveVirtualAttacks(actor);
   if (virtuals?.length && virtuals[0]?.A1) return virtuals[0];
-  return null;
+  return resolveUnarmedStrike(actor, "main") ?? resolveUnarmedStrike(actor, "off");
 }
 
 // Does any applied AE grant mixed-Category Two-Weapon Fighting? Declarative seam
@@ -721,6 +776,13 @@ function buildWeaponBundle(actor) {
   try { offWeapon = resolveAttackerWeapon(actor, { which: "off" }); }
   catch (e) { warn("buildWeaponBundle: off resolve threw", e); offWeapon = null; }
 
+  let unarmedMain = null;
+  let unarmedOff = null;
+  try {
+    if (!weapon) unarmedMain = resolveUnarmedStrike(actor, "main");
+    if (!offWeapon) unarmedOff = resolveUnarmedStrike(actor, "off");
+  } catch (e) { warn("buildWeaponBundle: unarmed resolve threw", e); }
+
   let canTwoWeaponFight = false;
   let twoWeaponSolo = false;
   try {
@@ -730,7 +792,13 @@ function buildWeaponBundle(actor) {
     // `twoWeaponSolo` so the picker can present it as "attack twice with one
     // weapon" rather than a confusing "Weapon → Weapon" dual entry.
     const rules = [BASE_TWO_WEAPON_RULE, ...actorTwoWeaponGrants(actor)];
-    const ev = evaluateTwoWeaponRules(weapon, offWeapon, rules);
+    let ev = evaluateTwoWeaponRules(weapon, offWeapon, rules);
+    // Empty hands are weapons too (unarmed strike), so they can pair up. Judged after the
+    // held weapons alone: a lone-weapon grant (Double Arrow) must still see an empty off hand.
+    if (!ev.ok && (!weapon || !offWeapon)) {
+      const armedRules = rules.filter((r) => !r.soloWeapon);
+      ev = evaluateTwoWeaponRules(weapon ?? unarmedMain, offWeapon ?? unarmedOff, armedRules);
+    }
     canTwoWeaponFight = ev.ok;
     twoWeaponSolo = !!ev.solo;
     if (ev.ok && ev.off) offWeapon = ev.off;
@@ -752,6 +820,10 @@ function buildWeaponBundle(actor) {
   let multiAttack = null;
   try { multiAttack = weapon ? actorMultiAttackGrant(actor, weapon) : null; }
   catch (e) { warn("buildWeaponBundle: multi-attack resolve threw", e); multiAttack = null; }
+
+  // The empty hands' strikes, after everything that judges the HELD weapons.
+  weapon = weapon ?? unarmedMain;
+  offWeapon = offWeapon ?? unarmedOff;
 
   return { actorKind: kind, weapon, offWeapon, canTwoWeaponFight, twoWeaponSolo, multiAttack: multiAttack ? Object.freeze(multiAttack) : null, npcAttackItems: Object.freeze([]), virtualAttacks };
 }

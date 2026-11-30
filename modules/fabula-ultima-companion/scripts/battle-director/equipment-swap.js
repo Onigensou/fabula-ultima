@@ -30,7 +30,6 @@ import { NAME as CODE_BACKED_NAME } from "../shared/code-backed-content.js";
 import { resolveWornSlots, slotStamp } from "../shared/equipped-gear.js";
 import { isTwoHandedFor } from "../shared/hand-slots.js";
 
-const UNARM_STRIKE_ITEM_ID = "bwqZvS4NXw7bCrmV";
 const FLAG_NS = "fabula-ultima-companion";
 
 const ITEM_TYPE_WEAPON    = "weapon";

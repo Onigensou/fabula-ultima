@@ -114,6 +114,7 @@ async function loadDeps(reuseToken = null) {
     readAffinities: snapshot.readAffinities,
     freezeActionResult: snapshot.freezeActionResult,
     resolveAttackerWeapon: snapshot.resolveAttackerWeapon,
+    resolveUnarmedStrike: snapshot.resolveUnarmedStrike,
     // Virtual attacks (Dual Shieldbearer's Twin Shields, Brawling, ...) are
     // weapon-shaped attack sources exposed by an AE flag rather than by an
     // equipped item. The live Attack flow offers them as `virtual:<N>` and
@@ -1353,7 +1354,7 @@ function resolveWeaponSentinels(p, attackerSnap, deps) {
 }
 
 function buildAttackerSnapshot(tokenDoc, deps) {
-  const { readPropNum, attrDieSize, resolveAttackerWeapon, resolveVirtualAttacks, actorMultiAttackGrant } = deps;
+  const { readPropNum, attrDieSize, resolveAttackerWeapon, resolveUnarmedStrike, resolveVirtualAttacks, actorMultiAttackGrant } = deps;
   const actor = tokenDoc?.actor;
   if (!actor) return null;
   return Object.freeze({
@@ -1380,8 +1381,8 @@ function buildAttackerSnapshot(tokenDoc, deps) {
     fumbleThreshold: readPropNum(actor, ["fumble_threshold"], 1),
     // `resolveAttackerWeapon` returns the weapon-shaped object DIRECTLY
     // (not wrapped in `{ weapon }`). Mirror snapshot.js buildWeaponBundle.
-    weapon: resolveAttackerWeapon(actor, { which: "main" }) ?? null,
-    offWeapon: resolveAttackerWeapon(actor, { which: "off" }) ?? null,
+    weapon: resolveAttackerWeapon(actor, { which: "main" }) ?? resolveUnarmedStrike?.(actor, "main") ?? null,
+    offWeapon: resolveAttackerWeapon(actor, { which: "off" }) ?? resolveUnarmedStrike?.(actor, "off") ?? null,
     // Multi-attack grant for the main weapon (mode "two-weapon-multi").
     multiAttack: (typeof actorMultiAttackGrant === "function"
       ? (actorMultiAttackGrant(actor, resolveAttackerWeapon(actor, { which: "main" }) ?? null) ?? null) : null),

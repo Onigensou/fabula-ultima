@@ -40,7 +40,7 @@ import { TurnUI } from "./turn-ui.js";
 import { holdPlateDrawer, notePlateAnswered } from "./director-player-hud.js";
 import { tabAlert, tabAlertClear } from "./tab-alert.js";
 import { requestTargeting } from "./target-picker.js";
-import { pickWeaponMode } from "./weapon-mode-picker.js";
+import { pickWeaponMode, pickSwingRanges, applySwingRanges } from "./weapon-mode-picker.js";
 import { pickSkill, gatherSkillsForActor, filterBySkillTypes } from "./skill-picker.js";
 import { pickItem } from "./item-picker.js";
 import { getLinkedSkillUuid, gatherConsumables, gatherCreatables, readActorIp } from "./item-resource.js";
@@ -51,7 +51,7 @@ import { applyNoxMassiveGate } from "./massive-keyword.js";
 import { applyStealLockExclusion } from "./steal-lock.js";
 import { isNoxServant } from "./nox-servant.js";
 import { freeActions } from "./free-actions.js";
-import { weightedModeBlock, weightedAttackCommandBlock } from "./weighted-rules.js";
+import { weightedModeBlock, weightedAttackCommandBlock, weaponsForMode } from "./weighted-rules.js";
 import { getNpcAttackItems } from "./actor-shape.js";
 import { buildUltimaMenuSpec } from "./domination.js";
 import { buildObjectiveMenuSpec } from "./objectives.js";
@@ -581,7 +581,7 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
   const grantLockedUuid = grant?.lockedTargetTokenUuid ?? null;
   const grantRange = String(grant?.weaponRange ?? "").trim().toLowerCase();
   const rangeOf = (w) => String(w?.range ?? "").trim().toLowerCase();
-  const matchesGrantRange = (w) => !grantRange || rangeOf(w) === grantRange;
+  const matchesGrantRange = (w) => !grantRange || rangeOf(w) === grantRange || !!w?.rangeChoice;
 
   const grantMain = matchesGrantRange(snap.weapon) ? snap.weapon : null;
   const grantOff  = matchesGrantRange(snap.offWeapon) ? snap.offWeapon : null;
@@ -661,15 +661,28 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
     return { cancelled: true, reason: "no targets" };
   }
 
+  // Melee or Ranged, per swing, for a weapon that can do both (Rocket Punch). Every swing
+  // is answered here, so the second pass needs no prompt of its own on the GM.
+  const swings = weaponsForMode(picked, { mainWeapon: grantMain, offWeapon: grantOff, multiAttack: snap.multiAttack ?? null, virtualAttacks });
+  let swingRanges = null;
+  if (swings.some((w) => w?.rangeChoice)) {
+    swingRanges = await raceCancel(pickSwingRanges({
+      director, weapons: swings, force: grantRange, externalCancel: cancelSentinel,
+      rangeBlock: { melee: attackRangeBlockedBy(token?.actor ?? null, "Melee"), ranged: attackRangeBlockedBy(token?.actor ?? null, "Ranged") },
+    }), cancelSentinel);
+    if (!swingRanges) return { cancelled: true, reason: "weapon-range-cancelled", picked };
+  }
+
   // Apply Covered range gate via the unified helper — preserves the
   // `.excluded` side-channel (Vanish overlay etc.). RAW Core p.70.
   // Reads the FILTERED arrays by the LOCAL index, so the range gate below and
   // the card describe the same weapon the GM will resolve.
-  const currentWeapon = localVirtualIdx != null
+  const chosenWeapon = localVirtualIdx != null
     ? virtualAttacks[localVirtualIdx]
     : (attackMode === "off" || attackMode === "two-weapon-off-first")
       ? grantOff
       : grantMain;
+  const currentWeapon = applySwingRanges([chosenWeapon], swingRanges)[0];
   // Range-class lockout (Snared blocks melee, Obscure blocks ranged) is now shown
   // INSIDE the weapon picker as a disabled, red-tagged row (see the rangeBlock
   // argument above) rather than refusing the action after the pick. A blocked row
@@ -800,6 +813,7 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
       command: "Attack",
       attackMode,
       targetUuids,
+      ...(swingRanges ? { swingRanges } : {}),
     },
   };
 }

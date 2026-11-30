@@ -33,7 +33,7 @@ import { canAffordItem, parseCost } from "./cost.js";
 import { getLinkedSkillUuid } from "../item-resource.js";
 import { isOutOfBattleOnlyItem } from "../field-only-items.js";
 import { protectExhausted } from "./reaction-brain.js";
-import { resolveAttackerWeapon, resolveVirtualAttacks, resolvePrimaryAttackWeapon, getTargetSideBlocks, escapeDlFacing } from "../snapshot.js";
+import { resolveAttackerWeapon, resolveUnarmedStrike, resolveVirtualAttacks, resolvePrimaryAttackWeapon, getTargetSideBlocks, escapeDlFacing } from "../snapshot.js";
 import { heldAllies, makeGrappleGuard, breakFreeChoice, holdFireSupport, noteBreakFreeDeclared, noteRedirect, installGrappleTracker, BREAK_FREE_NAME } from "./grapple-brain.js";
 import { isLockedUuidBlockedInCombat, targetableRows } from "../free-action-lock-gate.js";
 import { isNoxServant } from "../nox-servant.js";
@@ -131,6 +131,9 @@ export function resolveAttackMode(actorDoc) {
     if (resolveAttackerWeapon(actorDoc, { which: "off" })) return "off";
     const virtual = resolveVirtualAttacks(actorDoc);
     if (virtual?.length) return "virtual:0";
+    // Empty hands: the unarmed strike.
+    if (resolveUnarmedStrike(actorDoc, "main")) return "main";
+    if (resolveUnarmedStrike(actorDoc, "off")) return "off";
   } catch (e) {
     warn(`[SIM] resolveAttackMode threw for ${actorDoc?.name}`, e);
   }

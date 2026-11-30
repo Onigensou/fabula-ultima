@@ -872,6 +872,11 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
     { key: "accessory2", value: "Accessory 2" },
   ], { tooltip: "hide_item: take whatever the named EQUIPMENT SLOT currently holds. This is the mode that makes stripping another creature's gear authorable — the other two need to already know the item. A slot that is empty is a no-op, not an error: the target was already stripped, or fights bare-handed.", vis: HIDE_ITEM_VIS, defaultValue: "" }),
 
+  selectCol("hide_item_until", "Hide Item Until", [
+    { key: "",       value: "— (battle end)" },
+    { key: "action", value: "The free action it pays for is over (unequip only)" },
+  ], { tooltip: "hide_item: blank hides the item until battle end. 'action' only unequips it: it stays in the inventory, but the free action granted next cannot put it back on (Rocket Punch).", vis: HIDE_ITEM_VIS, defaultValue: "" }),
+
   // ── fields the ENGINE REQUIRES that this registry never declared ────────
   //
   // 🩸 Found 2026-09-23 by the step palette's invariant test: "every key a new

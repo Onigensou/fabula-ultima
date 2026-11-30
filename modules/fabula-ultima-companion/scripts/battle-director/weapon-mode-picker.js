@@ -77,6 +77,8 @@ const NO_HR_CHIP = { text: "No HR", tone: "danger" };
 // `rangeBlock` is plain data: { melee: reason|null, ranged: reason|null }.
 function blockReasonFor(weapon, rangeBlock) {
   if (!weapon || !rangeBlock) return null;
+  // A weapon that can go either way is only out when both ranges are.
+  if (weapon.rangeChoice) return (rangeBlock.melee && rangeBlock.ranged) ? rangeBlock.melee : null;
   const r = String(weapon.range ?? "").trim().toLowerCase();
   if (/ranged|distance/.test(r)) return rangeBlock.ranged ?? null;
   if (/melee/.test(r)) return rangeBlock.melee ?? null;
@@ -143,11 +145,13 @@ function metaLine(textParts, dicePill) {
   return dicePill ? `${line} <span class="check-attr">${dicePill}</span>` : line;
 }
 
+const rangeText = (w) => (w?.rangeChoice ? "Melee, Ranged" : (w?.range ?? ""));
+
 function weaponMeta(w) {
   if (!w) return "";
   return metaLine([
     escapeHtml(cleanList(w.damageType)),
-    escapeHtml(cleanList(w.range)),
+    escapeHtml(w.rangeChoice ? "Melee / Ranged" : cleanList(w.range)),
     escapeHtml(titleCase(w.skillTarget || DEFAULT_WEAPON_TARGET)),
   ], accuracyText(w));
 }
@@ -162,7 +166,7 @@ function pairMeta(first, second) {
   const b = accuracyText(second);
   return metaLine([
     escapeHtml(merge(first.damageType, second.damageType)),
-    escapeHtml(merge(first.range, second.range)),
+    escapeHtml(merge(rangeText(first), rangeText(second))),
     escapeHtml(titleCase(first.skillTarget || second.skillTarget || DEFAULT_WEAPON_TARGET)),
   ], a === b ? a : `${a} &rarr; ${b}`);
 }
@@ -351,6 +355,44 @@ export async function pickWeaponMode({ director, mainWeapon, offWeapon, allowTwo
     listHeight: "min(56vh, 440px)",  // consistent size across selector pickers
     zIndex: 96,
   });
+}
+
+/**
+ * Melee or Ranged for each swing made with a weapon that can do both (Rocket Punch).
+ * `weapons` = the swings in order. Returns one entry per swing ("Melee" | "Ranged" |
+ * null = the weapon's own range), or null when the player cancels. `force` ("melee" /
+ * "ranged": a free attack limited to one range) answers without asking.
+ */
+export async function pickSwingRanges({ director, weapons, rangeBlock = null, force = "", externalCancel = null }) {
+  const out = [];
+  const list = (weapons ?? []).filter(Boolean);
+  const forced = /rang/i.test(force) ? "Ranged" : /mel/i.test(force) ? "Melee" : null;
+  for (let i = 0; i < list.length; i++) {
+    const w = list[i];
+    if (!w.rangeChoice) { out.push(null); continue; }
+    const open = ["Melee", "Ranged"].filter((r) => !rangeBlock?.[r.toLowerCase()]);
+    if (forced || open.length === 1) { out.push(forced ?? open[0]); continue; }
+    const row = (value, icon) => ({
+      value, primary: value, imageUrl: safeUrl(w.imageUrl),
+      fallbackIcon: `<i class="fa-solid ${icon}" aria-hidden="true"></i>`,
+      secondary: metaLine([escapeHtml(cleanList(w.damageType)), escapeHtml(titleCase(w.skillTarget || DEFAULT_WEAPON_TARGET))], accuracyText(w)),
+    });
+    const picked = await pickFromList({
+      director,
+      title: list.length > 1 ? `${w.name}: Range (${i + 1}/${list.length})` : `${w.name}: Range`,
+      crumb: "Attack", verb: "Choose",
+      sections: [{ label: escapeHtml(w.name), hint: list.length > 1 ? `Swing ${i + 1} of ${list.length}` : null, items: [row("Melee", "fa-hand-fist"), row("Ranged", "fa-location-arrow")] }],
+      externalCancel, zIndex: 96,
+    });
+    if (!picked) return null;
+    out.push(picked);
+  }
+  return out;
+}
+
+/** The swing list with each picked range applied. */
+export function applySwingRanges(weapons, ranges) {
+  return (weapons ?? []).map((w, i) => (w?.rangeChoice && ranges?.[i] ? Object.freeze({ ...w, range: ranges[i] }) : w));
 }
 
 // Lifecycle delegates to the shared list-picker (the overlay now lives there,

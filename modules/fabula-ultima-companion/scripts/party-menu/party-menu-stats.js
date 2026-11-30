@@ -118,7 +118,7 @@ function takeRow(actor, p, S, [cat, label, icon]) {
 }
 
 // Crit chance on the character's main check: the main-hand weapon's two attributes,
-// or Improvised (Melee) — DEX + MIG — with nothing in hand.
+// or the Unarmed Strike (DEX + MIG) with nothing in hand.
 function critCheck(actor, p) {
   const w = wornItem(actor, "main");
   const wp = w?.system?.props ?? null;
@@ -126,7 +126,7 @@ function critCheck(actor, p) {
   const a = isWeapon ? String(wp.rolled_atr1).toUpperCase() : "DEX";
   const b = isWeapon ? String(wp.rolled_atr2 || wp.rolled_atr1).toUpperCase() : "MIG";
   const die = (x) => num(p[`${x.toLowerCase()}_current`], num(p[`${x.toLowerCase()}_base`], 8)) || 8;
-  return { label: isWeapon ? w.name : "Improvised weapon", a: [a, die(a)], b: [b, die(b)] };
+  return { label: isWeapon ? w.name : "Unarmed Strike", a: [a, die(a)], b: [b, die(b)] };
 }
 function critChance(chk, range, min) {
   let hit = 0;

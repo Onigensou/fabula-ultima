@@ -39,6 +39,7 @@ import { effectiveReductionPct, outgoingPct } from "../shared/stat-rules.js";
 import { bossStage } from "./boss-rules/boss-rules.js";
 import { companionOf } from "../shared/companion-rule.js";
 import { wornItem } from "../shared/equipped-gear.js";
+import { UNARMED_STRIKE_ID, isUnarmedUuid, unarmedShape, followsUnarmed, countsAsUnarmed, hasUnarmedStrike } from "../shared/unarmed.js";
 
 // snapshot.getBlockedActionLabels, registered by snapshot.js at load (it already
 // imports this module, so a static import back would be a cycle). Read by the
@@ -2106,6 +2107,38 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
           catch (_e) { return 0; }
           return item?.system?.props?.isEquipped === true ? 1 : 0;
         }
+        // USED_WEAPON_IS_UNARMED — the swing is an unarmed strike (an empty hand).
+        // USED_WEAPON_COUNTS_AS_UNARMED — that, or a weapon Greater Akromorphosis
+        // treats as one (Therion Ripper). Both 0 with no weapon threaded.
+        if (name === "USED_WEAPON_IS_UNARMED" || name === "USED_WEAPON_COUNTS_AS_UNARMED") {
+          const uuid = String(payload?.weaponUuid ?? "").trim();
+          if (!uuid) return 0;
+          let item = null;
+          try { item = foundry.utils.fromUuidSync?.(uuid) ?? fromUuidSync?.(uuid) ?? null; } catch (_e) { item = null; }
+          return countsAsUnarmed(uuid, item, { strict: name === "USED_WEAPON_IS_UNARMED" }) ? 1 : 0;
+        }
+        // CARRIER_WEAPON_ATTACK_DONE — creature_completes_attack: the attack is over (its
+        // last swing resolved) and it swung the weapon this skill is in. 1 / 0.
+        if (name === "CARRIER_WEAPON_ATTACK_DONE") {
+          const w = carrierWeaponOf(actor, skill);
+          if (!w || Number(payload?.attackPassesLeft ?? 0) > 0) return 0;
+          const used = Array.isArray(payload?.attackWeaponUuids) ? payload.attackWeaponUuids : [payload?.weaponUuid];
+          return used.includes(w.uuid) ? 1 : 0;
+        }
+        // UNARMED_CATEGORY_IS_<X> — the category of the actor's unarmed strikes right now.
+        if (name.startsWith("UNARMED_CATEGORY_IS_")) {
+          const fam = name.slice("UNARMED_CATEGORY_IS_".length).replace(/_/g, " ").toLowerCase().trim();
+          const { category, range } = unarmedShape(actor);
+          return (category === fam || aliasCategories(actor, category, range.toLowerCase()).includes(fam)) ? 1 : 0;
+        }
+        // TARGET_HAS_SHIELD / TARGET_HAS_MARTIAL_ARMOR — what the trigger SUBJECT wears.
+        if (name === "TARGET_HAS_SHIELD" || name === "TARGET_HAS_MARTIAL_ARMOR") {
+          const subject = _resolveActorByUuidSync(String(payload?.subjectActorUuid ?? "").trim());
+          if (!subject) return 0;
+          return (name === "TARGET_HAS_SHIELD"
+            ? hasEquippedItemOfType(subject, "shield")
+            : hasEquippedItemOfType(subject, "armor", { requireMartial: true })) ? 1 : 0;
+        }
         if (name.startsWith("USED_WEAPON_CATEGORY_IS_")) {
           const fam = name
             .slice("USED_WEAPON_CATEGORY_IS_".length)
@@ -3021,11 +3054,18 @@ function hasEquippedWeaponOfType(actor, weaponType) {
     // not families — so match against BOTH so HAS_RANGED_WEAPON /
     // HAS_MELEE_WEAPON work (via weapon_range) alongside HAS_ARCANE_WEAPON
     // and other family gates (via category).
-    const cat = weaponFamilyOf(item);
+    const follows = followsUnarmed(item) ? unarmedShape(actor) : null;
+    const cat = follows?.category ?? weaponFamilyOf(item);
     // A transforming weapon's active form may change its range (Lionheart Gun = Ranged).
-    const range = String(activeFormOverride(item, "weapon_range") ?? p.weapon_range ?? "").toLowerCase();
+    const range = String(follows?.range ?? activeFormOverride(item, "weapon_range") ?? p.weapon_range ?? "").toLowerCase();
     // Blade Adept-style alias: a melee dagger that also counts as a sword (weapon-alias.js)
     if (cat === wanted || range === wanted || aliasCategories(actor, cat, range).includes(wanted)) return true;
+  }
+  // An empty hand counts as an equipped unarmed strike (core p.129; shared/unarmed.js).
+  if (hasUnarmedStrike(actor)) {
+    const { category, range } = unarmedShape(actor);
+    const r = range.toLowerCase();
+    if (category === wanted || r === wanted || aliasCategories(actor, category, r).includes(wanted)) return true;
   }
   // "You are treated as having an <X> weapon equipped" (Red Tunic): a live
   // `counts_as_weapon_category` AE change whose comma-list names the family.
@@ -3064,6 +3104,13 @@ function usedWeaponIsOfType(payload, weaponType) {
   const uuid = String(payload?.weaponUuid ?? "").trim();
   if (!uuid) return false;
   const wanted = String(weaponType ?? "").toLowerCase();
+  if (isUnarmedUuid(uuid)) {
+    // The world item belongs to nobody: the category is the ATTACKER's.
+    const attacker = _resolveActorByUuidSync(String(payload?.sourceActorUuid ?? payload?.attackerActorUuid ?? ""));
+    const { category, range } = unarmedShape(attacker);
+    const r = range.toLowerCase();
+    return category === wanted || r === wanted || aliasCategories(attacker, category, r).includes(wanted);
+  }
   let item = null;
   try {
     item = foundry.utils.fromUuidSync?.(uuid) ?? fromUuidSync?.(uuid) ?? null;
@@ -3071,8 +3118,9 @@ function usedWeaponIsOfType(payload, weaponType) {
   const p = item?.system?.props ?? null;
   if (!p) return false;
   if (String(p.item_type ?? "").toLowerCase() !== "weapon") return false;
-  const cat = weaponFamilyOf(item);
-  const range = String(p.weapon_range ?? "").toLowerCase();
+  const follows = followsUnarmed(item) ? unarmedShape(item.parent) : null;
+  const cat = follows?.category ?? weaponFamilyOf(item);
+  const range = String(follows?.range ?? p.weapon_range ?? "").toLowerCase();
   return cat === wanted || range === wanted || aliasCategories(item?.parent ?? null, cat, range).includes(wanted);
 }
 
@@ -3225,7 +3273,10 @@ export function buildDamageBonusParts({ actor, weapon, hand = "main", attackGran
   // NPCs (no weapon_list / no main_hand): the pseudo-weapon's damageBonus IS
   // the attack's base damage, so attribute it to a named line (the attack name)
   // instead of letting it fall through to "Other (unattributed)" below.
-  if (!handName && weapon) {
+  if (weapon?.unarmed) {
+    // An empty hand's unarmed strike: its base is the world item's, buffs are listed below.
+    weaponBase = Number(globalThis.game?.items?.get?.(UNARMED_STRIKE_ID)?.system?.props?.damage_bonus ?? 0) || 0;
+  } else if (!handName && weapon) {
     weaponBase = aggregateTarget; // = weapon.damageBonus − grant
   }
   if (weaponBase !== 0 || handName) {

@@ -9845,17 +9845,20 @@ async function hideItemOnActor(row, ctx, actor) {
 
   // 2) Flag hidden + force isEquipped false. The flag drops it out of
   //    partitionInventory until battle-end cleanup restores it.
+  //    `hide_item_until: "action"` = unequip only: the item is kept out of the NEXT free
+  //    action's Equipment card, then FREE_ACTION_WINDOW gives it back (Rocket Punch).
+  const untilAction = String(row.hide_item_until ?? "").trim().toLowerCase() === "action";
   try {
     await item.update({
       "system.props.isEquipped": false,
-      "flags.fabula-ultima-companion.hiddenUntilBattleEnd": true,
+      "flags.fabula-ultima-companion.hiddenUntilBattleEnd": untilAction ? "action" : true,
     });
   } catch (e) {
     warn("skill-effects.hide_item: flag update threw", e);
     return { ok: false, reason: "update-threw" };
   }
 
-  log(`skill-effects.hide_item: ${actor.name} — "${item.name}" unequipped + hidden until battle end`);
+  log(`skill-effects.hide_item: ${actor.name} — "${item.name}" unequipped + hidden until ${untilAction ? "its free action is over" : "battle end"}`);
   return { ok: true, entry: { actor: actor.uuid, itemId: item.id, itemName: item.name } };
 }
 
@@ -9948,6 +9951,20 @@ async function applyConsumeItemEffect(row, ctx) {
     warn("skill-effects.consume_item: threw", e);
     return { ok: false, kind: "consume_item", reason: "threw" };
   }
+}
+
+// Gear unequipped with `hide_item_until: "action"` (Rocket Punch) comes back to the
+// inventory, unequipped, once the free action it paid for is over. The battle start / end
+// restore below is the safety net.
+export async function restoreActionHiddenItems(actor) {
+  const NS = "fabula-ultima-companion";
+  const upd = Array.from(actor?.items ?? [])
+    .filter((i) => i?.flags?.[NS]?.hiddenUntilBattleEnd === "action")
+    .map((i) => ({ _id: i.id, [`flags.${NS}.hiddenUntilBattleEnd`]: false }));
+  if (!upd.length) return 0;
+  await actor.updateEmbeddedDocuments("Item", upd);
+  log(`skill-effects.restoreActionHiddenItems: ${actor.name} — ${upd.length} item(s) back in the inventory`);
+  return upd.length;
 }
 
 // Counterpart to hide_item: bring back every item flagged `hiddenUntilBattleEnd`
