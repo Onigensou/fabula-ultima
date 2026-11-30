@@ -51,6 +51,19 @@ async function fight(tag, low) {
     rec.fairyMax = Number(t.actor?.system?.props?.max_hp); 
     rec.grace = Object.fromEntries(combat().map((a) => [a.name, !!a.effects.find((e) => e.name === "Fairy's Grace")]));
     rec.bake = Object.values(combat().find((a) => /Blanche/.test(a.name))?.effects.find((e) => e.name === "Fairy's Grace")?.flags?.[NS]?.reactionConfig?.effect_table ?? {}).find((r) => r.effect_label === "fg_heal")?.grant_amount;
+    if (tag === "C") {
+      const SE = await import(`/modules/${NS}/scripts/battle-director/skill-effects.js`); const DF = await import(`/modules/${NS}/scripts/battle-director/deferred-followups.js`);
+      const coll = DF.openFollowUpCollector(); rec.two = {};
+      for (const n of ["Keren", "Hina"]) {
+        const a = combat().find((x) => x.name.startsWith(n)); const tok = a.token ?? a.getActiveTokens?.(false, true)?.[0] ?? canvas.scene.tokens.find((x) => x.actor?.uuid === a.uuid);
+        await SE.applyDamageToTarget({ target: a, damage: Number(a.system.props.current_hp) + 40, affinity: "NA", resource: "hp", targetName: a.name, tokenUuid: tok?.uuid, deferFollowUps: coll });
+        rec.two[n] = Number(a.system.props.current_hp);
+      }
+      rec.two.chains = coll.length;
+      await DF.runCollectedFollowUps(coll); DF.closeFollowUpCollector(coll);
+      rec.two.kerenAfter = Number(combat().find((x) => x.name.startsWith("Keren")).system.props.current_hp);
+      await wait(1500); rec.two.fairyOnField = combat().some((x) => x.name === "Fairy" && Number(x.system.props.current_hp) > 0);
+    }
     if (low) { for (const a of combat()) if (/Keren|Blanche|Fairy/.test(a.name)) await a.update({ "system.props.current_hp": "5" }); rec.lowSet = true; }
   });
   try { await FUCompanion.api.experimental.sim.run({ enemies: [{ uuid: viper.uuid, quantity: 1 }], party: [hina.uuid, bl.uuid, ke.uuid], maxRounds: 2, reactions: low ? "apply" : "apply", guests: false, startingZp: 0, pace: "fast",
@@ -66,12 +79,14 @@ ok("only PCs carry the save", Object.entries(gr).filter(([n]) => /Hina|Blanche|K
 ok("heal uses the wearer's level (baked)", out.A.bake === String(20 + Number(hina.system.props.level)), out.A.bake);
 await fight("B", true);
 {
-  const dmg = (x, n) => x.lines.map((l) => l.match(new RegExp("Bile Spew: applied (\d+) dmg to " + n))).filter(Boolean).map((m) => Number(m[1]));
+  const dmg = (x, n) => x.lines.filter((l) => l.includes("Bile Spew: applied ") && l.includes(" dmg to " + n)).map((l) => Number(l.split("applied ")[1].split(" ")[0]));
   const a = dmg(out.A, "Fairy"), g = dmg(out.A, "King Gorger");
   ok("a multi-target hit deals the Fairy half", a.length >= 1 && g.length >= 1 && a[0] === Math.floor(g[0] / 2), { fairy: a, gorger: g });
   const saves = out.B.lines.filter((l) => /damage-reaction: .*Fairy's Grace/.test(l));
   ok("one save in the whole fight, even with several PCs at 5 HP", saves.length === 1, saves);
   ok("one party heal, undead Drakoza left out", out.B.lines.filter((l) => /fg_heal" applied 68/.test(l)).length === 1 && !out.B.lines.some((l) => /undead reversal/.test(l)));
 }
+out.C = {}; await fight("C", false);
+ok("two lethal hits in one attack: only the first is saved, one chain, Fairy leaves", out.C.two?.Keren === 1 && out.C.two?.Hina === 0 && out.C.two?.chains === 1 && out.C.two?.fairyOnField === false, out.C.two);
 console.log = oL;
 return out;
