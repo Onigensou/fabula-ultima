@@ -22,6 +22,7 @@ import { GACHA, log } from "./gacha-const.js";
 import * as Net from "./gacha-net.js";
 import * as UI from "./gacha-ui.js";
 import { playReveal, beginReveal, isPlaying, stop as stopFx } from "./gacha-fx.js";
+import { preloadClips } from "./gacha-fx-kit.js";
 import { closePanel } from "./gacha-panels.js";
 import * as Audio from "./gacha-audio.js";
 import * as Presence from "./gacha-presence.js";
@@ -94,6 +95,7 @@ async function open({ source = "api" } = {}) {
   }
   const ok = await UI.open({ source });
   if (!ok) return false;
+  preloadClips();   // ready before the first wish
 
   Audio.hold("machine");
   Presence.enter(listBanners()[0]?.id ?? null);

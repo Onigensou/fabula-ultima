@@ -24,6 +24,7 @@
 import { GACHA, log } from "./gacha-const.js";
 const MODULE_ID_SAFE = GACHA.MODULE_ID;
 import { beginReveal, playReveal, activeRoot, isPlaying, closeSoon, stop as stopFx } from "./gacha-fx.js";
+import { preloadClips } from "./gacha-fx-kit.js";
 import { sendCheer } from "./gacha-net.js";
 import * as Audio from "./gacha-audio.js";
 
@@ -108,6 +109,7 @@ export function onRemoteStart(payload) {
   if (busy || mode === "card") { W.phase = "card"; log(`Watch: results card only (${busy ?? "setting"})`); return; }
 
   W.phase = "callout";
+  preloadClips();   // the countdown is the head start
   showCallout({ auto: mode === "auto" });
   if (mode === "auto") W.timer = setTimeout(() => { if (W.phase === "callout") join(); }, GACHA.WATCH_COUNTDOWN_MS);
 }

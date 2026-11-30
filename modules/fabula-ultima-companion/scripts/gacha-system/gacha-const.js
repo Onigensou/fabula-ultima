@@ -149,27 +149,40 @@ export const PITY_FOUR = 10;
 export const PULL_SIZES = [1, 10];
 
 // ── Animation timing ────────────────────────────────────────────────────────
-// Durations in milliseconds, for the three-phase reveal: a treasure chest that
-// wiggles, bursts, reveals each prize in turn, then summarises.
+// The reveal: a treasure chest that wiggles, bursts, reveals each prize in turn,
+// then summarises. Every number below is the mockup approved on 2026-11-30
+// (E:/.../Resource/Animation/gacha-reveal-mockup). Change the mockup first.
 //
 // The HOLDS are the drama, not the motion. Lifted from the check-requester's
 // die decel (cr-api.js), whose `staggerMs` is commented `hold: "is this it?"` —
 // each pause has to feel like it might be the last one.
+export const FX_CLIP_BASE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/pixelfx/gacha/";
+
 export const FX = {
   // ── intro ──
   DARKEN:       320,
   CHEST_IN:     620,   // chest drops in
+  LAND_AT:      .62,   // ...and hits the floor this far through it
   CHEST_SETTLE: 260,
+  CHEST_SCALE:  3,     // whole multiple of the 104 px sprite
   WIGGLE:       380,   // one shake
   NUDGE:        300,   // a fake-out twitch — shorter than a real shake
   HOLDS:        [620, 780, 900],  // after wiggle 1, 2, 3 — escalating
-  BURST:        520,
+  // per shake: room glow, light leaking from the lid, motes pulled in on the hold
+  SHAKE_TINT:   [.22, .34, .48],
+  SEAM:         [.4, .7, 1],
+  MOTES:        [8, 16, 28],
+  CAM_PUSH:     .04,   // camera creep per shake
+  FREEZE:       110,   // 5-star only: the white frame before the lid goes
+  BEAM_SCALE:   1.15,
   WHITEOUT:     420,
 
-  // ── reveal, per rarity ──
+  // ── reveal ──
   SILHOUETTE_IN: 380,
+  PAUSE_FIVE:    280,  // 5-star only: the dark beat before the flash
   FLASH:         180,
-  REVEAL_HOLD:   { three: 750, four: 1000, five: 1600 },
+  STAR_GAP:       80,
+  FIREWORKS: [[420, 330, 0], [1500, 300, 260], [330, 560, 620], [1590, 560, 820]],  // x, y, delay
 
   // ── summary ──
   SUMMARY_IN:      420,
@@ -180,6 +193,16 @@ export const FX = {
   // chat receipt, and a single pull measured ~2s.
   RESULT_TIMEOUT: 20000,
 };
+
+// What each rarity buys (3, 4, 5-star). `hold` is a single wish, `holdTen` a x10.
+export const FX_TIER = [
+  { burstTint: .35, inhale: 130, burst: 520, burstCue: "normal",  burstSparks: 24, burstPower: 620, burstShake: [4, 200],
+    revealTint: .15, rays: 0,   pop: 1.9, revealSparks: 10, revealPower: 460, revealCue: "normal",  hold: 750,  holdTen: 560 },
+  { burstTint: .5,  inhale: 170, burst: 520, burstCue: "crystal", burstSparks: 48, burstPower: 760, burstShake: [8, 280],
+    revealTint: .3,  rays: .28, pop: 2.7, revealSparks: 26, revealPower: 640, revealCue: "crystal", hold: 1000, holdTen: 1000 },
+  { burstTint: .7,  inhale: 260, burst: 900, burstCue: "rare",    burstSparks: 96, burstPower: 920, burstShake: [16, 420],
+    revealTint: .6,  rays: .5,  pop: 3.6, revealSparks: 60, revealPower: 820, revealCue: "ssr",     hold: 1900, holdTen: 1900 },
+];
 
 /**
  * Chance that a roll wiggles ONE more time than its rarity earns.
