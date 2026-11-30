@@ -345,6 +345,7 @@ export function markPixel(img) {
  * paintings to fill. Never waits longer than `cap` for the file.
  */
 export async function fitPrize(img, src, max, cap = 1200) {
+  img.onerror = () => { img.style.visibility = "hidden"; };   // an empty plate, not a broken-image mark
   img.src = src;
   try {
     await Promise.race([img.decode(), new Promise((r) => setTimeout(r, cap))]);
