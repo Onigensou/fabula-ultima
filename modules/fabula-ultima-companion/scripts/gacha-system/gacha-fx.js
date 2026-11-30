@@ -25,16 +25,17 @@
 // longer, and the player never sees a wait.
 // ============================================================================
 
-import { FX, FAKEOUT_CHANCE, RARITY, bestRarity } from "./gacha-const.js";
+import { FX, FX_TIER, FAKEOUT_CHANCE, RARITY, bestRarity } from "./gacha-const.js";
 import {
-  FX_ROOT_ID, CHEST_SRC, CHEST_OPEN_SRC, DRAMA,
-  ensureFxStyle, phase, flush, emit, rankBurst, RANK_BURST, clearParticles,
-  rgba, mixHex, markPixel, TIER_TINT,
+  FX_ROOT_ID, CHEST_SRC, BACKDROP_SRC, TIER_TINT, TIER_PALE, TIER_KEY,
+  ensureFxStyle, phase, flush, hold, once, dispose, clip, Sparks, fitPrize,
+  preloadClips, mixHex, markPixel, reducedMotion,
 } from "./gacha-fx-kit.js";
 
 const SND = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/";
 const SFX = {
   start:   SND + "SE_SYS_Gacha_Start.ogg",       // the chest arrives
+  land:    SND + "Soundboard/Door1.ogg",         // ...and hits the floor
   // One per shake, escalating — the audio carries the same rising strain the
   // glow does, so a third wiggle is heard as bigger before it is seen.
   wiggle1: SND + "gacha_wiggle1.wav",
@@ -42,17 +43,16 @@ const SFX = {
   wiggle3: SND + "gacha_wiggle3.wav",
   whoosh:  SND + "SE_SYS_Gacha_goods_4.ogg",     // a prize slides in
   summary: SND + "SE_SYS_Gacha_ResultDef.ogg",   // the tally lands
-  // One cue per rarity on the reveal. A 4-star is not the top of the table but
-  // it is well clear of a 3-star, and sharing the 3-star cue flattened that.
-  rare:    SND + "success2.ogg",                 // 5-star
+  // Cues by rarity (FX_TIER in gacha-const.js): the burst and the reveal each
+  // say what they are, so a 4-star never sounds like a 3-star and a 5-star
+  // never plays the same cue twice.
+  rare:    SND + "success2.ogg",                 // 5-star burst
+  ssr:     SND + "SE_SYS_Gacha_itemget_SSR.ogg", // 5-star reveal
   crystal: SND + "SE_SYS_Gacha_Crystal.ogg",     // 4-star
   normal:  SND + "ItemGet.ogg",                  // 3-star
 };
-const VOL = { start: 0.75, wiggle1: 0.6, wiggle2: 0.7, wiggle3: 0.85,
-              whoosh: 0.6, summary: 0.75, rare: 0.8, crystal: 0.75, normal: 0.65 };
-
-// Which reveal cue each rarity earns.
-const REVEAL_CUE = { five: "rare", four: "crystal", three: "normal" };
+const VOL = { start: 0.75, land: 0.7, wiggle1: 0.6, wiggle2: 0.7, wiggle3: 0.85,
+              whoosh: 0.6, summary: 0.75, rare: 0.8, ssr: 1, crystal: 0.75, normal: 0.65 };
 
 // Local only: every client runs this animation, so broadcasting would stack one
 // copy of every cue per connected player.
@@ -104,6 +104,7 @@ export function beginReveal(count = 1) {
 
   stop();
   ensureFxStyle();
+  preloadClips();
 
   const state = { skip: false, done: false, timers: [], pending: [], results: null };
   let resolveResult;
@@ -112,16 +113,38 @@ export function beginReveal(count = 1) {
   const el = document.createElement("div");
   el.id = FX_ROOT_ID;
   el.innerHTML = `
+    <img class="gfx-bg" src="${BACKDROP_SRC}" alt="">
+    <div class="gfx-tint" data-tint></div>
+    <div class="gfx-vig" data-vig></div>
     <button class="gfx-skip" data-skip>Skip</button>
-    <div class="gfx-stage">
-      <div class="gfx-plinth"></div>
-      <div class="gfx-chest-glow" data-glow></div>
-      <img class="gfx-chest is-entering" data-chest src="${CHEST_SRC}" alt=""
-           style="--in-ms:${FX.CHEST_IN}ms">
-      <div class="gfx-beam" data-beam style="--burst-ms:${FX.BURST}ms"></div>
+    <div class="gfx-view" data-view>
+      <div class="gfx-cam" data-cam>
+        <div class="gfx-shadow"></div>
+        <div class="gfx-chbox" data-box><div class="gfx-ch" data-chest>
+          <img class="gfx-base" src="${CHEST_SRC}" alt="">
+          <svg>
+            <polygon data-hole points="13,51 60,71 93,53 47,35" fill="#120d16" opacity="0"/>
+            <polygon data-hole-light points="17,51 60,69 89,53 47,38" style="fill:var(--t)" opacity="0"/>
+          </svg>
+          <img class="gfx-lid" src="${CHEST_SRC}" alt="" data-lid>
+          <svg>
+            <defs><filter id="gfx-seam-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+            <g data-seam opacity="0">
+              <polyline points="13,51.5 60,71.5 93,53" fill="none" style="stroke:var(--t)" stroke-width="9" filter="url(#gfx-seam-blur)"/>
+              <polyline points="13,51.5 60,71.5 93,53" fill="none" stroke="#fff" stroke-width="1.6"/>
+            </g>
+          </svg>
+        </div></div>
+      </div>
+      <canvas class="gfx-sparks" width="960" height="540" data-sparks></canvas>
     </div>
-    <div class="gfx-white" data-white style="--white-ms:${FX.WHITEOUT}ms"></div>
+    <div class="gfx-white" data-white></div>
     <div class="gfx-counter" data-counter></div>`;
+
+  // Fit the 1920 x 1080 stage to this window; the backdrop fills the rest.
+  const refit = () => el.style.setProperty("--fit", Math.min(innerWidth / 1920, innerHeight / 1080));
+  refit();
+  window.addEventListener("resize", refit);
 
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add("is-on"));
@@ -131,7 +154,7 @@ export function beginReveal(count = 1) {
 
   _active = {
     state, el, resolveResult,
-    cleanup: () => window.removeEventListener("keydown", onKey),
+    cleanup: () => { window.removeEventListener("keydown", onKey); window.removeEventListener("resize", refit); },
   };
 
   run(el, state, resultPromise);
@@ -166,7 +189,8 @@ export function stop() {
   state.done = true;
   flush(state);
   cleanup?.();
-  el?.remove();
+  state.u?.sparks?.clear();
+  dispose(el);
   _active = null;
   // Watchers return to the map on this, and the roller frees the machine.
   try { Hooks.callAll("fuGachaRevealEnd", { byUserId: state.byUserId ?? null }); } catch {}
@@ -192,13 +216,46 @@ export const activeRoot = () => _active?.el ?? null;
 export const isPlaying = () => !!_active;
 
 // ── Sequence ────────────────────────────────────────────────────────────────
+// Stage pixels: the chest's foot stands at (960, 740), its mouth is at about
+// (958, 625), the prize is centred on (960, 430).
+const MOUTH = { x: 958, y: 625 };
+const CORE  = { x: 958, y: 612 };
+const PRIZE = { x: 960, y: 430 };
+
+/** The chest's own transform: 3x, foot on its box, anything extra about the foot. */
+const chestT = (extra = "") => `${extra} scale(${FX.CHEST_SCALE}) translate(-52px,-91px)`;
+
+const tierOf = (rarity) => Math.max(0, TIER_KEY.indexOf(rarity));
+const tint = (u, colour, amount) => { u.root.style.setProperty("--t", colour); u.tint.style.opacity = amount; };
+
+function camTo(u, zoom, ms) {
+  hold(u.cam, [{ transform: `scale(${u.zoom})` }, { transform: `scale(${zoom})` }], ms, { easing: "cubic-bezier(.2,.8,.3,1)" });
+  u.zoom = zoom;
+}
+
+function shakeScreen(u, px, ms) {
+  if (reducedMotion()) return;
+  once(u.root, [0, 1, 2, 3, 4, 5].map((i) => ({
+    translate: i === 5 ? "0 0" : `${(i % 2 ? 1 : -1) * px * (1 - i / 6)}px ${(i % 3 - 1) * px * .7 * (1 - i / 6)}px`,
+  })), ms);
+}
+
+/** The floor circle in this shake's colour, replacing the last one. */
+function setRune(u, i) {
+  const old = u.rune;
+  u.rune = clip(u.cam, `rune_${TIER_KEY[i]}`, { x: 960, y: 726, loop: true, scale: 1.8, zb: 0, zf: 0, opacity: .9 });
+  old?.stop();
+}
 
 async function run(el, state, resultPromise) {
-  const chest   = el.querySelector("[data-chest]");
-  const glow    = el.querySelector("[data-glow]");
-  const beam    = el.querySelector("[data-beam]");
-  const white   = el.querySelector("[data-white]");
-  const counter = el.querySelector("[data-counter]");
+  const q = (s) => el.querySelector(s);
+  const u = {
+    root: el, view: q("[data-view]"), cam: q("[data-cam]"), box: q("[data-box]"), ch: q("[data-chest]"),
+    lid: q("[data-lid]"), seam: q("[data-seam]"), hole: q("[data-hole]"), holeLight: q("[data-hole-light]"),
+    tint: q("[data-tint]"), vig: q("[data-vig]"), white: q("[data-white]"), counter: q("[data-counter]"),
+    sparks: new Sparks(q("[data-sparks]")), rune: null, zoom: 1, seamOn: 0,
+  };
+  state.u = u;
 
   // Skip lands wherever it is pressed and jumps to the summary, so you still
   // see what you got. It never aborts the whole thing.
@@ -211,21 +268,33 @@ async function run(el, state, resultPromise) {
     else state.jumpToSummary = true;   // outcome not in yet; summary runs on arrival
   };
   state.onSkip = onSkip;
-  el.querySelector("[data-skip]").addEventListener("click", onSkip);
+  q("[data-skip]").addEventListener("click", onSkip);
 
   // ── INTRO ───────────────────────────────────────────────────────────────
   sfx("start");
-  await phase(FX.DARKEN + FX.CHEST_IN, state);
-  chest.classList.remove("is-entering");
-  chest.classList.add("is-idle");
-  await phase(FX.CHEST_SETTLE, state);
+  u.ch.style.opacity = 0;
+  u.ch.style.transform = chestT();
+  await phase(FX.DARKEN, state);
+  u.ch.style.opacity = 1;
+  once(u.box, [
+    { transform: "translateY(-420px) scale(.9,1.1)", offset: 0, easing: "cubic-bezier(.5,0,1,.6)" },
+    { transform: "translateY(0) scale(1.1,.86)", offset: FX.LAND_AT, easing: "ease-out" },
+    { transform: "translateY(-26px) scale(.97,1.03)", offset: .8, easing: "ease-in" },
+    { transform: "none", offset: 1 },
+  ], FX.CHEST_IN);
+  await phase(FX.CHEST_IN * FX.LAND_AT, state);
+  if (!state.skip) { sfx("land"); u.sparks.dust(22); shakeScreen(u, 6, 200); }
+  await phase(FX.CHEST_IN * (1 - FX.LAND_AT) + FX.CHEST_SETTLE, state);
+  if (state.done) return;
 
   // Wait for the engine. Bounded, so a lost reply cannot strand the screen.
+  u.box.classList.add("is-idle");
   const payload = await Promise.race([
     resultPromise,
     new Promise((r) => { state.timers.push(setTimeout(() => r(null), FX.RESULT_TIMEOUT)); }),
   ]);
   if (state.done) return;
+  u.box.classList.remove("is-idle");
   if (!payload) { stop(); return; }
 
   const results = payload.results;
@@ -233,214 +302,242 @@ async function run(el, state, resultPromise) {
   state.bannerName = payload.bannerName;   // titles the summary
   state.byUserId = payload.byUserId ?? null;
   addByline(el, payload, results.length);
+  for (const r of results) { const i = new Image(); i.src = r.img; }   // warm the icons during the shakes
 
-  if (state.jumpToSummary || state.skip) { showSummary(el, state, results); return; }
+  const skipped = () => {
+    if (state.done) return true;
+    if (state.jumpToSummary || state.skip) { showSummary(el, state, results); return true; }
+    return false;
+  };
+  if (skipped()) return;
 
-  const best  = bestRarity(results.map((r) => r.rarity));
-  const drama = DRAMA[best];
-  const plan  = wigglePlan(best);
-
-  chest.classList.remove("is-idle");
-
-  const box = () => chest.getBoundingClientRect();
+  const best = tierOf(bestRarity(results.map((r) => r.rarity)));
+  const plan = wigglePlan(TIER_KEY[best]);
 
   // ── the honest shakes ──
   for (let i = 0; i < plan.real; i++) {
-    if (state.skip) break;
-
-    chest.style.setProperty("--wig-ms", `${FX.WIGGLE}ms`);
-    chest.classList.remove("is-wiggling");
-    void chest.offsetWidth;                 // restart the animation
-    chest.classList.add("is-wiggling");
-
-    sfx(`wiggle${Math.min(i + 1, 3)}`);
-
-    // The glow climbs blue -> purple -> gold BY SHAKE NUMBER, never by the
-    // outcome. Tinting it from the final rarity spoiled the result on shake one.
-    glow.style.setProperty("--gfx-strain-tint",
-      rgba(TIER_TINT[Math.min(i, TIER_TINT.length - 1)], 0.85));
-
-    // Strain builds with each shake: the chest looks progressively more loaded,
-    // which is the visual half of "surely it goes now".
-    const strain = (i + 1) / 3;
-    glow.style.opacity = String(0.25 + strain * 0.55);
-    glow.style.transform = `translate(-50%, 0) scale(${0.85 + strain * 0.3})`;
-
-    const r = box();
-    emit(el, {
-      x: r.left + r.width / 2, y: r.bottom - r.height * 0.15,
-      n: 4 + i * 3, up: 90, spreadX: 130, size: [2, 5],
-      tints: ["#e8d5a3", "#c6ae87", "#fff3c4"], dur: [420, 760],
-    });
-
-    // The rank climb, on top of the dust: blue stays quiet, purple pops, gold
-    // detonates. Fired from the chest's middle rather than its base — this is
-    // the thing inside surging, not the box scuffing the floor.
-    rankBurst(el, {
-      x: r.left + r.width / 2, y: r.top + r.height * 0.45,
-      tint: TIER_TINT[Math.min(i, TIER_TINT.length - 1)],
-      spec: RANK_BURST[Math.min(i, RANK_BURST.length - 1)],
-    });
-
-    await phase(FX.WIGGLE, state);
-    chest.classList.remove("is-wiggling");
-    // THE hold. Longer each time — every one has to read as possibly the last.
-    await phase(FX.HOLDS[Math.min(i, FX.HOLDS.length - 1)], state);
+    await shakeOnce(u, state, i);
+    if (skipped()) return;
   }
-
-  // ── the fake-out ──
-  // A stall, not a shake. No escalated cue: the climactic wiggle sound is
-  // reserved for a roll that actually earned it, so hearing it always means
-  // something. The nudge gets the FIRST cue at low volume — present, but
-  // audibly smaller than any real shake, so it can never be misread upward.
-  if (plan.fake && !state.skip) {
-    chest.style.setProperty("--nudge-ms", `${FX.NUDGE}ms`);
-    chest.classList.remove("is-nudging");
-    void chest.offsetWidth;
-    chest.classList.add("is-nudging");
-    sfxAt("wiggle1", 0.15);
-
-    // The light half-shifts toward the next tier and falls back, matching the
-    // motion: it reaches for the promotion and does not get there.
-    const from = TIER_TINT[Math.min(plan.real - 1, TIER_TINT.length - 1)];
-    const to   = TIER_TINT[Math.min(plan.real,     TIER_TINT.length - 1)];
-    const held = Number(glow.style.opacity || 0);
-    glow.style.setProperty("--gfx-strain-tint", rgba(mixHex(from, to, 0.5), 0.85));
-    glow.style.opacity = String(Math.min(1, held + 0.06));
-    setTimeout(() => {
-      glow.style.setProperty("--gfx-strain-tint", rgba(from, 0.85));
-      glow.style.opacity = String(held);
-    }, FX.NUDGE);
-
-    const r = box();
-    emit(el, {
-      x: r.left + r.width / 2, y: r.bottom - r.height * 0.15,
-      n: 3, up: 60, spreadX: 90, size: [2, 4],
-      tints: ["#c6ae87", "#e8d5a3"], dur: [380, 620],
-    });
-
-    await phase(FX.NUDGE, state);
-    chest.classList.remove("is-nudging");
-    await phase(FX.HOLDS[Math.min(plan.real, FX.HOLDS.length - 1)], state);
+  if (plan.fake) {
+    await fakeOut(u, state, plan.real);
+    if (skipped()) return;
   }
-
-  if (state.skip) { showSummary(el, state, results); return; }
-
-  // ── BURST ───────────────────────────────────────────────────────────────
-  sfx(best === "five" ? "rare" : "normal");
-  if (CHEST_OPEN_SRC) chest.src = CHEST_OPEN_SRC;
-
-  const r = box();
-  beam.classList.add("is-on");
-  emit(el, {
-    x: r.left + r.width / 2, y: r.top + r.height * 0.35,
-    n: drama.particles + 20, up: 620, spreadX: 300, drift: 220,
-    size: [3, 10], dur: [700, 1500],
-    tints: ["#ffd479", "#fff3c4", "#ffffff", drama.tint],
-  });
-  chest.animate(
-    [{ transform: "translateX(-50%) scale(1)" },
-     { transform: "translateX(-50%) scale(1.14) translateY(6px)", offset: .3 },
-     { transform: "translateX(-50%) scale(1)" }],
-    { duration: FX.BURST, easing: "cubic-bezier(.2,.9,.3,1)", fill: "both" }
-  );
-
-  await phase(FX.BURST, state);
-  if (state.skip) { showSummary(el, state, results); return; }
-
-  white.classList.add("is-on");
-  await phase(FX.WHITEOUT, state);
-  if (state.skip) { showSummary(el, state, results); return; }
+  await openChest(u, state, best);
+  if (skipped()) return;
+  await whiteOut(u, state, best);
+  if (skipped()) return;
 
   // ── REVEAL ──────────────────────────────────────────────────────────────
-  el.querySelector(".gfx-stage")?.remove();
-  beam.remove();
-  clearParticles(el);   // the burst spray outlives the whiteout otherwise
-
   for (let i = 0; i < results.length; i++) {
-    if (state.skip) break;
-    counter.textContent = results.length > 1 ? `${i + 1} / ${results.length}` : "";
-    await revealOne(el, state, results[i], i === 0 ? white : null);
+    u.counter.textContent = results.length > 1 ? `${i + 1} / ${results.length}` : "";
+    await revealOne(u, state, results[i], i === 0, results.length > 1);
+    if (skipped()) return;
   }
 
   showSummary(el, state, results);
 }
 
-/** One prize: silhouette slides in, flashes, and is revealed. */
-async function revealOne(el, state, prize, whiteToClear) {
-  const d = DRAMA[prize.rarity] ?? DRAMA.three;
-  const c = RARITY[prize.rarity] ?? RARITY.three;
+/**
+ * One honest shake. Colour, light and sound all climb by SHAKE NUMBER, never by
+ * the outcome: tinting from the final rarity spoiled the result on shake one.
+ */
+async function shakeOnce(u, state, i) {
+  const c = TIER_TINT[i];
+  once(u.ch, [0, -11, 9, -6, 3, 0].map((d, k) => ({
+    offset: [0, .18, .42, .66, .85, 1][k], transform: chestT(`rotate(${d}deg)`),
+  })), FX.WIGGLE, { easing: "cubic-bezier(.3,.1,.3,1)" });
+  sfx(`wiggle${i + 1}`);
 
-  // The previous prize's spray can outlive its own slot — a 3-star holds for
-  // 750ms while its particles run to 1200 — so it would rain over this one.
-  clearParticles(el);
+  // Strain: the glow, the light leaking from the lid, the dark around it and
+  // the camera all press in a little more each time. "Surely it goes now."
+  tint(u, c, FX.SHAKE_TINT[i]);
+  setRune(u, i);
+  hold(u.seam, [{ opacity: u.seamOn }, { opacity: FX.SEAM[i] }], 220);
+  u.seamOn = FX.SEAM[i];
+  camTo(u, 1 + FX.CAM_PUSH * (i + 1), FX.WIGGLE + 120);
+  u.vig.style.opacity = .45 + .15 * (i + 1);
+  once(u.lid, [{ transform: "none" }, { transform: `translateY(${-1 - i}px) rotate(${1 + i}deg)`, offset: .4 }, { transform: "none" }], FX.WIGGLE);
+  u.sparks.dust(8 + i * 5);
 
-  const wrap = document.createElement("div");
-  wrap.className = "gfx-reveal";
-  wrap.style.setProperty("--ray", d.tint);
-  wrap.style.setProperty("--rayGlow", rgba(d.tint, 0.55));
-  wrap.innerHTML = `
-    ${d.rays ? `<div class="gfx-rays" data-rays></div>` : ""}
-    ${d.ring ? `<div class="gfx-ring" data-ring></div>` : ""}
-    <div class="gfx-prize">
-      <img class="gfx-prize-img is-sliding" data-img src="${prize.img}" alt=""
-           style="--slide-ms:${FX.SILHOUETTE_IN}ms">
-      <div class="gfx-prize-name" data-name>${esc(prize.name)}</div>
-      <div class="gfx-prize-stars" data-stars>${"★".repeat(c.stars)}</div>
-      ${typeof prize.featured === "boolean" ? `<div class="gfx-prize-side${prize.featured ? "" : " is-filler"}" data-side>${
-        prize.featured ? "Featured set!" : "Filler set · the next 5★ is guaranteed featured"}</div>` : ""}
-    </div>`;
-  el.appendChild(wrap);
-
-  const img = wrap.querySelector("[data-img]");
-  markPixel(img);
-  sfx("whoosh");   // rides the slide, not the flash
-
-  // Clearing the whiteout while the silhouette is already sliding is what makes
-  // the first prize feel like it came OUT of the flash rather than after it.
-  if (whiteToClear) {
-    whiteToClear.classList.remove("is-on");
-    whiteToClear.classList.add("is-off");
-    setTimeout(() => whiteToClear.remove(), 460);
+  // The rank climb. Blue is the floor every roll starts from, so it stays quiet
+  // and the two climbs above it read as climbs.
+  if (i) {
+    clip(u.cam, `pop_${TIER_KEY[i]}`, { ...CORE, scale: i === 2 ? 2.4 : 1.6 });
+    if (i === 2) shakeScreen(u, 7, 260);
+    u.sparks.ring(i === 2 ? 42 : 18, CORE.x, CORE.y, c, i === 2 ? 620 : 380);
   }
+  await phase(FX.WIGGLE, state);
+  if (state.skip) return;
 
-  await phase(FX.SILHOUETTE_IN, state);
-  if (state.skip) { wrap.remove(); return; }
-
-  // Flash: the silhouette becomes the item.
-  //
-  // `is-sliding` STAYS. Its animation has fill:both, so it is what holds the
-  // image at centre; removing it drops the element back to the base rule's
-  // translateX(-70vw) and the prize vanishes off-screen the instant it lights.
-  img.classList.add("is-lit");
-  wrap.querySelector("[data-rays]")?.classList.add("is-on");
-  wrap.querySelector("[data-ring]")?.classList.add("is-on");
-  if (d.shake) { el.classList.add("is-shaking"); setTimeout(() => el.classList.remove("is-shaking"), 400); }
-
-  const r = img.getBoundingClientRect();
-  emit(el, {
-    x: r.left + r.width / 2, y: r.top + r.height / 2,
-    n: d.particles, up: 240, spreadX: 420, drift: 260,
-    size: [3, 9], dur: [560, 1200],
-    tints: [d.tint, "#fff3c4", "#ffffff"],
-  });
-  sfx(REVEAL_CUE[prize.rarity] ?? "normal");
-
-  await phase(FX.FLASH, state);
-  wrap.querySelector("[data-name]")?.classList.add("is-on");
-  wrap.querySelector("[data-stars]")?.classList.add("is-on");
-  wrap.querySelector("[data-side]")?.classList.add("is-on");
-
-  await phase(FX.REVEAL_HOLD[prize.rarity] ?? FX.REVEAL_HOLD.three, state);
-
-  wrap.animate([{ opacity: 1 }, { opacity: 0 }],
-    { duration: 200, easing: "ease-in", fill: "both" })
-    .finished.catch(() => {}).finally(() => wrap.remove());
-  await phase(180, state);
+  // THE hold. Longer each time — every one has to read as possibly the last.
+  const ms = FX.HOLDS[i];
+  u.sparks.gather(FX.MOTES[i], ms, c, 952, 625);
+  once(u.seam, [{ opacity: u.seamOn }, { opacity: u.seamOn * .45 }, { opacity: u.seamOn }], ms);
+  await phase(ms, state);
 }
 
 /**
- * Whose wish this is, top-left, for the whole reveal. Everyone sees it: on a
+ * The fake-out: a stall, not a shake. No escalated cue — the climactic wiggle
+ * sound is reserved for a roll that earned it. The light half-shifts toward the
+ * next tier and falls back: it reaches for the promotion and does not get there.
+ */
+async function fakeOut(u, state, n) {
+  const from = TIER_TINT[n - 1], to = TIER_TINT[n];
+  once(u.ch, [[0, 0], [.28, -7], [.44, -6.2], [1, 0]].map(([offset, d]) => ({ offset, transform: chestT(`rotate(${d}deg)`) })),
+    FX.NUDGE, { easing: "cubic-bezier(.25,.75,.4,1)" });
+  sfxAt("wiggle1", 0.15);
+  u.root.style.setProperty("--t", mixHex(from, to, .5));
+  u.sparks.dust(4);
+  await phase(FX.NUDGE, state);
+  u.root.style.setProperty("--t", from);
+  await phase(FX.HOLDS[n], state);
+}
+
+/** Inhale, (5-star: freeze), and the lid kicks open in the prize's own colour. */
+async function openChest(u, state, b) {
+  const c = TIER_TINT[b], T = FX_TIER[b];
+  tint(u, c, T.burstTint);
+  hold(u.ch, [{ transform: chestT() }, { transform: chestT("scale(1.07,.88)") }], T.inhale, { easing: "ease-in" });
+  if (b) u.sparks.gather(b * 14, T.inhale, c, 952, 625);
+  await phase(T.inhale, state);
+  if (state.skip) return;
+
+  if (b === 2) {
+    u.ch.style.filter = "brightness(0) invert(1)";
+    u.vig.style.opacity = 1;
+    await phase(FX.FREEZE, state);
+    if (state.skip) return;
+    u.ch.style.filter = "";
+    u.vig.style.opacity = .5;
+  }
+
+  sfx(T.burstCue);
+  u.hole.setAttribute("opacity", 1);
+  u.holeLight.setAttribute("opacity", 1);
+  u.seam.style.display = "none";
+  hold(u.lid, [{ transform: "none" }, { transform: "translate(5px,-6px) rotate(31deg)", offset: .5 }, { transform: "translate(4px,-4px) rotate(26deg)" }],
+    260, { easing: "cubic-bezier(.2,.9,.3,1)" });
+  hold(u.ch, [{ transform: chestT("scale(1.07,.88)") }, { transform: chestT("scale(.95,1.08)"), offset: .35 }, { transform: chestT() }], 320);
+  clip(u.cam, `pillar_${TIER_KEY[b]}`, { x: 958, y: 630, scale: FX.BEAM_SCALE });
+  u.sparks.spray(T.burstSparks, MOUTH.x, MOUTH.y, c, TIER_PALE[b], T.burstPower);
+  camTo(u, u.zoom + .05 + b * .03, 420);
+  shakeScreen(u, T.burstShake[0], T.burstShake[1]);
+  if (b === 2) clip(u.cam, "pop_five", { ...CORE, scale: 3 });
+  await phase(T.burst, state);
+}
+
+async function whiteOut(u, state, b) {
+  u.white.style.background = `radial-gradient(circle at 50% 56%, #fff 0%, ${TIER_PALE[b]} 40%, ${TIER_TINT[b]} 125%)`;
+  hold(u.white, [{ opacity: 0 }, { opacity: 1, offset: .55 }, { opacity: 1 }], FX.WHITEOUT);
+  await phase(FX.WHITEOUT, state);
+  dispose(u.cam);
+  if (state.skip) return;   // the summary is already up and owns the lights
+  u.sparks.clear();   // the burst spray outlives the whiteout otherwise
+  u.tint.style.opacity = 0;
+  u.vig.style.opacity = .6;
+}
+
+/** One prize: silhouette slides in, flashes, and is revealed. */
+async function revealOne(u, state, prize, first, many) {
+  const k = tierOf(prize.rarity), c = TIER_TINT[k], T = FX_TIER[k];
+  const stars = (RARITY[prize.rarity] ?? RARITY.three).stars;
+
+  // The previous prize's sparks can outlive its own slot and rain over this one.
+  u.sparks.clear();
+  u.sparks.cv.classList.add("is-behind");
+
+  const wrap = document.createElement("div");
+  wrap.className = "gfx-reveal";
+  wrap.style.setProperty("--t", c);
+  wrap.innerHTML = `<div class="gfx-rays"></div><div class="gfx-plate"><div class="gfx-tile"></div><img class="is-dark" alt=""></div>`;
+  u.view.appendChild(wrap);
+  const img = wrap.querySelector("img"), plate = wrap.querySelector(".gfx-plate"), rays = wrap.querySelector(".gfx-rays");
+  const gone = () => { if (!state.skip && !state.done) return false; dispose(wrap); return true; };
+
+  plate.style.visibility = "hidden";   // until the icon has its size
+  await fitPrize(img, prize.img, 344);
+  if (gone()) return;
+  plate.style.visibility = "";
+
+  // Clearing the whiteout while the silhouette is already sliding is what makes
+  // the first prize feel like it came OUT of the flash rather than after it.
+  if (first) {
+    for (const a of u.white.getAnimations()) a.cancel();
+    once(u.white, [{ opacity: 1 }, { opacity: 0 }], 420, { easing: "ease-in" });
+  }
+  sfx("whoosh");   // rides the slide, not the flash
+  hold(plate, [{ transform: "translateX(-1350px) scale(.9)" }, { transform: "none" }], FX.SILHOUETTE_IN, { easing: "cubic-bezier(.15,.75,.25,1)" });
+  await phase(FX.SILHOUETTE_IN, state);
+  if (gone()) return;
+
+  if (k === 2) {
+    u.vig.style.opacity = 1;
+    once(img, [{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(.95)" }], FX.PAUSE_FIVE);
+    u.sparks.gather(24, FX.PAUSE_FIVE, c, PRIZE.x, PRIZE.y, .3);
+    await phase(FX.PAUSE_FIVE, state);
+    if (gone()) return;
+    u.vig.style.opacity = .4;
+  }
+
+  // Flash: the silhouette becomes the item.
+  img.classList.remove("is-dark");
+  tint(u, c, T.revealTint);
+  hold(wrap.querySelector(".gfx-tile"), [{ opacity: 0 }, { opacity: 1 }], 140);
+  once(plate, [{ transform: "scale(1.18)", filter: "brightness(3)" }, { transform: "none", filter: "none" }], 320, { easing: "cubic-bezier(.2,.9,.3,1.2)" });
+  if (k && !reducedMotion()) {
+    hold(rays, [{ opacity: 0, transform: "scale(.6)" }, { opacity: T.rays, transform: "scale(1)" }], 700);
+    rays.animate([{ rotate: "0deg" }, { rotate: "360deg" }], { duration: 16000, iterations: Infinity });
+  }
+  clip(wrap, `pop_${TIER_KEY[k]}`, { ...PRIZE, scale: T.pop, zf: 2 });
+  if (k === 2) {
+    clip(wrap, "sun_five", { ...PRIZE, loop: true, scale: 4.2, zf: 1, opacity: .85 });
+    for (const [x, y, delay] of FX.FIREWORKS) {
+      state.timers.push(setTimeout(() => {
+        if (!state.done && wrap.isConnected) clip(wrap, "fw_five", { x, y, scale: 1.5, zb: 0, zf: 1 });
+      }, delay));
+    }
+    shakeScreen(u, 12, 380);
+  }
+  u.sparks.spray(T.revealSparks, PRIZE.x, PRIZE.y, c, TIER_PALE[k], T.revealPower);
+  sfx(T.revealCue);
+  await phase(FX.FLASH, state);
+  if (gone()) return;
+
+  const text = document.createElement("div");
+  text.innerHTML = `
+    <div class="gfx-ribbon"><span>${esc(prize.name)}</span></div>
+    <div class="gfx-stars">${"<i>★</i>".repeat(stars)}</div>
+    ${typeof prize.featured === "boolean" ? `<div class="gfx-prize-side${prize.featured ? "" : " is-filler"}">${
+      prize.featured ? "Featured set!" : "Filler set · the next 5★ is guaranteed featured"}</div>` : ""}`;
+  wrap.appendChild(text);
+  fitName(text.querySelector(".gfx-ribbon span"));
+  hold(text.querySelector(".gfx-ribbon"), [{ transform: "scaleX(0)", opacity: 0 }, { transform: "none", opacity: 1 }], 260, { easing: "cubic-bezier(.2,.8,.3,1)" });
+  [...text.querySelectorAll(".gfx-stars i")].forEach((s, i) => hold(s, [
+    { opacity: 0, transform: "scale(2.6) rotate(-25deg)" },
+    { opacity: 1, transform: "scale(.9)", offset: .7 },
+    { opacity: 1, transform: "none" },
+  ], 240, { delay: 90 + i * FX.STAR_GAP }));
+  const side = text.querySelector(".gfx-prize-side");
+  if (side) hold(side, [{ opacity: 0 }, { opacity: 1 }], 260, { delay: 500 });
+
+  await phase(many ? T.holdTen : T.hold, state);
+  if (gone()) return;
+
+  hold(wrap, [{ opacity: 1 }, { opacity: 0 }], 200);
+  u.tint.style.opacity = 0;
+  await phase(180, state);
+  dispose(wrap);
+}
+
+/** A name too long for the ribbon shrinks instead of running off it. */
+function fitName(span) {
+  const w = span?.offsetWidth ?? 0;
+  if (w > 1500) span.style.fontSize = `${Math.max(30, Math.floor(60 * 1500 / w))}px`;
+}
+
+/**
+ * Whose wish this is, top-centre, for the whole reveal. Everyone sees it: on a
  * shared machine the first question is always "who pulled that?".
  */
 function addByline(el, payload, count) {
@@ -463,37 +560,41 @@ function showSummary(el, state, results) {
   flush(state);
   sfx("summary");
 
-  el.querySelectorAll(".gfx-reveal, .gfx-stage, .gfx-white, .gfx-counter").forEach((n) => n.remove());
+  const u = state.u;
+  u.sparks.clear();
+  for (const n of el.querySelectorAll(".gfx-reveal, .gfx-cam, .gfx-white, .gfx-counter")) dispose(n);
   el.querySelector("[data-skip]")?.remove();
-  clearParticles(el, { fade: 200 });   // and nothing rains onto the summary
+  u.tint.style.opacity = 0;
+  u.vig.style.opacity = .7;
 
-  // Titled with the banner it came from. Absolutely positioned rather than a
-  // flex child, so it sits at the top of the SCREEN and the grid stays centred
-  // on the same axis it already used — adding a row would have shunted it down.
-  const title = state.bannerName
-    ? `<div class="gfx-summary-title">${esc(state.bannerName)}</div>`
-    : "";
+  const dusk = document.createElement("div");
+  dusk.className = "gfx-dusk";
+  el.appendChild(dusk);
+  u.view.classList.add("is-summary");
 
   const wrap = document.createElement("div");
   wrap.className = "gfx-summary";
   wrap.innerHTML = `
-    ${title}
-    <div class="gfx-summary-grid${results.length > 5 ? "" : " is-few"}"
-         style="--stagger:${FX.SUMMARY_STAGGER}ms">
+    ${state.bannerName ? `<div class="gfx-summary-title">${esc(state.bannerName)}</div>` : ""}
+    <div class="gfx-summary-grid${results.length > 5 ? "" : " is-few"}">
       ${results.map((p, i) => {
         const c = RARITY[p.rarity] ?? RARITY.three;
         return `
-          <div class="gfx-card" style="--i:${i};--cc:${c.color};--ccGlow:${rgba(c.color, .5)}">
+          <div class="gfx-card${p.rarity === "three" ? "" : " is-hi"}${p.rarity === "five" ? " is-five" : ""}"
+               style="--t:${c.color};--d:${(.9 + i * FX.SUMMARY_STAGGER / 1000).toFixed(2)}s">
             <img src="${p.img}" alt="">
             <div class="gfx-card-name">${esc(p.name)}</div>
             <div class="gfx-card-stars">${"★".repeat(c.stars)}</div>
           </div>`;
       }).join("")}
     </div>
-    <div class="gfx-anykey" style="animation-delay:${results.length * FX.SUMMARY_STAGGER + 300}ms,
-         ${results.length * FX.SUMMARY_STAGGER + 700}ms">— Press Any Button —</div>`;
-  el.appendChild(wrap);
+    <div class="gfx-anykey">Press Any Button</div>`;
+  u.view.appendChild(wrap);
   wrap.querySelectorAll("img").forEach(markPixel);
+  [...wrap.querySelectorAll(".gfx-card")].forEach((card, i) => hold(card, [
+    { opacity: 0, transform: "translateY(-46px) scale(.9)" },
+    { opacity: 1, transform: "none" },
+  ], FX.SUMMARY_IN, { delay: i * FX.SUMMARY_STAGGER, easing: "cubic-bezier(.2,.8,.3,1)" }));
 
   // Nobody here to dismiss it: the roller has already left (closeSoon).
   if (state.autoClose) setTimeout(() => { if (_active?.state === state) stop(); }, state.autoClose);
@@ -501,7 +602,7 @@ function showSummary(el, state, results) {
   // Dismiss on anything, but not on the click that opened this — a stray
   // mouseup from the Skip press would otherwise close it instantly.
   setTimeout(() => {
-    if (!_active) return;
+    if (_active?.state !== state) return;
     const bye = () => stop();
     el.addEventListener("click", bye, { once: true });
     window.addEventListener("keydown", bye, { once: true });

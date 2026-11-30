@@ -1,38 +1,45 @@
 // ============================================================================
 // Gacha System — Reveal FX kit
 // ----------------------------------------------------------------------------
-// Everything the three-phase reveal draws with: its stylesheet, its particle
-// emitter, and the timing helper the phases await on. gacha-fx.js owns the
-// sequence; this owns the materials.
+// Everything the three-phase reveal draws with: its stylesheet, the effect clip
+// player, the particle canvas and the timing helper the phases await on.
+// gacha-fx.js owns the sequence; this owns the materials. Every tunable number
+// lives in gacha-const.js (FX / FX_TIER), copied from the approved mockup.
+//
+// COLOUR RULE. Nothing here is gold unless the prize is. The chest's glow, rune
+// circle and pops follow the SHAKE NUMBER; the burst, whiteout and reveal follow
+// the RARITY. Dust is grey. (Before 2026-11-30 the beam, spray, dust and
+// whiteout were gold for every result, which read as a 5-star.)
 //
 // Performance rules, same as the rest of the system:
 //   * animate transform / opacity / filter only — never layout properties
-//   * particles are capped, WAAPI-driven, and remove themselves
+//   * every animation and clip is ended by dispose() before its node leaves the
+//     page: an un-cancelled fill stays on the document timeline, serviced every
+//     frame, until a full garbage collection (to-do 13)
+//   * one canvas for all particles; its frame loop runs only while some are alive
 //   * orchestration uses timers, never rAF: rAF stalls on a background tab and
 //     has left this codebase's overlays wedged before
 // ============================================================================
 
-import { RARITY, MAP_OVERLAY_LAYERS } from "./gacha-const.js";
+import { FX_CLIP_BASE, RARITY, MAP_OVERLAY_LAYERS } from "./gacha-const.js";
 import { ensureTheme } from "./gacha-theme.js";
 
 export const FX_ROOT_ID = "gacha-fx";
 const STYLE_ID = "gacha-fx-style";
 
-// PLACEHOLDER, pending a final choice of chest art. Swapping it is this one
-// line; CHEST_OPEN_SRC below takes the open-lid frame when there is one, and is
-// swapped in automatically at the burst.
-//
-// Whatever replaces it wants a TRANSPARENT background — the earlier
-// icons/containers/chest/*.webp tiles bake in sky and sand, which reads as a
-// floating rectangle on the dark gradient.
+// Split into lid and body by two clip-paths, so it can open. The cut line is in
+// the sprite's own 104 x 91 pixels; new art needs a new line (SEAM and the two
+// polygons in the stylesheet).
 export const CHEST_SRC = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Gold_Chest.png";
-export const CHEST_OPEN_SRC = null;   // when set, swapped in at the burst
+export const BACKDROP_SRC = `${FX_CLIP_BASE}gacha_reveal_backdrop.jpg`;
 
-/** Per-rarity drama. Higher rarity buys more of everything. */
-export const DRAMA = {
-  three: { rays: 0,  particles: 14, shake: 0,   glow: 0.35, ring: false, tint: RARITY.three.color },
-  four:  { rays: 10, particles: 26, shake: 0,   glow: 0.60, ring: true,  tint: RARITY.four.color },
-  five:  { rays: 18, particles: 46, shake: 1,   glow: 1.00, ring: true,  tint: RARITY.five.color },
+/** The tier's colour, by SHAKE NUMBER during the shakes and by rarity after. */
+export const TIER_TINT = [RARITY.three.color, RARITY.four.color, RARITY.five.color];
+export const TIER_PALE = ["#dbe7ff", "#f1deff", "#fff3cc"];
+export const TIER_KEY = ["three", "four", "five"];
+
+export const reducedMotion = () => {
+  try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
 };
 
 // ── timing ──────────────────────────────────────────────────────────────────
@@ -75,153 +82,234 @@ export function mixHex(a, b, t) {
   return `#${[m(ar, br), m(ag, bg), m(ab, bb)].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
+/** An animation that HOLDS its last frame. dispose() is what ends it. */
+export const hold = (el, frames, ms, opts = {}) =>
+  el.animate(frames, { duration: ms, fill: "both", easing: "ease-out", ...opts });
+/** An animation that lets go when it finishes. */
+export const once = (el, frames, ms, opts = {}) => el.animate(frames, { duration: ms, ...opts });
+
+/** Cancel everything a node holds (its own and its children's), then remove it. */
+export function dispose(node) {
+  if (!node) return;
+  stopClips(node);
+  try { for (const a of node.getAnimations?.({ subtree: true }) ?? []) a.cancel(); } catch {}
+  node.remove();
+}
+
+// ── effect clips (pixelfx, exported per rarity) ─────────────────────────────
+// Each clip is up to three VP9-alpha layers: back (under), front and light
+// (over). The light layer carries real alpha, not black-on-add: a blend mode
+// would show as a black box inside any layer that is scaled or faded.
+
+const CLIP = {             // [width, height, anchorX, anchorY]
+  pillar: [864, 900, .5, .8067],
+  rune:   [408, 300, .5, .8],
+  pop:    [336, 324, .5, .5],
+  sun:    [384, 384, .5, .5],
+  fw:     [480, 496, .5, .4032],
+};
+const LAYERS = {
+  pillar_three: "fl", pillar_four: "fl", pillar_five: "bfl",
+  rune_three: "bfl", rune_four: "bfl", rune_five: "bfl",
+  pop_three: "fl", pop_four: "fl", pop_five: "fl",
+  sun_five: "fl", fw_five: "bfl",
+};
+const LAYER_NAME = { b: "back", f: "front", l: "light" };
+const fileOf = (key, l) => `pxfx_gacha_${key}_${LAYER_NAME[l]}.webm`;
+
+const blobs = new Map();   // file -> object URL
+let preloading = null;
+
 /**
- * The colour the chest glows on each successive shake.
- *
- * Indexed by SHAKE NUMBER, never by the outcome. The wiggle count is already
- * the tell; if the glow were tinted from the final rarity it would spoil the
- * result on the very first shake — a 5-star chest would come up gold before the
- * player had been given anything to wonder about.
+ * Fetch every clip once, so the first wish does not start its beam late. Called
+ * when a machine opens or a watch call-out appears, not at login. A clip that
+ * is missing here simply streams from its URL; one that fails draws nothing.
  */
-export const TIER_TINT = [RARITY.three.color, RARITY.four.color, RARITY.five.color];
+export function preloadClips() {
+  if (preloading || reducedMotion()) return preloading ?? Promise.resolve();
+  const files = Object.entries(LAYERS).flatMap(([k, ls]) => [...ls].map((l) => fileOf(k, l)));
+  for (const src of [BACKDROP_SRC, CHEST_SRC]) { const i = new Image(); i.src = src; }
+  let failed = 0;
+  preloading = Promise.all(files.map(async (f) => {
+    try {
+      const r = await fetch(FX_CLIP_BASE + f);
+      if (!r.ok) throw new Error(r.status);
+      blobs.set(f, URL.createObjectURL(await r.blob()));
+    } catch { failed++; }
+  })).then(() => { if (failed) preloading = null; });   // try the missing ones again next time
+  return preloading;
+}
+
+/**
+ * Play a clip with its anchor at (x, y) in stage pixels.
+ * @returns {{stop(ms?:number):void}}
+ */
+export function clip(parent, key, { x, y, scale = 1, loop = false, zb = 1, zf = 7, opacity = 1 } = {}) {
+  const dims = CLIP[key.split("_")[0]];
+  if (!parent || !dims || reducedMotion()) return { stop() {} };
+  const [w, h, ax, ay] = dims;
+  const vids = [];
+  for (const l of LAYERS[key]) {
+    const f = fileOf(key, l);
+    const v = document.createElement("video");
+    v.className = "gfx-clip";
+    v.muted = true; v.playsInline = true; v.loop = loop;
+    v.disablePictureInPicture = true;
+    Object.assign(v.style, {
+      left: `${x - w * scale * ax}px`, top: `${y - h * scale * ay}px`,
+      width: `${w * scale}px`, height: `${h * scale}px`,
+      zIndex: l === "b" ? zb : zf, opacity,
+    });
+    v.onerror = () => endClip(v);
+    if (!loop) v.onended = () => endClip(v);
+    v.src = blobs.get(f) ?? FX_CLIP_BASE + f;
+    parent.appendChild(v);
+    v.play().catch(() => {});
+    vids.push(v);
+  }
+  return {
+    stop(ms = 300) {
+      for (const v of vids) { v.style.opacity = 0; setTimeout(() => endClip(v), ms); }
+    },
+  };
+}
+
+/** Let go of a clip: an element removed while playing keeps decoding. */
+function endClip(v) {
+  v.onerror = v.onended = null;
+  try { v.pause(); v.removeAttribute("src"); v.load(); } catch {}
+  v.remove();
+}
+export function stopClips(root) {
+  if (root?.matches?.("video.gfx-clip")) endClip(root);
+  for (const v of root?.querySelectorAll?.("video.gfx-clip") ?? []) endClip(v);
+}
 
 // ── particles ───────────────────────────────────────────────────────────────
 
+const rnd = (a, b) => a + Math.random() * (b - a);
+
 /**
- * Spray particles from a point, in viewport coordinates.
- *
- * Fixed-position nodes appended to the FX root rather than to the emitting
- * element: the emitter usually lives inside something with its own transform,
- * and a child would be dragged around by it mid-flight.
+ * One canvas for every spark, at half resolution over the 1920 x 1080 stage.
+ * The frame loop starts with the first particle and stops with the last one.
  */
-export function emit(root, {
-  x, y, n = 20, tints = ["#ffd479", "#fff3c4", "#ffffff"],
-  spreadX = 220, up = 320, drift = 120, size = [3, 8], dur = [520, 1100], delay = 0,
-} = {}) {
-  if (!root) return;
+export class Sparks {
+  constructor(canvas) {
+    this.cv = canvas;
+    this.g = canvas.getContext("2d");
+    this.list = [];
+    this.raf = 0;
+    this.last = 0;
+    this.off = reducedMotion();
+  }
 
-  for (let i = 0; i < n; i++) {
-    const p = document.createElement("div");
-    p.className = "gfx-particle";
-    const s = size[0] + Math.random() * (size[1] - size[0]);
-    Object.assign(p.style, {
-      left: `${x}px`, top: `${y}px`,
-      width: `${s}px`, height: `${s}px`,
-      background: tints[(Math.random() * tints.length) | 0],
+  add(n, make) {
+    if (this.off) return;
+    n = Math.round(n);
+    for (let i = 0; i < n; i++) {
+      this.list.push({ x: 0, y: 0, vx: 0, vy: 0, g: 0, r: 4, life: .7, t: 0, c: "#fff", drag: 1, a: 1, ...make(i, n) });
+    }
+    if (!this.raf && this.list.length) { this.last = 0; this.raf = requestAnimationFrame((t) => this.frame(t)); }
+  }
+
+  /** Grey, kicked off the floor. Never tinted: it is dirt, not a tell. */
+  dust(n) {
+    this.add(n, () => ({ x: 960 + rnd(-130, 130), y: rnd(722, 742), vx: rnd(-190, 190), vy: rnd(-130, -20), g: 240, r: rnd(4, 9), life: rnd(.4, .8), c: "#a9a6b8", flat: true, a: .55 }));
+  }
+  /** Fountain out of a point, in the tier's colour. */
+  spray(n, x, y, c, pale, power) {
+    this.add(n, () => {
+      const a = -Math.PI / 2 + rnd(-.9, .9), s = rnd(.35, 1) * power;
+      return { x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 900, r: rnd(4, 11), life: rnd(.7, 1.4), c: Math.random() < .7 ? c : Math.random() < .5 ? pale : "#fff" };
     });
-    root.appendChild(p);
+  }
+  /** Pulled in to a point over `ms`. */
+  gather(n, ms, c, x, y, tinted = .75) {
+    this.add(n, (i, m) => {
+      const a = rnd(0, 6.28), d = rnd(260, 480);
+      return { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * .75, to: { x, y }, t: -i / m * ms / 1000 * .7, r: rnd(4, 8), life: rnd(.3, .55), c: Math.random() < tinted ? c : "#fff" };
+    });
+  }
+  /** Thrown evenly in every direction. Angles are strided: random ones clump. */
+  ring(n, x, y, c, power) {
+    this.add(n, (k, m) => {
+      const a = k / m * 6.28 + rnd(0, .15), s = power * rnd(.6, 1.1);
+      return { x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, drag: .94, r: rnd(4, 10), life: rnd(.5, .9), c: Math.random() < .7 ? c : "#fff" };
+    });
+  }
 
-    const dx = (Math.random() - 0.5) * spreadX;
-    const rise = up * (0.55 + Math.random() * 0.75);
-    const fall = rise + drift * (0.5 + Math.random());
-    const d = dur[0] + Math.random() * (dur[1] - dur[0]);
+  clear() {
+    this.list.length = 0;
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    this.g?.clearRect(0, 0, this.cv.width, this.cv.height);
+  }
 
-    p.animate(
-      [
-        { opacity: 1, transform: "translate(-50%,-50%) translate(0,0) scale(1)" },
-        { opacity: 1, transform: `translate(-50%,-50%) translate(${dx * 0.6}px, ${-rise}px) scale(.9)`, offset: 0.45 },
-        { opacity: 0, transform: `translate(-50%,-50%) translate(${dx}px, ${fall - rise}px) scale(.25)` },
-      ],
-      { duration: d, delay: delay + Math.random() * 120, easing: "cubic-bezier(.2,.6,.35,1)", fill: "both" }
-    ).finished.catch(() => {}).finally(() => p.remove());
+  frame(now) {
+    this.raf = 0;
+    if (!this.cv.isConnected) { this.list.length = 0; return; }
+    const dt = this.last ? Math.max(0, Math.min(.05, (now - this.last) / 1000)) : 0;
+    this.last = now;
+    const g = this.g;
+    g.globalAlpha = 1;
+    g.clearRect(0, 0, this.cv.width, this.cv.height);
+    g.globalCompositeOperation = "lighter";
+    const keep = [];
+    for (const p of this.list) {
+      p.t += dt;
+      if (p.t < 0) { keep.push(p); continue; }
+      const u = p.t / p.life;
+      if (u >= 1) continue;
+      let cx, cy;
+      if (p.to) { const e = u * u; cx = p.x + (p.to.x - p.x) * e; cy = p.y + (p.to.y - p.y) * e; }
+      else {
+        const k = Math.pow(p.drag, dt * 60);
+        p.vy = (p.vy + p.g * dt) * k; p.vx *= k;
+        p.x += p.vx * dt; p.y += p.vy * dt; cx = p.x; cy = p.y;
+      }
+      const al = (p.to ? Math.min(1, u * 3) : 1 - u * u) * 1;
+      const r = p.r * (1 - u * .55) / 2;
+      g.globalAlpha = al * p.a;
+      g.fillStyle = p.c;
+      g.beginPath(); g.arc(cx / 2, cy / 2, Math.max(.4, r), 0, 7); g.fill();
+      if (!p.flat) { g.globalAlpha = al * .22; g.beginPath(); g.arc(cx / 2, cy / 2, r * 3, 0, 7); g.fill(); }
+      keep.push(p);
+    }
+    this.list = keep;
+    if (keep.length) this.raf = requestAnimationFrame((t) => this.frame(t));
+    else g.clearRect(0, 0, this.cv.width, this.cv.height);
   }
 }
 
-/**
- * Drop every particle still in flight, fading rather than snapping.
- *
- * Particles are parented to the FX ROOT, not to the stage or the prize wrap,
- * which is what lets them survive a transform-bearing ancestor mid-flight. The
- * cost is that tearing a phase down leaves its particles hanging in the NEXT
- * one — the burst's spray runs up to 1.6s and was still falling through the
- * first prize. Every phase boundary calls this, so each phase owns its own.
- *
- * The fade is a second opacity animation rather than a cancel(). Cancelling
- * drops the particle back to its spawn point for one frame before removal,
- * which reads as the whole spray jumping inward.
- */
-export function clearParticles(root, { fade = 140 } = {}) {
-  if (!root) return;
-  for (const n of root.querySelectorAll(".gfx-particle, .gfx-shock")) {
-    if (n.dataset.clearing) continue;
-    n.dataset.clearing = "1";
-    const cur = Number(getComputedStyle(n).opacity) || 1;
-    n.animate([{ opacity: cur }, { opacity: 0 }], { duration: fade, fill: "forwards" })
-      .finished.catch(() => {}).finally(() => n.remove());
-  }
+// ── images ──────────────────────────────────────────────────────────────────
+
+/** Small sprites upscale to mush; snap those to nearest-neighbour. */
+export function markPixel(img) {
+  if (!img) return;
+  const apply = () => img.classList.toggle("is-pixel", img.naturalWidth > 0 && img.naturalWidth < 256);
+  if (img.complete) apply();
+  else img.addEventListener("load", apply, { once: true });
 }
 
-// ── rank-climb burst ────────────────────────────────────────────────────────
-
 /**
- * How hard the chest pops when the strain climbs a rank, indexed by SHAKE.
- *
- * Blue is deliberately empty. It is the floor every roll starts from, so a
- * burst there would dramatise the ABSENCE of a climb as though it were one,
- * and the two escalations above it would lose the contrast that makes them
- * read as escalations at all. The drama has to start from a quiet.
- *
- * Carries no information the wiggle count has not already given away, so it
- * cannot spoil a roll — it only makes the tell hit harder.
+ * Size a prize icon to its plate: sprites by a WHOLE multiple (12x at most),
+ * paintings to fill. Never waits longer than `cap` for the file.
  */
-export const RANK_BURST = [
-  null,                                                                   // blue
-  { n: 18, radius: 165, size: [3, 7],  dur: [420, 760],  shock: false },  // purple
-  { n: 42, radius: 290, size: [4, 12], dur: [520, 1000], shock: true  },  // gold
-];
-
-/**
- * Radial pop from a point — the chest releasing pressure as it gains a rank.
- *
- * Deliberately NOT the emit() fountain. That one is gravity-bound dust kicked
- * off the base, and it reads as the chest being physically jostled; this has
- * to read as the thing INSIDE getting stronger, so it throws evenly in every
- * direction and decelerates outward instead of arcing back down.
- */
-export function rankBurst(root, { x, y, tint, spec } = {}) {
-  if (!root || !spec) return;
-
-  if (spec.shock) {
-    const w = document.createElement("div");
-    w.className = "gfx-shock";
-    // `color`, not border-color: the border and both glows all read currentColor.
-    Object.assign(w.style, { left: `${x}px`, top: `${y}px`, color: rgba(tint, 0.9) });
-    root.appendChild(w);
-    w.animate(
-      [
-        { opacity: 0.95, transform: "translate(-50%,-50%) scale(.15)" },
-        { opacity: 0,    transform: `translate(-50%,-50%) scale(${spec.radius / 55})` },
-      ],
-      { duration: 620, easing: "cubic-bezier(.15,.75,.3,1)", fill: "both" }
-    ).finished.catch(() => {}).finally(() => w.remove());
-  }
-
-  for (let i = 0; i < spec.n; i++) {
-    const p = document.createElement("div");
-    p.className = "gfx-particle";
-    const s = spec.size[0] + Math.random() * (spec.size[1] - spec.size[0]);
-    Object.assign(p.style, {
-      left: `${x}px`, top: `${y}px`,
-      width: `${s}px`, height: `${s}px`,
-      background: Math.random() < 0.62 ? tint : "#fff3c4",
-    });
-    root.appendChild(p);
-
-    // Angles are STRIDED, not purely random. Random angles clump, and the bald
-    // patches read as the burst having misfired rather than as randomness.
-    const a = ((i + Math.random() * 0.85) / spec.n) * Math.PI * 2;
-    const r = spec.radius * (0.55 + Math.random() * 0.6);
-    const d = spec.dur[0] + Math.random() * (spec.dur[1] - spec.dur[0]);
-
-    p.animate(
-      [
-        { opacity: 1, transform: "translate(-50%,-50%) translate(0,0) scale(1)" },
-        { opacity: 1, transform: `translate(-50%,-50%) translate(${Math.cos(a) * r * 0.55}px, ${Math.sin(a) * r * 0.55}px) scale(.95)`, offset: 0.4 },
-        { opacity: 0, transform: `translate(-50%,-50%) translate(${Math.cos(a) * r}px, ${Math.sin(a) * r + 26}px) scale(.2)` },
-      ],
-      { duration: d, delay: Math.random() * 70, easing: "cubic-bezier(.1,.7,.3,1)", fill: "both" }
-    ).finished.catch(() => {}).finally(() => p.remove());
-  }
+export async function fitPrize(img, src, max, cap = 1200) {
+  img.src = src;
+  try {
+    await Promise.race([img.decode(), new Promise((r) => setTimeout(r, cap))]);
+  } catch {}
+  const fit = () => {
+    const m = Math.max(img.naturalWidth, img.naturalHeight);
+    const px = m > 0 && m < 256;
+    const k = px ? Math.min(12, Math.max(1, Math.floor(max / m))) : m ? max / m : 0;
+    img.classList.toggle("is-pixel", px);
+    img.style.width = `${k ? img.naturalWidth * k : max}px`;
+    img.style.height = `${k ? img.naturalHeight * k : max}px`;
+  };
+  fit();
+  if (!img.naturalWidth) img.addEventListener("load", fit, { once: true });
 }
 
 // ── stylesheet ──────────────────────────────────────────────────────────────
@@ -232,36 +320,31 @@ const CSS = `
    while the GM Screen sits at 99 — at the old 80 all three punched through. */
 #${FX_ROOT_ID} {
   position: fixed; inset: 0; z-index: 200;
-  display: flex; align-items: center; justify-content: center;
   overflow: hidden; user-select: none;
   /* Opaque, not a scrim: the reveal takes the whole screen. */
-  background:
-    radial-gradient(ellipse at 50% 42%, #3b3550 0%, #241f33 45%, #14111f 100%);
+  background: #14111f;
+  --t: #8b86a8;   /* the tier colour; grey until the first shake */
   opacity: 0; transition: opacity 320ms ease-out;
 }
 #${FX_ROOT_ID}.is-on { opacity: 1; }
 #${FX_ROOT_ID} * { box-sizing: border-box; }
-#${FX_ROOT_ID} img { border: 0 !important; outline: 0 !important; background: transparent; }
+#${FX_ROOT_ID} img { border: 0 !important; outline: 0 !important; background: transparent; max-width: none; }
 
-.gfx-particle {
-  position: absolute; border-radius: 50%; pointer-events: none; z-index: 6;
-  box-shadow: 0 0 8px currentColor; will-change: transform, opacity;
-}
+/* Full-window layers: they fill whatever shape the window is. */
+.gfx-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+.gfx-tint { position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(ellipse 60% 70% at 50% 60%, var(--t), transparent 72%); }
+.gfx-vig { position: absolute; inset: 0; z-index: 2; opacity: .45; transition: opacity .4s;
+  background: radial-gradient(ellipse at 50% 56%, transparent 26%, #05040a 88%); }
+.gfx-white { position: absolute; inset: 0; z-index: 10; opacity: 0; pointer-events: none; }
 
-/* Shockwave for the top rank climb. Sized by the animation's scale, so the
-   base ring stays small and cheap — 110px is the unscaled diameter.
-
-   The glow is not decoration. A bare 3px border thins out as the ring scales
-   and, at the opacity it is already fading through, the tint muddies to brown
-   against the dark field — it read as a drawn circle rather than as energy.
-   Bleeding the colour outward keeps it reading as gold the whole way out. */
-.gfx-shock {
-  position: absolute; z-index: 5; pointer-events: none;
-  width: 110px; height: 110px; margin: 0;
-  border-radius: 50%; border: 4px solid currentColor;
-  box-shadow: 0 0 26px currentColor, inset 0 0 16px currentColor;
-  will-change: transform, opacity;
-}
+/* The 1920 x 1080 stage everything else is laid out on, scaled to fit. */
+.gfx-view { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; z-index: 3;
+  transform: translate(-50%, -50%) scale(var(--fit, 1)); font-family: Signika, sans-serif; }
+.gfx-cam { position: absolute; inset: 0; transform-origin: 960px 640px; }
+.gfx-sparks { position: absolute; inset: 0; width: 1920px; height: 1080px; pointer-events: none; z-index: 9; }
+.gfx-sparks.is-behind { z-index: 7; }   /* never over the prize icon */
+video.gfx-clip { position: absolute; max-width: none; pointer-events: none; transition: opacity .3s; border: 0; background: transparent; }
 
 /* ── skip ─────────────────────────────────────────────────────────────── */
 /* width:auto is NOT redundant. Foundry ships a bare button rule setting width
@@ -280,190 +363,45 @@ const CSS = `
 .gfx-skip:hover { background: #fffaec; transform: translateY(-1px); }
 
 /* ── intro: chest ─────────────────────────────────────────────────────── */
-.gfx-stage { position: relative; width: min(560px, 70vw); height: min(560px, 70vh); }
-
-.gfx-plinth {
-  position: absolute; left: 50%; bottom: 22%;
-  width: 300px; height: 74px; transform: translateX(-50%);
-  border-radius: 50%; z-index: 1;
-  background: radial-gradient(ellipse at 50% 50%, rgba(196,166,110,.55) 0%, rgba(120,96,52,0) 70%);
-}
-
-.gfx-chest {
-  position: absolute; left: 50%; bottom: 26%; z-index: 3;
-  width: 210px; height: 210px; object-fit: contain;
-  transform: translateX(-50%);
-  transform-origin: 50% 88%;
-  filter: drop-shadow(0 14px 22px rgba(0,0,0,.6));
-}
-/* Registered so the tint can TRANSITION. A bare custom property snaps, and the
-   glow needs to slide blue → purple → gold across the shakes (and half-way back
-   again on a nudge) rather than cutting between them. */
-@property --gfx-strain-tint {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: rgba(255, 214, 120, 0);
-}
-
-/* Strain: rises with each wiggle so the chest looks increasingly loaded. */
-.gfx-chest-glow {
-  position: absolute; left: 50%; bottom: 24%; z-index: 2;
-  width: 300px; height: 300px; transform: translate(-50%, 0);
-  border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, var(--gfx-strain-tint, rgba(255,214,120,.9)) 0%, rgba(255,214,120,0) 62%);
-  opacity: 0;
-  transition: opacity 260ms ease-out, transform 260ms ease-out,
-              --gfx-strain-tint 300ms ease-out;
-}
-
-@keyframes gfx-chest-in {
-  0%   { opacity: 0; transform: translateX(-50%) translateY(-180px) scale(.7); }
-  70%  { opacity: 1; transform: translateX(-50%) translateY(14px)   scale(1.04); }
-  100% { opacity: 1; transform: translateX(-50%) translateY(0)      scale(1); }
-}
-.gfx-chest.is-entering { animation: gfx-chest-in var(--in-ms,620ms) cubic-bezier(.2,.9,.3,1.2) both; }
-
-@keyframes gfx-idle {
-  0%,100% { transform: translateX(-50%) translateY(0)    scale(1); }
-  50%     { transform: translateX(-50%) translateY(-5px) scale(1.012); }
-}
-.gfx-chest.is-idle { animation: gfx-idle 2.4s ease-in-out infinite; }
-
-/* One shake. Pokeball-style: over, back, over, settle. */
-@keyframes gfx-wiggle {
-  0%   { transform: translateX(-50%) rotate(0deg); }
-  18%  { transform: translateX(-50%) rotate(-11deg); }
-  42%  { transform: translateX(-50%) rotate(9deg); }
-  66%  { transform: translateX(-50%) rotate(-6deg); }
-  85%  { transform: translateX(-50%) rotate(3deg); }
-  100% { transform: translateX(-50%) rotate(0deg); }
-}
-.gfx-chest.is-wiggling { animation: gfx-wiggle var(--wig-ms,380ms) cubic-bezier(.3,.1,.3,1) both; }
-
-/* The FAKE-OUT nudge. It must never be mistakable for a real shake: it starts
-   in the same direction, stalls partway as though the energy died, and falls
-   back WITHOUT crossing to the other side. A real wiggle swings through -11 to
-   +9; this one barely reaches -7 and never goes positive. The feeling wanted is
-   "huh — I thought that was going to go" and not "it went, and I got nothing". */
-@keyframes gfx-nudge {
-  0%   { transform: translateX(-50%) rotate(0deg); }
-  28%  { transform: translateX(-50%) rotate(-7deg); }
-  44%  { transform: translateX(-50%) rotate(-6.2deg); }   /* the stall */
-  100% { transform: translateX(-50%) rotate(0deg); }
-}
-.gfx-chest.is-nudging { animation: gfx-nudge var(--nudge-ms,300ms) cubic-bezier(.25,.75,.4,1) both; }
-
-/* ── intro: burst ─────────────────────────────────────────────────────── */
-.gfx-beam {
-  position: absolute; left: 50%; bottom: 34%; z-index: 4;
-  width: 120px; height: 0; transform: translateX(-50%);
-  transform-origin: 50% 100%; pointer-events: none;
-  background: linear-gradient(to top,
-    rgba(255,236,170,.95) 0%, rgba(255,214,120,.75) 40%, rgba(255,240,200,0) 100%);
-  filter: blur(2px);
-}
-@keyframes gfx-beam-up {
-  0%   { height: 0;     opacity: 0;   width: 60px; }
-  22%  { opacity: 1; }
-  100% { height: 150vh; opacity: .95; width: 150px; }
-}
-.gfx-beam.is-on { animation: gfx-beam-up var(--burst-ms,520ms) cubic-bezier(.15,.85,.3,1) both; }
-
-.gfx-white {
-  position: absolute; inset: 0; z-index: 10; pointer-events: none;
-  background: radial-gradient(circle at 50% 58%, #fffdf2 0%, #fff6dd 45%, #ffeec2 100%);
-  opacity: 0;
-}
-.gfx-white.is-on { animation: gfx-white var(--white-ms,420ms) ease-out both; }
-@keyframes gfx-white { 0% { opacity: 0; } 55% { opacity: 1; } 100% { opacity: 1; } }
-.gfx-white.is-off { animation: gfx-white-out 420ms ease-in both; }
-@keyframes gfx-white-out { from { opacity: 1; } to { opacity: 0; } }
+.gfx-shadow { position: absolute; left: 960px; top: 728px; width: 330px; height: 56px; margin: -28px 0 0 -165px;
+  border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.6), transparent 70%); }
+.gfx-chbox { position: absolute; left: 960px; top: 740px; width: 0; height: 0; z-index: 2; }
+.gfx-ch { position: absolute; left: 0; top: 0; width: 104px; height: 91px; transform-origin: 0 0; }
+.gfx-ch img, .gfx-ch svg { position: absolute; inset: 0; width: 104px; height: 91px; }
+.gfx-ch img { image-rendering: pixelated; }
+.gfx-ch svg { overflow: visible; }
+.gfx-ch .gfx-base { clip-path: polygon(0 42px, 12.5px 51.5px, 60px 71.5px, 93.5px 53px, 104px 44px, 104px 91px, 0 91px); }
+.gfx-ch .gfx-lid { clip-path: polygon(0 0, 104px 0, 104px 44px, 93.5px 53px, 60px 71.5px, 12.5px 51.5px, 0 42px); transform-origin: 93px 52px; }
+/* Breathing, only while the engine's answer is late. */
+@keyframes gfx-idle { 0%,100% { transform: none; } 50% { transform: translateY(-5px) scale(1.012); } }
+.gfx-chbox.is-idle { animation: gfx-idle 2.4s ease-in-out infinite; }
 
 /* ── reveal ───────────────────────────────────────────────────────────── */
-.gfx-reveal { position: absolute; inset: 0; z-index: 8; display: flex;
-  align-items: center; justify-content: center; }
-
-.gfx-rays {
-  position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax;
-  transform: translate(-50%,-50%); pointer-events: none; opacity: 0;
-  /* REPEATING. A plain conic-gradient runs its stops once and then holds the
-     last colour for the remaining 342 degrees — which drew a single wedge
-     pointing straight up rather than a wheel of rays. */
-  background: repeating-conic-gradient(from 0deg, var(--ray) 0deg 3deg, transparent 3deg 18deg);
-  mask-image: radial-gradient(circle, transparent 8%, #000 26%, #000 45%, transparent 62%);
-  -webkit-mask-image: radial-gradient(circle, transparent 8%, #000 26%, #000 45%, transparent 62%);
-}
-.gfx-rays.is-on { animation: gfx-rays-in 900ms ease-out both, gfx-spin 14s linear infinite; }
-@keyframes gfx-rays-in { from { opacity: 0; transform: translate(-50%,-50%) scale(.6); }
-                         to   { opacity: .5; transform: translate(-50%,-50%) scale(1); } }
-@keyframes gfx-spin { to { transform: translate(-50%,-50%) rotate(360deg); } }
-
-.gfx-ring {
-  position: absolute; left: 50%; top: 50%; width: 240px; height: 240px;
-  transform: translate(-50%,-50%); border-radius: 50%; pointer-events: none;
-  border: 3px solid var(--ray); opacity: 0;
-}
-.gfx-ring.is-on { animation: gfx-ring 700ms cubic-bezier(.2,.8,.3,1) both; }
-@keyframes gfx-ring {
-  0%   { opacity: .9; transform: translate(-50%,-50%) scale(.2); }
-  100% { opacity: 0;  transform: translate(-50%,-50%) scale(2.6); }
-}
-
-.gfx-prize { position: relative; z-index: 3; display: flex; flex-direction: column;
-  align-items: center; gap: 20px; }
-
-.gfx-prize-img {
-  width: min(440px, 56vh); height: min(440px, 56vh); object-fit: contain;
-  filter: brightness(0) drop-shadow(0 0 0 transparent);
-  transform: translateX(-70vw);
-}
-.gfx-prize-img.is-pixel { image-rendering: pixelated; }
-.gfx-prize-img.is-sliding {
-  animation: gfx-slide var(--slide-ms,380ms) cubic-bezier(.15,.75,.25,1) both;
-}
-@keyframes gfx-slide {
-  from { transform: translateX(-70vw) scale(.9); }
-  to   { transform: translateX(0)     scale(1); }
-}
-/* The flash is what turns the silhouette into the item.
-   Rounded + rim-lit on purpose: much of the item art is opaque white-background
-   illustration, which reads as a bare rectangle pasted on the backdrop. The
-   corner radius and rarity-tinted rim make that look like a lit artifact. */
-.gfx-prize-img.is-lit {
-  filter: brightness(1);
-  border-radius: 18px;
-  box-shadow:
-    0 0 0 4px var(--ray),
-    0 0 48px 10px var(--rayGlow, rgba(255,214,120,.5)),
-    0 16px 40px rgba(0,0,0,.6);
-  transition: filter 160ms ease-out, box-shadow 220ms ease-out;
-}
-
-.gfx-prize-name {
-  font-family: "Trebuchet MS","Segoe UI",Verdana,sans-serif;
-  font-size: 62px; font-weight: 800; font-style: italic; color: #fffdf6;
-  text-align: center; opacity: 0;
-  text-shadow: -2px -2px 0 #2a1c08, 2px -2px 0 #2a1c08, -2px 2px 0 #2a1c08,
-                2px  2px 0 #2a1c08, 0 6px 18px rgba(0,0,0,.8);
-}
-.gfx-prize-stars { font-size: 42px; letter-spacing: 8px; color: var(--ray); opacity: 0;
-  text-shadow: 0 2px 10px rgba(0,0,0,.8); }
-.gfx-prize-name.is-on, .gfx-prize-stars.is-on {
-  animation: gfx-pop 320ms cubic-bezier(.2,.9,.3,1.3) both;
-}
-@keyframes gfx-pop {
-  from { opacity: 0; transform: translateY(16px) scale(.86); }
-  to   { opacity: 1; transform: none; }
-}
-
-@keyframes gfx-shake {
-  0%,100% { transform: translate(0,0); }
-  20% { transform: translate(-9px, 5px); }
-  40% { transform: translate(8px, -6px); }
-  60% { transform: translate(-6px, -4px); }
-  80% { transform: translate(5px, 4px); }
-}
-#${FX_ROOT_ID}.is-shaking { animation: gfx-shake 380ms ease-out; }
+.gfx-reveal { position: absolute; inset: 0; z-index: 8; }
+.gfx-rays { position: absolute; left: 960px; top: 430px; width: 2600px; height: 2600px; margin: -1300px 0 0 -1300px; opacity: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, var(--t) 0 4deg, transparent 4deg 15deg);
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 10%, rgba(0,0,0,.5) 40%, transparent 80%);
+  mask-image: radial-gradient(circle closest-side, #000 10%, rgba(0,0,0,.5) 40%, transparent 80%); }
+.gfx-plate { position: absolute; left: 760px; top: 230px; width: 400px; height: 400px; border-radius: 26px; display: grid; place-items: center; z-index: 3; }
+.gfx-tile { position: absolute; inset: 0; border-radius: 26px; opacity: 0;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--t) 55%, #fff 8%), color-mix(in srgb, var(--t) 40%, #0b0913) 70%);
+  box-shadow: inset 0 0 0 4px var(--t), inset 0 0 0 7px rgba(255,255,255,.35), 0 0 60px 6px color-mix(in srgb, var(--t) 60%, transparent), 0 18px 40px rgba(0,0,0,.6); }
+.gfx-plate img { position: relative; border-radius: 14px; }
+.gfx-plate img.is-pixel { image-rendering: pixelated; border-radius: 0; }
+.gfx-plate img.is-dark { filter: brightness(0) drop-shadow(0 0 5px rgba(255,255,255,.75)); }
+.gfx-ribbon { position: absolute; left: 0; right: 0; top: 676px; height: 104px; display: grid; place-items: center; z-index: 8;
+  background: linear-gradient(90deg, transparent, rgba(8,6,14,.88) 22%, rgba(8,6,14,.88) 78%, transparent); }
+.gfx-ribbon::before, .gfx-ribbon::after { content: ""; position: absolute; left: 12%; right: 12%; height: 3px;
+  background: linear-gradient(90deg, transparent, var(--t) 30%, var(--t) 70%, transparent); }
+.gfx-ribbon::before { top: 0; }
+.gfx-ribbon::after { bottom: 0; }
+.gfx-ribbon span { font: italic 800 60px "Trebuchet MS", "Segoe UI", sans-serif; color: #fffdf6; text-shadow: 0 3px 10px #000; white-space: nowrap; }
+.gfx-stars { position: absolute; left: 0; right: 0; top: 796px; display: flex; justify-content: center; gap: 14px; z-index: 8;
+  font-size: 58px; line-height: 1; color: color-mix(in srgb, var(--t) 78%, #fff); text-shadow: 0 0 18px var(--t), 0 2px 6px #000; }
+.gfx-stars i { font-style: normal; opacity: 0; }
+.gfx-prize-side { position: absolute; left: 50%; top: 880px; transform: translateX(-50%); z-index: 8; opacity: 0; white-space: nowrap;
+  padding: 8px 22px; border-radius: 99px; font-size: 22px; background: rgba(15,10,6,.8); border: 1px solid #e6a015; color: #ffe2a0; }
+.gfx-prize-side.is-filler { border-color: #8fc4ff; color: #cfe6ff; }
 
 .gfx-counter {
   position: absolute; right: 22px; bottom: 20px; z-index: 20;
@@ -472,69 +410,30 @@ const CSS = `
 }
 
 /* ── summary ──────────────────────────────────────────────────────────── */
-.gfx-summary { position: absolute; inset: 0; z-index: 12; display: flex;
-  flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
-/* Banner title, filling the dead space above the grid. Anchored to the root
-   rather than flowing in the column: as a flex child it would push the cards
-   off the centre line they are composed on. */
-.gfx-summary-title {
-  position: absolute; top: 9%; left: 50%; z-index: 1;
-  transform: translateX(-50%);
-  max-width: 80vw; text-align: center; pointer-events: none;
-  font-size: 34px; font-weight: 600; letter-spacing: 7px; text-transform: uppercase;
-  color: #f7ecd2;
-  text-shadow: 0 0 22px rgba(230,178,96,.45), 0 2px 12px rgba(0,0,0,.65);
-  animation: gfx-title-in 520ms cubic-bezier(.2,.8,.3,1) both;
-}
-/* Hairline under the name so it reads as a heading rather than loose text. */
-.gfx-summary-title::after {
-  content: ""; display: block; margin: 14px auto 0; width: 62%; height: 1px;
-  background: linear-gradient(90deg,
-    rgba(230,178,96,0), rgba(230,178,96,.75), rgba(230,178,96,0));
-}
-/* Down from above, matching the cards' own entrance direction. */
-@keyframes gfx-title-in {
-  from { opacity: 0; transform: translateX(-50%) translateY(-26px); }
-  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
-}
-
-.gfx-summary-grid {
-  display: grid; grid-template-columns: repeat(5, 186px); gap: 18px;
-  justify-content: center;
-}
-.gfx-summary-grid.is-few { display: flex; gap: 20px; }
-.gfx-card {
-  width: 186px; padding: 16px 10px 14px; border-radius: 12px; text-align: center;
-  background: linear-gradient(180deg, rgba(58,50,74,.96), rgba(30,25,42,.96));
-  border: 2px solid var(--cc);
-  box-shadow: 0 0 22px -6px var(--ccGlow), inset 0 0 26px -14px var(--cc);
-  opacity: 0;
-  animation: gfx-card-in 420ms cubic-bezier(.2,.8,.3,1) both;
-  animation-delay: calc(var(--i) * var(--stagger, 70ms));
-}
-@keyframes gfx-card-in {
-  from { opacity: 0; transform: translateY(-38px) scale(.9); }
-  to   { opacity: 1; transform: none; }
-}
-.gfx-card img {
-  width: 118px; height: 118px; object-fit: contain; display: block; margin: 0 auto 10px;
-}
+.gfx-dusk { position: absolute; inset: 0; z-index: 11; background: radial-gradient(ellipse at 50% 50%, rgba(20,17,31,.25), rgba(10,8,18,.75)); }
+.gfx-view.is-summary { z-index: 12; }
+.gfx-summary { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; padding-top: 70px; }
+.gfx-summary-title { position: absolute; top: 84px; max-width: 80%; text-align: center; line-height: 1.5;
+  font-size: 40px; font-weight: 600; letter-spacing: 6px; text-transform: uppercase; color: #f7ecd2; text-shadow: 0 2px 12px #000; }
+.gfx-summary-grid { display: grid; grid-template-columns: repeat(5, 206px); gap: 20px; }
+.gfx-summary-grid.is-few { display: flex; }
+.gfx-card { position: relative; width: 206px; padding: 18px 10px 16px; border-radius: 14px; text-align: center; overflow: hidden; opacity: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--t) 34%, #1b1726), #16121f 75%); border: 2px solid var(--t); box-shadow: 0 0 26px -6px var(--t); }
+.gfx-card img { width: 128px; height: 128px; object-fit: contain; display: block; margin: 0 auto 10px; }
 .gfx-card img.is-pixel { image-rendering: pixelated; }
-.gfx-card-name { font-size: 14px; line-height: 1.3; color: #f2eee2; word-break: break-word; }
-.gfx-card-stars { margin-top: 7px; font-size: 17px; color: var(--cc); letter-spacing: 2px; }
-
-.gfx-anykey {
-  font-family: 'Lucida Console','Courier New',monospace;
-  font-size: 17px; letter-spacing: 7px; text-transform: uppercase;
-  color: #f3e6c0; opacity: 0;
-  animation: gfx-anykey-in 400ms ease-out both, gfx-anykey-pulse 1.9s ease-in-out infinite 400ms;
-}
-@keyframes gfx-anykey-in { to { opacity: 1; } }
-@keyframes gfx-anykey-pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+.gfx-card-name { font-size: 17px; line-height: 1.25; color: #f2eee2; min-height: 42px; display: grid; place-items: center; }
+.gfx-card-stars { margin: 6px 0 0; font-size: 21px; letter-spacing: 2px; color: color-mix(in srgb, var(--t) 78%, #fff); }
+.gfx-card.is-hi::after { content: ""; position: absolute; inset: -40% -60%; transform: translateX(-60%); pointer-events: none;
+  background: linear-gradient(105deg, transparent 44%, rgba(255,255,255,.6) 50%, transparent 56%);
+  animation: gfx-sweep 2.6s var(--d, 1s) ease-in-out infinite; }
+.gfx-card.is-five { box-shadow: 0 0 54px 2px var(--t), inset 0 0 40px -8px var(--t); }
+@keyframes gfx-sweep { 0% { transform: translateX(-60%); } 38%, 100% { transform: translateX(60%); } }
+.gfx-anykey { font: 18px "Lucida Console", monospace; letter-spacing: 6px; text-transform: uppercase; color: #f3e6c0; }
+@keyframes gfx-anykey-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gfx-pop { from { opacity: 0; transform: translateY(16px) scale(.86); } to { opacity: 1; transform: none; } }
 
 /* ── Walk-up access additions (2026-11-23) ─────────────────────────────────
-   Whose wish this is, the 50/50 outcome on a 5-star, and the watchers' cheer /
-   groan badges. Labels and badges only — the sequence itself is unchanged. */
+   Whose wish this is, and the watchers' cheer / groan badges. */
 /* Watchers may be on any map now: its overhead UI (camp buttons sit at
    z 99998) must not float over the reveal. */
 ${MAP_OVERLAY_LAYERS.map((s) => `body:has(#gacha-fx) ${s}`).join(", ")} { visibility: hidden !important; }
@@ -551,12 +450,6 @@ ${MAP_OVERLAY_LAYERS.map((s) => `body:has(#gacha-fx) ${s}`).join(", ")} { visibi
 }
 .gfx-byline img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover;
   object-position: 50% 12%; border: 2px solid #c9a44a; background: #fff; }
-.gfx-prize-side { margin-top: 10px; opacity: 0; padding: 6px 18px; border-radius: 999px;
-  font: 18px Signika, "Segoe UI", sans-serif; letter-spacing: .5px;
-  background: rgba(15,10,6,.7); border: 1px solid #e6a015; color: #ffe2a0;
-  text-shadow: 0 1px 4px rgba(0,0,0,.8); }
-.gfx-prize-side.is-filler { border-color: #8fc4ff; color: #cfe6ff; }
-.gfx-prize-side.is-on { animation: gfx-pop 320ms cubic-bezier(.2,.9,.3,1.3) 120ms both; }
 /* Above the reveal (8) and the summary (12): the buttons must take real clicks. */
 .gfx-cheers { position: absolute; left: 26px; bottom: 26px; z-index: 22; pointer-events: none;
   display: flex; flex-direction: column-reverse; gap: 10px; }
@@ -577,8 +470,7 @@ ${MAP_OVERLAY_LAYERS.map((s) => `body:has(#gacha-fx) ${s}`).join(", ")} { visibi
 .gfx-react button:hover { filter: brightness(1.25); transform: translateY(-2px); }
 
 @media (prefers-reduced-motion: reduce) {
-  .gfx-particle, .gfx-rays, .gfx-ring, .gfx-beam, .gfx-shock { display: none; }
-  .gfx-card { animation-duration: 1ms; animation-delay: 0ms; }
+  .gfx-card.is-hi::after, .gfx-chbox.is-idle { animation: none; }
 }
 `;
 
@@ -591,12 +483,4 @@ export function ensureFxStyle() {
   s.id = STYLE_ID;
   s.textContent = CSS;
   document.head.appendChild(s);
-}
-
-/** Small sprites upscale to mush; snap those to nearest-neighbour. */
-export function markPixel(img) {
-  if (!img) return;
-  const apply = () => img.classList.toggle("is-pixel", img.naturalWidth > 0 && img.naturalWidth < 256);
-  if (img.complete) apply();
-  else img.addEventListener("load", apply, { once: true });
 }
