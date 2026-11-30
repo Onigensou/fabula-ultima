@@ -2756,7 +2756,7 @@
         "id": "Usk1AJGhBbHVbEVf",
         "name": "Akromorphosis",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 10
       },
       {
         "id": "nxAL0WdeqCy6tVwq",
@@ -3583,6 +3583,12 @@
       {
         "id": "Bu3U5MhkxzFhZjRa",
         "name": "Beowulf",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "BeowulfPassive01",
+        "name": "Beowulf (Passive)",
         "type": "equippableItem",
         "effects": 0
       },
@@ -7232,7 +7238,7 @@
         "id": "QKEsByx8YcbNIhlE",
         "name": "Greater Akromorphosis",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "RvWe0HFzLjUahCkr",
@@ -11705,6 +11711,12 @@
         "effects": 0
       },
       {
+        "id": "RocketPunchPsv01",
+        "name": "Rocket Punch (Passive)",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "t2M0fUNaGR8BAbkD",
         "name": "Rogue's Jacket",
         "type": "equippableItem",
@@ -13543,6 +13555,12 @@
       {
         "id": "7Qc6YoHblezkuamj",
         "name": "Therion Ripper",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "TherionRipPsv001",
+        "name": "Therion Ripper (Passive)",
         "type": "equippableItem",
         "effects": 0
       },
@@ -19176,6 +19194,10 @@
             "name": "Beowulf"
           },
           {
+            "id": "BeowulfPassive02",
+            "name": "Beowulf (Passive)"
+          },
+          {
             "id": "NCj1L7FcFxeZsc5k",
             "name": "Black Belt"
           },
@@ -19652,6 +19674,10 @@
             "name": "Rocket Punch"
           },
           {
+            "id": "RocketPunchPsv02",
+            "name": "Rocket Punch (Passive)"
+          },
+          {
             "id": "NXQUxlPdkRMpuIK6",
             "name": "Rune Blade"
           },
@@ -19706,6 +19732,10 @@
           {
             "id": "ZhaJaDGmIZhKE2Ce",
             "name": "Therion Ripper"
+          },
+          {
+            "id": "TherionRipPsv002",
+            "name": "Therion Ripper (Passive)"
           },
           {
             "id": "4KRDhtmTK4liXfvA",

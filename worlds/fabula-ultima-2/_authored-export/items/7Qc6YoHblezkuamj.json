@@ -12,6 +12,9 @@
     "custom-system-builder": {
       "version": "3.2.4"
     },
+    "fabula-ultima-companion": {
+      "followsUnarmed": true
+    },
     "fucompanion": {
       "itemMigratorBackup": {
         "detectedType": "weapon",
