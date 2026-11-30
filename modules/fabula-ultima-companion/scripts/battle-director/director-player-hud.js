@@ -1360,7 +1360,12 @@ function paintTake(card) {
   const icoHtml = s.on || s.mine ? ICON_PLAY : s.face ? `<img src="${esc(s.face)}" alt="">` : ICON_LOCK;
   if (ico._html !== icoHtml) { ico.innerHTML = icoHtml; ico._html = icoHtml; }
   take.querySelector(".why").textContent = s.on ? "" : (s.why ?? "");
-  take.setAttribute("aria-label", s.on ? "Take Turn" : `Take Turn: ${s.why ?? ""}`);
+  // Cast X: the turn would be spent on the bar.
+  const feed = s.on && _takeTurn?.actorId === card.el.dataset.actorId ? _takeTurn.castFeed : null;
+  const takeLabel = feed === "detonate" ? "Detonate" : feed === "accelerate" ? "Accelerate" : "Take Turn";
+  const lab = take.querySelector(".lab");
+  if (lab && lab.textContent !== takeLabel) lab.textContent = takeLabel;
+  take.setAttribute("aria-label", s.on ? takeLabel : `${takeLabel}: ${s.why ?? ""}`);
   if (s.on && !was && !card.el.classList.contains("is-open")) {
     take.classList.remove("is-arrive");
     void take.offsetWidth;
@@ -1474,7 +1479,7 @@ export function armPlateTakeTurn(entries, pick) {
     if (e) { plate = owner.plate; entry = e; break; }
   }
   if (!plate || (game.user?.isGM && !_previewPlateActorId)) return null;
-  const token = { actorId: entry.actorId, combatantId: entry.combatantId, pick: () => pick(entry.combatantId) };
+  const token = { actorId: entry.actorId, combatantId: entry.combatantId, castFeed: entry.castFeed ?? null, pick: () => pick(entry.combatantId) };
   _takeTurn = token;
   paintAllTakes();
   return {

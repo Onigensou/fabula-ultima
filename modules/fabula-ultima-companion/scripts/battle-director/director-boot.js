@@ -13,6 +13,7 @@
 // See modules/fabula-ultima-companion/scripts/battle-director/README.md for
 // the full v1 scope + caveats.
 
+import { castReactor, endAllCasts } from "./cast-x.js";
 import { log, warn } from "./logger.js";
 import { clearBattleRecord } from "./director-battle-log.js";
 import { gradeTallyReactor, clearTally } from "./battle-grade/grade-tally.js";
@@ -467,6 +468,8 @@ async function start(arg) {
   registerBuiltinReactor(conflictEventReactor);
   // Battle Grade v2 tally: read-only, counts hits / damage / heals / Guard for
   // the Victory screen's grade. Last, so it sees the settled event.
+  // Cast X: damage / blocking statuses / KO break a Cast (cast-x.js).
+  registerBuiltinReactor(castReactor);
   registerBuiltinReactor(gradeTallyReactor);
 
   // A fresh battle starts its own record (rank + totals read it at the end). A
@@ -592,6 +595,11 @@ async function stopNow({ reason = "manual", clearFlags = true, cleanupTokens = t
   // `crossScene` or `directorPermanent` flag opt out of the sweep.
   // Skipped on the rewind path so the rewound state survives the
   // stop→reconstruct cycle.
+  // Cast X: an unfinished Cast ends with the battle and gives its cost back.
+  if (cleanupTokens) {
+    try { await endAllCasts(_instance, { settleCostDelta: (await import("./skill-cost.js")).settleCostDelta }); }
+    catch (e) { warn("stop: endAllCasts threw", e); }
+  }
   if (cleanupTokens) {
     try {
       await sweepTransientAEsAtSceneEnd();
@@ -852,6 +860,8 @@ async function resumeFromSavedState({ scene, state, animateBanner = true }) {
   registerBuiltinReactor(conflictEventReactor);
   // Battle Grade v2 tally: read-only, counts hits / damage / heals / Guard for
   // the Victory screen's grade. Last, so it sees the settled event.
+  // Cast X: damage / blocking statuses / KO break a Cast (cast-x.js).
+  registerBuiltinReactor(castReactor);
   registerBuiltinReactor(gradeTallyReactor);
 
   _instance = director;

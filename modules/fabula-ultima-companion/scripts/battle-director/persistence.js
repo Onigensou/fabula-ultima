@@ -337,6 +337,8 @@ export async function saveDirectorState(director, opts = {}) {
       freeRoundPending: !!dc.freeRoundPending,
       freeRound: !!dc.freeRound,
       freeRoundSide: dc.freeRoundSide ?? null,
+      // Cast X: the round's unpaid points, and whether this turn has paid.
+      castClock: dc.castClock ? { ...dc.castClock } : null,
       // Summon free actions waiting for the end of their Quicken/Delay phase.
       // The request is plain data (ids, numbers, the preset bundle).
       heldSummonActions: (() => {
@@ -917,6 +919,7 @@ export async function reconstructDirectorCombat(state, scene) {
   dc.freeRoundPending = !!state.dCombat.freeRoundPending;
   dc.freeRound = !!state.dCombat.freeRound;
   dc.freeRoundSide = state.dCombat.freeRoundSide ?? null;
+  dc.castClock = state.dCombat.castClock ? { ...state.dCombat.castClock } : null;
   dc.heldSummonActions = Array.isArray(state.dCombat.heldSummonActions) ? state.dCombat.heldSummonActions : [];
   // Preserve `currentCombatantId` from the saved snapshot so the resume
   // lands on the SAME combatant whose turn it was. We validate it after

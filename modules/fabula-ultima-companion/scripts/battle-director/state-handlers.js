@@ -49,6 +49,11 @@ import { composeAction, makeCancelToken } from "./compose-action.js";
 import { getInvokeCapability } from "./invoke/invoke-core.js";
 import { buildPseudoWeaponFromNpcAttack } from "./actor-shape.js";
 import { isCarrierAttackSkill, buildCarrierAttackWeapon, rewriteCarrierAttackBundle } from "./carrier-attack.js";
+import {
+  castFired, castFizzled, castTimeOf, cannotStartCast, closeCastTurn, endAllCasts, payCastsAtRoundEnd, releaseAllowed,
+  resolveCastStart, tickCastsAtTurnStart, turnFeedsCast,
+} from "./cast-x.js";
+import { retarget as retargetCast } from "./cast-x-rules.js";
 import { parseSkillCost, resolveCost, checkAffordable, debitCost, affordableTargetCount, mpCapTargetCount, computeEffectiveCost, mergeCostOverrides, formatCostMap } from "./skill-cost.js";
 // COMPUTE-side damage/accuracy helpers (resolveAccuracyParts, resolveOutgoingDamageParts,
 // isCriticalHit, applyCritDamage, resolveIncomingReduction, buildDamageBonusParts,
@@ -491,7 +496,24 @@ async function resolveAction(director, ar, opts = {}) {
     }
     // Snapshot AFTER the IP floor — this is the real figure §3b reconciles to.
     _debitedCost = Object.fromEntries(costMap);
-    if (costMap.size > 0) {
+    // Cast X: the cost was paid when the Cast was declared. Only what a reaction
+    // added (or took off) since then is settled here.
+    if (ar.castRelease) {
+      const owed = {};
+      for (const res of new Set([...costMap.keys(), ...Object.keys(ar.castRelease.paid ?? {})])) {
+        const d = (Number(costMap.get(res)) || 0) - (Number(ar.castRelease.paid?.[res]) || 0);
+        if (d !== 0) owed[res] = d;
+      }
+      if (Object.keys(owed).length) {
+        try {
+          const { settleCostDelta } = await import("./skill-cost.js");
+          const st = await settleCostDelta(casterActor, owed);
+          for (const [resource, amount] of Object.entries(st?.settled ?? {})) {
+            if (Number(amount) > 0) playResourceSpendVfx({ tokenUuid: ar.attacker?.tokenUuid, resource, amount: Number(amount) });
+          }
+        } catch (e) { warn("Skill resolve: Cast cost settlement threw", e); }
+      }
+    } else if (costMap.size > 0) {
       try {
         const debitRes = await debitCost(casterActor, costMap);
         // Spend float over the caster's token, one per resource actually
@@ -2205,6 +2227,8 @@ function describeActionForRewind(ar) {
       return `${attName} swapped equipment`;
     case "DoNothing":
       return `${attName} did nothing (no action it could take)`;
+    case "CastStart":
+      return `${attName} started casting ${ar.skillName ?? "?"} (Cast ${ar.castStart?.x ?? "?"})`;
     case "Item": {
       const sel = ar.itemSelection;
       if (!sel) return `${attName} (Item, no selection)`;
@@ -2908,6 +2932,7 @@ const TurnStart = {
               side: dc2.side,
               tokenUuid: dc2.tokenUuid ?? null,
               tokenId: dc2.tokenId ?? null,
+              castFeed: turnFeedsCast(director.dCombat, dc2),
             }));
             for (const u of nonPrimaryRecipients) {
               let eligibleForUser;
@@ -2937,6 +2962,7 @@ const TurnStart = {
                         side: dc2.side,
                         tokenUuid: dc2.tokenUuid ?? null,
                         tokenId: dc2.tokenId ?? null,
+                        castFeed: turnFeedsCast(director.dCombat, dc2),
                       });
                     }
                   } catch (e) { warn("TURN_START: owner check threw", e); }
@@ -3205,6 +3231,14 @@ const TurnStart = {
     const _recoveryLost = await maybeRunRecoveryChecks(director, snap);
     if (_recoveryLost) log(`TURN_START: ${snap?.name ?? "?"} cannot act (recovery check failed) — turn lost`);
 
+    // Cast X: this turn pays its share of the round to every caster. A caster
+    // taking its own turn spends it on the bar; a full one is queued and goes off
+    // in the window below, before anyone declares.
+    let _castTurn = false;
+    try { _castTurn = await tickCastsAtTurnStart(director); }
+    catch (e) { warn("TURN_START: cast tick threw", e); }
+    if (_castTurn) log(`TURN_START: ${snap?.name ?? "?"} spends the turn casting`);
+
     await cue.untilInput();
 
     // Hand off to STANDALONE_REACTION_WINDOW for turn_start. Dispatched
@@ -3213,7 +3247,7 @@ const TurnStart = {
     // turn matches. Payload carries the acting actor's uuid for those
     // filters. After standalone resolves → DECLARE.
     director.ctx.standaloneTrigger = "turn_start";
-    director.ctx.standaloneAfter   = _recoveryLost ? STATES.CLEANUP : STATES.DECLARE;
+    director.ctx.standaloneAfter   = (_recoveryLost || _castTurn) ? STATES.CLEANUP : STATES.DECLARE;
     director.ctx.standalonePayload = {
       actingActorUuid: snap?.actorUuid,
       actingTokenUuid: snap?.tokenUuid,
@@ -3375,6 +3409,13 @@ const Declare = {
     // Consume the free-transform return-to-menu flag — we've arrived back at the
     // menu, so it must not leak into a later action's CLEANUP transition.
     director.ctx.returnToMenuAfterCleanup = false;
+
+    // A Cast that went off at the start of this turn may have felled its owner.
+    if (!topIsFreeAction(director.ctx) && director.dCombat?.current?.isDefeatedLive?.()) {
+      log(`DECLARE: ${snap.name} was defeated before acting — turn over`);
+      director.enqueue({ type: INTENTS.TIMEOUT });
+      return;
+    }
 
     let token = canvas?.tokens?.get(snap.tokenId);
     // The host is showing some other scene (a GM wandered off, or a tool swapped
@@ -4060,6 +4101,19 @@ async function resolveActionTargets(director, attackerSnap, opts = {}) {
   const sequenceRaw = String(skill?.system?.props?.target_sequence ?? "").trim();
   if (sequenceRaw) {
     const refs = sequenceRaw.split(",").map((s) => s.trim()).filter(Boolean);
+    // Cast X: a released sequence keeps the picks made when it was declared.
+    const castPicks = topIsFreeAction(director.ctx) ? freeActions.get(attackerSnap?.actorId)?.castRelease?.namedPicks : null;
+    if (castPicks) {
+      const all = director.dCombat
+        ? snapshotEligibleTargetsFromDCombat(director.dCombat, attackerSnap, { category: "any" })
+        : snapshotEligibleTargets(director.combat, attackerSnap, { category: "any" });
+      const alive = new Set(all.map((e) => e.tokenUuid));
+      const kept = {};
+      for (const [ref, uuids] of Object.entries(castPicks)) kept[ref] = (uuids ?? []).filter((u) => alive.has(u));
+      const union = [...new Set(Object.values(kept).flat())];
+      if (!refs.every((ref) => kept[ref]?.length)) return noEligibleResult(director, attackerSnap);
+      return { ok: true, cancelled: false, targets: all.filter((e) => union.includes(e.tokenUuid)), targetUuids: union, namedPicks: kept };
+    }
     let reactorToken = null;
     try { reactorToken = await fromUuid(attackerSnap.tokenUuid); } catch { /* optional */ }
     const seqCtx = {
@@ -4189,6 +4243,12 @@ async function resolveActionTargets(director, attackerSnap, opts = {}) {
   // keep the usingPreComposed shortcut.
   const isObviousTargetSet = pickerMode === "self" || pickerMode === "all";
   let result;
+  // Cast X: the targets were locked at declare. "All" reads the field as it is
+  // now; otherwise a lost target is replaced by the next legal one.
+  const castRelease = topIsFreeAction(director.ctx) ? freeActions.get(attackerSnap?.actorId)?.castRelease ?? null : null;
+  const castTargets = castRelease && !isObviousTargetSet
+    ? retargetCast({ declared: composedTargetUuids ?? [], eligible: eligibleForPicker.map((e) => e.tokenUuid).filter(Boolean), preferred: mandatoryPins })
+    : null;
   // Pre-composed by the player — they ALREADY picked + acknowledged the target
   // on their own client during compose (e.g. the self-confirm a Self spell shows
   // in compose-action's resolveTargetsForSource). Trust that pick and DON'T
@@ -4204,7 +4264,11 @@ async function resolveActionTargets(director, attackerSnap, opts = {}) {
   const _grantLock = freeActions.get(attackerSnap?.actorId)?.lockedTargetTokenUuid ?? null;
   const _lockedPreComposed = !!_grantLock && Array.isArray(composedTargetUuids)
     && composedTargetUuids.length === 1 && composedTargetUuids[0] === _grantLock;
-  if ((pickerMode !== "random" || _lockedPreComposed) && usingPreComposed
+  if (castTargets) {
+    result = { ok: true, cancelled: false, tokenUuids: castTargets };
+  } else if (castRelease && isObviousTargetSet) {
+    result = { ok: true, cancelled: false, tokenUuids: eligibleForPicker.map((e) => e.tokenUuid).filter(Boolean) };
+  } else if ((pickerMode !== "random" || _lockedPreComposed) && usingPreComposed
       && Array.isArray(composedTargetUuids) && composedTargetUuids.length) {
     result = { ok: true, cancelled: false, tokenUuids: [...composedTargetUuids] };
   } else if (isObviousTargetSet && director.ctx?._skipActionTargetConfirm) {
@@ -4571,6 +4635,18 @@ const Target = {
       // it never exercised this branch.
       const intent = classifyActionIntent(skill);
 
+      // Cast X: one bar at a time (the pickers grey these; this is the backstop).
+      const castRelease = topIsFreeAction(director.ctx) ? freeActions.get(attackerSnap.actorId)?.castRelease ?? null : null;
+      const castX = castRelease ? 0 : castTimeOf(skill.system?.props);
+      if (castX) {
+        const no = cannotStartCast(director.dCombat?.combatants?.find?.((c) => c.tokenUuid === attackerSnap.tokenUuid)?.tokenDoc?.actor ?? attackerActor, skill);
+        if (no) {
+          ui.notifications?.warn(`${skill.name}: ${no}.`);
+          director.dispatch({ type: INTENTS.TARGET_BACK });
+          return;
+        }
+      }
+
       // 2) Resolve targets via the unified resolver. All mode/category/count
       //    parsing lives in resolveActionTargets; this branch just passes
       //    the skill's raw text + actor/skill refs for formula resolution.
@@ -4651,7 +4727,7 @@ const Target = {
       // A free_of_cost grant (Bimagus's two spells) pays nothing at RESOLVE, so it
       // must not be refused — or answered with a Vismagus HP swap — for MP it
       // never spends. The grant's own MP budget was enforced just above.
-      let gate = isFreeOfCostCast(director, attackerSnap?.actorId)
+      let gate = (castRelease || isFreeOfCostCast(director, attackerSnap?.actorId))
         ? { ok: true, missing: [] }
         : checkAffordable(attackerActor, costMap);
 
@@ -4668,7 +4744,9 @@ const Target = {
       // The substitute_cost effect stamps `payload.vismagusHpPaid` (and
       // `payload.suppressSelfGrantOf`) when it mutates the map, so
       // RESOLVE's self-heal suppression continues to work for Vismagus.
-      let vismagusHpPaid = false;
+      let vismagusHpPaid = !!castRelease?.vismagusHpPaid;
+      // A released Cast owes what it was declared for, not a fresh count.
+      if (castRelease && castRelease.costSerialized) costMap = new Map(Object.entries(castRelease.costSerialized));
       let costWaivedBy = null;
       const onlyMpMissing = !gate.ok && gate.missing.every(
         (m) => String(m.resource ?? m.label ?? "").toLowerCase() === "mp"
@@ -4793,6 +4871,39 @@ const Target = {
       let skillRangeVal = String(_skillProps.skill_range ?? "");
       if (_usesWeapon(skillRangeVal)) skillRangeVal = primaryW?.range ?? "Melee";
 
+      // 4a) Cast X: this action only DECLARES. Targets are locked and the cost is
+      //     paid now (RESOLVE); the skill itself runs when the Cast goes off, as a
+      //     normal action with the normal hooks. See cast-x.js.
+      if (castX) {
+        director.ctx.actionResult = freezeActionResult({
+          kind: "CastStart",
+          attacker: attackerSnap,
+          attackerActorRef: attackerSnap.actorUuid,
+          skillName: skill.name,
+          skillImg: skill.img,
+          skillType: String(skill.system?.props?.skill_type ?? ""),
+          descriptionHtml: String(skill.system?.props?.description ?? ""),
+          targets,
+          rawCost: displayCost,
+          castStart: {
+            x: castX,
+            command,
+            skillUuid: skill.uuid,
+            sourceItemUuid: pick.sourceItemUuid ?? null,
+            targetUuids: [...targetUuids],
+            namedPicks: skillTargeting.namedPicks ?? null,
+            element: String(skillDamageType ?? ""),
+            costSerialized: serializeCostMap(costMap),
+            freeOfCost: isFreeOfCostCast(director, attackerSnap?.actorId),
+            vismagusHpPaid,
+          },
+        });
+        director.ctx.pickedTargetUuids = targetUuids;
+        director.dispatch({ type: INTENTS.TARGET_PICKED, body: { targetTokenUuids: targetUuids } });
+        return;
+      }
+      if (castRelease) displayCost = displayCost ? `${displayCost} (paid)` : "Paid";
+
       // 4) Build actionResult. We deliberately do NOT freeze the live
       //    skill doc (circular item.parent refs blow the freeze walk);
       //    only uuids + scalar fields. RESOLVE re-fetches via fromUuid.
@@ -4832,6 +4943,8 @@ const Target = {
         // (RAW: "you instead recover no HP, the spell still works on
         // other targets").
         vismagusHpPaid,
+        // Cast X: set on the action a finished Cast releases (cost already paid).
+        castRelease,
         // target_sequence per-ref picks ({ ref: [tokenUuid] }) — carried so
         // RESOLVE re-seeds ctx.resolvedTargets and the chain's effect rows
         // resolve their giver/receiver refs without re-prompting.
@@ -5602,7 +5715,8 @@ const Compute = {
       ? triggerIntent.body.targetTokenUuids
       : director.ctx.pickedTargetUuids ?? []);
 
-    if (command === "Guard" || command === "Equipment" || command === "DoNothing" || ULTIMA_COMMANDS.includes(command)) {
+    if (command === "Guard" || command === "Equipment" || command === "DoNothing" || ULTIMA_COMMANDS.includes(command)
+        || director.ctx.actionResult?.kind === "CastStart") {
       // Guard/Equipment/Ultima actionResult was already shaped in TARGET — all
       // are no-roll menu declarations. Pass through to CONFIRM where the card
       // collects the player's pick (cover target / equipment slots / the
@@ -5889,7 +6003,7 @@ const Compute = {
       let descriptionHtml = arForProfile.descriptionHtml;
       // A skill staged as a free action does not use your action, whatever its
       // description opens with.
-      if (topIsFreeAction(director.ctx) && (freeActions.get(attacker?.actorId)?.preset || ar.kind === "Objective")) {
+      if (topIsFreeAction(director.ctx) && !ar.castRelease && (freeActions.get(attacker?.actorId)?.preset || ar.kind === "Objective")) {
         descriptionHtml = SE().stripUsesYourAction(descriptionHtml);
       }
       let dynamicPickCost = null;
@@ -6277,7 +6391,8 @@ const Confirm = {
       const verbForKind = ar.kind === "Skill" ? "cast" : "posted";
       const kindLabel = ar.kind === "Skill"
         ? (ar.skillName ?? "Skill")
-        : ar.kind === "DoNothing" ? "Do Nothing" : ar.kind;
+        : ar.kind === "DoNothing" ? "Do Nothing"
+        : ar.kind === "CastStart" ? `starts casting ${ar.skillName ?? "?"}` : ar.kind;
       const cnfPhase = rewindPhaseLabel(director.ctx, dc?.round);
       saveDirectorState(director, {
         label: `${cnfPhase} · ${ar.attacker?.name ?? "?"} · ${kindLabel} ${verbForKind}${passTag}`,
@@ -6747,7 +6862,7 @@ const Confirm = {
     // reactions (Barrage) ride the onAddTargetApply path — tagged `_addTarget`
     // when the reaction's effect contains add_target; everything else (Creeped's
     // negate / Energized) resolves as an ordinary pre-resolve pill.
-    const firePerformsAction = attackerActor && (ar.passIndex ?? 1) <= 1 && ar.kind !== "DoNothing";
+    const firePerformsAction = attackerActor && (ar.passIndex ?? 1) <= 1 && ar.kind !== "DoNothing" && ar.kind !== "CastStart";
     // Observer hook: the declared action with its FINAL targets (after the picker,
     // the Provoked pin's convergence pass, autopilot/pre-composed bundles). Read-only
     // and additive, like `fu-director-trigger` — but that hook is not fired on this
@@ -8443,6 +8558,8 @@ const Resolve = {
       // creature_guards trigger (kind === "Guard"). Null Common item (migration
       // not yet run) → resolveAction bails with a warn.
       await resolveAction(director, ar, { actionSkill: getCoreActionSkill("guard") });
+    } else if (ar.kind === "CastStart") {
+      await resolveCastStart(director, ar, { debitCost, playSpend: playResourceSpendVfx });
     } else if (ar.kind === "DoNothing") {
       log(`RESOLVE DoNothing: ${ar.attacker?.name ?? "?"} takes no action (${ar.reason ?? "no possible action"})`);
     } else if (ar.kind === "Equipment") {
@@ -8501,6 +8618,7 @@ const Resolve = {
           }
         } catch (e) { warn("RESOLVE: Polymorph Potion threw", e); }
       }
+      if (ar.castRelease) await castFired(ar.castRelease);
       if (!potionRefused) await resolveAction(director, ar, freeCast ? { skipCost: true } : {});
     } else if (ar.kind === "Hinder") {
       // Success-gating + fail/fumble Miss VFX stay here (presentation); on a
@@ -9085,6 +9203,7 @@ const TurnEnd = {
       try { await runBossPendingBeat(director, "turn_end"); }
       catch (e) { warn("TURN_END: boss-rule beat threw", e); }
 
+      closeCastTurn(director.dCombat);
       try {
         const r = director.dCombat.nextTurn();
         director.ctx.endOfRound = !!r.wrappedRound;
@@ -9210,6 +9329,10 @@ const RoundEnd = {
     // Late Actor does not take a turn against nobody.
     if (routeEndedCombat(director, "ROUND_END")) return;
 
+    // Cast X: a round always pays its full 10 points, turns lost or not.
+    try { await payCastsAtRoundEnd(director); }
+    catch (e) { warn("ROUND_END: cast payout threw", e); }
+
     // Hand off to STANDALONE_REACTION_WINDOW for round_end. The transition
     // rule branches on endOfCombat (combat over → STOPPED, otherwise →
     // STANDALONE_REACTION_WINDOW → ROUND_START).
@@ -9316,6 +9439,9 @@ const StandaloneReactionWindow = {
             // etc.): a party member's standing clone-ally re-joins the battle on their
             // side. conflict_start only — not turn_start.
             if (trigger === "conflict_start") {
+              // Cast X: a follow-up conflict starts with no bar left over from the last one.
+              try { await endAllCasts(director, { settleCostDelta: (await import("./skill-cost.js")).settleCostDelta }); }
+              catch (e) { warn("STANDALONE_REACTION_WINDOW: endAllCasts threw", e); }
               try {
                 const { reAddPersistentSummons } = await import("./skill-effects.js");
                 await reAddPersistentSummons(director);
@@ -9577,6 +9703,10 @@ const FreeActionWindow = {
         ctx.freeActionForfeit = false;
       }
       const popped = popFrame(director);
+      if (popped?.extra?.request?.castRelease) {
+        try { await castFizzled(popped.extra.request.castRelease); }   // no-op once it went off
+        catch (e) { warn("FREE_ACTION_WINDOW: cast fizzle threw", e); }
+      }
       const reactorId = popped?.extra?.reactorActorId
         ?? popped?.extra?.request?.reactorActorId
         ?? null;
@@ -9620,6 +9750,14 @@ const FreeActionWindow = {
       // dequeue path again.
       director.enqueue({ type: INTENTS.INTERNAL_DONE });
       return;
+    }
+
+    // Cast X: the caster may have fallen or been stopped since the Cast was queued.
+    if (req.castRelease) {
+      let go = false;
+      try { go = await releaseAllowed(req.castRelease); }
+      catch (e) { warn("FREE_ACTION_WINDOW: cast release check threw", e); }
+      if (!go) { director.enqueue({ type: INTENTS.INTERNAL_DONE }); return; }
     }
 
     // Stunned / Sleep on the performer (status-recovery.js). A turn-less summon
@@ -9689,6 +9827,8 @@ const FreeActionWindow = {
       // determined action bundle. DECLARE reads this to skip composeAction and
       // stage the exact action directly. See applyFreeActionEffect.
       preset:           req.preset ?? null,
+      // Cast X: this is a finished Cast going off, not a free action (cast-x.js).
+      castRelease:      req.castRelease ?? null,
       // chain strike → bypasses preventFreeAttack (freeActions.get/set honor it).
       chain:            req.chain === true,
       // free_action-kind grant → a RAW free attack (no two-weapon; composeAttack).
@@ -9709,7 +9849,8 @@ const FreeActionWindow = {
 
     // Swap in the reactor's view. Pop will restore the originals.
     try {
-      const combatant = director.dCombat?.combatants?.find?.((c) => c.actorUuid === req.reactorActorUuid);
+      const combatant = (req.castRelease && director.dCombat?.combatants?.find?.((c) => c.tokenUuid === req.reactorTokenUuid))
+        || director.dCombat?.combatants?.find?.((c) => c.actorUuid === req.reactorActorUuid);
       if (combatant) {
         ctx.turnSnapshot = snapshotDirectorCombatant(combatant);
       } else {

@@ -30,6 +30,7 @@ export const SKILL_FORMULAS_SCHEMA = 13; // 13: ATTACKER_CURRENT_HP / ATTACKER_M
 //
 // No `eval` / `new Function`. Tokenizer + recursive-descent parser.
 
+import { castTimeOf } from "./cast-x-rules.js";
 import { bearsSymbol, symbolsBorne, symbolData, symbolOwnerUuid, personalTouch } from "./symbols.js";
 import { log, warn } from "./logger.js";
 import { aliasCategories } from "./weapon-alias.js";
@@ -360,6 +361,10 @@ function evalNode(node, resolver) {
 // always has. Returns { available, reason }.
 export function evaluateSkillAvailability({ actor = null, skill = null } = {}) {
   const p = skill?.system?.props ?? {};
+  // Cast X: one bar at a time. A creature that is casting cannot start another.
+  if (castTimeOf(p) && actor?.effects?.some?.((e) => !e.disabled && e.flags?.["fabula-ultima-companion"]?.cast)) {
+    return { available: false, reason: "Already casting" };
+  }
   const formula = String(p.availability_formula ?? "").trim();
   if (!formula) return { available: true, reason: null };
   try {

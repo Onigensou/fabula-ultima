@@ -327,6 +327,7 @@ const TRIGGER_TEXT = {
   creature_completes_spell: { self: "After you cast a spell", other: "After a creature casts a spell" },
   creature_completes_skill: { self: "After you use a skill", other: "After a creature uses a skill" },
   creature_uses_item: { self: "When you use an item", other: "When a creature uses an item" },
+  creature_starts_casting: { self: "When you start casting", other: "When a creature starts casting" },
   creature_guards: { self: "When you Guard", other: "When a creature Guards" },
   creature_performs_check: { self: "When you make a Check", other: "When a creature makes a Check" },
   creature_check_adjusted: { self: "When your Check is adjusted", other: "When a Check is adjusted" },
