@@ -15,7 +15,7 @@ const SYM_NOTE = { truth: "Attacks and offensive spells that target the bearer g
 
 // ── held marks: a DOM badge over the drawn head, following the body every frame, breathing; hidden while an action animation
 // plays (the game's brand-mark etiquette). HELD = every number (the review entry's sliders write it).
-const HELD = { size: 36, gap: 6, bob: 4, glow: .7, breathe: 2600, plate: 1, chip: 1 };
+const HELD = { size: 26, chipSize: 34, gap: 6, bob: 4, glow: .7, breathe: 2600, plate: 1, chip: 1 };
 const BASE = {}, LIVE = {};              // actor id → { k, v }: the table's state, and the one shown during a play
 const MARK_EL = {}; let MARKS_HID = false;
 function symMark(t, k, v) { LIVE[t.id] = { k, v: v || (CHOICE[k] && CHOICE[k].opts[0][0]) }; }
@@ -31,16 +31,16 @@ function markTick() {
     const sig = m.k + "|" + (m.v || ""); if (e.dataset.sig !== sig) { e.dataset.sig = sig; e.querySelector("img").src = M.sprites["sym_" + m.k]; e.style.setProperty("--rgb", symRgb(m.k)); e.querySelector(".ch").textContent = chipOf(m.k, m.v) || ""; e.classList.remove("in"); void e.offsetWidth; e.classList.add("in"); }
     const h = hgt(a), s = h * HELD.size / 100, y = OY(a) - (a.lift || 0) - h - s / 2 - HELD.gap * a.s - Math.sin(performance.now() / HELD.breathe * Math.PI * 2 + a.x) * HELD.bob * a.s;
     Object.assign(e.style, { left: OX(a) + "px", top: y + "px", width: s + "px", height: s + "px", "--gl": HELD.glow });
-    e.style.setProperty("--gl", HELD.glow); e.style.setProperty("--fs", (s * .34) + "px"); e.classList.toggle("noplate", !HELD.plate); e.querySelector(".ch").style.display = HELD.chip && chipOf(m.k, m.v) ? "" : "none";
+    e.style.setProperty("--gl", HELD.glow); e.style.setProperty("--fs", (s * HELD.chipSize / 100) + "px"); e.classList.toggle("noplate", !HELD.plate); e.querySelector(".ch").style.display = HELD.chip && chipOf(m.k, m.v) ? "" : "none";
   }
   requestAnimationFrame(markTick);
 }
-if (PAGE_ROUND === 1) def("held_marks", { status: "approved", boss: "held", page: true, name: "Held marks", icon: "truth", tag: "Loop · as long as the symbol lasts",
-  intro: "The painted glyph floats over the bearer's head, breathing in its pigment. If the symbol had a choice, a chip shows it (here Forbiddance: Attack; Metamorphosis: Undead). Shown on two enemies and two allies at once, so you can judge clutter.",
+if (PAGE_ROUND === 1) def("held_marks", { boss: "held", page: true, changes: [{ id: "playtest-size", re: "After a playtest: the in-game symbol indicator is a bit too big", text: "Mark size 36% → 26% of the body's height; ink disc, gap, bob and glow as approved. \"Size shown\" switches to the old size for comparison. Zarg added to the line-up. The chip shrinks with the mark; its own size is a slider." }], name: "Held marks", icon: "truth", tag: "Loop · as long as the symbol lasts",
+  intro: "The painted glyph floats over the bearer's head, breathing in its pigment. If the symbol had a choice, a chip shows it (here Forbiddance: Attack; Metamorphosis: Undead). Shown on two enemies and three allies at once, so you can judge clutter.",
   rules: "In the game this is the Searing Brand badge layer: it follows the effect by itself, survives F5, and hides while an action animation plays.",
-  tune: [T("size", "Mark size (% of body height)", 36, 15, 70, 1), T("gap", "Gap above the head (px)", 6, -30, 50, 1), T("bob", "Bob (px)", 4, 0, 14, 1), T("glow", "Glow strength", .7, 0, 1, .05), T("br", "Bob period (ms)", 2600, 800, 6000, 100), TO("plate", "Ink disc behind it", ["Off", "On"], 1), TO("chip", "Choice chip", ["Off", "On"], 1), T("look", "Look time per play (ms)", 9000, 3000, 20000, 500)],
-  beats: [{ name: "Hold", note: "no animation plays", run: async (C) => { symMark(ACT.orc, "forbiddance", "Attack"); symMark(ORCB, "metamorphosis", "Undead"); symMark(ACT.blanche, "rebirth"); symMark(ACT.hina, "protection", "Fire");
-    const t0 = performance.now(); Object.assign(HELD, { size: tv(C, "size"), gap: tv(C, "gap"), bob: tv(C, "bob"), glow: tv(C, "glow"), breathe: tv(C, "br"), plate: tv(C, "plate"), chip: tv(C, "chip") }); await wait(tv(C, "look")); } }] });
+  tune: [T("size", "Mark size (% of body height)", 26, 12, 50, 1), TO("cmp", "Size shown", ["New (the slider)", "Now in the game (36%)"], 0), T("chipSize", "Chip size (% of the mark)", 34, 20, 70, 1), T("gap", "Gap above the head (px)", 6, -30, 50, 1), T("bob", "Bob (px)", 4, 0, 14, 1), T("glow", "Glow strength", .7, 0, 1, .05), T("br", "Bob period (ms)", 2600, 800, 6000, 100), TO("plate", "Ink disc behind it", ["Off", "On"], 1), TO("chip", "Choice chip", ["Off", "On"], 1), T("look", "Look time per play (ms)", 9000, 3000, 20000, 500)],
+  beats: [{ name: "Hold", note: "no animation plays", run: async (C) => { symMark(ACT.orc, "forbiddance", "Attack"); symMark(ORCB, "metamorphosis", "Undead"); symMark(ACT.blanche, "rebirth"); symMark(ACT.hina, "protection", "Fire"); symMark(ACT.zarg, "truth");
+    const t0 = performance.now(); Object.assign(HELD, { size: tv(C, "cmp") ? 36 : tv(C, "size"), chipSize: tv(C, "chipSize"), gap: tv(C, "gap"), bob: tv(C, "bob"), glow: tv(C, "glow"), breathe: tv(C, "br"), plate: tv(C, "plate"), chip: tv(C, "chip") }); await wait(tv(C, "look")); } }] });
 if (PAGE_ROUND === 1) def("glyph_wall", { status: "approved", boss: "held", page: true, name: "The 19 glyphs", icon: "sorcery", tag: "Every symbol, painted on",
   intro: "All 19 glyphs painted at once, then held. Pause and pin a comment on any glyph you want redrawn or recoloured.",
   rules: "Elements, Protection and Weakness will take the chosen damage type's colour in round 2. The names are this page's labels; the game shows none.",
