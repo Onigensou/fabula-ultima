@@ -13,6 +13,7 @@ const STYLE_ID = "fu-inspect-style";
 import { renderLinkedText, safeHtml } from "../../linked-text/lt-render.js";
 import { overflowGradient } from "../hp-overflow.js";
 import { crestSVG, defenseSVG } from "./study-visuals.js";
+import { heroCardClass, heroCss, heroHead, heroLeft, heroPane, heroTabs, renderHeroPeek } from "./hero-render.js";
 
 export const CARD_W = 820;
 // Never taller than this (user, 2026-11-02): new content fits by tightening.
@@ -69,13 +70,6 @@ function effectsPane(m, ui) {
     ? "No effects showing." + (m.tierN >= 3 || m.gm ? "" : " Its passives show once seen in battle, or at Study 13+.")
     : "No timed effects or counters. Always-on effects are under Passive & gear."}</div>`;
   return `${present.length ? `<div class="fui-filters">${chips}</div>` : ""}${empty}<div class="fui-grid">${body}</div>`;
-}
-
-function passivePane(m) {
-  const rows = m.groups.passive;
-  return `<div class="fui-note fui-note-top">Always on: from skills and equipped gear.</div>
-    ${rows.length ? `<div class="fui-grid">${rows.map(effRow).join("")}</div>` : `<div class="fui-note">Nothing always-on.</div>`}
-    ${m.conds ? `<div class="fui-note"><b>Status immunities:</b> ${esc(m.conds)}</div>` : ""}`;
 }
 
 const COST_TIP = (c) => (c.tip ? ` data-tooltip="${esc(c.tip)}" data-tooltip-direction="UP"` : "");
@@ -218,36 +212,62 @@ function studyFoot(s) {
 }
 
 export function tabsOf(m) {
-  const nEff = m.groups.buffs.length + m.groups.debuffs.length + m.groups.other.length + (m.enemy ? m.groups.passive.length : 0);
-  return m.enemy
-    ? [{ key: "effects", label: "Effects", count: String(nEff), bad: m.groups.debuffs.length > 0 }, { key: "actions", label: "Actions", count: m.actions.length ? m.seenText.replace(" of ", "/") : "" }, { key: "notes", label: "Notes", count: "" }]
-    : [{ key: "effects", label: "Effects", count: String(nEff), bad: m.groups.debuffs.length > 0 }, { key: "passive", label: "Passive & gear", count: String(m.groups.passive.length) }];
+  if (m.hero) return heroTabs(m);
+  const nEff = m.groups.buffs.length + m.groups.debuffs.length + m.groups.other.length + m.groups.passive.length;
+  return [{ key: "effects", label: "Effects", count: String(nEff), bad: m.groups.debuffs.length > 0 }, { key: "actions", label: "Actions", count: m.actions.length ? m.seenText.replace(" of ", "/") : "" }, { key: "notes", label: "Notes", count: "" }];
 }
 
-/** The card. `ui` = { tab, filter, alt, study }. */
-export function renderFrame(m, ui) {
-  const tabs = tabsOf(m);
-  const tab = tabs.some((t) => t.key === ui.tab) ? ui.tab : "effects";
-  const flash = ui.study?.flash ?? 0;
-  const pane = tab === "effects" ? effectsPane(m, ui) : tab === "passive" ? passivePane(m) : tab === "actions" ? actionsPane(m, ui) : notesPane(m);
-  const vit = m.vitals.map((r) => vitalRow(r)).join("") + crisisBadge(m);
-  const stats = m.stats.length ? `<div class="fui-stats">${m.stats.map((s) => `<div class="fui-stat ${esc(s.cls)}"><span>${esc(s.k)}</span><b>${esc(s.v)}</b><i>${esc(s.was)}</i></div>`).join("")}</div>` : "";
-  const lock = m.statsLock ? `<div class="fui-lock"><i class="fas fa-lock"></i><span>${esc(m.statsLock)}</span></div>` : "";
-  const affs = m.affs.map((a) => `<div class="fui-aff ${esc(a.cls)}${a.gmOnly ? " is-gmonly" : ""}" title="${esc(a.title)}"><i class="fas ${esc(a.icon)}"></i><b>${esc(a.text)}</b>${a.learned ? `<span class="fui-learn"></span>` : ""}</div>`).join("");
-  const tier = m.enemy ? `<div class="fui-tier" title="${esc(m.tierTitle)}">${[1, 2, 3].map((k) => `<span class="fui-dia${k <= m.tierN ? " on" : ""}"></span>`).join("")}<span>${esc(m.tierShort)}</span></div>` : "";
-  const parts = m.enemy ? enemyHeadParts(m, flash) : { crest: "", word: "", turns: "" };
-  const rankCls = m.rank ? `rf-${m.rank.key}` : "";
-  const foot = ui.study ? studyFoot(ui.study) : `
+const tabBar = (tabs, tab) => `<div class="fui-tabs" role="tablist">
+            ${tabs.map((t) => `<button type="button" role="tab" class="fui-tab${t.key === tab ? " on" : ""}" aria-selected="${t.key === tab}" data-action="tab" data-key="${t.key}">${esc(t.label)}${t.count ? `<span class="fui-count${t.bad ? " bad" : ""}">${esc(t.count)}</span>` : ""}</button>`).join("")}
+            <span class="fui-tabkeys">${kbd("Q")}${kbd("E")}</span>
+          </div>`;
+
+const footBar = (m, ui) => (ui.study ? studyFoot(ui.study) : `
         <button type="button" class="fui-btn" data-action="prev" aria-label="Previous unit"><i class="fas fa-chevron-left"></i></button>
         <button type="button" class="fui-btn" data-action="next" aria-label="Next unit"><i class="fas fa-chevron-right"></i></button>
         ${ui.alt ? `<span class="fui-foothint">Release ${kbd("Alt")} to go back</span>` : `${kbd("Tab")}<span class="fui-foothint">next unit</span>`}
         <span class="fui-sp"></span>
         ${m.enemy ? `<button type="button" class="fui-btn" data-action="bestiary"><i class="fas fa-book"></i>Bestiary</button>` : ""}
-        <button type="button" class="fui-btn" data-action="close">Close ${kbd("Esc")}</button>`;
+        <button type="button" class="fui-btn" data-action="close">Close ${kbd("Esc")}</button>`);
+
+const CORNERS = `<span class="fui-corner a"></span><span class="fui-corner b"></span><span class="fui-corner c"></span><span class="fui-corner d"></span>`;
+
+/** An ally's card: the same shell, the hero's own header, column and tabs. */
+function renderHeroFrame(m, ui) {
+  const tabs = heroTabs(m);
+  const tab = tabs.some((t) => t.key === ui.tab) ? ui.tab : "effects";
   return `
   <div class="fui-frame">
-    <div class="fui-card ${m.enemy ? "is-enemy" : ""} ${rankCls}">
-      <span class="fui-corner a"></span><span class="fui-corner b"></span><span class="fui-corner c"></span><span class="fui-corner d"></span>
+    <div class="fui-card ${heroCardClass(m)}">
+      ${CORNERS}
+      ${heroHead(m)}
+      <div class="fui-body">
+        <div class="fui-left">${heroLeft(m)}</div>
+        <div class="fui-right">
+          ${tabBar(tabs, tab)}
+          <div class="fui-pane${tab === "equip" ? " is-equip" : ""}">${heroPane(m, tab, ui, { effRow })}</div>
+        </div>
+      </div>
+      <div class="fui-foot">${footBar(m, ui)}</div>
+    </div>
+  </div>`;
+}
+
+/** The card. `ui` = { tab, filter, eq, alt, study }. */
+export function renderFrame(m, ui) {
+  if (m.hero) return renderHeroFrame(m, ui);
+  const tabs = tabsOf(m);
+  const tab = tabs.some((t) => t.key === ui.tab) ? ui.tab : "effects";
+  const flash = ui.study?.flash ?? 0;
+  const pane = tab === "effects" ? effectsPane(m, ui) : tab === "actions" ? actionsPane(m, ui) : notesPane(m);
+  const affs = m.affs.map((a) => `<div class="fui-aff ${esc(a.cls)}${a.gmOnly ? " is-gmonly" : ""}" title="${esc(a.title)}"><i class="fas ${esc(a.icon)}"></i><b>${esc(a.text)}</b>${a.learned ? `<span class="fui-learn"></span>` : ""}</div>`).join("");
+  const tier = `<div class="fui-tier" title="${esc(m.tierTitle)}">${[1, 2, 3].map((k) => `<span class="fui-dia${k <= m.tierN ? " on" : ""}"></span>`).join("")}<span>${esc(m.tierShort)}</span></div>`;
+  const parts = enemyHeadParts(m, flash);
+  const rankCls = m.rank ? `rf-${m.rank.key}` : "";
+  return `
+  <div class="fui-frame">
+    <div class="fui-card is-enemy ${rankCls}">
+      ${CORNERS}
       <div class="fui-head">
         ${parts.crest}
         <div class="fui-headtext">
@@ -262,27 +282,21 @@ export function renderFrame(m, ui) {
       </div>
       <div class="fui-body">
         <div class="fui-left">
-          ${m.enemy ? enemyLeft(m, affs, flash, ui.study?.wep ?? null) : `<div class="fui-label">Vitals</div>${vit}
-          ${m.vitalsNote ? `<div class="fui-note">${esc(m.vitalsNote)}</div>` : ""}
-          <div class="fui-label">Defense &amp; dice</div>${stats}${lock}
-          <div class="fui-label">Affinities</div><div class="fui-affs">${affs}</div>
-          ${m.affNote ? `<div class="fui-note">${esc(m.affNote)}</div>` : ""}`}
+          ${enemyLeft(m, affs, flash, ui.study?.wep ?? null)}
         </div>
         <div class="fui-right">
-          <div class="fui-tabs" role="tablist">
-            ${tabs.map((t) => `<button type="button" role="tab" class="fui-tab${t.key === tab ? " on" : ""}" aria-selected="${t.key === tab}" data-action="tab" data-key="${t.key}">${esc(t.label)}${t.count ? `<span class="fui-count${t.bad ? " bad" : ""}">${esc(t.count)}</span>` : ""}</button>`).join("")}
-            <span class="fui-tabkeys">${kbd("Q")}${kbd("E")}</span>
-          </div>
+          ${tabBar(tabs, tab)}
           <div class="fui-pane">${pane}</div>
         </div>
       </div>
-      <div class="fui-foot">${foot}</div>
+      <div class="fui-foot">${footBar(m, ui)}</div>
     </div>
   </div>`;
 }
 
 /** Small hover card. `hint` = { key, text }. */
 export function renderPeek(m, hint) {
+  if (m.hero) return renderHeroPeek(m, hint, { kbd });
   const shown = m.affs.filter((a) => a.known && a.code !== "NA");
   const unknown = m.affs.filter((a) => !a.known).length;
   return `<div class="fui-peek">
@@ -298,7 +312,7 @@ export function injectStyles() {
   if (document.getElementById(STYLE_ID)) return;
   const st = document.createElement("style");
   st.id = STYLE_ID;
-  st.textContent = CSS;
+  st.textContent = CSS + heroCss(`#${ROOT_ID}`);
   document.head.appendChild(st);
 }
 
@@ -371,12 +385,6 @@ body.fu-inspecting .fu-inspect-dim{filter:brightness(.42) saturate(.5);transitio
 #${ROOT_ID} .fui-zpn{font-size:11px;color:var(--ink-soft);margin:-2px 0 2px 36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #${ROOT_ID} .fui-crisis{display:inline-block;font-size:12px;font-weight:800;padding:4px 9px;border-radius:6px;margin:4px 0}
 #${ROOT_ID} .fui-crisis.on{background:#fbe2c4;color:#9a4b05}#${ROOT_ID} .fui-crisis.off{background:#dcebd7;color:#24692c}
-#${ROOT_ID} .fui-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
-#${ROOT_ID} .fui-stat{background:rgba(59,42,25,.06);border-radius:7px;padding:5px 2px 4px;text-align:center;min-width:0}
-#${ROOT_ID} .fui-stat b{display:block;font-size:15px;font-weight:800}
-#${ROOT_ID} .fui-stat span{font-size:9.5px;font-weight:800;letter-spacing:.03em;color:var(--ink-soft);white-space:nowrap}
-#${ROOT_ID} .fui-stat i{display:block;font-style:normal;font-size:9px;color:var(--ink-soft);min-height:11px;white-space:nowrap}
-#${ROOT_ID} .fui-stat.is-down b{color:#a3261b}#${ROOT_ID} .fui-stat.is-up b{color:#24692c}
 #${ROOT_ID} .fui-lock{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-soft);background:rgba(59,42,25,.06);border:1px dashed rgba(122,106,85,.5);border-radius:8px;padding:7px 9px;margin-top:5px}
 #${ROOT_ID} .fui-affs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 #${ROOT_ID} .fui-aff{position:relative;display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:7px;background:rgba(59,42,25,.06)}
