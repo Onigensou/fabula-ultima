@@ -8,13 +8,78 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "SymAeSacrific000",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004548402,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer suffers damage, the Symbolist may destroy this symbol to suffer the same amount of damage instead of them.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeSacrific000",
+          "originalParentId": "SqrPvfWhxjd3jE1z",
+          "originalUuid": "Item.SqrPvfWhxjd3jE1z.ActiveEffect.SymAeSacrific000"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "code": 1700,
+            "key": "sacrifice"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_sacrifice.png",
+      "name": "Symbol of Sacrifice",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-sacrifice"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
     }
   },
   "folder": "5UrrA7j0xrzcXLZu",
-  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_sacrifice.png",
   "name": "Symbol of Sacrifice",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
@@ -39,7 +104,7 @@
       "heroic_requirement": "",
       "id": "SqrPvfWhxjd3jE1z",
       "ignore_hr": false,
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_sacrifice.png",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -58,6 +123,7 @@
       "skill_animation_mode": "default",
       "skill_information": "",
       "skill_range": "Range",
+      "skill_tags": "symbol",
       "skill_target": "One creature",
       "skill_type": "Active",
       "type_damage": "",

@@ -562,6 +562,26 @@
             "id": "oGop1MLCHPzdpdR5",
             "price": 2000
           }
+        ],
+        "stocked": [
+          {
+            "chance": 50,
+            "id": "ivWUbFevDoyWAgAl",
+            "price": 1500,
+            "qty": 1
+          },
+          {
+            "chance": 50,
+            "id": "1bAmygPgkEEVuGph",
+            "price": 1000,
+            "qty": 1
+          },
+          {
+            "chance": 50,
+            "id": "SccgW4PlHy8m6ph5",
+            "price": 1000,
+            "qty": 1
+          }
         ]
       }
     },

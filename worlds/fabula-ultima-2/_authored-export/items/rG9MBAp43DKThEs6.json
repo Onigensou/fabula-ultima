@@ -8,13 +8,847 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "SymAeElements001",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004542776,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes <strong>Air</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeElements001",
+          "originalParentId": "rG9MBAp43DKThEs6",
+          "originalUuid": "Item.rG9MBAp43DKThEs6.ActiveEffect.SymAeElements001"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "chain_steps": "sy_el_mp, sy_el_fx, sy_el_turn",
+                "effect_kind": "chain",
+                "effect_label": "sy_el"
+              },
+              "1": {
+                "consume_amount": "floor(ACTION_TOTAL_DAMAGE / 3)",
+                "consume_resource": "mp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_el_mp",
+                "on_empty": "abort",
+                "target_ref": "self"
+              },
+              "2": {
+                "action_ref": "Item.SymbolistFx00001#elements:air",
+                "effect_kind": "play_animation",
+                "effect_label": "sy_el_fx",
+                "target_ref": "trigger_actor"
+              },
+              "3": {
+                "change_element": "air",
+                "effect_kind": "change_damage_element",
+                "effect_label": "sy_el_turn"
+              }
+            },
+            "name": "Symbol of Elements (Air)",
+            "reaction_config_table": {
+              "0": {
+                "reaction_cost_text": "MP: one third of the damage",
+                "reaction_effect_ref": "sy_el",
+                "reaction_passive_mode": "ask",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_will_deal_damage",
+                "reaction_when_text": "Before the bearer deals damage"
+              }
+            }
+          },
+          "symbol": {
+            "chip": "🌪️",
+            "choice": "Air",
+            "code": 901,
+            "key": "elements"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_elements.png",
+      "name": "Symbol of Elements (Air)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-elements"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeElements002",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004542798,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes <strong>Bolt</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeElements002",
+          "originalParentId": "rG9MBAp43DKThEs6",
+          "originalUuid": "Item.rG9MBAp43DKThEs6.ActiveEffect.SymAeElements002"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "chain_steps": "sy_el_mp, sy_el_fx, sy_el_turn",
+                "effect_kind": "chain",
+                "effect_label": "sy_el"
+              },
+              "1": {
+                "consume_amount": "floor(ACTION_TOTAL_DAMAGE / 3)",
+                "consume_resource": "mp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_el_mp",
+                "on_empty": "abort",
+                "target_ref": "self"
+              },
+              "2": {
+                "action_ref": "Item.SymbolistFx00001#elements:bolt",
+                "effect_kind": "play_animation",
+                "effect_label": "sy_el_fx",
+                "target_ref": "trigger_actor"
+              },
+              "3": {
+                "change_element": "bolt",
+                "effect_kind": "change_damage_element",
+                "effect_label": "sy_el_turn"
+              }
+            },
+            "name": "Symbol of Elements (Bolt)",
+            "reaction_config_table": {
+              "0": {
+                "reaction_cost_text": "MP: one third of the damage",
+                "reaction_effect_ref": "sy_el",
+                "reaction_passive_mode": "ask",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_will_deal_damage",
+                "reaction_when_text": "Before the bearer deals damage"
+              }
+            }
+          },
+          "symbol": {
+            "chip": "⚡",
+            "choice": "Bolt",
+            "code": 902,
+            "key": "elements"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_elements.png",
+      "name": "Symbol of Elements (Bolt)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-elements"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeElements003",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004542808,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes <strong>Dark</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeElements003",
+          "originalParentId": "rG9MBAp43DKThEs6",
+          "originalUuid": "Item.rG9MBAp43DKThEs6.ActiveEffect.SymAeElements003"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "chain_steps": "sy_el_mp, sy_el_fx, sy_el_turn",
+                "effect_kind": "chain",
+                "effect_label": "sy_el"
+              },
+              "1": {
+                "consume_amount": "floor(ACTION_TOTAL_DAMAGE / 3)",
+                "consume_resource": "mp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_el_mp",
+                "on_empty": "abort",
+                "target_ref": "self"
+              },
+              "2": {
+                "action_ref": "Item.SymbolistFx00001#elements:dark",
+                "effect_kind": "play_animation",
+                "effect_label": "sy_el_fx",
+                "target_ref": "trigger_actor"
+              },
+              "3": {
+                "change_element": "dark",
+                "effect_kind": "change_damage_element",
+                "effect_label": "sy_el_turn"
+              }
+            },
+            "name": "Symbol of Elements (Dark)",
+            "reaction_config_table": {
+              "0": {
+                "reaction_cost_text": "MP: one third of the damage",
+                "reaction_effect_ref": "sy_el",
+                "reaction_passive_mode": "ask",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_will_deal_damage",
+                "reaction_when_text": "Before the bearer deals damage"
+              }
+            }
+          },
+          "symbol": {
+            "chip": "🌑",
+            "choice": "Dark",
+            "code": 903,
+            "key": "elements"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_elements.png",
+      "name": "Symbol of Elements (Dark)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-elements"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeElements004",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004542827,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes <strong>Earth</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeElements004",
+          "originalParentId": "rG9MBAp43DKThEs6",
+          "originalUuid": "Item.rG9MBAp43DKThEs6.ActiveEffect.SymAeElements004"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "chain_steps": "sy_el_mp, sy_el_fx, sy_el_turn",
+                "effect_kind": "chain",
+                "effect_label": "sy_el"
+              },
+              "1": {
+                "consume_amount": "floor(ACTION_TOTAL_DAMAGE / 3)",
+                "consume_resource": "mp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_el_mp",
+                "on_empty": "abort",
+                "target_ref": "self"
+              },
+              "2": {
+                "action_ref": "Item.SymbolistFx00001#elements:earth",
+                "effect_kind": "play_animation",
+                "effect_label": "sy_el_fx",
+                "target_ref": "trigger_actor"
+              },
+              "3": {
+                "change_element": "earth",
+                "effect_kind": "change_damage_element",
+                "effect_label": "sy_el_turn"
+              }
+            },
+            "name": "Symbol of Elements (Earth)",
+            "reaction_config_table": {
+              "0": {
+                "reaction_cost_text": "MP: one third of the damage",
+                "reaction_effect_ref": "sy_el",
+                "reaction_passive_mode": "ask",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_will_deal_damage",
+                "reaction_when_text": "Before the bearer deals damage"
+              }
+            }
+          },
+          "symbol": {
+            "chip": "⛰️",
+            "choice": "Earth",
+            "code": 904,
+            "key": "elements"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_elements.png",
+      "name": "Symbol of Elements (Earth)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-elements"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeElements005",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004542837,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes <strong>Fire</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeElements005",
+          "originalParentId": "rG9MBAp43DKThEs6",
+          "originalUuid": "Item.rG9MBAp43DKThEs6.ActiveEffect.SymAeElements005"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "chain_steps": "sy_el_mp, sy_el_fx, sy_el_turn",
+                "effect_kind": "chain",
+                "effect_label": "sy_el"
+              },
+              "1": {
+                "consume_amount": "floor(ACTION_TOTAL_DAMAGE / 3)",
+                "consume_resource": "mp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_el_mp",
+                "on_empty": "abort",
+                "target_ref": "self"
+              },
+              "2": {
+                "action_ref": "Item.SymbolistFx00001#elements:fire",
+                "effect_kind": "play_animation",
+                "effect_label": "sy_el_fx",
+                "target_ref": "trigger_actor"
+              },
+              "3": {
+                "change_element": "fire",
+                "effect_kind": "change_damage_element",
+                "effect_label": "sy_el_turn"
+              }
+            },
+            "name": "Symbol of Elements (Fire)",
+            "reaction_config_table": {
+              "0": {
+                "reaction_cost_text": "MP: one third of the damage",
+                "reaction_effect_ref": "sy_el",
+                "reaction_passive_mode": "ask",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_will_deal_damage",
+                "reaction_when_text": "Before the bearer deals damage"
+              }
+            }
+          },
+          "symbol": {
+            "chip": "🔥",
+            "choice": "Fire",
+            "code": 905,
+            "key": "elements"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_elements.png",
+      "name": "Symbol of Elements (Fire)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-elements"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeElements006",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004542848,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes <strong>Ice</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeElements006",
+          "originalParentId": "rG9MBAp43DKThEs6",
+          "originalUuid": "Item.rG9MBAp43DKThEs6.ActiveEffect.SymAeElements006"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "chain_steps": "sy_el_mp, sy_el_fx, sy_el_turn",
+                "effect_kind": "chain",
+                "effect_label": "sy_el"
+              },
+              "1": {
+                "consume_amount": "floor(ACTION_TOTAL_DAMAGE / 3)",
+                "consume_resource": "mp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_el_mp",
+                "on_empty": "abort",
+                "target_ref": "self"
+              },
+              "2": {
+                "action_ref": "Item.SymbolistFx00001#elements:ice",
+                "effect_kind": "play_animation",
+                "effect_label": "sy_el_fx",
+                "target_ref": "trigger_actor"
+              },
+              "3": {
+                "change_element": "ice",
+                "effect_kind": "change_damage_element",
+                "effect_label": "sy_el_turn"
+              }
+            },
+            "name": "Symbol of Elements (Ice)",
+            "reaction_config_table": {
+              "0": {
+                "reaction_cost_text": "MP: one third of the damage",
+                "reaction_effect_ref": "sy_el",
+                "reaction_passive_mode": "ask",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_will_deal_damage",
+                "reaction_when_text": "Before the bearer deals damage"
+              }
+            }
+          },
+          "symbol": {
+            "chip": "❄️",
+            "choice": "Ice",
+            "code": 906,
+            "key": "elements"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_elements.png",
+      "name": "Symbol of Elements (Ice)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-elements"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeElements007",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004542860,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes <strong>Light</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeElements007",
+          "originalParentId": "rG9MBAp43DKThEs6",
+          "originalUuid": "Item.rG9MBAp43DKThEs6.ActiveEffect.SymAeElements007"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "chain_steps": "sy_el_mp, sy_el_fx, sy_el_turn",
+                "effect_kind": "chain",
+                "effect_label": "sy_el"
+              },
+              "1": {
+                "consume_amount": "floor(ACTION_TOTAL_DAMAGE / 3)",
+                "consume_resource": "mp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_el_mp",
+                "on_empty": "abort",
+                "target_ref": "self"
+              },
+              "2": {
+                "action_ref": "Item.SymbolistFx00001#elements:light",
+                "effect_kind": "play_animation",
+                "effect_label": "sy_el_fx",
+                "target_ref": "trigger_actor"
+              },
+              "3": {
+                "change_element": "light",
+                "effect_kind": "change_damage_element",
+                "effect_label": "sy_el_turn"
+              }
+            },
+            "name": "Symbol of Elements (Light)",
+            "reaction_config_table": {
+              "0": {
+                "reaction_cost_text": "MP: one third of the damage",
+                "reaction_effect_ref": "sy_el",
+                "reaction_passive_mode": "ask",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_will_deal_damage",
+                "reaction_when_text": "Before the bearer deals damage"
+              }
+            }
+          },
+          "symbol": {
+            "chip": "✨",
+            "choice": "Light",
+            "code": 907,
+            "key": "elements"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_elements.png",
+      "name": "Symbol of Elements (Light)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-elements"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeElements008",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004542878,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes <strong>Poison</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeElements008",
+          "originalParentId": "rG9MBAp43DKThEs6",
+          "originalUuid": "Item.rG9MBAp43DKThEs6.ActiveEffect.SymAeElements008"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "chain_steps": "sy_el_mp, sy_el_fx, sy_el_turn",
+                "effect_kind": "chain",
+                "effect_label": "sy_el"
+              },
+              "1": {
+                "consume_amount": "floor(ACTION_TOTAL_DAMAGE / 3)",
+                "consume_resource": "mp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_el_mp",
+                "on_empty": "abort",
+                "target_ref": "self"
+              },
+              "2": {
+                "action_ref": "Item.SymbolistFx00001#elements:poison",
+                "effect_kind": "play_animation",
+                "effect_label": "sy_el_fx",
+                "target_ref": "trigger_actor"
+              },
+              "3": {
+                "change_element": "poison",
+                "effect_kind": "change_damage_element",
+                "effect_label": "sy_el_turn"
+              }
+            },
+            "name": "Symbol of Elements (Poison)",
+            "reaction_config_table": {
+              "0": {
+                "reaction_cost_text": "MP: one third of the damage",
+                "reaction_effect_ref": "sy_el",
+                "reaction_passive_mode": "ask",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_will_deal_damage",
+                "reaction_when_text": "Before the bearer deals damage"
+              }
+            }
+          },
+          "symbol": {
+            "chip": "☠️",
+            "choice": "Poison",
+            "code": 908,
+            "key": "elements"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_elements.png",
+      "name": "Symbol of Elements (Poison)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-elements"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
     }
   },
   "folder": "5UrrA7j0xrzcXLZu",
-  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_elements.png",
   "name": "Symbol of Elements",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
@@ -39,7 +873,7 @@
       "heroic_requirement": "",
       "id": "rG9MBAp43DKThEs6",
       "ignore_hr": false,
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_elements.png",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -58,6 +892,7 @@
       "skill_animation_mode": "default",
       "skill_information": "",
       "skill_range": "Range",
+      "skill_tags": "symbol",
       "skill_target": "One creature",
       "skill_type": "Active",
       "type_damage": "",

@@ -1144,6 +1144,64 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "SymAeArcaneMark0",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796004550123,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>If the next offensive spell of the one who marked the bearer targets only them, its Magic Check is a <strong>critical success</strong> when both dice show the same number (unless it is a fumble).</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "SymAeArcaneMark0",
+              "originalParentId": "v4w2AfqoSIHaVKSO",
+              "originalUuid": "Actor.cBDhTXQcItSRZZpu.Item.v4w2AfqoSIHaVKSO.ActiveEffect.SymAeArcaneMark0"
+            },
+            "fabula-ultima-companion": {
+              "arcaneMark": true,
+              "category": "marker"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/06_AST/time_dilation.png",
+          "name": "Arcane Mark",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-arcane-mark"
+          ],
+          "system": {
+            "tags": []
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -1166,15 +1224,71 @@
           "damage_bonus": "0",
           "description": "<p>When you hit one or more creatures with an 【⚔️Attack】 using a weapon that belongs to the arcane Category, the attack deals 5 extra damage and you may choose one of those creatures. If the next 【⚡Offensive Spell】 you cast during this scene only targets the chosen creature, its <strong>Magic Check</strong> will trigger a <strong>critical success</strong> if both dice show the same number (and the Check is not a <strong>fumble</strong>).</p>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "am_dmg, am_pick, am_fx, am_mark",
+              "effect_kind": "chain",
+              "effect_label": "am"
+            },
+            "1": {
+              "$deleted": false,
+              "damage_amount": "5",
+              "damage_operation": "add",
+              "damage_stage": "outgoing",
+              "effect_kind": "adjust_damage",
+              "effect_label": "am_dmg"
+            },
+            "2": {
+              "$deleted": false,
+              "auto_confirm_when_obvious": true,
+              "auto_target": "skip",
+              "candidate_source": "hit_action_targets",
+              "count": "1",
+              "effect_kind": "targeting",
+              "effect_label": "am_pick",
+              "mode": "exact",
+              "skip_when_passive": false,
+              "target_prompt": "Arcane Mark: choose a creature"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "Item.SymbolistFx00001#arcane",
+              "effect_kind": "play_animation",
+              "effect_label": "am_fx",
+              "target_ref": "am_pick"
+            },
+            "4": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Arcane Mark",
+              "effect_kind": "apply_ae",
+              "effect_label": "am_mark",
+              "target_ref": "am_pick"
+            }
+          },
           "heroic_requirement": "you must have mastered one or more Classes among Sharpshooter, Symbolist, and Weaponmaster",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Arcane Mark",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "ATTACK_IS_ARCANE == 1 && DAMAGE_IS_HP == 1",
+              "reaction_action_kind": "Attack",
+              "reaction_effect_ref": "am",
+              "reaction_passive_mode": "on",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",

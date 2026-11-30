@@ -8,13 +8,78 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "SymAeCreation000",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004540792,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer needs to spend Inventory Points in a conflict, they may destroy this symbol to spend <strong>none</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeCreation000",
+          "originalParentId": "535F8PhK2Wqtfh4u",
+          "originalUuid": "Item.535F8PhK2Wqtfh4u.ActiveEffect.SymAeCreation000"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "code": 600,
+            "key": "creation"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_creation.png",
+      "name": "Symbol of Creation",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-creation"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
     }
   },
   "folder": "5UrrA7j0xrzcXLZu",
-  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_creation.png",
   "name": "Symbol of Creation",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
@@ -31,6 +96,7 @@
       "description": "<p>When the creature bearing this symbol needs to spend <strong>Inventory Points</strong> during a conflict, they may instead destroy this symbol to spend no <strong>Inventory Points</strong>.</p>\n",
       "duration": "Special",
       "heroic_requirement": "",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_creation.png",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -43,6 +109,7 @@
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
       "skill_range": "Range",
+      "skill_tags": "symbol",
       "skill_target": "One creature",
       "skill_type": "Active",
       "type_damage": "",

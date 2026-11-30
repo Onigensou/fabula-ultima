@@ -381,6 +381,75 @@
       "type": "base"
     },
     {
+      "_id": "p8c6EgT75LzlcAho",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004533824,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>This creature cannot be targeted by Melee attacks</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": 298800,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "isPredefined": true,
+          "originalId": "p8c6EgT75LzlcAho",
+          "originalParentId": "dafTLBUscCDNgq8H",
+          "originalUuid": "Actor.dafTLBUscCDNgq8H.ActiveEffect.p8c6EgT75LzlcAho"
+        },
+        "dfreds-convenient-effects": {
+          "ceEffectId": "ce-flying",
+          "isBackup": false,
+          "isConvenient": true,
+          "isDynamic": false,
+          "isTemporary": false,
+          "isViewable": true
+        },
+        "fabula-ultima-companion": {
+          "derivedStatus": {
+            "byRules": [
+              "icarus-wing-flight"
+            ],
+            "forStatus": "Flying"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/summon_garuda_II.png",
+      "name": "Flying",
+      "origin": "Item.XVOWOq9oUmEECGrU.ActiveEffect.wWX3DvOWaeMB6Uji",
+      "sort": 0,
+      "statuses": [
+        "CVxHWmDb0gQsob1q"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
       "_id": "XFgth82Zg6VdUG30",
       "_stats": {
         "compendiumSource": null,
@@ -2878,7 +2947,14 @@
               "originalParentId": "2rMxW49Y5ZoD5jiY",
               "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.2rMxW49Y5ZoD5jiY.ActiveEffect.Z4n4fsHHfLGvldLf"
             },
-            "fabula-ultima-companion": {},
+            "fabula-ultima-companion": {
+              "deriveStatus": {
+                "grant": "Flying",
+                "requireEquipped": true,
+                "ruleKey": "icarus-wing-flight",
+                "when": "AE_COUNT_CRISIS == 0 && AE_COUNT_ICARUS_GROUNDED == 0"
+              }
+            },
             "statuscounter": {
               "config": {
                 "multiplyEffect": true,
@@ -2969,7 +3045,7 @@
           "damage_bonus": "0",
           "demiHuman_ef": "100",
           "demon_ef": "100",
-          "description": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>, You loses this effect when you take&nbsp;<a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a>&nbsp;damage</p></li></ul>",
+          "description": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p></li></ul>",
           "dragon_ef": "100",
           "elemental_ef": "100",
           "enforcer_ef": "100",
@@ -3004,7 +3080,7 @@
               "id": "${item.id}",
               "name": "Icarus Wing (gear skill)",
               "skill_cost": "",
-              "skill_description": "<p>Gain <strong>Flying</strong>. You lose this effect when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage.</p>",
+              "skill_description": "<p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p>",
               "skill_maxLevel": "",
               "uuid": "Actor.dafTLBUscCDNgq8H.Item.ukD53QXnKt78M3rv"
             }
@@ -3021,7 +3097,7 @@
             "ukD53QXnKt78M3rv": {
               "id": "${item.id}",
               "name": "Icarus Wing (gear skill)",
-              "related_item_description": "<p>Gain <strong>Flying</strong>. You lose this effect when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage.</p>",
+              "related_item_description": "<p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p>",
               "uuid": "Actor.dafTLBUscCDNgq8H.Item.ukD53QXnKt78M3rv"
             }
           },
@@ -10898,7 +10974,7 @@
           "weapon_range": "Melee"
         },
         "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": null,
+        "templateSystemUniqueVersion": 3202566307,
         "unique": false
       },
       "type": "equippableItem"
@@ -14699,10 +14775,11 @@
       "system": {
         "container": "7S9f0RR7IfYa0lIv",
         "props": {
-          "description": "<p>Gain <strong>Flying</strong>. You lose this effect when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage.</p>",
+          "description": "<p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p>",
           "details_roller": "Show",
           "effect_table": {
             "0": {
+              "$deleted": true,
               "ae_duplicate_mode": "replace_same_status",
               "ae_template_ref": "Actor.dafTLBUscCDNgq8H.Item.ukD53QXnKt78M3rv.ActiveEffect.FVzEH0xxemz43l6e",
               "effect_kind": "apply_ae",
@@ -14710,6 +14787,7 @@
               "target_ref": "self"
             },
             "1": {
+              "$deleted": true,
               "count": "all",
               "effect_kind": "remove_tagged_ae",
               "effect_label": "gs_drop",
@@ -14717,7 +14795,7 @@
               "target_ref": "self"
             },
             "2": {
-              "chain_steps": "gs_drop,gs_mark",
+              "chain_steps": "gs_mark",
               "effect_kind": "chain",
               "effect_label": "gs_spend"
             },
@@ -14734,6 +14812,7 @@
           "name": "Icarus Wing (gear skill)",
           "reaction_config_table": {
             "0": {
+              "$deleted": true,
               "condition_formula": "HAS_STATUS_ICARUS_GROUNDED == 0",
               "reaction_effect_ref": "gs_grant",
               "reaction_passive_mode": "force",
@@ -14742,6 +14821,7 @@
               "reaction_trigger": "conflict_start"
             },
             "1": {
+              "$deleted": true,
               "condition_formula": "HAS_STATUS_ICARUS_GROUNDED == 0",
               "reaction_effect_ref": "gs_grant",
               "reaction_passive_mode": "force",
@@ -14750,6 +14830,7 @@
               "reaction_trigger": "creature_equips_item"
             },
             "2": {
+              "$deleted": true,
               "reaction_effect_ref": "gs_drop",
               "reaction_passive_mode": "force",
               "reaction_passive_target": "self",
@@ -17146,7 +17227,7 @@
   "system": {
     "activeConditionalModifierGroups": [],
     "props": {
-      "accessory2_details": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>, You loses this effect when you take&nbsp;<a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a>&nbsp;damage</p></li></ul>",
+      "accessory2_details": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p></li></ul>",
       "accessory2_name": "Icarus Wing",
       "accessory_details": "<ul><li>You <strong>Absorb</strong> <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage but have <strong>Vulnerability</strong> to <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> damage.</li></ul>",
       "accessory_name": "Ring of Magma",

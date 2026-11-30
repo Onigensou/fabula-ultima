@@ -8,13 +8,78 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "SymAeDestiny0000",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004542111,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>After the bearer makes a Check, the Symbolist may spend <strong>1 Fabula Point</strong> to make them reroll both dice. Once per Check. Not on a critical success or fumble.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeDestiny0000",
+          "originalParentId": "mM2aqYpIfOeIJ9ne",
+          "originalUuid": "Item.mM2aqYpIfOeIJ9ne.ActiveEffect.SymAeDestiny0000"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "code": 800,
+            "key": "destiny"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_destiny.png",
+      "name": "Symbol of Destiny",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-destiny"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
     }
   },
   "folder": "5UrrA7j0xrzcXLZu",
-  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_destiny.png",
   "name": "Symbol of Destiny",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
@@ -30,19 +95,61 @@
       "damage_bonus": "0",
       "description": "<p>After the creature bearing this symbol makes a <strong>Check</strong>, if you are able to see them, you may spend 1 <strong>Fabula Point</strong> to force that creature to reroll both dice. You may only do so once per <strong>Check</strong>, and only if the Result was not a <strong>critical success</strong> or <strong>fumble</strong>.</p>\n",
       "duration": "Special",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "sy_ds_fp, sy_ds_fx, sy_ds_roll",
+          "effect_kind": "chain",
+          "effect_label": "sy_ds"
+        },
+        "1": {
+          "$deleted": false,
+          "consume_amount": "1",
+          "consume_resource": "fp",
+          "effect_kind": "consume_resource",
+          "effect_label": "sy_ds_fp",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "2": {
+          "$deleted": false,
+          "action_ref": "Item.SymbolistFx00001#destiny",
+          "effect_kind": "play_animation",
+          "effect_label": "sy_ds_fx",
+          "target_ref": "trigger_subject"
+        },
+        "3": {
+          "$deleted": false,
+          "effect_kind": "check_reroll",
+          "effect_label": "sy_ds_roll"
+        }
+      },
       "heroic_requirement": "",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_destiny.png",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "Symbol of Destiny",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "ACTION_ROLLS_ACCURACY == 1 && ATTACK_IS_CRIT == 0 && ATTACK_IS_FUMBLE == 0 && SUBJECT_BEARS_MY_SYMBOL_DESTINY == 1 && CUR_FP >= 1",
+          "reaction_effect_ref": "sy_ds",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "all",
+          "reaction_trigger": "creature_performs_action"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
       "skill_range": "Range",
+      "skill_tags": "symbol",
       "skill_target": "One creature",
       "skill_type": "Active",
       "type_damage": "",

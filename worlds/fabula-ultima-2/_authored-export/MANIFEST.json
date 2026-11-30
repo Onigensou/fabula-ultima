@@ -3032,7 +3032,7 @@
         "id": "IhVYx6OZYAUtd9s7",
         "name": "Arcane Mark",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "BXB2fkuzzAidzZNt",
@@ -6565,6 +6565,18 @@
       {
         "id": "FxShared0Revive1",
         "name": "FX: Revive",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "SymbolistFx00001",
+        "name": "FX: Symbolist",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "SymbolistFx00002",
+        "name": "FX: Symbolist (camera)",
         "type": "equippableItem",
         "effects": 0
       },
@@ -13196,115 +13208,115 @@
         "id": "sM4C2JPpD2FO6OJi",
         "name": "Symbol of Binding",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "535F8PhK2Wqtfh4u",
         "name": "Symbol of Creation",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "ILpuVF9brHO6V42s",
         "name": "Symbol of Despair",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "mM2aqYpIfOeIJ9ne",
         "name": "Symbol of Destiny",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "rG9MBAp43DKThEs6",
         "name": "Symbol of Elements",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 8
       },
       {
         "id": "2mTstptu58Hn1b9f",
         "name": "Symbol of Enmity",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "FDlP2u6SiLix3zzP",
         "name": "Symbol of Flux",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 8
       },
       {
         "id": "0Doec27Z57up2Qad",
         "name": "Symbol of Forbiddance",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 5
       },
       {
         "id": "3mKQ5HXus6N0wAU8",
         "name": "Symbol of Growth",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "luor6LcKMyoRc8pS",
         "name": "Symbol of Metamorphosis",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 7
       },
       {
         "id": "O0eepEPleJLUVdi7",
         "name": "Symbol of Prosperity",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "6nF1uj5XvM1Hfh9k",
         "name": "Symbol of Protection",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 8
       },
       {
         "id": "G2rLrPo3SDld0Z38",
         "name": "Symbol of Rebellion",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "MDVJf5qFlYOd5XWv",
         "name": "Symbol of Rebirth",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "nNie5LwpQjurSjRm",
         "name": "Symbol of Revenge",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "SqrPvfWhxjd3jE1z",
         "name": "Symbol of Sacrifice",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "6tNyJhauK6AiN2aF",
         "name": "Symbol of Sorcery",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "QyNjHX9cSR3Jsx3Q",
         "name": "Symbol of Truth",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "gmS3NysUqducnuTe",
         "name": "Symbol of Weakness",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 8
       },
       {
         "id": "83cf45XxpwTJxsJn",
@@ -21851,7 +21863,7 @@
             "name": "Zero Trigger: Foresight"
           }
         ],
-        "effects": 4
+        "effects": 5
       },
       {
         "id": "YlQpjVGCJwPVIOU7",
@@ -28698,7 +28710,7 @@
             "name": "Zero Trigger: Strategy"
           }
         ],
-        "effects": 4
+        "effects": 5
       },
       {
         "id": "eovuAdwJdbtn8rOr",

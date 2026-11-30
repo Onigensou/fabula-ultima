@@ -8,13 +8,123 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "SymAeRebirth0000",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004539304,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When damage would reduce the bearer to 0 HP, they may destroy this symbol to stay at <strong>1 HP</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeRebirth0000",
+          "originalParentId": "MDVJf5qFlYOd5XWv",
+          "originalUuid": "Item.MDVJf5qFlYOd5XWv.ActiveEffect.SymAeRebirth0000"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "chain_steps": "sy_rb_cap, sy_rb_card, sy_rb_wait, sy_rb_fx",
+                "effect_kind": "chain",
+                "effect_label": "sy_rb"
+              },
+              "1": {
+                "consume_self": true,
+                "damage_amount": "CUR_HP - 1",
+                "damage_operation": "cap",
+                "damage_stage": "incoming",
+                "effect_kind": "adjust_damage",
+                "effect_label": "sy_rb_cap"
+              },
+              "2": {
+                "effect_kind": "notify",
+                "effect_label": "sy_rb_card",
+                "notify_abort": false,
+                "notify_message": "Symbol of Rebirth",
+                "notify_type": "card"
+              },
+              "3": {
+                "delay_ms": "200",
+                "effect_kind": "delay",
+                "effect_label": "sy_rb_wait"
+              },
+              "4": {
+                "action_ref": "Item.SymbolistFx00002#rebirth",
+                "effect_kind": "play_animation",
+                "effect_label": "sy_rb_fx",
+                "target_ref": "self"
+              }
+            },
+            "name": "Symbol of Rebirth",
+            "reaction_config_table": {
+              "0": {
+                "reaction_damage_outcome": "would_reduce_to_zero",
+                "reaction_effect_ref": "sy_rb",
+                "reaction_passive_mode": "ask",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_takes_damage"
+              }
+            }
+          },
+          "symbol": {
+            "code": 400,
+            "key": "rebirth"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_rebirth.png",
+      "name": "Symbol of Rebirth",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-rebirth"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
     }
   },
   "folder": "5UrrA7j0xrzcXLZu",
-  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_rebirth.png",
   "name": "Symbol of Rebirth",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
@@ -39,7 +149,7 @@
       "heroic_requirement": "",
       "id": "MDVJf5qFlYOd5XWv",
       "ignore_hr": false,
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_rebirth.png",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -58,6 +168,7 @@
       "skill_animation_mode": "default",
       "skill_information": "",
       "skill_range": "Range",
+      "skill_tags": "symbol",
       "skill_target": "One creature",
       "skill_type": "Active",
       "type_damage": "",

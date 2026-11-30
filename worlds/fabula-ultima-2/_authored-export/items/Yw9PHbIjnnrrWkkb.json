@@ -135,10 +135,11 @@
   "system": {
     "container": "aTdfmfmApSbbJ2c4",
     "props": {
-      "description": "<p>Gain <strong>Flying</strong>. You lose this Flying for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a> damage.</p>",
+      "description": "<p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p>",
       "details_roller": "Show",
       "effect_table": {
         "0": {
+          "$deleted": true,
           "ae_duplicate_mode": "replace_same_status",
           "ae_template_ref": "Item.Yw9PHbIjnnrrWkkb.ActiveEffect.RCkZbq6Yf7a2Sd5m",
           "effect_kind": "apply_ae",
@@ -146,6 +147,7 @@
           "target_ref": "self"
         },
         "1": {
+          "$deleted": true,
           "count": "all",
           "effect_kind": "remove_tagged_ae",
           "effect_label": "gs_drop",
@@ -153,7 +155,7 @@
           "target_ref": "self"
         },
         "2": {
-          "chain_steps": "gs_drop,gs_mark",
+          "chain_steps": "gs_mark",
           "effect_kind": "chain",
           "effect_label": "gs_spend"
         },
@@ -170,6 +172,7 @@
       "name": "Bamboo Copter (gear skill)",
       "reaction_config_table": {
         "0": {
+          "$deleted": true,
           "condition_formula": "HAS_STATUS_COPTER_GROUNDED == 0",
           "reaction_effect_ref": "gs_grant",
           "reaction_passive_mode": "force",
@@ -178,6 +181,7 @@
           "reaction_trigger": "conflict_start"
         },
         "1": {
+          "$deleted": true,
           "condition_formula": "HAS_STATUS_COPTER_GROUNDED == 0",
           "reaction_effect_ref": "gs_grant",
           "reaction_passive_mode": "force",
@@ -186,6 +190,7 @@
           "reaction_trigger": "creature_equips_item"
         },
         "2": {
+          "$deleted": true,
           "reaction_effect_ref": "gs_drop",
           "reaction_passive_mode": "force",
           "reaction_passive_target": "self",

@@ -8,13 +8,78 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "SymAeEnmity00000",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004543527,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>While the bearer is in Crisis, enemies' attacks and offensive spells must include them among the targets, if possible.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeEnmity00000",
+          "originalParentId": "2mTstptu58Hn1b9f",
+          "originalUuid": "Item.2mTstptu58Hn1b9f.ActiveEffect.SymAeEnmity00000"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "code": 1000,
+            "key": "enmity"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_enmity.png",
+      "name": "Symbol of Enmity",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-enmity"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
     }
   },
   "folder": "5UrrA7j0xrzcXLZu",
-  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_enmity.png",
   "name": "Symbol of Enmity",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
@@ -31,6 +96,7 @@
       "description": "<p>As long as the creature bearing this symbol is in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, any of that creature’s enemies who are able to see them must include them among the targets of their <strong>【⚔️Attack】</strong> and <strong>【⚡Offensive Spell】</strong>, if possible.</p>",
       "duration": "Special",
       "heroic_requirement": "",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_enmity.png",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -43,6 +109,7 @@
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
       "skill_range": "Range",
+      "skill_tags": "symbol",
       "skill_target": "One creature",
       "skill_type": "Active",
       "type_damage": "",

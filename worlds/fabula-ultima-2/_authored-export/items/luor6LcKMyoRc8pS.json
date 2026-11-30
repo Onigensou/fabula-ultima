@@ -8,13 +8,526 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "SymAeMeta0000001",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004538470,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.species_override",
+          "mode": 5,
+          "priority": 30,
+          "value": "BEAST"
+        }
+      ],
+      "description": "<p>Skills and effects treat the bearer as <strong>Beast</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeMeta0000001",
+          "originalParentId": "luor6LcKMyoRc8pS",
+          "originalUuid": "Item.luor6LcKMyoRc8pS.ActiveEffect.SymAeMeta0000001"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "🐾",
+            "choice": "Beast",
+            "code": 301,
+            "key": "metamorphosis",
+            "npcOnly": true
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png",
+      "name": "Symbol of Metamorphosis (Beast)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-metamorphosis"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeMeta0000002",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004538491,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.species_override",
+          "mode": 5,
+          "priority": 30,
+          "value": "CONSTRUCT"
+        }
+      ],
+      "description": "<p>Skills and effects treat the bearer as <strong>Construct</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeMeta0000002",
+          "originalParentId": "luor6LcKMyoRc8pS",
+          "originalUuid": "Item.luor6LcKMyoRc8pS.ActiveEffect.SymAeMeta0000002"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "⚙️",
+            "choice": "Construct",
+            "code": 302,
+            "key": "metamorphosis",
+            "npcOnly": true
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png",
+      "name": "Symbol of Metamorphosis (Construct)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-metamorphosis"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeMeta0000003",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004538502,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.species_override",
+          "mode": 5,
+          "priority": 30,
+          "value": "DEMON"
+        }
+      ],
+      "description": "<p>Skills and effects treat the bearer as <strong>Demon</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeMeta0000003",
+          "originalParentId": "luor6LcKMyoRc8pS",
+          "originalUuid": "Item.luor6LcKMyoRc8pS.ActiveEffect.SymAeMeta0000003"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "😈",
+            "choice": "Demon",
+            "code": 303,
+            "key": "metamorphosis",
+            "npcOnly": true
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png",
+      "name": "Symbol of Metamorphosis (Demon)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-metamorphosis"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeMeta0000004",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004538513,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.species_override",
+          "mode": 5,
+          "priority": 30,
+          "value": "ELEMENTAL"
+        }
+      ],
+      "description": "<p>Skills and effects treat the bearer as <strong>Elemental</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeMeta0000004",
+          "originalParentId": "luor6LcKMyoRc8pS",
+          "originalUuid": "Item.luor6LcKMyoRc8pS.ActiveEffect.SymAeMeta0000004"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "🌀",
+            "choice": "Elemental",
+            "code": 304,
+            "key": "metamorphosis",
+            "npcOnly": true
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png",
+      "name": "Symbol of Metamorphosis (Elemental)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-metamorphosis"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeMeta0000005",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004538523,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.species_override",
+          "mode": 5,
+          "priority": 30,
+          "value": "MONSTER"
+        }
+      ],
+      "description": "<p>Skills and effects treat the bearer as <strong>Monster</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeMeta0000005",
+          "originalParentId": "luor6LcKMyoRc8pS",
+          "originalUuid": "Item.luor6LcKMyoRc8pS.ActiveEffect.SymAeMeta0000005"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "🦴",
+            "choice": "Monster",
+            "code": 305,
+            "key": "metamorphosis",
+            "npcOnly": true
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png",
+      "name": "Symbol of Metamorphosis (Monster)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-metamorphosis"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeMeta0000006",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004538541,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.species_override",
+          "mode": 5,
+          "priority": 30,
+          "value": "PLANT"
+        }
+      ],
+      "description": "<p>Skills and effects treat the bearer as <strong>Plant</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeMeta0000006",
+          "originalParentId": "luor6LcKMyoRc8pS",
+          "originalUuid": "Item.luor6LcKMyoRc8pS.ActiveEffect.SymAeMeta0000006"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "🌿",
+            "choice": "Plant",
+            "code": 306,
+            "key": "metamorphosis",
+            "npcOnly": true
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png",
+      "name": "Symbol of Metamorphosis (Plant)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-metamorphosis"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeMeta0000007",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004538553,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.species_override",
+          "mode": 5,
+          "priority": 30,
+          "value": "UNDEAD"
+        }
+      ],
+      "description": "<p>Skills and effects treat the bearer as <strong>Undead</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeMeta0000007",
+          "originalParentId": "luor6LcKMyoRc8pS",
+          "originalUuid": "Item.luor6LcKMyoRc8pS.ActiveEffect.SymAeMeta0000007"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "💀",
+            "choice": "Undead",
+            "code": 307,
+            "key": "metamorphosis",
+            "npcOnly": true
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png",
+      "name": "Symbol of Metamorphosis (Undead)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-metamorphosis"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
     }
   },
   "folder": "5UrrA7j0xrzcXLZu",
-  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png",
   "name": "Symbol of Metamorphosis",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
@@ -39,7 +552,7 @@
       "heroic_requirement": "",
       "id": "luor6LcKMyoRc8pS",
       "ignore_hr": false,
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -58,6 +571,7 @@
       "skill_animation_mode": "default",
       "skill_information": "",
       "skill_range": "Range",
+      "skill_tags": "symbol",
       "skill_target": "One creature",
       "skill_type": "Active",
       "type_damage": "",

@@ -32,7 +32,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_revenge.png",
       "name": "Symbol of Revenge",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -49,6 +49,7 @@
           "description": "<p>When a creature in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a> hits the creature bearing this symbol with an <strong>【⚔️Attack】</strong> or <strong>【⚡Offensive Spell】</strong>, the creature in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a> recovers 5 <strong>Hit Points</strong> and 5 <strong>Mind Points</strong>.</p>",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_revenge.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -60,6 +61,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -88,7 +90,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_elements.png",
       "name": "Symbol of Elements",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -105,6 +107,7 @@
           "description": "<p>When you create this symbol, <strong>choose a damage type:</strong></p><ul><li><a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a></li><li><a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a></li><li><a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a></li><li><a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a></li><li><a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a></li><li><a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a></li><li><a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a></li><li><a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a></li></ul><p>When the creature bearing this symbol deals damage to one or more creatures, if you can see the creature bearing this symbol, you may spend an amount of <strong>Mind Points</strong> equal to one third of the total damage being inflicted to those creatures (including any sources of extra damage). If you do, all damage dealt this way changes type to the type chosen when you created this symbol.</p>",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_elements.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -116,6 +119,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -144,7 +148,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_enmity.png",
       "name": "Symbol of Enmity",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -161,6 +165,7 @@
           "description": "<p>As long as the creature bearing this symbol is in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, any of that creature’s enemies who are able to see them must include them among the targets of their <strong>【⚔️Attack】</strong> and <strong>【⚡Offensive Spell】</strong>, if possible.</p>",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_enmity.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -172,6 +177,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -200,7 +206,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png",
       "name": "Symbol of Metamorphosis",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -217,6 +223,7 @@
           "description": "<p>When you create this symbol, <strong>choose a Species:</strong></p>\n<ul>\n  <li>beast</li>\n  <li>construct</li>\n  <li>demon</li>\n  <li>elemental</li>\n  <li>monster</li>\n  <li>plant</li>\n  <li>undead</li>\n</ul>\n<p>The creature bearing this symbol is treated as belonging to the chosen Species for the sake of <strong>Skills</strong> and effects, instead of their normal Species (this does not otherwise alter any of the creature’s profile, such as their Affinities or any special rules they may have). This symbol cannot be applied to Player Characters.</p>\n",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -228,6 +235,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -250,6 +258,64 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "SymAeArcaneMark0",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796004550191,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>If the next offensive spell of the one who marked the bearer targets only them, its Magic Check is a <strong>critical success</strong> when both dice show the same number (unless it is a fumble).</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "SymAeArcaneMark0",
+              "originalParentId": "95LEY0PFncx9d627",
+              "originalUuid": "Actor.uzYPtb8aDahiPYWG.Item.95LEY0PFncx9d627.ActiveEffect.SymAeArcaneMark0"
+            },
+            "fabula-ultima-companion": {
+              "arcaneMark": true,
+              "category": "marker"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/06_AST/time_dilation.png",
+          "name": "Arcane Mark",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-arcane-mark"
+          ],
+          "system": {
+            "tags": []
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -272,15 +338,71 @@
           "damage_bonus": "0",
           "description": "<p>When you hit one or more creatures with an 【⚔️Attack】 using a weapon that belongs to the arcane Category, the attack deals 5 extra damage and you may choose one of those creatures. If the next 【⚡Offensive Spell】 you cast during this scene only targets the chosen creature, its <strong>Magic Check</strong> will trigger a <strong>critical success</strong> if both dice show the same number (and the Check is not a <strong>fumble</strong>).</p>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "am_dmg, am_pick, am_fx, am_mark",
+              "effect_kind": "chain",
+              "effect_label": "am"
+            },
+            "1": {
+              "$deleted": false,
+              "damage_amount": "5",
+              "damage_operation": "add",
+              "damage_stage": "outgoing",
+              "effect_kind": "adjust_damage",
+              "effect_label": "am_dmg"
+            },
+            "2": {
+              "$deleted": false,
+              "auto_confirm_when_obvious": true,
+              "auto_target": "skip",
+              "candidate_source": "hit_action_targets",
+              "count": "1",
+              "effect_kind": "targeting",
+              "effect_label": "am_pick",
+              "mode": "exact",
+              "skip_when_passive": false,
+              "target_prompt": "Arcane Mark: choose a creature"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "Item.SymbolistFx00001#arcane",
+              "effect_kind": "play_animation",
+              "effect_label": "am_fx",
+              "target_ref": "am_pick"
+            },
+            "4": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Arcane Mark",
+              "effect_kind": "apply_ae",
+              "effect_label": "am_mark",
+              "target_ref": "am_pick"
+            }
+          },
           "heroic_requirement": "you must have mastered one or more Classes among Sharpshooter, Symbolist, and Weaponmaster",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Arcane Mark",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "ATTACK_IS_ARCANE == 1 && DAMAGE_IS_HP == 1",
+              "reaction_action_kind": "Attack",
+              "reaction_effect_ref": "am",
+              "reaction_passive_mode": "on",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
@@ -312,7 +434,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_rebellion.png",
       "name": "Symbol of Rebellion",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -329,6 +451,7 @@
           "description": "<p>If a Villain is present on the scene, any <strong>Opposed Checks</strong> made by the creature bearing this symbol trigger a <strong>critical success</strong> when both dice show the same number (as long as the <strong>Check</strong> is not a <strong>fumble</strong>).</p>\n",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_rebellion.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -340,6 +463,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -368,7 +492,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_binding.png",
       "name": "Symbol of Binding",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -385,6 +509,7 @@
           "description": "<p>The current <strong>Attribute</strong> die sizes of the creature bearing this symbol can never be higher than that creature’s corresponding base <strong>Attribute</strong> die sizes (this does not end any spells or effects, but it will negate their influence over the creature’s <strong>Attributes</strong>).</p>\n",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_binding.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -396,6 +521,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -424,7 +550,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_rebirth.png",
       "name": "Symbol of Rebirth",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -441,6 +567,7 @@
           "description": "<p>If the creature bearing this symbol is about to be reduced to 0 <strong>Hit Points</strong>, they may destroy this symbol; if they do, they are instead reduced to exactly 1 <strong>Hit Point</strong>.</p>\n",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_rebirth.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -452,6 +579,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -480,7 +608,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_truth.png",
       "name": "Symbol of Truth",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -497,6 +625,7 @@
           "description": "<p><strong>Checks</strong> performed to examine or locate the creature bearing this symbol, as well as <strong>Accuracy Checks</strong> and <strong>Magic Checks</strong> for <strong>【⚔️Attack】</strong> and <strong>【⚡Offensive Spell】</strong> that include the creature bearing this symbol among their targets, gain a +2 bonus. If an attack or spell targets multiple creatures bearing this symbol, the effect will be cumulative.</p>\n",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_truth.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -508,6 +637,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -536,7 +666,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_growth.png",
       "name": "Symbol of Growth",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -553,6 +683,7 @@
           "description": "<p>Spells with a target of “Up to three creatures” cast by the creature bearing this symbol have a target of “Up to four creatures” instead. The creature still needs to spend additional <strong>Mind Points</strong> for a fourth target.</p>\n",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_growth.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -564,6 +695,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -602,12 +734,42 @@
       "system": {
         "container": null,
         "props": {
+          "animation_damage_timing_options": "resolve",
           "check_bonus": "0",
           "class": "Symbolist",
-          "cost": "30 MP",
+          "cost": "5 x T MP",
           "damage_bonus": "0",
           "description": "<p>You may use an action and spend up to <strong>30 Mind Points</strong> to choose one creature you can see for every <strong>5 MP</strong> spent this way. Each creature chosen this way recovers from all status effects and is no longer affected by any spells with a <strong>duration</strong> of “Scene” that were affecting them.</p>\n",
           "duration": "Instantaneous",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "cs_fx, cs_status, cs_spells",
+              "effect_kind": "chain",
+              "effect_label": "cs"
+            },
+            "1": {
+              "$deleted": false,
+              "action_ref": "Item.SymbolistFx00001#clean",
+              "effect_kind": "play_animation",
+              "effect_label": "cs_fx",
+              "target_ref": "action_targets"
+            },
+            "2": {
+              "$deleted": false,
+              "count": "all",
+              "effect_kind": "remove_tagged_ae",
+              "effect_label": "cs_status",
+              "filter_tag": "debuff",
+              "target_ref": "action_targets"
+            },
+            "3": {
+              "$deleted": false,
+              "effect_kind": "remove_scene_spells",
+              "effect_label": "cs_spells",
+              "target_ref": "action_targets"
+            }
+          },
           "heroic_requirement": "you must have mastered the Symbolist Class",
           "isCheck": false,
           "isFacet": false,
@@ -616,11 +778,12 @@
           "level": "1",
           "max_level": "1",
           "name": "Clean Slate",
+          "on_activate_effect_ref": "cs",
           "optional_params": {},
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Any",
-          "skill_target": "Special",
+          "skill_target": "Up to six creatures",
           "skill_type": "Active",
           "type_damage": "",
           "use_optional_params": false
@@ -648,7 +811,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_creation.png",
       "name": "Symbol of Creation",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -665,6 +828,7 @@
           "description": "<p>When the creature bearing this symbol needs to spend <strong>Inventory Points</strong> during a conflict, they may instead destroy this symbol to spend no <strong>Inventory Points</strong>.</p>\n",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_creation.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -676,6 +840,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -704,7 +869,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_prosperity.png",
       "name": "Symbol of Prosperity",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -721,6 +886,7 @@
           "description": "<p>&lt;p&gt;When the creature bearing this symbol spends 1 &lt;strong&gt;Fabula Point&lt;/strong&gt; to invoke a &lt;strong&gt;Trait&lt;/strong&gt; or &lt;strong&gt;Bond&lt;/strong&gt;, they also receive 100 zenit.&lt;/p&gt;</p><p></p>",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_prosperity.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -732,6 +898,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -760,7 +927,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_destiny.png",
       "name": "Symbol of Destiny",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -776,18 +943,60 @@
           "damage_bonus": "0",
           "description": "<p>After the creature bearing this symbol makes a <strong>Check</strong>, if you are able to see them, you may spend 1 <strong>Fabula Point</strong> to force that creature to reroll both dice. You may only do so once per <strong>Check</strong>, and only if the Result was not a <strong>critical success</strong> or <strong>fumble</strong>.</p>\n",
           "duration": "Special",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "sy_ds_fp, sy_ds_fx, sy_ds_roll",
+              "effect_kind": "chain",
+              "effect_label": "sy_ds"
+            },
+            "1": {
+              "$deleted": false,
+              "consume_amount": "1",
+              "consume_resource": "fp",
+              "effect_kind": "consume_resource",
+              "effect_label": "sy_ds_fp",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "2": {
+              "$deleted": false,
+              "action_ref": "Item.SymbolistFx00001#destiny",
+              "effect_kind": "play_animation",
+              "effect_label": "sy_ds_fx",
+              "target_ref": "trigger_subject"
+            },
+            "3": {
+              "$deleted": false,
+              "effect_kind": "check_reroll",
+              "effect_label": "sy_ds_roll"
+            }
+          },
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_destiny.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Symbol of Destiny",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "ACTION_ROLLS_ACCURACY == 1 && ATTACK_IS_CRIT == 0 && ATTACK_IS_FUMBLE == 0 && SUBJECT_BEARS_MY_SYMBOL_DESTINY == 1 && CUR_FP >= 1",
+              "reaction_effect_ref": "sy_ds",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "all",
+              "reaction_trigger": "creature_performs_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -816,7 +1025,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_sorcery.png",
       "name": "Symbol of Sorcery",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -833,6 +1042,7 @@
           "description": "<p>The total <strong>Mind Point</strong> cost of spells that target the creature bearing this symbol is reduced by 5 MP (to a minimum total cost of 5 MP). If a spell targets multiple creatures bearing this symbol, the effect will be cumulative.</p>\n",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_sorcery.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -844,6 +1054,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -985,7 +1196,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_flux.png",
       "name": "Symbol of Flux",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -1002,6 +1213,7 @@
           "description": "<p>When you create this symbol, <strong>choose a status effect:</strong></p><ul><li><a class=\"content-link\" data-uuid=\"JournalEntry.3nmUvPei3zrOJkEt\" data-id=\"3nmUvPei3zrOJkEt\" data-type=\"JournalEntry\">Dazed</a></li><li><a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\">Shaken</a></li><li><a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a></li><li><a class=\"content-link\" data-uuid=\"JournalEntry.KYehgac3Pw1fKC9S\" data-id=\"KYehgac3Pw1fKC9S\" data-type=\"JournalEntry\">Weak</a></li></ul><p><strong>Then, choose one option:</strong></p><ul><li>The creature bearing this symbol gains immunity to the chosen status effect</li><li>The creature bearing this symbol loses immunity to the chosen status effect and cannot gain it</li></ul>",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_flux.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1013,6 +1225,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -1097,7 +1310,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_protection.png",
       "name": "Symbol of Protection",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -1114,6 +1327,7 @@
           "description": "<p>When you create this symbol, <strong>choose a damage type:</strong></p><ul><li><a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a></li><li><a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a></li><li><a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a></li><li><a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a></li><li><a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a></li><li><a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a></li><li><a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a></li><li><a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a></li></ul><p>The creature bearing this symbol gains Resistance to the chosen damage type.</p>",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_protection.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1125,6 +1339,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -1220,27 +1435,942 @@
       "system": {
         "container": null,
         "props": {
+          "animation_damage_timing_options": "resolve",
+          "availability_formula": "CUR_IP + HAS_SKILL_DEEP_POCKETS + 2 * BEARS_SYMBOL_CREATION >= 2",
+          "availability_reason": "Need 2 IP",
           "check_bonus": "0",
           "class": "Symbolist",
-          "cost": "",
+          "cost": "-",
           "damage_bonus": "0",
           "description": "<p>Each time you acquire this Skill, you learn two symbols (see Facet).</p><p>You may have up to <strong>【SL + 1】</strong> symbols active at the same time; if you create more while at your limit, you must first choose and destroy some of your previous symbols.</p><p>You may perform the <strong>Inventory</strong> action and spend <strong>2 Inventory Points</strong> to create a symbol you have learned and <strong>choose one option:</strong></p><ul><li>Apply that symbol to yourself</li><li>Apply that symbol to an ally you can see</li><li>Perform a <strong>free attack</strong> with a weapon you have equipped</li></ul><p>This attack deals no damage, but you apply a copy of the chosen symbol to each enemy hit by the attack (each copy counts as a separate symbol towards your limit or <strong>【SL + 1】</strong> active symbols).</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "sy_root, sy_ally_t, sy_self, sy_ally, sy_load, sy_pay, sy_free",
+              "effect_kind": "chain",
+              "effect_label": "sy_go"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_root",
+              "menu_hide_disabled": true,
+              "menu_option_descriptions": "Attacks and offensive spells that target the bearer gain +2 to their Check. Each bearer targeted adds its own bonus. Checks to Study or locate the bearer gain +2.|Choose an action type. When the bearer takes that action, they first lose HP and MP: 5 each, 10 from level 20, 20 from level 40.|Choose a Species. Skills and effects treat the bearer as that Species. Not for player characters.|When damage would reduce the bearer to 0 HP, they may destroy this symbol to stay at 1 HP.|The bearer's Attribute dice can't be higher than their base size.|When the bearer needs to spend Inventory Points in a conflict, they may destroy this symbol to spend none.|The bearer recovers half as much HP and MP in conflicts.|After the bearer makes a Check, the Symbolist may spend 1 Fabula Point to make them reroll both dice. Once per Check. Not on a critical success or fumble.|Choose a damage type. When the bearer deals damage, you may spend MP equal to one third of the total damage. All of that damage becomes the chosen type.|While the bearer is in Crisis, enemies' attacks and offensive spells must include them among the targets, if possible.|Choose Dazed, Shaken, Slow or Weak. The bearer is immune to it, or loses immunity to it and can't gain it.|The bearer's spells with a target of \"Up to three creatures\" can target up to four. The fourth target's MP is paid as usual.|When the bearer spends 1 Fabula Point to invoke a Trait or Bond, they receive 100 zenit.|Choose a damage type. The bearer has Resistance to it.|If a Villain is present, the bearer's Opposed Checks are a critical success when both dice show the same number (unless it is a fumble).|When a creature in Crisis hits the bearer with an attack or offensive spell, that creature recovers 5 HP and 5 MP.|When the bearer suffers damage, the Symbolist may destroy this symbol to suffer the same amount of damage instead of them.|Spells that target the bearer cost 5 MP less in total (minimum 5 MP). Each bearer targeted counts.|Choose a damage type. The bearer suffers 5 extra damage from sources of that type.",
+              "menu_option_icons": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_truth.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_forbiddance.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_rebirth.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_binding.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_creation.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_despair.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_destiny.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_elements.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_enmity.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_flux.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_growth.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_prosperity.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_protection.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_rebellion.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_revenge.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_sacrifice.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_sorcery.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_weakness.png",
+              "menu_option_labels": "Symbol of Truth|Symbol of Forbiddance|Symbol of Metamorphosis|Symbol of Rebirth|Symbol of Binding|Symbol of Creation|Symbol of Despair|Symbol of Destiny|Symbol of Elements|Symbol of Enmity|Symbol of Flux|Symbol of Growth|Symbol of Prosperity|Symbol of Protection|Symbol of Rebellion|Symbol of Revenge|Symbol of Sacrifice|Symbol of Sorcery|Symbol of Weakness",
+              "menu_option_refs": "sy_truth, sy_forbiddance, sy_metamorphosis, sy_rebirth, sy_binding, sy_creation, sy_despair, sy_destiny, sy_elements, sy_enmity, sy_flux, sy_growth, sy_prosperity, sy_protection, sy_rebellion, sy_revenge, sy_sacrifice, sy_sorcery, sy_weakness",
+              "menu_pick_count": "1",
+              "menu_subtitle": "Choose a symbol to create.",
+              "menu_title": "Symbolism"
+            },
+            "2": {
+              "$deleted": false,
+              "chain_steps": "sy_set_100, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_TRUTH == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_truth",
+              "menu_label": "Symbol of Truth"
+            },
+            "3": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_100",
+              "prompt_max": "100",
+              "prompt_min": "100",
+              "prompt_var": "sy"
+            },
+            "4": {
+              "$deleted": false,
+              "chain_steps": "sy_forb_pick, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_FORBIDDANCE == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_forbiddance",
+              "menu_label": "Symbol of Forbiddance"
+            },
+            "5": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_forb_pick",
+              "menu_option_descriptions": "When the bearer takes the Attack action, they first lose HP and MP.|When the bearer takes the Guard action, they first lose HP and MP.|When the bearer takes the Objective action, they first lose HP and MP.|When the bearer takes the Spell action, they first lose HP and MP.|When the bearer takes the Skill action, they first lose HP and MP.",
+              "menu_option_labels": "Attack|Guard|Objective|Spell|Skill",
+              "menu_option_refs": "sy_set_201, sy_set_202, sy_set_203, sy_set_204, sy_set_205",
+              "menu_pick_count": "1",
+              "menu_title": "Choose the forbidden action"
+            },
+            "6": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_201",
+              "menu_label": "Attack",
+              "prompt_max": "201",
+              "prompt_min": "201",
+              "prompt_var": "sy"
+            },
+            "7": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_202",
+              "menu_label": "Guard",
+              "prompt_max": "202",
+              "prompt_min": "202",
+              "prompt_var": "sy"
+            },
+            "8": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_203",
+              "menu_label": "Objective",
+              "prompt_max": "203",
+              "prompt_min": "203",
+              "prompt_var": "sy"
+            },
+            "9": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_204",
+              "menu_label": "Spell",
+              "prompt_max": "204",
+              "prompt_min": "204",
+              "prompt_var": "sy"
+            },
+            "10": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_205",
+              "menu_label": "Skill",
+              "prompt_max": "205",
+              "prompt_min": "205",
+              "prompt_var": "sy"
+            },
+            "11": {
+              "$deleted": false,
+              "chain_steps": "sy_meta_pick, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_METAMORPHOSIS == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_metamorphosis",
+              "menu_label": "Symbol of Metamorphosis"
+            },
+            "12": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_meta_pick",
+              "menu_option_descriptions": "Skills and effects treat the bearer as Beast.|Skills and effects treat the bearer as Construct.|Skills and effects treat the bearer as Demon.|Skills and effects treat the bearer as Elemental.|Skills and effects treat the bearer as Monster.|Skills and effects treat the bearer as Plant.|Skills and effects treat the bearer as Undead.",
+              "menu_option_labels": "Beast|Construct|Demon|Elemental|Monster|Plant|Undead",
+              "menu_option_refs": "sy_set_301, sy_set_302, sy_set_303, sy_set_304, sy_set_305, sy_set_306, sy_set_307",
+              "menu_pick_count": "1",
+              "menu_title": "Choose a Species"
+            },
+            "13": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_301",
+              "menu_label": "Beast",
+              "prompt_max": "301",
+              "prompt_min": "301",
+              "prompt_var": "sy"
+            },
+            "14": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_302",
+              "menu_label": "Construct",
+              "prompt_max": "302",
+              "prompt_min": "302",
+              "prompt_var": "sy"
+            },
+            "15": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_303",
+              "menu_label": "Demon",
+              "prompt_max": "303",
+              "prompt_min": "303",
+              "prompt_var": "sy"
+            },
+            "16": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_304",
+              "menu_label": "Elemental",
+              "prompt_max": "304",
+              "prompt_min": "304",
+              "prompt_var": "sy"
+            },
+            "17": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_305",
+              "menu_label": "Monster",
+              "prompt_max": "305",
+              "prompt_min": "305",
+              "prompt_var": "sy"
+            },
+            "18": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_306",
+              "menu_label": "Plant",
+              "prompt_max": "306",
+              "prompt_min": "306",
+              "prompt_var": "sy"
+            },
+            "19": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_307",
+              "menu_label": "Undead",
+              "prompt_max": "307",
+              "prompt_min": "307",
+              "prompt_var": "sy"
+            },
+            "20": {
+              "$deleted": false,
+              "chain_steps": "sy_set_400, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_REBIRTH == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_rebirth",
+              "menu_label": "Symbol of Rebirth"
+            },
+            "21": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_400",
+              "prompt_max": "400",
+              "prompt_min": "400",
+              "prompt_var": "sy"
+            },
+            "22": {
+              "$deleted": false,
+              "chain_steps": "sy_set_500, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_BINDING == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_binding",
+              "menu_label": "Symbol of Binding",
+              "menu_option_descriptions": "You bear it.|One ally you can see.|No damage. A copy on each enemy hit.",
+              "menu_option_labels": "Yourself|An ally|Free attack",
+              "menu_option_refs": "sy_how_self, sy_how_ally, sy_how_atk",
+              "menu_pick_count": "1",
+              "menu_subtitle": "A creature bears one symbol.",
+              "menu_title": "Apply to"
+            },
+            "23": {
+              "$deleted": false,
+              "condition_formula": "floor(VAR_SY / 100) != 3",
+              "disable_ui_type": "dim",
+              "disabled_reason": "Not for player characters",
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_500",
+              "menu_label": "Yourself",
+              "prompt_max": "500",
+              "prompt_min": "500",
+              "prompt_var": "sy"
+            },
+            "24": {
+              "$deleted": false,
+              "chain_steps": "sy_set_600, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_CREATION == 1",
+              "disable_ui_type": "dim",
+              "disabled_reason": "Not for player characters",
+              "effect_kind": "chain",
+              "effect_label": "sy_creation",
+              "menu_label": "Symbol of Creation",
+              "prompt_max": "2",
+              "prompt_min": "2",
+              "prompt_var": "sy_how"
+            },
+            "25": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_600",
+              "menu_label": "Free attack",
+              "prompt_max": "600",
+              "prompt_min": "600",
+              "prompt_var": "sy"
+            },
+            "26": {
+              "$deleted": false,
+              "auto_confirm_when_obvious": false,
+              "candidate_source": "combat",
+              "category": "ally",
+              "chain_steps": "sy_set_700, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_DESPAIR == 1",
+              "count": "1",
+              "effect_kind": "chain",
+              "effect_label": "sy_despair",
+              "exclude_self": true,
+              "menu_label": "Symbol of Despair",
+              "mode": "exact",
+              "on_condition_fail": "skip",
+              "target_prompt": "Choose an ally"
+            },
+            "27": {
+              "$deleted": false,
+              "condition_formula": "VAR_SY_HOW == 1",
+              "creation_pays_ip": "2",
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_700",
+              "on_condition_fail": "skip",
+              "prompt_max": "700",
+              "prompt_min": "700",
+              "prompt_var": "sy",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "inscribe",
+              "target_ref": "self"
+            },
+            "28": {
+              "$deleted": false,
+              "chain_steps": "sy_set_800, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_DESTINY == 1",
+              "creation_pays_ip": "2",
+              "effect_kind": "chain",
+              "effect_label": "sy_destiny",
+              "menu_label": "Symbol of Destiny",
+              "on_condition_fail": "skip",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "inscribe",
+              "target_ref": "sy_ally_t"
+            },
+            "29": {
+              "$deleted": false,
+              "condition_formula": "VAR_SY_HOW == 3",
+              "creation_pays_ip": "2",
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_800",
+              "on_condition_fail": "skip",
+              "prompt_max": "800",
+              "prompt_min": "800",
+              "prompt_var": "sy",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "load",
+              "target_ref": "self"
+            },
+            "30": {
+              "$deleted": false,
+              "chain_steps": "sy_el_pick, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_ELEMENTS == 1",
+              "consume_amount": "2",
+              "consume_resource": "ip",
+              "effect_kind": "chain",
+              "effect_label": "sy_elements",
+              "menu_label": "Symbol of Elements",
+              "on_condition_fail": "skip",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "31": {
+              "$deleted": false,
+              "action_ref": "Attack",
+              "condition_formula": "VAR_SY_HOW == 3",
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_el_pick",
+              "free_no_damage": true,
+              "menu_option_descriptions": "When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Air.|When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Bolt.|When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Dark.|When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Earth.|When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Fire.|When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Ice.|When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Light.|When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Poison.",
+              "menu_option_labels": "Air|Bolt|Dark|Earth|Fire|Ice|Light|Poison",
+              "menu_option_refs": "sy_set_901, sy_set_902, sy_set_903, sy_set_904, sy_set_905, sy_set_906, sy_set_907, sy_set_908",
+              "menu_pick_count": "1",
+              "menu_title": "Choose a damage type",
+              "on_condition_fail": "skip",
+              "on_hit_effect_refs": "sy_hit"
+            },
+            "32": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_901",
+              "menu_label": "Air",
+              "prompt_max": "901",
+              "prompt_min": "901",
+              "prompt_var": "sy",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "stamp",
+              "target_ref": "hit_action_targets"
+            },
+            "33": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_902",
+              "menu_label": "Bolt",
+              "prompt_max": "902",
+              "prompt_min": "902",
+              "prompt_var": "sy"
+            },
+            "34": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_903",
+              "menu_label": "Dark",
+              "prompt_max": "903",
+              "prompt_min": "903",
+              "prompt_var": "sy"
+            },
+            "35": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_904",
+              "menu_label": "Earth",
+              "prompt_max": "904",
+              "prompt_min": "904",
+              "prompt_var": "sy"
+            },
+            "36": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_905",
+              "menu_label": "Fire",
+              "prompt_max": "905",
+              "prompt_min": "905",
+              "prompt_var": "sy"
+            },
+            "37": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_906",
+              "menu_label": "Ice",
+              "prompt_max": "906",
+              "prompt_min": "906",
+              "prompt_var": "sy"
+            },
+            "38": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_907",
+              "menu_label": "Light",
+              "prompt_max": "907",
+              "prompt_min": "907",
+              "prompt_var": "sy"
+            },
+            "39": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_908",
+              "menu_label": "Poison",
+              "prompt_max": "908",
+              "prompt_min": "908",
+              "prompt_var": "sy"
+            },
+            "40": {
+              "$deleted": false,
+              "chain_steps": "sy_set_1000, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_ENMITY == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_enmity",
+              "menu_label": "Symbol of Enmity"
+            },
+            "41": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1000",
+              "prompt_max": "1000",
+              "prompt_min": "1000",
+              "prompt_var": "sy"
+            },
+            "42": {
+              "$deleted": false,
+              "chain_steps": "sy_fx_pick, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_FLUX == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_flux",
+              "menu_label": "Symbol of Flux"
+            },
+            "43": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_fx_pick",
+              "menu_option_descriptions": "The bearer is immune to Dazed.|The bearer is immune to Shaken.|The bearer is immune to Slow.|The bearer is immune to Weak.|The bearer loses immunity to Dazed and can't gain it.|The bearer loses immunity to Shaken and can't gain it.|The bearer loses immunity to Slow and can't gain it.|The bearer loses immunity to Weak and can't gain it.",
+              "menu_option_labels": "Dazed: immune|Shaken: immune|Slow: immune|Weak: immune|Dazed: not immune|Shaken: not immune|Slow: not immune|Weak: not immune",
+              "menu_option_refs": "sy_set_1101, sy_set_1102, sy_set_1103, sy_set_1104, sy_set_1105, sy_set_1106, sy_set_1107, sy_set_1108",
+              "menu_pick_count": "1",
+              "menu_title": "Choose a status effect"
+            },
+            "44": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1101",
+              "menu_label": "Dazed: immune",
+              "prompt_max": "1101",
+              "prompt_min": "1101",
+              "prompt_var": "sy"
+            },
+            "45": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1102",
+              "menu_label": "Shaken: immune",
+              "prompt_max": "1102",
+              "prompt_min": "1102",
+              "prompt_var": "sy"
+            },
+            "46": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1103",
+              "menu_label": "Slow: immune",
+              "prompt_max": "1103",
+              "prompt_min": "1103",
+              "prompt_var": "sy"
+            },
+            "47": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1104",
+              "menu_label": "Weak: immune",
+              "prompt_max": "1104",
+              "prompt_min": "1104",
+              "prompt_var": "sy"
+            },
+            "48": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1105",
+              "menu_label": "Dazed: not immune",
+              "prompt_max": "1105",
+              "prompt_min": "1105",
+              "prompt_var": "sy"
+            },
+            "49": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1106",
+              "menu_label": "Shaken: not immune",
+              "prompt_max": "1106",
+              "prompt_min": "1106",
+              "prompt_var": "sy"
+            },
+            "50": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1107",
+              "menu_label": "Slow: not immune",
+              "prompt_max": "1107",
+              "prompt_min": "1107",
+              "prompt_var": "sy"
+            },
+            "51": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1108",
+              "menu_label": "Weak: not immune",
+              "prompt_max": "1108",
+              "prompt_min": "1108",
+              "prompt_var": "sy"
+            },
+            "52": {
+              "$deleted": false,
+              "chain_steps": "sy_set_1200, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_GROWTH == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_growth",
+              "menu_label": "Symbol of Growth"
+            },
+            "53": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1200",
+              "prompt_max": "1200",
+              "prompt_min": "1200",
+              "prompt_var": "sy"
+            },
+            "54": {
+              "$deleted": false,
+              "chain_steps": "sy_set_1300, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_PROSPERITY == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_prosperity",
+              "menu_label": "Symbol of Prosperity"
+            },
+            "55": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1300",
+              "prompt_max": "1300",
+              "prompt_min": "1300",
+              "prompt_var": "sy"
+            },
+            "56": {
+              "$deleted": false,
+              "chain_steps": "sy_pr_pick, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_PROTECTION == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_protection",
+              "menu_label": "Symbol of Protection"
+            },
+            "57": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_pr_pick",
+              "menu_option_descriptions": "The bearer has Resistance to Air damage.|The bearer has Resistance to Bolt damage.|The bearer has Resistance to Dark damage.|The bearer has Resistance to Earth damage.|The bearer has Resistance to Fire damage.|The bearer has Resistance to Ice damage.|The bearer has Resistance to Light damage.|The bearer has Resistance to Poison damage.",
+              "menu_option_labels": "Air|Bolt|Dark|Earth|Fire|Ice|Light|Poison",
+              "menu_option_refs": "sy_set_1401, sy_set_1402, sy_set_1403, sy_set_1404, sy_set_1405, sy_set_1406, sy_set_1407, sy_set_1408",
+              "menu_pick_count": "1",
+              "menu_title": "Choose a damage type"
+            },
+            "58": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1401",
+              "menu_label": "Air",
+              "prompt_max": "1401",
+              "prompt_min": "1401",
+              "prompt_var": "sy"
+            },
+            "59": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1402",
+              "menu_label": "Bolt",
+              "prompt_max": "1402",
+              "prompt_min": "1402",
+              "prompt_var": "sy"
+            },
+            "60": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1403",
+              "menu_label": "Dark",
+              "prompt_max": "1403",
+              "prompt_min": "1403",
+              "prompt_var": "sy"
+            },
+            "61": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1404",
+              "menu_label": "Earth",
+              "prompt_max": "1404",
+              "prompt_min": "1404",
+              "prompt_var": "sy"
+            },
+            "62": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1405",
+              "menu_label": "Fire",
+              "prompt_max": "1405",
+              "prompt_min": "1405",
+              "prompt_var": "sy"
+            },
+            "63": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1406",
+              "menu_label": "Ice",
+              "prompt_max": "1406",
+              "prompt_min": "1406",
+              "prompt_var": "sy"
+            },
+            "64": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1407",
+              "menu_label": "Light",
+              "prompt_max": "1407",
+              "prompt_min": "1407",
+              "prompt_var": "sy"
+            },
+            "65": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1408",
+              "menu_label": "Poison",
+              "prompt_max": "1408",
+              "prompt_min": "1408",
+              "prompt_var": "sy"
+            },
+            "66": {
+              "$deleted": false,
+              "chain_steps": "sy_set_1500, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_REBELLION == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_rebellion",
+              "menu_label": "Symbol of Rebellion"
+            },
+            "67": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1500",
+              "prompt_max": "1500",
+              "prompt_min": "1500",
+              "prompt_var": "sy"
+            },
+            "68": {
+              "$deleted": false,
+              "chain_steps": "sy_set_1600, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_REVENGE == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_revenge",
+              "menu_label": "Symbol of Revenge"
+            },
+            "69": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1600",
+              "prompt_max": "1600",
+              "prompt_min": "1600",
+              "prompt_var": "sy"
+            },
+            "70": {
+              "$deleted": false,
+              "chain_steps": "sy_set_1700, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_SACRIFICE == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_sacrifice",
+              "menu_label": "Symbol of Sacrifice"
+            },
+            "71": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1700",
+              "prompt_max": "1700",
+              "prompt_min": "1700",
+              "prompt_var": "sy"
+            },
+            "72": {
+              "$deleted": false,
+              "chain_steps": "sy_set_1800, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_SORCERY == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_sorcery",
+              "menu_label": "Symbol of Sorcery"
+            },
+            "73": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1800",
+              "prompt_max": "1800",
+              "prompt_min": "1800",
+              "prompt_var": "sy"
+            },
+            "74": {
+              "$deleted": false,
+              "chain_steps": "sy_wk_pick, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_WEAKNESS == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_weakness",
+              "menu_label": "Symbol of Weakness"
+            },
+            "75": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_wk_pick",
+              "menu_option_descriptions": "The bearer suffers 5 extra damage from sources of Air damage.|The bearer suffers 5 extra damage from sources of Bolt damage.|The bearer suffers 5 extra damage from sources of Dark damage.|The bearer suffers 5 extra damage from sources of Earth damage.|The bearer suffers 5 extra damage from sources of Fire damage.|The bearer suffers 5 extra damage from sources of Ice damage.|The bearer suffers 5 extra damage from sources of Light damage.|The bearer suffers 5 extra damage from sources of Poison damage.",
+              "menu_option_labels": "Air|Bolt|Dark|Earth|Fire|Ice|Light|Poison",
+              "menu_option_refs": "sy_set_1901, sy_set_1902, sy_set_1903, sy_set_1904, sy_set_1905, sy_set_1906, sy_set_1907, sy_set_1908",
+              "menu_pick_count": "1",
+              "menu_title": "Choose a damage type"
+            },
+            "76": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1901",
+              "menu_label": "Air",
+              "prompt_max": "1901",
+              "prompt_min": "1901",
+              "prompt_var": "sy"
+            },
+            "77": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1902",
+              "menu_label": "Bolt",
+              "prompt_max": "1902",
+              "prompt_min": "1902",
+              "prompt_var": "sy"
+            },
+            "78": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1903",
+              "menu_label": "Dark",
+              "prompt_max": "1903",
+              "prompt_min": "1903",
+              "prompt_var": "sy"
+            },
+            "79": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1904",
+              "menu_label": "Earth",
+              "prompt_max": "1904",
+              "prompt_min": "1904",
+              "prompt_var": "sy"
+            },
+            "80": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1905",
+              "menu_label": "Fire",
+              "prompt_max": "1905",
+              "prompt_min": "1905",
+              "prompt_var": "sy"
+            },
+            "81": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1906",
+              "menu_label": "Ice",
+              "prompt_max": "1906",
+              "prompt_min": "1906",
+              "prompt_var": "sy"
+            },
+            "82": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1907",
+              "menu_label": "Light",
+              "prompt_max": "1907",
+              "prompt_min": "1907",
+              "prompt_var": "sy"
+            },
+            "83": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1908",
+              "menu_label": "Poison",
+              "prompt_max": "1908",
+              "prompt_min": "1908",
+              "prompt_var": "sy"
+            },
+            "84": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_how",
+              "menu_option_descriptions": "You bear it.|One ally you can see.|No damage. A copy on each enemy hit.",
+              "menu_option_labels": "Yourself|An ally|Free attack",
+              "menu_option_refs": "sy_how_self, sy_how_ally, sy_how_atk",
+              "menu_pick_count": "1",
+              "menu_subtitle": "A creature bears one symbol.",
+              "menu_title": "Apply to"
+            },
+            "85": {
+              "$deleted": false,
+              "condition_formula": "floor(VAR_SY / 100) != 3",
+              "disable_ui_type": "dim",
+              "disabled_reason": "Not for player characters",
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_how_self",
+              "menu_label": "Yourself",
+              "prompt_max": "1",
+              "prompt_min": "1",
+              "prompt_var": "sy_how"
+            },
+            "86": {
+              "$deleted": false,
+              "condition_formula": "floor(VAR_SY / 100) != 3",
+              "disable_ui_type": "dim",
+              "disabled_reason": "Not for player characters",
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_how_ally",
+              "menu_label": "An ally",
+              "prompt_max": "2",
+              "prompt_min": "2",
+              "prompt_var": "sy_how"
+            },
+            "87": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_how_atk",
+              "menu_label": "Free attack",
+              "prompt_max": "3",
+              "prompt_min": "3",
+              "prompt_var": "sy_how"
+            },
+            "88": {
+              "$deleted": false,
+              "auto_confirm_when_obvious": false,
+              "candidate_source": "combat",
+              "category": "ally",
+              "condition_formula": "VAR_SY_HOW == 2",
+              "count": "1",
+              "effect_kind": "targeting",
+              "effect_label": "sy_ally_t",
+              "exclude_self": true,
+              "mode": "exact",
+              "on_condition_fail": "skip",
+              "target_prompt": "Choose an ally"
+            },
+            "89": {
+              "$deleted": false,
+              "condition_formula": "VAR_SY_HOW == 1",
+              "creation_pays_ip": "2",
+              "effect_kind": "place_symbol",
+              "effect_label": "sy_self",
+              "on_condition_fail": "skip",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "inscribe",
+              "target_ref": "self"
+            },
+            "90": {
+              "$deleted": false,
+              "condition_formula": "VAR_SY_HOW == 2",
+              "creation_pays_ip": "2",
+              "effect_kind": "place_symbol",
+              "effect_label": "sy_ally",
+              "on_condition_fail": "skip",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "inscribe",
+              "target_ref": "sy_ally_t"
+            },
+            "91": {
+              "$deleted": false,
+              "condition_formula": "VAR_SY_HOW == 3",
+              "creation_pays_ip": "2",
+              "effect_kind": "place_symbol",
+              "effect_label": "sy_load",
+              "on_condition_fail": "skip",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "load",
+              "target_ref": "self"
+            },
+            "92": {
+              "$deleted": false,
+              "condition_formula": "VAR_SY_PAID == 0",
+              "consume_amount": "2",
+              "consume_resource": "ip",
+              "effect_kind": "consume_resource",
+              "effect_label": "sy_pay",
+              "on_condition_fail": "skip",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "93": {
+              "$deleted": false,
+              "action_ref": "Attack",
+              "condition_formula": "VAR_SY_HOW == 3",
+              "effect_kind": "free_action",
+              "effect_label": "sy_free",
+              "free_no_damage": true,
+              "on_condition_fail": "skip",
+              "on_hit_effect_refs": "sy_hit"
+            },
+            "94": {
+              "$deleted": false,
+              "effect_kind": "place_symbol",
+              "effect_label": "sy_hit",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "stamp",
+              "target_ref": "hit_action_targets"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Counts as the Inventory action. Symbols are effects on their bearers (battle-director/symbols.js). Limit SL + 1; the free attack deals no damage. Battle only: symbols cannot be created outside a conflict yet.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": false,
           "level": "1",
           "max_level": "5",
           "name": "Symbolism",
+          "on_activate_effect_ref": "sy_go",
           "optional_params": {},
+          "pre_activate_effect_ref": "sy_go",
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>Active Symbol Limit</strong></p></td></tr><tr><td><p>1</p></td><td><p>2</p></td></tr><tr><td><p>2</p></td><td><p>3</p></td></tr><tr><td><p>3</p></td><td><p>4</p></td></tr><tr><td><p>4</p></td><td><p>5</p></td></tr><tr><td><p>5</p></td><td><p>6</p></td></tr></tbody></table>",
-          "skill_range": "",
-          "skill_target": "",
-          "skill_type": "Other",
+          "skill_range": "-",
+          "skill_tags": "inventory",
+          "skill_target": "Self",
+          "skill_type": "Active",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1267,7 +2397,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_despair.png",
       "name": "Symbol of Despair",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -1284,6 +2414,7 @@
           "description": "<p>When the creature bearing this symbol recovers <strong>Hit Points</strong> and/or <strong>Mind Points</strong> during conflicts, instead they only recover half the normal amount of <strong>Hit Points</strong> and/or <strong>Mind Points</strong>, respectively.</p>\n",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_despair.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1295,6 +2426,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -1379,7 +2511,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_sacrifice.png",
       "name": "Symbol of Sacrifice",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -1396,6 +2528,7 @@
           "description": "<p>When the creature bearing this symbol suffers damage, if you are able to see them, you may destroy this symbol; if you do, you suffer the same amount of damage instead of that creature.</p>\n",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_sacrifice.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1407,6 +2540,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -1435,7 +2569,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_weakness.png",
       "name": "Symbol of Weakness",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -1452,6 +2586,7 @@
           "description": "<p>When you create this symbol, <strong>choose a damage type:</strong></p><ul><li><a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a></li><li><a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a></li><li><a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a></li><li><a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a></li><li><a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a></li><li><a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a></li><li><a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a></li><li><a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a></li></ul><p>The creature bearing this symbol suffers 5 extra damage from sources dealing damage of the chosen type.</p>",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_weakness.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1463,6 +2598,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -1491,7 +2627,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_forbiddance.png",
       "name": "Symbol of Forbiddance",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -1508,6 +2644,7 @@
           "description": "<p>When you create this symbol, <strong>choose an action type:</strong></p>\n<ul>\n  <li><strong>【⚔️Attack】</strong></li>\n  <li><strong>【🛡️Guard】</strong></li>\n  <li><strong>【❗️Objective】</strong></li>\n  <li><strong>【📕Spell】</strong></li>\n  <li><strong>【💥Skill】</strong></li>\n</ul>\n<p>When the creature bearing this symbol performs the chosen action, they lose 5 <strong>Hit Points</strong> and 5 <strong>Mind Points</strong> (before performing that action). Both amounts increase to 10 if you are <strong>level 20 or higher</strong>, or to 20 if you are <strong>level 40 or higher</strong>.</p>\n",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_forbiddance.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1519,6 +2656,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
