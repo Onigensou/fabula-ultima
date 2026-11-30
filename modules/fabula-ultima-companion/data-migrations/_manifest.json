@@ -945,6 +945,10 @@
     {
       "key": "2026-11-29-symbolist-wave3",
       "path": "data-migrations/2026-11-29-symbolist-wave3.js"
+    },
+    {
+      "key": "2026-11-30-fey-wanderer-update",
+      "path": "data-migrations/2026-11-30-fey-wanderer-update.js"
     }
   ]
 }

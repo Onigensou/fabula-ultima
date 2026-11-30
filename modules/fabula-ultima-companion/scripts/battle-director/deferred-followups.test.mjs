@@ -34,7 +34,7 @@ const IO = await import("./impact-offsets.js");
 const { createImpactPresenter, deferVfxTable, takeImpactOffsets, rememberImpactPresenter, drainImpactPresentation } = IO;
 const { orderAcceptedForFire } = await import("./card-reaction-order.js");
 const DF = await import("./deferred-followups.js");
-const { openFollowUpCollector, closeFollowUpCollector, flushPendingFollowUpsFor, runCollectedFollowUps } = DF;
+const { openFollowUpCollector, closeFollowUpCollector, flushPendingFollowUpsFor, runCollectedFollowUps, resolveLastOrder } = DF;
 
 let failed = 0, passed = 0;
 function eq(label, got, want) {
@@ -202,7 +202,7 @@ async function runTail({ chains, rowMs = 0, order = ["T1", "T2", "T3"], offsets 
     chainSpentBlockers: () => null, chainStrikeLines: () => [], chainCombinedLine: () => null,
     playMissVfx: () => {}, playBlockVfx: () => {},
     createImpactPresenter, takeImpactOffsets, rememberImpactPresenter, orderAcceptedForFire,
-    openFollowUpCollector, closeFollowUpCollector, flushPendingFollowUpsFor, runCollectedFollowUps,
+    openFollowUpCollector, closeFollowUpCollector, flushPendingFollowUpsFor, runCollectedFollowUps, resolveLastOrder, fromUuidSync: () => null,
     emitFollowUpsPending: (on) => W.at(`pending:${on}`),
     endHitCounter: () => W.at("hc-end"),
     getSkillEffectsExtras: async () => ({ firePreAcceptedCandidate: async ({ candidate }) => { W.at(`reaction:${candidate.carrierName}`); } }),
@@ -549,6 +549,17 @@ const count = (ev, re) => ev.filter((e) => re.test(e)).length;
   await d3._transition(STATES.TURN_END ?? STATES.CLEANUP);
   eq("6d an ordinary transition leaves an open collector alone", DF._openCollectorCount(), 1);
   closeFollowUpCollector(keep);
+}
+
+// 7. resolveLastOrder: flagged creatures are written last, order otherwise kept.
+{
+  const fx = (on, disabled = false) => ({ effects: [{ disabled, flags: { "fabula-ultima-companion": { damageResolveLast: on } } }] });
+  const A = { a: fx(false), b: fx(true), c: { effects: [] }, d: fx(true, true) };
+  const rows = ["b", "a", "d", "c"];
+  eq("7 flagged row goes last, the rest keep their order", resolveLastOrder(rows, (r) => A[r]), ["a", "d", "c", "b"]);
+  const plain = ["a", "c"];
+  ok("7 nothing flagged: the same array back", resolveLastOrder(plain, (r) => A[r]) === plain);
+  eq("7 unknown actor is not flagged", resolveLastOrder(["x", "b"], (r) => A[r] ?? null), ["x", "b"]);
 }
 
 console.warn = prevWarn;

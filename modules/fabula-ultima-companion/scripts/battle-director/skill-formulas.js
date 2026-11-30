@@ -1896,6 +1896,11 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // flag. Side-blind on purpose — an enemy's own summons count too.
       case "IS_SUMMON":
         return _isSummonActor(actor) ? 1 : 0;
+      // HEAL_REVERSED — 1 when HP recovery lands as damage on this actor (Undead
+      // species or Zombie). `target_filter: "HEAL_REVERSED == 0"` keeps a party
+      // heal off the creatures it would hurt (Fairy's Sacrifice).
+      case "HEAL_REVERSED":
+        return isHealReversedActor(actor) ? 1 : 0;
       case "IS_GUEST":
         return actor?.flags?.["fabula-ultima-companion"]?.bdGuest ? 1 : 0;
       // IS_SOURCE — 1 when THIS actor (in `target_eligibility`, the CANDIDATE) is

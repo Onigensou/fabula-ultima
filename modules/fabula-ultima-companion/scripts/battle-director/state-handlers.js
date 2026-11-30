@@ -135,7 +135,7 @@ import { computeDrawnChainPreview, extendChainPreview, isDrawnChainPreviewSpec }
 import { wasPresented, presentChainWithoutAnimation } from "./chain-presenter.js";
 import { beginHitCounter, endHitCounter } from "./hit-counter.js";
 import { emitBattlerPose, emitFollowUpsPending } from "./battler-pose.js";
-import { openFollowUpCollector, closeFollowUpCollector, flushPendingFollowUpsFor, runCollectedFollowUps } from "./deferred-followups.js";
+import { openFollowUpCollector, closeFollowUpCollector, flushPendingFollowUpsFor, runCollectedFollowUps, resolveLastOrder } from "./deferred-followups.js";
 import { actionPose } from "./battler-pose-rules.js";
 import { witnessNpcAbility, witnessFiredCandidate, witnessAffinityHits } from "./encyclopedia-witness.js";
 import { SimMode } from "./sim/sim-mode.js";
@@ -845,7 +845,8 @@ async function resolveAction(director, ar, opts = {}) {
   const chainShown = ar.chainPlan ?? null;
   const chainSingle = chainShown?.single ? chainShown : null;
   const chainPlan = chainShown && !chainShown.single ? chainShown : null;
-  const hits = chainPlan ? chainHitsView(chainPlan, ar.perTargetResults ?? []) : (ar.perTargetResults ?? []);
+  const hits = resolveLastOrder(chainPlan ? chainHitsView(chainPlan, ar.perTargetResults ?? []) : (ar.perTargetResults ?? []),
+    (r) => { try { return fromUuidSync(r?.actorUuid); } catch { return null; } });
   // ── Card-normalized "is this a damaging attack?" — decided ONCE, never
   // re-derived from a weapon item at apply time. The Action Card is the
   // source of truth post-creation: an action is an Attack if its action

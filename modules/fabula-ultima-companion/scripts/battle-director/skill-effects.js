@@ -66,7 +66,7 @@ import { isMassiveJoinRowKey } from "./massive-keyword.js";
 import { actorHpFloor, floorHp } from "../shared/hp-floor.js";
 import { resolveWornSlots } from "../shared/equipped-gear.js";
 import { deferVfxTable } from "./impact-offsets.js";
-import { flushPendingFollowUpsFor } from "./deferred-followups.js";
+import { flushPendingFollowUpsFor, resolveLastOrder } from "./deferred-followups.js";
 import { bakedStatusesFor } from "./summon-clone-status.js";
 import { WEAPON_READ_FAMILIES, weaponReadFamilyOf } from "./weapon-read-family.js";
 
@@ -356,8 +356,26 @@ function ownerUserIdForDamageTarget(actor) {
   return candidates[0].id;
 }
 
+// `consume_shared`: delete every OTHER combatant's copy of a spent aura save.
+// Awaited inside the damage write, so a second ally in the same area attack can
+// no longer spend the same save.
+async function dropSharedSaveCopies(spender, names) {
+  const dc = globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.()?.dCombat;
+  const list = dc?.combatants ? (Array.isArray(dc.combatants) ? dc.combatants : Object.values(dc.combatants)) : [];
+  const seen = new Set([spender?.uuid]);
+  for (const c of list) {
+    const a = c?.actor ?? c?.actorDoc ?? c?.token?.actor ?? null;
+    if (!a || seen.has(a.uuid)) continue;
+    seen.add(a.uuid);
+    for (const ae of (a.effects?.contents ?? []).filter((e) => names.includes(e.name))) {
+      try { await ae.delete(); }
+      catch (e) { warn("dropSharedSaveCopies: delete failed", e); }
+    }
+  }
+}
+
 export async function resolveDamageReactions({ target, curHp, rawDamage, sourceActor = null, element = null, skipAeNames = null, actionHit = null } = {}) {
-  const result = { newHp: Math.max(0, curHp - rawDamage), dealtDamage: Math.max(0, rawDamage), consumedAeIds: [], fired: [], followUp: [] };
+  const result = { newHp: Math.max(0, curHp - rawDamage), dealtDamage: Math.max(0, rawDamage), consumedAeIds: [], consumedSharedNames: [], fired: [], followUp: [] };
   if (!target || rawDamage <= 0) return result;
   // AE names to leave out of this write — a Chain whose card already spent a
   // one-shot blocker (Ninja Log) on one strike must not let the same blocker
@@ -531,6 +549,12 @@ export async function resolveDamageReactions({ target, curHp, rawDamage, sourceA
         result.fired.push({ aeId: ae.id, aeName: ae.name, op, amount, from: before, to: dmg });
         if (effRow.consume_self && !result.consumedAeIds.includes(ae.id)) {
           result.consumedAeIds.push(ae.id);
+        }
+        // consume_shared — the save is ONE charge carried as an aura by several
+        // creatures (Fairy's Grace). The caller drops every other bearer's copy
+        // before the next target of the same action is written.
+        if (effRow.consume_shared === true && !result.consumedSharedNames.includes(ae.name)) {
+          result.consumedSharedNames.push(ae.name);
         }
         // Stash chain follow-ups (e.g. apply_ae the "spent" marker) for the
         // caller to run post-write through the normal executor.
@@ -913,7 +937,7 @@ export async function applyDamageToTarget({
     }
 
     // Overflow → HP, via the reaction AEs (Mercy clamp etc.).
-    const { newHp: _reactedHp, dealtDamage, consumedAeIds, fired, followUp } = await resolveDamageReactions({
+    const { newHp: _reactedHp, dealtDamage, consumedAeIds, consumedSharedNames, fired, followUp } = await resolveDamageReactions({
       target, curHp, rawDamage: toHp,
       // "elementless" is the log's display default, not an element.
       element: (_vfxElement && _vfxElement !== "elementless") ? _vfxElement : null,
@@ -934,6 +958,7 @@ export async function applyDamageToTarget({
         catch (e) { warn("applyDamageToTarget: consume AE delete failed", e); }
       }
     }
+    if (consumedSharedNames?.length) await dropSharedSaveCopies(target, consumedSharedNames);
     // A defender reaction (Ninja Log) soaked the hit to 0 — the loss VFX
     // early-returns on amount 0, so float the "BLOCK" cue instead. This is the
     // universal-damage twin of the action-card RESOLVE block (state-handlers),
@@ -7429,7 +7454,7 @@ async function dealDamageApply(row, ctx, d) {
     (ctx.reactorActor ?? ctx.liveAttacker ?? applierActor)?.system?.props?.shield_value ?? 0
   ) || 0;
   const applied = [];
-  for (const token of targetResult.tokens) {
+  for (const token of resolveLastOrder(targetResult.tokens, (t) => t?.actor)) {
     const actor = token.actor;
     if (!actor) continue;
     // A damage-reaction chain still pending on this victim (deferred-followups.js)
