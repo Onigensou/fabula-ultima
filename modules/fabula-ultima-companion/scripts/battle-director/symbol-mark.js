@@ -66,12 +66,16 @@ function discTexture(rgb) {                              // .pl: inset -9%, radi
     return cv;
   });
 }
-function glyphTexture(img, url, rgb, strong) {           // the glyph with its two drop-shadows (breathe: rest / peak)
-  return baked(`glyph|${url}|${rgb}|${strong}`, () => {
+function glyphTexture(img, url) {
+  return baked("glyph|" + url, () => { const cv = canvasOf(FULL), g = cv.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, PAD, PAD, G, G); return cv; });
+}
+function glowTexture(img, url, rgb, strong) {            // its two drop-shadows alone (breathe: rest / peak), so the two can cross-fade
+  return baked(`glow|${url}|${rgb}|${strong}`, () => {
     const cv = canvasOf(FULL), g = cv.getContext("2d"), [a, b, ka, kb] = strong ? [6, 18, 1, 1] : [4, 12, 1, 0.8];
     g.imageSmoothingEnabled = false;
     g.filter = `drop-shadow(0 0 ${a * SS}px rgba(${rgb},${HELD.glow * ka})) drop-shadow(0 0 ${b * SS}px rgba(${rgb},${HELD.glow * kb}))`;
     g.drawImage(img, PAD, PAD, G, G);
+    g.filter = "none"; g.globalCompositeOperation = "destination-out"; g.drawImage(img, PAD, PAD, G, G);
     return cv;
   });
 }
@@ -98,7 +102,7 @@ async function makeMark(unit, place, eff, sig) {
   const cont = new PIXI.Container();
   cont.eventMode = "none"; cont.visible = false;
   mark.disc = cont.addChild(spriteOf(discTexture(rgb)));
-  if (img) { mark.rest = cont.addChild(spriteOf(glyphTexture(img, eff.img, rgb, false))); mark.peak = cont.addChild(spriteOf(glyphTexture(img, eff.img, rgb, true))); }
+  if (img) { mark.rest = cont.addChild(spriteOf(glowTexture(img, eff.img, rgb, false))); mark.peak = cont.addChild(spriteOf(glowTexture(img, eff.img, rgb, true))); mark.glyph = cont.addChild(spriteOf(glyphTexture(img, eff.img))); }
   const chip = String(d.chip ?? "");
   if (chip) mark.chip = cont.addChild(spriteOf(chipTexture(chip)));
   mark.cont = cont; mark.t0 = performance.now();
@@ -179,7 +183,7 @@ function drawUnit(u, now) {
     m.cont.alpha = Math.min(1, e) * (1 - smooth(_hid)) * Math.min(1, token.mesh.alpha ?? 1);
     const v = Math.round((1 - Math.max(0, -p.z) * HELD.dim) * 255), tint = (v << 16) | (v << 8) | v;
     for (const spr of m.cont.children) spr.tint = tint;
-    if (m.rest) { m.rest.alpha = 0.9 + 0.1 * breathe; m.peak.alpha = breathe; }
+    if (m.glyph) { m.glyph.alpha = 0.9 + 0.1 * breathe; m.rest.alpha = 0.9 * (1 - breathe); m.peak.alpha = breathe; }
     if (m.chip) { const k = HELD.chipSize * CHIP, w = G * k; m.chip.width = m.chip.height = w * CFULL / CS; m.chip.position.set(G * (0.64 - k / 2), G * (0.60 - k / 2)); }
   }
 }
