@@ -14,8 +14,8 @@ const BB_RANGED = [
   { name: "Bow", clip: "011_pierce_physical", scale: .9, hit: "wpierce", shot: "crossbow", bow: true },
   { name: "Firearm", clip: "111_shoot_normal", scale: .9, hit: "wpierce", shot: "gunshot" },
 ];
-const bbMelee = (C) => BB_MELEE[tv(C, "wpn")] || BB_MELEE[0];
-const bbRanged = (C) => BB_RANGED[tv(C, "wpn")] || BB_RANGED[0];
+const bbMelee = (C) => (BB_PLAN && BB_PLAN.wpn) || BB_MELEE[tv(C, "wpn")] || BB_MELEE[0];
+const bbRanged = (C) => (BB_PLAN && BB_PLAN.wpn) || BB_RANGED[tv(C, "wpn")] || BB_RANGED[0];
 const RES_MULTI = ["All hit", "The second target is missed", "Critical", "All miss"];
 const RES_ONE = ["Hit", "Critical", "Miss"];
 // every target's result, once: the game's, else the page slider's
@@ -25,7 +25,7 @@ const bbAnyHit = (R) => R.some((r) => r.hit);
 // the weapon lands on one target: its own clip and sound, a number (null = no damage), or MISS
 function bbLand(t, r, w, dmg, { tier = "normal", rot = 0 } = {}) {
   if (!r.hit) { gameNum(t, 0, { kind: "miss" }); slide(t, -face(t) * 16 * t.s, 80, t.dy).then(() => slide(t, 0, 160, t.dy)).catch(() => {}); return; }
-  clip(w.clip, center(t), { scale: t.s * w.scale * (r.crit ? 1.15 : 1), z: 4000, rot }); sfx(w.hit, .4);
+  clip(w.clip, center(t), { scale: t.s * w.scale * (r.crit ? 1.15 : 1), z: 4000, rot, filter: w.tint || "" }); sfx(w.hit, .4); if (w.el) sfx("el_" + w.el, .35);
   if (dmg != null) gameNum(t, dmg, { crit: r.crit }); hitReact(t, r.crit ? "strong" : tier); }
 // a spot in front of everyone the swing reaches
 function bbReach(list) { const f = list.map((t) => front(t, 92)); return { x: Math.max(...f.map((p) => p.x)), y: f.reduce((s, p) => s + p.y, 0) / f.length }; }
@@ -56,6 +56,7 @@ const energyMote = (s) => (c, p) => { const b = 1 + Math.sin(p.t / 55) * .12; c.
   for (let i = 0; i < 3; i++) { const u = (p.t / 260 + i / 3) % 1; glow(c, -u * 40 * s, Math.sin(p.t / 90 + i * 2.1) * 6 * s * u, 4 * s * (1 - u), ENERGY, .8 * (1 - u)); } };
 // one shot to a point, with the weapon's own look; resolves when it arrives
 async function bbShot(a, w, q, k = 0) { const p = hand(a); if (w.bow) { sfx("crossbow", .35); await fly({ x: p.x, y: p.y + k }, q, { ms: 260, arc: 12 + Math.abs(k), ease: EASE.lin, draw: SHAPE.arrow(58, BB_GOLD) }); }
+  else if (w.thrown) { sfx("wswing", .35); await fly({ x: p.x, y: p.y + k }, q, { ms: 340, arc: 40, spin: .35, ease: EASE.lin, draw: SHAPE.axe(.55) }); }
   else { sfx("gunshot", .4); muzzle(a, .45); tracer({ x: p.x, y: p.y + k }, q, BB_GOLD, 170); await wait(90); } }
 
 // ── IMPACT EFFECTS (what is left to show after the hit; also all a losing move shows) ────────────────────────────────
@@ -121,7 +122,7 @@ def("bone", { status: "approved", who: "blanche", boss: "wm", foes: 2, name: "Bo
   beats: [
     { name: "One run-up", run: async (C) => { C.L = foeList(); C.R = bbResults(C, C.L, true); C.none = !bbAnyHit(C.R); if (C.none) { await bbPlainMiss(WA(), C.L, bbMelee(C)); return; } await bbRunTo(WA(), C.L, 400); } },
     { name: "The blow", gate: true, note: "thud, floor crack", run: async (C) => { if (C.none) return; C.hit = await bbBoneBlow(C, WA(), C.L, C.R, bbMelee(C)); } },
-    { name: "What it broke", run: async (C) => { if (C.none) return; const v = moveVariant(); bbBoneEffect(C, C.hit, v ? ["dazed", "weak", "mp"].indexOf(v) : tv(C, "take"), tv(C, "mp")); await wait(900); } },
+    { name: "What it broke", run: async (C) => { if (C.none) return; bbBoneEffect(C, C.hit, bbTake("bone", ["dazed", "weak", "mp"], C), tv(C, "mp")); await wait(900); } },
     { name: "Back", run: async (C) => { if (C.none) return; lean(WA(), 0, 120).catch(() => {}); await backHome(WA(), { quiet: true }); await wait(250); } },
   ] });
 
@@ -131,7 +132,7 @@ def("breach", { status: "approved", who: "blanche", boss: "wm", foes: 1, name: "
   tune: [TO("take", "The choice", ["Destroy the shield", "Destroy the armour", "Expose"], 0), TW_M(), TO("res", "Result", RES_ONE, 0), T("hold", "Aim hold (ms)", 320, 80, 800, 10), T("stop", "Freeze on the crack (ms)", 200, 0, 500, 10), T("zoom", "Camera push (%)", 112, 100, 140, 1), T("shk", "Shake (px)", 7, 0, 24, 1), TP()],
   beats: [
     { name: "One run-up", run: async (C) => { C.L = [ORC]; C.R = bbResults(C, C.L); C.none = !bbAnyHit(C.R); if (C.none) { await bbPlainMiss(WA(), C.L, bbMelee(C)); return; } await bbRunTo(WA(), C.L, 420); } },
-    { name: "Thrust and break", gate: true, run: async (C) => { if (C.none) return; const v = moveVariant(); await bbBreachStrike(C, WA(), ORC, C.R[0], bbMelee(C), v ? ["shield", "armor", "expose"].indexOf(v) : tv(C, "take")); await wait(760); } },
+    { name: "Thrust and break", gate: true, run: async (C) => { if (C.none) return; await bbBreachStrike(C, WA(), ORC, C.R[0], bbMelee(C), bbTake("breach", ["shield", "armor", "expose"], C)); await wait(760); } },
     { name: "Back", run: async (C) => { if (C.none) return; FCAM.to({ x: W / 2, y: H / 2, z: 1, r: 0 }, 420, EASE.sine).catch(() => {}); lean(WA(), 0, 120).catch(() => {}); await backHome(WA(), { quiet: true }); await wait(300); } },
   ] });
 
@@ -141,7 +142,7 @@ def("tempest", { status: "approved", who: "blanche", boss: "wh", foes: 1, name: 
   tune: [TO("multi", "The attack's Multi", ["Multi 2", "Multi 3"], 1), T("per", "Cuts per Multi", 2, 1, 4, 1), TW_M(), TO("res", "Result", RES_ONE, 0), T("gap", "Time between cuts (ms)", 120, 70, 320, 5), T("hold", "Held breath (ms)", 260, 0, 700, 10), T("stop", "Freeze on the last cut (ms)", 130, 0, 400, 10), T("dim", "Scene dim (%)", 45, 0, 80, 5), T("zoom", "Camera push (%)", 114, 100, 145, 1), T("shk", "Shake (px)", 11, 0, 26, 1), T("dmg", "Damage, example", 38, 5, 120, 1), TP()],
   beats: [
     { name: "Focus", run: async (C) => { const a = WA(); C.r = bbResults(C, [ORC])[0]; fdim(tv(C, "dim") / 100, 320, "#070a14").catch(() => {}); sfx("wind7", .4); edgeGlint(a, { ms: 420 }); windWisps(hand(a), { n: nP(C, 12), r: 150 * a.s, rgb: BB_STEEL, ms: 520 }); await wait(480); } },
-    { name: "One run-up, the storm", note: "cuts from every side", run: async (C) => { const a = WA(), t = ORC, w = bbMelee(C), n = (tv(C, "multi") + 2) * tv(C, "per"), c = center(t), z = tv(C, "zoom") / 100; await stepIn(a, t, 340, "dash"); if (z > 1) FCAM.to({ x: c.x, y: c.y, z, r: 0 }, n * tv(C, "gap") + 200, EASE.sine).catch(() => {});
+    { name: "One run-up, the storm", note: "cuts from every side", run: async (C) => { const a = WA(), t = ORC, w = bbMelee(C), n = ((BB_PLAN && BB_PLAN.multi) || tv(C, "multi") + 2) * tv(C, "per"), c = center(t), z = tv(C, "zoom") / 100; await stepIn(a, t, 340, "dash"); if (z > 1) FCAM.to({ x: c.x, y: c.y, z, r: 0 }, n * tv(C, "gap") + 200, EASE.sine).catch(() => {});
       for (let i = 0; i < n; i++) { const an = w.thrust ? rnd(-.25, .25) : -.6 + i * 2.4, j = { x: c.x + rnd(-14, 14) * t.s, y: c.y + rnd(-22, 22) * t.s }; sfx(i % 2 ? "swingf" : "swingd", .38); lean(a, (i % 2 ? -12 : 14) * a.baseFlip, 60).catch(() => {}); afterimage(a, { opacity: .35, ms: 220 });
         slashSheet(j, an, { L: hgt(t) * .7, w: (w.heavy ? 26 : 18) * t.s, rgb: BB_STEEL, ms: 260 }); if (C.r.hit) { sparks(j, nP(C, 5), BB_STEEL, .7); hitReact(t, "normal"); } shake(3, 90).catch(() => {}); await wait(tv(C, "gap")); }
       sfx("wind4", .3); lean(a, -18 * a.baseFlip, 180).catch(() => {}); edgeGlint(a, { ms: 240 }); await wait(tv(C, "hold")); } },
@@ -171,7 +172,7 @@ def("warning", { status: "approved", who: "zarg", boss: "ss", foes: 2, name: "Wa
   beats: [
     { name: "Aim", run: async (C) => { const a = WA(); C.L = foeList(); C.R = bbResults(C, C.L, true); C.none = !bbAnyHit(C.R); if (C.none) { await bbPlainMiss(a, C.L, bbRanged(C), true); return; } sfx("cursor", .35); lean(a, -5 * a.baseFlip, 220).catch(() => {}); for (const t of C.L) reticle(center(t), { r0: 80 * t.s, r1: 26 * t.s, ms: tv(C, "aim"), hold: 80 }); await wait(tv(C, "aim")); } },
     { name: "The shot", gate: true, run: async (C) => { if (C.none) return; C.hit = await bbWarnShots(C, WA(), C.L, C.R, bbRanged(C), 1); } },
-    { name: "The warning lands", run: async (C) => { if (C.none) return; const v = moveVariant(); bbWarnEffect(C, C.hit, v ? ["shaken", "slow", "mp"].indexOf(v) : tv(C, "take"), tv(C, "mp")); lean(WA(), 0, 240).catch(() => {}); await wait(950); } },
+    { name: "The warning lands", run: async (C) => { if (C.none) return; bbWarnEffect(C, C.hit, bbTake("warning", ["shaken", "slow", "mp"], C), tv(C, "mp")); lean(WA(), 0, 240).catch(() => {}); await wait(950); } },
   ] });
 
 def("crossfire", { status: "approved", changes: [{ id: "v3-shot", re: "The monster projectile needs to be more generic: a subtle magic energy particle", text: "The arrow is now a small soft energy particle. Its broken pieces became motes, and the bow and clatter sounds are gone (the enemy's shot is a quiet Magic1)." }], who: "zarg", boss: "ss", foes: 1, name: "Crossfire", icon: "i_crossfire", tag: "Interrupt · replaces the enemy's shot",
@@ -196,7 +197,7 @@ def("combo_bw", { status: "approved", who: "zarg", boss: "combo", foes: 2, name:
   beats: [
     { name: "Wind-up · Barrage", run: async (C) => { C.L = foeList(); C.R = bbResults(C, C.L, true); C.none = !bbAnyHit(C.R); await bbBarrageWindup(C, tv(C, "ready"), tv(C, "readyMs")); } },
     { name: "Strike · Warning Shot", gate: true, run: async (C) => { C.hit = await bbWarnShots(C, WA(), C.L, C.R, bbRanged(C), tv(C, "per")); } },
-    { name: "The warning lands", run: async (C) => { if (C.hit.length) bbWarnEffect(C, C.hit, tv(C, "take"), tv(C, "mp")); await wait(950); } },
+    { name: "The warning lands", run: async (C) => { if (C.hit.length) bbWarnEffect(C, C.hit, bbTake("warning", ["shaken", "slow", "mp"], C), tv(C, "mp")); await wait(950); } },
   ] });
 def("combo_bb", { status: "approved", changes: [{ id: "v3-stare", re: "Stare sfx plays two times, reduce it to one", text: "Stare plays once, on Breach's aim. Rule for every combined attack: the losing move does not repeat a sound the attack already played." }], who: "blanche", boss: "combo", foes: 1, name: "Breach + Bone Crusher", icon: "i_breach", tag: "Same slot: one strikes, the other only lands",
   intro: "Both want the strike. Breach is first on the list, so it plays in full; Bone Crusher shows only its effect right after the break, with no second swing.",
@@ -217,7 +218,7 @@ def("counter", { who: "blanche", boss: "wm", foes: 1, name: "Counterattack", ico
   tune: [TO("take", "The enemy's attack", ["Hit: turned aside", "Missed: sidestep"], 0), TW_M(), TO("res", "The counter's result", RES_ONE, 0), TO("gsnd", "Guard sound (SE_GUARDC)", ["Off", "On"], 0), TO("psnd", "Clash sound (Parry)", ["Off", "On"], 0), TO("esnd", "Sidestep sound (Evasion1)", ["Off", "On"], 1), TO("ssnd", "Glint sound (Shing)", ["Off", "On"], 1), TO("dsnd", "Run-up sound (DashA)", ["Off", "On"], 1), T("stop", "Freeze on the clash (ms)", 140, 0, 400, 10), T("glint", "Glint time (ms)", 420, 150, 900, 10), T("slip", "Step distance (px)", 46, 10, 120, 2), T("run", "Run-up time (ms)", 340, 200, 700, 10), T("dmg", "Damage, example", 14, 5, 80, 1), TP()],
   beats: [
     { name: "Read the blow", note: "guard comes up", run: async (C) => { C.r = bbResults(C, [ORC])[0]; if (tv(C, "gsnd") === 1) sfx("guard", .4); await lean(WA(), -7 * WA().baseFlip, 150); } },
-    { name: "Turn it aside / slip past", note: "clash in gold sparks, or a sidestep with afterimages", run: async (C) => { const a = WA(), v = moveVariant(), miss = v ? v === "miss" : tv(C, "take") === 1, d = tv(C, "slip") * a.s;
+    { name: "Turn it aside / slip past", note: "clash in gold sparks, or a sidestep with afterimages", run: async (C) => { const a = WA(), miss = BB_PLAN ? !!BB_PLAN.enemyMissed : tv(C, "take") === 1, d = tv(C, "slip") * a.s;
       if (miss) { if (tv(C, "esnd")) sfx("evade", .5); dustBurst(feet(a), { n: 8, s: a.s * .7 }); afterimage(a, { opacity: .5, ms: 320 }); const mv = slide(a, -face(a) * d * .5, 170, d * .55); await wait(60); afterimage(a, { opacity: .4, ms: 300 }); await mv; await wait(140); }
       else { const p = { x: OX(a) + face(a) * wid(a) * .42, y: OY(a) - hgt(a) * .12 }; if (tv(C, "psnd")) sfx("parry", .6); bbFx("bb_parry", p, a, .8); flash("#fff3d0", .28, 30, 160).catch(() => {}); sparks({ x: p.x, y: p.y - hgt(a) * .42 }, nP(C, 18), BB_GOLD, 1.1); shake(5, 180).catch(() => {}); await slide(a, -face(a) * d * .5, 110, 0); await hitstop(tv(C, "stop")); } } },
     { name: "Steel glint", note: "the answer is coming", run: async (C) => { const a = WA(); if (tv(C, "ssnd")) sfx("shing", .5); lean(a, 9 * a.baseFlip, 220).catch(() => {}); edgeGlint(a, { ms: tv(C, "glint") }); await wait(tv(C, "glint") * .7); flashActor(a, "#dff0ff", 260).catch(() => {}); await wait(tv(C, "glint") * .3); } },

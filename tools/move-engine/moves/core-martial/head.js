@@ -2,6 +2,10 @@
 // Actors come from the host: the skill's owner (moveCaster) and its targets (moveTarget). Page-only stand-ins (the enemy's
 // swing, the follow-up attack) live in page/part-stand.js and never reach the game.
 const GROUPS = { wm: "Weaponmaster", wh: "Weaponmaster · Heroic", ss: "Sharpshooter", combo: "Two moves on one attack" };
+// the game's plan for this attack (attack-takeover-rules.js, JSON in the play's variant); null on a page
+const BB_PLAN = (() => { const v = moveVariant(); if (typeof v !== "string" || v[0] !== "{") return null; try { return JSON.parse(v); } catch (e) { return null; } })();
+// the choice a move shows: the plan's (names in the menu's order), else the page slider
+const bbTake = (move, names, C) => { const t = BB_PLAN && BB_PLAN.takes && BB_PLAN.takes[move]; return t && t.length ? Math.max(0, names.indexOf(t[0])) : tv(C, "take"); };
 const ORC = moveTarget();
 const WA = () => moveCaster();
 const foeList = () => { const out = []; for (let i = 0; i < 4; i++) { const t = moveTarget(i); if (t && !out.includes(t)) out.push(t); } return out.length ? out : [ORC]; };

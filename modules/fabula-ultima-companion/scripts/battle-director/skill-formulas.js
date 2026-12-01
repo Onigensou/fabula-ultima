@@ -32,6 +32,7 @@ export const SKILL_FORMULAS_SCHEMA = 13; // 13: ATTACKER_CURRENT_HP / ATTACKER_M
 
 import { castTimeOf } from "./cast-x-rules.js";
 import { bearsSymbol, symbolsBorne, symbolData, symbolOwnerUuid, personalTouch } from "./symbols.js";
+import { multiFromText } from "./attack-takeover-rules.js";
 import { log, warn } from "./logger.js";
 import { aliasCategories } from "./weapon-alias.js";
 import { crisisThreshold } from "./crisis-reactor.js";
@@ -1803,6 +1804,13 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       case "ATTACK_IS_RANGED": {
         const wr = String(payload?.weaponRange ?? "").toLowerCase();
         return (wr.includes("rang") || String(payload?.weaponType ?? "").toLowerCase() === "ranged") ? 1 : 0;
+      }
+      // The acting weapon's own Multi (its targeting text: "Up to two creatures" = 2), 1 without one.
+      // First user: Tempest Strike. Extra targets a reaction added (Bladestorm) are not Multi of the weapon.
+      case "ATTACK_MULTI": {
+        const wu = payload?.weaponUuid ?? null;
+        let w = null; try { w = wu ? fromUuidSync(wu) : null; } catch { w = null; }
+        return multiFromText(w?.system?.props?.skill_target, (expr) => evaluateFormula(expr, buildSkillResolver({ actor, payload, skill, round, vars }), 1));
       }
       case "ATTACK_IS_MELEE": {
         const wr = String(payload?.weaponRange ?? "").toLowerCase();

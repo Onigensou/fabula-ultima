@@ -581,7 +581,10 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
   const grantLockedUuid = grant?.lockedTargetTokenUuid ?? null;
   const grantRange = String(grant?.weaponRange ?? "").trim().toLowerCase();
   const rangeOf = (w) => String(w?.range ?? "").trim().toLowerCase();
-  const matchesGrantRange = (w) => !grantRange || rangeOf(w) === grantRange || !!w?.rangeChoice;
+  // "melee" / "ranged", or weapon categories (Hawkeye: "bow,firearm")
+  const grantCats = grantRange && !/^(melee|ranged)$/.test(grantRange) ? grantRange.split(/[\s,;]+/).filter(Boolean) : null;
+  const matchesGrantRange = (w) => !grantRange || (grantCats ? !!w && grantCats.includes(String(w.weaponType ?? "").trim().toLowerCase())
+    : rangeOf(w) === grantRange || !!w?.rangeChoice);
 
   const grantMain = matchesGrantRange(snap.weapon) ? snap.weapon : null;
   const grantOff  = matchesGrantRange(snap.offWeapon) ? snap.offWeapon : null;
@@ -593,7 +596,7 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
   const virtualAttacks = grantVirtual;
   const hasVirtual = virtualAttacks.length > 0;
   if (grantRange && !hasMain && !hasOff && !hasVirtual) {
-    ui.notifications?.warn(`${snap.name} has no ${grantRange} weapon for this free attack.`);
+    ui.notifications?.warn(`${snap.name} has no ${grantCats ? grantCats.join(" or ") : grantRange} weapon for this free attack.`);
     return { cancelled: true, reason: "grant-range-no-weapon" };
   }
   if (!hasMain && !hasOff && !hasVirtual) {

@@ -5628,6 +5628,17 @@ async function applyPlayAnimationEffect(row, ctx) {
   if (!skillUuid && ref && reactor) skillUuid = reactor.items?.getName?.(ref)?.uuid ?? null;
   if (!skillUuid) return { ok: true, kind: "play_animation", skipped: true, reason: "no-skill-ref" };
 
+  // A move that replaces the attack's animation has already played as the attack (attack-takeover.js): never a second
+  // time. When the weapon kept its own animation (Chain, cinematic), only the move's effect plays here.
+  let impactPicks;
+  {
+    const { playAnimationVerdict } = await import("./attack-takeover.js");
+    const item = await fromUuid(skillUuid).catch(() => null);
+    const verdict = playAnimationVerdict(item, ctx, ctx.director ?? null);
+    if (verdict === "skip") return { ok: true, kind: "play_animation", skipped: true, reason: "takeover" };
+    if (verdict === "impact") impactPicks = ctx.menuPicks ?? null;
+  }
+
   const casterTokenUuid = ctx.reactorToken?.uuid
     ?? canvas?.tokens?.placeables?.find((t) => t.actor?.uuid === reactor?.uuid)?.document?.uuid
     ?? null;
@@ -5666,7 +5677,7 @@ async function applyPlayAnimationEffect(row, ctx) {
 
   try {
     const anim = await import("./director-animation.js");
-    const res = await anim.playSkillAnimation({ skillUuid, casterTokenUuid, targetTokenUuids, variant });
+    const res = await anim.playSkillAnimation({ skillUuid, casterTokenUuid, targetTokenUuids, variant, ...(impactPicks !== undefined ? { impactPicks } : {}) });
     // playSkillAnimation RETURNS at the damage gate (drop-stop) so a following
     // deal_damage lands at impact. But the full cinematic (return-home motion) is
     // still playing — stash its end-promise so the reaction dispatcher waits for
@@ -12169,6 +12180,8 @@ async function applyFreeActionEffect(row, ctx) {
     enabledLabels, checkBonus, damageBonus, hrAsZero, freeOfCost, weaponRange,
     sourceLabel,
     sourceItemUuid: ctx.skill?.uuid ?? null,
+    // the reaction trigger that granted it (Counterattack: hit or missed picks the animation)
+    sourceTrigger: ctx.reactionTrigger ?? null,
     maxMpCost,
     // Forced target (e.g. Counter Pass "must target the triggering enemy"): the
     // first token resolved from row.target_ref. Carried to the grant so the

@@ -17,6 +17,7 @@ import { INTENTS } from "./intents.js";
 import { isBackgroundedFor, hasOtherViewers } from "./presentation-clock.js";
 import { emitBattlerPose } from "./battler-pose.js";
 import { skillPose } from "./battler-pose-rules.js";
+import { resolveAttackTakeover, soloSpec, impactSpec } from "./attack-takeover.js";
 import { stageScript, waitStaged, frameMeter } from "../action-animation/animation-stage.js";
 import { createChainPresenter } from "./chain-presenter.js";
 import { armImpactOffsetsCollector } from "./impact-offsets.js";
@@ -85,6 +86,9 @@ export const ANIMATION_TIMING_OPTIONS = [
 // for it (Animation.onEnter + the CONFIRM prestage, which must agree so the
 // staged text matches). A `play_animation` chain step and the Anim Studio
 // lookups name a skill whose OWN cinematic they want, so they never get one.
+const _takeoverSpec = (t) => ({ hasScript: true, script: t.script, timingMode: "default", timingOffset: 0, playAt: "animation", claimsImpact: true,
+  source: "takeover", variant: t.variant, takeover: t, casterTokenUuid: t.casterTokenUuid ?? null, targetTokenUuids: t.targetTokenUuids ?? null });
+
 export async function resolveAnimationSpec(ar, { allowDefault = false } = {}) {
   const EMPTY = { hasScript: false, script: "", timingMode: "default", timingOffset: 0, playAt: "animation" };
   if (!ar) return EMPTY;
@@ -136,8 +140,11 @@ export async function resolveAnimationSpec(ar, { allowDefault = false } = {}) {
           own ? p.animation_damage_timing_offset : f.animationOffset,
           f.animOwnsImpact === true,
         );
-        if (spec.hasScript || !allowDefault) return spec;
-        return (await _defaultSpec(ar, { weaponItem: item })) ?? spec;
+        if (!allowDefault) return spec;
+        const took = await resolveAttackTakeover(ar, { ownCinematic: spec.hasScript });
+        if (took && took.mode !== "impact") return _takeoverSpec(took);
+        const keep = spec.hasScript ? spec : ((await _defaultSpec(ar, { weaponItem: item })) ?? spec);
+        return took ? { ...keep, takeover: took } : keep;
       }
     } catch (e) {
       warn("[BD Anim] resolveAnimationSpec: weapon fromUuid threw", e);
@@ -146,7 +153,9 @@ export async function resolveAnimationSpec(ar, { allowDefault = false } = {}) {
 
   // 4. Nothing authored and no item to read (an unarmed attack): the default.
   if (allowDefault) {
-    try { return (await _defaultSpec(ar, {})) ?? EMPTY; }
+    const took = await resolveAttackTakeover(ar);
+    if (took && took.mode !== "impact") return _takeoverSpec(took);
+    try { const keep = (await _defaultSpec(ar, {})) ?? EMPTY; return took ? { ...keep, takeover: took } : keep; }
     catch (e) { warn("[BD Anim] default animation failed", e); }
   }
   return EMPTY;
@@ -785,7 +794,7 @@ function takePrestaged(director, script) {
 }
 
 export async function playDirectorAnimation({ spec, director, casterTokenUuid, targetTokenUuids }) {
-  const { script, timingMode, timingOffset } = spec;
+  const { script, timingMode, timingOffset, variant = null } = spec;
 
   // True-end watch, armed before the script runs (see armAnimationEndWatch).
   // Skip Animation is the GM saying "get on with it": it collapses the gate
@@ -835,6 +844,7 @@ export async function playDirectorAnimation({ spec, director, casterTokenUuid, t
       abortPromise, timeoutMs: 35000, runId: endWatch.runId,
       stageJob: takePrestaged(director, script),
       strikes: chainPlan?.strikes ?? null,
+      variant,
       hpPlan: showHpPlanFor(director),
     });
     ran = !!r?.ran;
@@ -923,9 +933,16 @@ function warnUncuedChain(script, plan, presenter, ar) {
 // hit land at the script's impact moment, exactly like a turn action. Reuses
 // resolveAnimationSpec (spec from the item's props) + executeAnimationScript
 // (script run + selection bridge + gate). Returns { played: bool, reason? }.
-export async function playSkillAnimation({ skillUuid, casterTokenUuid, targetTokenUuids = [], variant = null } = {}) {
+export async function playSkillAnimation({ skillUuid, casterTokenUuid, targetTokenUuids = [], variant = null, impactPicks = undefined } = {}) {
   if (!skillUuid) return { played: false, reason: "no-skill" };
-  const spec = await resolveAnimationSpec({ skillUuid });
+  let spec = await resolveAnimationSpec({ skillUuid });
+  // module-borne moves (attack-takeover-anims.js): a takeover's effect-only play, or a move that plays alone
+  {
+    const it = await fromUuid(skillUuid).catch(() => null);
+    const borne = impactPicks !== undefined ? await impactSpec(it, impactPicks) : spec.hasScript ? null : await soloSpec(it, variant);
+    if (impactPicks !== undefined && !borne) return { played: false, reason: "no-impact" };
+    if (borne) { spec = { hasScript: true, script: borne.script, timingMode: "default", timingOffset: 0 }; variant = borne.variant; }
+  }
   if (!spec.hasScript) return { played: false, reason: "no-script" };
 
   // Attack / cast pose on the caster (the FSM path poses in Animation.onEnter).

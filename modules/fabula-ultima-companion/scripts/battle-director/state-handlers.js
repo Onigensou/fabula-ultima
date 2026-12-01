@@ -133,6 +133,7 @@ import { countsForSideWipe } from "./battle-end/outcome-inference.js";
 import { holdsKnockoutRevive } from "./knockout-revive.js";
 import { holdsStaysDown } from "./stays-down.js";
 import { resolveAnimationSpec, playDirectorAnimation, prestageAnimation } from "./director-animation.js";
+import { noteTakeover } from "./attack-takeover.js";
 import { chainSpecFor, drawChainTargets, pinProvokerStrike, narrowToTargets, buildChainPlan, chainTargetOf, chainHitsView, chainMissesOf, chainCombinedLine, chainCombinedMissOf } from "./chain-plan.js";
 import { provokePinKind, targetsAtRandom } from "./provoke-bypass.js";
 import { volleyShotContext } from "./chain-strikes.js";
@@ -6259,6 +6260,7 @@ const Compute = {
             onHitEffectRefs: attackGrant.onHitEffectRefs ?? null,
             noDamage: attackGrant.noDamage === true,
             carryVars: attackGrant.carryVars ?? null,
+            sourceTrigger: attackGrant.sourceTrigger ?? null,
             sourceItemUuid: attackGrant.sourceItemUuid ?? null } } : {}),
         });
         if (_chainDraw) await attachChainPreview(director);
@@ -8348,6 +8350,9 @@ const Confirm = {
         // field. Stamping the unpruned list would charge a reactor for
         // defending against an action that no longer touches them.
         acceptedCardReactions: acceptedAfterGm ?? applied,
+        // Target-adding moves (Barrage, Bladestorm) are kept off the list above (RESOLVE must not re-fire them);
+        // the attack animation still needs to know they are on this action (attack-takeover.js).
+        acceptedAddTargets: costOnly,
         evaluatedCardReactions: evaluated,
         accuracyOverride,
         // MERGE, not assign: COMPUTE may have pre-composed this skill's own
@@ -9834,6 +9839,7 @@ const FreeActionWindow = {
       // and the sim brain's resolveAttackMode are all grant-blind for range, so
       // an NPC bearer is NOT restricted yet. null = unrestricted.
       weaponRange:           req.weaponRange ?? null,
+      sourceTrigger:         req.sourceTrigger ?? null,
       // Rider knobs (Ripples): force the spawned attack's element (adopt the
       // ally's) + run on-hit effect refs from the granting skill after it lands.
       elementOverride:       req.elementOverride ?? null,
@@ -9966,6 +9972,7 @@ const Animation = {
     // allowDefault: an Attack / Skill with no script of its own gets the short
     // default (action-anim-rules.js), per the "default action animations" setting.
     const spec = await resolveAnimationSpec(ar, { allowDefault: true });
+    noteTakeover(director, ar, spec.takeover ?? null);
     if (spec.source === "default") log(`ANIMATION: default — ${spec.defaultLabel} (damage at ${spec.timingOffset} ms)`);
     // RESOLVE reads this: the animation plays the hit sound, so the damage
     // number must not play its own on top (hit-sound-rules.js). Cleared again by
@@ -9993,8 +10000,9 @@ const Animation = {
       return;
     }
 
-    const casterTokenUuid    = ar?.attacker?.tokenUuid ?? null;
-    let targetTokenUuids     = (ar?.targets ?? []).map((t) => t.tokenUuid).filter(Boolean);
+    // an interrupt (Crossfire) plays from the interrupter at the attacker
+    const casterTokenUuid    = spec.casterTokenUuid ?? ar?.attacker?.tokenUuid ?? null;
+    let targetTokenUuids     = spec.targetTokenUuids ?? (ar?.targets ?? []).map((t) => t.tokenUuid).filter(Boolean);
     // Random / Volley Chains now keep every target on the CARD (random-target Chain
     // card), but the animation still plays on the creatures the strikes went to —
     // the set the card used to be trimmed to (re-draws included). Seek keeps the

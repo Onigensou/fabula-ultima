@@ -957,6 +957,10 @@
     {
       "key": "2026-12-01-cast-x-system",
       "path": "data-migrations/2026-12-01-cast-x-system.js"
+    },
+    {
+      "key": "2026-12-02-attack-takeovers",
+      "path": "data-migrations/2026-12-02-attack-takeovers.js"
     }
   ]
 }
