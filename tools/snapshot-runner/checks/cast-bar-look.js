@@ -6,7 +6,7 @@ const ow = console.warn; console.warn = (...a) => { const t = a.map((x) => Strin
 for (let i = 0; i < 240 && !FUCompanion?.api?.castBar; i++) await wait(250);
 ok("installed", !!FUCompanion?.api?.castBar);
 if (game.paused) await game.togglePause(false, true);
-let plays = 0; const st = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (Math.abs((this.buffer?.duration ?? 0) - 2.09) < 0.1) plays++; return st.apply(this, a); };
+let plays = 0; out.sup = FUCompanion.api.vfxSuppressed?.(); out.sounds = []; const st = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { out.sounds.push([Math.round(performance.now()), this.buffer?.duration]); if (Math.abs((this.buffer?.duration ?? 0) - 2.09) < 0.1) plays++; return st.apply(this, a); };
 out.scenes = game.scenes.map((s) => s.name);
 const sc = game.scenes.getName("Valley_Battlemap004") ?? game.scenes.getName("Training Ground") ?? game.scenes.contents[0];
 await sc.view(); for (let i = 0; i < 80 && !canvas.ready; i++) await wait(250); await wait(1500);
@@ -62,7 +62,7 @@ await P.restoreActorsFromSnapshot(snap); await wait(900);
 ok("rewind puts the points back", h.effects.get(ae.id)?.flags[NS].cast.points === 2.5 && !bar().classList.contains("near") && plays === p1, h.effects.get(ae.id)?.flags[NS].cast);
 const obj = h.effects.get(ae.id).toObject(); await h.deleteEmbeddedDocuments("ActiveEffect", [ae.id], { fuNoFollowup: true }); await wait(700);
 ok("rewind before the cast removes the bar", !bar());
-await h.createEmbeddedDocuments("ActiveEffect", [obj], { keepId: true }); await wait(900);
+await h.createEmbeddedDocuments("ActiveEffect", [obj], { keepId: true, fuRestore: true }); await wait(900);
 ok("rewind back is silent", !!bar() && plays === p1 && !bar().classList.contains("in"));
 ae = h.effects.get(ae.id);
 await h.deleteEmbeddedDocuments("ActiveEffect", [ae.id], { fuCast: "broken" }); await wait(120); out.pivotHit = canvas.tokens.get(toks.Hina.id).mesh.pivot.x; await wait(230);

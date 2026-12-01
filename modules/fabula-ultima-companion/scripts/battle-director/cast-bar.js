@@ -16,7 +16,7 @@
 // scales with the zoom the way the mockup's stage does.
 //
 // No socket: the Cast IS an Active Effect, so every client draws from its create / update /
-// delete hooks, plus a rescan on canvasReady. An F5 or a rewind (keepId) shows the bar
+// delete hooks, plus a rescan on canvasReady. An F5 or a rewind (fuRestore) shows the bar
 // where it stands, with no entrance and no sound. DOM bar + PIXI circle, per client,
 // display only.
 // ============================================================================
@@ -487,7 +487,7 @@ function onCreate(effect, options) {
   if (!isCastEffect(effect)) return;
   const actor = actorOf(effect), cast = castOf(actor);
   if (!actor || !cast || cast.firing) return;
-  const fresh = !options?.keepId;                    // a rewind puts it back as it was
+  const fresh = !options?.fuRestore;                  // a rewind puts it back as it was (keepId is on every create: csb-derivation-perf)
   const toks = tokensOf(actor);
   for (const t of toks) begin(t, cast, { fresh });
   if (toks.length && fresh) beginSound();

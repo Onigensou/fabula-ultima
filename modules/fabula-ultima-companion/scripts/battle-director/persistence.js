@@ -1109,7 +1109,7 @@ export async function restoreActorsFromSnapshot(snapshot, futureSaves = []) {
       if (!currentEffectIds.has(id)) toCreateAEs.push(eff);
     }
     if (toCreateAEs.length) {
-      try { await actor.createEmbeddedDocuments("ActiveEffect", toCreateAEs, { keepId: true }); }
+      try { await actor.createEmbeddedDocuments("ActiveEffect", toCreateAEs, { keepId: true, fuRestore: true }); }
       catch (e) { warn(`restore: AE create threw on ${actor.name}`, e); }
     }
 
