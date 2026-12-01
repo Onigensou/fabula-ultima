@@ -186,7 +186,7 @@ await t("reaction rows: gates and amounts evaluate", () => {
   const mp = martialPracticeReactionConfig(3);
   assert.ok(ev(mp.reaction_config_table[0].condition_formula, { ACTION_TARGET_COUNT: 2 })); assert.ok(!ev(mp.reaction_config_table[0].condition_formula, { ACTION_TARGET_COUNT: 3 }));
   assert.equal(ev(mp.effect_table[1].count, { ACTION_TARGET_COUNT: 1 }), 2);
-  assert.equal(sleepSoundlyReactionConfig().reaction_config_table[1].reaction_trigger, "turn_end");
+  assert.equal(sleepSoundlyReactionConfig().reaction_config_table[0].reaction_trigger, "turn_start");
 });
 await t("Curse tiers, immunity swaps, nothing left", () => {
   const first = { random: () => 0 };

@@ -279,6 +279,13 @@ export async function decideField(actor, record) {
 
 /** The actor's player picks one option ({ primary, secondary?, imageUrl?, value, disabled? }). Null = no pick. */
 export async function pickAs(actor, { title, subtitle = "", options }) {
+  const v = await openPick(actor, { title, subtitle, options });
+  // Another open question to the same player can answer this one (see _turn):
+  // only an option that was really on offer counts.
+  return options.some((o) => !o.disabled && o.value === v) ? v : null;
+}
+
+async function openPick(actor, { title, subtitle, options }) {
   if (_decider) return (await _decider({ actor, title, options })) ?? null;
   if (await noOneToAsk()) return null;
   const spec = { title, subtitle, options, cancelLabel: "Cancel", zIndex: PROMPT_Z };

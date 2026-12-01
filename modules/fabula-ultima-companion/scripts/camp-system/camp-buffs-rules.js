@@ -222,11 +222,9 @@ export const martialPracticeReactionConfig = (multi) => oneRow("Martial Practice
   ]);
 
 export const sleepSoundlyReactionConfig = () => oneRow("Sleep Soundly",
-  [
-    { reaction_trigger: "turn_start", reaction_effect_ref: "rested_action" },
-    { reaction_trigger: "turn_end", reaction_effect_ref: "rested_action" },
-  ],
+  // One window a turn (its start): one at the end too would mean two passes a turn.
+  { reaction_trigger: "turn_start", reaction_effect_ref: "Sleep Soundly" },
   {
-    effect_label: "rested_action", effect_kind: "free_action", action_ref: "Equipment,Hinder,Item",
+    effect_label: "Sleep Soundly", effect_kind: "free_action", action_ref: "Equipment,Hinder,Item",
     menu_label: "Sleep Soundly", menu_description: "Take an extra Equipment, Hinder or Inventory action.",
   });
