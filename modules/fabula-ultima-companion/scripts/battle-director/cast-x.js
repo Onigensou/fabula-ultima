@@ -23,6 +23,7 @@ import { log, warn } from "./logger.js";
 import { freeActionQueue } from "./free-action-queue.js";
 import { getStack } from "./continuation-stack.js";
 import { getBlockedActionLabels } from "./snapshot.js";
+import { SimMode } from "./sim/sim-mode.js";
 import {
   FLAG_NS, SPEED_KEY, FOCUS_KEY, POINTS_PER_FREE_ROUND, POINTS_PER_ROUND, ACCELERATE_POINTS,
   addPoints, castCheck, castCheckDL, castSpeed, castTimeOf, damageOfInstance, isFull, newClock,
@@ -35,6 +36,11 @@ export const CAST_AE_NAME = "Casting";
 /** The Casting entry of the Debuff library: icon, text and status id. */
 const CAST_AE_SOURCE = { item: "XVOWOq9oUmEECGrU", effect: "LHEX0HGXQNLxQxTF" };
 const FALLBACK_IMG = "icons/svg/clockwork.svg";
+/** The bar's slide, and the finish it plays when full (cast-bar.js); the action starts at FINISH_LEAD of it. */
+export const SLIDE_MS = 1350;
+export const FINISH_MS = 1150;
+export const FINISH_LEAD = 0.72;
+const _movedAt = new Map();   // Cast effect id -> when its bar last moved (GM)
 export const START_TRIGGER = "creature_starts_casting";
 
 const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
@@ -114,12 +120,6 @@ function estimateFor(dc, actor, x, points) {
   const clock = clockOf(dc);
   const turnsLeft = Math.max(0, turnsLeftThisRound(dc) - (clock.open ? 1 : 0));
   return turnsLeftEstimate({ points, x, left: clock.left, turnsLeft, turnsPerRound: turnsPerRound(dc), speedPct: castSpeedOf(actor) });
-}
-
-/** "accelerate" when taking this combatant's turn now feeds a Cast, else null. */
-export function turnFeedsCast(dc, combatant) {
-  const actor = actorOfCombatant(combatant);
-  return dc && castOf(actor) ? "accelerate" : null;
 }
 
 /** TURN_END: the next TURN_START pays again. */
@@ -246,6 +246,7 @@ async function advance(director, entry, share, flat = 0) {
   if (!isFull(cast.points, cast.x)) {
     const points = addPoints(cast.points, share, castSpeedOf(actor), flat);
     if (points !== cast.points) {
+      _movedAt.set(ae.id, performance.now());
       await ae.update({
         [`flags.${FLAG_NS}.cast.points`]: points,
         [`flags.${FLAG_NS}.cast.turnsLeft`]: estimateFor(director.dCombat, actor, cast.x, points),
@@ -317,8 +318,12 @@ export async function castGoesOff(release) {
   const actor = release?.actorUuid ? await fromUuid(release.actorUuid).catch(() => null) : null;
   const ae = castEffectOf(actor);
   if (!ae || ae.id !== release.aeId) return;
+  const slide = Math.max(0, SLIDE_MS + 80 - (performance.now() - (_movedAt.get(ae.id) ?? -1e9)));
+  _movedAt.delete(ae.id);
   try { await ae.update({ [`flags.${FLAG_NS}.cast.firing`]: true }); }
-  catch (e) { warn("cast-x: going-off mark threw", e); }
+  catch (e) { warn("cast-x: going-off mark threw", e); return; }
+  // Let the bar fill and flare on every screen before the action starts.
+  if (!SimMode.active) await new Promise((r) => setTimeout(r, slide + FINISH_MS * FINISH_LEAD));
 }
 
 /** RESOLVE of the released action: the Cast is over, its effects follow. */

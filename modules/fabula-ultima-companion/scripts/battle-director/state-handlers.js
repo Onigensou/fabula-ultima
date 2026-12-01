@@ -51,7 +51,7 @@ import { buildPseudoWeaponFromNpcAttack } from "./actor-shape.js";
 import { isCarrierAttackSkill, buildCarrierAttackWeapon, rewriteCarrierAttackBundle } from "./carrier-attack.js";
 import {
   castFired, castFizzled, castGoesOff, castTimeOf, cannotStartCast, closeCastTurn, endAllCasts, payCastsAtRoundEnd, releaseAllowed,
-  resolveCastStart, tickCastsAtTurnStart, turnFeedsCast,
+  resolveCastStart, tickCastsAtTurnStart,
 } from "./cast-x.js";
 import { retarget as retargetCast } from "./cast-x-rules.js";
 import { parseSkillCost, resolveCost, checkAffordable, debitCost, affordableTargetCount, mpCapTargetCount, computeEffectiveCost, mergeCostOverrides, formatCostMap } from "./skill-cost.js";
@@ -2932,7 +2932,6 @@ const TurnStart = {
               side: dc2.side,
               tokenUuid: dc2.tokenUuid ?? null,
               tokenId: dc2.tokenId ?? null,
-              castFeed: turnFeedsCast(director.dCombat, dc2),
             }));
             for (const u of nonPrimaryRecipients) {
               let eligibleForUser;
@@ -2962,7 +2961,6 @@ const TurnStart = {
                         side: dc2.side,
                         tokenUuid: dc2.tokenUuid ?? null,
                         tokenId: dc2.tokenId ?? null,
-                        castFeed: turnFeedsCast(director.dCombat, dc2),
                       });
                     }
                   } catch (e) { warn("TURN_START: owner check threw", e); }

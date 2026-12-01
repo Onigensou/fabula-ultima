@@ -69,7 +69,7 @@ await h.deleteEmbeddedDocuments("ActiveEffect", [ae.id], { fuCast: "broken" }); 
 ok("break cracks in two", document.querySelectorAll(".fu-cb .half").length === 2, document.querySelectorAll(".fu-cb .half").length);
 await __runnerShot("cast-break"); await wait(2200);
 ok("break leaves nothing", bars().length === 2 && canvas.tokens.get(toks.Hina.id).mesh.pivot.x === 0);
-await set(a2, { firing: true }); await wait(150); await __runnerShot("cast-fire"); await wait(900);
+await set(a2, { points: 5, boost: 1 }); await wait(200); ok("accelerating glows the bar", bar("Flarestorm").classList.contains("acc")); await set(a2, { firing: true }); await wait(500); ok("the slide ends before the finish", !!bar("Flarestorm") && !bar("Flarestorm").classList.contains("fin")); await wait(1250); ok("then it finishes, still full", !!document.querySelector(".fu-cb.fin") && document.querySelector(".fu-cb.fin .fl").style.width === "100%"); await __runnerShot("cast-fire"); await wait(1500);
 ok("going off closes the bar, effect still there", !bar("Flarestorm") && toks.Keren.actor.effects.has(a2.id));
 await a2.delete({ fuCast: "fired" }); await wait(300);
 ok("delete after going off is quiet", !bar("Flarestorm"));

@@ -7,11 +7,14 @@
 //   circle  a magic circle at the feet, coloured by the element, and a soft glow on
 //           the caster. With `sprite_casting` art the caster also holds that pose
 //           (battler-pose-rules.js); without it, its usual sprite stays.
-//   sound   Beginspell when a Cast starts and each time the caster accelerates it.
+//   sound   Beginspell when a Cast starts and each time the caster accelerates it (the bar
+//           glows while it fills; there is no button for it), Flash1 on the finish, Break on the break.
+//   finish  the full bar locks on and glows, the icon swells and flares, all of it goes out in light;
+//           the GM holds the action until the flare (castGoesOff).
 //   endure  gold flash + jolt on the bar, a ring from the circle.
 //   break   the bar cracks in two and falls, the circle shatters, the caster is pushed back.
 //
-// Approved mockup: claude.ai/artifact/1HpSCG72KgG81g9caRfkY5 (round 6, 2026-12-01).
+// Approved mockup: claude.ai/artifact/1HpSCG72KgG81g9caRfkY5 (round 8, 2026-12-01).
 // Every number in CB is the mockup's own, in board px (1 grid square = 110), so the bar
 // scales with the zoom the way the mockup's stage does.
 //
@@ -22,7 +25,7 @@
 // ============================================================================
 
 import { log, warn } from "./logger.js";
-import { castOf, isCastEffect } from "./cast-x.js";
+import { castOf, isCastEffect, FINISH_MS, SLIDE_MS } from "./cast-x.js";
 import { playSfx, preloadSfx } from "./director-sfx.js";
 import { knockBattler } from "./battler-pose.js";
 import { turnGlowTokenId } from "./turn-glow.js";
@@ -35,7 +38,7 @@ const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
 /** The approved numbers. */
 export const CB = {
   grid: 110,
-  w: 165, scale: 0.85, gap: -6, txt: 17, icon: 36, fillMs: 1350, nearAt: 0.75,
+  w: 165, scale: 0.85, gap: -6, txt: 17, icon: 36, fillMs: SLIDE_MS, finMs: FINISH_MS, nearAt: 0.75,
   near: "#00ffff", nearFoe: "#ff0000",
   circleUrl: FORGE + "Animation/Ragnarok%20Online/efst_magiccircle__mc.webm",
   circleW: 250, circleAlpha: 0.9, circleBright: 1.35, circleFeet: 4, circleHue: 268, circleInMs: 380, circleOutMs: 420, circleBreakMs: 550,
@@ -45,6 +48,9 @@ export const CB = {
   glow: 0xffb14d, glowDist: 13, glowMs: 1600, glowBright: 0.12,
   kickPx: 26, kickMs: 500, crackMs: 250, breakMs: 1500, releaseMs: 500,
   sfx: FORGE + "Sound/Beginspell.mp3", sfxVol: 0.6,
+  // a sound's loudest point (peak ms into the file) lands on the icon's flare / the bar's crack
+  finSfx: FORGE + "Sound/Soundboard/Flash1.ogg", finVol: 0.6, finPeak: 20, finFlare: 0.44, finSparks: 8,
+  brkSfx: FORGE + "Sound/Soundboard/Break.ogg", brkVol: 0.6, brkPeak: 0,
 };
 const EL_HUE = { fire: 28, ice: 198, air: 144, earth: 42, bolt: 290, light: 50, dark: 268, poison: 110 };
 
@@ -143,13 +149,29 @@ const CSS = `
 .fu-cb .half.b{clip-path:polygon(56% 0,100% 0,100% 100%,55% 100%,44% 45%);animation:fucbhb 1s .25s cubic-bezier(.5,0,.9,.6) forwards}
 @keyframes fucbha{20%{opacity:1;translate:-8px -4px}100%{translate:-34px 80px;rotate:-24deg;opacity:0}}
 @keyframes fucbhb{20%{opacity:1;translate:8px -4px}100%{translate:34px 80px;rotate:24deg;opacity:0}}
-.fu-cb.rel{animation:fucbrel ${CB.releaseMs}ms forwards}
-@keyframes fucbrel{40%{filter:brightness(2.4);scale:1.15}100%{opacity:0;scale:1.5 .4}}
+.fu-cb{--ac:${CB.near};--fin:${CB.finMs}ms}.fu-cb.foe{--ac:${CB.nearFoe}}
+.fu-cb.acc .tr,.fu-cb.acc .ic{animation:fucbacc ${CB.fillMs}ms}@keyframes fucbacc{18%{border-color:#fff;box-shadow:0 0 20px 5px var(--ac)}60%{box-shadow:0 0 12px 3px var(--ac)}}
+.fu-cb.acc .fl{animation:fucbaccf ${CB.fillMs}ms}@keyframes fucbaccf{18%{filter:brightness(1.9)}}
+.fu-cb.fin .ic{overflow:visible;z-index:4}.fu-cb.fin .ic img{border-radius:5px;position:relative;z-index:2}.fu-cb.fin .fl{animation:none}
+.fu-cb .ry{position:absolute;left:50%;top:50%;width:118px;height:118px;translate:-50% -50%;z-index:0;opacity:0;mix-blend-mode:screen;background:repeating-conic-gradient(var(--ac) 0 7deg,transparent 7deg 22.5deg);-webkit-mask:radial-gradient(circle,#000 12%,rgba(0,0,0,.55) 35%,transparent 68%);mask:radial-gradient(circle,#000 12%,rgba(0,0,0,.55) 35%,transparent 68%)}
+.fu-cb .hl{position:absolute;left:50%;top:50%;width:84px;height:84px;translate:-50% -50%;z-index:0;opacity:0;mix-blend-mode:screen;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--ac) 34%,transparent 70%)}
+.fu-cb .wv{position:absolute;left:50%;top:50%;width:52px;height:52px;translate:-50% -50%;z-index:1;opacity:0;border:1.5px solid #fff;border-radius:14px;box-shadow:0 0 6px var(--ac)}
+.fu-cb .fs{position:absolute;inset:-2px;z-index:3;border-radius:7px;background:#fff;opacity:0}
+.fu-cb.fin .tr{animation:fucbt var(--fin) forwards}@keyframes fucbt{22%{border-color:#fff;box-shadow:0 0 10px 2px var(--ac)}46%{border-color:#fff;box-shadow:0 0 24px 7px var(--ac);filter:brightness(1.7)}72%{opacity:1;border-color:#fff;box-shadow:0 0 16px 4px var(--ac);filter:brightness(1.3)}100%{opacity:0;border-color:#fff;box-shadow:0 0 30px 10px var(--ac);filter:brightness(2.2)}}
+.fu-cb.fin .nt{animation:fucbn var(--fin) forwards}@keyframes fucbn{20%{color:#fff;text-shadow:0 0 10px var(--ac),0 0 4px #fff}70%{opacity:1}100%{opacity:0;translate:0 -10px}}
+.fu-cb.fin .ic{animation:fucbi var(--fin) cubic-bezier(.3,0,.3,1) forwards}
+@keyframes fucbi{0%{scale:1}24%{scale:.86}46%{scale:1.6;border-color:#fff;box-shadow:0 0 26px 8px var(--ac)}72%{scale:1.5;border-color:#fff;box-shadow:0 0 20px 6px var(--ac);opacity:1}100%{scale:2.3;opacity:0;border-color:#fff;box-shadow:0 0 34px 12px var(--ac)}}
+.fu-cb.fin .fs{animation:fucbs var(--fin) forwards}@keyframes fucbs{30%{opacity:0}42%{opacity:1}64%{opacity:0}}
+.fu-cb.fin .hl{animation:fucbh var(--fin) forwards}@keyframes fucbh{30%{opacity:0;scale:.3}44%{opacity:.95;scale:1}70%{opacity:.5;scale:.9}100%{opacity:0;scale:1.5}}
+.fu-cb.fin .ry{animation:fucbr var(--fin) linear forwards}@keyframes fucbr{30%{opacity:0;rotate:0deg;scale:.3}46%{opacity:.85;scale:1}100%{opacity:0;rotate:75deg;scale:1.25}}
+.fu-cb.fin .wv{animation:fucbw var(--fin) ease-out forwards}@keyframes fucbw{0%,40%{opacity:0;scale:.8}44%{opacity:1}80%,100%{opacity:0;scale:2.3}}
+.fu-cb .sk{position:absolute;bottom:5px;left:18px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px var(--ac);opacity:0;animation:fucbsk calc(var(--fin)*.7) calc(var(--fin)*.28) cubic-bezier(.1,.7,.4,1) forwards}
+@keyframes fucbsk{0%{opacity:1}100%{opacity:0;translate:var(--dx) var(--dy);scale:.3}}
 .fu-cb.gone{animation:fucbgone .3s forwards}
 @keyframes fucbgone{to{opacity:0}}
 .fu-cbtip{position:fixed;transform:translate(-50%,-100%);padding:5px 12px;border:2px solid var(--g2);border-radius:7px;background:linear-gradient(180deg,#f6f1e6,#ebe3d0);color:#3a3228;font:700 16px/1.5 "Signika","Segoe UI",system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 7px rgba(0,0,0,.6)}
 .fu-cbtip small{display:block;font-size:13px;font-weight:600;color:#5c5142}
-@media(prefers-reduced-motion:reduce){.fu-cb.last .fl{animation:none}}
+@media(prefers-reduced-motion:reduce){.fu-cb.last .fl{animation:none}.fu-cb .ry{display:none}}
 `;
 
 // ── bar ─────────────────────────────────────────────────────────────────────
@@ -171,6 +193,7 @@ function drawBar(unit, slide) {
   unit.el.classList.toggle("last", s.last);
   if (!slide) { fl.style.transitionDuration = "0s"; fl.style.width = `${s.pct}%`; void fl.offsetWidth; fl.style.transitionDuration = ""; return; }
   if (fl.style.width === `${s.pct}%`) return;
+  unit.movedAt = performance.now();
   fl.style.width = `${s.pct}%`;
   fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
 }
@@ -245,16 +268,41 @@ function shatter(unit) {
   }
 }
 
+// The finish. Starts once the slide is over; until then the bar just keeps filling.
+function finish(unit) {
+  const el = unit.el;
+  if (unit.dead || !el.isConnected) return;
+  const ic = el.querySelector(".ic");
+  el.classList.remove("in", "hold", "last", "acc");
+  const add = (cls, to, first) => { const e = document.createElement("div"); e.className = cls; first ? to.prepend(e) : to.append(e); return e; };
+  for (const k of ["hl", "ry", "wv"]) add(k, ic, true);
+  add("fs", ic);
+  for (let i = 0; i < CB.finSparks; i++) {
+    const e = add("sk", el), a = Math.random() * 6.28, d = 30 + Math.random() * 50;
+    e.style.setProperty("--dx", `${Math.cos(a) * d}px`); e.style.setProperty("--dy", `${Math.sin(a) * d - 20}px`);
+  }
+  el.classList.add("fin");
+  cue(CB.finSfx, CB.finVol, CB.finMs * CB.finFlare - CB.finPeak);
+}
+
 /** how: "broken" | "fired" | "fizzled" | "ended" | "quiet" (a rewind / F5 took it away). */
 function end(unit, how) {
   if (unit.exit) return;
   U.delete(unit.token.id);
   ghosts.add(unit);
   const now = performance.now(), el = unit.el;
-  el.classList.remove("in", "hold", "last");
+  if (how === "fired") {
+    const wait = Math.max(0, CB.fillMs + 80 - (now - (unit.movedAt ?? -1e9)));
+    unit.exit = { kind: "fin", t0: now + wait, ms: CB.finMs };
+    if (wait > 0) setTimeout(() => finish(unit), wait); else finish(unit);
+    ensureTicker();
+    return;
+  }
+  el.classList.remove("in", "hold", "last", "acc");
   if (how === "broken") {
     unit.exit = { kind: "brk", t0: now, ms: CB.breakMs };
     el.classList.add("brk");
+    cue(CB.brkSfx, CB.brkVol, CB.crackMs - CB.brkPeak);
     shatter(unit);
     try { knockBattler(unit.token.document?.uuid, unit.foe ? -CB.kickPx : CB.kickPx, CB.kickMs); } catch (e) { warn("[cast-bar] knock threw", e); }
     setTimeout(() => {
@@ -266,7 +314,7 @@ function end(unit, how) {
     }, CB.crackMs);
   } else {
     unit.exit = { kind: "out", t0: now, ms: how === "quiet" ? 320 : CB.releaseMs };
-    el.classList.add(how === "fired" ? "rel" : "gone");
+    el.classList.add("gone");
   }
   ensureTicker();
 }
@@ -388,6 +436,11 @@ function drawUnit(unit, now) {
     if (unit.exit?.kind === "out") {
       const k = EASE(clamp01((now - unit.exit.t0) / CB.circleOutMs));
       sx = sy = lerp(1, 1.15, k); al = CB.circleAlpha * (1 - k);
+    } else if (unit.exit?.kind === "fin") {
+      const k = clamp01((now - unit.exit.t0) / CB.finMs), f = EASE(clamp01(k / 0.45)), g2 = EASE(clamp01((k - 0.45) / 0.55));
+      sx = sy = k < 0.45 ? lerp(1, 1.12, f) : lerp(1.12, 1.35, g2);
+      al = CB.circleAlpha * (1 - EASE(k));
+      m = MUL(briM(k < 0.45 ? lerp(1, 2.6, f) : lerp(2.6, 1.4, g2)), unit.base);
     } else if (unit.exit?.kind === "brk") {
       const k = clamp01((now - unit.exit.t0) / CB.circleBreakMs);
       al = CB.circleAlpha * (1 - EASE(k));
@@ -481,7 +534,21 @@ const tokensOf = (actor) => {
   try { return (actor.getActiveTokens?.(true) ?? []).filter((t) => inScope(t)); } catch { return []; }
 };
 const muted = () => { try { return !!globalThis.FUCompanion?.api?.vfxSuppressed?.(); } catch { return false; } };
-const beginSound = () => { if (!muted()) playSfx(CB.sfx, CB.sfxVol); };
+// One play per moment: two casts ending together must not double up.
+const _lastCue = new Map();
+function cue(url, vol, delay = 0) {
+  if (muted()) return;
+  const now = performance.now();
+  if (now - (_lastCue.get(url) ?? -1e9) < 80) return;
+  _lastCue.set(url, now);
+  if (delay > 0) setTimeout(() => { if (!muted()) playSfx(url, vol); }, delay); else playSfx(url, vol);
+}
+const beginSound = () => cue(CB.sfx, CB.sfxVol);
+function glowFill(unit) {
+  const el = unit.el;
+  el.classList.remove("in", "acc"); void el.offsetWidth; el.classList.add("acc");
+  setTimeout(() => el.classList.remove("acc"), CB.fillMs);
+}
 
 function onCreate(effect, options) {
   if (!isCastEffect(effect)) return;
@@ -505,7 +572,7 @@ function onUpdate(effect, change) {
     const prev = unit.cast;
     unit.cast = cast;
     drawBar(unit, true);
-    if ("boost" in ch && Number(cast.boost) > Number(prev?.boost ?? 0)) accelerated = true;
+    if ("boost" in ch && Number(cast.boost) > Number(prev?.boost ?? 0)) { accelerated = true; glowFill(unit); }
     if ("endured" in ch && Number(cast.endured) > Number(prev?.endured ?? 0)) endure(unit);
   }
   if (accelerated) beginSound();
@@ -545,7 +612,7 @@ export function initCastBar() {
   Hooks.on(DRAWN_HOOK, () => { if (U.size || ghosts.size) frame(); });
   Hooks.on("fuBattleMarksHidden", (hidden) => { _hidden = !!hidden; _root?.classList.toggle("is-hidden", _hidden); });
   if (canvas?.ready) safe(rescan, "rescan")();
-  setTimeout(() => preloadSfx([CB.sfx]).catch(() => {}), 4000);
+  setTimeout(() => preloadSfx([CB.sfx, CB.finSfx, CB.brkSfx]).catch(() => {}), 4000);
   globalThis.FUCompanion = globalThis.FUCompanion || {};
   globalThis.FUCompanion.api = globalThis.FUCompanion.api || {};
   globalThis.FUCompanion.api.castBar = { rescan, units: () => [...U.values()].map((u) => ({ id: u.token.id, cast: u.cast, circle: !!u.spr, cls: u.el.className, s: u.s })), ghosts: () => ghosts.size };

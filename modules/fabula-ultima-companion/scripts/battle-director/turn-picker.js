@@ -15,7 +15,6 @@
 // click, or `null` if the picker is despawned externally (e.g. director
 // stopped, manual cancel).
 
-import { turnFeedsCast } from "./cast-x.js";
 import { log, warn } from "./logger.js";
 import { INTENTS } from "./intents.js";
 import { armPlateTakeTurn, notePlateAnswered } from "./director-player-hud.js";
@@ -141,8 +140,7 @@ function spawnPicker({ director, entries, onPick, combatId }) {
     pill.className = `pill side-${e.side}`;
     pill.dataset.combatantId = e.combatantId;
     const label = document.createElement("span");
-    label.textContent = e.castFeed ? "Accelerate" : "Take Action";
-    if (e.castFeed) pill.classList.add("cast-accelerate");
+    label.textContent = "Take Action";
     const tag = document.createElement("span");
     tag.className = "director-tag";
     tag.textContent = e.name ?? "";
@@ -268,9 +266,6 @@ export const TurnPicker = {
         name: dc.name,
         side: dc.side,
         token,
-        // Cast X: taking this turn feeds the bar. Live combatant on the host,
-        // already worked out in the serialized entry on a player's client.
-        castFeed: dc.castFeed ?? (director?.dCombat ? turnFeedsCast(director.dCombat, dc) : null),
       });
     }
     if (entries.length === 0) {
