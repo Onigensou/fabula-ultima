@@ -920,38 +920,6 @@
       resolver();
     },
 
-    onChoiceRequest(payload) {
-      const { requestId, actorId, actorName, effectName, statusList, charges, targetUserId } = payload ?? {};
-      // Only the intended owner responds
-      if (game.user?.id !== targetUserId) return;
-
-      new Dialog({
-        title: "Training — Status Prevention",
-        content: `
-          <div style="padding:6px 0;">
-            <p><strong>${actorName}</strong> is about to suffer
-               <strong>${effectName}</strong> (${statusList}).</p>
-            <p>Use a Training charge to prevent all status effects from this source?</p>
-            <p style="font-size:.85em;opacity:.7;">Charges remaining: ${charges}</p>
-          </div>
-        `,
-        buttons: {
-          yes: {
-            icon:  '<i class="fas fa-shield-alt"></i>',
-            label: "Prevent",
-            callback: () => CAMP.Socket.emit(CAMP.MSG.TRAINING_CHOICE_RESPONSE, { requestId, prevent: true }),
-          },
-          no: {
-            icon:  '<i class="fas fa-times"></i>',
-            label: "Allow",
-            callback: () => CAMP.Socket.emit(CAMP.MSG.TRAINING_CHOICE_RESPONSE, { requestId, prevent: false }),
-          },
-        },
-        default: "yes",
-        close: () => CAMP.Socket.emit(CAMP.MSG.TRAINING_CHOICE_RESPONSE, { requestId, prevent: false }),
-      }, { width: 380 }).render(true);
-    },
-
     hide() {
       const ovl = document.getElementById(OVL_ID);
       if (!ovl) return;

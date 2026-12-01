@@ -119,6 +119,20 @@ function findStatusEffects(actor, statusId) {
   return (actor?.effects ?? []).filter(e => statusIdsOf(e).includes(statusId));
 }
 
+// Training (camp buff): its holder may refuse the status. Immune actors are not
+// asked; they are skipped further down.
+async function trainingTakers(targets, entry, source, skipped) {
+  const CB = globalThis.FUCompanion?.api?.campBuffs;
+  if (!CB?.trainingFilter) return targets;
+  const asked = targets.filter((a) => getConditionAffinityFor(a, { statuses: [entry.id], name: entry.name }) !== "IM");
+  let kept = asked;
+  try { kept = await CB.trainingFilter(asked, { name: entry.name, statuses: [entry.id] }, { sourceName: source }); }
+  catch (e) { warn("Training question failed", e); }
+  const blocked = new Set(asked.filter((a) => !kept.includes(a)));
+  for (const a of blocked) skipped.push({ actorUuid: a.uuid, name: a.name, reason: "training" });
+  return targets.filter((a) => !blocked.has(a));
+}
+
 // ── GM-side operations ─────────────────────────────────────────────────────
 async function gmInflict({ actors, status, source = "", turns = null, feedback = "show" } = {}) {
   const entry = matchStatus(statusEntries(), status);
@@ -132,7 +146,8 @@ async function gmInflict({ actors, status, source = "", turns = null, feedback =
 
   const applied = [];
   const skipped = [];
-  for (const actor of targets) {
+  const takes = await trainingTakers(targets, entry, source, skipped);
+  for (const actor of takes) {
     try {
       if (getConditionAffinityFor(actor, { statuses: [entry.id], name: entry.name }) === "IM") {
         skipped.push({ actorUuid: actor.uuid, name: actor.name, reason: "immune" });
@@ -191,7 +206,7 @@ async function gmApplyNow({ actors, status, steps = null, source = "", feedback 
   const applied = [];
   const skipped = [];
   const ok = [];
-  for (const actor of targets) {
+  for (const actor of await trainingTakers(targets, entry, source, skipped)) {
     if (getConditionAffinityFor(actor, { statuses: [entry.id], name: entry.name }) === "IM") {
       skipped.push({ actorUuid: actor.uuid, name: actor.name, reason: "immune" });
     } else ok.push(actor);

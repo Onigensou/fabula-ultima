@@ -58,6 +58,7 @@ import { INTENTS } from "./intents.js";
 import { NAME as CODE_BACKED_NAME } from "../shared/code-backed-content.js";
 import { potionRainHalves } from "../healing-system/potion-rain.js";
 import { boundSummonRef } from "../shared/summon-bindings.js";
+import { findCampBuff } from "../camp-system/camp-buffs-rules.js";
 import { isRoundEndSwept } from "../shared/round-end-sweep.js";
 import { companionOf, isCompanionKind, announceCompanionRefused } from "../shared/companion-rule.js";
 import { classifyEffect, isStatusTier } from "./status-classifier.js";
@@ -305,6 +306,14 @@ function noHumanToAsk(ctx) {
     || typeof document === "undefined");
 }
 
+// Lazy: the rules are imported statically above, the asking only when a buff is there.
+const campBuffs = () => import("../camp-system/camp-buffs.js");
+// The holder's Double Portion / Pep Talk on an HP / MP recovery about to be written.
+async function campRecovery(actor, resource, amount) {
+  if (!(amount > 0) || !findCampBuff(actor, resource === "hp" ? "doublePortion" : resource === "mp" ? "pepTalk" : "")) return amount;
+  try { return await (await campBuffs()).askRecovery(actor, resource, amount); }
+  catch (e) { warn("camp buff (recovery) threw", e); return amount; }
+}
 const promptDefenderOptIn = ({ target, ae, damage }) => promptOwnerOptIn({
   target, title: ae?.name || "Reaction", img: ae?.img || null, yes: `Use ${ae?.name ?? "reaction"}`,
   subtitle: `${target?.name ?? "Target"} is about to take ${damage} damage — use ${ae?.name ?? "this reaction"}?`,
@@ -568,6 +577,15 @@ export async function resolveDamageReactions({ target, curHp, rawDamage, sourceA
           result.followUp.push({ rows: followUpRows, effectTable, aeName: ae.name, carrierImg: carrier?.img ?? ae.img ?? null, payload: { ...hitPayload } });
         }
       }
+    }
+  }
+  // Daydream (camp buff): the holder may cut what is about to reach their HP.
+  if (dmg > 0 && findCampBuff(target, "daydream")) {
+    const to = await campBuffs().then((m) => m.askDaydream(target, dmg)).catch((e) => { warn("resolveDamageReactions: Daydream threw", e); return dmg; });
+    if (to < dmg) {
+      log(`damage-reaction: ${target.name} Daydream → damage ${dmg} → ${to}`);
+      result.fired.push({ aeId: null, aeName: "Daydream", op: "set", amount: to, from: dmg, to });
+      dmg = to;
     }
   }
   // Symbol of Sacrifice: the Symbolist may take what is left of the hit. Asked last, of the Symbolist's own player.
@@ -861,7 +879,8 @@ export async function applyDamageToTarget({
     // 2026-11-26 — affinity applies to Mana Burn like any hit of its element).
     if (affinity === "AB") {
       const maxMp = readPropNum(target, ["max_mp"], curMp);
-      const gained = Math.max(0, Math.min(Math.max(0, damage), maxMp - curMp));
+      const restored = await campRecovery(target, "mp", Math.max(0, damage));
+      const gained = Math.max(0, Math.min(restored, maxMp - curMp));
       if (gained > 0) {
         await target.update({ "system.props.current_mp": curMp + gained });
         log(`${prefix}absorbed ${gained} MP on ${targetName}: ${curMp} → ${curMp + gained}${logSuffix}`);
@@ -893,7 +912,7 @@ export async function applyDamageToTarget({
 
   // AB → heal flip.
   if (affinity === "AB") {
-    const healed = Math.max(0, damage);
+    const healed = await campRecovery(target, "hp", Math.max(0, damage));
     let newHp = curHp;
     if (healed > 0) {
       newHp = capAwareNext(curHp, healed, maxHp, { allowOverflow: mayExceedMax(target) });
@@ -7135,6 +7154,13 @@ async function grantApply(row, ctx, { resource, targetRef, amount }) {
       // already baked into the PRIMARY grant's perTargetResults (the fromProfile
       // branch above). Secondary/chain grants don't carry the boost by design.
     }
+    // Camp buffs: Double Portion / Pep Talk raise a recovery, Daydream cuts an
+    // HP loss somebody else's effect causes (a loss from your own is a price).
+    if (resource === "hp" || resource === "mp") recipAmount = await campRecovery(actor, resource, recipAmount);
+    if (resource === "hp" && recipAmount < 0 && actor.uuid !== ctx.reactorActor?.uuid && findCampBuff(actor, "daydream")) {
+      try { recipAmount = -(await (await campBuffs()).askDaydream(actor, -recipAmount)); }
+      catch (e) { warn("skill-effects.grant: Daydream threw", e); }
+    }
     const subjectSnapshot = resource === "hp" && recipAmount < 0 ? captureSubjectSnapshot(actor) : null;
     const result = await writeResourceDelta(actor, def, recipAmount);
     if (result.ok) {
@@ -8576,6 +8602,16 @@ async function applyApplyAeEffect(row, ctx) {
       }
       log(`skill-effects.apply_ae: ${actor.name} caught "${template.name}" — ${pct}% chance, rolled ${rolled.toFixed(1)}`);
     }
+
+    // Training (camp buff): the holder may suffer none of this source's statuses.
+    // After the chance roll, so it is only asked about a status that would land.
+    try {
+      if (await (await campBuffs()).trainingBlocksInChain(actor, template, ctx, { unblockable: ignoreImmunity })) {
+        log(`skill-effects.apply_ae: ${actor.name} blocked "${template.name}" with Training`);
+        fireStatusImmuneVfx({ tokenUuid: token?.document?.uuid ?? token?.uuid ?? null, statusName: template.name });
+        continue;
+      }
+    } catch (e) { warn("skill-effects.apply_ae: Training threw", e); }
 
     // `familyEvictsOtherCasters` (template flag) — landing this AE removes every
     // same-family AE a DIFFERENT caster applied, then the row's own duplicate mode
@@ -13157,6 +13193,12 @@ async function applyTransferAeEffect(row, ctx) {
       // in place with the moved (preserved-charge) data; else create.
       let appliedCount = 0;
       for (const destActor of dests) {
+        try {
+          if (await (await campBuffs()).trainingBlocksInChain(destActor, data, ctx)) {
+            log(`skill-effects.transfer_ae: ${destActor.name} blocked "${eff.name}" with Training`);
+            continue;
+          }
+        } catch (e) { warn("skill-effects.transfer_ae: Training threw", e); }
         const existing = Array.from(destActor.effects ?? []).find((e) => e.name === eff.name);
         try {
           if (existing) {

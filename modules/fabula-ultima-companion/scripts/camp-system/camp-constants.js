@@ -138,8 +138,6 @@
     DAYDREAM_RESULT:          "CAMP_DAYDREAM_RESULT",          // owner → GM (score) / GM → all (score+reduction)
     DAYDREAM_PROCEED:         "CAMP_DAYDREAM_PROCEED",         // owner → GM
     DAYDREAM_DONE:            "CAMP_DAYDREAM_DONE",
-    DAYDREAM_CHOICE_REQUEST:  "CAMP_DAYDREAM_CHOICE_REQUEST",  // GM → owner (in-combat "you may" dialog)
-    DAYDREAM_CHOICE_RESPONSE: "CAMP_DAYDREAM_CHOICE_RESPONSE", // owner → GM
     // Double Portion minigame
     DOUBLE_PORTION_START:            "CAMP_DOUBLE_PORTION_START",            // GM → all
     DOUBLE_PORTION_TARGET:           "CAMP_DOUBLE_PORTION_TARGET",           // owner → GM (ally chosen)
@@ -147,8 +145,6 @@
     DOUBLE_PORTION_RESULT:           "CAMP_DOUBLE_PORTION_RESULT",           // owner → GM (score) / GM → all (grade)
     DOUBLE_PORTION_PROCEED:          "CAMP_DOUBLE_PORTION_PROCEED",          // owner → GM
     DOUBLE_PORTION_DONE:             "CAMP_DOUBLE_PORTION_DONE",             // GM → all
-    DOUBLE_PORTION_CHOICE_REQUEST:   "CAMP_DOUBLE_PORTION_CHOICE_REQUEST",   // GM → target's owner (in-combat)
-    DOUBLE_PORTION_CHOICE_RESPONSE:  "CAMP_DOUBLE_PORTION_CHOICE_RESPONSE",  // target's owner → GM
     DOUBLE_PORTION_GAME_STATE:       "CAMP_DOUBLE_PORTION_GAME_STATE",       // owner → all clients (grid+order sync on start + each drop)
     // Massage minigame (Hot-and-Cold grid)
     MASSAGE_START:    "CAMP_MASSAGE_START",    // GM → all (show ally-picker)
@@ -166,8 +162,6 @@
     TRAINING_RESULT:           "CAMP_TRAINING_RESULT",           // owner → GM (score) / GM → all (score + charges)
     TRAINING_PROCEED:          "CAMP_TRAINING_PROCEED",          // owner → GM
     TRAINING_DONE:             "CAMP_TRAINING_DONE",             // GM → all
-    TRAINING_CHOICE_REQUEST:   "CAMP_TRAINING_CHOICE_REQUEST",   // GM → owner client (in-combat "prevent?" dialog)
-    TRAINING_CHOICE_RESPONSE:  "CAMP_TRAINING_CHOICE_RESPONSE",  // owner → GM (yes/no)
     // Sleep Soundly minigame (Radial Dream Protector)
     SLEEP_SOUNDLY_START:   "CAMP_SLEEP_SOUNDLY_START",   // GM → all clients
     SLEEP_SOUNDLY_BEGIN:   "CAMP_SLEEP_SOUNDLY_BEGIN",   // owner → all (Click to Begin; broadcasts RNG seed)
@@ -207,8 +201,6 @@
     PEP_TALK_RESULT:              "CAMP_PEP_TALK_RESULT",               // GM → all (final score + grade)
     PEP_TALK_PROCEED:             "CAMP_PEP_TALK_PROCEED",              // owner → GM
     PEP_TALK_DONE:                "CAMP_PEP_TALK_DONE",                 // GM → all
-    PEP_TALK_CHOICE_REQUEST:      "CAMP_PEP_TALK_CHOICE_REQUEST",       // GM → target's owner (in-combat "you may" dialog)
-    PEP_TALK_CHOICE_RESPONSE:     "CAMP_PEP_TALK_CHOICE_RESPONSE",      // target's owner → GM
     // Martial Practice minigame (Fruit Ninja)
     MARTIAL_PRACTICE_START:   "CAMP_MARTIAL_PRACTICE_START",   // GM → all clients
     MARTIAL_PRACTICE_BEGIN:   "CAMP_MARTIAL_PRACTICE_BEGIN",   // owner → all (Click to Begin; broadcasts RNG seed)

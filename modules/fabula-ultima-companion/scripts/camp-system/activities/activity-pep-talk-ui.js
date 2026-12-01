@@ -1085,34 +1085,6 @@
       r();
     },
 
-    // ── In-combat choice (target's owner client only) ───────────────────────
-    onChoiceRequest(payload) {
-      const { actorId, actorName, delta, grade, multiplier, aeId, targetUserId } = payload;
-      if (targetUserId !== game.user?.id) return;
-
-      const actor     = game.actors?.get(actorId);
-      const maxMp     = actor?.system?.props?.max_mp ?? 0;
-      const currentMp = parseInt(actor?.system?.props?.current_mp) || 0;
-      const boosted   = Math.floor(delta * multiplier);
-      const label     = multiplier === 1.5 ? "×1.5" : `×${multiplier}`;
-
-      Dialog.confirm({
-        title:   "Pep Talk",
-        content: `<p><strong>${actorName}</strong> is about to recover <strong>${delta} MP</strong>.<br>Use <strong>Pep Talk</strong> to multiply that by <strong>${label}</strong>, recovering <strong>${boosted} MP</strong> instead?</p>`,
-        yes: () => {
-          CAMP.Socket.emit(CAMP.MSG.PEP_TALK_CHOICE_RESPONSE, {
-            actorId, aeId, boostedDelta: boosted, accepted: true, maxMp, currentMp,
-          });
-        },
-        no: () => {
-          CAMP.Socket.emit(CAMP.MSG.PEP_TALK_CHOICE_RESPONSE, {
-            actorId, aeId, boostedDelta: boosted, accepted: false, maxMp, currentMp,
-          });
-        },
-        defaultYes: true,
-      });
-    },
-
     // ── Dismiss ─────────────────────────────────────────────────────────────
     hide() {
       const ovl = document.getElementById(OVL_ID);

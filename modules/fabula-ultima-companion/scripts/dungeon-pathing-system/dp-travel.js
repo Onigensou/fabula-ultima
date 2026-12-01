@@ -196,9 +196,13 @@
                          attackerName: hazard.name, sourceType: "Tile", isHazard: true, verbosity: "silent" });
       } catch (e) { warn(`damage on ${actor.name} failed`, e); }
     }
-    if (hazard.status && failed.length) {
+    const CB = globalThis.FUCompanion?.api?.campBuffs;
+    const suffer = hazard.status && failed.length && CB?.trainingFilter
+      ? await CB.trainingFilter(failed, { name: hazard.status, statuses: [] }, { sourceName: hazard.name }).catch(() => failed)
+      : failed;
+    if (hazard.status && suffer.length) {
       await globalThis.FUCompanion?.api?.activeEffectManager?.applyEffects?.({
-        actorUuids: failed.map(a => a.uuid), effects: [hazard.status], duplicateMode: "skip", silent: true,
+        actorUuids: suffer.map(a => a.uuid), effects: [hazard.status], duplicateMode: "skip", silent: true,
       })?.catch?.(e => warn("status apply failed", e));
     }
 

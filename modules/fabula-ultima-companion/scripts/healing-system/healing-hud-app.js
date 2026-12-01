@@ -938,6 +938,8 @@ const HealingHUD = {
   _installKeyboard() {
     this._keyHandler = (ev) => {
       if (!this._root) return;
+      // A camp-buff question (list picker) is up over the menu: the keys are its.
+      if (document.querySelector(".fud-lp-root")) return;
       // Swallow keys while the HUD is open.
       if ([...HEAL_KEYS.UP, ...HEAL_KEYS.DOWN, ...HEAL_KEYS.LEFT, ...HEAL_KEYS.RIGHT,
            ...HEAL_KEYS.CONFIRM, ...HEAL_KEYS.CANCEL, ...HEAL_KEYS.TAB_NEXT, ...HEAL_KEYS.TAB_PREV].includes(ev.key)) {

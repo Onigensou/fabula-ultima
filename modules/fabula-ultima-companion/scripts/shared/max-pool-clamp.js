@@ -56,7 +56,7 @@ async function check(actor) {
     const update = poolClampUpdate(actor.system?.props);
     if (!update) return;
     // Not damage and not a loss anyone may react to: skips the Daydream prompt.
-    await actor.update(update, { daydreamProcessed: true, fuMaxPoolClamp: true });
+    await actor.update(update, { fuMaxPoolClamp: true });
     console.debug(`[${NS}] max-pool clamp: ${actor.name}`, update);
   } catch (e) { console.warn(`[${NS}] max-pool clamp failed for ${actor?.name}`, e); }
 }

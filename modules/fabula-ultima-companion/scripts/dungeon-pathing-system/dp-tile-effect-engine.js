@@ -122,11 +122,13 @@
       hpFloor:      R.TRAP_HP_FLOOR,
     };
 
+    const camp = await campDecisions(dmgApi, actors, () => opts);
+
     // 1. Preview (no writes): what every client shows.
     const rows = [];
     for (const actor of actors) {
       try {
-        const rec = await dmgApi({ ...opts, targetActor: actor, dryRun: true });
+        const rec = await dmgApi({ ...opts, targetActor: actor, dryRun: true, campDecision: camp.get(actor.id) });
         const max = Number(actor.system?.props?.max_hp ?? 0);
         rows.push({ actorId: actor.id, name: actor.name, face: actor.img ?? "", ...R.describeHit(rec, max) });
       } catch (e) {
@@ -143,7 +145,7 @@
 
     // 3. Write, one member at a time (see applyToActors on why it yields).
     for (let i = 0; i < actors.length; i++) {
-      await dmgApi({ ...opts, targetActor: actors[i] })
+      await dmgApi({ ...opts, targetActor: actors[i], campDecision: camp.get(actors[i].id) })
         .catch(e => console.error(TAG, `Trap damage failed for ${actors[i].name}:`, e));
       if (i < actors.length - 1) await new Promise(r => setTimeout(r, 0));
     }
@@ -180,6 +182,8 @@
       verbosity:    "silent",
     });
 
+    const camp = await campDecisions(dmgApi, actors.filter((a) => Number(a.system?.props?.current_hp ?? 0) > 0), optsFor);
+
     // 1. Preview (no writes).
     const rows = [];
     for (const actor of actors) {
@@ -187,7 +191,7 @@
       const before = Number(props.current_hp ?? 0), max = Number(props.max_hp ?? 0);
       let rec = null;
       if (before > 0) {
-        try { rec = await dmgApi({ ...optsFor(actor), dryRun: true }); }
+        try { rec = await dmgApi({ ...optsFor(actor), dryRun: true, campDecision: camp.get(actor.id) ?? null }); }
         catch (e) { console.error(TAG, `Heal preview failed for ${actor.name}:`, e); }
       }
       rows.push({ actorId: actor.id, name: actor.name, face: actor.img ?? "", ...R.describeHeal(before, max, rec) });
@@ -203,12 +207,27 @@
     // 3. Write, one member at a time; KO'd and full members are left alone.
     for (let i = 0; i < actors.length; i++) {
       if (!rows[i] || rows[i].ko || rows[i].gain <= 0) continue;
-      await dmgApi(optsFor(actors[i]))
+      await dmgApi({ ...optsFor(actors[i]), campDecision: camp.get(actors[i].id) ?? null })
         .catch(e => console.error(TAG, `Heal failed for ${actors[i].name}:`, e));
       if (i < actors.length - 1) await new Promise(r => setTimeout(r, 0));
     }
     console.debug(TAG, "Heal:", rows);
     return rows;
+  }
+
+  // Camp buffs on a Trap / Healing tile: every holder is asked at once, before
+  // the outcome is shown. Returns actorId → decision (null = nothing changes).
+  async function campDecisions(dmgApi, actors, optsFor) {
+    const CB = globalThis.FUCompanion?.api?.campBuffs;
+    const out = new Map();
+    await Promise.all(actors.map(async (actor) => {
+      let decision = null;
+      const opts = { ...optsFor(actor), targetActor: actor };
+      try { if (CB?.mayReact?.(actor, opts)) decision = await CB.decideField(actor, await dmgApi({ ...opts, dryRun: true })); }
+      catch (e) { console.warn(TAG, `camp buff question failed for ${actor.name}:`, e); }
+      out.set(actor.id, decision);
+    }));
+    return out;
   }
 
   // ── Party member resolution ────────────────────────────────────────────────
@@ -366,6 +385,20 @@
     return refs;
   }
 
+  // The actors that still take a tile's effects (Training asks its holder).
+  async function trainingTakers(actors, entries) {
+    const CB = globalThis.FUCompanion?.api?.campBuffs;
+    if (!CB?.trainingFilter) return actors;
+    const effects = entries.map((entry) => {
+      if (entry?.source === "custom" && entry.json) { try { return JSON.parse(entry.json); } catch { return null; } }
+      let doc = null;
+      try { doc = /ActiveEffect/.test(String(entry?.id ?? "")) ? fromUuidSync(entry.id) : null; } catch {}
+      return doc ?? { name: entry?.label ?? entry?.id ?? "", statuses: [entry?.id].filter(Boolean) };
+    }).filter(Boolean);
+    try { return await CB.trainingFilter(actors, effects, { sourceName: "this tile" }); }
+    catch (e) { console.warn(TAG, "Training question failed:", e); return actors; }
+  }
+
   // ── Apply to a list of actors ──────────────────────────────────────────────
   // AE operations are batched: one applyEffects / removeEffects call for ALL
   // actors instead of N separate calls. This cuts AEM event emissions (and
@@ -403,13 +436,15 @@
 
     if (cfg.useActiveEffect && cfg.activeEffects?.length) {
       const effectRefs = buildEffectRefs(cfg.activeEffects);
-      if (effectRefs.length) {
+      // Training (camp buff): whoever blocks this tile takes none of its effects.
+      const takers = await trainingTakers(actors, cfg.activeEffects);
+      if (effectRefs.length && takers.length) {
         if (!aeApi?.applyEffects) {
           console.warn(TAG, "AEM applyEffects not available.");
         } else {
           try {
             const report = await aeApi.applyEffects({
-              actorUuids: actors.map(a => a.uuid).filter(Boolean),
+              actorUuids: takers.map(a => a.uuid).filter(Boolean),
               effects: effectRefs,
               silent: true,
             });
@@ -423,7 +458,7 @@
             // state refreshes to full — live test: Vertigo refreshed to 5 while its
             // Blind carried on down to 3. Re-stamp the intended duration, and the
             // landing-turn grace with it, so the AE and the tile agree.
-            for (const actor of actors) {
+            for (const actor of takers) {
               const updates = [];
               for (const entry of cfg.activeEffects) {
                 const want = String(entry?.label ?? "").trim().toLowerCase();
