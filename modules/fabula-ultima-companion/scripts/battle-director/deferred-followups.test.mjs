@@ -308,7 +308,7 @@ async function runTail({ chains, rowMs = 0, order = ["T1", "T2", "T3"], offsets 
   // The choke point: every damage / HP-loss write in skill-effects flushes first.
   const ADT = SE_SRC.slice(SE_SRC.indexOf("export async function applyDamageToTarget("));
   ok("3 applyDamageToTarget flushes before its first HP read", ADT.indexOf("flushPendingFollowUpsFor(") > 0
-    && ADT.indexOf("flushPendingFollowUpsFor(") < ADT.indexOf('const curHp = readPropNum(target, ["current_hp", "hp"]);'));
+    && ADT.indexOf("flushPendingFollowUpsFor(") < ADT.indexOf('let curHp = readPropNum(target, ["current_hp", "hp"]);'));
   const DD = SE_SRC.slice(SE_SRC.indexOf("const _casterShield = Number("));
   ok("3 deal_damage flushes before amount / HP-before", DD.indexOf("flushPendingFollowUpsFor(") > 0
     && DD.indexOf("flushPendingFollowUpsFor(") < DD.indexOf("evaluateFormula(amountFormula, resolver, 0)")

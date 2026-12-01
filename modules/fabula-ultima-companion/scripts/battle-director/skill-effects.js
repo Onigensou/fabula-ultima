@@ -874,12 +874,13 @@ export async function applyDamageToTarget({
   // elemental hit whose resource is MP; its affinity is already folded into
   // `damage` by the profile). No reactions (could add later for an MP-clamp AE).
   if (resource === "mp") {
-    const curMp = readPropNum(target, ["current_mp", "mp"]);
+    let curMp = readPropNum(target, ["current_mp", "mp"]);
     // Mana Burn into an Absorb: the element restores MP instead (user ruling
     // 2026-11-26 — affinity applies to Mana Burn like any hit of its element).
     if (affinity === "AB") {
       const maxMp = readPropNum(target, ["max_mp"], curMp);
       const restored = await campRecovery(target, "mp", Math.max(0, damage));
+      curMp = readPropNum(target, ["current_mp", "mp"], curMp);
       const gained = Math.max(0, Math.min(restored, maxMp - curMp));
       if (gained > 0) {
         await target.update({ "system.props.current_mp": curMp + gained });
@@ -907,12 +908,13 @@ export async function applyDamageToTarget({
   }
 
   // HP path — full affinity rules.
-  const curHp = readPropNum(target, ["current_hp", "hp"]);
+  let curHp = readPropNum(target, ["current_hp", "hp"]);
   const maxHp = readPropNum(target, ["max_hp"], curHp);
 
   // AB → heal flip.
   if (affinity === "AB") {
     const healed = await campRecovery(target, "hp", Math.max(0, damage));
+    curHp = readPropNum(target, ["current_hp", "hp"], curHp);   // it may have moved while its player was asked
     let newHp = curHp;
     if (healed > 0) {
       newHp = capAwareNext(curHp, healed, maxHp, { allowOverflow: mayExceedMax(target) });
@@ -965,8 +967,13 @@ export async function applyDamageToTarget({
         : null,
       actionHit,
     });
+    // HP may have moved while a player was being asked (a heal landing meanwhile):
+    // the hit comes off what is there NOW, or that change would be overwritten.
+    let reactedHp = _reactedHp;
+    const liveHp = readPropNum(target, ["current_hp", "hp"], curHp);
+    if (liveHp !== curHp) { curHp = liveHp; reactedHp = Math.max(0, liveHp - dealtDamage); }
     // `hp_floor` AE (Nox Servant): report the post-floor HP the preUpdateActor clamp will write.
-    const newHp = floorHp(_reactedHp, { curHp, maxHp, floor: actorHpFloor(target) });
+    const newHp = floorHp(reactedHp, { curHp, maxHp, floor: actorHpFloor(target) });
     const update = { "system.props.current_hp": newHp };
     if (absorbed > 0) update["system.props.shield_value"] = newShield;
     await target.update(update);

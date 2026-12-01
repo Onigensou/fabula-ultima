@@ -38,10 +38,12 @@ export function setCampBuffDecider(fn) { _decider = typeof fn === "function" ? f
 
 // "Not this battle" answers: effect uuid → the battle's id. Memory only.
 const _muted = new Map();
-// One question per effect at a time (a multi-hit, an area heal).
+// One question per answering player at a time: two open picks to one player can
+// answer each other (remotePick matches a reply by user, not by request).
 const _turn = new Map();
 
 function ownerUserIdOf(actor) {
+  if (!globalThis.game?.users) return null;
   const S = globalThis.FUCompanion?.api?.Spectator;
   if (S?.deciderUserIdForActor) return S.deciderUserIdForActor(actor);
   return (game.users?.contents ?? [])
@@ -56,9 +58,10 @@ async function promptHolder({ actor, buff, body, useLabel }) {
   const name = buff.ae.name;
   const options = [
     { primary: useLabel, value: USE, imageUrl: buff.ae.img ?? null, cardHtml: `<p>${body}</p>` },
-    { primary: "Not now", value: NOT_NOW, cardHtml: `<p>Keep ${name} for later.</p>` },
   ];
-  if (director) options.push({ primary: "Not this battle", value: NOT_THIS_BATTLE, cardHtml: `<p>Keep ${name} and stop asking until this battle ends.</p>` });
+  // In a battle the question docks in the command drawer, where "no" is a row of its own.
+  if (director) options.push({ primary: "Not now", value: NOT_NOW, cardHtml: `<p>Keep ${name} for later.</p>` },
+    { primary: "Not this battle", value: NOT_THIS_BATTLE, cardHtml: `<p>Keep ${name} and stop asking until this battle ends.</p>` });
   const spec = {
     title: buff.charges > 1 ? `${name} (${buff.charges} uses left)` : name,
     subtitle: body, options, cancelLabel: "Not now", zIndex: PROMPT_Z,
@@ -93,7 +96,8 @@ async function offer(actor, kind, describe) {
   const first = findCampBuff(actor, kind);
   if (!first) return null;
   const key = first.ae.uuid ?? first.ae.id;
-  const prev = _turn.get(key) ?? Promise.resolve();
+  const line = ownerUserIdOf(actor) ?? "local";
+  const prev = _turn.get(line) ?? Promise.resolve();
   const run = prev.catch(() => {}).then(async () => {
     const buff = findCampBuff(actor, kind);      // an earlier question may have spent it
     if (!buff) return null;
@@ -109,10 +113,10 @@ async function offer(actor, kind, describe) {
     console.log(TAG, `${actor.name} used ${live.ae.name}`);
     return live;
   });
-  _turn.set(key, run);
+  _turn.set(line, run);
   try { return await run; }
   catch (e) { console.warn(TAG, `${kind} question failed`, e); return null; }
-  finally { if (_turn.get(key) === run) _turn.delete(key); }
+  finally { if (_turn.get(line) === run) _turn.delete(line); }
 }
 
 /**
@@ -127,7 +131,7 @@ export async function askDaydream(actor, loss) {
     if (to >= n || to >= (Number(actor.system?.props?.current_hp) || 0)) return null;
     return {
       body: `${actor.name} is about to lose ${n} HP. Use Daydream to lose ${to} instead?`,
-      useLabel: `Use Daydream (${n} → ${to} HP)`,
+      useLabel: `Use: ${n} → ${to} HP`,
     };
   });
   return used ? daydreamLoss(n, used.pct) : n;
@@ -145,7 +149,7 @@ export async function askRecovery(actor, resource, amount) {
     const to = boostedRecovery(n, b);
     return {
       body: `${actor.name} is about to recover ${n} ${R}. Use ${b.ae.name} to recover ${to} instead?`,
-      useLabel: `Use ${b.ae.name} (${n} → ${to} ${R})`,
+      useLabel: `Use: ${n} → ${to} ${R}`,
     };
   });
   return used ? boostedRecovery(n, used) : amount;
@@ -160,7 +164,7 @@ export async function askMassage(actor, cost) {
     if (off <= 0) return null;
     return {
       body: `${actor.name} is about to pay ${n} MP. Use Massage to pay ${n - off} instead?`,
-      useLabel: `Use Massage (${n} → ${n - off} MP)`,
+      useLabel: `Use: ${n} → ${n - off} MP`,
     };
   });
   return used ? massageDiscount(n, used.pct) : 0;
@@ -198,7 +202,7 @@ export async function askTraining({ actor, effect, applierIds = [], sourceKey = 
   const entry = { at: Date.now(), pending: true, block: null };
   entry.block = offer(actor, "training", () => ({
     body: `${actor.name} is about to suffer ${effect.name}${sourceName ? ` from ${sourceName}` : ""}. Use Training to suffer no status from this?`,
-    useLabel: `Use Training (block ${effect.name})`,
+    useLabel: `Block ${effect.name}`,
   })).then((used) => !!used).finally(() => { entry.pending = false; entry.at = Date.now(); });
   _trainingAnswers.set(key, entry);
   return await entry.block;
