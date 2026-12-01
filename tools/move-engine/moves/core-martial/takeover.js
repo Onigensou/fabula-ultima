@@ -1,6 +1,6 @@
 // ═════════ Core martial classes · ATTACK TAKEOVERS (round 2) — HOST-NEUTRAL (move-engine)
 // Rule (approved 2026-12-02): one attack = one run-up. An accepted move replaces the weapon's normal attack animation.
-// Slots: WIND-UP (Bladestorm, Barrage) → STRIKE (Breach > Bone Crusher / Warning Shot > Tempest Strike) ; INTERRUPT (Crossfire).
+// Slots: WIND-UP (Counterattack > Bladestorm, Barrage) → STRIKE (Breach > Bone Crusher / Warning Shot > Tempest Strike) ; INTERRUPT (Crossfire).
 // Two moves in one slot: the fixed list decides; the loser plays only its impact effect right after the hit.
 // The pieces below are shared, so a combined attack is the same code as the single moves.
 // Weapon looks = action-anim-rules.js CATEGORY (the game's own clip, size and sounds per category). On the page the first
@@ -207,4 +207,21 @@ def("combo_bb", { status: "approved", changes: [{ id: "v3-stare", re: "Stare sfx
     { name: "Strike · Breach", gate: true, run: async (C) => { if (C.none) return; await bbBreachStrike(C, WA(), ORC, C.R[0], bbMelee(C), tv(C, "take")); await wait(tv(C, "gap")); } },
     { name: "Impact only · Bone Crusher", note: "no swing", run: async (C) => { if (C.none) return; bbBoneEffect(C, [ORC], tv(C, "take2"), tv(C, "mp"), ["stare"]); await wait(760); } },
     { name: "Back", run: async (C) => { if (C.none) return; FCAM.to({ x: W / 2, y: H / 2, z: 1, r: 0 }, 420, EASE.sine).catch(() => {}); lean(WA(), 0, 120).catch(() => {}); await backHome(WA(), { quiet: true }); await wait(300); } },
+  ] });
+
+// ── Counterattack: the wind-up of the free attack it grants; the weapon's own attack follows with no pause
+def("counter", { who: "blanche", boss: "wm", foes: 1, name: "Counterattack", icon: "i_counter", tag: "Wind-up · replaces the free attack's animation",
+  changes: [{ id: "v5-step", re: "Remove the half step and go straight to running up to counterattack", text: "The half step is gone. After the glint Blanche runs straight up, strikes and runs back, as one animation. DashA plays once, on the run-up." }],
+  intro: "The fighter turns the blow aside (they were hit) or slips past it (it missed), a glint runs up the blade, and they go straight in. One run-up, the weapon's own hit.",
+  rules: "Only the enemy's swing at the start is a stand-in. The game already resolved it.",
+  tune: [TO("take", "The enemy's attack", ["Hit: turned aside", "Missed: sidestep"], 0), TW_M(), TO("res", "The counter's result", RES_ONE, 0), T("stop", "Freeze on the clash (ms)", 140, 0, 400, 10), T("glint", "Glint time (ms)", 420, 150, 900, 10), T("slip", "Step distance (px)", 46, 10, 120, 2), T("run", "Run-up time (ms)", 340, 200, 700, 10), T("dmg", "Damage, example", 14, 5, 80, 1), TP()],
+  beats: [
+    { name: "Read the blow", note: "guard comes up", run: async (C) => { C.r = bbResults(C, [ORC])[0]; sfx("guard", .4); await lean(WA(), -7 * WA().baseFlip, 150); } },
+    { name: "Turn it aside / slip past", note: "clash in gold sparks, or a sidestep with afterimages", run: async (C) => { const a = WA(), v = moveVariant(), miss = v ? v === "miss" : tv(C, "take") === 1, d = tv(C, "slip") * a.s;
+      if (miss) { sfx("evade", .5); dustBurst(feet(a), { n: 8, s: a.s * .7 }); afterimage(a, { opacity: .5, ms: 320 }); const mv = slide(a, -face(a) * d * .5, 170, d * .55); await wait(60); afterimage(a, { opacity: .4, ms: 300 }); await mv; await wait(140); }
+      else { const p = { x: OX(a) + face(a) * wid(a) * .42, y: OY(a) - hgt(a) * .12 }; sfx("parry", .6); bbFx("bb_parry", p, a, .8); flash("#fff3d0", .28, 30, 160).catch(() => {}); sparks({ x: p.x, y: p.y - hgt(a) * .42 }, nP(C, 18), BB_GOLD, 1.1); shake(5, 180).catch(() => {}); await slide(a, -face(a) * d * .5, 110, 0); await hitstop(tv(C, "stop")); } } },
+    { name: "Steel glint", note: "the answer is coming", run: async (C) => { const a = WA(); sfx("shing", .5); lean(a, 9 * a.baseFlip, 220).catch(() => {}); edgeGlint(a, { ms: tv(C, "glint") }); await wait(tv(C, "glint") * .7); flashActor(a, "#dff0ff", 260).catch(() => {}); await wait(tv(C, "glint") * .3); } },
+    { name: "Straight in, strike", gate: true, note: "one run-up, the weapon's own hit", run: async (C) => { const a = WA(), w = bbMelee(C), t = ORC; lean(a, 0, 120).catch(() => {}); await stepIn(a, t, tv(C, "run"), "dash"); await lean(a, -10 * a.baseFlip, 80); sfx(w.swing, .35); await lean(a, 16 * a.baseFlip, 80); markGate();
+      if (w.cut) slashSheet(center(t), w.thrust ? 0 : -.5, { L: hgt(t) * .85, w: 22 * t.s, rgb: BB_STEEL, ms: 280 }); bbLand(t, C.r, w, tv(C, "dmg")); if (C.r.hit) { npcBar(t, 240, 240 - tv(C, "dmg"), 240); shake(w.heavy ? 6 : 4, 140).catch(() => {}); } await wait(420); lean(a, 0, 120).catch(() => {}); } },
+    { name: "Back", run: async () => { await backHome(WA(), { quiet: true }); await wait(300); } },
   ] });
