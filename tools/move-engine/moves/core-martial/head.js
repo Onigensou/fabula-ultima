@@ -1,7 +1,7 @@
 // ═════════ Core book martial classes (Weaponmaster + Sharpshooter) — family head, HOST-NEUTRAL (move-engine)
 // Actors come from the host: the skill's owner (moveCaster) and its targets (moveTarget). Page-only stand-ins (the enemy's
 // swing, the follow-up attack) live in page/part-stand.js and never reach the game.
-const GROUPS = { wm: "Weaponmaster", ss: "Sharpshooter", wh: "Weaponmaster · Heroic" };
+const GROUPS = { wm: "Weaponmaster", wh: "Weaponmaster · Heroic", ss: "Sharpshooter", combo: "Two moves on one attack" };
 const ORC = moveTarget();
 const WA = () => moveCaster();
 const foeList = () => { const out = []; for (let i = 0; i < 4; i++) { const t = moveTarget(i); if (t && !out.includes(t)) out.push(t); } return out.length ? out : [ORC]; };

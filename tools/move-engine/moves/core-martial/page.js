@@ -19,10 +19,11 @@ const SB = "Sound/Soundboard/";
 const SFX = { guard: SB + "SE_GUARDC.wav", evade: SB + "Evasion1.ogg", parry: SB + "Parry.ogg", wind7: SB + "Wind7.ogg", wind4: SB + "Wind4.ogg", swingd: SB + "SE_SWINGD.wav", swingf: SB + "SE_SWINGF.wav",
   blowL: SB + "SE_BTL_HitBlowL.ogg", blowS: SB + "SE_BTL_HitBlowS.ogg", earth1: SB + "Earth1.ogg", stare: SB + "Stare.ogg", down1: SB + "Down1.ogg", down2: SB + "Down2.ogg", absorb1: SB + "Absorb1.ogg",
   crash: SB + "Crash.ogg", crack: SB + "Break.ogg", crossbow: SB + "Crossbow.ogg", sword2: SB + "Sword2.ogg", sword4: SB + "Sword4.ogg", sword5: SB + "Sword5.ogg", slashL: SB + "SE_BTL_HitSlashL.ogg",
-  gunshot: SB + "Gun1.ogg", key: SB + "Key.ogg", flash2: SB + "Flash2.ogg", cursor: SB + "Cursor1.ogg", decide: SB + "Decision1.ogg", powerup: SB + "Powerup.ogg", move1: SB + "Move1.ogg", jump1: SB + "Jump1.ogg" };
+  wslash: SB + "SE_BTL_HitSlashS.ogg", wblowm: SB + "SE_BTL_HitBlowM.ogg", wpierce: "Sound/Hit_Piercing.wav", wswing: SB + "SE_SWINGA.wav", gunshot: "Sound/GunshotA.ogg", key: SB + "Key.ogg", flash2: SB + "Flash2.ogg", cursor: SB + "Cursor1.ogg", decide: SB + "Decision1.ogg", powerup: SB + "Powerup.ogg", move1: SB + "Move1.ogg", jump1: SB + "Jump1.ogg" };
 const ICON = "Skill Icon/Elsword/";
 const ICONS = { i_counter: ICON + "Els/LordKnightSkill6.png", i_bladestorm: ICON + "Els/SwordBlasting2.png", i_bone: ICON + "Els/LordKnightSkill2.png", i_breach: ICON + "Els/SwordKnightSkill5.png",
-  i_crossfire: ICON + "Rena/RenaSkill1.png", i_hawkeye: ICON + "Rena/GrandArcherPassive1.png", i_tempest: ICON + "Els/MaelstromRage.png" };
+  i_crossfire: ICON + "Rena/RenaSkill1.png", i_hawkeye: ICON + "Rena/GrandArcherPassive1.png", i_tempest: ICON + "Els/MaelstromRage.png",
+  i_barrage: "Skill Icon/FFXIVIcons Battle(PvE)/11_BRD/barrage.png", i_warning: "Skill Icon/FFXIVIcons Battle(PvE)/11_BRD/bloodletter.png" };
 const PX = ["bb_parry", "bb_spin", "bb_xslash", "bb_blunt", "bb_spark", "bb_shield"];
 const CLIPS = ["001_hit_physical", "006_slash_physical", "011_pierce_physical", "051_powerup_1", "054_powerdown_1", "gg_burst_anim02", "gg_spark_anim01"];
 
@@ -36,6 +37,7 @@ function meta() {
   for (const [k, rel] of Object.entries(ICONS)) { const p = path.join(MIRROR, rel); if (fs.existsSync(p)) m.sprites[k] = uri(p); else { missing.push(rel); m.sprites[k] = uri(path.join(SONIC, "icon_sonicblow.png")); } }
   m.sprites.icon = m.sprites.i_counter;
   for (const k of CLIPS) { if (!sk.clips[k]) throw new Error("clip " + k); m.clips[k] = { ...sk.clips[k], src: uri(path.join(SONIC, sk.clips[k].src)) }; }
+  { const e = JSON.parse(rd(path.join(ANIM, "RPG Maker MV/manifest.json"))).effects["111_shoot_normal"]; m.clips["111_shoot_normal"] = { src: uri(path.join(ANIM, "RPG Maker MV", e.file)), w: e.width, h: e.height, dur: e.durationMs, ax: e.anchor.x, ay: e.anchor.y, impact: e.impactMs, pos: e.position }; }
   for (const d of PX) { const dir = path.join(PXOUT, "pxfx_" + d), cj = JSON.parse(rd(path.join(dir, "clip.json")));
     for (const L of Object.keys(cj.layers)) m.clips["px_" + d + "_" + L] = { src: uri(path.join(dir, cj.layers[L].file)), w: cj.width, h: cj.height, dur: cj.durationMs, ax: cj.anchor.x, ay: cj.anchor.y, impact: cj.impactMs, pos: "feet" }; }
   for (const [k, rel] of Object.entries(SFX)) { m.sfx[k] = uri(path.join(MIRROR, rel)); m.sfxSrc[k] = rel; }
@@ -50,7 +52,7 @@ function build({ out, version = "test", publish = false } = {}) {
   rep("<title>Nox Legion Actions</title>", "<title>Core Martial Animations</title>");
   rep(/<div class="eyebrow">[^<]*<\/div>/, `<div class="eyebrow">Core book skills · mockup ${version}</div>`);
   rep("<h1>Nox Legion Actions</h1>", "<h1>Weaponmaster and Sharpshooter</h1>");
-  rep(/<p>Every active move[^]*?<\/p>/, `<p>Seven animations for core skills that had none. Approve each one, write a note, pause anywhere to comment on that moment, drag any slider, then press Send feedback. Blanche and Zarg only stand in for whoever learns the skill.</p>`);
+  rep(/<p>Every active move[^]*?<\/p>/, `<p>Round 2. Each move now replaces the normal attack, so there is one run-up and one strike. The first sliders pick the choice, the weapon and the result (all hit, one missed, critical, all miss). Approve each entry, write a note, pause anywhere to comment, then press Send feedback. Blanche and Zarg stand in for whoever learns the skill.</p>`);
   rep("Valley_Battlemap004 · 3D stage", "Valley_Battlemap001 · 3D stage");
   rep(`<p class="muted" style="margin:0">Damage, heal and MP numbers are the game's own look. The real scripts won't draw text.</p>`, `<p class="muted" style="margin:0">Numbers, MISS and the HUD are the game's own look. The animations draw no text.</p>`);
   rep(/\.num \{[^\n]*\}\n\.num\.heal \{[^\n]*\}\n/, "");
@@ -58,8 +60,8 @@ function build({ out, version = "test", publish = false } = {}) {
   rep("</style>", ME.css(["hud", "dn", "hpbar", "namecard"]) + "\n" + css.slice(0, cut) + "\n</style>");
   const { m, missing } = meta();
   const stage = ME.stageScript({ preset: ME.PRESETS.valley001, actors: { ...ME.PARTY_LINE, orc: { cx: 420, cy: 320, sc: 1.84, kind: "enemy" }, orcB: { cx: 640, cy: 470, sc: 1.84, kind: "enemy" } }, seed: 1202,
-    roles: "{ caster: () => ACT[WIELD], target: (i = 0) => { const k = typeof CUR === 'string' ? CUR : ''; if (k === 'crossfire') return [ACT.orc, ACT.hina][i] || null; return (k === 'bladestorm' || k === 'bone' ? [ACT.orc, ACT.orcB] : [ACT.orc])[i] || null; } }" });
-  const parts = [ME.engine(), ME.common(), rd(path.join(__dirname, "..", "sonic-katar", "page", "part-hud.js")), ME.fxMelee(), ME.moves(), ME.family("core-martial", "head"), ME.family("core-martial", "moves"), rd(path.join(PAGE, "part-stand.js")), rd(path.join(PAGE, "part-ui.js"))];
+    roles: "{ caster: () => ACT[WIELD], target: (i = 0) => { const k = typeof CUR === 'string' ? CUR : ''; if (k === 'crossfire') return [ACT.orc, ACT.hina][i] || null; return (typeof SK !== 'undefined' && SK[k] && SK[k].foes === 2 ? [ACT.orc, ACT.orcB] : [ACT.orc])[i] || null; } }" });
+  const parts = [ME.engine(), ME.common(), rd(path.join(__dirname, "..", "sonic-katar", "page", "part-hud.js")), ME.fxMelee(), ME.moves(), ME.family("core-martial", "head"), ME.family("core-martial", "moves"), ME.family("core-martial", "takeover"), rd(path.join(PAGE, "part-stand.js")), rd(path.join(PAGE, "part-ui.js"))];
   const js = KITB.wrap(parts.join("\n"), publish ? { page: "core-martial-anim", version } : { page: "core-martial-anim-me", version: "me-test" });
   const html = head + "\n" + rd(path.join(PAGE, "page-lower.html")) + "\n<script>\nwindow.META = " + JSON.stringify(m) + ";\nwindow.HPBAR_T = " + ME.hpbarTiming() + ";\n" + stage + "\n</script>\n<script>\n" + js + "\n</script>\n";
   fs.mkdirSync(path.dirname(out), { recursive: true });

@@ -1,4 +1,4 @@
-const LINEUP = { bladestorm: [["orc", 420, 300], ["orcB", 640, 470]], bone: [["orc", 420, 300], ["orcB", 330, 500]] };
+const LINEUP = (k) => (SK[k].foes === 2 ? [["orc", 420, 290], ["orcB", 350, 500]] : [["orc", 420, 320]]);
 function renderBalance() {}
 const G = { armed: false };
 function gaugeClose() {}
@@ -45,7 +45,7 @@ async function play(from = 0) {
 
 // ───────── UI: groups → moves
 CUR = "counter";
-function pickSkill(k) { CUR = k; if (WIELD !== SK[k].who) { WIELD = SK[k].who; hudBuild(); } setLineup(LINEUP[k] || [["orc", 420, 320]]); resetStage(); GATE_AT = null; TOTAL = null; renderAll(); }
+function pickSkill(k) { CUR = k; if (WIELD !== SK[k].who) { WIELD = SK[k].who; hudBuild(); } setLineup(LINEUP(k)); resetStage(); GATE_AT = null; TOTAL = null; renderAll(); }
 function renderSkills() { const box = $("skills"); box.innerHTML = "";
   for (const [g, gname] of Object.entries(GROUPS)) { const keys = SKL.filter((k) => SK[k].boss === g); if (!keys.length) continue;
     const h = document.createElement("div"); h.className = "grp"; h.textContent = gname; box.appendChild(h);
