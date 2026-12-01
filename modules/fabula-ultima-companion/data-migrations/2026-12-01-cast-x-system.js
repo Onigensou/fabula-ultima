@@ -79,6 +79,8 @@ export async function migrate(game, log) {
     if (id === SKILL_TEMPLATE) n += addCastField(system);
     if (!n) continue;
     await tmpl.update({ system });
+    // CSB caches the parsed template; drop it so the new field counts this session too.
+    if (tmpl.templateSystem) { tmpl.templateSystem.customHeader = undefined; tmpl.templateSystem.customBody = undefined; }
     changed += n;
     log(`  ${tmpl.name}: ${n} change(s).`);
   }
