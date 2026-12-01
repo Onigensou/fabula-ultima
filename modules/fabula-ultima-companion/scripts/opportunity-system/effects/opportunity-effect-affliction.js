@@ -266,6 +266,16 @@
           return;
         }
 
+        // Training (camp buff): the target may refuse it.
+        const CB = globalThis.FUCompanion?.api?.campBuffs;
+        if (CB?.askTraining && await CB.askTraining({
+          actor: targetActor, effect: effectData, applierIds: [ctx.actorUuid].filter(Boolean),
+          sourceKey: `opportunity:${foundry.utils.randomID()}`, sourceName: `${ctx.actorName ?? "an"}'s Affliction`,
+        })) {
+          console.debug(TAG, "[post] blocked by Training:", effectData.name, targetActor.name);
+          return;
+        }
+
         // Pre-stamp identity so CSB's _onCreateOperation skips its 4 extra setFlag calls
         const effectId   = foundry.utils.randomID();
         const effectUuid = `${targetActor.uuid}.ActiveEffect.${effectId}`;

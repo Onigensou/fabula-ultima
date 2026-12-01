@@ -16,7 +16,7 @@
 //   martialPractice one attack reaches Multi (2..4)
 //   sleepSoundly    an extra Equipment, Hinder or Inventory action (1-3 uses)
 //   magicLesson     cast an ally's spell (1-3 uses)
-//   curse           a debuff on the next Villain, at conflict start (automatic)
+//   curse           a debuff on the next Villain that appears (automatic)
 //
 // The engine side (who is asked, and when) is camp-buffs.js.
 // ============================================================================
@@ -105,6 +105,23 @@ export function planningApplies({ context = null, label = "", attrA = "", attrB 
   if (context?.groupCheck) return context.phase === "leader";
   if (/\b(study|examin|investigat|inspect|identif|analy[sz]e|apprais)/i.test(String(label))) return true;
   return String(attrA).toUpperCase() === "INS" && String(attrB).toUpperCase() === "INS";
+}
+
+/**
+ * Who a Curse may land on: the Fabula Ledger's Villain status, or the sheet's
+ * Villain checkbox. Neutral and Never are the GM's deliberate no. An unmarked
+ * Champion is a villain once the GM confirms the ledger's prompt, or calls them
+ * one (Villain Entrance, cameo, reveal, Auto-pay): `confirmed`.
+ */
+export function isVillainFor({ status = "auto", sheetVillain = false, confirmed = false } = {}) {
+  if (status === "neutral" || status === "never") return false;
+  return status === "villain" || sheetVillain === true || confirmed === true;
+}
+
+/** "⭐️ Geist (Overworld)" → "Geist": actor names carry the GM's own marks. */
+export function villainDisplayName(name) {
+  const s = String(name ?? "").replace(/^[^\p{L}\p{N}]+/u, "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+  return s || String(name ?? "");
 }
 
 const CURSE_BASIC = ["Slow", "Dazed", "Weak", "Shaken"];

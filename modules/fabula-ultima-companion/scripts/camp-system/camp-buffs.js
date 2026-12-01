@@ -16,12 +16,12 @@
 import * as rules from "./camp-buffs-rules.js";
 import {
   NS, findCampBuff, campBuffsOf, readCampBuff, daydreamLoss, boostedRecovery, massageDiscount,
-  meditateDiscount, recoveryGain, trainingMayBlock, pickCurse,
+  meditateDiscount, recoveryGain, trainingMayBlock, pickCurse, isVillainFor, villainDisplayName,
 } from "./camp-buffs-rules.js";
 import { classifyEffect, TIER } from "../battle-director/status-classifier.js";
 
 const TAG = "[CampBuffs]";
-const USE = 1, NOT_NOW = 0, NOT_THIS_BATTLE = -1;
+const USE = 1, NOT_NOW = 0, NOT_THIS_BATTLE = -1, NOT_THIS_MAP = -2;
 const PROMPT_Z = 140;   // above the healing menu (120)
 
 const activeDirector = () => globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.() ?? null;
@@ -37,7 +37,8 @@ async function noOneToAsk() {
 let _decider = null;
 export function setCampBuffDecider(fn) { _decider = typeof fn === "function" ? fn : null; }
 
-// "Not this battle" answers: effect uuid → the battle's id. Memory only.
+// "Not this battle" / "Not on this map" answers: effect uuid → the battle's id, or
+// "scene:" + the map's. Memory only.
 const _muted = new Map();
 // One question per answering player at a time: two open picks to one player can
 // answer each other (remotePick matches a reply by user, not by request).
@@ -52,7 +53,7 @@ function ownerUserIdOf(actor) {
     .sort((a, b) => a.id.localeCompare(b.id))[0]?.id ?? null;
 }
 
-async function promptHolder({ actor, buff, body, useLabel }) {
+async function promptHolder({ actor, buff, body, useLabel, repeats = false }) {
   if (_decider) return await _decider({ actor, buff, body });
   if (await noOneToAsk()) return NOT_NOW;
   const director = activeDirector();
@@ -63,6 +64,7 @@ async function promptHolder({ actor, buff, body, useLabel }) {
   // In a battle the question docks in the command drawer, where "no" is a row of its own.
   if (director) options.push({ primary: "Not now", value: NOT_NOW, cardHtml: `<p>Keep ${name} for later.</p>` },
     { primary: "Not this battle", value: NOT_THIS_BATTLE, cardHtml: `<p>Keep ${name} and stop asking until this battle ends.</p>` });
+  else if (repeats) options.push({ primary: "Not on this map", value: NOT_THIS_MAP, cardHtml: `<p>Keep ${name} and stop asking until the party leaves this map.</p>` });
   const spec = {
     title: buff.charges > 1 ? `${name} (${buff.charges} uses left)` : name,
     subtitle: body, options, cancelLabel: "Not now", zIndex: PROMPT_Z,
@@ -103,11 +105,13 @@ async function offer(actor, kind, describe) {
     const buff = findCampBuff(actor, kind);      // an earlier question may have spent it
     if (!buff) return null;
     const battle = activeDirector()?.combatId ?? null;
-    if (battle && _muted.get(key) === battle) return null;
+    const map = `scene:${globalThis.game?.scenes?.active?.id ?? ""}`;
+    if (_muted.get(key) === (battle ?? map)) return null;
     const q = describe(buff);
     if (!q) return null;
     const answer = await promptHolder({ actor, buff, ...q });
     if (answer === NOT_THIS_BATTLE && battle) _muted.set(key, battle);
+    if (answer === NOT_THIS_MAP && !battle) _muted.set(key, map);
     if (answer !== USE) return null;
     const live = findCampBuff(actor, kind);      // gone while the question was open
     if (!live || !(await spend(live))) return null;
@@ -124,14 +128,15 @@ async function offer(actor, kind, describe) {
  * HP about to be lost (after Shield). Resolves to the HP that will be lost.
  * Not asked when it would leave the holder at 0 either way.
  */
-export async function askDaydream(actor, loss) {
+export async function askDaydream(actor, loss, { repeats = false, source = "" } = {}) {
   const n = Math.max(0, Math.floor(Number(loss) || 0));
   if (n <= 0) return n;
   const used = await offer(actor, "daydream", (b) => {
     const to = daydreamLoss(n, b.pct);
     if (to >= n || to >= (Number(actor.system?.props?.current_hp) || 0)) return null;
     return {
-      body: `${actor.name} is about to lose ${n} HP. Use Daydream to lose ${to} instead?`,
+      repeats,
+      body: `${actor.name} is about to lose ${n} HP${source ? ` to ${source}` : ""}. Use Daydream to lose ${to} instead?`,
       useLabel: `Use: ${n} → ${to} HP`,
     };
   });
@@ -342,11 +347,38 @@ export async function settleConfirmSpends(uuids, { confirmed }) {
 
 // ── Curse ───────────────────────────────────────────────────────────────────
 
+const worldActorOf = (a) => game.actors?.get(a?.id) ?? a;
+/** The one answer to "is this a Villain?" for a Curse (see isVillainFor). */
+export function isCurseVillain(actor, { confirmed = false } = {}) {
+  const ledger = globalThis.FabulaLedger?.api;
+  const status = ledger?.getStatus?.(worldActorOf(actor)) ?? "auto";
+  return isVillainFor({ status, sheetVillain: actor?.system?.props?.isVillain === true, confirmed });
+}
+
+// Battles whose conflict start has had its sweep; a villain the ledger reports
+// before that is left to it.
+const _swept = new Set();
+// Curses being applied right now: the conflict-start sweep and a ledger report
+// can reach the same one at the same moment.
+const _landing = new Set();
+async function claimed(buff, fn) {
+  const key = buff.ae.uuid ?? buff.ae.id;
+  if (_landing.has(key)) return;
+  _landing.add(key);
+  try { await fn(); } finally { _landing.delete(key); }
+}
+
 /** Conflict start: each curse a combatant carries lands on one enemy Villain. */
-export async function sweepCurses(director) {
+export async function sweepCurses(director, { onlyActorId = null, confirmed = false } = {}) {
+  try { await landInBattle(director, onlyActorId, confirmed); }
+  finally { if (!onlyActorId && director?.combatId) _swept.add(director.combatId); }
+}
+
+async function landInBattle(director, onlyActorId, confirmed) {
   const list = director?.dCombat?.combatants ?? [];
   const actorOf = (c) => c?.actorDoc ?? c?.actor ?? null;
-  const villains = list.filter((c) => c?.side === "enemy" && !c?.defeated && (c?.isVillain || actorOf(c)?.system?.props?.isVillain === true));
+  const villains = list.filter((c) => c?.side === "enemy" && !c?.defeated && actorOf(c)
+    && (!onlyActorId || actorOf(c).id === onlyActorId) && isCurseVillain(actorOf(c), { confirmed }));
   if (!villains.length) return;
   const SE = await import("../battle-director/skill-effects.js");
   const seen = new Set();
@@ -354,15 +386,15 @@ export async function sweepCurses(director) {
     const caster = actorOf(c);
     if (c?.side === "enemy" || !caster || seen.has(caster.uuid)) continue;
     seen.add(caster.uuid);
-    for (const buff of campBuffsOf(caster, "curse")) {
+    for (const buff of campBuffsOf(caster, "curse")) await claimed(buff, async () => {
       const target = villains[Math.floor(Math.random() * villains.length)];
       const victim = actorOf(target);
       const tokenUuid = target.tokenUuid ?? target.tokenDoc?.uuid ?? null;
-      if (!victim || !tokenUuid) continue;
+      if (!victim || !tokenUuid) return;
       const names = pickCurse(buff.tier, {
         canTake: (n) => SE.getConditionAffinityFor(victim, { statuses: [n.toLowerCase()], name: n }) !== "IM",
       });
-      if (!names.length) { console.log(TAG, `${victim.name} is immune to every curse debuff: ${buff.ae.name} waits`); continue; }
+      if (!names.length) { console.log(TAG, `${victim.name} is immune to every curse debuff: ${buff.ae.name} waits`); return; }
       const table = {
         c: { effect_label: "curse", effect_kind: "chain", chain_steps: ["said", ...names.map((_, i) => `s${i}`)].join(",") },
         n: { effect_label: "said", effect_kind: "notify", notify_type: "card", notify_message: `Curse: ${names.join(" + ")}`, notify_abort: false },
@@ -378,13 +410,68 @@ export async function sweepCurses(director) {
         console.log(TAG, `${caster.name}'s curse: ${names.join(" + ")} on ${victim.name}`);
         await spend(buff);
       }
-    }
+    });
   }
 }
 
+/**
+ * Outside a battle: every curse the active party carries lands on this Villain,
+ * as statuses held until their next battle (shared/held-status.js).
+ */
+export async function landInStory(actor, { name = "", confirmed = false } = {}) {
+  const victim = worldActorOf(actor);
+  const held = globalThis.FUCompanion?.api?.heldStatus;
+  if (!victim || !held?.inflict || !isCurseVillain(victim, { confirmed })) return;
+  const party = await globalThis.CampSystem?.Party?.resolve?.().catch(() => []) ?? [];
+  const affinity = globalThis.FUCompanion?.api?.conditionAffinity;
+  for (const caster of party.map((e) => e?.actor).filter(Boolean)) {
+    for (const buff of campBuffsOf(caster, "curse")) await claimed(buff, async () => {
+      const carries = new Set((victim.effects?.contents ?? victim.effects ?? []).map((e) => e.name));
+      const names = pickCurse(buff.tier, {
+        canTake: (n) => !carries.has(n) && affinity?.getConditionAffinity?.(victim, { statuses: [n.toLowerCase()], name: n }) !== "IM",
+      });
+      const landed = [];
+      for (const n of names) {
+        const res = await held.inflict({ actors: [victim.uuid], status: n, source: `${caster.name}: Curse`, feedback: "none" });
+        if (res?.ok) landed.push(n);
+      }
+      if (!landed.length) { console.log(TAG, `nothing ${caster.name}'s curse can do to ${victim.name}: it waits`); return; }
+      console.log(TAG, `${caster.name}'s curse: ${landed.join(" + ")} on ${victim.name} (story)`);
+      await spend(buff);
+      try {
+        globalThis.FU?.SystemMessage?.broadcast?.(`{w:${caster.name}}'s curse takes hold of {w:${villainDisplayName(name || victim.name)}}: ${landed.map((n) => `{st:${n}}`).join(", ")}!`);
+      } catch (e) { console.warn(TAG, "curse line failed", e); }
+    });
+  }
+}
+
+// The Fabula Ledger saw a villain appear (token, Theatre, event, cameo, reveal,
+// battle, or the GM confirming an unmarked Champion). Primary GM only.
+async function onVillainAppeared({ actorId, tokenName = "", inBattle = false, confirmed = false } = {}) {
+  const actor = game.actors?.get(actorId);
+  if (!actor || !isCurseVillain(actor, { confirmed })) return;
+  const director = activeDirector();
+  if (inBattle && !director) return;   // another GM hosts this battle: its own sweep decides
+  if (director) {
+    const list = director.dCombat?.combatants ?? [];
+    const fights = () => list.some((c) => c?.side === "enemy" && (c?.actorDoc ?? c?.actor)?.id === actorId);
+    if (fights()) {
+      // The starting roster belongs to the conflict-start sweep. A battle resumed
+      // after a reload had its own before: do not wait for one forever.
+      for (let i = 0; i < 60 && !_swept.has(director.combatId); i++) await new Promise((r) => setTimeout(r, 500));
+      if (activeDirector() !== director) return;
+      return sweepCurses(director, { onlyActorId: actorId, confirmed });
+    }
+  }
+  return landInStory(actor, { name: tokenName, confirmed });
+}
+globalThis.Hooks?.on?.("fabulaVillainAppeared", (info) => {
+  onVillainAppeared(info).catch((e) => console.warn(TAG, "curse on a villain's appearance failed", e));
+});
+
 const api = {
   askDaydream, askRecovery, askMassage, askMeditate, askMpDiscount, askTraining, trainingFilter, mayReact, decideField,
-  findCampBuff, campBuffsOf, readCampBuff, setCampBuffDecider, lessonSpells, lessonFor, spendLesson, sweepCurses, spend, pickAs, rules,
+  findCampBuff, campBuffsOf, readCampBuff, setCampBuffDecider, lessonSpells, lessonFor, spendLesson, sweepCurses, landInStory, isCurseVillain, spend, pickAs, rules,
 };
 globalThis.FUCompanion = globalThis.FUCompanion ?? {};
 globalThis.FUCompanion.api = globalThis.FUCompanion.api ?? {};

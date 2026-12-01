@@ -277,7 +277,7 @@
       target:        "One Villain",
       icon:          "fas fa-skull",
       requiredClass: ["Hexer", "Necromancer"],
-      desc:          "Perform dark magic to curse your enemy. The next time you enter a conflict scene, if a Villain is present, they are inflicted with a random debuff, or two with a perfect score. This effect lasts until it triggers or until your next rest.",
+      desc:          "Perform dark magic to curse your enemy. The next time a Villain appears before you, in a conflict or not, they are inflicted with a random debuff, or two with a perfect score. This effect lasts until it triggers or until your next rest.",
     },
     {
       key:           "cooking",

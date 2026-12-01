@@ -7,13 +7,13 @@ import assert from "node:assert/strict";
 import {
   readCampBuff, daydreamLoss, boostedRecovery, massageDiscount, recoveryGain,
   trainingMayBlock, massageReactionConfig, meditateReactionConfig, combatLessonReactionConfig, planningReactionConfig,
-  martialPracticeReactionConfig, sleepSoundlyReactionConfig, pickCurse, planningApplies, isChosenBuff, NS,
+  martialPracticeReactionConfig, sleepSoundlyReactionConfig, pickCurse, planningApplies, isChosenBuff, isVillainFor, villainDisplayName, NS,
 } from "./camp-buffs-rules.js";
 import { classifyEffect, TIER } from "../battle-director/status-classifier.js";
 import { evaluateFormula } from "../battle-director/skill-formulas.js";
 import {
   askDaydream, askRecovery, askMassage, askTraining, trainingBlocksInChain, trainingFilter,
-  decideField, mayReact, setCampBuffDecider, askMpDiscount, lessonFor, spendLesson, sweepCurses,
+  decideField, mayReact, setCampBuffDecider, askMpDiscount, lessonFor, spendLesson, sweepCurses, landInStory,
 } from "./camp-buffs.js";
 
 let n = 0;
@@ -227,6 +227,32 @@ await t("Curse waits when no Villain is there", async () => {
   const a = makeActor([{ n: "Curse", curseTier: "good" }]);
   await sweepCurses({ dCombat: { combatants: [{ side: "party", actorDoc: a }, { side: "enemy", actorDoc: makeActor() }] } });
   assert.equal(a.effects.length, 1);
+});
+await t("who is a Villain: ledger status or the checkbox; Neutral and Never win", () => {
+  assert.equal(isVillainFor({ status: "villain" }), true);
+  assert.equal(isVillainFor({ status: "auto", sheetVillain: true }), true);
+  assert.equal(isVillainFor({ status: "auto" }), false); assert.equal(isVillainFor({ status: "auto", confirmed: true }), true); assert.equal(isVillainFor({ status: "neutral", confirmed: true }), false);
+  assert.equal(isVillainFor({ status: "neutral", sheetVillain: true }), false);
+  assert.equal(isVillainFor({ status: "never", sheetVillain: true }), false);
+  assert.equal(villainDisplayName("⭐️ Geist (Overworld)"), "Geist"); assert.equal(villainDisplayName("🌟 Nidhogg, Dragon King"), "Nidhogg, Dragon King");
+});
+await t("Curse in the story: lands held, once, on a Villain only; immune = it waits", async () => {
+  const v = makeActor([], { isVillain: true }); v.name = "⭐️ Geist";
+  const caster = makeActor([{ n: "Curse", curseTier: "perfect" }]); caster.name = "Hina";
+  const inflicted = [], lines = []; let immune = [];
+  const api = globalThis.FUCompanion.api;
+  api.heldStatus = { inflict: async (a) => { inflicted.push(a.status); await new Promise((r) => setTimeout(r, 5)); return { ok: true }; } };
+  api.conditionAffinity = { getConditionAffinity: (_, { name }) => (immune.includes(name) ? "IM" : null) };
+  globalThis.game = { actors: { get: () => null } }; globalThis.FU = { SystemMessage: { broadcast: (l) => lines.push(l) } };
+  globalThis.CampSystem = { Party: { resolve: async () => [{ actor: caster }] } };
+  await landInStory(makeActor()); assert.equal(inflicted.length, 0, "not a villain");
+  immune = ["Slow", "Dazed", "Weak", "Shaken", "Enraged", "Poisoned"];
+  await landInStory(v); assert.equal(caster.effects.length, 1, "immune: waits");
+  immune = [];
+  await Promise.all([landInStory(v), landInStory(v)]);
+  assert.equal(inflicted.length, 2, "two reports at once land one curse"); assert.equal(caster.effects.length, 0);
+  assert.match(lines[0], /^\{w:Hina\}'s curse takes hold of \{w:Geist\}: \{st:/); assert.equal(lines.length, 1);
+  delete globalThis.game; delete globalThis.FU; delete globalThis.CampSystem; api.heldStatus = api.conditionAffinity = undefined;
 });
 await t("nobody to ask = a no", async () => {
   setCampBuffDecider(null);
