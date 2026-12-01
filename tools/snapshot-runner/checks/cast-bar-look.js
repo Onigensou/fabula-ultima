@@ -21,7 +21,7 @@ for (const [n, [fx, fy, d]] of Object.entries(POS)) {
   const [doc] = await sc.createEmbeddedDocuments("Token", [td]);
   toks[n] = doc;
 }
-await wait(2500);
+await wait(2500); { const c = document.createElement("style"); c.textContent = "#notifications,#interface,#sidebar,#ui-left,#ui-right,[id^=oni-],[id^=fud-],#players,#hotbar{display:none!important}"; document.head.append(c); }
 canvas.animatePan({ x: sr.x + sr.width / 2, y: sr.y + sr.height / 2, scale: Math.min(innerWidth / sr.width, innerHeight / sr.height), duration: 0 }); await wait(800);
 const mk = (n, o = {}, opt = {}) => toks[n].actor.createEmbeddedDocuments("ActiveEffect", [{ name: "Casting", img: "icons/svg/clockwork.svg", flags: { [NS]: { cast: { x: 10, points: 0, turnsLeft: 8, skillName: "Explosion", skillImg: toks.Hina.actor.items.find((i) => /spell/i.test(i.system.props.skill_type ?? ""))?.img, element: "fire", targetUuids: [], ...o } } } }], opt).then((r) => r[0]);
 const set = (ae, o) => ae.update(Object.fromEntries(Object.entries(o).map(([k, v]) => [`flags.${NS}.cast.${k}`, v])));

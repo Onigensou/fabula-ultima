@@ -312,7 +312,7 @@ function drawGlow(unit, now) {
   const have = mesh.filters ?? [], g = unit.glow;
   if (!g.list.every((f) => have.includes(f))) mesh.filters = [...have.filter((f) => !g.list.includes(f)), ...g.list];
   const u = 0.5 - 0.5 * Math.cos(2 * Math.PI * (now - unit.glowAt) / CB.glowMs);
-  if (g.glow) g.glow.outerStrength = 1.6 * u;
+  if (g.glow) g.glow.outerStrength = 2.4 * u;
   if (g.bright) g.bright.matrix = to20(briM(1 + CB.glowBright * u));
 }
 
