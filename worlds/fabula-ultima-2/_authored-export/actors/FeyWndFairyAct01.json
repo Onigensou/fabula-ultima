@@ -37,6 +37,7 @@
           "chargeKey": "fairypresence",
           "charges": 1,
           "chargesMax": 1,
+          "damageResolveLast": true,
           "directorPermanent": true,
           "feyWanderer": "ae",
           "lifetimeMode": "persistent_counter"
@@ -170,7 +171,7 @@
         "container": null,
         "props": {
           "cost": "",
-          "description": "<ul><li><p>At the end of your summoner's turn, restore <strong>【10 + ½ their level】</strong> HP to the ally with the lowest HP. On even rounds, remove 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+          "description": "<ul><li><p>At the end of your summoner's turn, restore <strong>【10 + ½ their level】</strong> HP to the ally with the lowest HP %. On even rounds, remove 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
           "effect_table": {
             "0": {
               "chain_steps": "fl_pick, fl_heal",
@@ -178,6 +179,7 @@
               "effect_label": "fl_heal_do"
             },
             "1": {
+              "allow_empty": true,
               "auto_target": "skip",
               "candidate_source": "combat",
               "category": "ally",
@@ -188,6 +190,7 @@
               "exclude_self": true,
               "mode": "exact",
               "skip_when_passive": false,
+              "target_filter": "HEAL_REVERSED == 0",
               "target_sort": "lowest_hp_pct"
             },
             "2": {
@@ -222,6 +225,13 @@
               "effect_label": "fl_clean",
               "filter_tag": "debuff",
               "target_ref": "fl_dpick"
+            },
+            "6": {
+              "damage_amount": "0.5",
+              "damage_operation": "multiply",
+              "damage_stage": "incoming",
+              "effect_kind": "adjust_damage",
+              "effect_label": "fl_ward"
             }
           },
           "id": "FeyWndFeyLight01",
@@ -253,9 +263,20 @@
               "reaction_resource_filter": "",
               "reaction_source": "ally",
               "reaction_trigger": "turn_end"
+            },
+            "2": {
+              "condition_formula": "ACTION_TARGET_COUNT >= 2",
+              "reaction_cause_filter": "",
+              "reaction_effect_ref": "fl_ward",
+              "reaction_max_per_round": "",
+              "reaction_passive_mode": "force",
+              "reaction_requires_weapon_used": false,
+              "reaction_resource_filter": "",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_targeted_by_action"
             }
           },
-          "skill_description": "<ul><li><p>At the end of your summoner's turn, restore <strong>【10 + ½ their level】</strong> HP to the ally with the lowest HP. On even rounds, remove 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+          "skill_description": "<ul><li><p>At the end of your summoner's turn, restore <strong>【10 + ½ their level】</strong> HP to the ally with the lowest HP %. On even rounds, remove 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
           "skill_target": "Self",
           "skill_type": "Passive",
           "type_damage": "",

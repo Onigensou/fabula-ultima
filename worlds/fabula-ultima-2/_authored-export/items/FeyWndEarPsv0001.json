@@ -50,7 +50,7 @@
               "0": {
                 "effect_kind": "grant",
                 "effect_label": "regen_heal",
-                "grant_amount": "10",
+                "grant_amount": "5 + floor(CHAR_LEVEL / 4)",
                 "grant_resource": "hp",
                 "target_ref": "self"
               }
@@ -113,7 +113,7 @@
     "container": "FeyWndEarring001",
     "props": {
       "cost": "",
-      "description": "<ul><li><p>Allies healed by your spells gain <strong>Fey Regen</strong>: recover <strong>10</strong> HP at the start of their turn for <strong>2</strong> rounds.</p></li></ul>",
+      "description": "<ul><li><p>Allies healed by your spells gain <strong>Fey Regen</strong>: recover <strong>【5 + ¼ your level】</strong> HP at the start of their turn for <strong>2</strong> rounds.</p></li></ul>",
       "effect_table": {
         "0": {
           "ae_duplicate_mode": "replace",
@@ -144,7 +144,7 @@
           "reaction_trigger": "creature_completes_spell"
         }
       },
-      "skill_description": "<ul><li><p>Allies healed by your spells gain <strong>Fey Regen</strong>: recover <strong>10</strong> HP at the start of their turn for <strong>2</strong> rounds.</p></li></ul>",
+      "skill_description": "<ul><li><p>Allies healed by your spells gain <strong>Fey Regen</strong>: recover <strong>【5 + ¼ your level】</strong> HP at the start of their turn for <strong>2</strong> rounds.</p></li></ul>",
       "skill_target": "Self",
       "skill_type": "Passive",
       "type_damage": "",

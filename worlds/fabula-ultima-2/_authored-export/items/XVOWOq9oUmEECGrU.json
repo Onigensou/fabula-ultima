@@ -2992,14 +2992,14 @@
       "_id": "LHEX0HGXQNLxQxTF",
       "_stats": {
         "compendiumSource": null,
-        "coreVersion": "12.331",
+        "coreVersion": "12.343",
         "createdTime": 1761300963202,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.4"
       },
       "changes": [],
-      "description": "<p>This creature is channeling an ability</p>",
+      "description": "<p>This creature is Casting. The action goes off when its bar fills.</p><p>Taking damage may break the Cast. Effects that prevent the action also break it.</p>",
       "disabled": false,
       "duration": {
         "combat": null,
@@ -3019,7 +3019,7 @@
           "originalUuid": "Item.XVOWOq9oUmEECGrU.ActiveEffect.LHEX0HGXQNLxQxTF"
         },
         "dfreds-convenient-effects": {
-          "ceEffectId": "ce-channeling",
+          "ceEffectId": "ce-casting",
           "isBackup": false,
           "isConvenient": true,
           "isDynamic": false,
@@ -3036,7 +3036,7 @@
         }
       },
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/13_BLM/manafont.png",
-      "name": "Channeling",
+      "name": "Casting",
       "origin": null,
       "sort": 0,
       "statuses": [

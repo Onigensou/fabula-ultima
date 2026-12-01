@@ -7620,7 +7620,7 @@
           "damage_bonus": "0",
           "demiHuman_ef": "100",
           "demon_ef": "100",
-          "description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+          "description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: has <strong>【20 + ½ your level】</strong> HP and takes <strong>50%</strong> damage from multi-target attacks.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP %.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
           "dragon_ef": "100",
           "effect_table": {},
           "elemental_ef": "100",
@@ -7665,7 +7665,7 @@
           "reptilian_ef": "100",
           "rolled_atr1": "DEX",
           "rolled_atr2": "DEX",
-          "set_description": "<p><strong>【Set Bonus】</strong></p><p><strong>2 Piece</strong></p><ul><li><p>At the start of each conflict, gain <strong>2</strong> <strong>Moondew</strong>. When you cast a healing spell, you may spend 1 <strong>Moondew</strong>: it costs no MP.</p></li></ul><p><strong>3 Piece</strong></p><ul><li><p>Once per scene, when an ally would fall to 0 HP, <strong>Fairy</strong> takes the blow instead. The ally is left at 1 HP, and every ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
+          "set_description": "<p><strong>【Set Bonus】</strong></p><p><strong>2 Piece</strong></p><ul><li><p>At the start of each conflict, gain <strong>2</strong> <strong>Moondew</strong>. When you cast a healing spell, you may spend 1 <strong>Moondew</strong>: it costs no MP.</p></li></ul><p><strong>3 Piece</strong></p><ul><li><p>Once per scene, when a party member would fall to 0 HP, <strong>Fairy</strong> takes the blow instead, even if the same attack fells it. The target is left at 1 HP, and every non-Undead ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
           "set_name": "Fey Wanderer",
           "soldier_ef": "100",
           "spirit_ef": "100",
@@ -7953,7 +7953,7 @@
           "reptilian_ef": "100",
           "rolled_atr1": "WLP",
           "rolled_atr2": "WLP",
-          "set_description": "<p><strong>【Set Bonus】</strong></p><p><strong>2 Piece</strong></p><ul><li><p>At the start of each conflict, gain <strong>2</strong> <strong>Moondew</strong>. When you cast a healing spell, you may spend 1 <strong>Moondew</strong>: it costs no MP.</p></li></ul><p><strong>3 Piece</strong></p><ul><li><p>Once per scene, when an ally would fall to 0 HP, <strong>Fairy</strong> takes the blow instead. The ally is left at 1 HP, and every ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
+          "set_description": "<p><strong>【Set Bonus】</strong></p><p><strong>2 Piece</strong></p><ul><li><p>At the start of each conflict, gain <strong>2</strong> <strong>Moondew</strong>. When you cast a healing spell, you may spend 1 <strong>Moondew</strong>: it costs no MP.</p></li></ul><p><strong>3 Piece</strong></p><ul><li><p>Once per scene, when a party member would fall to 0 HP, <strong>Fairy</strong> takes the blow instead, even if the same attack fells it. The target is left at 1 HP, and every non-Undead ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
           "set_name": "Fey Wanderer",
           "skill_tags": "",
           "skill_target": "One Enemy",
@@ -9072,7 +9072,7 @@
         "container": "HWVI41QlYyWeBInn",
         "props": {
           "cost": "",
-          "description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+          "description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: has <strong>【20 + ½ your level】</strong> HP and takes <strong>50%</strong> damage from multi-target attacks.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP %.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
           "effect_table": {
             "0": {
               "effect_kind": "summon",
@@ -9082,7 +9082,7 @@
               "summon_count": "1",
               "summon_kind": "companion",
               "summon_max": "1",
-              "summon_overrides": "{\"max_hp\":\"5 + CHAR_LEVEL\",\"current_hp\":\"5 + CHAR_LEVEL\"}",
+              "summon_overrides": "{\"max_hp\":\"20 + floor(CHAR_LEVEL / 2)\",\"current_hp\":\"20 + floor(CHAR_LEVEL / 2)\"}",
               "summon_turns_per_round": "0"
             }
           },
@@ -9107,7 +9107,7 @@
               "reaction_trigger": "conflict_start"
             }
           },
-          "skill_description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+          "skill_description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: has <strong>【20 + ½ your level】</strong> HP and takes <strong>50%</strong> damage from multi-target attacks.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP %.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
           "skill_target": "Self",
           "skill_type": "Passive",
           "type_damage": "",
