@@ -136,7 +136,8 @@ const DAMAGE = [
 // ── Additional Action Keywords (new Keyword-section terms) ───────────────────
 // [ name, journalIdTail, iconFile (under SK) | null ]
 const KW_EXTRA = [
-  ["Channel",       "1jxZfHZ3dh5grylN", "13_BLM/manafont.png"],
+  // "Channel" until 2026-12-01 (Cast X); same journal, so old links still resolve.
+  ["Cast",          "1jxZfHZ3dh5grylN", "13_BLM/manafont.png"],
   ["Conquer",       "Cz6U0ps98sYN8jMH", "03_DRK/unleash.png"],
   ["Cripple",       "qXBYN6c9FMZzmS2n", "10_VPR/Reaving_Fangs.png"],
   ["Execute",       "KHCaZjNmClkp7yfM", "10_VPR/Swiftskin%27s_Sting.png"],
@@ -271,7 +272,7 @@ const DESC = {
   "7nqnFPcHG5ZzNfC0": "<p>Reduce effectiveness of Mana gaining effects by <strong>50%</strong></p><p><strong>Basic Condition:</strong></p><p>Shaken</p>",
   "RZIAnKw95vY6yh2W": "<ul><li><p>Convert any healing effects on this creature into damage instead.</p></li><li><p>Gain vulnerability to <strong>light</strong> damage</p></li><li><p>The spell <strong>Hope </strong>or other Revive effects kills you instead.</p></li></ul>",
   // New Action Keywords
-  "1jxZfHZ3dh5grylN": "<ul><li><p>This Ability effects only trigger after a certain amounts of time has passed.</p></li><li><p>If Channeling in <strong>Rounds.</strong> The Ability triggers at the beginning of the creature next turn after the number of rounds have passed.</p></li><li><p>If Channeling in <strong>Turns.</strong> The Ability triggers immediately upon the countdown finish. Countdown go down each turns.</p></li><li>Channeling consumes the user <strong>Action</strong> when it activates.</li></ul>",
+  "1jxZfHZ3dh5grylN": "<ul><li><p>This action starts a Cast and goes off when its bar fills.</p></li><li><p>Its cost is paid and its targets are chosen when it starts.</p></li><li><p>The bar gains <strong>10 points</strong> each round. A higher <strong>Cast Speed</strong> fills it faster.</p></li><li><p>Taking a turn while Casting spends that turn to add <strong>5 points</strong>.</p></li><li><p>Taking damage may break the Cast (<strong>MIG</strong> + <strong>WLP</strong>). Effects that prevent the action also break it.</p></li></ul>",
   "Cz6U0ps98sYN8jMH": "<ul><li>This action triggers additional effects when its Accuracy check exceed the target Defense by <strong>X</strong></li></ul>",
   "qXBYN6c9FMZzmS2n": "<p>This attack deals 200% damage to creature who are not in <strong>Crisis</strong></p>",
   "KHCaZjNmClkp7yfM": "<p>This attack deals 200% damage to creature who are in <strong>Crisis</strong></p>",

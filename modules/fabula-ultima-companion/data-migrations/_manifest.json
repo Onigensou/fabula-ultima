@@ -953,6 +953,10 @@
     {
       "key": "2026-12-01-fey-wanderer-tuning",
       "path": "data-migrations/2026-12-01-fey-wanderer-tuning.js"
+    },
+    {
+      "key": "2026-12-01-cast-x-system",
+      "path": "data-migrations/2026-12-01-cast-x-system.js"
     }
   ]
 }
