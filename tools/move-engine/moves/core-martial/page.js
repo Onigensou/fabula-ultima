@@ -17,9 +17,9 @@ const uri = (f) => "data:" + MIME[path.extname(f).slice(1).toLowerCase()] + ";ba
 
 const SB = "Sound/Soundboard/";
 const SFX = { guard: SB + "SE_GUARDC.wav", evade: SB + "Evasion1.ogg", parry: SB + "Parry.ogg", wind7: SB + "Wind7.ogg", wind4: SB + "Wind4.ogg", swingd: SB + "SE_SWINGD.wav", swingf: SB + "SE_SWINGF.wav",
-  blowL: SB + "SE_BTL_HitBlowL.ogg", blowS: SB + "SE_BTL_HitBlowS.ogg", earth1: SB + "Earth1.ogg", stare: SB + "Stare.ogg", down1: SB + "Down1.ogg", down2: SB + "Down2.ogg", absorb1: SB + "Absorb1.ogg",
+  blowL: SB + "SE_BTL_HitBlowL.ogg", blowS: SB + "SE_BTL_HitBlowS.ogg", earth1: SB + "Earth1.ogg", stare: SB + "Stare.ogg", magic1: SB + "Magic1.ogg", down1: SB + "Down1.ogg", down2: SB + "Down2.ogg", absorb1: SB + "Absorb1.ogg",
   crash: SB + "Crash.ogg", crack: SB + "Break.ogg", crossbow: SB + "Crossbow.ogg", sword2: SB + "Sword2.ogg", sword4: SB + "Sword4.ogg", sword5: SB + "Sword5.ogg", slashL: SB + "SE_BTL_HitSlashL.ogg",
-  wslash: SB + "SE_BTL_HitSlashS.ogg", wblowm: SB + "SE_BTL_HitBlowM.ogg", wpierce: "Sound/Hit_Piercing.wav", wswing: SB + "SE_SWINGA.wav", gunshot: "Sound/GunshotA.ogg", key: SB + "Key.ogg", flash2: SB + "Flash2.ogg", cursor: SB + "Cursor1.ogg", decide: SB + "Decision1.ogg", powerup: SB + "Powerup.ogg", move1: SB + "Move1.ogg", jump1: SB + "Jump1.ogg" };
+  wslash: SB + "SE_BTL_HitSlashS.ogg", wblowm: SB + "SE_BTL_HitBlowM.ogg", wpierce: "Sound/Hit_Piercing.wav", wswing: SB + "SE_SWINGA.wav", gunshot: "Sound/GunshotA.ogg", key: SB + "Key.ogg", flash2: SB + "Flash2.ogg", cursor: SB + "Cursor1.ogg", decide: SB + "Decision1.ogg", powerup: SB + "Powerup.ogg", jump1: SB + "Jump1.ogg" };
 const ICON = "Skill Icon/Elsword/";
 const ICONS = { i_counter: ICON + "Els/LordKnightSkill6.png", i_bladestorm: ICON + "Els/SwordBlasting2.png", i_bone: ICON + "Els/LordKnightSkill2.png", i_breach: ICON + "Els/SwordKnightSkill5.png",
   i_crossfire: ICON + "Rena/RenaSkill1.png", i_hawkeye: ICON + "Rena/GrandArcherPassive1.png", i_tempest: ICON + "Els/MaelstromRage.png",
@@ -52,7 +52,7 @@ function build({ out, version = "test", publish = false } = {}) {
   rep("<title>Nox Legion Actions</title>", "<title>Core Martial Animations</title>");
   rep(/<div class="eyebrow">[^<]*<\/div>/, `<div class="eyebrow">Core book skills · mockup ${version}</div>`);
   rep("<h1>Nox Legion Actions</h1>", "<h1>Weaponmaster and Sharpshooter</h1>");
-  rep(/<p>Every active move[^]*?<\/p>/, `<p>Round 2. Each move now replaces the normal attack, so there is one run-up and one strike. The first sliders pick the choice, the weapon and the result (all hit, one missed, critical, all miss). Approve each entry, write a note, pause anywhere to comment, then press Send feedback. Blanche and Zarg stand in for whoever learns the skill.</p>`);
+  rep(/<p>Every active move[^]*?<\/p>/, `<p>Round 3: three small changes, the other eight are approved and frozen. Each move replaces the normal attack, so there is one run-up and one strike. The first sliders pick the choice, the weapon and the result (all hit, one missed, critical, all miss). Approve each entry, write a note, pause anywhere to comment, then press Send feedback. Blanche and Zarg stand in for whoever learns the skill.</p>`);
   rep("Valley_Battlemap004 · 3D stage", "Valley_Battlemap001 · 3D stage");
   rep(`<p class="muted" style="margin:0">Damage, heal and MP numbers are the game's own look. The real scripts won't draw text.</p>`, `<p class="muted" style="margin:0">Numbers, MISS and the HUD are the game's own look. The animations draw no text.</p>`);
   rep(/\.num \{[^\n]*\}\n\.num\.heal \{[^\n]*\}\n/, "");
