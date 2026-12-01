@@ -10,6 +10,7 @@
 // Returns a Promise resolving to `{ skillUuid, sourceItemUuid? } | null`.
 
 import { borrowedSpells, sorceryOnField, sorceryTotal } from "./symbols.js";
+import { lessonSpells } from "../camp-system/camp-buffs.js";
 import { log, warn } from "./logger.js";
 import { parseSkillCost, resolveCost, checkAffordable, formatParsedCost,
          findCostSubstitution, canSubstituteForShortfall } from "./skill-cost.js";
@@ -281,7 +282,16 @@ export async function gatherSkillsForActor(actor, { freeOfCost = false } = {}) {
       if (seenUuids.has(spell.uuid) || knownNames.has(String(spell.name ?? "").trim().toLowerCase())) continue;
       const cand = candidateFromSkill(spell, actor, { source: "magic-symbols", sourceItem: null, freeOfCost });
       if (!cand) continue;
-      cand.borrowedFrom = owner.name;
+      cand.borrowedFrom = `Magic Symbols (${owner.name})`;
+      seenUuids.add(spell.uuid);
+      candidates.push(cand);
+    }
+    // Magic Lesson (camp activity): an ally's spell, a limited number of times.
+    for (const { spell, buff, teacher } of lessonSpells(actor)) {
+      if (seenUuids.has(spell.uuid) || knownNames.has(String(spell.name ?? "").trim().toLowerCase())) continue;
+      const cand = candidateFromSkill(spell, actor, { source: "magic-lesson", sourceItem: null, freeOfCost });
+      if (!cand) continue;
+      cand.borrowedFrom = `Magic Lesson (${teacher?.name ?? "ally"}) ×${buff.charges}`;
       seenUuids.add(spell.uuid);
       candidates.push(cand);
     }
@@ -580,7 +590,7 @@ function elementLabelFor(raw, p) {
 // Map a gathered candidate to a list-picker row.
 function candidateToRow(c) {
   const subtitleParts = [];
-  if (c.borrowedFrom) subtitleParts.push(escapeHtml("Magic Symbols (" + c.borrowedFrom + ")"));
+  if (c.borrowedFrom) subtitleParts.push(escapeHtml(c.borrowedFrom));
   if (c.element) subtitleParts.push(escapeHtml(c.elementLabel || c.element));
   if (c.range) subtitleParts.push(escapeHtml(c.range));
   if (c.skillTarget) subtitleParts.push(escapeHtml(c.skillTarget));

@@ -144,6 +144,7 @@
             [MODULE_ID]: {
               campRestCharges:       1,
               combatLessonBonus:     bonus,
+              reactionConfig:   globalThis.FUCompanion?.api?.campBuffs?.rules?.combatLessonReactionConfig(bonus) ?? null,
               combatLessonTeacherId: actor.id,
             },
           },

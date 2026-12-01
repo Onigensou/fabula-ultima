@@ -237,6 +237,12 @@ async function gatherCreateActions(caster) {
   return list;
 }
 
+// Spells the caster may cast from a Magic Lesson (camp activity).
+function lessonItems(actor) {
+  try { return globalThis.FUCompanion?.api?.campBuffs?.lessonSpells?.(actor) ?? []; }
+  catch (e) { console.warn(HEAL_TAG, "lesson spells failed", e); return []; }
+}
+
 export async function gatherHealingActions(actor) {
   const out = { [HEAL_CATEGORY.SKILL]: [], [HEAL_CATEGORY.SPELL]: [], [HEAL_CATEGORY.ITEM]: [], [HEAL_CATEGORY.CREATE]: [] };
   if (!actor) return out;
@@ -254,6 +260,19 @@ export async function gatherHealingActions(actor) {
     seenEffect.add(key);
     out[desc.category].push(desc);
   };
+
+  // 0. An ally's spell taught by a Magic Lesson (never one the caster knows).
+  for (const { spell, buff, teacher } of lessonItems(actor)) {
+    if (items.some((i) => i.name === spell.name && String(i.system?.props?.skill_type ?? "").trim())) continue;
+    const category = categoryForSkillType(spell.system?.props?.skill_type);
+    if (!category) continue;
+    const cleanseInfo = getCleanseInfoForItem(spell);
+    if (!cleanseInfo && !isAid(spell)) continue;
+    push(buildDescriptor({
+      caster: actor, category, displayItem: spell, effectItem: spell, costItem: spell, source: "lesson",
+      sourceItemName: `Magic Lesson (${teacher?.name ?? "ally"}) ×${buff.charges}`, cleanseInfo,
+    }));
+  }
 
   for (const item of items) {
     const p = item.system?.props ?? {};

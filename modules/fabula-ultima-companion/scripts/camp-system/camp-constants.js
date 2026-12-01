@@ -261,7 +261,7 @@
       target:        "Yourself",
       icon:          "fas fa-map",
       requiredClass: ["Wayfarer", "Rogue", "Merchant", "Pirate", "Hunter", "Loremaster"],
-      desc:          "Once before the next rest, after your group makes a travel roll, you may reroll the die and keep the new result.",
+      desc:          "Before the next rest, after your group makes a travel roll, you may reroll the die and keep the new result. You can do this 1 to 3 times, based on your score.",
     },
     {
       key:           "combat_lesson",
@@ -269,7 +269,7 @@
       target:        "One ally",
       icon:          "fas fa-fist-raised",
       requiredClass: ["Commander", "Weaponmaster", "Sharpshooter", "Guardian", "Darkblade", "Spell Fencer", "Loremaster"],
-      desc:          "Once before the next rest, after the target makes an Accuracy Check or Magic Check for an offensive spell, they may add +4 to the Result.",
+      desc:          "Once before the next rest, after the target makes an Accuracy Check or Magic Check for an offensive spell, they may add +1 to +5 to the Result. The closer your rolls, the higher the bonus.",
     },
     {
       key:           "curse",
@@ -277,7 +277,7 @@
       target:        "One Villain",
       icon:          "fas fa-skull",
       requiredClass: ["Hexer", "Necromancer"],
-      desc:          "Perform dark magic to curse your enemy. The next time you enter a conflict scene, if a Villain is present, they are inflicted with a random debuff. This effect lasts until it triggers or until your next rest.",
+      desc:          "Perform dark magic to curse your enemy. The next time you enter a conflict scene, if a Villain is present, they are inflicted with a random debuff, or two with a perfect score. This effect lasts until it triggers or until your next rest.",
     },
     {
       key:           "cooking",
@@ -293,7 +293,7 @@
       target:        "Yourself",
       icon:          "fas fa-cloud",
       requiredClass: "any",
-      desc:          "Once before the next rest, when you lose Hit Points for any reason, you may choose to halve that HP loss.",
+      desc:          "Once before the next rest, when you take damage or lose Hit Points to an effect, you may reduce that HP loss by 25% to 75%, based on your score.",
     },
     {
       key:           "double_portion",
@@ -301,7 +301,7 @@
       target:        "One ally",
       icon:          "fas fa-utensils",
       requiredClass: ["Wayfarer", "Gourmet", "Merchant"],
-      desc:          "Once before the next rest, if the target is about to recover Hit Points, they may double the amount recovered.",
+      desc:          "Once before the next rest, if the target is about to recover Hit Points, they may double the amount recovered, or triple it with a perfect score.",
     },
     {
       key:           "exploration",
@@ -325,7 +325,7 @@
       target:        "Yourself",
       icon:          "fas fa-leaf",
       requiredClass: ["Gourmet", "Merchant", "Hunter", "Floralist"],
-      desc:          "Look for ingredients in the area; describe how, then roll 1d6. You may gain ingredients or accidentally trigger a conflict.",
+      desc:          "Look for ingredients in the area. You find 2 or 3 of them, and choose their taste with an exceptional score.",
     },
     {
       key:           "magic_lesson",
@@ -333,7 +333,7 @@
       target:        "One ally",
       icon:          "fas fa-magic",
       requiredClass: ["Elementalist", "Entropist", "Spiritist", "Illusionist", "Necromancer", "Spell Fencer", "Loremaster", "Chimerist", "Arcanist", "Symbolist"],
-      desc:          "Choose a single spell you know. Once before the next rest, the target may cast that spell (still paying MP cost and performing checks).",
+      desc:          "Choose a single spell you know. Before the next rest, the target may cast that spell 1 to 3 times (still paying MP cost and performing checks). The closer your rolls, the more uses.",
     },
     {
       key:           "martial_practice",
@@ -341,7 +341,7 @@
       target:        "Yourself",
       icon:          "fas fa-dumbbell",
       requiredClass: ["Weaponmaster", "Sharpshooter", "Darkblade", "Guardian", "Fury"],
-      desc:          "Once before the next rest, when you perform an attack, you may grant that attack multi (2) or increase its multi property by one.",
+      desc:          "Once before the next rest, when you perform an attack, you may grant that attack multi (2) to multi (4), based on your score.",
     },
     {
       key:           "massage",
@@ -349,7 +349,7 @@
       target:        "One ally",
       icon:          "fas fa-hand-paper",
       requiredClass: "any",
-      desc:          "Once before the next rest, if the target is about to pay a Mind Point cost, they may halve it. Cannot apply to a Ritual's MP cost.",
+      desc:          "Once before the next rest, if the target is about to pay a Mind Point cost, they may reduce it by 25% to 75%, based on your score. Cannot apply to a Ritual's MP cost.",
     },
     {
       key:           "meditate",
@@ -381,7 +381,7 @@
       target:        "One ally",
       icon:          "fas fa-comment",
       requiredClass: ["Orator", "Dancer", "Loremaster", "Chanter", "Commander"],
-      desc:          "Once before the next rest, if the target is about to recover Mind Points, they may double the amount recovered.",
+      desc:          "Once before the next rest, if the target is about to recover Mind Points, they may multiply the amount recovered by 1.5 to 3, based on your answers.",
     },
     {
       key:           "planning",
@@ -389,7 +389,7 @@
       target:        "One ally",
       icon:          "fas fa-chess",
       requiredClass: ["Commander", "Loremaster"],
-      desc:          "Once before the next rest, after the target performs a Group Check as leader or a Check to examine someone/something, they may add +4 to the Result.",
+      desc:          "Once before the next rest, after the target performs a Group Check as leader or a Check to examine someone/something, they may add +3 to +6 to the Result, based on how many choices you share.",
     },
     {
       key:           "sing",
@@ -405,7 +405,7 @@
       target:        "Yourself",
       icon:          "fas fa-bed",
       requiredClass: "any",
-      desc:          "Once before the next rest, you may perform an additional action on your turn during a conflict scene. This action must be Equipment, Hinder, or Inventory.",
+      desc:          "Before the next rest, you may perform an additional action on your turn during a conflict scene. This action must be Equipment, Hinder, or Inventory. You can do this 1 to 3 times, based on your score.",
     },
     {
       key:           "training",
@@ -413,7 +413,7 @@
       target:        "Yourself",
       icon:          "fas fa-shield-alt",
       requiredClass: "any",
-      desc:          "Once before the next rest, if you are about to suffer one or more status effects from the same source, you may instead choose to suffer none of them.",
+      desc:          "Before the next rest, if you are about to suffer one or more status effects from the same source, you may instead choose to suffer none of them. You can do this 1 to 3 times, based on your score. Does not work on status effects you cause yourself.",
     },
   ];
 
@@ -424,6 +424,8 @@
   // Reads class_list from actor.system.props (CSB dynamic table).
   // Each row: { $deleted: bool, class_name: string, level: string, benefit: string }
   // ---------------------------------------------------------------------------
+  // Sheets write some names as two words ("Dark Blade", "Weapon Master").
+  const className = (v) => String(v ?? "").toLowerCase().replace(/[^a-z]/g, "");
   CAMP.actorHasClass = function(actor, requiredClass) {
     if (!requiredClass) return true;
     const classes = Array.isArray(requiredClass) ? requiredClass : [requiredClass];
@@ -431,8 +433,8 @@
     const classList = actor?.system?.props?.class_list ?? {};
     const actorClasses = Object.values(classList)
       .filter(row => !row?.$deleted)
-      .map(row => String(row.class_name ?? "").toLowerCase().trim());
-    return classes.some(req => actorClasses.includes(String(req).toLowerCase().trim()));
+      .map(row => className(row.class_name));
+    return classes.some(req => actorClasses.includes(className(req)));
   };
 
   // ---------------------------------------------------------------------------

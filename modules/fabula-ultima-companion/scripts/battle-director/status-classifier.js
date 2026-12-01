@@ -19,7 +19,7 @@
 //
 // Cues: the statuses that draw a visual on the token (status-cues.js, phase 6).
 
-import { readCampBuff } from "../camp-system/camp-buffs-rules.js";
+import { readCampBuff, isChosenBuff } from "../camp-system/camp-buffs-rules.js";
 
 const NS = "fabula-ultima-companion";
 
@@ -138,7 +138,7 @@ export function classifyEffect(eff, statusConfig) {
   const slugs = slugsOf(eff, statusConfig);
   if ([...slugs].some((s) => POSE_STATE_SLUGS.has(s))) return TIER.HIDDEN;
   // A usable camp buff (Training, Daydream…) is an ability waiting to be used.
-  if (readCampBuff(eff)) return TIER.READY;
+  if (isChosenBuff(readCampBuff(eff))) return TIER.READY;
   if (tags.includes("ready") || /\bready$/i.test(String(eff.name ?? "").trim())) return TIER.READY;
   if (tags.includes("debuff") || conditionOf(eff, statusConfig)) return TIER.DEBUFF;
   if (BUFF_TAGS.some((t) => tags.includes(t))) return TIER.BUFF;

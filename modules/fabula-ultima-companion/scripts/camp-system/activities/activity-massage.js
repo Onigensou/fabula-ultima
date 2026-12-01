@@ -25,12 +25,6 @@
     return Math.round(25 + ratio * 50);
   }
 
-  // Absolute specifier: a classic script's relative import() resolves against the page.
-  let reactionConfigFor = () => null;
-  import(`/modules/${MODULE_ID}/scripts/camp-system/camp-buffs-rules.js`)
-    .then((m) => { reactionConfigFor = m.massageReactionConfig; })
-    .catch((e) => console.error(TAG, "camp-buffs-rules failed to load", e));
-
   // ---------------------------------------------------------------------------
   // Activity registration
   // ---------------------------------------------------------------------------
@@ -116,7 +110,7 @@
               campRestCharges:  1,
               massageReduction: reduction,
               // The discount offered on this character's action cards.
-              reactionConfig:   reactionConfigFor(reduction),
+              reactionConfig:   globalThis.FUCompanion?.api?.campBuffs?.rules?.massageReactionConfig(reduction) ?? null,
               massageCasterId:  actor.id,
             },
           },

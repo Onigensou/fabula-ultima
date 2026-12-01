@@ -1725,6 +1725,10 @@ async function resolveAction(director, ar, opts = {}) {
   // Symbol of Revenge: a creature in Crisis that hits a bearer recovers 5 HP and 5 MP. The bearers were noted before the action.
   // Arcane Mark: the next offensive spell spends it, whoever it was aimed at.
   try { await (await import("./symbols.js")).spendArcaneMark(ar, casterActor); } catch (e) { warn("Arcane Mark: spending it threw", e); }
+  // Magic Lesson: casting the taught spell uses one of its castings.
+  if (ar.skillUuid && casterActor) {
+    try { await (await import("../camp-system/camp-buffs.js")).spendLesson(casterActor, ar.skillUuid); } catch (e) { warn("Magic Lesson: spending it threw", e); }
+  }
   if (Array.isArray(director.ctx?.symbolRevenge) && director.ctx.symbolRevenge.length && Array.isArray(hits)) {
     try { await (await import("./symbols.js")).fireRevenge({ director, ar, casterActor, hits, bearers: director.ctx.symbolRevenge }); }
     catch (e) { warn("Symbol of Revenge threw", e); }
@@ -7979,6 +7983,8 @@ const Confirm = {
               hitTokenUuids: [...(baseAr.hitTokenUuids ?? []), ...(delta.hitTokenUuids ?? [])],
             });
             log(`CONFIRM onAddTargetApply: spliced ${newSnaps.length} Barrage target(s) sharing roll total ${ar.roll.total}`);
+            // A camp buff (Martial Practice) is spent when the card is confirmed, not here.
+            if (cand?.carrierKind === "ae" && cand.carrierUuid) (director.ctx._campSpendOnConfirm ??= []).push(cand.carrierUuid);
             return { ok: true, addedRows };
           } catch (e) {
             warn("CONFIRM onAddTargetApply threw", e);
@@ -8185,6 +8191,10 @@ const Confirm = {
           // hitTokenUuids: null (hits zeroed separately) and must keep the original.
           if (Array.isArray(r.hitTokenUuids)) recomputedHitTokenUuids = r.hitTokenUuids;
           recomputedRoll = r.roll ?? recomputedRoll;
+          // Study has no per-target rows to judge an accuracy override against:
+          // its total IS the result, so the bonus (Planning) goes into the roll.
+          const studyBonus = String(ar.kind ?? "") === "Study" && r.accuracyRoll && r.accuracyOverride && !r.accuracyOverride.rerolled;
+          if (studyBonus) recomputedRoll = { ...r.accuracyRoll };
           // Only override the headline damage when the ROLL actually changed (reroll);
           // other mutations keep their existing payload-derived headline path.
           const rollChanged = !!(r.roll && liveAr.roll
@@ -8193,7 +8203,7 @@ const Confirm = {
           // so a roll-changed test alone would commit the per-target figures
           // while the headline kept the pre-edit number.
           if ((rollChanged || r.gmDamageApplied) && r.recomputedDamage) recomputedHeadlineDamage = r.recomputedDamage;
-          accuracyOverride = r.accuracyOverride ?? null;
+          accuracyOverride = studyBonus ? null : (r.accuracyOverride ?? null);
           costOverride = r.costOverride ?? null;
           if (Array.isArray(r.acceptedAfterGm)) acceptedAfterGm = r.acceptedAfterGm;
           if (r.gmDroppedReactions?.length) {
@@ -8432,6 +8442,12 @@ const Confirm = {
       } catch (e) { warn("CONFIRM: playBossLine threw", e); }
       playActionNamecard(ar).catch((e) => warn("CONFIRM: playActionNamecard threw", e));
     }
+
+    try {
+      const spends = director.ctx._campSpendOnConfirm ?? [];
+      director.ctx._campSpendOnConfirm = [];
+      if (spends.length) await (await import("../camp-system/camp-buffs.js")).settleConfirmSpends(spends, { confirmed: !!result.confirmed });
+    } catch (e) { warn("CONFIRM: camp buff spend threw", e); }
 
     // A rolled-skill add_target spread (Rondo of Nightmare) pays its charge cost
     // at Apply-click; refund it if the card was cancelled, drop the record if not.
@@ -9461,6 +9477,9 @@ const StandaloneReactionWindow = {
                 const { sweepFoodConflictStart } = await import("./food-conflict-start.js");
                 await sweepFoodConflictStart(director);
               } catch (e) { warn(`STANDALONE_REACTION_WINDOW: food conflict-start sweep threw`, e); }
+              // Camp activity Curse: lands on an enemy Villain, then is gone (so a re-entry cannot repeat it).
+              try { await (await import("../camp-system/camp-buffs.js")).sweepCurses(director); }
+              catch (e) { warn(`STANDALONE_REACTION_WINDOW: curse sweep threw`, e); }
             }
           }
           // Field (scripts/field-system) — reconcile the Field actor to the

@@ -139,7 +139,6 @@
     "scripts/namecard-broadcast.js",
     "scripts/auto-defeat.js",
     "scripts/creature-defeated-emitter.js",
-    "scripts/martial-practice-hook.js",
     "scripts/remote-choice-api.js",
     "scripts/custom-ui/chat-character-button.js",
     "scripts/custom-ui/player-token-clicks.js",

@@ -1175,7 +1175,7 @@
           : "with random tastes";
       const tasteHint =
         grade !== "exceptional"
-          ? `<div style="font-size:.76em;opacity:.7;font-style:italic;margin-top:2px;">Roll 1d6 per ingredient — 1 Bitter · 2 Salty · 3 Sour · 4 Sweet · 5 Umami.</div>`
+          ? `<div style="font-size:.76em;opacity:.7;font-style:italic;margin-top:2px;">They are in your bag now.</div>`
           : "";
 
       const ovl = document.getElementById(OVL_ID);

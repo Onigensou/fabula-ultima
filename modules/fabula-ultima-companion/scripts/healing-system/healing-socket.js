@@ -204,12 +204,12 @@ async function applyHeal(payload, requesterUserId = game.user?.id, onHold = null
       .filter((g) => (g.resource === "hp" && holds(t, "doublePortion")) || (g.resource === "mp" && holds(t, "pepTalk")))
       .filter((g) => !shouldReverseHeal(t, { resource: g.resource, amount: g.amount }))
       .map((g) => ({ t, g })));
-    const massage = mpCost > 0 && holds(caster, "massage");
+    const massage = mpCost > 0 && (holds(caster, "massage") || holds(caster, "meditate"));
     if (massage || healAsks.length) {
       onHold?.();
       try {
         if (massage) {
-          const off = await CB.askMassage(caster, mpCost);
+          const off = await CB.askMpDiscount(caster, mpCost);
           if (off > 0) resolved.costMap.set("mp", Math.max(0, mpCost - off));
         }
         await Promise.all(healAsks.map(async ({ t, g }) => boosted.set(`${t.uuid}|${g.resource}`, await CB.askRecovery(t, g.resource, g.amount))));
@@ -290,6 +290,9 @@ async function applyHeal(payload, requesterUserId = game.user?.id, onHold = null
       if (tokenWrites.length) await Promise.all(tokenWrites);
     } catch (e) { console.warn(HEAL_TAG, "batched heal update failed", e); }
   }
+
+  // Magic Lesson: the taught spell has one casting fewer.
+  if (CB && !isCreate && !consumableUuid) await CB.spendLesson(caster, effectItem.uuid);
 
   // Consume one unit of the consumable (use mode only).
   let consumed = false;

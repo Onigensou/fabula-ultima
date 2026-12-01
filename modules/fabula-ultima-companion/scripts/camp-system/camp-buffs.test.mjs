@@ -6,13 +6,14 @@
 import assert from "node:assert/strict";
 import {
   readCampBuff, daydreamLoss, boostedRecovery, massageDiscount, recoveryGain,
-  trainingMayBlock, massageReactionConfig, NS,
+  trainingMayBlock, massageReactionConfig, meditateReactionConfig, combatLessonReactionConfig, planningReactionConfig,
+  martialPracticeReactionConfig, sleepSoundlyReactionConfig, pickCurse, planningApplies, isChosenBuff, NS,
 } from "./camp-buffs-rules.js";
 import { classifyEffect, TIER } from "../battle-director/status-classifier.js";
 import { evaluateFormula } from "../battle-director/skill-formulas.js";
 import {
   askDaydream, askRecovery, askMassage, askTraining, trainingBlocksInChain, trainingFilter,
-  decideField, mayReact, setCampBuffDecider,
+  decideField, mayReact, setCampBuffDecider, askMpDiscount, lessonFor, spendLesson, sweepCurses,
 } from "./camp-buffs.js";
 
 let n = 0;
@@ -172,6 +173,60 @@ await t("field: decisions come from the dry run, overkill and Shield handled lik
   const h = makeActor([{ n: "Double Portion", doublePortionMultiplier: 2 }]);
   assert.deepEqual(await decideField(h, { changeKey: "hpRecovery", finalValue: 12, resolvedBase: 12 }), { recoverBonus: 12 });
   assert.equal(await decideField(h, { changeKey: "hpRecovery", finalValue: 12 }), null);
+});
+// ── waves 2-3 ──
+await t("reaction rows: gates and amounts evaluate", () => {
+  const ev = (f, ids) => Number(evaluateFormula(f, (id) => ids[id] ?? 0));
+  const med = meditateReactionConfig(30).effect_table[0].cost_amount;
+  assert.equal(ev(med, { ACTION_EFFECTIVE_COST_MP: 10 }), -10); assert.equal(ev(med, { ACTION_EFFECTIVE_COST_MP: 50 }), -30);
+  const cl = combatLessonReactionConfig(4).reaction_config_table[0].condition_formula;
+  assert.ok(ev(cl, { ACTION_ROLLS_ACCURACY: 1, ACTION_IS_ATTACK: 1 })); assert.ok(ev(cl, { ACTION_ROLLS_ACCURACY: 1, ACTION_IS_OFFENSIVE_SPELL: 1 }));
+  assert.ok(!ev(cl, { ACTION_ROLLS_ACCURACY: 1 })); assert.ok(!ev(cl, { ACTION_ROLLS_ACCURACY: 1, ACTION_IS_ATTACK: 1, FUMBLE: 1 }));
+  assert.equal(planningReactionConfig(5).reaction_config_table[0].reaction_action_kind, "Study");
+  const mp = martialPracticeReactionConfig(3);
+  assert.ok(ev(mp.reaction_config_table[0].condition_formula, { ACTION_TARGET_COUNT: 2 })); assert.ok(!ev(mp.reaction_config_table[0].condition_formula, { ACTION_TARGET_COUNT: 3 }));
+  assert.equal(ev(mp.effect_table[1].count, { ACTION_TARGET_COUNT: 1 }), 2);
+  assert.equal(sleepSoundlyReactionConfig().reaction_config_table[1].reaction_trigger, "turn_end");
+});
+await t("Curse tiers, immunity swaps, nothing left", () => {
+  const first = { random: () => 0 };
+  assert.deepEqual(pickCurse("standard", first), ["Slow"]); assert.deepEqual(pickCurse("good", first), ["Enraged"]);
+  assert.deepEqual(pickCurse("perfect", first), ["Slow", "Enraged"]);
+  assert.deepEqual(pickCurse("good", { ...first, canTake: (x) => !["Enraged", "Poisoned"].includes(x) }), ["Slow"]);
+  assert.deepEqual(pickCurse("perfect", { ...first, canTake: () => false }), []);
+  assert.equal(isChosenBuff(readCampBuff({ flags: { [NS]: { curseTier: "good" } } })), false);
+});
+await t("Planning: leader or examining Checks only", () => {
+  assert.equal(planningApplies({ context: { groupCheck: true, phase: "leader" } }), true);
+  assert.equal(planningApplies({ context: { groupCheck: true, phase: "helper" }, attrA: "INS", attrB: "INS" }), false);
+  assert.equal(planningApplies({ label: "Examine the altar", attrA: "DEX", attrB: "MIG" }), true);
+  assert.equal(planningApplies({ label: "Climb", attrA: "DEX", attrB: "MIG" }), false);
+  assert.equal(planningApplies({ label: "Notice", attrA: "INS", attrB: "INS" }), true);
+});
+await t("Massage then Meditate on one cost; a Ritual only meets Meditate", async () => {
+  const both = () => makeActor([{ n: "Massage", massageReduction: 50 }, { n: "Meditate", meditateReduction: 30 }]);
+  answers(1);
+  let a = both(); assert.equal(await askMpDiscount(a, 80), 70); assert.equal(a.effects.length, 0);
+  a = both(); assert.equal(await askMpDiscount(a, 80, { ritual: true }), 30); assert.equal(a.effects.length, 1);
+});
+await t("Magic Lesson: uses count down, own spells are never spent", async () => {
+  const teacher = { uuid: "Actor.t", id: "t", items: { contents: [] } };
+  const spell = { uuid: "Actor.t.Item.s", name: "Lux", system: { props: { skill_type: "Spell" } }, parent: teacher };
+  globalThis.game = { actors: { get: () => teacher } }; globalThis.fromUuidSync = (u) => (u === spell.uuid ? spell : null);
+  const a = makeActor([{ n: "Lesson", magicLessonSpell: true, usagesLeft: 2, spellUuid: spell.uuid, spellName: "Lux", magicLessonTeacherId: "t" }]);
+  assert.equal(lessonFor(a, "Actor.x.Item.y"), null);
+  assert.equal(await spendLesson(a, spell.uuid), true); assert.equal(a.effects[0].flags[NS].usagesLeft, 1);
+  await spendLesson(a, spell.uuid); assert.equal(a.effects.length, 0); assert.equal(await spendLesson(a, spell.uuid), false);
+  // A reload gave the teacher's copy a new id: found by name.
+  teacher.items.contents = [{ ...spell, uuid: "Actor.t.Item.new" }];
+  const b = makeActor([{ n: "Lesson", magicLessonSpell: true, usagesLeft: 1, spellUuid: "Actor.t.Item.old", spellName: "Lux", magicLessonTeacherId: "t" }]);
+  assert.ok(lessonFor(b, "Actor.t.Item.new"));
+  delete globalThis.game; delete globalThis.fromUuidSync;
+});
+await t("Curse waits when no Villain is there", async () => {
+  const a = makeActor([{ n: "Curse", curseTier: "good" }]);
+  await sweepCurses({ dCombat: { combatants: [{ side: "party", actorDoc: a }, { side: "enemy", actorDoc: makeActor() }] } });
+  assert.equal(a.effects.length, 1);
 });
 await t("nobody to ask = a no", async () => {
   setCampBuffDecider(null);

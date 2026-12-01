@@ -13,9 +13,10 @@
 //
 // Massage in a battle is not here: it is a reaction row on its own effect.
 // ============================================================================
+import * as rules from "./camp-buffs-rules.js";
 import {
-  NS, findCampBuff, readCampBuff, daydreamLoss, boostedRecovery, massageDiscount,
-  recoveryGain, trainingMayBlock,
+  NS, findCampBuff, campBuffsOf, readCampBuff, daydreamLoss, boostedRecovery, massageDiscount,
+  meditateDiscount, recoveryGain, trainingMayBlock, pickCurse,
 } from "./camp-buffs-rules.js";
 import { classifyEffect, TIER } from "../battle-director/status-classifier.js";
 
@@ -155,7 +156,26 @@ export async function askRecovery(actor, resource, amount) {
   return used ? boostedRecovery(n, used) : amount;
 }
 
-/** An MP cost about to be paid outside a battle. Resolves to the MP taken off. */
+/**
+ * An MP cost about to be paid outside a battle: Massage, then Meditate.
+ * Massage never applies to a Ritual. Resolves to the MP taken off.
+ */
+export async function askMpDiscount(actor, cost, { ritual = false } = {}) {
+  const n = Math.max(0, Math.floor(Number(cost) || 0));
+  const off = ritual ? 0 : await askMassage(actor, n);
+  return off + await askMeditate(actor, n - off);
+}
+
+export async function askMeditate(actor, cost) {
+  const n = Math.max(0, Math.floor(Number(cost) || 0));
+  if (n <= 0) return 0;
+  const used = await offer(actor, "meditate", (b) => ({
+    body: `${actor.name} is about to pay ${n} MP. Use Meditate to pay ${n - meditateDiscount(n, b.flat)} instead?`,
+    useLabel: `Use: ${n} → ${n - meditateDiscount(n, b.flat)} MP`,
+  }));
+  return used ? meditateDiscount(n, used.flat) : 0;
+}
+
 export async function askMassage(actor, cost) {
   const n = Math.max(0, Math.floor(Number(cost) || 0));
   if (n <= 0) return 0;
@@ -257,9 +277,107 @@ export async function decideField(actor, record) {
   return to > amount ? { recoverBonus: to - amount } : null;
 }
 
+/** The actor's player picks one option ({ primary, secondary?, imageUrl?, value, disabled? }). Null = no pick. */
+export async function pickAs(actor, { title, subtitle = "", options }) {
+  if (_decider) return (await _decider({ actor, title, options })) ?? null;
+  if (await noOneToAsk()) return null;
+  const spec = { title, subtitle, options, cancelLabel: "Cancel", zIndex: PROMPT_Z };
+  const ownerId = game.user?.isGM ? ownerUserIdOf(actor) : null;
+  if (ownerId) {
+    const [{ remotePick, REMOTE_PICK_KINDS }, { getIntentChannel }] = await Promise.all([
+      import("../battle-director/remote-pick.js"), import("../battle-director/intent-channel.js"),
+    ]);
+    return await remotePick({ channel: getIntentChannel(), targetUserId: ownerId, kind: REMOTE_PICK_KINDS.LIST, onTimeoutValue: null, spec });
+  }
+  const { pickFromList } = await import("../battle-director/list-picker.js");
+  return await pickFromList(spec);
+}
+
+// ── Magic Lesson ────────────────────────────────────────────────────────────
+
+/** The spells an actor may cast from its lessons: [{ spell, buff, teacher }]. */
+export function lessonSpells(actor) {
+  const out = [];
+  for (const buff of campBuffsOf(actor, "magicLesson")) {
+    const teacher = game.actors?.get(buff.teacherId) ?? null;
+    let spell = null;
+    try { spell = fromUuidSync(buff.spellUuid); } catch { spell = null; }
+    // A reloaded save can give the teacher's copy a new id: find it by name.
+    if (!spell?.system) spell = (teacher?.items?.contents ?? []).find((i) => i.name === buff.spellName && String(i.system?.props?.skill_type ?? "").toLowerCase() === "spell") ?? null;
+    if (spell?.system) out.push({ spell, buff, teacher: spell.parent ?? teacher });
+  }
+  return out;
+}
+
+/** The lesson a cast of `spellUuid` by `actor` uses, else null (its own spell). */
+export function lessonFor(actor, spellUuid) {
+  if (!actor || !spellUuid) return null;
+  return lessonSpells(actor).find((l) => l.spell.uuid === spellUuid && l.spell.parent?.uuid !== actor.uuid) ?? null;
+}
+
+export async function spendLesson(actor, spellUuid) {
+  const l = lessonFor(actor, spellUuid);
+  if (!l) return false;
+  const ok = await spend(l.buff);
+  if (ok) console.log(TAG, `${actor.name} used ${l.buff.ae.name}`);
+  return ok;
+}
+
+/** A buff whose reaction was applied to a card that is now settled (Martial Practice). */
+export async function settleConfirmSpends(uuids, { confirmed }) {
+  if (!confirmed) return;
+  for (const u of new Set(uuids ?? [])) {
+    const ae = await fromUuid(u).catch(() => null);
+    const buff = readCampBuff(ae);
+    if (buff) await spend(buff);
+  }
+}
+
+// ── Curse ───────────────────────────────────────────────────────────────────
+
+/** Conflict start: each curse a combatant carries lands on one enemy Villain. */
+export async function sweepCurses(director) {
+  const list = director?.dCombat?.combatants ?? [];
+  const actorOf = (c) => c?.actorDoc ?? c?.actor ?? null;
+  const villains = list.filter((c) => c?.side === "enemy" && !c?.defeated && (c?.isVillain || actorOf(c)?.system?.props?.isVillain === true));
+  if (!villains.length) return;
+  const SE = await import("../battle-director/skill-effects.js");
+  const seen = new Set();
+  for (const c of list) {
+    const caster = actorOf(c);
+    if (c?.side === "enemy" || !caster || seen.has(caster.uuid)) continue;
+    seen.add(caster.uuid);
+    for (const buff of campBuffsOf(caster, "curse")) {
+      const target = villains[Math.floor(Math.random() * villains.length)];
+      const victim = actorOf(target);
+      const tokenUuid = target.tokenUuid ?? target.tokenDoc?.uuid ?? null;
+      if (!victim || !tokenUuid) continue;
+      const names = pickCurse(buff.tier, {
+        canTake: (n) => SE.getConditionAffinityFor(victim, { statuses: [n.toLowerCase()], name: n }) !== "IM",
+      });
+      if (!names.length) { console.log(TAG, `${victim.name} is immune to every curse debuff: ${buff.ae.name} waits`); continue; }
+      const table = {
+        c: { effect_label: "curse", effect_kind: "chain", chain_steps: ["said", ...names.map((_, i) => `s${i}`)].join(",") },
+        n: { effect_label: "said", effect_kind: "notify", notify_type: "card", notify_message: `Curse: ${names.join(" + ")}`, notify_abort: false },
+      };
+      names.forEach((n, i) => { table[`s${i}`] = { effect_label: `s${i}`, effect_kind: "apply_ae", ae_template_ref: n, target_ref: "action_targets" }; });
+      const casterToken = c.tokenDoc ?? (c.tokenUuid ? await fromUuid(c.tokenUuid).catch(() => null) : null);
+      const res = await SE.applyEffectByLabel("curse", {
+        director, dCombat: director.dCombat, reactorActor: caster, reactorToken: casterToken, skill: null,
+        carrierImg: buff.ae.img, payload: {}, effect_table: table, runtimeEffectTable: table,
+        actionTargetUuids: [tokenUuid], hitActionTargetUuids: [tokenUuid], sourceLabel: "Curse", sourceUuid: buff.ae.uuid,
+      });
+      if (res?.ok) {
+        console.log(TAG, `${caster.name}'s curse: ${names.join(" + ")} on ${victim.name}`);
+        await spend(buff);
+      }
+    }
+  }
+}
+
 const api = {
-  askDaydream, askRecovery, askMassage, askTraining, trainingFilter, mayReact, decideField,
-  findCampBuff, readCampBuff, setCampBuffDecider,
+  askDaydream, askRecovery, askMassage, askMeditate, askMpDiscount, askTraining, trainingFilter, mayReact, decideField,
+  findCampBuff, campBuffsOf, readCampBuff, setCampBuffDecider, lessonSpells, lessonFor, spendLesson, sweepCurses, spend, pickAs, rules,
 };
 globalThis.FUCompanion = globalThis.FUCompanion ?? {};
 globalThis.FUCompanion.api = globalThis.FUCompanion.api ?? {};

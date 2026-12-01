@@ -159,6 +159,11 @@
               campRestCharges:     1,
               sleepSoundlyActive:  true,
               sleepSoundlyCharges: charges,
+              // One use per free action taken (the reaction layer spends it).
+              charges,
+              chargesMax:          charges,
+              lifetimeMode:        "on_activation",
+              reactionConfig:   globalThis.FUCompanion?.api?.campBuffs?.rules?.sleepSoundlyReactionConfig() ?? null,
             },
           },
         };
