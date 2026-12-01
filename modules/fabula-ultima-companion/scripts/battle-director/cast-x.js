@@ -316,6 +316,15 @@ export async function breakCast(actor, { reason = "" } = {}) {
   return removeCast(actor, "broken", { fuCastReason: reason });
 }
 
+/** ANIMATION of the released action: the bar bursts as the action starts, not after it (cast-bar.js). */
+export async function castGoesOff(release) {
+  const actor = release?.actorUuid ? await fromUuid(release.actorUuid).catch(() => null) : null;
+  const ae = castEffectOf(actor);
+  if (!ae || ae.id !== release.aeId) return;
+  try { await ae.update({ [`flags.${FLAG_NS}.cast.firing`]: true }); }
+  catch (e) { warn("cast-x: going-off mark threw", e); }
+}
+
 /** RESOLVE of the released action: the Cast is over, its effects follow. */
 export async function castFired(release) {
   const actor = release?.actorUuid ? await fromUuid(release.actorUuid).catch(() => null) : null;

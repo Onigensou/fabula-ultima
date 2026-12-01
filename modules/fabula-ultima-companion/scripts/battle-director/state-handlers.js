@@ -50,7 +50,7 @@ import { getInvokeCapability } from "./invoke/invoke-core.js";
 import { buildPseudoWeaponFromNpcAttack } from "./actor-shape.js";
 import { isCarrierAttackSkill, buildCarrierAttackWeapon, rewriteCarrierAttackBundle } from "./carrier-attack.js";
 import {
-  castFired, castFizzled, castTimeOf, cannotStartCast, closeCastTurn, endAllCasts, payCastsAtRoundEnd, releaseAllowed,
+  castFired, castFizzled, castGoesOff, castTimeOf, cannotStartCast, closeCastTurn, endAllCasts, payCastsAtRoundEnd, releaseAllowed,
   resolveCastStart, tickCastsAtTurnStart, turnFeedsCast,
 } from "./cast-x.js";
 import { retarget as retargetCast } from "./cast-x-rules.js";
@@ -9957,6 +9957,8 @@ const Animation = {
     // Per-target impact offsets are reported by THIS action's script run
     // (playDirectorAnimation); never carry a previous action's into it.
     director.ctx.animImpactOffsets = null;
+
+    if (ar.castRelease) await castGoesOff(ar.castRelease);
 
     // Attack / cast pose on the actor, on every client — also for actions with
     // no animation script, the way a JRPG battler swings even without effects.

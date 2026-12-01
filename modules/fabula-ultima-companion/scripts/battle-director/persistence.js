@@ -1154,6 +1154,16 @@ export async function restoreActorsFromSnapshot(snapshot, futureSaves = []) {
           changed = true;
         }
       }
+      // A Cast in progress (cast-x.js): how far its bar is.
+      const snapCast = snapEff?.flags?.[FLAG_NS]?.cast, liveCast = live.flags?.[FLAG_NS]?.cast;
+      if (snapCast && liveCast) {
+        for (const [k, dflt] of [["points", 0], ["turnsLeft", 0], ["boost", 0], ["endured", 0], ["firing", false]]) {
+          const v = snapCast[k] ?? dflt;
+          if ((liveCast[k] ?? dflt) === v) continue;
+          update[`flags.${FLAG_NS}.cast.${k}`] = v;
+          changed = true;
+        }
+      }
       // A conflict event's own marker holds the event's state in its flags and
       // changes, and only the event writes it, so there is no in-flight change to
       // clobber: put it back whole.

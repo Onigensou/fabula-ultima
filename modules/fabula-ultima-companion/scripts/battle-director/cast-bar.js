@@ -1,0 +1,553 @@
+// ============================================================================
+// Cast bar: what a Cast looks like on the battlefield (cast-x.js is the engine).
+//
+//   bar     over the caster's head: icon, name, a solid bar that slides as it fills.
+//           It changes colour when nearly full and pulses when about one turn is
+//           left. No number and no marker: players read it and guess.
+//   circle  a magic circle at the feet, coloured by the element, and a soft glow on
+//           the caster. With `sprite_casting` art the caster also holds that pose
+//           (battler-pose-rules.js); without it, its usual sprite stays.
+//   sound   Beginspell when a Cast starts and each time the caster accelerates it.
+//   endure  gold flash + jolt on the bar, a ring from the circle.
+//   break   the bar cracks in two and falls, the circle shatters, the caster is pushed back.
+//
+// Approved mockup: claude.ai/artifact/1HpSCG72KgG81g9caRfkY5 (round 6, 2026-12-01).
+// Every number in CB is the mockup's own, in board px (1 grid square = 110), so the bar
+// scales with the zoom the way the mockup's stage does.
+//
+// No socket: the Cast IS an Active Effect, so every client draws from its create / update /
+// delete hooks, plus a rescan on canvasReady. An F5 or a rewind (keepId) shows the bar
+// where it stands, with no entrance and no sound. DOM bar + PIXI circle, per client,
+// display only.
+// ============================================================================
+
+import { log, warn } from "./logger.js";
+import { castOf, isCastEffect } from "./cast-x.js";
+import { playSfx, preloadSfx } from "./director-sfx.js";
+import { knockBattler } from "./battler-pose.js";
+import { turnGlowTokenId } from "./turn-glow.js";
+import { registerHudSelector } from "../shared/hud-curtain.js";
+
+const NS = "fabula-ultima-companion";
+const DRAWN_HOOK = "fu-stage3d-drawn", Z_EPS = 0.001;
+const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
+
+/** The approved numbers. */
+export const CB = {
+  grid: 110,
+  w: 165, scale: 0.85, gap: -6, txt: 17, icon: 36, fillMs: 600, nearAt: 0.75,
+  near: "#2fc9b4", nearFoe: "#b63be0",
+  circleUrl: FORGE + "Animation/Ragnarok%20Online/efst_magiccircle__mc.webm",
+  circleW: 250, circleAlpha: 0.9, circleBright: 1.35, circleFeet: 4, circleHue: 268, circleInMs: 380, circleOutMs: 420, circleBreakMs: 550,
+  bodyScale: 1.6,           // a sprite drawn bigger than this (a boss) gets a wider circle
+  ringW: 230, ringRatio: 0.42, ringMs: 700,
+  shards: 16, shardMs: 750,
+  glow: 0xffb14d, glowDist: 13, glowMs: 1600, glowBright: 0.12,
+  kickPx: 26, kickMs: 500, crackMs: 250, breakMs: 1500, releaseMs: 500,
+  sfx: FORGE + "Sound/Beginspell.mp3", sfxVol: 0.6,
+};
+const EL_HUE = { fire: 28, ice: 198, air: 144, earth: 42, bolt: 290, light: 50, dark: 268, poison: 110 };
+
+const U = new Map();        // token id -> unit (the bar and circle of one Cast)
+const ghosts = new Set();   // units on their way out
+let _root = null, _tick = null, _on = false, _hidden = false, _mouse = null, _tip = null;
+
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const lerp = (a, b, u) => a + (b - a) * u;
+const bez = (x1, y1, x2, y2) => (t) => {
+  if (t <= 0) return 0; if (t >= 1) return 1;
+  let lo = 0, hi = 1, u = t;
+  for (let i = 0; i < 14; i++) { u = (lo + hi) / 2; if (3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u < t) lo = u; else hi = u; }
+  return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u;
+};
+const EASE = bez(0.25, 0.1, 0.25, 1), EASE_OUT = bez(0, 0, 0.58, 1), SHARD = bez(0.1, 0.7, 0.4, 1);
+
+// ── pure: what the bar shows ────────────────────────────────────────────────
+
+/** { pct 0..100, near, last } for a Cast's data. */
+export function barState(cast) {
+  const x = Math.max(1, Number(cast?.x) || 1), p = Math.max(0, Number(cast?.points) || 0);
+  const u = Math.min(1, p / x);
+  return { pct: 100 * u, near: u >= CB.nearAt - 1e-4, last: Number(cast?.turnsLeft) <= 1 };
+}
+export function turnsText(n) {
+  const v = Math.max(0, Math.floor(Number(n) || 0));
+  return `About ${v} ${v === 1 ? "turn" : "turns"} left`;
+}
+
+// CSS hue-rotate / brightness / grayscale as a PIXI colour matrix (PIXI's own hue() is another rotation).
+const MUL = (a, b) => { const o = new Array(9).fill(0); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) for (let k = 0; k < 3; k++) o[r * 3 + c] += a[r * 3 + k] * b[k * 3 + c]; return o; };
+const hueM = (deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [
+  0.213 + c * 0.787 - s * 0.213, 0.715 - c * 0.715 - s * 0.715, 0.072 - c * 0.072 + s * 0.928,
+  0.213 - c * 0.213 + s * 0.143, 0.715 + c * 0.285 + s * 0.140, 0.072 - c * 0.072 - s * 0.283,
+  0.213 - c * 0.213 - s * 0.787, 0.715 - c * 0.715 + s * 0.715, 0.072 + c * 0.928 + s * 0.072]; };
+const briM = (b) => [b, 0, 0, 0, b, 0, 0, 0, b];
+const GREY = [0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722];
+const to20 = (m) => [m[0], m[1], m[2], 0, 0, m[3], m[4], m[5], 0, 0, m[6], m[7], m[8], 0, 0, 0, 0, 0, 1, 0];
+function circleBase(element) {
+  const hue = EL_HUE[String(element ?? "").toLowerCase()];
+  const m = hue == null ? MUL(briM(1.2), GREY) : hueM(hue - CB.circleHue);   // no element: a pale circle
+  return MUL(briM(CB.circleBright), m);
+}
+
+// ── styles (the mockup's CSS) ───────────────────────────────────────────────
+
+function ensureRoot() {
+  if (_root?.isConnected) return _root;
+  if (!document.getElementById("fu-cast-style")) {
+    const st = document.createElement("style");
+    st.id = "fu-cast-style";
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+  _root = document.createElement("div");
+  _root.id = "fu-cast-root";
+  document.body.appendChild(_root);
+  registerHudSelector("#fu-cast-root");
+  return _root;
+}
+const CSS = `
+#fu-cast-root{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:59;--g2:#b7935a;transition:opacity .45s ease}
+#fu-cast-root.is-hidden{opacity:0}
+.fu-cb{position:fixed;transform:translate(-50%,-100%) scale(var(--s,1));transform-origin:50% 100%;width:${CB.w}px;font-family:"Signika","Segoe UI",system-ui,sans-serif;line-height:1.5;display:flex;align-items:flex-end;box-sizing:border-box;transition:opacity .25s}
+.fu-cb *{box-sizing:border-box}
+.fu-cb.in{animation:fucbin .38s cubic-bezier(.2,1.3,.4,1)}
+@keyframes fucbin{from{opacity:0;translate:0 14px}}
+.fu-cb .ic{position:relative;z-index:1;flex:none;width:${CB.icon}px;height:${CB.icon}px;margin-right:-5px;border:2px solid var(--g2);border-radius:7px;background:#000;overflow:hidden}
+.fu-cb .ic img{display:block;width:100%;height:100%;object-fit:cover;border:0;max-width:none}
+.fu-cb .tr{position:relative;height:13px;padding:2px;background:#0d0b09;border:1.5px solid var(--g2);border-radius:0 5px 5px 0;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.fu-cb.foe .ic,.fu-cb.foe .tr{border-color:#b3382a}
+.fu-cb .bd{flex:1;min-width:0}
+.fu-cb .nt{white-space:nowrap;color:#fff;font:700 ${CB.txt}px/1.15 "Signika","Segoe UI",system-ui,sans-serif;letter-spacing:.02em;padding-left:9px;margin-bottom:2px;position:relative;z-index:2;text-shadow:2px 0 0 #0e0a08,-2px 0 0 #0e0a08,0 2px 0 #0e0a08,0 -2px 0 #0e0a08,1.5px 1.5px 0 #0e0a08,-1.5px 1.5px 0 #0e0a08,1.5px -1.5px 0 #0e0a08,-1.5px -1.5px 0 #0e0a08,0 2px 4px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.6)}
+.fu-cb .fl{position:relative;width:0;height:100%;border-radius:2px;overflow:hidden;background:linear-gradient(180deg,#ffe6a0,#eda73a);box-shadow:0 0 6px rgba(255,180,70,.7);transition:width ${CB.fillMs}ms cubic-bezier(.3,.1,.2,1)}
+.fu-cb.foe .fl{background:linear-gradient(180deg,#ffb199,#dc4a33);box-shadow:0 0 6px rgba(240,80,50,.7)}
+.fu-cb .fl::before{content:"";position:absolute;inset:0;opacity:0;transition:opacity .45s;background:linear-gradient(180deg,#e6fffa,${CB.near})}
+.fu-cb.foe .fl::before{background:linear-gradient(180deg,#fbe3ff,${CB.nearFoe})}
+.fu-cb.near .fl::before{opacity:1}.fu-cb.near .fl{box-shadow:0 0 8px ${CB.near}}.fu-cb.foe.near .fl{box-shadow:0 0 8px ${CB.nearFoe}}
+.fu-cb .fl::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);translate:-100% 0}
+.fu-cb .fl.go::after{animation:fucbsheen ${CB.fillMs}ms linear}
+@keyframes fucbsheen{to{translate:100% 0}}
+.fu-cb.last .fl{animation:fucblp .6s infinite alternate}
+@keyframes fucblp{to{filter:brightness(1.35)}}
+.fu-cb.hold{animation:fucbjolt .45s}.fu-cb.hold .ic,.fu-cb.hold .tr{animation:fucbhd .8s}.fu-cb.hold .fl{animation:fucbhf .8s}.fu-cb.hold .nt{animation:fucbnh .8s}
+@keyframes fucbjolt{20%{translate:-6px 0}40%{translate:5px 0}60%{translate:-3px 0}}
+@keyframes fucbhd{15%{box-shadow:0 0 22px 5px #ffe9a8;border-color:#fff3c4}}
+@keyframes fucbhf{25%{filter:brightness(1.8)}}
+@keyframes fucbnh{20%{color:#ffe9a8}}
+.fu-cb.brk .nt{color:#ff9a8c}.fu-cb.brk .ic,.fu-cb.brk .tr{border-color:#b3261c}.fu-cb.brk .tr{background:#3b2020}.fu-cb.brk .ic img{filter:grayscale(1) brightness(.6)}
+.fu-cb.brk .fl{background:#8a1f16;box-shadow:none;width:0!important;transition-duration:.35s}.fu-cb.brk .fl::before{opacity:0}
+.fu-cb.brk{animation:fucbbk .25s}
+@keyframes fucbbk{25%{translate:-9px 0}60%{translate:8px 0;filter:brightness(2)}}
+.fu-cb .half{position:absolute;inset:-4px;display:flex;align-items:inherit}
+.fu-cb .half.a{clip-path:polygon(0 0,56% 0,44% 45%,55% 100%,0 100%);animation:fucbha 1s .25s cubic-bezier(.5,0,.9,.6) forwards}
+.fu-cb .half.b{clip-path:polygon(56% 0,100% 0,100% 100%,55% 100%,44% 45%);animation:fucbhb 1s .25s cubic-bezier(.5,0,.9,.6) forwards}
+@keyframes fucbha{20%{opacity:1;translate:-8px -4px}100%{translate:-34px 80px;rotate:-24deg;opacity:0}}
+@keyframes fucbhb{20%{opacity:1;translate:8px -4px}100%{translate:34px 80px;rotate:24deg;opacity:0}}
+.fu-cb.rel{animation:fucbrel ${CB.releaseMs}ms forwards}
+@keyframes fucbrel{40%{filter:brightness(2.4);scale:1.15}100%{opacity:0;scale:1.5 .4}}
+.fu-cb.gone{animation:fucbgone .3s forwards}
+@keyframes fucbgone{to{opacity:0}}
+.fu-cbtip{position:fixed;transform:translate(-50%,-100%);padding:5px 12px;border:2px solid var(--g2);border-radius:7px;background:linear-gradient(180deg,#f6f1e6,#ebe3d0);color:#3a3228;font:700 16px/1.5 "Signika","Segoe UI",system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 7px rgba(0,0,0,.6)}
+.fu-cbtip small{display:block;font-size:13px;font-weight:600;color:#5c5142}
+@media(prefers-reduced-motion:reduce){.fu-cb.last .fl{animation:none}}
+`;
+
+// ── bar ─────────────────────────────────────────────────────────────────────
+
+function buildBar(unit) {
+  const el = document.createElement("div");
+  el.className = `fu-cb${unit.foe ? " foe" : ""}`;
+  el.innerHTML = '<div class="ic"><img alt=""></div><div class="bd"><div class="nt"></div><div class="tr"><div class="fl"></div></div></div>';
+  const img = el.querySelector("img");
+  if (unit.cast.skillImg) img.src = unit.cast.skillImg; else img.remove();
+  el.querySelector(".nt").textContent = unit.cast.skillName ?? "Cast";
+  ensureRoot().appendChild(el);
+  return el;
+}
+function drawBar(unit, slide) {
+  const s = barState(unit.cast), fl = unit.el.querySelector(".fl");
+  if (!fl) return;
+  unit.el.classList.toggle("near", s.near);
+  unit.el.classList.toggle("last", s.last);
+  if (!slide) { fl.style.transitionDuration = "0s"; fl.style.width = `${s.pct}%`; void fl.offsetWidth; fl.style.transitionDuration = ""; return; }
+  if (fl.style.width === `${s.pct}%`) return;
+  fl.style.width = `${s.pct}%`;
+  fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
+}
+
+// ── start / update / end ────────────────────────────────────────────────────
+
+function begin(token, cast, { fresh = false } = {}) {
+  const old = U.get(token.id);
+  if (old) dispose(old);
+  const unit = {
+    token, cast, foe: Number(token.document?.disposition) === -1, el: null, t0: performance.now() - (fresh ? 0 : 1e6),
+    exit: null, spr: null, cont: null, front: null, filter: null, video: null, s: null, missing: 0, rings: [], shards: [], glow: null, glowAt: performance.now(),
+  };
+  U.set(token.id, unit);
+  unit.el = buildBar(unit);
+  drawBar(unit, false);
+  if (fresh) unit.el.classList.add("in");
+  makeCircle(unit).catch((e) => warn("[cast-bar] circle failed", e));
+  ensureTicker();
+  frame();
+  return unit;
+}
+
+async function makeCircle(unit) {
+  const prim = canvas?.primary;
+  if (!prim) return;
+  const cont = unit.cont = new PIXI.Container(), front = unit.front = new PIXI.Container();
+  cont.eventMode = front.eventMode = "none";
+  prim.addChild(cont); prim.addChild(front); prim.sortDirty = true;
+  const tex = await loadTexture(CB.circleUrl);
+  if (!tex || unit.dead || cont.destroyed) return;
+  const spr = new PIXI.Sprite(tex);
+  spr.anchor.set(0.5); spr.eventMode = "none"; spr.alpha = 0;
+  unit.base = circleBase(unit.cast.element);
+  unit.filter = new PIXI.ColorMatrixFilter();
+  unit.filter.matrix = to20(unit.base);
+  unit.filter.blendMode = PIXI.BLEND_MODES.SCREEN;
+  spr.filters = [unit.filter];
+  const vid = tex.baseTexture?.resource?.source;
+  if (vid?.tagName === "VIDEO") { vid.loop = true; vid.muted = true; unit.video = vid; vid.play?.()?.catch?.(() => {}); }
+  cont.addChild(spr);
+  unit.spr = spr;
+}
+
+function endure(unit) {
+  const el = unit.el;
+  el.classList.remove("in", "hold"); void el.offsetWidth; el.classList.add("hold");
+  setTimeout(() => el.classList.remove("hold"), 820);
+  if (!unit.cont) return;
+  const g = new PIXI.Graphics();
+  unit.cont.addChild(g);
+  unit.rings.push({ g, t0: performance.now() });
+}
+
+// 13×22 shard, white to ember (the mockup's clip-path polygon), baked once.
+let _shardTex = null;
+function shardTexture() {
+  if (_shardTex && !_shardTex.destroyed && !_shardTex.baseTexture?.destroyed) return _shardTex;
+  const cv = document.createElement("canvas"); cv.width = 26; cv.height = 44;
+  const g = cv.getContext("2d"), grad = g.createLinearGradient(0, 0, 0, 44);
+  grad.addColorStop(0, "#fff"); grad.addColorStop(1, "#ff7b5c");
+  g.fillStyle = grad; g.beginPath(); g.moveTo(13, 0); g.lineTo(26, 26.4); g.lineTo(10.4, 44); g.lineTo(0, 17.6); g.closePath(); g.fill();
+  return (_shardTex = PIXI.Texture.from(cv));
+}
+function shatter(unit) {
+  if (!unit.front) return;
+  for (let i = 0; i < CB.shards; i++) {
+    const a = Math.random() * 6.28, d = 70 + Math.random() * 90, sp = new PIXI.Sprite(shardTexture());
+    sp.anchor.set(0.5); sp.eventMode = "none";
+    unit.front.addChild(sp);
+    unit.shards.push({ sp, t0: performance.now(), dx: Math.cos(a) * d, dy: Math.sin(a) * d * 0.45 - 60, r: Math.random() * 500 * Math.PI / 180 });
+  }
+}
+
+/** how: "broken" | "fired" | "fizzled" | "ended" | "quiet" (a rewind / F5 took it away). */
+function end(unit, how) {
+  if (unit.exit) return;
+  U.delete(unit.token.id);
+  ghosts.add(unit);
+  const now = performance.now(), el = unit.el;
+  el.classList.remove("in", "hold", "last");
+  if (how === "broken") {
+    unit.exit = { kind: "brk", t0: now, ms: CB.breakMs };
+    el.classList.add("brk");
+    shatter(unit);
+    try { knockBattler(unit.token.document?.uuid, unit.foe ? -CB.kickPx : CB.kickPx, CB.kickMs); } catch (e) { warn("[cast-bar] knock threw", e); }
+    setTimeout(() => {
+      if (!el.isConnected) return;
+      const inner = el.innerHTML, h = el.offsetHeight;
+      el.replaceChildren();
+      for (const k of ["a", "b"]) { const q = document.createElement("div"); q.className = `half ${k}`; q.innerHTML = inner; el.append(q); }
+      el.style.height = `${h}px`;
+    }, CB.crackMs);
+  } else {
+    unit.exit = { kind: "out", t0: now, ms: how === "quiet" ? 320 : CB.releaseMs };
+    el.classList.add(how === "fired" ? "rel" : "gone");
+  }
+  ensureTicker();
+}
+
+function dispose(unit) {
+  if (unit.dead) return;
+  unit.dead = true;
+  if (U.get(unit.token?.id) === unit) U.delete(unit.token.id);
+  ghosts.delete(unit);
+  dropGlow(unit);
+  try { unit.el?.remove(); } catch { /* gone */ }
+  for (const o of [unit.cont, unit.front]) { try { o?.parent?.removeChild(o); o?.destroy({ children: true }); } catch { /* gone */ } }
+  try { unit.filter?.destroy?.(); } catch { /* gone */ }
+  const vid = unit.video;
+  if (vid && ![...U.values(), ...ghosts].some((q) => q.video === vid)) { try { vid.pause(); } catch { /* */ } }
+}
+
+// ── the caster's glow (PIXI filters on the token mesh; the turn glow wins) ──
+
+function makeGlow() {
+  const F = PIXI?.filters ?? {};
+  const out = [];
+  let glow = null, bright = null;
+  try { if (typeof F.GlowFilter === "function") { glow = new F.GlowFilter({ distance: CB.glowDist, outerStrength: 0, innerStrength: 0, color: CB.glow, quality: 0.3 }); glow.padding = CB.glowDist + 4; } } catch (e) { warn("[cast-bar] GlowFilter failed", e); }
+  try { bright = new PIXI.ColorMatrixFilter(); } catch { /* */ }
+  if (bright) out.push(bright);
+  if (glow) out.push(glow);
+  return { glow, bright, list: out };
+}
+globalThis.__fuShaderPrewarm?.register?.("cast-bar-glow", () => makeGlow().list);
+function dropGlow(unit) {
+  const mesh = unit.token?.mesh, g = unit.glow;
+  unit.glow = null;
+  if (!g || !mesh || mesh.destroyed || !mesh.filters) return;
+  const rest = mesh.filters.filter((f) => !g.list.includes(f));
+  mesh.filters = rest.length ? rest : null;
+}
+function drawGlow(unit, now) {
+  const mesh = unit.token.mesh;
+  if (!mesh || mesh.destroyed) return;
+  if (_hidden || unit.token.id === turnGlowTokenId()) { if (unit.glow) dropGlow(unit); return; }
+  unit.glow ??= makeGlow();
+  const have = mesh.filters ?? [], g = unit.glow;
+  if (!g.list.every((f) => have.includes(f))) mesh.filters = [...have.filter((f) => !g.list.includes(f)), ...g.list];
+  const u = 0.5 - 0.5 * Math.cos(2 * Math.PI * (now - unit.glowAt) / CB.glowMs);
+  if (g.glow) g.glow.outerStrength = 1.6 * u;
+  if (g.bright) g.bright.matrix = to20(briM(1 + CB.glowBright * u));
+}
+
+// ── every frame ─────────────────────────────────────────────────────────────
+
+function copyKeys(o, mesh, dz) {
+  const z = (mesh.zIndex ?? 0) + dz;
+  if (o.elevation !== mesh.elevation || o.sortLayer !== mesh.sortLayer || o.sort !== mesh.sort || o.zIndex !== z) {
+    o.elevation = mesh.elevation; o.sortLayer = mesh.sortLayer; o.sort = mesh.sort; o.zIndex = z;
+    if (canvas.primary) canvas.primary.sortDirty = true;
+  }
+}
+function rectOf(token) {
+  const mesh = token?.mesh, prim = canvas?.primary;
+  if (!mesh || mesh.destroyed || !prim) return null;
+  try {
+    const b = mesh.getBounds(false);
+    if (!b || !(b.width > 0) || !(b.height > 0)) return null;
+    const tl = prim.worldTransform.applyInverse(new PIXI.Point(b.x, b.y));
+    const br = prim.worldTransform.applyInverse(new PIXI.Point(b.x + b.width, b.y + b.height));
+    return { b, h: br.y - tl.y, cx: (tl.x + br.x) / 2, feet: br.y };
+  } catch { return null; }
+}
+// How far the battlefield shrinks this unit: its drawn height over its own height on the grid.
+function depthOf(token, R) {
+  try {
+    const own = token.texture, mesh = token.mesh, d = token.document.texture;
+    if (!own?.valid) return 1;
+    const { width, height } = token.getSize();
+    const k = Math.min(width / own.width, height / own.height) * Math.abs(d?.scaleY ?? 1);
+    const s = R.h / (mesh.texture.height * k);
+    return s > 0.2 && s < 4 ? s : 1;
+  } catch { return 1; }
+}
+// A long flick (bounce, squash, a pose swap) must not shake the bar: heights are eased.
+const ease1 = (prev, next, k = 0.14) => (prev == null || Math.abs(next - prev) > prev * 0.6 ? next : prev + (next - prev) * k);
+
+const shown = (t) => !!(t && !t.destroyed && t.visible && t.mesh && !t.mesh.destroyed);
+
+function drawUnit(unit, now) {
+  const { token } = unit;
+  const live = canvas?.tokens?.get?.(token.id);
+  if (!live || live.destroyed) { if (++unit.missing > 30 || unit.exit) dispose(unit); else unit.el.style.opacity = "0"; return; }
+  unit.missing = 0;
+  if (live !== token) unit.token = live;
+  if (unit.exit && now - unit.exit.t0 >= unit.exit.ms) { dispose(unit); return; }
+  const t = unit.token, R = rectOf(t), vis = shown(t) && !!R;
+  unit.el.style.opacity = vis ? "" : "0";
+  if (unit.cont) unit.cont.visible = unit.front.visible = vis && !_hidden;
+  if (!vis) return;
+
+  const s = unit.s = ease1(unit.s, depthOf(t, R));
+  unit.h = ease1(unit.h, R.h);
+  const zoom = canvas.stage?.scale?.x || 1, view = canvas.app.view.getBoundingClientRect();
+  // The top of the head: up from the feet by the eased height, in client px.
+  const px = R.b.height / R.h;
+  const u = zoom * ((canvas.grid?.size || CB.grid) / CB.grid);
+  unit.el.style.left = `${view.left + R.b.x + R.b.width / 2}px`;
+  unit.el.style.top = `${view.top + R.b.y + R.b.height - unit.h * px - CB.gap * u}px`;
+  unit.el.style.setProperty("--s", String(CB.scale * u));
+  unit.el.style.zIndex = String(Math.round(R.feet / 20));
+
+  if (!unit.exit) drawGlow(unit, now); else if (unit.glow) dropGlow(unit);
+
+  if (!unit.cont) return;
+  copyKeys(unit.cont, t.mesh, -Z_EPS); copyKeys(unit.front, t.mesh, Z_EPS);
+  const g = (canvas.grid?.size || CB.grid) / CB.grid;
+  const size = Math.max(1, (t.getSize().width / (CB.grid * g)) * Math.abs(t.document.texture?.scaleY ?? 1) / CB.bodyScale);
+  if (unit.spr) {
+    let sx = 1, sy = 1, al = CB.circleAlpha, m = unit.base;
+    const inU = EASE_OUT(clamp01((now - unit.t0) / CB.circleInMs));
+    sx = sy = lerp(0.55, 1, inU); al *= inU;
+    if (unit.exit?.kind === "out") {
+      const k = EASE(clamp01((now - unit.exit.t0) / CB.circleOutMs));
+      sx = sy = lerp(1, 1.15, k); al = CB.circleAlpha * (1 - k);
+    } else if (unit.exit?.kind === "brk") {
+      const k = clamp01((now - unit.exit.t0) / CB.circleBreakMs);
+      al = CB.circleAlpha * (1 - EASE(k));
+      if (k < 0.2) { const e = EASE(k / 0.2); sx = sy = lerp(1, 1.1, e); m = MUL(briM(lerp(1, 3, e)), MUL(hueM(80 * e), unit.base)); }
+      else if (k < 0.45) { const e = EASE((k - 0.2) / 0.25); sx = lerp(1.1, 0.96, e); sy = lerp(1.1, 0.9, e); }
+      else { const e = EASE((k - 0.45) / 0.55); sx = lerp(0.96, 1.7, e); sy = lerp(0.9, 1.3, e); }
+      if (k >= 0.2) m = k < 0.6 ? MUL(briM(3), MUL(hueM(80), unit.base)) : MUL(briM(0.6), MUL(GREY, unit.base));
+    }
+    const sp = unit.spr, tw = sp.texture?.orig?.width || 1, th = sp.texture?.orig?.height || 1;
+    const w = CB.circleW * g * s * size;
+    sp.width = w * sx; sp.height = w * (th / tw) * sy;
+    sp.position.set(R.cx, R.feet - CB.circleFeet * g);
+    sp.alpha = al;
+    if (unit.filter) unit.filter.matrix = to20(m);
+  }
+  for (const r of [...unit.rings]) {
+    const k = (now - r.t0) / CB.ringMs;
+    if (k >= 1) { try { r.g.destroy(); } catch { /* */ } unit.rings.splice(unit.rings.indexOf(r), 1); continue; }
+    const e = EASE_OUT(k), sc = lerp(0.3, 1.15, e), w = CB.ringW * g * s * size * sc / 2, h = w * CB.ringRatio;
+    r.g.clear();
+    for (const [lw, al] of [[23, 0.10], [15, 0.18], [9, 0.28]]) { r.g.lineStyle(lw * sc * g, 0xffd56a, al); r.g.drawEllipse(0, 0, w, h); }
+    r.g.lineStyle(5 * sc * g, 0xffeeb0, 1); r.g.drawEllipse(0, 0, w, h);
+    r.g.alpha = 1 - e;
+    r.g.position.set(R.cx, R.feet - CB.circleFeet * g);
+  }
+  for (const q of unit.shards) {
+    const k = clamp01((now - q.t0) / CB.shardMs), e = SHARD(k);
+    q.sp.visible = k < 1;
+    q.sp.width = 13 * g; q.sp.height = 22 * g;
+    q.sp.position.set(R.cx + (q.dx * e + 6) * g, R.feet + (q.dy * e + 5) * g);
+    q.sp.rotation = q.r * e; q.sp.alpha = 1 - e;
+  }
+}
+
+function frame() {
+  if (!U.size && !ghosts.size) { stopTicker(); hideTip(); return; }
+  const now = performance.now();
+  for (const unit of [...U.values(), ...ghosts]) {
+    try { drawUnit(unit, now); } catch (e) { warn("[cast-bar] draw failed", e); dispose(unit); }
+  }
+  drawTip();
+}
+function ensureTicker() {
+  if (_tick || !canvas?.app?.ticker) return;
+  _tick = () => frame();
+  canvas.app.ticker.add(_tick, null, PIXI.UPDATE_PRIORITY.LOW);
+  window.addEventListener("pointermove", onMove, { passive: true });
+}
+function stopTicker() {
+  if (!_tick) return;
+  try { canvas.app.ticker.remove(_tick); } catch { /* gone */ }
+  _tick = null;
+  window.removeEventListener("pointermove", onMove);
+}
+
+// ── hover: the name and about how long (the bar never blocks a click) ───────
+
+function onMove(e) { _mouse = e.target?.closest?.("#board, canvas, #hud, body > #interface") || e.target === document.body ? { x: e.clientX, y: e.clientY } : null; }
+function hideTip() { if (_tip) { _tip.remove(); _tip = null; } }
+function drawTip() {
+  let hit = null;
+  if (_mouse && !_hidden) {
+    for (const unit of U.values()) {
+      if (unit.el.style.opacity === "0") continue;
+      for (const part of unit.el.querySelectorAll(".ic, .tr")) {
+        const r = part.getBoundingClientRect();
+        if (_mouse.x >= r.left && _mouse.x <= r.right && _mouse.y >= r.top && _mouse.y <= r.bottom) { hit = unit; break; }
+      }
+      if (hit) break;
+    }
+  }
+  if (!hit) { hideTip(); return; }
+  if (!_tip) { _tip = document.createElement("div"); _tip.className = "fu-cbtip"; _tip.append(document.createElement("span"), document.createElement("small")); ensureRoot().appendChild(_tip); }
+  const name = hit.cast.skillName ?? "Cast", left = turnsText(hit.cast.turnsLeft);
+  if (_tip.firstChild.textContent !== name) _tip.firstChild.textContent = name;
+  if (_tip.lastChild.textContent !== left) _tip.lastChild.textContent = left;
+  const r = hit.el.getBoundingClientRect();
+  _tip.style.left = `${r.left + r.width / 2}px`;
+  _tip.style.top = `${r.top - 4}px`;
+  _tip.style.zIndex = "9999";
+}
+
+// ── the Active Effect ───────────────────────────────────────────────────────
+
+function actorOf(effect) {
+  const p = effect?.parent;
+  return p?.documentName === "Actor" ? p : null;
+}
+const inScope = (t) => !!t?.document?.flags?.[NS]?.directorSpawned;
+const tokensOf = (actor) => {
+  try { return (actor.getActiveTokens?.(true) ?? []).filter((t) => inScope(t)); } catch { return []; }
+};
+const muted = () => { try { return !!globalThis.FUCompanion?.api?.vfxSuppressed?.(); } catch { return false; } };
+const beginSound = () => { if (!muted()) playSfx(CB.sfx, CB.sfxVol); };
+
+function onCreate(effect, options) {
+  if (!isCastEffect(effect)) return;
+  const actor = actorOf(effect), cast = castOf(actor);
+  if (!actor || !cast || cast.firing) return;
+  const fresh = !options?.keepId;                    // a rewind puts it back as it was
+  const toks = tokensOf(actor);
+  for (const t of toks) begin(t, cast, { fresh });
+  if (toks.length && fresh) beginSound();
+}
+function onUpdate(effect, change) {
+  if (!isCastEffect(effect)) return;
+  const actor = actorOf(effect), cast = castOf(actor);
+  if (!actor || !cast) return;
+  const ch = change?.flags?.[NS]?.cast ?? {};
+  let accelerated = false;
+  for (const t of tokensOf(actor)) {
+    let unit = U.get(t.id);
+    if (cast.firing) { if (unit) end(unit, "fired"); continue; }
+    if (!unit) unit = begin(t, cast);
+    const prev = unit.cast;
+    unit.cast = cast;
+    drawBar(unit, true);
+    if ("boost" in ch && Number(cast.boost) > Number(prev?.boost ?? 0)) accelerated = true;
+    if ("endured" in ch && Number(cast.endured) > Number(prev?.endured ?? 0)) endure(unit);
+  }
+  if (accelerated) beginSound();
+}
+function onDelete(effect, options) {
+  if (!isCastEffect(effect)) return;
+  const actor = actorOf(effect);
+  if (!actor) return;
+  for (const t of tokensOf(actor)) { const unit = U.get(t.id); if (unit) end(unit, options?.fuCast ?? "quiet"); }
+}
+
+function rescan() {
+  for (const unit of [...U.values(), ...ghosts]) dispose(unit);
+  for (const t of canvas?.tokens?.placeables ?? []) {
+    if (!inScope(t) || !t.actor) continue;
+    const cast = castOf(t.actor);
+    if (cast && !cast.firing) begin(t, cast);
+  }
+}
+
+/** Every client, from director-boot's ready hook. */
+export function initCastBar() {
+  if (_on) return;
+  _on = true;
+  const safe = (fn, name) => (...a) => { try { fn(...a); } catch (e) { warn(`[cast-bar] ${name} threw`, e); } };
+  Hooks.on("createActiveEffect", safe(onCreate, "create"));
+  Hooks.on("updateActiveEffect", safe(onUpdate, "update"));
+  Hooks.on("deleteActiveEffect", safe(onDelete, "delete"));
+  Hooks.on("deleteToken", safe((doc) => { const u = U.get(doc?.id); if (u) dispose(u); }, "deleteToken"));
+  Hooks.on("drawToken", safe((t) => {
+    if (U.has(t.id) || !inScope(t) || !t.actor) return;
+    const cast = castOf(t.actor);
+    if (cast && !cast.firing) begin(t, cast);
+  }, "drawToken"));
+  Hooks.on("canvasTearDown", safe(() => { for (const u of [...U.values(), ...ghosts]) dispose(u); stopTicker(); hideTip(); }, "tearDown"));
+  Hooks.on("canvasReady", () => setTimeout(safe(rescan, "rescan"), 250));
+  Hooks.on(DRAWN_HOOK, () => { if (U.size || ghosts.size) frame(); });
+  Hooks.on("fuBattleMarksHidden", (hidden) => { _hidden = !!hidden; _root?.classList.toggle("is-hidden", _hidden); });
+  if (canvas?.ready) safe(rescan, "rescan")();
+  setTimeout(() => preloadSfx([CB.sfx]).catch(() => {}), 4000);
+  globalThis.FUCompanion = globalThis.FUCompanion || {};
+  globalThis.FUCompanion.api = globalThis.FUCompanion.api || {};
+  globalThis.FUCompanion.api.castBar = { rescan, units: () => [...U.values()].map((u) => ({ id: u.token.id, cast: u.cast, circle: !!u.spr, cls: u.el.className, s: u.s })), ghosts: () => ghosts.size };
+  log("[cast-bar] installed");
+}

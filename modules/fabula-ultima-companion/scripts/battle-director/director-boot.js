@@ -14,6 +14,7 @@
 // the full v1 scope + caveats.
 
 import { castReactor, endAllCasts } from "./cast-x.js";
+import { initCastBar } from "./cast-bar.js";
 import { log, warn } from "./logger.js";
 import { clearBattleRecord } from "./director-battle-log.js";
 import { gradeTallyReactor, clearTally } from "./battle-grade/grade-tally.js";
@@ -2123,6 +2124,10 @@ Hooks.once("ready", () => {
   // Symbolist: the symbols' API / socket and the glyph a bearer carries over its head.
   try { initSymbols(); initSymbolMark(); }
   catch (e) { warn("initSymbols on ready threw", e); }
+
+  // Cast X: the bar, the magic circle and the sound of a Cast, from its effect's own replication.
+  try { initCastBar(); }
+  catch (e) { warn("initCastBar on ready threw", e); }
 
   // Camera Authority — our own bounding box + sidebar-aware framing. Installs
   // a single _constrainView wrapper; no-ops on scenes LockView still owns.

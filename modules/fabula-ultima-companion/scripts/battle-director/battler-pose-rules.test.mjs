@@ -51,6 +51,15 @@ t("preload list = distinct declared pose art, no idle/walk", () => {
 });
 
 console.log("markers");
+t("casting pose only with its own art, under KO and Stunned, over Guard", () => {
+  const cast = { name: "Casting", flags: { [NS]: { cast: { x: 10 } } } };
+  const g = { name: "Guard", flags: { core: { statusId: "guard" } } };
+  assert.equal(lastingPose([cast]), "idle");
+  assert.equal(lastingPose([cast], { castingArt: true }), "casting");
+  assert.equal(lastingPose([cast, g], { castingArt: true }), "casting");
+  assert.equal(lastingPose([cast, { flags: { [NS]: { bdDefeated: true } } }], { castingArt: true }), "ko");
+  assert.equal(poseSrc({ sprite_attack: "a" }, "casting"), null);
+});
 const ko = { name: "KO", flags: { [NS]: { bdDefeated: true } } };
 const guard = { name: "Guard", statuses: new Set(["guard"]), flags: { core: { statusId: "guard" } } };
 const crisis = { name: "Crisis", flags: { [NS]: { bdCrisis: true } } };
