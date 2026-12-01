@@ -26,10 +26,10 @@ function reticle(pt, { r0 = 120, r1 = 34, ms = 700, rgb = BB_RED, hold = 160 } =
 // the guard that gives way: a shield = the pixelfx guard dome in front of the body; armour = the body flashes pale. Hairline
 // cracks run over it; the returned function throws the shards.
 function guardBreak(t, { rgb = "200,214,232", shield = false, n = 18 } = {}) { const c0 = center(t), R = hgt(t) * .26, at = { x: c0.x + (shield ? face(t) * wid(t) * .3 : 0), y: c0.y };
-  if (shield) bbFx("bb_shield", { x: OX(t), y: OY(t) - 4 }, t, 1.25); else flashActor(t, "#ffe7bd", 360).catch(() => {});
+  let dome = null; if (shield) dome = bbFx("bb_shield", { x: OX(t), y: OY(t) - 4 }, t, 1.25); else flashActor(t, "#ffe7bd", 360).catch(() => {});
   const segs = Array.from({ length: 6 }, () => [rnd(0, Math.PI * 2), rnd(.5, 1), rnd(-.5, .5)]);
   addP("hit", { x: at.x, y: at.y, life: 420, draw: (c, p, u) => { const k = Math.min(1, u * 2.4); c.strokeStyle = `rgba(255,255,255,${u > .7 ? (1 - u) / .3 : 1})`; c.lineWidth = 2.5;
     for (const [an, L, b] of segs) { const r = R * L * k; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + Math.cos(an) * r * .5, p.y + Math.sin(an) * r * .5); c.lineTo(p.x + Math.cos(an + b) * r, p.y + Math.sin(an + b) * r); c.stroke(); } } });
-  return () => shards("hit", at, rgb, n, .75); }
+  return () => { if (dome) dome.stop(90); shards("hit", at, rgb, n, .75); }; }
 // a standing tapered blade of wind (the approved tapered stroke), for fly()
 const windBlade = (L, w, rgb) => (c, p) => { c.rotate(-p.ang); for (let k = 2; k >= 0; k--) { const ox = -k * 16 * Math.sign(Math.cos(p.ang) || 1), a = 1 - k * .33; c.fillStyle = `rgba(${rgb},${.22 * a})`; bladePoly(c, ox - L * .12, -L / 2, ox + L * .06, L / 2, w * 2.4); c.fillStyle = `rgba(${rgb},${.85 * a})`; bladePoly(c, ox - L * .12, -L / 2, ox + L * .06, L / 2, w); if (!k) { c.fillStyle = "rgba(255,255,255,.95)"; bladePoly(c, ox - L * .12, -L / 2, ox + L * .06, L / 2, w * .3); } } };
