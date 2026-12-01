@@ -2,7 +2,7 @@
 // Every number a reviewer may want is in `tune`. Reactions (Counterattack, Crossfire) play alone: the attack around them is
 // the game's. No floating text: status words are the game's own number / status display.
 
-def("counter", { changes: [{ id: "v3-counter", re: "Decrease the drama: remove screen dim + speed line", text: "Both are gone, and so is the dim slider. The half step now uses DashA." }], foes: 1, who: "blanche", boss: "wm", name: "Counterattack", icon: "i_counter", tag: "Passive · reaction, then a free attack",
+def("counter", { changes: [{ id: "v4-dash", re: "DashA sfx plays twice", text: "It plays once now, on the half step. The second one was only in the stand-in attack; the game's normal attack has no run-up sound." }, { id: "v3-counter", re: "Decrease the drama: remove screen dim + speed line", text: "Both are gone, and so is the dim slider. The half step now uses DashA." }], foes: 1, who: "blanche", boss: "wm", name: "Counterattack", icon: "i_counter", tag: "Passive · reaction, then a free attack",
   intro: "The enemy's swing has finished. The fighter turns the blow aside (they were hit) or slips past it (it missed), a glint runs up the blade, and the answer is coming. The free attack then plays its own weapon animation.",
   rules: "Only the opening ships. The enemy's swing before it and the attack after it are stand-ins here.",
   tune: [TO("take", "The enemy's attack", ["Hit: turned aside", "Missed: sidestep"], 0), T("stop", "Freeze on the clash (ms)", 140, 0, 400, 10), T("glint", "Glint time (ms)", 420, 150, 900, 10), T("slip", "Step distance (px)", 46, 10, 120, 2), T("parts", "Particle density (%)", 100, 0, 250, 10)],

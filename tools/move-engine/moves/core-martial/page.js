@@ -52,7 +52,7 @@ function build({ out, version = "test", publish = false } = {}) {
   rep("<title>Nox Legion Actions</title>", "<title>Core Martial Animations</title>");
   rep(/<div class="eyebrow">[^<]*<\/div>/, `<div class="eyebrow">Core book skills · mockup ${version}</div>`);
   rep("<h1>Nox Legion Actions</h1>", "<h1>Weaponmaster and Sharpshooter</h1>");
-  rep(/<p>Every active move[^]*?<\/p>/, `<p>Round 3: three small changes, the other eight are approved and frozen. Each move replaces the normal attack, so there is one run-up and one strike. The first sliders pick the choice, the weapon and the result (all hit, one missed, critical, all miss). Approve each entry, write a note, pause anywhere to comment, then press Send feedback. Blanche and Zarg stand in for whoever learns the skill.</p>`);
+  rep(/<p>Every active move[^]*?<\/p>/, `<p>Round 4: one sound fix in Counterattack, the other ten are approved and frozen. Each move replaces the normal attack, so there is one run-up and one strike. The first sliders pick the choice, the weapon and the result (all hit, one missed, critical, all miss). Approve each entry, write a note, pause anywhere to comment, then press Send feedback. Blanche and Zarg stand in for whoever learns the skill.</p>`);
   rep("Valley_Battlemap004 · 3D stage", "Valley_Battlemap001 · 3D stage");
   rep(`<p class="muted" style="margin:0">Damage, heal and MP numbers are the game's own look. The real scripts won't draw text.</p>`, `<p class="muted" style="margin:0">Numbers, MISS and the HUD are the game's own look. The animations draw no text.</p>`);
   rep(/\.num \{[^\n]*\}\n\.num\.heal \{[^\n]*\}\n/, "");
