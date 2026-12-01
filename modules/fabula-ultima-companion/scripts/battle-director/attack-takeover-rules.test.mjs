@@ -22,7 +22,8 @@ eq("bladestorm, nothing hit still plays", planTakeover([c("s", STORM)], { ...M, 
 eq("barrage + warning", planTakeover([c("w", WARN, { picks: [0, 2], hits: 2 }), c("r", BARR)], R), { mode: "takeover", windup: "barrage", windup2: null, strike: "warning", losers: [], takes: { warning: ["shaken", "mp"] } });
 eq("breach + bone: list order, not click order", planTakeover([c("b", BONE, { picks: [0], hits: 1 }), c("x", BREACH, { hits: 1 }), c("x", BREACH, { picks: [2], hits: 1 })], M),
   { mode: "takeover", windup: null, windup2: null, strike: "breach", losers: ["bone"], takes: { breach: ["expose"], bone: ["dazed"] } });
-eq("breach without a pick", planTakeover([c("x", BREACH, { hits: 1 })], M), null);
+eq("breach without a pick (menu declined)", planTakeover([c("x", BREACH, { hits: 1 })], M), null);
+eq("breach accepted, no pick recorded (autopilot)", planTakeover([c("x", BREACH, { hits: 1 }), c("x", BREACH, { hits: 1, asked: true })], M).takes, { breach: ["shield"] });
 eq("tempest + bone", [planTakeover([c("t", TEMP), c("b", BONE, { picks: [0], hits: 1 })], M)].map((p) => [p.strike, p.losers])[0], ["bone", ["tempest"]]);
 eq("tempest on two", planTakeover([c("t", TEMP)], { ...M, targetCount: 2 }), null);
 eq("tempest missing still plays", planTakeover([c("t", TEMP)], { ...M, anyHit: false }).strike, "tempest");

@@ -46,7 +46,7 @@ async function carriersOf(ar) {
   };
   for (const c of ar.acceptedCardReactions ?? []) {
     if (c?.carrierKind && c.carrierKind !== "item") continue;
-    await add(c.carrierUuid, { picks: c.chosenMenuPicks ?? null, reactorTokenUuid: c.reactorTokenUuid ?? null, reactorActorUuid: c.reactorActorUuid ?? null,
+    await add(c.carrierUuid, { picks: c.chosenMenuPicks ?? null, asked: c.mode !== "force" && c.mode !== "on", reactorTokenUuid: c.reactorTokenUuid ?? null, reactorActorUuid: c.reactorActorUuid ?? null,
       hits: Array.isArray(c.appliesToTargetUuids) ? c.appliesToTargetUuids.length : null });
   }
   for (const c of ar.acceptedAddTargets ?? []) await add(c.carrierUuid, {});

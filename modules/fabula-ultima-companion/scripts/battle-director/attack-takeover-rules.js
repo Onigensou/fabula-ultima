@@ -43,7 +43,7 @@ export function takeNames(takes, picks) {
 }
 
 /**
- * carriers: [{ id, takeover, picks, hits, reactorTokenUuid }] — hits: how many targets
+ * carriers: [{ id, takeover, picks, hits, asked, reactorTokenUuid }] — asked: the player accepted a pill; hits: how many targets
  *   the candidate applies to (null = not hit-gated). The same id may appear twice
  *   (Breach: a force row and a menu row); they merge.
  * attack: { targetCount, range, anyHit, chain, ownCinematic }
@@ -56,10 +56,13 @@ export function planTakeover(carriers, attack = {}) {
   for (const c of carriers ?? []) {
     const t = c?.takeover; if (!t) continue;
     const have = by.get(c.id);
-    if (!have) { by.set(c.id, { t, names: takeNames(t.takes, c.picks), hits: c.hits ?? null, reactorTokenUuid: c.reactorTokenUuid ?? null, n: by.size }); continue; }
+    if (!have) { by.set(c.id, { t, names: takeNames(t.takes, c.picks), hits: c.hits ?? null, asked: c.asked === true, reactorTokenUuid: c.reactorTokenUuid ?? null, n: by.size }); continue; }
+    have.asked = have.asked || c.asked === true;
     have.names = [...have.names, ...takeNames(t.takes, c.picks)];
     have.hits = have.hits == null ? c.hits ?? null : c.hits == null ? have.hits : Math.max(have.hits, c.hits);
   }
+  // an accepted menu move with no recorded pick (autopilot, sim): RESOLVE takes the first option, so does the show
+  for (const e of by.values()) if (e.asked && e.t.takes.length && !e.names.length) e.names = [e.t.takes[0]];
   const ok = [...by.values()].filter(({ t, names, hits }) => {
     if (t.range && attack.range && t.slot !== "interrupt" && !lc(attack.range).startsWith(t.range.slice(0, 4))) return false;
     if (t.single && attack.targetCount !== 1) return false;
