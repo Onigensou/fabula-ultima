@@ -86,10 +86,6 @@ export function addPoints(points, share, speedPct, flat = 0) {
 
 export const isFull = (points, x) => num(points) >= num(x) - EPS;
 
-/** Would activating now fire it? (the turn's own share, then the +5) */
-export function wouldDetonate({ points, x, share, speedPct }) {
-  return isFull(addPoints(points, share, speedPct, ACCELERATE_POINTS), x);
-}
 
 /** "About N turns left" on the bar. `turnsLeft` = turns still to START this round. */
 export function turnsLeftEstimate({ points, x, left, turnsLeft, turnsPerRound, speedPct = 100 }) {

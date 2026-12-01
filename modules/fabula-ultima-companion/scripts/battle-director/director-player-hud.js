@@ -1362,7 +1362,7 @@ function paintTake(card) {
   take.querySelector(".why").textContent = s.on ? "" : (s.why ?? "");
   // Cast X: the turn would be spent on the bar.
   const feed = s.on && _takeTurn?.actorId === card.el.dataset.actorId ? _takeTurn.castFeed : null;
-  const takeLabel = feed === "detonate" ? "Detonate" : feed === "accelerate" ? "Accelerate" : "Take Turn";
+  const takeLabel = feed ? "Accelerate" : "Take Turn";
   const lab = take.querySelector(".lab");
   if (lab && lab.textContent !== takeLabel) lab.textContent = takeLabel;
   take.setAttribute("aria-label", s.on ? takeLabel : `${takeLabel}: ${s.why ?? ""}`);

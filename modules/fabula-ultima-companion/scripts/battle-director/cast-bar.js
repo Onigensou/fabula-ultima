@@ -35,8 +35,8 @@ const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
 /** The approved numbers. */
 export const CB = {
   grid: 110,
-  w: 165, scale: 0.85, gap: -6, txt: 17, icon: 36, fillMs: 600, nearAt: 0.75,
-  near: "#2fc9b4", nearFoe: "#b63be0",
+  w: 165, scale: 0.85, gap: -6, txt: 17, icon: 36, fillMs: 1350, nearAt: 0.75,
+  near: "#00ffff", nearFoe: "#ff0000",
   circleUrl: FORGE + "Animation/Ragnarok%20Online/efst_magiccircle__mc.webm",
   circleW: 250, circleAlpha: 0.9, circleBright: 1.35, circleFeet: 4, circleHue: 268, circleInMs: 380, circleOutMs: 420, circleBreakMs: 550,
   bodyScale: 1.6,           // a sprite drawn bigger than this (a boss) gets a wider circle

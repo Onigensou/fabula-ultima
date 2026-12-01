@@ -141,8 +141,8 @@ function spawnPicker({ director, entries, onPick, combatId }) {
     pill.className = `pill side-${e.side}`;
     pill.dataset.combatantId = e.combatantId;
     const label = document.createElement("span");
-    label.textContent = e.castFeed === "detonate" ? "Detonate" : e.castFeed === "accelerate" ? "Accelerate" : "Take Action";
-    if (e.castFeed) pill.classList.add(`cast-${e.castFeed}`);
+    label.textContent = e.castFeed ? "Accelerate" : "Take Action";
+    if (e.castFeed) pill.classList.add("cast-accelerate");
     const tag = document.createElement("span");
     tag.className = "director-tag";
     tag.textContent = e.name ?? "";

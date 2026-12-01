@@ -26,7 +26,7 @@ import { getBlockedActionLabels } from "./snapshot.js";
 import {
   FLAG_NS, SPEED_KEY, FOCUS_KEY, POINTS_PER_FREE_ROUND, POINTS_PER_ROUND, ACCELERATE_POINTS,
   addPoints, castCheck, castCheckDL, castSpeed, castTimeOf, damageOfInstance, isFull, newClock,
-  rollDie, sumChanges, syncClock, takeRest, takeTurn, turnsLeftEstimate, wouldDetonate,
+  rollDie, sumChanges, syncClock, takeRest, takeTurn, turnsLeftEstimate,
 } from "./cast-x-rules.js";
 
 export { castTimeOf } from "./cast-x-rules.js";
@@ -116,14 +116,10 @@ function estimateFor(dc, actor, x, points) {
   return turnsLeftEstimate({ points, x, left: clock.left, turnsLeft, turnsPerRound: turnsPerRound(dc), speedPct: castSpeedOf(actor) });
 }
 
-/** "accelerate" | "detonate" when taking this combatant's turn now feeds a Cast, else null. */
+/** "accelerate" when taking this combatant's turn now feeds a Cast, else null. */
 export function turnFeedsCast(dc, combatant) {
   const actor = actorOfCombatant(combatant);
-  const cast = castOf(actor);
-  if (!dc || !cast) return null;
-  const clock = clockOf(dc);
-  const share = clock.open ? 0 : clock.left / Math.max(1, turnsLeftThisRound(dc));
-  return wouldDetonate({ points: cast.points, x: cast.x, share, speedPct: castSpeedOf(actor) }) ? "detonate" : "accelerate";
+  return dc && castOf(actor) ? "accelerate" : null;
 }
 
 /** TURN_END: the next TURN_START pays again. */

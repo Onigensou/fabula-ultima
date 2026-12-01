@@ -55,7 +55,7 @@ test("the design example: Cast 10, declared third of eight", () => {
     if (left <= 5) pts = R.addPoints(pts, s, 100);
   }
   near(pts, 6.25);
-  assert.ok(R.wouldDetonate({ points: pts, x: 10, share: 1.25, speedPct: 100 }));
+  assert.ok(R.isFull(R.addPoints(pts, 1.25, 100, R.ACCELERATE_POINTS), 10));
   assert.ok(!R.isFull(pts + 2.5, 10));
   assert.ok(R.isFull(pts + 3.75, 10));
 });
