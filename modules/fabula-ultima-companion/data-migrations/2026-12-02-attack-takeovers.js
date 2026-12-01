@@ -23,9 +23,9 @@ export const TAKEOVERS = {
   "Hawkeye":        { slot: "windup", move: "hawkeye", rank: 10, range: "ranged" },
   "Bladestorm":     { slot: "windup", move: "bladestorm", rank: 20, range: "melee" },
   "Barrage":        { slot: "windup", move: "barrage", rank: 20, range: "ranged" },
-  "Breach":         { slot: "strike", move: "breach", rank: 10, range: "melee", takes: ["shield", "armor", "expose"], needsHit: true, needsTake: true },
-  "Bone Crusher":   { slot: "strike", move: "bone", rank: 20, range: "melee", takes: ["dazed", "weak", "mp"], needsHit: true },
-  "Warning Shot":   { slot: "strike", move: "warning", rank: 20, range: "ranged", takes: ["shaken", "slow", "mp"], needsHit: true },
+  "Breach":         { slot: "strike", move: "breach", rank: 10, range: "melee", takes: ["shield", "armor", "expose"], refs: ["br_shield", "br_armor", "br_expose"], fallback: "expose", needsHit: true, needsTake: true },
+  "Bone Crusher":   { slot: "strike", move: "bone", rank: 20, range: "melee", takes: ["dazed", "weak", "mp"], refs: ["bc_dazed", "bc_weak", "bc_mp"], needsHit: true },
+  "Warning Shot":   { slot: "strike", move: "warning", rank: 20, range: "ranged", takes: ["shaken", "slow", "mp"], refs: ["ws_shaken", "ws_slow", "ws_mp"], needsHit: true },
   "Tempest Strike": { slot: "strike", move: "tempest", rank: 30, range: "melee", single: true },
   "Crossfire":      { slot: "interrupt", move: "crossfire", rank: 10 },
 };

@@ -8,7 +8,7 @@
 // ============================================================================
 
 import { log, warn } from "./logger.js";
-import { readTakeover, planTakeover, weaponLook, multiFromText } from "./attack-takeover-rules.js";
+import { readTakeover, planTakeover, takeNames, weaponLook, multiFromText } from "./attack-takeover-rules.js";
 import { pickAttack, normalizeCategory, normalizeElement, summarizeOutcome } from "./action-anim-rules.js";
 
 const NS = "fabula-ultima-companion";
@@ -42,7 +42,7 @@ async function carriersOf(ar) {
     let doc = null; try { doc = await fromUuid(uuid); } catch { doc = null; }
     const item = doc?.documentName === "ActiveEffect" ? null : doc;
     const takeover = takeoverOf(item);
-    if (takeover) out.push({ id: item.uuid, takeover, ...o });
+    if (takeover) out.push({ id: item.uuid, takeover, names: takeNames(takeover, item.system?.props?.effect_table, o.picks), ...o });
   };
   for (const c of ar.acceptedCardReactions ?? []) {
     if (c?.carrierKind && c.carrierKind !== "item") continue;
@@ -121,8 +121,7 @@ export function playAnimationVerdict(item, ctx, director) {
 export async function impactSpec(item, picks) {
   const t = takeoverOf(item);
   if (!t) return null;
-  const { takeNames } = await import("./attack-takeover-rules.js");
-  const names = takeNames(t.takes, picks);
+  const names = takeNames(t, item.system?.props?.effect_table, picks);
   if (!["bone", "warning", "breach"].includes(t.move)) return null;
   return { script: await scriptFor([t.move], null), variant: JSON.stringify({ impact: [t.move], takes: { [t.move]: names.length ? names : t.takes.slice(0, 1) } }) };
 }

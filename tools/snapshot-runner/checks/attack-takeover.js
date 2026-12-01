@@ -35,15 +35,17 @@ async function run(label, o) {
     await arm(a, game.items.get(o.weapon) ?? game.items.getName(o.weapon), o.skills, o.target);
     const SM = sim.mode, orig = SM.recordDeclaration.bind(SM); let n = 0;
     SM.recordDeclaration = (k, s) => { const f = (o.dice ?? [[9, 12, 8, 12]]); const x = f[Math.min(n, f.length - 1)]; n++; if (x) SM.armDice(x[0], x[1], x[2], x[3]); return orig(k, s); };
-    globalThis.__MOVE_RUNS = []; globalThis.__MOVE_TRACE_ON = true; const nums = []; const L = [];
+    const otake = SM.takePickHint.bind(SM); if (o.choice) SM.takePickHint = () => ({ label: o.choice });
+    const onote = SM.note.bind(SM); SM.note = (k, t, ...z) => { if (/Counterattack|Crossfire|Hawkeye|→ Guard|Bone|Breach|Bladestorm|Barrage|Warning|Tempest/.test(t)) L.push((k + ": " + t).slice(0, 170)); if (/→ Guard/.test(t)) for (const x of o.foeDice ?? []) SM.armDice(x[0], x[1], x[2], x[3]); return onote(k, t, ...z); };
+    const L = []; globalThis.__MOVE_RUNS = []; globalThis.__MOVE_TRACE_ON = true; const nums = [];
     const hk = Hooks.on("fuDamageNumberEmitted", (d) => nums.push(`${d?.kind ?? ""}:${d?.amount ?? d?.value ?? ""}`));
     const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e); if (/takeover|ANIMATION:|card reaction|play_animation|add_target|Crossfire|threw/i.test(t)) L.push(t.slice(0, 170)); } return push(...x); };
     let r = null;
     try { r = await sim.run({ enemies: o.enemies ?? [{ uuid: game.actors.getName("Test Target Enemy").uuid, quantity: o.foes ?? 1 }], party: [a.uuid], pace: O.pace, maxRounds: o.rounds ?? 1, expectedRounds: o.rounds ?? 1, guests: false, forceReactions: o.force ?? [],
-      scripts: [{ caster: a.uuid, skill: o.action ?? "Attack", attack: !o.action || o.action === "Attack", targets: o.targets ?? (o.action === "Guard" ? "self" : "enemy"), once: false }] }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
-    SM.recordDeclaration = orig; Hooks.off("fuDamageNumberEmitted", hk); if (lg) lg.push = push;
+      scripts: [{ caster: a.uuid, skill: o.action ?? "Attack", attack: !o.action || o.action === "Attack", guard: o.action === "Guard", targets: o.targets ?? (o.action === "Guard" ? "self" : "enemy"), once: false }, ...(o.foeAttacks ? [{ caster: game.actors.getName(o.foeAttacks).uuid, name: o.foeAttacks, skill: "Attack", attack: true, targets: "enemy", once: false }] : [])] }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
+    SM.recordDeclaration = orig; SM.note = onote; SM.takePickHint = otake; Hooks.off("fuDamageNumberEmitted", hk); if (lg) lg.push = push;
     for (let i = 0; i < 80 && (globalThis.__MOVE_RUNS || []).some((x) => x.wallMs == null); i++) await wait(100);
-    res.simOk = !!r; res.nums = nums; res.log = [...new Set(L)].slice(0, 14);
+    res.simOk = !!r; res.nums = nums; res.log = L.slice(0, 24);
     res.runs = (globalThis.__MOVE_RUNS || []).map((x) => ({ key: x.key, variant: String(x.variant ?? "").slice(0, 600), gate: x.gate, total: x.total, wallMs: x.wallMs, beats: (x.trace || []).filter((e) => e.type === "beat").map((e) => e.name), sfx: (x.trace || []).filter((e) => e.type === "sfx").map((e) => e.key + (e.missing ? "!" : "")).join(" "), result: x.result && (x.result.hit ? "hit" : "miss"), warnings: x.warnings }));
     globalThis.__MOVE_RUNS = null;
   } catch (e) { res.err = String(e?.stack ?? e).slice(0, 400); }
@@ -61,6 +63,7 @@ await run("tempest-two", { who: "Blanche", weapon: SW, target: "Up to two creatu
 await run("tempest-none", { who: "Blanche", weapon: SW, skills: ["Tempest Strike"], dice: HIT });
 await run("breach", { who: "Blanche", weapon: SW, skills: ["Breach"], action: "Breach", force: ["Breach"], dice: HIT });
 await run("breach-bone", { who: "Blanche", weapon: SW, skills: ["Breach", "Bone Crusher"], action: "Breach", force: ["Breach", "Bone Crusher"], dice: HIT });
+await run("bone-mp", { who: "Blanche", weapon: SW, skills: ["Bone Crusher"], force: ["Bone Crusher"], choice: "Drain Mind Points", dice: HIT });
 await run("barrage", { who: "Zarg", weapon: BOW, skills: ["Barrage"], force: ["Barrage"], foes: 2, dice: HIT });
 await run("warning", { who: "Zarg", weapon: BOW, skills: ["Warning Shot"], force: ["Warning Shot"], dice: HIT });
 await run("barrage-warning", { who: "Zarg", weapon: BOW, skills: ["Barrage", "Warning Shot"], force: ["Barrage", "Warning Shot"], foes: 2, dice: HIT });
@@ -71,8 +74,10 @@ await run("spear", { who: "Blanche", weapon: "Light Spear", skills: ["Bone Crush
 await run("pistol", { who: "Zarg", weapon: "Pistol", skills: ["Barrage"], force: ["Barrage"], foes: 2, dice: HIT });
 // enemy turns
 const NPC = (n, q = 1) => [{ uuid: game.actors.getName(n).uuid, quantity: q }];
-await run("counter", { who: "Blanche", weapon: SW, skills: ["Counterattack"], action: "Guard", force: ["Counterattack"], enemies: NPC("Dire Orc", 3), rounds: 2, dice: [[6, 12, 4, 12]] });
-await run("counter-miss", { who: "Blanche", weapon: SW, skills: ["Counterattack"], action: "Guard", force: ["Counterattack"], enemies: NPC("Dire Orc", 3), rounds: 2, dice: [[1, 12, 3, 12]] });
-await run("crossfire", { who: "Zarg", weapon: BOW, skills: ["Crossfire"], action: "Guard", force: ["Crossfire"], enemies: NPC("Bandit Archer", 3), rounds: 2, dice: [[6, 12, 4, 12]] });
+await run("counter", { who: "Blanche", weapon: SW, skills: ["Counterattack"], action: "Guard", force: ["Counterattack"], enemies: NPC("Dire Orc", 3), rounds: 2, dice: [null], foeDice: [[6, 12, 4, 12], [6, 12, 4, 12]] });
+await run("counter-miss", { who: "Blanche", weapon: SW, skills: ["Counterattack"], action: "Guard", force: ["Counterattack"], enemies: NPC("Dire Orc", 3), rounds: 2, dice: [null], foeDice: [[1, 12, 3, 12], [1, 12, 3, 12]] });
+await run("crossfire", { who: "Zarg", weapon: BOW, skills: ["Crossfire"], action: "Guard", force: ["Crossfire"], enemies: NPC("Bandit Archer", 3), foeAttacks: "Bandit Archer", rounds: 2, dice: [[5, 12, 4, 12]] });
 await run("hawkeye", { who: "Zarg", weapon: BOW, skills: ["Hawkeye"], action: "Guard", force: ["Hawkeye"], dice: HIT });
+await run("hawkeye-snap", { who: "Zarg", weapon: BOW, skills: ["Hawkeye"], action: "Guard", force: ["Hawkeye"], choice: "Free attack", rounds: 2, dice: HIT });
+await run("cinematic", { who: "Blanche", weapon: O.cine ?? "Gunblade", skills: ["Bone Crusher"], force: ["Bone Crusher"], dice: HIT });
 return out;

@@ -10,7 +10,9 @@
 //     slot:  "windup" | "strike" | "interrupt",
 //     move:  "bone",              // the animation (attack-takeover-anims.js)
 //     rank:  20,                  // the fixed list: lower wins inside a slot
-//     takes: ["dazed","weak","mp"], // the menu options, in menu order (optional)
+//     takes: ["dazed","weak","mp"], // the move's looks, one per menu option (optional)
+//     refs: ["bc_dazed","bc_weak","bc_mp"], // the option rows those looks belong to
+//     fallback: "expose",         // the look when a pick was made but not recorded (autopilot); default the first
 //     needsTake: true,            // no option picked = no takeover (Breach)
 //     needsHit: true,             // nothing hit = the normal attack misses
 //     single: true,               // only when the attack has one target
@@ -33,17 +35,27 @@ export function readTakeover(flag) {
   const slot = lc(flag.slot), move = lc(flag.move);
   if (!["windup", "strike", "interrupt"].includes(slot) || !move) return null;
   return { slot, move, rank: num(flag.rank, 50), takes: Array.isArray(flag.takes) ? flag.takes.map(lc) : [],
+    refs: Array.isArray(flag.refs) ? flag.refs.map(lc) : [], fallback: lc(flag.fallback) || null,
     needsTake: flag.needsTake === true, needsHit: flag.needsHit === true, single: flag.single === true, range: lc(flag.range) || null };
 }
 
-/** The option names a candidate's menu picks stand for (picks = option indexes, possibly nested). */
-export function takeNames(takes, picks) {
-  const flat = (Array.isArray(picks) ? picks : []).flat(3).map((p) => (p && typeof p === "object" ? p.index : p)).filter((p) => p !== null && p !== undefined && p !== "").map(Number);
-  return flat.filter((i) => Number.isInteger(i) && takes[i]).map((i) => takes[i]);
+/**
+ * The looks a candidate's menu picks stand for. A pick is the option's DISPLAY LABEL (chosenMenuPicks); a menu hides the
+ * options that do not apply, so a position says nothing. effectTable = the item's rows: label → option row → look.
+ */
+export function takeNames(takeover, effectTable, picks) {
+  const want = (Array.isArray(picks) ? picks : []).flat(3).map(lc).filter(Boolean);
+  if (!want.length || !takeover?.refs?.length) return [];
+  const rows = Object.values(effectTable ?? {}).filter((r) => r && r.$deleted !== true), byLabel = new Map(rows.map((r) => [lc(r.effect_label), r])), refOf = new Map();
+  for (const m of rows.filter((r) => lc(r.effect_kind) === "open_action_menu")) {
+    const refs = String(m.menu_option_refs ?? "").split(/[,\n]/).map((s) => s.trim()).filter(Boolean), labels = String(m.menu_option_labels ?? "").split("|");
+    refs.forEach((ref, i) => refOf.set(lc(labels[i]) || lc(byLabel.get(lc(ref))?.menu_label) || lc(ref), lc(ref)));
+  }
+  return want.map((p) => takeover.takes[takeover.refs.indexOf(refOf.get(p))]).filter(Boolean);
 }
 
 /**
- * carriers: [{ id, takeover, picks, hits, asked, reactorTokenUuid }] — asked: the player accepted a pill; hits: how many targets
+ * carriers: [{ id, takeover, picks, names, hits, asked, reactorTokenUuid }] — asked: the player accepted a pill; hits: how many targets
  *   the candidate applies to (null = not hit-gated). The same id may appear twice
  *   (Breach: a force row and a menu row); they merge.
  * attack: { targetCount, range, anyHit, chain, ownCinematic }
@@ -56,13 +68,14 @@ export function planTakeover(carriers, attack = {}) {
   for (const c of carriers ?? []) {
     const t = c?.takeover; if (!t) continue;
     const have = by.get(c.id);
-    if (!have) { by.set(c.id, { t, names: takeNames(t.takes, c.picks), hits: c.hits ?? null, asked: c.asked === true, reactorTokenUuid: c.reactorTokenUuid ?? null, n: by.size }); continue; }
+    if (!have) { by.set(c.id, { t, names: c.names ?? [], picked: !!c.picks?.length, hits: c.hits ?? null, asked: c.asked === true, reactorTokenUuid: c.reactorTokenUuid ?? null, n: by.size }); continue; }
     have.asked = have.asked || c.asked === true;
-    have.names = [...have.names, ...takeNames(t.takes, c.picks)];
+    have.names = [...have.names, ...(c.names ?? [])];
+    have.picked = have.picked || !!c.picks?.length;
     have.hits = have.hits == null ? c.hits ?? null : c.hits == null ? have.hits : Math.max(have.hits, c.hits);
   }
   // an accepted menu move with no recorded pick (autopilot, sim): RESOLVE takes the first option, so does the show
-  for (const e of by.values()) if (e.asked && e.t.takes.length && !e.names.length) e.names = [e.t.takes[0]];
+  for (const e of by.values()) if (e.asked && !e.picked && e.t.takes.length && !e.names.length) e.names = [e.t.fallback ?? e.t.takes[0]];
   const ok = [...by.values()].filter(({ t, names, hits }) => {
     if (t.range && attack.range && t.slot !== "interrupt" && !lc(attack.range).startsWith(t.range.slice(0, 4))) return false;
     if (t.single && attack.targetCount !== 1) return false;
