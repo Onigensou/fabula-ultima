@@ -270,7 +270,7 @@
         const CB = globalThis.FUCompanion?.api?.campBuffs;
         if (CB?.askTraining && await CB.askTraining({
           actor: targetActor, effect: effectData, applierIds: [ctx.actorUuid].filter(Boolean),
-          sourceKey: `opportunity:${foundry.utils.randomID()}`, sourceName: `${ctx.actorName ?? "an"}'s Affliction`,
+          sourceKey: `opportunity:${foundry.utils.randomID()}`, sourceName: ctx.actorName ? `${CB.rules.villainDisplayName(ctx.actorName)}'s Affliction` : "Affliction",
         })) {
           console.debug(TAG, "[post] blocked by Training:", effectData.name, targetActor.name);
           return;
