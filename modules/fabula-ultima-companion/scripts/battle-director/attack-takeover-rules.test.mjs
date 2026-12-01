@@ -33,7 +33,7 @@ eq("chain keeps its own", planTakeover([c("b", BONE, { picks: [0], hits: 1 })], 
 eq("cinematic keeps its own", planTakeover([c("s", STORM)], { ...M, ownCinematic: true }), { mode: "impact" });
 eq("melee move on a ranged attack", planTakeover([c("b", BONE, { picks: [0], hits: 1 })], R), null);
 eq("look", weaponLook({ clip: "008_slash_fire", scale: 1, tint: null, category: "Sword", motion: "melee", sfx: { hit: "slash", element: "fire" } }),
-  { clip: "008_slash_fire", scale: 1, tint: "", hit: "wslash", el: "fire", heavy: false, thrust: false, cut: true, bow: false, thrown: false, shot: "wswing" });
+  { clip: "008_slash_fire", scale: 1, tint: "", hit: "wslash", el: "fire", heavy: false, thrust: false, cut: true, bow: false, thrown: false, shot: "wswing", swing: "wswing" });
 eq("multi", ["One Enemy", "Up to two creatures", "Up to 5 creatures", "", "Up to (1 + 2) creatures"].map((t) => multiFromText(t, () => 3)), [1, 2, 5, 1, 3]);
 console.log(`attack-takeover-rules: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

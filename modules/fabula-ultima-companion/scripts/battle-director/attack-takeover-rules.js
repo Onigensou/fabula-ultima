@@ -89,7 +89,7 @@ export function weaponLook(pick) {
   const sfx = { slash: "wslash", blow: "wblow", blowM: "wblowm", pierce: "wpierce" };
   return { clip: pick.clip, scale: pick.scale, tint, hit: sfx[pick.sfx?.hit] ?? "wblow", el: pick.sfx?.element ?? null,
     heavy: pick.category === "Heavy", thrust: pick.category === "Spear", cut: ["Sword", "Dagger", "Spear", "Flail"].includes(pick.category),
-    bow: pick.motion === "arrow", thrown: pick.motion === "throw", shot: pick.motion === "gun" ? "gunshot" : pick.motion === "arrow" ? "crossbow" : "wswing" };
+    bow: pick.motion === "arrow", thrown: pick.motion === "throw", shot: pick.motion === "gun" ? "gunshot" : pick.motion === "arrow" ? "crossbow" : "wswing", swing: "wswing" };
 }
 
 /** How many targets the weapon's own targeting text allows ("Up to two creatures" → 2, a formula is evaluated by the caller's resolver). */
