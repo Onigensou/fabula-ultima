@@ -35,6 +35,7 @@ import { setupView } from "./party-menu-view-setup.js";
 import { bondsView, BONDS_CSS } from "./party-menu-view-bonds.js";
 import { bestiaryView, BESTIARY_CSS, pickBestiaryEntry } from "./party-menu-view-bestiary.js";
 import { configView, CONFIG_CSS } from "./party-menu-view-config.js";
+import { ITEMLINK_CSS } from "./party-menu-itemlink.js";
 import { attachScrollbars } from "./party-menu-scrollbar.js";
 import { wireStatTips } from "./party-menu-stats.js";
 import { wireLinkTips, hideLinkTip, removeLinkTip } from "./party-menu-linktip.js";
@@ -1054,6 +1055,8 @@ function isToggleKey(ev) {
 
 function onKey(ev) {
   if (!S.open || S.modal) return;
+  // The Party Talk box sits above the menu; its keys are its own (Enter sends, Esc closes it).
+  if (ev.target?.closest?.("#oni-party-talk")) return;
   const typing = ev.target?.classList?.contains("pm-search");
   if (!typing && isToggleKey(ev)) {
     ev.preventDefault(); ev.stopPropagation();
@@ -1071,7 +1074,7 @@ function onKey(ev) {
   // Item view: G opens the Zenit box; inside it, A = All and 0-9 type the amount.
   const zenitKey = (S.view === "item" && (k === "g" || k === "G"))
     || (S.v?.focus === "zenit" && (k === "a" || k === "A" || /^[0-9]$/.test(k)));
-  if (!nav.includes(k) && !zenitKey && !["q", "e", "Q", "E", "u", "U", "t", "T", "o", "O", "PageUp", "PageDown"].includes(k)) {
+  if (!nav.includes(k) && !zenitKey && !["q", "e", "Q", "E", "u", "U", "t", "T", "o", "O", "i", "I", "l", "L", "PageUp", "PageDown"].includes(k)) {
     // Swallow everything else too while the menu is up, so WASD / hotkeys do
     // not drive the canvas behind it. Typing in the search box returned above.
     ev.stopPropagation();
@@ -1109,6 +1112,11 @@ function handleKey(k, ev = { key: k, shiftKey: false, target: null }) {
     else if (k === "Escape") { S.picker = null; play(SND.back); render(); }
     return;
   }
+
+  // T = Party Talk, as outside the menu (the box draws above it). The Ability
+  // view's skill list keeps T for its skill tree.
+  const abilitySkills = S.view !== "main" && !VIEWS[S.view] && S.focus === "skills";
+  if ((k === "t" || k === "T") && !abilitySkills && globalThis.oni?.PartyTalk?.openPrompt?.("")) return;
 
   if (S.view === "main") {
     if (S.focus === "cmd") {
@@ -1198,6 +1206,8 @@ for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEff
   });
 }
 Hooks.on("canvasReady", () => scheduleRender());
+// An Item Window opened or closed (its ✕, Esc): the detail card's pin button follows.
+Hooks.on("fuItemWindowChanged", () => scheduleRender());
 // The GM changed what players may open: leave a view that is no longer granted.
 Hooks.on("fuPartyMenuAccessChanged", () => {
   if (!S.open) return;
@@ -1829,6 +1839,7 @@ body.fud-pm-open #fu-sysmsg-host { z-index: 10001; }
 ${BONDS_CSS}
 ${BESTIARY_CSS}
 ${CONFIG_CSS(ROOT_ID)}
+${ITEMLINK_CSS(ROOT_ID)}
 @media (max-width: 760px) {
   #${ROOT_ID} .pm-main { grid-template-columns: 1fr; height: auto; max-height: calc(100vh - 90px); }
   #${ROOT_ID} .pm-ability-body { grid-template-columns: 1fr; }

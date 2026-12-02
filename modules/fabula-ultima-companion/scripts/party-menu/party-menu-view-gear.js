@@ -24,6 +24,18 @@ import { effectRowsOf } from "./party-menu-effects.js";
 import { previewEquip, peekPreview } from "./party-menu-gear-preview.js";
 import { vitalsOf } from "./party-menu-core.js";
 import { setBonusHTML } from "../linked-text/lt-setbonus.js";
+import { itemLinkButtons, itemLinkNav, itemLinkClick, itemLinkKey } from "./party-menu-itemlink.js";
+
+/** The item the Equip view's detail card shows (the candidate under the hand, else the worn one). */
+function cardItem(ctx) {
+  const actor = ctx.actor();
+  if (!actor) return null;
+  const v = ctx.S.v;
+  const slot = equipSlotsOf(actor)[v.idx];
+  if (!slot) return null;
+  if (v.focus === "cands" && v.cand > 0) return equipCandidates(actor, slot.key)[v.cand - 1]?.item ?? null;
+  return slot.item ?? null;
+}
 import { STAT_TABS, battleTab, resTab, wpnTab, socTab } from "./party-menu-stats.js";
 
 const STAT_TAB_RENDER = { bt: battleTab, res: resTab, wpn: wpnTab, soc: socTab };
@@ -77,7 +89,7 @@ function itemDetail(item, extra = "") {
   if (!item) return `<div class="pm-empty">Nothing worn here.</div>`;
   const s = itemSummary(item);
   return `
-    <div class="pm-detail-head">${img(s.img)}<div><div class="pm-detail-name">${esc(s.name)}</div></div></div>
+    <div class="pm-detail-head">${img(s.img)}<div><div class="pm-detail-name">${esc(s.name)}</div></div>${itemLinkButtons(item)}</div>
     ${extra}
     <dl class="pm-facts">${s.facts.map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`).join("")}</dl>
     <div class="pm-desc">${safeHtml(s.description) || "<p><em>No description.</em></p>"}
@@ -184,6 +196,7 @@ export const equipView = {
       actions.push({ key: "Enter", label: "Change", icon: "fa-right-left" });
       if (slot.item) actions.push({ key: "Delete", label: "Remove", icon: "fa-xmark" });
     }
+    actions.push(...itemLinkNav(cardItem(ctx)));
     return { crumbs, actions };
   },
 
@@ -302,6 +315,7 @@ export const equipView = {
   key(ctx, k) {
     const v = ctx.S.v;
     const actor = ctx.actor();
+    if (itemLinkKey(ctx, k, cardItem(ctx))) return;
     if (v.focus === "cands") {
       // Two columns: arrows move by layout, like the Ability and Item lists.
       if (k.startsWith("Arrow")) {
@@ -326,6 +340,7 @@ export const equipView = {
   async click(ctx, a, el) {
     const v = ctx.S.v;
     const i = Number(el.dataset.index);
+    if (itemLinkClick(ctx, a, cardItem(ctx))) return;
     if (a === "eq-slot") {
       if (v.focus === "slots" && v.idx === i) this.openCands(ctx);
       else { v.idx = i; v.focus = "slots"; play(SND.move, 0.4); ctx.render(); }
