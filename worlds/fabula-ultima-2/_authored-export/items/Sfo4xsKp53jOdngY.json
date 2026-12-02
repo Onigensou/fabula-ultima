@@ -1,0 +1,102 @@
+{
+  "_id": "Sfo4xsKp53jOdngY",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796240030874,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "effects": [
+    {
+      "_id": "xJJ2Imbt6mz8MFVU",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796240031722,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "max_mp",
+          "mode": 2,
+          "priority": 20,
+          "value": "propAtLeast(\"level\", 40, 20, 10)"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "xJJ2Imbt6mz8MFVU",
+          "originalParentId": "Sfo4xsKp53jOdngY",
+          "originalUuid": "Item.Sfo4xsKp53jOdngY.ActiveEffect.xJJ2Imbt6mz8MFVU"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/SGE/krasis.png",
+      "name": "Extra MP",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    }
+  ],
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    }
+  },
+  "folder": "2OplVa9fwLYbzD8b",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/SGE/krasis.png",
+  "name": "Extra MP",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "class": "Universal",
+      "description": "<p>Your maximum <strong>Mind Points</strong> increase by <strong>10</strong>.</p><p>If you are <strong>level 40</strong> or higher, they increase by <strong>20</strong> instead.</p>",
+      "heroic_requirement": "",
+      "implementation_note": "Automated: +10 max MP (+20 at level 40).",
+      "isHeroic": true,
+      "level": "1",
+      "max_level": "1",
+      "name": "Extra MP",
+      "skill_type": "Passive"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": null,
+    "unique": true,
+    "uniqueId": "Sfo4xsKp53jOdngY"
+  },
+  "type": "equippableItem"
+}

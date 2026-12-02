@@ -1,0 +1,102 @@
+{
+  "_id": "JKlE8NYr5CzbyIK7",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796240028780,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "effects": [
+    {
+      "_id": "27HXi4Zt4qQgo5MC",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796240029676,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "max_hp",
+          "mode": 2,
+          "priority": 20,
+          "value": "propAtLeast(\"level\", 40, 20, 10)"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "27HXi4Zt4qQgo5MC",
+          "originalParentId": "JKlE8NYr5CzbyIK7",
+          "originalUuid": "Item.JKlE8NYr5CzbyIK7.ActiveEffect.27HXi4Zt4qQgo5MC"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/CLOSERS/J/J1-4.webp",
+      "name": "Extra HP",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    }
+  ],
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    }
+  },
+  "folder": "2OplVa9fwLYbzD8b",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/CLOSERS/J/J1-4.webp",
+  "name": "Extra HP",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "class": "Universal",
+      "description": "<p>Your maximum <strong>Hit Points</strong> increase by <strong>10</strong>.</p><p>If you are <strong>level 40</strong> or higher, they increase by <strong>20</strong> instead.</p>",
+      "heroic_requirement": "",
+      "implementation_note": "Automated: +10 max HP (+20 at level 40).",
+      "isHeroic": true,
+      "level": "1",
+      "max_level": "1",
+      "name": "Extra HP",
+      "skill_type": "Passive"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": null,
+    "unique": true,
+    "uniqueId": "JKlE8NYr5CzbyIK7"
+  },
+  "type": "equippableItem"
+}

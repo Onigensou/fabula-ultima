@@ -252,9 +252,68 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "iLJIRrmePNXfzi60",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027159,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "iLJIRrmePNXfzi60",
+              "originalParentId": "EK71o9QFumvCxiKS",
+              "originalUuid": "Actor.TGB44APysDdXbJ5M.Item.EK71o9QFumvCxiKS.ActiveEffect.iLJIRrmePNXfzi60"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/radiant_shield.png",
+          "name": "Magic Guard",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "move": "magicguard",
+            "take": 0
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -274,15 +333,74 @@
           "damage_bonus": "0",
           "description": "<p>When you perform the 【🛡️Guard】 action, if you choose not to provide cover to another creature, you gain the following benefit until the start of your next turn: when a creature you can see casts a spell, after that creature pays for the spell’s MP cost, you may spend an amount of <strong>Mind Points</strong> equal to <strong>【10 + the spell’s total MP cost】</strong> in order to completely stop the casting of the spell and negate its effects (the spell isn’t cast, but the creature is still considered to have spent their action).</p>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "1",
+              "ae_lifetime_mode": "target_turn_start",
+              "ae_template_ref": "Magic Guard",
+              "effect_kind": "apply_ae",
+              "effect_label": "mg_mark",
+              "target_ref": "self"
+            },
+            "1": {
+              "$deleted": false,
+              "chain_steps": "mg_pay, mg_anim, mg_negate",
+              "effect_kind": "chain",
+              "effect_label": "mg_stop"
+            },
+            "2": {
+              "$deleted": false,
+              "consume_amount": "10 + ACTION_COST_MP",
+              "consume_resource": "mp",
+              "effect_kind": "consume_resource",
+              "effect_label": "mg_pay",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "Magic Guard",
+              "effect_kind": "play_animation",
+              "effect_label": "mg_anim",
+              "target_ref": "trigger_actor"
+            },
+            "4": {
+              "$deleted": false,
+              "effect_kind": "negate_action",
+              "effect_label": "mg_negate"
+            }
+          },
           "heroic_requirement": "you must have mastered one or more Classes among Chimerist, Elementalist, Entropist, and Spiritist.",
+          "implementation_note": "Automated: after Guard without covering anyone, until the start of your next turn, when an enemy casts a spell you may spend 10 + that spell's MP cost to stop it: the spell is not cast, and the caster still spent the MP and the action.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Magic Guard",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "DID_COVER_ALLY == 0",
+              "reaction_effect_ref": "mg_mark",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_guards"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_MAGIC_GUARD > 0 && ACTION_IS_SPELL == 1 && CUR_MP >= 10 + ACTION_COST_MP",
+              "reaction_effect_ref": "mg_stop",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "enemy",
+              "reaction_trigger": "creature_performs_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",

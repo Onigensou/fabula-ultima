@@ -417,9 +417,68 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "oqH8WKOaDeBdGIEC",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027275,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "oqH8WKOaDeBdGIEC",
+              "originalParentId": "Ax1BsqcjhNYK2F2j",
+              "originalUuid": "Actor.JWpen4YPnH8azp22.Item.Ax1BsqcjhNYK2F2j.ActiveEffect.oqH8WKOaDeBdGIEC"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/radiant_shield.png",
+          "name": "Magic Guard",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "move": "magicguard",
+            "take": 0
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -439,15 +498,74 @@
           "damage_bonus": "0",
           "description": "<p>When you perform the 【🛡️Guard】 action, if you choose not to provide cover to another creature, you gain the following benefit until the start of your next turn: when a creature you can see casts a spell, after that creature pays for the spell’s MP cost, you may spend an amount of <strong>Mind Points</strong> equal to <strong>【10 + the spell’s total MP cost】</strong> in order to completely stop the casting of the spell and negate its effects (the spell isn’t cast, but the creature is still considered to have spent their action).</p>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "1",
+              "ae_lifetime_mode": "target_turn_start",
+              "ae_template_ref": "Magic Guard",
+              "effect_kind": "apply_ae",
+              "effect_label": "mg_mark",
+              "target_ref": "self"
+            },
+            "1": {
+              "$deleted": false,
+              "chain_steps": "mg_pay, mg_anim, mg_negate",
+              "effect_kind": "chain",
+              "effect_label": "mg_stop"
+            },
+            "2": {
+              "$deleted": false,
+              "consume_amount": "10 + ACTION_COST_MP",
+              "consume_resource": "mp",
+              "effect_kind": "consume_resource",
+              "effect_label": "mg_pay",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "Magic Guard",
+              "effect_kind": "play_animation",
+              "effect_label": "mg_anim",
+              "target_ref": "trigger_actor"
+            },
+            "4": {
+              "$deleted": false,
+              "effect_kind": "negate_action",
+              "effect_label": "mg_negate"
+            }
+          },
           "heroic_requirement": "you must have mastered one or more Classes among Chimerist, Elementalist, Entropist, and Spiritist.",
+          "implementation_note": "Automated: after Guard without covering anyone, until the start of your next turn, when an enemy casts a spell you may spend 10 + that spell's MP cost to stop it: the spell is not cast, and the caster still spent the MP and the action.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Magic Guard",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "DID_COVER_ALLY == 0",
+              "reaction_effect_ref": "mg_mark",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_guards"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_MAGIC_GUARD > 0 && ACTION_IS_SPELL == 1 && CUR_MP >= 10 + ACTION_COST_MP",
+              "reaction_effect_ref": "mg_stop",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "enemy",
+              "reaction_trigger": "creature_performs_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
@@ -679,6 +797,12 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "move": "comet",
+            "take": 0
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -698,7 +822,94 @@
           "damage_bonus": "0",
           "description": "<p>You rip open a large portal to the Cosmos, calling down astral debris from the gaping void. <strong>Choose on option:</strong></p><ul><li><p>One creature you can see suffers <strong>60 damage</strong></p></li><li><p>You choose any number of creatures you can see, and each of them suffers <strong>40 damage.</strong></p></li></ul><p>Damage dealt by this spell has no type <strong>(thus being unaffected by damage Affinities).</strong></p><p>Damage dealt by this spell ignores Resistances and Immunities.</p><hr contenteditable=\"false\"><p><strong>Skill Enhancement Lv. 20 ― </strong>This spell damage increase by 5</p><p><strong>Skill Enhancement Lv. 40 ― </strong>This spell damage increase by 10</p>",
           "duration": "Instantaneous",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "com_menu",
+              "effect_kind": "chain",
+              "effect_label": "com_root"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "com_menu",
+              "menu_option_descriptions": "One creature suffers 60 damage with no type.|Every enemy suffers 40 damage with no type.",
+              "menu_option_labels": "One creature|Every enemy",
+              "menu_option_refs": "com_one, com_all",
+              "menu_pick_count": "1",
+              "menu_title": "Comet"
+            },
+            "2": {
+              "$deleted": false,
+              "chain_steps": "com_one_pick, com_anim_one, com_dmg_one",
+              "effect_kind": "chain",
+              "effect_label": "com_one"
+            },
+            "3": {
+              "$deleted": false,
+              "candidate_source": "combat",
+              "count": "1",
+              "effect_kind": "targeting",
+              "effect_label": "com_one_pick",
+              "exclude": "self",
+              "mode": "exact",
+              "target_filter": "CUR_HP >= 1"
+            },
+            "4": {
+              "$deleted": false,
+              "action_ref": "Comet#0",
+              "effect_kind": "play_animation",
+              "effect_label": "com_anim_one",
+              "target_ref": "com_one_pick"
+            },
+            "5": {
+              "$deleted": false,
+              "damage_amount": "60 + 5 * floor(min(CASTER_LEVEL, 40) / 20)",
+              "damage_cause": "damage",
+              "damage_element": "elementless",
+              "damage_ignore_affinity": true,
+              "damage_keywords": "ignore_immunity",
+              "effect_kind": "deal_damage",
+              "effect_label": "com_dmg_one",
+              "target_ref": "com_one_pick"
+            },
+            "6": {
+              "$deleted": false,
+              "chain_steps": "com_all_pick, com_anim_all, com_dmg_all",
+              "effect_kind": "chain",
+              "effect_label": "com_all"
+            },
+            "7": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "combat",
+              "category": "enemy",
+              "effect_kind": "targeting",
+              "effect_label": "com_all_pick",
+              "mode": "all",
+              "target_filter": "CUR_HP >= 1"
+            },
+            "8": {
+              "$deleted": false,
+              "action_ref": "Comet#1",
+              "effect_kind": "play_animation",
+              "effect_label": "com_anim_all",
+              "target_ref": "com_all_pick"
+            },
+            "9": {
+              "$deleted": false,
+              "damage_amount": "40 + 5 * floor(min(CASTER_LEVEL, 40) / 20)",
+              "damage_cause": "damage",
+              "damage_element": "elementless",
+              "damage_ignore_affinity": true,
+              "damage_keywords": "ignore_immunity",
+              "effect_kind": "deal_damage",
+              "effect_label": "com_dmg_all",
+              "target_ref": "com_all_pick"
+            }
+          },
           "heroic_requirement": "You must have mastered the Entropist Class.",
+          "implementation_note": "Automated: choose one creature (60 damage) or every enemy (40 damage each); no check. Typeless damage (no Affinity applies) that ignores Resistances and Immunities. +5 damage at level 20, +10 at level 40.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -706,11 +917,13 @@
           "level": "1",
           "max_level": "1",
           "name": "Comet",
+          "on_activate_effect_ref": "com_root",
           "optional_params": {},
+          "pre_activate_effect_ref": "com_root",
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
-          "skill_target": "Special",
+          "skill_target": "Self",
           "skill_type": "Active",
           "type_damage": "",
           "use_optional_params": false

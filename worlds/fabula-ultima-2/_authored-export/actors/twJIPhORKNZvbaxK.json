@@ -919,9 +919,324 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "ae8vrQ2NVLmtYQ6B",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027470,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "action_mp_surcharge",
+              "mode": 0,
+              "priority": 20,
+              "value": "Objective 10"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "ae8vrQ2NVLmtYQ6B",
+              "originalParentId": "edGUCsuQwqAF5Dhm",
+              "originalUuid": "Actor.twJIPhORKNZvbaxK.Item.edGUCsuQwqAF5Dhm.ActiveEffect.ae8vrQ2NVLmtYQ6B"
+            },
+            "fabula-ultima-companion": {
+              "category": "debuff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/01_PLD/Blade_of_Honor.png",
+          "name": "Iron Forest Objective",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "b3MpGadVql2sDJaR",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027470,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "action_mp_surcharge",
+              "mode": 0,
+              "priority": 20,
+              "value": "Attack 10"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "b3MpGadVql2sDJaR",
+              "originalParentId": "edGUCsuQwqAF5Dhm",
+              "originalUuid": "Actor.twJIPhORKNZvbaxK.Item.edGUCsuQwqAF5Dhm.ActiveEffect.b3MpGadVql2sDJaR"
+            },
+            "fabula-ultima-companion": {
+              "category": "debuff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/01_PLD/Blade_of_Honor.png",
+          "name": "Iron Forest Attack",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "LfDeMqnGYanEaEKU",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027470,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "action_mp_surcharge",
+              "mode": 0,
+              "priority": 20,
+              "value": "Skill 10"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "LfDeMqnGYanEaEKU",
+              "originalParentId": "edGUCsuQwqAF5Dhm",
+              "originalUuid": "Actor.twJIPhORKNZvbaxK.Item.edGUCsuQwqAF5Dhm.ActiveEffect.LfDeMqnGYanEaEKU"
+            },
+            "fabula-ultima-companion": {
+              "category": "debuff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/01_PLD/Blade_of_Honor.png",
+          "name": "Iron Forest Skill",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "Ohhni6TUNpBrlxBJ",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027470,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "action_mp_surcharge",
+              "mode": 0,
+              "priority": 20,
+              "value": "Spell 10"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "Ohhni6TUNpBrlxBJ",
+              "originalParentId": "edGUCsuQwqAF5Dhm",
+              "originalUuid": "Actor.twJIPhORKNZvbaxK.Item.edGUCsuQwqAF5Dhm.ActiveEffect.Ohhni6TUNpBrlxBJ"
+            },
+            "fabula-ultima-companion": {
+              "category": "debuff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/01_PLD/Blade_of_Honor.png",
+          "name": "Iron Forest Spell",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "Wx4E4fO102dtXFFd",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027470,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "action_mp_surcharge",
+              "mode": 0,
+              "priority": 20,
+              "value": "Guard 10"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "Wx4E4fO102dtXFFd",
+              "originalParentId": "edGUCsuQwqAF5Dhm",
+              "originalUuid": "Actor.twJIPhORKNZvbaxK.Item.edGUCsuQwqAF5Dhm.ActiveEffect.Wx4E4fO102dtXFFd"
+            },
+            "fabula-ultima-companion": {
+              "category": "debuff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/01_PLD/Blade_of_Honor.png",
+          "name": "Iron Forest Guard",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "attackTakeover": {
+            "move": "ironforest",
+            "needsHit": true,
+            "range": "melee",
+            "rank": 22,
+            "refs": [
+              "if_atk",
+              "if_grd",
+              "if_obj",
+              "if_spl",
+              "if_skl"
+            ],
+            "slot": "strike",
+            "takes": [
+              "attack",
+              "guard",
+              "objective",
+              "spell",
+              "skill"
+            ]
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -941,15 +1256,168 @@
           "damage_bonus": "0",
           "description": "<p>After you hit one or more creatures with a <strong>melee</strong> attack using a weapon that belongs to the <strong>spear</strong> Category, if you have no other weapon equipped, you may spend <strong>20 Mind Points</strong> and choose one of those creatures. If you do, the attack deals <strong>half</strong> the normal amount of damage to each of its targets, and you <strong>choose one type of action</strong> from the following:</p><ul><li><p>【⚔️Attack】</p></li><li><p>【🛡️Guard】</p></li><li><p>【❗️Objective】</p></li><li><p>【📕Spell】</p></li><li><p>【💥Skill】</p></li></ul><p>From now on, the chosen creature must spend <strong>10 Mind Points</strong> whenever they wish to perform that type of action. If they can’t, they must perform a different type of action. This effect lasts until the start of your next turn, or until you use this Skill again.</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "if_pay, if_half, if_old, if_clear_atk, if_clear_grd, if_clear_obj, if_clear_spl, if_clear_skl, if_one, if_menu",
+              "effect_kind": "chain",
+              "effect_label": "if_do"
+            },
+            "1": {
+              "$deleted": false,
+              "consume_amount": "20",
+              "consume_resource": "mp",
+              "effect_kind": "consume_resource",
+              "effect_label": "if_pay",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "2": {
+              "$deleted": false,
+              "damage_amount": "0.5",
+              "damage_operation": "multiply",
+              "damage_round": "down",
+              "damage_stage": "outgoing",
+              "effect_kind": "adjust_damage",
+              "effect_label": "if_half",
+              "target_ref": "hit_action_targets"
+            },
+            "3": {
+              "$deleted": false,
+              "allow_empty": true,
+              "auto_target": "skip",
+              "candidate_source": "combat",
+              "effect_kind": "targeting",
+              "effect_label": "if_old",
+              "mode": "all",
+              "target_filter": "MY_AE_COUNT_IRON_FOREST_ATTACK + MY_AE_COUNT_IRON_FOREST_GUARD + MY_AE_COUNT_IRON_FOREST_OBJECTIVE + MY_AE_COUNT_IRON_FOREST_SPELL + MY_AE_COUNT_IRON_FOREST_SKILL > 0"
+            },
+            "4": {
+              "$deleted": false,
+              "ae_template_ref": "Iron Forest Attack",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "if_clear_atk",
+              "target_ref": "if_old"
+            },
+            "5": {
+              "$deleted": false,
+              "ae_template_ref": "Iron Forest Guard",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "if_clear_grd",
+              "target_ref": "if_old"
+            },
+            "6": {
+              "$deleted": false,
+              "ae_template_ref": "Iron Forest Objective",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "if_clear_obj",
+              "target_ref": "if_old"
+            },
+            "7": {
+              "$deleted": false,
+              "ae_template_ref": "Iron Forest Spell",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "if_clear_spl",
+              "target_ref": "if_old"
+            },
+            "8": {
+              "$deleted": false,
+              "ae_template_ref": "Iron Forest Skill",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "if_clear_skl",
+              "target_ref": "if_old"
+            },
+            "9": {
+              "$deleted": false,
+              "candidate_source": "hit_action_targets",
+              "count": "1",
+              "effect_kind": "targeting",
+              "effect_label": "if_one",
+              "mode": "exact"
+            },
+            "10": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "if_menu",
+              "menu_option_labels": "Attack|Guard|Objective|Spell|Skill",
+              "menu_option_refs": "if_atk, if_grd, if_obj, if_spl, if_skl",
+              "menu_pick_count": "1",
+              "menu_subtitle": "Which action will it have to pay 10 MP more for?",
+              "menu_title": "Iron Forest"
+            },
+            "11": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "1",
+              "ae_template_ref": "Iron Forest Attack",
+              "effect_kind": "apply_ae",
+              "effect_label": "if_atk",
+              "target_ref": "if_one"
+            },
+            "12": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "1",
+              "ae_template_ref": "Iron Forest Guard",
+              "effect_kind": "apply_ae",
+              "effect_label": "if_grd",
+              "target_ref": "if_one"
+            },
+            "13": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "1",
+              "ae_template_ref": "Iron Forest Objective",
+              "effect_kind": "apply_ae",
+              "effect_label": "if_obj",
+              "target_ref": "if_one"
+            },
+            "14": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "1",
+              "ae_template_ref": "Iron Forest Spell",
+              "effect_kind": "apply_ae",
+              "effect_label": "if_spl",
+              "target_ref": "if_one"
+            },
+            "15": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "1",
+              "ae_template_ref": "Iron Forest Skill",
+              "effect_kind": "apply_ae",
+              "effect_label": "if_skl",
+              "target_ref": "if_one"
+            }
+          },
           "heroic_requirement": "you must have mastered one or more Classes among Commander and Weaponmaster.",
+          "implementation_note": "Automated: after a melee hit with a spear while no other weapon is equipped, you may spend 20 MP: the attack deals half damage, and you choose one creature it hit and an action type; until the start of your next turn (or until you use Iron Forest again), that creature pays 10 more MP to perform it.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Iron Forest",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "HIT_COUNT >= 1 && ATTACK_IS_MELEE == 1 && USED_WEAPON_CATEGORY_IS_SPEAR == 1 && USED_WEAPON_IS_EQUIPPED == 1 && EQUIPPED_WEAPON_COUNT == 1 && CUR_MP >= 20",
+              "reaction_action_kind": "Attack",
+              "reaction_effect_ref": "if_do",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
@@ -1613,6 +2081,63 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "DTx6iu1bLncxlS08",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027751,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "armor_slot_weapon_categories",
+              "mode": 0,
+              "priority": 20,
+              "value": "dagger sword"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "DTx6iu1bLncxlS08",
+              "originalParentId": "STmcCo15uk3L0kuf",
+              "originalUuid": "Actor.twJIPhORKNZvbaxK.Item.STmcCo15uk3L0kuf.ActiveEffect.DTx6iu1bLncxlS08"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/GNB/keen_edge.png",
+          "name": "Triple Slash",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -1638,6 +2163,7 @@
           "description": "<p>As long as you have a one-handed <strong>melee</strong> weapon that belongs to the <strong>dagger</strong> or <strong>sword</strong> Categories equipped in each of your normal hand slots, you may treat your armor slot as if it were a second off-hand slot. You may only use this special slot to equip a one-handed melee weapon that belongs to the <strong>dagger</strong> or <strong>sword</strong> Categories—note that the <em>Monkey Grip</em> Skill does not turn two-handed weapons into one-handed weapons, and thus cannot be used in combination with Triple Slash.</p>\n<p>When you perform the 【⚔️Attack】 action while you have three <strong>daggers</strong> and/or <strong>swords</strong> equipped, you may attack once with each weapon. This follows the normal rules for <strong>two-weapon fighting</strong>: each of the three attacks loses the <strong>multi</strong> property and cannot gain it, and you treat the <strong>High Roll (HR)</strong> of each Accuracy Check as being equal to 0 when determining damage.</p>\n",
           "duration": "",
           "heroic_requirement": "you must have mastered one or more Classes among Dancer and Weaponmaster.",
+          "implementation_note": "Automated: with a one-handed melee dagger or sword in each hand, your armor slot can hold a third one (equip it outside battle). With all three equipped, Attack offers Triple Slash: one attack with each weapon, each with its own check; High Roll counts as 0 for damage and none of them can be multi.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,

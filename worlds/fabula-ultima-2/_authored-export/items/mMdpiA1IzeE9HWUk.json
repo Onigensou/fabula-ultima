@@ -8,6 +8,63 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "TSxk77DJu8ahIkdt",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796240027505,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "armor_slot_weapon_categories",
+          "mode": 0,
+          "priority": 20,
+          "value": "dagger sword"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "TSxk77DJu8ahIkdt",
+          "originalParentId": "mMdpiA1IzeE9HWUk",
+          "originalUuid": "Item.mMdpiA1IzeE9HWUk.ActiveEffect.TSxk77DJu8ahIkdt"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/GNB/keen_edge.png",
+      "name": "Triple Slash",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
@@ -38,6 +95,7 @@
       "id": "mMdpiA1IzeE9HWUk",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/GNB/keen_edge.png",
+      "implementation_note": "Automated: with a one-handed melee dagger or sword in each hand, your armor slot can hold a third one (equip it outside battle). With all three equipped, Attack offers Triple Slash: one attack with each weapon, each with its own check; High Roll counts as 0 for damage and none of them can be multi.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,

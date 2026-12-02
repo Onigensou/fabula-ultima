@@ -87,6 +87,7 @@
         "0": {
           "$deleted": false,
           "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
           "ae_template_ref": "Repetition",
           "effect_kind": "apply_ae",
           "effect_label": "rp_mark",

@@ -29,6 +29,12 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "move": "volcano",
+            "take": 0
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -50,7 +56,92 @@
           "defense_target_type": "def",
           "description": "<p>You channel the fury of the planet into a powerful wave of fire and magma. <strong>Choose one option:</strong></p><ul><li><p>One creature you can see suffers <strong>50</strong> <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage</p></li><li><p>You choose any number of creatures you can see, and each of them suffers <strong>30</strong> <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage.</p></li></ul><p>Damage dealt by this spell ignores Resistances and Immunities.</p><hr contenteditable=\"false\"><p><strong>Skill Enhancement Lv. 20 ― </strong>This spell damage increase by 5</p><p><strong>Skill Enhancement Lv. 40 ― </strong>This spell damage increase by 10</p>",
           "duration": "Instantaneous",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "vol_menu",
+              "effect_kind": "chain",
+              "effect_label": "vol_root"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "vol_menu",
+              "menu_option_descriptions": "One creature suffers 50 Fire damage.|Every enemy suffers 30 Fire damage.",
+              "menu_option_labels": "One creature|Every enemy",
+              "menu_option_refs": "vol_one, vol_all",
+              "menu_pick_count": "1",
+              "menu_title": "Volcano"
+            },
+            "2": {
+              "$deleted": false,
+              "chain_steps": "vol_one_pick, vol_anim_one, vol_dmg_one",
+              "effect_kind": "chain",
+              "effect_label": "vol_one"
+            },
+            "3": {
+              "$deleted": false,
+              "candidate_source": "combat",
+              "count": "1",
+              "effect_kind": "targeting",
+              "effect_label": "vol_one_pick",
+              "exclude": "self",
+              "mode": "exact",
+              "target_filter": "CUR_HP >= 1"
+            },
+            "4": {
+              "$deleted": false,
+              "action_ref": "Volcano#0",
+              "effect_kind": "play_animation",
+              "effect_label": "vol_anim_one",
+              "target_ref": "vol_one_pick"
+            },
+            "5": {
+              "$deleted": false,
+              "damage_amount": "50 + 5 * floor(min(CASTER_LEVEL, 40) / 20)",
+              "damage_cause": "damage",
+              "damage_element": "fire",
+              "damage_keywords": "ignore_immunity",
+              "effect_kind": "deal_damage",
+              "effect_label": "vol_dmg_one",
+              "target_ref": "vol_one_pick"
+            },
+            "6": {
+              "$deleted": false,
+              "chain_steps": "vol_all_pick, vol_anim_all, vol_dmg_all",
+              "effect_kind": "chain",
+              "effect_label": "vol_all"
+            },
+            "7": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "combat",
+              "category": "enemy",
+              "effect_kind": "targeting",
+              "effect_label": "vol_all_pick",
+              "mode": "all",
+              "target_filter": "CUR_HP >= 1"
+            },
+            "8": {
+              "$deleted": false,
+              "action_ref": "Volcano#1",
+              "effect_kind": "play_animation",
+              "effect_label": "vol_anim_all",
+              "target_ref": "vol_all_pick"
+            },
+            "9": {
+              "$deleted": false,
+              "damage_amount": "30 + 5 * floor(min(CASTER_LEVEL, 40) / 20)",
+              "damage_cause": "damage",
+              "damage_element": "fire",
+              "damage_keywords": "ignore_immunity",
+              "effect_kind": "deal_damage",
+              "effect_label": "vol_dmg_all",
+              "target_ref": "vol_all_pick"
+            }
+          },
           "heroic_requirement": "You must have mastered the Elementalist Class.",
+          "implementation_note": "Automated: choose one creature (50 damage) or every enemy (30 damage each); no check. Fire damage that ignores Resistances and Immunities. +5 damage at level 20, +10 at level 40.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -59,14 +150,16 @@
           "level": "1",
           "max_level": "1",
           "name": "Volcano",
+          "on_activate_effect_ref": "vol_root",
           "optional_params": {},
+          "pre_activate_effect_ref": "vol_root",
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_animation_default": "",
           "skill_animation_mode": "default",
           "skill_information": "",
           "skill_range": "Range",
-          "skill_target": "Special",
+          "skill_target": "Self",
           "skill_type": "Spell",
           "type_damage": "",
           "use_optional_params": false
@@ -1602,9 +1695,68 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "6xh5WeeIsc3e2Rib",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027219,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "6xh5WeeIsc3e2Rib",
+              "originalParentId": "pJwKnEzk8a95zjCw",
+              "originalUuid": "Actor.i8ozKcyWbB4geOKh.Item.pJwKnEzk8a95zjCw.ActiveEffect.6xh5WeeIsc3e2Rib"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/radiant_shield.png",
+          "name": "Magic Guard",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "move": "magicguard",
+            "take": 0
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -1625,16 +1777,74 @@
           "defense_target_type": "def",
           "description": "<p>When you perform the 【🛡️Guard】 action, if you choose not to provide cover to another creature, you gain the following benefit until the start of your next turn: when a creature you can see casts a spell, after that creature pays for the spell’s MP cost, you may spend an amount of <strong>Mind Points</strong> equal to <strong>【10 + the spell’s total MP cost】</strong> in order to completely stop the casting of the spell and negate its effects (the spell isn’t cast, but the creature is still considered to have spent their action).</p>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "1",
+              "ae_lifetime_mode": "target_turn_start",
+              "ae_template_ref": "Magic Guard",
+              "effect_kind": "apply_ae",
+              "effect_label": "mg_mark",
+              "target_ref": "self"
+            },
+            "1": {
+              "$deleted": false,
+              "chain_steps": "mg_pay, mg_anim, mg_negate",
+              "effect_kind": "chain",
+              "effect_label": "mg_stop"
+            },
+            "2": {
+              "$deleted": false,
+              "consume_amount": "10 + ACTION_COST_MP",
+              "consume_resource": "mp",
+              "effect_kind": "consume_resource",
+              "effect_label": "mg_pay",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "Magic Guard",
+              "effect_kind": "play_animation",
+              "effect_label": "mg_anim",
+              "target_ref": "trigger_actor"
+            },
+            "4": {
+              "$deleted": false,
+              "effect_kind": "negate_action",
+              "effect_label": "mg_negate"
+            }
+          },
           "heroic_requirement": "you must have mastered one or more Classes among Chimerist, Elementalist, Entropist, and Spiritist.",
+          "implementation_note": "Automated: after Guard without covering anyone, until the start of your next turn, when an enemy casts a spell you may spend 10 + that spell's MP cost to stop it: the spell is not cast, and the caster still spent the MP and the action.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
-          "isReaction": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Magic Guard",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "DID_COVER_ALLY == 0",
+              "reaction_effect_ref": "mg_mark",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_guards"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_MAGIC_GUARD > 0 && ACTION_IS_SPELL == 1 && CUR_MP >= 10 + ACTION_COST_MP",
+              "reaction_effect_ref": "mg_stop",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "enemy",
+              "reaction_trigger": "creature_performs_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_animation_default": "",

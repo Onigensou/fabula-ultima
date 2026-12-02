@@ -2295,6 +2295,12 @@
         "parent": "rYSNf0xNfyNEMjmy"
       },
       {
+        "id": "ZVrxPnqFiOp3XRjs",
+        "name": "Universal Heroics",
+        "type": "Actor",
+        "parent": "PaPzgCs9Rd0kzMSB"
+      },
+      {
         "id": "hAdNXJVprCG8Mk1m",
         "name": "Unused",
         "type": "Macro",
@@ -2815,6 +2821,12 @@
       {
         "id": "KoC4PHdQrp7r4rM9",
         "name": "Amber Pendant",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
+        "id": "dsaBnUyryGGYw8QD",
+        "name": "Ambidextrous",
         "type": "equippableItem",
         "effects": 1
       },
@@ -6053,6 +6065,30 @@
         "effects": 0
       },
       {
+        "id": "JKlE8NYr5CzbyIK7",
+        "name": "Extra HP",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
+        "id": "E8CXnlMSLy5zxxEO",
+        "name": "Extra IP",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
+        "id": "Sfo4xsKp53jOdngY",
+        "name": "Extra MP",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
+        "id": "wkWc15qQXCv7FTV5",
+        "name": "Extra Spells",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "g7dtmVcWPY4gSm4M",
         "name": "Extra Spindle",
         "type": "equippableItem",
@@ -8252,7 +8288,7 @@
         "id": "XpSvvPKiAzoY4nqp",
         "name": "Iron Forest",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 5
       },
       {
         "id": "lFA8OUnVPaXP54FJ",
@@ -8978,7 +9014,7 @@
         "id": "TMeu4B7pd9vPmLyu",
         "name": "Magic Guard",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "1bAmygPgkEEVuGph",
@@ -10880,7 +10916,7 @@
         "id": "3Q6GFk0yUX3QJi0l",
         "name": "Predictable!",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 5
       },
       {
         "id": "oLmE2d9UVATweFC0",
@@ -13970,7 +14006,7 @@
         "id": "mMdpiA1IzeE9HWUk",
         "name": "Triple Slash",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "gHEqgUQKQMDAJT5B",
@@ -27558,6 +27594,34 @@
         "name": "Tyre",
         "type": "character",
         "items": [],
+        "effects": 0
+      },
+      {
+        "id": "R7HUXSf1NXQrns8W",
+        "name": "Universal",
+        "type": "character",
+        "items": [
+          {
+            "id": "2S2J2AewzGGtfgjq",
+            "name": "Ambidextrous"
+          },
+          {
+            "id": "pSZmqS1Wgo6MW7kw",
+            "name": "Extra HP"
+          },
+          {
+            "id": "LrHdrvbLZvjdLOLZ",
+            "name": "Extra IP"
+          },
+          {
+            "id": "SenIAUztHasoxQbi",
+            "name": "Extra MP"
+          },
+          {
+            "id": "VzjScLEyzid5MCBC",
+            "name": "Extra Spells"
+          }
+        ],
         "effects": 0
       },
       {

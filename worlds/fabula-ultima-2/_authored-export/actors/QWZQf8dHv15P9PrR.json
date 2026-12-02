@@ -348,6 +348,7 @@
             "2": {
               "$deleted": false,
               "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "1",
               "ae_template_ref": "Heartbreaker",
               "effect_kind": "apply_ae",
               "effect_label": "hb_mark",

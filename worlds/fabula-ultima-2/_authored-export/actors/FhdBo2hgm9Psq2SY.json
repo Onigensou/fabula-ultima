@@ -2600,6 +2600,63 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "1Fxdo9bxQyTy9kUY",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027571,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "armor_slot_weapon_categories",
+              "mode": 0,
+              "priority": 20,
+              "value": "dagger sword"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "1Fxdo9bxQyTy9kUY",
+              "originalParentId": "sRNJgL7uU2ZyfscF",
+              "originalUuid": "Actor.FhdBo2hgm9Psq2SY.Item.sRNJgL7uU2ZyfscF.ActiveEffect.1Fxdo9bxQyTy9kUY"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/GNB/keen_edge.png",
+          "name": "Triple Slash",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -2623,6 +2680,7 @@
           "description": "<p>As long as you have a one-handed <strong>melee</strong> weapon that belongs to the <strong>dagger</strong> or <strong>sword</strong> Categories equipped in each of your normal hand slots, you may treat your armor slot as if it were a second off-hand slot. You may only use this special slot to equip a one-handed melee weapon that belongs to the <strong>dagger</strong> or <strong>sword</strong> Categories—note that the <em>Monkey Grip</em> Skill does not turn two-handed weapons into one-handed weapons, and thus cannot be used in combination with Triple Slash.</p>\n<p>When you perform the 【⚔️Attack】 action while you have three <strong>daggers</strong> and/or <strong>swords</strong> equipped, you may attack once with each weapon. This follows the normal rules for <strong>two-weapon fighting</strong>: each of the three attacks loses the <strong>multi</strong> property and cannot gain it, and you treat the <strong>High Roll (HR)</strong> of each Accuracy Check as being equal to 0 when determining damage.</p>\n",
           "duration": "",
           "heroic_requirement": "you must have mastered one or more Classes among Dancer and Weaponmaster.",
+          "implementation_note": "Automated: with a one-handed melee dagger or sword in each hand, your armor slot can hold a third one (equip it outside battle). With all three equipped, Attack offers Triple Slash: one attack with each weapon, each with its own check; High Roll counts as 0 for damage and none of them can be multi.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
