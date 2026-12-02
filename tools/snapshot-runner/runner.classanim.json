@@ -1,0 +1,5 @@
+{ "_comment": "To-do 34 (class-anim-sync): the default bench plus every playable class sheet, for level-up grant checks.",
+  "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField"],
+    "folders": ["Template", "UI", "Companion", "Classes/Classic Classes", "Classes/Custom Classes"],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg"] } }
