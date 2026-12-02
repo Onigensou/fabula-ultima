@@ -68,11 +68,11 @@ export const SPEC = {
         condition_formula: `FLAG_HEROIC_COMPANION_${k.toUpperCase()} == 1`, target_ref: "hc_pick" })),
     ],
     aes: [
-      // what the companion gets (templates the rows apply; never on the owner). OVERRIDES, not adds: a companion's props are
+      // what the companion gets (templates the rows apply; never on the owner; bakeOnTarget: the formulas read the COMPANION). OVERRIDES, not adds: a companion's props are
       // stored as text, so an ADD glues "64" + "10" into "6410". HP = Faithful Companion's own formula + 10 (baked on the
       // companion, after the die rows so a raised Might die counts); a die = its base + one size, max d12.
-      { name: "Heroic Companion Bond", changes: [{ key: "max_hp", mode: 5, value: "max(1, SUMMONER_SKILL_LEVEL_FAITHFUL_COMPANION) * MIG_BASE_DIE + floor(SUMMONER_LEVEL / 2) + 10", priority: 30 }], transfer: false, disabled: false, flags: { [M]: { category: "buff" } } },
-      ...ATTRS.map(([k, n]) => ({ name: `Heroic Companion Bond (${n})`, changes: [{ key: `${k}_base`, mode: 5, value: `min(12, ${k.toUpperCase()}_BASE_DIE + 2)`, priority: 30 }], transfer: false, disabled: false, flags: { [M]: { category: "buff" } } })),
+      { name: "Heroic Companion Bond", changes: [{ key: "max_hp", mode: 5, value: "max(1, SUMMONER_SKILL_LEVEL_FAITHFUL_COMPANION) * MIG_BASE_DIE + floor(SUMMONER_LEVEL / 2) + 10", priority: 30 }], transfer: false, disabled: false, flags: { [M]: { category: "buff", bakeOnTarget: true } } },
+      ...ATTRS.map(([k, n]) => ({ name: `Heroic Companion Bond (${n})`, changes: [{ key: `${k}_base`, mode: 5, value: `min(12, ${k.toUpperCase()}_BASE_DIE + 2)`, priority: 30 }], transfer: false, disabled: false, flags: { [M]: { category: "buff", bakeOnTarget: true } } })),
       // the level-up choice: one marker per Attribute, off until picked
       ...ATTRS.map(([k, n]) => ({ name: `Heroic Companion: ${n}`, changes: [{ key: `flags.${M}.heroic_companion_${k}`, mode: 5, value: "1", priority: 20 }], transfer: true, disabled: true, choice: true, flags: {} })),
     ],

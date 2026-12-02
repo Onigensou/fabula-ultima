@@ -43,6 +43,6 @@ await run("hope", { party: ["Hina", "Blanche"],
   before: async ([h, b], res) => { await strip(h); if (!h.items.getName("Hope")) await give(h, game.items.find((i) => i.name === "Hope" && i.type === "equippableItem"));
     await h.update({ "system.props.current_mp": h.system.props.max_mp }); await b.update({ "system.props.current_hp": 1 }); res.blancheMax = b.system.props.max_hp; },
   enemies: [{ uuid: game.actors.getName("Dire Orc").uuid, quantity: 2 }], rounds: 3,
-  logAfter: true, scripts: ([h, b]) => [{ caster: h.uuid, skill: "Hope", attack: false, targets: "ally", once: true }],
+  logAfter: true, scripts: ([h, b]) => [{ caster: h.uuid, skill: "Hope", attack: false, targets: "ally", once: false }],
   after: async ([h, b], res) => { res.blancheHp = b.system.props.current_hp; await b.update({ "system.props.current_hp": b.system.props.max_hp }); await strip(h); } });
 return out;

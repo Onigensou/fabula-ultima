@@ -8924,11 +8924,14 @@ async function applyApplyAeEffect(row, ctx) {
     // AE then carries its own baked value (Ally A: bonus_check += 3;
     // Ally B: bonus_check += 1). Non-formula values (plain numbers,
     // strings like "Light") pass through unchanged.
+    // A template flagged `bakeOnTarget` bakes against the RECEIVING creature instead: its value describes the bearer,
+    // not the caster (Heroic Companion's bond on the companion: its own Might die, its own SUMMONER_* identifiers).
+    const bakeOnTarget = data?.flags?.[FLAG_NS]?.bakeOnTarget === true;
     let bakeResolver = null;
     function getBakeResolver() {
       if (bakeResolver) return bakeResolver;
       bakeResolver = buildSkillResolver({
-        actor: ctx.reactorActor,
+        actor: bakeOnTarget ? actor : ctx.reactorActor,
         skill: ctx.skill,
         payload: {
           ...(ctx.payload ?? {}),
