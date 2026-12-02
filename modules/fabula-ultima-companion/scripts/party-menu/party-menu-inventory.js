@@ -32,7 +32,7 @@ import {
 import { DESC_SENTINEL, stripOrbmentDescBlock, readOrbment, itemKindOf } from "../orbment/orbment-const.js";
 import { resolveAugment } from "../orbment/augment-registry.js";
 import { carryRoom } from "../item-transfer/carry-limit.js";
-import { isTwoHandedFor } from "../shared/hand-slots.js";
+import { isTwoHandedFor, canWieldInArmorSlot } from "../shared/hand-slots.js";
 
 const TAG = "[PartyMenu]";
 const log = (...a) => console.log(TAG, ...a);
@@ -540,7 +540,8 @@ const SLOT_ICONS = { main: "fa-khanda", off: "fa-shield", armor: "fa-shirt", acc
 
 /** The five worn slots with what each holds (read off the actor's slot props). */
 export function equipSlotsOf(actor) {
-  const { slots } = gatherEquipmentSlots(actor, { includeArmor: true });
+  // armorWeapons: Triple Slash's armor-slot weapon is chosen here, out of battle, like armor.
+  const { slots } = gatherEquipmentSlots(actor, { includeArmor: true, armorWeapons: true });
   return SLOT_ORDER.map((k) => slots.find((s) => s.key === k)).filter(Boolean).map((s) => ({
     key: s.key,
     label: s.label,
@@ -606,6 +607,13 @@ export function equipSelection(actor, slotKey, itemId) {
   if (item) for (const k of Object.keys(sel)) if (sel[k] === item.id) sel[k] = null;   // one item, one slot
   sel[slotKey] = item?.id ?? null;
   if (slotKey === "main" && isTwoHanded(item, actor)) sel.off = null;
+  // A weapon in the armor slot (Triple Slash) needs a fitting weapon in each hand: it comes
+  // off when the new hands no longer qualify (the swap drops it too; this keeps the plan honest).
+  const armorItem = sel.armor ? actor.items.get(sel.armor) : null;
+  if (armorItem && itemType(armorItem) === "weapon") {
+    const hand = (id) => (id ? actor.items.get(id) ?? null : null);
+    if (!canWieldInArmorSlot(actor, armorItem, { main: hand(sel.main), off: hand(sel.off) })) sel.armor = null;
+  }
   return { ok: true, sel };
 }
 

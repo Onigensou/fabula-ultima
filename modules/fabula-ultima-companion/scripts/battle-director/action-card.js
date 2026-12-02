@@ -2639,7 +2639,7 @@ function buildSubtitleHTML({ weapon, attackMode = "main", passIndex = 0, totalPa
   // doesn't map to Main/Off when the player chose the off-first order.
   const isTwoWeapon = String(attackMode).startsWith("two-weapon");
   if (isTwoWeapon) {
-    const hand = weapon.hand === "off" ? "Off-Hand" : "Main Hand";
+    const hand = weapon.hand === "off" ? "Off-Hand" : weapon.hand === "armor" ? "Armor Slot" : "Main Hand";
     const idx = (passIndex && totalPasses) ? ` ${passIndex}/${totalPasses}` : "";
     bullets.push(`<i class="fa-solid fa-swords" aria-hidden="true"></i>${hand}${idx}`);
   } else if (attackMode === "off") {

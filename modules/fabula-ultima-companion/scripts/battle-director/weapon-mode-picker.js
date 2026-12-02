@@ -171,7 +171,7 @@ function pairMeta(first, second) {
   ], a === b ? a : `${a} &rarr; ${b}`);
 }
 
-export async function pickWeaponMode({ director, mainWeapon, offWeapon, allowTwoWeapon = false, twoWeaponSolo = false, multiAttack = null, virtualAttacks = [], rangeBlock = null, modeBlock = null, externalCancel = null, focusValue = null }) {
+export async function pickWeaponMode({ director, mainWeapon, offWeapon, thirdWeapon = null, allowTriple = false, allowTwoWeapon = false, twoWeaponSolo = false, multiAttack = null, virtualAttacks = [], rangeBlock = null, modeBlock = null, externalCancel = null, focusValue = null }) {
   const arrow = `<i class="fa-solid fa-arrow-right" style="opacity:0.55; font-size:10.5px;"></i>`;
   const sections = [];
 
@@ -273,6 +273,27 @@ export async function pickWeaponMode({ director, mainWeapon, offWeapon, allowTwo
           secondary: pairMeta(offWeapon, mainWeapon),
           badges: [NO_HR_CHIP],
           ...(blockOf("two-weapon-off-first", mainWeapon, offWeapon) ?? {}),
+        },
+      ],
+    });
+  }
+
+  // Triple Slash: both hands, then the weapon worn in the armor slot — three separate
+  // attacks under the two-weapon rules (no multi, HR 0). Emits "two-weapon-triple" so it
+  // rides the multi-pass flow like the pair above.
+  if (allowTriple && mainWeapon && offWeapon && thirdWeapon && !soloDouble) {
+    sections.push({
+      label: multiAttackLabel(3),
+      hint: "All three weapons strike",
+      items: [
+        {
+          value: "two-weapon-triple",
+          imageUrl: safeUrl(mainWeapon.imageUrl),
+          fallbackIcon: `<i class="fa-solid fa-swords" aria-hidden="true"></i>`,
+          primary: `${escapeHtml(mainWeapon.name)} ${arrow} ${escapeHtml(offWeapon.name)} ${arrow} ${escapeHtml(thirdWeapon.name)}`,
+          secondary: pairMeta(mainWeapon, offWeapon),
+          badges: [NO_HR_CHIP],
+          ...(blockOf("two-weapon-triple", mainWeapon, offWeapon, thirdWeapon) ?? {}),
         },
       ],
     });

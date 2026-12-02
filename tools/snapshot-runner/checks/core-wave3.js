@@ -42,8 +42,7 @@ async function run(label, o) {
     const SM = sim.mode, orig = SM.recordDeclaration.bind(SM); let n = 0;
     SM.recordDeclaration = (k, s) => { const f = (o.dice ?? [[9, 12, 8, 12]]); const x = f[Math.min(n, f.length - 1)]; n++; if (x) SM.armDice(x[0], x[1], x[2], x[3]); return orig(k, s); };
     // a queue of picker answers, consumed in order by every list / target picker
-    const picks = [...(o.picks ?? [])]; const otake = SM.takePickHint.bind(SM); SM.takePickHint = () => { const p = picks.shift(); (res.pickLog ??= []).push((p ?? "-") + " @" + (new Error().stack.split("
-")[2] ?? "").replace(/.*//, "").slice(0, 40)); return p ? { label: p } : otake(); };
+    const picks = [...(o.picks ?? [])]; const otake = SM.takePickHint.bind(SM); SM.takePickHint = () => { const p = picks.shift(); (res.pickLog ??= []).push((p ?? "-") + " @" + (new Error().stack.split(String.fromCharCode(10))[2] ?? "").split("/").pop().slice(0, 40)); return p ? { label: p } : otake(); };
     const L = []; const onote = SM.note.bind(SM); SM.note = (k, t, ...z) => { if (O.noteAll || /Volcano|Comet|Magic Guard|Predictable|Iron Forest|Mathemagic|Triple|tax|negat|→ Guard|Heartbreaker/i.test(t)) L.push((k + ": " + t).slice(0, 190)); return onote(k, t, ...z); };
     globalThis.__MOVE_RUNS = []; globalThis.__MOVE_TRACE_ON = true; const nums = [];
     const hk = Hooks.on("fuDamageNumberEmitted", (d) => nums.push(`${d?.kind ?? ""}:${d?.amount ?? d?.value ?? ""}`)); const made = []; const hk2 = Hooks.on("createActiveEffect", (e) => { if (/Predictable|Iron Forest|Magic Guard|Heartbreaker/.test(e.name)) made.push((e.parent?.name ?? "?") + ": " + e.name + " ch=" + (e.flags?.[NS]?.charges ?? "-")); });

@@ -121,6 +121,8 @@ async function loadDeps(reuseToken = null) {
     // Skill COMPUTE reaches them via resolvePrimaryAttackWeapon.
     resolveVirtualAttacks: snapshot.resolveVirtualAttacks,
     actorMultiAttackGrant: snapshot.actorMultiAttackGrant,
+    // Triple Slash: the weapon worn in the armor slot (mode "two-weapon-triple").
+    resolveArmorSlotWeapon: snapshot.resolveArmorSlotWeapon,
     resolvePrimaryAttackWeapon: snapshot.resolvePrimaryAttackWeapon,
     applyAffinityToDamage: snapshot.applyAffinityToDamage,
     classifyActionIntent: skillIntent.classifyActionIntent,
@@ -1354,7 +1356,7 @@ function resolveWeaponSentinels(p, attackerSnap, deps) {
 }
 
 function buildAttackerSnapshot(tokenDoc, deps) {
-  const { readPropNum, attrDieSize, resolveAttackerWeapon, resolveUnarmedStrike, resolveVirtualAttacks, actorMultiAttackGrant } = deps;
+  const { readPropNum, attrDieSize, resolveAttackerWeapon, resolveUnarmedStrike, resolveVirtualAttacks, actorMultiAttackGrant, resolveArmorSlotWeapon } = deps;
   const actor = tokenDoc?.actor;
   if (!actor) return null;
   return Object.freeze({
@@ -1386,6 +1388,8 @@ function buildAttackerSnapshot(tokenDoc, deps) {
     // Multi-attack grant for the main weapon (mode "two-weapon-multi").
     multiAttack: (typeof actorMultiAttackGrant === "function"
       ? (actorMultiAttackGrant(actor, resolveAttackerWeapon(actor, { which: "main" }) ?? null) ?? null) : null),
+    // Triple Slash's armor-slot weapon (mode "two-weapon-triple"); legality is the live picker's.
+    thirdWeapon: (typeof resolveArmorSlotWeapon === "function" ? (resolveArmorSlotWeapon(actor) ?? null) : null),
     // A weaponless-looking actor may still have a real attack. Blanche equips
     // two shields and NO weapon, and the harness reported `no_main_weapon` --
     // which read as "that is her build" and was recorded as such. It is not:
@@ -2792,6 +2796,13 @@ async function runDirectorAttackCompute({
         hint: "Need a weapon in each hand for two-weapon mode" };
     }
     queue = [attackerSnap.weapon, off];
+  } else if (mode === "two-weapon-triple") {
+    // Triple Slash: main, off, then the armor-slot weapon (mirrors TARGET).
+    if (!attackerSnap.weapon || !attackerSnap.offWeapon || !attackerSnap.thirdWeapon) {
+      return { ok: false, reason: "triple_needs_three_weapons",
+        hint: "Need a weapon in each hand and one in the armor slot for two-weapon-triple mode" };
+    }
+    queue = [attackerSnap.weapon, attackerSnap.offWeapon, attackerSnap.thirdWeapon];
   } else if (mode === "off") {
     if (!attackerSnap.offWeapon) return { ok: false, reason: "no_off_weapon" };
     queue = [attackerSnap.offWeapon];

@@ -43,6 +43,9 @@ export const EQUIP_SLOT_DEFS = Object.freeze({
   off:  Object.freeze({ labelProp: "off_hand",        family: "hand" }),
   acc1: Object.freeze({ labelProp: "accessory_name",  family: "accessory" }),
   acc2: Object.freeze({ labelProp: "accessory2_name", family: "accessory" }),
+  // A WEAPON worn in the armor slot (Triple Slash: armor_slot_weapon_categories, see
+  // shared/hand-slots.js). Shares the armor's sheet label; resolved from weapons only.
+  armorHand: Object.freeze({ labelProp: "armor_name", family: "armorHand" }),
 });
 export const EQUIP_SLOT_KEYS = Object.freeze(Object.keys(EQUIP_SLOT_DEFS));
 export const EQUIP_LABEL_PROPS = Object.freeze(EQUIP_SLOT_KEYS.map((k) => EQUIP_SLOT_DEFS[k].labelProp));
@@ -60,6 +63,9 @@ const itemsOf = (actor) => actor?.items?.contents ?? (Array.isArray(actor?.items
 export const isHandItem = (it) => typeOf(it) === "weapon" || typeOf(it) === "shield";
 export const isAccessoryItem = (it) => typeOf(it) === "accessory";
 export const isHiddenGear = (it) => !!it?.flags?.[EQUIP_FLAG_NS]?.hiddenUntilBattleEnd;
+const isWeaponItem = (it) => typeOf(it) === "weapon";
+/** The item filter for a slot family (the armorHand slot only ever holds a weapon). */
+const poolFilterOf = (family) => family === "hand" ? isHandItem : family === "armorHand" ? isWeaponItem : isAccessoryItem;
 
 /** The stored slot ids: { main, off, acc1, acc2 } (missing keys = no id). */
 export function slotIdsOf(actor) {
@@ -99,10 +105,11 @@ function resolveOne(actor, slot, pool, taken, ids) {
  * @param {Item[]} [opts.handPool]       candidate hand items (default: weapons + shields, hidden excluded)
  * @param {Item[]} [opts.accessoryPool]  candidate accessories (default: accessories, hidden excluded)
  * @param {boolean} [opts.includeHidden] include `hiddenUntilBattleEnd` items in the default pools
- * @returns {{main, off, acc1, acc2, via:{main,off,acc1,acc2}}}
+ * @returns {{main, off, acc1, acc2, armorHand, via:{main,off,acc1,acc2,armorHand}}}
+ * armorHand = a weapon worn in the armor slot (the weapons of handPool, after main/off took theirs).
  */
 export function resolveWornSlots(actor, opts = {}) {
-  const out = { main: null, off: null, acc1: null, acc2: null, via: {} };
+  const out = { main: null, off: null, acc1: null, acc2: null, armorHand: null, via: {} };
   if (!actor) return out;
   const all = itemsOf(actor).filter((it) => opts.includeHidden || !isHiddenGear(it));
   const handPool = opts.handPool ?? all.filter(isHandItem);
@@ -114,6 +121,14 @@ export function resolveWornSlots(actor, opts = {}) {
     const r = resolveOne(actor, slot, handPool, handTaken, ids);
     out[slot] = r.item; out.via[slot] = r.via;
     if (r.item) handTaken.add(r.item.id);
+  }
+  // A worn ARMOR owns the armor slot (its own isEquipped is the truth): a leftover id from a
+  // weapon worn there before (the CSB sheet equipped the armor) must not resolve.
+  if (all.some((it) => isArmorItem(it) && it?.system?.props?.isEquipped === true)) {
+    out.via.armorHand = "armor-worn";
+  } else {
+    const r = resolveOne(actor, "armorHand", handPool.filter(isWeaponItem), handTaken, ids);
+    out.armorHand = r.item; out.via.armorHand = r.via;
   }
   const accTaken = new Set();
   for (const slot of ["acc1", "acc2"]) {
@@ -132,7 +147,7 @@ export function wornArmorOf(actor) {
   return worn.length === 1 ? worn[0] : null;
 }
 
-/** The item worn in one slot ("main" | "off" | "acc1" | "acc2"), or null. */
+/** The item worn in one slot ("main" | "off" | "acc1" | "acc2" | "armorHand"), or null. */
 export function wornItem(actor, slot, opts) {
   return resolveWornSlots(actor, opts)[slot] ?? null;
 }
@@ -181,6 +196,12 @@ export function slotStamp(slot, item) {
         [P("off_details")]:         np.description ?? "",
       });
     }
+  } else if (def.family === "armorHand") {
+    // A weapon in the armor slot grants no DEF / MDEF; it only takes the armor's label.
+    out["system.props.armor_name"] = label;
+    out["system.props.armor_mod"] = 0;
+    out["system.props.magic_defense_mod"] = 0;
+    out["system.props.armor_details"] = np.description ?? "";
   } else {
     const base = slot === "acc1" ? "accessory" : "accessory2";
     out[`system.props.${base}_name`] = label;
@@ -251,7 +272,7 @@ export function planLabelWrite(actor, slots = EQUIP_SLOT_KEYS) {
     const def = EQUIP_SLOT_DEFS[slot];
     if (!def || !ids[slot]) continue;
     const label = String(props[def.labelProp] ?? "").trim();
-    const pool = all.filter(def.family === "hand" ? isHandItem : isAccessoryItem);
+    const pool = all.filter(poolFilterOf(def.family));
     const byId = pool.find((it) => it?.id === String(ids[slot])) ?? null;
     const keeps = !!label && (
       (byId && nameOf(byId).trim() === label) || pool.some((it) => nameOf(it).trim() === label));

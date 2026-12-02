@@ -14,6 +14,7 @@ import { classifyActionIntent } from "./skill-intent.js";
 import { weightedActorKey } from "./weighted-rules.js";
 import { tokensGrappledBy, grapplerOf } from "./grappled.js";
 import { wornItem, itemAttackBonuses } from "../shared/equipped-gear.js";
+import { canWieldInArmorSlot } from "../shared/hand-slots.js";
 import { UNARMED_STRIKE_ID, unarmedStrikeItem, unarmedShape, unarmedAttackRules, followsUnarmed, isEmptyHand } from "../shared/unarmed.js";
 
 const FLAG_NS = "fabula-ultima-companion";
@@ -764,6 +765,8 @@ function buildWeaponBundle(actor) {
       weapon: null,
       offWeapon: null,
       canTwoWeaponFight: false,
+      thirdWeapon: null,
+      canTripleAttack: false,
       npcAttackItems: Object.freeze(npcAttackItems),
       virtualAttacks: Object.freeze([]),
     };
@@ -821,11 +824,64 @@ function buildWeaponBundle(actor) {
   try { multiAttack = weapon ? actorMultiAttackGrant(actor, weapon) : null; }
   catch (e) { warn("buildWeaponBundle: multi-attack resolve threw", e); multiAttack = null; }
 
+  // Triple Slash: the weapon worn in the ARMOR slot, and whether all three may attack (one
+  // swing each, two-weapon rules). Judged on the worn items' DATA (shared/hand-slots.js).
+  let thirdWeapon = null;
+  let canTripleAttack = false;
+  try {
+    const third = resolveArmorSlotWeapon(actor);
+    if (third && weapon && offWeapon) {
+      canTripleAttack = canWieldInArmorSlot(actor, wornItem(actor, "armorHand"),
+        { main: wornItem(actor, "main"), off: wornItem(actor, "off") });
+    }
+    thirdWeapon = third;
+  } catch (e) { warn("buildWeaponBundle: armor-slot weapon resolve threw", e); thirdWeapon = null; canTripleAttack = false; }
+
   // The empty hands' strikes, after everything that judges the HELD weapons.
   weapon = weapon ?? unarmedMain;
   offWeapon = offWeapon ?? unarmedOff;
 
-  return { actorKind: kind, weapon, offWeapon, canTwoWeaponFight, twoWeaponSolo, multiAttack: multiAttack ? Object.freeze(multiAttack) : null, npcAttackItems: Object.freeze([]), virtualAttacks };
+  return { actorKind: kind, weapon, offWeapon, canTwoWeaponFight, twoWeaponSolo, thirdWeapon, canTripleAttack, multiAttack: multiAttack ? Object.freeze(multiAttack) : null, npcAttackItems: Object.freeze([]), virtualAttacks };
+}
+
+// The weapon worn in the ARMOR slot (Triple Slash, shared/equipped-gear.js "armorHand"), as a
+// weapon profile like the hands' (resolveAttackerWeapon). Built from the item's own props; the
+// actor-level buffs are the OFF hand's (it is a second off-hand). null when nothing is there.
+export function resolveArmorSlotWeapon(actor) {
+  if (!actor?.items) return null;
+  const item = wornItem(actor, "armorHand");
+  const p = item?.system?.props ?? null;
+  if (!p || String(p.item_type ?? "").toLowerCase() !== "weapon") return null;
+  const A1 = String(p.rolled_atr1 ?? "").toUpperCase().trim();
+  const A2 = String(p.rolled_atr2 ?? "").toUpperCase().trim();
+  if (!A1 || !A2) return null;
+  const live = itemAttackBonuses(actor, item, "off");
+  let damageType = String(p.type_damage ?? "Physical");
+  let weaponType = String(p.category ?? p.weapon_type ?? "");
+  const dtOverride = String(item.flags?.[FLAG_NS]?.damageTypeOverride ?? "").trim();
+  if (dtOverride) damageType = dtOverride;
+  const wtOverride = String(item.flags?.[FLAG_NS]?.weaponTypeOverride ?? "").trim();
+  if (wtOverride) weaponType = wtOverride;
+  return Object.freeze({
+    hand: "armor",
+    name: String(item.name ?? "Weapon"),
+    A1, A2,
+    checkBonus: live?.checkBonus ?? (Number(p.check_bonus ?? 0) || 0),
+    damageBonus: live?.damageBonus ?? (Number(p.damage_bonus ?? 0) || 0),
+    damageType,
+    range: String(p.weapon_range ?? "Melee"),
+    weaponType,
+    canMeleeFlying: attackerCanMeleeFlying(actor, weaponType),
+    imageUrl: item.img ?? null,
+    uuid: item.uuid ?? null,
+    skillTarget: String(p.skill_target ?? "").trim(),
+    descriptionHtml: String(p.description ?? ""),
+    actionKeywords: String(p.action_keywords ?? ""),
+    weighted: actorGrantedWeaponKeywords(actor).includes("weighted"),
+    defenseTargetType: actorAttacksTargetMagicDefense(actor)
+      ? "mdef"
+      : String(p.defense_target_type ?? "").trim().toLowerCase(),
+  });
 }
 
 function snapshotAttributes(actor) {

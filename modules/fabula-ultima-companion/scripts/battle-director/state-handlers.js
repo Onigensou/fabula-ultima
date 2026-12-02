@@ -5288,7 +5288,7 @@ const Target = {
         attackMode = director.ctx.attackMode;
         log(`TARGET (Attack): using pre-composed attackMode=${attackMode}`);
       } else {
-        const totalRealOptions = (hasMain ? 1 : 0) + (hasOff ? 1 : 0);
+        const totalRealOptions = (hasMain ? 1 : 0) + (hasOff ? 1 : 0) + (attacker.canTripleAttack && attacker.thirdWeapon ? 1 : 0);
         const needsPicker = totalRealOptions + virtualAttacks.length + (attacker.multiAttack ? 1 : 0) > 1;
         if (needsPicker) {
           // Live actor for the range-lockout read (the snapshot carries no AEs).
@@ -5300,6 +5300,9 @@ const Target = {
             offWeapon: attacker.offWeapon,
             allowTwoWeapon: !!attacker.canTwoWeaponFight,
             twoWeaponSolo: !!attacker.twoWeaponSolo,
+            // Triple Slash: the armor-slot weapon joins as a third pass (snapshot buildWeaponBundle).
+            thirdWeapon: attacker.thirdWeapon ?? null,
+            allowTriple: !!attacker.canTripleAttack,
             multiAttack: attacker.multiAttack ?? null,
             virtualAttacks,
             // Snared / Obscure — shown as disabled, red-tagged rows rather than
@@ -5310,7 +5313,7 @@ const Target = {
             },
             // Weighted keyword rows — disabled + stamped (the gate below enforces).
             modeBlock: (value) => weightedModeBlock(value, {
-              mainWeapon: attacker.weapon, offWeapon: attacker.offWeapon,
+              mainWeapon: attacker.weapon, offWeapon: attacker.offWeapon, thirdWeapon: attacker.thirdWeapon ?? null,
               multiAttack: attacker.multiAttack ?? null, virtualAttacks,
               grant: attacker?.actorId ? (freeActions.get(attacker.actorId) ?? null) : null,
               usedKeys: director.dCombat?.weightedWeaponsUsedThisTurn?.(weightedActorKey(attacker)) ?? [],
@@ -5343,6 +5346,9 @@ const Target = {
           ? Array.from({ length: Math.max(2, Math.floor(Number(attacker.multiAttack?.count) || 2)) }, () => attacker.weapon)
         : (attackMode === "two-weapon")
           ? [attacker.weapon, attacker.offWeapon]
+        : (attackMode === "two-weapon-triple")
+          // Triple Slash: main, off, then the armor-slot weapon — one pass each.
+          ? [attacker.weapon, attacker.offWeapon, attacker.thirdWeapon].filter(Boolean)
           : (attackMode === "two-weapon-off-first")
             ? [attacker.offWeapon, attacker.weapon]
             : (attackMode === "off" ? [attacker.offWeapon] : [attacker.weapon]);
@@ -5414,7 +5420,7 @@ const Target = {
     const currentPassNum = (director.ctx.passIndex ?? 0) + 1;
     let attackTitle, attackCancelLabel;
     if (totalPasses > 1) {
-      const hand = currentWeapon?.hand === "off" ? "Off-Hand" : "Main Hand";
+      const hand = currentWeapon?.hand === "off" ? "Off-Hand" : currentWeapon?.hand === "armor" ? "Armor Slot" : "Main Hand";
       attackTitle = `${attacker.name}'s ${currentWeapon?.name ?? "weapon"} — ${hand} (${currentPassNum}/${totalPasses})`;
       attackCancelLabel = isMultiPassReEntry ? "Skip Second Attack" : "Cancel";
     } else {

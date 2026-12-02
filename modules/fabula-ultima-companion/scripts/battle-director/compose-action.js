@@ -588,6 +588,8 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
 
   const grantMain = matchesGrantRange(snap.weapon) ? snap.weapon : null;
   const grantOff  = matchesGrantRange(snap.offWeapon) ? snap.offWeapon : null;
+  // Triple Slash: the armor-slot weapon (snapshot buildWeaponBundle).
+  const grantThird = matchesGrantRange(snap.thirdWeapon) ? (snap.thirdWeapon ?? null) : null;
   const grantVirtual = (Array.isArray(snap.virtualAttacks) ? snap.virtualAttacks : [])
     .filter(matchesGrantRange);
 
@@ -619,6 +621,9 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
       // attack." Chain strikes are not free attacks and keep their passes.
       allowTwoWeapon: !!snap.canTwoWeaponFight && !grantLockedUuid && !(grant?.freeAttack && !grant?.chain),
       twoWeaponSolo: !!snap.twoWeaponSolo,
+      // Triple Slash (three daggers / swords, one swing each): multi-pass, same lock-outs.
+      thirdWeapon: grantThird,
+      allowTriple: !!snap.canTripleAttack && !!grantThird && !grantLockedUuid && !(grant?.freeAttack && !grant?.chain),
       // A multi-attack grant is a multi-pass attack too — same lock-outs as above.
       multiAttack: (!grantLockedUuid && !(grant?.freeAttack && !grant?.chain)) ? (snap.multiAttack ?? null) : null,
       virtualAttacks,
@@ -633,7 +638,7 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
       // Weighted keyword — a row whose swing breaks "one attack per turn" or
       // "no attacks without HR" is shown disabled + stamped (GM TARGET enforces).
       modeBlock: (value) => weightedModeBlock(value, {
-        mainWeapon: grantMain, offWeapon: grantOff, multiAttack: snap.multiAttack ?? null,
+        mainWeapon: grantMain, offWeapon: grantOff, thirdWeapon: grantThird, multiAttack: snap.multiAttack ?? null,
         virtualAttacks, grant, usedKeys: snap.weightedUsed ?? [],
       }),
       // Forward the cancel sentinel so the picker overlay tears
@@ -666,7 +671,7 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
 
   // Melee or Ranged, per swing, for a weapon that can do both (Rocket Punch). Every swing
   // is answered here, so the second pass needs no prompt of its own on the GM.
-  const swings = weaponsForMode(picked, { mainWeapon: grantMain, offWeapon: grantOff, multiAttack: snap.multiAttack ?? null, virtualAttacks });
+  const swings = weaponsForMode(picked, { mainWeapon: grantMain, offWeapon: grantOff, thirdWeapon: grantThird, multiAttack: snap.multiAttack ?? null, virtualAttacks });
   let swingRanges = null;
   if (swings.some((w) => w?.rangeChoice)) {
     swingRanges = await raceCancel(pickSwingRanges({
@@ -732,7 +737,7 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
   // (e.g. Zarg's Bow "Up to two creatures" → Multi(2)), resolved through the
   // same plan resolver the NPC-attack composer and GM-side resolveActionTargets
   // use, so the player pre-picks up to N here and the GM trusts that pre-compose.
-  const isMultiPass = attackMode === "two-weapon" || attackMode === "two-weapon-off-first" || attackMode === "two-weapon-multi";
+  const isMultiPass = String(attackMode).startsWith("two-weapon");   // two-weapon, -off-first, -multi, -triple
 
   // Forced target from the grant (Counterattack / Counter Pass: "must have
   // that enemy as its ONLY target"). Until now lockedTargetTokenUuid was
