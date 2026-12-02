@@ -961,6 +961,10 @@
     {
       "key": "2026-12-02-attack-takeovers",
       "path": "data-migrations/2026-12-02-attack-takeovers.js"
+    },
+    {
+      "key": "2026-12-02-class-anim-sync",
+      "path": "data-migrations/2026-12-02-class-anim-sync.js"
     }
   ]
 }
