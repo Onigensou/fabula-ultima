@@ -23,6 +23,9 @@ import { idKey } from "./levelup-const.js";
 
 export const LEVEL_CHOICES = Object.freeze({
   baneoils: Object.freeze({ effectPrefix: "Bane Oils: ", label: "Species", noun: "species", perLevel: 1 }),
+  // Heroic Companion (Wayfarer): "choose one of the companion's Attributes; it is one die size higher". The picked
+  // effect sets FLAG_HEROIC_COMPANION_<DEX|INS|MIG|WLP>, which the skill's conflict_start row reads.
+  heroiccompanion: Object.freeze({ effectPrefix: "Heroic Companion: ", label: "Attribute", noun: "Attribute", perLevel: 1 }),
 });
 
 /** The choice declaration for a skill name, or null. */

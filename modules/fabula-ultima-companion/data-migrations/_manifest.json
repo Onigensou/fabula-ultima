@@ -973,6 +973,10 @@
     {
       "key": "2026-12-03-core-wave3",
       "path": "data-migrations/2026-12-03-core-wave3.js"
+    },
+    {
+      "key": "2026-12-03-hope-companion",
+      "path": "data-migrations/2026-12-03-hope-companion.js"
     }
   ]
 }

@@ -2045,6 +2045,16 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // The summoner's total level (0 when this actor has no summoner). Twin of
       // CHAR_LEVEL read off the OWNER, so a summon can scale itself from its
       // owner — Faithful Companion's "+ half your level" max HP.
+      // 1 when THIS actor is the filtering reactor's linked companion: a standing persistent summon of kind
+      // "companion" whose owner is the reactor (Faithful Companion's creature, King Gorger). A companion a piece of gear
+      // spawns for one conflict (the Mantle's Spirit Hawk) is not persistent, so it reads 0. Per-candidate, in a
+      // targeting row's target_filter (the reactor = filterReactorActorUuid): Heroic Companion's "your companion".
+      case "IS_MY_COMPANION": {
+        const f = actor?.flags?.["fabula-ultima-companion"] ?? {};
+        const me = String(payload?.filterReactorActorUuid ?? payload?.sourceActorUuid ?? "").trim();
+        const owner = String(f.summonOwnerActorUuid ?? "").trim();
+        return (me && owner === me && f.isPersistentSummon === true && String(f.persistentSummonKind ?? "").toLowerCase() === "companion") ? 1 : 0;
+      }
       case "SUMMONER_LEVEL": {
         const owner = _resolveActorByUuidSync(summonerUuidOf(actor));
         return owner ? (Number(owner?.system?.props?.level ?? owner?.system?.level ?? 0) || 0) : 0;
