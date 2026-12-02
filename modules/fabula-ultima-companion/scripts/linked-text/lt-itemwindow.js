@@ -75,7 +75,13 @@ export function closeItemWindow(w, { silent = false } = {}) {
   el.addEventListener("transitionend", (e) => { if (e.propertyName === "opacity") done(); }, { once: true });
   setTimeout(done, IW.WIN_OUT_MS + 160);
   if (!silent) sfx(SFX.close);
+  changed();
 }
+
+/** Is a window for this uuid pinned right now? (The party menu lights its pin button.) */
+export const isItemWindowOpen = (uuid) => _wins.some((w) => w.uuid === uuid);
+// Screens that show a pin state redraw on this.
+const changed = () => { try { Hooks.callAll("fuItemWindowChanged"); } catch { /* */ } };
 
 export function closeAllItemWindows() {
   for (const w of [..._wins]) closeItemWindow(w, { silent: true });
@@ -143,6 +149,7 @@ export function openItemWindow(ref, { x = innerWidth / 2 - IW.WIDTH / 2, y = inn
   hideHoverCard();
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("is-in")));
   sfx(SFX.open);
+  changed();
 
   el.addEventListener("pointerdown", () => focusWin(w));
   el.querySelector(".fu-iw-bar").addEventListener("pointerdown", (e) => {
@@ -276,7 +283,9 @@ export function hideHoverCard() {
 
 window.addEventListener("keydown", (ev) => {
   if (ev.key === "Shift" && !_shift) { _shift = true; drawHover(); return; }
-  if (ev.key === "Escape" && _top) {
+  // Esc typed into a text box (Party Talk, chat) belongs to that box.
+  const editable = ev.target?.closest?.("input, textarea, [contenteditable='true']");
+  if (ev.key === "Escape" && _top && !editable) {
     ev.preventDefault();
     ev.stopImmediatePropagation();
     closeItemWindow(_top);
