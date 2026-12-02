@@ -64,7 +64,7 @@ export const SPEC = {
     aes: [{ name: "Heartbreaker", changes: [], transfer: false, flags: { [M]: TURN_MARKER } }],
   },
   "Fleeting Moment": {
-    flags: { attackTakeover: { slot: "windup", move: "fleeting", rank: 5, range: "melee", replaces: ["counter"] } },
+    flags: { attackTakeover: { slot: "windup", move: "fleeting", rank: 5, range: "melee", replaces: ["counter"], needsHit: true } },
     props: { isReaction: true, implementation_note: "Automated: a Counterattack made with a sword adds your High Roll to its damage. Its animation takes Counterattack's place." },
     reactions: [{ reaction_effect_ref: "fm_dmg", reaction_trigger: "creature_will_deal_damage", reaction_action_kind: "Attack", reaction_passive_mode: "on", reaction_source: "self", reaction_passive_target: "self",
       condition_formula: "GRANTED_BY == \"Counterattack\" && USED_WEAPON_CATEGORY_IS_SWORD == 1" }],

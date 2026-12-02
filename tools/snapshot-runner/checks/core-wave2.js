@@ -69,8 +69,8 @@ await run("heart-tempest", { who: "Blanche", weapon: SW, target: "Up to two crea
 await run("heart-bone", { who: "Blanche", weapon: SW, skills: ["Heartbreaker", "Bone Crusher"], force: ["Heartbreaker", "Bone Crusher"], bond: FOE, bondStr: 1, dice: HIT });
 // Fleeting Moment (sword Counterattack)
 const NPC = (n, q = 1) => [{ uuid: game.actors.getName(n).uuid, quantity: q }];
-await run("counter-sword", { who: "Blanche", weapon: SW, skills: ["Counterattack"], action: "Guard", force: ["Counterattack"], enemies: NPC("Dire Orc", 3), rounds: 2, dice: [null], foeDice: [[6, 12, 4, 12], [6, 12, 4, 12]] });
-await run("fleeting", { who: "Blanche", weapon: SW, skills: ["Counterattack", "Fleeting Moment"], action: "Guard", force: ["Counterattack"], enemies: NPC("Dire Orc", 3), rounds: 2, dice: [null], foeDice: [[6, 12, 4, 12], [6, 12, 4, 12]] });
+await run("counter-sword", { who: "Blanche", weapon: SW, skills: ["Counterattack"], action: "Guard", force: ["Counterattack"], enemies: NPC("Dire Orc", 3), rounds: 2, dice: [null, [10, 12, 7, 12]], foeDice: [[6, 12, 4, 12], [6, 12, 4, 12]] });
+await run("fleeting", { who: "Blanche", weapon: SW, skills: ["Counterattack", "Fleeting Moment"], action: "Guard", force: ["Counterattack"], enemies: NPC("Dire Orc", 3), rounds: 2, dice: [null, [10, 12, 7, 12]], foeDice: [[6, 12, 4, 12], [6, 12, 4, 12]] });
 await run("fleeting-heavy", { who: "Blanche", weapon: O.heavy ?? "Iron Hammer", skills: ["Counterattack", "Fleeting Moment"], action: "Guard", force: ["Counterattack"], enemies: NPC("Dire Orc", 3), rounds: 2, dice: [null], foeDice: [[6, 12, 4, 12], [6, 12, 4, 12]] });
 // Withstand
 await run("withstand", { who: "Blanche", weapon: SW, skills: ["Withstand"], sl: 3, action: "Guard", bond: "Hina", bondStr: 2, hp: 40, dice: HIT });
