@@ -54,7 +54,7 @@ function build({ out, version = "test", publish = false } = {}) {
   rep("<title>Nox Legion Actions</title>", "<title>Core Heroic Animations</title>");
   rep(/<div class="eyebrow">[^<]*<\/div>/, `<div class="eyebrow">Core book skills · mockup ${version}</div>`);
   rep("<h1>Nox Legion Actions</h1>", "<h1>Core book skills · wave 2</h1>");
-  rep(/<p>Every active move[^]*?<\/p>/, `<p>Round 1: four new animations for wave 2. Heartbreaker replaces the attack like Bone Crusher, Fleeting Moment turns a sword Counterattack into one stopped instant, Disarming Rhetoric talks a soldier off the field, and Withstand plays after a Guard. Approve each entry, write a note, pause anywhere to comment, then press Send feedback. The party members stand in for whoever learns the skill.</p>`);
+  rep(/<p>Every active move[^]*?<\/p>/, `<p>Round 2: Heartbreaker without the heart and the red thread. Fleeting Moment, Disarming Rhetoric and Withstand are approved and frozen. Approve each entry, write a note, pause anywhere to comment, then press Send feedback. The party members stand in for whoever learns the skill.</p>`);
   rep("Valley_Battlemap004 · 3D stage", "Valley_Battlemap001 · 3D stage");
   rep(`<p class="muted" style="margin:0">Damage, heal and MP numbers are the game's own look. The real scripts won't draw text.</p>`, `<p class="muted" style="margin:0">Numbers, MISS and the HUD are the game's own look. The animations draw no text.</p>`);
   rep(/\.num \{[^\n]*\}\n\.num\.heal \{[^\n]*\}\n/, "");

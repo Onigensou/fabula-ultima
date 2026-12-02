@@ -7,39 +7,27 @@ const HB_RED = "232,40,72", HB_PINK = "255,120,160", HB_DARK = "70,10,30", FM_IC
 // a heart outline (filled), centred on 0,0, size s
 function heartPath(c, x, y, s) { c.beginPath(); c.moveTo(x, y + s * .35); c.bezierCurveTo(x - s * 1.05, y - s * .35, x - s * .55, y - s * 1.05, x, y - s * .45); c.bezierCurveTo(x + s * .55, y - s * 1.05, x + s * 1.05, y - s * .35, x, y + s * .35); c.closePath(); }
 const chest = (a) => ({ x: OX(a) + face(a) * wid(a) * .06, y: OY(a) - (a.lift || 0) - hgt(a) * .58 });
-// the bond: a thin pulsing thread between two bodies; returns a stop()
-function bondThread(a, t, { rgb = HB_PINK, ms = 1600 } = {}) { let on = true;
-  addP("hit", { x: 0, y: 0, life: ms, draw: (c, _, u) => { const p = chest(a), q = center(t), k = on ? Math.min(1, u * 6) : 0, n = 22;
-    c.strokeStyle = `rgba(${rgb},${.75 * k * (u > .85 ? (1 - u) / .15 : 1)})`; c.lineWidth = 2.5; c.beginPath();
-    for (let i = 0; i <= n; i++) { const f = i / n, x = lerp(p.x, q.x, f), y = lerp(p.y, q.y, f) + Math.sin(f * Math.PI * 3 + u * 18) * 6 * Math.sin(f * Math.PI); c[i ? "lineTo" : "moveTo"](x, y); } c.stroke();
-    const f = (u * 2.2) % 1; glow(c, lerp(p.x, q.x, f), lerp(p.y, q.y, f), 12, rgb, .8 * k); } });
-  return () => { on = false; }; }
-// small hearts thrown out of a point
-function heartShards(pt, n, rgb = HB_PINK, k = 1) { for (let i = 0; i < n; i++) { const an = rnd(0, Math.PI * 2), sp = rnd(.18, .42) * k;
-  addP("hit", { x: pt.x, y: pt.y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - .08, g: .0006, drag: .985, life: rnd(600, 1000), s: rnd(5, 10) * k, rot: rnd(-1, 1),
-    draw: (c, p, u) => { c.save(); c.translate(p.x, p.y); c.rotate(p.rot + u * 2); c.fillStyle = `rgba(${rgb},${1 - u})`; heartPath(c, 0, 0, p.s); c.fill(); c.restore(); } }); } }
 
 // ═════════ Heartbreaker (Darkblade Heroic): a strike. Half the fighter's HP becomes 10 × Bond extra damage, one creature only.
-def("heartbreaker", { status: "new", who: "keren", boss: "db", foes: 1, name: "Heartbreaker", icon: "i_heartbreaker", tag: "Strike · replaces the attack · half your HP",
-  intro: "The fighter tears their own heart open along the bond to the target, runs the red thread in one breath and breaks it on the blade. One run-up, one heavy crimson strike.",
+def("heartbreaker", { who: "keren", boss: "db", foes: 1, name: "Heartbreaker", icon: "i_heartbreaker", tag: "Strike · replaces the attack · half your HP",
+  changes: [{ id: "v2-noheart", re: "I like the effects, but I don't think you need the heart + red thread effects, just the slash effects and everything else is really good enough for this one", text: "The heart, its heart-shaped shards and the red thread are gone. Kept: the dim, the heartbeat thumps (sound only), the dark burst and red flash as the HP is paid, the crimson glint, the run-up and every slash effect. The hit now throws crimson sparks instead of hearts." }],
+  intro: "The fighter pays with their own life: two heartbeats, a dark burst, a crimson glint on the blade. One run-up, one heavy crimson strike.",
   rules: "A strike like Bone Crusher: it replaces the attack's animation and keeps the weapon's own hit. Only on a hit (Miss shows the normal attack). The HP cost number is the game's own; it is shown here as a stand-in.",
   tune: [TW_M(), TO("res", "Result", RES_ONE, 0), T("bond", "Bond strength", 2, 1, 3, 1), T("beats", "Heartbeats", 2, 1, 3, 1), T("beat", "Time between heartbeats (ms)", 420, 250, 700, 10), T("dim", "Scene dim (%)", 50, 0, 80, 5), T("run", "Run-up time (ms)", 320, 200, 600, 10), T("stop", "Freeze on the hit (ms)", 160, 0, 400, 10), T("shk", "Shake (px)", 12, 0, 26, 1), T("dmg", "Weapon damage, example", 16, 5, 60, 1), TP()],
   beats: [
-    { name: "The heart offered", note: "a heartbeat, the heart cracks, the bond lights up", run: async (C) => { const a = WA(), t = ORC; C.r = bbResults(C, [t])[0]; if (!C.r.hit) return;
+    { name: "The price", note: "heartbeats, a dark burst, the HP is paid", run: async (C) => { const a = WA(), t = ORC; C.r = bbResults(C, [t])[0]; if (!C.r.hit) return;
       fdim(tv(C, "dim") / 100, 320, "#14030a").catch(() => {}); const h = chest(a), n = tv(C, "beats"), gap = tv(C, "beat");
-      addP("hit", { x: h.x, y: h.y, life: n * gap + 260, draw: (c, p, u) => { const tt = u * (n * gap + 260), ph = (tt % gap) / gap, pulse = tt < n * gap ? 1 + .35 * Math.exp(-ph * 9) : 1.4, s = 22 * a.s * pulse, k = tt > n * gap ? 1 - (tt - n * gap) / 260 : Math.min(1, u * 8);
-        glow(c, p.x, p.y, s * 2.2, HB_RED, .55 * k); c.fillStyle = `rgba(${HB_RED},${.95 * k})`; heartPath(c, p.x, p.y + s * .2, s); c.fill(); c.strokeStyle = `rgba(255,210,220,${.8 * k})`; c.lineWidth = 2; c.stroke(); } });
       for (let i = 0; i < n; i++) { sfx("darkness1", .32); shake(2, 90).catch(() => {}); squash(a, 1.03, .97, 70).then(() => squash(a, 1, 1, 140)).catch(() => {}); await wait(gap); }
-      sfx("crack", .45); sfx("darkness3", .4); const hb = bbFx("dark_burst", { x: h.x, y: h.y + hgt(a) * .2 }, a, .55); (async () => { await wait(520); if (hb && hb.stop) hb.stop(160); })().catch(() => {}); heartShards(h, nP(C, 10), HB_RED, a.s); flashActor(a, "#ff5a78", 300).catch(() => {});
+      sfx("crack", .45); sfx("darkness3", .4); const hb = bbFx("dark_burst", { x: h.x, y: h.y + hgt(a) * .2 }, a, .55); (async () => { await wait(520); if (hb && hb.stop) hb.stop(160); })().catch(() => {}); flashActor(a, "#ff5a78", 300).catch(() => {});
       if (!BB_PLAN) gameNum(a, Math.floor(180 / 2), { kind: "spend" });   // the game shows its own HP cost
-      C.thread = bondThread(a, t, { ms: 1400 }); edgeGlint(a, { ms: 360, rgb: HB_RED }); await wait(420); } },
-    { name: "Along the thread", note: "one run-up", run: async (C) => { const a = WA(), t = ORC, w = bbMelee(C); if (!C.r.hit) { await bbPlainMiss(a, [t], w, false); return; }
+      edgeGlint(a, { ms: 360, rgb: HB_RED }); await wait(420); } },
+    { name: "One run-up", run: async (C) => { const a = WA(), t = ORC, w = bbMelee(C); if (!C.r.hit) { await bbPlainMiss(a, [t], w, false); return; }
       sfx("dash", .45); dustBurst(feet(a), { n: 8, s: a.s * .8 }); const f = front(t, 92); await trailMove(a, f.x, f.y, tv(C, "run")); } },
-    { name: "Heartbreak", gate: true, note: "the weapon's own hit, a crimson crescent, the bond snaps", run: async (C) => { if (!C.r.hit) return; const a = WA(), t = ORC, w = bbMelee(C), c = center(t);
+    { name: "Heartbreak", gate: true, note: "the weapon's own hit, a crimson crescent", run: async (C) => { if (!C.r.hit) return; const a = WA(), t = ORC, w = bbMelee(C), c = center(t);
       await lean(a, -14 * a.baseFlip, 90); sfx(w.swing, .35); sfx("slashL", .45); await lean(a, 20 * a.baseFlip, 80);
       bbFx("dark_crescent", { x: c.x, y: c.y + hgt(t) * .3 }, t, 1.1); slashSheet(c, -.55, { L: hgt(t) * 1.05, w: 30 * t.s, rgb: HB_RED, ms: 360 }); markGate();
-      bbLand(t, C.r, w, tv(C, "dmg") + 10 * tv(C, "bond"), { tier: "strong" }); if (C.thread) C.thread();
-      sfx("darkness5", .4); flash("#ff2d55", .32, 25, 200).catch(() => {}); heartShards(c, nP(C, 16), HB_PINK, t.s * 1.2); impactRays(c, nP(C, 14), 14, 220 * t.s, 320, HB_RED);
+      bbLand(t, C.r, w, tv(C, "dmg") + 10 * tv(C, "bond"), { tier: "strong" });
+      sfx("darkness5", .4); flash("#ff2d55", .32, 25, 200).catch(() => {}); sparks(c, nP(C, 18), HB_RED, 1.1); impactRays(c, nP(C, 14), 14, 220 * t.s, 320, HB_RED);
       bbFx("dark_burst", { x: c.x, y: c.y + hgt(t) * .3 }, t, .8); npcBar(t, 240, 240 - tv(C, "dmg") - 10 * tv(C, "bond"), 240); shake(tv(C, "shk"), 340).catch(() => {}); await hitstop(tv(C, "stop")); await wait(480); lean(a, 0, 120).catch(() => {}); } },
     { name: "Back", run: async (C) => { fdim(0, 360).catch(() => {}); if (C.r && C.r.hit) await backHome(WA(), { quiet: true }); await wait(300); } },
   ] });
@@ -47,7 +35,7 @@ def("heartbreaker", { status: "new", who: "keren", boss: "db", foes: 1, name: "H
 // ═════════ Fleeting Moment (Weaponmaster Heroic): a Counterattack with a sword adds the High Roll. The opening is Counterattack's;
 // the strike becomes one stopped instant: everything freezes, the fighter is already past, the cut appears, then time resumes.
 const FM_OPEN = SK.counter.beats.slice(0, 3);   // read the blow, turn it aside / slip past, steel glint (core-martial takeover.js)
-def("fleeting", { status: "new", who: "blanche", boss: "wm2", foes: 1, name: "Fleeting Moment", icon: "i_fleeting", tag: "Counterattack with a sword · + High Roll",
+def("fleeting", { status: "approved", who: "blanche", boss: "wm2", foes: 1, name: "Fleeting Moment", icon: "i_fleeting", tag: "Counterattack with a sword · + High Roll",
   intro: "Counterattack's opening, then the moment stops: the colour drains, a hairline of light crosses the field, and the fighter is already behind the enemy. Time starts again and the cut opens.",
   rules: "Plays in place of Counterattack's strike when the counter is made with a sword and the fighter has Fleeting Moment. The number is the counter's damage plus the High Roll.",
   tune: [TO("take", "The enemy's attack", ["Hit: turned aside", "Missed: sidestep"], 0), TO("res", "The counter's result", RES_ONE, 0), TO("gsnd", "Guard sound (SE_GUARDC)", ["Off", "On"], 0), TO("psnd", "Clash sound (Parry)", ["Off", "On"], 0), TO("esnd", "Sidestep sound (Evasion1)", ["Off", "On"], 1), TO("ssnd", "Glint sound (Shing)", ["Off", "On"], 1), TO("dsnd", "Run-up sound (DashA)", ["Off", "On"], 1),
@@ -70,7 +58,7 @@ def("fleeting", { status: "new", who: "blanche", boss: "wm2", foes: 1, name: "Fl
 
 // ═════════ Disarming Rhetoric (Orator Heroic): a Skill on one soldier who is Shaken or in Crisis. Words (no text) reach them, the
 // hostility drains out, they lower their guard and walk off the field. The game takes them out of the battle afterwards.
-def("disarm", { status: "new", who: "hina", boss: "or", foes: 1, name: "Disarming Rhetoric", icon: "i_disarm", tag: "Skill · a Shaken soldier leaves the battle",
+def("disarm", { status: "approved", who: "hina", boss: "or", foes: 1, name: "Disarming Rhetoric", icon: "i_disarm", tag: "Skill · a Shaken soldier leaves the battle",
   intro: "The speaker steps forward and talks. Soft rings of gold travel across the field; the red edge around the enemy fades with each one, the weapon drops, and they turn and walk away.",
   rules: "The walk-off ends with the creature gone from view; the game then removes it from the battle (no defeat, no rewards).",
   tune: [T("rings", "Rings of words", 3, 1, 5, 1), T("gap", "Time between rings (ms)", 380, 200, 700, 10), T("calm", "Calm-down time (ms)", 700, 300, 1400, 20), T("walk", "Walk-off time (ms)", 1500, 700, 2600, 50), T("dist", "Walk-off distance (px)", 420, 200, 700, 10), T("dim", "Scene dim (%)", 25, 0, 60, 5), TP()],
@@ -92,7 +80,7 @@ def("disarm", { status: "new", who: "hina", boss: "or", foes: 1, name: "Disarmin
   ] });
 
 // ═════════ Withstand (Fury): after Guard without covering anyone. HP = SL × the strongest Bond, and Might or Willpower one die size up.
-def("withstand", { status: "new", who: "blanche", boss: "fu", foes: 1, name: "Withstand", icon: "i_withstand", tag: "After Guard without cover · heal, a die size up",
+def("withstand", { status: "approved", who: "blanche", boss: "fu", foes: 1, name: "Withstand", icon: "i_withstand", tag: "After Guard without cover · heal, a die size up",
   intro: "Behind the guard the fighter plants their feet. An amber fury rises from the ground, warm pink motes of the bonds they carry gather in, the wounds close, and the chosen Attribute surges.",
   rules: "Plays after the Guard (the guard pose at the start is a stand-in). The heal number and the Attribute's die are the game's own display.",
   tune: [TO("attr", "Attribute raised", ["Might", "Willpower"], 0), T("sl", "Skill Level", 3, 1, 5, 1), T("bond", "Strongest Bond", 2, 1, 3, 1), T("brace", "Brace time (ms)", 520, 250, 1000, 10), T("motes", "Bond motes", 10, 0, 24, 1), T("shk", "Shake (px)", 4, 0, 14, 1), TP()],
