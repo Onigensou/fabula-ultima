@@ -84,6 +84,13 @@ await run("predictable", { who: "Hina", skills: ["Predictable!"], action: "Predi
   after: async (a, res) => { const t = foeTok(FOE)[0]; res.foeMp = t?.actor?.system?.props?.current_mp; res.foeAes = t?.actor?.effects.map((e) => e.name + ":" + JSON.stringify(e.changes?.map((c) => c.value))) ?? null;
     const S = await import(BD + "snapshot.js"); res.taxNow = t ? Object.fromEntries(S.actionMpSurcharges(t.actor)) : null; res.blocked = t ? [...S.getBlockedActionLabels(t.actor).keys()] : null; } });
 
+// The tax billed: Guard taxed 20 → the foe (which can only Guard) pays it on its turn; with too little MP, Guard is blocked
+for (const [label, mp] of [["predictable-guard", 50], ["predictable-guard-broke", 5]])
+  await run(label, { who: "Hina", skills: ["Predictable!"], action: "Predictable!", once: true, picks: ["Guard"], rounds: 1, logAll: true,
+    before: async () => { const enc = FUCompanion.api.encyclopedia; const foe = game.actors.getName(FOE); await enc.recordResult({ actorUuid: foe.uuid, total: 15 }).catch(() => {});
+      await foe.update({ "system.props.current_mp": mp, "system.props.max_mp": 50 }); },
+    after: async (a, res) => { res.taxLines = res.log.filter((l) => /action tax|blocked|Can't pay|nothing left|Guard/i.test(l)).slice(0, 12); } });
+
 // Iron Forest: a one-handed melee spear hit (Harpoon), no other weapon
 await run("ironforest", { who: "Blanche", weapon: "Harpoon", skills: ["Iron Forest"], force: ["Iron Forest"], picks: ["Guard"], dice: HIT,
   after: async (a, res) => { const t = foeTok(FOE)[0]; res.foeAes = t?.actor?.effects.map((e) => e.name) ?? null; await foeHp(res); } });
