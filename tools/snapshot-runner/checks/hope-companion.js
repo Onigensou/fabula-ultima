@@ -49,8 +49,9 @@ await run("hope", { party: ["Hina", "Blanche"],
     // Hope aims at Blanche's battle clone (a KO ally is not a "living" name match, so the token uuid is set once it spawns)
     const hope = { caster: h.uuid, skill: "Hope", attack: false, targets: [], once: false };
     globalThis.__HC_HOOK = Hooks.on("createToken", (td) => { if (!/^Blanche/.test(td.name ?? td.actor?.name ?? "")) return;
-      const d = sim.mode.scriptFor({ name: "Hina" }); if (d) d.targets = [td.uuid]; globalThis.__HC_SET = !!d; });
+      const d = sim.mode.scriptFor({ name: "Hina" }); if (d) d.targets = [td.uuid]; globalThis.__HC_SET = !!d;
+      setTimeout(() => td.actor?.update({ "system.props.current_hp": 0 }).then(() => { globalThis.__HC_KO = td.actor?.system?.props?.current_hp; }), 300); });
     const orc = game.actors.getName("Dire Orc").uuid;
-    return [hope, { caster: orc, name: "Dire Orc", skill: "Attack", attack: true, targets: ["Blanche [SIM]"], once: false }]; },
-  after: async ([h, b], res) => { res.hookSet = globalThis.__HC_SET ?? null; Hooks.off("createToken", globalThis.__HC_HOOK); const f = b.effects.filter((e) => e.name === "hcTest frail").map((e) => e.id); if (f.length) await b.deleteEmbeddedDocuments("ActiveEffect", f); await strip(h); } });
+    return [hope]; },
+  after: async ([h, b], res) => { res.hookSet = globalThis.__HC_SET ?? null; res.koSet = globalThis.__HC_KO ?? null; Hooks.off("createToken", globalThis.__HC_HOOK); const f = b.effects.filter((e) => e.name === "hcTest frail").map((e) => e.id); if (f.length) await b.deleteEmbeddedDocuments("ActiveEffect", f); await strip(h); } });
 return out;
