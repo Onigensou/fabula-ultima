@@ -1217,6 +1217,10 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
         if (!t || /weapon/.test(t)) return 0;
         return (/^one\b/.test(t) && !/^one or more\b/.test(t)) || t === "single" ? 1 : 0;
       }
+      // 1 only for the printed target "One creature" (any case): Mathemagic's "a spell with a target of One creature".
+      // Narrower than ACTION_TARGET_TEXT_IS_ONE ("One Enemy", "One ally", "One KO Creature" stay out).
+      case "ACTION_TARGET_TEXT_IS_ONE_CREATURE":
+        return /^one creature$/i.test(String(payload?.skillTarget ?? "").trim()) ? 1 : 0;
       case "ACTION_TARGET_COUNT": {
         // creature_targeted_by_action payloads carry only targetTokenUuids.
         const t = payload?.targets ?? payload?.targetTokenUuids;

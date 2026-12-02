@@ -6886,6 +6886,8 @@ async function applyAddTargetEffect(row, ctx) {
     warn("skill-effects.add_target: no add-target sink on payload — fired outside an add_target window?");
     return { ok: false, kind: "add_target", reason: "no-sink", abort: true };
   }
+  // add_target_replace (Mathemagic): the picks BECOME the action's targets (an original target stays only if picked)
+  if (row.add_target_replace === true || String(row.add_target_replace).toLowerCase() === "true") sink.replace = true;
   const added = [];
   for (const t of tokens) {
     const uuid = t?.uuid ?? t?.document?.uuid ?? null;

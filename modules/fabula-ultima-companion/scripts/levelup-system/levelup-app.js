@@ -1686,6 +1686,8 @@ const LevelUpApp = {
       if (!f) return;
       const u = btn.dataset.uuid;
       const at = f.selected.indexOf(u);
+      // one list only (Extra Spells): a spell from another list starts the choice over
+      if (at < 0 && f.sameList) { const list = f.pool.find((p) => p.uuid === u)?.list; if (f.selected.some((s) => f.pool.find((p) => p.uuid === s)?.list !== list)) f.selected = []; }
       if (at >= 0) f.selected.splice(at, 1);           // re-click deselects
       else if (f.selected.length < f.need) f.selected.push(u);
       else { f.selected.shift(); f.selected.push(u); } // full: oldest drops out
@@ -1720,6 +1722,9 @@ const LevelUpApp = {
         else this._pending.push({
           op: f.act, classKey: f.classKey, skillUuid: f.skillUuid, choiceKeys: f.selected,
         });
+      } else if (f?.act === "heroic") {
+        if (f.editIndex >= 0) this._pending[f.editIndex].facetUuids = f.selected;
+        else this._pending.push({ op: "heroic", skillUuid: f.skillUuid, name: f.skillName, facetUuids: f.selected });
       } else if (f) {
         if (f.editIndex >= 0) this._pending[f.editIndex].facetUuids = f.selected;
         else this._pending.push({
@@ -1731,7 +1736,8 @@ const LevelUpApp = {
     if (act === "facetedit") {
       const idx = Number(btn.dataset.idx);
       const p = this._pending[idx];
-      if (p?.choiceKeys?.length) this._openChoicePicker(p.op, p.classKey, p.skillUuid, idx);
+      if (p?.op === "heroic") this._openHeroicSpellPicker(p.skillUuid, p.name, idx);
+      else if (p?.choiceKeys?.length) this._openChoicePicker(p.op, p.classKey, p.skillUuid, idx);
       else if (p) this._openFacetPicker(p.op, p.classKey, p.skillUuid, idx);
       return;
     }
@@ -1745,6 +1751,8 @@ const LevelUpApp = {
     if (act === "heroic") {
       const i = this._pending.findIndex((p) => p.op === "heroic" && p.skillUuid === btn.dataset.uuid);
       if (i >= 0) this._pending.splice(i, 1);
+      // a Heroic that teaches spells (Extra Spells) asks for them first; it is staged by the picker's Confirm
+      else if (this._openHeroicSpellPicker(btn.dataset.uuid, btn.dataset.name)) return;
       else this._pending.push({ op: "heroic", skillUuid: btn.dataset.uuid, name: btn.dataset.name });
       return this.render();
     }
@@ -1837,7 +1845,7 @@ const LevelUpApp = {
           res = await A.chooseOptions({ actorUuid: this._actorUuid, skillKey: p.skillKey, choiceKeys: p.choiceKeys });
           if (res?.ok) gained.push(p.skillUuid);
         } else {
-          res = await A.pickHeroic({ actorUuid: this._actorUuid, skillUuid: p.skillUuid });
+          res = await A.pickHeroic({ actorUuid: this._actorUuid, skillUuid: p.skillUuid, ...(p.facetUuids?.length ? { facetUuids: p.facetUuids } : {}) });
         }
 
         if (!res?.ok) {
@@ -1890,6 +1898,33 @@ const LevelUpApp = {
    * `editIndex` points at an entry in `_pending` whose choice is being revised;
    * otherwise the picker stages a NEW operation on confirm.
    */
+  /**
+   * Extra Spells (LEVELUP.HEROIC_SPELL_GRANTS): pick the Heroic's spells, all from ONE list, in the Facet overlay. The pool
+   * is every spell of the lists the character does not hold, named "<list> · <spell>"; picking from another list starts
+   * the choice over. Returns false for a Heroic that grants no spells (the caller stages it as before).
+   */
+  _openHeroicSpellPicker(skillUuid, name, editIndex = -1) {
+    const key = String(name ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const g = LEVELUP.HEROIC_SPELL_GRANTS?.[key];
+    if (!g) return false;
+    const s = this._readState();
+    const pool = [];
+    for (const n of g.fromClasses) {
+      const cls = s?.classes?.find((c) => c.name === n);
+      for (const f of cls?.facets ?? []) if (!f.held) pool.push({ uuid: f.uuid, name: `${cls.name} · ${f.name}`, cost: f.cost, description: f.description, img: f.img, list: cls.key });
+    }
+    if (pool.length < g.count) return false;
+    this._facet = {
+      act: "heroic", classKey: null, skillUuid, editIndex,
+      className: null, skillName: name, noun: "spell", sameList: !!g.sameClass,
+      need: g.count, pool,
+      selected: editIndex >= 0 ? [...(this._pending[editIndex].facetUuids ?? [])] : [],
+      stage: "pick",
+    };
+    this.render();
+    return true;
+  },
+
   _openFacetPicker(act, classKey, skillUuid, editIndex = -1) {
     const s = this._readState();
     const cls = s?.classes?.find((c) => c.key === classKey);

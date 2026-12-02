@@ -753,6 +753,13 @@ async function resolveAction(director, ar, opts = {}) {
       _chainAborted = true;
     }
   } catch (e) { warn("Skill resolve: fireActivationEffect threw", e); }
+  // A play_animation row in the chain (Volcano, Comet, Disarming Rhetoric) returns at its damage gate and parks the
+  // rest of the show on ctx.pendingAnimations; wait for it here, as the FSM path waits for director.ctx.animationEnd,
+  // so the turn does not move on under the animation's tail. Each end promise carries the 35 s failsafe.
+  if (Array.isArray(ctx.pendingAnimations) && ctx.pendingAnimations.length) {
+    const ends = ctx.pendingAnimations.splice(0);
+    try { await Promise.allSettled(ends); } catch (_) { /* settled */ }
+  }
 
   // 3b. Cost settlement — the seam that lets `adjust_cost` mean the same thing
   //     in a resolve-time chain as it does on a reaction.
@@ -7799,7 +7806,11 @@ const Confirm = {
                 const snap = eligibleH.find((e) => e.tokenUuid === u);
                 if (snap && !newSnapsH.includes(snap)) newSnapsH.push(snap);
               }
-              if (!newSnapsH.length) {
+              // replace mode (add_target_replace, Mathemagic): the picks in order ARE the targets
+              const replaceH = sinkH.replace === true;
+              const pickedH = replaceH ? sinkH.addedTokenUuids.filter((u, i, a) => a.indexOf(u) === i)
+                .map((u) => (baseArH.targets ?? []).find((t) => t.tokenUuid === u) ?? eligibleH.find((e) => e.tokenUuid === u)).filter(Boolean) : null;
+              if (replaceH ? !pickedH.length : !newSnapsH.length) {
                 log(`CONFIRM onAddTargetApply(heal): no new targets resolved from picks [${sinkH.addedTokenUuids.join(", ")}] — pill stays pending`);
                 return { ok: false, cancelled: true };
               }
@@ -7807,7 +7818,7 @@ const Confirm = {
               // Nothing has been debited yet, so bailing here costs the player
               // nothing but the re-pick.
               if (!await gateAddTargetCost(newSnapsH.length)) return { ok: false };
-              const allSnapsH = [...(baseArH.targets ?? []), ...newSnapsH];
+              const allSnapsH = replaceH ? pickedH : [...(baseArH.targets ?? []), ...newSnapsH];
               const grantAdjust = sinkH.grantAdjust ?? null;
               const scaledAr = { ...baseArH, grantAdjust };
               const viewH = getRuntimeActionView(hSkill);
@@ -7885,6 +7896,20 @@ const Confirm = {
                 if (existingB.has(u)) continue;
                 const snap = eligibleB.find((e) => e.tokenUuid === u);
                 if (snap && !newSnapsB.includes(snap)) newSnapsB.push(snap);
+              }
+              // replace mode (add_target_replace, Mathemagic): the picks in order ARE the targets; the card rebuilds
+              if (sinkB.replace === true) {
+                const pickedB = sinkB.addedTokenUuids.filter((u, i, a) => a.indexOf(u) === i)
+                  .map((u) => (baseArB.targets ?? []).find((t) => t.tokenUuid === u) ?? eligibleB.find((e) => e.tokenUuid === u)).filter(Boolean);
+                if (!pickedB.length) { log("CONFIRM onAddTargetApply(buff): replace — no targets resolved — pill stays pending"); return { ok: false, cancelled: true }; }
+                if (!await gateAddTargetCost(newSnapsB.length)) return { ok: false };
+                const rowsB = pickedB.map((s) => (baseArB.perTargetResults ?? []).find((r) => r.tokenUuid === s.tokenUuid) ?? ({
+                  name: s.name, tokenUuid: s.tokenUuid, actorUuid: s.actorUuid, tokenImg: s.tokenImg, disposition: s.disposition,
+                  defense: 0, hit: true, crit: false, affinity: "NE", studied: true,
+                }));
+                director.ctx.actionResult = freezeActionResult({ ...baseArB, targets: pickedB, perTargetResults: rowsB, hitTokenUuids: rowsB.filter((r) => r.hit).map((r) => r.tokenUuid) });
+                log(`CONFIRM onAddTargetApply(buff): replaced the targets with ${pickedB.length} for ${baseArB.skillName ?? "buff"}`);
+                return { ok: true, replaceRows: rowsB, targets: pickedB.map((s) => ({ name: s.name, actorUuid: s.actorUuid, tokenUuid: s.tokenUuid, tokenImg: s.tokenImg, disposition: s.disposition })) };
               }
               if (!newSnapsB.length) {
                 log(`CONFIRM onAddTargetApply(buff): no new targets resolved from picks [${sinkB.addedTokenUuids.join(", ")}] — pill stays pending`);

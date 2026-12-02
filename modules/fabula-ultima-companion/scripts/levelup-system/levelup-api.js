@@ -201,7 +201,8 @@ export function isProgressSkill(item) {
   const p = item?.system?.props ?? {};
   if (!p.skill_type || String(item?.system?.container ?? "").trim()) return false;
   const key = idKey(item.name);
-  return getRegistry().list.some((c) =>
+  const reg = getRegistry();
+  return [...reg.list, ...(reg.universal ? [reg.universal] : [])].some((c) =>
     [c.skills, c.heroics, c.facets, c.companions].some((l) => l.some((s) => s.key === key)));
 }
 
@@ -671,10 +672,12 @@ async function applyRefund({ actorUuid, classKey, skillUuid, facetUuids, choiceK
   // back fewer would let a character keep the difference: Symbolism grants two
   // symbols a level, so returning one would net a free symbol each cycle.
   const heldSkills = indexActorSkills(actor);
+  // spells a Heroic granted (Extra Spells) are not this class's levels to give back
+  const byClass = (f) => heldSkills.has(f.key) && !heroicGrantOf(heldSkills.get(f.key)?.item);
   const facetsBack = [...new Set(Array.isArray(facetUuids) ? facetUuids : [])]
     .map((uuid) => cls.facets.find((f) => f.uuid === uuid))
-    .filter((f) => f && heldSkills.has(f.key));
-  const facetsHeld = cls.facets.filter((f) => heldSkills.has(f.key)).length;
+    .filter((f) => f && byClass(f));
+  const facetsHeld = cls.facets.filter(byClass).length;
   const facetsOwed = Math.min(skill.facetGrant ?? 0, facetsHeld);
   if (facetsBack.length !== facetsOwed) return fail("facet_count", { need: facetsOwed });
 
@@ -789,6 +792,8 @@ async function applyUnlearn({ actorUuid, skillKey, requesterUserId }) {
     const companions = companionKeysOf(heroic.item)
       .map((key) => held.get(key)?.item)
       .filter(Boolean);
+    // the spells it granted (Extra Spells) leave with it, into the stash like companions
+    for (const it of actor.items) if (heroicGrantOf(it) === skillKey && !companions.includes(it)) companions.push(it);
     const leaving = [heroic.item, ...companions];
     await stashItems(actor, leaving);
     await actor.deleteEmbeddedDocuments("Item", leaving.map((i) => i.id));
@@ -839,7 +844,25 @@ async function applyChoose({ actorUuid, skillKey, choiceKeys, requesterUserId })
   }
 }
 
-async function applyHeroic({ actorUuid, skillUuid, requesterUserId }) {
+/**
+ * Heroics that teach spells when picked (core book universal Heroic "Extra Spells": any two spells of ONE list, Elementalist,
+ * Entropist or Spiritist). Keyed by idKey of the Heroic. The window asks for the spells (facetUuids); every granted spell
+ * carries flags.<module>.grantedByHeroic = <that key>, so unlearning the Heroic takes them along and a class refund
+ * never counts them as that class's own.
+ */
+const HEROIC_SPELL_GRANTS = LEVELUP.HEROIC_SPELL_GRANTS;
+export const heroicGrantOf = (item) => item?.flags?.[LEVELUP.MODULE_ID]?.grantedByHeroic ?? null;
+
+/** The spell pools a spell-granting Heroic offers this actor: [{ cls, spells: [facet…] }], held spells left out. */
+export function heroicSpellPools(actor, heroicKey) {
+  const g = HEROIC_SPELL_GRANTS[heroicKey];
+  if (!g) return null;
+  const held = indexActorSkills(actor);
+  return g.fromClasses.map((n) => resolveClass(n)).filter(Boolean)
+    .map((cls) => ({ cls, spells: cls.facets.filter((f) => !held.has(f.key)) }));
+}
+
+async function applyHeroic({ actorUuid, skillUuid, facetUuids = null, requesterUserId }) {
   const gate = gateState();
   if (!gate.open) return fail("gate_closed", { gate });
 
@@ -859,12 +882,34 @@ async function applyHeroic({ actorUuid, skillUuid, requesterUserId }) {
     return fail("requirement_not_met", { missing: offer.clauses.filter((c) => !c.met).map((c) => c.label) });
   }
 
+  // a spell-granting Heroic (Extra Spells): exactly `count` spells, all from ONE of its lists, none already held
+  const grant = HEROIC_SPELL_GRANTS[offer.skill.key];
+  let spellSrc = [];
+  if (grant) {
+    const ids = [...new Set(Array.isArray(facetUuids) ? facetUuids : [])];
+    const pools = heroicSpellPools(actor, offer.skill.key) ?? [];
+    const pool = pools.find((p) => ids.length && ids.every((u) => p.spells.some((f) => f.uuid === u)));
+    if (ids.length !== grant.count || !pool) return fail("facet_count", { need: grant.count, lists: grant.fromClasses });
+    spellSrc = ids.map((u) => pool.spells.find((f) => f.uuid === u));
+  }
+
   try {
     const fromStash = skillUuid === stashUuid(offer.skill.key);
     const data = await skillDataFor(actor, offer.skill.key, fromStash ? null : skillUuid);
     if (!data) return fail("skill_source_missing");
     await actor.createEmbeddedDocuments("Item", [data]);
     await clearStash(actor, [offer.skill.key]);
+    if (spellSrc.length) {
+      const create = [];
+      for (const f of spellSrc) {
+        const d = await skillDataFor(actor, f.key, f.uuid);
+        if (!d) continue;
+        d.flags = foundry.utils.mergeObject(d.flags ?? {}, { [LEVELUP.MODULE_ID]: { grantedByHeroic: offer.skill.key } });
+        create.push(d);
+      }
+      if (create.length) await actor.createEmbeddedDocuments("Item", create);
+      await clearStash(actor, spellSrc.map((f) => f.key));
+    }
 
     // Companions ride along with the heroic that names them — Birth of the Cruel
     // brings its Dismiss. Searched across every class that offered this heroic,
@@ -919,7 +964,8 @@ const REQ_OPTS = { timeoutMs: LEVELUP.REQUEST_TIMEOUT_MS };
 export async function reconcileCompanions(actor) {
   if (!actor) return [];
   const granted = [];
-  for (const cls of getRegistry().list) {
+  const reg = getRegistry();
+  for (const cls of [...reg.list, ...(reg.universal ? [reg.universal] : [])]) {
     for (const skill of [...cls.skills, ...cls.heroics, ...cls.facets]) {
       if (!skill.companions?.length) continue;
       // Only parents this actor actually holds. `held` is re-read inside

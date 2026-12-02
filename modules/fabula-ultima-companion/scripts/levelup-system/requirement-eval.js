@@ -179,7 +179,9 @@ export function availableHeroics(actor) {
   const ownedKeySet = new Set(mine.map((c) => (c.class ? c.class.key : c.key)));
 
   const byKey = new Map();
-  for (const cls of getRegistry().list) {
+  const reg = getRegistry();
+  // + the universal Heroics (any mastered class: the slot check already needs one)
+  for (const cls of [...reg.list, ...(reg.universal ? [reg.universal] : [])]) {
     for (const h of cls.heroics) {
       if (held.has(h.key)) continue;
       const existing = byKey.get(h.key);
@@ -195,7 +197,7 @@ export function availableHeroics(actor) {
         from: [cls],
         ...ev,
         _blank: ev.evaluable && !ev.clauses.length,
-        _offeredByMastered: masteredKeySet.has(cls.key),
+        _offeredByMastered: masteredKeySet.has(cls.key) || (cls._universal === true && masteredKeySet.size > 0),
         _offeredByOwned: ownedKeySet.has(cls.key),
       });
     }

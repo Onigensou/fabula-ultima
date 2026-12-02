@@ -276,7 +276,12 @@ export function buildRegistry() {
         duplicates.map((d) => `${d.name} (kept ${d.kept}, ignored ${d.ignored})`).join("; ")
     );
   }
-  return { byKey, list, duplicates };
+  // The universal Heroics: one class-shaped entry from Classes/Universal Heroics, outside byKey / list
+  const root = game.folders?.find((f) => f.type === "Actor" && f.name === LEVELUP.CLASS_ROOT_FOLDER && !f.folder);
+  const uniFolder = game.folders?.find((f) => f.type === "Actor" && f.name === LEVELUP.UNIVERSAL_FOLDER && (!root || f.folder?.id === root.id));
+  const uniActor = uniFolder ? (game.actors?.contents ?? []).find((a) => a.folder?.id === uniFolder.id) : null;
+  const universal = uniActor ? { ...readClass(uniActor, uniFolder.name), _universal: true } : null;
+  return { byKey, list, duplicates, universal };
 }
 
 /**

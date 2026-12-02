@@ -55,6 +55,15 @@ export const LEVELUP = Object.freeze({
   // Matched by name so the system survives a re-created folder.
   PLAYABLE_FOLDERS: Object.freeze(["Classic Classes", "Custom Classes"]),
   CLASS_ROOT_FOLDER: "Classes",
+  // The core book's universal Heroics (Ambidextrous, Extra HP / IP / MP, Extra Spells): any character who mastered a class
+  // may take them. Held on a pseudo-class actor in Classes/<this folder>, read by buildRegistry as `universal` and kept OUT
+  // of the class list (never pickable or buyable as a class).
+  UNIVERSAL_FOLDER: "Universal Heroics",
+  // Heroics that teach spells when picked, keyed by idKey of the Heroic (levelup-api.js applyHeroic, the window's picker).
+  // Extra Spells: any two spells of ONE list.
+  HEROIC_SPELL_GRANTS: Object.freeze({
+    extraspells: Object.freeze({ count: 2, fromClasses: Object.freeze(["Elementalist", "Entropist", "Spiritist"]), sameClass: true }),
+  }),
 
   // Fabula Ultima core rules.
   RULE: Object.freeze({
