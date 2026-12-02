@@ -802,6 +802,7 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
     { key: "walk", value: "Walk" },
     { key: "none", value: "None" },
   ], { tooltip: "leave_combat: how the token leaves before it is removed. Run slides out fast and fades, Walk slowly, None just vanishes.", vis: LEAVE_COMBAT_VIS, defaultValue: "" }),
+  checkboxCol("leave_counts_defeated", "Counts as Defeated", { tooltip: "leave_combat: the creature leaves through the DEFEAT path (its HP goes to 0): EXP, loot and on-defeat reactions as for a kill, with no death effect (Disarming Rhetoric). Off = it simply leaves.", vis: LEAVE_COMBAT_VIS }),
   textCol("clock_ref", "Clock", { tooltip: "clock_advance: the Clock System clock id, or VAR_<NAME> holding one (an open_action_menu pick can stash the player's choice there).", vis: CLOCK_VIS }),
   selectCol("clock_direction", "Clock Direction", [
     { key: "",     value: "The acting side's own pole" },

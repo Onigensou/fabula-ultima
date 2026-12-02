@@ -4820,6 +4820,29 @@ async function applyLeaveCombatEffect(row, ctx) {
   // condition has passed, so a passed Run Away check never shows it.
   const exitStyle = String(row.leave_exit ?? "").trim().toLowerCase() || "run";
   const playExit = exitStyle !== "none" && !ctx?.captureMode && ctx?.mode !== "preview";
+  // Counts as Defeated (Disarming Rhetoric, 2026-12-02): the creature leaves through the DEFEAT path so EXP, loot and
+  // on-defeat reactions run as for a kill. Its HP goes to 0 on the ledger (defeat-reactor reads every hp event at the
+  // settle) and its defeat style is "walked_off": no death effect, the token just finishes fading (the skill's own
+  // animation already walked it off).
+  if (row.leave_counts_defeated === true || String(row.leave_counts_defeated ?? "").toLowerCase() === "true") {
+    if (ctx?.mode === "preview" || ctx?.captureMode) return { ok: true, kind: "leave_combat", applied: [] };
+    const director = ctx?.director ?? globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.() ?? null;
+    for (const token of tr.tokens) {
+      const actor = token.actor; if (!actor) continue;
+      const hpBefore = readPropNum(actor, ["current_hp", "hp"]);
+      if (!(hpBefore > 0)) continue;
+      try {
+        const subjectSnapshot = captureSubjectSnapshot(actor);
+        await actor.setFlag("fabula-ultima-companion", "defeatStyle", "walked_off");
+        await actor.update({ "system.props.current_hp": 0 });
+        if (director) fireResourceChangeTrigger({ director, actor, subjectSnapshot, tokenUuid: token.uuid ?? token.document?.uuid ?? null, resource: "hp",
+          direction: "loss", amount: hpBefore, cause: "leave", originLabel: ctx.skill?.name ?? row.effect_label ?? "Leave", originUuid: ctx.skill?.uuid ?? null,
+          source: { actorUuid: ctx.reactorActor?.uuid ?? null, tokenUuid: ctx.reactorToken?.uuid ?? null }, extra: { leftAsDefeated: true } });
+        applied.push(token.uuid);
+      } catch (e) { warn("skill-effects.leave_combat: counts-as-defeated threw", e); }
+    }
+    return { ok: true, kind: "leave_combat", applied, asDefeat: true };
+  }
   for (const token of tr.tokens) {
     if (typeof bd?.removeCombatant === "function") {
       try {

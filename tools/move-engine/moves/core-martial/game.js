@@ -1,7 +1,8 @@
 // ═════════ Core martial · GAME ONLY: one attack from its plan (attack-takeover-rules.js planTakeover), built from the approved
 // moves' own beats. BB_PLAN (head.js) is the play's variant, a JSON plan:
 //   { windup, windup2, strike, losers, takes }   a takeover        { interrupt: "crossfire" }      { impact: [moves], takes }
-//   { solo: "hawkeye", take: "aim" }             a move that plays alone
+//   { solo: "hawkeye", take: "aim" }             a move that plays alone (also disarm, withstand: core-heroic)
+//   windup "fleeting" (core-heroic) takes Counterattack's place: alone it plays whole; with a strike move, Counterattack's opening then that strike
 const bbC = {};
 const bbCtx = (k) => bbC[k] || (bbC[k] = { cfg: Object.fromEntries(SK[k].tune.map((t) => [t.k, t.v])) });
 const bbBeats = (k, from = 0, to) => SK[k].beats.slice(from, to).map((b) => ({ name: k + " · " + b.name, run: () => b.run(bbCtx(k)) }));
@@ -27,7 +28,7 @@ function bbCompose(P) {
   if (P.impact) return P.impact.map((k) => bbImpactBeat(k, []));
   const out = [], W = P.windup, W2 = P.windup2, S = P.strike; let strike = [];
   if (W === "barrage" && S === "warning") { const x = bbExtra("warning"); bbC.warning = bbCtx("combo_bw"); return [...bbBeats("combo_bw"), ...x]; }
-  if (S) { strike = bbBeats(S); if (W === "counter") out.push(...bbBeats("counter", 0, 3)); else if (W === "hawkeye") out.push(bbHawkWindup); else if (W === "bladestorm") out.push({ name: "bladestorm · whirl", run: async () => { const C = bbCtx("bladestorm"); await bbStormWindup(C, tv(C, "turns"), tv(C, "gap"), tv(C, "size") / 100); } });
+  if (S) { strike = bbBeats(S); if (W === "counter" || W === "fleeting") out.push(...bbBeats("counter", 0, 3)); else if (W === "hawkeye") out.push(bbHawkWindup); else if (W === "bladestorm") out.push({ name: "bladestorm · whirl", run: async () => { const C = bbCtx("bladestorm"); await bbStormWindup(C, tv(C, "turns"), tv(C, "gap"), tv(C, "size") / 100); } });
     else if (W === "barrage") out.push({ name: "barrage · ready", run: async () => { const C = bbCtx("barrage"); await bbBarrageWindup(C, tv(C, "ready"), tv(C, "readyMs")); } });
     const tail = [...bbExtra(S), ...(P.losers || []).filter((k) => ["bone", "warning", "breach"].includes(k)).map((k) => bbImpactBeat(k, S === "breach" ? ["stare"] : []))];
     const melee = ["bone", "breach", "tempest"].includes(S); if (tail.length) strike.splice(melee ? strike.length - 1 : strike.length, 0, ...tail);

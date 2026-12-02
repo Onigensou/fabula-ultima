@@ -644,6 +644,9 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // (payload.sourceSkillName). Present on creature_performs_action / *_uses_item
       // payloads. Pairs with AE_FLAG for "is this the same thing a marker recorded".
       case "PERFORMED_SKILL": return String(payload?.sourceSkillName ?? "");
+      // GRANTED_BY — name of the skill that granted the current action as a free one ("" when it was not), e.g.
+      // GRANTED_BY == "Counterattack" (Fleeting Moment). Stamped on the CONFIRM payload base (state-handlers actionBase).
+      case "GRANTED_BY": return String(payload?.grantedBy ?? "");
       // AE_FLAG(aeName, flagKey) — the `fabula-ultima-companion` flag `flagKey`
       // off the FIRST non-disabled AE named `aeName` on the actor, as a STRING
       // ("" if the AE or flag is absent). General reader for AE-stored data —
@@ -1237,6 +1240,20 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // else 0. Reads the action target list (token OR actor uuids resolve).
       // Used by Nocebo Weapon to grant its free attack only when you imbue your
       // OWN weapon (cast on self) — skipped when cast on an ally.
+      // The highest level among the action's own targets (0 with none) — a cost that grows with the target, e.g.
+      // Disarming Rhetoric's "20 + half that creature's level" MP. Reads the same target list as ACTION_TARGETS_SELF.
+      case "ACTION_TARGET_LEVEL": {
+        const list = payload?.targetActorUuids ?? payload?.targets
+          ?? payload?.targetTokenUuids ?? payload?.actionTargetUuids
+          ?? (payload?.targetUuid ? [payload.targetUuid] : []);
+        let best = 0;
+        for (const ref of (Array.isArray(list) ? list : [])) {
+          const a = _resolveActorByUuidSync(String(ref?.actorUuid ?? ref?.tokenUuid ?? ref));
+          const lv = Number(a?.system?.props?.level ?? a?.system?.level ?? 0) || 0;
+          if (lv > best) best = lv;
+        }
+        return best;
+      }
       case "ACTION_TARGETS_SELF": {
         if (!actor) return 0;
         const list = payload?.targetActorUuids ?? payload?.targets

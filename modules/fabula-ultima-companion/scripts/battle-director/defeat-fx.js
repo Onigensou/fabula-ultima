@@ -88,6 +88,19 @@ const _external = new Map();
 export function registerExternalDefeat(name, fn) {
   if (name && typeof fn === "function") _external.set(String(name), fn);
 }
+// "walked_off" (left the battle as a defeat): the skill's animation already walked the creature away, so whatever is
+// still drawn of the token fades out quietly. No sound, no tint.
+registerExternalDefeat("walked-off", ({ token }) => new Promise((resolve) => {
+  const mesh = token?.mesh ?? null;
+  if (!mesh || mesh.destroyed || !(mesh.alpha > 0)) { resolve(); return; }
+  const a0 = mesh.alpha, t0 = performance.now(), ms = 350;
+  const step = () => {
+    if (mesh.destroyed) { resolve(); return; }
+    const u = Math.min(1, (performance.now() - t0) / ms); mesh.alpha = a0 * (1 - u);
+    if (u < 1) requestAnimationFrame(step); else resolve();
+  };
+  requestAnimationFrame(step);
+}));
 
 // Playbacks told to stop (a defeat begun on the hit that did not stand). The
 // renderer checks it every frame; a new playback of the token clears it.

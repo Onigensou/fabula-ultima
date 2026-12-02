@@ -39,5 +39,14 @@ eq("melee move on a ranged attack", planTakeover([c("b", BONE, { picks: [0], hit
 eq("look", weaponLook({ clip: "008_slash_fire", scale: 1, tint: null, category: "Sword", motion: "melee", sfx: { hit: "slash", element: "fire" } }),
   { clip: "008_slash_fire", scale: 1, tint: "", hit: "wslash", el: "fire", heavy: false, thrust: false, cut: true, bow: false, thrown: false, shot: "wswing", swing: "wswing" });
 eq("multi", ["One Enemy", "Up to two creatures", "Up to 5 creatures", "", "Up to (1 + 2) creatures"].map((t) => multiFromText(t, () => 3)), [1, 2, 5, 1, 3]);
+// wave 2: Heartbreaker (strike, rank 25: after Breach / Bone Crusher, before Tempest Strike); Fleeting Moment takes Counterattack's place
+const HEART = T({ slot: "strike", move: "heartbreaker", rank: 25, range: "melee", single: true, needsHit: true });
+const FLEET = T({ slot: "windup", move: "fleeting", rank: 5, range: "melee", replaces: ["counter"] });
+eq("heartbreaker beats tempest", (({ strike, losers }) => [strike, losers])(planTakeover([c("t", TEMP), c("h", HEART, { hits: 1 })], M)), ["heartbreaker", ["tempest"]]);
+eq("bone beats heartbreaker", (({ strike, losers }) => [strike, losers])(planTakeover([c("h", HEART, { hits: 1 }), c("b", BONE, { picks: [0], hits: 1 })], M)), ["bone", ["heartbreaker"]]);
+eq("heartbreaker on a miss", planTakeover([c("h", HEART, { hits: 0 })], { ...M, anyHit: false }), null);
+eq("fleeting takes counter's place", (({ windup, windup2, strike }) => [windup, windup2, strike])(planTakeover([c("k", CTR), c("f", FLEET)], M)), ["fleeting", null, null]);
+eq("fleeting + bone", (({ windup, strike }) => [windup, strike])(planTakeover([c("k", CTR), c("f", FLEET), c("b", BONE, { picks: [0], hits: 1 })], M)), ["fleeting", "bone"]);
+eq("counter alone unchanged", planTakeover([c("k", CTR)], M).windup, "counter");
 console.log(`attack-takeover-rules: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

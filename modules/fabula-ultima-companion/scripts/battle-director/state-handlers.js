@@ -6521,6 +6521,8 @@ const Confirm = {
       // free-action frame must not count). CONFIRM keeps the unguarded read the
       // damage window has always used, so no existing gate shifts.
       actionIsFreeCast: !!freeActions.get(ar.attacker?.actorId)?.freeOfCost,
+      // The skill that granted this action as a free one (GRANTED_BY): Fleeting Moment reads "a Counterattack".
+      grantedBy: (() => { const u = ar.freeActionGrant?.sourceItemUuid; if (!u) return ""; try { return String(fromUuidSync(u)?.name ?? ""); } catch (_) { return ""; } })(),
       actionName: ar.skillName ?? ar.weapon?.name ?? ar.kind,
       // No `?? kind` fallback: blank means "ambient" to the source-skill filter.
       sourceSkillName: ar.skillName ?? ar.weapon?.name ?? null,

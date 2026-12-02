@@ -965,6 +965,10 @@
     {
       "key": "2026-12-02-class-anim-sync",
       "path": "data-migrations/2026-12-02-class-anim-sync.js"
+    },
+    {
+      "key": "2026-12-02-core-wave2",
+      "path": "data-migrations/2026-12-02-core-wave2.js"
     }
   ]
 }

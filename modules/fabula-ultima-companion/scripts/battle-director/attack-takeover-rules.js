@@ -36,7 +36,8 @@ export function readTakeover(flag) {
   if (!["windup", "strike", "interrupt"].includes(slot) || !move) return null;
   return { slot, move, rank: num(flag.rank, 50), takes: Array.isArray(flag.takes) ? flag.takes.map(lc) : [],
     refs: Array.isArray(flag.refs) ? flag.refs.map(lc) : [], fallback: lc(flag.fallback) || null,
-    needsTake: flag.needsTake === true, needsHit: flag.needsHit === true, single: flag.single === true, range: lc(flag.range) || null };
+    needsTake: flag.needsTake === true, needsHit: flag.needsHit === true, single: flag.single === true, range: lc(flag.range) || null,
+    replaces: Array.isArray(flag.replaces) ? flag.replaces.map(lc).filter(Boolean) : [] };
 }
 
 /**
@@ -88,7 +89,9 @@ export function planTakeover(carriers, attack = {}) {
   if (attack.chain || attack.ownCinematic) return { mode: "impact" };
   const inter = ok.find(({ t }) => t.slot === "interrupt");
   if (inter) return { mode: "interrupt", move: inter.t.move, reactorTokenUuid: inter.reactorTokenUuid };
-  const wind = ok.filter(({ t }) => t.slot === "windup"), strikes = ok.filter(({ t }) => t.slot === "strike");
+  // a move that plays another one's part itself (Fleeting Moment: Counterattack's opening) takes that move's place
+  const replaced = new Set(ok.flatMap(({ t }) => t.replaces));
+  const wind = ok.filter(({ t }) => t.slot === "windup" && !replaced.has(t.move)), strikes = ok.filter(({ t }) => t.slot === "strike");
   const takes = {};
   for (const { t, names } of ok) if (names.length) takes[t.move] = names;
   return { mode: "takeover", windup: wind[0]?.t.move ?? null, windup2: wind[1]?.t.move ?? null,

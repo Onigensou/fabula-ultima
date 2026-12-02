@@ -21,6 +21,9 @@ const MOVE_CLIPS = {
   counter: PX("bb_parry"), bladestorm: PX("bb_spin", ["back", "front", "light"]), bone: [...PX("bb_blunt"), "054_powerdown_1"],
   breach: [...PX("bb_shield", ["back", "front", "light"]), "054_powerdown_1"], tempest: PX("bb_xslash"), barrage: GUN,
   warning: [...PX("bb_spark"), ...GUN, "054_powerdown_1"], crossfire: [...PX("bb_parry"), ...GUN], hawkeye: ["051_powerup_1", ...GUN],
+  // wave 2 (core-heroic)
+  heartbreaker: [...PX("dark_burst", ["back", "front", "light"]), ...PX("dark_crescent")], fleeting: PX("bb_parry"),
+  disarm: PX("sym_bloom_gold", ["back", "front", "light"]), withstand: [...PX("pool_amber"), ...PX("spot_green"), "051_powerup_1"],
 };
 
 let _anims = null;
