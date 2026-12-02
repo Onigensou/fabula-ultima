@@ -793,7 +793,8 @@ async function applyUnlearn({ actorUuid, skillKey, requesterUserId }) {
       .map((key) => held.get(key)?.item)
       .filter(Boolean);
     // the spells it granted (Extra Spells) leave with it, into the stash like companions
-    for (const it of actor.items) if (heroicGrantOf(it) === skillKey && !companions.includes(it)) companions.push(it);
+    const owned = actor.items?.contents ?? (Array.isArray(actor.items) ? actor.items : [...(actor.items?.values?.() ?? [])]);
+    for (const it of owned) if (heroicGrantOf(it) === skillKey && !companions.includes(it)) companions.push(it);
     const leaving = [heroic.item, ...companions];
     await stashItems(actor, leaving);
     await actor.deleteEmbeddedDocuments("Item", leaving.map((i) => i.id));
