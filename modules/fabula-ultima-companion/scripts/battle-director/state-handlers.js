@@ -89,7 +89,7 @@ import { pushFrame, popFrame, peekTop, topIsFreeAction, topIsSrwDetour, topIsRes
 // Grappled (Advanced Debuff) — turn-start break-free helpers.
 import { isGrappled, breakFree } from "./grappled.js";
 import { recoveryStatusesOn, runRecoveryChecks } from "./status-recovery.js";
-import { escapeDlFacing } from "./snapshot.js";
+import { escapeDlFacing, actionMpSurchargeFor } from "./snapshot.js";
 import { targetsFilteredToNothing, shouldForfeitFreeAction } from "./free-action-lock-gate.js";
 // Boss "Super Armor" — Domination State / Ultima actions (Domination /
 // Escape / Recovery). See [[domination.js]].
@@ -485,6 +485,12 @@ async function resolveAction(director, ar, opts = {}) {
     // NATIVE-cost spells (top-level `cost` prop → costSerialized); in-chain
     // consume_resource costs are discounted separately in skill-effects.
     const costMap = new Map(Object.entries(computeEffectiveCost(ar.costSerialized, ar.costOverride)));
+    // The action tax (Predictable!, Iron Forest: AE action_mp_surcharge): extra MP on this type of action, also on the
+    // normally free Attack and Guard. A bearer who cannot pay was steered away from it (getBlockedActionLabels).
+    try {
+      const tax = actionMpSurchargeFor(casterActor, ar.kind, ar.skillType ?? skill?.system?.props?.skill_type ?? "");
+      if (tax > 0) { costMap.set("mp", (Number(costMap.get("mp")) || 0) + tax); log(`Skill resolve: action tax +${tax} MP on ${ar.kind}`); }
+    } catch (e) { warn("Skill resolve: action tax read threw", e); }
     // Item CREATION always costs at least 1 IP — no discount (adjust_cost / Maid Cap /
     // Deep Pockets) may drop a real IP cost below 1. Parity with buildReducedIpCost's
     // own floor, applied here so the RESOLVE debit honors it too.
@@ -7071,7 +7077,9 @@ const Confirm = {
     // charge consumed from the reactor). Rows with no effect ref are skipped — a
     // reaction that can't do anything must never surface a pill (e.g. Prophetic
     // Defender's vestigial creature_performs_action/enemy row).
-    const fireObserverPerforms = attackerActor && (ar.passIndex ?? 1) <= 1 && !!ar.canMiss;
+    // Also every SPELL, rolled or not (Magic Guard stops a heal or a buff spell too). The rolled-check observers
+    // (Divination, My Trust in You, Symbol of Destiny) gate on ACTION_ROLLS_ACCURACY, so a no-check spell offers them nothing.
+    const fireObserverPerforms = attackerActor && (ar.passIndex ?? 1) <= 1 && (!!ar.canMiss || String(ar.skillType ?? "").toLowerCase() === "spell");
     if (fireObserverPerforms) {
       try {
         const { findPassiveCandidates } = await getSkillEffectsExtras();
@@ -7103,6 +7111,10 @@ const Confirm = {
           weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
           skillUuid: ar.skillUuid ?? null,
           weaponUuid: ar.weapon?.uuid ?? null,
+          // the action's cost, as the performer payload has it (ACTION_COST_MP: Magic Guard pays 10 + the spell's MP)
+          costHp: Number(ar.costSerialized?.hp ?? 0) || 0,
+          costMp: Number(ar.costSerialized?.mp ?? 0) || 0,
+          costIp: Number(ar.costSerialized?.ip ?? 0) || 0,
         };
         const seenObs = new Set();
         for (const c of combatants) {

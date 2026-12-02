@@ -969,6 +969,10 @@
     {
       "key": "2026-12-02-core-wave2",
       "path": "data-migrations/2026-12-02-core-wave2.js"
+    },
+    {
+      "key": "2026-12-03-core-wave3",
+      "path": "data-migrations/2026-12-03-core-wave3.js"
     }
   ]
 }

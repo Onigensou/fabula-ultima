@@ -5586,6 +5586,29 @@ async function applyNotifyEffect(row, ctx) {
   return { ok: true, kind: "notify", message, abort };
 }
 
+// ── show_traits ──────────────────────────────────────────────────────────
+// The system message panel (FU.SystemMessage, every client) lists each target's Traits (actor props.traits, HTML → text):
+// "Rakshasa's Traits: brutal, proud, hungry". Predictable! shows what the Loremaster read before choosing the action.
+async function applyShowTraitsEffect(row, ctx) {
+  if (ctx?.captureMode || ctx?.mode === "preview") return { ok: true, kind: "show_traits", skipped: true };
+  const tr = await resolveTargetRef(row.target_ref || "action_targets", ctx);
+  const lines = [];
+  for (const t of tr?.tokens ?? []) {
+    const a = t?.actor ?? t?.document?.actor ?? null;
+    if (!a) continue;
+    const raw = String(a.system?.props?.traits ?? "");
+    const text = raw.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+    const name = String(t?.name ?? a.name ?? "").replace(/[{}]/g, "");
+    lines.push(text ? `{w:${name}}'s Traits: ${text.replace(/[{}]/g, "")}` : `{w:${name}} shows no Traits.`);
+  }
+  if (!lines.length) return { ok: true, kind: "show_traits", shown: 0 };
+  try {
+    const SM = globalThis.FU?.SystemMessage;
+    if (SM?.broadcast) SM.broadcast(lines); else log(`skill-effects.show_traits: ${lines.join(" | ")}`);
+  } catch (e) { warn("skill-effects.show_traits: system message failed", e); }
+  return { ok: true, kind: "show_traits", shown: lines.length };
+}
+
 // ── delay ────────────────────────────────────────────────────────────────
 //
 // Pause the chain for `delay_ms` milliseconds (number or formula) so multi-step
@@ -6049,6 +6072,7 @@ const EFFECT_KIND_DISPATCH = {
   consume_item:        applyConsumeItemEffect,
   encyclopedia_record: applyEncyclopediaRecordEffect,
   notify:              applyNotifyEffect,
+  show_traits:         applyShowTraitsEffect,
   timed_strikes:       applyTimedStrikesEffect,
   transform_weapon:    applyTransformWeaponEffect,
   adjust_damage:       (row) => ({ ok: true, kind: "adjust_damage", applied: [], reason: "data-only" }),
@@ -6211,6 +6235,7 @@ export const EFFECT_KIND_LABELS = {
   consume_item:        "Consume Item (spend one unit of a carried consumable — Life Charm)",
   encyclopedia_record: "Encyclopedia Record",
   notify:              "Notify (show a message — stub / info)",
+  show_traits:         "Show Traits (a system message on every client lists each target's Traits — Predictable!)",
   timed_strikes:       "Timed Strikes (N weapon strikes, each scaled by a player timing gauge — Renzokuken)",
   transform_weapon:    "Transform Weapon (switch this weapon to another form, spending its free transform — Gunblade)",
   adjust_damage:       "Adjust Damage",

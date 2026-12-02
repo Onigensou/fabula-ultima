@@ -73,6 +73,11 @@ function bigSpell(p, { name, move, one, all, element, keywords, ignoreAffinity, 
   };
 }
 
+// The action tax (Predictable!, Iron Forest): an AE on the victim with change action_mp_surcharge "<Type> <MP>"
+// (snapshot.js actionMpSurcharges: billed at the RESOLVE debit, and the type is blocked when the bearer can't pay).
+const TAX_TYPES = [["atk", "Attack"], ["grd", "Guard"], ["obj", "Objective"], ["spl", "Spell"], ["skl", "Skill"]];
+const taxAe = (name, label, mp) => ({ name, changes: [{ key: "action_mp_surcharge", mode: 0, value: `${label} ${mp}`, priority: 20 }], transfer: false, flags: { [M]: { category: "debuff" } } });
+
 export const SPEC = {
   "Volcano": bigSpell("vol", { name: "Volcano", move: "volcano", one: 50, all: 30, element: "fire", keywords: "ignore_immunity",
     oneText: "One creature suffers 50 Fire damage.", allText: "Every enemy suffers 30 Fire damage." }),
@@ -83,6 +88,68 @@ export const SPEC = {
   // turns too. One charge (Encore's convention): gone at the bearer's own turn end.
   "Heartbreaker": { effects: [{ effect_label: "hb_mark", effect_kind: "apply_ae", ae_template_ref: "Heartbreaker", ae_duplicate_mode: "replace", ae_duration_rounds: "1", target_ref: "self" }] },
   "Repetition": { effects: [{ effect_label: "rp_mark", effect_kind: "apply_ae", ae_template_ref: "Repetition", ae_duplicate_mode: "replace", ae_duration_rounds: "1", target_ref: "self" }] },
+
+  // Magic Guard: Guard without cover → a marker until your next turn starts; while it holds, an ENEMY's spell (any spell,
+  // rolled or not) offers a pill: pay 10 + that spell's MP and it is negated (the caster still pays and used the action).
+  "Magic Guard": {
+    flags: { animSolo: { move: "magicguard", take: 0 } },
+    props: { isReaction: true, implementation_note: "Automated: after Guard without covering anyone, until the start of your next turn, when an enemy casts a spell you may spend 10 + that spell's MP cost to stop it: the spell is not cast, and the caster still spent the MP and the action." },
+    reactions: [
+      { reaction_effect_ref: "mg_mark", reaction_trigger: "creature_guards", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "DID_COVER_ALLY == 0" },
+      { reaction_effect_ref: "mg_stop", reaction_trigger: "creature_performs_action", reaction_passive_mode: "ask", reaction_source: "enemy",
+        condition_formula: "AE_COUNT_MAGIC_GUARD > 0 && ACTION_IS_SPELL == 1 && CUR_MP >= 10 + ACTION_COST_MP" },
+    ],
+    effects: [
+      { effect_label: "mg_mark", effect_kind: "apply_ae", ae_template_ref: "Magic Guard", ae_duplicate_mode: "replace", ae_lifetime_mode: "target_turn_start", ae_duration_rounds: "1", target_ref: "self" },
+      { effect_label: "mg_stop", effect_kind: "chain", chain_steps: "mg_pay, mg_anim, mg_negate" },
+      { effect_label: "mg_pay", effect_kind: "consume_resource", consume_resource: "mp", consume_amount: "10 + ACTION_COST_MP", on_empty: "abort", target_ref: "self" },
+      { effect_label: "mg_anim", effect_kind: "play_animation", action_ref: "Magic Guard", target_ref: "trigger_actor" },
+      { effect_label: "mg_negate", effect_kind: "negate_action" },
+    ],
+    aes: [{ name: "Magic Guard", changes: [], transfer: false, flags: { [M]: { category: "buff" } } }],
+  },
+
+  // Predictable!: only a creature the party studied to Identity (Encyclopedia 7+: its Traits are known); a system message
+  // lists its Traits, then the Loremaster picks the action type: +20 MP on it until the start of the caster's next turn.
+  "Predictable!": {
+    flags: { animSolo: { move: "predictable", take: 0 } },
+    props: { target_eligibility: "STUDY_BEST >= 7", on_activate_effect_ref: "pr_root",
+      implementation_note: "Automated: only a creature the party has studied to Identity (Monster Encyclopedia: its Traits are known) can be chosen; the system message shows its Traits. Choose Attack, Guard, Objective, Spell or Skill: until the start of your next turn, that creature pays 20 more MP to perform it (Attack and Guard included); if it can't, it must choose another action." },
+    effects: [
+      { effect_label: "pr_root", effect_kind: "chain", chain_steps: "pr_show, pr_pick" },
+      { effect_label: "pr_show", effect_kind: "show_traits", target_ref: "action_targets" },
+      { effect_label: "pr_pick", effect_kind: "open_action_menu", menu_title: "Predictable!", menu_subtitle: "Which action will it have to pay 20 MP more for?", menu_pick_count: "1",
+        menu_option_labels: "Attack|Guard|Objective|Spell|Skill", menu_option_refs: "pr_atk, pr_grd, pr_obj, pr_spl, pr_skl" },
+      ...TAX_TYPES.flatMap(([k, label], i) => [
+        { effect_label: `pr_${k}`, effect_kind: "chain", chain_steps: `pr_${k}_anim, pr_${k}_ae` },
+        { effect_label: `pr_${k}_anim`, effect_kind: "play_animation", action_ref: `Predictable!#${i}`, target_ref: "action_targets" },
+        { effect_label: `pr_${k}_ae`, effect_kind: "apply_ae", ae_template_ref: `Predictable ${label}`, ae_duplicate_mode: "replace_per_caster", ae_duration_rounds: "1", target_ref: "action_targets" },
+      ]),
+    ],
+    aes: TAX_TYPES.map(([, label]) => taxAe(`Predictable ${label}`, label, 20)),
+  },
+
+  // Iron Forest: a melee spear hit, no other weapon equipped: pay 20 MP, the attack deals half damage, and one hit creature
+  // pays +10 MP on the chosen action type until the start of your next turn (or until you use it again).
+  "Iron Forest": {
+    flags: { attackTakeover: { slot: "strike", move: "ironforest", rank: 22, range: "melee", takes: ["attack", "guard", "objective", "spell", "skill"], refs: ["if_atk", "if_grd", "if_obj", "if_spl", "if_skl"], needsHit: true } },
+    props: { isReaction: true, implementation_note: "Automated: after a melee hit with a spear while no other weapon is equipped, you may spend 20 MP: the attack deals half damage, and you choose one creature it hit and an action type; until the start of your next turn (or until you use Iron Forest again), that creature pays 10 more MP to perform it." },
+    reactions: [{ reaction_effect_ref: "if_do", reaction_trigger: "creature_will_deal_damage", reaction_action_kind: "Attack", reaction_passive_mode: "ask", reaction_source: "self",
+      condition_formula: "HIT_COUNT >= 1 && ATTACK_IS_MELEE == 1 && USED_WEAPON_CATEGORY_IS_SPEAR == 1 && USED_WEAPON_IS_EQUIPPED == 1 && EQUIPPED_WEAPON_COUNT == 1 && CUR_MP >= 20" }],
+    effects: [
+      { effect_label: "if_do", effect_kind: "chain", chain_steps: "if_pay, if_half, if_old, if_clear_atk, if_clear_grd, if_clear_obj, if_clear_spl, if_clear_skl, if_one, if_menu" },
+      { effect_label: "if_pay", effect_kind: "consume_resource", consume_resource: "mp", consume_amount: "20", on_empty: "abort", target_ref: "self" },
+      { effect_label: "if_half", effect_kind: "adjust_damage", damage_operation: "multiply", damage_amount: "0.5", damage_stage: "outgoing", damage_round: "down", target_ref: "hit_action_targets" },
+      { effect_label: "if_old", effect_kind: "targeting", candidate_source: "combat", mode: "all", auto_target: "skip", allow_empty: true,
+        target_filter: TAX_TYPES.map(([, label]) => `MY_AE_COUNT_IRON_FOREST_${label.toUpperCase()}`).join(" + ") + " > 0" },
+      ...TAX_TYPES.map(([k, label]) => ({ effect_label: `if_clear_${k}`, effect_kind: "remove_ae", ae_template_ref: `Iron Forest ${label}`, count: "all", target_ref: "if_old" })),
+      { effect_label: "if_one", effect_kind: "targeting", candidate_source: "hit_action_targets", mode: "exact", count: "1" },
+      { effect_label: "if_menu", effect_kind: "open_action_menu", menu_title: "Iron Forest", menu_subtitle: "Which action will it have to pay 10 MP more for?", menu_pick_count: "1",
+        menu_option_labels: "Attack|Guard|Objective|Spell|Skill", menu_option_refs: "if_atk, if_grd, if_obj, if_spl, if_skl" },
+      ...TAX_TYPES.map(([k, label]) => ({ effect_label: `if_${k}`, effect_kind: "apply_ae", ae_template_ref: `Iron Forest ${label}`, ae_duplicate_mode: "replace_per_caster", ae_duration_rounds: "1", target_ref: "if_one" })),
+    ],
+    aes: TAX_TYPES.map(([, label]) => taxAe(`Iron Forest ${label}`, label, 10)),
+  },
 
   // Mathemagic: an "ask" pill on a spell whose printed target is "One creature"; Apply = pick an Attribute and a die size,
   // the spell's targets become every creature (friend, foe, you) whose current die matches (add_target_replace), and its MP

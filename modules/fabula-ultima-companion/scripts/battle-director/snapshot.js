@@ -1555,6 +1555,35 @@ export function skillTargetIsUpTo(skillTargetText) {
 // pure change-row markers the BD reads itself — no reliance on a CSB template
 // field. Returns Map<label, reason> where reason is the source AE's name (shown
 // as the red rubber-stamp over the disabled menu blade).
+/**
+ * The action tax (Predictable!, Iron Forest): AE change `action_mp_surcharge`, value "<Attack|Guard|Objective|Spell|Skill> <MP>"
+ * (several pairs may share one value, comma-separated). Every applied AE adds; returns Map label → extra MP. Billed at the
+ * RESOLVE debit (state-handlers resolveAction), even on a normally free Attack or Guard; an action the bearer cannot pay
+ * the tax for is blocked (getBlockedActionLabels: the player's menu, the DECLARE backstop and the monster AI).
+ */
+export function actionMpSurcharges(actor) {
+  const out = new Map();
+  const effects = actor?.appliedEffects ? Array.from(actor.appliedEffects) : (actor?.effects?.contents ?? actor?.effects ?? []);
+  for (const ae of effects) {
+    if (ae?.disabled) continue;
+    for (const ch of (ae?.changes ?? [])) {
+      if (ch?.key !== "action_mp_surcharge") continue;
+      for (const part of String(ch.value ?? "").split(",")) {
+        const m = /^\s*([A-Za-z]+)\s+(\d+)\s*$/.exec(part);
+        if (!m) continue;
+        const L = canonActionLabel(m[1]);
+        if (L) out.set(L, (out.get(L) ?? 0) + Number(m[2]));
+      }
+    }
+  }
+  return out;
+}
+/** The tax on one action: kind "Attack" / "Guard" / "Objective" / "Skill" (+ skill_type spell → "Spell"). */
+export function actionMpSurchargeFor(actor, kind, skillType = "") {
+  const label = kind === "Skill" ? (String(skillType).toLowerCase() === "spell" ? "Spell" : "Skill") : kind;
+  return actionMpSurcharges(actor).get(canonActionLabel(label)) ?? 0;
+}
+
 export function getBlockedActionLabels(actor) {
   const out = new Map();
   // Domination State ("Super Armor") — every disable_action /
@@ -1600,6 +1629,13 @@ export function getBlockedActionLabels(actor) {
     for (const [label, intent] of Object.entries(ACTION_LABEL_INTENT)) {
       if (disabledIntents.has(intent)) add(label, disabledIntents.get(intent));
     }
+  }
+
+  // ── The action tax (action_mp_surcharge): "if they can't pay, they must perform a different action" ──
+  const tax = actionMpSurcharges(actor);
+  if (tax.size) {
+    const mp = Number(actor?.system?.props?.current_mp ?? 0) || 0;
+    for (const [label, extra] of tax) if (extra > mp) add(label, `Can't pay ${extra} MP`);
   }
   return out;
 }

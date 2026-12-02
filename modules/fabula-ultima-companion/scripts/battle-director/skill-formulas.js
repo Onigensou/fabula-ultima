@@ -1945,6 +1945,18 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // heal off the creatures it would hurt (Fairy's Sacrifice).
       case "HEAL_REVERSED":
         return isHealReversedActor(actor) ? 1 : 0;
+      // STUDY_BEST — the party's best Study of this creature in the Monster Encyclopedia (page flag bestResult; 0 = never
+      // studied / no page). 7+ = Identity: its Traits are known. Predictable!'s target_eligibility "STUDY_BEST >= 7".
+      // Same lookup as heal-warning.js studiedToIdentity (inlined: heal-warning imports this file).
+      case "STUDY_BEST": {
+        const enc = globalThis.FUCompanion?.api?.encyclopedia;
+        if (!enc?.getPageForActor || !actor) return 0;
+        let best = 0;
+        for (const uuid of [game.actors?.get?.(actor.id)?.uuid, actor.uuid].filter(Boolean)) {
+          try { best = Math.max(best, Number(enc.getPageForActor(uuid)?.getFlag?.("fabula-ultima-companion", "encyclopedia")?.bestResult ?? 0) || 0); } catch { /* next */ }
+        }
+        return best;
+      }
       case "IS_GUEST":
         return actor?.flags?.["fabula-ultima-companion"]?.bdGuest ? 1 : 0;
       // IS_SOURCE — 1 when THIS actor (in `target_eligibility`, the CANDIDATE) is
