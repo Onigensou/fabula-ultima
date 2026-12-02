@@ -27,7 +27,7 @@ const ICONS = { i_counter: ICON + "Els/LordKnightSkill6.png", i_bladestorm: ICON
   i_crossfire: ICON + "Rena/RenaSkill1.png", i_hawkeye: ICON + "Rena/GrandArcherPassive1.png", i_tempest: ICON + "Els/MaelstromRage.png",
   i_heartbreaker: XIV + "03_DRK/Comeuppance.png", i_fleeting: XIV + "10_SAM/fuko.png", i_disarm: XIV + "05_SCH/indomitability.png", i_withstand: "Item Icon/glove.png", i_volcano: ICON + "Aisha/PluviaAureaStage3.png", i_comet: ICON + "Aisha/VoidPrincessSkill4.png", i_magicguard: XIV + "14_SMN/radiant_shield.png", i_predictable: ICON + "Aisha/MysticAlchemistTSkill1.png", i_ironforest: XIV + "01_PLD/Blade_of_Honor.png", i_mathemagic: XIV + "SGE/panhaima.png", i_tripleslash: XIV + "GNB/keen_edge.png",
   i_barrage: "Skill Icon/FFXIVIcons Battle(PvE)/11_BRD/barrage.png", i_warning: "Skill Icon/FFXIVIcons Battle(PvE)/11_BRD/bloodletter.png" };
-const PX = ["bb_parry", "bb_spin", "bb_xslash", "bb_blunt", "bb_spark", "bb_shield", "dark_burst", "dark_crescent", "sym_bloom_gold", "pool_amber", "spot_green", "fire_pillar", "dark_vortex", "light_smite", "sym_break_forbiddance", "sym_bind_indigo"];
+const PX = ["bb_parry", "bb_spin", "bb_xslash", "bb_blunt", "bb_spark", "bb_shield", "dark_burst", "dark_crescent", "sym_bloom_gold", "pool_amber", "spot_green", "fire_pillar", "dark_vortex", "light_smite", "astral_smite", "sym_break_forbiddance", "sym_bind_indigo"];
 const CLIPS = ["001_hit_physical", "006_slash_physical", "011_pierce_physical", "051_powerup_1", "054_powerdown_1", "gg_burst_anim02", "gg_spark_anim01"];
 
 function meta() {
@@ -55,7 +55,7 @@ function build({ out, version = "test", publish = false } = {}) {
   rep("<title>Nox Legion Actions</title>", "<title>Core Wave 3 Animations</title>");
   rep(/<div class="eyebrow">[^<]*<\/div>/, `<div class="eyebrow">Core book skills · mockup ${version}</div>`);
   rep("<h1>Nox Legion Actions</h1>", "<h1>Core book skills · wave 3</h1>");
-  rep(/<p>Every active move[^]*?<\/p>/, `<p>Round 6: Comet's rift sits higher, with sliders for its height and sideways position. The other six are approved and frozen. Approve each entry, write a note, pause anywhere to comment, then press Send feedback.</p>`);
+  rep(/<p>Every active move[^]*?<\/p>/, `<p>Round 7: Comet's impact is purple now, and your sliders are its new defaults. The other six are approved and frozen. Approve each entry, write a note, pause anywhere to comment, then press Send feedback.</p>`);
   rep("Valley_Battlemap004 · 3D stage", "Valley_Battlemap001 · 3D stage");
   rep(`<p class="muted" style="margin:0">Damage, heal and MP numbers are the game's own look. The real scripts won't draw text.</p>`, `<p class="muted" style="margin:0">Numbers, MISS and the HUD are the game's own look. The animations draw no text.</p>`);
   rep(/\.num \{[^\n]*\}\n\.num\.heal \{[^\n]*\}\n/, "");
