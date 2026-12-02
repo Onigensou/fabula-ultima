@@ -34,6 +34,7 @@ const IO = await import("./impact-offsets.js");
 const { createImpactPresenter, deferVfxTable, takeImpactOffsets, rememberImpactPresenter, drainImpactPresentation } = IO;
 const { orderAcceptedForFire } = await import("./card-reaction-order.js");
 const DF = await import("./deferred-followups.js");
+const { arWeaponType } = await import("./action-weapon-category.js");
 const { openFollowUpCollector, closeFollowUpCollector, flushPendingFollowUpsFor, runCollectedFollowUps, resolveLastOrder } = DF;
 
 let failed = 0, passed = 0;
@@ -207,6 +208,7 @@ async function runTail({ chains, rowMs = 0, order = ["T1", "T2", "T3"], offsets 
     endHitCounter: () => W.at("hc-end"),
     getSkillEffectsExtras: async () => ({ firePreAcceptedCandidate: async ({ candidate }) => { W.at(`reaction:${candidate.carrierName}`); } }),
     isActorDefeated: () => false, reactionChainActs: async () => true, skipCost: false, computeEffectiveCost: () => null,
+    arWeaponType,
     log: () => {}, warn: (...a) => console.log("[warn]", ...a), err: (...a) => console.log("[err]", ...a),
   };
   const proxy = new Proxy(scope, { has: (t, k) => k in t, get: (t, k) => t[k], set: (t, k, v) => { t[k] = v; return true; } });
