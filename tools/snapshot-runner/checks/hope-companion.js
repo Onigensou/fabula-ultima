@@ -45,6 +45,11 @@ await run("hope", { party: ["Hina", "Blanche"],
     // a frail Blanche (max HP 5, the clone starts full) so the Orcs drop her in round 1
     await b.createEmbeddedDocuments("ActiveEffect", [{ name: "hcTest frail", changes: [{ key: "max_hp", mode: 5, value: "5", priority: 99 }], transfer: false, disabled: false }]); res.blancheMax = b.system.props.max_hp; },
   enemies: [{ uuid: game.actors.getName("Dire Orc").uuid, quantity: 3 }], rounds: 3,
-  logAfter: true, scripts: ([h, b]) => [{ caster: h.uuid, skill: "Hope", attack: false, targets: "ally", once: false }],
-  after: async ([h, b], res) => { const f = b.effects.filter((e) => e.name === "hcTest frail").map((e) => e.id); if (f.length) await b.deleteEmbeddedDocuments("ActiveEffect", f); await strip(h); } });
+  logAfter: true, scripts: ([h, b]) => {
+    // Hope aims at Blanche's battle clone (a KO ally is not a "living" name match, so the token uuid is set once it spawns)
+    const hope = { caster: h.uuid, skill: "Hope", attack: false, targets: [], once: false };
+    globalThis.__HC_HOOK = Hooks.on("createToken", (td) => { if (/^Blanche/.test(td.name ?? td.actor?.name ?? "")) hope.targets = [td.uuid]; });
+    const orc = game.actors.getName("Dire Orc").uuid;
+    return [hope, { caster: orc, name: "Dire Orc", skill: "Attack", attack: true, targets: ["Blanche [SIM]"], once: false }]; },
+  after: async ([h, b], res) => { Hooks.off("createToken", globalThis.__HC_HOOK); const f = b.effects.filter((e) => e.name === "hcTest frail").map((e) => e.id); if (f.length) await b.deleteEmbeddedDocuments("ActiveEffect", f); await strip(h); } });
 return out;
