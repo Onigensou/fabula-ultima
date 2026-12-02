@@ -25,60 +25,78 @@ function taxSeal(t, kind, { rgb = W3_SEAL, ms = 1400 } = {}) { const c0 = { x: O
   return () => { on = false; }; }
 
 // ═════════ Volcano (Elementalist Heroic spell): 50 Fire to one, or 30 Fire to every enemy; ignores Resistances and Immunities.
+// Round 2 (user: "fire effects need to be bigger, increase animation budget, this is an ultimate move"): a three-act ultimate.
 def("volcano", { status: "new", who: "hina", boss: "sp", foes: 2, name: "Volcano", icon: "i_volcano", tag: "Heroic spell · one creature, or every enemy",
-  intro: "The caster calls the planet's fury: the ground cracks red under the foes, then magma erupts as pillars of fire. One great pillar on a single creature, or a pillar under every enemy.",
+  changes: [{ id: "v2-ultimate", re: "fire effects need to be bigger, increase animation budget, this is an ultimate moves", text: "Rebuilt as an ultimate in three acts: the heat builds over the whole field (red dim, rising embers, a growing rumble), the ground splits from the caster to the foes and magma pools open under them, then a great central eruption plus three pillars around each target, lava thrown in arcs, a hard flash and a long shake. About twice as long." }],
+  intro: "An ultimate in three acts. The heat builds over the whole field, the ground splits open toward the foes, then the planet erupts: a great central column and pillars of magma under every target, lava raining down after.",
   rules: "The menu picks one creature (50) or every enemy (30). Ignores Resistances and Immunities; numbers are the game's.",
-  tune: [TO("mode", "The choice", ["One creature", "Every enemy"], 1), TO("res", "Result", RES_MULTI, 0), T("charge", "Charge time (ms)", 900, 400, 1600, 20), T("crack", "Ground crack time (ms)", 520, 200, 1000, 20), T("gap", "Time between pillars (ms)", 140, 40, 400, 10), T("shk", "Shake (px)", 14, 0, 30, 1), T("dim", "Scene dim (%)", 45, 0, 80, 5), T("dmg", "Damage, example", 30, 10, 80, 1), TP()],
+  tune: [TO("mode", "The choice", ["One creature", "Every enemy"], 1), TO("res", "Result", RES_MULTI, 0), T("charge", "Heat build-up (ms)", 1500, 600, 2600, 20), T("split", "Ground splitting (ms)", 900, 400, 1600, 20), T("pillars", "Pillars per target", 3, 1, 5, 1), T("size", "Fire size (%)", 220, 120, 320, 10), T("gap", "Time between targets (ms)", 220, 60, 500, 10), T("shk", "Shake (px)", 24, 0, 40, 1), T("stop", "Freeze on the eruption (ms)", 180, 0, 400, 10), T("dim", "Scene dim (%)", 60, 0, 85, 5), T("dmg", "Damage, example", 30, 10, 80, 1), TP()],
   beats: [
-    { name: "Call the fire", note: "a red glow climbs the caster", run: async (C) => { const a = WA(), all = w3Take(C) === 1; C.L = w3Targets(C, all); C.R = bbResults(C, C.L, true);
-      fdim(tv(C, "dim") / 100, 360, "#1a0600").catch(() => {}); sfx("fire1", .4); sfx("magic3", .3); lean(a, -6 * a.baseFlip, 300).catch(() => {});
-      ring(feet(a), { rgb: W3_FIRE, r0: 10, r1: 120, ms: tv(C, "charge"), w: 4, s: a.s }); for (let i = 0; i < nP(C, 18); i++) ember("hit", OX(a) + rnd(-.4, .4) * wid(a), OY(a) - rnd(0, .4) * hgt(a), W3_FIRE, { life: rnd(500, 900) });
-      flashActor(a, "#ffb070", tv(C, "charge")).catch(() => {}); rumble(true); await wait(tv(C, "charge")); } },
-    { name: "The ground cracks", note: "red seams under every target", run: async (C) => { sfx("earth2", .5);
-      for (const t of C.L) { crack(feet(t), t.s * 1.4); addP("ground", { x: OX(t), y: OY(t), life: tv(C, "crack") + 600, draw: (c, p, u) => { const k = Math.min(1, u * 3); c.fillStyle = `rgba(${W3_MAGMA},${.35 * k})`; c.beginPath(); c.ellipse(p.x, p.y, wid(t) * .7, wid(t) * .2, 0, 0, Math.PI * 2); c.fill(); } }); }
-      shake(4, tv(C, "crack")).catch(() => {}); await wait(tv(C, "crack")); } },
-    { name: "Eruption", gate: true, note: "a pillar of magma on each target", run: async (C) => { rumble(false); let first = true;
-      for (let i = 0; i < C.L.length; i++) { const t = C.L[i], r = C.R[i]; sfx(i ? "explosion2" : "explosion1", .5); sfx("fire3", .4);
-        bbStopAfter(bbFx("fire_pillar", feet(t), t, C.L.length > 1 ? 1.1 : 1.45), 1300, 300); if (first) { markGate(); first = false; flash("#ffd0a0", .4, 20, 220).catch(() => {}); }
-        if (r.hit) { gameNum(t, tv(C, "dmg") + (C.L.length > 1 ? 0 : 20), { element: "fire" }); hitReact(t, "strong"); npcBar(t, 240, 200, 240); } else gameNum(t, 0, { kind: "miss" });
-        for (let k = 0; k < nP(C, 14); k++) ember("hit", OX(t) + rnd(-.4, .4) * wid(t), OY(t) - rnd(0, .8) * hgt(t), W3_FIRE, { life: rnd(600, 1100) });
-        shake(tv(C, "shk"), 300).catch(() => {}); await wait(tv(C, "gap")); }
-      await wait(900); } },
-    { name: "Settle", run: async () => { fdim(0, 500).catch(() => {}); lean(WA(), 0, 200).catch(() => {}); await wait(400); } },
+    { name: "The heat builds", note: "the field reddens, embers rise everywhere, the rumble grows", run: async (C) => { const a = WA(), all = w3Take(C) === 1; C.L = w3Targets(C, all); C.R = bbResults(C, C.L, true); const ms = tv(C, "charge");
+      fdim(tv(C, "dim") / 100, 500, "#2a0700").catch(() => {}); sfx("fire1", .45); sfx("magic3", .35); sfx("earth1", .3); rumble(true); lean(a, -8 * a.baseFlip, 400).catch(() => {}); liftTo(a, 10 * a.s, 600).catch(() => {});
+      for (let i = 0; i < 3; i++) ring(feet(a), { rgb: W3_FIRE, r0: 10, r1: 180 + i * 60, ms: ms * .8, w: 5, s: a.s });
+      addP("screen", { x: 0, y: 0, life: ms + 2600, draw: (c, p, u) => { const k = Math.min(1, u * 3) * (u > .85 ? (1 - u) / .15 : 1); const g = c.createLinearGradient(0, H, 0, H * .35); g.addColorStop(0, `rgba(255,80,20,${.28 * k})`); g.addColorStop(1, "rgba(255,80,20,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H); } });
+      for (let i = 0; i < nP(C, 60); i++) addP("hit", { x: rnd(0, W), y: H + 10, vy: rnd(-.35, -.15), vx: rnd(-.05, .05), life: rnd(1200, 2400), r: rnd(2, 4.5), draw: (c, p, u) => glow(c, p.x, p.y, p.r * 3, W3_FIRE, .9 * (1 - u)) });
+      flashActor(a, "#ff9a5a", ms).catch(() => {}); for (let s = 2; s <= 8; s += 2) { shake(s, ms / 4).catch(() => {}); await wait(ms / 4); } } },
+    { name: "The ground splits", note: "a seam runs to the foes, magma pools open under them", run: async (C) => { const a = WA(), ms = tv(C, "split"); sfx("earth3", .55); sfx("crash", .35);
+      for (const t of C.L) { const p0 = feet(a), p1 = feet(t), n = 9, pts = Array.from({ length: n + 1 }, (_, i) => ({ x: lerp(p0.x, p1.x, i / n) + (i && i < n ? rnd(-18, 18) : 0), y: lerp(p0.y, p1.y, i / n) + (i && i < n ? rnd(-10, 10) : 0) }));
+        addP("ground", { x: 0, y: 0, life: ms + 2600, draw: (c, _, u) => { const k = Math.min(1, u * (ms + 2600) / ms), m = Math.max(1, Math.floor(k * n)), out = u > .8 ? (1 - u) / .2 : 1; c.lineCap = "round";
+          for (const [w, rgb, al] of [[14, W3_MAGMA, .35], [6, W3_FIRE, .9], [2, "255,240,200", 1]]) { c.strokeStyle = `rgba(${rgb},${al * out})`; c.lineWidth = w; c.beginPath(); c.moveTo(pts[0].x, pts[0].y); for (let i = 1; i <= m; i++) c.lineTo(pts[i].x, pts[i].y); c.stroke(); } } });
+        addP("ground", { x: OX(t), y: OY(t), life: ms + 2600, draw: (c, p, u) => { const k = EASE.out(Math.min(1, u * 2.2)), out = u > .8 ? (1 - u) / .2 : 1; c.fillStyle = `rgba(${W3_MAGMA},${.55 * k * out})`; c.beginPath(); c.ellipse(p.x, p.y, wid(t) * 1.1 * k, wid(t) * .32 * k, 0, 0, Math.PI * 2); c.fill(); glow(c, p.x, p.y, wid(t) * .8 * k, W3_FIRE, .4 * out); } });
+        crack(feet(t), t.s * 2); }
+      shake(10, ms).catch(() => {}); await wait(ms); } },
+    { name: "Eruption", gate: true, note: "a great central column, pillars around every target, lava thrown", run: async (C) => { rumble(false); const size = tv(C, "size") / 100;
+      const cx = C.L.reduce((s, t) => s + OX(t), 0) / C.L.length, cy = C.L.reduce((s, t) => s + OY(t), 0) / C.L.length + 10;
+      sfx("explosion1", .6); sfx("fire3", .5); bbStopAfter(bbFx("fire_pillar", { x: cx, y: cy }, C.L[0], size * 1.25), 1800, 400); markGate();
+      flash("#ffd2a0", .6, 30, 320).catch(() => {}); shake(tv(C, "shk"), 700).catch(() => {}); await hitstop(tv(C, "stop"));
+      for (let i = 0; i < C.L.length; i++) { const t = C.L[i], r = C.R[i], n = tv(C, "pillars"); sfx(i % 2 ? "explosion2" : "explosion1", .5);
+        for (let k = 0; k < n; k++) { const an = (k / n) * Math.PI * 2 + .4, pt = k === 0 ? feet(t) : { x: OX(t) + Math.cos(an) * wid(t) * .55, y: OY(t) + Math.sin(an) * wid(t) * .18 };
+          bbStopAfter(bbFx("fire_pillar", pt, t, (k === 0 ? 1 : .7) * size * (C.L.length > 1 ? .85 : 1)), 1500, 350); }
+        if (r.hit) { gameNum(t, tv(C, "dmg") + (C.L.length > 1 ? 0 : 20), { element: "fire" }); hitReact(t, "strong"); npcBar(t, 240, 190, 240); } else gameNum(t, 0, { kind: "miss" });
+        for (let k = 0; k < nP(C, 8); k++) { const q = { x: OX(t) + rnd(-160, 160), y: OY(t) + rnd(-30, 40) }; fly(center(t), q, { ms: rnd(500, 800), arc: rnd(80, 160), ease: EASE.lin, draw: (c) => { glow(c, 0, 0, 12, W3_FIRE, .9); glow(c, 0, 0, 5, "255,240,200", 1); } }).then(() => { ember("hit", q.x, q.y, W3_FIRE, { life: 700 }); dustBurst(q, { n: 3, s: .6 }); }).catch(() => {}); }
+        shake(tv(C, "shk") * .6, 300).catch(() => {}); await wait(tv(C, "gap")); }
+      await wait(1100); } },
+    { name: "Ash", note: "embers and ash fall, the heat fades", run: async (C) => { for (let i = 0; i < nP(C, 30); i++) addP("hit", { x: rnd(0, W), y: rnd(-40, H * .4), vy: rnd(.05, .14), vx: rnd(-.03, .03), life: rnd(1000, 1600), r: rnd(1.5, 3), draw: (c, p, u) => glow(c, p.x, p.y, p.r * 2.5, "255,150,90", .7 * (1 - u)) });
+      fdim(0, 800).catch(() => {}); liftTo(WA(), 0, 400).catch(() => {}); lean(WA(), 0, 300).catch(() => {}); await wait(800); } },
   ] });
 
 // ═════════ Comet (Entropist Heroic spell): 60 to one, or 40 to every enemy; no type, ignores Resistances and Immunities.
+// Round 2 (user: "increase animation budget, comet size can be bigger, the speed it falls down is more slower and dramatic, add screenshake").
 def("comet", { status: "new", who: "hina", boss: "sp", foes: 2, name: "Comet", icon: "i_comet", tag: "Heroic spell · typeless · one creature, or every enemy",
-  intro: "A rift to the Cosmos tears open above the field. Astral debris falls through it in white-violet streaks and strikes each target; the rift closes behind them.",
+  changes: [{ id: "v2-dramatic", re: "increase animation budget, comet size can be bigger, the speed it falls down is more slower and dramatic, add screenshake", text: "One great comet per target now (about four times the size, a long burning tail), falling slowly over 1.4 s with its shadow growing on the ground, a rumble while it falls, then a heavy impact: white flash, shockwave ring, debris thrown and a long shake. The rift is bigger and the whole move runs about twice as long." }],
+  intro: "A great rift to the Cosmos tears open over the field. One comet per target drops through it, slow and enormous, its shadow growing on the ground, and strikes with a white flash and a shockwave; the rift folds shut.",
   rules: "The menu picks one creature (60) or every enemy (40). No damage type, ignores Resistances and Immunities.",
-  tune: [TO("mode", "The choice", ["One creature", "Every enemy"], 1), TO("res", "Result", RES_MULTI, 0), T("open", "Rift opening (ms)", 900, 400, 1600, 20), T("fall", "Fall time (ms)", 420, 200, 800, 10), T("gap", "Time between falls (ms)", 180, 60, 500, 10), T("rocks", "Debris per target", 3, 1, 6, 1), T("shk", "Shake (px)", 14, 0, 30, 1), T("dim", "Scene dim (%)", 60, 0, 85, 5), T("dmg", "Damage, example", 40, 10, 90, 1), TP()],
+  tune: [TO("mode", "The choice", ["One creature", "Every enemy"], 1), TO("res", "Result", RES_MULTI, 0), T("open", "Rift opening (ms)", 1300, 600, 2200, 20), T("fall", "Fall time (ms)", 1400, 600, 2400, 20), T("gap", "Time between comets (ms)", 500, 150, 1000, 10), T("size", "Comet size (%)", 100, 60, 180, 5), T("shk", "Impact shake (px)", 26, 0, 40, 1), T("stop", "Freeze on impact (ms)", 160, 0, 400, 10), T("dim", "Scene dim (%)", 70, 0, 90, 5), T("dmg", "Damage, example", 40, 10, 90, 1), TP()],
   beats: [
-    { name: "The rift opens", note: "the sky darkens, a portal above the foes", run: async (C) => { const a = WA(), all = w3Take(C) === 1; C.L = w3Targets(C, all); C.R = bbResults(C, C.L, true);
-      fdim(tv(C, "dim") / 100, 420, "#08041a").catch(() => {}); sfx("magic4", .4); sfx("darkness2", .35); lean(a, -8 * a.baseFlip, 300).catch(() => {});
-      const cx = C.L.reduce((s, t) => s + OX(t), 0) / C.L.length, top = Math.max(70, Math.min(...C.L.map((t) => OY(t) - hgt(t))) - 70); C.rift = { x: cx, y: top }; C.riftOpen = 1;
-      const open = tv(C, "open"), R = 150;
-      // the rift: a violet ellipse with a dark heart and turning streaks; it grows open, holds, and folds shut when riftOpen drops
-      C.riftK = 0; addP("hit", { x: cx, y: top, life: open + C.L.length * (tv(C, "rocks") * 70 + tv(C, "fall") + tv(C, "gap")) + 1500, draw: (c, p, u) => { C.riftK = C.riftOpen ? Math.min(1, C.riftK + .04) : Math.max(0, C.riftK - .06); const k = EASE.out(C.riftK); if (k <= 0) return; const t = u * 4000;
-        c.save(); c.translate(p.x, p.y); c.scale(1, .32); glow(c, 0, 0, R * 1.5 * k, W3_ASTRAL, .35); c.fillStyle = `rgba(${W3_VOID},${.95 * k})`; c.beginPath(); c.arc(0, 0, R * k, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = `rgba(${W3_ASTRAL},${.9 * k})`; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, R * k, 0, Math.PI * 2); c.stroke();
-        for (let i = 0; i < 7; i++) { const an = i * Math.PI * 2 / 7 + t / 420; c.strokeStyle = `rgba(255,255,255,${.5 * k})`; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, R * k * (.4 + (i % 3) * .18), an, an + .9); c.stroke(); }
+    { name: "The rift opens", note: "the sky darkens, a great portal above the field", run: async (C) => { const a = WA(), all = w3Take(C) === 1; C.L = w3Targets(C, all); C.R = bbResults(C, C.L, true);
+      fdim(tv(C, "dim") / 100, 600, "#06031a").catch(() => {}); sfx("magic4", .45); sfx("darkness2", .4); lean(a, -10 * a.baseFlip, 400).catch(() => {}); liftTo(a, 8 * a.s, 600).catch(() => {});
+      const cx = C.L.reduce((s, t) => s + OX(t), 0) / C.L.length, top = Math.max(60, Math.min(...C.L.map((t) => OY(t) - hgt(t))) - 90); C.rift = { x: cx, y: top }; C.riftOpen = 1;
+      const open = tv(C, "open"), R = 230, life = open + C.L.length * (tv(C, "fall") + tv(C, "gap")) + 2200;
+      C.riftK = 0; addP("hit", { x: cx, y: top, life, draw: (c, p, u) => { C.riftK = C.riftOpen ? Math.min(1, C.riftK + .025) : Math.max(0, C.riftK - .05); const k = EASE.out(C.riftK); if (k <= 0) return; const t = u * life;
+        c.save(); c.translate(p.x, p.y); c.scale(1, .32); glow(c, 0, 0, R * 1.7 * k, W3_ASTRAL, .4); c.fillStyle = `rgba(${W3_VOID},${.96 * k})`; c.beginPath(); c.arc(0, 0, R * k, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = `rgba(${W3_ASTRAL},${.95 * k})`; c.lineWidth = 8; c.beginPath(); c.arc(0, 0, R * k, 0, Math.PI * 2); c.stroke();
+        for (let i = 0; i < 9; i++) { const an = i * Math.PI * 2 / 9 + t / 380; c.strokeStyle = `rgba(255,255,255,${.5 * k})`; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, R * k * (.35 + (i % 3) * .2), an, an + 1); c.stroke(); }
+        for (let i = 0; i < 14; i++) { const an = i * 2.4 + t / 900, rr = R * k * ((i * .37) % 1); glow(c, Math.cos(an) * rr, Math.sin(an) * rr, 6, "255,255,255", .8 * k); }
         c.restore(); } });
-      twinkles({ x: cx, y: top }, { n: nP(C, 16), r: 160, rgb: W3_ASTRAL }); await wait(open); } },
-    { name: "Debris falls", gate: true, note: "streaks of light strike each target", run: async (C) => { let first = true;
-      for (let i = 0; i < C.L.length; i++) { const t = C.L[i], r = C.R[i], n = tv(C, "rocks");
-        for (let k = 0; k < n; k++) { const q = { x: center(t).x + rnd(-30, 30) * t.s, y: center(t).y + rnd(-20, 20) * t.s }, p = { x: C.rift.x + rnd(-60, 60), y: C.rift.y };
-          sfx("wind4", .25); fly(p, q, { ms: tv(C, "fall"), ease: EASE.in, draw: (c) => { glow(c, 0, 0, 22, W3_ASTRAL, .9); glow(c, 0, 0, 9, "255,255,255", 1); c.fillStyle = `rgba(${W3_ASTRAL},.45)`; bladePoly(c, 0, 0, -70, 0, 12); } })
-            .then(() => { bbStopAfter(bbFx("light_smite", feet(t), t, .7), 700, 200); sparks(q, nP(C, 8), W3_ASTRAL, 1); shake(tv(C, "shk") * .6, 160).catch(() => {}); sfx(k % 2 ? "explosion2" : "explosion1", .4); }).catch(() => {});
-          await wait(70); }
-        await wait(tv(C, "fall")); if (first) { markGate(); first = false; flash("#e8dcff", .45, 20, 220).catch(() => {}); }
-        if (r.hit) { gameNum(t, tv(C, "dmg") + (C.L.length > 1 ? 0 : 20), { element: "none" }); hitReact(t, "strong"); npcBar(t, 240, 190, 240); } else gameNum(t, 0, { kind: "miss" });
-        shake(tv(C, "shk"), 320).catch(() => {}); await wait(tv(C, "gap")); }
-      await wait(700); } },
-    { name: "The rift closes", run: async (C) => { C.riftOpen = 0; sfx("magic1", .3); fdim(0, 500).catch(() => {}); lean(WA(), 0, 200).catch(() => {}); await wait(500); } },
+      twinkles({ x: cx, y: top }, { n: nP(C, 24), r: 240, rgb: W3_ASTRAL }); rumble(true); shake(4, open).catch(() => {}); await wait(open); } },
+    { name: "Comets fall", gate: true, note: "one great comet per target, slow, its shadow growing", run: async (C) => { const S = tv(C, "size") / 100, fall = tv(C, "fall"); let first = true;
+      for (let i = 0; i < C.L.length; i++) { const t = C.L[i], r = C.R[i], q = { x: center(t).x, y: center(t).y + hgt(t) * .15 }, p = { x: C.rift.x + rnd(-80, 80) + (q.x - C.rift.x) * .2, y: C.rift.y };
+        sfx("wind7", .45); sfx("magic2", .3);
+        addP("ground", { x: OX(t), y: OY(t), life: fall + 200, draw: (c, pp, u) => { const k = EASE.in(Math.min(1, u * 1.1)); c.fillStyle = `rgba(10,0,30,${.55 * k})`; c.beginPath(); c.ellipse(pp.x, pp.y, wid(t) * (.2 + .9 * k), wid(t) * (.06 + .26 * k), 0, 0, Math.PI * 2); c.fill(); } });
+        const head = 46 * S * t.s, tail = 340 * S * t.s;
+        await fly(p, q, { ms: fall, ease: EASE.in, draw: (c, pp) => { c.globalCompositeOperation = "lighter"; for (let k = 0; k < 4; k++) { c.fillStyle = `rgba(${W3_ASTRAL},${.22 - k * .04})`; bladePoly(c, 0, 0, -tail * (1 - k * .18), 0, head * (1.6 - k * .3)); }
+          glow(c, 0, 0, head * 2.2, W3_ASTRAL, .85); glow(c, 0, 0, head, "255,255,255", 1); for (let k = 0; k < 3; k++) glow(c, -rnd(20, tail * .8), rnd(-head * .5, head * .5), rnd(4, 9), "255,255,255", .7); } }).catch(() => {});
+        if (first) { markGate(); first = false; } sfx("explosion1", .65); sfx("crash", .4); flash("#f2ecff", .7, 30, 360).catch(() => {});
+        bbStopAfter(bbFx("light_smite", feet(t), t, 1.5 * S), 900, 300); ring(feet(t), { rgb: W3_ASTRAL, r0: 20, r1: 320, ms: 700, w: 8, s: t.s }); impactRays(q, nP(C, 22), 18, 380 * t.s, 420, "230,220,255");
+        shards("hit", q, W3_ASTRAL, nP(C, 26), 1.3); dustBurst(feet(t), { n: nP(C, 18), s: t.s * 1.4 }); crack(feet(t), t.s * 1.8); shake(tv(C, "shk"), 800).catch(() => {}); await hitstop(tv(C, "stop"));
+        if (r.hit) { gameNum(t, tv(C, "dmg") + (C.L.length > 1 ? 0 : 20), { element: "none" }); hitReact(t, "strong"); npcBar(t, 240, 180, 240); } else gameNum(t, 0, { kind: "miss" });
+        await wait(tv(C, "gap")); }
+      rumble(false); await wait(900); } },
+    { name: "The rift closes", run: async (C) => { C.riftOpen = 0; sfx("magic1", .35); fdim(0, 700).catch(() => {}); liftTo(WA(), 0, 400).catch(() => {}); lean(WA(), 0, 300).catch(() => {}); await wait(700); } },
   ] });
 
 // ═════════ Magic Guard: from behind the guard, an enemy's spell is caught and shattered (the game shows "Negated" on its card).
-def("magicguard", { status: "new", who: "hina", boss: "rx", foes: 1, name: "Magic Guard", icon: "i_magicguard", tag: "Reaction · stop an enemy's spell (10 + its MP)",
+def("magicguard", { status: "approved", who: "hina", boss: "rx", foes: 1, name: "Magic Guard", icon: "i_magicguard", tag: "Reaction · stop an enemy's spell (10 + its MP)",
   intro: "The enemy's spell is already gathering. The guard flares into a ring of runes around the caster's spell, closes on it, and breaks it apart before it can leave their hands.",
   rules: "Plays from the guard (the Magic Guard owner) at the enemy's spell. The enemy's casting at the start is a stand-in.",
   tune: [T("catch", "Rune ring closing (ms)", 520, 250, 1000, 10), T("hold", "Hold before the break (ms)", 160, 0, 500, 10), T("shk", "Shake (px)", 6, 0, 20, 1), TP()],
@@ -95,7 +113,7 @@ def("magicguard", { status: "new", who: "hina", boss: "rx", foes: 1, name: "Magi
   ] });
 
 // ═════════ Predictable! (Loremaster Heroic): read the creature, seal one action type (it costs 20 MP more until your next turn).
-def("predictable", { status: "new", who: "zarg", boss: "lm", foes: 1, name: "Predictable!", icon: "i_predictable", tag: "Skill · one action type costs 20 MP more",
+def("predictable", { status: "approved", who: "zarg", boss: "lm", foes: 1, name: "Predictable!", icon: "i_predictable", tag: "Skill · one action type costs 20 MP more",
   intro: "The Loremaster reads the creature: thin lines of light trace its stance, then a seal bearing the action they foresee settles over it.",
   rules: "The glyph in the seal is the chosen action type (sword Attack, shield Guard, ! Objective, book Spell, burst Skill). The game's status shows the tax.",
   tune: [TO("kind", "The action type", ACTION_TYPES, 0), T("read", "Reading time (ms)", 800, 300, 1500, 20), T("lines", "Lines of light", 6, 2, 12, 1), T("seal", "Seal time (ms)", 1200, 600, 2200, 20), TP()],
@@ -111,7 +129,7 @@ def("predictable", { status: "new", who: "zarg", boss: "lm", foes: 1, name: "Pre
 
 // ═════════ Iron Forest (Weaponmaster Heroic): a spear strike that splits into a forest of iron around the target; half damage,
 // and the chosen action type costs 10 MP more. A strike takeover (one run-up), like Bone Crusher.
-def("ironforest", { status: "new", who: "blanche", boss: "wm3", foes: 1, name: "Iron Forest", icon: "i_ironforest", tag: "Strike · spear · half damage, one action type costs 10 MP more",
+def("ironforest", { status: "approved", who: "blanche", boss: "wm3", foes: 1, name: "Iron Forest", icon: "i_ironforest", tag: "Strike · spear · half damage, one action type costs 10 MP more",
   intro: "One run-up, one thrust; the spear's shadow splits into a forest of iron shafts that burst from the ground around the target and pin its next move.",
   rules: "Replaces the attack's animation (strike slot). Spear only; the weapon's own hit. The seal's glyph is the chosen action type.",
   tune: [TO("kind", "The action type", ACTION_TYPES, 0), TO("res", "Result", RES_ONE, 0), T("spikes", "Iron shafts", 9, 4, 16, 1), T("rise", "Shafts rising (ms)", 360, 150, 700, 10), T("stop", "Freeze on the hit (ms)", 140, 0, 400, 10), T("shk", "Shake (px)", 10, 0, 26, 1), T("dmg", "Half damage, example", 9, 2, 40, 1), TP()],
@@ -130,26 +148,46 @@ def("ironforest", { status: "new", who: "blanche", boss: "wm3", foes: 1, name: "
     { name: "Back", run: async (C) => { if (C.r && C.r.hit) await backHome(WA(), { quiet: true }); await wait(300); } },
   ] });
 
-// ═════════ Mathemagic (Loremaster Heroic): before the spell, its reach is computed: a lattice spreads over the field and
-// lights every creature whose die matches (friend or foe), then the spell plays as usual.
+// ═════════ Mathemagic (Loremaster Heroic): before the spell, the field turns into a hologram of falling formulas (Matrix-style);
+// the rain resolves into lines to every creature whose die matches (friend or foe), then the spell plays as usual.
+// Round 2 (user: "a screen wide effect of like a mathematical formula hologram, similar to a matrix instead").
+const MATH_GLYPHS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "−", "×", "÷", "=", "π", "Σ", "√", "∫", "∞", "Δ", "θ", "λ", "φ", "x²", "d6", "d8", "d10", "d12"];
+const W3_HOLO = "120,255,210";
 def("mathemagic", { status: "new", who: "hina", boss: "lm", foes: 2, name: "Mathemagic", icon: "i_mathemagic", tag: "Before a spell · it reaches every matching die",
-  intro: "The spell's single target becomes a formula. A lattice of light spreads over the field from the caster, and every creature whose Attribute die matches the choice lights up, friend or foe, before the spell itself plays on all of them.",
+  changes: [{ id: "v2-matrix", re: "Can you do a screen wide effects of like mathamthical formula hologram, similar to like a amatrix instead", text: "Replaced: the whole screen becomes a hologram. Columns of math symbols and dice (d6 to d12) rain down in green-cyan, scan lines sweep, and a ring of formulas turns round the caster. The rain then resolves: streams of symbols run along lines to every matching creature, each gets a hologram ring and lights up, and the hologram folds away before the spell." }],
+  intro: "The spell's single target becomes a formula. The whole field turns into a hologram of falling symbols; the formula solves itself, streams of symbols run to every creature whose die matches, friend or foe, and the spell then plays on all of them.",
   rules: "Plays before the spell's own animation (the stand-in spark after it). Who lights up is the game's count; here two foes and one ally.",
-  tune: [T("spread", "Lattice spreading (ms)", 900, 400, 1600, 20), T("light", "Each creature lights (ms)", 140, 40, 400, 10), T("grid", "Lattice size", 7, 4, 12, 1), TP()],
+  tune: [T("rain", "Symbol rain (ms)", 1600, 700, 2600, 20), T("cols", "Columns of symbols", 34, 12, 60, 1), T("speed", "Fall speed (px/s)", 420, 150, 900, 10), T("solve", "Each match (ms)", 220, 80, 500, 10), T("dim", "Scene dim (%)", 65, 0, 90, 5), TP()],
   beats: [
-    { name: "The formula", note: "a lattice spreads from the caster", run: async (C) => { const a = WA(), o = feet(a), ms = tv(C, "spread"), g = tv(C, "grid"); sfx("magic3", .4); sfx("cursor", .3);
-      addP("ground", { x: o.x, y: o.y, life: ms + 900, draw: (c, p, u) => { const tt = u * (ms + 900), k = EASE.out(Math.min(1, tt / ms)), out = tt > ms + 500 ? 1 - (tt - ms - 500) / 400 : 1, R = 900 * k;
-        c.strokeStyle = `rgba(${W3_GOLD},${.35 * out})`; c.lineWidth = 1.5; for (let i = -g; i <= g; i++) { c.beginPath(); c.moveTo(p.x - R, p.y + i * 26); c.lineTo(p.x + R * .2, p.y + i * 26); c.stroke(); c.beginPath(); c.moveTo(p.x - i * 90, p.y - R * .3); c.lineTo(p.x - i * 90, p.y + R * .3); c.stroke(); } } });
-      await wait(ms); } },
-    { name: "Every match lights", gate: true, note: "lines to each matching creature", run: async (C) => { const a = WA(), list = foeList(); /* page: one ally matches too (the game: its own targets) */ if (!BB_PLAN && typeof ACT !== "undefined" && ACT.blanche) list.push(ACT.blanche); markGate();
-      for (const t of list) { sfx("key", .3); const h = hand(a), q = center(t);
-        addP("hit", { x: h.x, y: h.y, life: 900, draw: (c, p, u) => { const k = Math.min(1, u * 4) * (u > .7 ? (1 - u) / .3 : 1); c.strokeStyle = `rgba(${W3_GOLD},${.8 * k})`; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.stroke(); } });
-        ring(feet(t), { rgb: W3_GOLD, r0: 60, r1: 20, ms: 600, w: 3, s: t.s }); flashActor(t, "#ffe9b0", 300).catch(() => {}); await wait(tv(C, "light")); }
-      await wait(500); } },
+    { name: "The hologram", note: "symbols rain over the whole screen, a ring of formulas round the caster", run: async (C) => { const a = WA(), ms = tv(C, "rain"), cols = nP(C, tv(C, "cols")), sp = tv(C, "speed") / 1000;
+      fdim(tv(C, "dim") / 100, 400, "#001a14").catch(() => {}); sfx("magic3", .4); sfx("cursor", .3); C.holo = 1; const life = ms + 2400;
+      // the rain: each column a stream of glyphs with a bright head
+      for (let i = 0; i < cols; i++) { const x = (i + .5) * W / cols + rnd(-6, 6), y0 = rnd(-H, 0), len = Math.round(rnd(6, 14)), fs = rnd(13, 20), seed = Math.floor(rnd(0, 999)), v = sp * rnd(.7, 1.3);
+        addP("screen", { x, y: y0, life, draw: (c, p, u) => { const tt = u * life, out = C.holo ? Math.min(1, tt / 300) : Math.max(0, 1 - (tt - C.holoOff) / 400); if (out <= 0) return; const head = p.y + tt * v;
+          c.font = `${fs}px monospace`; c.textAlign = "center";
+          for (let k = 0; k < len; k++) { const y = (head - k * fs * 1.1) % (H + 200); const g = MATH_GLYPHS[(seed + k * 7 + Math.floor(tt / 140)) % MATH_GLYPHS.length];
+            c.fillStyle = k === 0 ? `rgba(230,255,245,${out})` : `rgba(${W3_HOLO},${out * (1 - k / len) * .85})`; c.fillText(g, p.x, y < -20 ? y + H + 200 : y); } } }); }
+      // scan lines and a faint grid
+      addP("screen", { x: 0, y: 0, life, draw: (c, p, u) => { const tt = u * life, out = C.holo ? Math.min(1, tt / 300) : Math.max(0, 1 - (tt - C.holoOff) / 400); if (out <= 0) return;
+        c.strokeStyle = `rgba(${W3_HOLO},${.08 * out})`; c.lineWidth = 1; for (let x = 0; x < W; x += 56) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); } for (let y = 0; y < H; y += 56) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+        const sy = (tt * .5) % H; c.fillStyle = `rgba(${W3_HOLO},${.12 * out})`; c.fillRect(0, sy, W, 3); } });
+      // a ring of formulas turning round the caster
+      const o = { x: OX(a), y: OY(a) - hgt(a) * .5 };
+      addP("hit", { x: o.x, y: o.y, life, draw: (c, p, u) => { const tt = u * life, out = C.holo ? Math.min(1, tt / 400) : Math.max(0, 1 - (tt - C.holoOff) / 400); if (out <= 0) return; const R = hgt(a) * .7;
+        c.save(); c.translate(p.x, p.y); c.scale(1, .45); c.strokeStyle = `rgba(${W3_HOLO},${.7 * out})`; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.arc(0, 0, R * .8, 0, Math.PI * 2); c.stroke();
+        c.font = "16px monospace"; c.textAlign = "center"; c.fillStyle = `rgba(230,255,245,${out})`; for (let i = 0; i < 14; i++) { const an = i * Math.PI * 2 / 14 + tt / 900; c.fillText(MATH_GLYPHS[(i * 5) % MATH_GLYPHS.length], Math.cos(an) * R * .9, Math.sin(an) * R * .9 + 5); } c.restore(); } });
+      flashActor(a, "#b8ffe8", 400).catch(() => {}); await wait(ms); } },
+    { name: "Solved", gate: true, note: "streams of symbols run to every matching creature", run: async (C) => { const a = WA(); const list = foeList(); /* page: one ally matches too (the game: its own targets) */ if (!BB_PLAN && typeof ACT !== "undefined" && ACT.blanche) list.push(ACT.blanche);
+      markGate(); sfx("decide", .45);
+      for (const t of list) { sfx("key", .35); const h = hand(a), q = center(t);
+        addP("hit", { x: h.x, y: h.y, life: 1100, draw: (c, p, u) => { const k = Math.min(1, u * 4) * (u > .75 ? (1 - u) / .25 : 1); c.strokeStyle = `rgba(${W3_HOLO},${.85 * k})`; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.stroke();
+          c.font = "15px monospace"; c.textAlign = "center"; for (let i = 0; i < 6; i++) { const f = (u * 1.8 + i / 6) % 1; c.fillStyle = `rgba(230,255,245,${k})`; c.fillText(MATH_GLYPHS[(i * 3 + Math.floor(u * 20)) % MATH_GLYPHS.length], lerp(p.x, q.x, f), lerp(p.y, q.y, f)); } } });
+        ring(feet(t), { rgb: W3_HOLO, r0: 80, r1: 22, ms: 700, w: 3, s: t.s }); ring(feet(t), { rgb: W3_HOLO, r0: 22, r1: 90, ms: 700, w: 2, s: t.s }); flashActor(t, "#c8ffe9", 360).catch(() => {}); await wait(tv(C, "solve")); }
+      await wait(500); C.holo = 0; C.holoOff = tv(C, "rain") + list.length * tv(C, "solve") + 500; fdim(0, 500).catch(() => {}); await wait(500); } },
   ] });
 
 // ═════════ Triple Slash (Weaponmaster Heroic): with three daggers / swords, one run-up and one strike with each blade.
-def("tripleslash", { status: "new", who: "keren", boss: "wm3", foes: 1, name: "Triple Slash", icon: "i_tripleslash", tag: "Attack with three blades · three strikes, HR 0",
+def("tripleslash", { status: "approved", who: "keren", boss: "wm3", foes: 1, name: "Triple Slash", icon: "i_tripleslash", tag: "Attack with three blades · three strikes, HR 0",
   intro: "Two blades in hand and a third from the armor slot: one run-up, then three quick strikes, main, off-hand and the third blade, each with its own hit.",
   rules: "Replaces the attack's animation. Each strike has its own Accuracy Check and number (two-weapon rules: HR counts as 0, no Multi).",
   tune: [TO("res", "Results", ["All hit", "The second misses", "All miss"], 0), T("gap", "Time between strikes (ms)", 200, 90, 450, 10), T("run", "Run-up time (ms)", 320, 200, 600, 10), T("dmg", "Damage per strike, example", 11, 3, 40, 1), TP()],
