@@ -50,7 +50,7 @@ async function run(label, o) {
     const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e); if (((O.logAll || o.logAll) && /cost|debit|spend|surcharge|mm_|add.target|negat|tax|pr_|show_traits|apply_ae|Predictable|eligib|target|resolveAction|chain/i.test(t) && !/Suppressed|watcher|Snapshot computed/.test(t)) || /takeover|ANIMATION:|play_animation|action tax|negate|add-target|add_target|show_traits|threw|deal_damage|adjust_cost|Mathemagic|Volcano|Comet|vol_|com_|mg_|pr_|if_|mm_|two-weapon|Triple/i.test(t)) L.push(t.slice(0, 190)); } return push(...x); };
     let r = null;
     try { r = await sim.run({ enemies: o.enemies ?? [{ uuid: game.actors.getName("Test Target Enemy").uuid, quantity: o.foes ?? 1 }], party: [a.uuid], pace: O.pace, maxRounds: o.rounds ?? 1, expectedRounds: o.rounds ?? 1, guests: false, forceReactions: o.force ?? [],
-      scripts: [{ caster: a.uuid, skill: o.action ?? "Attack", attack: !o.action || o.action === "Attack", guard: o.action === "Guard", targets: o.targets ?? (o.action === "Guard" ? "self" : "enemy"), once: o.once ?? false }, ...(o.foeScript ? [o.foeScript()] : [])] }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
+      scripts: [{ caster: a.uuid, skill: o.action ?? "Attack", attack: !o.action || o.action === "Attack", guard: o.action === "Guard", targets: o.targets ?? (o.action === "Guard" ? "self" : "enemy"), once: o.once ?? false, ...(o.attackMode ? { attackMode: o.attackMode } : {}) }, ...(o.foeScript ? [o.foeScript()] : [])] }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
     SM.recordDeclaration = orig; SM.note = onote; SM.takePickHint = otake; Hooks.off("fuDamageNumberEmitted", hk); Hooks.off("createActiveEffect", hk2); res.made = made; if (lg) lg.push = push;
     if (SMsg) Object.defineProperty(globalThis.FU, "SystemMessage", { value: SMsg, configurable: true, writable: true });
     for (let i = 0; i < 80 && (globalThis.__MOVE_RUNS || []).some((x) => x.wallMs == null); i++) await wait(100);
@@ -108,11 +108,11 @@ await run("mathemagic", { who: "Hina", skills: ["Mathemagic", "Acid Splash"], ac
   after: async (a, res) => foeHp(res) });
 
 // Triple Slash: three one-handed daggers (main, off, armor slot) → "Triple Attack", three passes
-await run("tripleslash", { who: "Blanche", skills: ["Triple Slash"], picks: ["Triple Attack"], dice: [[9, 12, 8, 12], [9, 12, 8, 12], [9, 12, 8, 12]], logAll: true,
+await run("tripleslash", { who: "Blanche", skills: ["Triple Slash"], attackMode: "two-weapon-triple", dice: [[9, 12, 8, 12], [9, 12, 8, 12], [9, 12, 8, 12]], logAll: true,
   before: async (a, res) => { const d = game.items.find((i) => i.name === "Cutter" && i.type === "equippableItem"); const w = []; for (let i = 0; i < 3; i++) w.push(await give(a, d));
     const r = await ES.applyEquipmentSwap(a, { main: w[0].id, off: w[1].id, armor: w[2].id }, { allowArmor: true }); res.equip = (r?.changes ?? []).map((c) => c.label ?? c.text ?? JSON.stringify(c)).slice(0, 5);
     const S = await import(BD + "snapshot.js"); const b = S.buildWeaponBundle ? await S.buildWeaponBundle(a) : null; res.bundle = b ? { third: b.thirdWeapon?.name ?? null, triple: b.canTripleAttack } : "no buildWeaponBundle export"; },
-  after: async (a, res) => { res.passes = res.log.filter((l) => /two-weapon|pass|Triple/i.test(l)).slice(0, 10); } });
+  after: async (a, res) => { res.passes = res.log.filter((l) => /two-weapon|pass|Triple|attackMode|TARGET|COMPUTE/i.test(l)).slice(0, 16); } });
 
 // Heartbreaker marker (wave 2 fix): one charge
 await run("heart-marker", { who: "Blanche", weapon: "Bronze Sword", skills: ["Heartbreaker"], force: ["Heartbreaker"], dice: HIT, rounds: 2,
