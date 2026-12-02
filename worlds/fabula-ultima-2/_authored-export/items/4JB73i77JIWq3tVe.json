@@ -11,6 +11,25 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "attackTakeover": {
+        "move": "bone",
+        "needsHit": true,
+        "range": "melee",
+        "rank": 20,
+        "refs": [
+          "bc_dazed",
+          "bc_weak",
+          "bc_mp"
+        ],
+        "slot": "strike",
+        "takes": [
+          "dazed",
+          "weak",
+          "mp"
+        ]
+      }
     }
   },
   "folder": "diBQChLQ9jkhmnXX",
@@ -32,7 +51,7 @@
       "duration": "Instantaneous",
       "effect_table": {
         "0": {
-          "chain_steps": "bc_nullify,bc_menu",
+          "chain_steps": "bc_nullify,bc_anim,bc_menu",
           "consume_self": false,
           "effect_kind": "chain",
           "effect_label": "bone_crusher",
@@ -118,6 +137,13 @@
           "on_empty": "skip",
           "target_ref": "hit_action_targets",
           "to_resource": ""
+        },
+        "6": {
+          "$deleted": false,
+          "action_ref": "Bone Crusher",
+          "effect_kind": "play_animation",
+          "effect_label": "bc_anim",
+          "target_ref": "hit_action_targets"
         }
       },
       "heroic_requirement": "",
@@ -132,7 +158,7 @@
       "optional_params": {},
       "reaction_config_table": {
         "0": {
-          "condition_formula": "ATTACK_IS_MELEE == 1",
+          "condition_formula": "ATTACK_IS_MELEE == 1 && AE_COUNT_BREACH_ARMED == 0",
           "reaction_action_kind": "",
           "reaction_cause_filter": "",
           "reaction_effect_ref": "bone_crusher",

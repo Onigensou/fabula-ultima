@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "attackTakeover": {
+        "move": "crossfire",
+        "rank": 10,
+        "slot": "interrupt"
+      }
     }
   },
   "folder": "HyB3n86bNR4UQBOv",
@@ -31,7 +38,7 @@
       "cost": "Special",
       "damage_bonus": "0",
       "defense_target_type": "def",
-      "description": "<p>After a creature you can see performs a <strong>ranged attack</strong>, you may spend an amount of <strong>Mind Points</strong> equal to the total Result of their Accuracy Check in order to have the attack <strong>fail automatically</strong> against all targets.</p><p>You can only use this Skill if you have a ranged weapon equipped, and it has no effect if the Accuracy Check was a critical success.</p>",
+      "description": "<p>After a creature you can see performs a <strong>ranged attack</strong>, you may spend an amount of <strong>Mind Points</strong> equal to <strong>5 + the Result</strong> of their Accuracy Check in order to have the attack <strong>fail automatically</strong> against all targets.</p><p>You can only use this Skill if you have a ranged weapon equipped, and it has no effect if the Accuracy Check was a critical success.</p>",
       "details_roller": "Show",
       "duration": "-",
       "effect_table": {
@@ -51,12 +58,12 @@
           "effect_kind": "adjust_accuracy",
           "effect_label": "crossfire_block",
           "from_resource": "",
-          "menu_description": "Spend MP equal to the attacker's Accuracy Result to make the attack fail against all targets.",
+          "menu_description": "Spend MP equal to 5 + the attacker's Accuracy Result to make the attack fail against all targets.",
           "menu_label": "Crossfire",
           "to_resource": ""
         },
         "2": {
-          "consume_amount": "ATTACK_CHECK_RESULT",
+          "consume_amount": "ATTACK_CHECK_RESULT + 5",
           "consume_resource": "mp",
           "consume_self": false,
           "effect_kind": "consume_resource",
@@ -91,7 +98,7 @@
       "pre_activate_effect_ref": "",
       "reaction_config_table": {
         "0": {
-          "condition_formula": "ATTACK_IS_RANGED == 1 && HAS_RANGED_WEAPON && ATTACK_IS_CRIT == 0 && CUR_MP >= ATTACK_CHECK_RESULT",
+          "condition_formula": "ATTACK_IS_RANGED == 1 && HAS_RANGED_WEAPON && ATTACK_IS_CRIT == 0 && CUR_MP >= ATTACK_CHECK_RESULT + 5",
           "reaction_action_intent": "harmful",
           "reaction_action_kind": "Attack",
           "reaction_action_target": "",

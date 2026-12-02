@@ -114,6 +114,18 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "move": "hawkeye",
+        "take": 0
+      },
+      "attackTakeover": {
+        "move": "hawkeye",
+        "range": "ranged",
+        "rank": 10,
+        "slot": "windup"
+      }
     }
   },
   "folder": "HyB3n86bNR4UQBOv",
@@ -155,7 +167,7 @@
           "menu_option_descriptions": "",
           "menu_option_icons": "",
           "menu_option_labels": "",
-          "menu_option_refs": "hawkeye_opt_aim, hawkeye_opt_attack",
+          "menu_option_refs": "hawkeye_aim, hawkeye_opt_attack",
           "menu_pick_count": "",
           "menu_subtitle": "You guarded without providing cover — choose:",
           "menu_title": "Hawkeye",
@@ -187,6 +199,7 @@
           "free_hr_as_zero": true,
           "free_mode": true,
           "free_of_cost": false,
+          "free_weapon_range": "bow,firearm",
           "from_resource": "",
           "max_mp_cost": "",
           "menu_description": "Immediately perform a free bow/firearm attack.",
@@ -223,6 +236,21 @@
           "target_filter": "",
           "target_prompt": "",
           "to_resource": ""
+        },
+        "4": {
+          "$deleted": false,
+          "action_ref": "Hawkeye",
+          "effect_kind": "play_animation",
+          "effect_label": "hawkeye_aim_fx",
+          "target_ref": "self"
+        },
+        "5": {
+          "$deleted": false,
+          "chain_steps": "hawkeye_aim_fx,hawkeye_opt_aim",
+          "effect_kind": "chain",
+          "effect_label": "hawkeye_aim",
+          "menu_description": "Lasts until you make a ranged attack, or the scene ends.",
+          "menu_label": "Take aim — your next ranged attack deals +SL×2 extra damage"
         }
       },
       "gadget_alchemy_tier": "",

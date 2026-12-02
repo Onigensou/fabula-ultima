@@ -253,6 +253,25 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "attackTakeover": {
+            "move": "warning",
+            "needsHit": true,
+            "range": "ranged",
+            "rank": 20,
+            "refs": [
+              "ws_shaken",
+              "ws_slow",
+              "ws_mp"
+            ],
+            "slot": "strike",
+            "takes": [
+              "shaken",
+              "slow",
+              "mp"
+            ]
+          }
         }
       },
       "folder": null,
@@ -277,7 +296,7 @@
           "duration": "-",
           "effect_table": {
             "0": {
-              "chain_steps": "ws_nullify,ws_menu",
+              "chain_steps": "ws_nullify, ws_anim, ws_menu",
               "consume_self": false,
               "effect_kind": "chain",
               "effect_label": "warning_shot",
@@ -365,6 +384,13 @@
               "on_empty": "drain",
               "target_ref": "hit_action_targets",
               "to_resource": ""
+            },
+            "6": {
+              "$deleted": false,
+              "action_ref": "Warning Shot",
+              "effect_kind": "play_animation",
+              "effect_label": "ws_anim",
+              "target_ref": "hit_action_targets"
             }
           },
           "gadget_alchemy_tier": "",
@@ -433,6 +459,14 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "attackTakeover": {
+            "move": "barrage",
+            "range": "ranged",
+            "rank": 20,
+            "slot": "windup"
+          }
         }
       },
       "folder": null,
@@ -457,7 +491,7 @@
           "duration": "-",
           "effect_table": {
             "0": {
-              "chain_steps": "barrage_add,barrage_cost",
+              "chain_steps": "barrage_anim, barrage_add, barrage_cost",
               "consume_self": false,
               "effect_kind": "chain",
               "effect_label": "barrage_do",
@@ -513,6 +547,13 @@
               "target_filter": "",
               "target_prompt": "",
               "to_resource": ""
+            },
+            "4": {
+              "$deleted": false,
+              "action_ref": "Barrage",
+              "effect_kind": "play_animation",
+              "effect_label": "barrage_anim",
+              "target_ref": "action_targets"
             }
           },
           "gadget_alchemy_tier": "",
@@ -1017,6 +1058,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "attackTakeover": {
+            "move": "crossfire",
+            "rank": 10,
+            "slot": "interrupt"
+          }
         }
       },
       "folder": null,
@@ -1037,7 +1085,7 @@
           "cost": "Special",
           "damage_bonus": "0",
           "defense_target_type": "def",
-          "description": "<p>After a creature you can see performs a <strong>ranged attack</strong>, you may spend an amount of <strong>Mind Points</strong> equal to the total Result of their Accuracy Check in order to have the attack <strong>fail automatically</strong> against all targets.</p><p>You can only use this Skill if you have a ranged weapon equipped, and it has no effect if the Accuracy Check was a critical success.</p>",
+          "description": "<p>After a creature you can see performs a <strong>ranged attack</strong>, you may spend an amount of <strong>Mind Points</strong> equal to <strong>5 + the Result</strong> of their Accuracy Check in order to have the attack <strong>fail automatically</strong> against all targets.</p><p>You can only use this Skill if you have a ranged weapon equipped, and it has no effect if the Accuracy Check was a critical success.</p>",
           "duration": "-",
           "effect_table": {
             "0": {
@@ -1056,12 +1104,12 @@
               "effect_kind": "adjust_accuracy",
               "effect_label": "crossfire_block",
               "from_resource": "",
-              "menu_description": "Spend MP equal to the attacker's Accuracy Result to make the attack fail against all targets.",
+              "menu_description": "Spend MP equal to 5 + the attacker's Accuracy Result to make the attack fail against all targets.",
               "menu_label": "Crossfire",
               "to_resource": ""
             },
             "2": {
-              "consume_amount": "ATTACK_CHECK_RESULT",
+              "consume_amount": "ATTACK_CHECK_RESULT + 5",
               "consume_resource": "mp",
               "consume_self": false,
               "effect_kind": "consume_resource",
@@ -1094,7 +1142,7 @@
           "pre_activate_effect_ref": "",
           "reaction_config_table": {
             "0": {
-              "condition_formula": "ATTACK_IS_RANGED == 1 && HAS_RANGED_WEAPON && ATTACK_IS_CRIT == 0 && CUR_MP >= ATTACK_CHECK_RESULT",
+              "condition_formula": "ATTACK_IS_RANGED == 1 && HAS_RANGED_WEAPON && ATTACK_IS_CRIT == 0 && CUR_MP >= ATTACK_CHECK_RESULT + 5",
               "reaction_action_intent": "harmful",
               "reaction_action_kind": "Attack",
               "reaction_action_target": "",
@@ -1500,6 +1548,18 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "move": "hawkeye",
+            "take": 0
+          },
+          "attackTakeover": {
+            "move": "hawkeye",
+            "range": "ranged",
+            "rank": 10,
+            "slot": "windup"
+          }
         }
       },
       "folder": null,
@@ -1540,7 +1600,7 @@
               "menu_option_descriptions": "",
               "menu_option_icons": "",
               "menu_option_labels": "",
-              "menu_option_refs": "hawkeye_opt_aim, hawkeye_opt_attack",
+              "menu_option_refs": "hawkeye_aim, hawkeye_opt_attack",
               "menu_pick_count": "",
               "menu_subtitle": "You guarded without providing cover — choose:",
               "menu_title": "Hawkeye",
@@ -1572,6 +1632,7 @@
               "free_hr_as_zero": true,
               "free_mode": true,
               "free_of_cost": false,
+              "free_weapon_range": "bow,firearm",
               "from_resource": "",
               "max_mp_cost": "",
               "menu_description": "Immediately perform a free bow/firearm attack.",
@@ -1608,6 +1669,21 @@
               "target_filter": "",
               "target_prompt": "",
               "to_resource": ""
+            },
+            "4": {
+              "$deleted": false,
+              "action_ref": "Hawkeye",
+              "effect_kind": "play_animation",
+              "effect_label": "hawkeye_aim_fx",
+              "target_ref": "self"
+            },
+            "5": {
+              "$deleted": false,
+              "chain_steps": "hawkeye_aim_fx,hawkeye_opt_aim",
+              "effect_kind": "chain",
+              "effect_label": "hawkeye_aim",
+              "menu_description": "Lasts until you make a ranged attack, or the scene ends.",
+              "menu_label": "Take aim — your next ranged attack deals +SL×2 extra damage"
             }
           },
           "gadget_alchemy_tier": "",

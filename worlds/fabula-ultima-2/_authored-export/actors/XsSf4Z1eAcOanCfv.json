@@ -353,6 +353,14 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "attackTakeover": {
+            "move": "counter",
+            "range": "melee",
+            "rank": 10,
+            "slot": "windup"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",

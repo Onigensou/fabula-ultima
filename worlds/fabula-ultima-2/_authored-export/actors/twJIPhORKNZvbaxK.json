@@ -205,6 +205,14 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "attackTakeover": {
+            "move": "bladestorm",
+            "range": "melee",
+            "rank": 20,
+            "slot": "windup"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -222,7 +230,7 @@
           "class": "Weaponmaster",
           "cost": "10 MP",
           "damage_bonus": "0",
-          "description": "<p>When you perform a <strong>melee attack</strong>, you may spend <strong>10 Mind Points</strong> to choose one option:</p><ul><li><p>the attack gains <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a><strong>&nbsp;2</strong></p></li><li><p>Increase the attack's multi property by one, up to a maximum of <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a><strong>&nbsp;3</strong></p></li></ul>",
+          "description": "<p>When you perform a <strong>melee attack</strong>, you may spend <strong>10 Mind Points</strong> to have the attack target <strong>one additional creature</strong>.</p>",
           "duration": "-",
           "effect_table": {
             "0": {
@@ -239,7 +247,7 @@
               "effect_kind": "add_target",
               "effect_label": "bladestorm_add",
               "from_resource": "",
-              "menu_description": "Spend 10 MP to strike one additional creature (up to multi 3).",
+              "menu_description": "Spend 10 MP to target one additional creature.",
               "menu_label": "Bladestorm",
               "target_ref": "bladestorm_pick",
               "to_resource": ""
@@ -294,7 +302,7 @@
           "optional_params": {},
           "reaction_config_table": {
             "0": {
-              "condition_formula": "ATTACK_IS_MELEE == 1 && ACTION_TARGET_COUNT < 3",
+              "condition_formula": "ATTACK_IS_MELEE == 1 && AE_COUNT_BREACH_ARMED == 0",
               "reaction_action_intent": "",
               "reaction_action_kind": "Attack",
               "reaction_action_target": "",
@@ -473,6 +481,25 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "attackTakeover": {
+            "move": "bone",
+            "needsHit": true,
+            "range": "melee",
+            "rank": 20,
+            "refs": [
+              "bc_dazed",
+              "bc_weak",
+              "bc_mp"
+            ],
+            "slot": "strike",
+            "takes": [
+              "dazed",
+              "weak",
+              "mp"
+            ]
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -494,7 +521,7 @@
           "duration": "Instantaneous",
           "effect_table": {
             "0": {
-              "chain_steps": "bc_nullify,bc_menu",
+              "chain_steps": "bc_nullify,bc_anim,bc_menu",
               "consume_self": false,
               "effect_kind": "chain",
               "effect_label": "bone_crusher",
@@ -580,6 +607,13 @@
               "on_empty": "skip",
               "target_ref": "hit_action_targets",
               "to_resource": ""
+            },
+            "6": {
+              "$deleted": false,
+              "action_ref": "Bone Crusher",
+              "effect_kind": "play_animation",
+              "effect_label": "bc_anim",
+              "target_ref": "hit_action_targets"
             }
           },
           "heroic_requirement": "",
@@ -594,7 +628,7 @@
           "optional_params": {},
           "reaction_config_table": {
             "0": {
-              "condition_formula": "ATTACK_IS_MELEE == 1",
+              "condition_formula": "ATTACK_IS_MELEE == 1 && AE_COUNT_BREACH_ARMED == 0",
               "reaction_action_kind": "",
               "reaction_cause_filter": "",
               "reaction_effect_ref": "bone_crusher",
@@ -692,6 +726,15 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "attackTakeover": {
+            "move": "tempest",
+            "range": "melee",
+            "rank": 30,
+            "single": true,
+            "slot": "strike"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -709,16 +752,56 @@
           "class": "Weaponmaster",
           "cost": "",
           "damage_bonus": "0",
-          "description": "<p>When you perform a melee attack with the <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a> property, if you choose to target only <strong>one creature</strong>, the attack deals <strong>5</strong> extra damage if the attack had <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a><strong><span style=\"text-decoration: underline;\">&nbsp;2</span></strong>, or <strong>10</strong> extra damage if the attack had <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a><strong><span style=\"text-decoration: underline;\">&nbsp;3</span></strong> or higher.</p>",
+          "description": "<p>When you perform a melee attack with the <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a> property, you gain a bonus to your <strong>Accuracy Check</strong> equal to the value of that <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a> property, and the attack deals <strong>5</strong> extra damage. If the attack targets only <strong>one creature</strong>, it deals another <strong>5</strong> extra damage.</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "accuracy_amount": "ATTACK_MULTI",
+              "accuracy_operation": "add",
+              "effect_kind": "adjust_accuracy",
+              "effect_label": "ts_acc"
+            },
+            "1": {
+              "$deleted": false,
+              "damage_amount": "5 + 5 * (ACTION_TARGET_COUNT == 1)",
+              "damage_operation": "add",
+              "damage_stage": "outgoing",
+              "effect_kind": "adjust_damage",
+              "effect_label": "ts_dmg"
+            }
+          },
           "heroic_requirement": "You must have mastered the Weaponmaster Class.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Tempest Strike",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "ATTACK_IS_MELEE == 1 && ATTACK_MULTI >= 2",
+              "reaction_action_kind": "Attack",
+              "reaction_effect_ref": "ts_acc",
+              "reaction_passive_mode": "on",
+              "reaction_passive_target": "self",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_performs_action"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "ATTACK_IS_MELEE == 1 && ATTACK_MULTI >= 2",
+              "reaction_action_kind": "Attack",
+              "reaction_effect_ref": "ts_dmg",
+              "reaction_passive_mode": "on",
+              "reaction_passive_target": "self",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_target": "",
@@ -1125,6 +1208,27 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "attackTakeover": {
+            "fallback": "expose",
+            "move": "breach",
+            "needsHit": true,
+            "needsTake": true,
+            "range": "melee",
+            "rank": 10,
+            "refs": [
+              "br_shield",
+              "br_armor",
+              "br_expose"
+            ],
+            "slot": "strike",
+            "takes": [
+              "shield",
+              "armor",
+              "expose"
+            ]
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -1296,6 +1400,19 @@
               "menu_label": "",
               "target_ref": "self",
               "to_resource": ""
+            },
+            "9": {
+              "$deleted": false,
+              "action_ref": "Breach",
+              "effect_kind": "play_animation",
+              "effect_label": "br_anim",
+              "target_ref": "hit_action_targets"
+            },
+            "10": {
+              "$deleted": false,
+              "chain_steps": "br_anim,br_menu",
+              "effect_kind": "chain",
+              "effect_label": "br_show"
             }
           },
           "heroic_requirement": "",
@@ -1332,7 +1449,7 @@
               "condition_formula": "AE_COUNT_BREACH_ARMED > 0",
               "reaction_action_kind": "Attack",
               "reaction_cause_filter": "",
-              "reaction_effect_ref": "br_menu",
+              "reaction_effect_ref": "br_show",
               "reaction_origin_filter": "",
               "reaction_passive_mode": "ask",
               "reaction_passive_target": "self",
@@ -1524,6 +1641,14 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "attackTakeover": {
+            "move": "counter",
+            "range": "melee",
+            "rank": 10,
+            "slot": "windup"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
