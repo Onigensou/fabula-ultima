@@ -59,7 +59,7 @@ export const SPEC = {
   "Volcano": { props: SPELL },
   "Heroic Companion": {
     props: { isReaction: true, implementation_note: "Automated: at the start of every conflict your companion (from Faithful Companion) gains 10 maximum HP, and the Attribute you chose when you learned this Skill is one die size higher (up to d12). The extra Skills are chosen with the GM." },
-    reactions: [{ reaction_effect_ref: "hc_do", reaction_trigger: "conflict_start", reaction_passive_mode: "force", reaction_source: "self" }],
+    reactions: [{ reaction_effect_ref: "hc_do", reaction_trigger: "conflict_start", reaction_passive_mode: "force", reaction_source: "" }],
     effects: [
       { effect_label: "hc_do", effect_kind: "chain", chain_steps: "hc_pick, hc_hp, " + ATTRS.map(([k]) => `hc_${k}`).join(", ") },
       { effect_label: "hc_pick", effect_kind: "targeting", candidate_source: "combat", mode: "all", auto_target: "skip", allow_empty: true, target_filter: "IS_MY_COMPANION == 1" },
