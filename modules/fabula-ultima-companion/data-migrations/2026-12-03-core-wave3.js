@@ -151,6 +151,13 @@ export const SPEC = {
     aes: TAX_TYPES.map(([, label]) => taxAe(`Iron Forest ${label}`, label, 10)),
   },
 
+  // Triple Slash: with a one-handed melee dagger/sword in each hand, the armor slot holds a third (changed out of battle,
+  // like armor); the Attack menu then offers three attacks, one per blade (two-weapon rules: HR 0, no multi).
+  "Triple Slash": {
+    props: { implementation_note: "Automated: with a one-handed melee dagger or sword in each hand, your armor slot can hold a third one (equip it outside battle). With all three equipped, Attack offers Triple Slash: one attack with each weapon, each with its own check; High Roll counts as 0 for damage and none of them can be multi." },
+    aes: [{ name: "Triple Slash", changes: [{ key: "armor_slot_weapon_categories", mode: 0, value: "dagger sword", priority: 20 }], transfer: true, flags: {} }],
+  },
+
   // Mathemagic: an "ask" pill on a spell whose printed target is "One creature"; Apply = pick an Attribute and a die size,
   // the spell's targets become every creature (friend, foe, you) whose current die matches (add_target_replace), and its MP
   // cost doubles (adjust_cost + its own MP, Barrage's pattern). The hologram plays at Apply, before the spell's own show.
