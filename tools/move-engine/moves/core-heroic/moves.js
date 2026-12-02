@@ -6,6 +6,8 @@ const HB_RED = "232,40,72", HB_PINK = "255,120,160", HB_DARK = "70,10,30", FM_IC
 
 // a heart outline (filled), centred on 0,0, size s
 function heartPath(c, x, y, s) { c.beginPath(); c.moveTo(x, y + s * .35); c.bezierCurveTo(x - s * 1.05, y - s * .35, x - s * .55, y - s * 1.05, x, y - s * .45); c.bezierCurveTo(x + s * .55, y - s * 1.05, x + s * 1.05, y - s * .35, x, y + s * .35); c.closePath(); }
+// a clip that would outlast its beat (a long burst, a looping pool) ends here: the game waits for every clip to finish
+const bbStopAfter = (h, at, fade = 200) => { (async () => { await wait(at); if (h && h.stop) h.stop(fade); })().catch(() => {}); };
 const chest = (a) => ({ x: OX(a) + face(a) * wid(a) * .06, y: OY(a) - (a.lift || 0) - hgt(a) * .58 });
 
 // ═════════ Heartbreaker (Darkblade Heroic): a strike. Half the fighter's HP becomes 10 × Bond extra damage, one creature only.
@@ -18,17 +20,17 @@ def("heartbreaker", { who: "keren", boss: "db", foes: 1, name: "Heartbreaker", i
     { name: "The price", note: "heartbeats, a dark burst, the HP is paid", run: async (C) => { const a = WA(), t = ORC; C.r = bbResults(C, [t])[0]; if (!C.r.hit) return;
       fdim(tv(C, "dim") / 100, 320, "#14030a").catch(() => {}); const h = chest(a), n = tv(C, "beats"), gap = tv(C, "beat");
       for (let i = 0; i < n; i++) { sfx("darkness1", .32); shake(2, 90).catch(() => {}); squash(a, 1.03, .97, 70).then(() => squash(a, 1, 1, 140)).catch(() => {}); await wait(gap); }
-      sfx("crack", .45); sfx("darkness3", .4); const hb = bbFx("dark_burst", { x: h.x, y: h.y + hgt(a) * .2 }, a, .55); (async () => { await wait(520); if (hb && hb.stop) hb.stop(160); })().catch(() => {}); flashActor(a, "#ff5a78", 300).catch(() => {});
+      sfx("crack", .45); sfx("darkness3", .4); bbStopAfter(bbFx("dark_burst", { x: h.x, y: h.y + hgt(a) * .2 }, a, .55), 520, 160); flashActor(a, "#ff5a78", 300).catch(() => {});
       if (!BB_PLAN) gameNum(a, Math.floor(180 / 2), { kind: "spend" });   // the game shows its own HP cost
       edgeGlint(a, { ms: 360, rgb: HB_RED }); await wait(420); } },
     { name: "One run-up", run: async (C) => { const a = WA(), t = ORC, w = bbMelee(C); if (!C.r.hit) { await bbPlainMiss(a, [t], w, false); return; }
       sfx("dash", .45); dustBurst(feet(a), { n: 8, s: a.s * .8 }); const f = front(t, 92); await trailMove(a, f.x, f.y, tv(C, "run")); } },
     { name: "Heartbreak", gate: true, note: "the weapon's own hit, a crimson crescent", run: async (C) => { if (!C.r.hit) return; const a = WA(), t = ORC, w = bbMelee(C), c = center(t);
       await lean(a, -14 * a.baseFlip, 90); sfx(w.swing, .35); sfx("slashL", .45); await lean(a, 20 * a.baseFlip, 80);
-      bbFx("dark_crescent", { x: c.x, y: c.y + hgt(t) * .3 }, t, 1.1); slashSheet(c, -.55, { L: hgt(t) * 1.05, w: 30 * t.s, rgb: HB_RED, ms: 360 }); markGate();
+      bbStopAfter(bbFx("dark_crescent", { x: c.x, y: c.y + hgt(t) * .3 }, t, 1.1), 480, 120); slashSheet(c, -.55, { L: hgt(t) * 1.05, w: 30 * t.s, rgb: HB_RED, ms: 360 }); markGate();
       bbLand(t, C.r, w, tv(C, "dmg") + 10 * tv(C, "bond"), { tier: "strong" });
       sfx("darkness5", .4); flash("#ff2d55", .32, 25, 200).catch(() => {}); sparks(c, nP(C, 18), HB_RED, 1.1); impactRays(c, nP(C, 14), 14, 220 * t.s, 320, HB_RED);
-      bbFx("dark_burst", { x: c.x, y: c.y + hgt(t) * .3 }, t, .8); npcBar(t, 240, 240 - tv(C, "dmg") - 10 * tv(C, "bond"), 240); shake(tv(C, "shk"), 340).catch(() => {}); await hitstop(tv(C, "stop")); await wait(480); lean(a, 0, 120).catch(() => {}); } },
+      bbStopAfter(bbFx("dark_burst", { x: c.x, y: c.y + hgt(t) * .3 }, t, .8), 900, 300); npcBar(t, 240, 240 - tv(C, "dmg") - 10 * tv(C, "bond"), 240); shake(tv(C, "shk"), 340).catch(() => {}); await hitstop(tv(C, "stop")); await wait(480); lean(a, 0, 120).catch(() => {}); } },
     { name: "Back", run: async (C) => { fdim(0, 360).catch(() => {}); if (C.r && C.r.hit) await backHome(WA(), { quiet: true }); await wait(300); } },
   ] });
 
@@ -64,7 +66,7 @@ def("disarm", { status: "approved", who: "hina", boss: "or", foes: 1, name: "Dis
   tune: [T("rings", "Rings of words", 3, 1, 5, 1), T("gap", "Time between rings (ms)", 380, 200, 700, 10), T("calm", "Calm-down time (ms)", 700, 300, 1400, 20), T("walk", "Walk-off time (ms)", 1500, 700, 2600, 50), T("dist", "Walk-off distance (px)", 420, 200, 700, 10), T("dim", "Scene dim (%)", 25, 0, 60, 5), TP()],
   beats: [
     { name: "A word", note: "a step forward, a hand raised", run: async (C) => { const a = WA(); fdim(tv(C, "dim") / 100, 300, "#0c0a06").catch(() => {}); sfx("bell1", .3); await slide(a, face(a) * 26 * a.s, 260, 0); await lean(a, 6 * a.baseFlip, 180);
-      C.aura = true; const t = ORC; addP("hit", { x: 0, y: 0, life: 9000, draw: (c, _, u) => { if (!C.aura) return; const q = center(t), k = C.auraK == null ? 1 : C.auraK; for (let i = 0; i < 2; i++) glow(c, q.x + rnd(-6, 6), q.y + rnd(-8, 8), hgt(t) * .42, "220,50,40", .16 * k); } });
+      C.aura = true; const t = ORC; addP("hit", { x: 0, y: 0, life: tv(C, "rings") * tv(C, "gap") + 900, draw: (c, _, u) => { if (!C.aura) return; const q = center(t), k = C.auraK == null ? 1 : C.auraK; for (let i = 0; i < 2; i++) glow(c, q.x + rnd(-6, 6), q.y + rnd(-8, 8), hgt(t) * .42, "220,50,40", .16 * k); } });
       for (let i = 0; i < nP(C, 8); i++) ember("hit", center(t).x + rnd(-.3, .3) * wid(t), center(t).y + rnd(-.3, .3) * hgt(t), "230,70,50", { life: rnd(500, 900) }); bbShiver(t, 360).catch(() => {}); } },
     { name: "The words land", note: "rings of gold, the red edge fades", run: async (C) => { const a = WA(), t = ORC, n = tv(C, "rings"); C.auraK = 1;
       for (let i = 0; i < n; i++) { sfx(i === n - 1 ? "saint2" : "saint1", .28); const p = { x: OX(a) + face(a) * wid(a) * .35, y: OY(a) - hgt(a) * .62 }, q = center(t);
@@ -85,13 +87,13 @@ def("withstand", { status: "approved", who: "blanche", boss: "fu", foes: 1, name
   rules: "Plays after the Guard (the guard pose at the start is a stand-in). The heal number and the Attribute's die are the game's own display.",
   tune: [TO("attr", "Attribute raised", ["Might", "Willpower"], 0), T("sl", "Skill Level", 3, 1, 5, 1), T("bond", "Strongest Bond", 2, 1, 3, 1), T("brace", "Brace time (ms)", 520, 250, 1000, 10), T("motes", "Bond motes", 10, 0, 24, 1), T("shk", "Shake (px)", 4, 0, 14, 1), TP()],
   beats: [
-    { name: "Brace", note: "feet planted, an amber flare", run: async (C) => { const a = WA(); sfx("fire2", .3); sfx("earth1", .2); bbFx("pool_amber", feet(a), a, 1.1); ring(feet(a), { rgb: WS_AMBER, r0: 20, r1: 140, ms: 520, w: 5, s: a.s });
+    { name: "Brace", note: "feet planted, an amber flare", run: async (C) => { const a = WA(); sfx("fire2", .3); sfx("earth1", .2); bbStopAfter(bbFx("pool_amber", feet(a), a, 1.1), tv(C, "brace") + 200, 300); ring(feet(a), { rgb: WS_AMBER, r0: 20, r1: 140, ms: 520, w: 5, s: a.s });
       squash(a, 1.06, .93, 160).then(() => squash(a, 1, 1, 240)).catch(() => {}); shake(tv(C, "shk"), 200).catch(() => {}); dustBurst(feet(a), { n: nP(C, 10), s: a.s });
       for (let i = 0; i < nP(C, 14); i++) ember("hit", OX(a) + rnd(-.4, .4) * wid(a), OY(a) - rnd(0, .3) * hgt(a), WS_AMBER, { life: rnd(600, 1100) }); await wait(tv(C, "brace")); } },
     { name: "The bonds hold", gate: true, note: "pink motes gather, the heal lands", run: async (C) => { const a = WA(), c = center(a), n = nP(C, tv(C, "motes"));
       sfx("heal2", .35); for (let i = 0; i < n; i++) { const an = rnd(0, Math.PI * 2), r = rnd(120, 220) * a.s, from = { x: c.x + Math.cos(an) * r, y: c.y + Math.sin(an) * r * .6 - 40 };
         fly(from, { x: c.x + rnd(-10, 10), y: c.y + rnd(-14, 14) }, { ms: rnd(380, 560), ease: EASE.in, draw: (cx) => { glow(cx, 0, 0, 12, HB_PINK, .7); cx.fillStyle = `rgba(${HB_PINK},.9)`; heartPath(cx, 0, 0, 5); cx.fill(); } }).catch(() => {}); }
-      await wait(480); markGate(); bbFx("spot_green", feet(a), a, 1); twinkles(c, { n: nP(C, 10), r: 60 * a.s, rgb: WS_GREEN }); flashActor(a, "#c8ffd8", 320).catch(() => {});
+      await wait(480); markGate(); bbStopAfter(bbFx("spot_green", feet(a), a, 1), 900, 300); twinkles(c, { n: nP(C, 10), r: 60 * a.s, rgb: WS_GREEN }); flashActor(a, "#c8ffd8", 320).catch(() => {});
       gameNum(a, tv(C, "sl") * tv(C, "bond"), { kind: "gain" }); await wait(520); } },
     { name: "A die size up", note: "the Attribute surges", run: async (C) => { const a = WA(), rgb = tv(C, "attr") === 0 ? "255,120,80" : "120,170,255"; buffBeat(a); ring(feet(a), { rgb, r0: 30, r1: 120, ms: 600, w: 4, s: a.s });
       for (let i = 0; i < nP(C, 8); i++) addP("hit", { x: OX(a) + rnd(-.35, .35) * wid(a), y: OY(a) - rnd(.1, .5) * hgt(a), vy: rnd(-.22, -.12), life: rnd(600, 900), draw: (c, p, u) => { const k = 1 - u, s = 7 * a.s; c.fillStyle = `rgba(${rgb},${k})`; c.beginPath(); c.moveTo(p.x, p.y - s); c.lineTo(p.x + s, p.y); c.lineTo(p.x + s * .4, p.y); c.lineTo(p.x + s * .4, p.y + s); c.lineTo(p.x - s * .4, p.y + s); c.lineTo(p.x - s * .4, p.y); c.lineTo(p.x - s, p.y); c.closePath(); c.fill(); } });

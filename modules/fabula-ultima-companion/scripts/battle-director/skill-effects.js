@@ -4832,6 +4832,8 @@ async function applyLeaveCombatEffect(row, ctx) {
       const hpBefore = readPropNum(actor, ["current_hp", "hp"]);
       if (!(hpBefore > 0)) continue;
       try {
+        // Hide it now on every client: the animation's end put the token back on the board, and the defeat settles later.
+        try { const { playDefeatFx } = await import("./defeat-fx.js"); playDefeatFx({ tokenUuid: token.uuid ?? token.document?.uuid, style: "walked_off" }).catch(() => {}); } catch (_e) { /* the defeat hides it */ }
         const subjectSnapshot = captureSubjectSnapshot(actor);
         await actor.setFlag("fabula-ultima-companion", "defeatStyle", "walked_off");
         await actor.update({ "system.props.current_hp": 0 });
