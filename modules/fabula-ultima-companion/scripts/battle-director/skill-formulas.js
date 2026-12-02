@@ -646,7 +646,16 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       case "PERFORMED_SKILL": return String(payload?.sourceSkillName ?? "");
       // GRANTED_BY — name of the skill that granted the current action as a free one ("" when it was not), e.g.
       // GRANTED_BY == "Counterattack" (Fleeting Moment). Stamped on the CONFIRM payload base (state-handlers actionBase).
-      case "GRANTED_BY": return String(payload?.grantedBy ?? "");
+      // Falls back to the live action's grant (director ctx.actionResult.freeActionGrant): not every scan payload is
+      // built from actionBase.
+      case "GRANTED_BY": {
+        if (payload?.grantedBy) return String(payload.grantedBy);
+        let g = null;
+        try { g = globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.()?.ctx?.actionResult?.freeActionGrant ?? null; } catch (_e) { g = null; }
+        if (!g) return "";
+        try { const n = g.sourceItemUuid ? (foundry.utils.fromUuidSync?.(g.sourceItemUuid) ?? fromUuidSync?.(g.sourceItemUuid))?.name : null; if (n) return String(n); } catch (_e) { /* the label */ }
+        return String(g.sourceLabel ?? "");
+      }
       // AE_FLAG(aeName, flagKey) — the `fabula-ultima-companion` flag `flagKey`
       // off the FIRST non-disabled AE named `aeName` on the actor, as a STRING
       // ("" if the AE or flag is absent). General reader for AE-stored data —
