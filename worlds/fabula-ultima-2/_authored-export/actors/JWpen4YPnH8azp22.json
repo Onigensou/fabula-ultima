@@ -816,6 +816,7 @@
       "system": {
         "container": null,
         "props": {
+          "action_command": "spell",
           "check_bonus": "0",
           "class": "Entropist",
           "cost": "50 MP",
@@ -924,7 +925,7 @@
           "rolled_atr2": "-",
           "skill_range": "Range",
           "skill_target": "Self",
-          "skill_type": "Active",
+          "skill_type": "Spell",
           "type_damage": "",
           "use_optional_params": false
         },

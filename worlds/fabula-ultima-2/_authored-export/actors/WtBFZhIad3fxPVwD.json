@@ -195,6 +195,523 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "0vmBe3sQuBeahrGI",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796246248453,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "ins_base",
+              "mode": 5,
+              "priority": 30,
+              "value": "min(12, INS_BASE_DIE + 2)"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "0vmBe3sQuBeahrGI",
+              "originalParentId": "gyzWIVEBfEieLNwh",
+              "originalUuid": "Actor.WtBFZhIad3fxPVwD.Item.gyzWIVEBfEieLNwh.ActiveEffect.0vmBe3sQuBeahrGI"
+            },
+            "fabula-ultima-companion": {
+              "bakeOnTarget": true,
+              "category": "buff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/05_SCH/fey_covenant.png",
+          "name": "Heroic Companion Bond (Insight)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "clT6fJVM4UyKqnCx",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796246248453,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.heroic_companion_wlp",
+              "mode": 5,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "clT6fJVM4UyKqnCx",
+              "originalParentId": "gyzWIVEBfEieLNwh",
+              "originalUuid": "Actor.WtBFZhIad3fxPVwD.Item.gyzWIVEBfEieLNwh.ActiveEffect.clT6fJVM4UyKqnCx"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/05_SCH/fey_covenant.png",
+          "name": "Heroic Companion: Willpower",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "DCoZDKyn3ki2777z",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796246248453,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.heroic_companion_ins",
+              "mode": 5,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "DCoZDKyn3ki2777z",
+              "originalParentId": "gyzWIVEBfEieLNwh",
+              "originalUuid": "Actor.WtBFZhIad3fxPVwD.Item.gyzWIVEBfEieLNwh.ActiveEffect.DCoZDKyn3ki2777z"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/05_SCH/fey_covenant.png",
+          "name": "Heroic Companion: Insight",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "eafAROmFYJtaVabw",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796246248453,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "dex_base",
+              "mode": 5,
+              "priority": 30,
+              "value": "min(12, DEX_BASE_DIE + 2)"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "eafAROmFYJtaVabw",
+              "originalParentId": "gyzWIVEBfEieLNwh",
+              "originalUuid": "Actor.WtBFZhIad3fxPVwD.Item.gyzWIVEBfEieLNwh.ActiveEffect.eafAROmFYJtaVabw"
+            },
+            "fabula-ultima-companion": {
+              "bakeOnTarget": true,
+              "category": "buff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/05_SCH/fey_covenant.png",
+          "name": "Heroic Companion Bond (Dexterity)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "mqQVpzZApIpbJrZ8",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796246248453,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.heroic_companion_mig",
+              "mode": 5,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "mqQVpzZApIpbJrZ8",
+              "originalParentId": "gyzWIVEBfEieLNwh",
+              "originalUuid": "Actor.WtBFZhIad3fxPVwD.Item.gyzWIVEBfEieLNwh.ActiveEffect.mqQVpzZApIpbJrZ8"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/05_SCH/fey_covenant.png",
+          "name": "Heroic Companion: Might",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "mxAm8v3PsAYtIbIG",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796246248453,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "wlp_base",
+              "mode": 5,
+              "priority": 30,
+              "value": "min(12, WLP_BASE_DIE + 2)"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "mxAm8v3PsAYtIbIG",
+              "originalParentId": "gyzWIVEBfEieLNwh",
+              "originalUuid": "Actor.WtBFZhIad3fxPVwD.Item.gyzWIVEBfEieLNwh.ActiveEffect.mxAm8v3PsAYtIbIG"
+            },
+            "fabula-ultima-companion": {
+              "bakeOnTarget": true,
+              "category": "buff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/05_SCH/fey_covenant.png",
+          "name": "Heroic Companion Bond (Willpower)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "OFu1F1VlDkSZr0oA",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796246248453,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.heroic_companion_dex",
+              "mode": 5,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "OFu1F1VlDkSZr0oA",
+              "originalParentId": "gyzWIVEBfEieLNwh",
+              "originalUuid": "Actor.WtBFZhIad3fxPVwD.Item.gyzWIVEBfEieLNwh.ActiveEffect.OFu1F1VlDkSZr0oA"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/05_SCH/fey_covenant.png",
+          "name": "Heroic Companion: Dexterity",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "vKfGbnd8xkFNdLyO",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796246248453,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "max_hp",
+              "mode": 5,
+              "priority": 30,
+              "value": "max(1, SUMMONER_SKILL_LEVEL_FAITHFUL_COMPANION) * MIG_BASE_DIE + floor(SUMMONER_LEVEL / 2) + 10"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "vKfGbnd8xkFNdLyO",
+              "originalParentId": "gyzWIVEBfEieLNwh",
+              "originalUuid": "Actor.WtBFZhIad3fxPVwD.Item.gyzWIVEBfEieLNwh.ActiveEffect.vKfGbnd8xkFNdLyO"
+            },
+            "fabula-ultima-companion": {
+              "bakeOnTarget": true,
+              "category": "buff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/05_SCH/fey_covenant.png",
+          "name": "Heroic Companion Bond",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "ZFpK84TH5snFsA6Q",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796246248453,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "mig_base",
+              "mode": 5,
+              "priority": 30,
+              "value": "min(12, MIG_BASE_DIE + 2)"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "ZFpK84TH5snFsA6Q",
+              "originalParentId": "gyzWIVEBfEieLNwh",
+              "originalUuid": "Actor.WtBFZhIad3fxPVwD.Item.gyzWIVEBfEieLNwh.ActiveEffect.ZFpK84TH5snFsA6Q"
+            },
+            "fabula-ultima-companion": {
+              "bakeOnTarget": true,
+              "category": "buff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/05_SCH/fey_covenant.png",
+          "name": "Heroic Companion Bond (Might)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -217,15 +734,93 @@
           "damage_bonus": "0",
           "description": "<div class=\"companion-upgrade\">\n  <p><strong>Your bond with your companion grows stronger.</strong><br>\n     You gain the following benefits:</p>\n\n  <ul class=\"book-bullets\">\n    <li>The companion’s maximum Hit Points increase by 10.</li>\n    <li>\n      Choose one of the companion’s Attributes:\n      <strong>Dexterity, Insight, Might</strong>, or <strong>Willpower</strong>.\n      The chosen Attribute is permanently increased by one die size\n      (up to a maximum size of <strong>d12</strong>).\n    </li>\n    <li>\n      The companion gains an additional Skill. When you reach level 40, or if you have\n      already reached it, the companion gains an additional Skill. Make sure to discuss\n      your Skill choices with the Game Master and the other Players.\n    </li>\n  </ul>\n</div>\n\n<style>\n  .companion-upgrade { font-family: var(--chat-font, \"Signika\", system-ui, sans-serif); line-height: 1.45; }\n  .book-bullets { margin: .3rem 0 0; padding-left: 1.4rem; }\n  .book-bullets li {\n    list-style: none;\n    position: relative;\n    margin: .25rem 0;\n  }\n  .book-bullets li::before {\n    content: \"◆\";\n    position: absolute;\n    left: -1.2rem;\n    top: .1rem;\n    font-weight: 800;\n    /* use current text color so it matches your theme */\n    color: currentColor;\n  }\n</style>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "hc_pick, hc_dex, hc_ins, hc_mig, hc_wlp, hc_hp",
+              "effect_kind": "chain",
+              "effect_label": "hc_do"
+            },
+            "1": {
+              "$deleted": false,
+              "allow_empty": true,
+              "auto_target": "skip",
+              "candidate_source": "combat",
+              "effect_kind": "targeting",
+              "effect_label": "hc_pick",
+              "mode": "all",
+              "target_filter": "IS_MY_COMPANION == 1"
+            },
+            "2": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Heroic Companion Bond",
+              "effect_kind": "apply_ae",
+              "effect_label": "hc_hp",
+              "target_ref": "hc_pick"
+            },
+            "3": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Heroic Companion Bond (Dexterity)",
+              "condition_formula": "FLAG_HEROIC_COMPANION_DEX == 1",
+              "effect_kind": "apply_ae",
+              "effect_label": "hc_dex",
+              "target_ref": "hc_pick"
+            },
+            "4": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Heroic Companion Bond (Insight)",
+              "condition_formula": "FLAG_HEROIC_COMPANION_INS == 1",
+              "effect_kind": "apply_ae",
+              "effect_label": "hc_ins",
+              "target_ref": "hc_pick"
+            },
+            "5": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Heroic Companion Bond (Might)",
+              "condition_formula": "FLAG_HEROIC_COMPANION_MIG == 1",
+              "effect_kind": "apply_ae",
+              "effect_label": "hc_mig",
+              "target_ref": "hc_pick"
+            },
+            "6": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Heroic Companion Bond (Willpower)",
+              "condition_formula": "FLAG_HEROIC_COMPANION_WLP == 1",
+              "effect_kind": "apply_ae",
+              "effect_label": "hc_wlp",
+              "target_ref": "hc_pick"
+            }
+          },
           "heroic_requirement": "Requirements: You must have mastered the Wayfarer Class, and must have acquired the Faithful Companion Skill",
+          "implementation_note": "Automated: at the start of every conflict your companion (from Faithful Companion) gains 10 maximum HP, and the Attribute you chose when you learned this Skill is one die size higher (up to d12). The extra Skills are chosen with the GM.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Heroic Companion",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "reaction_effect_ref": "hc_do",
+              "reaction_passive_mode": "force",
+              "reaction_source": "",
+              "reaction_trigger": "conflict_start"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",

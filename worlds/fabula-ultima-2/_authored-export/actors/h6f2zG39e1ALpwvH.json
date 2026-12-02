@@ -603,13 +603,38 @@
       "system": {
         "container": null,
         "props": {
+          "action_command": "spell",
           "check_bonus": "0",
           "class": "Spiritist",
           "cost": "40 MP",
           "damage_bonus": "0",
           "description": "<p>You rekindle the flames of courage and hope within a defeated hero.</p><p><strong>Choose</strong> a Player Character who <strong>surrendered</strong> but is still present on the scene:</p><ul><li><p>That Player Character immediately regains consciousness and recovers an amount of Hit Points equal to their <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a> score.</p></li></ul><p> Note that this spell will not undo the <strong>consequences</strong> of the character's surrender and is of no use if the character left the scene as part of their surrender — such as if they were captured and dragged away, or if they were trapped in a parallel dimension, and so on.</p><p>A Player Character may only be affected by this spell once per scene; if a character is brought back into the conflict by this spell and is subsequently reduced to 0 Hit Points again, they must <strong>sacrifice</strong> themselves or <strong>surrender</strong> as per the normal rules <em>(including a new consequence and 2 more Fabula Points if they surrender)</em></p>",
           "duration": "Instantaneous",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "hope_fx, hope_revive",
+              "effect_kind": "chain",
+              "effect_label": "hope_use"
+            },
+            "1": {
+              "$deleted": false,
+              "action_ref": "Item.FxShared0Revive1",
+              "effect_kind": "play_animation",
+              "effect_label": "hope_fx",
+              "target_ref": "action_targets"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "set_resource",
+              "effect_label": "hope_revive",
+              "grant_amount": "floor(MAX_HP / 2)",
+              "grant_resource": "hp",
+              "target_ref": "action_targets"
+            }
+          },
           "heroic_requirement": "You must have mastered the Spiritist Class.",
+          "implementation_note": "Automated: choose a defeated ally on the battlefield (not a summon); they get back up with HP equal to their Crisis score (half their maximum HP).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -617,12 +642,14 @@
           "level": "1",
           "max_level": "1",
           "name": "Hope",
+          "on_activate_effect_ref": "hope_use",
           "optional_params": {},
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
-          "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_target": "One KO Ally",
+          "skill_type": "Spell",
+          "target_eligibility": "IS_SUMMON == 0",
           "type_damage": "",
           "use_optional_params": false
         },
