@@ -7532,7 +7532,7 @@
         "id": "apGNBrBHwcf4AMS4",
         "name": "Heartbreaker",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "gNwJ6XWgQvUFO4AT",
@@ -9860,7 +9860,7 @@
         "id": "n6dQfd82kDvikVPG",
         "name": "Monkey Grip",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "2Z502E09PMrRdWat",
@@ -11360,7 +11360,7 @@
         "id": "JD3qn4EcNupk8VLO",
         "name": "Repetition",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "0jmyCgEcXrA1FKKg",
@@ -14666,7 +14666,7 @@
         "id": "bP0aFZfTGWnTPYeI",
         "name": "Withstand",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 2
       },
       {
         "id": "u4kRCa84YEtIo2Xu",

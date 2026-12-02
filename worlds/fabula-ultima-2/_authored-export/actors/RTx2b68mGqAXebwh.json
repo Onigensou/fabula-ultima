@@ -295,6 +295,12 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "move": "withstand",
+            "take": 0
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -390,9 +396,59 @@
               "menu_label": "Willpower",
               "target_ref": "self",
               "to_resource": ""
+            },
+            "5": {
+              "$deleted": false,
+              "chain_steps": "wst_anim, wst_heal, wst_pick",
+              "effect_kind": "chain",
+              "effect_label": "wst_root"
+            },
+            "6": {
+              "$deleted": false,
+              "action_ref": "Withstand",
+              "effect_kind": "play_animation",
+              "effect_label": "wst_anim",
+              "target_ref": "self"
+            },
+            "7": {
+              "$deleted": false,
+              "effect_kind": "grant",
+              "effect_label": "wst_heal",
+              "grant_amount": "SL * BOND_STRENGTH_MAX",
+              "grant_resource": "hp",
+              "target_ref": "self"
+            },
+            "8": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "wst_pick",
+              "menu_option_labels": "Might|Willpower",
+              "menu_option_refs": "wst_mig, wst_wlp",
+              "menu_pick_count": "1",
+              "menu_subtitle": "Choose the Attribute you treat as one die size higher (max d12).",
+              "menu_title": "Withstand"
+            },
+            "9": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "1",
+              "ae_template_ref": "Withstand (Might)",
+              "effect_kind": "apply_ae",
+              "effect_label": "wst_mig",
+              "target_ref": "self"
+            },
+            "10": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "1",
+              "ae_template_ref": "Withstand (Willpower)",
+              "effect_kind": "apply_ae",
+              "effect_label": "wst_wlp",
+              "target_ref": "self"
             }
           },
           "heroic_requirement": "",
+          "implementation_note": "Automated: after the Guard action without covering anyone, recover SL × your strongest Bond in HP, then choose Might or Willpower: one die size higher for one round.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -416,6 +472,14 @@
               "reaction_status_filter": "",
               "reaction_trigger": "creature_guards",
               "requires_skill": ""
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "DID_COVER_ALLY == 0",
+              "reaction_effect_ref": "wst_root",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_guards"
             }
           },
           "rolled_atr1": "-",
@@ -836,6 +900,63 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "jEKZ2arMPD2MhAhr",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796205594811,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "one_hand_categories",
+              "mode": 0,
+              "priority": 20,
+              "value": "flail heavy spear sword"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "jEKZ2arMPD2MhAhr",
+              "originalParentId": "PdRkDMQuaP42S8x6",
+              "originalUuid": "Actor.RTx2b68mGqAXebwh.Item.PdRkDMQuaP42S8x6.ActiveEffect.jEKZ2arMPD2MhAhr"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/10_VPR/Twinfang.png",
+          "name": "Monkey Grip",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -859,6 +980,7 @@
           "description": "<p>You may equip two-handed weapons belonging to the <strong>flail, heavy, spear,</strong> or <strong>sword</strong> Categories in a single hand slot.</p><p> This allows you, for instance, to enjoy the benefits of <strong>two-weapon fighting</strong> while wielding a pair of two-handed weapons, <strong>or</strong> to equip a two-handed weapon in your <strong>main hand slot</strong> and a shield in your <strong>off-hand slot.</strong></p>",
           "duration": "",
           "heroic_requirement": "You must have mastered the Fury Class.",
+          "implementation_note": "Automated: two-handed flail, heavy, spear and sword weapons fit in one hand slot.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,

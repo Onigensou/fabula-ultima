@@ -8,9 +8,133 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "JvDpvcxSKTiwANJy",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796205594393,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "mig_current",
+          "mode": 2,
+          "priority": 1,
+          "value": "2"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "JvDpvcxSKTiwANJy",
+          "originalParentId": "bP0aFZfTGWnTPYeI",
+          "originalUuid": "Item.bP0aFZfTGWnTPYeI.ActiveEffect.JvDpvcxSKTiwANJy"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/glove.png",
+      "name": "Withstand (Might)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "LAARE6g1biIj0g74",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796205594393,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "wlp_current",
+          "mode": 2,
+          "priority": 1,
+          "value": "2"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "LAARE6g1biIj0g74",
+          "originalParentId": "bP0aFZfTGWnTPYeI",
+          "originalUuid": "Item.bP0aFZfTGWnTPYeI.ActiveEffect.LAARE6g1biIj0g74"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/glove.png",
+      "name": "Withstand (Willpower)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "move": "withstand",
+        "take": 0
+      }
     }
   },
   "folder": "ft3358qUh5ZDldYQ",
@@ -35,20 +159,81 @@
       "defense_target_type": "def",
       "description": "<p>When you perform the <strong>Guard</strong> action, if you choose <strong>not</strong> to provide cover to another creature, you recover Hit Points equal to <strong>【SL, multiplied by the highest strength among your Bonds】</strong> and choose <strong>Might</strong> or <strong>Willpower</strong>: you treat the chosen Attribute as being one die size higher <em>(up to a maximum of <strong>d12</strong>)</em> until the end of your next turn.</p>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "wst_anim, wst_heal, wst_pick",
+          "effect_kind": "chain",
+          "effect_label": "wst_root"
+        },
+        "1": {
+          "$deleted": false,
+          "action_ref": "Withstand",
+          "effect_kind": "play_animation",
+          "effect_label": "wst_anim",
+          "target_ref": "self"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "grant",
+          "effect_label": "wst_heal",
+          "grant_amount": "SL * BOND_STRENGTH_MAX",
+          "grant_resource": "hp",
+          "target_ref": "self"
+        },
+        "3": {
+          "$deleted": false,
+          "effect_kind": "open_action_menu",
+          "effect_label": "wst_pick",
+          "menu_option_labels": "Might|Willpower",
+          "menu_option_refs": "wst_mig, wst_wlp",
+          "menu_pick_count": "1",
+          "menu_subtitle": "Choose the Attribute you treat as one die size higher (max d12).",
+          "menu_title": "Withstand"
+        },
+        "4": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
+          "ae_template_ref": "Withstand (Might)",
+          "effect_kind": "apply_ae",
+          "effect_label": "wst_mig",
+          "target_ref": "self"
+        },
+        "5": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
+          "ae_template_ref": "Withstand (Willpower)",
+          "effect_kind": "apply_ae",
+          "effect_label": "wst_wlp",
+          "target_ref": "self"
+        }
+      },
       "heroic_requirement": "",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/glove.png",
+      "implementation_note": "Automated: after the Guard action without covering anyone, recover SL × your strongest Bond in HP, then choose Might or Willpower: one die size higher for one round.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": false,
-      "isReaction": false,
+      "isReaction": true,
       "isZeroPower": false,
       "level": "0",
       "max_level": "5",
       "name": "Withstand",
       "optional_params": {},
-      "reaction_config_table": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "DID_COVER_ALLY == 0",
+          "reaction_effect_ref": "wst_root",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_guards"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_default": "",

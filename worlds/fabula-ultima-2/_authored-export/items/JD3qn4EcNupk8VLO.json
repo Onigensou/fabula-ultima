@@ -8,6 +8,59 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "EiYcIAclOLuL1GvB",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796205594474,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "EiYcIAclOLuL1GvB",
+          "originalParentId": "JD3qn4EcNupk8VLO",
+          "originalUuid": "Item.JD3qn4EcNupk8VLO.ActiveEffect.EiYcIAclOLuL1GvB"
+        },
+        "fabula-ultima-companion": {
+          "lifetimeMode": "target_turn_end"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/05_SCH/consolation2.png",
+      "name": "Repetition",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
@@ -30,15 +83,73 @@
       "damage_bonus": "0",
       "description": "<p>Once per turn during a conflict, after you use the <strong>Condemn</strong> Skill or the <strong>Encourage</strong> Skill, you may immediately perform that same Skill again (on the same target or a different one). You must still pay the Mind Point cost for the second use of the Skill</p>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Repetition",
+          "effect_kind": "apply_ae",
+          "effect_label": "rp_mark",
+          "target_ref": "self"
+        },
+        "1": {
+          "$deleted": false,
+          "chain_steps": "rp_mark, rp_free_condemn",
+          "effect_kind": "chain",
+          "effect_label": "rp_condemn"
+        },
+        "2": {
+          "$deleted": false,
+          "action_ref": "Condemn",
+          "effect_kind": "free_action",
+          "effect_label": "rp_free_condemn",
+          "menu_description": "Use Condemn again (same target or another); you still pay its MP.",
+          "menu_label": "Repetition: Condemn again"
+        },
+        "3": {
+          "$deleted": false,
+          "chain_steps": "rp_mark, rp_free_encourage",
+          "effect_kind": "chain",
+          "effect_label": "rp_encourage"
+        },
+        "4": {
+          "$deleted": false,
+          "action_ref": "Encourage",
+          "effect_kind": "free_action",
+          "effect_label": "rp_free_encourage",
+          "menu_description": "Use Encourage again (same target or another); you still pay its MP.",
+          "menu_label": "Repetition: Encourage again"
+        }
+      },
       "heroic_requirement": "You must have mastered the Orator Class.",
+      "implementation_note": "Automated: once per turn, after you use Condemn or Encourage, you may use it again at once as a free action (you still pay its MP).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "Repetition",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "ON_MY_TURN == 1 && AE_COUNT_REPETITION == 0 && PERFORMED_SKILL == \"Condemn\"",
+          "reaction_effect_ref": "rp_condemn",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_performs_action"
+        },
+        "1": {
+          "$deleted": false,
+          "condition_formula": "ON_MY_TURN == 1 && AE_COUNT_REPETITION == 0 && PERFORMED_SKILL == \"Encourage\"",
+          "reaction_effect_ref": "rp_encourage",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_performs_action"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

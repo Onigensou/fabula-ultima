@@ -8,9 +8,72 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "d4gpj8p2RXDBW0qZ",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796205594197,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "d4gpj8p2RXDBW0qZ",
+          "originalParentId": "apGNBrBHwcf4AMS4",
+          "originalUuid": "Item.apGNBrBHwcf4AMS4.ActiveEffect.d4gpj8p2RXDBW0qZ"
+        },
+        "fabula-ultima-companion": {
+          "lifetimeMode": "target_turn_end"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/Comeuppance.png",
+      "name": "Heartbreaker",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "attackTakeover": {
+        "move": "heartbreaker",
+        "needsHit": true,
+        "range": "melee",
+        "rank": 25,
+        "single": true,
+        "slot": "strike"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -33,23 +96,74 @@
       "description": "<p>When you hit a creature with an attack, if that attack <strong>only</strong> targeted that creature and you have a <strong>Bond</strong> towards them, you may choose to spend half of your current Hit Points, rounded down. If you do, the attack deals extra damage equal to <strong>【10 multiplied by the strength of your Bond towards the target】.</strong></p><p>You may use this Skill only on your turn during a conflict, and <strong>only once per turn</strong></p>",
       "details_roller": "Show",
       "duration": "",
-      "effect_table": {},
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "hb_cost, hb_mark, hb_dmg, hb_anim",
+          "effect_kind": "chain",
+          "effect_label": "hb_do"
+        },
+        "1": {
+          "$deleted": false,
+          "consume_amount": "floor(CUR_HP / 2)",
+          "consume_resource": "hp",
+          "effect_kind": "consume_resource",
+          "effect_label": "hb_cost",
+          "on_empty": "skip",
+          "target_ref": "self"
+        },
+        "2": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Heartbreaker",
+          "effect_kind": "apply_ae",
+          "effect_label": "hb_mark",
+          "target_ref": "self"
+        },
+        "3": {
+          "$deleted": false,
+          "damage_amount": "10 * BOND_WITH_ANY_TARGET",
+          "damage_operation": "add",
+          "damage_stage": "outgoing",
+          "effect_kind": "adjust_damage",
+          "effect_label": "hb_dmg",
+          "target_ref": "hit_action_targets"
+        },
+        "4": {
+          "$deleted": false,
+          "action_ref": "Heartbreaker",
+          "effect_kind": "play_animation",
+          "effect_label": "hb_anim",
+          "target_ref": "hit_action_targets"
+        }
+      },
       "heroic_requirement": "You must have mastered the Darkblade Class.",
       "id": "apGNBrBHwcf4AMS4",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/Comeuppance.png",
+      "implementation_note": "Automated: on an attack that hits one creature on your turn while you have a Bond toward it (once per turn), you may pay half your current HP; the attack deals 10 × that Bond's strength extra damage. Replaces the attack's animation (strike slot, after Breach / Bone Crusher / Warning Shot, before Tempest Strike).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
       "isOffensiveSpell": false,
-      "isReaction": false,
+      "isReaction": true,
       "isZeroPower": false,
       "level": "1",
       "max_level": "1",
       "name": "Heartbreaker",
       "on_activate_effect_ref": "",
       "optional_params": {},
-      "reaction_config_table": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "ACTION_TARGET_COUNT == 1 && ON_MY_TURN == 1 && BOND_WITH_ANY_TARGET >= 1 && AE_COUNT_HEARTBREAKER == 0",
+          "reaction_action_kind": "Attack",
+          "reaction_effect_ref": "hb_do",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_will_deal_damage"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

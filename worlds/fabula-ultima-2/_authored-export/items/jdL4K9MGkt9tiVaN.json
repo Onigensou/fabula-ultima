@@ -31,7 +31,7 @@
       "description": "<p>As long as you are in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, the cost for summoning your Arcana is reduced by <strong>【SL × 5】</strong> Mind Points.</p>",
       "duration": "",
       "heroic_requirement": "",
-      "implementation_note": "Implemented by inbound reference: Bind and Summon's summon_cost_formula subtracts HAS_STATUS_CRISIS * SL_EMERGENCY_ARCANUM * 5 (core copies). Owning this skill IS the mechanism; do not add rows.",
+      "implementation_note": "Automated in Bind and Summon (and its variant): while you are in Crisis, summoning an Arcanum costs SL × 5 less MP.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

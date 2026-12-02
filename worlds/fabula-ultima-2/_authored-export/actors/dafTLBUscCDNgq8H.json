@@ -15545,7 +15545,7 @@
               "menu_dynamic_source": "arcanum",
               "menu_subtitle": "Choose an Arcanum",
               "menu_title": "Bind and Summon",
-              "summon_cost_formula": "30"
+              "summon_cost_formula": "30 - HAS_STATUS_CRISIS * SL_EMERGENCY_ARCANUM * 5"
             }
           },
           "heroic_requirement": "",
