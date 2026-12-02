@@ -42,19 +42,20 @@ async function run(label, o) {
     const SM = sim.mode, orig = SM.recordDeclaration.bind(SM); let n = 0;
     SM.recordDeclaration = (k, s) => { const f = (o.dice ?? [[9, 12, 8, 12]]); const x = f[Math.min(n, f.length - 1)]; n++; if (x) SM.armDice(x[0], x[1], x[2], x[3]); return orig(k, s); };
     // a queue of picker answers, consumed in order by every list / target picker
-    const picks = [...(o.picks ?? [])]; const otake = SM.takePickHint.bind(SM); SM.takePickHint = () => { const p = picks.shift(); res.picksUsed = (res.picksUsed ?? 0) + (p ? 1 : 0); return p ? { label: p } : otake(); };
+    const picks = [...(o.picks ?? [])]; const otake = SM.takePickHint.bind(SM); SM.takePickHint = () => { const p = picks.shift(); (res.pickLog ??= []).push((p ?? "-") + " @" + (new Error().stack.split("
+")[2] ?? "").replace(/.*//, "").slice(0, 40)); return p ? { label: p } : otake(); };
     const L = []; const onote = SM.note.bind(SM); SM.note = (k, t, ...z) => { if (O.noteAll || /Volcano|Comet|Magic Guard|Predictable|Iron Forest|Mathemagic|Triple|tax|negat|→ Guard|Heartbreaker/i.test(t)) L.push((k + ": " + t).slice(0, 190)); return onote(k, t, ...z); };
     globalThis.__MOVE_RUNS = []; globalThis.__MOVE_TRACE_ON = true; const nums = [];
     const hk = Hooks.on("fuDamageNumberEmitted", (d) => nums.push(`${d?.kind ?? ""}:${d?.amount ?? d?.value ?? ""}`)); const made = []; const hk2 = Hooks.on("createActiveEffect", (e) => { if (/Predictable|Iron Forest|Magic Guard|Heartbreaker/.test(e.name)) made.push((e.parent?.name ?? "?") + ": " + e.name + " ch=" + (e.flags?.[NS]?.charges ?? "-")); });
     const sys = []; const SMsg = globalThis.FU?.SystemMessage; const obc = SMsg?.broadcast; if (SMsg) try { Object.defineProperty(globalThis.FU, "SystemMessage", { value: { ...SMsg, broadcast: (l) => { sys.push(...[].concat(l).map((x) => typeof x === "string" ? x : x?.text ?? JSON.stringify(x))); return Promise.resolve(); } }, configurable: true, writable: true }); } catch (e) { res.smErr = String(e); }
-    const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e); if ((O.logAll) || /takeover|ANIMATION:|play_animation|action tax|negate|add-target|add_target|show_traits|threw|deal_damage|adjust_cost|Mathemagic|Volcano|Comet|vol_|com_|mg_|pr_|if_|mm_|two-weapon|Triple/i.test(t)) L.push(t.slice(0, 190)); } return push(...x); };
+    const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e); if ((O.logAll || o.logAll) || /takeover|ANIMATION:|play_animation|action tax|negate|add-target|add_target|show_traits|threw|deal_damage|adjust_cost|Mathemagic|Volcano|Comet|vol_|com_|mg_|pr_|if_|mm_|two-weapon|Triple/i.test(t)) L.push(t.slice(0, 190)); } return push(...x); };
     let r = null;
     try { r = await sim.run({ enemies: o.enemies ?? [{ uuid: game.actors.getName("Test Target Enemy").uuid, quantity: o.foes ?? 1 }], party: [a.uuid], pace: O.pace, maxRounds: o.rounds ?? 1, expectedRounds: o.rounds ?? 1, guests: false, forceReactions: o.force ?? [],
       scripts: [{ caster: a.uuid, skill: o.action ?? "Attack", attack: !o.action || o.action === "Attack", guard: o.action === "Guard", targets: o.targets ?? (o.action === "Guard" ? "self" : "enemy"), once: o.once ?? false }, ...(o.foeScript ? [o.foeScript()] : [])] }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
     SM.recordDeclaration = orig; SM.note = onote; SM.takePickHint = otake; Hooks.off("fuDamageNumberEmitted", hk); Hooks.off("createActiveEffect", hk2); res.made = made; if (lg) lg.push = push;
     if (SMsg) Object.defineProperty(globalThis.FU, "SystemMessage", { value: SMsg, configurable: true, writable: true });
     for (let i = 0; i < 80 && (globalThis.__MOVE_RUNS || []).some((x) => x.wallMs == null); i++) await wait(100);
-    res.simOk = !!r; res.outcome = r?.outcome ?? r?.result ?? null; res.nums = nums; res.sys = sys; res.log = L.slice(0, O.logN ?? 30);
+    res.simOk = !!r; res.outcome = r?.outcome ?? r?.result ?? null; res.nums = nums; res.sys = sys; res.log = L.slice(0, o.logAll ? 90 : (O.logN ?? 30));
     res.hp = [hp0, a.system.props.current_hp]; res.mp = [mp0, a.system.props.current_mp];
     res.runs = (globalThis.__MOVE_RUNS || []).map((x) => ({ key: x.key, variant: String(x.variant ?? "").slice(0, 200), gate: x.gate, total: x.total, wallMs: x.wallMs, beats: (x.trace || []).filter((e) => e.type === "beat").map((e) => e.name).slice(0, 12), sfx: (x.trace || []).filter((e) => e.type === "sfx" && e.missing).map((e) => e.key + "!").join(" "), warnings: x.warnings }));
     if (o.after) await o.after(a, res, r);
@@ -74,16 +75,16 @@ await run("comet-one", { who: "Hina", skills: ["Comet"], action: "Comet", target
 await run("comet-all", { who: "Hina", skills: ["Comet"], action: "Comet", targets: "self", once: true, foes: 2, picks: ["Every enemy"], after: (a, res) => foeHp(res) });
 
 // Predictable!: the gate (no Study → no target), then with the target studied (gate stubbed to the page flag)
-await run("predictable-unstudied", { who: "Hina", skills: ["Predictable!"], action: "Predictable!", once: true, picks: ["Attack"] });
-await run("predictable", { who: "Hina", skills: ["Predictable!"], action: "Predictable!", once: true, picks: ["Attack"], rounds: 2,
-  before: async () => { const enc = FUCompanion.api.encyclopedia; const foe = game.actors.getName(FOE); let page = enc?.getPageForActor?.(foe.uuid);
-    if (!page && enc?.ensurePageForActor) page = await enc.ensurePageForActor(foe.uuid).catch(() => null);
-    out.static.encPage = !!page; if (page) await page.setFlag(NS, "encyclopedia", { ...(page.getFlag(NS, "encyclopedia") ?? {}), bestResult: 9 }); },
+await run("predictable-unstudied", { who: "Hina", skills: ["Predictable!"], action: "Predictable!", once: true, picks: ["Attack"], logAll: true });
+await run("predictable", { who: "Hina", skills: ["Predictable!"], action: "Predictable!", once: true, picks: ["Attack"], rounds: 2, logAll: true,
+  before: async () => { const enc = FUCompanion.api.encyclopedia; const foe = game.actors.getName(FOE);
+    try { await enc.recordResult({ actorUuid: foe.uuid, total: 15 }); } catch (e) { out.static.encErr = String(e); }
+    const page = enc?.getPageForActor?.(foe.uuid); out.static.encPage = page ? page.getFlag(NS, "encyclopedia")?.bestResult ?? "no flag" : null; },
   after: async (a, res) => { const t = foeTok(FOE)[0]; res.foeAes = t?.actor?.effects.map((e) => e.name + ":" + JSON.stringify(e.changes?.map((c) => c.value))) ?? null;
     const S = await import(BD + "snapshot.js"); res.taxNow = t ? Object.fromEntries(S.actionMpSurcharges(t.actor)) : null; res.blocked = t ? [...S.getBlockedActionLabels(t.actor).keys()] : null; } });
 
 // Iron Forest: a one-handed melee spear hit (Harpoon), no other weapon
-await run("ironforest", { who: "Blanche", weapon: "Harpoon", skills: ["Iron Forest"], force: ["Iron Forest"], picks: [null, "Guard"], dice: HIT,
+await run("ironforest", { who: "Blanche", weapon: "Harpoon", skills: ["Iron Forest"], force: ["Iron Forest"], picks: ["Guard"], dice: HIT,
   after: async (a, res) => { const t = foeTok(FOE)[0]; res.foeAes = t?.actor?.effects.map((e) => e.name) ?? null; await foeHp(res); } });
 await run("ironforest-sword", { who: "Blanche", weapon: "Bronze Sword", skills: ["Iron Forest"], force: ["Iron Forest"], dice: HIT });
 
@@ -94,7 +95,7 @@ await run("magicguard", { who: "Hina", skills: ["Magic Guard"], action: "Guard",
   after: async (a, res) => { res.aes = a.effects.map((e) => e.name); const foe = game.actors.getName(FOE); const old = foe.items.filter((i) => i.getFlag(NS, "w3Test")).map((i) => i.id); if (old.length) await foe.deleteEmbeddedDocuments("Item", old); } });
 
 // Mathemagic: Acid Splash ("One creature") → Insight d8 (the foes' / party's dice decide who is hit)
-await run("mathemagic", { who: "Hina", skills: ["Mathemagic", "Acid Splash"], action: "Acid Splash", once: true, foes: 2, force: ["Mathemagic"], picks: [null, "Insight", "d8"], dice: HIT,
+await run("mathemagic", { who: "Hina", skills: ["Mathemagic", "Acid Splash"], action: "Acid Splash", once: true, foes: 2, force: ["Mathemagic"], picks: ["Insight", "d8"], dice: HIT, logAll: true,
   before: async (a, res) => { res.dice = [a, ...foeTok(FOE).map((t) => t.actor)].map((x) => [x.name, x.system.props.ins_current ?? x.system.props.ins_base]); },
   after: async (a, res) => foeHp(res) });
 
