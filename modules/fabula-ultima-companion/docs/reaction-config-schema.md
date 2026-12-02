@@ -544,6 +544,15 @@ Identifiers (all return 0 if unresolvable):
 | `ATTACK_MULTI` | The acting weapon's own **Multi** value, read from its targeting text ("Up to two creatures" = 2); 1 without Multi. Targets a reaction adds (Bladestorm) do not count. First user: Tempest Strike. |
 | `ACTION_TARGET_LEVEL` | The highest level among the action's own targets (0 with none). A cost that grows with the target: Disarming Rhetoric pays `20 + floor(ACTION_TARGET_LEVEL / 2)` MP. |
 | `GRANTED_BY` | String: the name of the skill that granted the current action as a free one ("" when it was not). Compare with `==`: `GRANTED_BY == "Counterattack"` (Fleeting Moment). |
+| `ACTION_TARGET_TEXT_IS_ONE_CREATURE` | 1 only when the acting skill's printed target is exactly "One creature" (any case); narrower than `ACTION_TARGET_TEXT_IS_ONE` ("One Enemy", "One ally" stay out). Mathemagic. |
+| `STUDY_BEST` | The party's best Study result for this creature in the Monster Encyclopedia (page flag `bestResult`; 0 = never studied). 7+ = Identity, its Traits are known. Predictable!'s `target_eligibility: "STUDY_BEST >= 7"`. |
+
+Wave 3 (2026-12-03) also added:
+- **`action_mp_surcharge`** (AE change key, value `"<Attack\|Guard\|Objective\|Spell\|Skill> <MP>"`): the action tax. Billed at the RESOLVE debit, also on a normally free Attack or Guard; an action the bearer cannot pay the tax for is blocked (`getBlockedActionLabels`: menu, DECLARE backstop, monster AI). Predictable! (+20), Iron Forest (+10).
+- **`armor_slot_weapon_categories`** (AE change key, e.g. `"dagger sword"`): the armor slot may hold a third one-handed melee weapon of those categories while both hands hold one; Attack then offers `two-weapon-triple` (Triple Slash).
+- **`add_target_replace`** (add_target column): the picks replace the action's targets instead of joining them (Mathemagic).
+- **`show_traits`** (effect kind): a system message on every client lists each target's Traits (Predictable!).
+- The observer `creature_performs_action` scan now also runs for spells without a check, and its payload carries the action's cost (`ACTION_COST_MP`): Magic Guard.
 | `ATTACK_IS_CRIT` / `ATTACK_IS_FUMBLE` | 1 if the in-flight attack's Accuracy Check was a critical success / a fumble, else 0. Used as a gate — Crossfire "has no effect if the Accuracy Check was a critical success" → `ATTACK_IS_CRIT == 0`. 0 when no roll info is threaded, so a `== 0` gate passes by default. |
 | `HAS_SHIELD` | **LOADOUT gate.** 1 if the reactor has any equipped (`isEquipped`) item with `item_type === "shield"`, else 0. |
 | `HAS_MARTIAL_ARMOR` | **LOADOUT gate.** 1 if the reactor has any equipped (`isEquipped`) item with `item_type === "armor"` AND `isMartial: true`, else 0. Paired with `HAS_SHIELD` for Dodge's RAW gate (`"!HAS_SHIELD && !HAS_MARTIAL_ARMOR"`). |
