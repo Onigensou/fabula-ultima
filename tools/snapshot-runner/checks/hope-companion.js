@@ -25,7 +25,7 @@ async function run(label, o) {
     try { r = await sim.run({ enemies: o.enemies ?? [{ uuid: game.actors.getName("Test Target Enemy").uuid, quantity: 1 }], party: party.map((a) => a.uuid), pace: "fast", maxRounds: o.rounds ?? 1, expectedRounds: o.rounds ?? 1, guests: false, forceReactions: [],
       scripts: o.scripts ? o.scripts(party) : [] }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
     await wait(600); Hooks.off("createActiveEffect", hk); Hooks.off("fuDamageNumberEmitted", hk2); if (lg) lg.push = push;
-    res.simOk = !!r; res.made = made; res.nums = nums; res.log = L.slice(0, 70); globalThis.__HC_ON = false;
+    res.simOk = !!r; res.made = made; res.nums = nums; res.log = L.slice(0, 600); globalThis.__HC_ON = false;
     if (o.after) await o.after(party, res);
   } catch (e) { res.err = String(e?.stack ?? e).slice(0, 400); }
   out.scenarios[label] = res;
