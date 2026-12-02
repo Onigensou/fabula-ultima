@@ -14,6 +14,7 @@
 // all read the kind to branch.
 
 import { isPolymorphed, polymorphItemInPlay } from "../polymorph/polymorph-gates.js";
+import { actionWeaponCategoryOf } from "./action-weapon-category.js";
 
 const SKILL_TYPE_ATTACK = "attack";
 
@@ -131,7 +132,12 @@ export function buildPseudoWeaponFromNpcAttack(item) {
     damageBonus,
     damageType,
     range,
-    weaponType: String(p.weapon_type ?? p.category ?? ""),
+    // A weaponless monster attack may declare the family it counts as
+    // (action_weapon_category: Crysta's Moonlight Blade = Dagger). It feeds every
+    // family rule through weaponType; animWeaponType keeps the pre-tag value so the
+    // default attack clip never changes (director-animation reads it first).
+    weaponType: String(p.weapon_type ?? p.category ?? "") || (actionWeaponCategoryOf(p) ?? ""),
+    animWeaponType: String(p.weapon_type ?? p.category ?? ""),
     // Defense stat this attack resolves against ("def" | "mdef"). Mirrors the PC
     // weapon snapshot (resolveAttackerWeapon, snapshot.js) so an NPC Attack tagged
     // `defense_target_type: "mdef"` (Geist's Torcleaver, any magic monster attack)

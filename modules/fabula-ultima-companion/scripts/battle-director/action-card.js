@@ -5586,13 +5586,15 @@ function buildHinderCard({ attacker, target, roll, dl, success }) {
 // legacy CreateActionCard pattern for skills/spells: range • (weapon
 // type | "Arcane" for spells) • "Skill"/"Spell" • sub-type • cost.
 
-function buildSkillSubtitleHTML({ skillType, skillRange, rawCost, isSpellish }) {
+function buildSkillSubtitleHTML({ skillType, skillRange, rawCost, isSpellish, weaponCategory = null }) {
   const bullets = [];
   if (skillRange) bullets.push(escapeHtml(skillRange));
-  // Spells get an "Arcane" weapon-type bullet (per legacy). Skills don't
-  // currently surface a weapon-type field in actionResult, so we skip
-  // that bullet for non-spell skills.
-  if (isSpellish) {
+  // Weapon-type bullet: the family a weaponless skill declares
+  // (action_weapon_category: Kalina's dives = Spear), else "Arcane" for a
+  // spell (per legacy). A plain skill shows none.
+  if (weaponCategory) {
+    bullets.push(`${weaponIconHTML(weaponCategory)}${escapeHtml(cap(weaponCategory))}`);
+  } else if (isSpellish) {
     bullets.push(`${weaponIconHTML("arcane")}Arcane`);
   }
   bullets.push(isSpellish ? "Spell" : "Skill");
@@ -6051,6 +6053,7 @@ function buildSkillCard(payload) {
     attacker, skillName, skillImg, skillType, skillRange,
     damageType, hasDamage, hasHealing, rawCost, targets, roll, damage,
     perTargetResults, descriptionHtml, defenseTargetType, timedStrikes,
+    actionWeaponCategory,
   } = payload ?? {};
 
   // Visual identity (title icon, subtitle, "Spell" label) — driven by
@@ -6074,7 +6077,7 @@ function buildSkillCard(payload) {
     : fallbackIcon;
 
   const titleText = skillName ?? (isSpellish ? "Spell" : "Skill");
-  const subtitle = buildSkillSubtitleHTML({ skillType, skillRange, rawCost, isSpellish });
+  const subtitle = buildSkillSubtitleHTML({ skillType, skillRange, rawCost, isSpellish, weaponCategory: actionWeaponCategory ?? null });
 
   // Damage / Heal preview — fires for both elemental damage AND
   // recipe-grant skills (Heal, MP-restore). `damage` carries the

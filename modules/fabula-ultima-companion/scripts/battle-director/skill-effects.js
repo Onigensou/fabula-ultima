@@ -18,6 +18,7 @@
 //   isPassive, resolvedTargets (Map, mutated as resolution proceeds).
 
 import { log, warn } from "./logger.js";
+import { arWeaponType } from "./action-weapon-category.js";
 import { watchGone } from "./player-presence.js";
 import { stageOf } from "./director-camera.js";
 import { readTimedStrikeConfig, strikeDamage, finisherDamage } from "./timed-strikes-rules.js";
@@ -3462,7 +3463,7 @@ export async function refreshReactionSubjects({ acceptedCardReactions, ar, attac
         // there doesn't lose its subjects here.
         element: ar.damageType ?? ar.damage?.element ?? null,
         valueType: String(r.resource ?? ar.valueType ?? ar.damage?.resource ?? "hp").toLowerCase(),
-        weaponType: ar.weapon?.weaponType ?? null,
+        weaponType: arWeaponType(ar),
         weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
         affinity: r.affinity,
         sourceTokenUuid: ar.attacker?.tokenUuid ?? null,
@@ -3472,6 +3473,7 @@ export async function refreshReactionSubjects({ acceptedCardReactions, ar, attac
         hitTargetTokenUuids: hitTokenUuids,
         skillUuid: ar.skillUuid ?? null,
         weaponUuid: ar.weapon?.uuid ?? null,
+        actionWeaponCategory: ar.actionWeaponCategory ?? null,
         sourceSkillName: ar.skillName ?? ar.weapon?.name ?? null,
         defenseResolved,
         // The roll, as the CONFIRM scan carries it (state-handlers actionBase):

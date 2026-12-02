@@ -48,6 +48,7 @@ import { ListPicker } from "./list-picker.js";
 import { composeAction, makeCancelToken } from "./compose-action.js";
 import { getInvokeCapability } from "./invoke/invoke-core.js";
 import { buildPseudoWeaponFromNpcAttack } from "./actor-shape.js";
+import { arWeaponType, actionWeaponCategoryOf } from "./action-weapon-category.js";
 import { isCarrierAttackSkill, buildCarrierAttackWeapon, rewriteCarrierAttackBundle } from "./carrier-attack.js";
 import {
   castFired, castFizzled, castGoesOff, castTimeOf, cannotStartCast, closeCastTurn, endAllCasts, payCastsAtRoundEnd, releaseAllowed,
@@ -952,7 +953,7 @@ async function resolveAction(director, ar, opts = {}) {
               targetName: r.name,
               element: ar.damageType ?? ar.damage?.element ?? "elementless",
               accuracy: ar.roll?.total ?? null,
-              weaponType: ar.weapon?.weaponType ?? null,
+              weaponType: arWeaponType(ar),
               range: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
               sourceType: isAttackAction ? "Attack" : (view.kind ?? "Skill"),
               chain: chainLogOf(chainPlan, ct),
@@ -973,7 +974,7 @@ async function resolveAction(director, ar, opts = {}) {
           targetName: r.name,
           element: ar.damageType ?? "elementless",
           accuracy: ar.roll?.total ?? null,
-          weaponType: ar.weapon?.weaponType ?? null,
+          weaponType: arWeaponType(ar),
           range: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
           sourceType: isAttackAction ? "Attack" : (view.kind ?? "Skill"),
           ...(chainSingle ? { chain: chainLogOf(chainSingle, chainTargetOf(chainSingle, r.tokenUuid)) } : {}),
@@ -1065,7 +1066,7 @@ async function resolveAction(director, ar, opts = {}) {
           logContext: {
             attackerName: casterActor.name,
             element: ar.damageType ?? "elementless",
-            weaponType: ar.weapon?.weaponType ?? null,
+            weaponType: arWeaponType(ar),
             range: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
             accuracy: ar.roll?.total ?? null,
             isCrit: ct ? ct.crits > 0 : !!ar.roll?.isCrit,
@@ -1184,7 +1185,7 @@ async function resolveAction(director, ar, opts = {}) {
 
             originLabel: ar.skillName ?? skill?.name ?? null,  // the attack/skill that dealt it
             originUuid: skill?.uuid ?? null,
-            weaponType: ar.weapon?.weaponType ?? null,
+            weaponType: arWeaponType(ar),
             weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
             actionKind: view?.kind ?? null,
             actionIntent: ar.actionIntent ?? null,
@@ -1318,6 +1319,8 @@ async function resolveAction(director, ar, opts = {}) {
     // actionKind already carried on the pre-resolve creature_targeted_by_action
     // payload. Item-use reactions read this off creature_completes_item (§8b).
     actionKind: ar.kind ?? null,
+    // A weaponless action's declared weapon family (USED_WEAPON_CATEGORY_IS_<X>).
+    actionWeaponCategory: ar.actionWeaponCategory ?? null,
     // The consumable an Item action used (the carrier, not its linked skill) and
     // its name — the carrier may already be used up when a post-resolve reaction
     // reads this, so free_action's `trigger_item` falls back to the world item by
@@ -1599,11 +1602,12 @@ async function resolveAction(director, ar, opts = {}) {
             // Acting skill/weapon name for `reaction_source_skill` self-scoping.
             sourceSkillName: ar.skillName ?? ar.weapon?.name ?? null,
             weaponUuid: ar.weapon?.uuid ?? null,
+            actionWeaponCategory: ar.actionWeaponCategory ?? null,
             // Melee/ranged/arcane class of the acting weapon — drives the
             // ATTACK_IS_RANGED / ATTACK_IS_MELEE formula gates (Warning Shot,
             // ranged-only on-hit reactions). Mirrors the field on the
             // pre-resolve creature_will_deal_damage payload.
-            weaponType: ar.weapon?.weaponType ?? null,
+            weaponType: arWeaponType(ar),
             weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
             sourceActorUuid: ar.attackerActorRef,
             sourceTokenUuid: ar.attacker?.tokenUuid ?? null,
@@ -1651,6 +1655,7 @@ async function resolveAction(director, ar, opts = {}) {
           sourceTokenUuid: ar.attacker?.tokenUuid ?? null,
           actionIntent: ar.actionIntent,
           weaponUuid: ar.weapon?.uuid ?? null,
+          actionWeaponCategory: ar.actionWeaponCategory ?? null,
           // Every weapon this attack swings and the swings still to come — read by
           // CARRIER_WEAPON_ATTACK_DONE ("after attacking": once, after the last swing).
           attackWeaponUuids: (director.ctx?.weaponsUsed ?? [ar.weapon]).map((w) => w?.uuid).filter(Boolean),
@@ -1829,7 +1834,8 @@ async function resolveAction(director, ar, opts = {}) {
           // "ATTACK_IS_MELEE == 1" gate read 0 and the row was permanently
           // unavailable. Mirrors the fields §7d threads for Fancy Footwork.
           weaponUuid:        ar.weapon?.uuid ?? null,
-          weaponType:        ar.weapon?.weaponType ?? null,
+          actionWeaponCategory: ar.actionWeaponCategory ?? null,
+          weaponType:        arWeaponType(ar),
           weaponRange:       _hbWeaponRange,
           isMelee:           _hbIsMelee,
           isRanged:          _hbIsRanged,
@@ -1925,7 +1931,8 @@ async function resolveAction(director, ar, opts = {}) {
           actionSkillType:   payloadForPassives.actionSkillType ?? null,
           sourceSkillName:   skill?.name ?? ar.skillName ?? ar.weapon?.name ?? null,
           weaponUuid:        ar.weapon?.uuid ?? null,
-          weaponType:        ar.weapon?.weaponType ?? null,
+          actionWeaponCategory: ar.actionWeaponCategory ?? null,
+          weaponType:        arWeaponType(ar),
           weaponRange,
           isMelee,
           isRanged,
@@ -1980,7 +1987,8 @@ async function resolveAction(director, ar, opts = {}) {
           actionCanMiss:     !!ar.canMiss,
           sourceSkillName:   skill?.name ?? ar.skillName ?? ar.weapon?.name ?? null,
           weaponUuid:        ar.weapon?.uuid ?? null,
-          weaponType:        ar.weapon?.weaponType ?? null,
+          actionWeaponCategory: ar.actionWeaponCategory ?? null,
+          weaponType:        arWeaponType(ar),
           weaponRange,
           isMelee,
           isRanged,
@@ -2044,7 +2052,7 @@ async function resolveAction(director, ar, opts = {}) {
         targetName: "—",
         element: ar.damageType ?? "elementless",
         accuracy: ar.roll?.total ?? null,
-        weaponType: ar.weapon?.weaponType ?? null,
+        weaponType: arWeaponType(ar),
         range: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
         sourceType: isAttackAction ? "Attack" : (view.kind ?? "Skill"),
         // NOT "Miss". The end-of-battle rank counts every party-side Miss row
@@ -4946,6 +4954,10 @@ const Target = {
         weaponType: primaryW?.weaponType ?? null,
         weaponRange: primaryW?.range ?? null,
         weaponElement: primaryW?.damageType ?? null,
+        // The weapon family this weaponless skill declares (action_weapon_category:
+        // Kalina's dives = Spear). Feeds the damage profile's weaponKey, the card
+        // bullet, the log and the trigger payloads; never the animation.
+        actionWeaponCategory: actionWeaponCategoryOf(skill),
         skillTarget: skillTargetText,
         sourceItemUuid: pick.sourceItemUuid ?? null,
         descriptionHtml: String(skill.system?.props?.description ?? ""),
@@ -6559,11 +6571,12 @@ const Confirm = {
       isCrit: !!ar.roll?.isCrit,
       isFumble: !!ar.roll?.isFumble,
       checkTotal: Number(ar.roll?.total ?? 0) || 0,
-      weaponType: ar.weapon?.weaponType ?? null,
+      weaponType: arWeaponType(ar),
       weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
       damageType: ar.damageType ?? ar.damage?.element ?? null,
       skillUuid: ar.skillUuid ?? null,
       weaponUuid: ar.weapon?.uuid ?? null,
+      actionWeaponCategory: ar.actionWeaponCategory ?? null,
       actionIntent: ar.actionIntent,
       // The BD round, read by ROUND in a reaction's condition_formula
       // (evaluateConditionFormula takes it from payload.round). Lifecycle
@@ -6781,7 +6794,7 @@ const Confirm = {
             // scope via DAMAGE_IS_HP / DAMAGE_IS_MP. Per-target resource wins;
             // falls back to the action-level value, then "hp".
             valueType: String(entry.resource ?? ar.valueType ?? ar.damage?.resource ?? "hp").toLowerCase(),
-            weaponType: ar.weapon?.weaponType ?? null,
+            weaponType: arWeaponType(ar),
             weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
             affinity: entry.affinity,
             // HIT_MARGIN at the PRE-damage window, same computation as the
@@ -6804,6 +6817,7 @@ const Confirm = {
             hitTargetTokenUuids: hitTargetUuids,
             skillUuid: ar.skillUuid ?? null,
             weaponUuid: ar.weapon?.uuid ?? null,
+            actionWeaponCategory: ar.actionWeaponCategory ?? null,
             // Acting skill/weapon name — lets a self-rider reaction row scope
             // itself to its own action via `reaction_source_skill` (replaces
             // the removed skill_type item-gate). Ambient reactions leave that
@@ -6988,6 +7002,7 @@ const Confirm = {
             // Acting skill/weapon name for `reaction_source_skill` self-scoping.
             sourceSkillName: ar.skillName ?? ar.weapon?.name ?? null,
             weaponUuid: ar.weapon?.uuid ?? null,
+            actionWeaponCategory: ar.actionWeaponCategory ?? null,
             skillUuid: ar.skillUuid ?? null,
             // ATTACK_IS_RANGED gate reads this.
             weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
@@ -7117,6 +7132,7 @@ const Confirm = {
           weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
           skillUuid: ar.skillUuid ?? null,
           weaponUuid: ar.weapon?.uuid ?? null,
+          actionWeaponCategory: ar.actionWeaponCategory ?? null,
           // the action's cost, as the performer payload has it (ACTION_COST_MP: Magic Guard pays 10 + the spell's MP)
           costHp: Number(ar.costSerialized?.hp ?? 0) || 0,
           costMp: Number(ar.costSerialized?.mp ?? 0) || 0,
@@ -7302,7 +7318,7 @@ const Confirm = {
             isCrit: !!ar.roll?.isCrit,
             isFumble: !!ar.roll?.isFumble,
             weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
-            weaponType: ar.weapon?.weaponType ?? null,
+            weaponType: arWeaponType(ar),
             damageType: ar.damageType ?? ar.damage?.element ?? null,
             // Canonical spelling of the same element. `TRIGGER_DAMAGE_IS_<EL>`
             // reads ONLY `payload.element`, so on this trigger every such gate

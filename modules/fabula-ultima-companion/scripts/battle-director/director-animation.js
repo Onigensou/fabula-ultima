@@ -251,7 +251,9 @@ async function _defaultSpec(ar, { skillItem = null, weaponItem = null } = {}) {
   if (kind === "Attack") {
     const w = ar.weapon ?? {};
     const wp = weaponItem?.system?.props ?? {};
-    const category = normalizeCategory(w.weaponType || wp.weapon_type || wp.category);
+    // animWeaponType (NPC pseudo-weapon): the family the CLIP uses, without an
+    // action_weapon_category label, so tagging a monster attack never changes its look.
+    const category = normalizeCategory(("animWeaponType" in w ? w.animWeaponType : w.weaponType) || wp.weapon_type || wp.category);
     const element = normalizeElement(w.damageType || wp.type_damage);
     const preset = String(wp.attack_anim_preset ?? weaponItem?.flags?.[ANIM_NS]?.attackAnimPreset ?? "").trim() || null;
     // An attack item that carries visible effects of its own (an NPC bite

@@ -83,7 +83,8 @@ export async function resolveAttackTakeover(ar, { ownCinematic = false } = {}) {
   if (plan.mode === "impact") return plan;
   const outcome = summarizeOutcome(rows);
   const w = ar.weapon ?? {};
-  let cat = w.weaponType, el = w.damageType, wUuid = w.uuid;
+  // animWeaponType: an NPC action's family label never changes its look (action-weapon-category.js)
+  let cat = ("animWeaponType" in w ? w.animWeaponType : w.weaponType), el = w.damageType, wUuid = w.uuid;
   if (plan.mode === "interrupt") {
     // the shot is the interrupter's: its own ranged weapon
     const rt = plan.reactorTokenUuid ? await fromUuid(plan.reactorTokenUuid).catch(() => null) : null;

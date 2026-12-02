@@ -327,7 +327,11 @@ function describePrimary({ view, ar, weapon, liveAttacker, resolver, grant = nul
   // weapon efficiency (defensive). MP damage and non-spell skills carry no weapon type.
   // rangeKind stays null: "Arcane" is the weapon TYPE, not a range — a spell is neither
   // melee nor ranged, so range-keyed incoming DR (resolveIncomingReduction) won't apply.
-  const weaponKey = (isSpell && !isMpDamage) ? "arcane" : null;
+  // A skill that declares a weapon family (action_weapon_category, stamped on the
+  // ar as actionWeaponCategory: Kalina's dives = Spear) uses it the same way, and
+  // it wins over a spell's default Arcane.
+  const declaredFamily = String(ar?.actionWeaponCategory ?? "").trim().toLowerCase() || null;
+  const weaponKey = isMpDamage ? null : (declaredFamily ?? (isSpell ? "arcane" : null));
   // Lifted flat-damage (menu-picked invocation): the amount in damageBonus is the
   // EXACT value (RAW flat + level scaling), so it must NOT pick up the caster's
   // extra_damage_mod_* outgoing bonuses — those would inflate a "20 damage" invocation.

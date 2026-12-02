@@ -35,6 +35,7 @@ import { bearsSymbol, symbolsBorne, symbolData, symbolOwnerUuid, personalTouch }
 import { multiFromText } from "./attack-takeover-rules.js";
 import { log, warn } from "./logger.js";
 import { aliasCategories } from "./weapon-alias.js";
+import { actionWeaponCategoryOf } from "./action-weapon-category.js";
 import { crisisThreshold } from "./crisis-reactor.js";
 import { orbmentReduction } from "../orbment/orbment-dr.js";
 import { effectiveReductionPct, outgoingPct } from "../shared/stat-rules.js";
@@ -3173,8 +3174,11 @@ function hasEquippedWeaponOfType(actor, weaponType) {
 // non-weapon skill), so a `== 1` gate fails CLOSED.
 function usedWeaponIsOfType(payload, weaponType) {
   const uuid = String(payload?.weaponUuid ?? "").trim();
-  if (!uuid) return false;
   const wanted = String(weaponType ?? "").toLowerCase();
+  // A weaponless action that declares a family (action_weapon_category, carried
+  // as payload.actionWeaponCategory: Kalina's dives = Spear) counts as that family.
+  const declared = String(payload?.actionWeaponCategory ?? "").trim().toLowerCase();
+  if (!uuid) return !!declared && declared === wanted;
   if (isUnarmedUuid(uuid)) {
     // The world item belongs to nobody: the category is the ATTACKER's.
     const attacker = _resolveActorByUuidSync(String(payload?.sourceActorUuid ?? payload?.attackerActorUuid ?? ""));
@@ -3188,7 +3192,9 @@ function usedWeaponIsOfType(payload, weaponType) {
   } catch (_e) { return false; }
   const p = item?.system?.props ?? null;
   if (!p) return false;
-  if (String(p.item_type ?? "").toLowerCase() !== "weapon") return false;
+  // Not a weapon: a monster Attack item (the NPC pseudo-weapon's uuid) counts as
+  // the family it declares, if any (Crysta's Moonlight Blade = Dagger).
+  if (String(p.item_type ?? "").toLowerCase() !== "weapon") return actionWeaponCategoryOf(p) === wanted;
   const follows = followsUnarmed(item) ? unarmedShape(item.parent) : null;
   const cat = follows?.category ?? weaponFamilyOf(item);
   const range = String(follows?.range ?? p.weapon_range ?? "").toLowerCase();
