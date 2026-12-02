@@ -55,7 +55,7 @@ function build({ out, version = "test", publish = false } = {}) {
   rep("<title>Nox Legion Actions</title>", "<title>Core Wave 3 Animations</title>");
   rep(/<div class="eyebrow">[^<]*<\/div>/, `<div class="eyebrow">Core book skills · mockup ${version}</div>`);
   rep("<h1>Nox Legion Actions</h1>", "<h1>Core book skills · wave 3</h1>");
-  rep(/<p>Every active move[^]*?<\/p>/, `<p>Round 2: Volcano and Comet rebuilt as ultimates, Mathemagic replaced by a screen-wide formula hologram. Magic Guard, Predictable!, Iron Forest and Triple Slash are approved and frozen. Approve each entry, write a note, pause anywhere to comment, then press Send feedback.</p>`);
+  rep(/<p>Every active move[^]*?<\/p>/, `<p>Round 3: Comet is one great comet for the whole enemy side; Volcano keeps its screen-wide heat with much bigger pillars. The other five are approved and frozen. Approve each entry, write a note, pause anywhere to comment, then press Send feedback.</p>`);
   rep("Valley_Battlemap004 · 3D stage", "Valley_Battlemap001 · 3D stage");
   rep(`<p class="muted" style="margin:0">Damage, heal and MP numbers are the game's own look. The real scripts won't draw text.</p>`, `<p class="muted" style="margin:0">Numbers, MISS and the HUD are the game's own look. The animations draw no text.</p>`);
   rep(/\.num \{[^\n]*\}\n\.num\.heal \{[^\n]*\}\n/, "");
