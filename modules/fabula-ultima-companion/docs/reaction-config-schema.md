@@ -552,6 +552,8 @@ Wave 3 (2026-12-03) also added:
 - **`armor_slot_weapon_categories`** (AE change key, e.g. `"dagger sword"`): the armor slot may hold a third one-handed melee weapon of those categories while both hands hold one; Attack then offers `two-weapon-triple` (Triple Slash).
 - **`add_target_replace`** (add_target column): the picks replace the action's targets instead of joining them (Mathemagic).
 - **`show_traits`** (effect kind): a system message on every client lists each target's Traits (Predictable!).
+- **`IS_MY_COMPANION`** (identifier, per candidate in a target_filter): 1 for the filtering reactor's linked companion (persistent summon of kind "companion" it owns: Faithful Companion's creature). Heroic Companion.
+- **`bakeOnTarget`** (AE template flag `flags.fabula-ultima-companion.bakeOnTarget`): apply_ae bakes the template's formulas against the RECEIVING creature instead of the caster (Heroic Companion's bonds read the companion's own Might die and SUMMONER_* values).
 - The observer `creature_performs_action` scan now also runs for spells without a check, and its payload carries the action's cost (`ACTION_COST_MP`): Magic Guard.
 | `ATTACK_IS_CRIT` / `ATTACK_IS_FUMBLE` | 1 if the in-flight attack's Accuracy Check was a critical success / a fumble, else 0. Used as a gate — Crossfire "has no effect if the Accuracy Check was a critical success" → `ATTACK_IS_CRIT == 0`. 0 when no roll info is threaded, so a `== 0` gate passes by default. |
 | `HAS_SHIELD` | **LOADOUT gate.** 1 if the reactor has any equipped (`isEquipped`) item with `item_type === "shield"`, else 0. |
