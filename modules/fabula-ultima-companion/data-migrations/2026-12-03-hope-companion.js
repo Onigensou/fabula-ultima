@@ -61,16 +61,18 @@ export const SPEC = {
     props: { isReaction: true, implementation_note: "Automated: at the start of every conflict your companion (from Faithful Companion) gains 10 maximum HP, and the Attribute you chose when you learned this Skill is one die size higher (up to d12). The extra Skills are chosen with the GM." },
     reactions: [{ reaction_effect_ref: "hc_do", reaction_trigger: "conflict_start", reaction_passive_mode: "force", reaction_source: "" }],
     effects: [
-      { effect_label: "hc_do", effect_kind: "chain", chain_steps: "hc_pick, hc_hp, " + ATTRS.map(([k]) => `hc_${k}`).join(", ") },
+      { effect_label: "hc_do", effect_kind: "chain", chain_steps: "hc_pick, " + ATTRS.map(([k]) => `hc_${k}`).join(", ") + ", hc_hp" },
       { effect_label: "hc_pick", effect_kind: "targeting", candidate_source: "combat", mode: "all", auto_target: "skip", allow_empty: true, target_filter: "IS_MY_COMPANION == 1" },
       { effect_label: "hc_hp", effect_kind: "apply_ae", ae_template_ref: "Heroic Companion Bond", ae_duplicate_mode: "replace", ae_duration_rounds: "scene", target_ref: "hc_pick" },
       ...ATTRS.map(([k, n]) => ({ effect_label: `hc_${k}`, effect_kind: "apply_ae", ae_template_ref: `Heroic Companion Bond (${n})`, ae_duplicate_mode: "replace", ae_duration_rounds: "scene",
         condition_formula: `FLAG_HEROIC_COMPANION_${k.toUpperCase()} == 1`, target_ref: "hc_pick" })),
     ],
     aes: [
-      // what the companion gets (templates the rows apply; never on the owner)
-      { name: "Heroic Companion Bond", changes: [{ key: "max_hp", mode: 2, value: "10", priority: 30 }], transfer: false, disabled: false, flags: { [M]: { category: "buff" } } },
-      ...ATTRS.map(([k, n]) => ({ name: `Heroic Companion Bond (${n})`, changes: [{ key: `${k}_base`, mode: 2, value: `min(2, max(0, 12 - ${k.toUpperCase()}_BASE_DIE))`, priority: 30 }], transfer: false, disabled: false, flags: { [M]: { category: "buff" } } })),
+      // what the companion gets (templates the rows apply; never on the owner). OVERRIDES, not adds: a companion's props are
+      // stored as text, so an ADD glues "64" + "10" into "6410". HP = Faithful Companion's own formula + 10 (baked on the
+      // companion, after the die rows so a raised Might die counts); a die = its base + one size, max d12.
+      { name: "Heroic Companion Bond", changes: [{ key: "max_hp", mode: 5, value: "max(1, SUMMONER_SKILL_LEVEL_FAITHFUL_COMPANION) * MIG_BASE_DIE + floor(SUMMONER_LEVEL / 2) + 10", priority: 30 }], transfer: false, disabled: false, flags: { [M]: { category: "buff" } } },
+      ...ATTRS.map(([k, n]) => ({ name: `Heroic Companion Bond (${n})`, changes: [{ key: `${k}_base`, mode: 5, value: `min(12, ${k.toUpperCase()}_BASE_DIE + 2)`, priority: 30 }], transfer: false, disabled: false, flags: { [M]: { category: "buff" } } })),
       // the level-up choice: one marker per Attribute, off until picked
       ...ATTRS.map(([k, n]) => ({ name: `Heroic Companion: ${n}`, changes: [{ key: `flags.${M}.heroic_companion_${k}`, mode: 5, value: "1", priority: 20 }], transfer: true, disabled: true, choice: true, flags: {} })),
     ],
