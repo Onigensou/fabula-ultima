@@ -104,7 +104,7 @@ function bodyTrack(total, z) {
       for (const a of AFTER) { const age = t - a.t0; if (age < 0 || age >= a.ms) continue; const s2 = a.s || (a.s = bodyAt(a.t0)); if (s2.hidden) continue; paint(g, s2, baked(poseOf(s2.pose), a.filter), a.op * (1 - X.sine(age / a.ms))); }
       for (const tr of TRAILS) { if (t < tr.t0 || t > tr.t1 + tr.n * tr.lag + 60) continue;
         for (let i = tr.n - 1; i >= 0; i--) { const ts = t - (i + 1) * tr.lag; if (ts < tr.t0) continue; const s2 = bodyAt(ts); if (s2.hidden) continue; const u = i / Math.max(1, tr.n - 1);
-          const P = poseOf(tr.pose || s2.pose); paint(g, Object.assign({}, s2, { pose: P.key }), baked(P, 'brightness(' + (0.55 * (1 - u)).toFixed(3) + ') sepia(1) hue-rotate(175deg) saturate(' + (6 * (1 - u) + 0.01).toFixed(3) + ')'), tr.op); } }
+          const P = poseOf(tr.pose || s2.pose); paint(g, Object.assign({}, s2, { pose: P.key }), baked(P, 'brightness(' + (0.55 * (1 - u)).toFixed(3) + ') sepia(1) hue-rotate(' + (tr.hue == null ? 175 : tr.hue) + 'deg) saturate(' + (6 * (1 - u) + 0.01).toFixed(3) + ')'), tr.op); } }
       if (!s.hidden && s.alpha > 0) paint(g, s, null, s.alpha, s.filter ? s.filter.replace(/\{(\d+(\.\d+)?)\}/g, (mm, n) => fpx(g, Number(n)).toFixed(2) + 'px') : '');
     } });
   });
