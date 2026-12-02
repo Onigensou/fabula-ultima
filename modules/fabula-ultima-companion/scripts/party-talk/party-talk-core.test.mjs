@@ -14,6 +14,7 @@ import {
   graphemes, units, langOf, clampUnits, duration, typeMs,
   parseSlash, toSegments, plainText, sanitizeLine,
   faceCrop, resolveFace, PARTY_FACES, TalkQueue, TALK_SCENE_MODES,
+  ITEM_MAX, itemToken, splitItems, liveItems, insertItemToken, sanitizeItems,
 } from "./party-talk-core.js";
 
 let pass = 0, fail = 0;
@@ -150,6 +151,49 @@ const L = (id, key, text = "Hello there") => ({ id, userId: key, mode: "say", te
   q.offer(L("1", "a"), 0); q.offer(L("2", "b"), 0); q.offer(L("3", "c"), 0);
   eq("new line waits behind a queue even with a free slot", (q.remove("1"), q.offer(L("4", "d"), 0)), "wait");
   eq("promote keeps order", q.promote(0).map((l) => l.id), ["3"]);
+}
+
+// ── items in a line ────────────────────────────────────────────────────────
+{
+  const SW = { uuid: "Actor.abcdefghijklmnop.Item.ABCDEFGHIJKLMNOP", name: "Bronze Sword" };
+  const BOW = { uuid: "Item.qrstuvwxyz012345", name: "Hunter's Bow" };
+  eq("token", itemToken("Bronze Sword"), "【Bronze Sword】");
+
+  // insert at the cursor, spacing only where words would touch
+  eq("insert mid-sentence (user's example)", insertItemToken("Hey, check this", 15, SW.name),
+    { value: "Hey, check this 【Bronze Sword】 ", caret: 31 });
+  eq("insert before existing words", insertItemToken("Hey this out", 8, SW.name),
+    { value: "Hey this 【Bronze Sword】 out", caret: 23 });   // cursor lands before the existing space
+  eq("insert into empty box", insertItemToken("", 0, SW.name), { value: "【Bronze Sword】 ", caret: 15 });
+  eq("insert with no caret goes to the end", insertItemToken("Look", undefined, SW.name).value, "Look 【Bronze Sword】 ");
+  eq("insert refuses past the limit", insertItemToken("a".repeat(110), 110, SW.name), { error: "too-long" });
+  eq("brackets count as wide", units(itemToken("ab")), 6);
+
+  // split + segments
+  const items = [SW, BOW];
+  eq("split", splitItems("Hey 【Bronze Sword】 and 【Hunter's Bow】!", items),
+    [{ t: "Hey " }, { item: 0 }, { t: " and " }, { item: 1 }, { t: "!" }]);
+  eq("split unlisted brackets stay text", splitItems("【Sword】 hi", items), [{ t: "【Sword】 hi" }]);
+  eq("segments carry the item", toSegments("Hey, check this 【Bronze Sword】 out!", "say", "Bl", { items: [SW] }),
+    [{ t: "Hey, check this " }, { t: "Bronze Sword", item: 0 }, { t: " out!" }]);
+  eq("segments inline action still works beside an item", plainText(toSegments("*grins* 【Bronze Sword】", "say", "Bl", { items: [SW] })), "grins Bronze Sword");
+  eq("plain text of a line with an item", plainText(toSegments("Use 【Bronze Sword】", "say", "Bl", { items: [SW] })), "Use Bronze Sword");
+
+  // live items: edited tokens drop out, repeats and extras are cut
+  eq("live drops an edited token", liveItems("Hey 【Bronze Swor】", [SW]), []);
+  eq("live dedupes", liveItems("【Bronze Sword】 【Bronze Sword】", [SW, SW]).length, 1);
+  const four = ["Aaaaaaaaaaaaaaaa", "Bbbbbbbbbbbbbbbb", "Cccccccccccccccc", "Dddddddddddddddd"]
+    .map((id, k) => ({ uuid: `Item.${id}`, name: `I${k}` }));
+  eq("live caps at ITEM_MAX", liveItems(four.map((x) => itemToken(x.name)).join(" "), four).length, ITEM_MAX);
+
+  // socket validation
+  eq("sanitize items keeps good refs", sanitizeItems([SW, BOW]), [SW, BOW]);
+  eq("sanitize items drops bad uuids", sanitizeItems([{ uuid: "javascript:alert(1)", name: "x" }, { uuid: "Item.short", name: "y" }, { uuid: "Scene.abcdefghijklmnop", name: "z" }]), []);
+  eq("sanitize items drops nameless", sanitizeItems([{ uuid: SW.uuid, name: "  " }]), []);
+  eq("sanitize items not an array", sanitizeItems("nope"), []);
+  const line = sanitizeLine({ ...base, text: "Hey 【Bronze Sword】 out!", items: [SW, BOW] });
+  eq("line keeps only items in its text", line.items, [SW]);
+  eq("line without items has an empty list", sanitizeLine(base).items, []);
 }
 
 console.log(`party-talk core: ${pass} passed, ${fail} failed`);
