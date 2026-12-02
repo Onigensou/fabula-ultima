@@ -24,6 +24,8 @@ export const description = "Core book skills wave 2: Heartbreaker, Fleeting Mome
 
 const M = "fabula-ultima-companion";
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// AE changes as stored (Foundry reorders the keys and may type the numbers): compared field by field
+const normChanges = (list) => (list ?? []).map((c) => [String(c.key ?? ""), Number(c.mode ?? 0), String(c.value ?? ""), Number(c.priority ?? 0)]);
 const TURN_MARKER = { lifetimeMode: "target_turn_end" };
 
 function copies(name) {
@@ -51,12 +53,12 @@ export const SPEC = {
     flags: { attackTakeover: { slot: "strike", move: "heartbreaker", rank: 25, range: "melee", single: true, needsHit: true } },
     props: { isReaction: true, implementation_note: "Automated: on an attack that hits one creature on your turn while you have a Bond toward it (once per turn), you may pay half your current HP; the attack deals 10 × that Bond's strength extra damage. Replaces the attack's animation (strike slot, after Breach / Bone Crusher / Warning Shot, before Tempest Strike)." },
     reactions: [{ reaction_effect_ref: "hb_do", reaction_trigger: "creature_will_deal_damage", reaction_action_kind: "Attack", reaction_passive_mode: "ask", reaction_source: "self",
-      condition_formula: "ACTION_TARGET_COUNT == 1 && ON_MY_TURN == 1 && BOND_WITH_ANY_TARGET == 1 && AE_COUNT_HEARTBREAKER == 0" }],
+      condition_formula: "ACTION_TARGET_COUNT == 1 && ON_MY_TURN == 1 && BOND_WITH_ANY_TARGET >= 1 && AE_COUNT_HEARTBREAKER == 0" }],
     effects: [
       { effect_label: "hb_do", effect_kind: "chain", chain_steps: "hb_cost, hb_mark, hb_dmg, hb_anim" },
       { effect_label: "hb_cost", effect_kind: "consume_resource", consume_resource: "hp", consume_amount: "floor(CUR_HP / 2)", on_empty: "skip", target_ref: "self" },
       { effect_label: "hb_mark", effect_kind: "apply_ae", ae_template_ref: "Heartbreaker", ae_duplicate_mode: "replace", target_ref: "self" },
-      { effect_label: "hb_dmg", effect_kind: "adjust_damage", damage_operation: "add", damage_stage: "outgoing", damage_amount: "10 * BOND_STRENGTH", target_ref: "hit_action_targets" },
+      { effect_label: "hb_dmg", effect_kind: "adjust_damage", damage_operation: "add", damage_stage: "outgoing", damage_amount: "10 * BOND_WITH_ANY_TARGET", target_ref: "hit_action_targets" },
       { effect_label: "hb_anim", effect_kind: "play_animation", action_ref: "Heartbreaker", target_ref: "hit_action_targets" },
     ],
     aes: [{ name: "Heartbreaker", changes: [], transfer: false, flags: { [M]: TURN_MARKER } }],
@@ -145,7 +147,7 @@ export async function migrate(game, log = () => {}) {
           const have = it.effects.find((e) => e.name === ae.name);
           if (!have) { create.push({ name: ae.name, img: it.img ?? null, changes: ae.changes, transfer: ae.transfer, disabled: false, flags: ae.flags }); continue; }
           const u = {};
-          if (!same(have.changes, ae.changes)) u.changes = ae.changes;
+          if (!same(normChanges(have.changes), normChanges(ae.changes))) u.changes = ae.changes;
           if (have.transfer !== ae.transfer) u.transfer = ae.transfer;
           for (const [k, v] of Object.entries(ae.flags?.[M] ?? {})) if (!same(have.flags?.[M]?.[k], v)) u[`flags.${M}.${k}`] = v;
           if (Object.keys(u).length) { await have.update(u); n++; }

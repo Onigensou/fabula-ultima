@@ -44,12 +44,12 @@ async function run(label, o) {
     const otake = SM.takePickHint.bind(SM); if (o.choice) SM.takePickHint = () => ({ label: o.choice });
     const L = []; const onote = SM.note.bind(SM); SM.note = (k, t, ...z) => { if (/Heartbreaker|Fleeting|Withstand|Disarm|Repetition|Condemn|Counterattack|→ Guard|leave|defeat/i.test(t)) L.push((k + ": " + t).slice(0, 170)); if (/→ Guard/.test(t)) for (const x of o.foeDice ?? []) SM.armDice(x[0], x[1], x[2], x[3]); return onote(k, t, ...z); };
     globalThis.__MOVE_RUNS = []; globalThis.__MOVE_TRACE_ON = true; const nums = [];
-    const hk = Hooks.on("fuDamageNumberEmitted", (d) => nums.push(`${d?.kind ?? ""}:${d?.amount ?? d?.value ?? ""}`));
-    const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e); if (/takeover|ANIMATION:|play_animation|leave_combat|walked|free_action|Defeated|counts-as|threw/i.test(t)) L.push(t.slice(0, 170)); } return push(...x); };
+    const hk = Hooks.on("fuDamageNumberEmitted", (d) => nums.push(`${d?.kind ?? ""}:${d?.amount ?? d?.value ?? ""}`)); const made = []; const hk2 = Hooks.on("createActiveEffect", (e) => { if (/Withstand|Heartbreaker|Repetition|Monkey/.test(e.name)) made.push((e.parent?.name ?? "?") + ": " + e.name); });
+    const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e); if (/takeover|ANIMATION:|play_animation|leave_combat|walked|free_action|Defeated|counts-as|threw|fm_dmg|hb_dmg|adjust_damage|Fleeting|Heartbreaker|GRANTED/i.test(t)) L.push(t.slice(0, 170)); } return push(...x); };
     let r = null;
     try { r = await sim.run({ enemies: o.enemies ?? [{ uuid: game.actors.getName("Test Target Enemy").uuid, quantity: o.foes ?? 1 }], party: [a.uuid], pace: O.pace, maxRounds: o.rounds ?? 1, expectedRounds: o.rounds ?? 1, guests: false, forceReactions: o.force ?? [],
       scripts: [{ caster: a.uuid, skill: o.action ?? "Attack", attack: !o.action || o.action === "Attack", guard: o.action === "Guard", targets: o.targets ?? (o.action === "Guard" ? "self" : "enemy"), once: o.once ?? false }, ...(o.foeAttacks ? [{ caster: game.actors.getName(o.foeAttacks).uuid, name: o.foeAttacks, skill: "Attack", attack: true, targets: "enemy", once: false }] : [])] }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
-    SM.recordDeclaration = orig; SM.note = onote; SM.takePickHint = otake; Hooks.off("fuDamageNumberEmitted", hk); if (lg) lg.push = push;
+    SM.recordDeclaration = orig; SM.note = onote; SM.takePickHint = otake; Hooks.off("fuDamageNumberEmitted", hk); Hooks.off("createActiveEffect", hk2); res.made = made; if (lg) lg.push = push;
     for (let i = 0; i < 80 && (globalThis.__MOVE_RUNS || []).some((x) => x.wallMs == null); i++) await wait(100);
     res.simOk = !!r; res.outcome = r?.outcome ?? r?.result ?? null; res.nums = nums; res.log = L.slice(0, 26);
     res.hp = [hp0, a.system.props.current_hp]; res.mp = [mp0, a.system.props.current_mp]; res.aes = a.effects.filter((e) => /Withstand|Heartbreaker|Repetition/.test(e.name)).map((e) => e.name);
@@ -69,6 +69,7 @@ await run("heart-tempest", { who: "Blanche", weapon: SW, target: "Up to two crea
 await run("heart-bone", { who: "Blanche", weapon: SW, skills: ["Heartbreaker", "Bone Crusher"], force: ["Heartbreaker", "Bone Crusher"], bond: FOE, bondStr: 1, dice: HIT });
 // Fleeting Moment (sword Counterattack)
 const NPC = (n, q = 1) => [{ uuid: game.actors.getName(n).uuid, quantity: q }];
+await run("counter-sword", { who: "Blanche", weapon: SW, skills: ["Counterattack"], action: "Guard", force: ["Counterattack"], enemies: NPC("Dire Orc", 3), rounds: 2, dice: [null], foeDice: [[6, 12, 4, 12], [6, 12, 4, 12]] });
 await run("fleeting", { who: "Blanche", weapon: SW, skills: ["Counterattack", "Fleeting Moment"], action: "Guard", force: ["Counterattack"], enemies: NPC("Dire Orc", 3), rounds: 2, dice: [null], foeDice: [[6, 12, 4, 12], [6, 12, 4, 12]] });
 await run("fleeting-heavy", { who: "Blanche", weapon: O.heavy ?? "Iron Hammer", skills: ["Counterattack", "Fleeting Moment"], action: "Guard", force: ["Counterattack"], enemies: NPC("Dire Orc", 3), rounds: 2, dice: [null], foeDice: [[6, 12, 4, 12], [6, 12, 4, 12]] });
 // Withstand
