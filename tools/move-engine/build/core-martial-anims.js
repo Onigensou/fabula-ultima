@@ -2,6 +2,8 @@
 // Core martial takeovers: the approved mockup moves (rounds rmx58qas8 … rmx5aurdw, 11/11 approved 2026-12-02) → the game.
 // Wave 2 (moves/core-heroic, rounds rmx5t7zdw + rmx5uuux0, 4/4 approved 2026-12-02): Heartbreaker, Fleeting Moment, Disarming
 // Rhetoric, Withstand. Their clips were already on Forge.
+// Wave 3 (moves/core-wave3, rounds rmx606lin … rmx6hbhgz, 7/7 approved 2026-12-03): Volcano, Comet, Magic Guard, Predictable!,
+// Iron Forest, Mathemagic, Triple Slash. New clip: astral_smite (Comet's impact, a purple recolour of holy/smite).
 //   node tools/move-engine/build/core-martial-anims.js
 //     → modules/fabula-ultima-companion/scripts/battle-director/attack-takeover-anims.js  (one script for every plan)
 // It ships as a MODULE file, not in the items: one ~150 KB copy instead of one per skill copy (world payload).
@@ -14,8 +16,8 @@ const ANIM = "E:/Art(New Com)/DND/Fabula Ultima/Resource/Animation", PXOUT = pat
 const OUT = path.join(ROOT, "..", "..", "modules", "fabula-ultima-companion", "scripts", "battle-director", "attack-takeover-anims.js");
 const rd = (p) => fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 const enc = (rel) => GB.FORGE + rel.split("/").map(encodeURIComponent).join("/");
-const PAGE = require("../moves/core-heroic/page.js");   // its SFX = core-martial's + wave 2's
-const PX = ["bb_parry", "bb_spin", "bb_xslash", "bb_blunt", "bb_spark", "bb_shield"], PX_ON_FORGE = ["dark_burst", "dark_crescent", "sym_bloom_gold", "pool_amber", "spot_green"];
+const PAGE = require("../moves/core-wave3/page.js");   // its SFX = core-martial's + wave 2's + wave 3's
+const PX = ["bb_parry", "bb_spin", "bb_xslash", "bb_blunt", "bb_spark", "bb_shield", "astral_smite"], PX_ON_FORGE = ["dark_burst", "dark_crescent", "sym_bloom_gold", "pool_amber", "spot_green", "fire_pillar", "sym_break_forbiddance", "sym_bind_indigo"];
 const clips = {}, FILES = {};
 for (const d of [...PX, ...PX_ON_FORGE]) { const dir = path.join(PXOUT, "pxfx_" + d), cj = JSON.parse(rd(path.join(dir, "clip.json")));
   for (const L of Object.keys(cj.layers)) { const file = cj.layers[L].file; if (PX.includes(d)) FILES[file] = path.join(dir, file);
@@ -29,7 +31,7 @@ for (const k of ["gg_burst_anim02", "gg_spark_anim01"]) { const c = SONIC.clips[
 const SB = "Sound/Soundboard/";
 const sfx = Object.fromEntries(Object.entries({ ...PAGE.SFX, wblow: SB + "SE_BTL_HitBlowS.ogg", el_fire: SB + "SE_BTL_HitFire.ogg", el_ice: SB + "SE_BTL_HitIce_1.mp3", el_bolt: SB + "SE_BTL_HitElectric.ogg",
   dash: "Sound/DashA.wav", shing: SONIC.sfxSrc.shing }).map(([k, rel]) => { if (!/^Sound\//.test(rel)) throw new Error("sound path " + k + " " + rel); return [k, enc(rel)]; }));
-const files = [["core-martial", "head"], ["core-martial", "moves"], ["core-martial", "takeover"], ["core-heroic", "moves"], ["core-martial", "game"]].map(([fam, f]) => ({ name: "moves/" + fam + "/" + f + ".js", text: rd(path.join(ROOT, "moves", fam, f + ".js")) }));
+const files = [["core-martial", "head"], ["core-martial", "moves"], ["core-martial", "takeover"], ["core-heroic", "moves"], ["core-wave3", "moves"], ["core-martial", "game"]].map(([fam, f]) => ({ name: "moves/" + fam + "/" + f + ".js", text: rd(path.join(ROOT, "moves", fam, f + ".js")) }));
 // every sound and clip a move names must be in the maps
 const text = files.map((f) => f.text).join("\n"), missing = [];
 for (const m of text.matchAll(/\bsfx\("([a-zA-Z0-9_]+)"/g)) if (!sfx[m[1]] && m[1] !== "el_") missing.push("sfx " + m[1]);

@@ -24,6 +24,9 @@ const MOVE_CLIPS = {
   // wave 2 (core-heroic)
   heartbreaker: [...PX("dark_burst", ["back", "front", "light"]), ...PX("dark_crescent")], fleeting: PX("bb_parry"),
   disarm: PX("sym_bloom_gold", ["back", "front", "light"]), withstand: [...PX("pool_amber"), ...PX("spot_green"), "051_powerup_1"],
+  // wave 3 (core-wave3)
+  volcano: PX("fire_pillar", ["back", "front", "light"]), comet: PX("astral_smite", ["back", "front", "light"]), magicguard: PX("sym_break_forbiddance"),
+  predictable: PX("sym_bind_indigo"), ironforest: [...PX("sym_bind_indigo"), "054_powerdown_1"], mathemagic: [], tripleslash: PX("bb_xslash"),
 };
 
 let _anims = null;
@@ -129,11 +132,12 @@ export async function impactSpec(item, picks) {
   return { script: await scriptFor([t.move], null), variant: JSON.stringify({ impact: [t.move], takes: { [t.move]: names.length ? names : t.takes.slice(0, 1) } }) };
 }
 
-/** A move that plays alone from an item (Hawkeye's aim): flags.animSolo = { move, take }. */
+/** A move that plays alone from an item (Hawkeye's aim): flags.animSolo = { move, take }. A play_animation row may pick the take:
+ *  "<skill>#<n>" (Volcano#1 = every enemy, Predictable!#2 = the Objective seal); "snap" = Hawkeye's take 1. */
 export async function soloSpec(item, variant = null) {
   const f = item?.flags?.[NS]?.animSolo;
   if (!f?.move) return null;
-  return { script: await scriptFor([f.move], null), variant: JSON.stringify({ solo: f.move, take: variant === "snap" ? 1 : Number(f.take ?? 0) }) };
+  return { script: await scriptFor([f.move], null), variant: JSON.stringify({ solo: f.move, take: variant === "snap" ? 1 : /^\d+$/.test(String(variant ?? "")) ? Number(variant) : Number(f.take ?? 0) }) };
 }
 
 export function noteTakeover(director, ar, t) {
