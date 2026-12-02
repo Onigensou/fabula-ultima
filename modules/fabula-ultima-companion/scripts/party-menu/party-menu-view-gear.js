@@ -37,6 +37,7 @@ function cardItem(ctx) {
   return slot.item ?? null;
 }
 import { STAT_TABS, battleTab, resTab, wpnTab, socTab } from "./party-menu-stats.js";
+import { castSpeedOf } from "../battle-director/cast-x.js";
 
 const STAT_TAB_RENDER = { bt: battleTab, res: resTab, wpn: wpnTab, soc: socTab };
 
@@ -96,11 +97,17 @@ function itemDetail(item, extra = "") {
     ${s.setDescription ? `<div class="pm-label">Set bonus</div>${safeHtml(setBonusHTML(item) || s.setDescription)}` : ""}</div>`;
 }
 
-function defenseLine(actor) {
+// `cast` (Status page only): Cast Speed as a headline, green above 100%, red below.
+function defenseLine(actor, { cast = false } = {}) {
   const st = statusOf(actor);
   const n = (x) => (Number.isFinite(x) ? x : "—");
+  let castCell = "";
+  if (cast) {
+    const sp = castSpeedOf(actor);
+    castCell = `<span title="Cast Speed"><em>CAST</em><b class="${sp > 100 ? "is-up" : sp < 100 ? "is-bad" : ""}">${sp}%</b></span>`;
+  }
   return `<div class="pm-defline"><span><em>DEF</em><b>${n(st.def)}</b></span><span><em>M.DEF</em><b>${n(st.mdef)}</b></span>`
-    + `<span><em>INIT</em><b>${st.init >= 0 ? "+" : ""}${st.init}</b></span></div>`;
+    + `<span><em>INIT</em><b>${st.init >= 0 ? "+" : ""}${st.init}</b></span>${castCell}</div>`;
 }
 
 // ── Equip ─────────────────────────────────────────────────────────────────────
@@ -486,7 +493,7 @@ export const statusView = {
           <div class="pm-win pm-detail"><div class="pm-scroll">
             ${vitalsBlock(actor)}
             <div class="pm-label">Attributes</div><div class="pm-attrs">${attrs}</div>
-            ${defenseLine(actor)}
+            ${defenseLine(actor, { cast: true })}
             <div class="pm-label">Affinities</div><div class="pm-affs">${aff}</div>
             <dl class="pm-facts pm-stfacts">${facts.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join("")}</dl>
           </div></div>

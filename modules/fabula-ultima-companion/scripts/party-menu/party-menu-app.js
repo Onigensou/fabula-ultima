@@ -1547,6 +1547,9 @@ function ensureStyles() {
 #${ROOT_ID} .pm-eqlock { flex: 0 0 auto; margin-left: auto; font-size: 11px; color: var(--ink-soft); }
 #${ROOT_ID} .pm-defline { display: flex; gap: 22px; margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(92,66,30,.3); font-size: 18px; font-variant-numeric: tabular-nums; }
 #${ROOT_ID} .pm-defline b { font-weight: 700; }
+#${ROOT_ID} .pm-defline { flex-wrap: wrap; row-gap: 2px; }
+#${ROOT_ID} .pm-defline b.is-up { color: #2f7a2a; }
+#${ROOT_ID} .pm-defline b.is-bad { color: var(--low); }
 
 /* status */
 #${ROOT_ID} .pm-attrs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 6px; }
