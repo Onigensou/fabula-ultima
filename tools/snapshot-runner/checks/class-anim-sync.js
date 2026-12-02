@@ -18,6 +18,11 @@ for (const a of M.classActors(game)) for (const it of a.items) {
   const ms = main(it.name); if (ms.length !== 1 || !script(ms[0])) continue;
   if (script(it) === script(ms[0])) synced++; else missing.push(`${a.name} / ${it.name}`);
 }
+for (const [actor, skills] of Object.entries(M.EXTRA_COPIES ?? {})) for (const n of skills) {
+  const it = game.actors.getName(actor)?.items.getName(n), ms = main(n);
+  if (it && ms.length === 1 && script(it) === script(ms[0]) && Object.values(it.system.props.effect_table ?? {}).some((x) => x?.effect_kind === "play_animation" && !x.$deleted)) synced++;
+  else missing.push(`${actor} / ${n}`);
+}
 out.migration = { classActors: M.classActors(game).length, synced, missing, second: await M.migrate(game) };
 if (missing.length) fail(`class copies still differ: ${missing.join(", ")}`);
 if (out.migration.second.length) fail(`second run wrote: ${out.migration.second.join(" | ")}`);

@@ -2,4 +2,4 @@
   "scenes": ["Training Ground"], "viewScene": "Training Ground",
   "actors": { "types": ["_template"], "flags": ["isField"],
     "folders": ["Template", "UI", "Companion", "Classes/Classic Classes", "Classes/Custom Classes"],
-    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg"] } }
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg", "Gardner", "Cherry"] } }

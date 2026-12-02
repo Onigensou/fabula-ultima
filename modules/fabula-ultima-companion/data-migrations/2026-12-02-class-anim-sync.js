@@ -5,8 +5,9 @@
  * (levelup-api skillDataFor), but most animations were authored on the main world item only, so new learners got
  * no animation (42 skills) or a pre-port one (Muleta, Descabello, Acceleration, Divination, Stop).
  *
- *  - Class sheets only (Classes / Classic Classes + Custom Classes). Party and NPC copies are left alone: their
- *    animations can be deliberate (Keren's phantasms, Hina's Bind and Summon).
+ *  - Class sheets (Classes / Classic Classes + Custom Classes), plus the named copies in EXTRA_COPIES (user's call,
+ *    12-02: Gardner's and Cherry's Protect). Party copies are left alone: their animations can be deliberate
+ *    (Keren's phantasms, Hina's Bind and Summon).
  *  - ANIMATION ONLY: when the main item has an animation script and the class copy's differs, the animation fields
  *    below are copied from the main item. Rules, costs, rows and text are never touched...
  *  - ...except the play_animation wiring of four skills whose animation only plays through an effect row
@@ -19,6 +20,8 @@ export const key = "2026-12-02-class-anim-sync";
 export const description = "Class-sheet skills get the main item's animation (to-do 34): level-up and character creation hand out the class copy.";
 
 const PLAYABLE_FOLDERS = ["Classic Classes", "Custom Classes"];
+/** Non-class actors whose named skills also take the main animation (linked actors: their tokens follow). */
+export const EXTRA_COPIES = { "Gardner": ["Protect"], "Cherry": ["Protect"] };
 export const ANIM_FIELDS = [
   "animation_script", "animation_preload_urls", "animation_damage_timing_options",
   "animation_damage_timing_offset", "skill_animation_mode", "skill_animation_default",
@@ -80,8 +83,13 @@ export async function migrate(game, log = () => {}) {
   const out = [];
   const mains = new Map();
   for (const i of game.items) if (isSkill(i)) { if (!mains.has(i.name)) mains.set(i.name, []); mains.get(i.name).push(i); }
-  for (const a of classActors(game)) {
-    for (const it of a.items.filter(isSkill)) {
+  const targets = [...classActors(game).map((a) => [a, null])];
+  for (const [actor, skills] of Object.entries(EXTRA_COPIES)) {
+    const a = game.actors.find((x) => x.name === actor);
+    if (a) targets.push([a, skills]); else out.push(`! ${actor}: not in the world`);
+  }
+  for (const [a, only] of targets) {
+    for (const it of a.items.filter((i) => isSkill(i) && (!only || only.includes(i.name)))) {
       const ms = mains.get(it.name) ?? [];
       if (ms.length !== 1) { if (ms.length > 1) out.push(`! ${where(it)}: ${ms.length} main items share the name, skipped`); continue; }
       const { upd, notes } = planCopy(it, ms[0]);
