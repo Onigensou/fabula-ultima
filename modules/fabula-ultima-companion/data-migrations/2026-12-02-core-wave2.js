@@ -46,7 +46,7 @@ function upsertRows(item, field, keyField, rows, upd) {
   }
 }
 
-const SPEC = {
+export const SPEC = {
   "Heartbreaker": {
     flags: { attackTakeover: { slot: "strike", move: "heartbreaker", rank: 25, range: "melee", single: true, needsHit: true } },
     props: { isReaction: true, implementation_note: "Automated: on an attack that hits one creature on your turn while you have a Bond toward it (once per turn), you may pay half your current HP; the attack deals 10 × that Bond's strength extra damage. Replaces the attack's animation (strike slot, after Breach / Bone Crusher / Warning Shot, before Tempest Strike)." },
