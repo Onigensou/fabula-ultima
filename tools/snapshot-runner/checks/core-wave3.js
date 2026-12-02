@@ -107,6 +107,13 @@ await run("mathemagic", { who: "Hina", skills: ["Mathemagic", "Acid Splash"], ac
   before: async (a, res) => { res.dice = [a, ...foeTok(FOE).map((t) => t.actor)].map((x) => [x.name, x.system.props.ins_current ?? x.system.props.ins_base]); },
   after: async (a, res) => foeHp(res) });
 
+// Triple Slash: three one-handed daggers (main, off, armor slot) → "Triple Attack", three passes
+await run("tripleslash", { who: "Blanche", skills: ["Triple Slash"], picks: ["Triple Attack"], dice: [[9, 12, 8, 12], [9, 12, 8, 12], [9, 12, 8, 12]], logAll: true,
+  before: async (a, res) => { const d = game.items.find((i) => i.name === "Cutter" && i.type === "equippableItem"); const w = []; for (let i = 0; i < 3; i++) w.push(await give(a, d));
+    const r = await ES.applyEquipmentSwap(a, { main: w[0].id, off: w[1].id, armor: w[2].id }, { allowArmor: true }); res.equip = (r?.changes ?? []).map((c) => c.label ?? c.text ?? JSON.stringify(c)).slice(0, 5);
+    const S = await import(BD + "snapshot.js"); const b = S.buildWeaponBundle ? await S.buildWeaponBundle(a) : null; res.bundle = b ? { third: b.thirdWeapon?.name ?? null, triple: b.canTripleAttack } : "no buildWeaponBundle export"; },
+  after: async (a, res) => { res.passes = res.log.filter((l) => /two-weapon|pass|Triple/i.test(l)).slice(0, 10); } });
+
 // Heartbreaker marker (wave 2 fix): one charge
 await run("heart-marker", { who: "Blanche", weapon: "Bronze Sword", skills: ["Heartbreaker"], force: ["Heartbreaker"], dice: HIT, rounds: 2,
   before: async (a) => a.update({ "system.props.bond_temp": FOE, "system.props.emotion_temp_1": "admiration" }),
