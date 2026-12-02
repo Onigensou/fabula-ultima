@@ -977,6 +977,10 @@
     {
       "key": "2026-12-03-hope-companion",
       "path": "data-migrations/2026-12-03-hope-companion.js"
+    },
+    {
+      "key": "2026-12-03-npc-weapon-category",
+      "path": "data-migrations/2026-12-03-npc-weapon-category.js"
     }
   ]
 }
