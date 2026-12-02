@@ -116,14 +116,16 @@ export const SPEC = {
     props: { target_eligibility: "STUDY_BEST >= 7", on_activate_effect_ref: "pr_root",
       implementation_note: "Automated: only a creature the party has studied to Identity (Monster Encyclopedia: its Traits are known) can be chosen; the system message shows its Traits. Choose Attack, Guard, Objective, Spell or Skill: until the start of your next turn, that creature pays 20 more MP to perform it (Attack and Guard included); if it can't, it must choose another action." },
     effects: [
-      { effect_label: "pr_root", effect_kind: "chain", chain_steps: "pr_show, pr_pick" },
-      { effect_label: "pr_show", effect_kind: "show_traits", target_ref: "action_targets" },
+      { effect_label: "pr_root", effect_kind: "chain", chain_steps: "pr_ok, pr_show, pr_pick" },
+      // the picker already offers only studied creatures; this keeps a path that skips the picker honest too
+      { effect_label: "pr_ok", effect_kind: "targeting", candidate_source: "action_targets", mode: "all", auto_target: "skip", target_filter: "STUDY_BEST >= 7" },
+      { effect_label: "pr_show", effect_kind: "show_traits", target_ref: "pr_ok" },
       { effect_label: "pr_pick", effect_kind: "open_action_menu", menu_title: "Predictable!", menu_subtitle: "Which action will it have to pay 20 MP more for?", menu_pick_count: "1",
         menu_option_labels: "Attack|Guard|Objective|Spell|Skill", menu_option_refs: "pr_atk, pr_grd, pr_obj, pr_spl, pr_skl" },
       ...TAX_TYPES.flatMap(([k, label], i) => [
         { effect_label: `pr_${k}`, effect_kind: "chain", chain_steps: `pr_${k}_anim, pr_${k}_ae` },
-        { effect_label: `pr_${k}_anim`, effect_kind: "play_animation", action_ref: `Predictable!#${i}`, target_ref: "action_targets" },
-        { effect_label: `pr_${k}_ae`, effect_kind: "apply_ae", ae_template_ref: `Predictable ${label}`, ae_duplicate_mode: "replace_per_caster", ae_duration_rounds: "1", target_ref: "action_targets" },
+        { effect_label: `pr_${k}_anim`, effect_kind: "play_animation", action_ref: `Predictable!#${i}`, target_ref: "pr_ok" },
+        { effect_label: `pr_${k}_ae`, effect_kind: "apply_ae", ae_template_ref: `Predictable ${label}`, ae_duplicate_mode: "replace_per_caster", ae_duration_rounds: "1", target_ref: "pr_ok" },
       ]),
     ],
     aes: TAX_TYPES.map(([, label]) => taxAe(`Predictable ${label}`, label, 20)),

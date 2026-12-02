@@ -47,7 +47,7 @@ async function run(label, o) {
     globalThis.__MOVE_RUNS = []; globalThis.__MOVE_TRACE_ON = true; const nums = [];
     const hk = Hooks.on("fuDamageNumberEmitted", (d) => nums.push(`${d?.kind ?? ""}:${d?.amount ?? d?.value ?? ""}`)); const made = []; const hk2 = Hooks.on("createActiveEffect", (e) => { if (/Predictable|Iron Forest|Magic Guard|Heartbreaker/.test(e.name)) made.push((e.parent?.name ?? "?") + ": " + e.name + " ch=" + (e.flags?.[NS]?.charges ?? "-")); });
     const sys = []; const SMsg = globalThis.FU?.SystemMessage; const obc = SMsg?.broadcast; if (SMsg) try { Object.defineProperty(globalThis.FU, "SystemMessage", { value: { ...SMsg, broadcast: (l) => { sys.push(...[].concat(l).map((x) => typeof x === "string" ? x : x?.text ?? JSON.stringify(x))); return Promise.resolve(); } }, configurable: true, writable: true }); } catch (e) { res.smErr = String(e); }
-    const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e); if ((O.logAll || o.logAll) || /takeover|ANIMATION:|play_animation|action tax|negate|add-target|add_target|show_traits|threw|deal_damage|adjust_cost|Mathemagic|Volcano|Comet|vol_|com_|mg_|pr_|if_|mm_|two-weapon|Triple/i.test(t)) L.push(t.slice(0, 190)); } return push(...x); };
+    const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e); if (((O.logAll || o.logAll) && /cost|debit|spend|surcharge|mm_|add.target|negat|tax|pr_|show_traits|apply_ae|Predictable|eligib|target|resolveAction|chain/i.test(t) && !/Suppressed|watcher|Snapshot computed/.test(t)) || /takeover|ANIMATION:|play_animation|action tax|negate|add-target|add_target|show_traits|threw|deal_damage|adjust_cost|Mathemagic|Volcano|Comet|vol_|com_|mg_|pr_|if_|mm_|two-weapon|Triple/i.test(t)) L.push(t.slice(0, 190)); } return push(...x); };
     let r = null;
     try { r = await sim.run({ enemies: o.enemies ?? [{ uuid: game.actors.getName("Test Target Enemy").uuid, quantity: o.foes ?? 1 }], party: [a.uuid], pace: O.pace, maxRounds: o.rounds ?? 1, expectedRounds: o.rounds ?? 1, guests: false, forceReactions: o.force ?? [],
       scripts: [{ caster: a.uuid, skill: o.action ?? "Attack", attack: !o.action || o.action === "Attack", guard: o.action === "Guard", targets: o.targets ?? (o.action === "Guard" ? "self" : "enemy"), once: o.once ?? false }, ...(o.foeScript ? [o.foeScript()] : [])] }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
@@ -78,8 +78,10 @@ await run("predictable-unstudied", { who: "Hina", skills: ["Predictable!"], acti
 await run("predictable", { who: "Hina", skills: ["Predictable!"], action: "Predictable!", once: true, picks: ["Attack"], rounds: 2, logAll: true,
   before: async () => { const enc = FUCompanion.api.encyclopedia; const foe = game.actors.getName(FOE);
     try { await enc.recordResult({ actorUuid: foe.uuid, total: 15 }); } catch (e) { out.static.encErr = String(e); }
-    const page = enc?.getPageForActor?.(foe.uuid); out.static.encPage = page ? page.getFlag(NS, "encyclopedia")?.bestResult ?? "no flag" : null; },
-  after: async (a, res) => { const t = foeTok(FOE)[0]; res.foeAes = t?.actor?.effects.map((e) => e.name + ":" + JSON.stringify(e.changes?.map((c) => c.value))) ?? null;
+    const page = enc?.getPageForActor?.(foe.uuid); out.static.encPage = page ? page.getFlag(NS, "encyclopedia")?.bestResult ?? "no flag" : null;
+    await foe.update({ "system.props.current_mp": 50, "system.props.max_mp": 50 }); },
+  foeScript: () => ({ caster: game.actors.getName(FOE).uuid, name: FOE, skill: "Attack", attack: true, targets: "enemy", once: true }),
+  after: async (a, res) => { const t = foeTok(FOE)[0]; res.foeMp = t?.actor?.system?.props?.current_mp; res.foeAes = t?.actor?.effects.map((e) => e.name + ":" + JSON.stringify(e.changes?.map((c) => c.value))) ?? null;
     const S = await import(BD + "snapshot.js"); res.taxNow = t ? Object.fromEntries(S.actionMpSurcharges(t.actor)) : null; res.blocked = t ? [...S.getBlockedActionLabels(t.actor).keys()] : null; } });
 
 // Iron Forest: a one-handed melee spear hit (Harpoon), no other weapon
