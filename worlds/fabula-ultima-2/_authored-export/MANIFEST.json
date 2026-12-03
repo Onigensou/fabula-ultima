@@ -2525,6 +2525,12 @@
         "effects": 0
       },
       {
+        "id": "SushiAbalone0000",
+        "name": "Abalone",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "kOZ5DZYLKd3FxaAz",
         "name": "Absorb MP",
         "type": "equippableItem",
@@ -3073,6 +3079,12 @@
       {
         "id": "zxc3ur6SeRawxngr",
         "name": "Arch Lightning Wand",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "SushiArcBonito00",
+        "name": "Arctic Bonito",
         "type": "equippableItem",
         "effects": 0
       },
@@ -6455,6 +6467,12 @@
         "effects": 0
       },
       {
+        "id": "SushiFrBream0000",
+        "name": "Freast Bream",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "Ut7PylVN9kYZ6XUz",
         "name": "Freezing Shot",
         "type": "equippableItem",
@@ -7415,6 +7433,12 @@
         "effects": 0
       },
       {
+        "id": "SushiHamachi0000",
+        "name": "Hamachi",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "Qex8FZz4dvDcBmlz",
         "name": "Hand Crossbow",
         "type": "equippableItem",
@@ -7759,6 +7783,12 @@
       {
         "id": "ugn10gyqh2bFbrot",
         "name": "Honey",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "SushiHoneyShr000",
+        "name": "Honey Shrimp",
         "type": "equippableItem",
         "effects": 0
       },
@@ -8165,6 +8195,12 @@
         "effects": 0
       },
       {
+        "id": "SushiInkSquid000",
+        "name": "Ink Squid",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "fseDalPCQ4SAEF3k",
         "name": "Inner Rage",
         "type": "equippableItem",
@@ -8519,6 +8555,12 @@
         "effects": 0
       },
       {
+        "id": "SushiKingLobst00",
+        "name": "King Lobster",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "j2zsAZo4RuolWM6b",
         "name": "King's Castle",
         "type": "equippableItem",
@@ -8527,6 +8569,12 @@
       {
         "id": "Ou5w7XHSNGb02T9y",
         "name": "Knife and Fork",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "SushiKnife000000",
+        "name": "Knifefish",
         "type": "equippableItem",
         "effects": 0
       },
@@ -9157,6 +9205,12 @@
       {
         "id": "Je1rOYjmdqS1MWGc",
         "name": "Magnum Piercer",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "SushiMaguro00000",
+        "name": "Maguro",
         "type": "equippableItem",
         "effects": 0
       },
@@ -10469,6 +10523,12 @@
         "effects": 1
       },
       {
+        "id": "SushiPearlSca000",
+        "name": "Pearl Scallop",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "2flmzfFbo1y8MCq5",
         "name": "Pepetein",
         "type": "equippableItem",
@@ -11717,6 +11777,12 @@
         "effects": 0
       },
       {
+        "id": "SushiRockOcto000",
+        "name": "Rock Octopus",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "F00dStap1eSa1t00",
         "name": "Rock Salt",
         "type": "equippableItem",
@@ -11867,6 +11933,12 @@
         "effects": 0
       },
       {
+        "id": "SushiSaba0000000",
+        "name": "Saba",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "zPWgRgkYSgm9Elib",
         "name": "Sadistic Whip",
         "type": "equippableItem",
@@ -11967,6 +12039,12 @@
         "name": "Sapphire Pendant",
         "type": "equippableItem",
         "effects": 1
+      },
+      {
+        "id": "SushiSardine0000",
+        "name": "Sardine",
+        "type": "equippableItem",
+        "effects": 0
       },
       {
         "id": "z9lOjc7YGSaIPQUq",
@@ -12511,6 +12589,12 @@
       {
         "id": "ISrVzTNkBgTPMb3q",
         "name": "Sniping Bullet",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "SushiSnowCrab000",
+        "name": "Snow Crab",
         "type": "equippableItem",
         "effects": 0
       },
@@ -29074,7 +29158,7 @@
       {
         "id": "krmgo70mxn7HYI8w",
         "name": "Generic - Fish",
-        "results": 24
+        "results": 38
       },
       {
         "id": "Cif65dOA8pczlg6f",
@@ -29299,7 +29383,7 @@
       {
         "id": "pEHm2gU70pTHQM6v",
         "name": "Valley of the Dragon - Fish",
-        "results": 25
+        "results": 39
       },
       {
         "id": "nrt4wbj4Unk8Xi9W",
