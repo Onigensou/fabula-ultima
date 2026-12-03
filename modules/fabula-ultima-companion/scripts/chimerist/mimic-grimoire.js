@@ -15,6 +15,10 @@
  * The skills themselves: Spell Mimic (its level = SL; its own "Spell Mimic: INS + WLP" / "MIG + WLP" effect = the
  * attribute pair) and Chimeric Mastery (level 1-2; its enabled "Chimeric Mastery: <Species>" effects = the species).
  *
+ * Seeing a spell does NOT go through the Encyclopedia witness (encyclopedia-witness.js): it only records actions in
+ * a monster's four catalogue lists, and 13 MP actions are not in them (Looker gazes, Dryad Charm, Soul Fragments,
+ * Nidhogg...). The battle trigger (Wave 2) watches spell resolution itself, so the lists stay as they are.
+ *
  * Writes are GM-side (the director host runs them); reads are safe anywhere.
  * API: FUCompanion.api.mimic
  */
@@ -243,12 +247,48 @@ export function overflowAfter(actor, { sl, masteryCount, masterySpecies }) {
   return { cap, locked: locked.map((k) => k.key), overSlots: Math.max(0, keepUsed - cap) };
 }
 
+// ── the Learnable flag on a monster action (Rule 2) ────────────────────────
+/**
+ * Set an action's Learnable flag. mode: "auto" | "learnable" | "not"; profile: { tier, cost, damage, status, text } or null.
+ * "auto" with no profile clears the flag (the default needs nothing stored).
+ * @param {Item|string} itemOrUuid
+ */
+export async function setLearnable(itemOrUuid, mode = "auto", profile = undefined) {
+  gmOnly();
+  const item = typeof itemOrUuid === "string" ? await fromUuid(itemOrUuid) : itemOrUuid;
+  if (!item) throw new Error(`${TAG} no item ${itemOrUuid}`);
+  if (!["auto", "learnable", "not"].includes(mode)) throw new Error(`${TAG} mode must be auto, learnable or not`);
+  const cur = R.mimicFlagOf(item);
+  const prof = profile === undefined ? cur.profile : profile;
+  if (mode === "auto" && !prof) return item.unsetFlag(MOD, R.FLAG);
+  return item.setFlag(MOD, R.FLAG, { mode, ...(prof ? { profile: prof } : {}) });
+}
+
+/** Every creature action in the world (sidebar actors), with its verdict: the GM audit behind the review list. */
+export function audit({ onlyUnclear = false } = {}) {
+  const rows = [];
+  for (const a of game.actors ?? []) {
+    const p = a.system?.props ?? {};
+    if (p.npc_rank === undefined) continue;
+    for (const it of a.items) {
+      const q = it.system?.props ?? {};
+      if (!/\bMP\b/i.test(String(q.cost ?? "")) && q.skill_type !== "Spell") continue;
+      const v = R.classify(it, p.species);
+      const unclear = !v.learnable && ["not_a_spell", "needs_profile"].includes(v.reason);
+      if (onlyUnclear && !unclear) continue;
+      rows.push({ actor: a.name, species: p.species, level: p.level, action: it.name, type: q.skill_type, mode: R.mimicFlagOf(it).mode,
+        learnable: v.learnable, reason: v.reason ?? "", tier: v.tier ?? "", uuid: it.uuid });
+    }
+  }
+  return rows;
+}
+
 function registerApi() {
   globalThis.FUCompanion = globalThis.FUCompanion ?? {};
   globalThis.FUCompanion.api = globalThis.FUCompanion.api ?? {};
   globalThis.FUCompanion.api.mimic = {
     rules: R, bookState, canLearn, learn, forget, markSeen, decline, stash, wake, overflowAfter,
-    attrPairOf, masteryOf, buildLearnedData, copyDescription, learnedOf,
+    attrPairOf, masteryOf, buildLearnedData, copyDescription, learnedOf, setLearnable, audit,
   };
 }
 Hooks.once("init", registerApi);
