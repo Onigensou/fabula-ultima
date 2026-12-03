@@ -139,6 +139,7 @@ function learnerCandidates(director, item, creature, combatId) {
  */
 export async function afterResolve(director, ar) {
   try {
+    if (game.user?.isGM && ar?.kind === "Study") return await cameraObscura(director, ar);
     if (!game.user?.isGM || !ar || !ar.skillUuid) return;
     const inst = ar._instanceId ?? `${ar.skillUuid}|${ar.cardId ?? ""}`;
     if (asked.has(inst)) return;
@@ -181,6 +182,66 @@ export async function afterResolve(director, ar) {
   } catch (e) {
     warn(`${TAG} after-RESOLVE learning step failed (the battle goes on)`, e);
   }
+}
+
+// ── Camera Obscura (wave 4) ────────────────────────────────────────────────
+const hasCamera = (actor) => (actor?.items?.contents ?? []).some((i) => i.name === F.CAMERA_NAME && i.system?.props?.isEquipped === true);
+
+/** The Camera Obscura prompt's data: every spell of the studied enemy this Chimerist can learn. JSON-safe. */
+export function buildCameraSpec({ actor, creature, picks, total, combatId }) {
+  const st = bookState(actor);
+  return {
+    kind: KIND, mode: "camera", combatId, token: foundry.utils.randomID(),
+    actorId: actor.id, actorUuid: actor.uuid, learner: actor.name, creature: creature.creature, total,
+    spellName: `${creature.creature}'s spells`, spellImg: "", attrs: st.attrs,
+    choices: picks.map(({ item, check }) => {
+      const t = F.promptText({ learner: actor.name, creature: { name: creature.creature, species: creature.species, level: creature.level },
+        spell: { name: item.name, props: item.system?.props ?? {} }, verdict: check.verdict, dl: 0, attrs: st.attrs, dice: { dA: 8, dB: 8 }, used: st.used, cap: st.cap });
+      return { key: check.key, spellName: item.name, spellImg: item.img ?? "", skillType: item.system?.props?.skill_type ?? "",
+        line: `${check.verdict.tier}${check.needSlots > 0 ? " · memory full" : ""}`, needSlots: check.needSlots,
+        card: `<p>${t.theirs}</p><p><b>${t.yours}</b></p><p>${t.memory}</p>` };
+    }),
+    known: st.known.map((k) => ({ key: k.key, name: k.name, img: k.img ?? "", tier: k.tier ?? "", slots: Number(k.slots) || 1, speciesLabel: cap1(k.source?.species) })),
+  };
+}
+
+/**
+ * A Study of 13+ by a Chimerist with Camera Obscura equipped: learn one of the studied enemy's spells, no check
+ * (decided 12-03), within Spell Mimic's Species limits (canLearn). Skip changes nothing (the spells are not "seen cast").
+ */
+async function cameraObscura(director, ar) {
+  const inst = ar._instanceId ?? `study|${ar.attacker?.tokenUuid ?? ""}|${ar.target?.tokenUuid ?? ""}|${ar.roll?.total ?? ""}`;
+  if (asked.has(inst)) return;
+  const sTok = ar.attacker?.tokenUuid ? await fromUuid(ar.attacker.tokenUuid).catch(() => null) : null;
+  const tTok = ar.target?.tokenUuid ? await fromUuid(ar.target.tokenUuid).catch(() => null) : null;
+  const actor = sTok?.actor ?? (ar.attacker?.actorUuid ? await fromUuid(ar.attacker.actorUuid).catch(() => null) : null);
+  const target = tTok?.actor ?? null;
+  if (!actor || !target) return;
+  if (!F.cameraOffers({ kind: ar.kind, total: ar.roll?.total, isFumble: !!ar.roll?.isFumble, hasCamera: hasCamera(actor), sl: bookState(actor).sl,
+    targetDisposition: tTok?.disposition, studierDisposition: sTok?.disposition ?? 1, sim: SimMode.active, dryRun: !!director?.ctx?.dryRun })) return;
+  asked.add(inst);
+  const cp = target.system?.props ?? {};
+  const creature = { creature: game.actors?.get(target.id)?.name ?? target.name, species: cp.species ?? "", level: Number(cp.level) || 0, actorUuid: target.uuid };
+  const picks = (target.items?.contents ?? []).map((item) => ({ item, check: canLearn(actor, item, { ...creature, combatId: null }) })).filter((p) => p.check.ok);
+  if (!picks.length) { log(`${TAG} Camera Obscura: ${creature.creature} knows no spell ${actor.name} can learn`); return; }
+  const combatId = director?.combatId ?? game.combat?.id ?? null;
+  const spec = buildCameraSpec({ actor, creature, picks, total: Number(ar.roll?.total) || 0, combatId });
+  const learnerTok = sTok?.uuid ?? null;
+  const look = Anim.eye({ casterTokenUuid: learnerTok, sourceTokenUuid: tTok.uuid, species: creature.species });
+  let answer = null, what = "skipped", item = null;
+  try {
+    answer = await ask(spec, actor);
+    item = answer?.pick === "learn" ? picks.find((p) => p.check.key === answer.choiceKey)?.item ?? null : null;
+    if (item) {
+      const res = await learn(actor, item, { ...creature, combatId: null }, { forgetKeys: answer.forgetKeys ?? [] });
+      what = res.ok ? "learned" : `refused:${res.reason}`;
+    }
+  } finally {
+    await Anim.answer(look, { outcome: what === "learned" ? "pass" : "skip", forgot: what === "learned" && (answer?.forgetKeys?.length ?? 0) > 0,
+      element: item?.system?.props?.type_damage });
+  }
+  if (what === "learned") announceLearned(actor, item, { skillType: item.system?.props?.skill_type ?? "" });
+  log(`${TAG} Camera Obscura · ${actor.name} · ${creature.creature}: ${what}${item ? ` (${item.name})` : ""}`);
 }
 
 // ── the player side ────────────────────────────────────────────────────────
@@ -235,6 +296,7 @@ function sendWatch(spec, s) {
 /** The panel's words for one step. */
 export function watchLine(p) {
   if (p.step === "prompt") return `${p.learner} is deciding: learn it? (DL ${p.dl})`;
+  if (p.step === "camera") return `Camera Obscura: ${p.learner} is choosing a spell to learn.`;
   if (p.step === "roll") {
     const verdict = p.fumble ? "Fumble" : p.crit ? "Critical!" : p.pass ? "Pass" : "Fail";
     return `${p.attrs?.attr1 ?? "INS"} ${p.a} + ${p.attrs?.attr2 ?? "WLP"} ${p.b}${p.bonus ? ` + ${p.bonus}` : ""} = ${p.total} vs DL ${p.dl} · ${verdict}`;
@@ -285,7 +347,7 @@ Hooks.once("ready", () => {
   ensureSocket();
   globalThis.FUCompanion = globalThis.FUCompanion ?? {};
   globalThis.FUCompanion.api = globalThis.FUCompanion.api ?? {};
-  globalThis.FUCompanion.api.mimicBattle = Object.freeze({ afterResolve, ask, apply, buildSpec, watchLine, showWatch, onRest, _asked: asked });
+  globalThis.FUCompanion.api.mimicBattle = Object.freeze({ afterResolve, ask, apply, buildSpec, buildCameraSpec, watchLine, showWatch, onRest, _asked: asked });
   // the rest calls api.mimic.onRest (camp-system/rest-api.js, a classic script)
   if (globalThis.FUCompanion.api.mimic) globalThis.FUCompanion.api.mimic.onRest = onRest;
 });

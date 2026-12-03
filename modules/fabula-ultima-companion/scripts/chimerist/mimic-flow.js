@@ -88,3 +88,20 @@ export function learnedLine(learner, spellName, skillType) {
   const t = String(skillType ?? "").toLowerCase() === "spell" ? "Spell" : "Skill";
   return `${learner} learns the {w:${spellName}} ${t}!`;
 }
+
+// ── Camera Obscura (arcane weapon quality, wave 4) ─────────────────────────
+/** The Study result the quality asks for ("a result of 13 or higher"). */
+export const CAMERA_MIN = 13;
+export const CAMERA_NAME = "Camera Obscura";
+
+/**
+ * Does this Study offer a Camera Obscura learn? Decided 12-03: no extra learning check (the Study IS the check), and
+ * Spell Mimic's Species limits still apply (canLearn, per spell, on the GM side).
+ * @param {{ kind, total, isFumble?, hasCamera, sl, targetDisposition, studierDisposition?, sim?, dryRun? }} o
+ */
+export function cameraOffers({ kind, total, isFumble = false, hasCamera = false, sl = 0, targetDisposition, studierDisposition = 1, sim = false, dryRun = false } = {}) {
+  if (sim || dryRun || kind !== "Study" || isFumble) return false;
+  if (!hasCamera || Number(sl) < 1) return false;
+  if (Number(targetDisposition) !== -1 || Number(studierDisposition) === -1) return false;   // a player studying an enemy
+  return Number(total) >= CAMERA_MIN;
+}
