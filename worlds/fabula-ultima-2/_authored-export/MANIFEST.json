@@ -4544,7 +4544,7 @@
         "id": "icLqbMXvupakMgQe",
         "name": "Chimeric Mastery",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 4
       },
       {
         "id": "tw0RAtSvucvUC4VG",
@@ -12710,7 +12710,7 @@
         "id": "X8nWZK2iCZwZQ2dH",
         "name": "Spell Mimic",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 2
       },
       {
         "id": "p5JpfwoS2auCgI4b",
