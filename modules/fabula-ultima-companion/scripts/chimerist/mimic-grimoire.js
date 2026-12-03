@@ -1,0 +1,254 @@
+/**
+ * Spell Mimic — the Chimerist's spell book (Foundry side). Rules: mimic-rules.js.
+ * ---------------------------------------------------------------------------
+ * A learned spell is a real Spell item on the Chimerist, so casting, Pathogenesis (skill_tags "chimerist <species>"),
+ * MP, the action card and the save system treat it like any other spell. It carries
+ *   flags.fabula-ultima-companion.mimic.learned = { key, tier, slots, kind, source: { name, creature, species, level, actorUuid, itemId } }
+ * and NO system.uniqueId: Refresh from Template follows uniqueId to a master and would put the monster's numbers back.
+ *
+ * Everything else lives on the actor:
+ *   flags.fabula-ultima-companion.mimicBook = {
+ *     seen:     { [key]: { name, img, creature, species, level, sourceUuid, dl } }   // seen but not learned (Rule 3)
+ *     stash:    { [key]: itemData }                                                 // put aside by a refund (Rule 8)
+ *     declined: { combatId, keys: [] }                                              // "Not now" this battle (guard)
+ *   }
+ * The skills themselves: Spell Mimic (its level = SL; its own "Spell Mimic: INS + WLP" / "MIG + WLP" effect = the
+ * attribute pair) and Chimeric Mastery (level 1-2; its enabled "Chimeric Mastery: <Species>" effects = the species).
+ *
+ * Writes are GM-side (the director host runs them); reads are safe anywhere.
+ * API: FUCompanion.api.mimic
+ */
+
+import * as R from "./mimic-rules.js";
+
+const MOD = R.MODULE_ID;
+const BOOK = "mimicBook";
+const TAG = "[FU Mimic]";
+const idKey = (name) => String(name ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+export const SKILL = Object.freeze({ MIMIC: "spellmimic", MASTERY: "chimericmastery" });
+export const ATTR_PREFIX = "Spell Mimic: ";
+export const MASTERY_PREFIX = "Chimeric Mastery: ";
+
+const itemsOf = (actor) => actor?.items?.contents ?? (Array.isArray(actor?.items) ? actor.items : [...(actor?.items?.values?.() ?? [])]);
+const effectsOf = (item) => { const raw = item?.effects; return Array.isArray(raw) ? raw : (raw?.contents ?? (raw ? [...raw] : [])); };
+const skillOf = (actor, key) => itemsOf(actor).find((i) => idKey(i.name) === key && !String(i.system?.props?.container ?? "").trim()) ?? null;
+const levelOf = (item) => Math.max(0, Number(item?.system?.props?.level ?? 0) || 0);
+export const learnedOf = (item) => item?.flags?.[MOD]?.mimic?.learned ?? null;
+
+// ── reading the book ───────────────────────────────────────────────────────
+export function readBook(actor) {
+  const f = actor?.flags?.[MOD]?.[BOOK] ?? {};
+  return { seen: { ...(f.seen ?? {}) }, stash: { ...(f.stash ?? {}) }, declined: f.declined ?? { combatId: null, keys: [] } };
+}
+
+/** The attribute pair the Chimerist chose for Spell Mimic (book: INS + WLP or MIG + WLP). Default INS + WLP. */
+export function attrPairOf(actor) {
+  const sm = skillOf(actor, SKILL.MIMIC);
+  const on = effectsOf(sm).find((e) => String(e.name ?? "").startsWith(ATTR_PREFIX) && e.disabled !== true);
+  const m = String(on?.name ?? "").slice(ATTR_PREFIX.length).match(/(INS|MIG|DEX|WLP)\s*\+\s*(INS|MIG|DEX|WLP)/i);
+  return m ? { attr1: m[1].toUpperCase(), attr2: m[2].toUpperCase() } : { attr1: "INS", attr2: "WLP" };
+}
+
+/** The Species Chimeric Mastery unlocked, and how many times it was taken. */
+export function masteryOf(actor) {
+  const cm = skillOf(actor, SKILL.MASTERY);
+  if (!cm) return { count: 0, species: [] };
+  const species = effectsOf(cm).filter((e) => String(e.name ?? "").startsWith(MASTERY_PREFIX) && e.disabled !== true)
+    .map((e) => R.speciesKey(String(e.name).slice(MASTERY_PREFIX.length)));
+  return { count: Math.max(1, levelOf(cm)), species };
+}
+
+/** Everything about one Chimerist's Spell Mimic, for the prompt, the level-up window and the sandbox. */
+export function bookState(actor) {
+  const sl = levelOf(skillOf(actor, SKILL.MIMIC));
+  const mastery = masteryOf(actor);
+  const known = itemsOf(actor).filter((i) => learnedOf(i)).map((i) => ({ id: i.id, name: i.name, img: i.img, ...learnedOf(i) }));
+  const used = known.reduce((n, k) => n + (Number(k.slots) || 1), 0);
+  const cap = R.capFor(sl, mastery.count);
+  return { sl, cap, used, free: Math.max(0, cap - used), known, mastery, attrs: attrPairOf(actor), ...readBook(actor) };
+}
+
+// ── can this be learned? (also the guard before a prompt) ──────────────────
+/**
+ * @param {Actor} actor         the Chimerist
+ * @param {Item} sourceItem     the creature's action
+ * @param {{ species, level, combatId? }} creature
+ * @returns {{ ok, reason?, verdict?, key, dl?, needSlots? }}
+ *   reason: no_spell_mimic | not_learnable(+verdict.reason) | species_locked | known | stashed | declined
+ */
+export function canLearn(actor, sourceItem, { species, level, combatId = null } = {}) {
+  const key = R.spellKey(sourceItem?.name);
+  const st = bookState(actor);
+  if (st.sl < 1) return { ok: false, reason: "no_spell_mimic", key };
+  const verdict = R.classify(sourceItem, species);
+  if (!verdict.learnable) return { ok: false, reason: "not_learnable", verdict, key };
+  if (!R.speciesAllowed(species, st.mastery.species)) return { ok: false, reason: "species_locked", verdict, key };
+  if (st.known.some((k) => k.key === key)) return { ok: false, reason: "known", verdict, key };
+  if (st.stash[key]) return { ok: false, reason: "stashed", verdict, key };
+  if (combatId && st.declined.combatId === combatId && st.declined.keys.includes(key)) return { ok: false, reason: "declined", verdict, key };
+  const learnerLevel = Number(actor?.system?.props?.level ?? 0) || 0;
+  return { ok: true, verdict, key, dl: R.dlFor(level, learnerLevel), needSlots: Math.max(0, verdict.slots - st.free) };
+}
+
+// ── the learned copy's text (house style: effect only; cost/target/check live in the data fields) ──
+function link(kind, name) {
+  if (!name) return "";
+  try {
+    const doc = kind === "Item" ? game.items?.getName?.(name) : game.journal?.getName?.(name);
+    if (doc) return `<a class="content-link" data-uuid="${kind}.${doc.id}" data-id="${doc.id}" data-type="${kind}">${name}</a>`;
+  } catch { /* plain text below */ }
+  return name;
+}
+const chanceOf = (props, status) => {
+  for (const r of Object.values(props?.reaction_config_table ?? {})) {
+    const m = String(r?.condition_formula ?? "").match(/chance\((\d+)\)/i);
+    if (m) return Number(m[1]);
+  }
+  return 100;
+};
+export function copyDescription(copyProps, verdict) {
+  if (verdict.kind === "profile" && verdict.profile?.text) return `<p>${verdict.profile.text}</p>`;
+  const lines = [];
+  const statuses = String(verdict.status ?? "").split(" + ").map((s) => s.trim()).filter(Boolean);
+  const pct = chanceOf(copyProps);
+  const inflict = statuses.length
+    ? `${pct < 100 ? `${pct}% chance to inflict` : "Inflicts"} ${statuses.map((s) => link("JournalEntry", s)).join(" and ")}.` : "";
+  if (copyProps.damage_bonus) {
+    const el = String(copyProps.type_damage ?? "").trim();
+    const elName = el ? el[0].toUpperCase() + el.slice(1).toLowerCase() : "";
+    lines.push(`Deals <strong>【HR + ${copyProps.damage_bonus}】</strong>${elName ? link("Item", elName) : ""}&nbsp;damage.${inflict ? " " + inflict : ""}`);
+  } else if (inflict) lines.push(inflict);
+  return lines.map((l) => `<p>${l}</p>`).join("");
+}
+
+/** The data of the learned copy, ready for createEmbeddedDocuments. */
+export function buildLearnedData(actor, sourceItem, verdict, { creature = "", species = "", level = 0, actorUuid = "" } = {}) {
+  const data = typeof sourceItem.toObject === "function" ? sourceItem.toObject() : JSON.parse(JSON.stringify(sourceItem));
+  delete data._id;
+  const props = R.buildCopyProps(data.system?.props ?? {}, verdict, attrPairOf(actor));
+  props.skill_tags = `chimerist ${R.speciesKey(species)}`;
+  props.description = copyDescription(props, verdict);
+  data.system = { ...(data.system ?? {}), props, uniqueId: "" };
+  data.effects = [];   // a monster item's own effects (passives, legacy copies) are not part of the spell
+  data.flags = { ...(data.flags ?? {}) };
+  data.flags[MOD] = { ...(data.flags[MOD] ?? {}) };
+  delete data.flags[MOD][R.FLAG];
+  data.flags[MOD][R.FLAG] = { learned: {
+    key: R.spellKey(sourceItem.name), tier: verdict.tier, slots: verdict.slots, kind: verdict.kind,
+    source: { name: sourceItem.name, creature, species: R.speciesKey(species), level: Number(level) || 0, actorUuid, itemId: sourceItem.id ?? sourceItem._id ?? "" },
+  } };
+  return data;
+}
+
+// ── writes (GM) ────────────────────────────────────────────────────────────
+const gmOnly = () => { if (!game.user?.isGM) throw new Error(`${TAG} spell book writes run on the GM`); };
+
+async function setBook(actor, patch) {
+  const cur = readBook(actor);
+  await actor.update({ [`flags.${MOD}.${BOOK}`]: { ...cur, ...patch } });
+}
+
+/** Note a spell as seen (Rule 3). Kept until it is learned. */
+export async function markSeen(actor, sourceItem, { creature = "", species = "", level = 0, sourceUuid = "", dl = null } = {}) {
+  gmOnly();
+  const key = R.spellKey(sourceItem?.name);
+  const book = readBook(actor);
+  if (book.seen[key] || bookState(actor).known.some((k) => k.key === key)) return false;
+  book.seen[key] = { name: sourceItem.name, img: sourceItem.img ?? "", creature, species: R.speciesKey(species), level: Number(level) || 0, sourceUuid, dl };
+  await setBook(actor, { seen: book.seen });
+  return true;
+}
+
+/** "Not now": no more prompts for this spell in this battle. */
+export async function decline(actor, key, combatId) {
+  gmOnly();
+  const book = readBook(actor);
+  const keys = book.declined.combatId === combatId ? [...new Set([...book.declined.keys, key])] : [key];
+  await setBook(actor, { declined: { combatId, keys } });
+}
+
+/** Forget a learned spell (free at the learn prompt): it goes back to Seen. */
+export async function forget(actor, key) {
+  gmOnly();
+  const item = itemsOf(actor).find((i) => learnedOf(i)?.key === key);
+  if (!item) return false;
+  const l = learnedOf(item);
+  const book = readBook(actor);
+  book.seen[key] = { name: l.source?.name ?? item.name, img: item.img ?? "", creature: l.source?.creature ?? "", species: l.source?.species ?? "", level: l.source?.level ?? 0, sourceUuid: l.source?.actorUuid ?? "", dl: null };
+  await actor.deleteEmbeddedDocuments("Item", [item.id]);
+  await setBook(actor, { seen: book.seen });
+  return true;
+}
+
+/**
+ * Learn: forget what must go, then create the copy. Re-checks everything (the prompt may be stale).
+ * @returns {{ ok, reason?, item? }}
+ */
+export async function learn(actor, sourceItem, creature = {}, { forgetKeys = [] } = {}) {
+  gmOnly();
+  const c = canLearn(actor, sourceItem, creature);
+  if (!c.ok) return { ok: false, reason: c.reason };
+  const st = bookState(actor);
+  const freed = forgetKeys.reduce((n, k) => n + (Number(st.known.find((x) => x.key === k)?.slots) || 0), 0);
+  if (c.needSlots > freed) return { ok: false, reason: "no_room", need: c.needSlots };
+  for (const k of forgetKeys) await forget(actor, k);
+  const data = buildLearnedData(actor, sourceItem, c.verdict, creature);
+  const [item] = await actor.createEmbeddedDocuments("Item", [data]);
+  if (readBook(actor).seen[c.key]) await actor.update({ [`flags.${MOD}.${BOOK}.seen.-=${c.key}`]: null });
+  console.log(`${TAG} ${actor.name} learned ${item?.name} (${c.verdict.tier})`);
+  return { ok: true, item };
+}
+
+/** Put learned spells aside (a Spell Mimic refund or a Mastery unlearn). They come back with wake(). */
+export async function stash(actor, keys) {
+  gmOnly();
+  const book = readBook(actor);
+  const items = itemsOf(actor).filter((i) => keys.includes(learnedOf(i)?.key));
+  for (const i of items) book.stash[learnedOf(i).key] = i.toObject();
+  if (!items.length) return 0;
+  await setBook(actor, { stash: book.stash });
+  await actor.deleteEmbeddedDocuments("Item", items.map((i) => i.id));
+  return items.length;
+}
+
+/** Bring stashed spells back while there is room and their Species is allowed (a level re-bought). */
+export async function wake(actor) {
+  gmOnly();
+  const st = bookState(actor);
+  let free = st.free;
+  const back = [];
+  for (const [key, data] of Object.entries(st.stash)) {
+    const l = data?.flags?.[MOD]?.[R.FLAG]?.learned;
+    const slots = Number(l?.slots) || 1;
+    if (slots > free || !R.speciesAllowed(l?.source?.species, st.mastery.species)) continue;
+    back.push({ key, data: { ...data, _id: undefined } });
+    free -= slots;
+  }
+  if (!back.length) return [];
+  for (const b of back) delete b.data._id;
+  await actor.createEmbeddedDocuments("Item", back.map((b) => b.data));
+  const upd = {};
+  for (const b of back) upd[`flags.${MOD}.${BOOK}.stash.-=${b.key}`] = null;
+  await actor.update(upd);
+  return back.map((b) => b.data.name);
+}
+
+/** Learned spells whose Species is no longer allowed (a Mastery unlearned), plus the slots over the limit. */
+export function overflowAfter(actor, { sl, masteryCount, masterySpecies }) {
+  const st = bookState(actor);
+  const cap = R.capFor(sl ?? st.sl, masteryCount ?? st.mastery.count);
+  const allowed = masterySpecies ?? st.mastery.species;
+  const locked = st.known.filter((k) => !R.speciesAllowed(k.source?.species, allowed));
+  const keepUsed = st.known.filter((k) => !locked.includes(k)).reduce((n, k) => n + (Number(k.slots) || 1), 0);
+  return { cap, locked: locked.map((k) => k.key), overSlots: Math.max(0, keepUsed - cap) };
+}
+
+function registerApi() {
+  globalThis.FUCompanion = globalThis.FUCompanion ?? {};
+  globalThis.FUCompanion.api = globalThis.FUCompanion.api ?? {};
+  globalThis.FUCompanion.api.mimic = {
+    rules: R, bookState, canLearn, learn, forget, markSeen, decline, stash, wake, overflowAfter,
+    attrPairOf, masteryOf, buildLearnedData, copyDescription, learnedOf,
+  };
+}
+Hooks.once("init", registerApi);
