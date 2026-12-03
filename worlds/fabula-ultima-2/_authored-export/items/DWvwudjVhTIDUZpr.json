@@ -11,6 +11,12 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "chimerist",
+        "move": "pathogenesis"
+      }
     }
   },
   "folder": "aTaylB4Xgk03yr9M",
@@ -32,7 +38,7 @@
       "duration": "",
       "effect_table": {
         "0": {
-          "chain_steps": "patho_pool_beast,patho_apply_beast",
+          "chain_steps": "patho_pool_beast,patho_anim_beast,patho_apply_beast",
           "effect_kind": "chain",
           "effect_label": "patho_beast"
         },
@@ -52,7 +58,7 @@
           "target_ref": "patho_pool_beast"
         },
         "3": {
-          "chain_steps": "patho_pool_monster,patho_apply_monster",
+          "chain_steps": "patho_pool_monster,patho_anim_monster,patho_apply_monster",
           "effect_kind": "chain",
           "effect_label": "patho_monster"
         },
@@ -72,7 +78,7 @@
           "target_ref": "patho_pool_monster"
         },
         "6": {
-          "chain_steps": "patho_pool_plant,patho_apply_plant",
+          "chain_steps": "patho_pool_plant,patho_anim_plant,patho_apply_plant",
           "effect_kind": "chain",
           "effect_label": "patho_plant"
         },
@@ -89,6 +95,27 @@
           "ae_template_ref": "Poisoned",
           "effect_kind": "apply_ae",
           "effect_label": "patho_apply_plant",
+          "target_ref": "patho_pool_plant"
+        },
+        "9": {
+          "$deleted": false,
+          "action_ref": "Pathogenesis",
+          "effect_kind": "play_animation",
+          "effect_label": "patho_anim_beast",
+          "target_ref": "patho_pool_beast"
+        },
+        "10": {
+          "$deleted": false,
+          "action_ref": "Pathogenesis",
+          "effect_kind": "play_animation",
+          "effect_label": "patho_anim_monster",
+          "target_ref": "patho_pool_monster"
+        },
+        "11": {
+          "$deleted": false,
+          "action_ref": "Pathogenesis",
+          "effect_kind": "play_animation",
+          "effect_label": "patho_anim_plant",
           "target_ref": "patho_pool_plant"
         }
       },

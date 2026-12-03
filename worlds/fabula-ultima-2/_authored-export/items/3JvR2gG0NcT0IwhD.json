@@ -11,6 +11,12 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "chimerist",
+        "move": "consume"
+      }
     }
   },
   "folder": "aTaylB4Xgk03yr9M",
@@ -57,6 +63,27 @@
           "grant_amount": "SL * 2",
           "grant_resource": "mp",
           "target_ref": "cs_self"
+        },
+        "2": {
+          "$deleted": false,
+          "auto_target": "skip",
+          "candidate_source": "hit_action_targets",
+          "effect_kind": "targeting",
+          "effect_label": "cs_hit",
+          "mode": "all"
+        },
+        "3": {
+          "$deleted": false,
+          "action_ref": "Consume",
+          "effect_kind": "play_animation",
+          "effect_label": "cs_anim",
+          "target_ref": "cs_hit"
+        },
+        "4": {
+          "$deleted": false,
+          "chain_steps": "cs_hit,cs_anim,cs_do",
+          "effect_kind": "chain",
+          "effect_label": "cs_chain"
         }
       },
       "gadget_alchemy_tier": "",
@@ -84,7 +111,7 @@
           "condition_formula": "ACTION_IS_SPELL == 1 && (HAS_ARCANE_WEAPON == 1 || HAS_WEAPON_CATEGORY_DAGGER == 1 || HAS_WEAPON_CATEGORY_FLAIL == 1)",
           "reaction_damage_amount": "",
           "reaction_damage_type": "",
-          "reaction_effect_ref": "cs_do",
+          "reaction_effect_ref": "cs_chain",
           "reaction_passive_mode": "on",
           "reaction_passive_target": "self",
           "reaction_source": "self",

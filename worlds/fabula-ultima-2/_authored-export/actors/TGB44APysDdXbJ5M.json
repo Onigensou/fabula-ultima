@@ -763,6 +763,12 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "chimerist",
+            "move": "pathogenesis"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -784,7 +790,7 @@
           "duration": "",
           "effect_table": {
             "0": {
-              "chain_steps": "patho_pool_beast,patho_apply_beast",
+              "chain_steps": "patho_pool_beast,patho_anim_beast,patho_apply_beast",
               "effect_kind": "chain",
               "effect_label": "patho_beast"
             },
@@ -804,7 +810,7 @@
               "target_ref": "patho_pool_beast"
             },
             "3": {
-              "chain_steps": "patho_pool_monster,patho_apply_monster",
+              "chain_steps": "patho_pool_monster,patho_anim_monster,patho_apply_monster",
               "effect_kind": "chain",
               "effect_label": "patho_monster"
             },
@@ -824,7 +830,7 @@
               "target_ref": "patho_pool_monster"
             },
             "6": {
-              "chain_steps": "patho_pool_plant,patho_apply_plant",
+              "chain_steps": "patho_pool_plant,patho_anim_plant,patho_apply_plant",
               "effect_kind": "chain",
               "effect_label": "patho_plant"
             },
@@ -841,6 +847,27 @@
               "ae_template_ref": "Poisoned",
               "effect_kind": "apply_ae",
               "effect_label": "patho_apply_plant",
+              "target_ref": "patho_pool_plant"
+            },
+            "9": {
+              "$deleted": false,
+              "action_ref": "Pathogenesis",
+              "effect_kind": "play_animation",
+              "effect_label": "patho_anim_beast",
+              "target_ref": "patho_pool_beast"
+            },
+            "10": {
+              "$deleted": false,
+              "action_ref": "Pathogenesis",
+              "effect_kind": "play_animation",
+              "effect_label": "patho_anim_monster",
+              "target_ref": "patho_pool_monster"
+            },
+            "11": {
+              "$deleted": false,
+              "action_ref": "Pathogenesis",
+              "effect_kind": "play_animation",
+              "effect_label": "patho_anim_plant",
               "target_ref": "patho_pool_plant"
             }
           },
@@ -1083,6 +1110,12 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "chimerist",
+            "move": "consume"
+          }
         }
       },
       "folder": null,
@@ -1125,6 +1158,27 @@
               "grant_amount": "SL * 2",
               "grant_resource": "mp",
               "target_ref": "cs_self"
+            },
+            "2": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "hit_action_targets",
+              "effect_kind": "targeting",
+              "effect_label": "cs_hit",
+              "mode": "all"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "Consume",
+              "effect_kind": "play_animation",
+              "effect_label": "cs_anim",
+              "target_ref": "cs_hit"
+            },
+            "4": {
+              "$deleted": false,
+              "chain_steps": "cs_hit,cs_anim,cs_do",
+              "effect_kind": "chain",
+              "effect_label": "cs_chain"
             }
           },
           "heroic_requirement": "",
@@ -1145,7 +1199,7 @@
               "condition_formula": "ACTION_IS_SPELL == 1 && (HAS_ARCANE_WEAPON == 1 || HAS_WEAPON_CATEGORY_DAGGER == 1 || HAS_WEAPON_CATEGORY_FLAIL == 1)",
               "reaction_damage_amount": "",
               "reaction_damage_type": "",
-              "reaction_effect_ref": "cs_do",
+              "reaction_effect_ref": "cs_chain",
               "reaction_passive_mode": "on",
               "reaction_passive_target": "self",
               "reaction_source": "self",
