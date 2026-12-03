@@ -206,6 +206,8 @@
 
     _onKey(e) {
       if (!this._el) return;
+      // Boot logos still up: their own handler reads the key (title-splash.js).
+      if (TS.Splash?.active) return;
       if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(e.key)) return;
 
       if (TS.QuitUI?._el) return;
