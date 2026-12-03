@@ -252,6 +252,13 @@ function scriptedBundle(item, targetUuids) {
     };
   }
   const st = String(p.skill_type ?? "").trim().toLowerCase();
+  // A monster ATTACK item is an Attack, not a Skill: the real AI sends it as
+  // command Attack / attackMode "npc" (enemy-autopilot buildGrantBundle,
+  // player-brain npcAttackBundle), which prices it off the pseudo-weapon.
+  // Before 2026-12-03 these were scripted as a Skill and priced wrong.
+  if (st === "attack") {
+    return { command: "Attack", attackMode: "npc", npcAttackItemUuid: item.uuid, targetUuids, _name: item.name, _scripted: true };
+  }
   const command = st === "spell" ? "Spell" : "Skill";
   return { command, skillUuid: item.uuid, sourceItemUuid: item.uuid, targetUuids, _name: item.name, _scripted: true };
 }
@@ -261,7 +268,9 @@ function scriptedBundle(item, targetUuids) {
 function commandLabelFor(item) {
   const p = item?.system?.props ?? {};
   if (String(p.item_type ?? "").trim().toLowerCase() === "consumable") return "Item";
-  return String(p.skill_type ?? "").trim().toLowerCase() === "spell" ? "Spell" : "Skill";
+  const st = String(p.skill_type ?? "").trim().toLowerCase();
+  if (st === "attack") return "Attack";
+  return st === "spell" ? "Spell" : "Skill";
 }
 
 // ── The hook ────────────────────────────────────────────────────────────────

@@ -104,17 +104,15 @@ const U = await fight("U", false);
 const ratio = (n) => (U[n] > 0 && T[n] > 0) ? Math.round((T[n] / U[n]) * 100) / 100 : null;
 for (const n of MOVES.kalina) ok(`3 ${n}: Spear 200% vs untagged twin`, (r => r != null && r >= 1.9 && r <= 2.1)(ratio(n)), { tagged: T[n], untagged: U[n], ratio: ratio(n) });
 for (const n of MOVES.crysta) {
-  // Moonlight Blade is an Attack item: the sim scripts it as a Skill bundle, not the AI's Attack route. Step 4 covers it.
-  if (n === "Moonlight Blade") continue;
+  // Moonlight Blade is an Attack item: since the scripted-action fix it runs the AI's Attack route here too.
   const r = ratio(n);
   if (U[n] == null && T[n] == null) { out.steps[`3 ${n}`] = { pass: true, detail: "not performed in either run (gated); covered by the other two" }; continue; }
   ok(`3 ${n}: Dagger 50% vs untagged twin`, r != null && r >= 0.45 && r <= 0.56, { tagged: T[n], untagged: U[n], ratio: r });
 }
 // ---- 4. NPC Attack branch, directly ---------------------------------------
-// The sim scripts a monster Attack item as a Skill bundle (sim/scripted-action
-// scriptedBundle); the real enemy AI sends it as command Attack / attackMode npc
+// The real enemy AI sends a monster Attack item as command Attack / attackMode npc
 // (enemy-autopilot toBundle), whose TARGET builds buildPseudoWeaponFromNpcAttack.
-// So run THAT record through the damage profile with fixed dice.
+// Run THAT record through the damage profile with fixed dice (no sim in the way).
 {
   const AP = await import(`/modules/${NS}/scripts/battle-director/action-profile.js`);
   const AS = await import(`/modules/${NS}/scripts/battle-director/actor-shape.js`);
