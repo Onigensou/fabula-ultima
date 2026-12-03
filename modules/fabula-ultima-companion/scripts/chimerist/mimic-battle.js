@@ -75,8 +75,9 @@ export async function ask(spec, actor) {
     stopWait = trackWait({ userId: ownerUserId, label: `Spell Mimic (${spec.spellName})`, actions: [{ id: "skip", label: "Skip", run: skip }] });
   });
   try {
-    const r = await Promise.race([remote.then((i) => ({ source: "remote", answer: i?.body?.answer ?? null })), gone]);
-    if (r.source === "remote" && r.answer) return r.answer;
+    const r = await Promise.race([remote.then((i) => ({ source: "remote", token: i?.body?.token, answer: i?.body?.answer ?? null })), gone]);
+    if (r.source === "remote" && r.answer && r.token === spec.token) return r.answer;
+    if (r.source === "remote") warn(`${TAG} an answer for another prompt arrived: ${spec.spellName} goes to Seen`);
     log(`${TAG} ${spec.learner}'s player is away: ${spec.spellName} goes to Seen`);
     try { remote.abort?.("owner-gone"); } catch {}
     try { channel.broadcastMenuClose({ targetUserId: ownerUserId, kind: KIND, reason: "owner-gone" }); } catch {}
@@ -144,7 +145,8 @@ export async function afterResolve(director, ar) {
     asked.add(inst);
     if (asked.size > 200) asked.delete(asked.values().next().value);
     const cp = caster.system?.props ?? {};
-    const creature = { creature: tokenDoc?.name ?? caster.name, species: cp.species ?? "", level: Number(cp.level) || 0, actorUuid: caster.uuid };
+    // the creature's own name ("Hellhound"), not the battle label ("Hellhound A")
+    const creature = { creature: game.actors?.get(caster.id)?.name ?? caster.name, species: cp.species ?? "", level: Number(cp.level) || 0, actorUuid: caster.uuid };
     const combatId = director?.combatId ?? game.combat?.id ?? null;
     const learners = learnerCandidates(director, item, creature, combatId);
     for (const l of learners) {
@@ -164,16 +166,23 @@ export async function afterResolve(director, ar) {
 // ── the player side ────────────────────────────────────────────────────────
 export function registerPlayerMimicHandler(channel, isActiveDirector = () => false) {
   let closeFn = null;
+  const handled = new Set();   // tokens already shown: a reconnect replays recent MENU_OPENs
   const offOpen = channel.onMenuOpen(async (spec) => {
     if (!spec || spec.kind !== KIND) return;
     if (isActiveDirector()) return;   // the GM answers its own copy in ask()
+    if (handled.has(spec.token)) return;
+    handled.add(spec.token);
     if (!game.user?.isGM) tabAlert(KIND, "★ Spell Mimic");
-    const closed = new Promise((r) => { closeFn = r; });
+    let closedByGm = false;
+    const closed = new Promise((r) => { closeFn = () => { closedByGm = true; r(); }; });
     let answer;
     try { answer = await runMimicSession(spec, { signal: (s) => sendWatch(spec, s), externalCancel: closed }); }
     catch (e) { warn(`${TAG} the prompt failed: answered Skip`, e); answer = { pick: "skip", quiet: false }; }
     closeFn = null;
     tabAlertClear(KIND);
+    // The GM closed it (Skip for an away player): it has its answer already. Sending this one could be taken as
+    // the answer to the NEXT prompt, which waits on the same player and intent.
+    if (closedByGm) return;
     channel.emit({ type: INTENTS.MIMIC_ANSWERED, body: { token: spec.token, answer }, combatId: spec.combatId });
   });
   const offClose = channel.onMenuClose((payload) => {
