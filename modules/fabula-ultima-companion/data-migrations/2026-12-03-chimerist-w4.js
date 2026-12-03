@@ -119,15 +119,14 @@ async function review(out) {
   }
 }
 
-// ── Spell Mimic text (user 12-03: the updated base text, Genshin wording, a bullet per facet with related effects as one paragraph, no "house rules" label) ──
+// ── Spell Mimic text (user 12-03: the updated base text, Genshin wording, paragraphs like the book, no "house rules" label) ──
 const SPELL_MIMIC_TEXT = [
   `When you see a ${S("Beast")}, ${S("Monster")} or ${S("Plant")} cast a spell, you may roll ${S("【INS + WLP】")} to learn it as a Chimerist spell: DL 10, or 13 / 16 / 19 if the creature is 1 / 10 / 20+ levels above you. On a failure, or if you skip it, the spell is Seen; try again at your next rest, or the next time you see it cast.`,
   `When you first gain this Skill, choose ${S("【INS + WLP】")} or ${S("【MIG + WLP】")}. Your offensive (⚡) Chimerist spells use it for the Magic Check.`,
   `A learned spell keeps its name, element, targets and one status, but its MP and damage follow its tier. ${S("Lesser")}: 5 MP, ${S("【HR + 10】")}. ${S("Standard")}: 10 MP, ${S("【HR + 15】")}, or 10 × T MP for up to three. ${S("Greater")}: 20 MP, ${S("【HR + 25】")}, or 30 × T MP and ${S("【HR + 35】")} for up to three. ${S("Ultimate")}: 40 MP, every enemy, ${S("【HR + 20】")}. ${S("Curse")}: 10 MP, the status only. Statuses on damage spells land at most 50% of the time; Petrify, Paralyzed, Charmed, Sleep, Zombie, Turbulence and statuses on every-enemy spells, at most 25%.`,
   `You may memorize up to ${S("【SL + 2】")} Chimerist spells, and an Ultimate spell takes 2 slots. When full, forget one to learn a new one. If you lose a level of this Skill, choose which spells to put aside; they return when you have room.`,
 ];
-// one bullet per facet of the skill (learning, the attribute pair, the learned spell, memory); related effects stay one paragraph
-const SPELL_MIMIC_HTML = `<ul>${SPELL_MIMIC_TEXT.map((l) => `<li><p>${l}</p></li>`).join("")}</ul>`;
+const SPELL_MIMIC_HTML = SPELL_MIMIC_TEXT.map((l) => `<p>${l}</p>`).join("");
 
 async function spellMimicText(out) {
   const list = copies("Spell Mimic");
