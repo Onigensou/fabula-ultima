@@ -110,13 +110,19 @@ const chanceOf = (props, status) => {
     const m = String(r?.condition_formula ?? "").match(/chance\((\d+)\)/i);
     if (m) return Number(m[1]);
   }
+  // the capped rider (mimic-rules riderCap): "50", or "min(25, <monster formula>)" read as its cap
+  for (const r of Object.values(props?.effect_table ?? {})) {
+    if (r?.effect_kind !== "apply_ae" || String(r.ae_template_ref ?? "").trim() !== status) continue;
+    const m = String(r.ae_chance_percent ?? "").trim().match(/^(?:min\(\s*)?(\d+)/);
+    if (m) return Math.min(100, Number(m[1]));
+  }
   return 100;
 };
 export function copyDescription(copyProps, verdict) {
   if (verdict.kind === "profile" && verdict.profile?.text) return `<p>${verdict.profile.text}</p>`;
   const lines = [];
   const statuses = String(verdict.status ?? "").split(" + ").map((s) => s.trim()).filter(Boolean);
-  const pct = chanceOf(copyProps);
+  const pct = chanceOf(copyProps, statuses[0]);
   const inflict = statuses.length
     ? `${pct < 100 ? `${pct}% chance to inflict` : "Inflicts"} ${statuses.map((s) => link("JournalEntry", s)).join(" and ")}.` : "";
   if (copyProps.damage_bonus) {
