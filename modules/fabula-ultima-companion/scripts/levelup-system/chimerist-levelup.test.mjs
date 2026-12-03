@@ -257,10 +257,13 @@ console.log("Forget me Nut: the player picks what goes aside");
   eq("no pick (macro / old client): newest first as before", stashed(c), ["voltstinger"]);
 }
 
-console.log("other Heroics are untouched");
+console.log("repeatable Heroics: Chimeric Mastery and Expanded Party only");
 {
   const { heroicTakes } = await import("./levelup-const.js");
-  eq("Expanded Party at level 2 still fills one slot", heroicTakes("expandedparty", 2), 1);
+  eq("Expanded Party at level 2 fills two (book: up to twice)", heroicTakes("expandedparty", 2), 2);
+  const { choiceSpecFor } = await import("./levelup-choices.js");
+  eq("Expanded Party asks one Species per take", [choiceSpecFor("Expanded Party")?.perLevel, choiceSpecFor("Expanded Party")?.noun], [1, "species"]);
+  eq("another max-level-2 Heroic stays single", heroicTakes("someotherheroic", 2), 1);
   eq("Chimeric Mastery at 2 fills two", heroicTakes("chimericmastery", 2), 2);
 }
 
