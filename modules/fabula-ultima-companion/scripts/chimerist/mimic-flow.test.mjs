@@ -67,5 +67,9 @@ eq("camera: an enemy studying", F.cameraOffers({ ...cam, studierDisposition: -1 
 eq("camera: not a Study", F.cameraOffers({ ...cam, kind: "Spell" }), false);
 eq("camera: sims never stop", F.cameraOffers({ ...cam, sim: true }), false);
 
+const g0 = F.promptText({ learner: "K", creature: { name: "Nox Priest", species: "undead", level: 46 }, spell: { name: "Gravis Alta", props: { cost: "30 MP", damage_bonus: "0" } },
+  verdict: { learnable: true, kind: "profile", tier: "Ultimate", cost: "40 MP", hr: null }, dl: 10, attrs: { attr1: "INS", attr2: "WLP" }, dice: { dA: 8, dB: 8 }, used: 3, cap: 5 });
+eq("no HR + 0 in theirs", g0.theirs, "The Nox Priest's: 30 MP.");
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

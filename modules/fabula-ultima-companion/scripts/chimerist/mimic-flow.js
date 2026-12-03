@@ -59,7 +59,7 @@ const shapeWords = { one: "one creature", multi: "up to three", all: "every enem
 export function promptText(o) {
   const { learner, creature, spell, verdict, dl, attrs, dice, used, cap } = o;
   const p = spell?.props ?? {};
-  const theirs = [String(p.cost ?? "").trim() || "no cost", p.damage_bonus ? `HR + ${p.damage_bonus}` : "", Number(p.check_bonus) ? `check + ${p.check_bonus}` : ""].filter(Boolean).join(" · ");
+  const theirs = [String(p.cost ?? "").trim() || "no cost", Number(p.damage_bonus) ? `HR + ${p.damage_bonus}` : "", Number(p.check_bonus) ? `check + ${p.check_bonus}` : ""].filter(Boolean).join(" · ");
   const yours = [String(verdict.cost ?? "").replace(/ x T/i, " × T"), shapeWords[R.shapeOf(p.skill_target)] ?? "", verdict.hr != null && verdict.hr !== "" ? `HR + ${verdict.hr}${p.type_damage ? ` ${cap1(p.type_damage)}` : ""}` : "", verdict.status || ""].filter(Boolean).join(" · ");
   const full = used + (Number(verdict.slots) || 1) > cap;
   const odds = R.passOdds(dice.dA, dice.dB, dl);
