@@ -130,6 +130,9 @@ export function copyDescription(copyProps, verdict) {
 export function buildLearnedData(actor, sourceItem, verdict, { creature = "", species = "", level = 0, actorUuid = "" } = {}) {
   const data = typeof sourceItem.toObject === "function" ? sourceItem.toObject() : JSON.parse(JSON.stringify(sourceItem));
   delete data._id;
+  // The creature's action as it was: a forget puts the spell back in Seen, and a rest retry learns from this copy.
+  const sourceData = JSON.parse(JSON.stringify(data));
+  if (sourceData.flags?.[MOD]) delete sourceData.flags[MOD][BOOK];
   const props = R.buildCopyProps(data.system?.props ?? {}, verdict, attrPairOf(actor));
   props.skill_tags = `chimerist ${R.speciesKey(species)}`;
   props.description = copyDescription(props, verdict);
@@ -140,7 +143,7 @@ export function buildLearnedData(actor, sourceItem, verdict, { creature = "", sp
   delete data.flags[MOD][R.FLAG];
   data.flags[MOD][R.FLAG] = { learned: {
     key: R.spellKey(sourceItem.name), tier: verdict.tier, slots: verdict.slots, kind: verdict.kind, at: Date.now(),
-    source: { name: sourceItem.name, creature, species: R.speciesKey(species), level: Number(level) || 0, actorUuid, itemId: sourceItem.id ?? sourceItem._id ?? "" },
+    source: { name: sourceItem.name, creature, species: R.speciesKey(species), level: Number(level) || 0, actorUuid, itemId: sourceItem.id ?? sourceItem._id ?? "", data: sourceData },
   } };
   return data;
 }
@@ -159,8 +162,24 @@ export async function markSeen(actor, sourceItem, { creature = "", species = "",
   const key = R.spellKey(sourceItem?.name);
   const book = readBook(actor);
   if (book.seen[key] || bookState(actor).known.some((k) => k.key === key)) return false;
-  book.seen[key] = { name: sourceItem.name, img: sourceItem.img ?? "", creature, species: R.speciesKey(species), level: Number(level) || 0, sourceUuid, dl };
+  // `data`: a copy of the action itself. The creature is usually an unlinked token that is gone after the battle, and
+  // the rest retry (Wave 2) learns from this copy.
+  const data = typeof sourceItem.toObject === "function" ? sourceItem.toObject() : JSON.parse(JSON.stringify(sourceItem));
+  book.seen[key] = { name: sourceItem.name, img: sourceItem.img ?? "", creature, species: R.speciesKey(species), level: Number(level) || 0, sourceUuid, dl, data };
   await setBook(actor, { seen: book.seen });
+  return true;
+}
+
+/** The Seen entries as learnable sources: { key, entry, item } where item is the stored copy (or null for old entries). */
+export function seenSources(actor) {
+  return Object.entries(readBook(actor).seen).map(([key, entry]) => ({ key, entry, item: entry?.data ?? null }));
+}
+
+/** Drop one Seen entry (learned elsewhere, or no longer learnable). */
+export async function unsee(actor, key) {
+  gmOnly();
+  if (!readBook(actor).seen[key]) return false;
+  await actor.update({ [`flags.${MOD}.${BOOK}.seen.-=${key}`]: null });
   return true;
 }
 
@@ -179,7 +198,7 @@ export async function forget(actor, key) {
   if (!item) return false;
   const l = learnedOf(item);
   const book = readBook(actor);
-  book.seen[key] = { name: l.source?.name ?? item.name, img: item.img ?? "", creature: l.source?.creature ?? "", species: l.source?.species ?? "", level: l.source?.level ?? 0, sourceUuid: l.source?.actorUuid ?? "", dl: null };
+  book.seen[key] = { name: l.source?.name ?? item.name, img: item.img ?? "", creature: l.source?.creature ?? "", species: l.source?.species ?? "", level: l.source?.level ?? 0, sourceUuid: l.source?.actorUuid ?? "", dl: null, data: l.source?.data ?? null };
   await actor.deleteEmbeddedDocuments("Item", [item.id]);
   await setBook(actor, { seen: book.seen });
   return true;
@@ -311,7 +330,7 @@ function registerApi() {
   globalThis.FUCompanion = globalThis.FUCompanion ?? {};
   globalThis.FUCompanion.api = globalThis.FUCompanion.api ?? {};
   globalThis.FUCompanion.api.mimic = {
-    rules: R, bookState, canLearn, learn, forget, markSeen, decline, stash, wake, overflowAfter,
+    rules: R, bookState, canLearn, learn, forget, markSeen, seenSources, unsee, decline, stash, wake, overflowAfter,
     attrPairOf, masteryOf, buildLearnedData, copyDescription, learnedOf, setLearnable, audit, reconcile,
   };
 }
