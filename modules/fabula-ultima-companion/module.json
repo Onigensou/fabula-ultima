@@ -2,7 +2,7 @@
   "id": "fabula-ultima-companion",
   "title": "FabulaUltimaCompanion",
   "description": "Adds custom hooks and cool functionality.",
-  "version": "1.0.733",
+  "version": "1.0.734",
   "compatibility": {
     "minimum": "12",
     "verified": "12"
@@ -463,6 +463,7 @@
     "scripts/save-system/save-ui.js",
     "scripts/save-system/save-bootstrap.js",
     "scripts/title-screen/title-constants.js",
+    "scripts/title-screen/title-splash.js",
     "scripts/title-screen/title-socket.js",
     "scripts/title-screen/title-load-ui.js",
     "scripts/title-screen/title-quit-ui.js",
