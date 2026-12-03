@@ -17,6 +17,7 @@ eq("fumble fails even over the DL", F.outcomeOf({ total: 12, isFumble: true, isC
 // ── who casts
 eq("enemy spell", F.castOffers({ kind: "Skill", disposition: -1 }), true);
 eq("enemy attack", F.castOffers({ kind: "Attack", disposition: -1 }), false);
+eq("Spell kind", F.castOffers({ kind: "Spell", disposition: -1 }), true);
 eq("ally creature", F.castOffers({ kind: "Skill", disposition: 1 }), false);
 eq("neutral", F.castOffers({ kind: "Skill", disposition: 0 }), false);
 eq("a PC", F.castOffers({ kind: "Skill", disposition: -1, casterIsCharacter: true }), false);

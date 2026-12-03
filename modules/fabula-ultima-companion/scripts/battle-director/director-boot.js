@@ -57,6 +57,7 @@ import { registerPlayerActionCardHandler } from "./action-card.js";
 import { TurnPicker, registerPlayerTurnPickerHandler } from "./turn-picker.js";
 import { registerPlayerReactionMenuHandler } from "./reaction-menu-player.js";
 import { registerPlayerDieSwapHandler } from "./check-die-swap-picker.js";
+import { registerPlayerMimicHandler } from "../chimerist/mimic-battle.js";
 import { registerPlayerSoulStealHandler } from "./soul-steal-result.js";
 import { registerRemotePickResponder } from "./remote-pick.js";
 import { WeaponModePicker } from "./weapon-mode-picker.js";
@@ -1880,6 +1881,9 @@ Hooks.once("ready", () => {
     // Die-swap picker — spawn the pre-roll Attribute-die swap picker
     // (Psychokinesis et al.) for the acting owner + emit DIE_SWAP_PICKED back.
     registerPlayerDieSwapHandler(getIntentChannel(), _isActiveDirector);
+    // Spell Mimic — the learning prompt in the Chimerist owner's drawer at the
+    // end of RESOLVE; emits MIMIC_ANSWERED back (chimerist/mimic-battle.js).
+    registerPlayerMimicHandler(getIntentChannel(), _isActiveDirector);
     // Soul Steal result — render the broadcast loot-result panel; the action
     // owner gets a working close, spectators see it read-only.
     registerPlayerSoulStealHandler(getIntentChannel(), _isActiveDirector);

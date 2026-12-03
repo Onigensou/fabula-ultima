@@ -35,7 +35,7 @@ export function outcomeOf(roll, dl) {
 /** Does this cast offer a learning chance at all? (the caster side; the learner side is canLearn). */
 export function castOffers({ kind, disposition, casterIsCharacter = false, sim = false, dryRun = false } = {}) {
   if (sim || dryRun) return false;            // simulations never stop for a prompt
-  if (kind !== "Skill") return false;         // attacks, guards, items: never (spells AND opted-in skills ride "Skill")
+  if (kind !== "Skill" && kind !== "Spell") return false;   // attacks, guards, items: never (spells AND opted-in skills ride "Skill")
   if (casterIsCharacter) return false;        // a player character's spell is not a creature's
   return Number(disposition) === -1;          // enemies only (user 2026-12-03: allied creatures do not prompt)
 }
