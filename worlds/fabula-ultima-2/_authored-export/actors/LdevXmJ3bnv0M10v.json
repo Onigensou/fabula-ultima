@@ -405,6 +405,18 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "learnable",
+            "profile": {
+              "cost": "10 MP",
+              "legacy": true,
+              "status": "Sleep",
+              "text": "Inflicts Sleep.",
+              "tier": "Curse"
+            }
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",

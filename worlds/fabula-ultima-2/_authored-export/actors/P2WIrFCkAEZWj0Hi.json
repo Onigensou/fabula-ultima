@@ -291,6 +291,19 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "learnable",
+            "profile": {
+              "cost": "20 MP",
+              "keep": [
+                "mb_chain"
+              ],
+              "text": "The target loses 50 MP and takes damage equal to half the MP lost. If it had less than 50 MP, it takes 50 extra damage. Ignores Affinities.",
+              "tier": "Greater"
+            }
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",

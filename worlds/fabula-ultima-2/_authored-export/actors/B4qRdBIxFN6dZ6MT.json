@@ -823,6 +823,19 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "learnable",
+            "profile": {
+              "cost": "40 MP",
+              "keep": [
+                "cb_breath"
+              ],
+              "text": "Every target rolls <strong>【INS + WLP】</strong> against DL 16 and takes 20 Poison damage. The lower the roll, the more random statuses it suffers: Slow, Dazed, Weak, Shaken, Poisoned, Enraged.",
+              "tier": "Ultimate"
+            }
+          }
         }
       },
       "folder": null,

@@ -117,6 +117,126 @@
           "effect_kind": "play_animation",
           "effect_label": "patho_anim_plant",
           "target_ref": "patho_pool_plant"
+        },
+        "12": {
+          "$deleted": false,
+          "chain_steps": "patho_pool_construct,patho_anim_construct,patho_apply_construct",
+          "effect_kind": "chain",
+          "effect_label": "patho_construct"
+        },
+        "13": {
+          "$deleted": false,
+          "auto_target": "skip",
+          "candidate_source": "hit_action_targets",
+          "effect_kind": "targeting",
+          "effect_label": "patho_pool_construct",
+          "mode": "all",
+          "target_filter": "SPECIES_IS_CONSTRUCT == 1"
+        },
+        "14": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace_same_status",
+          "ae_template_ref": "Poisoned",
+          "effect_kind": "apply_ae",
+          "effect_label": "patho_apply_construct",
+          "target_ref": "patho_pool_construct"
+        },
+        "15": {
+          "$deleted": false,
+          "action_ref": "Pathogenesis",
+          "effect_kind": "play_animation",
+          "effect_label": "patho_anim_construct",
+          "target_ref": "patho_pool_construct"
+        },
+        "16": {
+          "$deleted": false,
+          "chain_steps": "patho_pool_demon,patho_anim_demon,patho_apply_demon",
+          "effect_kind": "chain",
+          "effect_label": "patho_demon"
+        },
+        "17": {
+          "$deleted": false,
+          "auto_target": "skip",
+          "candidate_source": "hit_action_targets",
+          "effect_kind": "targeting",
+          "effect_label": "patho_pool_demon",
+          "mode": "all",
+          "target_filter": "SPECIES_IS_DEMON == 1"
+        },
+        "18": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace_same_status",
+          "ae_template_ref": "Poisoned",
+          "effect_kind": "apply_ae",
+          "effect_label": "patho_apply_demon",
+          "target_ref": "patho_pool_demon"
+        },
+        "19": {
+          "$deleted": false,
+          "action_ref": "Pathogenesis",
+          "effect_kind": "play_animation",
+          "effect_label": "patho_anim_demon",
+          "target_ref": "patho_pool_demon"
+        },
+        "20": {
+          "$deleted": false,
+          "chain_steps": "patho_pool_elemental,patho_anim_elemental,patho_apply_elemental",
+          "effect_kind": "chain",
+          "effect_label": "patho_elemental"
+        },
+        "21": {
+          "$deleted": false,
+          "auto_target": "skip",
+          "candidate_source": "hit_action_targets",
+          "effect_kind": "targeting",
+          "effect_label": "patho_pool_elemental",
+          "mode": "all",
+          "target_filter": "SPECIES_IS_ELEMENTAL == 1"
+        },
+        "22": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace_same_status",
+          "ae_template_ref": "Poisoned",
+          "effect_kind": "apply_ae",
+          "effect_label": "patho_apply_elemental",
+          "target_ref": "patho_pool_elemental"
+        },
+        "23": {
+          "$deleted": false,
+          "action_ref": "Pathogenesis",
+          "effect_kind": "play_animation",
+          "effect_label": "patho_anim_elemental",
+          "target_ref": "patho_pool_elemental"
+        },
+        "24": {
+          "$deleted": false,
+          "chain_steps": "patho_pool_undead,patho_anim_undead,patho_apply_undead",
+          "effect_kind": "chain",
+          "effect_label": "patho_undead"
+        },
+        "25": {
+          "$deleted": false,
+          "auto_target": "skip",
+          "candidate_source": "hit_action_targets",
+          "effect_kind": "targeting",
+          "effect_label": "patho_pool_undead",
+          "mode": "all",
+          "target_filter": "SPECIES_IS_UNDEAD == 1"
+        },
+        "26": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace_same_status",
+          "ae_template_ref": "Poisoned",
+          "effect_kind": "apply_ae",
+          "effect_label": "patho_apply_undead",
+          "target_ref": "patho_pool_undead"
+        },
+        "27": {
+          "$deleted": false,
+          "action_ref": "Pathogenesis",
+          "effect_kind": "play_animation",
+          "effect_label": "patho_anim_undead",
+          "target_ref": "patho_pool_undead"
         }
       },
       "heroic_requirement": "",
@@ -147,6 +267,38 @@
         "2": {
           "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_PLANT == 1",
           "reaction_effect_ref": "patho_plant",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_completes_action"
+        },
+        "3": {
+          "$deleted": false,
+          "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_CONSTRUCT == 1",
+          "reaction_effect_ref": "patho_construct",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_completes_action"
+        },
+        "4": {
+          "$deleted": false,
+          "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_DEMON == 1",
+          "reaction_effect_ref": "patho_demon",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_completes_action"
+        },
+        "5": {
+          "$deleted": false,
+          "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_ELEMENTAL == 1",
+          "reaction_effect_ref": "patho_elemental",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_completes_action"
+        },
+        "6": {
+          "$deleted": false,
+          "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_UNDEAD == 1",
+          "reaction_effect_ref": "patho_undead",
           "reaction_passive_mode": "force",
           "reaction_source": "self",
           "reaction_trigger": "creature_completes_action"

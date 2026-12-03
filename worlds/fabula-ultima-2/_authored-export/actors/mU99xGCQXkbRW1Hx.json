@@ -169,6 +169,11 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "not"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -512,6 +517,19 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "learnable",
+            "profile": {
+              "cost": "10 MP",
+              "legacy": true,
+              "status": "Flying",
+              "support": true,
+              "text": "Target ally gains Flying.",
+              "tier": "Curse"
+            }
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -666,6 +684,19 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "learnable",
+            "profile": {
+              "cost": "10 MP",
+              "legacy": true,
+              "status": "Hidden",
+              "support": true,
+              "text": "Target ally gains Hidden.",
+              "tier": "Curse"
+            }
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",

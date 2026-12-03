@@ -399,6 +399,20 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "learnable",
+            "profile": {
+              "cost": "10 MP",
+              "keep": [
+                "dispel_cleanse"
+              ],
+              "support": true,
+              "text": "Removes one dispellable effect from the target.",
+              "tier": "Standard"
+            }
+          }
         }
       },
       "folder": null,
@@ -476,6 +490,21 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "learnable",
+            "profile": {
+              "cost": "10 MP",
+              "damage": 0,
+              "keep": [
+                "enkindle_chain",
+                "enkindle_fire_bonus"
+              ],
+              "text": "Doubles the target's Burn stacks, then deals <strong>【HR + 10 × Burn stacks】</strong> Fire damage.",
+              "tier": "Standard"
+            }
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",

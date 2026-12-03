@@ -1138,7 +1138,10 @@
           "version": "4.8.4"
         },
         "fabula-ultima-companion": {
-          "animOwnsImpact": true
+          "animOwnsImpact": true,
+          "mimic": {
+            "mode": "not"
+          }
         }
       },
       "folder": null,

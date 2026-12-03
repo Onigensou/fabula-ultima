@@ -204,6 +204,9 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "bookText": "<p>When you see a creature belonging to the <strong>beast, monster</strong> or <strong>plant</strong> Species cast a spell, you may immediately choose to learn that spell as a Chimerist spell of your own: if you do, record the <strong>Species</strong> of the creature you learned it from.</p><p> When you first acquire this Skill, choose <strong>【INS + WLP】</strong>or<strong>【MIG + WLP】</strong>. From now on, your offensive (⚡) Chimerist spells will use the chosen Attributes for the Magic Check, regardless of the Attributes used by the creature you learned the spell from.</p><p> You may have <strong>up to 【SL + 2】 different Chimerist spells</strong> memorized this way. If you want to memorize a new Chimerist spell but are already at your limit, you must forget one of your old spells and replace it with the new spell.</p>"
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -221,7 +224,7 @@
           "class": "Chimerist",
           "cost": "",
           "damage_bonus": "0",
-          "description": "<p>When you see a creature belonging to the <strong>beast, monster</strong> or <strong>plant</strong> Species cast a spell, you may immediately choose to learn that spell as a Chimerist spell of your own: if you do, record the <strong>Species</strong> of the creature you learned it from.</p><p> When you first acquire this Skill, choose <strong>【INS + WLP】</strong>or<strong>【MIG + WLP】</strong>. From now on, your offensive (⚡) Chimerist spells will use the chosen Attributes for the Magic Check, regardless of the Attributes used by the creature you learned the spell from.</p><p> You may have <strong>up to 【SL + 2】 different Chimerist spells</strong> memorized this way. If you want to memorize a new Chimerist spell but are already at your limit, you must forget one of your old spells and replace it with the new spell.</p>",
+          "description": "<p>When you see a <strong>Beast</strong>, <strong>Monster</strong> or <strong>Plant</strong> cast a spell, you may roll <strong>【INS + WLP】</strong> to learn it as a Chimerist spell: DL 10, or 13 / 16 / 19 if the creature is 1 / 10 / 20+ levels above you. On a failure, or if you skip it, the spell is Seen; try again at your next rest, or the next time you see it cast.</p><p>When you first gain this Skill, choose <strong>【INS + WLP】</strong> or <strong>【MIG + WLP】</strong>. Your offensive (⚡) Chimerist spells use it for the Magic Check.</p><p>A learned spell keeps its name, element, targets and one status, but its MP and damage follow its tier. <strong>Lesser</strong>: 5 MP, <strong>【HR + 10】</strong>. <strong>Standard</strong>: 10 MP, <strong>【HR + 15】</strong>, or 10 × T MP for up to three. <strong>Greater</strong>: 20 MP, <strong>【HR + 25】</strong>, or 30 × T MP and <strong>【HR + 35】</strong> for up to three. <strong>Ultimate</strong>: 40 MP, every enemy, <strong>【HR + 20】</strong>. <strong>Curse</strong>: 10 MP, the status only. Statuses on damage spells land at most 50% of the time; Petrify, Paralyzed, Charmed, Sleep, Zombie, Turbulence and statuses on every-enemy spells, at most 25%.</p><p>You may memorize up to <strong>【SL + 2】</strong> Chimerist spells, and an Ultimate spell takes 2 slots. When full, forget one to learn a new one. If you lose a level of this Skill, choose which spells to put aside; they return when you have room.</p>",
           "duration": "",
           "heroic_requirement": "",
           "implementation_note": "Narrative + authoring convention. Learning a spell is a GM/story event (cap: SL + 2 memorised). Author each learned spell as its own Spell doc on the Chimerist (class Chimerist, skill_type Spell; offensive spells use the chosen INS+WLP or MIG+WLP in rolled_atr1/rolled_atr2) and record the source Species in skill_tags as two tags: 'chimerist' plus the species word ('chimerist beast' / 'chimerist monster' / 'chimerist plant'). Pathogenesis reads those tags.",
@@ -869,6 +872,126 @@
               "effect_kind": "play_animation",
               "effect_label": "patho_anim_plant",
               "target_ref": "patho_pool_plant"
+            },
+            "12": {
+              "$deleted": false,
+              "chain_steps": "patho_pool_construct,patho_anim_construct,patho_apply_construct",
+              "effect_kind": "chain",
+              "effect_label": "patho_construct"
+            },
+            "13": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "hit_action_targets",
+              "effect_kind": "targeting",
+              "effect_label": "patho_pool_construct",
+              "mode": "all",
+              "target_filter": "SPECIES_IS_CONSTRUCT == 1"
+            },
+            "14": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_same_status",
+              "ae_template_ref": "Poisoned",
+              "effect_kind": "apply_ae",
+              "effect_label": "patho_apply_construct",
+              "target_ref": "patho_pool_construct"
+            },
+            "15": {
+              "$deleted": false,
+              "action_ref": "Pathogenesis",
+              "effect_kind": "play_animation",
+              "effect_label": "patho_anim_construct",
+              "target_ref": "patho_pool_construct"
+            },
+            "16": {
+              "$deleted": false,
+              "chain_steps": "patho_pool_demon,patho_anim_demon,patho_apply_demon",
+              "effect_kind": "chain",
+              "effect_label": "patho_demon"
+            },
+            "17": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "hit_action_targets",
+              "effect_kind": "targeting",
+              "effect_label": "patho_pool_demon",
+              "mode": "all",
+              "target_filter": "SPECIES_IS_DEMON == 1"
+            },
+            "18": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_same_status",
+              "ae_template_ref": "Poisoned",
+              "effect_kind": "apply_ae",
+              "effect_label": "patho_apply_demon",
+              "target_ref": "patho_pool_demon"
+            },
+            "19": {
+              "$deleted": false,
+              "action_ref": "Pathogenesis",
+              "effect_kind": "play_animation",
+              "effect_label": "patho_anim_demon",
+              "target_ref": "patho_pool_demon"
+            },
+            "20": {
+              "$deleted": false,
+              "chain_steps": "patho_pool_elemental,patho_anim_elemental,patho_apply_elemental",
+              "effect_kind": "chain",
+              "effect_label": "patho_elemental"
+            },
+            "21": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "hit_action_targets",
+              "effect_kind": "targeting",
+              "effect_label": "patho_pool_elemental",
+              "mode": "all",
+              "target_filter": "SPECIES_IS_ELEMENTAL == 1"
+            },
+            "22": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_same_status",
+              "ae_template_ref": "Poisoned",
+              "effect_kind": "apply_ae",
+              "effect_label": "patho_apply_elemental",
+              "target_ref": "patho_pool_elemental"
+            },
+            "23": {
+              "$deleted": false,
+              "action_ref": "Pathogenesis",
+              "effect_kind": "play_animation",
+              "effect_label": "patho_anim_elemental",
+              "target_ref": "patho_pool_elemental"
+            },
+            "24": {
+              "$deleted": false,
+              "chain_steps": "patho_pool_undead,patho_anim_undead,patho_apply_undead",
+              "effect_kind": "chain",
+              "effect_label": "patho_undead"
+            },
+            "25": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "hit_action_targets",
+              "effect_kind": "targeting",
+              "effect_label": "patho_pool_undead",
+              "mode": "all",
+              "target_filter": "SPECIES_IS_UNDEAD == 1"
+            },
+            "26": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_same_status",
+              "ae_template_ref": "Poisoned",
+              "effect_kind": "apply_ae",
+              "effect_label": "patho_apply_undead",
+              "target_ref": "patho_pool_undead"
+            },
+            "27": {
+              "$deleted": false,
+              "action_ref": "Pathogenesis",
+              "effect_kind": "play_animation",
+              "effect_label": "patho_anim_undead",
+              "target_ref": "patho_pool_undead"
             }
           },
           "heroic_requirement": "",
@@ -899,6 +1022,38 @@
             "2": {
               "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_PLANT == 1",
               "reaction_effect_ref": "patho_plant",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_action"
+            },
+            "3": {
+              "$deleted": false,
+              "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_CONSTRUCT == 1",
+              "reaction_effect_ref": "patho_construct",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_action"
+            },
+            "4": {
+              "$deleted": false,
+              "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_DEMON == 1",
+              "reaction_effect_ref": "patho_demon",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_action"
+            },
+            "5": {
+              "$deleted": false,
+              "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_ELEMENTAL == 1",
+              "reaction_effect_ref": "patho_elemental",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_action"
+            },
+            "6": {
+              "$deleted": false,
+              "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_UNDEAD == 1",
+              "reaction_effect_ref": "patho_undead",
               "reaction_passive_mode": "force",
               "reaction_source": "self",
               "reaction_trigger": "creature_completes_action"
