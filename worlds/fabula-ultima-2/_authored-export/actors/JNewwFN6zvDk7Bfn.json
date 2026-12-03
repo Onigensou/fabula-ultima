@@ -271,6 +271,7 @@
       "sort": 100000,
       "system": {
         "props": {
+          "action_weapon_category": "spear",
           "active_effect_config_table": {},
           "animation_damage_timing_offset": "2740",
           "animation_damage_timing_options": "offset",
@@ -424,6 +425,7 @@
       "sort": 100000,
       "system": {
         "props": {
+          "action_weapon_category": "spear",
           "active_effect_config_table": {},
           "animation_damage_timing_offset": "2740",
           "animation_damage_timing_options": "offset",
