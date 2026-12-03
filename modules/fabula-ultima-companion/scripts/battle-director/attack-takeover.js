@@ -138,6 +138,8 @@ export async function impactSpec(item, picks) {
 export async function soloSpec(item, variant = null) {
   const f = item?.flags?.[NS]?.animSolo;
   if (!f?.move) return null;
+  // another family's module-borne moves (Chimerist: Consume, Pathogenesis)
+  if (f.family === "chimerist") return (await import("../chimerist/mimic-anim.js")).soloSpec(f);
   return { script: await scriptFor([f.move], null), variant: JSON.stringify({ solo: f.move, take: variant === "snap" ? 1 : /^\d+$/.test(String(variant ?? "")) ? Number(variant) : Number(f.take ?? 0) }) };
 }
 

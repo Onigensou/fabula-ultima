@@ -837,6 +837,22 @@ export async function playDirectorAnimation({ spec, director, casterTokenUuid, t
 
   director.ctx.animationController = { playing: true, abort };
 
+  // A learned spell (Spell Mimic): the source creature's ghost rises behind the Chimerist first, and fades at the monster
+  // animation's hit (chimerist/mimic-anim.js). Its own start / end carry its own run id: this run's gate never takes them.
+  let echo = null;
+  if (!canFastForwardAnimation()) {
+    try {
+      const su = director.ctx?.actionResult?.skillUuid ?? null;
+      const item = su ? await fromUuid(su).catch(() => null) : null;
+      if (item?.flags?.[ANIM_NS]?.mimic?.learned) {
+        const M = await import("../chimerist/mimic-anim.js");
+        const starting = M.echoStart({ item, casterTokenUuid, targetTokenUuids });
+        echo = await Promise.race([starting, abortPromise.then(() => null)]);
+        if (!echo) starting.then((h) => h?.release?.()).catch(() => {});   // Skip Animation while it rose: let it go at once
+      }
+    } catch (e) { warn("[BD Anim] Spell Mimic echo failed (the spell plays without it)", e); echo = null; }
+  }
+
   let ran = false;
   try {
     const r = await executeAnimationScript({
@@ -857,6 +873,7 @@ export async function playDirectorAnimation({ spec, director, casterTokenUuid, t
     warn("[BD Anim] playDirectorAnimation threw", e);
   } finally {
     director.ctx.animationController = null;
+    try { echo?.release?.(); } catch (e) { warn("[BD Anim] Spell Mimic echo release threw", e); }
     // The gate has resolved: what the script reported by now is this action's
     // staggered impact plan. Nothing played (fast-forward) or Skip Animation =
     // present every target at once, as before.
@@ -1005,25 +1022,40 @@ export async function playCarrierAnimation({ item, casterTokenUuid, targetTokenU
       own ? p.animation_damage_timing_offset : f.animationOffset,
     );
     if (!spec.hasScript) return { played: false, reason: "no-script" };
+    return await playScriptNoGate({ script: spec.script, casterTokenUuid, targetTokenUuids, variant, extra: { amount: amount ?? null } });
+  } catch (e) {
+    warn("[BD Anim] playCarrierAnimation threw", e);
+    return { played: false, reason: "error" };
+  }
+}
+
+// ── A cosmetic play with no gate (carrier animations, the Chimerist's moves) ──
+// No gate and no canvas-selection bridge: it plays alongside an action (or
+// between its steps), so it must not touch the GM's selection / targets or
+// wait on (or fire into) a damage gate. The scripts read their caster from the
+// payload; __PAYLOAD is set only for the synchronous start of the call (where
+// the outer script reads it), then put back. Resolves when the script does.
+//   animRunId: the play's own run id (anim-run-scope.js): a script that copies it
+//   onto its oni:animationStart / End is never taken for another run's.
+//   extra: more payload fields (a carrier's amount, a Chimerist play's mimicCfg).
+export async function playScriptNoGate({ script, casterTokenUuid, targetTokenUuids = [], variant = null, animRunId = null, extra = {}, stageCapMs = CARRIER_STAGE_CAP_MS } = {}) {
+  try {
+    if (!script || !casterTokenUuid) return { played: false, reason: "no-script" };
     if (canFastForwardAnimation()) return { played: false, reason: "hidden" };
-    // No gate and no canvas-selection bridge: it plays alongside the attacker's
-    // own animation tail, so it must not touch the GM's selection / targets or
-    // wait on (or fire into) a damage gate. The scripts read their caster from
-    // the payload; __PAYLOAD is set only for the synchronous start of the call
-    // (where the outer script reads it), then put back.
-    const fn = compileScript(spec.script);
-    // It has to land WITH the BLOCK float, so staging gets a short head start
+    const fn = compileScript(script);
+    // A carrier has to land WITH the BLOCK float, so staging gets a short head start
     // only (the full cap is seconds); a cold client catches up in the shot's own load.
-    const staged = await Promise.race([waitStaged(stageScript(spec.script)), new Promise((r) => setTimeout(() => r({ capped: true }), CARRIER_STAGE_CAP_MS))]);
-    if (staged?.capped || staged?.timedOut) log("[BD Anim] carrier animation: playing before every client acked staging");
+    const staged = await Promise.race([waitStaged(stageScript(script)), new Promise((r) => setTimeout(() => r({ capped: true }), stageCapMs))]);
+    if (staged?.capped || staged?.timedOut) log("[BD Anim] cosmetic animation: playing before every client acked staging");
     const tUuids = Array.isArray(targetTokenUuids) ? targetTokenUuids.filter(Boolean) : [];
     const tTokens = tUuids.map((u) => canvas?.tokens?.get?.(String(u).split(".Token.").pop()) ?? null).filter(Boolean);
     const payload = {
+      ...extra,
       sourceTokenUuid: casterTokenUuid, casterTokenUuid,
       targetTokenUuids: tUuids, targetTokenIds: tUuids,
       targets: tUuids.map((u) => ({ tokenUuid: u, tokenId: String(u).split(".Token.").pop() })),
-      animationScriptRaw: spec.script, outcomes: null, strikes: null,
-      variant: variant ?? null, amount: amount ?? null,
+      animationScriptRaw: script, outcomes: null, strikes: null,
+      variant: variant ?? null, animRunId: animRunId ?? null,
     };
     const prevPayload = globalThis.__PAYLOAD, prevTargets = globalThis.__TARGETS;
     globalThis.__PAYLOAD = payload; globalThis.__TARGETS = tTokens;
@@ -1033,7 +1065,7 @@ export async function playCarrierAnimation({ item, casterTokenUuid, targetTokenU
     if (result && typeof result.then === "function") await result;
     return { played: true };
   } catch (e) {
-    warn("[BD Anim] playCarrierAnimation threw", e);
+    warn("[BD Anim] playScriptNoGate threw", e);
     return { played: false, reason: "error" };
   }
 }

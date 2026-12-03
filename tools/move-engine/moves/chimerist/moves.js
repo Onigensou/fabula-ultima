@@ -35,11 +35,15 @@ function sigil(c, x, y, s, kind, rgb, a = 1) { c.save(); c.translate(x, y); c.st
   c.restore(); }
 function sigilFlash(pt, s, kind, rgb, ms = 900) { addP("hit", { x: pt.x, y: pt.y, life: ms, draw: (c, p, u) => { const k = u < .15 ? u / .15 : 1 - (u - .15) / .85; glow(c, p.x, p.y, s * 1.1, rgb, .45 * k); sigil(c, p.x, p.y - u * s * .3, s * (1 + u * .25), kind, "255,255,255", k); sigil(c, p.x, p.y - u * s * .3, s * (1.08 + u * .25), kind, rgb, k * .7); } }); }
 // motes of the spell's essence drawn from a point into the Chimerist along curved paths
-function essence(from, to, rgb, n, ms, s = 1) { for (let i = 0; i < n; i++) { const d = rnd(0, ms * .45); setTimeout(() => homing("hit", { x: from.x + rnd(-40, 40) * s, y: from.y + rnd(-30, 30) * s }, to, rgb, { ms: ms * .55, arc: 140 * s, r: rnd(3, 5.5) * s }), d); } }
+// (staggered on the beat clock, wait(), not setTimeout: the game's dry run only records what the clock schedules)
+function essence(from, to, rgb, n, ms, s = 1) { for (let i = 0; i < n; i++) { const d = rnd(0, ms * .45); wait(d).then(() => homing("hit", { x: from.x + rnd(-40, 40) * s, y: from.y + rnd(-30, 30) * s }, to, rgb, { ms: ms * .55, arc: 140 * s, r: rnd(3, 5.5) * s })).catch(() => {}); } }
 // the chimeric echo: a ghost of the source creature rising behind the caster, facing the foes; returns the sprite
+// Facing (round 3 note, fixed in the port): the ghost faces where the CASTER faces. Its art faces src.nativeDir unflipped
+// (-1 = left, the battlers' convention, like oni.timeline's nativeDir), so flip = face(a) × nativeDir. The page had
+// src.baseFlip × a.baseFlip, the monster's own enemy-side flip: it turned the ghost away from the foes.
 function echoOf(src, a, { scale = 1, rgb = "232,170,80", behind = .55, opacity = .7 } = {}) {
   const x = OX(a) - face(a) * wid(a) * behind, y = OY(a) - (a.lift || 0) + 6, h = hgt(a) * 1.05 * scale;
-  const e = sprite(M.sprites[src.id] || src.src, $("factors"), { x, y, h, flip: -src.baseFlip * a.baseFlip * -1, opacity: 0, z: Math.round(OY(a)) - 2,
+  const e = sprite(M.sprites[src.id] || src.src, $("factors"), { x, y, h, flip: face(a) * (src.nativeDir || -1), opacity: 0, z: Math.round(OY(a)) - 2,
     filter: `brightness(1.6) sepia(1) saturate(4) hue-rotate(${rgbHue(rgb)}deg) drop-shadow(0 0 12px rgba(${rgb},.9))`, blend: "screen" });
   e.set({ oy: 30 }); tween(380, EASE.out, (t) => e.set({ opacity: opacity * t, oy: 30 * (1 - t) })).catch(() => {});
   return e; }
@@ -132,7 +136,7 @@ def("consume", { boss: "cls", who: "keren", foes: "hound2", name: "Consume", ico
   beats: [
     { name: "Stand-in · the spell hits", note: "not part of the animation", run: async (C) => { for (const t of foeList()) { hurt(t, "#ff8a4a").catch(() => {}); gameNum(t, 22, { element: "fire" }); } await wait(600); } },
     { name: "Threads", note: "mana drawn out of each damaged creature", run: async (C) => { const a = WA(), h = hand(a); sfx("absorb1", .45);
-      for (const t of foeList()) for (let i = 0; i < tv(C, "threads"); i++) setTimeout(() => homing("hit", center(t), h, "90,170,255", { ms: tv(C, "pull"), arc: 90, r: 4 }), i * 70);
+      for (const t of foeList()) for (let i = 0; i < tv(C, "threads"); i++) wait(i * 70).then(() => homing("hit", center(t), h, "90,170,255", { ms: tv(C, "pull"), arc: 90, r: 4 })).catch(() => {});
       await wait(tv(C, "pull") + 120); } },
     { name: "Into the hand", gate: true, note: "a small blue flare; +MP (game)", run: async (C) => { const a = WA(); markGate(); sfx("heal2", .3); flashActor(a, "#7fc4ff", 320).catch(() => {});
       ring(hand(a), { rgb: "90,170,255", r0: 6, r1: 46 * a.s, ms: 380, sy: 1, w: 3, layer: "hit", s: 1 }); gameNum(a, tv(C, "mp"), { kind: "gain", resource: "mp" }); await wait(tv(C, "tail")); } },

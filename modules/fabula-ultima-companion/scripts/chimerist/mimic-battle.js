@@ -19,6 +19,7 @@ import * as F from "./mimic-flow.js";
 import { bookState, canLearn, learn, markSeen, decline } from "./mimic-grimoire.js";
 import { runMimicSession } from "./mimic-drawer.js";
 import { onRest } from "./mimic-rest.js";
+import * as Anim from "./mimic-anim.js";
 
 const MOD = "fabula-ultima-companion";
 const TAG = "[FU Mimic]";
@@ -89,8 +90,11 @@ export async function ask(spec, actor) {
   } finally { stopGone(); stopWait(); }
 }
 
-/** Put the answer into the book (GM). Returns what happened, for the log and the tests. */
-export async function apply({ actor, item, creature, spec, answer, combatId }) {
+/**
+ * Put the answer into the book (GM). Returns what happened, for the log and the tests.
+ * announce: false = the caller says "learned" in the System Message itself (after the learn animation, as on the mockup).
+ */
+export async function apply({ actor, item, creature, spec, answer, combatId, announce = true }) {
   const seenOpts = { creature: creature.creature, species: creature.species, level: creature.level, sourceUuid: creature.actorUuid, dl: spec.dl };
   const keepSeen = async () => {
     await markSeen(actor, item, seenOpts);
@@ -106,8 +110,11 @@ export async function apply({ actor, item, creature, spec, answer, combatId }) {
     await keepSeen();
     return `refused:${res.reason}`;
   }
-  try { globalThis.FU?.SystemMessage?.broadcast?.(F.learnedLine(actor.name, item.name, spec.skillType)); } catch (e) { warn(`${TAG} System Message`, e); }
+  if (announce) announceLearned(actor, item, spec);
   return "learned";
+}
+function announceLearned(actor, item, spec) {
+  try { globalThis.FU?.SystemMessage?.broadcast?.(F.learnedLine(actor.name, item.name, spec.skillType)); } catch (e) { warn(`${TAG} System Message`, e); }
 }
 
 /** The candidates in this battle: party combatants that have Spell Mimic. */
@@ -120,7 +127,7 @@ function learnerCandidates(director, item, creature, combatId) {
     if (seen.has(actor.uuid)) continue;
     seen.add(actor.uuid);
     if (bookState(actor).sl < 1) continue;
-    out.push({ id: actor.id, name: actor.name, actor, ko: isDownCombatant(c), check: canLearn(actor, item, { ...creature, combatId }) });
+    out.push({ id: actor.id, name: actor.name, actor, tokenUuid: c.tokenDoc?.uuid ?? null, ko: isDownCombatant(c), check: canLearn(actor, item, { ...creature, combatId }) });
   }
   return F.learnersOf(out);
 }
@@ -149,13 +156,26 @@ export async function afterResolve(director, ar) {
     const creature = { creature: game.actors?.get(caster.id)?.name ?? caster.name, species: cp.species ?? "", level: Number(cp.level) || 0, actorUuid: caster.uuid };
     const combatId = director?.combatId ?? game.combat?.id ?? null;
     const learners = learnerCandidates(director, item, creature, combatId);
+    // the learn animation's essence also comes from the caster's side (the mockup's other foes)
+    const sideOf = (director?.dCombat?.combatants ?? []).find((c) => c?.tokenDoc?.uuid === tokenUuid)?.side ?? null;
+    const others = (director?.dCombat?.combatants ?? []).filter((c) => c?.tokenDoc?.uuid && c.tokenDoc.uuid !== tokenUuid && sideOf && c.side === sideOf && !isDownCombatant(c))
+      .map((c) => c.tokenDoc.uuid);
     for (const l of learners) {
       // re-check: an earlier learner's answer can't change this one's book, but a player may have learned it elsewhere
       const check = canLearn(l.actor, item, { ...creature, combatId });
       if (!check.ok) continue;
       const spec = buildSpec({ actor: l.actor, item, creature, check, combatId });
-      const answer = await ask(spec, l.actor);
-      const what = await apply({ actor: l.actor, item, creature, spec, answer, combatId });
+      // Wave 3: her eye catches the spell as the prompt opens; the answer plays the learn (or its slip / Not now)
+      const look = Anim.eye({ casterTokenUuid: l.tokenUuid, sourceTokenUuid: tokenUuid, species: creature.species });
+      let answer = null, what = "skipped";
+      try {
+        answer = await ask(spec, l.actor);
+        what = await apply({ actor: l.actor, item, creature, spec, answer, combatId, announce: false });
+      } finally {
+        await Anim.answer(look, { outcome: what === "learned" ? "pass" : what === "failed" ? "fail" : "skip",
+          forgot: what === "learned" && (answer?.forgetKeys?.length ?? 0) > 0, element: item.system?.props?.type_damage, otherFoeTokenUuids: others });
+      }
+      if (what === "learned") announceLearned(l.actor, item, spec);
       log(`${TAG} ${l.actor.name} · ${item.name}: ${what}${answer?.quiet ? " (no more reminders this battle)" : ""}`);
     }
   } catch (e) {
