@@ -14,7 +14,7 @@ import { watchGone, trackWait } from "../battle-director/player-presence.js";
 import { tabAlert, tabAlertClear } from "../battle-director/tab-alert.js";
 import { notePlateAnswered } from "../battle-director/director-player-hud.js";
 import { SimMode } from "../battle-director/sim/sim-mode.js";
-import { isDownCombatant } from "../massive-keyword.js";
+import { isDownCombatant } from "../battle-director/massive-keyword.js";
 import * as F from "./mimic-flow.js";
 import { bookState, canLearn, learn, markSeen, decline } from "./mimic-grimoire.js";
 import { runMimicSession } from "./mimic-drawer.js";
