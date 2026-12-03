@@ -155,6 +155,8 @@ export const spellKey = (name) => String(name ?? "").toLowerCase().normalize("NF
  * @param {object} verdict      classify()'s result (learnable)
  * @param {{ attr1: string, attr2: string, description: string }} opts
  */
+const RIDER_TARGETS = new Set(["hit_action_targets", "action_targets"]);
+
 /** A hand profile's kept labels plus everything they reach: chain steps and labels used as a target pool. */
 export function keptClosure(effectTable, keep = []) {
   const rows = live(effectTable);
@@ -182,7 +184,12 @@ export function buildCopyProps(sourceProps, verdict, { attr1 = "INS", attr2 = "W
   for (const [k, r] of live(src.effect_table)) {
     const lbl = String(r.effect_label ?? "").trim();
     const rider = r.effect_kind === "apply_ae" && keepStatus.has(String(r.ae_template_ref ?? "").trim());
-    if ((rider || handKept.has(lbl)) && !keptLabels.has(r.effect_label)) { effects[k] = r; keptLabels.add(r.effect_label); }
+    if (!(rider || handKept.has(lbl)) || keptLabels.has(r.effect_label)) continue;
+    // A kept rider lands on what the learned spell hits: the copy rolls its own Check against MDEF and carries no save
+    // row or pool row of the monster's, so "save_failed_targets" / a dropped pool would leave it with no one to hit
+    // (wave 4 fix: Charm, Stone Gaze, Zombie Plague, Bile Spew, Terror Gaze, Blazing Tether). Hand-kept rows keep theirs.
+    effects[k] = rider && !handKept.has(lbl) && !RIDER_TARGETS.has(String(r.target_ref ?? "").trim()) ? { ...r, target_ref: "hit_action_targets" } : r;
+    keptLabels.add(r.effect_label);
   }
   const reactions = {};
   for (const [k, r] of live(src.reaction_config_table)) {

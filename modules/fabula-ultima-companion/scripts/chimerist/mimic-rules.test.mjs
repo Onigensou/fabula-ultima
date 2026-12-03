@@ -123,5 +123,19 @@ if (fs.existsSync(EXPORT)) {
   eq("no profile: legacy table dropped as before", Object.keys(plain.active_effect_config_table).length, 0);
 }
 
+// ── wave 4 fix: a rider aimed at a save pool lands on the hit targets
+{
+  const charm = { name: "Charm", system: { props: { skill_type: "Spell", cost: "10 MP", skill_target: "One Enemy",
+    effect_table: { 0: { effect_kind: "save_check", effect_label: "ch_save" }, 1: { effect_kind: "apply_ae", effect_label: "ch_apply", ae_template_ref: "Charmed", target_ref: "save_failed_targets" } } } } };
+  const v = R.classify(charm, "DEMON");
+  const c = R.buildCopyProps(charm.system.props, v, {});
+  eq("Charm: Curse, rider only", [v.kind, v.status, Object.values(c.effect_table).length], ["status", "Charmed", 1]);
+  eq("Charm: lands on hit targets", Object.values(c.effect_table)[0].target_ref, "hit_action_targets");
+  eq("source untouched", charm.system.props.effect_table[1].target_ref, "save_failed_targets");
+  const hit = { name: "Lux Finis", system: { props: { skill_type: "Spell", cost: "30 x T MP", skill_target: "Up to three creatures", damage_bonus: "62", type_damage: "light",
+    effect_table: { 0: { effect_kind: "apply_ae", effect_label: "lf", ae_template_ref: "Blind", target_ref: "hit_action_targets" } } } } };
+  eq("a hit-target rider is unchanged", Object.values(R.buildCopyProps(hit.system.props, R.classify(hit, "UNDEAD"), {}).effect_table)[0].target_ref, "hit_action_targets");
+}
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
