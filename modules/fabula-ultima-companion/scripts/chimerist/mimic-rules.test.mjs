@@ -137,5 +137,42 @@ if (fs.existsSync(EXPORT)) {
   eq("a hit-target rider is unchanged", Object.values(R.buildCopyProps(hit.system.props, R.classify(hit, "UNDEAD"), {}).effect_table)[0].target_ref, "hit_action_targets");
 }
 
+// ── wave 4 review (user 12-03): rider caps, profile slots, spared ranks
+{
+  eq("cap: damage spell 50", R.riderCap({ tier: "Greater", shape: "one", status: "Disarmed" }), 50);
+  eq("cap: hard control 25", R.riderCap({ tier: "Standard", shape: "one", status: "Paralyzed" }), 25);
+  eq("cap: every enemy 25", R.riderCap({ tier: "Ultimate", shape: "all", status: "Wet" }), 25);
+  eq("cap: one-target Curse none", R.riderCap({ tier: "Curse", shape: "one", status: "Charmed" }), null);
+  eq("cap: several-target Curse hard 25", R.riderCap({ tier: "Curse", shape: "all", status: "Petrify" }), 25);
+  eq("cap: ally spell none", R.riderCap({ tier: "Curse", shape: "one", status: "Flying", support: true }), null);
+  eq("chance blank → cap", R.capChance("", 25), "25");
+  eq("chance number min", [R.capChance("80", 50), R.capChance("30", 50)], ["50", "30"]);
+  eq("chance formula wrapped", R.capChance("min(75, 25 + CUR_MP)", 25), "min(25, min(75, 25 + CUR_MP))");
+  const spin = { name: "Rock Spin", system: { props: { skill_type: "Spell", cost: "-", skill_target: "All Enemies", damage_bonus: "25", type_damage: "earth",
+    effect_table: { 0: { effect_kind: "apply_ae", effect_label: "rider_0", ae_template_ref: "Petrify", ae_chance_percent: "100", target_ref: "hit_action_targets" } } } } };
+  eq("Rock Spin rider 25%", Object.values(R.buildCopyProps(spin.system.props, R.classify(spin, "BEAST"), {}).effect_table)[0].ae_chance_percent, "25");
+  const breath = { name: "Flame Breath", system: { props: { skill_type: "Spell", cost: "30 MP", skill_target: "Up to three creature", damage_bonus: "45", type_damage: "fire",
+    effect_table: { 0: { effect_kind: "apply_ae", effect_label: "b", ae_template_ref: "Burn", target_ref: "hit_action_targets" } } } } };
+  eq("Flame Breath rider 50%", Object.values(R.buildCopyProps(breath.system.props, R.classify(breath, "BEAST"), {}).effect_table)[0].ae_chance_percent, "50");
+  const lux = { name: "Lux Finis", system: { props: { skill_type: "Spell", cost: "30 x T MP", skill_target: "Up to three creatures", damage_bonus: "62", type_damage: "light",
+    effect_table: { 0: { effect_kind: "apply_ae", effect_label: "lf", ae_template_ref: "Blind", condition_formula: "CRIT == 1", target_ref: "hit_action_targets" } } } } };
+  eq("critical-only rider untouched", Object.values(R.buildCopyProps(lux.system.props, R.classify(lux, "UNDEAD"), {}).effect_table)[0].ae_chance_percent, undefined);
+  const charm = { name: "Charm", system: { props: { skill_type: "Spell", cost: "10 MP", skill_target: "One Enemy",
+    effect_table: { 0: { effect_kind: "apply_ae", effect_label: "c", ae_template_ref: "Charmed", target_ref: "action_targets" } } } } };
+  eq("one-target Curse keeps its chance", Object.values(R.buildCopyProps(charm.system.props, R.classify(charm, "DEMON"), {}).effect_table)[0].ae_chance_percent, undefined);
+  const gaze = { name: "Death Gaze", flags: { "fabula-ultima-companion": { mimic: { profile: { tier: "Greater", cost: "40 MP", damage: null, keep: ["dg_gaze"], slots: 2 } } } },
+    system: { props: { skill_type: "Spell", skill_target: "One Enemy" } } };
+  eq("Death Gaze takes 2 slots", R.classify(gaze, "MONSTER").slots, 2);
+  const gravis = { name: "Gravis Alta", flags: { "fabula-ultima-companion": { mimic: { profile: { tier: "Ultimate", cost: "40 MP", keep: ["gv_dmg"], spare: ["champion"] } } } },
+    system: { props: { skill_type: "Spell", skill_target: "All Enemies", effect_table: { 0: { effect_kind: "deal_damage", effect_label: "gv_dmg", damage_amount: "floor(CUR_HP * 0.5)", target_ref: "action_targets" } } } } };
+  const gc = R.buildCopyProps(gravis.system.props, R.classify(gravis, "UNDEAD"), {});
+  eq("Gravis spares champions", Object.values(gc.effect_table)[0].damage_amount, "(floor(CUR_HP * 0.5)) * (1 - RANK_IS_CHAMPION)");
+  eq("Gravis source untouched", gravis.system.props.effect_table[0].damage_amount, "floor(CUR_HP * 0.5)");
+  const turb = { name: "Turbulence Wind", flags: { "fabula-ultima-companion": { mimic: { profile: { tier: "Curse", cost: "10 x T MP", status: "Turbulence", legacy: true } } } },
+    system: { props: { skill_type: "Spell", skill_target: "All Enemies", active_effect_config_table: { 0: { active_effect_id: "x", active_effect_percent: "100" } } } } };
+  eq("legacy Turbulence capped 25", R.buildCopyProps(turb.system.props, R.classify(turb, "BEAST"), {}).active_effect_config_table[0].active_effect_percent, "25");
+  eq("legacy source untouched", turb.system.props.active_effect_config_table[0].active_effect_percent, "100");
+}
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
