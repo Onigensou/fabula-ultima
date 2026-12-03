@@ -365,6 +365,44 @@ function forgetView(host, spec) {
   });
 }
 
+// ── Camera Obscura: pick one of the studied enemy's spells (no check) ──────
+/**
+ * The Study already rolled 13+, so there is no learning check (decided 12-03): the player picks one spell, or none,
+ * then the forget pick when memory is full. Same drawer, same list view as the forget pick.
+ */
+async function runCameraSession(host, spec, { signal, isCancelled, setCurrent }) {
+  const items = (spec.choices ?? []).map((c) => ({
+    primary: c.spellName, secondary: c.line, ...(c.spellImg ? { imageUrl: c.spellImg } : { fallbackIcon: "📖" }),
+    value: c.key, cardHtml: c.card,
+  }));
+  signal?.({ step: "camera" });
+  const cur = pickDocked(host, {
+    title: "Camera Obscura", crumb: "Spell Mimic · Camera Obscura",
+    subtitle: `Study ${spec.total}: learn one of the ${spec.creature}'s spells. No check needed.`,
+    confirmLabel: "Learn", cancelLabel: "Not now", groups: [{ items }],
+  });
+  setCurrent(cur);
+  const key = await cur.promise;
+  const choice = (spec.choices ?? []).find((c) => c.key === key);
+  if (isCancelled() || !choice) { signal?.({ step: "done", pick: "skip" }); return { pick: "skip", quiet: false }; }
+  let forgetKeys = [];
+  if (choice.needSlots > 0) {
+    const sub = { ...spec, needSlots: choice.needSlots };
+    const slotsOf = (k) => Number((spec.known ?? []).find((x) => x.key === k)?.slots) || 1;
+    signal?.({ step: "forget" });
+    for (;;) {
+      const fv = forgetView(host, sub);
+      setCurrent(fv);
+      const keys = await fv.promise;
+      if (isCancelled() || !keys) { signal?.({ step: "done", pick: "skip" }); return { pick: "skip", quiet: false }; }
+      if (keys.reduce((n, k) => n + slotsOf(k), 0) >= choice.needSlots) { forgetKeys = keys; break; }
+      ui.notifications?.warn(`Pick spells worth ${choice.needSlots} slots.`);
+    }
+  }
+  signal?.({ step: "done", pick: "learn", learned: true });
+  return { pick: "learn", quiet: false, choiceKey: choice.key, forgetKeys, roll: { pass: true, camera: true } };
+}
+
 // ── the whole session on the answering client ──────────────────────────────
 /**
  * @param {object} spec  built by mimic-battle.js (JSON-safe: it crosses the socket)
@@ -380,6 +418,9 @@ export async function runMimicSession(spec, { signal = null, externalCancel = nu
   externalCancel?.then?.(() => { cancelled = true; current?.cancel?.(); current?.cleanup?.(); });
   try {
     sfx("cursor", 0.3);
+    if (spec.mode === "camera") {
+      return await runCameraSession(host, spec, { signal, isCancelled: () => cancelled, setCurrent: (c) => { current = c; } });
+    }
     current = promptView(host, spec, signal);
     const { pick, quiet } = await current.promise;
     if (cancelled || pick !== "learn" || !actor) { signal?.({ step: "done", pick: "skip", quiet }); return { pick: "skip", quiet }; }

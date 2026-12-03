@@ -55,5 +55,21 @@ eq("result crit", F.resultLine({ pass: true, crit: true, fumble: false }, 14, 19
 eq("system line spell", F.learnedLine("Keren", "Flame Breath", "Spell"), "Keren learns the {w:Flame Breath} Spell!");
 eq("system line skill", F.learnedLine("Keren", "Volt Stinger", "Active"), "Keren learns the {w:Volt Stinger} Skill!");
 
+// ── Camera Obscura (decided 12-03: Study 13+, no extra check, Species limits kept by canLearn)
+const cam = { kind: "Study", total: 13, hasCamera: true, sl: 1, targetDisposition: -1, studierDisposition: 1 };
+eq("camera: Study 13 on an enemy", F.cameraOffers(cam), true);
+eq("camera: 12 is not enough", F.cameraOffers({ ...cam, total: 12 }), false);
+eq("camera: a fumble never", F.cameraOffers({ ...cam, total: 20, isFumble: true }), false);
+eq("camera: not equipped", F.cameraOffers({ ...cam, hasCamera: false }), false);
+eq("camera: no Spell Mimic", F.cameraOffers({ ...cam, sl: 0 }), false);
+eq("camera: studying an ally", F.cameraOffers({ ...cam, targetDisposition: 1 }), false);
+eq("camera: an enemy studying", F.cameraOffers({ ...cam, studierDisposition: -1 }), false);
+eq("camera: not a Study", F.cameraOffers({ ...cam, kind: "Spell" }), false);
+eq("camera: sims never stop", F.cameraOffers({ ...cam, sim: true }), false);
+
+const g0 = F.promptText({ learner: "K", creature: { name: "Nox Priest", species: "undead", level: 46 }, spell: { name: "Gravis Alta", props: { cost: "30 MP", damage_bonus: "0" } },
+  verdict: { learnable: true, kind: "profile", tier: "Ultimate", cost: "40 MP", hr: null }, dl: 10, attrs: { attr1: "INS", attr2: "WLP" }, dice: { dA: 8, dB: 8 }, used: 3, cap: 5 });
+eq("no HR + 0 in theirs", g0.theirs, "The Nox Priest's: 30 MP.");
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

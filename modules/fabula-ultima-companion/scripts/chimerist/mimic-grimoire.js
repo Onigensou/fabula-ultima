@@ -25,6 +25,7 @@
 
 import * as R from "./mimic-rules.js";
 import { onSkillChange } from "../levelup-system/levelup-hooks.js";
+import { lastTakePicks } from "../levelup-system/levelup-choices.js";
 
 const MOD = R.MODULE_ID;
 const BOOK = "mimicBook";
@@ -109,13 +110,19 @@ const chanceOf = (props, status) => {
     const m = String(r?.condition_formula ?? "").match(/chance\((\d+)\)/i);
     if (m) return Number(m[1]);
   }
+  // the capped rider (mimic-rules riderCap): "50", or "min(25, <monster formula>)" read as its cap
+  for (const r of Object.values(props?.effect_table ?? {})) {
+    if (r?.effect_kind !== "apply_ae" || String(r.ae_template_ref ?? "").trim() !== status) continue;
+    const m = String(r.ae_chance_percent ?? "").trim().match(/^(?:min\(\s*)?(\d+)/);
+    if (m) return Math.min(100, Number(m[1]));
+  }
   return 100;
 };
 export function copyDescription(copyProps, verdict) {
   if (verdict.kind === "profile" && verdict.profile?.text) return `<p>${verdict.profile.text}</p>`;
   const lines = [];
   const statuses = String(verdict.status ?? "").split(" + ").map((s) => s.trim()).filter(Boolean);
-  const pct = chanceOf(copyProps);
+  const pct = chanceOf(copyProps, statuses[0]);
   const inflict = statuses.length
     ? `${pct < 100 ? `${pct}% chance to inflict` : "Inflicts"} ${statuses.map((s) => link("JournalEntry", s)).join(" and ")}.` : "";
   if (copyProps.damage_bonus) {
@@ -137,7 +144,9 @@ export function buildLearnedData(actor, sourceItem, verdict, { creature = "", sp
   props.skill_tags = `chimerist ${R.speciesKey(species)}`;
   props.description = copyDescription(props, verdict);
   data.system = { ...(data.system ?? {}), props, uniqueId: "" };
-  data.effects = [];   // a monster item's own effects (passives, legacy copies) are not part of the spell
+  // a monster item's own effects (passives, legacy copies) are not part of the spell, unless a hand profile keeps its
+  // legacy on-hit table (Sleep, Float, Invisibility: the effect it copies lives on the item)
+  if (!(verdict.kind === "profile" && verdict.profile?.legacy === true)) data.effects = [];
   data.flags = { ...(data.flags ?? {}) };
   data.flags[MOD] = { ...(data.flags[MOD] ?? {}) };
   delete data.flags[MOD][R.FLAG];
@@ -268,19 +277,57 @@ export function overflowAfter(actor, { sl, masteryCount, masterySpecies }) {
 }
 
 /**
+ * What a staged level-up change would leave too little room for, so the window can ask which spells to put aside
+ * (the player picks; user 12-03). Read-only, runs on the player's client.
+ * @param {{ mimicRefunds?: number, masteryUnlearns?: number }} change  staged Spell Mimic refunds / Chimeric Mastery takes given back
+ * @returns {null | { over: number, cap: number, locked: {key,name}[], pool: {key,name,img,tier,slots,creature}[] }}
+ *   null = nothing to ask: everything fits, or Spell Mimic drops to 0 and every spell goes aside anyway.
+ */
+export function asideNeeded(actor, { mimicRefunds = 0, masteryUnlearns = 0 } = {}) {
+  const st = bookState(actor);
+  if (!st.known.length) return null;
+  const sl = Math.max(0, st.sl - (Number(mimicRefunds) || 0));
+  if (sl <= 0) return null;
+  let count = st.mastery.count, species = [...st.mastery.species];
+  const cm = skillOf(actor, SKILL.MASTERY);
+  if (cm && masteryUnlearns > 0) {
+    const after = Math.max(0, levelOf(cm) - masteryUnlearns);
+    if (after === 0) { count = 0; species = []; }
+    else {
+      const back = new Set(lastTakePicks(cm, 2 * masteryUnlearns).map((p) => R.speciesKey(p.label ?? p.key)));
+      species = species.filter((k) => !back.has(R.speciesKey(k)));
+      count = after;
+    }
+  }
+  const o = overflowAfter(actor, { sl, masteryCount: count, masterySpecies: species });
+  if (o.overSlots <= 0) return null;
+  const lockedSet = new Set(o.locked);
+  return {
+    over: o.overSlots, cap: o.cap,
+    locked: st.known.filter((k) => lockedSet.has(k.key)).map((k) => ({ key: k.key, name: k.name })),
+    pool: st.known.filter((k) => !lockedSet.has(k.key)).map((k) => ({ key: k.key, name: k.name, img: k.img, tier: k.tier ?? "",
+      slots: Number(k.slots) || 1, creature: k.source?.creature ?? "" })),
+  };
+}
+
+/**
  * Bring the book in line with the skills (Rule 8, Forget me Nut): run after any Spell Mimic / Chimeric Mastery change.
- * Learned spells whose Species is no longer unlocked are stashed, then the most recently learned go until the rest fit
- * the limit (SL 0 = all of them); afterwards stashed spells come back while there is room.
+ * Learned spells whose Species is no longer unlocked are stashed, then the player's picks (aside: spell keys, chosen in
+ * the level-up window), then the most recently learned, until the rest fit the limit (SL 0 = all of them); afterwards
+ * stashed spells come back while there is room.
+ * @param {{ aside?: string[] }} [opts]
  * @returns {{ stashed: string[], woke: string[] }}
  */
-export async function reconcile(actor) {
+export async function reconcile(actor, { aside = [] } = {}) {
   gmOnly();
   const o = overflowAfter(actor, {});
   const st = bookState(actor);
   const out = [...o.locked];
   if (o.overSlots > 0) {
     let over = o.overSlots;
-    const keep = st.known.filter((k) => !o.locked.includes(k.key)).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+    const picked = new Set(Array.isArray(aside) ? aside : []);
+    const keep = st.known.filter((k) => !o.locked.includes(k.key))
+      .sort((a, b) => (picked.has(b.key) - picked.has(a.key)) || ((Number(b.at) || 0) - (Number(a.at) || 0)));
     for (const k of keep) { if (over <= 0) break; out.push(k.key); over -= Number(k.slots) || 1; }
   }
   const names = st.known.filter((k) => out.includes(k.key)).map((k) => k.name);
@@ -331,15 +378,15 @@ function registerApi() {
   globalThis.FUCompanion.api = globalThis.FUCompanion.api ?? {};
   globalThis.FUCompanion.api.mimic = {
     rules: R, bookState, canLearn, learn, forget, markSeen, seenSources, unsee, decline, stash, wake, overflowAfter,
-    attrPairOf, masteryOf, buildLearnedData, copyDescription, learnedOf, setLearnable, audit, reconcile,
+    attrPairOf, masteryOf, buildLearnedData, copyDescription, learnedOf, setLearnable, audit, reconcile, asideNeeded,
   };
 }
 Hooks.once("init", registerApi);
 
 // Forget me Nut / level-up: the limit follows Spell Mimic's SL and Chimeric Mastery's takes (levelup-hooks.js, GM-side)
-onSkillChange(async ({ actor, key }) => {
+onSkillChange(async ({ actor, key, asideKeys }) => {
   if (key !== SKILL.MIMIC && key !== SKILL.MASTERY) return;
   const st = bookState(actor);
   if (!st.known.length && !Object.keys(st.stash).length) return;
-  await reconcile(actor);
+  await reconcile(actor, { aside: asideKeys ?? [] });
 });

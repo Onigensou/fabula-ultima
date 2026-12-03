@@ -11,7 +11,13 @@
  *   flags["fabula-ultima-companion"].mimic = { mode: "auto" | "learnable" | "not", profile?: {...} }
  *   auto (default, also when the flag is absent): a Spell is learnable; a Skill or Attack is not.
  *   learnable: opt a Skill in (Volt Stinger). not: never (boss gimmicks, story mechanics).
- *   profile: { tier, cost, damage, status, text } overrides the converter (hand-made copies).
+ *   profile: { tier, cost, damage, status, text, keep?, legacy?, support?, slots?, spare? } overrides the converter (hand-made copies,
+ *   approved per spell on the wave 4 review page): keep = the monster's effect labels the copy keeps (their chain steps,
+ *   pools and reactions come along); legacy = keep the item's own on-hit effect table and effects (Sleep, Float);
+ *   support = an ally spell (no Check, no ⚡ offensive mark); slots = memory slots when not the tier's (Death Gaze 2);
+ *   spare = NPC ranks the kept damage rows skip (Gravis Alta ["champion"]).
+ * Riders are capped on the copy (user 12-03, review page C): 50% on a damage spell; 25% for hard control or any rider on an
+ * every-enemy spell; a Curse on one target keeps its own chance (the status is the whole spell).
  *
  * Learning rolls 【INS + WLP】 against a DL set by the creature's level against the learner's (Rule 3).
  * Memory: up to SL + 2 spells, +2 per Chimeric Mastery; an Ultimate (every-enemy) spell takes 2 slots (Rule 5).
@@ -121,7 +127,8 @@ export function classify(item, species) {
   if (mode === "auto" && String(p.skill_type ?? "") !== "Spell") return no("not_a_spell");
   if (profile) {
     const tier = profile.tier || TIER.CURSE;
-    return { learnable: true, kind: "profile", tier, cost: profile.cost || "10 MP", hr: profile.damage ?? null, status: profile.status ?? "", slots: slotsOf(tier), group, profile };
+    const slots = Number(profile.slots) > 0 ? Number(profile.slots) : slotsOf(tier);
+    return { learnable: true, kind: "profile", tier, cost: profile.cost || "10 MP", hr: profile.damage ?? null, status: profile.status ?? "", slots, group, profile };
   }
   const shape = shapeOf(p.skill_target);
   if (shape === "self") return no("self_only");
@@ -152,21 +159,94 @@ export const spellKey = (name) => String(name ?? "").toLowerCase().normalize("NF
  * @param {object} verdict      classify()'s result (learnable)
  * @param {{ attr1: string, attr2: string, description: string }} opts
  */
+const RIDER_TARGETS = new Set(["hit_action_targets", "action_targets"]);
+
+// ── Rider caps (user 12-03) ────────────────────────────────────────────────
+export const HARD_CONTROL = Object.freeze(["Petrify", "Paralyzed", "Charmed", "Sleep", "Zombie", "Turbulence"]);
+/**
+ * The most a learned copy's status may land, in %; null = no cap (a one-target Curse, an ally spell).
+ * @param {{ tier: string, shape: string, status: string, support?: boolean }} a
+ */
+export function riderCap({ tier, shape, status, support = false }) {
+  if (support) return null;
+  const hard = HARD_CONTROL.includes(String(status ?? "").trim());
+  if (tier === TIER.CURSE && shape === "one") return null;
+  if (hard || shape === "all") return 25;
+  return 50;
+}
+/** The capped chance field: blank (= 100) becomes the cap, a number is min'ed, a formula is wrapped. */
+export function capChance(chance, cap) {
+  if (cap == null) return chance;
+  const c = String(chance ?? "").trim();
+  if (c === "") return String(cap);
+  if (/^\d+(\.\d+)?$/.test(c)) return String(Math.min(Number(c), cap));
+  return `min(${cap}, ${c})`;
+}
+
+/** The legacy on-hit table with its percent capped (Turbulence Wind 25%). */
+function legacyCapped(table, cap) {
+  const out = JSON.parse(JSON.stringify(table ?? {}));
+  if (cap == null) return out;
+  for (const r of Object.values(out)) if (r && typeof r === "object" && r.$deleted !== true) {
+    const p = Number(r.active_effect_percent);
+    r.active_effect_percent = String(Number.isFinite(p) && String(r.active_effect_percent ?? "").trim() !== "" ? Math.min(p, cap) : cap);
+  }
+  return out;
+}
+
+/** A hand profile's kept labels plus everything they reach: chain steps and labels used as a target pool. */
+export function keptClosure(effectTable, keep = []) {
+  const rows = live(effectTable);
+  const byLabel = new Map(rows.map(([, r]) => [String(r.effect_label ?? "").trim(), r]));
+  const out = new Set();
+  const todo = [...keep].map((l) => String(l).trim()).filter(Boolean);
+  while (todo.length) {
+    const l = todo.pop();
+    if (out.has(l) || !byLabel.has(l)) continue;
+    out.add(l);
+    const r = byLabel.get(l);
+    for (const step of String(r.chain_steps ?? "").split(",").map((x) => x.trim()).filter(Boolean)) todo.push(step);
+    for (const f of ["target_ref", "pool_ref", "source_ref"]) { const v = String(r[f] ?? "").trim(); if (byLabel.has(v)) todo.push(v); }
+  }
+  return out;
+}
+
 export function buildCopyProps(sourceProps, verdict, { attr1 = "INS", attr2 = "WLP", description = "" } = {}) {
   const src = JSON.parse(JSON.stringify(sourceProps ?? {}));
   const keepStatus = new Set(String(verdict.status ?? "").split(" + ").map((s) => s.trim()).filter(Boolean));
+  const prof = verdict.kind === "profile" ? (verdict.profile ?? {}) : {};
+  const handKept = keptClosure(src.effect_table, Array.isArray(prof.keep) ? prof.keep : []);
   const effects = {};
   const keptLabels = new Set();
+  const shape = shapeOf(src.skill_target);
+  const capFor_ = (status) => riderCap({ tier: verdict.tier, shape, status, support: prof.support === true });
+  const spare = (Array.isArray(prof.spare) ? prof.spare : []).map((r) => String(r).trim().toUpperCase().replace(/\s+/g, "_")).filter(Boolean);
   for (const [k, r] of live(src.effect_table)) {
-    if (r.effect_kind === "apply_ae" && keepStatus.has(String(r.ae_template_ref ?? "").trim()) && !keptLabels.has(r.effect_label)) {
-      effects[k] = r; keptLabels.add(r.effect_label);
+    const lbl = String(r.effect_label ?? "").trim();
+    const rider = r.effect_kind === "apply_ae" && keepStatus.has(String(r.ae_template_ref ?? "").trim());
+    if (!(rider || handKept.has(lbl)) || keptLabels.has(r.effect_label)) continue;
+    // A kept rider lands on what the learned spell hits: the copy rolls its own Check against MDEF and carries no save
+    // row or pool row of the monster's, so "save_failed_targets" / a dropped pool would leave it with no one to hit
+    // (wave 4 fix: Charm, Stone Gaze, Zombie Plague, Bile Spew, Terror Gaze, Blazing Tether). Hand-kept rows keep theirs.
+    let row = rider && !handKept.has(lbl) && !RIDER_TARGETS.has(String(r.target_ref ?? "").trim()) ? { ...r, target_ref: "hit_action_targets" } : r;
+    // Cap the rider (a critical-only rider, Lux Finis' Opportunity, keeps its own gate and chance).
+    if (rider && !handKept.has(lbl) && !/\bCRIT\b/.test(String(r.condition_formula ?? ""))) {
+      const cap = capFor_(String(r.ae_template_ref ?? "").trim());
+      if (cap != null) row = { ...row, ae_chance_percent: capChance(r.ae_chance_percent, cap) };
     }
+    // Spared ranks: a kept damage row is evaluated per target, and an amount of 0 skips that target.
+    if (spare.length && handKept.has(lbl) && r.effect_kind === "deal_damage" && String(r.damage_amount ?? "").trim()) {
+      row = { ...row, damage_amount: `(${r.damage_amount}) * (1 - ${spare.map((x) => `RANK_IS_${x}`).join(" - ")})` };
+    }
+    effects[k] = row;
+    keptLabels.add(r.effect_label);
   }
   const reactions = {};
   for (const [k, r] of live(src.reaction_config_table)) {
     if (keptLabels.has(r.reaction_effect_ref)) reactions[k] = { ...r, reaction_source_skill: src.name ?? r.reaction_source_skill };
   }
   const damaging = verdict.hr != null && verdict.hr !== "";
+  const support = prof.support === true;
   const out = {
     ...src,
     skill_type: "Spell",
@@ -178,16 +258,16 @@ export function buildCopyProps(sourceProps, verdict, { attr1 = "INS", attr2 = "W
     check_bonus: "0",
     rolled_atr1: attr1,
     rolled_atr2: attr2,
-    defense_target_type: "mdef",
-    isOffensiveSpell: true,
-    isCheck: true,
+    defense_target_type: support ? "" : "mdef",
+    isOffensiveSpell: !support,
+    isCheck: !support,
     isHeroic: false,
     isReaction: Object.keys(reactions).length > 0,
     effect_table: effects,
     reaction_config_table: reactions,
     action_keywords: "",
     // CSB's legacy "copy the item's own effect onto the target" table: the rider above is the only effect a copy applies
-    active_effect_config_table: {},
+    active_effect_config_table: prof.legacy === true ? legacyCapped(src.active_effect_config_table, capFor_(prof.status)) : {},
     on_activate_effect_ref: keptLabels.has(src.on_activate_effect_ref) ? src.on_activate_effect_ref : "",
     level: 1,
     max_level: 1,

@@ -989,6 +989,10 @@
     {
       "key": "2026-12-03-chimerist-anims",
       "path": "data-migrations/2026-12-03-chimerist-anims.js"
+    },
+    {
+      "key": "2026-12-03-chimerist-w4",
+      "path": "data-migrations/2026-12-03-chimerist-w4.js"
     }
   ]
 }

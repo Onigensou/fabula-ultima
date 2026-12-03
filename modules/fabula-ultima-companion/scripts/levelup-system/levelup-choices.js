@@ -31,6 +31,8 @@ export const LEVEL_CHOICES = Object.freeze({
   spellmimic: Object.freeze({ effectPrefix: "Spell Mimic: ", label: "Attribute pair", noun: "attribute pair", perLevel: 1, once: true }),
   // Chimeric Mastery (Chimerist Heroic, may be taken twice): each take unlocks two Species.
   chimericmastery: Object.freeze({ effectPrefix: "Chimeric Mastery: ", label: "Species", noun: "species", perLevel: 2 }),
+  // Expanded Party (Tamer Heroic, may be taken twice): each take picks one Species (beast, construct or plant).
+  expandedparty: Object.freeze({ effectPrefix: "Expanded Party: ", label: "Species", noun: "species", perLevel: 1 }),
 });
 
 /** How many picks a skill at `level` holds: perLevel per level, or perLevel once for a `once` choice. Takes a spec or a view. */
