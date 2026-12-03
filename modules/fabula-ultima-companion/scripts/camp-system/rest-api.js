@@ -271,6 +271,15 @@
         await markRest("rest:shopRoster");
       }
 
+      // Spell Mimic: each Chimerist rolls once for every spell on their Seen
+      // list (chimerist/mimic-rest.js). AWAITED for the same reason as the
+      // restock: the save right after must hold what was learned.
+      if (!restDone("rest:mimic")) {
+        try { await globalThis.FUCompanion?.api?.mimic?.onRest?.(actors); }
+        catch (e) { console.warn(TAG, "Spell Mimic rest retries failed:", e); }
+        await markRest("rest:mimic");
+      }
+
       // 5 — Battle Director: the `party_rested` reaction window.
       //
       // FORCED-only by necessity, not by choice: there is no conflict here, so

@@ -18,6 +18,7 @@ import { isDownCombatant } from "../massive-keyword.js";
 import * as F from "./mimic-flow.js";
 import { bookState, canLearn, learn, markSeen, decline } from "./mimic-grimoire.js";
 import { runMimicSession } from "./mimic-drawer.js";
+import { onRest } from "./mimic-rest.js";
 
 const MOD = "fabula-ultima-companion";
 const TAG = "[FU Mimic]";
@@ -255,5 +256,7 @@ Hooks.once("ready", () => {
   ensureSocket();
   globalThis.FUCompanion = globalThis.FUCompanion ?? {};
   globalThis.FUCompanion.api = globalThis.FUCompanion.api ?? {};
-  globalThis.FUCompanion.api.mimicBattle = Object.freeze({ afterResolve, ask, apply, buildSpec, watchLine, showWatch, _asked: asked });
+  globalThis.FUCompanion.api.mimicBattle = Object.freeze({ afterResolve, ask, apply, buildSpec, watchLine, showWatch, onRest, _asked: asked });
+  // the rest calls api.mimic.onRest (camp-system/rest-api.js, a classic script)
+  if (globalThis.FUCompanion.api.mimic) globalThis.FUCompanion.api.mimic.onRest = onRest;
 });
