@@ -24,6 +24,7 @@
  */
 
 import * as R from "./mimic-rules.js";
+import { onSkillChange } from "../levelup-system/levelup-hooks.js";
 
 const MOD = R.MODULE_ID;
 const BOOK = "mimicBook";
@@ -138,7 +139,7 @@ export function buildLearnedData(actor, sourceItem, verdict, { creature = "", sp
   data.flags[MOD] = { ...(data.flags[MOD] ?? {}) };
   delete data.flags[MOD][R.FLAG];
   data.flags[MOD][R.FLAG] = { learned: {
-    key: R.spellKey(sourceItem.name), tier: verdict.tier, slots: verdict.slots, kind: verdict.kind,
+    key: R.spellKey(sourceItem.name), tier: verdict.tier, slots: verdict.slots, kind: verdict.kind, at: Date.now(),
     source: { name: sourceItem.name, creature, species: R.speciesKey(species), level: Number(level) || 0, actorUuid, itemId: sourceItem.id ?? sourceItem._id ?? "" },
   } };
   return data;
@@ -247,6 +248,29 @@ export function overflowAfter(actor, { sl, masteryCount, masterySpecies }) {
   return { cap, locked: locked.map((k) => k.key), overSlots: Math.max(0, keepUsed - cap) };
 }
 
+/**
+ * Bring the book in line with the skills (Rule 8, Forget me Nut): run after any Spell Mimic / Chimeric Mastery change.
+ * Learned spells whose Species is no longer unlocked are stashed, then the most recently learned go until the rest fit
+ * the limit (SL 0 = all of them); afterwards stashed spells come back while there is room.
+ * @returns {{ stashed: string[], woke: string[] }}
+ */
+export async function reconcile(actor) {
+  gmOnly();
+  const o = overflowAfter(actor, {});
+  const st = bookState(actor);
+  const out = [...o.locked];
+  if (o.overSlots > 0) {
+    let over = o.overSlots;
+    const keep = st.known.filter((k) => !o.locked.includes(k.key)).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+    for (const k of keep) { if (over <= 0) break; out.push(k.key); over -= Number(k.slots) || 1; }
+  }
+  const names = st.known.filter((k) => out.includes(k.key)).map((k) => k.name);
+  if (out.length) await stash(actor, out);
+  const woke = await wake(actor);
+  if (names.length || woke.length) console.log(`${TAG} ${actor.name}: stashed [${names.join(", ")}], back [${woke.join(", ")}]`);
+  return { stashed: names, woke };
+}
+
 // ── the Learnable flag on a monster action (Rule 2) ────────────────────────
 /**
  * Set an action's Learnable flag. mode: "auto" | "learnable" | "not"; profile: { tier, cost, damage, status, text } or null.
@@ -288,7 +312,15 @@ function registerApi() {
   globalThis.FUCompanion.api = globalThis.FUCompanion.api ?? {};
   globalThis.FUCompanion.api.mimic = {
     rules: R, bookState, canLearn, learn, forget, markSeen, decline, stash, wake, overflowAfter,
-    attrPairOf, masteryOf, buildLearnedData, copyDescription, learnedOf, setLearnable, audit,
+    attrPairOf, masteryOf, buildLearnedData, copyDescription, learnedOf, setLearnable, audit, reconcile,
   };
 }
 Hooks.once("init", registerApi);
+
+// Forget me Nut / level-up: the limit follows Spell Mimic's SL and Chimeric Mastery's takes (levelup-hooks.js, GM-side)
+onSkillChange(async ({ actor, key }) => {
+  if (key !== SKILL.MIMIC && key !== SKILL.MASTERY) return;
+  const st = bookState(actor);
+  if (!st.known.length && !Object.keys(st.stash).length) return;
+  await reconcile(actor);
+});

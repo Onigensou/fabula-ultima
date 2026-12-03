@@ -20,6 +20,7 @@ import {
   classIcon, CLASS_META_DEFAULT,
 } from "./levelup-const.js";
 import { renderDescription, keywordRowHTML, RICHTEXT_CSS } from "./levelup-richtext.js";
+import { choiceTarget } from "./levelup-choices.js";
 import { isAdvancementSubject } from "../advancement/advancement-subject.js";
 import {
   sfx, hoverSfx, resetHover, preloadLevelUpSfx,
@@ -1290,16 +1291,18 @@ const LevelUpApp = {
 
     const learnedRows = (owned ?? []).map((h) => {
       const staged = proj.unlearns.some((p) => p.skillKey === h.key);
+      // a repeatable Heroic (Chimeric Mastery) shows its takes; unlearning gives back the last one
+      const takes = (h.takes ?? 1) > 1 ? ` ×${h.takes}` : "";
       return this._row({
-        uuid: h.uuid, img: h.img, name: h.name, tag: h.from, cls: staged ? "miss" : "have",
+        uuid: h.uuid, img: h.img, name: `${h.name}${takes}`, tag: h.from, cls: staged ? "miss" : "have",
         detail: {
           name: h.name, img: h.img, cost: h.cost,
-          meta: staged ? "Unlearning" : "Learned",
+          meta: staged ? ((h.takes ?? 1) > 1 ? "Unlearning one take" : "Unlearning") : `Learned${takes}`,
           description: h.description,
         },
         right: this._resetMode && !this._creation
           ? this._unlearnBtn(s, h, staged, proj)
-          : `<span class="lu-learned">Learned</span>`,
+          : `${this._choiceOwedBtn(h)}<span class="lu-learned">Learned</span>`,
       });
     }).join("");
 
@@ -1354,12 +1357,13 @@ const LevelUpApp = {
       const staged = this._pending.some((p) => p.op === "heroic" && p.skillUuid === h.skill.uuid);
       // Taking a Heroic is an increase, so Reset mode has nothing to offer here.
       const canTake = s.gate.open && !this._resetMode && h.met && (slotsLeft > 0 || staged);
+      const again = h.retake ? ` (take ${(h.heldLevel ?? 1) + 1})` : "";
       return this._row({
-        uuid: h.skill.uuid, img: h.skill.img, name: h.skill.name, tag: from,
+        uuid: h.skill.uuid, img: h.skill.img, name: `${h.skill.name}${again}`, tag: from,
         cls: staged ? "have" : h.met ? "" : "miss",
         detail: {
           name: h.skill.name, img: h.skill.img, cost: h.skill.cost,
-          meta: staged ? "staged" : h.met ? "Available" : "Not yet available",
+          meta: staged ? "staged" : h.met ? (h.retake ? "Available again" : "Available") : "Not yet available",
           description: h.skill.description,
           note: req,   // the unmet-requirement lines belong with the full text
         },
@@ -1716,6 +1720,7 @@ const LevelUpApp = {
       this._facet = null;
       if (f?.mode === "choice") {
         if (f.editIndex >= 0) this._pending[f.editIndex].choiceKeys = f.selected;
+        else if (f.act === "heroic") this._pending.push({ op: "heroic", skillUuid: f.skillUuid, name: f.skillName, choiceKeys: f.selected });
         else if (f.act === "choose") this._pending.push({
           op: "choose", skillKey: f.skillKey, skillUuid: f.skillUuid, name: f.skillName, choiceKeys: f.selected,
         });
@@ -1736,7 +1741,8 @@ const LevelUpApp = {
     if (act === "facetedit") {
       const idx = Number(btn.dataset.idx);
       const p = this._pending[idx];
-      if (p?.op === "heroic") this._openHeroicSpellPicker(p.skillUuid, p.name, idx);
+      if (p?.op === "heroic" && p.choiceKeys?.length) this._openChoicePicker("heroic", null, p.skillUuid, idx);
+      else if (p?.op === "heroic") this._openHeroicSpellPicker(p.skillUuid, p.name, idx);
       else if (p?.choiceKeys?.length) this._openChoicePicker(p.op, p.classKey, p.skillUuid, idx);
       else if (p) this._openFacetPicker(p.op, p.classKey, p.skillUuid, idx);
       return;
@@ -1753,6 +1759,8 @@ const LevelUpApp = {
       if (i >= 0) this._pending.splice(i, 1);
       // a Heroic that teaches spells (Extra Spells) asks for them first; it is staged by the picker's Confirm
       else if (this._openHeroicSpellPicker(btn.dataset.uuid, btn.dataset.name)) return;
+      // a Heroic that asks a choice with each take (Chimeric Mastery: two Species)
+      else if (this._openChoicePicker("heroic", null, btn.dataset.uuid)) return;
       else this._pending.push({ op: "heroic", skillUuid: btn.dataset.uuid, name: btn.dataset.name });
       return this.render();
     }
@@ -1845,7 +1853,9 @@ const LevelUpApp = {
           res = await A.chooseOptions({ actorUuid: this._actorUuid, skillKey: p.skillKey, choiceKeys: p.choiceKeys });
           if (res?.ok) gained.push(p.skillUuid);
         } else {
-          res = await A.pickHeroic({ actorUuid: this._actorUuid, skillUuid: p.skillUuid, ...(p.facetUuids?.length ? { facetUuids: p.facetUuids } : {}) });
+          res = await A.pickHeroic({ actorUuid: this._actorUuid, skillUuid: p.skillUuid,
+            ...(p.facetUuids?.length ? { facetUuids: p.facetUuids } : {}),
+            ...(p.choiceKeys?.length ? { choiceKeys: p.choiceKeys } : {}) });
         }
 
         if (!res?.ok) {
@@ -1978,6 +1988,15 @@ const LevelUpApp = {
       const hit = c.skills.find((k) => k.uuid === skillUuid);
       if (hit) { cls = c; sk = hit; break; }
     }
+    // Heroics (Chimeric Mastery's Species): a take ("heroic", from the offer) or a held one's catch-up ("choose")
+    if (!sk && act === "heroic") {
+      const o = (s?.heroic?.available ?? []).find((h) => h.skill.uuid === skillUuid);
+      if (o) { cls = { key: null, name: "" }; sk = { key: o.skill.key, name: o.skill.name, level: o.heldLevel ?? 0, choice: o.choice }; }
+    }
+    if (!sk && act === "choose") {
+      const h = (s?.heroic?.owned ?? []).find((x) => x.uuid === skillUuid);
+      if (h) { cls = { key: null, name: h.from }; sk = { key: h.key, name: h.name, level: h.level, choice: h.choice }; }
+    }
     const ch = sk?.choice;
     if (!cls || !ch) return false;
 
@@ -1993,11 +2012,11 @@ const LevelUpApp = {
     let pool, need;
     if (act === "refund") {
       pool = heldNow;
-      need = Math.max(0, heldNow.length - Math.max(0, levelNow - 1) * ch.perLevel);
+      need = Math.max(0, heldNow.length - choiceTarget(ch, levelNow - 1));
     } else {
       pool = ch.options.filter((o) => !heldNow.includes(o));
-      const reach = act === "spend" ? levelNow + 1 : levelNow;   // "choose" settles what is owed now
-      need = Math.max(0, reach * ch.perLevel - heldNow.length);
+      const reach = act === "spend" || act === "heroic" ? levelNow + 1 : levelNow;   // "choose" settles what is owed now
+      need = Math.max(0, choiceTarget(ch, reach) - heldNow.length);
     }
     need = Math.min(need, pool.length);
     if (!need) return false;
