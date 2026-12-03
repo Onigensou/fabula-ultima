@@ -138,7 +138,9 @@ export function buildLearnedData(actor, sourceItem, verdict, { creature = "", sp
   props.skill_tags = `chimerist ${R.speciesKey(species)}`;
   props.description = copyDescription(props, verdict);
   data.system = { ...(data.system ?? {}), props, uniqueId: "" };
-  data.effects = [];   // a monster item's own effects (passives, legacy copies) are not part of the spell
+  // a monster item's own effects (passives, legacy copies) are not part of the spell, unless a hand profile keeps its
+  // legacy on-hit table (Sleep, Float, Invisibility: the effect it copies lives on the item)
+  if (!(verdict.kind === "profile" && verdict.profile?.legacy === true)) data.effects = [];
   data.flags = { ...(data.flags ?? {}) };
   data.flags[MOD] = { ...(data.flags[MOD] ?? {}) };
   delete data.flags[MOD][R.FLAG];

@@ -97,5 +97,31 @@ if (fs.existsSync(EXPORT)) {
   console.log(`world: ${n} MP actions →`, tally);
 }
 
+// ── wave 4: hand profiles keep the monster's own rows ──
+{
+  const enkindle = { name: "Enkindle", flags: { "fabula-ultima-companion": { mimic: { mode: "learnable", profile: { tier: "Standard", cost: "10 MP", damage: "0", keep: ["enkindle_chain", "enkindle_fire_bonus"], text: "x" } } } },
+    system: { props: { skill_type: "Spell", cost: "15 MP", skill_target: "One Creature", type_damage: "fire", on_activate_effect_ref: "enkindle_chain",
+      effect_table: { 0: { effect_kind: "chain", effect_label: "enkindle_chain", chain_steps: "enkindle_double_burn" },
+        1: { effect_kind: "adjust_charges", effect_label: "enkindle_double_burn", target_ref: "action_targets" },
+        2: { effect_kind: "adjust_damage", effect_label: "enkindle_fire_bonus" },
+        3: { effect_kind: "deal_damage", effect_label: "unused_row" } },
+      reaction_config_table: { 0: { reaction_effect_ref: "enkindle_fire_bonus", reaction_trigger: "creature_will_deal_damage" } } } } };
+  const v = R.classify(enkindle, "PLANT");
+  eq("profile verdict", [v.learnable, v.kind, v.tier], [true, "profile", "Standard"]);
+  eq("closure follows chain steps", [...R.keptClosure(enkindle.system.props.effect_table, ["enkindle_chain"])].sort(), ["enkindle_chain", "enkindle_double_burn"]);
+  const c = R.buildCopyProps(enkindle.system.props, v, {});
+  eq("kept rows (not the unused one)", Object.values(c.effect_table).map((r) => r.effect_label).sort(), ["enkindle_chain", "enkindle_double_burn", "enkindle_fire_bonus"]);
+  eq("its reaction comes along", Object.values(c.reaction_config_table).length, 1);
+  eq("on activate kept", c.on_activate_effect_ref, "enkindle_chain");
+  eq("damage 0 Fire still a damage spell", [c.damage_bonus, c.type_damage, c.isOffensiveSpell], ["0", "fire", true]);
+  const float = { name: "Float", flags: { "fabula-ultima-companion": { mimic: { mode: "learnable", profile: { tier: "Curse", cost: "10 MP", legacy: true, support: true, text: "x" } } } },
+    system: { props: { skill_type: "Spell", cost: "10 MP", skill_target: "One Creature", active_effect_config_table: { 0: { active_effect_id: "abc", active_effect_target: "target" } } } } };
+  const fc = R.buildCopyProps(float.system.props, R.classify(float, "ELEMENTAL"), {});
+  eq("legacy table kept", Object.keys(fc.active_effect_config_table).length, 1);
+  eq("support: no check, not offensive", [fc.isCheck, fc.isOffensiveSpell, fc.defense_target_type], [false, false, ""]);
+  const plain = R.buildCopyProps(float.system.props, { learnable: true, kind: "status", tier: "Curse", cost: "10 MP", status: "", slots: 1 }, {});
+  eq("no profile: legacy table dropped as before", Object.keys(plain.active_effect_config_table).length, 0);
+}
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
