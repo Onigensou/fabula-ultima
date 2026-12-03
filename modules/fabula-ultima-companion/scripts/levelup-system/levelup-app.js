@@ -2517,7 +2517,7 @@ const LevelUpApp = {
         ${f.pool.map((p) => row(p, f.selected.includes(p.uuid), true)).join("")}
       </div>
       <div class="lu-foot">
-        <span class="lu-foottext">${have} of ${f.need} chosen — the level is not given back unless you choose</span>
+        <span class="lu-foottext">${have} of ${f.need} chosen</span>
         <button class="lu-cta ghost" data-act="facetcancel">${f.fresh ? "Cancel" : "Keep as is"}</button>
       </div>
     </div></div>`;
