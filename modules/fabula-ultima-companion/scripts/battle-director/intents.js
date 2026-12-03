@@ -111,6 +111,12 @@ export const INTENTS = Object.freeze({
   // awaitIntent-only — never reaches the FSM transition table.
   DIE_SWAP_PICKED: "DIE_SWAP_PICKED",
 
+  // External — sent by a Chimerist's owner when they answer the Spell Mimic prompt
+  // (chimerist/mimic-battle.js) the GM routed to them at the end of RESOLVE.
+  // Body: { token, answer: { pick, quiet, roll?, forgetKeys?, keepSeen? } }.
+  // awaitIntent-only — never reaches the FSM transition table.
+  MIMIC_ANSWERED: "MIMIC_ANSWERED",
+
   // External — sent by the Soul Steal action owner when they close the shared
   // loot-result overlay. The result is broadcast to EVERY client (read-only for
   // non-owners); only the GM or the owner can close it, and either unblocks the

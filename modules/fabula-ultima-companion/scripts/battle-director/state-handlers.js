@@ -9018,6 +9018,16 @@ const Resolve = {
     // anything else starts (reaction menus, TURN_END, the next round's banner).
     await awaitAnimationTail(director, "RESOLVE");
 
+    // Spell Mimic: a hostile creature's spell can be learned by a Chimerist in
+    // the battle. Asks in their drawer, after the cast has finished playing.
+    // Never throws; a no-op without a Chimerist.
+    try {
+      const { afterResolve } = await import("../chimerist/mimic-battle.js");
+      await afterResolve(director, ar);
+    } catch (e) {
+      warn("RESOLVE: Spell Mimic step failed", e);
+    }
+
     director.enqueue({ type: INTENTS.INTERNAL_DONE });
   },
 };
