@@ -1897,7 +1897,7 @@ Hooks.once("ready", () => {
     // own broadcasts.
     getIntentChannel().onMenuOpen((menuSpec) => {
       if (_isActiveDirector()) return;
-      const wired = new Set(["compose-action", "action-card", "action-card-pill-update", "action-card-body-update", "action-card-target-mutation", "turn-picker", "reaction-menu", "reaction-indicator", "turn-action-indicator", "die-swap", "soul-steal-result"]);
+      const wired = new Set(["compose-action", "action-card", "action-card-pill-update", "action-card-body-update", "action-card-target-mutation", "turn-picker", "reaction-menu", "reaction-indicator", "turn-action-indicator", "die-swap", "soul-steal-result", "mimic"]);
       if (!wired.has(menuSpec?.kind)) {
         log(`[non-primary] MENU_OPEN (unwired kind): ${menuSpec?.kind ?? "?"}`, menuSpec);
       }

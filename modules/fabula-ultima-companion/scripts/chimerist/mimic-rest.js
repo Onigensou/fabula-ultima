@@ -7,12 +7,43 @@
  * GM only.
  */
 import { warn, log } from "../battle-director/logger.js";
-import { getIntentChannel } from "../battle-director/intent-channel.js";
-import { remotePick, REMOTE_PICK_KINDS } from "../battle-director/remote-pick.js";
 import * as F from "./mimic-flow.js";
 import { bookState, canLearn, learn, seenSources, unsee } from "./mimic-grimoire.js";
 
 const TAG = "[FU Mimic]";
+const MOD = "fabula-ultima-companion";
+const ACTION_FORGET = "mimicRestForget";
+const FORGET_TIMEOUT_MS = 10 * 60 * 1000;   // nobody answers: the new spell stays in Seen
+
+// A rest happens outside battle, where the Battle Director's intent channel is not running, so the owner's
+// list is asked for straight over socketlib (executeAsUser returns what the player picked).
+let _socket = null;
+function ensureSocket() {
+  if (_socket) return _socket;
+  if (!game.modules?.get("socketlib")?.active || !window.socketlib) return null;
+  try {
+    _socket = window.socketlib.registerModule(MOD);
+    _socket.register(ACTION_FORGET, (spec) => showForgetList(spec));
+  } catch (e) { warn(`${TAG} socket registration failed`, e); _socket = null; }
+  return _socket;
+}
+Hooks.once("ready", () => ensureSocket());
+
+async function showForgetList(spec) {
+  const { pickFromList } = await import("../battle-director/list-picker.js");
+  const keys = await pickFromList({ ...spec, dock: false, zIndex: 120 });
+  return Array.isArray(keys) ? keys : null;
+}
+async function askOwner(userId, spec) {
+  const sock = ensureSocket();
+  if (!sock) return null;
+  try {
+    return await Promise.race([
+      sock.executeAsUser(ACTION_FORGET, userId, spec),
+      new Promise((r) => setTimeout(() => r(null), FORGET_TIMEOUT_MS)),
+    ]);
+  } catch (e) { warn(`${TAG} the forget list could not reach the player: kept in Seen`, e); return null; }
+}
 const cap1 = (s) => (s ? String(s)[0].toUpperCase() + String(s).slice(1).toLowerCase() : "");
 
 function ownerUserIdFor(actor) {
@@ -38,8 +69,7 @@ async function pickForget(actor, spellName, needSlots) {
   const owner = ownerUserIdFor(actor);
   for (let tries = 0; tries < 3; tries++) {
     let keys;
-    if (owner) keys = await remotePick({ channel: getIntentChannel(), targetUserId: owner, kind: REMOTE_PICK_KINDS.LIST, spec, onTimeoutValue: null });
-    else { const { pickFromList } = await import("../battle-director/list-picker.js"); keys = await pickFromList({ ...spec, dock: false }); }
+    keys = owner ? await askOwner(owner, spec) : await showForgetList(spec);
     if (!Array.isArray(keys) || !keys.length) return null;
     if (keys.reduce((n, k) => n + slotsOf(k), 0) >= need) return keys;
     ui.notifications?.warn(`Pick spells worth ${need} slots.`);
@@ -73,7 +103,7 @@ export async function onRest(actors) {
         const attrs = bookState(actor).attrs;
         const res = await CR.requestOne(actor, {
           attrA: attrs.attr1, attrB: attrs.attr2, dl: c.dl, label: `Spell Mimic · ${item.name}`,
-          mode: "interactive", allowInvokes: true, postChat: true, context: { mimic: key },
+          mode: "interactive", allowInvokes: true, postChat: true, hiddenDl: false, context: { mimic: key },
         });
         const o = res ? F.outcomeOf({ total: res.total, isCrit: res.isCrit, isFumble: res.isFumble }, c.dl) : { pass: false };
         if (!o.pass) { out.push({ actor: actor.name, spell: item.name, result: "failed" }); continue; }
