@@ -658,7 +658,7 @@ async function applySpend({ actorUuid, classKey, skillUuid, benefit, facetUuids,
   }
 }
 
-async function applyRefund({ actorUuid, classKey, skillUuid, facetUuids, choiceKeys, requesterUserId }) {
+async function applyRefund({ actorUuid, classKey, skillUuid, facetUuids, choiceKeys, asideKeys = null, requesterUserId }) {
   const gate = gateState();
   if (!gate.open) return fail("gate_closed", { gate });
 
@@ -756,7 +756,7 @@ async function applyRefund({ actorUuid, classKey, skillUuid, facetUuids, choiceK
 
     log(`refund: ${actor.name} → ${cls.name} ${mine.level - 1}, ${skill.name} ${held.level - 1} (nut paid: ${paid})`);
     await recordLedger(actor, `refunded a Skill Point: ${cls.name} ${mine.level - 1}, ${skill.name} SL ${held.level - 1}${paid ? " (1 nut paid)" : ""}${choiceBack.picks.length ? ` (gave back ${choiceBack.picks.map((p) => p.label).join(", ")})` : ""}`, requesterUserId);
-    await runSkillChange({ actor, key: skill.key, op: "refund", level: held.level - 1, prevLevel: held.level });
+    await runSkillChange({ actor, key: skill.key, op: "refund", level: held.level - 1, prevLevel: held.level, asideKeys });
     return {
       ok: true,
       classLevel: mine.level - 1,
@@ -780,7 +780,7 @@ async function applyRefund({ actorUuid, classKey, skillUuid, facetUuids, choiceK
  * Companions go with the parent here, unlike a refund (see grantCompanions): the
  * stash keeps them, so nothing is lost and a re-pick brings them back.
  */
-async function applyUnlearn({ actorUuid, skillKey, requesterUserId }) {
+async function applyUnlearn({ actorUuid, skillKey, asideKeys = null, requesterUserId }) {
   const gate = gateState();
   if (!gate.open) return fail("gate_closed", { gate });
 
@@ -810,7 +810,7 @@ async function applyUnlearn({ actorUuid, skillKey, requesterUserId }) {
       const gave = back.length ? ` (gave back ${back.map((p) => p.label).join(", ")})` : "";
       log(`unlearn: ${actor.name} → ${heroic.item.name} take ${heroic.level}${gave}`);
       await recordLedger(actor, `unlearned one take of the Heroic Skill ${heroic.item.name}${gave}`, requesterUserId);
-      await runSkillChange({ actor, key: skillKey, op: "unlearn", level: heroic.level - 1, prevLevel: heroic.level });
+      await runSkillChange({ actor, key: skillKey, op: "unlearn", level: heroic.level - 1, prevLevel: heroic.level, asideKeys });
       return { ok: true, name: heroic.item.name, slots: heroicSlots(actor), nutsLeft: readNuts(actor).count };
     } catch (e) {
       err("applyUnlearn (one take) threw", e);
@@ -838,7 +838,7 @@ async function applyUnlearn({ actorUuid, skillKey, requesterUserId }) {
 
     log(`unlearn: ${actor.name} → ${heroic.item.name}`);
     await recordLedger(actor, `unlearned the Heroic Skill ${heroic.item.name}`, requesterUserId);
-    await runSkillChange({ actor, key: skillKey, op: "unlearn", level: 0, prevLevel: heroic.level });
+    await runSkillChange({ actor, key: skillKey, op: "unlearn", level: 0, prevLevel: heroic.level, asideKeys });
     return { ok: true, name: heroic.item.name, slots: heroicSlots(actor), nutsLeft: readNuts(actor).count };
   } catch (e) {
     err("applyUnlearn threw", e);

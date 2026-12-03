@@ -238,6 +238,25 @@ console.log("Chimeric Mastery: two takes, two Species each");
   eq("2 slots open", API.heroicSlots(a).open, 2);
 }
 
+console.log("Forget me Nut: the player picks what goes aside");
+{
+  const a = pc("E1", { sl: 2, items: [learned("Flame Breath"), learned("Frost Bite"), learned("Spore Cloud"), learned("Volt Stinger")] });
+  const need = M.asideNeeded(a, { mimicRefunds: 1 });
+  eq("window asks: 1 slot, cap 3, all 4 offered", [need?.over, need?.cap, need?.pool.length, need?.locked.length], [1, 3, 4, 0]);
+  eq("nothing to ask with room", M.asideNeeded(pc("E2", { sl: 3, items: [learned("Flame Breath")] }), { mimicRefunds: 1 }), null);
+  eq("nothing to ask at SL 0 (all go)", M.asideNeeded(pc("E3", { sl: 1, items: [learned("Flame Breath")] }), { mimicRefunds: 1 }), null);
+  const r = await API.refundPoint({ actorUuid: a.uuid, classKey: "chimerist", skillUuid: smUuid, asideKeys: ["frostbite"] });
+  eq("refund with a pick", r.ok, true);
+  eq("the picked spell went, not the newest", [known(a), stashed(a)], [["Flame Breath", "Spore Cloud", "Volt Stinger"], ["frostbite"]]);
+  const b = pc("E4", { sl: 3, items: [learned("Meteor", { tier: "Ultimate", slots: 2 }), learned("Breath"), learned("Lash"), learned("Gust")] });
+  eq("Ultimate: 5 of 5, a refund needs 1 slot", M.asideNeeded(b, { mimicRefunds: 1 })?.over, 1);
+  await API.refundPoint({ actorUuid: b.uuid, classKey: "chimerist", skillUuid: smUuid, asideKeys: ["meteor"] });
+  eq("picking the Ultimate frees 2", [known(b), stashed(b)], [["Breath", "Gust", "Lash"], ["meteor"]]);
+  const c = pc("E5", { sl: 2, items: [learned("Flame Breath"), learned("Frost Bite"), learned("Spore Cloud"), learned("Volt Stinger")] });
+  await API.refundPoint({ actorUuid: c.uuid, classKey: "chimerist", skillUuid: smUuid });
+  eq("no pick (macro / old client): newest first as before", stashed(c), ["voltstinger"]);
+}
+
 console.log("other Heroics are untouched");
 {
   const { heroicTakes } = await import("./levelup-const.js");
