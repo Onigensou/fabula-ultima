@@ -2,7 +2,7 @@
   "id": "fabula-ultima-companion",
   "title": "FabulaUltimaCompanion",
   "description": "Adds custom hooks and cool functionality.",
-  "version": "1.0.729",
+  "version": "1.0.730",
   "compatibility": {
     "minimum": "12",
     "verified": "12"
@@ -531,6 +531,7 @@
     "scripts/inn-system/innOpen-bootstrap.js",
     "scripts/healing-system/healing-api.js",
     "scripts/ritual-system/ritual-api.js",
+    "scripts/chimerist/mimic-grimoire.js",
     "scripts/levelup-system/levelup-api.js",
     "scripts/levelup-system/levelup-app.js",
     "scripts/levelup-system/levelup-badge.js",

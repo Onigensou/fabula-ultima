@@ -26,7 +26,18 @@ export const LEVEL_CHOICES = Object.freeze({
   // Heroic Companion (Wayfarer): "choose one of the companion's Attributes; it is one die size higher". The picked
   // effect sets FLAG_HEROIC_COMPANION_<DEX|INS|MIG|WLP>, which the skill's conflict_start row reads.
   heroiccompanion: Object.freeze({ effectPrefix: "Heroic Companion: ", label: "Attribute", noun: "Attribute", perLevel: 1 }),
+  // Spell Mimic (Chimerist): "choose INS + WLP or MIG + WLP" ONCE, when the skill is first taken (`once`: the target is
+  // perLevel at any level above 0). Refunded to SL 0, the pair goes back and the next first level asks again.
+  spellmimic: Object.freeze({ effectPrefix: "Spell Mimic: ", label: "Attribute pair", noun: "attribute pair", perLevel: 1, once: true }),
+  // Chimeric Mastery (Chimerist Heroic, may be taken twice): each take unlocks two Species.
+  chimericmastery: Object.freeze({ effectPrefix: "Chimeric Mastery: ", label: "Species", noun: "species", perLevel: 2 }),
 });
+
+/** How many picks a skill at `level` holds: perLevel per level, or perLevel once for a `once` choice. Takes a spec or a view. */
+export const choiceTarget = (spec, level) => {
+  const l = Math.max(0, Number(level) || 0);
+  return spec?.once ? (l > 0 ? spec.perLevel : 0) : l * (spec?.perLevel ?? 0);
+};
 
 /** The choice declaration for a skill name, or null. */
 export const choiceSpecFor = (name) => LEVEL_CHOICES[idKey(name)] ?? null;
@@ -65,7 +76,7 @@ export function readChoices(item, level) {
   if (!options.length) return null;
   const lvl = Number.isFinite(level) ? level : Number(item?.system?.props?.level ?? 0) || 0;
   const held = options.filter((o) => o.held).length;
-  return { spec, options, held, level: lvl, owed: Math.max(0, lvl * spec.perLevel - held) };
+  return { spec, options, held, level: lvl, owed: Math.max(0, choiceTarget(spec, lvl) - held) };
 }
 
 /**
@@ -84,8 +95,8 @@ export function choiceViewOf(item, level, heldKeys = null) {
   const options = c.options.map((o) => ({ key: o.key, label: o.label, img: o.img, held: override ? override.has(o.key) : o.held }));
   const held = options.filter((o) => o.held).length;
   return {
-    label: c.spec.label, noun: c.spec.noun, perLevel: c.spec.perLevel,
-    held, owed: Math.max(0, c.level * c.spec.perLevel - held),
+    label: c.spec.label, noun: c.spec.noun, perLevel: c.spec.perLevel, once: !!c.spec.once,
+    held, owed: Math.max(0, choiceTarget(c.spec, c.level) - held),
     options,
   };
 }
@@ -98,7 +109,7 @@ export function choiceViewOf(item, level, heldKeys = null) {
 export function checkPicks(choices, keys, newLevel) {
   const want = [...new Set((Array.isArray(keys) ? keys : []).map(String))];
   if (!choices) return want.length ? { ok: false, reason: "choice_not_offered" } : { ok: true, picks: [] };
-  const need = Math.max(0, newLevel * choices.spec.perLevel - choices.held);
+  const need = Math.max(0, choiceTarget(choices.spec, newLevel) - choices.held);
   if (want.length > need) return { ok: false, reason: "choice_count", need };
   const picks = [];
   for (const k of want) {
@@ -118,7 +129,7 @@ export function checkPicks(choices, keys, newLevel) {
 export function checkGiveBack(choices, keys, newLevel) {
   const want = [...new Set((Array.isArray(keys) ? keys : []).map(String))];
   if (!choices) return want.length ? { ok: false, reason: "choice_not_offered" } : { ok: true, picks: [] };
-  const need = Math.max(0, choices.held - Math.max(0, newLevel) * choices.spec.perLevel);
+  const need = Math.max(0, choices.held - choiceTarget(choices.spec, newLevel));
   if (want.length !== need) return { ok: false, reason: "choice_count", need };
   const picks = [];
   for (const k of want) {
@@ -128,6 +139,41 @@ export function checkGiveBack(choices, keys, newLevel) {
     picks.push(o);
   }
   return { ok: true, picks };
+}
+
+// ── takes: which picks came with which take (a repeatable Heroic gives back its LAST take's picks) ──
+const TAKES_FLAG = "choiceTakes";
+const MOD = "fabula-ultima-companion";
+
+/** Note the keys picked with one take, in order, on the live item (flags.<module>.choiceTakes = [[keys], …]). */
+export async function recordTake(item, keys) {
+  if (!item || !keys?.length) return;
+  const takes = Array.isArray(item.flags?.[MOD]?.[TAKES_FLAG]) ? [...item.flags[MOD][TAKES_FLAG]] : [];
+  takes.push([...keys]);
+  await item.update({ [`flags.${MOD}.${TAKES_FLAG}`]: takes });
+}
+
+/**
+ * The held options to give back when one take leaves: the last recorded take's picks that are still held, topped up
+ * (or, with no record, chosen) from the held options in effect order, latest first, up to `count`.
+ */
+export function lastTakePicks(item, count) {
+  const c = readChoices(item);
+  if (!c || count < 1) return [];
+  const held = c.options.filter((o) => o.held);
+  const takes = Array.isArray(item.flags?.[MOD]?.[TAKES_FLAG]) ? item.flags[MOD][TAKES_FLAG] : [];
+  const last = new Set(takes.length ? takes[takes.length - 1] : []);
+  const first = held.filter((o) => last.has(o.key));
+  const rest = held.filter((o) => !last.has(o.key)).reverse();
+  return [...first, ...rest].slice(0, count);
+}
+
+/** Drop the last recorded take (after its picks were switched off). */
+export async function dropLastTake(item) {
+  const takes = Array.isArray(item?.flags?.[MOD]?.[TAKES_FLAG]) ? [...item.flags[MOD][TAKES_FLAG]] : [];
+  if (!takes.length) return;
+  takes.pop();
+  await item.update({ [`flags.${MOD}.${TAKES_FLAG}`]: takes });
 }
 
 /** Switch the given options' effects on (or off) on a live embedded Item. */

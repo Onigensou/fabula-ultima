@@ -101,6 +101,15 @@ export const LEVELUP = Object.freeze({
   REQUEST_TIMEOUT_MS: 15000,
 });
 
+/**
+ * Heroic Skills that may be taken more than once (idKeys). Each take fills a Heroic slot and raises the skill's level
+ * (up to its max_level); unlearning gives back one take. Opt-in by name, so a Heroic authored with max_level above 1
+ * for another reason (Expanded Party) does not suddenly fill two slots.
+ */
+export const REPEATABLE_HEROICS = Object.freeze(new Set(["chimericmastery"]));
+/** Heroic slots a held Heroic fills: its level for a repeatable one, else 1. */
+export const heroicTakes = (key, level) => (REPEATABLE_HEROICS.has(key) ? Math.max(1, Number(level) || 1) : 1);
+
 // JRPG-style keyboard controls, identical to the Healing and Ritual HUDs so
 // the three windows never disagree about what Z does.
 export const LEVELUP_KEYS = Object.freeze({

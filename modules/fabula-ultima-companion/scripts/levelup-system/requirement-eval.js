@@ -16,7 +16,7 @@
  * original prose and asks the GM to adjudicate instead.
  */
 
-import { LEVELUP, idKey, num } from "./levelup-const.js";
+import { LEVELUP, idKey, num, heroicTakes, REPEATABLE_HEROICS } from "./levelup-const.js";
 import { readActorClasses, resolveClass, getRegistry, readSkill } from "./class-registry.js";
 import { resolveRequirement } from "./requirement-parser.js";
 
@@ -183,7 +183,10 @@ export function availableHeroics(actor) {
   // + the universal Heroics (any mastered class: the slot check already needs one)
   for (const cls of [...reg.list, ...(reg.universal ? [reg.universal] : [])]) {
     for (const h of cls.heroics) {
-      if (held.has(h.key)) continue;
+      // held = never re-offered, except a repeatable Heroic below its max_level (Chimeric Mastery's second take)
+      const mine = held.get(h.key);
+      const retake = !!mine && REPEATABLE_HEROICS.has(h.key) && mine.level < h.maxLevel && !isContained(mine.item);
+      if (mine && !retake) continue;
       const existing = byKey.get(h.key);
       if (existing) {
         if (!existing.from.some((f) => f.id === cls.id)) existing.from.push(cls);
@@ -196,6 +199,8 @@ export function availableHeroics(actor) {
         skill: h,
         from: [cls],
         ...ev,
+        // a second take: the window labels it, applyHeroic raises the held copy instead of granting one
+        retake, heldLevel: mine?.level ?? 0,
         _blank: ev.evaluable && !ev.clauses.length,
         _offeredByMastered: masteredKeySet.has(cls.key) || (cls._universal === true && masteredKeySet.size > 0),
         _offeredByOwned: ownedKeySet.has(cls.key),
@@ -317,7 +322,9 @@ export function changeBlockers(actor, change = {}) {
     return (classLevels[key] ?? c.level) >= LEVELUP.RULE.MAX_CLASS_LEVEL;
   }).length;
   const gone = new Set(removed);
+  // a Heroic taken twice (Chimeric Mastery) fills a slot per take; unlearning gives back one take
   const used = [...indexActorSkills(actor).entries()]
-    .filter(([key, h]) => h.isHeroic && !isContained(h.item) && !gone.has(key)).length;
+    .filter(([, h]) => h.isHeroic && !isContained(h.item))
+    .reduce((n, [key, h]) => n + Math.max(0, heroicTakes(key, h.level) - (gone.has(key) ? 1 : 0)), 0);
   return { broken, slotsOver: earned < earnedNow && used > earned, earned, used };
 }

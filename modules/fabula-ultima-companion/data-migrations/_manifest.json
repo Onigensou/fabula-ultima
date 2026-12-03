@@ -981,6 +981,10 @@
     {
       "key": "2026-12-03-npc-weapon-category",
       "path": "data-migrations/2026-12-03-npc-weapon-category.js"
+    },
+    {
+      "key": "2026-12-03-chimerist-mimic",
+      "path": "data-migrations/2026-12-03-chimerist-mimic.js"
     }
   ]
 }

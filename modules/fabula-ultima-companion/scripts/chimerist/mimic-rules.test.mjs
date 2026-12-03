@@ -1,0 +1,101 @@
+/**
+ * Spell Mimic rules (mimic-rules.js): tiers, eligibility, DL, memory, the learned copy.
+ * Also classifies every monster action in the world export (when it is there) and prints the totals.
+ * Run: node mimic-rules.test.mjs
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import * as R from "./mimic-rules.js";
+
+let failed = 0, passed = 0;
+const eq = (name, got, want) => {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  if (ok) passed++; else { failed++; console.error(`FAIL ${name}\n  got  ${JSON.stringify(got)}\n  want ${JSON.stringify(want)}`); }
+};
+
+// ── DL and odds (Keren: INS d12 + WLP d10)
+eq("dl same", R.dlFor(35, 48), 10);
+eq("dl +4", R.dlFor(52, 48), 13);
+eq("dl +14", R.dlFor(62, 48), 16);
+eq("dl +22", R.dlFor(70, 48), 19);
+eq("odds 10", R.passOdds(12, 10, 10), 70);
+eq("odds 13", R.passOdds(12, 10, 13), 47);
+eq("odds 16", R.passOdds(12, 10, 16), 25);   // 28 sums + the 6-6 and 7-7 criticals
+
+// ── memory
+eq("cap SL5", R.capFor(5), 7);
+eq("cap SL5 + 2 masteries", R.capFor(5, 2), 11);
+eq("cap SL0", R.capFor(0, 1), 0);
+eq("ultimate slots", R.slotsOf("Ultimate"), 2);
+
+// ── species
+eq("beast base", R.speciesAllowed("BEAST"), true);
+eq("demon locked", R.speciesAllowed("Demon"), false);
+eq("demon unlocked", R.speciesAllowed("Demon", ["demon", "undead"]), true);
+eq("humanoid never", R.speciesGroup("humanoid"), "never");
+
+// ── shapes and costs
+eq("cost 30", R.parseCost("30 MP"), { mp: 30, perT: false });
+eq("cost xT", R.parseCost("10 x T MP"), { mp: 10, perT: true });
+eq("shape three", R.shapeOf("Up to three creature"), "multi");
+eq("shape all", R.shapeOf("All Enemy"), "all");
+
+// ── classify: Flame Breath (Hellhound, Beast) as in the world
+const flame = { name: "Flame Breath", flags: {}, system: { props: {
+  skill_type: "Spell", cost: "30 MP", skill_target: "Up to three creature", damage_bonus: "45", type_damage: "Fire", check_bonus: "5",
+  rolled_atr1: "INS", rolled_atr2: "WLP", defense_target_type: "mdef", name: "Flame Breath", on_activate_effect_ref: "",
+  effect_table: { 0: { effect_kind: "apply_ae", effect_label: "apply_burn", ae_template_ref: "Burn", target_ref: "hit_action_targets" } },
+  reaction_config_table: { 0: { reaction_trigger: "creature_deals_damage", condition_formula: "TRIGGER_IS_SELF == 1 && chance(50)", reaction_effect_ref: "apply_burn", reaction_source_skill: "Flame Breath" } },
+  active_effect_config_table: { 0: { active_effect_percent: "50" } }, action_keywords: "pierce",
+} } };
+const v = R.classify(flame, "BEAST");
+eq("flame verdict", [v.learnable, v.kind, v.tier, v.cost, v.hr, v.status, v.slots], [true, "damage", "Greater", "30 x T MP", 35, "Burn", 1]);
+const cp = R.buildCopyProps(flame.system.props, v, { attr1: "MIG", attr2: "WLP", description: "<p>x</p>" });
+eq("copy numbers", [cp.cost, cp.damage_bonus, cp.check_bonus, cp.rolled_atr1, cp.defense_target_type, cp.class], ["30 x T MP", "35", "0", "MIG", "mdef", "Chimerist"]);
+eq("copy keeps the burn pair", [Object.keys(cp.effect_table), Object.keys(cp.reaction_config_table), cp.isReaction], [["0"], ["0"], true]);
+eq("copy drops legacy + keywords", [cp.active_effect_config_table, cp.action_keywords], [{}, ""]);
+eq("source untouched", flame.system.props.cost, "30 MP");
+
+// ── classify: the flag
+const stinger = { name: "Volt Stinger", flags: {}, system: { props: { skill_type: "Active", cost: "10 MP", skill_target: "One Creature", damage_bonus: "55", type_damage: "Bolt",
+  effect_table: { 0: { effect_kind: "apply_ae", effect_label: "para", ae_template_ref: "Paralyzed" } } } } };
+eq("active on auto", R.classify(stinger, "BEAST").reason, "not_a_spell");
+stinger.flags = { [R.MODULE_ID]: { mimic: { mode: "learnable" } } };
+const sv = R.classify(stinger, "BEAST");
+eq("active opted in", [sv.learnable, sv.tier, sv.cost, sv.hr, sv.status], [true, "Standard", "10 MP", 15, "Paralyzed"]);
+flame.flags = { [R.MODULE_ID]: { mimic: { mode: "not" } } };
+eq("flag not", R.classify(flame, "BEAST").reason, "flag_not");
+eq("humanoid", R.classify({ system: { props: { skill_type: "Spell" } } }, "Humanoid").reason, "humanoid");
+const heal = { name: "Mend", system: { props: { skill_type: "Spell", cost: "10 MP", skill_target: "One Creature" } } };
+eq("support needs a profile", R.classify(heal, "PLANT").reason, "needs_profile");
+heal.flags = { [R.MODULE_ID]: { mimic: { mode: "auto", profile: { tier: "Standard", cost: "10 MP", text: "Recovers 30 HP." } } } };
+eq("profile", [R.classify(heal, "PLANT").learnable, R.classify(heal, "PLANT").kind], [true, "profile"]);
+const curse = { name: "Curse XL", system: { props: { skill_type: "Spell", cost: "20 MP", skill_target: "Up to three creatures",
+  effect_table: { 0: { effect_kind: "apply_ae", effect_label: "a", ae_template_ref: "Slow" }, 1: { effect_kind: "apply_ae", effect_label: "b", ae_template_ref: "Weak" } } } } };
+eq("curse XL keeps two", [R.classify(curse, "MONSTER").tier, R.classify(curse, "MONSTER").status, R.classify(curse, "MONSTER").cost], ["Curse", "Slow + Weak", "10 x T MP"]);
+eq("every enemy = ultimate", R.classify({ system: { props: { skill_type: "Spell", cost: "20 MP", skill_target: "All Enemy", damage_bonus: "40", type_damage: "Dark" } } }, "MONSTER").slots, 2);
+
+// ── the whole world (optional: skipped when the export is not next to this worktree)
+const here = path.dirname(fileURLToPath(import.meta.url));
+const EXPORT = path.resolve(here, "../../../../worlds/fabula-ultima-2/_authored-export/actors");
+if (fs.existsSync(EXPORT)) {
+  const tally = {}; let n = 0;
+  for (const f of fs.readdirSync(EXPORT).filter((x) => x.endsWith(".json"))) {
+    const a = JSON.parse(fs.readFileSync(path.join(EXPORT, f), "utf8"));
+    const p = a.system?.props ?? {};
+    if (p.npc_rank === undefined) continue;
+    for (const it of a.items ?? []) {
+      const q = it.system?.props ?? {};
+      if (!/\bMP\b/i.test(String(q.cost ?? "")) && q.skill_type !== "Spell") continue;
+      n++;
+      const r = R.classify(it, p.species);
+      const k = r.learnable ? `learnable:${r.tier}` : `no:${r.reason}`;
+      tally[k] = (tally[k] ?? 0) + 1;
+    }
+  }
+  console.log(`world: ${n} MP actions →`, tally);
+}
+
+console.log(`${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
