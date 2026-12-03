@@ -1,0 +1,198 @@
+/**
+ * Spell Mimic — the rules, as pure functions (no Foundry). Approved on the Chimerist mockup v1-v3 (2026-12-03).
+ * ---------------------------------------------------------------------------
+ * A Chimerist learns a spell it sees a creature cast. Our monsters' spells are tuned well above the core book's
+ * (level 40+: about 1.6x), so a learned spell is never a straight copy: it is RE-PRICED as a player spell by the
+ * Mimic Tiers below (Rule 1). It keeps the spell's name, element, targets, animation and ONE status rider; damage,
+ * MP and the Check come from the table. Status-only spells become a Curse (10 MP). Spells with neither need a
+ * hand-made profile (Rule 6) before they can be learned.
+ *
+ * What can be learned is decided per monster action by the Learnable flag (Rule 2):
+ *   flags["fabula-ultima-companion"].mimic = { mode: "auto" | "learnable" | "not", profile?: {...} }
+ *   auto (default, also when the flag is absent): a Spell is learnable; a Skill or Attack is not.
+ *   learnable: opt a Skill in (Volt Stinger). not: never (boss gimmicks, story mechanics).
+ *   profile: { tier, cost, damage, status, text } overrides the converter (hand-made copies).
+ *
+ * Learning rolls 【INS + WLP】 against a DL set by the creature's level against the learner's (Rule 3).
+ * Memory: up to SL + 2 spells, +2 per Chimeric Mastery; an Ultimate (every-enemy) spell takes 2 slots (Rule 5).
+ */
+
+export const MODULE_ID = "fabula-ultima-companion";
+export const FLAG = "mimic";
+
+// ── Species ────────────────────────────────────────────────────────────────
+/** Learnable with Spell Mimic alone (core book). */
+export const BASE_SPECIES = Object.freeze(["beast", "monster", "plant"]);
+/** Unlocked two at a time by Chimeric Mastery. */
+export const MASTERY_SPECIES = Object.freeze(["construct", "demon", "elemental", "undead"]);
+export const speciesKey = (s) => String(s ?? "").trim().toLowerCase();
+
+/** "base" | "mastery" | "never" for a creature's species text. */
+export function speciesGroup(species) {
+  const k = speciesKey(species);
+  if (BASE_SPECIES.includes(k)) return "base";
+  if (MASTERY_SPECIES.includes(k)) return "mastery";
+  return "never";
+}
+
+/** May a learner with these unlocked Mastery species learn from this species? */
+export function speciesAllowed(species, masterySpecies = []) {
+  const k = speciesKey(species);
+  if (BASE_SPECIES.includes(k)) return true;
+  return MASTERY_SPECIES.includes(k) && masterySpecies.map(speciesKey).includes(k);
+}
+
+// ── Memory ─────────────────────────────────────────────────────────────────
+export const TIER = Object.freeze({ LESSER: "Lesser", STANDARD: "Standard", GREATER: "Greater", ULTIMATE: "Ultimate", CURSE: "Curse" });
+export const slotsOf = (tier) => (tier === TIER.ULTIMATE ? 2 : 1);
+/** The memory limit: SL + 2, +2 per Chimeric Mastery taken; 0 without Spell Mimic. */
+export const capFor = (spellMimicLevel, masteryCount = 0) =>
+  (Number(spellMimicLevel) > 0 ? Number(spellMimicLevel) + 2 + 2 * Math.max(0, Number(masteryCount) || 0) : 0);
+
+// ── The learning check ─────────────────────────────────────────────────────
+/** DL by the creature's level against the learner's: same or lower 10, 1-9 higher 13, 10-19 higher 16, 20+ higher 19. */
+export function dlFor(creatureLevel, learnerLevel) {
+  const gap = (Number(creatureLevel) || 0) - (Number(learnerLevel) || 0);
+  return gap <= 0 ? 10 : gap < 10 ? 13 : gap < 20 ? 16 : 19;
+}
+/** Chance (0-100) that dA + dB reaches the DL; doubles of 6+ always pass (a critical). */
+export function passOdds(dieA, dieB, dl) {
+  let n = 0;
+  for (let a = 1; a <= dieA; a++) for (let b = 1; b <= dieB; b++) if (a + b >= dl || (a === b && a >= 6)) n++;
+  return Math.round((n / (dieA * dieB)) * 100);
+}
+
+// ── Reading a monster action ───────────────────────────────────────────────
+/** "30 MP" → { mp: 30, perT: false }; "10 x T MP" → { mp: 10, perT: true }; no MP → { mp: 0 }. */
+export function parseCost(cost) {
+  const s = String(cost ?? "");
+  const m = s.match(/(\d+)\s*(x\s*T\s*)?MP/i);
+  return { mp: m ? Number(m[1]) : 0, perT: !!(m && m[2]) };
+}
+/** "one" | "multi" | "all" | "self" from the skill_target text. */
+export function shapeOf(target) {
+  const t = String(target ?? "").toLowerCase();
+  if (/\ball\b|every|any number/.test(t)) return "all";
+  if (/up to|three|\b3\b|two|\b2\b/.test(t)) return "multi";
+  if (/self/.test(t)) return "self";
+  return "one";
+}
+const live = (table) => Object.entries(table ?? {}).filter(([, r]) => r && !r.$deleted);
+/** The status riders: effect_table rows that apply an AE, in row order. */
+export function statusRows(props) {
+  return live(props?.effect_table)
+    .filter(([, r]) => r.effect_kind === "apply_ae" && String(r.ae_template_ref ?? "").trim())
+    .map(([key, r]) => ({ key, label: String(r.effect_label ?? ""), status: String(r.ae_template_ref).trim() }));
+}
+const dmgText = (props) => String(props?.damage_bonus ?? "").trim();
+export const dealsDamage = (props) => { const d = dmgText(props); return d !== "" && d !== "0" && !!String(props?.type_damage ?? "").trim(); };
+
+/** The Learnable flag on an item (live document or data); absent = auto. */
+export function mimicFlagOf(item) {
+  const f = item?.flags?.[MODULE_ID]?.[FLAG] ?? {};
+  const mode = ["auto", "learnable", "not"].includes(f.mode) ? f.mode : "auto";
+  return { mode, profile: f.profile && typeof f.profile === "object" ? f.profile : null };
+}
+
+// ── The Mimic Tiers (Rule 1) ───────────────────────────────────────────────
+// By the monster spell's MP and targets. PC references: book Breath (Lesser), Fulgur (Standard), Hina's Iceberg
+// (Greater, one), Glacies (Standard, up to three), Glacies Finis (Greater, up to three); Ultimate sits under Volcano.
+const TABLE = Object.freeze({
+  one:   [{ tier: TIER.LESSER, cost: "5 MP", hr: 10 }, { tier: TIER.STANDARD, cost: "10 MP", hr: 15 }, { tier: TIER.GREATER, cost: "20 MP", hr: 25 }],
+  multi: [{ tier: TIER.STANDARD, cost: "10 x T MP", hr: 15 }, { tier: TIER.STANDARD, cost: "10 x T MP", hr: 15 }, { tier: TIER.GREATER, cost: "30 x T MP", hr: 35 }],
+  all:   [{ tier: TIER.ULTIMATE, cost: "40 MP", hr: 20 }, { tier: TIER.ULTIMATE, cost: "40 MP", hr: 20 }, { tier: TIER.ULTIMATE, cost: "40 MP", hr: 20 }],
+});
+const band = (mp) => (mp <= 5 ? 0 : mp <= 15 ? 1 : 2);
+
+/**
+ * Can this monster action be learned, and as what?
+ * @param {object} item     the monster's action item (live or data): props + flags
+ * @param {string} species  the creature's species
+ * @returns {{ learnable: boolean, reason?: string, kind?: "damage"|"status"|"profile", tier?, cost?, hr?, status?, slots?, group }}
+ *   reason when not: "flag_not" | "humanoid" | "not_a_spell" | "self_only" | "needs_profile" | "no_effect"
+ */
+export function classify(item, species) {
+  const p = item?.system?.props ?? item?.props ?? {};
+  const { mode, profile } = mimicFlagOf(item);
+  const group = speciesGroup(species);
+  const no = (reason) => ({ learnable: false, reason, group });
+  if (mode === "not") return no("flag_not");
+  if (group === "never") return no("humanoid");
+  if (mode === "auto" && String(p.skill_type ?? "") !== "Spell") return no("not_a_spell");
+  if (profile) {
+    const tier = profile.tier || TIER.CURSE;
+    return { learnable: true, kind: "profile", tier, cost: profile.cost || "10 MP", hr: profile.damage ?? null, status: profile.status ?? "", slots: slotsOf(tier), group, profile };
+  }
+  const shape = shapeOf(p.skill_target);
+  if (shape === "self") return no("self_only");
+  const riders = statusRows(p);
+  if (dealsDamage(p)) {
+    const t = TABLE[shape][band(parseCost(p.cost).mp)];
+    return { learnable: true, kind: "damage", tier: t.tier, cost: t.cost, hr: t.hr, status: riders[0]?.status ?? "", slots: slotsOf(t.tier), group };
+  }
+  if (riders.length) {
+    // Curse XL-style spells naming two statuses keep both (Rule 4); everything else keeps one.
+    const two = riders.length > 1 && /\bXL\b/.test(String(item?.name ?? ""));
+    return { learnable: true, kind: "status", tier: TIER.CURSE, cost: shape === "one" ? "10 MP" : "10 x T MP", hr: null,
+      status: riders.slice(0, two ? 2 : 1).map((r) => r.status).join(" + "), slots: 1, group };
+  }
+  return no("needs_profile");
+}
+
+/** A stable key for "this spell from this creature kind": the source item name, normalised. */
+export const spellKey = (name) => String(name ?? "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "");
+
+// ── Building the learned copy (props only; the caller creates the Item) ────
+/**
+ * The props of the Chimerist's copy. Starts from the monster's props (name, element, targets, animation, range,
+ * duration stay) and re-prices: tier MP, tier damage, Check = the learner's Spell Mimic pair with no bonus, against
+ * MDEF. Keeps the status rider row(s) the verdict names and the reaction rows that fire them; drops every other
+ * effect, reaction, keyword and on-activate hook (extra damage, drains, summons, formulas that read the caster).
+ * @param {object} sourceProps  the monster item's system.props
+ * @param {object} verdict      classify()'s result (learnable)
+ * @param {{ attr1: string, attr2: string, description: string }} opts
+ */
+export function buildCopyProps(sourceProps, verdict, { attr1 = "INS", attr2 = "WLP", description = "" } = {}) {
+  const src = JSON.parse(JSON.stringify(sourceProps ?? {}));
+  const keepStatus = new Set(String(verdict.status ?? "").split(" + ").map((s) => s.trim()).filter(Boolean));
+  const effects = {};
+  const keptLabels = new Set();
+  for (const [k, r] of live(src.effect_table)) {
+    if (r.effect_kind === "apply_ae" && keepStatus.has(String(r.ae_template_ref ?? "").trim()) && !keptLabels.has(r.effect_label)) {
+      effects[k] = r; keptLabels.add(r.effect_label);
+    }
+  }
+  const reactions = {};
+  for (const [k, r] of live(src.reaction_config_table)) {
+    if (keptLabels.has(r.reaction_effect_ref)) reactions[k] = { ...r, reaction_source_skill: src.name ?? r.reaction_source_skill };
+  }
+  const damaging = verdict.hr != null && verdict.hr !== "";
+  const out = {
+    ...src,
+    skill_type: "Spell",
+    action_command: "spell",
+    class: "Chimerist",
+    cost: verdict.cost,
+    damage_bonus: damaging ? String(verdict.hr) : "",
+    type_damage: damaging ? src.type_damage : "",
+    check_bonus: "0",
+    rolled_atr1: attr1,
+    rolled_atr2: attr2,
+    defense_target_type: "mdef",
+    isOffensiveSpell: true,
+    isCheck: true,
+    isHeroic: false,
+    isReaction: Object.keys(reactions).length > 0,
+    effect_table: effects,
+    reaction_config_table: reactions,
+    action_keywords: "",
+    // CSB's legacy "copy the item's own effect onto the target" table: the rider above is the only effect a copy applies
+    active_effect_config_table: {},
+    on_activate_effect_ref: keptLabels.has(src.on_activate_effect_ref) ? src.on_activate_effect_ref : "",
+    level: 1,
+    max_level: 1,
+    description,
+  };
+  delete out.uuid; delete out.id;
+  return out;
+}
