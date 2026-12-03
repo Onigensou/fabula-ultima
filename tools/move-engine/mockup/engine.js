@@ -43,6 +43,8 @@ function wait(ms) { clkSync(); const rid = RUN, target = CLK.vt + Math.max(0, ms
   return new Promise((res, rej) => { const arm = () => { const left = CLK.t0 + target / SPEED - performance.now();
     if (left > 1) NATIVE.timeout(arm, left); else dueQueued(target, () => settle(res, rej)); };   // never settle in the CALLER's task: it would move the caller's vt
     NATIVE.timeout(arm, Math.max(0, CLK.t0 + target / SPEED - performance.now())); }); }
+// moveHold (engine 1.4.0): the game waits there for a hook (a prompt, another script); a page has nothing to wait for
+function moveHold() { return Promise.resolve(); }
 function tween(ms, ease, fn) {
   clkSync(); const rid = RUN, start = CLK.vt, d = Math.max(1, ms || 0), end = start + (ms || 0);
   const settle = (res, rej) => { if (rid !== RUN) return rej(ABORT); CLK.vt = end; res(); };

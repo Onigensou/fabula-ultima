@@ -469,6 +469,32 @@ function meFrame(t, S) {
 }
 let ME_STEP_I = 0, ME_LAST_T = 0;
 
+// ───────── moveHold (engine 1.4.0): a beat that waits for the GAME, not the clock (a prompt's answer, another script's hit).
+// Dry run: no time passes, so what follows is recorded as if released at once. Playback: everything recorded after it is
+// held back (the board keeps what was drawn so far: a dim, a lean, a prop) until Hooks `hook` fires on this client, or maxMs
+// passes, then plays from that moment. One hold per move.
+let ME_HOLD = null;
+function moveHold(hook, { maxMs = 600000 } = {}) {
+  traceEv("hold", { hook, maxMs });
+  if (PHASE !== "dry" || ME_HOLD) return Promise.resolve();
+  const H = ME_HOLD = { at: VT, hook, maxMs, fired: false, D: null, posts: [], gateBefore: ME_MARK != null || ME_FIRST_HIT != null,
+    n: { tws: TWS.length, steps: STEPS.length, parts: ME_PARTS.length, sfx: ME_SFX.length, trk: TRK.length, props: ME_PROPS.length, after: ME_AFTER.length, once: ME_ONCE.length } };
+  if (hook) { try { Hooks.once(hook, () => { H.fired = true; }); } catch (e) {} }
+  return Promise.resolve();
+}
+// playback: hold back every item recorded after the hold ([object, time key] pairs), then release them at board time t
+const ME_HOLD_BIG = 1e9;
+function meHoldArm(onceTracks, gateTrack) {
+  const H = ME_HOLD, P = H.posts, add = (o, k) => { if (o && Number.isFinite(o[k])) P.push([o, k, o[k]]); };
+  TWS.slice(H.n.tws).forEach((o) => add(o, "start")); STEPS.slice(H.n.steps).forEach((o) => add(o, "at"));
+  ME_PARTS.slice(H.n.parts).forEach((o) => add(o, "t0")); ME_SFX.slice(H.n.sfx).forEach((o) => add(o, "at"));
+  TRK.slice(H.n.trk).forEach((o) => { add(o, "t0"); if (o.t1 < 1e8) add(o, "t1"); }); ME_PROPS.slice(H.n.props).forEach((o) => add(o, "t0"));
+  ME_AFTER.slice(H.n.after).forEach((o) => add(o, "t0")); onceTracks.forEach((o) => add(o, "t0")); if (gateTrack && !H.gateBefore) add(gateTrack, "t0");
+  for (const [o, k, v] of P) o[k] = v + ME_HOLD_BIG;
+}
+function meHoldCheck(t) { const H = ME_HOLD; if (!H || H.D != null || !(H.fired || t >= H.at + H.maxMs)) return;
+  H.D = Math.max(0, t - H.at); for (const [o, k, v] of H.posts) o[k] = v + H.D; traceEv("release", { D: Math.round(H.D) }); }
+
 // ───────── run a move: dry run, then play it on the board
 // opts: { tune: { key: value } } (approved slider values), { beats: [indexes to skip] }
 // opts.byForm: [move for form 0, move for form 1, …] — picks by the caster's weapon form (one script for a form weapon)
@@ -508,13 +534,19 @@ async function MOVE_PLAY(key, opts = {}) {
   // the glows this move uses, rendered now (before frame 0) so playback never renders one
   await meLoadProps();
   for (const id of ME_GLOWS) { const i = id.indexOf("|"); meGlow(id.slice(0, i), id.slice(i + 1)); }
-  TM.hold(0, total, (t, S) => meFrame(t, S));
-  for (const o of ME_ONCE) { let did = false; TRK.push({ t0: o.at, t1: 1e9, fn: () => { if (did) return; did = true; try { o.fn(); } catch (e) { console.warn("[move-engine] cue threw", e); } } }); }
-  { let did = false; TRK.push({ t0: ME_GATE, t1: 1e9, fn: () => { if (did) return; did = true;
+  const nTrk0 = TRK.length;
+  TM.hold(0, ME_HOLD ? 1e12 : total, (t, S) => { meHoldCheck(t); meFrame(t, S); });
+  const onceTracks = [];
+  ME_ONCE.forEach((o, i) => { let did = false; const tr = { t0: o.at, t1: 1e9, fn: () => { if (did) return; did = true; try { o.fn(); } catch (e) { console.warn("[move-engine] cue threw", e); } } }; TRK.push(tr); if (ME_HOLD && i >= ME_HOLD.n.once) onceTracks.push(tr); });
+  let gateTrack;
+  { let did = false; gateTrack = { t0: ME_GATE, t1: 1e9, fn: () => { if (did) return; did = true;
     if (ME_NUM_AT.size && typeof oni.impactOffsets === "function") { const map = {}; for (const [u, at] of ME_NUM_AT) map[u] = Math.max(0, Math.round(at - ME_GATE)); try { oni.impactOffsets(map); } catch (e) {} }
-    oni.fireDone(); } }); }
+    oni.fireDone(); } }; TRK.push(gateTrack); }
+  // moveHold: the tracks made here (frame painter, cues, gate) are not the dry run's; only cues and a gate recorded after it wait
+  if (ME_HOLD) { const keep = TRK.splice(nTrk0); meHoldArm(onceTracks, gateTrack); TRK.push(...keep); }
+  const totalFn = ME_HOLD ? () => (ME_HOLD.D == null ? Infinity : total + ME_HOLD.D) : total;
   const wall0 = performance.now();
-  try { await TL.run(TRK, { total, sfx: ME_SFX, onStart: () => { report.wall0 = performance.now(); const h = ctx.params.readyHook; if (h) { try { Hooks.callAll(h); } catch (e) {} } } }); }
+  try { await TL.run(TRK, { total: totalFn, sfx: ME_SFX, onStart: () => { report.wall0 = performance.now(); const h = ctx.params.readyHook; if (h) { try { Hooks.callAll(h); } catch (e) {} } } }); }
   finally { for (const f of ME_CLEANUP) { try { f(); } catch (e) {} } }
   report.wallMs = Math.round(performance.now() - wall0);
   oni.fireDone();
