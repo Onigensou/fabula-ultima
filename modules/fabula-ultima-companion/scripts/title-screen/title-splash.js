@@ -10,7 +10,10 @@
 //
 // When it plays:
 //   - Only on a page load whose active scene is in Title mode (checked from
-//     game.data at `init`, so the black cover goes up before Foundry draws).
+//     game.data at `init`, so the black cover goes up before Foundry draws
+//     and hides the load). The cards themselves start at `ready`: during the
+//     load Foundry freezes the page for seconds at a time (measured in the
+//     lab: ~9 s), which skipped a whole card when they ran there.
 //     A reconnect into a live scene or a rest-save return to title never
 //     shows it (the second is not a page load).
 //   - Once per tab: after it has run, an F5 at the Title goes straight to the
@@ -48,6 +51,7 @@
     hako: { start: 150, hop: 300, hops: 3, x0: 40, landSquash: 140 },
     egg:  { start: 250, drop: 520, chance: 1 / 20 },
     canvasWaitMax: 30000, // after the logos, longest wait for the Title scene to draw
+    maxStep: 250,         // a frame advances the timeline by at most this (ms): a freeze pauses, never skips
   });
   // Order and holds. [id, hold ms, timeline label]
   const CARDS = [
@@ -160,7 +164,7 @@
   // ── Runtime ─────────────────────────────────────────────────────────────────
   const IDS = CARDS.map(c => c[0]);
   const st = {
-    active: false, el: null, seg: [], t0: 0, raf: 0,
+    active: false, running: false, el: null, seg: [], vt: 0, last: 0, raf: 0, gaps: [],
     skipAt: -1, skipTo: 0, skipFrom: null,
     egg: false, canvasOk: false, titleStarted: false, waitFrom: 0,
     log: [], lastCard: null,
@@ -218,7 +222,12 @@
   function frame() {
     if (!st.active) return;
     const now = performance.now();
-    let t = now - st.t0;
+    const dt = now - st.last;
+    if (dt > SPEC.maxStep) st.gaps.push(Math.round(dt));
+    st.last = now;
+    // In the black lead-in a hitch just stretches the black (ready-hook work lands here).
+    st.vt += Math.min(st.vt < SPEC.lead ? 50 : SPEC.maxStep, dt);
+    let t = st.vt;
     const g = id => st.seg.find(s => s.id === id);
     const T = g("T");
 
@@ -226,7 +235,7 @@
     if (t >= T.t0 && !st.titleStarted) {
       if (!st.waitFrom) st.waitFrom = now;
       if (!st.canvasOk && now - st.waitFrom < SPEC.canvasWaitMax) {
-        st.t0 = now - T.t0; t = T.t0;
+        st.vt = T.t0; t = T.t0;
         IDS.forEach(id => st.el.querySelector(`[data-card="${id}"]`).style.opacity = 0);
         holdMusic();
         st.raf = requestAnimationFrame(frame);
@@ -268,14 +277,14 @@
   function jumpTo(target) {
     st.skipAt = -1;
     cancelAnimationFrame(st.raf);
-    st.t0 = performance.now() - target;
+    st.vt = target; st.last = performance.now();
     IDS.forEach(id => st.el.querySelector(`[data-card="${id}"]`).style.opacity = 0);
     st.raf = requestAnimationFrame(frame);
   }
 
   function press() {
-    if (!st.active) return;
-    const t = performance.now() - st.t0;
+    if (!st.active || !st.running) return;
+    const t = st.vt;
     const T = st.seg.find(s => s.id === "T");
     if (t >= T.t0 || st.titleStarted) return;              // title fade: presses ignored
     const target = skipTarget(st.seg, st.skipAt >= 0 ? st.skipTo : t);
@@ -299,6 +308,7 @@
     document.removeEventListener("keydown", onKeyCapture, { capture: true });
     document.removeEventListener("keydown", onKeyBubble);
     document.removeEventListener("keyup", onKeyBubble);
+    st.running = false;
     globalThis.__bootLogoLog = st.log.slice();
     // The Title overlay renders now, so "Press Any Key" fades in on the art (as in the mockup).
     try { if (TS.UI?._el) { TS.UI._screen = "pressany"; TS.UI._render(); } } catch (err) { console.warn(TAG, err); }
@@ -325,11 +335,12 @@
 
     Object.assign(st, {
       active: true, el, seg: buildTimeline(cards), egg: !!egg,
-      skipAt: -1, canvasOk: false, titleStarted: false, waitFrom: 0, log: [], lastCard: null,
+      skipAt: -1, canvasOk: false, titleStarted: false, waitFrom: 0, log: [], lastCard: null, gaps: [],
+      running: false, vt: 0,
     });
     try { if (game.settings.get("core", "noCanvas")) st.canvasOk = true; } catch {} // no canvasReady will come
-    st.t0 = performance.now();
-    st.raf = requestAnimationFrame(frame);
+    // The cards start at `ready`: before that Foundry freezes the page for seconds at a
+    // time (actor prep, canvas draw), which would stall or skip cards. Black until then.
     console.log(TAG, cards ? `Playing${egg ? " (easter egg)" : ""}.` : "Seen this tab: title fade only.");
   }
 
@@ -356,16 +367,23 @@
     start({ cards, egg: flag === "egg" || (cards && Math.random() < SPEC.egg.chance) });
   });
 
+  Hooks.once("ready", () => {
+    if (!st.active || st.running) return;
+    st.running = true; st.vt = 0; st.last = performance.now();
+    st.raf = requestAnimationFrame(frame);
+  });
+
   Hooks.on("canvasReady", (cvs) => {
     if (!st.active) return;
     st.canvasOk = true;
     // A non-title scene drew (GM viewing elsewhere, scene changed mid-run): get out of the way.
-    if (!isTitleData(cvs?.scene)) { st.titleStarted = true; st.t0 = performance.now() - st.seg.find(s => s.id === "T").t0; }
+    if (!isTitleData(cvs?.scene)) { st.titleStarted = true; st.vt = st.seg.find(s => s.id === "T").t0; }
   });
 
   TS.Splash = {
     get active() { return st.active; },
     get log() { return st.log.slice(); },
+    get gaps() { return st.gaps.slice(); },
     SPEC, CARDS,
     _test: { buildTimeline, cardOpacity, skipTarget },
   };
