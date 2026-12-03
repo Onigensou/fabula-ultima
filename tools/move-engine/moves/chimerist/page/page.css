@@ -1,0 +1,51 @@
+/* ── Chimerist page: sheet tables, the Spell Mimic prompt stand-in, the Grimoire sandbox */
+.intro { margin: 0 0 8px; line-height: 1.5; }
+.ch-t { border-collapse: collapse; margin: 8px 0; font-size: 13px; width: 100%; }
+.ch-t th, .ch-t td { border-bottom: 1px solid rgba(60,40,20,.15); padding: 4px 6px; text-align: left; vertical-align: top; }
+.ch-t th { color: #7a4e20; font-weight: 600; }
+.ch-prompt { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); width: 720px; padding: 22px 26px; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(28,20,34,.96), rgba(16,12,22,.96)); border: 1px solid rgba(232,170,80,.7); box-shadow: 0 10px 40px rgba(0,0,0,.6), 0 0 22px rgba(232,170,80,.25);
+  color: #f3ead8; font: 23px/1.35 system-ui, sans-serif; animation: chIn .28s ease-out; z-index: 80; }
+@keyframes chIn { from { opacity: 0; transform: translate(-50%, 14px); } }
+.ch-prompt img { width: 64px; height: 64px; border-radius: 6px; image-rendering: pixelated; }
+.ch-h, .ch-spell { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.ch-h b { color: #e8c88a; font-size: 28px; } .ch-prompt small { display: block; opacity: .75; font-size: 19px; }
+.ch-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 8px; }
+.ch-cmp > div { padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,.06); } .ch-cmp i { display: block; font-size: 19px; opacity: .7; }
+.ch-cmp > div:first-child span { text-decoration: line-through; opacity: .7; } .ch-cmp .you { background: rgba(232,170,80,.16); outline: 1px solid rgba(232,170,80,.5); }
+.ch-forget, .ch-mem { font-size: 19px; margin-bottom: 8px; opacity: .9; } .ch-forget span { display: inline-block; margin: 3px 4px 0 0; padding: 2px 7px; border-radius: 10px; background: rgba(255,255,255,.08); }
+.ch-forget span.on { background: rgba(226,84,96,.35); outline: 1px solid rgba(226,84,96,.8); }
+.ch-btn { display: flex; gap: 8px; justify-content: flex-end; } .ch-btn span { padding: 8px 26px; border-radius: 6px; background: rgba(255,255,255,.1); }
+.ch-btn .go { background: rgba(232,170,80,.85); color: #1b120a; font-weight: 700; } .ch-btn .go.hit { box-shadow: 0 0 0 3px #fff; }
+/* the learning roll */
+.ch-rollbox { width: 100%; display: block; }
+/* inside Keren's drawer (a new drawer view) + a stand-in caption */
+.ch-roll { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 14px 8px 6px; font: 700 22px var(--dhud-ui, system-ui); color: #2b1d10; }
+.ch-roll > i { font-style: normal; opacity: .7; }
+.ch-die { min-width: 92px; padding: 6px 10px 8px; border-radius: 10px; text-align: center; background: rgba(90,60,30,.07); border: 1px solid rgba(122,78,32,.35); }
+.ch-die small { display: block; font-size: 12px; font-weight: 600; opacity: .75; } .ch-die b { display: block; font-size: 34px; line-height: 1.1; }
+.ch-roll.is-pass .ch-die.sum { background: rgba(80,170,90,.2); border-color: #3e9a55; } .ch-roll.is-fail .ch-die.sum { background: rgba(210,70,80,.16); border-color: #c23c48; }
+.ch-res { text-align: center; font-size: 16px; color: #2b1d10; min-height: 26px; padding-bottom: 8px; } .ch-res b { color: #8a4b12; }
+.ch-cap { position: absolute; left: 50%; top: 9%; transform: translateX(-50%); padding: 10px 22px; border-radius: 8px; background: rgba(16,12,22,.88); border: 1px solid rgba(232,170,80,.6); color: #f3ead8; font: 600 22px system-ui, sans-serif; z-index: 80; opacity: 0; }
+.ch-cap.in { animation: chCap 2.6s ease forwards; } @keyframes chCap { 0% { opacity: 0; } 10%, 85% { opacity: 1; } 100% { opacity: 0; } }
+.ch-inv { display: flex; gap: 8px; justify-content: center; padding: 0 8px 8px; } .ch-inv[hidden], .ch-pick[hidden] { display: none; }
+.ch-ib { display: flex; flex-direction: column; align-items: center; padding: 6px 14px; border-radius: 8px; cursor: pointer; font: 700 14px var(--dhud-ui, system-ui); color: #2b1d10; background: rgba(232,200,138,.35); border: 1px solid rgba(122,78,32,.45); }
+.ch-ib small { font-size: 11px; font-weight: 600; opacity: .75; } .ch-ib:hover { filter: brightness(1.06); } .ch-ib.used { opacity: .4; text-decoration: line-through; pointer-events: none; }
+.ch-pick { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 0 8px 8px; font: 700 14px var(--dhud-ui, system-ui); color: #2b1d10; } .ch-pick em { font-style: normal; opacity: .75; margin-right: 4px; }
+.ch-pick span { padding: 5px 14px; border-radius: 14px; cursor: pointer; background: rgba(90,60,30,.08); border: 1px solid rgba(122,78,32,.4); } .ch-pick span:hover { background: rgba(232,200,138,.5); }
+.ch-die.is-aim { outline: 3px solid #e8a04a; outline-offset: 2px; }
+#grim { font-size: 13px; }
+.gm-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 8px; }
+.gm-stat { padding: 6px 10px; border-radius: 8px; background: rgba(90,60,30,.08); } .gm-stat small { display: block; opacity: .7; }
+.gm-act { display: flex; flex-wrap: wrap; gap: 6px; } #grim button { font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 6px; cursor: pointer; }
+#grim button[disabled] { opacity: .4; cursor: default; } #grim button.ghost { margin-left: 4px; opacity: .8; }
+.gm-pend { padding: 8px 10px; border-radius: 8px; background: rgba(226,84,96,.18); outline: 1px solid rgba(226,84,96,.6); margin-bottom: 8px; }
+.gm-cols { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(420px, 1.5fr); gap: 16px; }
+.gm-cols h3 { margin: 10px 0 4px; }
+.gm-t { border-collapse: collapse; width: 100%; } .gm-t td, .gm-t th { padding: 4px 6px; border-bottom: 1px solid rgba(60,40,20,.12); vertical-align: top; text-align: left; }
+.gm-t small { display: block; opacity: .75; font-size: 11.5px; } .gm-t tr.dim { opacity: .5; }
+.gm-cat { display: block; max-height: 520px; overflow-y: auto; }
+.gm-filt { display: flex; gap: 8px; margin-bottom: 6px; } .gm-filt input { flex: 1; font: inherit; padding: 3px 6px; } .gm-filt select { font: inherit; }
+.gm-log { margin: 0; padding-left: 18px; opacity: .85; }
+.tier { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: 700; color: #160f08; }
+.tier.t1 { background: #b9c4cf; } .tier.t2 { background: #8fd3a2; } .tier.t3 { background: #e8c88a; } .tier.t4 { background: #f0907a; } .tier.t5 { background: #c3a6ee; }
