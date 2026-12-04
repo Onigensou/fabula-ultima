@@ -144,6 +144,14 @@
   "items": [
     {
       "_id": "ElusivePassive01",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": null,
+        "duplicateSource": null,
+        "systemId": null,
+        "systemVersion": null
+      },
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
@@ -297,6 +305,14 @@
     },
     {
       "_id": "FeyWndPurGlow001",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": null,
+        "duplicateSource": null,
+        "systemId": null,
+        "systemVersion": null
+      },
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"

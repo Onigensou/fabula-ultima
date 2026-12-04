@@ -472,6 +472,526 @@
           "type": "base"
         },
         {
+          "_id": "DvAeMGd100000000",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796376676842,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "magic_defense",
+              "mode": 2,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "<p>Her Magic Defense is 1 higher this round.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "DvAeMGd100000000",
+              "originalParentId": "DvDisciplineP001",
+              "originalUuid": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001.ActiveEffect.DvAeMGd100000000"
+            },
+            "fabula-ultima-companion": {
+              "charges": 1,
+              "crossScene": false,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": null,
+          "name": "Magic Guard 1",
+          "origin": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001",
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "deva_guard"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "DvAeMGd200000000",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796376676842,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "magic_defense",
+              "mode": 2,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "<p>Her Magic Defense is 1 higher this round.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "DvAeMGd200000000",
+              "originalParentId": "DvDisciplineP001",
+              "originalUuid": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001.ActiveEffect.DvAeMGd200000000"
+            },
+            "fabula-ultima-companion": {
+              "charges": 1,
+              "crossScene": false,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": null,
+          "name": "Magic Guard 2",
+          "origin": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001",
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "deva_guard"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "DvAeMGd300000000",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796376676842,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "magic_defense",
+              "mode": 2,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "<p>Her Magic Defense is 1 higher this round.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "DvAeMGd300000000",
+              "originalParentId": "DvDisciplineP001",
+              "originalUuid": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001.ActiveEffect.DvAeMGd300000000"
+            },
+            "fabula-ultima-companion": {
+              "charges": 1,
+              "crossScene": false,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": null,
+          "name": "Magic Guard 3",
+          "origin": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001",
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "deva_guard"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "DvAeMGd400000000",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796376676842,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "magic_defense",
+              "mode": 2,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "<p>Her Magic Defense is 1 higher this round.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "DvAeMGd400000000",
+              "originalParentId": "DvDisciplineP001",
+              "originalUuid": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001.ActiveEffect.DvAeMGd400000000"
+            },
+            "fabula-ultima-companion": {
+              "charges": 1,
+              "crossScene": false,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": null,
+          "name": "Magic Guard 4",
+          "origin": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001",
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "deva_guard"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "DvAeSGd100000000",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796376676842,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "defense",
+              "mode": 2,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "<p>Her Defense is 1 higher this round.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "DvAeSGd100000000",
+              "originalParentId": "DvDisciplineP001",
+              "originalUuid": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001.ActiveEffect.DvAeSGd100000000"
+            },
+            "fabula-ultima-companion": {
+              "charges": 1,
+              "crossScene": false,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": null,
+          "name": "Strike Guard 1",
+          "origin": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001",
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "deva_guard"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "DvAeSGd200000000",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796376676842,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "defense",
+              "mode": 2,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "<p>Her Defense is 1 higher this round.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "DvAeSGd200000000",
+              "originalParentId": "DvDisciplineP001",
+              "originalUuid": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001.ActiveEffect.DvAeSGd200000000"
+            },
+            "fabula-ultima-companion": {
+              "charges": 1,
+              "crossScene": false,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": null,
+          "name": "Strike Guard 2",
+          "origin": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001",
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "deva_guard"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "DvAeSGd300000000",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796376676842,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "defense",
+              "mode": 2,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "<p>Her Defense is 1 higher this round.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "DvAeSGd300000000",
+              "originalParentId": "DvDisciplineP001",
+              "originalUuid": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001.ActiveEffect.DvAeSGd300000000"
+            },
+            "fabula-ultima-companion": {
+              "charges": 1,
+              "crossScene": false,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": null,
+          "name": "Strike Guard 3",
+          "origin": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001",
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "deva_guard"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "DvAeSGd400000000",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796376676842,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "defense",
+              "mode": 2,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "<p>Her Defense is 1 higher this round.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "DvAeSGd400000000",
+              "originalParentId": "DvDisciplineP001",
+              "originalUuid": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001.ActiveEffect.DvAeSGd400000000"
+            },
+            "fabula-ultima-companion": {
+              "charges": 1,
+              "crossScene": false,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": null,
+          "name": "Strike Guard 4",
+          "origin": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001",
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "deva_guard"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
           "_id": "DvAeStrikeForm01",
           "_stats": {
             "compendiumSource": null,
@@ -707,7 +1227,7 @@
           "cost": "-",
           "damage_bonus": "",
           "defense_target_type": "def",
-          "description": "<p>On odd rounds Deva guards in one of two stances, drawn at random: <strong>Vajra</strong> (higher Defense) or <strong>Maya</strong> (higher Magic Defense).</p><p>Every attack aimed at her, hit or miss, adds a <strong>Strike</strong> stack if it checked her Defense or a <strong>Magic</strong> stack if it checked her Magic Defense. On even rounds she takes the form the larger stack calls for, <strong>Fury</strong> or <strong>Focus</strong>, and the stacks reset.</p><p>She cannot be <a class=\"content-link\" data-uuid=\"JournalEntry.c4sYPClmvld4TEK8\" data-id=\"c4sYPClmvld4TEK8\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\"><strong>Provoked</strong></a>.</p>",
+          "description": "<p>On odd rounds Deva guards in one of two stances, drawn at random: <strong>Vajra</strong> (higher Defense) or <strong>Maya</strong> (higher Magic Defense).</p><p>Every attack aimed at her, hit or miss, adds a <strong>Strike</strong> stack if it checked her Defense or a <strong>Magic</strong> stack if it checked her Magic Defense. On even rounds she takes the form the larger stack calls for, <strong>Fury</strong> or <strong>Focus</strong>, and the stacks reset.</p><p>In a Guard round, each attack aimed at her raises the defense it checked by 1 until the round ends. Max +4 each.</p><p>In an Offense round her <strong>Overdrive</strong> fills as the round goes on. At round end it unleashes her form's finisher, and nothing can stop it.</p><p>She cannot be <a class=\"content-link\" data-uuid=\"JournalEntry.c4sYPClmvld4TEK8\" data-id=\"c4sYPClmvld4TEK8\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\"><strong>Provoked</strong></a>.</p>",
           "details_roller": "Show",
           "duration": "Scene",
           "effect_table": {
@@ -779,13 +1299,13 @@
             },
             "8": {
               "$deleted": false,
-              "chain_steps": "o_clear,s_anim,s_form,s_open,s_mem,o_reset,o_enl",
+              "chain_steps": "o_clear,s_anim,s_form,s_open,s_mem,o_reset,o_enl,o_od_fury",
               "effect_kind": "chain",
               "effect_label": "to_strike"
             },
             "9": {
               "$deleted": false,
-              "chain_steps": "o_clear,m_anim,m_form,m_open,m_mem,o_reset,o_enl",
+              "chain_steps": "o_clear,m_anim,m_form,m_open,m_mem,o_reset,o_enl,o_od_focus",
               "effect_kind": "chain",
               "effect_label": "to_magic"
             },
@@ -934,6 +1454,136 @@
               "effect_label": "m_anim",
               "on_condition_fail": "skip",
               "target_ref": "self"
+            },
+            "27": {
+              "$deleted": false,
+              "chain_steps": "st_strike,sg_4,sg_3,sg_2,sg_1",
+              "effect_kind": "chain",
+              "effect_label": "st_strike_do"
+            },
+            "28": {
+              "$deleted": false,
+              "chain_steps": "st_magic,mg_4,mg_3,mg_2,mg_1",
+              "effect_kind": "chain",
+              "effect_label": "st_magic_do"
+            },
+            "29": {
+              "$deleted": false,
+              "ae_duplicate_mode": "skip",
+              "ae_template_ref": "Strike Guard 4",
+              "condition_formula": "AE_COUNT_GUARD_ROUND > 0 && AE_COUNT_STRIKE_GUARD_4 == 0 && AE_COUNT_STRIKE_GUARD_3 > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "sg_4",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "30": {
+              "$deleted": false,
+              "ae_duplicate_mode": "skip",
+              "ae_template_ref": "Strike Guard 3",
+              "condition_formula": "AE_COUNT_GUARD_ROUND > 0 && AE_COUNT_STRIKE_GUARD_3 == 0 && AE_COUNT_STRIKE_GUARD_2 > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "sg_3",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "31": {
+              "$deleted": false,
+              "ae_duplicate_mode": "skip",
+              "ae_template_ref": "Strike Guard 2",
+              "condition_formula": "AE_COUNT_GUARD_ROUND > 0 && AE_COUNT_STRIKE_GUARD_2 == 0 && AE_COUNT_STRIKE_GUARD_1 > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "sg_2",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "32": {
+              "$deleted": false,
+              "ae_duplicate_mode": "skip",
+              "ae_template_ref": "Strike Guard 1",
+              "condition_formula": "AE_COUNT_GUARD_ROUND > 0 && AE_COUNT_STRIKE_GUARD_1 == 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "sg_1",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "33": {
+              "$deleted": false,
+              "ae_duplicate_mode": "skip",
+              "ae_template_ref": "Magic Guard 4",
+              "condition_formula": "AE_COUNT_GUARD_ROUND > 0 && AE_COUNT_MAGIC_GUARD_4 == 0 && AE_COUNT_MAGIC_GUARD_3 > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "mg_4",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "34": {
+              "$deleted": false,
+              "ae_duplicate_mode": "skip",
+              "ae_template_ref": "Magic Guard 3",
+              "condition_formula": "AE_COUNT_GUARD_ROUND > 0 && AE_COUNT_MAGIC_GUARD_3 == 0 && AE_COUNT_MAGIC_GUARD_2 > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "mg_3",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "35": {
+              "$deleted": false,
+              "ae_duplicate_mode": "skip",
+              "ae_template_ref": "Magic Guard 2",
+              "condition_formula": "AE_COUNT_GUARD_ROUND > 0 && AE_COUNT_MAGIC_GUARD_2 == 0 && AE_COUNT_MAGIC_GUARD_1 > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "mg_2",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "36": {
+              "$deleted": false,
+              "ae_duplicate_mode": "skip",
+              "ae_template_ref": "Magic Guard 1",
+              "condition_formula": "AE_COUNT_GUARD_ROUND > 0 && AE_COUNT_MAGIC_GUARD_1 == 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "mg_1",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "37": {
+              "$deleted": false,
+              "action_ref": "Fists of Fury",
+              "effect_kind": "start_gauge",
+              "effect_label": "o_od_fury",
+              "gauge_at_round_end": "always",
+              "gauge_fill_damage": "0",
+              "gauge_fill_hit": "0",
+              "gauge_fill_time": "1",
+              "gauge_fill_turn": "0",
+              "gauge_id": "overdrive",
+              "gauge_lock": true,
+              "gauge_name": "Overdrive",
+              "gauge_release": "round_end",
+              "gauge_repeat": false,
+              "gauge_target_focus": "lowest_hp_pct",
+              "gauge_x": "10",
+              "target_ref": "self"
+            },
+            "38": {
+              "$deleted": false,
+              "action_ref": "Fists of Focus",
+              "effect_kind": "start_gauge",
+              "effect_label": "o_od_focus",
+              "gauge_at_round_end": "always",
+              "gauge_fill_damage": "0",
+              "gauge_fill_hit": "0",
+              "gauge_fill_time": "1",
+              "gauge_fill_turn": "0",
+              "gauge_id": "overdrive",
+              "gauge_lock": true,
+              "gauge_name": "Overdrive",
+              "gauge_release": "round_end",
+              "gauge_repeat": false,
+              "gauge_target_focus": "",
+              "gauge_x": "10",
+              "target_ref": "self"
             }
           },
           "heroic_requirement": "",
@@ -956,7 +1606,7 @@
               "$deleted": false,
               "condition_formula": "SUBJECT_IS_SELF == 1 && ATTACK_VS_DEF == 1",
               "reaction_cause_filter": "",
-              "reaction_effect_ref": "st_strike",
+              "reaction_effect_ref": "st_strike_do",
               "reaction_isPassive": true,
               "reaction_passive_mode": "force",
               "reaction_resource_filter": "",
@@ -967,7 +1617,7 @@
               "$deleted": false,
               "condition_formula": "SUBJECT_IS_SELF == 1 && ATTACK_VS_MDEF == 1",
               "reaction_cause_filter": "",
-              "reaction_effect_ref": "st_magic",
+              "reaction_effect_ref": "st_magic_do",
               "reaction_isPassive": true,
               "reaction_passive_mode": "force",
               "reaction_resource_filter": "",
@@ -1097,7 +1747,7 @@
           "check_bonus": "6",
           "class": "NPC",
           "cost": "-",
-          "damage_bonus": "40",
+          "damage_bonus": "52",
           "defense_target_type": "def",
           "description": "<ul><li><p><a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\"><strong>Multi (2)</strong></a></p></li></ul><p>She slaps the insolent aside. Deals <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Physical</strong></a>&nbsp;damage.</p><p>Each target hit has a 30% chance to be <a class=\"content-link\" data-uuid=\"JournalEntry.StunnedKeyword01\" data-id=\"StunnedKeyword01\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\"><strong>Stunned</strong></a>; otherwise it is <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\"><strong>Shaken</strong></a>.</p>",
           "details_roller": "Show",
@@ -1700,9 +2350,9 @@
           "check_bonus": "6",
           "class": "NPC",
           "cost": "-",
-          "damage_bonus": "22",
+          "damage_bonus": "8",
           "defense_target_type": "def",
-          "description": "<p>A wall of dark fists slams across the whole field. Deal <strong>light</strong>&nbsp;<a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Dark</strong></a>&nbsp;damage to all enemies; each one hit also loses MP equal to three times the damage it took. Focus form.</p>",
+          "description": "<p>A wall of dark fists slams across the whole field. Deals <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Dark</strong></a>&nbsp;damage to all enemies.</p><p>Each target takes extra damage equal to 【75% of its missing MP】.</p><p>Focus form.</p>",
           "details_roller": "Show",
           "duration": "Instantaneous",
           "effect_table": {
@@ -1716,7 +2366,7 @@
               "target_ref": "self"
             },
             "1": {
-              "$deleted": false,
+              "$deleted": true,
               "damage_amount": "3 * (HR + 22)",
               "damage_cause": "damage",
               "damage_element": "dark",
@@ -1724,6 +2374,14 @@
               "effect_kind": "deal_damage",
               "effect_label": "fo_drain",
               "target_ref": "trigger_subject"
+            },
+            "2": {
+              "$deleted": false,
+              "damage_amount": "floor((TARGET_MAX_MP - TARGET_CURRENT_MP) * 0.75)",
+              "damage_operation": "add",
+              "damage_stage": "outgoing",
+              "effect_kind": "adjust_damage",
+              "effect_label": "fo_gap"
             }
           },
           "heroic_requirement": "",
@@ -1743,7 +2401,7 @@
           "optional_params": {},
           "reaction_config_table": {
             "0": {
-              "$deleted": false,
+              "$deleted": true,
               "reaction_cause_filter": "",
               "reaction_effect_ref": "fo_drain",
               "reaction_isPassive": true,
@@ -1752,6 +2410,17 @@
               "reaction_source": "self",
               "reaction_source_skill": "Fists of Focus",
               "reaction_trigger": "creature_deals_damage"
+            },
+            "1": {
+              "$deleted": false,
+              "reaction_cause_filter": "",
+              "reaction_effect_ref": "fo_gap",
+              "reaction_isPassive": true,
+              "reaction_passive_mode": "force",
+              "reaction_resource_filter": "",
+              "reaction_source": "self",
+              "reaction_source_skill": "Fists of Focus",
+              "reaction_trigger": "creature_will_deal_damage"
             }
           },
           "rolled_atr1": "MIG",
@@ -1801,7 +2470,7 @@
       "system": {
         "props": {
           "action_command": "",
-          "action_keywords": "chain 12",
+          "action_keywords": "crush, execute",
           "active_effect_config_table": {},
           "ae_chance_percent": "",
           "ae_template_ref": "",
@@ -1812,9 +2481,9 @@
           "check_bonus": "6",
           "class": "NPC",
           "cost": "-",
-          "damage_bonus": "46",
+          "damage_bonus": "93",
           "defense_target_type": "def",
-          "description": "<ul><li><p><a class=\"content-link\" data-uuid=\"JournalEntry.ChnStrikeKeyw0rd\" data-id=\"ChnStrikeKeyw0rd\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\"><strong>Chain (12)</strong></a></p></li></ul><p>A wall of fists slams across the whole field. Deal <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Light</strong></a>&nbsp;damage to all enemies. Fury form.</p>",
+          "description": "<ul><li><p><a class=\"content-link\" data-uuid=\"JournalEntry.U76k25jMlkIFIVB9\" data-id=\"U76k25jMlkIFIVB9\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\"><strong>Crush</strong></a></p></li><li><p><a class=\"content-link\" data-uuid=\"JournalEntry.KHCaZjNmClkp7yfM\" data-id=\"KHCaZjNmClkp7yfM\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\"><strong>Execute</strong></a></p></li></ul><p>A storm of fists crashes down on one foe. Deals <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Light</strong></a>&nbsp;damage to the player with the lowest HP %.</p><p>Fury form.</p>",
           "details_roller": "Show",
           "duration": "Instantaneous",
           "effect_table": {
@@ -1850,8 +2519,9 @@
           "skill_animation_mode": "custom",
           "skill_information": "",
           "skill_range": "Melee",
-          "skill_target": "All Enemies",
+          "skill_target": "One Creature",
           "skill_type": "Active",
+          "target_eligibility": "IS_SUMMON == 0 && IS_GUEST == 0",
           "type_damage": "Light",
           "use_optional_params": false,
           "uuid": "Actor.amxILxU7mqQ0jKhZ.Item.DvFistsOfFury001"
@@ -1963,7 +2633,7 @@
             },
             "1": {
               "$deleted": false,
-              "chain_steps": "gs_spend,gs_fists",
+              "chain_steps": "gs_spend",
               "effect_kind": "chain",
               "effect_label": "gs_next"
             },
@@ -1977,7 +2647,7 @@
               "target_ref": "self"
             },
             "3": {
-              "$deleted": false,
+              "$deleted": true,
               "ae_duplicate_mode": "replace",
               "ae_template_ref": "Strike Fists",
               "effect_kind": "apply_ae",
@@ -2072,7 +2742,7 @@
           "cost": "-",
           "damage_bonus": "42",
           "defense_target_type": "mdef",
-          "description": "<p>She brings a blackened fist down on one enemy. Deal <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Dark</strong></a>&nbsp;damage, more the more MP the target is missing; if it hits, the target loses all its remaining MP and is inflicted with <a class=\"content-link\" data-uuid=\"JournalEntry.V8mKI3BdXusfSBLq\" data-id=\"V8mKI3BdXusfSBLq\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\"><strong>Curse</strong></a>. Focus form.</p>",
+          "description": "<p>She brings a blackened fist down on one enemy. Deal <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Dark</strong></a>&nbsp;damage, more the more MP the target is missing; if it hits, the target loses all its remaining MP and is inflicted with <a class=\"content-link\" data-uuid=\"JournalEntry.V8mKI3BdXusfSBLq\" data-id=\"V8mKI3BdXusfSBLq\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\"><strong>Curse</strong></a> and <a class=\"content-link\" data-uuid=\"JournalEntry.GePNxftPupElcCWp\" data-id=\"GePNxftPupElcCWp\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\"><strong>Bleed</strong></a>. Focus form.</p>",
           "details_roller": "Show",
           "duration": "Instantaneous",
           "effect_table": {
@@ -2086,7 +2756,7 @@
             },
             "1": {
               "$deleted": false,
-              "chain_steps": "ks_mp,ks_curse",
+              "chain_steps": "ks_mp,ks_curse,ks_bleed",
               "effect_kind": "chain",
               "effect_label": "ks_wipe"
             },
@@ -2106,6 +2776,14 @@
               "ae_template_ref": "Cursed",
               "effect_kind": "apply_ae",
               "effect_label": "ks_curse",
+              "target_ref": "trigger_subject"
+            },
+            "4": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Bleed",
+              "effect_kind": "apply_ae",
+              "effect_label": "ks_bleed",
               "target_ref": "trigger_subject"
             }
           },
@@ -2318,7 +2996,7 @@
           "check_bonus": "6",
           "class": "NPC",
           "cost": "-",
-          "damage_bonus": "56",
+          "damage_bonus": "72",
           "defense_target_type": "mdef",
           "description": "<p>A violet hand forms a mudra and a lance of light leaves the palm. Deal <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Light</strong></a>&nbsp;damage to one creature. Only usable in Maya Stance.</p>",
           "details_roller": "Show",
@@ -2445,19 +3123,19 @@
           "cost": "-",
           "damage_bonus": "",
           "defense_target_type": "def",
-          "description": "<p>Rahu's black sun rises over the field and swallows the enemies' magic. Each enemy loses 40% of its current MP, then takes <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Dark</strong></a>&nbsp;damage equal to 40% of the MP it lost. This cannot miss. Focus form.</p>",
+          "description": "<p>Rahu's black sun rises over the field and swallows the enemies' magic. Each enemy loses 50% of its current MP, then takes <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Dark</strong></a>&nbsp;damage equal to 40% of the MP it lost. This cannot miss. Focus form.</p>",
           "details_roller": "Show",
           "duration": "Instantaneous",
           "effect_table": {
             "0": {
               "$deleted": false,
-              "chain_steps": "re_hp,re_mp,re_spend,re_fists",
+              "chain_steps": "re_hp,re_mp,re_spend",
               "effect_kind": "chain",
               "effect_label": "re_chain"
             },
             "1": {
               "$deleted": false,
-              "damage_amount": "floor(floor(CUR_MP * 0.4) * 0.4)",
+              "damage_amount": "floor(floor(CUR_MP * 0.5) * 0.4)",
               "damage_cause": "damage",
               "damage_element": "dark",
               "effect_kind": "deal_damage",
@@ -2466,7 +3144,7 @@
             },
             "2": {
               "$deleted": false,
-              "damage_amount": "floor(CUR_MP * 0.4)",
+              "damage_amount": "floor(CUR_MP * 0.5)",
               "damage_cause": "damage",
               "damage_element": "dark",
               "damage_resource": "mp",
@@ -2484,7 +3162,7 @@
               "target_ref": "self"
             },
             "4": {
-              "$deleted": false,
+              "$deleted": true,
               "ae_duplicate_mode": "replace",
               "ae_template_ref": "Magic Fists",
               "effect_kind": "apply_ae",
@@ -2666,7 +3344,7 @@
           "check_bonus": "6",
           "class": "NPC",
           "cost": "-",
-          "damage_bonus": "56",
+          "damage_bonus": "72",
           "defense_target_type": "def",
           "description": "<p>A golden fist of energy forms at her side and drives into one enemy. Deal <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Physical</strong></a>&nbsp;damage to one creature. Only usable in Vajra Stance.</p>",
           "details_roller": "Show",
@@ -3164,7 +3842,7 @@
           "action_pattern_value_2": "100"
         },
         "4": {
-          "$deleted": false,
+          "$deleted": true,
           "action_pattern_condition": "self_has_status",
           "action_pattern_cooldown": "0",
           "action_pattern_focus_status": "",
@@ -3173,12 +3851,12 @@
           "action_pattern_name": "Fists of Fury",
           "action_pattern_priority": "11",
           "action_pattern_string": "Strike Fists",
-          "action_pattern_target_focus": "auto",
+          "action_pattern_target_focus": "lowest_hp_pct",
           "action_pattern_value_1": "0",
           "action_pattern_value_2": "100"
         },
         "5": {
-          "$deleted": false,
+          "$deleted": true,
           "action_pattern_condition": "self_has_status",
           "action_pattern_cooldown": "0",
           "action_pattern_focus_status": "",
@@ -3451,9 +4129,9 @@
       "damage_receiving_percentage_physical": 0,
       "damage_receiving_percentage_poison": 0,
       "damage_receiving_percentage_range": 0,
-      "def_mod": "+2",
+      "def_mod": "+0",
       "default_facing_direction": "right",
-      "defense": 12,
+      "defense": 10,
       "dex_base": "10",
       "dex_current": 10,
       "enmity": 100,
@@ -3521,14 +4199,14 @@
       "level": "40",
       "lifesteal_percentage": 0,
       "lifesteal_value": 0,
-      "magic_defense": 12,
+      "magic_defense": 10,
       "manadrain_percentage": 0,
       "manadrain_value": 0,
       "max_hp": "1550",
       "max_ip": "0",
       "max_mp": "100",
       "max_zero": "6",
-      "mdef_mod": "+2",
+      "mdef_mod": "+0",
       "mig_base": "10",
       "mig_current": 10,
       "mimic": false,
