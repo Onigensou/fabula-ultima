@@ -91,7 +91,7 @@ At the end of the Crystal Round:
 | Who acts in the Crystal Round | Only the party, each PC with all their turns. Nidhogg and the fragments are gone and the Crystal takes no turns: a round with an empty enemy side, so no Free Round machinery is needed. |
 | Crystal HP | Persists across the whole fight. Damage never heals. |
 | Crystal fights back | No (v1). It is an object: no turns, immune to statuses. |
-| Crystal defenses | DEF / MDEF 16/17 (placeholder), vulnerable to all nine damage types, every weapon 100 % (§4b). HP 1500 (RULED user 2026-11-29; was 2000 earlier the same day: measured Crystal Rounds average about 410 damage, about 720 with nobody down and the minion alive, and no Zero Power bursts: tools/handoffs/nidhogg-balance-sim-run8-2026-11-29.md); before that 2000 ('for now'; raised after a per-character damage analysis put the party at about 900 in one all-in Crystal Round and about 330 per round on the dragon: tools/handoffs/dps-*-2026-11-29.md); was 900 (RULED, user, 2026-11-28). Immune to statuses, like the Soul Fragment. |
+| Crystal defenses | DEF / MDEF 16/17 (placeholder), vulnerable to all nine damage types, every weapon 100 % (§4b). **HP 1300 for now** (user 2026-12-05: "Maybe 1300 for now?"; build in progress: write 10 of `_author-nidhogg-army-phase.mjs`, not yet in the world; a 1200 trial was on disk before it). Before that HP 1500 (RULED user 2026-11-29; was 2000 earlier the same day: measured Crystal Rounds average about 410 damage, about 720 with nobody down and the minion alive, and no Zero Power bursts: tools/handoffs/nidhogg-balance-sim-run8-2026-11-29.md); before that 2000 ('for now'; raised after a per-character damage analysis put the party at about 900 in one all-in Crystal Round and about 330 per round on the dragon: tools/handoffs/dps-*-2026-11-29.md); was 900 (RULED, user, 2026-11-28). Immune to statuses, like the Soul Fragment. |
 | Nidhogg's fall counts as a defeat for on-defeat skills | Yes. It is a real 0 HP. |
 | Statuses and buffs on Nidhogg when he falls | Cleared. He comes back fresh. |
 | Nidhogg falls to a `round_end` effect (a DoT) | Same transition; the next round is the Crystal Round. |
@@ -198,16 +198,59 @@ Moves (in the order given):
    **twice the fragment's Max HP**. A fragment destroyed this way does **not heal** its owner: ruled 2026-11-19 the
    owner gets their **Max HP back** (no longer Soul-Torn by it) but **no current HP**. AI: only when his MP is
    below 100, at most once per round, targeting the fragment with the highest Max HP.
+   **2026-12-04 (user ruling): the target needs Max HP 50 or more** (`target_eligibility` gains `&& TARGET_MAX_HP >= 50`), so a devour restores at least 100 MP. The AI row is unchanged: it drops out when no fragment qualifies. BUILD IN PROGRESS, not yet in the world.
+   **2026-12-04 (user ruling: "Only Nidhogg own, non-offensive moves like Soul Devour and Soul Confluence."): while Army of the Damned is in effect, the devoured fragment is left standing at 1 Max HP / 1 HP** (its owner gets the rest of their Max HP back; the MP gain is unchanged). Row option `remnant=armyOfTheDamned` on the destroy row. BUILD IN PROGRESS, not yet in the world (handoff `tools/handoffs/army-p3-R.md`).
 
-6. **Wailing Breath** (given 2026-11-19). Spell. Cost 200 MP. Always hits. 300 Poison damage. 1 target.
-   **Massive**: the damage is divided equally among the targets; an untargeted player can choose to join as an
-   extra target by playing the reaction card put in their hand. AI: when his MP is **300 or more** and no
-   turn-locked move (e.g. Call of the Master on his first turn) applies. (His Max MP is 400, placeholder.)
-   **AI gate as authored: `CUR_MP >= 300 && BOSS_STAGE >= 2`** (the Crystal at 50 % or less), ruled by the user
-   2026-11-24 ("WB unlock <=50% intended", `tools/handoffs/SESSION-2026-11-24-lead.md` line 7). It is the **only
-   crack-stage escalation** in the kit. It is a gate on an existing move, not an added move, so the 2026-11-19 ruling
-   "no extra move per crack stage" still stands.
-   Visual: he opens his mouth as soul gathers there; at the peak a thin beam shoots almost instantly across the
+6. **Wailing Breath** (given 2026-11-19; **REWORKED 2026-12-05 into a two-step move, BUILD IN PROGRESS, not yet in the world**: spec
+   `tools/handoffs/wb-inhale-spec.md`, engine `tools/handoffs/wb-S3a.md` / `wb-S3b.md`, author script
+   `tools/fvtt-playwright/scripts/_author-nidhogg-wailing-breath.mjs` (written, not run), handoff `tools/handoffs/wb-S4.md`).
+   Original (2026-11-19): Spell, 200 MP, always hits, 300 Poison, 1 target, **Massive** (the damage is divided equally
+   among the targets; an untargeted player can choose to join as an extra target by playing the reaction card put in
+   their hand). Gate ruled 2026-11-24 ("WB unlock <=50% intended"), then 2026-12-04 by Crystal count: from the 2nd dragon phase
+   (`BOSS_CYCLE >= 1`).
+   **Rulings (user, 2026-12-05), verbatim:** "Let's tie it to the Fragment. Inhaling target fragment with highest Hp, and the
+   damage scale with the remaining Hp. ... maybe 150 + fragment current Hp at release." / "On his next turn. Between
+   resistance + cutting down the soul fragment Hp + sharing. They can massively cut the damage down." / "Option 2" (a Nox
+   Servant's fragment MAY be inhaled; the breath then targets the non-Servant PC with the highest current HP).
+   **Ruling (user, 2026-12-05, verbatim), simplifying the target:** "Can you use active effect to mark fragment owner? Or you can
+   drop the target must be associate to the fragment to simplify the implementation." Lead's decision: **drop the owner
+   association.** "Option 2 (owner, else highest-HP PC)" is **SUPERSEDED**: the breath **always** targets the enemy player
+   character with the highest current HP who can be targeted (not a Nox Servant, not Hidden; tie = party order). The fragment
+   still sets only the damage (150 + its current HP at release). No template write is needed any more (the
+   `action_target_owners` option is no longer used by the kit; the engine ref stays, harmless). Handoff
+   `tools/handoffs/wb-simplify-target.md`. **BUILD IN PROGRESS, not yet in the world.**
+   **Now two moves:**
+   - **Wailing Inhale** (new item). 200 MP. Targets the Soul Fragment with the **highest current HP** (any fragment, a Nox
+     Servant's included). Marks, all expiring at the round end (`round_end` + `endsOnCutRound`, not cleansable): the fragment
+     **"Soul Inhaled"**, the creature the breath will hit **"Breath Target"** (always the enemy player character with the
+     highest current HP who can be targeted: not a Servant, not Hidden; the fragment's owner has no part in it, see the 2026-12-05
+     ruling above), and himself **"Wailing Inhale"**. The mark order puts "Breath Target" first,
+     so when nobody is legal no mark lands. Available only when some player character can be targeted
+     (`ENEMY_PLAYER_CHARACTER_COUNT >= 1`).
+   - **Wailing Breath** (the existing item, now the **release**). 0 MP. Forced as his next action. Deals
+     **150 + the marked fragment's current HP at release** Poison to the creature carrying "Breath Target", still always
+     hits, still **Massive** (join cards as before). The fragment destroyed before the release = 150 flat. Its chain clears the
+     three marks. If he cannot release (the owner falls, he falls, he cannot cast, the round ends) the marks expire and
+     **nothing fires**; the MP is gone (lead default, confirmable).
+   - **The tell and the three answers** (player text of both items): the inhale is the tell; the party can **resist** Poison,
+     **cut down the marked fragment's HP** on their turn (the damage is read when the release is computed), or **share** the
+     breath by joining. Trimming must happen on the party's turns: a reaction after the card is dealt does not lower it.
+   - **AI rows** (dragon `action_pattern_table`; the old WB row 4 becomes the release, the inhale is a new row):
+
+     | Skill | Condition | Pri | Cd | Focus | Formula |
+     |---|---|---|---|---|---|
+     | Wailing Inhale (new row) | formula | 10 | 2 | `highest_current_hp` | `CUR_MP >= 300 && BOSS_CYCLE >= 1 && TURNS_REMAINING >= 2 && AE_COUNT_WAILING_INHALE == 0 && CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT >= 1 && ENEMY_PLAYER_CHARACTER_COUNT >= 1` |
+     | Wailing Breath (row 4, the release) | formula | 30 | 0 | auto | `AE_COUNT_WAILING_INHALE >= 1` |
+
+     Priority 30 is more than 2 above Soul Confluence (23), so the priority window keeps only the release. The inhale keeps today's 10
+     (used only when no opener / Strike / Devour qualifies; inhaling from 300+ leaves at least 100 MP, so Soul Devour cannot cut in).
+     `TURNS_REMAINING >= 2` = he has another turn this round (the counter includes the current turn). Cooldown 2 on the inhale = at
+     most every other round (the engine blocks a row while `round - lastUsedRound < cooldown`). The 2026-11-30 ruling still holds:
+     Wailing Breath is **not** a turn-1 opener (the release can never be on activation 1).
+   - **Timelines** (spec 4c): normal round D, P, D = inhale, the party answers, release. Army round: the inhaled fragment may act in
+     between (nothing changes unless it is hurt). Party side exhausted (D, D): inhale then release at once; only resistance and
+     joining apply. Marks still standing at a round end are swept.
+   **Visual (the release; the inhale beat has its own shot, S6):** he opens his mouth as soul gathers there; at the peak a thin beam shoots almost instantly across the
    screen to the party, then swells into a massive beam nearly the screen's height for 3 s, then dies down leaving a
    trail of burn and soul flame. Camera: pan toward him during the charge, then quickly to the party on release.
    Revision (2026-11-20): the thin beam **holds longer as a feint/setup**, then the massive beam slams in as the
@@ -220,7 +263,8 @@ Moves (in the order given):
    with the status **Nox Servant**, and their Soul Fragment is **permanently** placed on the battlefield.
    **Nox Servant** (status): the creature can NOT be targeted by any action by an opponent and cannot take part in a
    Massive action. Ruled 2026-11-20:
-   - Revived at **full HP** (current Max HP, which Soul Tithe may still reduce).
+   - ~~Revived at **full HP** (current Max HP, which Soul Tithe may still reduce).~~ *Superseded 2026-12-04 (ruling A
+     below): a Servant is always at Max HP 1 / HP 1.*
    - The Servant **acts normally** (own turns, can attack him, help allies; allies can still target them).
    - Lasts the **rest of the battle** (through his falls and Crystal Rounds); the fragment stays too.
    - The permanent fragment follows every normal fragment rule: the owner stays **Soul-Torn**, it **still doubles**
@@ -247,10 +291,37 @@ Moves (in the order given):
      Servant is cancelled with a notice; a devoured fragment's re-tear waits while he is down (Soul Tithe's round end
      is paused then).
    - Confirmed 2026-11-21: a Servant whose fragment is torn now sits at **Max HP 1 / HP 1** (in Crisis) for the rest
-     of the battle, back to that at each round end after a Soul Devour; an existing fragment is kept as is (no extra
-     tear). Permanent fragments get no special look for now (badge hook soul-fragment-badge.js:104, deferred).
+     of the battle, back to that at each round end after a Soul Devour; ~~an existing fragment is kept as is (no extra
+     tear)~~ *(superseded 2026-12-04, ruling A below: the existing fragment takes all but 1 too)*. Permanent fragments
+     get no special look for now (badge hook soul-fragment-badge.js:104, deferred).
    - Ruled 2026-11-21: a Servant can never take **any** harmful action onto themselves (Protect / cover / redirect /
      splash), an ally's included.
+   - Ruled 2026-12-04 (A), verbatim: "Player that becomes Nox Servant should always have 1 Hp, so their soul fragment
+     will always have all but 1 max Hp as well." (asked: "The 'tear everything but 1 Max Hp' path should be
+     prioritize when the player character has already becomes Nox Servant.") Every dragon phase. Whenever the
+     Servant step looks at a Servant (the binding, each round end, each Army round start) the Servant ends at
+     **Max HP 1 / HP 1** and **one** permanent fragment holds all the rest: none standing = tear a new one; an
+     ordinary one standing = it becomes permanent and takes the rest (same token); a permanent one standing while the
+     Servant's Max is above 1 (a refund, a heal of Max, an old save) = the rest goes into it. Replaces the 11-20
+     "Revived at full HP" and the 11-21 "kept as is" above. **BUILD IN PROGRESS, not yet in the world.**
+   - Ruled 2026-12-04 (B), verbatim: "Make it recover to full at round end." A Servant's permanent fragment goes back
+     to full HP (current = its Max) at each round end, after the lock / Servant step. An overflow (HP above Max after
+     Soul Confluence) is never trimmed; ordinary fragments are unchanged. Follows the round-end pause: no round end
+     while he is down, so no recovery then. **BUILD IN PROGRESS, not yet in the world.**
+   - 2026-12-05 (follows A): the **Servant step also runs at round end while he is down** (every Crystal Round, and
+     every round after the Oath, when he never returns), and only it: no Calling, no ordinary lock, no recovery. A
+     Servant whose fragment was destroyed or devoured is torn again (Max 1 / HP 1, a fresh full fragment) by the next
+     round change in every phase. Engine hook `onRoundEndHeld` (tools/handoffs/army-p3-S.md, fix pass 6).
+     **BUILD IN PROGRESS, not yet in the world.**
+   - Ruled 2026-12-05 (user, relayed by the lead; spec `tools/handoffs/wb-inhale-spec.md` Change 1): **a Servant's permanent fragment is
+     targetable by the party** (single-target, area and Kalina's area AI), like any ordinary fragment. Supersedes the
+     "cannot be targeted = by the party" bullet above for the fragment (the Servant themself stays untargetable). Also what lets
+     Wailing Inhale take it (item 6, "Option 2"). **BUILD IN PROGRESS, not yet in the world.**
+   - Ruled 2026-12-05 (same pass): a permanent fragment **destroyed by the party gives its owner no refund** (no Max HP back); it
+     **returns at full HP at the round end** (the Servant step respawns it from the owner's held Soul-Torn amount), and the **Servant
+     stays at Max HP 1 / HP 1** throughout. **The same when Nidhogg's own moves remove it** (Soul Devour, Soul Strike kill, Soul
+     Confluence donor): no refund on ANY path; Devour's MP gain is unchanged. *Lead default, confirmable* (the user ruled only the party
+     case; spec Q1). **BUILD IN PROGRESS, not yet in the world.**
 
 8. **Zero Trigger: Oath of Servitude** (given 2026-11-21). At 4 Zero Power (all 4 players fell and became Nox
    Servants), the battle enters the **Crystal Round until the end of the battle**. The Crystal gains half of the
@@ -273,7 +344,7 @@ Moves (in the order given):
    two items already use). Skill. Uses his turn, no MP. Select the one Soul Fragment with the
    **highest HP** and transfer the HP of **all other** Soul Fragments into it; it **can go above its Max HP**.
    AI: only on his **1st turn of the round** (he has 4 activations), when the **total HP of all Soul Fragments is
-   200 or more**. Spec: `tools/handoffs/nidhogg-soul-confluence-spec.md` (the spec said AI priority 19; **authored
+   200 or more**, the **biggest fragment is under 300 HP** and the **others together hold at least 50 HP** (user ruling 2026-12-04; BUILD IN PROGRESS, not yet in the world). Spec: `tools/handoffs/nidhogg-soul-confluence-spec.md` (the spec said AI priority 19; **authored
    priority is 23**, cooldown 2). Animation: shipped 2026-11-28 (see "Animations" below).
    Ruled by the user 2026-11-24:
    - The donor fragments are **destroyed**; their owners get their **Max HP back but no current HP** (the same
@@ -285,6 +356,7 @@ Moves (in the order given):
    fragment follows every normal rule: it can be the recipient, and as a donor it is destroyed like a devoured one
    and returns at the end of the round (item 7). The Nox Priest's "Soul Siphon" trigger fires once per destroyed
    donor, as written. A destroyed donor triggers no on-kill passive (a fragment is not a creature).
+   **2026-12-04 (user ruling: "Only Nidhogg own, non-offensive moves like Soul Devour and Soul Confluence."): while Army of the Damned is in effect, each donor is left standing at 1 Max HP / 1 HP** and gives the recipient only its HP above 1; a 1/1 fragment is not a donor, and with no real donor the move does nothing. A permanent (Nox Servant) donor keeps the rule above. Row option `remnant=armyOfTheDamned` on the merge row; **the AI gate changes for every phase (user ruling 2026-12-04: cap 300, at least 50 HP to give):** the biggest fragment must be under 300 HP and the others together must hold at least 50 HP (see the AI table, row 8). BUILD IN PROGRESS, not yet in the world (handoff `tools/handoffs/army-p3-R.md`).
 11. **Soul Strike** (given 2026-11-27). Type: Skill. Accuracy: MIG + WLP + 7 (RULED, user, 2026-11-28; was +9). Target: one enemy creature.
    The user's words (2026-11-27): "Select the soul fragment with the highest HP and throw it at the target creature."
    **Current rule (RULED, user, 2026-11-28):** "Let's make the Soul Strike damage half the current HP of the soul
@@ -347,7 +419,7 @@ Moves (in the order given):
 12. **Soulflare** — AUTHORED (recorded 2026-11-28 from the world data). Spell. Accuracy INS + WLP + 5 (RULED, user,
    2026-11-28; was +7), vs **M.DEF**,
    Range. Up to 3 targets. Damage HR + 40 Poison (RULED, user, 2026-11-28; was HR + 60). Costs **50 MP per target** (150 for three). Adds Burn to each target
-   hit. AI: priority 4, once per round (cooldown 1), plus a last-resort row (priority -2, no cooldown) used only when
+   hit. AI: priority 4, **cooldown 2 = at most every other round, so it alternates with Terrifier (RULED, user, 2026-12-05; was 1; BUILD IN PROGRESS, not yet in the world)**, plus a last-resort row (priority -2, no cooldown) used only when
    Claw and Tail Stab cannot act. Authoring record: `tools/handoffs/nidhogg-soulflare-author.md` (authored 2026-11-21;
    lead pre-test gate rulings 2026-11-22). No dated user ruling for this move is recorded in that file.
 13. **Requiem of Soul** — AUTHORED (recorded 2026-11-28 from the world data). Spell. No accuracy roll; each enemy makes
@@ -355,10 +427,35 @@ Moves (in the order given):
    Envenomed; no damage. AI: priority 5, cooldown 1, only when 2 or more legal targets lack Poisoned or Envenomed.
    Authoring record: `tools/handoffs/nidhogg-requiem-author.md` (dated 2026-11-22; lead rulings 2026-11-22). No dated
    user ruling for this move is recorded in that file.
-14. **Army of the Damned** — AUTHORED (recorded 2026-11-28 from the world data). Skill, self, no cost. Every Soul
-   Fragment, permanent ones included, takes **1 extra turn this round, before his other turns**. AI: priority 20,
-   cooldown 2, only on his first turn and with 3 or more fragments. Authoring record:
-   `tools/handoffs/SESSION-2026-11-20-nidhogg.md`. No dated user ruling for this move is recorded there.
+14. **Army of the Damned** — REDESIGNED 2026-12-04, **BUILD IN PROGRESS, not yet in the world** (spec
+   `tools/handoffs/army-phase3-spec.md`; author script `tools/fvtt-playwright/scripts/_author-nidhogg-army-phase.mjs`,
+   written, not run). It is no longer a move he casts: the item becomes a **Passive** that describes the rule and carries
+   the show. Rulings (user, 2026-12-04): unlocks go by **Crystal count, not Crystal HP**: Wailing Breath from the 2nd
+   dragon phase, Army of the Damned from the 3rd. The Army is **in effect from the start of the 3rd phase until his
+   fall**. At each round start, every player without a standing Soul Fragment gets one created at **1 Max HP**, just
+   before **every fragment gains 1 activation**. After each dragon turn, **one fragment acts at once, lowest HP first**.
+   The Army animation plays **once**, when it activates at the start of the phase. Replaces the 2026-11-28 version (a
+   self skill giving every fragment 1 extra turn this round, cast on his first turn with 3 or more fragments; AI priority
+   20, cooldown 2). Old authoring record: `tools/handoffs/SESSION-2026-11-20-nidhogg.md`.
+   **2026-12-04 (user ruling: "Only Nidhogg own, non-offensive moves like Soul Devour and Soul Confluence."): while the Army is in effect, his own Soul Devour and Soul Confluence leave the fragment at 1 Max HP / 1 HP instead of destroying it** (it keeps its turn). Soul Strike, the party's kills and his fall still destroy. BUILD IN PROGRESS, not yet in the world (handoff `tools/handoffs/army-p3-R.md`).
+
+15. **Terrifier** (given 2026-12-05; **BUILD IN PROGRESS, not yet in the world**: spec `tools/handoffs/nidhogg-buff-spec.md`; author script
+   `tools/fvtt-playwright/scripts/_author-nidhogg-terrifier.mjs`, written, not run). A buff move. Flat **75 MP**; it affects Nidhogg himself and
+   every Soul Fragment standing on his side when he casts it. Until the end of the round, every action of a buffed creature that
+   **hits** a target also applies **one of Slow / Dazed / Weak / Shaken** to that target, chosen at random per hit among the ones the
+   target does not already have. A buffed **fragment** also gets **+3 accuracy** (Nidhogg gets none; nobody gets extra damage). The user's words
+   (2026-12-05):
+   - "We can have a buff move…"
+   - "An upgrade to his normal attack is great, but I want it to affect the fragments moves as well."
+   - "Instead of poison, can it apply 1 of the 4 basic debuff that decrease 1 of the stats?"
+   - "I would have it random on hit. During phase 3 with the dragon + fragment, different debuffs can spread quickly."
+   - "I would have it increases accuracy + 3 as well, just for the fragments."
+   - "The move name can be Terrifier. With a roar included in the animation. The buff effect itself should be on a darker, more serious side animation."
+   - "Instead of 50 Mp per target. 75 Mp that affect self + ally should be better."
+   Lead defaults awaiting confirmation: lasts until the end of the round (a cut round ends it too); moves that roll no check (Requiem of
+   Soul, Wailing Breath) do not trigger it; a target immune to the drawn status just shows the immune cue; both effect templates are tagged
+   buff + dispellable, so they show on the status strip and the party can dispel them (Dispel / Disenchant remove them); Soulflare is not changed. Look: a roar by Nidhogg, then a dark,
+   rigid, desaturated buff look (not the bright soul-green); animation is a later step.
 
    **AI table as authored (2026-11-29)** (dragon `action_pattern_table`, target focus auto unless noted):
 
@@ -368,13 +465,15 @@ Moves (in the order given):
    | 1 | Claw | always | 1 | 0 | |
    | 2 | Tail Stab | always | 1 | 0 | |
    | 3 | Soul Devour | formula | 15 | 1 | `CUR_MP < 100 && CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT > 0 && AE_COUNT_SOUL_DEVOUR == 0` (focus highest_max_hp) |
-   | 4 | Wailing Breath | formula | 10 | 1 | `CUR_MP >= 300 && BOSS_STAGE >= 2` |
-   | 5 | Soulflare | always | 4 | 1 | |
+   | 4 | Wailing Breath (the release) | formula | 30 | 0 | `AE_COUNT_WAILING_INHALE >= 1` (2026-12-05, BUILD IN PROGRESS, not yet in the world; was pri 10 / cd 1 `CUR_MP >= 300 && BOSS_CYCLE >= 1`, and `BOSS_STAGE >= 2` before 2026-12-04) |
+   | 5 | Soulflare | always | 4 | 2 | RULED (user, 2026-12-05): every other round, alternates with Terrifier. BUILD IN PROGRESS, not yet in the world (was 1) |
    | 6 | Requiem of Soul | formula | 5 | 1 | `ENEMY_COUNT_LACKING_POISONED__ENVENOMED >= 2` |
-   | 7 | Army of the Damned | formula | 20 | 2 | `ACTIVATION_NO == 1 && CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT >= 3` |
-   | 8 | Soul Confluence | formula | 23 | 2 | `ACTIVATION_NO == 1 && CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT >= 2 && CONFLICT_OBJECT_HP_SOUL_FRAGMENT >= 200` |
+   | 7 | ~~Army of the Damned~~ | | | | REMOVED 2026-12-04 (build in progress): the Army is now a phase rule, not an AI move |
+   | 8 | Soul Confluence | formula | 23 | 2 | `ACTIVATION_NO == 1 && CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT >= 2 && CONFLICT_OBJECT_HP_SOUL_FRAGMENT >= 200 && CONFLICT_OBJECT_TOP_HP_SOUL_FRAGMENT < 300 && CONFLICT_OBJECT_HP_SOUL_FRAGMENT - CONFLICT_OBJECT_TOP_HP_SOUL_FRAGMENT >= 50` (RULED 2026-12-04, one rule for every phase: cap 300, at least 50 HP to give; BUILD IN PROGRESS, not yet in the world) |
    | 9 | Soul Strike | formula | 20 | 1 | `CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT >= 1 && CONFLICT_OBJECT_TOP_HP_SOUL_FRAGMENT > 150` |
    | 10 | Soulflare | always | -2 | 0 | last resort (only when Claw and Tail Stab cannot act) |
+   | 11 | Wailing Inhale (new, 2026-12-05) | formula | 10 | 2 | `CUR_MP >= 300 && BOSS_CYCLE >= 1 && TURNS_REMAINING >= 2 && AE_COUNT_WAILING_INHALE == 0 && CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT >= 1 && ENEMY_PLAYER_CHARACTER_COUNT >= 1` (focus `highest_current_hp`; BUILD IN PROGRESS, not yet in the world; row key assigned by the script, 11 on today's export) |
+   | 12 | Terrifier (new, 2026-12-05, **BUILD IN PROGRESS, not yet in the world**) | formula | 22 | 2 | `ACTIVATION_NO == 1 && CUR_MP >= 75 && CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT >= 1` (row index = next free at write time: 12 once the inhale row exists, else 11) |
 
    **Design intent for the round (user, 2026-11-28, verbatim):** "The idea is to let the special move on the first turn
    to set the tone of the round. The 3 other turns are the compliment moves."
