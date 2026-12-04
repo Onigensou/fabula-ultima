@@ -53,6 +53,7 @@ export const CB = {
   finSfx: FORGE + "Sound/Soundboard/Flash1.ogg", finVol: 0.6, finPeak: 20, finFlare: 0.44, finSparks: 8,
   brkSfx: FORGE + "Sound/Soundboard/Break.ogg", brkVol: 0.6, brkPeak: 0,
 };
+const LOCK_SVG = '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2"/><rect x="2.5" y="7" width="11" height="8" rx="1.6" fill="currentColor"/></svg>';
 const EL_HUE = { fire: 28, ice: 198, air: 144, earth: 42, bolt: 290, light: 50, dark: 268, poison: 110 };
 
 // Gauges (gauge.js) draw here too, as kind "gauge": the same bar with a lock badge and the
@@ -204,7 +205,7 @@ function buildBar(unit) {
   if (gauge && unit.cast.lock) {
     const lk = document.createElement("div");
     lk.className = "lk";
-    lk.innerHTML = '<i class="fas fa-lock"></i>';
+    lk.innerHTML = LOCK_SVG;
     el.appendChild(lk);
   }
   ensureRoot().appendChild(el);
