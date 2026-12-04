@@ -7731,7 +7731,7 @@ export async function previewEffectDamage({ effectTable, startRef, targets = [],
       lines.push(line);
       state = R.stepState(state, line);
     }
-    if (!lines.length) continue;
+    // A target that takes nothing (0 MP to lose) stays listed, as "No damage": every target is on the card.
     out.push({
       tokenUuid: t.tokenUuid ?? null, actorUuid: t.actorUuid ?? actor.uuid ?? null, name: t.name ?? actor.name,
       disposition: t.disposition ?? null, hp: start.hp, maxHp: start.maxHp, mp: start.mp, maxMp: start.maxMp, lines,

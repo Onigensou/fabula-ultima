@@ -3226,7 +3226,7 @@ function affinityLineHTML(affinity, elemLabel) {
 // what every row takes, ruled against THAT target (action-profile.js -> skill-effects.js previewEffectDamage, the
 // same ruling the hit applies). Shape per row: { tokenUuid, actorUuid, name, hp, maxHp, studied, lines[] }.
 function buildEffectDamageResultHTML(effectDamagePreview) {
-  const rows = (effectDamagePreview ?? []).filter((r) => r && Array.isArray(r.lines) && r.lines.length);
+  const rows = (effectDamagePreview ?? []).filter((r) => r && Array.isArray(r.lines));
   if (!rows.length) return "";
   const html = rows.map((r, i) => {
     const idAttrs = ` data-fud-target-token-uuid="${escapeHtml(String(r.tokenUuid ?? ""))}"`
@@ -3241,13 +3241,13 @@ function buildEffectDamageResultHTML(effectDamagePreview) {
       </div>`;
     }
     const aff = effectRowAffinity(r.lines);
-    const cls = aff === "AB" ? "absorb" : aff === "IM" ? "miss" : aff === "VU" ? "weak" : aff === "RS" ? "resist" : "hit";
+    const cls = !r.lines.length ? "miss" : aff === "AB" ? "absorb" : aff === "IM" ? "miss" : aff === "VU" ? "weak" : aff === "RS" ? "resist" : "hit";
     const parts = r.lines.map((l) => {
       const t = effectLineText(l);
       const num = t.num != null ? `<span class="t-num">${escapeHtml(t.num)}</span>` : "";
       const unit = t.unit ? ` <span class="t-unit">${escapeHtml(t.unit)}</span>` : "";
       return `<span class="fx-line${l.resource === "mp" ? " fx-mp" : ""}">${num}${unit}</span>`;
-    }).join(`<span class="fx-sep">·</span>`);
+    }).join(`<span class="fx-sep">·</span>`) || `<span class="t-unit">No damage</span>`;
     const tag = buildAffinityTagHTML({ affinity: aff, hit: true, studied: r.studied });
     const def = (r.hp != null && r.maxHp != null) ? `HP ${r.hp}/${r.maxHp}` : "";
     const tipLines = r.lines.map((l) => {
@@ -3255,7 +3255,7 @@ function buildEffectDamageResultHTML(effectDamagePreview) {
       return `<p>${escapeHtml([t.num, t.unit].filter(Boolean).join(" "))}</p>`;
     });
     if (r.mp != null && r.maxMp != null) tipLines.unshift(`<p><b>MP:</b> ${r.mp}/${r.maxMp}</p>`);
-    tipLines.push(`<p style="opacity:0.85;">No Check — every target takes this.</p>`);
+    tipLines.push(`<p style="opacity:0.85;">No Check: every target takes this.</p>`);
     return `<div class="fud-bf-target-row is-fx-dmg"${idAttrs} data-fud-equip-desc="${escapeHtml(tipLines.join(""))}" data-fud-equip-desc-name="${escapeHtml(r.name)}">
         <span class="t-name">${escapeHtml(r.name)}${tag}</span>
         <span class="t-def">${escapeHtml(def)}</span>
