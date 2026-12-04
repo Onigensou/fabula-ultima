@@ -560,7 +560,8 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
     { key: "lowest_hp",     value: "Lowest current HP" },
     { key: "highest_hp",    value: "Highest current HP" },
     { key: "lowest_hp_pct", value: "Lowest HP %" },
-  ], { tooltip: "targeting (exact / up_to): order the pool by HP and take the first Count automatically (ties keep pool order). e.g. Beheading: lowest_hp + exact 1 = the weakest marked player. Blank = no sort (player picks / passive takes all).", vis: TGT_VIS, defaultValue: "" }),
+    { key: "most_debuffs",  value: "Most debuffs" },
+  ], { tooltip: "targeting (exact / up_to): order the pool by HP (or debuff count) and take the first Count automatically (ties keep pool order). e.g. Beheading: lowest_hp + exact 1 = the weakest marked player. Blank = no sort (player picks / passive takes all).", vis: TGT_VIS, defaultValue: "" }),
   textCol("exclude", "Exclude Refs", { tooltip: "targeting: drop any candidate appearing in these ref(s) — reserved (\"self\", \"action_targets\") or named targeting-row labels, comma-listed (\"self,tether_giver\"). Generic replacement for exclude_self / exclude_action_targets.", vis: TGT_VIS }),
   checkboxCol("allow_empty", "Allow Empty", { tooltip: "targeting: this row may legitimately resolve to ZERO targets (e.g. \"the REST of the enemies\" when there is only one). Without it, an empty pool returns ok:false and HALTS the enclosing chain; with it, an empty pool resolves to an empty set so dependent target_ref applies no-op and the chain continues.", vis: TGT_VIS }),
   // free_action config — perform ONE free turn-action (no menu). action_ref names
