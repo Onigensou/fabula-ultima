@@ -407,7 +407,7 @@
               "lifetimeMode": "persistent_counter"
             }
           },
-          "img": null,
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Dark.png",
           "name": "Magic Stack",
           "origin": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001",
           "sort": 0,
@@ -613,7 +613,7 @@
               "lifetimeMode": "persistent_counter"
             }
           },
-          "img": null,
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Holy.png",
           "name": "Strike Stack",
           "origin": "Actor.amxILxU7mqQ0jKhZ.Item.DvDisciplineP001",
           "sort": 0,

@@ -588,6 +588,30 @@
         "hex-size-support": {
           "hideBorder": true,
           "hideFill": true
+        },
+        "fabula-ultima-companion": {
+          "faDuelist": {
+            "teams": [
+              [
+                "rgolem",
+                "archer",
+                "wolf"
+              ]
+            ],
+            "prizes": [
+              "archer"
+            ],
+            "prize": "archer",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         }
       },
       "actorId": "N4hYREOor4xOIaT1",
@@ -2876,6 +2900,30 @@
           "startMode": "button",
           "onceOnly": false,
           "lockMovement": true
+        },
+        "fabula-ultima-companion": {
+          "faDuelist": {
+            "teams": [
+              [
+                "hellhound",
+                "manaray",
+                "kirin"
+              ]
+            ],
+            "prizes": [
+              "manaray"
+            ],
+            "prize": "manaray",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         }
       },
       "actorId": "hi5RUPDq2y0zQD89",
@@ -3857,6 +3905,30 @@
         "hex-size-support": {
           "hideBorder": true,
           "hideFill": true
+        },
+        "fabula-ultima-companion": {
+          "faDuelist": {
+            "teams": [
+              [
+                "rgolem",
+                "archer",
+                "wolf"
+              ]
+            ],
+            "prizes": [
+              "archer"
+            ],
+            "prize": "archer",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         }
       },
       "actorId": "N4hYREOor4xOIaT1",
@@ -4595,6 +4667,30 @@
           "startMode": "button",
           "onceOnly": false,
           "lockMovement": true
+        },
+        "fabula-ultima-companion": {
+          "faDuelist": {
+            "teams": [
+              [
+                "pyrefly",
+                "skizzik",
+                "fulgimite"
+              ]
+            ],
+            "prizes": [
+              "pyrefly"
+            ],
+            "prize": "pyrefly",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         }
       },
       "actorId": "hi5RUPDq2y0zQD89",
@@ -7611,7 +7707,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.4",
       "createdTime": 1765930057957,
-      "modifiedTime": 1795149359504,
+      "modifiedTime": 1795870055015,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "regions": [

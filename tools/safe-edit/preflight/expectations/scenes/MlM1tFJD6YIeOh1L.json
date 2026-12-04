@@ -1,8 +1,152 @@
 {
   "sceneId": "MlM1tFJD6YIeOh1L",
   "name": "Valley_Map024",
-  "tokens": [],
-  "tokensFull": [],
+  "tokens": [
+    {
+      "name": "Hako",
+      "actorId": "srAH3OHOoK0tvFih",
+      "actorLink": true
+    }
+  ],
+  "tokensFull": [
+    {
+      "name": "Hako",
+      "displayName": 0,
+      "actorLink": true,
+      "texture": {
+        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Hako/Hako%20Standard.png",
+        "scaleX": 1,
+        "scaleY": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "rotation": 0,
+        "tint": "#ffffff",
+        "anchorX": 0.5,
+        "anchorY": 0.5,
+        "fit": "contain",
+        "alphaThreshold": 0.75
+      },
+      "width": 1,
+      "height": 1,
+      "lockRotation": false,
+      "rotation": 0,
+      "alpha": 1,
+      "disposition": 1,
+      "displayBars": 50,
+      "bar1": {
+        "attribute": null
+      },
+      "bar2": {
+        "attribute": null
+      },
+      "light": {
+        "alpha": 0.5,
+        "angle": 360,
+        "bright": 0,
+        "color": null,
+        "coloration": 1,
+        "dim": 0,
+        "attenuation": 0.5,
+        "luminosity": 0.5,
+        "saturation": 0,
+        "contrast": 0,
+        "shadows": 0,
+        "animation": {
+          "type": null,
+          "speed": 5,
+          "intensity": 5,
+          "reverse": false
+        },
+        "darkness": {
+          "min": 0,
+          "max": 1
+        },
+        "negative": false,
+        "priority": 0
+      },
+      "sight": {
+        "enabled": false,
+        "range": 0,
+        "angle": 360,
+        "visionMode": "basic",
+        "color": null,
+        "attenuation": 0.1,
+        "brightness": 0,
+        "saturation": 0,
+        "contrast": 0
+      },
+      "detectionModes": [],
+      "flags": {
+        "wall-height": {
+          "tokenHeight": 0
+        },
+        "token-z": {
+          "zIndex": 0
+        },
+        "token-variants": {
+          "randomImgDefault": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Hako/Hako%20Standard.png",
+          "disableHUDButton": false
+        },
+        "hex-size-support": {
+          "hideBorder": true,
+          "hideFill": true
+        },
+        "barbrawl": {
+          "resourceBars": {}
+        },
+        "fabula-ultima-companion": {
+          "plasmaField": "hako-camp",
+          "storyGate": {
+            "shownWhen": "HakoAtValleyCamp"
+          }
+        },
+        "oni-event-system": {
+          "isEventTile": true,
+          "startMode": "button",
+          "onceOnly": false,
+          "lockMovement": true,
+          "proximityPx": 0,
+          "eventRows": [
+            {
+              "type": "showText",
+              "speaker": "This",
+              "text": "Don't mind me, I like watching people sleep",
+              "bubbleMode": "normal",
+              "id": "P586MvGNAdaArkdd"
+            }
+          ],
+          "eventRowsJsonPreview": "[{\"type\":\"showText\",\"speaker\":\"This\",\"text\":\"Don't mind me, I like watching people sleep\",\"bubbleMode\":\"normal\",\"id\":\"P586MvGNAdaArkdd\"}]"
+        }
+      },
+      "appendNumber": false,
+      "prependAdjective": false,
+      "hexagonalShape": 0,
+      "occludable": {
+        "radius": 0
+      },
+      "ring": {
+        "enabled": false,
+        "colors": {
+          "ring": null,
+          "background": null
+        },
+        "effects": 0,
+        "subject": {
+          "scale": 1,
+          "texture": null
+        }
+      },
+      "actorId": "srAH3OHOoK0tvFih",
+      "x": 370,
+      "y": 390,
+      "hidden": false,
+      "_id": "7dw5GTtQWWxj39hA",
+      "elevation": 0,
+      "sort": 0,
+      "locked": false,
+      "_regions": []
+    }
+  ],
   "notes": [],
   "tileCount": 4,
   "full": {
