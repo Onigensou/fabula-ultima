@@ -492,7 +492,7 @@ export function createTimeline(spec = {}, env = {}) {
     const sheetUrl = prop && T.token ? String(actorProps(T.token)[prop] ?? "").trim() : "";
     const src = sheetUrl || url; if (!src) return null;
     let img = null;
-    if (once && /.(webm|mp4|m4v|ogv)(?|$)/i.test(src)) {
+    if (once && /\.(webm|mp4|m4v|ogv)(\?|$)/i.test(src)) {
       try { const c = await takeVideo(src); if (c?.video) { OWNED.push(c); img = c.video; img.loop = false; try { img.pause(); img.currentTime = 0; } catch {} } } catch (e) { console.warn(TAG, "pose take failed", src, e); }
     }
     if (!img) { img = await imageOf(src); once = false; }
