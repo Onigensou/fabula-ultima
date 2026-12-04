@@ -27,6 +27,7 @@
 import { log, warn } from "./logger.js";
 import { castOf, isCastEffect, FINISH_MS, SLIDE_MS } from "./cast-x.js";
 import { gaugeEffectsOf, isGaugeEffect } from "./gauge.js";
+import { barLabel } from "./gauge-rules.js";
 import { playSfx, preloadSfx } from "./director-sfx.js";
 import { knockBattler } from "./battler-pose.js";
 import { turnGlowTokenId } from "./turn-glow.js";
@@ -228,7 +229,7 @@ function buildBar(unit) {
   el.innerHTML = '<div class="ic"><img alt=""></div><div class="bd"><div class="nt"></div><div class="tr"><div class="fl"></div></div></div>';
   const img = el.querySelector("img");
   if (unit.cast.skillImg) img.src = unit.cast.skillImg; else img.remove();
-  el.querySelector(".nt").textContent = gauge ? (unit.cast.name ?? "Overdrive") : (unit.cast.skillName ?? "Cast");
+  el.querySelector(".nt").textContent = gauge ? barLabel(unit.cast) : (unit.cast.skillName ?? "Cast");
   if (gauge) {   // heat shimmer that sweeps the Overdrive fill
     const hz = document.createElement("div");
     hz.className = "hz";
@@ -573,7 +574,7 @@ function drawTip() {
   }
   if (!hit) { hideTip(); return; }
   if (!_tip) { _tip = document.createElement("div"); _tip.className = "fu-cbtip"; _tip.append(document.createElement("span"), document.createElement("small")); ensureRoot().appendChild(_tip); }
-  const name = hit.kind === "gauge" ? (hit.cast.name ?? "Overdrive") : (hit.cast.skillName ?? "Cast");
+  const name = hit.kind === "gauge" ? barLabel(hit.cast) : (hit.cast.skillName ?? "Cast");
   const left = hit.kind === "gauge" ? gaugeText(hit.cast) : turnsText(hit.cast.turnsLeft);
   if (_tip.firstChild.textContent !== name) _tip.firstChild.textContent = name;
   if (_tip.lastChild.textContent !== left) _tip.lastChild.textContent = left;
@@ -678,6 +679,21 @@ function beginGauges(t) {
 }
 
 /** Every client, from director-boot's ready hook. */
+/**
+ * The client-px top of the Cast / gauge bars shown over a token, or null when none is up. Overhead markers
+ * (the Lightning Rod cursor) dock above it instead of on the sprite's top edge.
+ */
+export function barTopOf(tokenId) {
+  let top = null;
+  for (const kind of ["cast", "gauge"]) {
+    const unit = U.get(keyOf(tokenId, kind));
+    if (!unit?.el || unit.exit || unit.el.style.opacity === "0") continue;
+    const r = unit.el.getBoundingClientRect();
+    if (r.height > 0 && (top === null || r.top < top)) top = r.top;
+  }
+  return top;
+}
+
 export function initCastBar() {
   if (_on) return;
   _on = true;

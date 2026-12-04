@@ -35,6 +35,7 @@
 // ============================================================================
 
 import { pulseConflictEventEmblem } from "./conflict-event-panel.js";
+import { barTopOf } from "../battle-director/cast-bar.js";
 
 const FLAG_NS = "fabula-ultima-companion";
 const TAG = "[FU][LightningRodCursor]";
@@ -242,7 +243,9 @@ function cursorTick() {
     rec.missingFrames = 0;
     const b = spriteClientBounds(token);
     rec.el.style.left = `${b.left + b.width / 2}px`;
-    rec.el.style.top = `${b.top - CURSOR_GAP}px`;
+    // a Cast / gauge bar over the holder sits on the same spot: dock above it (user 2026-12-05)
+    let barTop = null; try { barTop = barTopOf(tokenId); } catch { /* no bars */ }
+    rec.el.style.top = `${Math.min(b.top, barTop ?? Infinity) - CURSOR_GAP}px`;
     // Fading out — keep tracking the token, but leave opacity to the fade.
     if (rec.leaving) continue;
     // Follow the token's visibility (fog, hidden toggle, Escape fade) — a

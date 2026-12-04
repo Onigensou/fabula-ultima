@@ -88,3 +88,10 @@ test("breaks: a locked gauge only on KO", () => {
   assert.equal(R.breaksOn({ lock: false }, { blockedBy: "Silenced" }), "Silenced");
   assert.equal(R.breaksOn({ lock: false }, {}), null);
 });
+
+test("bar label = the move it sets off", () => {
+  assert.equal(R.barLabel({ name: "Overdrive", skillName: "Fists of Fury" }), "Fists of Fury");
+  assert.equal(R.barLabel({ name: "Overdrive" }), "Overdrive");
+  assert.equal(R.barLabel({ name: "Limit", skillName: "  " }), "Limit");
+  assert.equal(R.barLabel(null), "Overdrive");
+});

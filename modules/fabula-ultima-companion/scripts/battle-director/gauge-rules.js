@@ -60,6 +60,11 @@ export function normalizeSpec(raw = {}) {
   };
 }
 
+/** The name on a gauge's bar and tooltip: the move it sets off (user 2026-12-05), else its own name. */
+export function barLabel(g) {
+  return String(g?.skillName ?? "").trim() || String(g?.name ?? "").trim() || GAUGE_AE_NAME;
+}
+
 /** Which fill sources are on: "time", "time + hits", ... (for the tooltip and logs). */
 export function fillLabel(fill = {}) {
   const parts = [];
