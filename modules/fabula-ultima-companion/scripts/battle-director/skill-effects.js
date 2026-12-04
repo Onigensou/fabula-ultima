@@ -5793,6 +5793,32 @@ async function applyPlayPoseEffect(row, ctx) {
   }
 }
 
+// ── start_gauge ────────────────────────────────────────────────────────────
+//
+// Put a gauge (gauge.js) on the target_ref creatures (self when blank): a bar they
+// fill without spending turns that sets off action_ref when ready. Deva's
+// Overdrive: { effect_kind: "start_gauge", action_ref: "Fists of Fury",
+// gauge_release: "round_end", gauge_at_round_end: "always", gauge_lock: true,
+// gauge_target_focus: "lowest_hp_pct" }. Fill / release options: gauge-rules.js.
+async function applyStartGaugeEffect(row, ctx) {
+  if (ctx?.captureMode || ctx?.mode === "preview") return { ok: true, kind: "start_gauge", skipped: true };
+  if (!String(row.action_ref ?? "").trim()) return { ok: false, kind: "start_gauge", reason: "no-action-ref" };
+  const tr = await resolveTargetRef(row.target_ref || "self", ctx);
+  if (!tr.ok || !tr.tokens.length) return { ok: false, kind: "start_gauge", reason: tr.reason ?? "no-targets", cancelled: !!tr.cancelled };
+  const { startGauge } = await import("./gauge.js");
+  const round = getActiveBdDirector()?.dCombat?.round ?? null;
+  const applied = [];
+  for (const token of tr.tokens) {
+    const actor = token?.actor;
+    if (!actor) continue;
+    try {
+      const g = await startGauge(actor, row, { tokenUuid: token?.uuid ?? token?.document?.uuid ?? null, round });
+      if (g) applied.push(actor.uuid);
+    } catch (e) { warn(`skill-effects.start_gauge: threw on ${actor?.name}`, e); }
+  }
+  return { ok: true, kind: "start_gauge", applied };
+}
+
 // ── Conflict-event modifiers — a battlefield rule that changes a number ──────
 //
 // The active conflict event's `modifiers` (conflict-event-registry.js), read at
@@ -6170,6 +6196,7 @@ const EFFECT_KIND_DISPATCH = {
   delay:               applyDelayEffect,
   play_animation:      applyPlayAnimationEffect,
   play_pose:           applyPlayPoseEffect,
+  start_gauge:         applyStartGaugeEffect,
 };
 
 // Canonical effect_kind keys (every kind the engine dispatches). The template
@@ -6254,6 +6281,7 @@ export const EFFECT_KIND_LABELS = {
   delay:               "Delay (pause the chain N ms — space out multi-hit effects)",
   play_animation:      "Play Animation (a referenced skill's cinematic — bridges reaction/round-end actions into the animation system; action_ref = the skill)",
   play_pose:           "Play Pose (show a battler pose on target_ref, self when blank — ko/leap/fly hold until 'idle' releases them; Life Charm's fall)",
+  start_gauge:         "Start Gauge (a bar target_ref fills without spending turns; sets off action_ref when ready — Overdrive)",
 };
 
 // ── Effect-kind PREVIEW registry (ActionProfile / Action Card) ───────────────

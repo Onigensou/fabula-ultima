@@ -26,6 +26,7 @@
 
 import { log, warn } from "./logger.js";
 import { castOf, isCastEffect, FINISH_MS, SLIDE_MS } from "./cast-x.js";
+import { gaugeEffectsOf, isGaugeEffect } from "./gauge.js";
 import { playSfx, preloadSfx } from "./director-sfx.js";
 import { knockBattler } from "./battler-pose.js";
 import { turnGlowTokenId } from "./turn-glow.js";
@@ -54,7 +55,11 @@ export const CB = {
 };
 const EL_HUE = { fire: 28, ice: 198, air: 144, earth: 42, bolt: 290, light: 50, dark: 268, poison: 110 };
 
-const U = new Map();        // token id -> unit (the bar and circle of one Cast)
+// Gauges (gauge.js) draw here too, as kind "gauge": the same bar with a lock badge and the
+// Overdrive tint, no magic circle and no glow, stacked above a Cast bar when both are up.
+const U = new Map();        // key (token id, or "g:" + token id for a gauge) -> unit
+const keyOf = (tokenId, kind) => (kind === "gauge" ? `g:${tokenId}` : tokenId);
+const gaugeData = (effect) => effect?.flags?.[NS]?.gauge ?? null;
 const ghosts = new Set();   // units on their way out
 let _root = null, _tick = null, _on = false, _hidden = false, _mouse = null, _tip = null;
 
@@ -75,6 +80,11 @@ export function barState(cast) {
   const x = Math.max(1, Number(cast?.x) || 1), p = Math.max(0, Number(cast?.points) || 0);
   const u = Math.min(1, p / x);
   return { pct: 100 * u, near: u >= CB.nearAt - 1e-4, last: Number(cast?.turnsLeft) <= 1 };
+}
+/** The second line of a gauge's tooltip. */
+export function gaugeText(g) {
+  const when = g?.atRoundEnd === "always" || g?.release !== "on_full" ? "Goes off at round end" : "Goes off when full";
+  return g?.lock ? `${when} · Can't be interrupted` : when;
 }
 export function turnsText(n) {
   const v = Math.max(0, Math.floor(Number(n) || 0));
@@ -169,6 +179,13 @@ const CSS = `
 @keyframes fucbsk{0%{opacity:1}100%{opacity:0;translate:var(--dx) var(--dy);scale:.3}}
 .fu-cb.gone{animation:fucbgone .3s forwards}
 @keyframes fucbgone{to{opacity:0}}
+.fu-cb.gauge .ic,.fu-cb.gauge .tr{border-color:#e0ad48}
+.fu-cb.gauge .fl{background:linear-gradient(180deg,#ffe596,#ff7a2e);box-shadow:0 0 7px rgba(255,120,40,.85)}
+.fu-cb.gauge .fl::before{background:linear-gradient(180deg,#fff6d8,#ffc23d)}
+.fu-cb.gauge.near .fl{box-shadow:0 0 9px #ffc23d}
+.fu-cb.gauge{--ac:#ffc23d}
+.fu-cb .lk{position:absolute;left:-7px;top:-9px;z-index:6;width:19px;height:19px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3a2a14,#120c06);border:1.5px solid #ffd36b;color:#ffe08a;font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 0 6px rgba(255,200,80,.75)}
+.fu-cb.fin .lk,.fu-cb.gone .lk{opacity:0;transition:opacity .2s}
 .fu-cbtip{position:fixed;transform:translate(-50%,-100%);padding:5px 12px;border:2px solid var(--g2);border-radius:7px;background:linear-gradient(180deg,#f6f1e6,#ebe3d0);color:#3a3228;font:700 16px/1.5 "Signika","Segoe UI",system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 7px rgba(0,0,0,.6)}
 .fu-cbtip small{display:block;font-size:13px;font-weight:600;color:#5c5142}
 @media(prefers-reduced-motion:reduce){.fu-cb.last .fl{animation:none}.fu-cb .ry{display:none}}
@@ -178,11 +195,18 @@ const CSS = `
 
 function buildBar(unit) {
   const el = document.createElement("div");
-  el.className = `fu-cb${unit.foe ? " foe" : ""}`;
+  const gauge = unit.kind === "gauge";
+  el.className = `fu-cb${unit.foe ? " foe" : ""}${gauge ? " gauge" : ""}`;
   el.innerHTML = '<div class="ic"><img alt=""></div><div class="bd"><div class="nt"></div><div class="tr"><div class="fl"></div></div></div>';
   const img = el.querySelector("img");
   if (unit.cast.skillImg) img.src = unit.cast.skillImg; else img.remove();
-  el.querySelector(".nt").textContent = unit.cast.skillName ?? "Cast";
+  el.querySelector(".nt").textContent = gauge ? (unit.cast.name ?? "Overdrive") : (unit.cast.skillName ?? "Cast");
+  if (gauge && unit.cast.lock) {
+    const lk = document.createElement("div");
+    lk.className = "lk";
+    lk.innerHTML = '<i class="fas fa-lock"></i>';
+    el.appendChild(lk);
+  }
   ensureRoot().appendChild(el);
   return el;
 }
@@ -200,18 +224,19 @@ function drawBar(unit, slide) {
 
 // ── start / update / end ────────────────────────────────────────────────────
 
-function begin(token, cast, { fresh = false } = {}) {
-  const old = U.get(token.id);
+function begin(token, cast, { fresh = false, kind = "cast" } = {}) {
+  const key = keyOf(token.id, kind);
+  const old = U.get(key);
   if (old) dispose(old);
   const unit = {
-    token, cast, foe: Number(token.document?.disposition) === -1, el: null, t0: performance.now() - (fresh ? 0 : 1e6),
+    key, kind, token, cast, foe: Number(token.document?.disposition) === -1, el: null, t0: performance.now() - (fresh ? 0 : 1e6),
     exit: null, spr: null, cont: null, front: null, filter: null, video: null, s: null, missing: 0, rings: [], shards: [], glow: null, glowAt: performance.now(),
   };
-  U.set(token.id, unit);
+  U.set(key, unit);
   unit.el = buildBar(unit);
   drawBar(unit, false);
   if (fresh) unit.el.classList.add("in");
-  makeCircle(unit).catch((e) => warn("[cast-bar] circle failed", e));
+  if (kind !== "gauge") makeCircle(unit).catch((e) => warn("[cast-bar] circle failed", e));
   ensureTicker();
   frame();
   return unit;
@@ -288,7 +313,7 @@ function finish(unit) {
 /** how: "broken" | "fired" | "fizzled" | "ended" | "quiet" (a rewind / F5 took it away). */
 function end(unit, how) {
   if (unit.exit) return;
-  U.delete(unit.token.id);
+  if (U.get(unit.key) === unit) U.delete(unit.key);
   ghosts.add(unit);
   const now = performance.now(), el = unit.el;
   if (how === "fired") {
@@ -304,7 +329,7 @@ function end(unit, how) {
     el.classList.add("brk");
     cue(CB.brkSfx, CB.brkVol, CB.crackMs - CB.brkPeak);
     shatter(unit);
-    try { knockBattler(unit.token.document?.uuid, unit.foe ? -CB.kickPx : CB.kickPx, CB.kickMs); } catch (e) { warn("[cast-bar] knock threw", e); }
+    if (unit.kind !== "gauge") try { knockBattler(unit.token.document?.uuid, unit.foe ? -CB.kickPx : CB.kickPx, CB.kickMs); } catch (e) { warn("[cast-bar] knock threw", e); }
     setTimeout(() => {
       if (!el.isConnected) return;
       const inner = el.innerHTML, h = el.offsetHeight;
@@ -322,7 +347,7 @@ function end(unit, how) {
 function dispose(unit) {
   if (unit.dead) return;
   unit.dead = true;
-  if (U.get(unit.token?.id) === unit) U.delete(unit.token.id);
+  if (U.get(unit.key) === unit) U.delete(unit.key);
   ghosts.delete(unit);
   dropGlow(unit);
   try { unit.el?.remove(); } catch { /* gone */ }
@@ -419,11 +444,12 @@ function drawUnit(unit, now) {
   const px = R.b.height / R.h;
   const u = zoom * ((canvas.grid?.size || CB.grid) / CB.grid);
   unit.el.style.left = `${view.left + R.b.x + R.b.width / 2}px`;
-  unit.el.style.top = `${view.top + R.b.y + R.b.height - unit.h * px - CB.gap * u}px`;
+  const lift = unit.kind === "gauge" && U.has(t.id) ? 46 * CB.scale * u : 0;
+  unit.el.style.top = `${view.top + R.b.y + R.b.height - unit.h * px - CB.gap * u - lift}px`;
   unit.el.style.setProperty("--s", String(CB.scale * u));
   unit.el.style.zIndex = String(Math.round(R.feet / 20));
 
-  if (!unit.exit) drawGlow(unit, now); else if (unit.glow) dropGlow(unit);
+  if (!unit.exit && unit.kind !== "gauge") drawGlow(unit, now); else if (unit.glow) dropGlow(unit);
 
   if (!unit.cont) return;
   copyKeys(unit.cont, t.mesh, -Z_EPS); copyKeys(unit.front, t.mesh, Z_EPS);
@@ -514,7 +540,8 @@ function drawTip() {
   }
   if (!hit) { hideTip(); return; }
   if (!_tip) { _tip = document.createElement("div"); _tip.className = "fu-cbtip"; _tip.append(document.createElement("span"), document.createElement("small")); ensureRoot().appendChild(_tip); }
-  const name = hit.cast.skillName ?? "Cast", left = turnsText(hit.cast.turnsLeft);
+  const name = hit.kind === "gauge" ? (hit.cast.name ?? "Overdrive") : (hit.cast.skillName ?? "Cast");
+  const left = hit.kind === "gauge" ? gaugeText(hit.cast) : turnsText(hit.cast.turnsLeft);
   if (_tip.firstChild.textContent !== name) _tip.firstChild.textContent = name;
   if (_tip.lastChild.textContent !== left) _tip.lastChild.textContent = left;
   const r = hit.el.getBoundingClientRect();
@@ -550,7 +577,22 @@ function glowFill(unit) {
   setTimeout(() => el.classList.remove("acc"), CB.fillMs);
 }
 
+function onGauge(effect, phase, change, options) {
+  const actor = actorOf(effect), g = gaugeData(effect);
+  if (!actor) return;
+  for (const t of tokensOf(actor)) {
+    let unit = U.get(keyOf(t.id, "gauge"));
+    if (phase === "delete") { if (unit && unit.cast?.id === g?.id) end(unit, options?.fuGauge ?? "quiet"); continue; }
+    if (!g) continue;
+    if (g.firing) { if (unit) end(unit, "fired"); continue; }
+    if (!unit) { unit = begin(t, g, { fresh: phase === "create" && !options?.fuRestore, kind: "gauge" }); if (phase === "create" && !options?.fuRestore) beginSound(); continue; }
+    unit.cast = g;
+    drawBar(unit, true);
+  }
+}
+
 function onCreate(effect, options) {
+  if (isGaugeEffect(effect)) return onGauge(effect, "create", null, options);
   if (!isCastEffect(effect)) return;
   const actor = actorOf(effect), cast = castOf(actor);
   if (!actor || !cast || cast.firing) return;
@@ -560,6 +602,7 @@ function onCreate(effect, options) {
   if (toks.length && fresh) beginSound();
 }
 function onUpdate(effect, change) {
+  if (isGaugeEffect(effect)) return onGauge(effect, "update", change);
   if (!isCastEffect(effect)) return;
   const actor = actorOf(effect), cast = castOf(actor);
   if (!actor || !cast) return;
@@ -578,6 +621,7 @@ function onUpdate(effect, change) {
   if (accelerated) beginSound();
 }
 function onDelete(effect, options) {
+  if (isGaugeEffect(effect)) return onGauge(effect, "delete", null, options);
   if (!isCastEffect(effect)) return;
   const actor = actorOf(effect);
   if (!actor) return;
@@ -590,6 +634,13 @@ function rescan() {
     if (!inScope(t) || !t.actor) continue;
     const cast = castOf(t.actor);
     if (cast && !cast.firing) begin(t, cast);
+    beginGauges(t);
+  }
+}
+function beginGauges(t) {
+  for (const ae of gaugeEffectsOf(t.actor)) {
+    const g = gaugeData(ae);
+    if (g && !g.firing && !U.has(keyOf(t.id, "gauge"))) begin(t, g, { kind: "gauge" });
   }
 }
 
@@ -601,9 +652,11 @@ export function initCastBar() {
   Hooks.on("createActiveEffect", safe(onCreate, "create"));
   Hooks.on("updateActiveEffect", safe(onUpdate, "update"));
   Hooks.on("deleteActiveEffect", safe(onDelete, "delete"));
-  Hooks.on("deleteToken", safe((doc) => { const u = U.get(doc?.id); if (u) dispose(u); }, "deleteToken"));
+  Hooks.on("deleteToken", safe((doc) => { for (const k of [doc?.id, keyOf(doc?.id, "gauge")]) { const u = U.get(k); if (u) dispose(u); } }, "deleteToken"));
   Hooks.on("drawToken", safe((t) => {
-    if (U.has(t.id) || !inScope(t) || !t.actor) return;
+    if (!inScope(t) || !t.actor) return;
+    beginGauges(t);
+    if (U.has(t.id)) return;
     const cast = castOf(t.actor);
     if (cast && !cast.firing) begin(t, cast);
   }, "drawToken"));
@@ -615,6 +668,6 @@ export function initCastBar() {
   setTimeout(() => preloadSfx([CB.sfx, CB.finSfx, CB.brkSfx]).catch(() => {}), 4000);
   globalThis.FUCompanion = globalThis.FUCompanion || {};
   globalThis.FUCompanion.api = globalThis.FUCompanion.api || {};
-  globalThis.FUCompanion.api.castBar = { rescan, units: () => [...U.values()].map((u) => ({ id: u.token.id, cast: u.cast, circle: !!u.spr, cls: u.el.className, s: u.s })), ghosts: () => ghosts.size };
+  globalThis.FUCompanion.api.castBar = { rescan, units: () => [...U.values()].map((u) => ({ id: u.token.id, kind: u.kind, cast: u.cast, circle: !!u.spr, cls: u.el.className, s: u.s })), ghosts: () => ghosts.size };
   log("[cast-bar] installed");
 }

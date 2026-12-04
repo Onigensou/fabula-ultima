@@ -1118,6 +1118,11 @@ async function decideFreeActionBundle(director, snap, grant) {
         skillType: String(item.system?.props?.[ActionReaderCore.keys.skillType] ?? ""),
         skillTarget: ActionReaderCore.getActionTargetText(item),
       };
+      // A gauge release (gauge.js) aims with its own target focus (Deva's Fists of
+      // Fury → lowest_hp_pct), read the way a pattern row's focus is.
+      if (grant?.targetFocus) {
+        ctx.chosenAction.row = { raw: { [ActionReaderCore.keys.actionPatternTargetFocusKey]: grant.targetFocus } };
+      }
       await parseActionReaderTargetRule(ctx);
       await buildAndPickActionReaderTargets(ctx);
       targetUuids = targetUuidsFrom(ctx.chosenTargets ?? []);

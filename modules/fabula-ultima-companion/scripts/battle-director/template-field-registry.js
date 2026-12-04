@@ -49,7 +49,9 @@ const FREE_ACTION_VIS = `equalText(sameRow("effect_kind",''), "free_action")`;
 // action_ref is shared by free_action (what to perform) and play_animation (whose
 // animation_script to play). Widened 2026-09-21 — a WIDER gate can never hide
 // authored data, so reconcileVis is safe on the existing column.
-const ACTION_REF_VIS = `or(equalText(sameRow("effect_kind",''), "free_action"), equalText(sameRow("effect_kind",''), "play_animation"))`;
+const ACTION_REF_VIS = `or(equalText(sameRow("effect_kind",''), "free_action"), equalText(sameRow("effect_kind",''), "play_animation"), equalText(sameRow("effect_kind",''), "start_gauge"))`;
+// start_gauge — a bar the bearer fills without spending turns (gauge.js, Overdrive).
+const GAUGE_VIS = `equalText(sameRow("effect_kind",''), "start_gauge")`;
 // remove_ae is the canonical AE-deletion kind; remove_tagged_ae is its alias.
 const REMOVE_AE_VIS = `or(equalText(sameRow("effect_kind",''), "remove_ae"), equalText(sameRow("effect_kind",''), "remove_tagged_ae"))`;
 // prompt_number — interactive amount picker (Blazing Tether's Burn-stack move).
@@ -260,6 +262,25 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
     { key: "leap", value: "Leap (held)" },
     { key: "fly", value: "Fly (held)" },
   ], { tooltip: "play_pose: which battler pose to show. Held poses (KO / Leap / Fly) stay until a later play_pose 'idle' releases them.", vis: PLAY_POSE_VIS }),
+  // start_gauge config (gauge-rules.js normalizeSpec reads these).
+  textCol("gauge_id", "Gauge Id", { tooltip: "start_gauge: the gauge's id (a new gauge with the same id replaces the old one). Blank = overdrive.", vis: GAUGE_VIS }),
+  textCol("gauge_name", "Gauge Name", { tooltip: "start_gauge: the name on the bar and the status. Blank = Overdrive.", vis: GAUGE_VIS }),
+  textCol("gauge_x", "Gauge Size", { tooltip: "start_gauge: points to fill. A round is worth 10 time points (10 = one round). Default 10.", vis: GAUGE_VIS }),
+  textCol("gauge_fill_time", "Fill: Time", { tooltip: "start_gauge: how fast the round clock fills it (1 = 10 points a round, 0 = time does not fill it). Default 1.", vis: GAUGE_VIS }),
+  textCol("gauge_fill_turn", "Fill: Own Turn", { tooltip: "start_gauge: flat points each time the bearer takes a turn. Default 0.", vis: GAUGE_VIS }),
+  textCol("gauge_fill_hit", "Fill: Per Hit", { tooltip: "start_gauge: flat points each time the bearer takes damage (one per damage instance). Default 0.", vis: GAUGE_VIS }),
+  textCol("gauge_fill_damage", "Fill: Per HP Lost", { tooltip: "start_gauge: points per HP the bearer loses (0.1 = 1 point per 10 HP). Default 0.", vis: GAUGE_VIS }),
+  selectCol("gauge_release", "Gauge Release", [
+    { key: "round_end", value: "Round end (the round it fills in)" },
+    { key: "on_full", value: "As soon as it is full" },
+  ], { tooltip: "start_gauge: when a full gauge goes off.", vis: GAUGE_VIS, defaultValue: "round_end" }),
+  selectCol("gauge_at_round_end", "At Round End", [
+    { key: "full", value: "Only if full" },
+    { key: "always", value: "Always (a timed finisher)" },
+  ], { tooltip: "start_gauge: at round end, does it go off only when full, or always?", vis: GAUGE_VIS, defaultValue: "full" }),
+  checkboxCol("gauge_lock", "Unbreakable", { tooltip: "start_gauge: no damage check and no status stops it (lock icon on the bar); only KO or the battle's end clear it.", vis: GAUGE_VIS }),
+  checkboxCol("gauge_repeat", "Gauge Repeats", { tooltip: "start_gauge: after going off, it starts again at 0 instead of ending.", vis: GAUGE_VIS }),
+  textCol("gauge_target_focus", "Gauge Target Focus", { tooltip: "start_gauge: how the AI aims action_ref when it goes off — any pattern Target Focus value (lowest_hp_pct, highest_max_hp, ...). Blank = auto.", vis: GAUGE_VIS }),
   selectCol("damage_cause", "Damage Cause", [
     { key: "hazard", value: "Hazard (Burn/Poison/environment — not an attack)" },
     { key: "damage", value: "Damage (creature-inflicted — counts as an attack)" },
@@ -569,7 +590,7 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
   // an action TYPE / comma-list ("Attack" / "Attack,Hinder" → compose filtered,
   // like the legacy free_mode). target_ref (a general column) optionally LOCKS the
   // targets (Counterattack → the attacker); blank → picked at TARGET by role.
-  textCol("action_ref", "Free Action Ref", { tooltip: 'free_action: what to perform — "self" (re-cast the carrier skill), a skill/item NAME on the actor, or an action TYPE / comma-list ("Attack" / "Attack,Hinder"). A single specific action skips the menu and auto-performs. play_animation: the skill whose animation_script to play — a NAME on the reactor or an Item UUID.', vis: ACTION_REF_VIS, reconcileVis: true }),
+  textCol("action_ref", "Free Action Ref", { tooltip: 'start_gauge: the skill the gauge sets off (a NAME on the bearer). free_action: what to perform — "self" (re-cast the carrier skill), a skill/item NAME on the actor, or an action TYPE / comma-list ("Attack" / "Attack,Hinder"). A single specific action skips the menu and auto-performs. play_animation: the skill whose animation_script to play — a NAME on the reactor or an Item UUID.', vis: ACTION_REF_VIS, reconcileVis: true }),
   checkboxCol("chain", "Chain Strike", { tooltip: "free_action: mark this as a CHAIN strike (not a Free Attack) — it bypasses preventFreeAttack, so a 'no Free Attacks' debuff can't stop a Chain N attack. Used by Centimare Scythe (Chain 2).", vis: FREE_ACTION_VIS }),
   // Bonus/cost fields shared with the open_action_menu free_mode grant (register
   // them so the column self-heals where missing; free_action reuses the same

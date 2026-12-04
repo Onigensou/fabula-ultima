@@ -54,6 +54,7 @@ import {
   castFired, castFizzled, castGoesOff, castTimeOf, cannotStartCast, closeCastTurn, endAllCasts, payCastsAtRoundEnd, releaseAllowed,
   resolveCastStart, tickCastsAtTurnStart,
 } from "./cast-x.js";
+import { gaugeGoesOff, gaugeReleaseAllowed, gaugeReleaseDone } from "./gauge.js";
 import { retarget as retargetCast } from "./cast-x-rules.js";
 import { parseSkillCost, resolveCost, checkAffordable, debitCost, affordableTargetCount, mpCapTargetCount, computeEffectiveCost, mergeCostOverrides, formatCostMap } from "./skill-cost.js";
 // COMPUTE-side damage/accuracy helpers (resolveAccuracyParts, resolveOutgoingDamageParts,
@@ -4973,6 +4974,8 @@ const Target = {
         vismagusHpPaid,
         // Cast X: set on the action a finished Cast releases (cost already paid).
         castRelease,
+        // Gauge (gauge.js): set on the action a full gauge releases.
+        gaugeRelease: topIsFreeAction(director.ctx) ? freeActions.get(attackerSnap.actorId)?.gaugeRelease ?? null : null,
         // target_sequence per-ref picks ({ ref: [tokenUuid] }) — carried so
         // RESOLVE re-seeds ctx.resolvedTargets and the chain's effect rows
         // resolve their giver/receiver refs without re-prompting.
@@ -9803,6 +9806,10 @@ const FreeActionWindow = {
         try { await castFizzled(popped.extra.request.castRelease); }   // no-op once it went off
         catch (e) { warn("FREE_ACTION_WINDOW: cast fizzle threw", e); }
       }
+      if (popped?.extra?.request?.gaugeRelease) {
+        try { await gaugeReleaseDone(popped.extra.request.gaugeRelease); }   // fired → gone; else holds / fizzles
+        catch (e) { warn("FREE_ACTION_WINDOW: gauge release end threw", e); }
+      }
       const reactorId = popped?.extra?.reactorActorId
         ?? popped?.extra?.request?.reactorActorId
         ?? null;
@@ -9855,6 +9862,13 @@ const FreeActionWindow = {
       catch (e) { warn("FREE_ACTION_WINDOW: cast release check threw", e); }
       if (!go) { director.enqueue({ type: INTENTS.INTERNAL_DONE }); return; }
     }
+    // Gauge (gauge.js): the bearer may have fallen since the gauge was queued.
+    if (req.gaugeRelease) {
+      let go = false;
+      try { go = await gaugeReleaseAllowed(req.gaugeRelease); }
+      catch (e) { warn("FREE_ACTION_WINDOW: gauge release check threw", e); }
+      if (!go) { director.enqueue({ type: INTENTS.INTERNAL_DONE }); return; }
+    }
 
     // Stunned / Sleep on the performer (status-recovery.js). A turn-less summon
     // (0 turns a round; it only acts through grants like this one) rolls its
@@ -9863,7 +9877,8 @@ const FreeActionWindow = {
     // own turn; until then it cannot take a granted free action either.
     try {
       const perfActor = reactorTokenDoc.actor ?? reactorActor;
-      if (recoveryStatusesOn(perfActor).length) {
+      // A locked gauge (Overdrive) goes off whatever holds its bearer.
+      if (!req.gaugeRelease?.lock && recoveryStatusesOn(perfActor).length) {
         const comb = director.dCombat?.combatants?.find?.((c) => c.actorUuid === req.reactorActorUuid || c.tokenUuid === req.reactorTokenUuid);
         const turnless = Number(comb?.turnsPerRound) === 0;
         let skip = true;
@@ -9926,6 +9941,9 @@ const FreeActionWindow = {
       preset:           req.preset ?? null,
       // Cast X: this is a finished Cast going off, not a free action (cast-x.js).
       castRelease:      req.castRelease ?? null,
+      // Gauge (gauge.js): a full gauge going off; the AI aims it with targetFocus.
+      gaugeRelease:     req.gaugeRelease ?? null,
+      targetFocus:      req.targetFocus ?? null,
       // chain strike → bypasses preventFreeAttack (freeActions.get/set honor it).
       chain:            req.chain === true,
       // free_action-kind grant → a RAW free attack (no two-weapon; composeAttack).
@@ -10057,6 +10075,7 @@ const Animation = {
     director.ctx.animImpactOffsets = null;
 
     if (ar.castRelease) await castGoesOff(ar.castRelease);
+    if (ar.gaugeRelease) await gaugeGoesOff(ar.gaugeRelease);
 
     // Attack / cast pose on the actor, on every client — also for actions with
     // no animation script, the way a JRPG battler swings even without effects.

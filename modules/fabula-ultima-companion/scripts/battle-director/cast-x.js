@@ -24,6 +24,7 @@ import { freeActionQueue } from "./free-action-queue.js";
 import { getStack } from "./continuation-stack.js";
 import { getBlockedActionLabels } from "./snapshot.js";
 import { SimMode } from "./sim/sim-mode.js";
+import { endAllGauges, gaugeReactor, payGaugesAtRoundEnd, tickGaugesAtTurnStart } from "./gauge.js";
 import {
   FLAG_NS, SPEED_KEY, FOCUS_KEY, POINTS_PER_FREE_ROUND, POINTS_PER_ROUND, ACCELERATE_POINTS,
   addPoints, castCheck, castCheckDL, castSpeed, castTimeOf, damageOfInstance, isFull, newClock,
@@ -280,6 +281,11 @@ export async function tickCastsAtTurnStart(director) {
     } catch (e) { warn(`cast-x: tick threw for ${entry.actor?.name}`, e); }
     if (own) spent = true;
   }
+  // Gauges (gauge.js) ride the same clock; they never spend the turn.
+  if (fresh) {
+    try { await tickGaugesAtTurnStart(director, share, acting); }
+    catch (e) { warn("cast-x: gauge tick threw", e); }
+  }
   if (spent) dc.currentTurnResolved = true;   // a reload must not hand the turn back
   return spent;
 }
@@ -293,6 +299,8 @@ export async function payCastsAtRoundEnd(director) {
     try { await advance(director, entry, rest); }
     catch (e) { warn(`cast-x: round-end tick threw for ${entry.actor?.name}`, e); }
   }
+  try { await payGaugesAtRoundEnd(director, rest); }
+  catch (e) { warn("cast-x: gauge round-end payout threw", e); }
 }
 
 // ── Ending a Cast ───────────────────────────────────────────────────────────
@@ -352,6 +360,8 @@ export async function releaseAllowed(release) {
 
 /** Battle over, or a new conflict on the same field: end every Cast and give the cost back. */
 export async function endAllCasts(director, { settleCostDelta } = {}) {
+  try { await endAllGauges(director); }
+  catch (e) { warn("cast-x: ending gauges threw", e); }
   for (const { actor, cast } of [...casters(director)]) {
     const back = {};
     for (const [res, amt] of Object.entries(cast.paid ?? {})) if (num(amt) > 0) back[res] = -num(amt);
@@ -373,6 +383,8 @@ export async function endAllCasts(director, { settleCostDelta } = {}) {
 export async function castReactor(director, cfg, extra) {
   if (!game.user?.isGM || !director?.dCombat?.started || director.dCombat.ended) return;
   const actor = cfg?.casterActor;
+  try { await gaugeReactor(director, cfg, extra); }
+  catch (e) { warn("cast-x: gauge reactor threw", e); }
   const ae = castEffectOf(actor);
   if (!ae) return;
   const p = cfg.payload ?? {};

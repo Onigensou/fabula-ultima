@@ -1,0 +1,90 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as R from "./gauge-rules.js";
+import { takeTurn, takeRest, newClock, syncClock } from "./cast-x-rules.js";
+
+test("spec defaults: a locked, time-filled, round-end gauge of 10", () => {
+  const s = R.normalizeSpec({ action_ref: "Fists of Fury" });
+  assert.equal(s.skill, "Fists of Fury");
+  assert.equal(s.id, "overdrive");
+  assert.equal(s.name, "Overdrive");
+  assert.equal(s.x, 10);
+  assert.deepEqual(s.fill, { time: 1, turn: 0, hit: 0, damage: 0 });
+  assert.equal(s.release, "round_end");
+  assert.equal(s.atRoundEnd, "full");
+  assert.equal(s.lock, true);
+  assert.equal(s.repeat, false);
+});
+
+test("spec from row fields (strings, checkboxes)", () => {
+  const s = R.normalizeSpec({
+    action_ref: "X", gauge_x: "20", gauge_fill_time: "0", gauge_fill_hit: "2", gauge_fill_damage: "0.1",
+    gauge_release: "on_full", gauge_at_round_end: "always", gauge_lock: false, gauge_repeat: "true",
+    gauge_target_focus: "lowest_hp_pct", gauge_name: "Limit",
+  });
+  assert.equal(s.x, 20);
+  assert.deepEqual(s.fill, { time: 0, turn: 0, hit: 2, damage: 0.1 });
+  assert.equal(s.release, "on_full");
+  assert.equal(s.atRoundEnd, "always");
+  assert.equal(s.lock, false);
+  assert.equal(s.repeat, true);
+  assert.equal(s.targetFocus, "lowest_hp_pct");
+  assert.equal(R.fillLabel(s.fill), "hits");
+  assert.equal(R.normalizeSpec({ gauge_release: "bogus", gauge_x: 999 }).release, "round_end");
+  assert.equal(R.normalizeSpec({ gauge_x: 999 }).x, R.GAUGE_MAX);
+});
+
+test("fill labels", () => {
+  assert.equal(R.fillLabel({ time: 1 }), "time");
+  assert.equal(R.fillLabel({ time: 1, hit: 1 }), "time + hits");
+  assert.equal(R.fillLabel({ time: 1, turn: 3, damage: 0.2 }), "time + turns + hits");
+});
+
+test("time only: a gauge started at round start is full at round end, never on a turn", () => {
+  const clock = syncClock(newClock(), { round: 2 });
+  const fill = { time: 1, turn: 0 };
+  let g = { points: 0, x: 10, release: "round_end", atRoundEnd: "always", fill };
+  const turns = 7;
+  for (let i = 0; i < 5; i++) {   // 5 of 7 turns happen (two lost to KO / Stop)
+    g.points = R.addTo(g.points, g.x, R.timePoints(fill, takeTurn(clock, turns - i), i === 2));
+    clock.open = false;
+    assert.equal(R.shouldRelease(g, "tick"), false);
+  }
+  assert.ok(g.points < 10);
+  g.points = R.addTo(g.points, g.x, R.timePoints(fill, takeRest(clock)));
+  assert.ok(R.isFull(g.points, g.x));
+  assert.equal(R.shouldRelease(g, "round_end"), true);
+});
+
+test("own-turn bonus counts only when the bearer acts", () => {
+  assert.equal(R.timePoints({ time: 1, turn: 3 }, 2, false), 2);
+  assert.equal(R.timePoints({ time: 1, turn: 3 }, 2, true), 5);
+  assert.equal(R.timePoints({ time: 0, turn: 3 }, 2, true), 3);
+});
+
+test("hits: per instance + per HP; nothing for 0 damage", () => {
+  assert.equal(R.hitPoints({ hit: 2, damage: 0.1 }, 40), 6);
+  assert.equal(R.hitPoints({ hit: 2 }, 0), 0);
+  assert.equal(R.hitPoints({}, 40), 0);
+});
+
+test("never overfills", () => {
+  assert.equal(R.addTo(8, 10, 5), 10);
+});
+
+test("release rules", () => {
+  const base = { points: 10, x: 10, fill: {} };
+  assert.equal(R.shouldRelease({ ...base, release: "on_full" }, "tick"), true);
+  assert.equal(R.shouldRelease({ ...base, release: "round_end" }, "tick"), false);
+  assert.equal(R.shouldRelease({ ...base, release: "round_end" }, "round_end"), true);
+  assert.equal(R.shouldRelease({ ...base, points: 4, release: "round_end", atRoundEnd: "full" }, "round_end"), false);
+  assert.equal(R.shouldRelease({ ...base, points: 4, release: "round_end", atRoundEnd: "always" }, "round_end"), true);
+  assert.equal(R.shouldRelease({ ...base, release: "on_full", firing: true }, "tick"), false);
+});
+
+test("breaks: a locked gauge only on KO", () => {
+  assert.equal(R.breaksOn({ lock: true }, { blockedBy: "Stunned" }), null);
+  assert.equal(R.breaksOn({ lock: true }, { ko: true }), "KO");
+  assert.equal(R.breaksOn({ lock: false }, { blockedBy: "Silenced" }), "Silenced");
+  assert.equal(R.breaksOn({ lock: false }, {}), null);
+});
