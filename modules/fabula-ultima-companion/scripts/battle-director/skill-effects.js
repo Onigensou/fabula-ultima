@@ -23,6 +23,7 @@ import { watchGone } from "./player-presence.js";
 import { stageOf } from "./director-camera.js";
 import { readTimedStrikeConfig, strikeDamage, finisherDamage } from "./timed-strikes-rules.js";
 import { resolveOutgoingDamageParts } from "./skill-formulas.js";
+import * as EffectDamageRules from "./effect-damage-preview-rules.js";
 import { shortSkillName, evaluateFormula, buildSkillResolver, isFormulaString, resolveRestoreParts, sumRestoreParts, applyGrantAdjust, applyAdjustOp, isNullifyOp, effectiveDamageOps, readAdjustment, applyHealReceiving, applyMpReceiving, arcanumQuickSummonLock, shouldReverseHeal, isHealReversedActor, isReviveKillImmune, rowIgnoresUndead } from "./skill-formulas.js";
 import { pickFromList } from "./list-picker.js";
 import { sourceSkillMatches } from "./source-skill-filter.js";
@@ -7525,6 +7526,220 @@ function dealDamageRun(row, ctx) {
   return dealDamageApply(row, ctx, d);
 }
 
+// One victim's damage from a deal_damage row, WITHOUT applying it: the amount (the formula read against the victim,
+// the conflict-event multiplier), the dealer's outgoing pass, the keywords (the row's + the dealer's AE ones), the
+// hazard rule and the incoming ruleset (DR, affinity, class, multipliers). dealDamageApply commits what this returns;
+// the action card's Result preview (previewEffectDamage) shows it, so the two cannot disagree.
+// `vars` overrides resolver identifiers — the preview passes CUR_HP / CUR_MP as an earlier row left them.
+// Returns { amount, element, isMp, ruled } (ruled null for MP loss and for amount ≤ 0).
+async function ruleDealDamageForVictim(row, d, ctx, { actor, applierActor = null, casterLevel = 0, casterShield = 0, vars = null } = {}) {
+  const element = d.isVar ? (d.resolvedElement ?? "elementless") : d.resolvedElement;
+  const amountFormula = d.amountFormula;
+  const ignoreAffinity = d.ignoreAffinity;
+  // Per-target resolver so MAX_HP / CUR_HP read the VICTIM's sheet.
+  const resolver = buildSkillResolver({
+    actor,
+    payload: ctx.payload,
+    skill: ctx.skill,
+    round: ctx.dCombat?.round ?? 0,
+    vars: { CASTER_LEVEL: casterLevel, CASTER_SHIELD: casterShield, ...(vars ?? {}) },
+  });
+  let amount = Math.floor(Number(evaluateFormula(amountFormula, resolver, 0)) || 0);
+  // Conflict-event status-damage multiplier (Sylphid Blaze: Burn ×1.1). Keyed
+  // on `emit_status`, which the status's own tick row carries AND the
+  // trigger_status replay sets (Flame Claw / Meteor run the same tick).
+  // Before affinity, floored — same place the tick's own formula lands.
+  {
+    const tickStatus = String(row.emit_status ?? "").trim();
+    if (tickStatus && amount > 0) {
+      const mult = await conflictEventModifier(ctx, "statusDamage", tickStatus);
+      if (mult !== 1) {
+        const next = Math.floor(amount * mult);
+        log(`skill-effects.deal_damage: conflict event ${tickStatus} ×${mult} on ${actor.name} — ${amount} → ${next}`);
+        amount = next;
+      }
+    }
+  }
+  if (amount <= 0) return { amount, element, isMp: d.damageResource === "mp", ruled: null };
+  // BD-native incoming ruleset → BD-supervised commit (Gen 3). Replaces the
+  // Gen-2 apply-damage-core path (which dragged in the legacy chat-card
+  // display). No attacker OUTGOING modifiers — status/environmental damage
+  // isn't inflated by the bearer's own bonuses; the base is baked in the
+  // damage_amount formula. The commit also applies shield absorption and the
+  // Mercy reaction-AE clamp (shared with the attack pipeline).
+  // MP-burn (damage_resource "mp") goes straight to applyDamageToTarget's MP
+  // path — no affinity/shield ruling (MP loss has neither). HP damage takes the
+  // full incoming ruleset. Both clamp at 0 + fire their loss VFX inside the commit.
+  // EXCEPTION (ruling 2026-08-02) — when the damage IS sourced from a
+  // creature, that creature's outgoing modifiers apply. This covers a
+  // consumable they use, a spell's deal_damage rider, and an AE-carried
+  // rider such as delayed damage (credited to the APPLIER, not the bearer).
+  // What stays ambient, per the same ruling:
+  //   • canonical status ticks (Burn, Envenom, …) — a condition is not
+  //     "owned" by anyone; neither the bearer's nor the applier's bonuses
+  //     inflate it. Detected via the curated Debuff/Buff containers by
+  //     status id, so it holds for any condition added later.
+  //   • anything where the source resolves to the victim itself.
+  // Reuses the public pure-math entry so the outgoing key family stays in
+  // one place. targetProps is deliberately omitted — target-side reduction
+  // and affinity belong to computeIncomingDamage below; passing it here
+  // would apply them twice. attackRange/isSpellish/weaponType are left at
+  // their defaults, so only `_all`, `_{element}` and `_item` contribute: an
+  // effect row has no weapon and no melee/ranged identity to speak of.
+  // `_item` DOES apply when the row's source is a consumable — using an item
+  // is exactly what `extra_damage_mod_item` scores (Zarg's +4 → Wind Stone
+  // 40 becomes 44). Both the consumable-carries-effect_table shape and the
+  // linked-`_skill`-inside-a-container shape count as an item use.
+  // Same caster chain CASTER_LEVEL/describeGrant use — reactorActor is the
+  // acting creature on a direct cast, liveAttacker at preview, applierActor
+  // only for an AE-carried rider. (An earlier `isPassive === false` gate here
+  // was dead: on a direct cast the flag is undefined, so no caster ever
+  // resolved and the whole outgoing pass silently no-opped.)
+  let _srcActor = ctx.reactorActor ?? ctx.liveAttacker ?? applierActor ?? null;
+  // A Skill that also counts as an Inventory action (ar.countsAsItem, skill_tags
+  // "inventory" — Tinkerer Alchemy) is an item use for extra_damage_mod_item.
+  let _isItemUse = !ctx.sourceUuid && ctx.actionResult?.countsAsItem === true;
+  if (_srcActor && !_isItemUse) {
+    try {
+      // The row's carrier. `ctx.sourceUuid` is populated only for AE-carried
+      // rows (riders / ticks); a DIRECT cast leaves it null and exposes the
+      // cast document as `ctx.skill` — keying off sourceUuid alone made this
+      // whole branch dead for the ordinary "use a consumable" case.
+      const _carrier = ctx.sourceUuid ? await fromUuid(ctx.sourceUuid).catch(() => null) : null;
+      if (_carrier?.documentName === "ActiveEffect"
+          && resolveCanonicalConditionTemplate(_carrier.statuses)) {
+        _srcActor = null;   // ambient condition tick
+      }
+      const _srcItem = _carrier?.documentName === "Item" ? _carrier : (ctx.skill ?? null);
+      if (_srcActor && _srcItem) {
+        const _own = String(_srcItem.system?.props?.item_type ?? "").toLowerCase();
+        if (_own === "consumable") _isItemUse = true;
+        else {
+          // Linked `_skill` — the consumable identity lives on its container.
+          // Resolve against the item's OWN parent actor, not the caster: a
+          // shared-stash item is used by someone who doesn't own it.
+          const _cid = String(_srcItem.system?.container ?? "").trim();
+          const _container = _cid ? _srcItem.parent?.items?.get?.(_cid) : null;
+          _isItemUse = String(_container?.system?.props?.item_type ?? "").toLowerCase() === "consumable";
+        }
+      }
+    } catch { /* carrier gone — treat as ambient */ }
+  }
+  if (_srcActor && _srcActor.id === actor.id) _srcActor = null;
+  let _outgoing = amount;
+  if (_srcActor && !d.skipOutgoing) {
+    try {
+      const _c = globalThis.FUCompanion?.api?.applyDamage?.compute?.({
+        baseDamage: amount,
+        elementType: element,
+        isItem: _isItemUse,
+        attackerProps: _srcActor.system?.props ?? null,
+      });
+      if (Number.isFinite(_c?.finalPreAffinity)) _outgoing = _c.finalPreAffinity;
+    } catch (e) {
+      warn("skill-effects.deal_damage: outgoing-modifier pass failed", e);
+    }
+  }
+  // MP-burn keeps the RAW `amount`, not `_outgoing`: the extra_damage_mod_*
+  // family scores damage dealt, and draining MP is resource denial rather
+  // than damage (it already skips affinity and shield for the same reason).
+  const isMp = d.damageResource === "mp";
+  // The dealer's AE-granted outgoing keywords (outgoing_action_keywords —
+  // Phantom Strength's ignore_affinity) join the row's own. Not on self-damage
+  // (_srcActor is nulled for that above) and not on an ambient condition tick.
+  const _aeKw = _srcActor ? aeOutgoingActionKeywords(_srcActor) : [];
+  const _kw = _aeKw.length
+    ? [...new Set([...(Array.isArray(d.damageKeywords) ? d.damageKeywords : String(d.damageKeywords ?? "").split(/[,\n]/))
+        .map((k) => String(k).trim().toLowerCase()).filter(Boolean), ..._aeKw])]
+    : d.damageKeywords;
+  // Field-hazard damage (Traveler's Cloak / Hunter Boots halve it). NOT the
+  // ledger cause alone: blank-cause rows default to "hazard" and that covers
+  // monster riders, consumables and self-recoil. A hazard is damage carried
+  // by a status-condition AE (Burn, Envenomed ticks) or by an AE tagged
+  // "hazard" (Scorching Ground, the Valley storm's Lightning Rod). Lethal
+  // formulas (Doomed / Virus read CUR_HP) and Crush stay untouched.
+  let _hazardTick = false;
+  if (!isMp && d.damageCause === "hazard") {
+    try {
+      const _hc = ctx.sourceUuid ? await fromUuid(ctx.sourceUuid).catch(() => null) : null;
+      if (_hc?.documentName === "ActiveEffect") {
+        const _tags = Array.from(_hc.system?.tags ?? []).map((t) => String(t).toLowerCase());
+        _hazardTick = _tags.includes("hazard") || !!resolveCanonicalConditionTemplate(_hc.statuses);
+      }
+    } catch { /* carrier gone — not a hazard */ }
+    if (_hazardTick) {
+      const _kwl = (Array.isArray(_kw) ? _kw : String(_kw ?? "").split(/[,\n]/))
+        .map((k) => String(k).trim().toLowerCase());
+      if (_kwl.includes("crush") || /\bCUR(RENT)?_HP\b/i.test(String(amountFormula ?? ""))) _hazardTick = false;
+    }
+  }
+  const ruled = isMp ? null : computeIncomingDamage(actor, {
+    base: _outgoing, element, ignoreAffinity, keywords: _kw,
+    range: d.damageRange, weaponType: d.damageWeaponType,
+    hazard: _hazardTick,
+  });
+  return { amount, element, isMp, ruled };
+}
+
+// ── Effect-damage preview (the action card's Result for a no-Check action, user 2026-12-05) ─────────────────
+// What each target would take from the activation's deal_damage rows aimed at the action's targets, computed with
+// ruleDealDamageForVictim — the exact numbers dealDamageApply commits. Rows run in chain order and each one sees the
+// target as the rows before it left it (Rahu's Eclipse: the HP row reads CUR_MP before the MP row drains it). Rows
+// whose condition_formula is false are skipped, as at dispatch. Nothing is written. Returns null when the activation
+// has no such row, else [{ tokenUuid, actorUuid, name, disposition, hp, maxHp, mp, maxMp, lines:[{ resource,
+// element, amount, affinity }] }] — plain data, safe to ship to player clients.
+// Not modelled (the card is a forecast, the hit is the truth): rows between the damage rows that change the target
+// (an apply_ae that makes it Vulnerable), Shields (absorbed at commit), the Mercy clamp, reactions at Confirm.
+export async function previewEffectDamage({ effectTable, startRef, targets = [], casterActor = null, skill = null, round = 0, chainVars = null, countsAsItem = false } = {}) {
+  const R = EffectDamageRules;
+  const rows = R.actionTargetDamageRows(effectTable, startRef);
+  if (!rows.length || !Array.isArray(targets) || !targets.length) return null;
+  const { evaluateFormula: evalF, buildSkillResolver: buildR } = await getSkillFormulas();
+  const payload = { targets, _chainVars: chainVars };
+  const ctx = { payload, skill, dCombat: { round }, reactorActor: casterActor, actionResult: { countsAsItem: !!countsAsItem }, chainVars };
+  const casterLevel = Number(casterActor?.system?.props?.level ?? 0) || 0;
+  const casterShield = Number(casterActor?.system?.props?.shield_value ?? 0) || 0;
+  // Dispatch-time condition gate, judged once against the caster (applyEffectRow's resolver).
+  const live = rows.filter((row) => {
+    const cond = String(row.condition_formula ?? "").trim();
+    if (!cond) return true;
+    try { return !!evalF(cond, buildR({ actor: casterActor, payload, skill, round }), 0); } catch { return true; }
+  });
+  if (!live.length) return null;
+  const out = [];
+  for (const t of targets) {
+    let actor = null;
+    try {
+      const td = t?.tokenUuid ? await fromUuid(t.tokenUuid) : null;
+      actor = td?.actor ?? (t?.actorUuid ? await fromUuid(t.actorUuid) : null);
+    } catch { actor = null; }
+    if (!actor) continue;
+    const P = actor.system?.props ?? {};
+    let state = { hp: Number(P.current_hp) || 0, maxHp: Number(P.max_hp) || 0, mp: Number(P.current_mp) || 0 };
+    const start = { ...state, maxMp: Number(P.max_mp) || 0 };
+    const lines = [];
+    for (const row of live) {
+      const d = describeDealDamage(row, ctx);
+      let r = null;
+      try {
+        r = await ruleDealDamageForVictim(row, d, ctx, { actor, casterLevel, casterShield, vars: { CUR_HP: state.hp, CUR_MP: state.mp } });
+      } catch (e) { warn(`skill-effects.previewEffectDamage: "${row.effect_label}" threw on ${actor.name}`, e); continue; }
+      if (!r || r.amount <= 0) continue;
+      const line = r.isMp
+        ? { resource: "mp", element: r.element, amount: Math.min(r.amount, Math.max(0, state.mp)), affinity: "NE" }
+        : { resource: "hp", element: r.element, amount: Math.max(0, Math.floor(Number(r.ruled?.damage) || 0)), affinity: r.ruled?.affinity ?? "NE" };
+      lines.push(line);
+      state = R.stepState(state, line);
+    }
+    // A target that takes nothing (0 MP to lose) stays listed, as "No damage": every target is on the card.
+    out.push({
+      tokenUuid: t.tokenUuid ?? null, actorUuid: t.actorUuid ?? actor.uuid ?? null, name: t.name ?? actor.name,
+      disposition: t.disposition ?? null, hp: start.hp, maxHp: start.maxHp, mp: start.mp, maxMp: start.maxMp, lines,
+    });
+  }
+  return out.length ? out : null;
+}
+
 async function dealDamageApply(row, ctx, d) {
   // Suppression: a menu-picked invocation's damage is LIFTED into the action's
   // primary (perTargetResults) at COMPUTE and applied there with the full reaction
@@ -7589,152 +7804,23 @@ async function dealDamageApply(row, ctx, d) {
       const _pending = flushPendingFollowUpsFor({ tokenUuid: token.uuid ?? token.document?.uuid ?? null, actorUuid: actor.uuid ?? null });
       if (_pending) await _pending;
     }
-    // Per-target resolver so MAX_HP / CUR_HP read the VICTIM's sheet.
-    const resolver = buildSkillResolver({
-      actor,
-      payload: ctx.payload,
-      skill: ctx.skill,
-      round: ctx.dCombat?.round ?? 0,
-      vars: { CASTER_LEVEL: _casterLevel, CASTER_SHIELD: _casterShield },
-    });
-    let amount = Math.floor(Number(evaluateFormula(amountFormula, resolver, 0)) || 0);
-    // Conflict-event status-damage multiplier (Sylphid Blaze: Burn ×1.1). Keyed
-    // on `emit_status`, which the status's own tick row carries AND the
-    // trigger_status replay sets (Flame Claw / Meteor run the same tick).
-    // Before affinity, floored — same place the tick's own formula lands.
-    {
-      const tickStatus = String(row.emit_status ?? "").trim();
-      if (tickStatus && amount > 0) {
-        const mult = await conflictEventModifier(ctx, "statusDamage", tickStatus);
-        if (mult !== 1) {
-          const next = Math.floor(amount * mult);
-          log(`skill-effects.deal_damage: conflict event ${tickStatus} ×${mult} on ${actor.name} — ${amount} → ${next}`);
-          amount = next;
-        }
-      }
+    // The victim's number: amount (formula + conflict multiplier), the dealer's outgoing pass, keywords, hazard and
+    // the incoming ruleset. Shared with the card's preview (previewEffectDamage) so the card can't drift from the hit.
+    let _rd = null;
+    try {
+      _rd = await ruleDealDamageForVictim(row, d, ctx, { actor, applierActor, casterLevel: _casterLevel, casterShield: _casterShield });
+    } catch (e) {
+      warn(`skill-effects.deal_damage: ruling the damage failed on ${actor.name}`, e);
+      continue;
     }
+    const amount = _rd.amount;
     if (amount <= 0) {
       log(`skill-effects.deal_damage: amount ≤ 0 for ${actor.name} (row "${row.effect_label}"); skipping`);
       continue;
     }
     try {
-      // BD-native incoming ruleset → BD-supervised commit (Gen 3). Replaces the
-      // Gen-2 apply-damage-core path (which dragged in the legacy chat-card
-      // display). No attacker OUTGOING modifiers — status/environmental damage
-      // isn't inflated by the bearer's own bonuses; the base is baked in the
-      // damage_amount formula. The commit also applies shield absorption and the
-      // Mercy reaction-AE clamp (shared with the attack pipeline).
-      // MP-burn (damage_resource "mp") goes straight to applyDamageToTarget's MP
-      // path — no affinity/shield ruling (MP loss has neither). HP damage takes the
-      // full incoming ruleset. Both clamp at 0 + fire their loss VFX inside the commit.
-      // EXCEPTION (ruling 2026-08-02) — when the damage IS sourced from a
-      // creature, that creature's outgoing modifiers apply. This covers a
-      // consumable they use, a spell's deal_damage rider, and an AE-carried
-      // rider such as delayed damage (credited to the APPLIER, not the bearer).
-      // What stays ambient, per the same ruling:
-      //   • canonical status ticks (Burn, Envenom, …) — a condition is not
-      //     "owned" by anyone; neither the bearer's nor the applier's bonuses
-      //     inflate it. Detected via the curated Debuff/Buff containers by
-      //     status id, so it holds for any condition added later.
-      //   • anything where the source resolves to the victim itself.
-      // Reuses the public pure-math entry so the outgoing key family stays in
-      // one place. targetProps is deliberately omitted — target-side reduction
-      // and affinity belong to computeIncomingDamage below; passing it here
-      // would apply them twice. attackRange/isSpellish/weaponType are left at
-      // their defaults, so only `_all`, `_{element}` and `_item` contribute: an
-      // effect row has no weapon and no melee/ranged identity to speak of.
-      // `_item` DOES apply when the row's source is a consumable — using an item
-      // is exactly what `extra_damage_mod_item` scores (Zarg's +4 → Wind Stone
-      // 40 becomes 44). Both the consumable-carries-effect_table shape and the
-      // linked-`_skill`-inside-a-container shape count as an item use.
-      // Same caster chain CASTER_LEVEL/describeGrant use — reactorActor is the
-      // acting creature on a direct cast, liveAttacker at preview, applierActor
-      // only for an AE-carried rider. (An earlier `isPassive === false` gate here
-      // was dead: on a direct cast the flag is undefined, so no caster ever
-      // resolved and the whole outgoing pass silently no-opped.)
-      let _srcActor = ctx.reactorActor ?? ctx.liveAttacker ?? applierActor ?? null;
-      // A Skill that also counts as an Inventory action (ar.countsAsItem, skill_tags
-      // "inventory" — Tinkerer Alchemy) is an item use for extra_damage_mod_item.
-      let _isItemUse = !ctx.sourceUuid && ctx.actionResult?.countsAsItem === true;
-      if (_srcActor && !_isItemUse) {
-        try {
-          // The row's carrier. `ctx.sourceUuid` is populated only for AE-carried
-          // rows (riders / ticks); a DIRECT cast leaves it null and exposes the
-          // cast document as `ctx.skill` — keying off sourceUuid alone made this
-          // whole branch dead for the ordinary "use a consumable" case.
-          const _carrier = ctx.sourceUuid ? await fromUuid(ctx.sourceUuid).catch(() => null) : null;
-          if (_carrier?.documentName === "ActiveEffect"
-              && resolveCanonicalConditionTemplate(_carrier.statuses)) {
-            _srcActor = null;   // ambient condition tick
-          }
-          const _srcItem = _carrier?.documentName === "Item" ? _carrier : (ctx.skill ?? null);
-          if (_srcActor && _srcItem) {
-            const _own = String(_srcItem.system?.props?.item_type ?? "").toLowerCase();
-            if (_own === "consumable") _isItemUse = true;
-            else {
-              // Linked `_skill` — the consumable identity lives on its container.
-              // Resolve against the item's OWN parent actor, not the caster: a
-              // shared-stash item is used by someone who doesn't own it.
-              const _cid = String(_srcItem.system?.container ?? "").trim();
-              const _container = _cid ? _srcItem.parent?.items?.get?.(_cid) : null;
-              _isItemUse = String(_container?.system?.props?.item_type ?? "").toLowerCase() === "consumable";
-            }
-          }
-        } catch { /* carrier gone — treat as ambient */ }
-      }
-      if (_srcActor && _srcActor.id === actor.id) _srcActor = null;
-      let _outgoing = amount;
-      if (_srcActor && !d.skipOutgoing) {
-        try {
-          const _c = globalThis.FUCompanion?.api?.applyDamage?.compute?.({
-            baseDamage: amount,
-            elementType: element,
-            isItem: _isItemUse,
-            attackerProps: _srcActor.system?.props ?? null,
-          });
-          if (Number.isFinite(_c?.finalPreAffinity)) _outgoing = _c.finalPreAffinity;
-        } catch (e) {
-          warn("skill-effects.deal_damage: outgoing-modifier pass failed", e);
-        }
-      }
-      // MP-burn keeps the RAW `amount`, not `_outgoing`: the extra_damage_mod_*
-      // family scores damage dealt, and draining MP is resource denial rather
-      // than damage (it already skips affinity and shield for the same reason).
-      const isMp = d.damageResource === "mp";
-      // The dealer's AE-granted outgoing keywords (outgoing_action_keywords —
-      // Phantom Strength's ignore_affinity) join the row's own. Not on self-damage
-      // (_srcActor is nulled for that above) and not on an ambient condition tick.
-      const _aeKw = _srcActor ? aeOutgoingActionKeywords(_srcActor) : [];
-      const _kw = _aeKw.length
-        ? [...new Set([...(Array.isArray(d.damageKeywords) ? d.damageKeywords : String(d.damageKeywords ?? "").split(/[,\n]/))
-            .map((k) => String(k).trim().toLowerCase()).filter(Boolean), ..._aeKw])]
-        : d.damageKeywords;
-      // Field-hazard damage (Traveler's Cloak / Hunter Boots halve it). NOT the
-      // ledger cause alone: blank-cause rows default to "hazard" and that covers
-      // monster riders, consumables and self-recoil. A hazard is damage carried
-      // by a status-condition AE (Burn, Envenomed ticks) or by an AE tagged
-      // "hazard" (Scorching Ground, the Valley storm's Lightning Rod). Lethal
-      // formulas (Doomed / Virus read CUR_HP) and Crush stay untouched.
-      let _hazardTick = false;
-      if (!isMp && d.damageCause === "hazard") {
-        try {
-          const _hc = ctx.sourceUuid ? await fromUuid(ctx.sourceUuid).catch(() => null) : null;
-          if (_hc?.documentName === "ActiveEffect") {
-            const _tags = Array.from(_hc.system?.tags ?? []).map((t) => String(t).toLowerCase());
-            _hazardTick = _tags.includes("hazard") || !!resolveCanonicalConditionTemplate(_hc.statuses);
-          }
-        } catch { /* carrier gone — not a hazard */ }
-        if (_hazardTick) {
-          const _kwl = (Array.isArray(_kw) ? _kw : String(_kw ?? "").split(/[,\n]/))
-            .map((k) => String(k).trim().toLowerCase());
-          if (_kwl.includes("crush") || /\bCUR(RENT)?_HP\b/i.test(String(amountFormula ?? ""))) _hazardTick = false;
-        }
-      }
-      const ruled = isMp ? null : computeIncomingDamage(actor, {
-        base: _outgoing, element, ignoreAffinity, keywords: _kw,
-        range: d.damageRange, weaponType: d.damageWeaponType,
-        hazard: _hazardTick,
-      });
+      const isMp = _rd.isMp;
+      const ruled = _rd.ruled;
       const hpBefore = readPropNum(actor, ["current_hp", "hp"]);
       const subjectSnapshot = captureSubjectSnapshot(actor);
       const res = await applyDamageToTarget({
