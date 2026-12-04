@@ -32,6 +32,7 @@
 //
 // See [[director-player-driven-input]] for the design.
 
+import { bearsSymbol, inBattle } from "./symbols.js";
 import { log, warn } from "./logger.js";
 import { SimMode } from "./sim/sim-mode.js";
 import { INTENTS } from "./intents.js";
@@ -39,7 +40,7 @@ import { TurnUI } from "./turn-ui.js";
 import { holdPlateDrawer, notePlateAnswered } from "./director-player-hud.js";
 import { tabAlert, tabAlertClear } from "./tab-alert.js";
 import { requestTargeting } from "./target-picker.js";
-import { pickWeaponMode } from "./weapon-mode-picker.js";
+import { pickWeaponMode, pickSwingRanges, applySwingRanges } from "./weapon-mode-picker.js";
 import { pickSkill, gatherSkillsForActor, filterBySkillTypes } from "./skill-picker.js";
 import { pickItem } from "./item-picker.js";
 import { getLinkedSkillUuid, gatherConsumables, gatherCreatables, readActorIp } from "./item-resource.js";
@@ -50,7 +51,7 @@ import { applyNoxMassiveGate } from "./massive-keyword.js";
 import { applyStealLockExclusion } from "./steal-lock.js";
 import { isNoxServant } from "./nox-servant.js";
 import { freeActions } from "./free-actions.js";
-import { weightedModeBlock, weightedAttackCommandBlock } from "./weighted-rules.js";
+import { weightedModeBlock, weightedAttackCommandBlock, weaponsForMode } from "./weighted-rules.js";
 import { getNpcAttackItems } from "./actor-shape.js";
 import { buildUltimaMenuSpec } from "./domination.js";
 import { buildObjectiveMenuSpec } from "./objectives.js";
@@ -376,7 +377,7 @@ async function unavailableCommands(snap, actorUuid) {
     // as something to do (to-do #13).
     const use = allUse.filter((c) => !c.outOfBattleOnly);
     const create = allCreate.filter((c) => !c.outOfBattleOnly);
-    const ip = Number(readActorIp(actor)?.current ?? 0) || 0;
+    const ip = bearsSymbol(actor, "creation") && inBattle() ? Infinity : Number(readActorIp(actor)?.current ?? 0) || 0;   // Symbol of Creation can pay
     if (!use.length && !create.length && (allUse.length || allCreate.length)) {
       out.push({ label: "Item", reason: "Your items can only be used out of battle.", tag: "Field only" });
     } else if (!use.length && !create.length) out.push({ label: "Item", reason: "No items to use and no recipes to craft.", tag: "None" });
@@ -580,10 +581,15 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
   const grantLockedUuid = grant?.lockedTargetTokenUuid ?? null;
   const grantRange = String(grant?.weaponRange ?? "").trim().toLowerCase();
   const rangeOf = (w) => String(w?.range ?? "").trim().toLowerCase();
-  const matchesGrantRange = (w) => !grantRange || rangeOf(w) === grantRange;
+  // "melee" / "ranged", or weapon categories (Hawkeye: "bow,firearm")
+  const grantCats = grantRange && !/^(melee|ranged)$/.test(grantRange) ? grantRange.split(/[\s,;]+/).filter(Boolean) : null;
+  const matchesGrantRange = (w) => !grantRange || (grantCats ? !!w && grantCats.includes(String(w.weaponType ?? "").trim().toLowerCase())
+    : rangeOf(w) === grantRange || !!w?.rangeChoice);
 
   const grantMain = matchesGrantRange(snap.weapon) ? snap.weapon : null;
   const grantOff  = matchesGrantRange(snap.offWeapon) ? snap.offWeapon : null;
+  // Triple Slash: the armor-slot weapon (snapshot buildWeaponBundle).
+  const grantThird = matchesGrantRange(snap.thirdWeapon) ? (snap.thirdWeapon ?? null) : null;
   const grantVirtual = (Array.isArray(snap.virtualAttacks) ? snap.virtualAttacks : [])
     .filter(matchesGrantRange);
 
@@ -592,7 +598,7 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
   const virtualAttacks = grantVirtual;
   const hasVirtual = virtualAttacks.length > 0;
   if (grantRange && !hasMain && !hasOff && !hasVirtual) {
-    ui.notifications?.warn(`${snap.name} has no ${grantRange} weapon for this free attack.`);
+    ui.notifications?.warn(`${snap.name} has no ${grantCats ? grantCats.join(" or ") : grantRange} weapon for this free attack.`);
     return { cancelled: true, reason: "grant-range-no-weapon" };
   }
   if (!hasMain && !hasOff && !hasVirtual) {
@@ -615,6 +621,9 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
       // attack." Chain strikes are not free attacks and keep their passes.
       allowTwoWeapon: !!snap.canTwoWeaponFight && !grantLockedUuid && !(grant?.freeAttack && !grant?.chain),
       twoWeaponSolo: !!snap.twoWeaponSolo,
+      // Triple Slash (three daggers / swords, one swing each): multi-pass, same lock-outs.
+      thirdWeapon: grantThird,
+      allowTriple: !!snap.canTripleAttack && !!grantThird && !grantLockedUuid && !(grant?.freeAttack && !grant?.chain),
       // A multi-attack grant is a multi-pass attack too — same lock-outs as above.
       multiAttack: (!grantLockedUuid && !(grant?.freeAttack && !grant?.chain)) ? (snap.multiAttack ?? null) : null,
       virtualAttacks,
@@ -629,7 +638,7 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
       // Weighted keyword — a row whose swing breaks "one attack per turn" or
       // "no attacks without HR" is shown disabled + stamped (GM TARGET enforces).
       modeBlock: (value) => weightedModeBlock(value, {
-        mainWeapon: grantMain, offWeapon: grantOff, multiAttack: snap.multiAttack ?? null,
+        mainWeapon: grantMain, offWeapon: grantOff, thirdWeapon: grantThird, multiAttack: snap.multiAttack ?? null,
         virtualAttacks, grant, usedKeys: snap.weightedUsed ?? [],
       }),
       // Forward the cancel sentinel so the picker overlay tears
@@ -660,15 +669,28 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
     return { cancelled: true, reason: "no targets" };
   }
 
+  // Melee or Ranged, per swing, for a weapon that can do both (Rocket Punch). Every swing
+  // is answered here, so the second pass needs no prompt of its own on the GM.
+  const swings = weaponsForMode(picked, { mainWeapon: grantMain, offWeapon: grantOff, thirdWeapon: grantThird, multiAttack: snap.multiAttack ?? null, virtualAttacks });
+  let swingRanges = null;
+  if (swings.some((w) => w?.rangeChoice)) {
+    swingRanges = await raceCancel(pickSwingRanges({
+      director, weapons: swings, force: grantRange, externalCancel: cancelSentinel,
+      rangeBlock: { melee: attackRangeBlockedBy(token?.actor ?? null, "Melee"), ranged: attackRangeBlockedBy(token?.actor ?? null, "Ranged") },
+    }), cancelSentinel);
+    if (!swingRanges) return { cancelled: true, reason: "weapon-range-cancelled", picked };
+  }
+
   // Apply Covered range gate via the unified helper — preserves the
   // `.excluded` side-channel (Vanish overlay etc.). RAW Core p.70.
   // Reads the FILTERED arrays by the LOCAL index, so the range gate below and
   // the card describe the same weapon the GM will resolve.
-  const currentWeapon = localVirtualIdx != null
+  const chosenWeapon = localVirtualIdx != null
     ? virtualAttacks[localVirtualIdx]
     : (attackMode === "off" || attackMode === "two-weapon-off-first")
       ? grantOff
       : grantMain;
+  const currentWeapon = applySwingRanges([chosenWeapon], swingRanges)[0];
   // Range-class lockout (Snared blocks melee, Obscure blocks ranged) is now shown
   // INSIDE the weapon picker as a disabled, red-tagged row (see the rangeBlock
   // argument above) rather than refusing the action after the pick. A blocked row
@@ -715,7 +737,7 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
   // (e.g. Zarg's Bow "Up to two creatures" → Multi(2)), resolved through the
   // same plan resolver the NPC-attack composer and GM-side resolveActionTargets
   // use, so the player pre-picks up to N here and the GM trusts that pre-compose.
-  const isMultiPass = attackMode === "two-weapon" || attackMode === "two-weapon-off-first" || attackMode === "two-weapon-multi";
+  const isMultiPass = String(attackMode).startsWith("two-weapon");   // two-weapon, -off-first, -multi, -triple
 
   // Forced target from the grant (Counterattack / Counter Pass: "must have
   // that enemy as its ONLY target"). Until now lockedTargetTokenUuid was
@@ -799,6 +821,7 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
       command: "Attack",
       attackMode,
       targetUuids,
+      ...(swingRanges ? { swingRanges } : {}),
     },
   };
 }

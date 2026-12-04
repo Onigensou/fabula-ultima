@@ -327,6 +327,7 @@ const TRIGGER_TEXT = {
   creature_completes_spell: { self: "After you cast a spell", other: "After a creature casts a spell" },
   creature_completes_skill: { self: "After you use a skill", other: "After a creature uses a skill" },
   creature_uses_item: { self: "When you use an item", other: "When a creature uses an item" },
+  creature_starts_casting: { self: "When you start casting", other: "When a creature starts casting" },
   creature_guards: { self: "When you Guard", other: "When a creature Guards" },
   creature_performs_check: { self: "When you make a Check", other: "When a creature makes a Check" },
   creature_check_adjusted: { self: "When your Check is adjusted", other: "When a Check is adjusted" },
@@ -406,7 +407,11 @@ function sourceSkillOf(row, actor) {
 }
 const isOwnRow = (row) => { const s = String(row?.reaction_source ?? "").trim().toLowerCase(); return s === "self" || !s; };
 
+// A row may word its own face (reaction_when_text / reaction_cost_text): Symbol of Elements is offered to the Symbolist about someone
+// else's damage, at a price only the card knows.
 async function whenText(row, actor = null) {
+  const said0 = String(row?.reaction_when_text ?? "").trim();
+  if (said0) return said0;
   const trig = String(row?.reaction_trigger ?? "").trim();
   const t = TRIGGER_TEXT[trig];
   const src = String(row?.reaction_source ?? "").trim().toLowerCase();
@@ -475,6 +480,8 @@ function chargePoolAe(actor, key) {
 }
 
 async function costText(item, row, actor) {
+  const said0 = String(row?.reaction_cost_text ?? "").trim();
+  if (said0) return said0;
   const m = await fxMod();
   if (!m?.analyzeChainCost || !item || !actor) return "";
   const ref = String(row?.reaction_effect_ref ?? "").trim();

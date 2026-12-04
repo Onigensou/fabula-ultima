@@ -37,6 +37,7 @@
           "chargeKey": "fairypresence",
           "charges": 1,
           "chargesMax": 1,
+          "damageResolveLast": true,
           "directorPermanent": true,
           "feyWanderer": "ae",
           "lifetimeMode": "persistent_counter"
@@ -142,6 +143,75 @@
   "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Sylph_Standard.png",
   "items": [
     {
+      "_id": "ElusivePassive01",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": null,
+        "duplicateSource": null,
+        "systemId": null,
+        "systemVersion": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": null,
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Rena/WindSneakerPassive3.png",
+      "name": "Elusive",
+      "ownership": {
+        "default": 0
+      },
+      "sort": 2,
+      "system": {
+        "container": null,
+        "props": {
+          "cost": "",
+          "description": "<ul><li><p>Takes <strong>50%</strong> damage from actions that target two or more creatures.</p></li></ul>",
+          "effect_table": {
+            "0": {
+              "damage_amount": "0.5",
+              "damage_operation": "multiply",
+              "damage_stage": "incoming",
+              "effect_kind": "adjust_damage",
+              "effect_label": "el_ward"
+            }
+          },
+          "id": "ElusivePassive01",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Rena/WindSneakerPassive3.png",
+          "isCheck": false,
+          "isReaction": true,
+          "max_level": 1,
+          "name": "Elusive",
+          "on_activate_effect_ref": "",
+          "reaction_config_table": {
+            "0": {
+              "condition_formula": "ACTION_TARGET_COUNT >= 2",
+              "reaction_cause_filter": "",
+              "reaction_effect_ref": "el_ward",
+              "reaction_max_per_round": "",
+              "reaction_passive_mode": "force",
+              "reaction_requires_weapon_used": false,
+              "reaction_resource_filter": "",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_targeted_by_action"
+            }
+          },
+          "skill_description": "<ul><li><p>Takes <strong>50%</strong> damage from actions that target two or more creatures.</p></li></ul>",
+          "skill_target": "Self",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "uuid": "Item.ElusivePassive01"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "FeyWndFeyLight01"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "FeyWndFeyLight01",
       "_stats": {
         "compendiumSource": null,
@@ -170,7 +240,7 @@
         "container": null,
         "props": {
           "cost": "",
-          "description": "<ul><li><p>At the end of your summoner's turn, restore <strong>【10 + ½ their level】</strong> HP to the ally with the lowest HP. On even rounds, remove 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+          "description": "<ul><li><p>At the end of your summoner's turn, restores <strong>【10 + ½ their level】</strong> HP to the ally with the lowest HP %.</p></li></ul>",
           "effect_table": {
             "0": {
               "chain_steps": "fl_pick, fl_heal",
@@ -178,6 +248,7 @@
               "effect_label": "fl_heal_do"
             },
             "1": {
+              "allow_empty": true,
               "auto_target": "skip",
               "candidate_source": "combat",
               "category": "ally",
@@ -188,6 +259,7 @@
               "exclude_self": true,
               "mode": "exact",
               "skip_when_passive": false,
+              "target_filter": "HEAL_REVERSED == 0",
               "target_sort": "lowest_hp_pct"
             },
             "2": {
@@ -196,32 +268,6 @@
               "grant_amount": "10 + floor(SUMMONER_LEVEL / 2)",
               "grant_resource": "hp",
               "target_ref": "fl_pick"
-            },
-            "3": {
-              "chain_steps": "fl_dpick, fl_clean",
-              "effect_kind": "chain",
-              "effect_label": "fl_clean_do"
-            },
-            "4": {
-              "allow_empty": true,
-              "auto_target": "skip",
-              "candidate_source": "combat",
-              "category": "ally",
-              "count": "1",
-              "effect_kind": "targeting",
-              "effect_label": "fl_dpick",
-              "exclude_defeated": true,
-              "exclude_self": true,
-              "mode": "exact",
-              "skip_when_passive": false,
-              "target_filter": "STATUS_COUNT > 0"
-            },
-            "5": {
-              "count": "1",
-              "effect_kind": "remove_tagged_ae",
-              "effect_label": "fl_clean",
-              "filter_tag": "debuff",
-              "target_ref": "fl_dpick"
             }
           },
           "id": "FeyWndFeyLight01",
@@ -233,7 +279,7 @@
           "on_activate_effect_ref": "",
           "reaction_config_table": {
             "0": {
-              "condition_formula": "SUBJECT_IS_MY_SUMMONER == 1 && (ROUND % 2 == 1 || ANY_ALLY_HAS_DEBUFF == 0)",
+              "condition_formula": "SUBJECT_IS_MY_SUMMONER == 1",
               "reaction_cause_filter": "",
               "reaction_effect_ref": "fl_heal_do",
               "reaction_max_per_round": "",
@@ -242,11 +288,89 @@
               "reaction_resource_filter": "",
               "reaction_source": "ally",
               "reaction_trigger": "turn_end"
+            }
+          },
+          "skill_description": "<ul><li><p>At the end of your summoner's turn, restores <strong>【10 + ½ their level】</strong> HP to the ally with the lowest HP %.</p></li></ul>",
+          "skill_target": "Self",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "uuid": "Item.FeyWndFeyLight01"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "FeyWndFeyLight01"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "FeyWndPurGlow001",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": null,
+        "duplicateSource": null,
+        "systemId": null,
+        "systemVersion": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": null,
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/SGE/pepsis.png",
+      "name": "Purifying Glow",
+      "ownership": {
+        "default": 0
+      },
+      "sort": 1,
+      "system": {
+        "container": null,
+        "props": {
+          "cost": "",
+          "description": "<ul><li><p>At the end of your summoner's turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
+          "effect_table": {
+            "0": {
+              "chain_steps": "pg_pick, pg_clean",
+              "effect_kind": "chain",
+              "effect_label": "pg_do"
             },
             "1": {
-              "condition_formula": "SUBJECT_IS_MY_SUMMONER == 1 && ROUND % 2 == 0 && ROUND > 0 && ANY_ALLY_HAS_DEBUFF == 1",
+              "allow_empty": true,
+              "auto_target": "skip",
+              "candidate_source": "combat",
+              "category": "ally",
+              "count": "1",
+              "effect_kind": "targeting",
+              "effect_label": "pg_pick",
+              "exclude_defeated": true,
+              "exclude_self": true,
+              "mode": "exact",
+              "skip_when_passive": false,
+              "target_filter": "STATUS_COUNT > 0",
+              "target_sort": "most_debuffs"
+            },
+            "2": {
+              "count": "1",
+              "effect_kind": "remove_tagged_ae",
+              "effect_label": "pg_clean",
+              "filter_tag": "debuff",
+              "target_ref": "pg_pick"
+            }
+          },
+          "id": "FeyWndPurGlow001",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/SGE/pepsis.png",
+          "isCheck": false,
+          "isReaction": true,
+          "max_level": 1,
+          "name": "Purifying Glow",
+          "on_activate_effect_ref": "",
+          "reaction_config_table": {
+            "0": {
+              "condition_formula": "SUBJECT_IS_MY_SUMMONER == 1 && ANY_ALLY_HAS_DEBUFF == 1",
               "reaction_cause_filter": "",
-              "reaction_effect_ref": "fl_clean_do",
+              "reaction_effect_ref": "pg_do",
               "reaction_max_per_round": "",
               "reaction_passive_mode": "force",
               "reaction_requires_weapon_used": false,
@@ -255,11 +379,11 @@
               "reaction_trigger": "turn_end"
             }
           },
-          "skill_description": "<ul><li><p>At the end of your summoner's turn, restore <strong>【10 + ½ their level】</strong> HP to the ally with the lowest HP. On even rounds, remove 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+          "skill_description": "<ul><li><p>At the end of your summoner's turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
           "skill_target": "Self",
           "skill_type": "Passive",
           "type_damage": "",
-          "uuid": "Item.FeyWndFeyLight01"
+          "uuid": "Item.FeyWndPurGlow001"
         },
         "template": "j0F5Msw5RZ8aIB3j",
         "templateSystemUniqueVersion": 2125250754,
@@ -342,7 +466,7 @@
         "container": null,
         "props": {
           "cost": "",
-          "description": "<p>The Spirit Hawk always has the <strong>Flying</strong> status. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, it is <strong>Grounded</strong>.</p>",
+          "description": "<p>The Fairy always has the <strong>Flying</strong> status. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, it is <strong>Grounded</strong>.</p>",
           "duration": "",
           "effect_table": {},
           "id": "HkWdHawkFlight01",
@@ -352,7 +476,7 @@
           "name": "Flying",
           "on_activate_effect_ref": "",
           "reaction_config_table": {},
-          "skill_description": "<p>The Spirit Hawk always has the <strong>Flying</strong> status. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, it is <strong>Grounded</strong>.</p>",
+          "skill_description": "<p>The Fairy always has the <strong>Flying</strong> status. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, it is <strong>Grounded</strong>.</p>",
           "skill_range": "",
           "skill_target": "",
           "skill_type": "Passive",
@@ -473,6 +597,9 @@
             "subdivisionsOwner": false
           }
         }
+      },
+      "hex-size-support": {
+        "hideBorder": true
       }
     },
     "height": 1,
@@ -669,10 +796,10 @@
       "current_hp": 30,
       "current_ip": "0",
       "current_mp": 0,
-      "cut_in_critical": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Ragnarok%20Online/hunter_falcon/hunter_falcon_standard.png",
-      "cut_in_fumble": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Ragnarok%20Online/hunter_falcon/hunter_falcon_standard.png",
+      "cut_in_critical": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Sylph_Standard.png",
+      "cut_in_fumble": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Sylph_Standard.png",
       "cut_in_offset_y": "",
-      "cut_in_zero_power": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Ragnarok%20Online/hunter_falcon/hunter_falcon_standard.png",
+      "cut_in_zero_power": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Sylph_Standard.png",
       "dagger_ef": "100",
       "damage_receiving_mod_air": 0,
       "damage_receiving_mod_all": 0,
@@ -725,7 +852,7 @@
       "icon_offset_y": "",
       "icon_scale": "",
       "id": "GnEmdc02BDDTmeaU",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Ragnarok%20Online/hunter_falcon/hunter_falcon_standard.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Sylph_Standard.png",
       "init": "6",
       "ins_base": "8",
       "ins_current": 8,
@@ -807,20 +934,20 @@
       },
       "spear_ef": "125",
       "species": "MONSTER",
-      "sprite_attack": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Ragnarok%20Online/hunter_falcon/hunter_falcon_attack.webm",
-      "sprite_battle": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Ragnarok%20Online/hunter_falcon/hunter_falcon_idle.webm",
+      "sprite_attack": "",
+      "sprite_battle": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Sylph_Standard.png",
       "sprite_cast": "",
       "sprite_crisis": "",
       "sprite_fly": "",
       "sprite_guard": "",
-      "sprite_hurt": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Ragnarok%20Online/hunter_falcon/hunter_falcon_hurt.webm",
-      "sprite_ko": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Ragnarok%20Online/hunter_falcon/hunter_falcon_die.webm",
+      "sprite_hurt": "",
+      "sprite_ko": "",
       "sprite_leap": "",
       "sprite_onsen": "",
       "sprite_sit": "",
       "sprite_sleep": "",
-      "sprite_standard": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Ragnarok%20Online/hunter_falcon/hunter_falcon_standard.png",
-      "sprite_walk": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Ragnarok%20Online/hunter_falcon/hunter_falcon_walk.webm",
+      "sprite_standard": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Sylph_Standard.png",
+      "sprite_walk": "",
       "steal_percentage_table": {},
       "stealable_loot": {},
       "study_text": "<p>A <strong>spirit hawk</strong> bound to a forest warden. It never strays far from the one it chose, and it strikes where its partner's arrows point.</p>",
@@ -830,7 +957,7 @@
       "tactic_notes": "",
       "thrown_ef": "150",
       "token_option_persist": false,
-      "traits": "Nature spirit of a hawk, loyal, keen-eyed",
+      "traits": "A tiny forest spirit, playful and quick to mend.",
       "ultima_point": "0",
       "unique": false,
       "uuid": "Actor.GnEmdc02BDDTmeaU",

@@ -53,6 +53,7 @@ const KEY_LABEL = {
   cannot_target_uuids: "Can't target", must_include_applier: "Must include caster in",
   can_target_flying_with: "Hits flyers with",
   disable_action: "Can't use", enable_action_only: "Can only use",
+  cast_speed: "Cast Speed", cast_focus: "Focus",   // Cast X (cast-x-rules.js)
   // Recovery received (Bleed, Wither, Vitality Up, King's Castle; False Idol), 2026-11-28.
   heal_receiving_mod_all: "Healing received", heal_receiving_flat_all: "Healing received",
   mp_receiving_mod_all: "MP gained", mp_receiving_flat_all: "MP gained",

@@ -541,6 +541,20 @@ Identifiers (all return 0 if unresolvable):
 | `HAS_ARCANE_WEAPON` / `HAS_MELEE_WEAPON` / `HAS_RANGED_WEAPON` | **LOADOUT gate.** 1 if the reactor has at least one *equipped* weapon (`isEquipped`) whose type matches, else 0. Reads the item `isEquipped` flag — NOT the weapon being used for the current attack. Use for "do I have an X weapon on me" (Spiritist's arcane-weapon gate). For "is the attack I'm performing an X attack", use `ATTACK_IS_*` below instead — see the caveat. |
 | `ATTACK_IS_RANGED` / `ATTACK_IS_MELEE` / `ATTACK_IS_ARCANE` | **ACTIVE-ATTACK gate.** 1 if the in-flight action's weapon is of that kind, else 0. `_RANGED`/`_MELEE` read the attack weapon's **range** (`payload.weaponRange`, threaded by the attack pipeline onto the pre-roll, `creature_will_deal_damage`, `creature_deals_damage`, and `creature_targeted_by_action` payloads); `_ARCANE` reads the weapon family. Use for reactions whose RAW says "when you perform a ranged/melee attack" (Barrage, Warning Shot, Hawkeye) or "after a creature performs a ranged attack" (Crossfire). 0 when no weapon action is in flight, so a `== 1` gate fails closed. |
 | `ATTACK_CHECK_RESULT` | The in-flight attack's **Accuracy Check total Result** (post-roll). Threaded onto the `creature_targeted_by_action` payload at CONFIRM, so a post-roll bystander reaction can scale by it. Crossfire spends MP equal to it. 0 when no roll info is in the payload. |
+| `ATTACK_MULTI` | The acting weapon's own **Multi** value, read from its targeting text ("Up to two creatures" = 2); 1 without Multi. Targets a reaction adds (Bladestorm) do not count. First user: Tempest Strike. |
+| `ACTION_TARGET_LEVEL` | The highest level among the action's own targets (0 with none). A cost that grows with the target: Disarming Rhetoric pays `20 + floor(ACTION_TARGET_LEVEL / 2)` MP. |
+| `GRANTED_BY` | String: the name of the skill that granted the current action as a free one ("" when it was not). Compare with `==`: `GRANTED_BY == "Counterattack"` (Fleeting Moment). |
+| `ACTION_TARGET_TEXT_IS_ONE_CREATURE` | 1 only when the acting skill's printed target is exactly "One creature" (any case); narrower than `ACTION_TARGET_TEXT_IS_ONE` ("One Enemy", "One ally" stay out). Mathemagic. |
+| `STUDY_BEST` | The party's best Study result for this creature in the Monster Encyclopedia (page flag `bestResult`; 0 = never studied). 7+ = Identity, its Traits are known. Predictable!'s `target_eligibility: "STUDY_BEST >= 7"`. |
+
+Wave 3 (2026-12-03) also added:
+- **`action_mp_surcharge`** (AE change key, value `"<Attack\|Guard\|Objective\|Spell\|Skill> <MP>"`): the action tax. Billed at the RESOLVE debit, also on a normally free Attack or Guard; an action the bearer cannot pay the tax for is blocked (`getBlockedActionLabels`: menu, DECLARE backstop, monster AI). Predictable! (+20), Iron Forest (+10).
+- **`armor_slot_weapon_categories`** (AE change key, e.g. `"dagger sword"`): the armor slot may hold a third one-handed melee weapon of those categories while both hands hold one; Attack then offers `two-weapon-triple` (Triple Slash).
+- **`add_target_replace`** (add_target column): the picks replace the action's targets instead of joining them (Mathemagic).
+- **`show_traits`** (effect kind): a system message on every client lists each target's Traits (Predictable!).
+- **`IS_MY_COMPANION`** (identifier, per candidate in a target_filter): 1 for the filtering reactor's linked companion (persistent summon of kind "companion" it owns: Faithful Companion's creature). Heroic Companion.
+- **`bakeOnTarget`** (AE template flag `flags.fabula-ultima-companion.bakeOnTarget`): apply_ae bakes the template's formulas against the RECEIVING creature instead of the caster (Heroic Companion's bonds read the companion's own Might die and SUMMONER_* values).
+- The observer `creature_performs_action` scan now also runs for spells without a check, and its payload carries the action's cost (`ACTION_COST_MP`): Magic Guard.
 | `ATTACK_IS_CRIT` / `ATTACK_IS_FUMBLE` | 1 if the in-flight attack's Accuracy Check was a critical success / a fumble, else 0. Used as a gate — Crossfire "has no effect if the Accuracy Check was a critical success" → `ATTACK_IS_CRIT == 0`. 0 when no roll info is threaded, so a `== 0` gate passes by default. |
 | `HAS_SHIELD` | **LOADOUT gate.** 1 if the reactor has any equipped (`isEquipped`) item with `item_type === "shield"`, else 0. |
 | `HAS_MARTIAL_ARMOR` | **LOADOUT gate.** 1 if the reactor has any equipped (`isEquipped`) item with `item_type === "armor"` AND `isMartial: true`, else 0. Paired with `HAS_SHIELD` for Dodge's RAW gate (`"!HAS_SHIELD && !HAS_MARTIAL_ARMOR"`). |
@@ -807,7 +821,7 @@ a full HR/damage recompute (left out until a skill needs it).
 (`consume_resource`) fires at RESOLVE — a *different* phase, so
 [[consume-last-in-chain]] doesn't protect against an unaffordable reactor paying
 nothing after the attack is already blocked. Gate affordability up front in the
-`condition_formula` (`CUR_MP >= ATTACK_CHECK_RESULT`) so the reaction only
+`condition_formula` (`CUR_MP >= ATTACK_CHECK_RESULT + 5`) so the reaction only
 surfaces when the reactor can pay.
 
 ---
@@ -836,7 +850,7 @@ as a reactor.
     "reaction_passive_mode": "ask",            // "may" → clickable pill
     "reaction_effect_ref":   "crossfire_do",
     "condition_formula":
-      "ATTACK_IS_RANGED == 1 && HAS_RANGED_WEAPON && ATTACK_IS_CRIT == 0 && CUR_MP >= ATTACK_CHECK_RESULT"
+      "ATTACK_IS_RANGED == 1 && HAS_RANGED_WEAPON && ATTACK_IS_CRIT == 0 && CUR_MP >= ATTACK_CHECK_RESULT + 5"
   }
 },
 "effect_table": {
@@ -851,7 +865,7 @@ as a reactor.
     "effect_label":    "crossfire_cost",
     "effect_kind":     "consume_resource",
     "consume_resource": "mp",
-    "consume_amount":  "ATTACK_CHECK_RESULT",   // = the attacker's Accuracy Result
+    "consume_amount":  "ATTACK_CHECK_RESULT + 5",   // 5 + = the attacker's Accuracy Result
     "target_ref":      "self",
     "on_empty":        "abort"
   }

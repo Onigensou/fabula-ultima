@@ -110,6 +110,7 @@
     const fp = getFabulaPoint(actor);
     if (fp < 1) return { ok: false, fp };
     await actor.update({ "system.props.fabula_point": fp - 1 });
+    await globalThis.FUCompanion?.api?.symbols?.onInvokePaid?.(actor);
     return { ok: true, fp: fp - 1 };
   };
 

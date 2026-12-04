@@ -650,6 +650,9 @@
       },
       "fabula-ultima-companion": {
         "facingLocked": true
+      },
+      "hex-size-support": {
+        "hideBorder": true
       }
     },
     "height": 1,

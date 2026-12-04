@@ -1,0 +1,11 @@
+{
+  "_comment": "NPC action weapon category (12-03, feat/npc-weapon-category): Kalina, Masked Girl, Crysta + an unrelated monster. node bin/build-snapshot.mjs --profile npcwcat --snapshot snap-npcwcat",
+  "scenes": ["Training Ground"],
+  "viewScene": "Training Ground",
+  "actors": {
+    "types": ["_template"],
+    "flags": ["isField", "isPersistentSummon"],
+    "folders": [],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg", "Kalina", "⭐️ Masked Girl", "Crysta", "King Gorger"]
+  }
+}

@@ -614,6 +614,11 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "learnable"
+          }
         }
       },
       "folder": "ep3i9tEFkDrmKetF",

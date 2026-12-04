@@ -429,6 +429,15 @@ Hooks.once("ready", () => {
       filters: ["source"]
     },
     {
+      // Cast X declared (cost paid, targets locked). Going off has no trigger of
+      // its own: it is a normal action with the normal hooks (cast-x.js).
+      key: "creature_starts_casting",
+      label: "When a creature starts casting (Cast X)",
+      bucket: "resolution_phase",
+      subjectFrom: SUBJECT_PERFORMER,
+      filters: ["source"]
+    },
+    {
       key: "creature_unleashes_zero_power",
       label: "When a creature unleashes Zero Power",
       bucket: "resolution_phase",

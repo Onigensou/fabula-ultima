@@ -1,0 +1,77 @@
+{
+  "_id": "TherionRipPsv001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796036562833,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    }
+  },
+  "folder": "ft3358qUh5ZDldYQ",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/glove.png",
+  "name": "Therion Ripper (Passive)",
+  "ownership": {
+    "WQGFvLStTZeWGpak": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "7Qc6YoHblezkuamj",
+    "props": {
+      "description": "<ul>\n<li>This weapon deals extra damage equal to your Skill Level in <strong>Akromorphosis</strong> and its Category is always identical to that of your unarmed strikes. It also benefits from the <strong>Greater Akromorphosis</strong> Heroic Skill as if it was an <strong>unarmed strike</strong></li>\n</ul>",
+      "effect_table": {
+        "0": {
+          "damage_amount": "SL_AKROMORPHOSIS",
+          "damage_operation": "add",
+          "damage_stage": "outgoing",
+          "effect_kind": "adjust_damage",
+          "effect_label": "ripper_dmg"
+        }
+      },
+      "isReaction": true,
+      "max_level": "1",
+      "name": "Therion Ripper (Passive)",
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "SL_AKROMORPHOSIS >= 1 && DAMAGE_IS_HP == 1",
+          "reaction_action_intent": "",
+          "reaction_action_kind": "",
+          "reaction_action_target": "",
+          "reaction_cause_filter": "",
+          "reaction_damage_source": "",
+          "reaction_effect_ref": "ripper_dmg",
+          "reaction_max_per_round": "",
+          "reaction_max_scope": "",
+          "reaction_origin_filter": "",
+          "reaction_ownership": "",
+          "reaction_passive_mode": "on",
+          "reaction_passive_target": "",
+          "reaction_requires_weapon_used": true,
+          "reaction_resource_filter": "",
+          "reaction_responder": "",
+          "reaction_source": "self",
+          "reaction_source_skill": "",
+          "reaction_status_filter": "",
+          "reaction_subject_kind": "",
+          "reaction_trigger": "creature_will_deal_damage",
+          "requires_skill": ""
+        }
+      },
+      "rolled_atr1": "-",
+      "rolled_atr2": "-",
+      "skill_description": "<ul>\n<li>This weapon deals extra damage equal to your Skill Level in <strong>Akromorphosis</strong> and its Category is always identical to that of your unarmed strikes. It also benefits from the <strong>Greater Akromorphosis</strong> Heroic Skill as if it was an <strong>unarmed strike</strong></li>\n</ul>",
+      "skill_type": "Passive"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "TherionRipPsv001"
+  },
+  "type": "equippableItem"
+}

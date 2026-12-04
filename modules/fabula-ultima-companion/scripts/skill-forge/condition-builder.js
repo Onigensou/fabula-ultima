@@ -70,6 +70,8 @@ const CATALOGUE = [
   ["MAX_HP",                "Maximum HP",                      "number"],
   ["MAX_MP",                "Maximum MP",                      "number"],
   ["ATTACK_CHECK_RESULT",   "The attack's Check result",       "number"],
+  ["ATTACK_MULTI",          "The weapon's own Multi value (1 without)", "number"],
+  ["ACTION_TARGET_LEVEL",   "The highest level among the action's targets", "number"],
   ["ACTION_IS_FREE_CAST",   "The action is a free cast",       "boolean"],
   ["ACTION_IS_ITEM_CREATE", "The item is created on the spot", "boolean"],
   ["SUBJECT_IS_SELF",       "The subject is me",               "boolean"],

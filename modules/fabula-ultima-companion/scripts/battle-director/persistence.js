@@ -337,6 +337,8 @@ export async function saveDirectorState(director, opts = {}) {
       freeRoundPending: !!dc.freeRoundPending,
       freeRound: !!dc.freeRound,
       freeRoundSide: dc.freeRoundSide ?? null,
+      // Cast X: the round's unpaid points, and whether this turn has paid.
+      castClock: dc.castClock ? { ...dc.castClock } : null,
       // Summon free actions waiting for the end of their Quicken/Delay phase.
       // The request is plain data (ids, numbers, the preset bundle).
       heldSummonActions: (() => {
@@ -919,6 +921,7 @@ export async function reconstructDirectorCombat(state, scene) {
   dc.freeRoundPending = !!state.dCombat.freeRoundPending;
   dc.freeRound = !!state.dCombat.freeRound;
   dc.freeRoundSide = state.dCombat.freeRoundSide ?? null;
+  dc.castClock = state.dCombat.castClock ? { ...state.dCombat.castClock } : null;
   dc.heldSummonActions = Array.isArray(state.dCombat.heldSummonActions) ? state.dCombat.heldSummonActions : [];
   // Preserve `currentCombatantId` from the saved snapshot so the resume
   // lands on the SAME combatant whose turn it was. We validate it after
@@ -1109,7 +1112,7 @@ export async function restoreActorsFromSnapshot(snapshot, futureSaves = []) {
       if (!currentEffectIds.has(id)) toCreateAEs.push(eff);
     }
     if (toCreateAEs.length) {
-      try { await actor.createEmbeddedDocuments("ActiveEffect", toCreateAEs, { keepId: true }); }
+      try { await actor.createEmbeddedDocuments("ActiveEffect", toCreateAEs, { keepId: true, fuRestore: true }); }
       catch (e) { warn(`restore: AE create threw on ${actor.name}`, e); }
     }
 
@@ -1151,6 +1154,16 @@ export async function restoreActorsFromSnapshot(snapshot, futureSaves = []) {
         const snapMax = chargesMaxOf(snapEff);
         if (snapMax != null && chargesMaxOf(live) !== snapMax) {
           update[`flags.${FLAG_NS}.chargesMax`] = snapMax;
+          changed = true;
+        }
+      }
+      // A Cast in progress (cast-x.js): how far its bar is.
+      const snapCast = snapEff?.flags?.[FLAG_NS]?.cast, liveCast = live.flags?.[FLAG_NS]?.cast;
+      if (snapCast && liveCast) {
+        for (const [k, dflt] of [["points", 0], ["turnsLeft", 0], ["boost", 0], ["endured", 0], ["firing", false]]) {
+          const v = snapCast[k] ?? dflt;
+          if ((liveCast[k] ?? dflt) === v) continue;
+          update[`flags.${FLAG_NS}.cast.${k}`] = v;
           changed = true;
         }
       }

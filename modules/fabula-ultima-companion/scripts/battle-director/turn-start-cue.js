@@ -41,6 +41,7 @@ import { registerAnimation } from "./director-surfaces.js";
 import { pWait, interval, isDwellSuppressed, shouldRender, hasOtherViewers } from "./presentation-clock.js";
 import { isGrappled } from "./grappled.js";
 import { reconcileGrapples } from "./grapple-hold.js";
+import { isFieldObject } from "./battlefield-object.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const SETTING_KEY = "bdTurnStartCues";
@@ -622,6 +623,14 @@ export async function startTurnCue(director) {
   // Held units in their grappler's space, freed ones home (rewind / reload / save-load).
   try { if (game.user?.isGM) await reconcileGrapples(dc?.scene); }
   catch (e) { warn("startTurnCue: grapple reconcile threw", e); }
+
+  // A field object (Missile Fist) takes its turn quietly: no banner, no glow, no
+  // step-out. The round bar ignores it too, so the spotlight stays where it was.
+  if (current && isFieldObject(current.actorDoc ?? current.tokenDoc?.actor)) {
+    log(`turn cue: ${current.tokenDoc?.name ?? current.name ?? "?"} is a field object — quiet turn`);
+    cueLanded();
+    return NO_CUE;
+  }
 
   const nobodyWatching = !shouldRender() && !hasOtherViewers();
   if (!current || !turnCueWillRun() || nobodyWatching) { cueLanded(); return NO_CUE; }

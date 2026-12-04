@@ -11,6 +11,18 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "attackTakeover": {
+        "move": "fleeting",
+        "needsHit": true,
+        "range": "melee",
+        "rank": 5,
+        "replaces": [
+          "counter"
+        ],
+        "slot": "windup"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -30,15 +42,40 @@
       "damage_bonus": "0",
       "description": "<p>When you perform a <strong>Counterattack</strong> using a <strong>melee</strong> weapon that belongs to the <strong>sword</strong> Category, you may add your <strong>High Roll (HR)</strong> to the damage dealt by the attack (you do not have to treat it as 0).</p>\n",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "damage_amount": "HR",
+          "damage_operation": "add",
+          "damage_stage": "outgoing",
+          "effect_kind": "adjust_damage",
+          "effect_label": "fm_dmg",
+          "target_ref": "hit_action_targets"
+        }
+      },
       "heroic_requirement": "you must have mastered the Weaponmaster Class, and must have acquired the Counterattack Skill.",
+      "implementation_note": "Automated: a Counterattack made with a sword adds your High Roll to its damage. Its animation takes Counterattack's place.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "Fleeting Moment",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "GRANTED_BY == \"Counterattack\" && USED_WEAPON_CATEGORY_IS_SWORD == 1",
+          "reaction_action_kind": "Attack",
+          "reaction_effect_ref": "fm_dmg",
+          "reaction_passive_mode": "on",
+          "reaction_passive_target": "self",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_will_deal_damage"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

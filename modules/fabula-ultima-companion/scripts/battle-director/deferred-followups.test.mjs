@@ -34,7 +34,8 @@ const IO = await import("./impact-offsets.js");
 const { createImpactPresenter, deferVfxTable, takeImpactOffsets, rememberImpactPresenter, drainImpactPresentation } = IO;
 const { orderAcceptedForFire } = await import("./card-reaction-order.js");
 const DF = await import("./deferred-followups.js");
-const { openFollowUpCollector, closeFollowUpCollector, flushPendingFollowUpsFor, runCollectedFollowUps } = DF;
+const { arWeaponType } = await import("./action-weapon-category.js");
+const { openFollowUpCollector, closeFollowUpCollector, flushPendingFollowUpsFor, runCollectedFollowUps, resolveLastOrder } = DF;
 
 let failed = 0, passed = 0;
 function eq(label, got, want) {
@@ -202,11 +203,12 @@ async function runTail({ chains, rowMs = 0, order = ["T1", "T2", "T3"], offsets 
     chainSpentBlockers: () => null, chainStrikeLines: () => [], chainCombinedLine: () => null,
     playMissVfx: () => {}, playBlockVfx: () => {},
     createImpactPresenter, takeImpactOffsets, rememberImpactPresenter, orderAcceptedForFire,
-    openFollowUpCollector, closeFollowUpCollector, flushPendingFollowUpsFor, runCollectedFollowUps,
+    openFollowUpCollector, closeFollowUpCollector, flushPendingFollowUpsFor, runCollectedFollowUps, resolveLastOrder, fromUuidSync: () => null,
     emitFollowUpsPending: (on) => W.at(`pending:${on}`),
     endHitCounter: () => W.at("hc-end"),
     getSkillEffectsExtras: async () => ({ firePreAcceptedCandidate: async ({ candidate }) => { W.at(`reaction:${candidate.carrierName}`); } }),
     isActorDefeated: () => false, reactionChainActs: async () => true, skipCost: false, computeEffectiveCost: () => null,
+    arWeaponType,
     log: () => {}, warn: (...a) => console.log("[warn]", ...a), err: (...a) => console.log("[err]", ...a),
   };
   const proxy = new Proxy(scope, { has: (t, k) => k in t, get: (t, k) => t[k], set: (t, k, v) => { t[k] = v; return true; } });
@@ -308,7 +310,7 @@ async function runTail({ chains, rowMs = 0, order = ["T1", "T2", "T3"], offsets 
   // The choke point: every damage / HP-loss write in skill-effects flushes first.
   const ADT = SE_SRC.slice(SE_SRC.indexOf("export async function applyDamageToTarget("));
   ok("3 applyDamageToTarget flushes before its first HP read", ADT.indexOf("flushPendingFollowUpsFor(") > 0
-    && ADT.indexOf("flushPendingFollowUpsFor(") < ADT.indexOf('const curHp = readPropNum(target, ["current_hp", "hp"]);'));
+    && ADT.indexOf("flushPendingFollowUpsFor(") < ADT.indexOf('let curHp = readPropNum(target, ["current_hp", "hp"]);'));
   const DD = SE_SRC.slice(SE_SRC.indexOf("const _casterShield = Number("));
   ok("3 deal_damage flushes before amount / HP-before", DD.indexOf("flushPendingFollowUpsFor(") > 0
     && DD.indexOf("flushPendingFollowUpsFor(") < DD.indexOf("evaluateFormula(amountFormula, resolver, 0)")
@@ -549,6 +551,17 @@ const count = (ev, re) => ev.filter((e) => re.test(e)).length;
   await d3._transition(STATES.TURN_END ?? STATES.CLEANUP);
   eq("6d an ordinary transition leaves an open collector alone", DF._openCollectorCount(), 1);
   closeFollowUpCollector(keep);
+}
+
+// 7. resolveLastOrder: flagged creatures are written last, order otherwise kept.
+{
+  const fx = (on, disabled = false) => ({ effects: [{ disabled, flags: { "fabula-ultima-companion": { damageResolveLast: on } } }] });
+  const A = { a: fx(false), b: fx(true), c: { effects: [] }, d: fx(true, true) };
+  const rows = ["b", "a", "d", "c"];
+  eq("7 flagged row goes last, the rest keep their order", resolveLastOrder(rows, (r) => A[r]), ["a", "d", "c", "b"]);
+  const plain = ["a", "c"];
+  ok("7 nothing flagged: the same array back", resolveLastOrder(plain, (r) => A[r]) === plain);
+  eq("7 unknown actor is not flagged", resolveLastOrder(["x", "b"], (r) => A[r] ?? null), ["x", "b"]);
 }
 
 console.warn = prevWarn;

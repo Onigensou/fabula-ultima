@@ -153,6 +153,7 @@
               campRestCharges:       1,
               martialPracticeActive: true,
               martialPracticeMulti:  multiValue,
+              reactionConfig:   globalThis.FUCompanion?.api?.campBuffs?.rules?.martialPracticeReactionConfig(multiValue) ?? null,
             },
           },
         };

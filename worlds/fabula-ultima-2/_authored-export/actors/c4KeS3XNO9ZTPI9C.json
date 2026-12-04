@@ -37,6 +37,9 @@
     "flags": {
       "barbrawl": {
         "resourceBars": {}
+      },
+      "hex-size-support": {
+        "hideBorder": true
       }
     },
     "height": 1,

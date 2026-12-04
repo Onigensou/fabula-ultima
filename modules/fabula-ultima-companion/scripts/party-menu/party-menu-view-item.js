@@ -12,6 +12,7 @@ import {
 } from "./party-menu-inventory.js";
 import { esc, safeHtml, play, SND, img, gridStep, portraitStrip, overlayFoot, kbd, zenitIcon, ZENIT_ICON } from "./party-menu-ui.js";
 import { setBonusHTML } from "../linked-text/lt-setbonus.js";
+import { itemLinkButtons, itemLinkNav, itemLinkClick, itemLinkKey } from "./party-menu-itemlink.js";
 
 const REASONS = {
   "same-bag": "It's already there.",
@@ -289,6 +290,7 @@ export const itemView = {
     if (it) {
       if (itemType(it) === "consumable" && !useRefusal({ item: it, roster: ctx.roster() })) actions.push({ key: "u", label: "Use", icon: "fa-hand-sparkles" });
       if (destinations(ctx, it).some((d) => !d.refusal)) actions.push({ key: "Enter", label: "Move to…", icon: "fa-right-left" });
+      actions.push(...itemLinkNav(it));
     }
     if ((v.focus === "list" || v.focus === "zenit") && zenitHere(ctx)) {
       const why = conflictLive() ? moveReason("in-combat-zenit") : "";
@@ -389,6 +391,7 @@ export const itemView = {
         ${img(s.img)}
         <div><div class="pm-detail-name">${esc(s.name)}</div>
         <div class="pm-sub">${esc(ITEM_TYPES[s.type].label.replace(/s$/, ""))}${s.qty > 1 ? ` · ×${s.qty}` : ""}${isWorn(item, ctx.roster()) ? " · Equipped" : ""}</div></div>
+        ${itemLinkButtons(item)}
       </div>
       ${useBtn || moveBtn ? `<div class="pm-actions">${useBtn}${moveBtn}</div>` : ""}
       ${notes.map((n) => `<div class="pm-locked"><i class="fas fa-circle-info"></i> ${esc(n)}</div>`).join("")}
@@ -570,6 +573,7 @@ export const itemView = {
     if (k === "Escape") return ctx.back();
     if (k === "o" || k === "O") { _orbPips = !_orbPips; play(SND.ok, 0.45); ctx.render(); return; }
     if (k === "g" || k === "G") return this.openZenit(ctx);
+    if (itemLinkKey(ctx, k, current(ctx))) return;
     const n = list(ctx).length;
     if (!n) return;
     if (k.startsWith("Arrow")) {
@@ -592,6 +596,7 @@ export const itemView = {
         break;
       case "it-move": if (v.focus === "list") this.openDest(ctx); break;
       case "it-use": if (v.focus === "list") await this.use(ctx); break;
+      case "il-pin": case "il-link": if (v.focus === "list") itemLinkClick(ctx, a, current(ctx)); break;
       case "it-dest": await this.chooseDest(ctx, i); break;
       case "it-qty": this.stepQty(ctx, el.dataset.delta === "max" ? "max" : Number(el.dataset.delta)); break;
       case "it-qty-ok": await this.commitQty(ctx); break;

@@ -20,7 +20,8 @@
  * for the same reason.
  */
 
-import { LEVELUP, idKey, num, log, warn, err } from "./levelup-const.js";
+import { LEVELUP, idKey, num, log, warn, err, heroicTakes, REPEATABLE_HEROICS } from "./levelup-const.js";
+import { runSkillChange } from "./levelup-hooks.js";
 import {
   getRegistry, resolveClass, readActorClasses, sumClassLevels,
   unspentPoints, expectedPoints, invalidate as invalidateRegistry, companionKeysOf,
@@ -30,7 +31,7 @@ import {
   isContained, readStash, stashUuid,
 } from "./requirement-eval.js";
 import { gateState } from "./levelup-gate.js";
-import { readChoices, checkPicks, checkGiveBack, setPicks, choiceViewOf } from "./levelup-choices.js";
+import { readChoices, checkPicks, checkGiveBack, setPicks, choiceViewOf, choiceTarget, recordTake, lastTakePicks, dropLastTake } from "./levelup-choices.js";
 import { isActingGM, registerHandler, request, installNet } from "../advancement/advancement-net.js";
 import { isAdvancementSubject, subjectFailure } from "../advancement/advancement-subject.js";
 
@@ -201,7 +202,8 @@ export function isProgressSkill(item) {
   const p = item?.system?.props ?? {};
   if (!p.skill_type || String(item?.system?.container ?? "").trim()) return false;
   const key = idKey(item.name);
-  return getRegistry().list.some((c) =>
+  const reg = getRegistry();
+  return [...reg.list, ...(reg.universal ? [reg.universal] : [])].some((c) =>
     [c.skills, c.heroics, c.facets, c.companions].some((l) => l.some((s) => s.key === key)));
 }
 
@@ -304,14 +306,16 @@ function nextRowKey(table) {
  * `granted` is reported so a GM can see which heroics were excluded and why.
  */
 export function heroicSlots(actor) {
-  const held = [...indexActorSkills(actor).values()].filter((h) => h.isHeroic);
-  const picked = held.filter((h) => !isContained(h.item));
+  const heldAll = [...indexActorSkills(actor).entries()].filter(([, h]) => h.isHeroic);
+  const held = heldAll.map(([, h]) => h);
+  // a repeatable Heroic (Chimeric Mastery) fills one slot per take
+  const used = heldAll.filter(([, h]) => !isContained(h.item)).reduce((n, [key, h]) => n + heroicTakes(key, h.level), 0);
   const earned = readActorClasses(actor).filter((c) => c.mastered).length;
 
   return {
     earned,
-    used: picked.length,
-    open: Math.max(0, earned - picked.length),
+    used,
+    open: Math.max(0, earned - used),
     granted: held.filter((h) => isContained(h.item)).map((h) => h.item.name),
   };
 }
@@ -427,7 +431,12 @@ export function getState(actorUuid) {
     unmastered: unmasteredCount(actor),
     heroic: {
       ...heroicSlots(actor),
-      available: availableHeroics(actor),
+      // + the choice a take asks for (Chimeric Mastery: two Species), read from the held copy on a re-take
+      available: availableHeroics(actor).map((o) => {
+        const mine = held.get(o.skill.key);
+        const src = mine ? mine.item : (typeof fromUuidSync === "function" ? fromUuidSync(o.skill.uuid) : null);
+        return { ...o, choice: choiceView(src, mine ? mine.level : 0) };
+      }),
       // Heroics already on the sheet, for the collection view.
       //
       // Equipment-granted ones are excluded outright, not merely flagged. A
@@ -447,6 +456,10 @@ export function getState(actorUuid) {
           description: h.item.system?.props?.description ?? "",
           cost: h.item.system?.props?.cost ?? "",
           from: h.item.system?.props?.class ?? "",
+          // a repeatable Heroic's takes, and its per-take choice (Chimeric Mastery's Species) for the catch-up button
+          level: h.level,
+          takes: heroicTakes(key, h.level),
+          choice: choiceView(h.item, h.level),
         }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     },
@@ -619,6 +632,7 @@ async function applySpend({ actorUuid, classKey, skillUuid, benefit, facetUuids,
 
     log(`spend: ${actor.name} → ${cls.name} ${v.classLevel + 1}, ${skill.name} ${v.skillLevel + 1}`);
     await recordLedger(actor, `spent a Skill Point: ${cls.name} ${v.classLevel + 1}, ${skill.name} SL ${v.skillLevel + 1}${choiceCheck.picks.length ? ` (chose ${choiceCheck.picks.map((p) => p.label).join(", ")})` : ""}`, requesterUserId);
+    await runSkillChange({ actor, key: skill.key, op: "spend", level: v.skillLevel + 1, prevLevel: v.skillLevel });
     return {
       ok: true,
       classLevel: v.classLevel + 1,
@@ -644,7 +658,7 @@ async function applySpend({ actorUuid, classKey, skillUuid, benefit, facetUuids,
   }
 }
 
-async function applyRefund({ actorUuid, classKey, skillUuid, facetUuids, choiceKeys, requesterUserId }) {
+async function applyRefund({ actorUuid, classKey, skillUuid, facetUuids, choiceKeys, asideKeys = null, requesterUserId }) {
   const gate = gateState();
   if (!gate.open) return fail("gate_closed", { gate });
 
@@ -671,10 +685,12 @@ async function applyRefund({ actorUuid, classKey, skillUuid, facetUuids, choiceK
   // back fewer would let a character keep the difference: Symbolism grants two
   // symbols a level, so returning one would net a free symbol each cycle.
   const heldSkills = indexActorSkills(actor);
+  // spells a Heroic granted (Extra Spells) are not this class's levels to give back
+  const byClass = (f) => heldSkills.has(f.key) && !heroicGrantOf(heldSkills.get(f.key)?.item);
   const facetsBack = [...new Set(Array.isArray(facetUuids) ? facetUuids : [])]
     .map((uuid) => cls.facets.find((f) => f.uuid === uuid))
-    .filter((f) => f && heldSkills.has(f.key));
-  const facetsHeld = cls.facets.filter((f) => heldSkills.has(f.key)).length;
+    .filter((f) => f && byClass(f));
+  const facetsHeld = cls.facets.filter(byClass).length;
   const facetsOwed = Math.min(skill.facetGrant ?? 0, facetsHeld);
   if (facetsBack.length !== facetsOwed) return fail("facet_count", { need: facetsOwed });
 
@@ -740,6 +756,7 @@ async function applyRefund({ actorUuid, classKey, skillUuid, facetUuids, choiceK
 
     log(`refund: ${actor.name} → ${cls.name} ${mine.level - 1}, ${skill.name} ${held.level - 1} (nut paid: ${paid})`);
     await recordLedger(actor, `refunded a Skill Point: ${cls.name} ${mine.level - 1}, ${skill.name} SL ${held.level - 1}${paid ? " (1 nut paid)" : ""}${choiceBack.picks.length ? ` (gave back ${choiceBack.picks.map((p) => p.label).join(", ")})` : ""}`, requesterUserId);
+    await runSkillChange({ actor, key: skill.key, op: "refund", level: held.level - 1, prevLevel: held.level, asideKeys });
     return {
       ok: true,
       classLevel: mine.level - 1,
@@ -763,7 +780,7 @@ async function applyRefund({ actorUuid, classKey, skillUuid, facetUuids, choiceK
  * Companions go with the parent here, unlike a refund (see grantCompanions): the
  * stash keeps them, so nothing is lost and a re-pick brings them back.
  */
-async function applyUnlearn({ actorUuid, skillKey, requesterUserId }) {
+async function applyUnlearn({ actorUuid, skillKey, asideKeys = null, requesterUserId }) {
   const gate = gateState();
   if (!gate.open) return fail("gate_closed", { gate });
 
@@ -779,6 +796,28 @@ async function applyUnlearn({ actorUuid, skillKey, requesterUserId }) {
   // Equipment grants this one. It arrives and leaves with the item.
   if (isContained(heroic.item)) return fail("heroic_from_gear");
 
+  // A repeatable Heroic taken more than once gives back ONE take: its level drops, the picks that came with that take
+  // are switched off (Chimeric Mastery: that pair of Species), and the skill stays, so nothing depends-on breaks.
+  if (REPEATABLE_HEROICS.has(skillKey) && heroic.level > 1) {
+    if (readNuts(actor).count < 1) return fail("no_nuts", { have: readNuts(actor).count, need: 1 });
+    try {
+      const c = readChoices(heroic.item, heroic.level);
+      const back = c ? lastTakePicks(heroic.item, Math.max(0, c.held - choiceTarget(c.spec, heroic.level - 1))) : [];
+      if (back.length) await setPicks(heroic.item, back, false);
+      await dropLastTake(heroic.item);
+      await heroic.item.update({ "system.props.level": heroic.level - 1 });
+      await consumeNut(actor);
+      const gave = back.length ? ` (gave back ${back.map((p) => p.label).join(", ")})` : "";
+      log(`unlearn: ${actor.name} → ${heroic.item.name} take ${heroic.level}${gave}`);
+      await recordLedger(actor, `unlearned one take of the Heroic Skill ${heroic.item.name}${gave}`, requesterUserId);
+      await runSkillChange({ actor, key: skillKey, op: "unlearn", level: heroic.level - 1, prevLevel: heroic.level, asideKeys });
+      return { ok: true, name: heroic.item.name, slots: heroicSlots(actor), nutsLeft: readNuts(actor).count };
+    } catch (e) {
+      err("applyUnlearn (one take) threw", e);
+      return fail("error", { message: String(e?.message ?? e) });
+    }
+  }
+
   const broken = heroicsBrokenBy(actor, { removed: [skillKey] });
   if (broken.length) return fail("would_orphan_heroic", { broken });
 
@@ -789,6 +828,9 @@ async function applyUnlearn({ actorUuid, skillKey, requesterUserId }) {
     const companions = companionKeysOf(heroic.item)
       .map((key) => held.get(key)?.item)
       .filter(Boolean);
+    // the spells it granted (Extra Spells) leave with it, into the stash like companions
+    const owned = actor.items?.contents ?? (Array.isArray(actor.items) ? actor.items : [...(actor.items?.values?.() ?? [])]);
+    for (const it of owned) if (heroicGrantOf(it) === skillKey && !companions.includes(it)) companions.push(it);
     const leaving = [heroic.item, ...companions];
     await stashItems(actor, leaving);
     await actor.deleteEmbeddedDocuments("Item", leaving.map((i) => i.id));
@@ -796,6 +838,7 @@ async function applyUnlearn({ actorUuid, skillKey, requesterUserId }) {
 
     log(`unlearn: ${actor.name} → ${heroic.item.name}`);
     await recordLedger(actor, `unlearned the Heroic Skill ${heroic.item.name}`, requesterUserId);
+    await runSkillChange({ actor, key: skillKey, op: "unlearn", level: 0, prevLevel: heroic.level, asideKeys });
     return { ok: true, name: heroic.item.name, slots: heroicSlots(actor), nutsLeft: readNuts(actor).count };
   } catch (e) {
     err("applyUnlearn threw", e);
@@ -829,9 +872,11 @@ async function applyChoose({ actorUuid, skillKey, choiceKeys, requesterUserId })
 
   try {
     await setPicks(held.item, check.picks, true);
+    if (REPEATABLE_HEROICS.has(skillKey)) await recordTake(held.item, check.picks.map((p) => p.key));
     const names = check.picks.map((p) => p.label).join(", ");
     log(`choose: ${actor.name} → ${held.item.name}: ${names}`);
     await recordLedger(actor, `chose ${choices.spec.label} for ${held.item.name}: ${names}`, requesterUserId);
+    await runSkillChange({ actor, key: skillKey, op: "choose", level: held.level, prevLevel: held.level });
     return { ok: true, name: held.item.name, chosen: check.picks.map((p) => p.label), owed: readChoices(held.item, held.level)?.owed ?? 0 };
   } catch (e) {
     err("applyChoose threw", e);
@@ -839,7 +884,25 @@ async function applyChoose({ actorUuid, skillKey, choiceKeys, requesterUserId })
   }
 }
 
-async function applyHeroic({ actorUuid, skillUuid, requesterUserId }) {
+/**
+ * Heroics that teach spells when picked (core book universal Heroic "Extra Spells": any two spells of ONE list, Elementalist,
+ * Entropist or Spiritist). Keyed by idKey of the Heroic. The window asks for the spells (facetUuids); every granted spell
+ * carries flags.<module>.grantedByHeroic = <that key>, so unlearning the Heroic takes them along and a class refund
+ * never counts them as that class's own.
+ */
+const HEROIC_SPELL_GRANTS = LEVELUP.HEROIC_SPELL_GRANTS;
+export const heroicGrantOf = (item) => item?.flags?.[LEVELUP.MODULE_ID]?.grantedByHeroic ?? null;
+
+/** The spell pools a spell-granting Heroic offers this actor: [{ cls, spells: [facet…] }], held spells left out. */
+export function heroicSpellPools(actor, heroicKey) {
+  const g = HEROIC_SPELL_GRANTS[heroicKey];
+  if (!g) return null;
+  const held = indexActorSkills(actor);
+  return g.fromClasses.map((n) => resolveClass(n)).filter(Boolean)
+    .map((cls) => ({ cls, spells: cls.facets.filter((f) => !held.has(f.key)) }));
+}
+
+async function applyHeroic({ actorUuid, skillUuid, facetUuids = null, choiceKeys = null, requesterUserId }) {
   const gate = gateState();
   if (!gate.open) return fail("gate_closed", { gate });
 
@@ -859,20 +922,61 @@ async function applyHeroic({ actorUuid, skillUuid, requesterUserId }) {
     return fail("requirement_not_met", { missing: offer.clauses.filter((c) => !c.met).map((c) => c.label) });
   }
 
+  // a spell-granting Heroic (Extra Spells): exactly `count` spells, all from ONE of its lists, none already held
+  const grant = HEROIC_SPELL_GRANTS[offer.skill.key];
+  let spellSrc = [];
+  if (grant) {
+    const ids = [...new Set(Array.isArray(facetUuids) ? facetUuids : [])];
+    const pools = heroicSpellPools(actor, offer.skill.key) ?? [];
+    const pool = pools.find((p) => ids.length && ids.every((u) => p.spells.some((f) => f.uuid === u)));
+    if (ids.length !== grant.count || !pool) return fail("facet_count", { need: grant.count, lists: grant.fromClasses });
+    spellSrc = ids.map((u) => pool.spells.find((f) => f.uuid === u));
+  }
+
+  // A re-take (a repeatable Heroic, Chimeric Mastery) raises the held copy by one level. Its per-take choice
+  // (two Species) is checked against the copy the character will hold: theirs on a re-take, else the data to grant.
+  const heldCopy = offer.retake ? indexActorSkills(actor).get(offer.skill.key) : null;
+  if (offer.retake && !heldCopy) return fail("heroic_not_available");
+  const fromStash = skillUuid === stashUuid(offer.skill.key);
+  const data = heldCopy ? null : await skillDataFor(actor, offer.skill.key, fromStash ? null : skillUuid);
+  if (!heldCopy && !data) return fail("skill_source_missing");
+  const levelBefore = heldCopy ? heldCopy.level : 0;
+  const choiceCheck = checkPicks(readChoices(heldCopy ? heldCopy.item : data, levelBefore), choiceKeys, levelBefore + 1);
+  if (!choiceCheck.ok) return fail(choiceCheck.reason, { need: choiceCheck.need, key: choiceCheck.key });
+
   try {
-    const fromStash = skillUuid === stashUuid(offer.skill.key);
-    const data = await skillDataFor(actor, offer.skill.key, fromStash ? null : skillUuid);
-    if (!data) return fail("skill_source_missing");
-    await actor.createEmbeddedDocuments("Item", [data]);
-    await clearStash(actor, [offer.skill.key]);
+    if (heldCopy) {
+      await heldCopy.item.update({ "system.props.level": levelBefore + 1 });
+    } else {
+      await actor.createEmbeddedDocuments("Item", [data]);
+      await clearStash(actor, [offer.skill.key]);
+    }
+    if (choiceCheck.picks.length) {
+      const copy = indexActorSkills(actor).get(offer.skill.key)?.item;
+      await setPicks(copy, choiceCheck.picks, true);
+      await recordTake(copy, choiceCheck.picks.map((p) => p.key));
+    }
+    if (spellSrc.length) {
+      const create = [];
+      for (const f of spellSrc) {
+        const d = await skillDataFor(actor, f.key, f.uuid);
+        if (!d) continue;
+        d.flags = foundry.utils.mergeObject(d.flags ?? {}, { [LEVELUP.MODULE_ID]: { grantedByHeroic: offer.skill.key } });
+        create.push(d);
+      }
+      if (create.length) await actor.createEmbeddedDocuments("Item", create);
+      await clearStash(actor, spellSrc.map((f) => f.key));
+    }
 
     // Companions ride along with the heroic that names them — Birth of the Cruel
     // brings its Dismiss. Searched across every class that offered this heroic,
     // since the companion lives on whichever one declares it.
     await grantCompanions(actor, offer.from, offer.skill);
 
-    log(`heroic: ${actor.name} → ${offer.skill.name}`);
-    await recordLedger(actor, `learned the Heroic Skill ${offer.skill.name}`, requesterUserId);
+    const chose = choiceCheck.picks.length ? ` (chose ${choiceCheck.picks.map((p) => p.label).join(", ")})` : "";
+    log(`heroic: ${actor.name} → ${offer.skill.name}${heldCopy ? ` (take ${levelBefore + 1})` : ""}${chose}`);
+    await recordLedger(actor, `${heldCopy ? `took the Heroic Skill ${offer.skill.name} again (take ${levelBefore + 1})` : `learned the Heroic Skill ${offer.skill.name}`}${chose}`, requesterUserId);
+    await runSkillChange({ actor, key: offer.skill.key, op: "heroic", level: levelBefore + 1, prevLevel: levelBefore });
     // Heroic picks are free — no Skill Point moves.
     return { ok: true, name: offer.skill.name, slots: heroicSlots(actor) };
   } catch (e) {
@@ -919,7 +1023,8 @@ const REQ_OPTS = { timeoutMs: LEVELUP.REQUEST_TIMEOUT_MS };
 export async function reconcileCompanions(actor) {
   if (!actor) return [];
   const granted = [];
-  for (const cls of getRegistry().list) {
+  const reg = getRegistry();
+  for (const cls of [...reg.list, ...(reg.universal ? [reg.universal] : [])]) {
     for (const skill of [...cls.skills, ...cls.heroics, ...cls.facets]) {
       if (!skill.companions?.length) continue;
       // Only parents this actor actually holds. `held` is re-read inside

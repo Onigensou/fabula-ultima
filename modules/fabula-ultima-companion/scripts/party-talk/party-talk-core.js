@@ -96,7 +96,7 @@ export function parseSlash(value) {
  *  - *text* inside a say/shout/think line: an inline action (cls act-inline).
  *  - asterisks inside an action line are dropped.
  */
-export function toSegments(text, mode, speakerName = "", { narrator = false } = {}) {
+export function toSegments(text, mode, speakerName = "", { narrator = false, items = [] } = {}) {
   const str = String(text ?? "");
   const segs = [];
   const name = String(speakerName ?? "").trim();
@@ -104,12 +104,86 @@ export function toSegments(text, mode, speakerName = "", { narrator = false } = 
       && !str.toLowerCase().startsWith(name.toLowerCase())) {
     segs.push({ t: name, cls: "act-name" }, { t: " " });
   }
-  for (const part of str.split(/(\*[^*]+\*)/)) {
-    if (!part) continue;
-    if (mode !== "action" && /^\*[^*]+\*$/.test(part)) segs.push({ t: part.slice(1, -1), cls: "act-inline" });
-    else segs.push({ t: mode === "action" ? part.replace(/\*/g, "") : part });
+  for (const piece of splitItems(str, items)) {
+    if (piece.item !== undefined) { segs.push({ t: items[piece.item].name, item: piece.item }); continue; }
+    for (const part of piece.t.split(/(\*[^*]+\*)/)) {
+      if (!part) continue;
+      if (mode !== "action" && /^\*[^*]+\*$/.test(part)) segs.push({ t: part.slice(1, -1), cls: "act-inline" });
+      else segs.push({ t: mode === "action" ? part.replace(/\*/g, "") : part });
+    }
   }
   return segs.filter((s) => s.t);
+}
+
+// ── items in a line ────────────────────────────────────────────────────────
+// An item sits in the plain text box as 【Name】 (the box stays an <input>, so
+// Thai / Japanese IMEs keep working). The line carries the item list beside its
+// text; every 【Name】 whose name is on that list shows as an item link. Edit
+// inside the brackets and it no longer matches, so it reads as plain words.
+export const ITEM_MAX = 3;
+export const itemToken = (name) => `【${String(name ?? "")}】`;
+const UUID_RE = /^(Actor\.[A-Za-z0-9]{16}\.)?Item\.[A-Za-z0-9]{16}$/;
+
+/** Text pieces in order: { t } plain, or { item: index } for a listed 【Name】. */
+export function splitItems(text, items = []) {
+  const str = String(text ?? "");
+  const out = [];
+  if (!items?.length) return str ? [{ t: str }] : out;
+  let i = 0;
+  while (i < str.length) {
+    let best = null;
+    items.forEach((it, k) => {
+      const at = str.indexOf(itemToken(it.name), i);
+      if (at >= 0 && (!best || at < best.at)) best = { at, k, len: itemToken(it.name).length };
+    });
+    if (!best) { out.push({ t: str.slice(i) }); break; }
+    if (best.at > i) out.push({ t: str.slice(i, best.at) });
+    out.push({ item: best.k });
+    i = best.at + best.len;
+  }
+  return out;
+}
+
+/** The listed items still present in the text (deduped by uuid, at most ITEM_MAX). */
+export function liveItems(text, items = []) {
+  const str = String(text ?? "");
+  const seen = new Set();
+  return (items ?? []).filter((it) => {
+    if (!it?.uuid || seen.has(it.uuid) || !str.includes(itemToken(it.name))) return false;
+    seen.add(it.uuid);
+    return true;
+  }).slice(0, ITEM_MAX);
+}
+
+/**
+ * Put 【name】 into `value` at `caret` with one space either side where words
+ * would otherwise touch. Returns { value, caret } (caret just after the item and
+ * its space) or { error: "too-long" } when the result passes `limit` units.
+ */
+export function insertItemToken(value, caret, name, limit = LIMIT) {
+  const v = String(value ?? "");
+  const at = Math.max(0, Math.min(v.length, Number.isFinite(caret) ? caret : v.length));
+  const pre = v.slice(0, at), post = v.slice(at);
+  const ins = (pre && !/\s$/.test(pre) ? " " : "") + itemToken(name) + (/^\s/.test(post) ? "" : " ");
+  const out = pre + ins + post;
+  if (units(out) > limit) return { error: "too-long" };
+  return { value: out, caret: pre.length + ins.length };
+}
+
+/** Item refs from the socket: real-looking uuids, a name, no repeats, at most ITEM_MAX. */
+export function sanitizeItems(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const it of raw) {
+    const uuid = String(it?.uuid ?? "");
+    const name = String(it?.name ?? "").replace(/[\u0000-\u001f\u007f【】]/g, " ").trim().slice(0, 80);
+    if (!UUID_RE.test(uuid) || !name || seen.has(uuid)) continue;
+    seen.add(uuid);
+    out.push({ uuid, name });
+    if (out.length >= ITEM_MAX) break;
+  }
+  return out;
 }
 
 /** Plain text of a line as shown (for the log, accessibility). */
@@ -136,6 +210,7 @@ export function sanitizeLine(raw) {
     userId: cleanStr(raw.userId, 32),
     mode,
     text,
+    items: liveItems(text, sanitizeItems(raw.items)),
     ts: Number.isFinite(+raw.ts) ? +raw.ts : Date.now(),
     speaker: {
       key: cleanStr(sp.key, 64),

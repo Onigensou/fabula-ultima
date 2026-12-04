@@ -22,7 +22,7 @@ import {
   applyCritDamage, resolveIncomingReduction, applyHealReceiving, applyMpReceiving, normalizeDamageType, applyAdjustOp, isNullifyOp, effectiveDamageOps,
   shouldReverseHeal, healReversalReason,
 } from "./skill-formulas.js";
-import { applyAffinityToDamage, readWeaponEfficiency, snapshotTargetForToken, resolvesVsMagicDefense,
+import { applyAffinityToDamage, attrDieSize, readWeaponEfficiency, snapshotTargetForToken, resolvesVsMagicDefense,
          attackerHitRuleInverted } from "./snapshot.js";
 import { applyClassAffinityAndMult, applyKeywordAffinity, hasCrush, hasExpose,
   aeOutgoingActionKeywords } from "./damage-ruleset.js";
@@ -35,6 +35,7 @@ import { previewEffectRow, resolveDamageElementOverride,
   getConditionAffinityFor } from "./skill-effects.js";
 import { MASSIVE_KEYWORD, massiveShare, massiveDefenseBonus } from "./massive-keyword.js";
 import { carrierDamageMults } from "./carrier-attack.js";
+import { arcaneMarkApplies } from "./symbols.js";
 
 // Resolve an open_action_menu (+ nested chains) down to the concrete leaf rows for
 // the player's CHOSEN option(s), matched by display label. Mirrors card-mutations'
@@ -326,7 +327,11 @@ function describePrimary({ view, ar, weapon, liveAttacker, resolver, grant = nul
   // weapon efficiency (defensive). MP damage and non-spell skills carry no weapon type.
   // rangeKind stays null: "Arcane" is the weapon TYPE, not a range — a spell is neither
   // melee nor ranged, so range-keyed incoming DR (resolveIncomingReduction) won't apply.
-  const weaponKey = (isSpell && !isMpDamage) ? "arcane" : null;
+  // A skill that declares a weapon family (action_weapon_category, stamped on the
+  // ar as actionWeaponCategory: Kalina's dives = Spear) uses it the same way, and
+  // it wins over a spell's default Arcane.
+  const declaredFamily = String(ar?.actionWeaponCategory ?? "").trim().toLowerCase() || null;
+  const weaponKey = isMpDamage ? null : (declaredFamily ?? (isSpell ? "arcane" : null));
   // Lifted flat-damage (menu-picked invocation): the amount in damageBonus is the
   // EXACT value (RAW flat + level scaling), so it must NOT pick up the caster's
   // extra_damage_mod_* outgoing bonuses — those would inflate a "20 damage" invocation.
@@ -350,7 +355,7 @@ function describePrimary({ view, ar, weapon, liveAttacker, resolver, grant = nul
 // ── Check stage ──────────────────────────────────────────────────────────────
 // Resolves the accuracy/check block from dice inputs (null dice = pre-roll). The
 // mode comes from the data (`view.check_mode` + kind), never a hard kind switch.
-function computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice, ctx }) {
+function computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice, ctx, targets = null }) {
   const kind = view?.kind ?? ar?.kind ?? "Skill";
   const props = liveAttacker?.system?.props ?? null;
   const fumbleThr = Math.max(1, attacker?.fumbleThreshold ?? 1);
@@ -467,7 +472,9 @@ function computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice,
   // every other check site. The former open-check special-case (hardcoded
   // rA>=6 for Hinder/Study) is gone; deriveCheck honors crit-modifier props for
   // all kinds.
-  const d = deriveCheck({ rA: dice.rA ?? 0, rB: dice.rB ?? 0, props, fumbleThreshold: fumbleThr, checkBonus: baseBonus });
+  const anyDoubles = ar?.roll?.anyDoubles === true || arcaneMarkApplies({ caster: liveAttacker, offensiveSpell: accKind === "magic", targets: targets ?? ar?.targets });
+  const d = deriveCheck({ rA: dice.rA ?? 0, rB: dice.rB ?? 0, props, fumbleThreshold: fumbleThr, checkBonus: baseBonus, anyDoubles });
+  if (anyDoubles) check.anyDoubles = true;
   Object.assign(check, { rA: d.rA, rB: d.rB, hr: d.hr, total: d.total, isCrit: d.isCrit, isFumble: d.isFumble, checkBonus: baseBonus });
 
   if (kind === "Hinder") {
@@ -562,9 +569,17 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
   // between DEF or MDEF" — decided per target. `exploits` is assigned just below,
   // once the action's keyword set is known (pickDef is only CALLED after that).
   let exploits = false;
+  // Greater Akromorphosis (shared/unarmed.js): DEF counts as the target's current INS die.
+  const defOf = (e) => {
+    if (!weapon?.targetsInsight) return e.defense ?? 0;
+    let a = null;
+    try { a = globalThis.fromUuidSync?.(e.tokenUuid ?? "")?.actor ?? globalThis.fromUuidSync?.(e.actorUuid ?? "") ?? null; } catch (_) { a = null; }
+    const ins = a ? Number(attrDieSize(a, "INS")) : 0;
+    return ins > 0 ? ins : (e.defense ?? 0);
+  };
   const pickDef = (e) => exploits
-    ? Math.min(e.defense ?? 0, e.magicDefense ?? 0)
-    : (vsMDef ? (e.magicDefense ?? 0) : (e.defense ?? 0));
+    ? Math.min(defOf(e), e.magicDefense ?? 0)
+    : (vsMDef ? (e.magicDefense ?? 0) : defOf(e));
 
   // Inherent action keywords for THIS action (item prop + weapon prop + the
   // primary's own set) — action-level, so resolved once; Execute / Cripple then
@@ -1347,7 +1362,7 @@ export async function computeActionProfile(input) {
       primary.baseParts = [...(primary.outgoingParts ?? [])];
     }
   }
-  const check = computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice, ctx });
+  const check = computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice, ctx, targets });
 
   // Accuracy override from an accepted adjust_accuracy reaction (Magical Artillery,
   // Cognitive Focus). Fold the effective to-hit total INTO check.total BEFORE the
@@ -1563,6 +1578,7 @@ export function projectProfileToActionResult(profile, baseAr = {}, targets = nul
       // recompute mirror (which reads ar.roll) would silently fall back to the
       // normal rule and flip a Trick hit into a miss.
       ...(check.invertHit ? { invertHit: true } : {}),
+      ...(check.anyDoubles ? { anyDoubles: true } : {}),   // Arcane Mark: a reroll keeps it
       // Fickle rides the roll for the same reason, and carries the distribution
       // with it: every recompute mirror needs to re-derive the odds, and they all
       // already hold the roll. The baseline the odds are measured against is

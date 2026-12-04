@@ -29,6 +29,12 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "move": "mathemagic",
+            "take": 0
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -48,14 +54,150 @@
           "damage_bonus": "0",
           "description": "<p>When you cast a spell with a <strong>target</strong> of \"One creature\", you may <strong>double the spell's total MP cost</strong>. If you do, choose an Attribute <strong>(Dexterity, Insight, Might, or Willpower</strong>) and a die size (<strong>d6, d8, d10 or d12</strong>). The spell now targets <strong>all</strong> creatures present on the scene whose current Attribute die size matches your choice, regardless of whether they are friends or foes (you might even end up targeting yourself). The effects of the spell are fully applied to every target.</p><p> If the spell is an <strong>【⚡️ offensive spell】</strong>, it follows the normal rules: you perform a single Magic Check and confront it with the Magic Defense of each target to determine who is hit by the spell.</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "mm_attr, mm_die, mm_add, mm_anim, mm_cost",
+              "effect_kind": "chain",
+              "effect_label": "mm_do"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "mm_attr",
+              "menu_option_labels": "Dexterity|Insight|Might|Willpower",
+              "menu_option_refs": "mm_a1, mm_a2, mm_a3, mm_a4",
+              "menu_pick_count": "1",
+              "menu_subtitle": "Choose an Attribute.",
+              "menu_title": "Mathemagic"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "mm_a1",
+              "prompt_max": "1",
+              "prompt_min": "1",
+              "prompt_var": "mm_attr"
+            },
+            "3": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "mm_a2",
+              "prompt_max": "2",
+              "prompt_min": "2",
+              "prompt_var": "mm_attr"
+            },
+            "4": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "mm_a3",
+              "prompt_max": "3",
+              "prompt_min": "3",
+              "prompt_var": "mm_attr"
+            },
+            "5": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "mm_a4",
+              "prompt_max": "4",
+              "prompt_min": "4",
+              "prompt_var": "mm_attr"
+            },
+            "6": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "mm_die",
+              "menu_option_labels": "d6|d8|d10|d12",
+              "menu_option_refs": "mm_d6, mm_d8, mm_d10, mm_d12",
+              "menu_pick_count": "1",
+              "menu_subtitle": "Choose a die size.",
+              "menu_title": "Mathemagic"
+            },
+            "7": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "mm_d6",
+              "prompt_max": "6",
+              "prompt_min": "6",
+              "prompt_var": "mm_die"
+            },
+            "8": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "mm_d8",
+              "prompt_max": "8",
+              "prompt_min": "8",
+              "prompt_var": "mm_die"
+            },
+            "9": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "mm_d10",
+              "prompt_max": "10",
+              "prompt_min": "10",
+              "prompt_var": "mm_die"
+            },
+            "10": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "mm_d12",
+              "prompt_max": "12",
+              "prompt_min": "12",
+              "prompt_var": "mm_die"
+            },
+            "11": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "combat",
+              "effect_kind": "targeting",
+              "effect_label": "mm_pool",
+              "mode": "all",
+              "target_filter": "(CUR_HP >= 1) * ((VAR_MM_ATTR == 1) * (DEX_CURRENT_DIE == VAR_MM_DIE) + (VAR_MM_ATTR == 2) * (INS_CURRENT_DIE == VAR_MM_DIE) + (VAR_MM_ATTR == 3) * (MIG_CURRENT_DIE == VAR_MM_DIE) + (VAR_MM_ATTR == 4) * (WLP_CURRENT_DIE == VAR_MM_DIE))"
+            },
+            "12": {
+              "$deleted": false,
+              "add_target_replace": true,
+              "effect_kind": "add_target",
+              "effect_label": "mm_add",
+              "target_ref": "mm_pool"
+            },
+            "13": {
+              "$deleted": false,
+              "action_ref": "Mathemagic",
+              "effect_kind": "play_animation",
+              "effect_label": "mm_anim",
+              "target_ref": "mm_pool"
+            },
+            "14": {
+              "$deleted": false,
+              "cost_amount": "ACTION_COST_MP",
+              "cost_operation": "add",
+              "cost_resource": "mp",
+              "effect_kind": "adjust_cost",
+              "effect_label": "mm_cost",
+              "target_ref": "self"
+            }
+          },
           "heroic_requirement": "You must have mastered the Loremaster Class.",
+          "implementation_note": "Automated: when you cast a spell with a target of One creature, an Apply button doubles its MP cost; choose an Attribute and a die size, and the spell targets every creature on the scene (you, allies and foes) whose current die in it matches. An offensive spell keeps one Magic Check against each target's Magic Defense.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Mathemagic",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "ACTION_IS_SPELL == 1 && ACTION_TARGET_TEXT_IS_ONE_CREATURE == 1 && ACTION_TARGET_COUNT == 1",
+              "reaction_effect_ref": "mm_do",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_performs_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_target": "",
@@ -259,9 +401,307 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "2fizxSsxQklrc4ha",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027343,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "action_mp_surcharge",
+              "mode": 0,
+              "priority": 20,
+              "value": "Skill 20"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "2fizxSsxQklrc4ha",
+              "originalParentId": "j0eYOpYKFfNTahho",
+              "originalUuid": "Actor.WKglGpKgoeGQfF8j.Item.j0eYOpYKFfNTahho.ActiveEffect.2fizxSsxQklrc4ha"
+            },
+            "fabula-ultima-companion": {
+              "category": "debuff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/MysticAlchemistTSkill1.png",
+          "name": "Predictable Skill",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "7Cuy83dEkNI3OUhc",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027343,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "action_mp_surcharge",
+              "mode": 0,
+              "priority": 20,
+              "value": "Guard 20"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "7Cuy83dEkNI3OUhc",
+              "originalParentId": "j0eYOpYKFfNTahho",
+              "originalUuid": "Actor.WKglGpKgoeGQfF8j.Item.j0eYOpYKFfNTahho.ActiveEffect.7Cuy83dEkNI3OUhc"
+            },
+            "fabula-ultima-companion": {
+              "category": "debuff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/MysticAlchemistTSkill1.png",
+          "name": "Predictable Guard",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "gsxMjonIi9Jmd2kT",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027343,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "action_mp_surcharge",
+              "mode": 0,
+              "priority": 20,
+              "value": "Attack 20"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "gsxMjonIi9Jmd2kT",
+              "originalParentId": "j0eYOpYKFfNTahho",
+              "originalUuid": "Actor.WKglGpKgoeGQfF8j.Item.j0eYOpYKFfNTahho.ActiveEffect.gsxMjonIi9Jmd2kT"
+            },
+            "fabula-ultima-companion": {
+              "category": "debuff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/MysticAlchemistTSkill1.png",
+          "name": "Predictable Attack",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "Gu8gYDpzeWEvcM8I",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027343,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "action_mp_surcharge",
+              "mode": 0,
+              "priority": 20,
+              "value": "Spell 20"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "Gu8gYDpzeWEvcM8I",
+              "originalParentId": "j0eYOpYKFfNTahho",
+              "originalUuid": "Actor.WKglGpKgoeGQfF8j.Item.j0eYOpYKFfNTahho.ActiveEffect.Gu8gYDpzeWEvcM8I"
+            },
+            "fabula-ultima-companion": {
+              "category": "debuff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/MysticAlchemistTSkill1.png",
+          "name": "Predictable Spell",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "tDR5RmvqlbNANl60",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027343,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "action_mp_surcharge",
+              "mode": 0,
+              "priority": 20,
+              "value": "Objective 20"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "tDR5RmvqlbNANl60",
+              "originalParentId": "j0eYOpYKFfNTahho",
+              "originalUuid": "Actor.WKglGpKgoeGQfF8j.Item.j0eYOpYKFfNTahho.ActiveEffect.tDR5RmvqlbNANl60"
+            },
+            "fabula-ultima-companion": {
+              "category": "debuff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/MysticAlchemistTSkill1.png",
+          "name": "Predictable Objective",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "move": "predictable",
+            "take": 0
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -281,18 +721,164 @@
           "damage_bonus": "0",
           "description": "<p>During a conflict, you may use an action and spend 20 Mind Points to anticipate the upcoming moves of a creature you can see, as long as you know <strong>two or more</strong> of that creature's <strong>Traits</strong>. If you do so, <strong>choose one</strong> type of action among the following: </p><ul><li><p><strong>Attack</strong></p></li><li><p><strong>Guard</strong></p></li><li><p><strong>Objective</strong></p></li><li><p><strong>Spell</strong></p></li><li><p><strong>Skill</strong></p></li></ul><p>Until the start of your next turn, the creature must spend 20 Mind Points whenever they wish to perform that action. If they can't, they must perform a different action.</p>",
           "duration": "Until the start of your next turn",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "pr_ok, pr_show, pr_pick",
+              "effect_kind": "chain",
+              "effect_label": "pr_root"
+            },
+            "1": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "action_targets",
+              "effect_kind": "targeting",
+              "effect_label": "pr_ok",
+              "mode": "all",
+              "target_filter": "STUDY_BEST >= 7"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "show_traits",
+              "effect_label": "pr_show",
+              "target_ref": "pr_ok"
+            },
+            "3": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "pr_pick",
+              "menu_option_labels": "Attack|Guard|Objective|Spell|Skill",
+              "menu_option_refs": "pr_atk, pr_grd, pr_obj, pr_spl, pr_skl",
+              "menu_pick_count": "1",
+              "menu_subtitle": "Which action will it have to pay 20 MP more for?",
+              "menu_title": "Predictable!"
+            },
+            "4": {
+              "$deleted": false,
+              "chain_steps": "pr_atk_anim, pr_atk_ae",
+              "effect_kind": "chain",
+              "effect_label": "pr_atk"
+            },
+            "5": {
+              "$deleted": false,
+              "action_ref": "Predictable!#0",
+              "effect_kind": "play_animation",
+              "effect_label": "pr_atk_anim",
+              "target_ref": "pr_ok"
+            },
+            "6": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "1",
+              "ae_template_ref": "Predictable Attack",
+              "effect_kind": "apply_ae",
+              "effect_label": "pr_atk_ae",
+              "target_ref": "pr_ok"
+            },
+            "7": {
+              "$deleted": false,
+              "chain_steps": "pr_grd_anim, pr_grd_ae",
+              "effect_kind": "chain",
+              "effect_label": "pr_grd"
+            },
+            "8": {
+              "$deleted": false,
+              "action_ref": "Predictable!#1",
+              "effect_kind": "play_animation",
+              "effect_label": "pr_grd_anim",
+              "target_ref": "pr_ok"
+            },
+            "9": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "1",
+              "ae_template_ref": "Predictable Guard",
+              "effect_kind": "apply_ae",
+              "effect_label": "pr_grd_ae",
+              "target_ref": "pr_ok"
+            },
+            "10": {
+              "$deleted": false,
+              "chain_steps": "pr_obj_anim, pr_obj_ae",
+              "effect_kind": "chain",
+              "effect_label": "pr_obj"
+            },
+            "11": {
+              "$deleted": false,
+              "action_ref": "Predictable!#2",
+              "effect_kind": "play_animation",
+              "effect_label": "pr_obj_anim",
+              "target_ref": "pr_ok"
+            },
+            "12": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "1",
+              "ae_template_ref": "Predictable Objective",
+              "effect_kind": "apply_ae",
+              "effect_label": "pr_obj_ae",
+              "target_ref": "pr_ok"
+            },
+            "13": {
+              "$deleted": false,
+              "chain_steps": "pr_spl_anim, pr_spl_ae",
+              "effect_kind": "chain",
+              "effect_label": "pr_spl"
+            },
+            "14": {
+              "$deleted": false,
+              "action_ref": "Predictable!#3",
+              "effect_kind": "play_animation",
+              "effect_label": "pr_spl_anim",
+              "target_ref": "pr_ok"
+            },
+            "15": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "1",
+              "ae_template_ref": "Predictable Spell",
+              "effect_kind": "apply_ae",
+              "effect_label": "pr_spl_ae",
+              "target_ref": "pr_ok"
+            },
+            "16": {
+              "$deleted": false,
+              "chain_steps": "pr_skl_anim, pr_skl_ae",
+              "effect_kind": "chain",
+              "effect_label": "pr_skl"
+            },
+            "17": {
+              "$deleted": false,
+              "action_ref": "Predictable!#4",
+              "effect_kind": "play_animation",
+              "effect_label": "pr_skl_anim",
+              "target_ref": "pr_ok"
+            },
+            "18": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "1",
+              "ae_template_ref": "Predictable Skill",
+              "effect_kind": "apply_ae",
+              "effect_label": "pr_skl_ae",
+              "target_ref": "pr_ok"
+            }
+          },
           "heroic_requirement": "You must have mastered the Loremaster Class.",
+          "implementation_note": "Automated: only a creature the party has studied to Identity (Monster Encyclopedia: its Traits are known) can be chosen; the system message shows its Traits. Choose Attack, Guard, Objective, Spell or Skill: until the start of your next turn, that creature pays 20 more MP to perform it (Attack and Guard included); if it can't, it must choose another action.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "level": "1",
           "max_level": "1",
           "name": "Predictable!",
+          "on_activate_effect_ref": "pr_root",
           "optional_params": {},
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_target": "One Creature",
           "skill_type": "Active",
+          "target_eligibility": "STUDY_BEST >= 7",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -798,6 +1384,9 @@
             "value": 10
           }
         }
+      },
+      "hex-size-support": {
+        "hideBorder": true
       }
     },
     "height": 1,

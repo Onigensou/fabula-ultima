@@ -121,6 +121,22 @@ function dragonfireDive(opts = {}) {
   return build(opts, "dive", { move: "dragonfire", guest: GUEST, seed: 4404 }, a, diveGate(true));
 }
 
+// ── guest Kalina (party side, actor JNewwFN6zvDk7Bfn): Skyfall Dive / Dragonfire Dive as one action each
+// (crouch + launch + sky hold + the NPC dive with the new poses). Dragonfire = formation centre, NPC fire FX,
+// no wings, red ghost trail (requested 2026-12-03). ──
+function guestGate() {
+  const up = GUEST.squashMs + GUEST.holdMs + GUEST.releaseMs + GUEST.upMs;
+  return up + GUEST.peakMs + GUEST.diveMs + 140 + GUEST.backMs + GUEST.slideMs + GUEST.ghosts * GUEST.lagMs + 60;
+}
+function guestSkyfallDive(opts = {}) {
+  const a = assetsFor({ clips: ["impact10"], poses: ["diveland", "jump"], sfx: ["jump2", "wind7", "hitslashb"] });
+  return build(opts, "dive", { move: "guestSkyfall", guest: GUEST, poses: ["diveland", "jump"], seed: 4411 }, a, guestGate());
+}
+function guestDragonfireDive(opts = {}) {
+  const a = assetsFor({ clips: ["fireball", "bomb", "bombBottom"], poses: ["diveland", "jump"], sfx: ["jump2", "wind7", "explosion2", "fire3"] });
+  return build(opts, "dive", { move: "guestDragonfire", guest: GUEST, poses: ["diveland", "jump"], trailHue: -35, seed: 4412 }, a, guestGate());
+}
+
 // ── Hurl Spear / Piercing Talon / Wind Lance ──
 function hurlSpear(opts = {}) {
   const tune = { n: 4, fly: 280 };
@@ -265,4 +281,4 @@ const MOVES = [
   { item: "AmcXC7n0jM0WujmT", name: "Dragonfire Dive", key: "masked.dragonfireDive", gen: dragonfireDive },
 ];
 
-module.exports = { rebelliousWing, hurlSpear, spearRain, piercingTalon, windLance, spear, draconicRoar, jump, skyfallDive, dragonfireDive, GUEST, ACTOR, MOVES };
+module.exports = { rebelliousWing, hurlSpear, spearRain, piercingTalon, windLance, spear, draconicRoar, jump, skyfallDive, dragonfireDive, guestSkyfallDive, guestDragonfireDive, GUEST, ACTOR, MOVES };

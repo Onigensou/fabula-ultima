@@ -79,7 +79,7 @@ import "./polymorph-ui.js";   // Form Plate (HUD) + sheet banner — side-effect
 // PC would flash its own walk/attack/hurt sprites.
 const SPRITE_PROP_KEYS = Object.freeze([
   "sprite_idle", "sprite_hurt", "sprite_ko", "sprite_crisis", "sprite_guard",
-  "sprite_attack", "sprite_cast", "sprite_leap", "sprite_fly",
+  "sprite_attack", "sprite_cast", "sprite_casting", "sprite_leap", "sprite_fly",
   "sprite_standard", "sprite_walk",
   "sprite_walk_down", "sprite_stand_down", "sprite_walk_left", "sprite_stand_left",
   "sprite_walk_up_left", "sprite_stand_up_left", "sprite_walk_up", "sprite_stand_up",

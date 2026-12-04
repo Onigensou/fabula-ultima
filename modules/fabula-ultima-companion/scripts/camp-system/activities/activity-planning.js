@@ -204,6 +204,7 @@
             [MODULE_ID]: {
               campRestCharges:  1,
               planningBonus:    bonus,
+              reactionConfig:   globalThis.FUCompanion?.api?.campBuffs?.rules?.planningReactionConfig(bonus) ?? null,
               planningCasterId: actor.id,
             },
           },

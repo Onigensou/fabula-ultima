@@ -344,10 +344,29 @@
     // Players' cameras may report ordinary monsters; keep those out of the log.
     if (!["not-a-villain", "status-never"].includes(decision.reason)) logDecision(app, decision);
 
+    // Never waits on the Fabula Point: the visit cap and "already paid" are about
+    // points. An unmarked Champion is announced once the GM confirms it.
+    if (app.status !== L.STATUS.NEVER && (decision.prompt !== "first" || actor.system?.props?.isVillain === true)) {
+      // An explicit source or Auto-pay is the GM calling them a villain, whatever the status says.
+      announceVillain(app, { confirmed: decision.reason === "auto-pay" || ["event", "cameo", "reveal", "escalate"].includes(app.source) });
+    }
+
     if (decision.action === "pay") return payVillain(app, decision);
     if (decision.action === "ask") return ask(app, decision, state.visit.id);
     debug("ignore", actor.name, decision.reason);
     return { ok: true, decision };
+  }
+
+  // Anything that cares about a villain showing up (camp Curse) listens here. The
+  // listener decides what counts as a Villain; runs on the primary GM only.
+  function announceVillain(app, { confirmed = false } = {}) {
+    const token = app.tokenId ? game.scenes?.get(app.sceneId)?.tokens?.get(app.tokenId) : null;
+    try {
+      Hooks.callAll("fabulaVillainAppeared", {
+        actorId: app.actorId, source: app.source, sceneId: app.sceneId ?? null, tokenId: app.tokenId ?? null,
+        tokenName: token?.name ?? "", inBattle: !!app.inBattle, confirmed,
+      });
+    } catch (e) { console.warn(TAG, "fabulaVillainAppeared listener threw", e); }
   }
 
   async function payVillain(app, decision) {
@@ -391,7 +410,7 @@
   async function applyAnswer(app, decision, answer) {
     debug("answer", app.name, decision.prompt, answer);
     if (decision.prompt === "first") {
-      if (answer === "confirm") { await setStatus(app.actorId, L.STATUS.VILLAIN); return payVillain(app, decision); }
+      if (answer === "confirm") { await setStatus(app.actorId, L.STATUS.VILLAIN); announceVillain(app, { confirmed: true }); return payVillain(app, decision); }
       if (answer === "neutral") await setStatus(app.actorId, L.STATUS.NEUTRAL);
       if (answer === "never") await setStatus(app.actorId, L.STATUS.NEVER);
       return { ok: true, answer };

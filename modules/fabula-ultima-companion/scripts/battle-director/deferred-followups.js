@@ -101,3 +101,19 @@ export function resetFollowUpRegistry() {
 
 // tests
 export function _openCollectorCount() { return _open.size; }
+
+// Targets whose actor carries an effect flagged `damageResolveLast` (Fairy
+// Presence) are written AFTER the action's other targets, so what that creature
+// can still do for an ally does not depend on target order. Stable; returns the
+// same array when nothing is flagged.
+export function resolveLastOrder(rows, actorOf) {
+  if (!Array.isArray(rows) || rows.length < 2) return rows;
+  const last = (r) => {
+    const fx = actorOf(r)?.effects;
+    const list = fx?.contents ?? (fx ? Array.from(fx) : []);
+    return list.some((e) => !e?.disabled && e?.flags?.["fabula-ultima-companion"]?.damageResolveLast === true);
+  };
+  const flags = rows.map(last);
+  if (!flags.includes(true)) return rows;
+  return [...rows.filter((_, i) => !flags[i]), ...rows.filter((_, i) => flags[i])];
+}

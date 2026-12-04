@@ -58,17 +58,17 @@
     standard: {
       title: "The Curse Takes Hold",
       color: "#c0854a",
-      desc:  "A wisp of dark intent coils around your foe. The next Villain you face will suffer a <strong>Basic Debuff</strong> when the conflict begins.",
+      desc:  "A wisp of dark intent coils around your foe. The next Villain that appears before you will suffer a <strong>Basic Debuff</strong>.",
     },
     good: {
       title: "Your Hex Bites Deep",
       color: "#9b2c8a",
-      desc:  "The pins sink true. Your hatred flows through effigy and hex. The next Villain you face will suffer a <strong>Bad Debuff</strong> when the conflict begins.",
+      desc:  "The pins sink true. Your hatred flows through effigy and hex. The next Villain that appears before you will suffer a <strong>Bad Debuff</strong>.",
     },
     perfect: {
       title: "The Doll is Ruined!",
       color: "#cc1a1a",
-      desc:  "Nothing remains of the doll but memory and malice. The next Villain you face will suffer a <strong>Very Bad Debuff</strong> when the conflict begins.",
+      desc:  "Nothing remains of the doll but memory and malice. The next Villain that appears before you will suffer a <strong>Very Bad Debuff</strong>.",
     },
   };
 

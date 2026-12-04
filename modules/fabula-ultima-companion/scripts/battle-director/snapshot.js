@@ -13,6 +13,8 @@ import { classifyActionIntent } from "./skill-intent.js";
 import { weightedActorKey } from "./weighted-rules.js";
 import { tokensGrappledBy, grapplerOf } from "./grappled.js";
 import { wornItem, itemAttackBonuses } from "../shared/equipped-gear.js";
+import { canWieldInArmorSlot } from "../shared/hand-slots.js";
+import { UNARMED_STRIKE_ID, unarmedStrikeItem, unarmedShape, unarmedAttackRules, followsUnarmed, isEmptyHand } from "../shared/unarmed.js";
 
 const FLAG_NS = "fabula-ultima-companion";
 
@@ -213,6 +215,7 @@ export function resolveAttackerWeapon(actor, { which = "main" } = {}) {
 
   const handName = isMain ? props.main_hand : props.off_hand;
   if (!handName) return null;
+  if (isEmptyHand(actor, which)) return null;   // a typed "Unarmed Strike": resolveUnarmedStrike answers
 
   // Resolve the live weapon Item FIRST, by the slot's item ID (shared/equipped-gear.js:
   // id → label → id-with-stale-label). The name props are only a label now: a refine
@@ -341,6 +344,16 @@ export function resolveAttackerWeapon(actor, { which = "main" } = {}) {
   const wtOverride = String(weaponItem?.flags?.[FLAG_NS]?.weaponTypeOverride ?? "").trim();
   if (wtOverride) weaponType = wtOverride;
 
+  // Therion Ripper: always the category (and range) of the wielder's unarmed strikes,
+  // and it benefits from Greater Akromorphosis as one (shared/unarmed.js).
+  let unarmedRules = null;
+  if (followsUnarmed(weaponItem)) {
+    const shape = unarmedShape(actor);
+    weaponType = shape.category.replace(/^./, (c) => c.toUpperCase());
+    range = shape.range;
+    unarmedRules = unarmedAttackRules(actor);
+  }
+
   return Object.freeze({
     hand: which,
     name: String(handName),
@@ -352,7 +365,11 @@ export function resolveAttackerWeapon(actor, { which = "main" } = {}) {
     weaponType,
     // Flying exception (Psychokinesis): does the wielder's kit let THIS weapon's
     // category reach Flying targets in melee? Read by applyAttackRangeGate.
-    canMeleeFlying: attackerCanMeleeFlying(actor, weaponType),
+    canMeleeFlying: attackerCanMeleeFlying(actor, weaponType) || !!unarmedRules?.reachesFlying,
+    // Greater Akromorphosis: the target's DEF counts as its current INS die.
+    ...(unarmedRules?.targetsInsight ? { targetsInsight: true } : {}),
+    // "Can perform Ranged Attacks" (Rocket Punch): Melee or Ranged is picked per swing.
+    ...(weaponItem?.flags?.[FLAG_NS]?.rangeChoice === true ? { rangeChoice: true } : {}),
     imageUrl,
     // Live weapon Item uuid — null when the weapon isn't an embedded Item
     // (on-hit reaction effects simply won't fire then; the basic attack
@@ -393,6 +410,45 @@ export function resolveAttackerWeapon(actor, { which = "main" } = {}) {
     defenseTargetType: actorAttacksTargetMagicDefense(actor)
       ? "mdef"
       : String(weaponItem?.system?.props?.defense_target_type ?? "").trim().toLowerCase(),
+  });
+}
+
+// The unarmed strike in an EMPTY hand (core p.129: "automatically equipped whenever a
+// hand slot is empty"), or null when that hand holds something. Built from the world
+// item, so it is never in the inventory; category and range follow Akromorphosis
+// (shared/unarmed.js). Damage / accuracy buffs on the hand count like a real weapon's.
+export function resolveUnarmedStrike(actor, which = "main") {
+  if (!isEmptyHand(actor, which)) return null;
+  const item = unarmedStrikeItem();
+  const p = item?.system?.props;
+  if (!p) return null;
+  const { category, range } = unarmedShape(actor);
+  const weaponType = category.replace(/^./, (c) => c.toUpperCase());
+  const rules = unarmedAttackRules(actor);
+  const live = itemAttackBonuses(actor, item, which);
+  return Object.freeze({
+    hand: which,
+    unarmed: true,
+    name: String(item.name ?? "Unarmed Strike"),
+    A1: String(p.rolled_atr1 || "DEX").toUpperCase(),
+    A2: String(p.rolled_atr2 || "MIG").toUpperCase(),
+    checkBonus: live?.checkBonus ?? (Number(p.check_bonus ?? 0) || 0),
+    damageBonus: live?.damageBonus ?? (Number(p.damage_bonus ?? 0) || 0),
+    damageType: String(p.type_damage || "Physical"),
+    range,
+    weaponType,
+    canMeleeFlying: attackerCanMeleeFlying(actor, weaponType) || rules.reachesFlying,
+    ...(rules.targetsInsight ? { targetsInsight: true } : {}),
+    imageUrl: item.img ?? null,
+    uuid: `Item.${UNARMED_STRIKE_ID}`,
+    skillTarget: String(p.skill_target ?? "").trim(),
+    // "Automatically equipped in each empty hand slot." is not an effect of the attack.
+    descriptionHtml: "",
+    actionKeywords: String(p.action_keywords ?? ""),
+    weighted: actorGrantedWeaponKeywords(actor).includes("weighted"),
+    defenseTargetType: actorAttacksTargetMagicDefense(actor)
+      ? "mdef"
+      : String(p.defense_target_type ?? "").trim().toLowerCase(),
   });
 }
 
@@ -495,7 +551,7 @@ export function resolvePrimaryAttackWeapon(actor) {
   if (off?.A1) return off;
   const virtuals = resolveVirtualAttacks(actor);
   if (virtuals?.length && virtuals[0]?.A1) return virtuals[0];
-  return null;
+  return resolveUnarmedStrike(actor, "main") ?? resolveUnarmedStrike(actor, "off");
 }
 
 // Does any applied AE grant mixed-Category Two-Weapon Fighting? Declarative seam
@@ -708,6 +764,8 @@ function buildWeaponBundle(actor) {
       weapon: null,
       offWeapon: null,
       canTwoWeaponFight: false,
+      thirdWeapon: null,
+      canTripleAttack: false,
       npcAttackItems: Object.freeze(npcAttackItems),
       virtualAttacks: Object.freeze([]),
     };
@@ -720,6 +778,13 @@ function buildWeaponBundle(actor) {
   try { offWeapon = resolveAttackerWeapon(actor, { which: "off" }); }
   catch (e) { warn("buildWeaponBundle: off resolve threw", e); offWeapon = null; }
 
+  let unarmedMain = null;
+  let unarmedOff = null;
+  try {
+    if (!weapon) unarmedMain = resolveUnarmedStrike(actor, "main");
+    if (!offWeapon) unarmedOff = resolveUnarmedStrike(actor, "off");
+  } catch (e) { warn("buildWeaponBundle: unarmed resolve threw", e); }
+
   let canTwoWeaponFight = false;
   let twoWeaponSolo = false;
   try {
@@ -729,7 +794,13 @@ function buildWeaponBundle(actor) {
     // `twoWeaponSolo` so the picker can present it as "attack twice with one
     // weapon" rather than a confusing "Weapon → Weapon" dual entry.
     const rules = [BASE_TWO_WEAPON_RULE, ...actorTwoWeaponGrants(actor)];
-    const ev = evaluateTwoWeaponRules(weapon, offWeapon, rules);
+    let ev = evaluateTwoWeaponRules(weapon, offWeapon, rules);
+    // Empty hands are weapons too (unarmed strike), so they can pair up. Judged after the
+    // held weapons alone: a lone-weapon grant (Double Arrow) must still see an empty off hand.
+    if (!ev.ok && (!weapon || !offWeapon)) {
+      const armedRules = rules.filter((r) => !r.soloWeapon);
+      ev = evaluateTwoWeaponRules(weapon ?? unarmedMain, offWeapon ?? unarmedOff, armedRules);
+    }
     canTwoWeaponFight = ev.ok;
     twoWeaponSolo = !!ev.solo;
     if (ev.ok && ev.off) offWeapon = ev.off;
@@ -752,7 +823,64 @@ function buildWeaponBundle(actor) {
   try { multiAttack = weapon ? actorMultiAttackGrant(actor, weapon) : null; }
   catch (e) { warn("buildWeaponBundle: multi-attack resolve threw", e); multiAttack = null; }
 
-  return { actorKind: kind, weapon, offWeapon, canTwoWeaponFight, twoWeaponSolo, multiAttack: multiAttack ? Object.freeze(multiAttack) : null, npcAttackItems: Object.freeze([]), virtualAttacks };
+  // Triple Slash: the weapon worn in the ARMOR slot, and whether all three may attack (one
+  // swing each, two-weapon rules). Judged on the worn items' DATA (shared/hand-slots.js).
+  let thirdWeapon = null;
+  let canTripleAttack = false;
+  try {
+    const third = resolveArmorSlotWeapon(actor);
+    if (third && weapon && offWeapon) {
+      canTripleAttack = canWieldInArmorSlot(actor, wornItem(actor, "armorHand"),
+        { main: wornItem(actor, "main"), off: wornItem(actor, "off") });
+    }
+    thirdWeapon = third;
+  } catch (e) { warn("buildWeaponBundle: armor-slot weapon resolve threw", e); thirdWeapon = null; canTripleAttack = false; }
+
+  // The empty hands' strikes, after everything that judges the HELD weapons.
+  weapon = weapon ?? unarmedMain;
+  offWeapon = offWeapon ?? unarmedOff;
+
+  return { actorKind: kind, weapon, offWeapon, canTwoWeaponFight, twoWeaponSolo, thirdWeapon, canTripleAttack, multiAttack: multiAttack ? Object.freeze(multiAttack) : null, npcAttackItems: Object.freeze([]), virtualAttacks };
+}
+
+// The weapon worn in the ARMOR slot (Triple Slash, shared/equipped-gear.js "armorHand"), as a
+// weapon profile like the hands' (resolveAttackerWeapon). Built from the item's own props; the
+// actor-level buffs are the OFF hand's (it is a second off-hand). null when nothing is there.
+export function resolveArmorSlotWeapon(actor) {
+  if (!actor?.items) return null;
+  const item = wornItem(actor, "armorHand");
+  const p = item?.system?.props ?? null;
+  if (!p || String(p.item_type ?? "").toLowerCase() !== "weapon") return null;
+  const A1 = String(p.rolled_atr1 ?? "").toUpperCase().trim();
+  const A2 = String(p.rolled_atr2 ?? "").toUpperCase().trim();
+  if (!A1 || !A2) return null;
+  const live = itemAttackBonuses(actor, item, "off");
+  let damageType = String(p.type_damage ?? "Physical");
+  let weaponType = String(p.category ?? p.weapon_type ?? "");
+  const dtOverride = String(item.flags?.[FLAG_NS]?.damageTypeOverride ?? "").trim();
+  if (dtOverride) damageType = dtOverride;
+  const wtOverride = String(item.flags?.[FLAG_NS]?.weaponTypeOverride ?? "").trim();
+  if (wtOverride) weaponType = wtOverride;
+  return Object.freeze({
+    hand: "armor",
+    name: String(item.name ?? "Weapon"),
+    A1, A2,
+    checkBonus: live?.checkBonus ?? (Number(p.check_bonus ?? 0) || 0),
+    damageBonus: live?.damageBonus ?? (Number(p.damage_bonus ?? 0) || 0),
+    damageType,
+    range: String(p.weapon_range ?? "Melee"),
+    weaponType,
+    canMeleeFlying: attackerCanMeleeFlying(actor, weaponType),
+    imageUrl: item.img ?? null,
+    uuid: item.uuid ?? null,
+    skillTarget: String(p.skill_target ?? "").trim(),
+    descriptionHtml: String(p.description ?? ""),
+    actionKeywords: String(p.action_keywords ?? ""),
+    weighted: actorGrantedWeaponKeywords(actor).includes("weighted"),
+    defenseTargetType: actorAttacksTargetMagicDefense(actor)
+      ? "mdef"
+      : String(p.defense_target_type ?? "").trim().toLowerCase(),
+  });
 }
 
 function snapshotAttributes(actor) {
@@ -969,6 +1097,11 @@ export function getTargetSideForcedInclude(actor) {
         const trimmed = r.trim();
         if (trimmed) ranges.add(trimmed);
       }
+    }
+    // Symbol of Enmity: attacks and offensive spells of any range ("offensive"), only while the bearer is in Crisis.
+    if (ae?.flags?.[FLAG_NS]?.symbol?.key === "enmity" && !ae.disabled) {
+      const cur = Number(actor?.system?.props?.current_hp) || 0;
+      if (cur > 0 && cur <= crisisThreshold(actor)) ranges.add("offensive");
     }
     if (ranges.size) {
       out.push({ aeName: String(ae.name ?? "").trim() || "Must be targeted", ranges });
@@ -1477,6 +1610,35 @@ export function skillTargetIsUpTo(skillTargetText) {
 // pure change-row markers the BD reads itself — no reliance on a CSB template
 // field. Returns Map<label, reason> where reason is the source AE's name (shown
 // as the red rubber-stamp over the disabled menu blade).
+/**
+ * The action tax (Predictable!, Iron Forest): AE change `action_mp_surcharge`, value "<Attack|Guard|Objective|Spell|Skill> <MP>"
+ * (several pairs may share one value, comma-separated). Every applied AE adds; returns Map label → extra MP. Billed at the
+ * RESOLVE debit (state-handlers resolveAction), even on a normally free Attack or Guard; an action the bearer cannot pay
+ * the tax for is blocked (getBlockedActionLabels: the player's menu, the DECLARE backstop and the monster AI).
+ */
+export function actionMpSurcharges(actor) {
+  const out = new Map();
+  const effects = actor?.appliedEffects ? Array.from(actor.appliedEffects) : (actor?.effects?.contents ?? actor?.effects ?? []);
+  for (const ae of effects) {
+    if (ae?.disabled) continue;
+    for (const ch of (ae?.changes ?? [])) {
+      if (ch?.key !== "action_mp_surcharge") continue;
+      for (const part of String(ch.value ?? "").split(",")) {
+        const m = /^\s*([A-Za-z]+)\s+(\d+)\s*$/.exec(part);
+        if (!m) continue;
+        const L = canonActionLabel(m[1]);
+        if (L) out.set(L, (out.get(L) ?? 0) + Number(m[2]));
+      }
+    }
+  }
+  return out;
+}
+/** The tax on one action: kind "Attack" / "Guard" / "Objective" / "Skill" (+ skill_type spell → "Spell"). */
+export function actionMpSurchargeFor(actor, kind, skillType = "") {
+  const label = kind === "Skill" ? (String(skillType).toLowerCase() === "spell" ? "Spell" : "Skill") : kind;
+  return actionMpSurcharges(actor).get(canonActionLabel(label)) ?? 0;
+}
+
 export function getBlockedActionLabels(actor) {
   const out = new Map();
   // Domination State ("Super Armor") — every disable_action /
@@ -1522,6 +1684,13 @@ export function getBlockedActionLabels(actor) {
     for (const [label, intent] of Object.entries(ACTION_LABEL_INTENT)) {
       if (disabledIntents.has(intent)) add(label, disabledIntents.get(intent));
     }
+  }
+
+  // ── The action tax (action_mp_surcharge): "if they can't pay, they must perform a different action" ──
+  const tax = actionMpSurcharges(actor);
+  if (tax.size) {
+    const mp = Number(actor?.system?.props?.current_mp ?? 0) || 0;
+    for (const [label, extra] of tax) if (extra > mp) add(label, `Can't pay ${extra} MP`);
   }
   return out;
 }
@@ -2566,10 +2735,13 @@ export function collectForcedIncludeTargets(eligible, weaponRange, attackerActor
   for (const e of eligible) {
     let reason = null;
     const sameSide = attackerDisp != null && attackerDisp !== 0 && Number(e.disposition) === attackerDisp;
-    if (range && !sameSide) {
+    if (!sameSide) {
       const fi = Array.isArray(e.forcedInclude) ? e.forcedInclude : [];
       for (const b of fi) {
-        const ranges = (Array.isArray(b.ranges) ? b.ranges : []).map(canonRange);
+        const raw = Array.isArray(b.ranges) ? b.ranges : [];
+        if (raw.includes("offensive") && (kind === "attack" || kind === "spell")) { reason = b.aeName; break; }
+        if (!range) continue;
+        const ranges = raw.filter((r) => r !== "offensive").map(canonRange);
         if (ranges.includes("any") || ranges.includes(range)) { reason = b.aeName; break; }
       }
     }

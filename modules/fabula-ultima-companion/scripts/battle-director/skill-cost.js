@@ -21,6 +21,7 @@
 // token) so a malformed legacy spec doesn't brick the picker.
 
 import { log, warn } from "./logger.js";
+import { bearsSymbol, inBattle } from "./symbols.js";
 import { mayExceedMax } from "./resources.js";
 
 // Canonical resource keys (match the schema doc's `grant_resource` values
@@ -188,6 +189,7 @@ export function checkAffordable(actor, costMap) {
   const missing = [];
   for (const [resource, need] of costMap) {
     const has = readCurrent(actor, resource) ?? 0;
+    if (resource === "ip" && bearsSymbol(actor, "creation") && inBattle()) continue;   // Symbol of Creation can pay it
     if (has < need) {
       missing.push({
         resource,

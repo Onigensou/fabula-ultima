@@ -8,9 +8,124 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "lt71VNnggxrNnB1Z",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796277639033,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.spell_mimic_mig_wlp",
+          "mode": 5,
+          "priority": 20,
+          "value": "1"
+        }
+      ],
+      "description": "",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "lt71VNnggxrNnB1Z",
+          "originalParentId": "X8nWZK2iCZwZQ2dH",
+          "originalUuid": "Item.X8nWZK2iCZwZQ2dH.ActiveEffect.lt71VNnggxrNnB1Z"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/tingle.png",
+      "name": "Spell Mimic: MIG + WLP",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    },
+    {
+      "_id": "qH7gnXJw7jpD8NXg",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796277639033,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.spell_mimic_ins_wlp",
+          "mode": 5,
+          "priority": 20,
+          "value": "1"
+        }
+      ],
+      "description": "",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "qH7gnXJw7jpD8NXg",
+          "originalParentId": "X8nWZK2iCZwZQ2dH",
+          "originalUuid": "Item.X8nWZK2iCZwZQ2dH.ActiveEffect.qH7gnXJw7jpD8NXg"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/tingle.png",
+      "name": "Spell Mimic: INS + WLP",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "bookText": "<p>When you see a creature belonging to the <strong>beast, monster</strong> or <strong>plant</strong> Species cast a spell, you may immediately choose to learn that spell as a Chimerist spell of your own: if you do, record the <strong>Species</strong> of the creature you learned it from.</p><p> When you first acquire this Skill, choose <strong>【INS + WLP】</strong>or<strong>【MIG + WLP】</strong>. From now on, your offensive (⚡) Chimerist spells will use the chosen Attributes for the Magic Check, regardless of the Attributes used by the creature you learned the spell from.</p><p> You may have <strong>up to 【SL + 2】 different Chimerist spells</strong> memorized this way. If you want to memorize a new Chimerist spell but are already at your limit, you must forget one of your old spells and replace it with the new spell.</p>"
     }
   },
   "folder": "aTaylB4Xgk03yr9M",
@@ -28,7 +143,7 @@
       "class": "Chimerist",
       "cost": "",
       "damage_bonus": "0",
-      "description": "<p>When you see a creature belonging to the <strong>beast, monster</strong> or <strong>plant</strong> Species cast a spell, you may immediately choose to learn that spell as a Chimerist spell of your own: if you do, record the <strong>Species</strong> of the creature you learned it from.</p><p> When you first acquire this Skill, choose <strong>【INS + WLP】</strong>or<strong>【MIG + WLP】</strong>. From now on, your offensive (⚡) Chimerist spells will use the chosen Attributes for the Magic Check, regardless of the Attributes used by the creature you learned the spell from.</p><p> You may have <strong>up to 【SL + 2】 different Chimerist spells</strong> memorized this way. If you want to memorize a new Chimerist spell but are already at your limit, you must forget one of your old spells and replace it with the new spell.</p>",
+      "description": "<p>When you see a <strong>Beast</strong>, <strong>Monster</strong> or <strong>Plant</strong> cast a spell, you may roll <strong>【INS + WLP】</strong> to learn it as a Chimerist spell: DL 10, or 13 / 16 / 19 if the creature is 1 / 10 / 20+ levels above you. On a failure, or if you skip it, the spell is Seen; try again at your next rest, or the next time you see it cast.</p><p>When you first gain this Skill, choose <strong>【INS + WLP】</strong> or <strong>【MIG + WLP】</strong>. Your offensive (⚡) Chimerist spells use it for the Magic Check.</p><p>A learned spell keeps its name, element, targets and one status, but its MP and damage follow its tier. <strong>Lesser</strong>: 5 MP, <strong>【HR + 10】</strong>. <strong>Standard</strong>: 10 MP, <strong>【HR + 15】</strong>, or 10 × T MP for up to three. <strong>Greater</strong>: 20 MP, <strong>【HR + 25】</strong>, or 30 × T MP and <strong>【HR + 35】</strong> for up to three. <strong>Ultimate</strong>: 40 MP, every enemy, <strong>【HR + 20】</strong>. <strong>Curse</strong>: 10 MP, the status only. Statuses on damage spells land at most 50% of the time; Petrify, Paralyzed, Charmed, Sleep, Zombie, Turbulence and statuses on every-enemy spells, at most 25%.</p><p>You may memorize up to <strong>【SL + 2】</strong> Chimerist spells, and an Ultimate spell takes 2 slots. When full, forget one to learn a new one. If you lose a level of this Skill, choose which spells to put aside; they return when you have room.</p>",
       "duration": "",
       "heroic_requirement": "",
       "implementation_note": "Narrative + authoring convention. Learning a spell is a GM/story event (cap: SL + 2 memorised). Author each learned spell as its own Spell doc on the Chimerist (class Chimerist, skill_type Spell; offensive spells use the chosen INS+WLP or MIG+WLP in rolled_atr1/rolled_atr2) and record the source Species in skill_tags as two tags: 'chimerist' plus the species word ('chimerist beast' / 'chimerist monster' / 'chimerist plant'). Pathogenesis reads those tags.",

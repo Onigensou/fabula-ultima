@@ -5,7 +5,8 @@
 // the party can come back to), so an Event / Story / Door tile that teleports
 // somewhere reads as "a location" without its own art.
 //
-//   Normal view       pin + "LOCATION"
+//   Normal view       pin + the place name once visited, "LOCATION" before
+//   World map         pin + "LOCATION" (names would cover the ✓ Cleared stamps)
 //   Helper (walkable) pin + the place name once visited, "????" before
 //   Scan (every tile) pin + the place name once visited, "????" before
 //
@@ -85,7 +86,8 @@
     if (DP.Fog?.isHiddenPassage?.(tileId)) return null;
     if (!near && DP.Fog?.isConcealed?.(tileId)) return null;
 
-    const named = !!DP.ScanMode?.active || (!!DP.HelperMode?.enabled && !!rt?.neighborIds?.has?.(tileId));
+    const named = !!DP.ScanMode?.active || (!!DP.HelperMode?.enabled && !!rt?.neighborIds?.has?.(tileId))
+      || (visited && !DP.isWorldMap?.(scene));
     const name = placeName(scene, tileDoc);
     return { visited, name, named, label: !named ? "LOCATION" : (visited ? name : "????") };
   }

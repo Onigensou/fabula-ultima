@@ -8,13 +8,545 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "SymAeForbid00001",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004537552,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer takes the <strong>Attack</strong> action, they first lose HP and MP.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeForbid00001",
+          "originalParentId": "0Doec27Z57up2Qad",
+          "originalUuid": "Item.0Doec27Z57up2Qad.ActiveEffect.SymAeForbid00001"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "chain_steps": "sy_fb_fx, sy_fb_hp, sy_fb_mp",
+                "effect_kind": "chain",
+                "effect_label": "sy_fb"
+              },
+              "1": {
+                "action_ref": "Item.SymbolistFx00001#forbiddance",
+                "effect_kind": "play_animation",
+                "effect_label": "sy_fb_fx",
+                "target_ref": "self"
+              },
+              "2": {
+                "consume_amount": "5 + 5 * (CHAR_LEVEL >= 20) + 10 * (CHAR_LEVEL >= 40)",
+                "consume_resource": "hp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_fb_hp",
+                "on_empty": "drain",
+                "target_ref": "self"
+              },
+              "3": {
+                "consume_amount": "5 + 5 * (CHAR_LEVEL >= 20) + 10 * (CHAR_LEVEL >= 40)",
+                "consume_resource": "mp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_fb_mp",
+                "on_empty": "drain",
+                "target_ref": "self"
+              }
+            },
+            "name": "Symbol of Forbiddance (Attack)",
+            "reaction_config_table": {
+              "0": {
+                "reaction_action_kind": "Attack",
+                "reaction_effect_ref": "sy_fb",
+                "reaction_passive_mode": "force",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_performs_action"
+              }
+            }
+          },
+          "symbol": {
+            "chip": "⚔️",
+            "choice": "Attack",
+            "code": 201,
+            "key": "forbiddance"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_forbiddance.png",
+      "name": "Symbol of Forbiddance (Attack)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-forbiddance"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeForbid00002",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004537581,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer takes the <strong>Guard</strong> action, they first lose HP and MP.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeForbid00002",
+          "originalParentId": "0Doec27Z57up2Qad",
+          "originalUuid": "Item.0Doec27Z57up2Qad.ActiveEffect.SymAeForbid00002"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "chain_steps": "sy_fb_fx, sy_fb_hp, sy_fb_mp",
+                "effect_kind": "chain",
+                "effect_label": "sy_fb"
+              },
+              "1": {
+                "action_ref": "Item.SymbolistFx00001#forbiddance",
+                "effect_kind": "play_animation",
+                "effect_label": "sy_fb_fx",
+                "target_ref": "self"
+              },
+              "2": {
+                "consume_amount": "5 + 5 * (CHAR_LEVEL >= 20) + 10 * (CHAR_LEVEL >= 40)",
+                "consume_resource": "hp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_fb_hp",
+                "on_empty": "drain",
+                "target_ref": "self"
+              },
+              "3": {
+                "consume_amount": "5 + 5 * (CHAR_LEVEL >= 20) + 10 * (CHAR_LEVEL >= 40)",
+                "consume_resource": "mp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_fb_mp",
+                "on_empty": "drain",
+                "target_ref": "self"
+              }
+            },
+            "name": "Symbol of Forbiddance (Guard)",
+            "reaction_config_table": {
+              "0": {
+                "reaction_action_kind": "Guard",
+                "reaction_effect_ref": "sy_fb",
+                "reaction_passive_mode": "force",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_performs_action"
+              }
+            }
+          },
+          "symbol": {
+            "chip": "🛡️",
+            "choice": "Guard",
+            "code": 202,
+            "key": "forbiddance"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_forbiddance.png",
+      "name": "Symbol of Forbiddance (Guard)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-forbiddance"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeForbid00003",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004537618,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer takes the <strong>Objective</strong> action, they first lose HP and MP.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeForbid00003",
+          "originalParentId": "0Doec27Z57up2Qad",
+          "originalUuid": "Item.0Doec27Z57up2Qad.ActiveEffect.SymAeForbid00003"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "chain_steps": "sy_fb_fx, sy_fb_hp, sy_fb_mp",
+                "effect_kind": "chain",
+                "effect_label": "sy_fb"
+              },
+              "1": {
+                "action_ref": "Item.SymbolistFx00001#forbiddance",
+                "effect_kind": "play_animation",
+                "effect_label": "sy_fb_fx",
+                "target_ref": "self"
+              },
+              "2": {
+                "consume_amount": "5 + 5 * (CHAR_LEVEL >= 20) + 10 * (CHAR_LEVEL >= 40)",
+                "consume_resource": "hp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_fb_hp",
+                "on_empty": "drain",
+                "target_ref": "self"
+              },
+              "3": {
+                "consume_amount": "5 + 5 * (CHAR_LEVEL >= 20) + 10 * (CHAR_LEVEL >= 40)",
+                "consume_resource": "mp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_fb_mp",
+                "on_empty": "drain",
+                "target_ref": "self"
+              }
+            },
+            "name": "Symbol of Forbiddance (Objective)",
+            "reaction_config_table": {
+              "0": {
+                "reaction_action_kind": "Objective",
+                "reaction_effect_ref": "sy_fb",
+                "reaction_passive_mode": "force",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_performs_action"
+              }
+            }
+          },
+          "symbol": {
+            "chip": "❗",
+            "choice": "Objective",
+            "code": 203,
+            "key": "forbiddance"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_forbiddance.png",
+      "name": "Symbol of Forbiddance (Objective)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-forbiddance"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeForbid00004",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004537630,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer takes the <strong>Spell</strong> action, they first lose HP and MP.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeForbid00004",
+          "originalParentId": "0Doec27Z57up2Qad",
+          "originalUuid": "Item.0Doec27Z57up2Qad.ActiveEffect.SymAeForbid00004"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "chain_steps": "sy_fb_fx, sy_fb_hp, sy_fb_mp",
+                "effect_kind": "chain",
+                "effect_label": "sy_fb"
+              },
+              "1": {
+                "action_ref": "Item.SymbolistFx00001#forbiddance",
+                "effect_kind": "play_animation",
+                "effect_label": "sy_fb_fx",
+                "target_ref": "self"
+              },
+              "2": {
+                "consume_amount": "5 + 5 * (CHAR_LEVEL >= 20) + 10 * (CHAR_LEVEL >= 40)",
+                "consume_resource": "hp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_fb_hp",
+                "on_empty": "drain",
+                "target_ref": "self"
+              },
+              "3": {
+                "consume_amount": "5 + 5 * (CHAR_LEVEL >= 20) + 10 * (CHAR_LEVEL >= 40)",
+                "consume_resource": "mp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_fb_mp",
+                "on_empty": "drain",
+                "target_ref": "self"
+              }
+            },
+            "name": "Symbol of Forbiddance (Spell)",
+            "reaction_config_table": {
+              "0": {
+                "condition_formula": "ACTION_IS_SPELL == 1",
+                "reaction_effect_ref": "sy_fb",
+                "reaction_passive_mode": "force",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_performs_action"
+              }
+            }
+          },
+          "symbol": {
+            "chip": "📕",
+            "choice": "Spell",
+            "code": 204,
+            "key": "forbiddance"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_forbiddance.png",
+      "name": "Symbol of Forbiddance (Spell)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-forbiddance"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeForbid00005",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004537643,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>When the bearer takes the <strong>Skill</strong> action, they first lose HP and MP.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeForbid00005",
+          "originalParentId": "0Doec27Z57up2Qad",
+          "originalUuid": "Item.0Doec27Z57up2Qad.ActiveEffect.SymAeForbid00005"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "chain_steps": "sy_fb_fx, sy_fb_hp, sy_fb_mp",
+                "effect_kind": "chain",
+                "effect_label": "sy_fb"
+              },
+              "1": {
+                "action_ref": "Item.SymbolistFx00001#forbiddance",
+                "effect_kind": "play_animation",
+                "effect_label": "sy_fb_fx",
+                "target_ref": "self"
+              },
+              "2": {
+                "consume_amount": "5 + 5 * (CHAR_LEVEL >= 20) + 10 * (CHAR_LEVEL >= 40)",
+                "consume_resource": "hp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_fb_hp",
+                "on_empty": "drain",
+                "target_ref": "self"
+              },
+              "3": {
+                "consume_amount": "5 + 5 * (CHAR_LEVEL >= 20) + 10 * (CHAR_LEVEL >= 40)",
+                "consume_resource": "mp",
+                "effect_kind": "consume_resource",
+                "effect_label": "sy_fb_mp",
+                "on_empty": "drain",
+                "target_ref": "self"
+              }
+            },
+            "name": "Symbol of Forbiddance (Skill)",
+            "reaction_config_table": {
+              "0": {
+                "condition_formula": "ACTION_IS_SKILL == 1 && SKILL_HAS_TAG_INVENTORY == 0",
+                "reaction_effect_ref": "sy_fb",
+                "reaction_passive_mode": "force",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_performs_action"
+              }
+            }
+          },
+          "symbol": {
+            "chip": "💥",
+            "choice": "Skill",
+            "code": 205,
+            "key": "forbiddance"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_forbiddance.png",
+      "name": "Symbol of Forbiddance (Skill)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-forbiddance"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
     }
   },
   "folder": "5UrrA7j0xrzcXLZu",
-  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_forbiddance.png",
   "name": "Symbol of Forbiddance",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
@@ -39,7 +571,7 @@
       "heroic_requirement": "",
       "id": "0Doec27Z57up2Qad",
       "ignore_hr": false,
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_forbiddance.png",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -58,6 +590,7 @@
       "skill_animation_mode": "default",
       "skill_information": "",
       "skill_range": "Range",
+      "skill_tags": "symbol",
       "skill_target": "One creature",
       "skill_type": "Active",
       "type_damage": "",

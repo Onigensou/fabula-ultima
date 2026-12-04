@@ -381,6 +381,75 @@
       "type": "base"
     },
     {
+      "_id": "p8c6EgT75LzlcAho",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004533824,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>This creature cannot be targeted by Melee attacks</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": 298800,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "isPredefined": true,
+          "originalId": "p8c6EgT75LzlcAho",
+          "originalParentId": "dafTLBUscCDNgq8H",
+          "originalUuid": "Actor.dafTLBUscCDNgq8H.ActiveEffect.p8c6EgT75LzlcAho"
+        },
+        "dfreds-convenient-effects": {
+          "ceEffectId": "ce-flying",
+          "isBackup": false,
+          "isConvenient": true,
+          "isDynamic": false,
+          "isTemporary": false,
+          "isViewable": true
+        },
+        "fabula-ultima-companion": {
+          "derivedStatus": {
+            "byRules": [
+              "icarus-wing-flight"
+            ],
+            "forStatus": "Flying"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/summon_garuda_II.png",
+      "name": "Flying",
+      "origin": "Item.XVOWOq9oUmEECGrU.ActiveEffect.wWX3DvOWaeMB6Uji",
+      "sort": 0,
+      "statuses": [
+        "CVxHWmDb0gQsob1q"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
       "_id": "XFgth82Zg6VdUG30",
       "_stats": {
         "compendiumSource": null,
@@ -2878,7 +2947,14 @@
               "originalParentId": "2rMxW49Y5ZoD5jiY",
               "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.2rMxW49Y5ZoD5jiY.ActiveEffect.Z4n4fsHHfLGvldLf"
             },
-            "fabula-ultima-companion": {},
+            "fabula-ultima-companion": {
+              "deriveStatus": {
+                "grant": "Flying",
+                "requireEquipped": true,
+                "ruleKey": "icarus-wing-flight",
+                "when": "AE_COUNT_CRISIS == 0 && AE_COUNT_ICARUS_GROUNDED == 0"
+              }
+            },
             "statuscounter": {
               "config": {
                 "multiplyEffect": true,
@@ -2969,7 +3045,7 @@
           "damage_bonus": "0",
           "demiHuman_ef": "100",
           "demon_ef": "100",
-          "description": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>, You loses this effect when you take&nbsp;<a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a>&nbsp;damage</p></li></ul>",
+          "description": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p></li></ul>",
           "dragon_ef": "100",
           "elemental_ef": "100",
           "enforcer_ef": "100",
@@ -3004,7 +3080,7 @@
               "id": "${item.id}",
               "name": "Icarus Wing (gear skill)",
               "skill_cost": "",
-              "skill_description": "<p>Gain <strong>Flying</strong>. You lose this effect when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage.</p>",
+              "skill_description": "<p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p>",
               "skill_maxLevel": "",
               "uuid": "Actor.dafTLBUscCDNgq8H.Item.ukD53QXnKt78M3rv"
             }
@@ -3021,7 +3097,7 @@
             "ukD53QXnKt78M3rv": {
               "id": "${item.id}",
               "name": "Icarus Wing (gear skill)",
-              "related_item_description": "<p>Gain <strong>Flying</strong>. You lose this effect when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage.</p>",
+              "related_item_description": "<p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p>",
               "uuid": "Actor.dafTLBUscCDNgq8H.Item.ukD53QXnKt78M3rv"
             }
           },
@@ -7051,13 +7127,38 @@
       "system": {
         "container": null,
         "props": {
+          "action_command": "spell",
           "check_bonus": "0",
           "class": "Spiritist",
           "cost": "40 MP",
           "damage_bonus": "0",
           "description": "<p>You rekindle the flames of courage and hope within a defeated hero.</p><p><strong>Choose</strong> a Player Character who <strong>surrendered</strong> but is still present on the scene:</p><ul><li><p>That Player Character immediately regains consciousness and recovers an amount of Hit Points equal to their <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a> score.</p></li></ul><p> Note that this spell will not undo the <strong>consequences</strong> of the character's surrender and is of no use if the character left the scene as part of their surrender — such as if they were captured and dragged away, or if they were trapped in a parallel dimension, and so on.</p><p>A Player Character may only be affected by this spell once per scene; if a character is brought back into the conflict by this spell and is subsequently reduced to 0 Hit Points again, they must <strong>sacrifice</strong> themselves or <strong>surrender</strong> as per the normal rules <em>(including a new consequence and 2 more Fabula Points if they surrender)</em></p>",
           "duration": "Instantaneous",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "hope_fx, hope_revive",
+              "effect_kind": "chain",
+              "effect_label": "hope_use"
+            },
+            "1": {
+              "$deleted": false,
+              "action_ref": "Item.FxShared0Revive1",
+              "effect_kind": "play_animation",
+              "effect_label": "hope_fx",
+              "target_ref": "action_targets"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "set_resource",
+              "effect_label": "hope_revive",
+              "grant_amount": "floor(MAX_HP / 2)",
+              "grant_resource": "hp",
+              "target_ref": "action_targets"
+            }
+          },
           "heroic_requirement": "You must have mastered the Spiritist Class.",
+          "implementation_note": "Automated: choose a defeated ally on the battlefield (not a summon); they get back up with HP equal to their Crisis score (half their maximum HP).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -7065,12 +7166,14 @@
           "level": 1,
           "max_level": "1",
           "name": "Hope",
+          "on_activate_effect_ref": "hope_use",
           "optional_params": {},
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
-          "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_target": "One KO Ally",
+          "skill_type": "Spell",
+          "target_eligibility": "IS_SUMMON == 0",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -7544,7 +7647,7 @@
           "damage_bonus": "0",
           "demiHuman_ef": "100",
           "demon_ef": "100",
-          "description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+          "description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: has <strong>【20 + ½ your level】</strong> HP and <strong>Elusive</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP %.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
           "dragon_ef": "100",
           "effect_table": {},
           "elemental_ef": "100",
@@ -7589,7 +7692,7 @@
           "reptilian_ef": "100",
           "rolled_atr1": "DEX",
           "rolled_atr2": "DEX",
-          "set_description": "<p><strong>【Set Bonus】</strong></p><p><strong>2 Piece</strong></p><ul><li><p>At the start of each conflict, gain <strong>2</strong> <strong>Moondew</strong>. When you cast a healing spell, you may spend 1 <strong>Moondew</strong>: it costs no MP.</p></li></ul><p><strong>3 Piece</strong></p><ul><li><p>Once per scene, when an ally would fall to 0 HP, <strong>Fairy</strong> takes the blow instead. The ally is left at 1 HP, and every ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
+          "set_description": "<p><strong>【Set Bonus】</strong></p><p><strong>2 Piece</strong></p><ul><li><p>At the start of each conflict, gain <strong>2</strong> <strong>Moondew</strong>. When you cast a healing spell, you may spend 1 <strong>Moondew</strong>: it costs no MP.</p></li></ul><p><strong>3 Piece</strong></p><ul><li><p>Once per scene, when a party member would fall to 0 HP, <strong>Fairy</strong> takes the blow instead, even if the same attack fells it. The target is left at 1 HP, and every non-Undead ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
           "set_name": "Fey Wanderer",
           "soldier_ef": "100",
           "spirit_ef": "100",
@@ -7877,7 +7980,7 @@
           "reptilian_ef": "100",
           "rolled_atr1": "WLP",
           "rolled_atr2": "WLP",
-          "set_description": "<p><strong>【Set Bonus】</strong></p><p><strong>2 Piece</strong></p><ul><li><p>At the start of each conflict, gain <strong>2</strong> <strong>Moondew</strong>. When you cast a healing spell, you may spend 1 <strong>Moondew</strong>: it costs no MP.</p></li></ul><p><strong>3 Piece</strong></p><ul><li><p>Once per scene, when an ally would fall to 0 HP, <strong>Fairy</strong> takes the blow instead. The ally is left at 1 HP, and every ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
+          "set_description": "<p><strong>【Set Bonus】</strong></p><p><strong>2 Piece</strong></p><ul><li><p>At the start of each conflict, gain <strong>2</strong> <strong>Moondew</strong>. When you cast a healing spell, you may spend 1 <strong>Moondew</strong>: it costs no MP.</p></li></ul><p><strong>3 Piece</strong></p><ul><li><p>Once per scene, when a party member would fall to 0 HP, <strong>Fairy</strong> takes the blow instead, even if the same attack fells it. The target is left at 1 HP, and every non-Undead ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
           "set_name": "Fey Wanderer",
           "skill_tags": "",
           "skill_target": "One Enemy",
@@ -8996,7 +9099,7 @@
         "container": "HWVI41QlYyWeBInn",
         "props": {
           "cost": "",
-          "description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+          "description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: has <strong>【20 + ½ your level】</strong> HP and <strong>Elusive</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP %.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
           "effect_table": {
             "0": {
               "effect_kind": "summon",
@@ -9006,7 +9109,7 @@
               "summon_count": "1",
               "summon_kind": "companion",
               "summon_max": "1",
-              "summon_overrides": "{\"max_hp\":\"5 + CHAR_LEVEL\",\"current_hp\":\"5 + CHAR_LEVEL\"}",
+              "summon_overrides": "{\"max_hp\":\"20 + floor(CHAR_LEVEL / 2)\",\"current_hp\":\"20 + floor(CHAR_LEVEL / 2)\"}",
               "summon_turns_per_round": "0"
             }
           },
@@ -9031,7 +9134,7 @@
               "reaction_trigger": "conflict_start"
             }
           },
-          "skill_description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+          "skill_description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: has <strong>【20 + ½ your level】</strong> HP and <strong>Elusive</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP %.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
           "skill_target": "Self",
           "skill_type": "Passive",
           "type_damage": "",
@@ -10898,7 +11001,7 @@
           "weapon_range": "Melee"
         },
         "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": null,
+        "templateSystemUniqueVersion": 3202566307,
         "unique": false
       },
       "type": "equippableItem"
@@ -14699,10 +14802,11 @@
       "system": {
         "container": "7S9f0RR7IfYa0lIv",
         "props": {
-          "description": "<p>Gain <strong>Flying</strong>. You lose this effect when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage.</p>",
+          "description": "<p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p>",
           "details_roller": "Show",
           "effect_table": {
             "0": {
+              "$deleted": true,
               "ae_duplicate_mode": "replace_same_status",
               "ae_template_ref": "Actor.dafTLBUscCDNgq8H.Item.ukD53QXnKt78M3rv.ActiveEffect.FVzEH0xxemz43l6e",
               "effect_kind": "apply_ae",
@@ -14710,6 +14814,7 @@
               "target_ref": "self"
             },
             "1": {
+              "$deleted": true,
               "count": "all",
               "effect_kind": "remove_tagged_ae",
               "effect_label": "gs_drop",
@@ -14717,7 +14822,7 @@
               "target_ref": "self"
             },
             "2": {
-              "chain_steps": "gs_drop,gs_mark",
+              "chain_steps": "gs_mark",
               "effect_kind": "chain",
               "effect_label": "gs_spend"
             },
@@ -14734,6 +14839,7 @@
           "name": "Icarus Wing (gear skill)",
           "reaction_config_table": {
             "0": {
+              "$deleted": true,
               "condition_formula": "HAS_STATUS_ICARUS_GROUNDED == 0",
               "reaction_effect_ref": "gs_grant",
               "reaction_passive_mode": "force",
@@ -14742,6 +14848,7 @@
               "reaction_trigger": "conflict_start"
             },
             "1": {
+              "$deleted": true,
               "condition_formula": "HAS_STATUS_ICARUS_GROUNDED == 0",
               "reaction_effect_ref": "gs_grant",
               "reaction_passive_mode": "force",
@@ -14750,6 +14857,7 @@
               "reaction_trigger": "creature_equips_item"
             },
             "2": {
+              "$deleted": true,
               "reaction_effect_ref": "gs_drop",
               "reaction_passive_mode": "force",
               "reaction_passive_target": "self",
@@ -15464,7 +15572,7 @@
               "menu_dynamic_source": "arcanum",
               "menu_subtitle": "Choose an Arcanum",
               "menu_title": "Bind and Summon",
-              "summon_cost_formula": "30"
+              "summon_cost_formula": "30 - HAS_STATUS_CRISIS * SL_EMERGENCY_ARCANUM * 5"
             }
           },
           "heroic_requirement": "",
@@ -17146,7 +17254,7 @@
   "system": {
     "activeConditionalModifierGroups": [],
     "props": {
-      "accessory2_details": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>, You loses this effect when you take&nbsp;<a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a>&nbsp;damage</p></li></ul>",
+      "accessory2_details": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p></li></ul>",
       "accessory2_name": "Icarus Wing",
       "accessory_details": "<ul><li>You <strong>Absorb</strong> <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage but have <strong>Vulnerability</strong> to <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> damage.</li></ul>",
       "accessory_name": "Ring of Magma",
@@ -17164,7 +17272,7 @@
       "anomaly_status": 0,
       "arcane_ef": "100",
       "arcanism": false,
-      "armor_details": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+      "armor_details": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
       "armor_mod": "1",
       "armor_name": "+5 Glimmerwing Robe",
       "backstory": "<p>เด็กสาวธรรมดาที่ถูกลักพาตัวไปโดยองค์กรชั่วร้ายซึ่งได้ทำการทดลองหวังว่าจะให้เธอได้กลายเป็นร่างทรงของเทพีแห่งราตรี แต่การทดลองถูกขัดขวางลงในขั้นตอนสุดท้ายโดยกลุ่มคนที่บุกมาช่วยทำให้การเป็นภาชนะไม่สมบูรณ์ ชิ้นส่วนของเทพีแห่งราตรี Frenio ติดอยู่ในร่าง Hina กลายเป็นคนสองบุคลิก หลังจากเหตุการณ์นั้นมาก็เริ่มมีอาการมองเห็นทางแยกของอนาคตเป็นพักๆ จึงใช้มันออกเดินทางช่วยเหลือผู้คน รวมไปถึงหาวิธีการแยกเทพีแห่งราตรีออกจากตัวเองด้วย</p>",
@@ -17179,7 +17287,7 @@
       "bond_2": "Blanche",
       "bond_3": "Zarg",
       "bond_4": "Keren",
-      "bond_5": "King Gourger",
+      "bond_5": "King Gorger",
       "bond_6": "Deva",
       "bond_temp": "Wandering Flame",
       "bonus_defense": 0,
@@ -17918,7 +18026,7 @@
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.GLE6h2EmyLBSYgRX"
         },
         "HWVI41QlYyWeBInn": {
-          "armor_description": "<p><ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul></p>",
+          "armor_description": "<p><ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul></p>",
           "armor_martial": "",
           "id": "${item.id}",
           "name": "+5 Glimmerwing Robe",

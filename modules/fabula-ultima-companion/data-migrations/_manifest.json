@@ -937,6 +937,78 @@
     {
       "key": "2026-11-29-symbolist-wave1",
       "path": "data-migrations/2026-11-29-symbolist-wave1.js"
+    },
+    {
+      "key": "2026-11-29-symbolist-wave2",
+      "path": "data-migrations/2026-11-29-symbolist-wave2.js"
+    },
+    {
+      "key": "2026-11-29-symbolist-wave3",
+      "path": "data-migrations/2026-11-29-symbolist-wave3.js"
+    },
+    {
+      "key": "2026-11-30-fey-wanderer-update",
+      "path": "data-migrations/2026-11-30-fey-wanderer-update.js"
+    },
+    {
+      "key": "2026-12-01-fey-wanderer-tuning",
+      "path": "data-migrations/2026-12-01-fey-wanderer-tuning.js"
+    },
+    {
+      "key": "2026-12-01-cast-x-system",
+      "path": "data-migrations/2026-12-01-cast-x-system.js"
+    },
+    {
+      "key": "2026-12-02-attack-takeovers",
+      "path": "data-migrations/2026-12-02-attack-takeovers.js"
+    },
+    {
+      "key": "2026-12-02-class-anim-sync",
+      "path": "data-migrations/2026-12-02-class-anim-sync.js"
+    },
+    {
+      "key": "2026-12-02-core-wave2",
+      "path": "data-migrations/2026-12-02-core-wave2.js"
+    },
+    {
+      "key": "2026-12-03-core-wave3",
+      "path": "data-migrations/2026-12-03-core-wave3.js"
+    },
+    {
+      "key": "2026-12-03-hope-companion",
+      "path": "data-migrations/2026-12-03-hope-companion.js"
+    },
+    {
+      "key": "2026-12-03-npc-weapon-category",
+      "path": "data-migrations/2026-12-03-npc-weapon-category.js"
+    },
+    {
+      "key": "2026-12-03-chimerist-mimic",
+      "path": "data-migrations/2026-12-03-chimerist-mimic.js"
+    },
+    {
+      "key": "2026-12-03-chimerist-anims",
+      "path": "data-migrations/2026-12-03-chimerist-anims.js"
+    },
+    {
+      "key": "2026-12-03-chimerist-w4",
+      "path": "data-migrations/2026-12-03-chimerist-w4.js"
+    },
+    {
+      "key": "2026-12-04-deva-pressure",
+      "path": "data-migrations/2026-12-04-deva-pressure.js"
+    },
+    {
+      "key": "2026-12-04-deva-overdrive",
+      "path": "data-migrations/2026-12-04-deva-overdrive.js"
+    },
+    {
+      "key": "2026-12-04-deva-essence",
+      "path": "data-migrations/2026-12-04-deva-essence.js"
+    },
+    {
+      "key": "2026-12-04-deva-fury-finisher",
+      "path": "data-migrations/2026-12-04-deva-fury-finisher.js"
     }
   ]
 }

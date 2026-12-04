@@ -8,6 +8,7 @@
 //   cast    once                              (a spell's animation starts)
 //   stunned held                              (Stunned: the hurt art, played once and
 //                                              frozen on its last frame while it lasts)
+//   casting loop                              (a Cast in progress, cast-x.js; only with its own art)
 //   guard   loop                              (Guard effect)
 //   state   loop                              (an effect that carries its own art)
 //   crisis  loop                              (Crisis marker)
@@ -19,7 +20,7 @@
 
 //   leap    held                              (crouched to spring — a cinematic's take-off)
 //   fly     held                              (airborne — a cinematic's hover / climb / descent)
-export const POSES = ["idle", "hurt", "ko", "stunned", "crisis", "guard", "attack", "cast", "leap", "fly"];
+export const POSES = ["idle", "hurt", "ko", "stunned", "crisis", "guard", "attack", "cast", "casting", "leap", "fly"];
 
 // Poses that play once and then hand back to the lasting pose.
 export const ONE_SHOT = new Set(["hurt", "attack", "cast"]);
@@ -28,7 +29,7 @@ export const ONE_SHOT = new Set(["hurt", "attack", "cast"]);
 // (oni.timeline) and are also valid held poses for the pose system.
 export const HOLD = new Set(["ko", "stunned", "leap", "fly"]);
 // Poses that loop for as long as they are shown.
-export const LOOPING = new Set(["crisis", "guard", "state"]);
+export const LOOPING = new Set(["crisis", "guard", "state", "casting"]);
 
 // Art fallback chain, tried left to right; "idle" = the token's own image.
 export const FALLBACK = {
@@ -39,6 +40,7 @@ export const FALLBACK = {
   guard: ["guard", "idle"],
   attack: ["attack", "idle"],
   cast: ["cast", "attack", "idle"],
+  casting: ["casting", "idle"],
   leap: ["leap", "idle"],
   fly: ["fly", "idle"],
   idle: ["idle"],
@@ -150,13 +152,21 @@ export function isHeldHurtEffect(e) {
   return String(e.flags?.[NS]?.holdPose ?? "").trim().toLowerCase() === "hurt";
 }
 
-// The lasting pose for an actor's effects: KO beats Stunned beats Guard beats an effect's own
+// A Cast in progress (cast-x.js keeps it on one effect).
+export function isCastingEffect(e) {
+  return !!e && e.disabled !== true && !!e.flags?.[NS]?.cast;
+}
+
+// The lasting pose for an actor's effects: KO beats Stunned beats Casting beats Guard beats an effect's own
 // art beats Crisis. The state beats Crisis because it is the bigger change: a
 // Supercharged creature that drops below half is still Supercharged.
-export function lastingPose(effects) {
+// Casting counts only when the creature has art for it (`castingArt`): without it, whatever it
+// would show otherwise stays, and the magic circle says it is casting (cast-bar.js).
+export function lastingPose(effects, { castingArt = false } = {}) {
   const list = Array.isArray(effects) ? effects : [...(effects ?? [])];
   if (list.some(isKoEffect)) return "ko";
   if (list.some(isHeldHurtEffect)) return "stunned";
+  if (castingArt && list.some(isCastingEffect)) return "casting";
   if (list.some(isGuardEffect)) return "guard";
   if (list.some(effectPoseArt) || comboPoseArt(list)) return "state";
   if (list.some(isCrisisEffect)) return "crisis";

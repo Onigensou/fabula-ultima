@@ -272,6 +272,18 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "learnable",
+            "profile": {
+              "cost": "10 x T MP",
+              "legacy": true,
+              "status": "Turbulence",
+              "text": "25% chance to inflict Turbulence on each enemy hit.",
+              "tier": "Curse"
+            }
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",

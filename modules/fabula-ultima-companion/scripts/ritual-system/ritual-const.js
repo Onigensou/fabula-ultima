@@ -228,7 +228,7 @@ export const DISCIPLINE = Object.freeze({
   RITUALISM: {
     id: "ritualism", label: "Ritualism", attrs: ["INS", "WLP"],
     icon: `${_ICON}Material/Genshin/Item_Divining_Scroll.webp`,
-    itemIds: [], itemNames: [],
+    itemIds: ["w50zzYCM5b4AVuF3"], itemNames: ["Mirage"],   // Symbolist: Mirage
     classes: ["Chimerist", "Elementalist", "Entropist", "Spiritist"],
     blurb: "Extract magic from an object, activate a soul circuit, sense the presence of magic.",
   },

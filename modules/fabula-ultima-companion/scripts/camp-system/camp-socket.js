@@ -330,11 +330,6 @@
           CAMP.TrainingUI?.hide();
           return;
         }
-        if (type === CAMP.MSG.TRAINING_CHOICE_REQUEST) {
-          CAMP.TrainingUI?.onChoiceRequest(payload);
-          return;
-        }
-
         // ── Sleep Soundly minigame (Radial Dream Protector) ──────────────
         if (type === CAMP.MSG.SLEEP_SOUNDLY_START) {
           CAMP.SleepSoundlyUI?.show(payload?.actorId, payload?.actorName);
@@ -440,10 +435,6 @@
         }
         if (type === CAMP.MSG.PEP_TALK_DONE) {
           CAMP.PepTalkUI?.hide();
-          return;
-        }
-        if (type === CAMP.MSG.PEP_TALK_CHOICE_REQUEST) {
-          CAMP.PepTalkUI?.onChoiceRequest(payload);
           return;
         }
 
@@ -663,10 +654,6 @@
             CAMP.TrainingUI?.resolveProceed(payload?.actorId);
             break;
 
-          case CAMP.MSG.TRAINING_CHOICE_RESPONSE:
-            CAMP.TrainingUI?.resolveChoice(payload?.requestId, payload?.prevent ?? false);
-            break;
-
           case CAMP.MSG.SLEEP_SOUNDLY_RESULT:   // owner → GM: score submitted
             CAMP.SleepSoundlyUI?.resolveScore(payload?.actorId, payload?.score ?? 0);
             break;
@@ -713,22 +700,6 @@
           case CAMP.MSG.PEP_TALK_PROCEED:
             CAMP.PepTalkUI?.resolveProceed(payload?.actorId);
             break;
-
-          case CAMP.MSG.PEP_TALK_CHOICE_RESPONSE: {
-            const { actorId, aeId, boostedDelta, accepted, originalNewMp, maxMp, currentMp } = payload ?? {};
-            if (!actorId) break;
-            const _ptActor = game.actors?.get(actorId);
-            if (!_ptActor) break;
-            if (accepted) {
-              const finalMp = Math.min((currentMp ?? 0) + (boostedDelta ?? 0), maxMp ?? 9999);
-              await _ptActor.update({ "system.props.current_mp": String(finalMp) });
-            } else if (originalNewMp !== undefined) {
-              await _ptActor.update({ "system.props.current_mp": String(originalNewMp) });
-            }
-            const _ptAe = _ptActor.effects.get(aeId);
-            if (_ptAe) await _ptAe.delete();
-            break;
-          }
 
           case CAMP.MSG.MARTIAL_PRACTICE_RESULT:   // owner → GM: score submitted
             CAMP.MartialPracticeUI?.resolveScore(payload?.actorId, payload?.score ?? 0);

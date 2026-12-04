@@ -266,6 +266,75 @@
       "tint": "#ffffff",
       "transfer": false,
       "type": "base"
+    },
+    {
+      "_id": "nGARnzz0p9WA2GLm",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004533964,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>This creature cannot be targeted by Melee attacks</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": 298800,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "isPredefined": true,
+          "originalId": "nGARnzz0p9WA2GLm",
+          "originalParentId": "Z4CFy505cD3nzl1W",
+          "originalUuid": "Actor.Z4CFy505cD3nzl1W.ActiveEffect.nGARnzz0p9WA2GLm"
+        },
+        "dfreds-convenient-effects": {
+          "ceEffectId": "ce-flying",
+          "isBackup": false,
+          "isConvenient": true,
+          "isDynamic": false,
+          "isTemporary": false,
+          "isViewable": true
+        },
+        "fabula-ultima-companion": {
+          "derivedStatus": {
+            "byRules": [
+              "icarus-wing-flight"
+            ],
+            "forStatus": "Flying"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/summon_garuda_II.png",
+      "name": "Flying",
+      "origin": "Item.XVOWOq9oUmEECGrU.ActiveEffect.wWX3DvOWaeMB6Uji",
+      "sort": 0,
+      "statuses": [
+        "CVxHWmDb0gQsob1q"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
     }
   ],
   "flags": {
@@ -2492,7 +2561,7 @@
         }
       },
       "folder": "5UrrA7j0xrzcXLZu",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_truth.png",
       "name": "Symbol of Truth",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -2515,7 +2584,7 @@
           "heroic_requirement": "",
           "id": "QyNjHX9cSR3Jsx3Q",
           "ignore_hr": false,
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_truth.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -2533,6 +2602,7 @@
           "skill_animation_mode": "default",
           "skill_information": "",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -8252,7 +8322,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png",
       "name": "Symbol of Metamorphosis",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -8269,6 +8339,7 @@
           "description": "<p>When you create this symbol, <strong>choose a Species:</strong></p>\n<ul>\n  <li>beast</li>\n  <li>construct</li>\n  <li>demon</li>\n  <li>elemental</li>\n  <li>monster</li>\n  <li>plant</li>\n  <li>undead</li>\n</ul>\n<p>The creature bearing this symbol is treated as belonging to the chosen Species for the sake of <strong>Skills</strong> and effects, instead of their normal Species (this does not otherwise alter any of the creature’s profile, such as their Affinities or any special rules they may have). This symbol cannot be applied to Player Characters.</p>\n",
           "duration": "Special",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -8280,6 +8351,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -8868,7 +8940,7 @@
           "weapon_range": "Melee"
         },
         "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": null,
+        "templateSystemUniqueVersion": 3202566307,
         "unique": false
       },
       "type": "equippableItem"
@@ -14222,7 +14294,7 @@
         }
       },
       "folder": "5UrrA7j0xrzcXLZu",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_forbiddance.png",
       "name": "Symbol of Forbiddance",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -14247,7 +14319,7 @@
           "heroic_requirement": "",
           "id": "0Doec27Z57up2Qad",
           "ignore_hr": false,
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_forbiddance.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -14266,6 +14338,7 @@
           "skill_animation_mode": "default",
           "skill_information": "",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -14524,10 +14597,11 @@
       "system": {
         "container": "xW1zICA3EOc0fHit",
         "props": {
-          "description": "<p>Gain <strong>Flying</strong>. You lose this effect when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage.</p>",
+          "description": "<p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p>",
           "details_roller": "Show",
           "effect_table": {
             "0": {
+              "$deleted": true,
               "ae_duplicate_mode": "replace_same_status",
               "ae_template_ref": "Actor.t6E3CQ0pGxwLgXrn.Item.ozQ4YJCvDSGB1EBU.ActiveEffect.UPlyslcARePzFe6k",
               "effect_kind": "apply_ae",
@@ -14535,6 +14609,7 @@
               "target_ref": "self"
             },
             "1": {
+              "$deleted": true,
               "count": "all",
               "effect_kind": "remove_tagged_ae",
               "effect_label": "gs_drop",
@@ -14542,13 +14617,13 @@
               "target_ref": "self"
             },
             "2": {
-              "chain_steps": "gs_drop,gs_mark",
+              "chain_steps": "gs_mark",
               "effect_kind": "chain",
               "effect_label": "gs_spend"
             },
             "3": {
               "ae_duplicate_mode": "replace",
-              "ae_template_ref": "Actor.t6E3CQ0pGxwLgXrn.Item.ozQ4YJCvDSGB1EBU.ActiveEffect.kRTxvw5Y0Arugt5r",
+              "ae_template_ref": "Actor.Z4CFy505cD3nzl1W.Item.JJr5CirXCQOK0ShU.ActiveEffect.kRTxvw5Y0Arugt5r",
               "effect_kind": "apply_ae",
               "effect_label": "gs_mark",
               "target_ref": "self"
@@ -14559,6 +14634,7 @@
           "name": "Icarus Wing (gear skill)",
           "reaction_config_table": {
             "0": {
+              "$deleted": true,
               "condition_formula": "HAS_STATUS_ICARUS_GROUNDED == 0",
               "reaction_effect_ref": "gs_grant",
               "reaction_passive_mode": "force",
@@ -14567,6 +14643,7 @@
               "reaction_trigger": "conflict_start"
             },
             "1": {
+              "$deleted": true,
               "condition_formula": "HAS_STATUS_ICARUS_GROUNDED == 0",
               "reaction_effect_ref": "gs_grant",
               "reaction_passive_mode": "force",
@@ -14575,6 +14652,7 @@
               "reaction_trigger": "creature_equips_item"
             },
             "2": {
+              "$deleted": true,
               "reaction_effect_ref": "gs_drop",
               "reaction_passive_mode": "force",
               "reaction_passive_target": "self",
@@ -15438,6 +15516,25 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "attackTakeover": {
+            "move": "warning",
+            "needsHit": true,
+            "range": "ranged",
+            "rank": 20,
+            "refs": [
+              "ws_shaken",
+              "ws_slow",
+              "ws_mp"
+            ],
+            "slot": "strike",
+            "takes": [
+              "shaken",
+              "slow",
+              "mp"
+            ]
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -15456,7 +15553,7 @@
           "animation_damage_timing_offset": "0",
           "animation_damage_timing_options": "default",
           "animation_preload_urls": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/RPG%20Maker%20MV/054_powerdown_1.webm\nhttps://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/Shot1.ogg\nhttps://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/Down2.ogg",
-          "animation_script": "<p>// Warning Shot — generated by tools/anim-studio/lib/dungeon-templates.js</p><p>// Re-run tools/safe-edit/bin/_build-dungeon-animations.js to regenerate.</p><p>(async () =&gt; {</p><p></p><p>const CFG = {\"totalTimeoutMs\":20000,\"t\":{\"shot\":380,\"fly\":380,\"back\":1110},\"stagger\":110,\"sfx\":[{\"at\":380,\"url\":\"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/Shot1.ogg\",\"v\":0.385,\"each\":true},{\"at\":760,\"url\":\"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/Down2.ogg\",\"v\":0.35,\"each\":true}]};</p><p>const ASSETS = {\"clips\":{\"powerdown\":{\"url\":\"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/RPG%20Maker%20MV/054_powerdown_1.webm\",\"w\":508,\"h\":656,\"dur\":867,\"ax\":0.5,\"ay\":0.628}},\"images\":{}};</p><p>const ANIM_KEY = \"oni.dungeon.party.zarg-warning-shot\";</p><p>const TAG = \"[ONI][Anim][Warning Shot]\";</p><p></p><p>const P = globalThis.__PAYLOAD ?? payload ?? {};</p><p>function tokFromUuid(u) { try { const d = fromUuidSync?.(u); return d?.object ?? null; } catch (_) { return null; } }</p><p>function resolveSource() {</p><p>  for (const c of [P?.casterTokenUuid, P?.sourceTokenUuid, P?.tokenUuid]) { const t = tokFromUuid(c); if (t) return t; }</p><p>  return canvas?.tokens?.controlled?.[0] ?? null;</p><p>}</p><p>function resolveTargets() {</p><p>  const out = [];</p><p>  const arg = Array.isArray(targets) ? targets : [];</p><p>  for (const t of arg) if (t?.center) out.push(t);</p><p>  if (!out.length &amp;&amp; Array.isArray(globalThis.__TARGETS)) for (const t of globalThis.__TARGETS) if (t?.center) out.push(t);</p><p>  return out;</p><p>}</p><p>const sourceToken  = resolveSource();</p><p>const partyTargets = resolveTargets();</p><p></p><p>const doneHook = 'oni.anim.' + ANIM_KEY + '.' + (foundry?.utils?.randomID?.(8) ?? String(Date.now()));</p><p>const readyHook = doneHook + '.ready';</p><p>function onceHook(hookName, timeoutMs) {</p><p>  return new Promise((resolve) =&gt; {</p><p>    let settled = false;</p><p>    const timer = setTimeout(() =&gt; { if (settled) return; settled = true; Hooks.off(hookName, h); resolve({ ok: false, timeout: true }); }, timeoutMs);</p><p>    const h = (d) =&gt; { if (settled) return; settled = true; clearTimeout(timer); Hooks.off(hookName, h); resolve(d ?? { ok: true }); };</p><p>    Hooks.on(hookName, h);</p><p>  });</p><p>}</p><p>function emitLocal(n, d) { try { Hooks.callAll(n, d); } catch (_) {} }</p><p></p><p>const scriptSource = String.raw`</p><p>// ── Party kit (prepended to every party shot by party-signatures.js) ─────────</p><p>// Ports of the approved \"Party Action Animations\" mockup helpers onto</p><p>// oni.timeline. Mockup px were drawn for a ~300 px tall battler, so every size</p><p>// and distance below is multiplied by U = caster height / 300.</p><p>// Storage rules: no backticks and no dollar-brace anywhere in this file.</p><p>const cfg = ctx.params.cfg || {};</p><p>const A = ctx.params.assets || {};</p><p>const caster = ctx.casterToken;</p><p>const targets = (ctx.targetTokens || []).filter((t) =&gt; t &amp;&amp; t.center &amp;&amp; (!caster || t.id !== caster.id));</p><p></p><p>// boot(extra): the timeline with the caster as 'c', targets as t0..tn, plus extra tokens.</p><p>async function boot(extra) {</p><p>  const tokens = {};</p><p>  if (caster) tokens.c = cfg.foot ? { token: caster, foot: cfg.foot } : { token: caster };</p><p>  const TG = [];</p><p>  targets.forEach((t, i) =&gt; { const k = 't' + i; TG.push(k); tokens[k] = cfg.targetFoot ? { token: t, foot: cfg.targetFoot } : { token: t }; });</p><p>  Object.assign(tokens, extra || {});</p><p>  // live: the party shots never move the camera, so they run on the LIVE board (oni-timeline</p><p>  // spec.live): idle bounce, depth, 3D parallax keep running; only touched tokens are taken over.</p><p>  // depthRef: clip sizes are authored for the caster; on a 3D / depth-map stage the engine</p><p>  // rescales a clip placed on another battler (or on the floor) by the depth ratio to it.</p><p>  const tl = oni.timeline({ tokens, clips: A.clips || {}, images: A.images || {}, live: cfg.live !== false, depthRef: caster ? 'c' : null });</p><p>  await tl.load();</p><p>  const T = []; const m = tl.mk(T);</p><p>  const TOK = tl.TOK;</p><p>  const U = ((TOK.c &amp;&amp; TOK.c.h) || 300) / 300;</p><p>  K._tl = tl; K._c0 = TOK.c ? tl.feet(TOK.c) : null;</p><p>  return { tl, T, m, TOK, TG, U, E: tl.E };</p><p>}</p><p>const K = {};</p><p>K.ready = () =&gt; { const h = ctx.params.readyHook; if (h) { try { Hooks.callAll(h); } catch (e) {} } };</p><p>K.dirOf = (TOK, k) =&gt; (TOK[k] &amp;&amp; TOK[k].dir) || -1;</p><p>K.feet = (tl, k) =&gt; { const t = tl.TOK[k]; return tl.feet(t); };</p><p>K.mid = (tl, k) =&gt; { const t = tl.TOK[k]; const f = tl.feet(t); return { x: f.x, y: f.y - t.h * 0.5 }; };</p><p>K.head = (tl, k) =&gt; { const t = tl.TOK[k]; const f = tl.feet(t); return { x: f.x, y: f.y - t.h * 0.92 }; };</p><p>// BD places a summon at caster_front: caster centre +/- max(1.15 cell, meshW/2 + 0.65 cell) toward stage centre.</p><p>K.summonSpot = (tl, k) =&gt; { const t = tl.TOK[k]; const f = tl.feet(t); const g = tl.GRID; const sx = (tl.REST.cx &lt; f.x) ? -1 : 1; return { x: f.x + sx * Math.max(1.15 * g, t.w / 2 + 0.65 * g), y: f.y }; };</p><p>// CSS-filter tint for white GG mask clips (the mockup recipe: sepia gives ~38deg, then rotate).</p><p>K.tintF = (hue, sat, br) =&gt; 'sepia(1) saturate(' + (sat || 5) + ') hue-rotate(' + Math.round(hue - 38) + 'deg) brightness(' + (br || 1.1) + ')';</p><p>// Depth size of a body (phantasm skin, painted copy) whose feet are at p, relative to the</p><p>// caster where it stands (1 on a flat stage). Set by boot() once the timeline exists.</p><p>K.depth = (p) =&gt; (K._tl &amp;&amp; K._tl.depthRatio &amp;&amp; K._c0) ? K._tl.depthRatio(K._c0, p) : 1;</p><p>K.ease = (E, name) =&gt; (name &amp;&amp; E[name]) || E.ioQ;</p><p>// A token path: keys = [[t, dx, dy, ease?], ...]; held between keys, nothing before/after.</p><p>K.path = (m, E, k, keys) =&gt; {</p><p>  const t0 = keys[0][0], t1 = keys[keys.length - 1][0];</p><p>  m.hold(t0, t1 + 1, (tl, S) =&gt; {</p><p>    const t = tl + t0; const q = S.tok[k]; if (!q) return;</p><p>    for (let i = 1; i &lt; keys.length; i++) {</p><p>      const a = keys[i - 1], b = keys[i];</p><p>      if (t &lt;= b[0]) { const u = (b[0] === a[0]) ? 1 : K.ease(E, b[3])(Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])))); q.dx += a[1] + (b[1] - a[1]) * u; q.dy += a[2] + (b[2] - a[2]) * u; return; }</p><p>    }</p><p>  });</p><p>};</p><p>// Step out toward the enemy and back. dist in mockup px.</p><p>K.step = (m, E, U, dir, k, out, hold, back, dist) =&gt; K.path(m, E, k, [[out, 0, 0], [out + 380, dir * dist * U, 0, 'ioQ'], [back, dir * dist * U, 0], [back + 460, 0, 0, 'ioQ']]);</p><p>// RO hexagram cast circle under k's feet. Eases in (scale .55 to 1 + fade, 380 ms),</p><p>// loops while channelling, fades out (420 ms) when released. Ground layer (z 2).</p><p>K.circle = (tl, m, U, k, at, hold, hue, o) =&gt; {</p><p>  o = o || {}; const f0 = tl.feet(tl.TOK[k]); const f = { x: f0.x + (o.dx || 0), y: f0.y }; const s = (o.scale || 1) * Math.max(0.8, tl.TOK[k].w / (170 * U)) * U;</p><p>  const dur = hold + 420; const w = 112 * 1.9 * 0.85 * 2.0 * s;</p><p>  const shift = 'hue-rotate(' + Math.round(hue - 268) + 'deg) brightness(1.35)';</p><p>  const alpha = (u) =&gt; { const t = u * dur; return t &lt; 380 ? t / 380 : t &gt; hold ? Math.max(0, 1 - (t - hold) / 420) : 1; };</p><p>  const live = (t) =&gt; ({ x: f.x, y: f.y + 4 * U, w: w * (t &lt; 380 ? 0.55 + 0.45 * tl.E.outQ(t / 380) : t &gt; hold ? 1 + 0.08 * (t - hold) / 420 : 1) });</p><p>  m.clip('mc', at, { x: f.x, y: f.y, w, z: 2, add: true, loop: true, hold: dur, filter: shift, alpha, live });</p><p>  if (o.ring) {</p><p>    const rw = (A.clips[o.ring] ? A.clips[o.ring].w : 592) * 1.9 * 0.85 * 0.95 * s;</p><p>    m.clip(o.ring, at, { x: f.x, y: f.y, w: rw, z: 2, add: true, loop: true, hold: dur, filter: 'hue-rotate(' + Math.round(hue - 265) + 'deg) brightness(1.1)', alpha, live: (t) =&gt; ({ x: f.x, y: f.y + 4 * U, w: rw * (t &lt; 380 ? 0.55 + 0.45 * tl.E.outQ(t / 380) : 1) }) });</p><p>  }</p><p>  // the caster's glow while channelling</p><p>  m.tint(at, hold, k, 'hsl(' + hue + ',90%,70%)', (u) =&gt; 0.35 * Math.sin(Math.PI * u));</p><p>};</p><p>// Wisp (port of battle-director/particles/wisps.js draw) on a travel path:</p><p>// lift lift px off from, then home along an arc to to. Trail = the path sampled into the past.</p><p>K.wisp = (m, at, from, to, o) =&gt; {</p><p>  o = o || {}; const U = o.U || 1; const rgb = o.rgb || '110,180,255'; const rad = (o.rad || 7) * U;</p><p>  const liftMs = o.liftMs || 380, travelMs = o.travelMs || 900, lift = (o.lift || 46) * U, arcH = (o.arcH || 120) * U;</p><p>  const ph = o.phase != null ? o.phase : Math.random() * 6.28, sw = (o.sway || 16) * U;</p><p>  const pos = (e) =&gt; {</p><p>    const up = { x: from.x + Math.sin(ph) * 18 * U, y: from.y - lift };</p><p>    if (e &lt; liftMs) { const k = 1 - (1 - e / liftMs) * (1 - e / liftMs); return { x: from.x + (up.x - from.x) * k, y: from.y + (up.y - from.y) * k }; }</p><p>    const k = Math.min(1, (e - liftMs) / travelMs), q = k &lt; 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;</p><p>    return { x: up.x + (to.x - up.x) * q + Math.sin(k * 9 + ph) * sw * (1 - k), y: up.y + (to.y - up.y) * q - Math.sin(k * Math.PI) * arcH };</p><p>  };</p><p>  const end = liftMs + travelMs;</p><p>  m.hold(at, at + end, (e, S) =&gt; {</p><p>    S.world.push({ z: 60, draw: (g) =&gt; {</p><p>      const a = Math.min(1, e / 180); const p = pos(e);</p><p>      g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';</p><p>      const n = 20; let prev = null;</p><p>      for (let i = n; i &gt;= 0; i--) { const q = pos(Math.max(0, e - i * 16)); if (prev) { const f = 1 - i / n; g.strokeStyle = 'rgba(' + rgb + ',' + (0.42 * f * a).toFixed(3) + ')'; g.lineWidth = rad * 2.4 * f; g.beginPath(); g.moveTo(prev.x, prev.y); g.lineTo(q.x, q.y); g.stroke(); } prev = q; }</p><p>      const hr = rad * 7; let gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, hr);</p><p>      gr.addColorStop(0, 'rgba(' + rgb + ',' + (0.5 * a).toFixed(3) + ')'); gr.addColorStop(0.35, 'rgba(' + rgb + ',' + (0.16 * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');</p><p>      g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, hr, 0, 6.283); g.fill();</p><p>      const tw = 0.6 + 0.4 * Math.sin(e * 0.013 + ph), L = rad * 7.5 * tw;</p><p>      g.save(); g.translate(p.x, p.y); g.rotate(ph + e * 0.002);</p><p>      for (let q2 = 0; q2 &lt; 4; q2++) { const len = q2 &lt; 2 ? L : L * 0.5; g.save(); g.rotate(q2 * Math.PI / 2 + (q2 &gt;= 2 ? Math.PI / 4 : 0)); const lg = g.createLinearGradient(-len, 0, len, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, 'rgba(255,255,255,' + ((q2 &lt; 2 ? 0.85 : 0.45) * a * tw).toFixed(3) + ')'); lg.addColorStop(1, 'rgba(255,255,255,0)'); g.strokeStyle = lg; g.lineWidth = 1.4 * U; g.beginPath(); g.moveTo(-len, 0); g.lineTo(len, 0); g.stroke(); g.restore(); }</p><p>      g.restore();</p><p>      gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 1.9); gr.addColorStop(0, 'rgba(255,255,255,' + a.toFixed(3) + ')'); gr.addColorStop(0.5, 'rgba(255,255,255,' + (0.7 * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');</p><p>      g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, rad * 1.9, 0, 6.283); g.fill();</p><p>      g.restore();</p><p>    } });</p><p>  });</p><p>  return at + end;</p><p>};</p><p>// Glass shards (or embers) flung from pt; deterministic per seed.</p><p>K.shards = (tl, m, at, pt, color, n, spread, U, seed) =&gt; {</p><p>  const r = tl.rng(seed || 7); const P2 = [];</p><p>  for (let i = 0; i &lt; n; i++) P2.push({ a: r() * 6.283, d: spread * U * (0.5 + r() * 0.6), r0: r() * 6.28, rs: (r() - 0.5) * 16, ms: 700 + r() * 300 });</p><p>  m.hold(at, at + 1000, (e, S) =&gt; S.world.push({ z: 62, draw: (g) =&gt; {</p><p>    for (const s of P2) { const u = Math.min(1, e / s.ms); if (u &gt;= 1) continue; const k = 1 - (1 - u) * (1 - u);</p><p>      g.save(); g.translate(pt.x + Math.cos(s.a) * s.d * k, pt.y + Math.sin(s.a) * s.d * k + 90 * U * u * u); g.rotate(s.r0 + s.rs * u); g.scale(1 - 0.5 * u, 1 - 0.5 * u);</p><p>      g.globalAlpha = 1 - u; g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(-8 * U, -11 * U, 8 * U, 11 * U); gr.addColorStop(0, '#fff'); gr.addColorStop(1, color); g.fillStyle = gr;</p><p>      g.beginPath(); g.moveTo(0, -11 * U); g.lineTo(8 * U, -2 * U); g.lineTo(3 * U, 11 * U); g.lineTo(-8 * U, 4 * U); g.closePath(); g.fill(); g.restore(); }</p><p>  } }));</p><p>};</p><p>// A soft glowing orb travelling an arc (from, to) over ms.</p><p>K.orb = (m, at, from, to, ms, h, color, size, U) =&gt; {</p><p>  m.hold(at, at + ms, (e, S) =&gt; { const k = e / ms, q = k &lt; 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; const x = from.x + (to.x - from.x) * q, y = from.y + (to.y - from.y) * q - Math.sin(k * Math.PI) * h * U;</p><p>    S.world.push({ z: 61, draw: (g) =&gt; { const r = size * U; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, color); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); g.restore(); } }); });</p><p>};</p><p>// GG twinkle sparks around pt (mask clip, tinted).</p><p>K.twinkles = (m, at, pt, color, n, spread, U, seed) =&gt; {</p><p>  const r = Math.random; for (let i = 0; i &lt; n; i++) m.clip('twinkle', at + i * 70, { x: pt.x + (r() - 0.5) * spread * 2 * U, y: pt.y + (r() - 0.5) * spread * 2 * U, w: 64 * 1.6 * 0.85 * U, z: 63, add: true, filter: color });</p><p>};</p><p></p><p>// ── Phantasm skins: draw(g, x, feetY, alpha, scale, t) at a feet point. ──</p><p>//   mirage  = Illusionist default: a violet double of the CASTER (red/cyan split, flicker).</p><p>//   foxfire = Keren: her Fox fire summon art (A.images.foxfire), a pink spirit flame.</p><p>K.skin = (tl, name, U) =&gt; {</p><p>  if (name === 'foxfire') {</p><p>    const img = tl.IMG.foxfire; const size = 120 * U;</p><p>    return { h: size + 40 * U, draw(g, x, y, a, s, t) { if (!img || a &lt;= 0) return; const iw = img.naturalWidth || img.width || 1, ih = img.naturalHeight || img.height || 1; const h = size * (s || 1), w = h * iw / ih; const fl = 1 + 0.06 * Math.sin(t / 60);</p><p>      g.save(); g.translate(x, y - 40 * U); g.scale(1 / fl, fl); g.globalAlpha = a; g.shadowColor = '#ff6fb4'; g.shadowBlur = 18 * U; g.drawImage(img, -w / 2, -h, w, h); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * 0.35; g.drawImage(img, -w / 2, -h, w, h); g.restore(); } };</p><p>  }</p><p>  const art = tl.art('c'); const T0 = tl.TOK.c;</p><p>  return { h: T0 ? T0.h : 300 * U, draw(g, x, y, a, s, t) { if (!art || !T0 || a &lt;= 0) return; const w = T0.w * (s || 1), h = T0.h * (s || 1); const j = (Math.floor(t / 70) % 12 === 0) ? 9 * U : 4 * U;</p><p>    const one = (f, al, ox, add) =&gt; { g.save(); g.translate(x + ox, y); g.scale(T0.flip, 1); g.globalAlpha = al; g.filter = f; if (add) g.globalCompositeOperation = 'lighter'; g.drawImage(art, -w / 2, -h * T0.foot, w, h); g.restore(); };</p><p>    one('grayscale(1) sepia(1) saturate(4) hue-rotate(225deg) brightness(1.35) drop-shadow(0 0 8px #b98cff)', a * (0.72 + 0.08 * Math.sin(t / 70)), 0, false);</p><p>    one('grayscale(1) sepia(1) saturate(8) hue-rotate(-50deg)', a * 0.32, -j, true);</p><p>    one('grayscale(1) sepia(1) saturate(8) hue-rotate(140deg)', a * 0.32, j, true); } };</p><p>};</p><p>// Draw a phantasm along posFn(e) -&gt; { x, y (feet), a, s } between t0 and t1, with afterimages when moving.</p><p>K.phantasm = (m, skin, t0, t1, posFn, trail) =&gt; {</p><p>  m.hold(t0, t1, (e, S) =&gt; S.world.push({ z: 30, draw: (g) =&gt; {</p><p>    if (trail) for (let i = 4; i &gt;= 1; i--) { const q = posFn(Math.max(0, e - i * 60)); const p0 = posFn(e); if (Math.hypot(q.x - p0.x, q.y - p0.y) &lt; 4) continue; g.save(); g.filter = 'blur(2px)'; skin.draw(g, q.x, q.y, (q.a || 1) * 0.3 * (1 - i / 5), (q.s || 1) * K.depth(q), e); g.restore(); }</p><p>    const p = posFn(e); skin.draw(g, p.x, p.y, p.a == null ? 1 : p.a, (p.s || 1) * K.depth(p), e);</p><p>  } }));</p><p>};</p><p>// Ring under a point on the ground (z 2), expanding; used as an arrival / selection mark.</p><p>K.groundRing = (m, at, ms, pt, r0, r1, color, U, dashed) =&gt; {</p><p>  m.hold(at, at + ms, (e, S) =&gt; S.world.push({ z: 2, draw: (g) =&gt; { const u = e / ms; const r = (r0 + (r1 - r0) * (dashed ? 1 : u)) * U; g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = color; g.lineWidth = 4 * U; g.globalAlpha = dashed ? 0.9 : 1 - u; if (dashed) { g.setLineDash([10 * U, 8 * U]); g.lineDashOffset = -e / 20; } g.beginPath(); g.ellipse(pt.x, pt.y, r, r * 0.37, 0, 0, 6.283); g.stroke(); g.restore(); } }));</p><p>};</p><p></p><p>// ── shot ──</p><p>// Warning Shot — approved mockup (v8). A reaction: plays after Zarg's ranged attack</p><p>// has hit, on that attack's targets. Zarg steps out 30, a second arrow (a pale comet</p><p>// streak) whistles just over each target's head and on past them (380 ms, linear),</p><p>// then a brightness pop + 054_powerdown_1 on the target. No number (gate null).</p><p>// Several targets: one arrow each, staggered cfg.stagger ms (cues marked each:true</p><p>// are repeated per target at the same stagger).</p><p>if (!caster || !targets.length) { K.ready(); oni.fireDone(); return; }</p><p>const B = await boot(); const { tl, T, m, TOK, TG, U, E } = B;</p><p>const t = cfg.t; const st = cfg.stagger || 0;</p><p>const dir = K.dirOf(TOK, 'c');</p><p>const C = TOK.c; const cf = K.feet(tl, 'c');</p><p>K.step(m, E, U, dir, 'c', 0, 0, t.back, 30);</p><p>const hand = { x: cf.x + dir * 30 * U + dir * 34 * U, y: cf.y - C.h * 0.45 };</p><p>let end = t.back + 460;</p><p>const arrow = (g, x, y, an) =&gt; {</p><p>  g.save(); g.translate(x, y); g.rotate(an); g.globalCompositeOperation = 'lighter';</p><p>  const L = 110 * U, F = 10 * U, h = 6 * U;</p><p>  const gr = g.createLinearGradient(-L, 0, F, 0);</p><p>  gr.addColorStop(0, 'rgba(255,240,170,0)'); gr.addColorStop(0.6, 'rgba(255,236,160,0.55)'); gr.addColorStop(0.92, '#fffbe6'); gr.addColorStop(1, '#fffbe6');</p><p>  g.shadowColor = '#ffe9a0'; g.shadowBlur = 26 * U; g.fillStyle = gr;</p><p>  g.beginPath(); if (g.roundRect) g.roundRect(-L, -h / 2, L + F, h, h / 2); else g.rect(-L, -h / 2, L + F, h); g.fill();</p><p>  g.restore();</p><p>};</p><p>TG.forEach((tk, i) =&gt; {</p><p>  const TT = TOK[tk]; const tf = K.feet(tl, tk);</p><p>  const at = t.shot + i * st;</p><p>  const to = { x: tf.x + dir * 260 * U, y: tf.y - TT.h * 0.95 - 40 * U };</p><p>  const an = Math.atan2(to.y - hand.y, to.x - hand.x);</p><p>  m.hold(at, at + t.fly, (e, S) =&gt; { const u = Math.min(1, e / t.fly); const x = hand.x + (to.x - hand.x) * u, y = hand.y + (to.y - hand.y) * u; S.world.push({ z: 60, draw: (g) =&gt; arrow(g, x, y, an) }); });</p><p>  const hit = at + t.fly;</p><p>  m.tint(hit, 220, tk, '#ffffff', (u) =&gt; 0.3 * (1 - E.outQ(u)));</p><p>  m.clip('powerdown', hit, { x: tf.x, y: tf.y - 8 * U, w: 508 * 0.85 * U, z: 40 });</p><p>  end = Math.max(end, hit + 867);</p><p>});</p><p>const sfx = [];</p><p>for (const c of cfg.sfx || []) { if (c.each) TG.forEach((k, i) =&gt; sfx.push({ at: c.at + i * st, url: c.url, v: c.v })); else sfx.push(c); }</p><p>await tl.run(T, { total: end + 60, sfx, onStart: K.ready });</p><p>oni.fireDone();</p><p></p><p>`;</p><p></p><p>try {</p><p>  const waitReady = onceHook(readyHook, 8000);</p><p>  const waitDone = onceHook(doneHook, CFG.totalTimeoutMs || 20000);</p><p>  await game.ONI.pseudo.play({</p><p>    scriptId: ANIM_KEY,</p><p>    scriptSource,</p><p>    casterTokenUuid: sourceToken?.document?.uuid ?? null,</p><p>    targetTokenUuids: partyTargets.map(t =&gt; t.document.uuid),</p><p>    params: { doneHook, readyHook, cfg: CFG, assets: ASSETS, strikes: Array.isArray(P?.strikes) ? P.strikes : [] },</p><p>    meta: { source: \"Warning Shot\" },</p><p>  });</p><p>  await waitReady;</p><p>  emitLocal('oni:animationStart', { type: ANIM_KEY, sceneId: canvas.scene?.id ?? null, sourceTokenId: sourceToken?.id ?? null });</p><p>  const result = await waitDone;</p><p>  if (!result?.ok) console.warn(TAG, 'pseudo non-OK / timeout', result);</p><p>} catch (err) {</p><p>  console.error(TAG, 'orchestration crashed', err);</p><p>} finally {</p><p>  emitLocal('oni:animationEnd', { type: ANIM_KEY, timestamp: Date.now(), sourceTokenId: sourceToken?.id ?? null });</p><p>}</p><p></p><p>})();</p>",
+          "animation_script": "",
           "check_bonus": "0",
           "class": "Sharpshooter",
           "cost": "",
@@ -16214,6 +16311,14 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "attackTakeover": {
+            "move": "barrage",
+            "range": "ranged",
+            "rank": 20,
+            "slot": "windup"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -16229,7 +16334,7 @@
           "active_effect_config_table": {},
           "animation_damage_timing_offset": "0",
           "animation_damage_timing_options": "default",
-          "animation_script": "<p>// ── PORT shim (party-ports/_port-shim.js): PORT.sound / PORT.effect / PORT.wait ──</p><p>// GM-side helpers; sound via Foundry AudioHelper (broadcast), effects via game.ONI.pseudo.play.</p><p>const PORT = (() =&gt; {</p><p>  const wait = (ms) =&gt; new Promise((r) =&gt; setTimeout(r, ms));</p><p>  function sound(src, volume) {</p><p>    if (!src) return;</p><p>    try {</p><p>      const AH = (foundry &amp;&amp; foundry.audio &amp;&amp; foundry.audio.AudioHelper) || globalThis.AudioHelper;</p><p>      AH.play({ src: src, volume: volume == null ? 0.8 : volume, autoplay: true, loop: false }, true);</p><p>    } catch (e) { console.warn('[PORT] sound failed', src, e); }</p><p>  }</p><p>  const INNER = [</p><p>    \"const p = ctx.params || {};\",</p><p>    \"const vid = document.createElement('video'); vid.src = p.file; vid.muted = true; vid.playsInline = true; vid.crossOrigin = 'anonymous';\",</p><p>    \"let tex; try { tex = await loadTexture(p.file); } catch (e) { tex = null; }\",</p><p>    \"if (!tex) return;\",</p><p>    \"const v = tex.baseTexture &amp;&amp; tex.baseTexture.resource &amp;&amp; tex.baseTexture.resource.source;\",</p><p>    \"const spr = new PIXI.Sprite(tex); spr.anchor.set(0.5, 0.5);\",</p><p>    \"const nw = (v &amp;&amp; v.videoWidth) || tex.width || 100, nh = (v &amp;&amp; v.videoHeight) || tex.height || 100;\",</p><p>    \"const k = (p.scale || 1) * (canvas.grid.size / (p.fileGrid || 200));\",</p><p>    \"spr.width = nw * k; spr.height = nh * k; if (p.mirrorX) spr.scale.x *= -1; if (p.mirrorY) spr.scale.y *= -1;\",</p><p>    \"spr.angle = -(p.rotate || 0); spr.x = p.x; spr.y = p.y; spr.alpha = p.fadeIn ? 0 : (p.opacity == null ? 1 : p.opacity);\",</p><p>    \"spr.zIndex = p.below ? 50 : 100500; canvas.stage.sortableChildren = true; canvas.stage.addChild(spr); canvas.stage.sortChildren();\",</p><p>    \"const op = p.opacity == null ? 1 : p.opacity;\",</p><p>    \"if (v) { try { v.loop = false; v.currentTime = 0; v.playbackRate = p.rate || 1; await v.play(); } catch (e) {} }\",</p><p>    \"const dur = p.duration || ((v &amp;&amp; isFinite(v.duration) ? v.duration * 1000 / (p.rate || 1) : 1000));\",</p><p>    \"const t0 = performance.now();\",</p><p>    \"await new Promise((res) =&gt; { const tick = () =&gt; { const e = performance.now() - t0; let a = op; if (p.fadeIn &amp;&amp; e &lt; p.fadeIn) a = op * e / p.fadeIn; if (p.fadeOut &amp;&amp; e &gt; dur - p.fadeOut) a = op * Math.max(0, (dur - e) / p.fadeOut); spr.alpha = a; if (e &gt;= dur) { canvas.app.ticker.remove(tick); res(); } }; canvas.app.ticker.add(tick); });\",</p><p>    \"try { spr.destroy(); } catch (e) {} try { if (v) v.pause(); } catch (e) {}\",</p><p>  ].join(\"\\n\");</p><p>  function fileGrid() { return 100; } // raw file path default: native px x scale x (scene grid / 100)</p><p>  async function effect(o) {</p><p>    let x = 0, y = 0;</p><p>    const at = o.at &amp;&amp; o.at.center ? o.at.center : (o.at || { x: 0, y: 0 });</p><p>    x = at.x + ((o.offset &amp;&amp; o.offset.x) || 0); y = at.y + ((o.offset &amp;&amp; o.offset.y) || 0);</p><p>    const params = { file: o.file, x, y, scale: o.scale, mirrorX: !!o.mirrorX, mirrorY: !!o.mirrorY, rotate: o.rotate || 0, fadeIn: o.fadeIn || 0, fadeOut: o.fadeOut || 0, below: !!o.below, opacity: o.opacity, duration: o.duration || 0, rate: o.rate || 1, fileGrid: o.fileGrid || fileGrid(o.file) };</p><p>    try { await game.ONI.pseudo.play({ scriptId: 'port.effect', scriptSource: INNER, casterTokenUuid: null, targetTokenUuids: [], params }); } catch (e) { console.warn('[PORT] effect failed', o.file, e); }</p><p>  }</p><p>  return { sound, effect, wait };</p><p>})();</p><p>// ============================================================================</p><p>// Barrage (Self-Buff) - PORT (Pipeline Version)</p><p>// - Uses __PAYLOAD from your Action System when available</p><p>// - Emits oni:animationStart / oni:animationEnd so your pipeline can track it</p><p>//</p><p>// Flow</p><p>// 1) Play Boon FX ABOVE the caster + SFX</p><p>// ============================================================================</p><p>(async () =&gt; {</p><p>  const TAG = \"[Barrage]\";</p><p>  try {</p><p>    // Minimal ONI.emit helper</p><p>    globalThis.ONI = globalThis.ONI ?? {};</p><p>    if (!ONI.emit) {</p><p>      ONI.emit = function (eventName, payload = {}, options = {}) {</p><p>        const { local = true, world = false } = options;</p><p>        if (local) Hooks.callAll(eventName, payload);</p><p>        if (world) game.socket.emit(\"world\", { action: eventName, payload });</p><p>      };</p><p>    }</p><p>    // --- Payload ---</p><p>    const payload = globalThis.__PAYLOAD ?? {};</p><p>    // --- Helpers ---</p><p>    const isUuid = (v) =&gt; typeof v === \"string\" &amp;&amp; v.includes(\".\");</p><p>    async function resolveToken(ref) {</p><p>      if (!ref) return null;</p><p>      if (ref?.document &amp;&amp; ref?.object) return ref;</p><p>      if (ref?.id &amp;&amp; canvas.tokens?.get(ref.id)) return canvas.tokens.get(ref.id);</p><p>      if (isUuid(ref)) {</p><p>        const doc = await fromUuid(ref);</p><p>        if (!doc) return null;</p><p>        if (doc.object) return doc.object;</p><p>        if (doc.document?.object) return doc.document.object;</p><p>        return null;</p><p>      }</p><p>      if (typeof ref === \"string\") return canvas.tokens.get(ref) ?? null;</p><p>      return null;</p><p>    }</p><p>    // --- Resolve caster from pipeline ---</p><p>    const sourceRef =</p><p>      payload.sourceTokenUuid ??</p><p>      payload.sourceTokenId ??</p><p>      payload.casterTokenUuid ??</p><p>      payload.casterTokenId ??</p><p>      payload.attackerTokenUuid ??</p><p>      payload.attackerTokenId ??</p><p>      null;</p><p>    // Fallback for testing</p><p>    const fallbackSource = canvas.tokens.controlled?.[0] ?? null;</p><p>    const sourceToken = (await resolveToken(sourceRef)) ?? fallbackSource;</p><p>    if (!sourceToken) {</p><p>      ui.notifications.warn(\"Barrage: No caster token (payload missing and nothing selected).\");</p><p>      return;</p><p>    }</p><p>    // --- Broadcast start ---</p><p>    ONI.emit(</p><p>      \"oni:animationStart\",</p><p>      {</p><p>        type: \"skillBarrage\",</p><p>        sourceTokenId: sourceToken.id,</p><p>        targetTokenIds: [sourceToken.id], // self-buff</p><p>        sceneId: canvas.scene?.id ?? null,</p><p>        timestamp: Date.now(),</p><p>      },</p><p>      { local: true, world: false }</p><p>    );</p><p>    // --- Assets ---</p><p>    const FX_BOON =</p><p>      \"modules/JB2A_DnD5e/Library/Generic/Conditions/Boon02/ConditionBoon02_001_Refraction_600x600.webm\";</p><p>    const SFX = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/EXSkill.ogg\";</p><p>    // --- MAIN (ported off the old player: same SFX, same FX, same wait) ---</p><p>    PORT.sound(SFX, 0.95);</p><p>    // FX above caster. scaleToObject(1.7) = effect width = 1.7 x token width.</p><p>    // FX_BOON is 600x600, so with fileGrid 600 the drawn width is scale x grid:</p><p>    // scale = 1.7 x token width in grid units.</p><p>    const BOON_SCALE = 1.7 * ((sourceToken.w || canvas.grid.size) / canvas.grid.size);</p><p>    await PORT.effect({</p><p>      file: FX_BOON,</p><p>      at: sourceToken,</p><p>      offset: { x: 0, y: -80 }, // \"above\" (tweak if needed)</p><p>      scale: BOON_SCALE,</p><p>      fileGrid: 600,</p><p>      opacity: 1.0,</p><p>      below: false,</p><p>    });</p><p>    // --- Broadcast end ---</p><p>    ONI.emit(</p><p>      \"oni:animationEnd\",</p><p>      {</p><p>        type: \"skillBarrage\",</p><p>        sourceTokenId: sourceToken.id,</p><p>        targetTokenIds: [sourceToken.id],</p><p>        sceneId: canvas.scene?.id ?? null,</p><p>        timestamp: Date.now(),</p><p>      },</p><p>      { local: true, world: false }</p><p>    );</p><p>    console.log(TAG, \"END\");</p><p>  } catch (err) {</p><p>    console.error(`${TAG} Animation crashed:`, err);</p><p>    // Still emit animationEnd so pipeline won't hang</p><p>    try {</p><p>      globalThis.ONI?.emit?.(</p><p>        \"oni:animationEnd\",</p><p>        { type: \"skillBarrage\", error: true, timestamp: Date.now() },</p><p>        { local: true }</p><p>      );</p><p>    } catch (_) {}</p><p>  }</p><p>})();</p>",
+          "animation_script": "",
           "check_bonus": "0",
           "class": "Sharpshooter",
           "cost": "10 MP",
@@ -16722,7 +16827,7 @@
         }
       },
       "folder": "5UrrA7j0xrzcXLZu",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_rebirth.png",
       "name": "Symbol of Rebirth",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -16747,7 +16852,7 @@
           "heroic_requirement": "",
           "id": "MDVJf5qFlYOd5XWv",
           "ignore_hr": false,
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_rebirth.png",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -16766,6 +16871,7 @@
           "skill_animation_mode": "default",
           "skill_information": "",
           "skill_range": "Range",
+          "skill_tags": "symbol",
           "skill_target": "One creature",
           "skill_type": "Active",
           "type_damage": "",
@@ -19791,27 +19897,942 @@
       "system": {
         "container": null,
         "props": {
+          "animation_damage_timing_options": "resolve",
+          "availability_formula": "CUR_IP + HAS_SKILL_DEEP_POCKETS + 2 * BEARS_SYMBOL_CREATION >= 2",
+          "availability_reason": "Need 2 IP",
           "check_bonus": "0",
           "class": "Symbolist",
-          "cost": "",
+          "cost": "-",
           "damage_bonus": "0",
           "description": "<p>Each time you acquire this Skill, you learn two symbols (see Facet).</p><p>You may have up to <strong>【SL + 1】</strong> symbols active at the same time; if you create more while at your limit, you must first choose and destroy some of your previous symbols.</p><p>You may perform the <strong>Inventory</strong> action and spend <strong>2 Inventory Points</strong> to create a symbol you have learned and <strong>choose one option:</strong></p><ul><li>Apply that symbol to yourself</li><li>Apply that symbol to an ally you can see</li><li>Perform a <strong>free attack</strong> with a weapon you have equipped</li></ul><p>This attack deals no damage, but you apply a copy of the chosen symbol to each enemy hit by the attack (each copy counts as a separate symbol towards your limit or <strong>【SL + 1】</strong> active symbols).</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "sy_root, sy_ally_t, sy_self, sy_ally, sy_load, sy_pay, sy_free",
+              "effect_kind": "chain",
+              "effect_label": "sy_go"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_root",
+              "menu_hide_disabled": true,
+              "menu_option_descriptions": "Attacks and offensive spells that target the bearer gain +2 to their Check. Each bearer targeted adds its own bonus. Checks to Study or locate the bearer gain +2.|Choose an action type. When the bearer takes that action, they first lose HP and MP: 5 each, 10 from level 20, 20 from level 40.|Choose a Species. Skills and effects treat the bearer as that Species. Not for player characters.|When damage would reduce the bearer to 0 HP, they may destroy this symbol to stay at 1 HP.|The bearer's Attribute dice can't be higher than their base size.|When the bearer needs to spend Inventory Points in a conflict, they may destroy this symbol to spend none.|The bearer recovers half as much HP and MP in conflicts.|After the bearer makes a Check, the Symbolist may spend 1 Fabula Point to make them reroll both dice. Once per Check. Not on a critical success or fumble.|Choose a damage type. When the bearer deals damage, you may spend MP equal to one third of the total damage. All of that damage becomes the chosen type.|While the bearer is in Crisis, enemies' attacks and offensive spells must include them among the targets, if possible.|Choose Dazed, Shaken, Slow or Weak. The bearer is immune to it, or loses immunity to it and can't gain it.|The bearer's spells with a target of \"Up to three creatures\" can target up to four. The fourth target's MP is paid as usual.|When the bearer spends 1 Fabula Point to invoke a Trait or Bond, they receive 100 zenit.|Choose a damage type. The bearer has Resistance to it.|If a Villain is present, the bearer's Opposed Checks are a critical success when both dice show the same number (unless it is a fumble).|When a creature in Crisis hits the bearer with an attack or offensive spell, that creature recovers 5 HP and 5 MP.|When the bearer suffers damage, the Symbolist may destroy this symbol to suffer the same amount of damage instead of them.|Spells that target the bearer cost 5 MP less in total (minimum 5 MP). Each bearer targeted counts.|Choose a damage type. The bearer suffers 5 extra damage from sources of that type.",
+              "menu_option_icons": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_truth.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_forbiddance.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_metamorphosis.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_rebirth.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_binding.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_creation.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_despair.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_destiny.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_elements.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_enmity.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_flux.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_growth.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_prosperity.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_protection.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_rebellion.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_revenge.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_sacrifice.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_sorcery.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_weakness.png",
+              "menu_option_labels": "Symbol of Truth|Symbol of Forbiddance|Symbol of Metamorphosis|Symbol of Rebirth|Symbol of Binding|Symbol of Creation|Symbol of Despair|Symbol of Destiny|Symbol of Elements|Symbol of Enmity|Symbol of Flux|Symbol of Growth|Symbol of Prosperity|Symbol of Protection|Symbol of Rebellion|Symbol of Revenge|Symbol of Sacrifice|Symbol of Sorcery|Symbol of Weakness",
+              "menu_option_refs": "sy_truth, sy_forbiddance, sy_metamorphosis, sy_rebirth, sy_binding, sy_creation, sy_despair, sy_destiny, sy_elements, sy_enmity, sy_flux, sy_growth, sy_prosperity, sy_protection, sy_rebellion, sy_revenge, sy_sacrifice, sy_sorcery, sy_weakness",
+              "menu_pick_count": "1",
+              "menu_subtitle": "Choose a symbol to create.",
+              "menu_title": "Symbolism"
+            },
+            "2": {
+              "$deleted": false,
+              "chain_steps": "sy_set_100, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_TRUTH == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_truth",
+              "menu_label": "Symbol of Truth"
+            },
+            "3": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_100",
+              "prompt_max": "100",
+              "prompt_min": "100",
+              "prompt_var": "sy"
+            },
+            "4": {
+              "$deleted": false,
+              "chain_steps": "sy_forb_pick, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_FORBIDDANCE == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_forbiddance",
+              "menu_label": "Symbol of Forbiddance"
+            },
+            "5": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_forb_pick",
+              "menu_option_descriptions": "When the bearer takes the Attack action, they first lose HP and MP.|When the bearer takes the Guard action, they first lose HP and MP.|When the bearer takes the Objective action, they first lose HP and MP.|When the bearer takes the Spell action, they first lose HP and MP.|When the bearer takes the Skill action, they first lose HP and MP.",
+              "menu_option_labels": "Attack|Guard|Objective|Spell|Skill",
+              "menu_option_refs": "sy_set_201, sy_set_202, sy_set_203, sy_set_204, sy_set_205",
+              "menu_pick_count": "1",
+              "menu_title": "Choose the forbidden action"
+            },
+            "6": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_201",
+              "menu_label": "Attack",
+              "prompt_max": "201",
+              "prompt_min": "201",
+              "prompt_var": "sy"
+            },
+            "7": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_202",
+              "menu_label": "Guard",
+              "prompt_max": "202",
+              "prompt_min": "202",
+              "prompt_var": "sy"
+            },
+            "8": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_203",
+              "menu_label": "Objective",
+              "prompt_max": "203",
+              "prompt_min": "203",
+              "prompt_var": "sy"
+            },
+            "9": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_204",
+              "menu_label": "Spell",
+              "prompt_max": "204",
+              "prompt_min": "204",
+              "prompt_var": "sy"
+            },
+            "10": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_205",
+              "menu_label": "Skill",
+              "prompt_max": "205",
+              "prompt_min": "205",
+              "prompt_var": "sy"
+            },
+            "11": {
+              "$deleted": false,
+              "chain_steps": "sy_meta_pick, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_METAMORPHOSIS == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_metamorphosis",
+              "menu_label": "Symbol of Metamorphosis"
+            },
+            "12": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_meta_pick",
+              "menu_option_descriptions": "Skills and effects treat the bearer as Beast.|Skills and effects treat the bearer as Construct.|Skills and effects treat the bearer as Demon.|Skills and effects treat the bearer as Elemental.|Skills and effects treat the bearer as Monster.|Skills and effects treat the bearer as Plant.|Skills and effects treat the bearer as Undead.",
+              "menu_option_labels": "Beast|Construct|Demon|Elemental|Monster|Plant|Undead",
+              "menu_option_refs": "sy_set_301, sy_set_302, sy_set_303, sy_set_304, sy_set_305, sy_set_306, sy_set_307",
+              "menu_pick_count": "1",
+              "menu_title": "Choose a Species"
+            },
+            "13": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_301",
+              "menu_label": "Beast",
+              "prompt_max": "301",
+              "prompt_min": "301",
+              "prompt_var": "sy"
+            },
+            "14": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_302",
+              "menu_label": "Construct",
+              "prompt_max": "302",
+              "prompt_min": "302",
+              "prompt_var": "sy"
+            },
+            "15": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_303",
+              "menu_label": "Demon",
+              "prompt_max": "303",
+              "prompt_min": "303",
+              "prompt_var": "sy"
+            },
+            "16": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_304",
+              "menu_label": "Elemental",
+              "prompt_max": "304",
+              "prompt_min": "304",
+              "prompt_var": "sy"
+            },
+            "17": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_305",
+              "menu_label": "Monster",
+              "prompt_max": "305",
+              "prompt_min": "305",
+              "prompt_var": "sy"
+            },
+            "18": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_306",
+              "menu_label": "Plant",
+              "prompt_max": "306",
+              "prompt_min": "306",
+              "prompt_var": "sy"
+            },
+            "19": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_307",
+              "menu_label": "Undead",
+              "prompt_max": "307",
+              "prompt_min": "307",
+              "prompt_var": "sy"
+            },
+            "20": {
+              "$deleted": false,
+              "chain_steps": "sy_set_400, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_REBIRTH == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_rebirth",
+              "menu_label": "Symbol of Rebirth"
+            },
+            "21": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_400",
+              "prompt_max": "400",
+              "prompt_min": "400",
+              "prompt_var": "sy"
+            },
+            "22": {
+              "$deleted": false,
+              "chain_steps": "sy_set_500, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_BINDING == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_binding",
+              "menu_label": "Symbol of Binding",
+              "menu_option_descriptions": "You bear it.|One ally you can see.|No damage. A copy on each enemy hit.",
+              "menu_option_labels": "Yourself|An ally|Free attack",
+              "menu_option_refs": "sy_how_self, sy_how_ally, sy_how_atk",
+              "menu_pick_count": "1",
+              "menu_subtitle": "A creature bears one symbol.",
+              "menu_title": "Apply to"
+            },
+            "23": {
+              "$deleted": false,
+              "condition_formula": "floor(VAR_SY / 100) != 3",
+              "disable_ui_type": "dim",
+              "disabled_reason": "Not for player characters",
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_500",
+              "menu_label": "Yourself",
+              "prompt_max": "500",
+              "prompt_min": "500",
+              "prompt_var": "sy"
+            },
+            "24": {
+              "$deleted": false,
+              "chain_steps": "sy_set_600, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_CREATION == 1",
+              "disable_ui_type": "dim",
+              "disabled_reason": "Not for player characters",
+              "effect_kind": "chain",
+              "effect_label": "sy_creation",
+              "menu_label": "Symbol of Creation",
+              "prompt_max": "2",
+              "prompt_min": "2",
+              "prompt_var": "sy_how"
+            },
+            "25": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_600",
+              "menu_label": "Free attack",
+              "prompt_max": "600",
+              "prompt_min": "600",
+              "prompt_var": "sy"
+            },
+            "26": {
+              "$deleted": false,
+              "auto_confirm_when_obvious": false,
+              "candidate_source": "combat",
+              "category": "ally",
+              "chain_steps": "sy_set_700, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_DESPAIR == 1",
+              "count": "1",
+              "effect_kind": "chain",
+              "effect_label": "sy_despair",
+              "exclude_self": true,
+              "menu_label": "Symbol of Despair",
+              "mode": "exact",
+              "on_condition_fail": "skip",
+              "target_prompt": "Choose an ally"
+            },
+            "27": {
+              "$deleted": false,
+              "condition_formula": "VAR_SY_HOW == 1",
+              "creation_pays_ip": "2",
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_700",
+              "on_condition_fail": "skip",
+              "prompt_max": "700",
+              "prompt_min": "700",
+              "prompt_var": "sy",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "inscribe",
+              "target_ref": "self"
+            },
+            "28": {
+              "$deleted": false,
+              "chain_steps": "sy_set_800, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_DESTINY == 1",
+              "creation_pays_ip": "2",
+              "effect_kind": "chain",
+              "effect_label": "sy_destiny",
+              "menu_label": "Symbol of Destiny",
+              "on_condition_fail": "skip",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "inscribe",
+              "target_ref": "sy_ally_t"
+            },
+            "29": {
+              "$deleted": false,
+              "condition_formula": "VAR_SY_HOW == 3",
+              "creation_pays_ip": "2",
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_800",
+              "on_condition_fail": "skip",
+              "prompt_max": "800",
+              "prompt_min": "800",
+              "prompt_var": "sy",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "load",
+              "target_ref": "self"
+            },
+            "30": {
+              "$deleted": false,
+              "chain_steps": "sy_el_pick, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_ELEMENTS == 1",
+              "consume_amount": "2",
+              "consume_resource": "ip",
+              "effect_kind": "chain",
+              "effect_label": "sy_elements",
+              "menu_label": "Symbol of Elements",
+              "on_condition_fail": "skip",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "31": {
+              "$deleted": false,
+              "action_ref": "Attack",
+              "condition_formula": "VAR_SY_HOW == 3",
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_el_pick",
+              "free_no_damage": true,
+              "menu_option_descriptions": "When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Air.|When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Bolt.|When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Dark.|When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Earth.|When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Fire.|When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Ice.|When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Light.|When the bearer deals damage, the Symbolist may spend MP equal to one third of the total damage. All of that damage becomes Poison.",
+              "menu_option_labels": "Air|Bolt|Dark|Earth|Fire|Ice|Light|Poison",
+              "menu_option_refs": "sy_set_901, sy_set_902, sy_set_903, sy_set_904, sy_set_905, sy_set_906, sy_set_907, sy_set_908",
+              "menu_pick_count": "1",
+              "menu_title": "Choose a damage type",
+              "on_condition_fail": "skip",
+              "on_hit_effect_refs": "sy_hit"
+            },
+            "32": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_901",
+              "menu_label": "Air",
+              "prompt_max": "901",
+              "prompt_min": "901",
+              "prompt_var": "sy",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "stamp",
+              "target_ref": "hit_action_targets"
+            },
+            "33": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_902",
+              "menu_label": "Bolt",
+              "prompt_max": "902",
+              "prompt_min": "902",
+              "prompt_var": "sy"
+            },
+            "34": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_903",
+              "menu_label": "Dark",
+              "prompt_max": "903",
+              "prompt_min": "903",
+              "prompt_var": "sy"
+            },
+            "35": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_904",
+              "menu_label": "Earth",
+              "prompt_max": "904",
+              "prompt_min": "904",
+              "prompt_var": "sy"
+            },
+            "36": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_905",
+              "menu_label": "Fire",
+              "prompt_max": "905",
+              "prompt_min": "905",
+              "prompt_var": "sy"
+            },
+            "37": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_906",
+              "menu_label": "Ice",
+              "prompt_max": "906",
+              "prompt_min": "906",
+              "prompt_var": "sy"
+            },
+            "38": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_907",
+              "menu_label": "Light",
+              "prompt_max": "907",
+              "prompt_min": "907",
+              "prompt_var": "sy"
+            },
+            "39": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_908",
+              "menu_label": "Poison",
+              "prompt_max": "908",
+              "prompt_min": "908",
+              "prompt_var": "sy"
+            },
+            "40": {
+              "$deleted": false,
+              "chain_steps": "sy_set_1000, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_ENMITY == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_enmity",
+              "menu_label": "Symbol of Enmity"
+            },
+            "41": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1000",
+              "prompt_max": "1000",
+              "prompt_min": "1000",
+              "prompt_var": "sy"
+            },
+            "42": {
+              "$deleted": false,
+              "chain_steps": "sy_fx_pick, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_FLUX == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_flux",
+              "menu_label": "Symbol of Flux"
+            },
+            "43": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_fx_pick",
+              "menu_option_descriptions": "The bearer is immune to Dazed.|The bearer is immune to Shaken.|The bearer is immune to Slow.|The bearer is immune to Weak.|The bearer loses immunity to Dazed and can't gain it.|The bearer loses immunity to Shaken and can't gain it.|The bearer loses immunity to Slow and can't gain it.|The bearer loses immunity to Weak and can't gain it.",
+              "menu_option_labels": "Dazed: immune|Shaken: immune|Slow: immune|Weak: immune|Dazed: not immune|Shaken: not immune|Slow: not immune|Weak: not immune",
+              "menu_option_refs": "sy_set_1101, sy_set_1102, sy_set_1103, sy_set_1104, sy_set_1105, sy_set_1106, sy_set_1107, sy_set_1108",
+              "menu_pick_count": "1",
+              "menu_title": "Choose a status effect"
+            },
+            "44": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1101",
+              "menu_label": "Dazed: immune",
+              "prompt_max": "1101",
+              "prompt_min": "1101",
+              "prompt_var": "sy"
+            },
+            "45": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1102",
+              "menu_label": "Shaken: immune",
+              "prompt_max": "1102",
+              "prompt_min": "1102",
+              "prompt_var": "sy"
+            },
+            "46": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1103",
+              "menu_label": "Slow: immune",
+              "prompt_max": "1103",
+              "prompt_min": "1103",
+              "prompt_var": "sy"
+            },
+            "47": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1104",
+              "menu_label": "Weak: immune",
+              "prompt_max": "1104",
+              "prompt_min": "1104",
+              "prompt_var": "sy"
+            },
+            "48": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1105",
+              "menu_label": "Dazed: not immune",
+              "prompt_max": "1105",
+              "prompt_min": "1105",
+              "prompt_var": "sy"
+            },
+            "49": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1106",
+              "menu_label": "Shaken: not immune",
+              "prompt_max": "1106",
+              "prompt_min": "1106",
+              "prompt_var": "sy"
+            },
+            "50": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1107",
+              "menu_label": "Slow: not immune",
+              "prompt_max": "1107",
+              "prompt_min": "1107",
+              "prompt_var": "sy"
+            },
+            "51": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1108",
+              "menu_label": "Weak: not immune",
+              "prompt_max": "1108",
+              "prompt_min": "1108",
+              "prompt_var": "sy"
+            },
+            "52": {
+              "$deleted": false,
+              "chain_steps": "sy_set_1200, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_GROWTH == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_growth",
+              "menu_label": "Symbol of Growth"
+            },
+            "53": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1200",
+              "prompt_max": "1200",
+              "prompt_min": "1200",
+              "prompt_var": "sy"
+            },
+            "54": {
+              "$deleted": false,
+              "chain_steps": "sy_set_1300, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_PROSPERITY == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_prosperity",
+              "menu_label": "Symbol of Prosperity"
+            },
+            "55": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1300",
+              "prompt_max": "1300",
+              "prompt_min": "1300",
+              "prompt_var": "sy"
+            },
+            "56": {
+              "$deleted": false,
+              "chain_steps": "sy_pr_pick, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_PROTECTION == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_protection",
+              "menu_label": "Symbol of Protection"
+            },
+            "57": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_pr_pick",
+              "menu_option_descriptions": "The bearer has Resistance to Air damage.|The bearer has Resistance to Bolt damage.|The bearer has Resistance to Dark damage.|The bearer has Resistance to Earth damage.|The bearer has Resistance to Fire damage.|The bearer has Resistance to Ice damage.|The bearer has Resistance to Light damage.|The bearer has Resistance to Poison damage.",
+              "menu_option_labels": "Air|Bolt|Dark|Earth|Fire|Ice|Light|Poison",
+              "menu_option_refs": "sy_set_1401, sy_set_1402, sy_set_1403, sy_set_1404, sy_set_1405, sy_set_1406, sy_set_1407, sy_set_1408",
+              "menu_pick_count": "1",
+              "menu_title": "Choose a damage type"
+            },
+            "58": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1401",
+              "menu_label": "Air",
+              "prompt_max": "1401",
+              "prompt_min": "1401",
+              "prompt_var": "sy"
+            },
+            "59": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1402",
+              "menu_label": "Bolt",
+              "prompt_max": "1402",
+              "prompt_min": "1402",
+              "prompt_var": "sy"
+            },
+            "60": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1403",
+              "menu_label": "Dark",
+              "prompt_max": "1403",
+              "prompt_min": "1403",
+              "prompt_var": "sy"
+            },
+            "61": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1404",
+              "menu_label": "Earth",
+              "prompt_max": "1404",
+              "prompt_min": "1404",
+              "prompt_var": "sy"
+            },
+            "62": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1405",
+              "menu_label": "Fire",
+              "prompt_max": "1405",
+              "prompt_min": "1405",
+              "prompt_var": "sy"
+            },
+            "63": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1406",
+              "menu_label": "Ice",
+              "prompt_max": "1406",
+              "prompt_min": "1406",
+              "prompt_var": "sy"
+            },
+            "64": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1407",
+              "menu_label": "Light",
+              "prompt_max": "1407",
+              "prompt_min": "1407",
+              "prompt_var": "sy"
+            },
+            "65": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1408",
+              "menu_label": "Poison",
+              "prompt_max": "1408",
+              "prompt_min": "1408",
+              "prompt_var": "sy"
+            },
+            "66": {
+              "$deleted": false,
+              "chain_steps": "sy_set_1500, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_REBELLION == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_rebellion",
+              "menu_label": "Symbol of Rebellion"
+            },
+            "67": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1500",
+              "prompt_max": "1500",
+              "prompt_min": "1500",
+              "prompt_var": "sy"
+            },
+            "68": {
+              "$deleted": false,
+              "chain_steps": "sy_set_1600, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_REVENGE == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_revenge",
+              "menu_label": "Symbol of Revenge"
+            },
+            "69": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1600",
+              "prompt_max": "1600",
+              "prompt_min": "1600",
+              "prompt_var": "sy"
+            },
+            "70": {
+              "$deleted": false,
+              "chain_steps": "sy_set_1700, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_SACRIFICE == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_sacrifice",
+              "menu_label": "Symbol of Sacrifice"
+            },
+            "71": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1700",
+              "prompt_max": "1700",
+              "prompt_min": "1700",
+              "prompt_var": "sy"
+            },
+            "72": {
+              "$deleted": false,
+              "chain_steps": "sy_set_1800, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_SORCERY == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_sorcery",
+              "menu_label": "Symbol of Sorcery"
+            },
+            "73": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1800",
+              "prompt_max": "1800",
+              "prompt_min": "1800",
+              "prompt_var": "sy"
+            },
+            "74": {
+              "$deleted": false,
+              "chain_steps": "sy_wk_pick, sy_how",
+              "condition_formula": "HAS_SKILL_SYMBOL_OF_WEAKNESS == 1",
+              "effect_kind": "chain",
+              "effect_label": "sy_weakness",
+              "menu_label": "Symbol of Weakness"
+            },
+            "75": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_wk_pick",
+              "menu_option_descriptions": "The bearer suffers 5 extra damage from sources of Air damage.|The bearer suffers 5 extra damage from sources of Bolt damage.|The bearer suffers 5 extra damage from sources of Dark damage.|The bearer suffers 5 extra damage from sources of Earth damage.|The bearer suffers 5 extra damage from sources of Fire damage.|The bearer suffers 5 extra damage from sources of Ice damage.|The bearer suffers 5 extra damage from sources of Light damage.|The bearer suffers 5 extra damage from sources of Poison damage.",
+              "menu_option_labels": "Air|Bolt|Dark|Earth|Fire|Ice|Light|Poison",
+              "menu_option_refs": "sy_set_1901, sy_set_1902, sy_set_1903, sy_set_1904, sy_set_1905, sy_set_1906, sy_set_1907, sy_set_1908",
+              "menu_pick_count": "1",
+              "menu_title": "Choose a damage type"
+            },
+            "76": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1901",
+              "menu_label": "Air",
+              "prompt_max": "1901",
+              "prompt_min": "1901",
+              "prompt_var": "sy"
+            },
+            "77": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1902",
+              "menu_label": "Bolt",
+              "prompt_max": "1902",
+              "prompt_min": "1902",
+              "prompt_var": "sy"
+            },
+            "78": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1903",
+              "menu_label": "Dark",
+              "prompt_max": "1903",
+              "prompt_min": "1903",
+              "prompt_var": "sy"
+            },
+            "79": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1904",
+              "menu_label": "Earth",
+              "prompt_max": "1904",
+              "prompt_min": "1904",
+              "prompt_var": "sy"
+            },
+            "80": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1905",
+              "menu_label": "Fire",
+              "prompt_max": "1905",
+              "prompt_min": "1905",
+              "prompt_var": "sy"
+            },
+            "81": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1906",
+              "menu_label": "Ice",
+              "prompt_max": "1906",
+              "prompt_min": "1906",
+              "prompt_var": "sy"
+            },
+            "82": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1907",
+              "menu_label": "Light",
+              "prompt_max": "1907",
+              "prompt_min": "1907",
+              "prompt_var": "sy"
+            },
+            "83": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_set_1908",
+              "menu_label": "Poison",
+              "prompt_max": "1908",
+              "prompt_min": "1908",
+              "prompt_var": "sy"
+            },
+            "84": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "sy_how",
+              "menu_option_descriptions": "You bear it.|One ally you can see.|No damage. A copy on each enemy hit.",
+              "menu_option_labels": "Yourself|An ally|Free attack",
+              "menu_option_refs": "sy_how_self, sy_how_ally, sy_how_atk",
+              "menu_pick_count": "1",
+              "menu_subtitle": "A creature bears one symbol.",
+              "menu_title": "Apply to"
+            },
+            "85": {
+              "$deleted": false,
+              "condition_formula": "floor(VAR_SY / 100) != 3",
+              "disable_ui_type": "dim",
+              "disabled_reason": "Not for player characters",
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_how_self",
+              "menu_label": "Yourself",
+              "prompt_max": "1",
+              "prompt_min": "1",
+              "prompt_var": "sy_how"
+            },
+            "86": {
+              "$deleted": false,
+              "condition_formula": "floor(VAR_SY / 100) != 3",
+              "disable_ui_type": "dim",
+              "disabled_reason": "Not for player characters",
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_how_ally",
+              "menu_label": "An ally",
+              "prompt_max": "2",
+              "prompt_min": "2",
+              "prompt_var": "sy_how"
+            },
+            "87": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "sy_how_atk",
+              "menu_label": "Free attack",
+              "prompt_max": "3",
+              "prompt_min": "3",
+              "prompt_var": "sy_how"
+            },
+            "88": {
+              "$deleted": false,
+              "auto_confirm_when_obvious": false,
+              "candidate_source": "combat",
+              "category": "ally",
+              "condition_formula": "VAR_SY_HOW == 2",
+              "count": "1",
+              "effect_kind": "targeting",
+              "effect_label": "sy_ally_t",
+              "exclude_self": true,
+              "mode": "exact",
+              "on_condition_fail": "skip",
+              "target_prompt": "Choose an ally"
+            },
+            "89": {
+              "$deleted": false,
+              "condition_formula": "VAR_SY_HOW == 1",
+              "creation_pays_ip": "2",
+              "effect_kind": "place_symbol",
+              "effect_label": "sy_self",
+              "on_condition_fail": "skip",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "inscribe",
+              "target_ref": "self"
+            },
+            "90": {
+              "$deleted": false,
+              "condition_formula": "VAR_SY_HOW == 2",
+              "creation_pays_ip": "2",
+              "effect_kind": "place_symbol",
+              "effect_label": "sy_ally",
+              "on_condition_fail": "skip",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "inscribe",
+              "target_ref": "sy_ally_t"
+            },
+            "91": {
+              "$deleted": false,
+              "condition_formula": "VAR_SY_HOW == 3",
+              "creation_pays_ip": "2",
+              "effect_kind": "place_symbol",
+              "effect_label": "sy_load",
+              "on_condition_fail": "skip",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "load",
+              "target_ref": "self"
+            },
+            "92": {
+              "$deleted": false,
+              "condition_formula": "VAR_SY_PAID == 0",
+              "consume_amount": "2",
+              "consume_resource": "ip",
+              "effect_kind": "consume_resource",
+              "effect_label": "sy_pay",
+              "on_condition_fail": "skip",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "93": {
+              "$deleted": false,
+              "action_ref": "Attack",
+              "condition_formula": "VAR_SY_HOW == 3",
+              "effect_kind": "free_action",
+              "effect_label": "sy_free",
+              "free_no_damage": true,
+              "on_condition_fail": "skip",
+              "on_hit_effect_refs": "sy_hit"
+            },
+            "94": {
+              "$deleted": false,
+              "effect_kind": "place_symbol",
+              "effect_label": "sy_hit",
+              "symbol_code": "VAR_SY",
+              "symbol_fx": "stamp",
+              "target_ref": "hit_action_targets"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Counts as the Inventory action. Symbols are effects on their bearers (battle-director/symbols.js). Limit SL + 1; the free attack deals no damage. Battle only: symbols cannot be created outside a conflict yet.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": false,
           "level": 2,
           "max_level": "5",
           "name": "Symbolism",
+          "on_activate_effect_ref": "sy_go",
           "optional_params": {},
+          "pre_activate_effect_ref": "sy_go",
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>Active Symbol Limit</strong></p></td></tr><tr><td><p>1</p></td><td><p>2</p></td></tr><tr><td><p>2</p></td><td><p>3</p></td></tr><tr><td><p>3</p></td><td><p>4</p></td></tr><tr><td><p>4</p></td><td><p>5</p></td></tr><tr><td><p>5</p></td><td><p>6</p></td></tr></tbody></table>",
-          "skill_range": "",
-          "skill_target": "",
-          "skill_type": "Other",
+          "skill_range": "-",
+          "skill_tags": "inventory",
+          "skill_target": "Self",
+          "skill_type": "Active",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -20162,6 +21183,18 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "move": "hawkeye",
+            "take": 0
+          },
+          "attackTakeover": {
+            "move": "hawkeye",
+            "range": "ranged",
+            "rank": 10,
+            "slot": "windup"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -20196,7 +21229,7 @@
               "free_mode": false,
               "free_of_cost": false,
               "menu_hide_disabled": false,
-              "menu_option_refs": "hawkeye_opt_aim, hawkeye_opt_attack",
+              "menu_option_refs": "hawkeye_aim, hawkeye_opt_attack",
               "menu_subtitle": "You guarded without providing cover — choose:",
               "menu_title": "Hawkeye"
             },
@@ -20218,6 +21251,7 @@
               "free_hr_as_zero": true,
               "free_mode": true,
               "free_of_cost": false,
+              "free_weapon_range": "bow,firearm",
               "menu_description": "Immediately perform a free bow/firearm attack.",
               "menu_hide_disabled": false,
               "menu_label": "Free attack — bow or firearm (High Roll treated as 0)"
@@ -20233,6 +21267,21 @@
               "exclude_action_targets": false,
               "exclude_self": false,
               "skip_when_passive": true
+            },
+            "4": {
+              "$deleted": false,
+              "action_ref": "Hawkeye",
+              "effect_kind": "play_animation",
+              "effect_label": "hawkeye_aim_fx",
+              "target_ref": "self"
+            },
+            "5": {
+              "$deleted": false,
+              "chain_steps": "hawkeye_aim_fx,hawkeye_opt_aim",
+              "effect_kind": "chain",
+              "effect_label": "hawkeye_aim",
+              "menu_description": "Lasts until you make a ranged attack, or the scene ends.",
+              "menu_label": "Take aim — your next ranged attack deals +SL×2 extra damage"
             }
           },
           "heroic_requirement": "",
@@ -22474,7 +23523,14 @@
               "originalParentId": "2rMxW49Y5ZoD5jiY",
               "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.2rMxW49Y5ZoD5jiY.ActiveEffect.Z4n4fsHHfLGvldLf"
             },
-            "fabula-ultima-companion": {},
+            "fabula-ultima-companion": {
+              "deriveStatus": {
+                "grant": "Flying",
+                "requireEquipped": true,
+                "ruleKey": "icarus-wing-flight",
+                "when": "AE_COUNT_CRISIS == 0 && AE_COUNT_ICARUS_GROUNDED == 0"
+              }
+            },
             "statuscounter": {
               "config": {
                 "multiplyEffect": true,
@@ -22566,7 +23622,7 @@
           "damage_bonus": "0",
           "demiHuman_ef": "100",
           "demon_ef": "100",
-          "description": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>, You loses this effect when you take&nbsp;<a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a>&nbsp;damage</p></li></ul>",
+          "description": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p></li></ul>",
           "dragon_ef": "100",
           "elemental_ef": "100",
           "enforcer_ef": "100",
@@ -22597,6 +23653,9 @@
           "item_quantity": 1,
           "item_rarity": "Uncommon",
           "item_skill_passive": {
+            "JJr5CirXCQOK0ShU": {
+              "skill_description": "<p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p>"
+            },
             "ozQ4YJCvDSGB1EBU": {
               "id": "${item.id}",
               "name": "Icarus Wing (gear skill)",
@@ -22615,6 +23674,9 @@
           "refine_count": "0",
           "refine_level": "0",
           "related_item_list": {
+            "JJr5CirXCQOK0ShU": {
+              "related_item_description": "<p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p>"
+            },
             "ozQ4YJCvDSGB1EBU": {
               "id": "${item.id}",
               "name": "Icarus Wing (gear skill)",
@@ -23221,7 +24283,7 @@
     "props": {
       "accessory2_details": "<ul><li><p>Gain +3 to your Accuracy check</p></li><li><p>The first <strong>Range Attack on each round </strong>against your party must target you.</p></li></ul>",
       "accessory2_name": "Apple o' Archer",
-      "accessory_details": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>, You loses this effect when you take&nbsp;<a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a>&nbsp;damage</p></li></ul>",
+      "accessory_details": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p></li></ul>",
       "accessory_name": "Icarus Wing",
       "activation": 1,
       "affinity_1": "NA",

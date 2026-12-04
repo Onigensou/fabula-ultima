@@ -231,7 +231,7 @@
       },
       "hex-size-support": {
         "alternateOrientation": false,
-        "hideBorder": false,
+        "hideBorder": true,
         "hideFill": false,
         "pivotx": null,
         "pivoty": null

@@ -51,6 +51,14 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "attackTakeover": {
+            "move": "counter",
+            "range": "melee",
+            "rank": 10,
+            "slot": "windup"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -1759,6 +1767,27 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "attackTakeover": {
+            "fallback": "expose",
+            "move": "breach",
+            "needsHit": true,
+            "needsTake": true,
+            "range": "melee",
+            "rank": 10,
+            "refs": [
+              "br_shield",
+              "br_armor",
+              "br_expose"
+            ],
+            "slot": "strike",
+            "takes": [
+              "shield",
+              "armor",
+              "expose"
+            ]
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -1932,6 +1961,19 @@
               "menu_label": "",
               "target_ref": "self",
               "to_resource": ""
+            },
+            "9": {
+              "$deleted": false,
+              "action_ref": "Breach",
+              "effect_kind": "play_animation",
+              "effect_label": "br_anim",
+              "target_ref": "hit_action_targets"
+            },
+            "10": {
+              "$deleted": false,
+              "chain_steps": "br_anim,br_menu",
+              "effect_kind": "chain",
+              "effect_label": "br_show"
             }
           },
           "heroic_requirement": "",
@@ -1969,7 +2011,7 @@
               "condition_formula": "AE_COUNT_BREACH_ARMED > 0",
               "reaction_action_kind": "Attack",
               "reaction_cause_filter": "",
-              "reaction_effect_ref": "br_menu",
+              "reaction_effect_ref": "br_show",
               "reaction_origin_filter": "",
               "reaction_passive_mode": "ask",
               "reaction_passive_target": "self",

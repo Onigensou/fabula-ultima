@@ -8,6 +8,468 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "AkromorphCat0000",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796036562833,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "unarmed_category",
+          "mode": 0,
+          "priority": 20,
+          "value": "arcane"
+        }
+      ],
+      "description": "<p>Your unarmed strikes belong to the <strong>arcane</strong> Category.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "crossScene": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RageHeartsPassive1.png",
+      "name": "Akromorphosis: Arcane",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "AkromorphCat0001",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796036562833,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "unarmed_category",
+          "mode": 0,
+          "priority": 20,
+          "value": "bow"
+        }
+      ],
+      "description": "<p>Your unarmed strikes belong to the <strong>bow</strong> Category.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "crossScene": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RageHeartsPassive1.png",
+      "name": "Akromorphosis: Bow",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "AkromorphCat0002",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796036562833,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "unarmed_category",
+          "mode": 0,
+          "priority": 20,
+          "value": "dagger"
+        }
+      ],
+      "description": "<p>Your unarmed strikes belong to the <strong>dagger</strong> Category.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "crossScene": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RageHeartsPassive1.png",
+      "name": "Akromorphosis: Dagger",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "AkromorphCat0003",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796036562833,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "unarmed_category",
+          "mode": 0,
+          "priority": 20,
+          "value": "firearm"
+        }
+      ],
+      "description": "<p>Your unarmed strikes belong to the <strong>firearm</strong> Category.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "crossScene": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RageHeartsPassive1.png",
+      "name": "Akromorphosis: Firearm",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "AkromorphCat0004",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796036562833,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "unarmed_category",
+          "mode": 0,
+          "priority": 20,
+          "value": "flail"
+        }
+      ],
+      "description": "<p>Your unarmed strikes belong to the <strong>flail</strong> Category.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "crossScene": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RageHeartsPassive1.png",
+      "name": "Akromorphosis: Flail",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "AkromorphCat0005",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796036562833,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "unarmed_category",
+          "mode": 0,
+          "priority": 20,
+          "value": "heavy"
+        }
+      ],
+      "description": "<p>Your unarmed strikes belong to the <strong>heavy</strong> Category.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "crossScene": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RageHeartsPassive1.png",
+      "name": "Akromorphosis: Heavy",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "AkromorphCat0006",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796036562833,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "unarmed_category",
+          "mode": 0,
+          "priority": 20,
+          "value": "spear"
+        }
+      ],
+      "description": "<p>Your unarmed strikes belong to the <strong>spear</strong> Category.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "crossScene": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RageHeartsPassive1.png",
+      "name": "Akromorphosis: Spear",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "AkromorphCat0007",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796036562833,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "unarmed_category",
+          "mode": 0,
+          "priority": 20,
+          "value": "sword"
+        }
+      ],
+      "description": "<p>Your unarmed strikes belong to the <strong>sword</strong> Category.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "crossScene": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RageHeartsPassive1.png",
+      "name": "Akromorphosis: Sword",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "AkromorphCat0008",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796036562833,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "unarmed_category",
+          "mode": 0,
+          "priority": 20,
+          "value": "thrown"
+        }
+      ],
+      "description": "<p>Your unarmed strikes belong to the <strong>thrown</strong> Category.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "crossScene": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RageHeartsPassive1.png",
+      "name": "Akromorphosis: Thrown",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "AkromorphGuard00",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796036562833,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "bonus_defense",
+          "mode": 2,
+          "priority": 20,
+          "value": "2"
+        }
+      ],
+      "description": "<p><strong>+2</strong> Defense.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "crossScene": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RageHeartsPassive1.png",
+      "name": "Greater Akromorphosis: Guard",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
@@ -30,15 +492,251 @@
       "damage_bonus": "0",
       "description": "<p>Your unarmed strikes deal <strong>【6 + (SL × 2)】</strong> extra damage, and you gain a bonus equal to <strong>【SL】</strong> to your <strong>Accuracy Checks</strong> with them.</p><p>At the start of your turn during a conflict, you may choose a weapon Category other than brawling. If you do, your unarmed strikes now belong to the chosen Category. These changes last until the start of your next turn.</p><p><em>(If you choose <strong>bow</strong>, <strong>firearm</strong> or <strong>thrown</strong>, they become <strong>ranged</strong> weapons instead of <strong>melee</strong>. If you choose <strong>dagger</strong> or <strong>sword</strong>, they cannot be used with 【💥<strong>Triple Slash】</strong>.</em> )</p>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "effect_kind": "open_action_menu",
+          "effect_label": "ak_menu",
+          "menu_description": "Choose a Category for your unarmed strikes.",
+          "menu_label": "Akromorphosis",
+          "menu_option_descriptions": "Melee weapon.|Ranged weapon.|Melee weapon.|Ranged weapon.|Melee weapon.|Melee weapon.|Melee weapon.|Melee weapon.|Ranged weapon.",
+          "menu_option_labels": "Arcane|Bow|Dagger|Firearm|Flail|Heavy|Spear|Sword|Thrown",
+          "menu_option_refs": "ak_arcane,ak_bow,ak_dagger,ak_firearm,ak_flail,ak_heavy,ak_spear,ak_sword,ak_thrown",
+          "menu_pick_count": "1",
+          "menu_subtitle": "Your unarmed strikes belong to this Category until your next turn.",
+          "menu_title": "Akromorphosis"
+        },
+        "1": {
+          "chain_steps": "ak_drop, ak_arcane_on",
+          "effect_kind": "chain",
+          "effect_label": "ak_arcane"
+        },
+        "2": {
+          "chain_steps": "ak_drop, ak_bow_on",
+          "effect_kind": "chain",
+          "effect_label": "ak_bow"
+        },
+        "3": {
+          "chain_steps": "ak_drop, ak_dagger_on",
+          "effect_kind": "chain",
+          "effect_label": "ak_dagger"
+        },
+        "4": {
+          "chain_steps": "ak_drop, ak_firearm_on",
+          "effect_kind": "chain",
+          "effect_label": "ak_firearm"
+        },
+        "5": {
+          "chain_steps": "ak_drop, ak_flail_on, ak_guard",
+          "effect_kind": "chain",
+          "effect_label": "ak_flail"
+        },
+        "6": {
+          "chain_steps": "ak_drop, ak_heavy_on",
+          "effect_kind": "chain",
+          "effect_label": "ak_heavy"
+        },
+        "7": {
+          "chain_steps": "ak_drop, ak_spear_on, ak_guard",
+          "effect_kind": "chain",
+          "effect_label": "ak_spear"
+        },
+        "8": {
+          "chain_steps": "ak_drop, ak_sword_on",
+          "effect_kind": "chain",
+          "effect_label": "ak_sword"
+        },
+        "9": {
+          "chain_steps": "ak_drop, ak_thrown_on",
+          "effect_kind": "chain",
+          "effect_label": "ak_thrown"
+        },
+        "10": {
+          "ae_template_ref": "Akromorphosis: Arcane, Akromorphosis: Bow, Akromorphosis: Dagger, Akromorphosis: Firearm, Akromorphosis: Flail, Akromorphosis: Heavy, Akromorphosis: Spear, Akromorphosis: Sword, Akromorphosis: Thrown, Greater Akromorphosis: Guard",
+          "count": "all",
+          "effect_kind": "remove_ae",
+          "effect_label": "ak_drop",
+          "on_empty": "skip",
+          "target_ref": "self"
+        },
+        "11": {
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
+          "ae_template_ref": "Akromorphosis: Arcane",
+          "effect_kind": "apply_ae",
+          "effect_label": "ak_arcane_on",
+          "target_ref": "self"
+        },
+        "12": {
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
+          "ae_template_ref": "Akromorphosis: Bow",
+          "effect_kind": "apply_ae",
+          "effect_label": "ak_bow_on",
+          "target_ref": "self"
+        },
+        "13": {
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
+          "ae_template_ref": "Akromorphosis: Dagger",
+          "effect_kind": "apply_ae",
+          "effect_label": "ak_dagger_on",
+          "target_ref": "self"
+        },
+        "14": {
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
+          "ae_template_ref": "Akromorphosis: Firearm",
+          "effect_kind": "apply_ae",
+          "effect_label": "ak_firearm_on",
+          "target_ref": "self"
+        },
+        "15": {
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
+          "ae_template_ref": "Akromorphosis: Flail",
+          "effect_kind": "apply_ae",
+          "effect_label": "ak_flail_on",
+          "target_ref": "self"
+        },
+        "16": {
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
+          "ae_template_ref": "Akromorphosis: Heavy",
+          "effect_kind": "apply_ae",
+          "effect_label": "ak_heavy_on",
+          "target_ref": "self"
+        },
+        "17": {
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
+          "ae_template_ref": "Akromorphosis: Spear",
+          "effect_kind": "apply_ae",
+          "effect_label": "ak_spear_on",
+          "target_ref": "self"
+        },
+        "18": {
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
+          "ae_template_ref": "Akromorphosis: Sword",
+          "effect_kind": "apply_ae",
+          "effect_label": "ak_sword_on",
+          "target_ref": "self"
+        },
+        "19": {
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
+          "ae_template_ref": "Akromorphosis: Thrown",
+          "effect_kind": "apply_ae",
+          "effect_label": "ak_thrown_on",
+          "target_ref": "self"
+        },
+        "20": {
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
+          "ae_template_ref": "Greater Akromorphosis: Guard",
+          "condition_formula": "HAS_SKILL_GREATER_AKROMORPHOSIS == 1",
+          "effect_kind": "apply_ae",
+          "effect_label": "ak_guard",
+          "target_ref": "self"
+        },
+        "21": {
+          "damage_amount": "6 + SL * 2",
+          "damage_operation": "add",
+          "damage_stage": "outgoing",
+          "effect_kind": "adjust_damage",
+          "effect_label": "ak_dmg"
+        },
+        "22": {
+          "accuracy_amount": "SL",
+          "accuracy_operation": "add",
+          "effect_kind": "adjust_accuracy",
+          "effect_label": "ak_acc"
+        }
+      },
       "heroic_requirement": "",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "3",
       "name": "Akromorphosis",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "",
+          "reaction_action_intent": "",
+          "reaction_action_kind": "",
+          "reaction_action_target": "",
+          "reaction_cause_filter": "",
+          "reaction_damage_source": "",
+          "reaction_effect_ref": "ak_menu",
+          "reaction_max_per_round": "",
+          "reaction_max_scope": "",
+          "reaction_origin_filter": "",
+          "reaction_ownership": "",
+          "reaction_passive_mode": "ask",
+          "reaction_passive_target": "",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_responder": "",
+          "reaction_source": "self",
+          "reaction_source_skill": "",
+          "reaction_status_filter": "",
+          "reaction_subject_kind": "",
+          "reaction_trigger": "turn_start",
+          "requires_skill": ""
+        },
+        "1": {
+          "condition_formula": "USED_WEAPON_IS_UNARMED == 1 && DAMAGE_IS_HP == 1",
+          "reaction_action_intent": "",
+          "reaction_action_kind": "",
+          "reaction_action_target": "",
+          "reaction_cause_filter": "",
+          "reaction_damage_source": "",
+          "reaction_effect_ref": "ak_dmg",
+          "reaction_max_per_round": "",
+          "reaction_max_scope": "",
+          "reaction_origin_filter": "",
+          "reaction_ownership": "",
+          "reaction_passive_mode": "on",
+          "reaction_passive_target": "",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_responder": "",
+          "reaction_source": "self",
+          "reaction_source_skill": "",
+          "reaction_status_filter": "",
+          "reaction_subject_kind": "",
+          "reaction_trigger": "creature_will_deal_damage",
+          "requires_skill": ""
+        },
+        "2": {
+          "condition_formula": "USED_WEAPON_IS_UNARMED == 1",
+          "reaction_action_intent": "",
+          "reaction_action_kind": "Attack",
+          "reaction_action_target": "",
+          "reaction_cause_filter": "",
+          "reaction_damage_source": "",
+          "reaction_effect_ref": "ak_acc",
+          "reaction_max_per_round": "",
+          "reaction_max_scope": "",
+          "reaction_origin_filter": "",
+          "reaction_ownership": "",
+          "reaction_passive_mode": "on",
+          "reaction_passive_target": "self",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_responder": "",
+          "reaction_source": "self",
+          "reaction_source_skill": "",
+          "reaction_status_filter": "",
+          "reaction_subject_kind": "",
+          "reaction_trigger": "creature_performs_action",
+          "requires_skill": ""
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

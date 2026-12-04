@@ -8,13 +8,91 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "SymAeDespair0000",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004541450,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "heal_receiving_mod_all",
+          "mode": 2,
+          "priority": 20,
+          "value": "-0.5"
+        },
+        {
+          "key": "mp_receiving_mod_all",
+          "mode": 2,
+          "priority": 20,
+          "value": "-0.5"
+        }
+      ],
+      "description": "<p>The bearer recovers half as much HP and MP in conflicts.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeDespair0000",
+          "originalParentId": "ILpuVF9brHO6V42s",
+          "originalUuid": "Item.ILpuVF9brHO6V42s.ActiveEffect.SymAeDespair0000"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "code": 700,
+            "key": "despair"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_despair.png",
+      "name": "Symbol of Despair",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-despair"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
     }
   },
   "folder": "5UrrA7j0xrzcXLZu",
-  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_despair.png",
   "name": "Symbol of Despair",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
@@ -31,6 +109,7 @@
       "description": "<p>When the creature bearing this symbol recovers <strong>Hit Points</strong> and/or <strong>Mind Points</strong> during conflicts, instead they only recover half the normal amount of <strong>Hit Points</strong> and/or <strong>Mind Points</strong>, respectively.</p>\n",
       "duration": "Special",
       "heroic_requirement": "",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_despair.png",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -43,6 +122,7 @@
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
       "skill_range": "Range",
+      "skill_tags": "symbol",
       "skill_target": "One creature",
       "skill_type": "Active",
       "type_damage": "",

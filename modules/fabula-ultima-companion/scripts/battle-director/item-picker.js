@@ -12,6 +12,7 @@
 import { gatherConsumables, gatherCreatables, readActorIp, describeCandidateForTooltip } from "./item-resource.js";
 import { pickFromList } from "./list-picker.js";
 import { log, warn } from "./logger.js";
+import { bearsSymbol, inBattle } from "./symbols.js";
 import { classifyActionIntent } from "./skill-intent.js";
 import { previewPlateCost } from "./director-player-hud.js";
 import { OUT_OF_BATTLE_LABEL } from "./field-only-items.js";
@@ -138,7 +139,7 @@ export async function pickItem({ director, actor, externalCancel = null, exclude
   }
 
   const ip = readActorIp(actor);
-  const curIp = Number(ip?.current ?? 0) || 0;
+  const curIp = bearsSymbol(actor, "creation") && inBattle() ? Infinity : Number(ip?.current ?? 0) || 0;   // Symbol of Creation can pay any IP cost
   const maxIp = Number(ip?.max ?? 0) || 0;
 
   // Use + Create become two sections. With both present the list-picker renders
@@ -156,7 +157,7 @@ export async function pickItem({ director, actor, externalCancel = null, exclude
     },
     {
       label: "Create",
-      hint: `IP ${curIp}/${maxIp}`,
+      hint: `IP ${Number(ip?.current ?? 0) || 0}/${maxIp}`,
       items: createList.map((c) => createRow(c, curIp)),
       emptyText: "No recipes you can craft.",
     },

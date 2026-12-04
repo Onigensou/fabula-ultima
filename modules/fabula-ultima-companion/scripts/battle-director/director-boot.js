@@ -13,6 +13,8 @@
 // See modules/fabula-ultima-companion/scripts/battle-director/README.md for
 // the full v1 scope + caveats.
 
+import { castReactor, endAllCasts } from "./cast-x.js";
+import { initCastBar } from "./cast-bar.js";
 import { log, warn } from "./logger.js";
 import { clearBattleRecord } from "./director-battle-log.js";
 import { gradeTallyReactor, clearTally } from "./battle-grade/grade-tally.js";
@@ -55,6 +57,7 @@ import { registerPlayerActionCardHandler } from "./action-card.js";
 import { TurnPicker, registerPlayerTurnPickerHandler } from "./turn-picker.js";
 import { registerPlayerReactionMenuHandler } from "./reaction-menu-player.js";
 import { registerPlayerDieSwapHandler } from "./check-die-swap-picker.js";
+import { registerPlayerMimicHandler } from "../chimerist/mimic-battle.js";
 import { registerPlayerSoulStealHandler } from "./soul-steal-result.js";
 import { registerRemotePickResponder } from "./remote-pick.js";
 import { WeaponModePicker } from "./weapon-mode-picker.js";
@@ -92,6 +95,7 @@ import { initAspectAura } from "./aspect-aura.js";
 import { initTokenTint } from "./token-tint.js";
 import { initStatusCues } from "./status-cues.js";
 import { initSpellFencerGlow } from "./spell-fencer-glow.js";
+import { initEssenceTell } from "./essence-tell.js";
 import { initBrandMark } from "./brand-mark.js";
 import { initSymbols } from "./symbols.js";
 import { initSymbolMark } from "./symbol-mark.js";
@@ -467,6 +471,8 @@ async function start(arg) {
   registerBuiltinReactor(conflictEventReactor);
   // Battle Grade v2 tally: read-only, counts hits / damage / heals / Guard for
   // the Victory screen's grade. Last, so it sees the settled event.
+  // Cast X: damage / blocking statuses / KO break a Cast (cast-x.js).
+  registerBuiltinReactor(castReactor);
   registerBuiltinReactor(gradeTallyReactor);
 
   // A fresh battle starts its own record (rank + totals read it at the end). A
@@ -592,6 +598,11 @@ async function stopNow({ reason = "manual", clearFlags = true, cleanupTokens = t
   // `crossScene` or `directorPermanent` flag opt out of the sweep.
   // Skipped on the rewind path so the rewound state survives the
   // stop→reconstruct cycle.
+  // Cast X: an unfinished Cast ends with the battle and gives its cost back.
+  if (cleanupTokens) {
+    try { await endAllCasts(_instance, { settleCostDelta: (await import("./skill-cost.js")).settleCostDelta }); }
+    catch (e) { warn("stop: endAllCasts threw", e); }
+  }
   if (cleanupTokens) {
     try {
       await sweepTransientAEsAtSceneEnd();
@@ -852,6 +863,8 @@ async function resumeFromSavedState({ scene, state, animateBanner = true }) {
   registerBuiltinReactor(conflictEventReactor);
   // Battle Grade v2 tally: read-only, counts hits / damage / heals / Guard for
   // the Victory screen's grade. Last, so it sees the settled event.
+  // Cast X: damage / blocking statuses / KO break a Cast (cast-x.js).
+  registerBuiltinReactor(castReactor);
   registerBuiltinReactor(gradeTallyReactor);
 
   _instance = director;
@@ -1869,6 +1882,9 @@ Hooks.once("ready", () => {
     // Die-swap picker — spawn the pre-roll Attribute-die swap picker
     // (Psychokinesis et al.) for the acting owner + emit DIE_SWAP_PICKED back.
     registerPlayerDieSwapHandler(getIntentChannel(), _isActiveDirector);
+    // Spell Mimic — the learning prompt in the Chimerist owner's drawer at the
+    // end of RESOLVE; emits MIMIC_ANSWERED back (chimerist/mimic-battle.js).
+    registerPlayerMimicHandler(getIntentChannel(), _isActiveDirector);
     // Soul Steal result — render the broadcast loot-result panel; the action
     // owner gets a working close, spectators see it read-only.
     registerPlayerSoulStealHandler(getIntentChannel(), _isActiveDirector);
@@ -1882,7 +1898,7 @@ Hooks.once("ready", () => {
     // own broadcasts.
     getIntentChannel().onMenuOpen((menuSpec) => {
       if (_isActiveDirector()) return;
-      const wired = new Set(["compose-action", "action-card", "action-card-pill-update", "action-card-body-update", "action-card-target-mutation", "turn-picker", "reaction-menu", "reaction-indicator", "turn-action-indicator", "die-swap", "soul-steal-result"]);
+      const wired = new Set(["compose-action", "action-card", "action-card-pill-update", "action-card-body-update", "action-card-target-mutation", "turn-picker", "reaction-menu", "reaction-indicator", "turn-action-indicator", "die-swap", "soul-steal-result", "mimic"]);
       if (!wired.has(menuSpec?.kind)) {
         log(`[non-primary] MENU_OPEN (unwired kind): ${menuSpec?.kind ?? "?"}`, menuSpec);
       }
@@ -2105,6 +2121,9 @@ Hooks.once("ready", () => {
   // Spell Fencer aura outline glow (PIXI filter on the token; the turn glow wins on the acting token)
   try { initSpellFencerGlow(); }
   catch (e) { warn("initSpellFencerGlow on ready threw", e); }
+  // Deva's Celestial Discipline tells: lean glow on her token (every client) + the Essence shift after the attack (host)
+  try { initEssenceTell(); }
+  catch (e) { warn("initEssenceTell on ready threw", e); }
 
   // Brand Mark badges — same AE-replication pattern again. Keyed off the mark
   // AE itself, so a mark that is passed to an ally takes its badge along.
@@ -2113,6 +2132,10 @@ Hooks.once("ready", () => {
   // Symbolist: the symbols' API / socket and the glyph a bearer carries over its head.
   try { initSymbols(); initSymbolMark(); }
   catch (e) { warn("initSymbols on ready threw", e); }
+
+  // Cast X: the bar, the magic circle and the sound of a Cast, from its effect's own replication.
+  try { initCastBar(); }
+  catch (e) { warn("initCastBar on ready threw", e); }
 
   // Camera Authority — our own bounding box + sidebar-aware framing. Installs
   // a single _constrainView wrapper; no-ops on scenes LockView still owns.

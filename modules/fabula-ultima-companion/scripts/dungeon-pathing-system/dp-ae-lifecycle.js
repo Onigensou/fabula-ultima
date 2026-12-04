@@ -141,7 +141,18 @@
     const floor = Math.max(...dots.map((d) => d.minHp));
     if (maxHp <= 0 || curHp <= floor) return 0;
     const dmg = dots.reduce((sum, d) => sum + Math.ceil(maxHp * d.pct / 100), 0);
-    const newHp = Math.max(floor, curHp - dmg);
+    let newHp = Math.max(floor, curHp - dmg);
+    // Daydream (camp buff). It comes with every step, so the holder can say "not on this map".
+    const CB = globalThis.FUCompanion?.api?.campBuffs;
+    if (CB?.findCampBuff?.(actor, "daydream")) {
+      try {
+        const names = Array.from(actor.effects ?? []).filter(dungeonDotOf).map((e) => e.name).join(", ");
+        const to = await CB.askDaydream(actor, curHp - newHp, { repeats: true, source: names });
+        // HP may have moved while the player was asked.
+        const live = Number(actor.system?.props?.current_hp) || 0;
+        newHp = Math.max(Math.min(floor, live), live - to);
+      } catch (e) { console.warn(TAG, "Daydream question failed", e); }
+    }
     try { await actor.update({ "system.props.current_hp": newHp }); }
     catch (e) { console.warn(TAG, "dungeon DoT write failed for", actor.name, e); return 0; }
     console.log(TAG, `dungeon DoT: "${actor.name}" ${curHp} → ${newHp}`);

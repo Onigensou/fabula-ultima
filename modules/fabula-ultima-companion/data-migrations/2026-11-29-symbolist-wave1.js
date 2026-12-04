@@ -8,7 +8,7 @@
  *   - two animation carriers (Item.SymbolistFx00001 / 00002, folder of "FX: Revive"): the approved mockup moves.
  * Rules text (descriptions) is the book's and is not touched. Idempotent.
  */
-import { SYMBOLS, symbolEffects, symbolismRows, SYMBOLISM_PROPS, SYMBOLISM_ID, GLYPH, FX_ID, FX_CAM_ID } from "./_symbolist-data.js";
+import { SYMBOLS, WAVE1, symbolEffects, ownerRows, symbolismRows, SYMBOLISM_PROPS, SYMBOLISM_ID, GLYPH, FX_ID, FX_CAM_ID } from "./_symbolist-data.js";
 import * as S from "./_symbolist-anims.js";
 
 export const key = "2026-11-29-symbolist-wave1";
@@ -27,7 +27,10 @@ function copiesOf(id, name) {
 }
 const where = (it) => `${it.parent ? `${it.parent.name} / ` : ""}${it.name} (${it.id})`;
 
-export async function migrate(game, log = () => {}) {
+export async function migrate(game, log = () => {}) { return install(game, log, WAVE1, "Symbolist wave 1"); }
+
+// wave 2 (2026-11-29-symbolist-wave2) runs the same install over all 19 symbols
+export async function install(game, log, symbols = SYMBOLS, label = "Symbolist", skills = []) {
   const out = [];
   // 1. animation carriers
   const model = game.items.get("FxShared0Revive1");
@@ -51,11 +54,18 @@ export async function migrate(game, log = () => {}) {
     }
   }
   // 2. the symbols
-  for (const s of SYMBOLS) {
+  for (const s of symbols) {
     for (const it of copiesOf(s.id, s.name)) {
       const upd = {};
       if (it.system?.props?.skill_tags !== "symbol") upd["system.props.skill_tags"] = "symbol";
       if (it.img !== GLYPH(s.key)) { upd.img = GLYPH(s.key); upd["system.props.img"] = GLYPH(s.key); }
+      const own = ownerRows(s);
+      if (own) for (const [field, rows] of [["effect_table", own.effects], ["reaction_config_table", own.reactions]]) {
+        const old = it.system?.props?.[field] ?? {};
+        if (Object.keys(old).length === rows.length && rows.every((r, i) => Object.entries(r).every(([k, v]) => same(old[String(i)]?.[k], v)))) continue;
+        rows.forEach((r, i) => { upd[`system.props.${field}.${i}`] = r; });
+      }
+      if (own && it.system?.props?.isReaction !== true) upd["system.props.isReaction"] = true;
       if (Object.keys(upd).length) { await it.update(upd); out.push(`~ ${where(it)}`); }
     }
     const master = game.items.get(s.id);
@@ -72,7 +82,7 @@ export async function migrate(game, log = () => {}) {
     }
   }
   // 3. Symbolism
-  const rows = symbolismRows();
+  const rows = symbolismRows(symbols);
   for (const it of copiesOf(SYMBOLISM_ID, "Symbolism")) {
     const p = it.system?.props ?? {}, upd = {};
     for (const [k, v] of Object.entries(SYMBOLISM_PROPS)) if (p[k] !== v) upd[`system.props.${k}`] = v;
@@ -85,7 +95,23 @@ export async function migrate(game, log = () => {}) {
     }
     if (Object.keys(upd).length) { await it.update(upd); out.push(`~ ${where(it)}: ${matches ? "fields" : "rows"}`); }
   }
-  if (!out.length) out.push("= Symbolist wave 1 already in place");
+  // 4. class and Heroic Skills (wave 3)
+  for (const k of skills) {
+    for (const it of copiesOf(k.id, k.name)) {
+      const p = it.system?.props ?? {}, upd = {};
+      for (const [f, v] of Object.entries(k.props ?? {})) if (p[f] !== v) upd[`system.props.${f}`] = v;
+      for (const [f, rows] of [["effect_table", k.effects], ["reaction_config_table", k.reactions]]) {
+        if (!rows) continue;
+        const old = p[f] && typeof p[f] === "object" ? p[f] : {};
+        if (Object.keys(old).length === rows.length && rows.every((r, i) => Object.entries(r).every(([c, v]) => same(old[String(i)]?.[c], v)))) continue;
+        for (const o of Object.keys(old)) if (Number(o) >= rows.length) upd[`system.props.${f}.-=${o}`] = null;
+        rows.forEach((r, i) => { upd[`system.props.${f}.${i}`] = r; });
+      }
+      if (Object.keys(upd).length) { await it.update(upd); out.push(`~ ${where(it)}`); }
+      if (k.ae && !it.effects.some((e) => e.name === k.ae.name)) { await it.createEmbeddedDocuments("ActiveEffect", [{ ...k.ae, img: it.img }], { keepId: true }); out.push(`+ ${where(it)}: ${k.ae.name}`); }
+    }
+  }
+  if (!out.length) out.push(`= ${label} already in place`);
   for (const l of out) log(l);
   return { applied: true, summary: out.join(" | ") };
 }

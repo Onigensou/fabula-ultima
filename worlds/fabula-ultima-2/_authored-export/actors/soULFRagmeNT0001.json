@@ -138,6 +138,11 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "not"
+          }
         }
       },
       "folder": null,
@@ -225,6 +230,11 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "not"
+          }
         }
       },
       "folder": null,
@@ -647,6 +657,11 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "not"
+          }
         }
       },
       "folder": null,
@@ -833,6 +848,11 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "not"
+          }
         }
       },
       "folder": null,
@@ -943,6 +963,11 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "not"
+          }
         }
       },
       "folder": null,

@@ -21,6 +21,8 @@ import { orbmentReduction } from "../orbment/orbment-dr.js";
 import { lookupTerm } from "../battle-director/keyword-registry.js";
 import { sumEquippedCheckBuffs } from "../battle-director/skill-effects.js";
 import { wornItem } from "../shared/equipped-gear.js";
+import { castSpeedOf, castFocusOf } from "../battle-director/cast-x.js";
+import { die, sumChanges, SPEED_KEY, SPEED_MIN, SPEED_MAX, SPEED_DICE_STANDARD, SPEED_PER_DIE_POINT } from "../battle-director/cast-x-rules.js";
 
 export const STAT_TABS = [
   { id: "eff", label: "Effects", icon: "fa-layer-group" },
@@ -118,7 +120,7 @@ function takeRow(actor, p, S, [cat, label, icon]) {
 }
 
 // Crit chance on the character's main check: the main-hand weapon's two attributes,
-// or Improvised (Melee) — DEX + MIG — with nothing in hand.
+// or the Unarmed Strike (DEX + MIG) with nothing in hand.
 function critCheck(actor, p) {
   const w = wornItem(actor, "main");
   const wp = w?.system?.props ?? null;
@@ -126,12 +128,51 @@ function critCheck(actor, p) {
   const a = isWeapon ? String(wp.rolled_atr1).toUpperCase() : "DEX";
   const b = isWeapon ? String(wp.rolled_atr2 || wp.rolled_atr1).toUpperCase() : "MIG";
   const die = (x) => num(p[`${x.toLowerCase()}_current`], num(p[`${x.toLowerCase()}_base`], 8)) || 8;
-  return { label: isWeapon ? w.name : "Improvised weapon", a: [a, die(a)], b: [b, die(b)] };
+  return { label: isWeapon ? w.name : "Unarmed Strike", a: [a, die(a)], b: [b, die(b)] };
 }
 function critChance(chk, range, min) {
   let hit = 0;
   for (let x = 1; x <= chk.a[1]; x++) for (let y = 1; y <= chk.b[1]; y++) if (Math.abs(x - y) <= range && (x >= min || y >= min)) hit++;
   return Math.round(hit / (chk.a[1] * chk.b[1]) * 1000) / 10;
+}
+
+// Casting (Cast X): the totals are the engine's own readers (cast-x.js), so this page and the
+// battle bar can never disagree. The hover card splits Cast Speed into the DEX + INS dice part
+// and one line per effect. The break check's dice stay off screen on purpose (user ruling,
+// 2026-12-01: the check is backend only); the Focus card only says MIG and WLP help.
+// Mockup approved 2026-12-02: https://claude.ai/artifact/LsSpWm1K6xhTSCjEb9wt8q
+const effectsOf = (actor) => (actor?.appliedEffects ? Array.from(actor.appliedEffects) : (actor?.effects?.contents ?? []));
+export function castSpeedParts(actor) {
+  const p = actor?.system?.props ?? {};
+  const dex = die(p.dex_current ?? p.dex_base), ins = die(p.ins_current ?? p.ins_base);
+  const dexBase = die(p.dex_base ?? p.dex_current), insBase = die(p.ins_base ?? p.ins_current);
+  const dice = SPEED_PER_DIE_POINT * (dex + ins - SPEED_DICE_STANDARD);
+  const effects = sumChanges(effectsOf(actor), SPEED_KEY);
+  const total = castSpeedOf(actor);
+  return { dex, ins, dexBase, insBase, dice, effects, total, capped: total !== 100 + dice + effects };
+}
+
+function castingRows(actor, p, S) {
+  const sp = castSpeedParts(actor);
+  const was = (cur, base) => (cur !== base ? ` (base d${base})` : "");
+  const diceLine = { name: `DEX d${sp.dex}${was(sp.dex, sp.dexBase)} + INS d${sp.ins}${was(sp.ins, sp.insBase)}`, kind: "base", icon: "fa-dice",
+    pct: sp.dice, ...(sp.dice ? {} : { off: "normal" }) };
+  const fxLines = linesFor(S, [SPEED_KEY], "pct");
+  // Anything the engine counts that the Effects list does not explain (a rare formula effect).
+  const rest = round1(sp.effects - fxLines.reduce((t, l) => t + (Number(l.pct) || 0), 0));
+  const restLine = rest ? [{ name: "Other effects", kind: "base", icon: "fa-layer-group", pct: rest }] : [];
+  const speedNote = "How fast your Cast bars fill each round. 100% is normal. Your DEX and INS dice set it; d6 + d10 is 100%."
+    + (sp.capped ? ` Held between ${SPEED_MIN}% and ${SPEED_MAX}%.` : "");
+
+  const focus = castFocusOf(actor);
+  return [
+    { label: "Cast Speed", icon: "fa-hourglass-half", kind: "up", span: `${sp.total}%`, title: "Cast Speed",
+      spanCls: sp.total > 100 ? "is-up" : sp.total < 100 ? "is-bad" : "is-rule",
+      tipNote: speedNote, tipTotal: `${sp.total}%`, srcs: mergeLines([diceLine], fxLines, restLine) },
+    { label: "Focus", icon: "fa-brain", kind: "up", flat: focus, noPct: true, title: "Focus",
+      tipNote: "Helps your Cast hold when a hit tries to break it. Your MIG and WLP dice help too.",
+      srcs: withRemainder(linesFor(S, ["cast_focus"], "flat"), "flat", focus) },
+  ];
 }
 
 function battleModel(actor) {
@@ -171,6 +212,8 @@ function battleModel(actor) {
       srcs: mergeLines(withRemainder(linesFor(S, ["critical_damage_bonus"], "flat"), "flat", cflat),
         linesFor(S, ["critical_damage_multiplier"], "pct").map((l) => ({ ...l, pct: round1((l.pct - 1) * 100) }))) },
   ];
+
+  const casting = castingRows(actor, p, S);
 
   // Max HP / MP: Flat = ADD effects on the stat + Bonus HP/MP; % = MULTIPLY effects read as
   // (×n − 1), added together — exactly what shared/stat-rules.js rule 1 applies.
@@ -220,6 +263,7 @@ function battleModel(actor) {
     { title: "Damage dealt", icon: "fa-burst", rows: deal },
     { title: "Checks", icon: "fa-dice-d20", rows: checks },
     { title: "Critical", icon: "fa-star", rows: crit },
+    { title: "Casting", icon: "fa-hourglass-half", rows: casting },
     { title: "Damage reduction", icon: "fa-shield-halved", rows: take },
     { title: "Max HP / MP", icon: "fa-heart", rows: vit },
     { title: "Recovery", icon: "fa-hand-holding-heart", rows: rec },
@@ -280,7 +324,8 @@ function tipHTML({ title, r }) {
   const lines = srcs.map((s) => `<li class="${s.cond || s.off ? "is-off" : ""}"><span class="pm-srcname">${ico(s)}${esc(s.name)}${kindWord(s)}</span><span class="pm-effamts">${amt(s)}</span></li>`).join("");
   const live = srcs.filter((s) => s.flat || s.pct);
   let total = "";
-  if (live.length > 1 && (r.flat || r.pct)) {
+  if (r.tipTotal) total = `<li class="is-total"><span>Total</span><span class="pm-effamts"><b>${esc(r.tipTotal)}</b></span></li>`;
+  else if (live.length > 1 && (r.flat || r.pct)) {
     const t = [r.flat ? fmt(r.flat, false) : "", r.pct ? fmt(r.pct, true) : ""].filter(Boolean).map((x) => `<b>${x}</b>`).join("");
     total = `<li class="is-total"><span>Total</span><span class="pm-effamts">${t}</span></li>`;
   }

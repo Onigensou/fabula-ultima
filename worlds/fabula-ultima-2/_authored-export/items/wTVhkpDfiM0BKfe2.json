@@ -11,6 +11,12 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "move": "mathemagic",
+        "take": 0
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -30,14 +36,150 @@
       "damage_bonus": "0",
       "description": "<p>When you cast a spell with a <strong>target</strong> of \"One creature\", you may <strong>double the spell's total MP cost</strong>. If you do, choose an Attribute <strong>(Dexterity, Insight, Might, or Willpower</strong>) and a die size (<strong>d6, d8, d10 or d12</strong>). The spell now targets <strong>all</strong> creatures present on the scene whose current Attribute die size matches your choice, regardless of whether they are friends or foes (you might even end up targeting yourself). The effects of the spell are fully applied to every target.</p><p> If the spell is an <strong>【⚡️ offensive spell】</strong>, it follows the normal rules: you perform a single Magic Check and confront it with the Magic Defense of each target to determine who is hit by the spell.</p>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "mm_attr, mm_die, mm_add, mm_anim, mm_cost",
+          "effect_kind": "chain",
+          "effect_label": "mm_do"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "open_action_menu",
+          "effect_label": "mm_attr",
+          "menu_option_labels": "Dexterity|Insight|Might|Willpower",
+          "menu_option_refs": "mm_a1, mm_a2, mm_a3, mm_a4",
+          "menu_pick_count": "1",
+          "menu_subtitle": "Choose an Attribute.",
+          "menu_title": "Mathemagic"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "prompt_number",
+          "effect_label": "mm_a1",
+          "prompt_max": "1",
+          "prompt_min": "1",
+          "prompt_var": "mm_attr"
+        },
+        "3": {
+          "$deleted": false,
+          "effect_kind": "prompt_number",
+          "effect_label": "mm_a2",
+          "prompt_max": "2",
+          "prompt_min": "2",
+          "prompt_var": "mm_attr"
+        },
+        "4": {
+          "$deleted": false,
+          "effect_kind": "prompt_number",
+          "effect_label": "mm_a3",
+          "prompt_max": "3",
+          "prompt_min": "3",
+          "prompt_var": "mm_attr"
+        },
+        "5": {
+          "$deleted": false,
+          "effect_kind": "prompt_number",
+          "effect_label": "mm_a4",
+          "prompt_max": "4",
+          "prompt_min": "4",
+          "prompt_var": "mm_attr"
+        },
+        "6": {
+          "$deleted": false,
+          "effect_kind": "open_action_menu",
+          "effect_label": "mm_die",
+          "menu_option_labels": "d6|d8|d10|d12",
+          "menu_option_refs": "mm_d6, mm_d8, mm_d10, mm_d12",
+          "menu_pick_count": "1",
+          "menu_subtitle": "Choose a die size.",
+          "menu_title": "Mathemagic"
+        },
+        "7": {
+          "$deleted": false,
+          "effect_kind": "prompt_number",
+          "effect_label": "mm_d6",
+          "prompt_max": "6",
+          "prompt_min": "6",
+          "prompt_var": "mm_die"
+        },
+        "8": {
+          "$deleted": false,
+          "effect_kind": "prompt_number",
+          "effect_label": "mm_d8",
+          "prompt_max": "8",
+          "prompt_min": "8",
+          "prompt_var": "mm_die"
+        },
+        "9": {
+          "$deleted": false,
+          "effect_kind": "prompt_number",
+          "effect_label": "mm_d10",
+          "prompt_max": "10",
+          "prompt_min": "10",
+          "prompt_var": "mm_die"
+        },
+        "10": {
+          "$deleted": false,
+          "effect_kind": "prompt_number",
+          "effect_label": "mm_d12",
+          "prompt_max": "12",
+          "prompt_min": "12",
+          "prompt_var": "mm_die"
+        },
+        "11": {
+          "$deleted": false,
+          "auto_target": "skip",
+          "candidate_source": "combat",
+          "effect_kind": "targeting",
+          "effect_label": "mm_pool",
+          "mode": "all",
+          "target_filter": "(CUR_HP >= 1) * ((VAR_MM_ATTR == 1) * (DEX_CURRENT_DIE == VAR_MM_DIE) + (VAR_MM_ATTR == 2) * (INS_CURRENT_DIE == VAR_MM_DIE) + (VAR_MM_ATTR == 3) * (MIG_CURRENT_DIE == VAR_MM_DIE) + (VAR_MM_ATTR == 4) * (WLP_CURRENT_DIE == VAR_MM_DIE))"
+        },
+        "12": {
+          "$deleted": false,
+          "add_target_replace": true,
+          "effect_kind": "add_target",
+          "effect_label": "mm_add",
+          "target_ref": "mm_pool"
+        },
+        "13": {
+          "$deleted": false,
+          "action_ref": "Mathemagic",
+          "effect_kind": "play_animation",
+          "effect_label": "mm_anim",
+          "target_ref": "mm_pool"
+        },
+        "14": {
+          "$deleted": false,
+          "cost_amount": "ACTION_COST_MP",
+          "cost_operation": "add",
+          "cost_resource": "mp",
+          "effect_kind": "adjust_cost",
+          "effect_label": "mm_cost",
+          "target_ref": "self"
+        }
+      },
       "heroic_requirement": "You must have mastered the Loremaster Class.",
+      "implementation_note": "Automated: when you cast a spell with a target of One creature, an Apply button doubles its MP cost; choose an Attribute and a die size, and the spell targets every creature on the scene (you, allies and foes) whose current die in it matches. An offensive spell keeps one Magic Check against each target's Magic Defense.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "Mathemagic",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "ACTION_IS_SPELL == 1 && ACTION_TARGET_TEXT_IS_ONE_CREATURE == 1 && ACTION_TARGET_COUNT == 1",
+          "reaction_effect_ref": "mm_do",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_performs_action"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

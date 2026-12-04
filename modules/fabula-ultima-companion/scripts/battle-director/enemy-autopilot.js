@@ -31,6 +31,7 @@ import { registerDevTool } from "./dev-tools-menu.js";
 import { SimMode } from "./sim/sim-mode.js";
 import { decidePlayerAction } from "./sim/player-brain.js";
 import { freeActions } from "./free-actions.js";
+import { castOf } from "./cast-x.js";
 import { isLockedUuidBlockedInCombat } from "./free-action-lock-gate.js";
 import { isWeightedWeapon, weightedActorKey, weightedBlockReason } from "./weighted-rules.js";
 
@@ -148,7 +149,10 @@ function rankEnemyCombatants(eligible) {
     const base = readInitiativeScore(dc.actorDoc);
     return { dc, score: base + Math.random() * 2 - 1, base };
   });
-  scored.sort((a, b) => b.score - a.score);
+  // A creature that is casting waits: its bar fills on other turns, and its own
+  // turn would only be spent on the bar (Cast X).
+  scored.sort((a, b) => Number(!!castOf(a.dc.tokenDoc?.actor ?? a.dc.actorDoc)) - Number(!!castOf(b.dc.tokenDoc?.actor ?? b.dc.actorDoc))
+    || b.score - a.score);
   if (scored.length) {
     log(`autopilot: initiative order → ${scored.map((s) => `${s.dc.name}(${s.base})`).join(", ")}`);
   }
@@ -1114,6 +1118,11 @@ async function decideFreeActionBundle(director, snap, grant) {
         skillType: String(item.system?.props?.[ActionReaderCore.keys.skillType] ?? ""),
         skillTarget: ActionReaderCore.getActionTargetText(item),
       };
+      // A gauge release (gauge.js) aims with its own target focus (Deva's Fists of
+      // Fury → lowest_hp_pct), read the way a pattern row's focus is.
+      if (grant?.targetFocus) {
+        ctx.chosenAction.row = { raw: { [ActionReaderCore.keys.actionPatternTargetFocusKey]: grant.targetFocus } };
+      }
       await parseActionReaderTargetRule(ctx);
       await buildAndPickActionReaderTargets(ctx);
       targetUuids = targetUuidsFrom(ctx.chosenTargets ?? []);

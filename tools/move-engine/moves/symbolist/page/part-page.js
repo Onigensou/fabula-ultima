@@ -15,7 +15,7 @@ const SYM_NOTE = { truth: "Attacks and offensive spells that target the bearer g
 
 // ── held marks: a DOM badge over the drawn head, following the body every frame, breathing; hidden while an action animation
 // plays (the game's brand-mark etiquette). HELD = every number (the review entry's sliders write it).
-const HELD = { size: 36, gap: 6, bob: 4, glow: .7, breathe: 2600, plate: 1, chip: 1 };
+const HELD = { orbit: 1, size: 17, chipSize: 38, rx: 42, pad: 60, cy: 50, tilt: 22, slant: -8, period: 6000, depth: 14, dim: 22, second: 0, gap: 6, bob: 4, glow: .7, breathe: 2600, plate: 1, chip: 1 };
 const BASE = {}, LIVE = {};              // actor id → { k, v }: the table's state, and the one shown during a play
 const MARK_EL = {}; let MARKS_HID = false;
 function symMark(t, k, v) { LIVE[t.id] = { k, v: v || (CHOICE[k] && CHOICE[k].opts[0][0]) }; }
@@ -23,24 +23,40 @@ function symUnmark(t) { delete LIVE[t.id]; }
 function symMarkPulse() {}
 function marksReset() { for (const k of Object.keys(LIVE)) delete LIVE[k]; Object.assign(LIVE, JSON.parse(JSON.stringify(BASE))); }
 function marksHide(h) { MARKS_HID = h; for (const e of Object.values(MARK_EL)) e.classList.toggle("is-hid", h); }
+// One orb on a tilted ring round the body. The ring is measured on the drawn body (h, w), so it follows depth scale,
+// slides and poses. Near half = just in front of the bearer's own sprite in the depth sort, far half = just behind it:
+// the silhouette covers it, and a battler standing nearer covers both. (Game: canvas layers a hair before / after the mesh.)
+const MARK_W = {};
+function orbitAt(a, s, n) {
+  const h = hgt(a), rw = wid(a), w = MARK_W[a.id] = MARK_W[a.id] == null ? rw : MARK_W[a.id] + (rw - MARK_W[a.id]) * .06;   // a pose change eases the ring
+  let ph0 = 0; for (const ch of a.id) ph0 = (ph0 * 31 + ch.charCodeAt(0)) % 997;
+  const th = performance.now() / HELD.period * Math.PI * 2 + ph0 / 997 * Math.PI * 2 + n * Math.PI;
+  const rx = w * HELD.rx / 100 + s * HELD.pad / 100, ry = rx * HELD.tilt / 100, ux = Math.cos(th) * rx, uy = Math.sin(th) * ry, sl = HELD.slant * Math.PI / 180;
+  const z = Math.sin(th);   // 1 = nearest the camera, -1 = farthest
+  return { x: OX(a) + ux * Math.cos(sl) - uy * Math.sin(sl), y: OY(a) - (a.lift || 0) - h * HELD.cy / 100 + ux * Math.sin(sl) + uy * Math.cos(sl), z };
+}
+function markOne(key, a, m, n) {
+  let e = MARK_EL[key];
+  if (!m || a.on === false) { if (e) { e.remove(); delete MARK_EL[key]; } return; }
+  if (!e) { e = document.createElement("div"); e.className = "symmark" + (MARKS_HID ? " is-hid" : ""); e.innerHTML = `<span class="pl"></span><img alt=""><span class="ch"></span>`; $("factors").appendChild(e); MARK_EL[key] = e; }
+  if (!e.isConnected) $("factors").appendChild(e);   // a play start clears the layer
+  const sig = m.k + "|" + (m.v || ""); if (e.dataset.sig !== sig) { e.dataset.sig = sig; e.querySelector("img").src = M.sprites["sym_" + m.k]; e.style.setProperty("--rgb", symRgb(m.k)); e.querySelector(".ch").textContent = chipOf(m.k, m.v) || ""; e.classList.remove("in"); void e.offsetWidth; e.classList.add("in"); }
+  const h = hgt(a); let s = h * HELD.size / 100, p, zi = 4400, br = 1;
+  if (HELD.orbit) { p = orbitAt(a, s, n); s *= 1 + p.z * HELD.depth / 100; br = 1 - Math.max(0, -p.z) * HELD.dim / 100; zi = (parseInt(a.el.style.zIndex) || 0) + (p.z >= 0 ? 1 : -1); e.dataset.side = p.z >= 0 ? "front" : "back"; }
+  else p = { x: OX(a), y: OY(a) - (a.lift || 0) - h - s / 2 - HELD.gap * a.s - Math.sin(performance.now() / HELD.breathe * Math.PI * 2 + a.x) * HELD.bob * a.s };
+  Object.assign(e.style, { left: p.x + "px", top: p.y + "px", width: s + "px", height: s + "px", zIndex: zi, filter: br < 1 ? `brightness(${br.toFixed(3)})` : "" });
+  e.style.setProperty("--gl", HELD.glow); e.style.setProperty("--fs", (s * HELD.chipSize / 100) + "px"); e.classList.toggle("noplate", !HELD.plate); e.querySelector(".ch").style.display = HELD.chip && chipOf(m.k, m.v) ? "" : "none";
+}
 function markTick() {
-  for (const a of Object.values(ACT)) {
-    const m = LIVE[a.id]; let e = MARK_EL[a.id];
-    if (!m) { if (e) { e.remove(); delete MARK_EL[a.id]; } continue; }
-    if (!e) { e = document.createElement("div"); e.className = "symmark" + (MARKS_HID ? " is-hid" : ""); e.innerHTML = `<span class="pl"></span><img alt=""><span class="ch"></span>`; $("field").appendChild(e); MARK_EL[a.id] = e; }
-    const sig = m.k + "|" + (m.v || ""); if (e.dataset.sig !== sig) { e.dataset.sig = sig; e.querySelector("img").src = M.sprites["sym_" + m.k]; e.style.setProperty("--rgb", symRgb(m.k)); e.querySelector(".ch").textContent = chipOf(m.k, m.v) || ""; e.classList.remove("in"); void e.offsetWidth; e.classList.add("in"); }
-    const h = hgt(a), s = h * HELD.size / 100, y = OY(a) - (a.lift || 0) - h - s / 2 - HELD.gap * a.s - Math.sin(performance.now() / HELD.breathe * Math.PI * 2 + a.x) * HELD.bob * a.s;
-    Object.assign(e.style, { left: OX(a) + "px", top: y + "px", width: s + "px", height: s + "px", "--gl": HELD.glow });
-    e.style.setProperty("--gl", HELD.glow); e.style.setProperty("--fs", (s * .34) + "px"); e.classList.toggle("noplate", !HELD.plate); e.querySelector(".ch").style.display = HELD.chip && chipOf(m.k, m.v) ? "" : "none";
-  }
+  for (const a of Object.values(ACT)) { const m = LIVE[a.id]; markOne(a.id, a, m, 0); markOne(a.id + "+2", a, m && HELD.orbit && HELD.second && a.id === "zarg" ? { k: "protection", v: "Fire" } : null, 1); }
   requestAnimationFrame(markTick);
 }
-if (PAGE_ROUND === 1) def("held_marks", { status: "approved", boss: "held", page: true, name: "Held marks", icon: "truth", tag: "Loop · as long as the symbol lasts",
-  intro: "The painted glyph floats over the bearer's head, breathing in its pigment. If the symbol had a choice, a chip shows it (here Forbiddance: Attack; Metamorphosis: Undead). Shown on two enemies and two allies at once, so you can judge clutter.",
-  rules: "In the game this is the Searing Brand badge layer: it follows the effect by itself, survives F5, and hides while an action animation plays.",
-  tune: [T("size", "Mark size (% of body height)", 36, 15, 70, 1), T("gap", "Gap above the head (px)", 6, -30, 50, 1), T("bob", "Bob (px)", 4, 0, 14, 1), T("glow", "Glow strength", .7, 0, 1, .05), T("br", "Bob period (ms)", 2600, 800, 6000, 100), TO("plate", "Ink disc behind it", ["Off", "On"], 1), TO("chip", "Choice chip", ["Off", "On"], 1), T("look", "Look time per play (ms)", 9000, 3000, 20000, 500)],
-  beats: [{ name: "Hold", note: "no animation plays", run: async (C) => { symMark(ACT.orc, "forbiddance", "Attack"); symMark(ORCB, "metamorphosis", "Undead"); symMark(ACT.blanche, "rebirth"); symMark(ACT.hina, "protection", "Fire");
-    const t0 = performance.now(); Object.assign(HELD, { size: tv(C, "size"), gap: tv(C, "gap"), bob: tv(C, "bob"), glow: tv(C, "glow"), breathe: tv(C, "br"), plate: tv(C, "plate"), chip: tv(C, "chip") }); await wait(tv(C, "look")); } }] });
+if (PAGE_ROUND === 1) def("held_marks", { boss: "held", page: true, changes: [{ id: "orbit", re: "Make it smaller, and instead of overhead have the orb orbit around the actor sprite, aware of front and back, hidden when it passes behind", text: "Orb size 26% → 17% of the body's height (the game now: 36%). It circles the bearer once every 6 s: in front of the sprite on the near half, covered by the sprite on the far half, a little larger near and a little smaller and darker far. Glyph always faces you. \"Where\" switches to what the game shows now. New: \"Second symbol on Zarg\" previews two symbols on one bearer, opposite each other (the game now shows only one)." }], name: "Held marks", icon: "truth", tag: "Loop · as long as the symbol lasts",
+  intro: "The painted glyph circles its bearer as a small orb and passes behind the sprite. If the symbol had a choice, a chip shows it (here Forbiddance: Attack; Metamorphosis: Undead; Protection: Fire). Shown on two enemies and three allies at once, so you can judge clutter and overlaps.",
+  rules: "It follows the effect by itself, survives F5, and hides while an action animation plays.",
+  tune: [TO("where", "Where", ["Orbiting (new)", "Overhead, as in the game now (36%)"], 0), T("size", "Orb size (% of body height)", 17, 8, 40, 1), T("period", "Time per lap (ms)", 6000, 2000, 14000, 250), T("rx", "Ring reach (% of sprite width, from the centre)", 42, 15, 90, 1), T("pad", "Extra reach (% of the orb)", 60, 0, 150, 5), T("cy", "Ring height on the body (%)", 50, 5, 100, 1), T("tilt", "Ring tilt (0 = edge-on line)", 22, 0, 60, 1), T("slant", "Ring slant (degrees)", -8, -35, 35, 1), T("depth", "Near / far size change (%)", 14, 0, 40, 1), T("dim", "Darker when behind (%)", 22, 0, 60, 1), T("chipSize", "Chip size (% of the orb)", 38, 20, 70, 1), T("glow", "Glow strength", .7, 0, 1, .05), TO("plate", "Ink disc behind it", ["Off", "On"], 1), TO("chip", "Choice chip", ["Off", "On"], 1), TO("second", "Second symbol on Zarg (Rune Bearer)", ["Off", "On"], 0), T("look", "Look time per play (ms)", 14000, 3000, 30000, 500)],
+  beats: [{ name: "Hold", note: "no animation plays", run: async (C) => { symMark(ACT.orc, "forbiddance", "Attack"); symMark(ORCB, "metamorphosis", "Undead"); symMark(ACT.blanche, "rebirth"); symMark(ACT.hina, "protection", "Fire"); symMark(ACT.zarg, "truth");
+    const old = tv(C, "where"); Object.assign(HELD, { orbit: old ? 0 : 1, size: old ? 36 : tv(C, "size"), chipSize: old ? 34 : tv(C, "chipSize"), rx: tv(C, "rx"), pad: tv(C, "pad"), cy: tv(C, "cy"), tilt: tv(C, "tilt"), slant: tv(C, "slant"), period: tv(C, "period"), depth: tv(C, "depth"), dim: tv(C, "dim"), second: tv(C, "second"), glow: tv(C, "glow"), plate: tv(C, "plate"), chip: tv(C, "chip") }); await wait(tv(C, "look")); } }] });
 if (PAGE_ROUND === 1) def("glyph_wall", { status: "approved", boss: "held", page: true, name: "The 19 glyphs", icon: "sorcery", tag: "Every symbol, painted on",
   intro: "All 19 glyphs painted at once, then held. Pause and pin a comment on any glyph you want redrawn or recoloured.",
   rules: "Elements, Protection and Weakness will take the chosen damage type's colour in round 2. The names are this page's labels; the game shows none.",

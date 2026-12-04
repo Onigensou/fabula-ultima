@@ -36,6 +36,8 @@ const CHANNEL = "module.fabula-ultima-companion";
 const T_REQ = "healing.apply.req";
 const T_RES = "healing.apply.res";
 const T_FEEDBACK = "healing.feedback";   // operator → all OTHER clients (spectator toast)
+const T_HOLD = "oni-heal-hold";      // GM → requester: a player is being asked first
+const HOLD_MS = 30 * 60_000;
 
 const _pending = new Map();   // id → { resolve, timer }
 let _wired = false;
@@ -121,7 +123,8 @@ async function _authorise(user, payload, { caster, consumable, targets }) {
 // ── Authoritative apply (GM only) — heal OR cleanse, one OR many targets ─────
 // `requesterUserId` is who asked: this client on a direct apply, the socket
 // frame's sender on a relayed one.
-async function applyHeal(payload, requesterUserId = game.user?.id) {
+// `onHold` is called when a player has to be asked first (camp buffs).
+async function applyHeal(payload, requesterUserId = game.user?.id, onHold = null) {
   payload = payload ?? {};
   const {
     casterUuid, targetUuids = [], effectItemUuid, costItemUuid, consumableUuid = null,
@@ -188,6 +191,32 @@ async function applyHeal(payload, requesterUserId = game.user?.id) {
     spread = true;
   }
 
+  // Camp buffs: everyone concerned is asked before any amount is worked out.
+  const halve = spread && potionRainHalves(caster);
+  // Apothecary Robes: the caster's spread is not halved.
+  const spreadGrants = halve ? resolved.grants.map((g) => ({ ...g, amount: halveHeal(g.amount) })) : resolved.grants;
+  const boosted = new Map();   // "<target uuid>|<resource>" → amount
+  const CB = globalThis.FUCompanion?.api?.campBuffs;
+  if (CB) {
+    const holds = (a, kind) => !!CB.findCampBuff(a, kind);
+    const mpCost = isCreate ? 0 : Number(resolved.costMap.get("mp")) || 0;
+    const healAsks = isCleanse ? [] : targets.flatMap((t) => spreadGrants
+      .filter((g) => (g.resource === "hp" && holds(t, "doublePortion")) || (g.resource === "mp" && holds(t, "pepTalk")))
+      .filter((g) => !shouldReverseHeal(t, { resource: g.resource, amount: g.amount }))
+      .map((g) => ({ t, g })));
+    const massage = mpCost > 0 && (holds(caster, "massage") || holds(caster, "meditate"));
+    if (massage || healAsks.length) {
+      onHold?.();
+      try {
+        if (massage) {
+          const off = await CB.askMpDiscount(caster, mpCost);
+          if (off > 0) resolved.costMap.set("mp", Math.max(0, mpCost - off));
+        }
+        await Promise.all(healAsks.map(async ({ t, g }) => boosted.set(`${t.uuid}|${g.resource}`, await CB.askRecovery(t, g.resource, g.amount))));
+      } catch (e) { console.warn(HEAL_TAG, "camp buff question failed", e); }
+    }
+  }
+
   const applied = [];
 
   if (isCleanse) {
@@ -206,9 +235,6 @@ async function applyHeal(payload, requesterUserId = game.user?.id) {
     // cost — then commit them all in a single batched Actor.updateDocuments call.
     // Each actor.update triggers heavy synchronous CSB prepareData, so paying it
     // once for the whole group (instead of per target + per cost) is the win.
-    // Apothecary Robes: the caster's spread is not halved.
-    const halve = spread && potionRainHalves(caster);
-    const spreadGrants = halve ? resolved.grants.map((g) => ({ ...g, amount: halveHeal(g.amount) })) : resolved.grants;
     const HEAL_PROP = { hp: "current_hp", mp: "current_mp", ip: "current_ip" };
     const HEAL_MAX = { hp: "max_hp", mp: "max_mp", ip: "max_ip" };
     const plan = new Map();   // actorId → { doc, update }
@@ -229,7 +255,8 @@ async function applyHeal(payload, requesterUserId = game.user?.id) {
           applied.push({ type: "heal", targetName: target.name, resource: g.resource, before, after, max, healed: 0, reversed: before - after });
           continue;
         }
-        const after = Math.min(max, before + g.amount);
+        const amount = boosted.get(`${target.uuid}|${g.resource}`) ?? g.amount;
+        const after = Math.min(max, before + amount);
         e.update[`system.props.${prop}`] = after;
         applied.push({ type: "heal", targetName: target.name, resource: g.resource, before, after, max, healed: after - before });
       }
@@ -264,6 +291,9 @@ async function applyHeal(payload, requesterUserId = game.user?.id) {
     } catch (e) { console.warn(HEAL_TAG, "batched heal update failed", e); }
   }
 
+  // Magic Lesson: the taught spell has one casting fewer.
+  if (CB && !isCreate && !consumableUuid) await CB.spendLesson(caster, effectItem.uuid);
+
   // Consume one unit of the consumable (use mode only).
   let consumed = false;
   if (carrier) {
@@ -291,12 +321,21 @@ function _onSocket(msg, senderId) {
 
   if (msg.type === T_REQ) {
     if (!_isActiveGM()) return;
-    Promise.resolve(applyHeal(msg.payload, senderId ?? null))
+    const hold = () => game.socket.emit(CHANNEL, { type: T_HOLD, id: msg.id, toUserId: msg.fromUserId });
+    Promise.resolve(applyHeal(msg.payload, senderId ?? null, hold))
       .then((result) => game.socket.emit(CHANNEL, { type: T_RES, id: msg.id, toUserId: msg.fromUserId, result }))
       .catch((e) => {
         console.warn(HEAL_TAG, "applyHeal threw", e);
         game.socket.emit(CHANNEL, { type: T_RES, id: msg.id, toUserId: msg.fromUserId, result: { ok: false, reason: "exception" } });
       });
+    return;
+  }
+
+  // A player is being asked something first: keep waiting past the usual 10 s.
+  if (msg.type === T_HOLD) {
+    if (msg.toUserId && msg.toUserId !== game.user.id) return;
+    const entry = _pending.get(msg.id);
+    if (entry) entry.arm(HOLD_MS);
     return;
   }
 
@@ -337,10 +376,17 @@ export async function requestApply(payload) {
 
   const id = `heal-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      if (_pending.has(id)) { _pending.delete(id); resolve({ ok: false, reason: "timeout" }); }
-    }, 10_000);
-    _pending.set(id, { resolve, timer });
+    const entry = {
+      resolve, timer: null,
+      arm(ms) {
+        clearTimeout(entry.timer);
+        entry.timer = setTimeout(() => {
+          if (_pending.has(id)) { _pending.delete(id); resolve({ ok: false, reason: "timeout" }); }
+        }, ms);
+      },
+    };
+    entry.arm(10_000);
+    _pending.set(id, entry);
     game.socket.emit(CHANNEL, { type: T_REQ, id, fromUserId: game.user.id, payload });
   });
 }

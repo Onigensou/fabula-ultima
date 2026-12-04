@@ -12,7 +12,7 @@
   "displayRoll": true,
   "flags": {},
   "folder": "OeC0hsLCW5zTWD6w",
-  "formula": "1d24",
+  "formula": "1d38",
   "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Fishing_Tile.png",
   "name": "Generic - Fish",
   "ownership": {
@@ -318,6 +318,216 @@
         2
       ],
       "text": "Wind Bass",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SfGAbalone000000",
+      "documentCollection": "Item",
+      "documentId": "SushiAbalone0000",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Rothlyt_oyster_icon1.png",
+      "range": [
+        36,
+        36
+      ],
+      "text": "Abalone",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SfGArcBonito0000",
+      "documentCollection": "Item",
+      "documentId": "SushiArcBonito00",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/Arcticbonito.webp",
+      "range": [
+        34,
+        34
+      ],
+      "text": "Arctic Bonito",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SfGFrBream000000",
+      "documentCollection": "Item",
+      "documentId": "SushiFrBream0000",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Bianaq_bream_icon1.png",
+      "range": [
+        31,
+        31
+      ],
+      "text": "Freast Bream",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SfGHamachi000000",
+      "documentCollection": "Item",
+      "documentId": "SushiHamachi0000",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Haraldr_haddock_icon1.png",
+      "range": [
+        30,
+        30
+      ],
+      "text": "Hamachi",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SfGHoneyShr00000",
+      "documentCollection": "Item",
+      "documentId": "SushiHoneyShr000",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Finger_shrimp_icon1.png",
+      "range": [
+        32,
+        32
+      ],
+      "text": "Honey Shrimp",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SfGInkSquid00000",
+      "documentCollection": "Item",
+      "documentId": "SushiInkSquid000",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Giant_squid_icon1.png",
+      "range": [
+        28,
+        28
+      ],
+      "text": "Ink Squid",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SfGKingLobst0000",
+      "documentCollection": "Item",
+      "documentId": "SushiKingLobst00",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Rock_lobster_icon1.png",
+      "range": [
+        38,
+        38
+      ],
+      "text": "King Lobster",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SfGKnife00000000",
+      "documentCollection": "Item",
+      "documentId": "SushiKnife000000",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Ogre_barracuda_icon1.png",
+      "range": [
+        27,
+        27
+      ],
+      "text": "Knifefish",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SfGMaguro0000000",
+      "documentCollection": "Item",
+      "documentId": "SushiMaguro00000",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/Tuna.webp",
+      "range": [
+        35,
+        35
+      ],
+      "text": "Maguro",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SfGPearlSca00000",
+      "documentCollection": "Item",
+      "documentId": "SushiPearlSca000",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Shall_shell_icon1.png",
+      "range": [
+        33,
+        33
+      ],
+      "text": "Pearl Scallop",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SfGRockOcto00000",
+      "documentCollection": "Item",
+      "documentId": "SushiRockOcto000",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Gigant_octopus_icon1.png",
+      "range": [
+        29,
+        29
+      ],
+      "text": "Rock Octopus",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SfGSaba000000000",
+      "documentCollection": "Item",
+      "documentId": "SushiSaba0000000",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Wahoo_icon1.png",
+      "range": [
+        25,
+        25
+      ],
+      "text": "Saba",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SfGSardine000000",
+      "documentCollection": "Item",
+      "documentId": "SushiSardine0000",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Saber_sardine_icon1.png",
+      "range": [
+        26,
+        26
+      ],
+      "text": "Sardine",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SfGSnowCrab00000",
+      "documentCollection": "Item",
+      "documentId": "SushiSnowCrab000",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Coerthan_crab_icon1.png",
+      "range": [
+        37,
+        37
+      ],
+      "text": "Snow Crab",
       "type": "document",
       "weight": 1
     },

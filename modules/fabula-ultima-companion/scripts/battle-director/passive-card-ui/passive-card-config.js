@@ -47,13 +47,24 @@ export const PASSIVE_CARD_CONFIG = Object.freeze({
     plain: Object.freeze({ url: `${FORGE}Sound/passive_card.wav`, vol: 0.30 }),
   }),
 
-  // Pacing (ms), the mockup's own numbers.
+  // What a NEW card waits for, up to timing.PLATE_WAIT: the director-surfaces kinds that take the
+  // screen for a moment. Only kinds that end by themselves belong here. "round-banner" is NOT one:
+  // it is the docked round bar, registered for the whole round. While it was listed (v1.0.521 to
+  // v1.0.708) every card after Round 1 waited the full PLATE_WAIT on every client and could not
+  // join its character's live card (passive-card-plates.test.mjs holds this).
+  plates: Object.freeze(["round-plate", "turn-banner", "battle-loader"]),
+
+  // Pacing (ms), the mockup's own numbers (JOIN aside).
   timing: Object.freeze({
     IN: 280,            // card entrance
     OUT: 260,           // card exit
     HOLD: 1600,         // a card stays this long after its newest line
     LINE_IN: 300,       // a joining line's slide-in
-    JOIN: 1000,         // a passive joins its character's live card only within this of the card's last line
+    // A passive joins its character's live card only within this of the card's last line. The
+    // mockup's 1000 was too short at the table: the host fires the passives of one beat 0.4-1.6 s
+    // apart (recorded 2026-11-28), so a hit's second rider kept replacing the first one's card.
+    // 1600 = HOLD: a card takes a new line for as long as it holds its newest one.
+    JOIN: 1600,
     LIFE_CAP: 3000,     // joins stop extending a card past this from its spawn…
     MIN_AFTER: 1000,    // …but every line gets at least this on screen
     CASCADE: 90,        // new cards spawn at least this far apart

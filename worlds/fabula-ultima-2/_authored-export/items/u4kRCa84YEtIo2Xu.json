@@ -147,6 +147,12 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "move": "withstand",
+        "take": 0
+      }
     }
   },
   "folder": "AJgQVD7Q6DFwASCn",
@@ -247,9 +253,59 @@
           "menu_label": "Willpower",
           "target_ref": "self",
           "to_resource": ""
+        },
+        "5": {
+          "$deleted": false,
+          "chain_steps": "wst_anim, wst_heal, wst_pick",
+          "effect_kind": "chain",
+          "effect_label": "wst_root"
+        },
+        "6": {
+          "$deleted": false,
+          "action_ref": "Withstand",
+          "effect_kind": "play_animation",
+          "effect_label": "wst_anim",
+          "target_ref": "self"
+        },
+        "7": {
+          "$deleted": false,
+          "effect_kind": "grant",
+          "effect_label": "wst_heal",
+          "grant_amount": "SL * BOND_STRENGTH_MAX",
+          "grant_resource": "hp",
+          "target_ref": "self"
+        },
+        "8": {
+          "$deleted": false,
+          "effect_kind": "open_action_menu",
+          "effect_label": "wst_pick",
+          "menu_option_labels": "Might|Willpower",
+          "menu_option_refs": "wst_mig, wst_wlp",
+          "menu_pick_count": "1",
+          "menu_subtitle": "Choose the Attribute you treat as one die size higher (max d12).",
+          "menu_title": "Withstand"
+        },
+        "9": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
+          "ae_template_ref": "Withstand (Might)",
+          "effect_kind": "apply_ae",
+          "effect_label": "wst_mig",
+          "target_ref": "self"
+        },
+        "10": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "1",
+          "ae_template_ref": "Withstand (Willpower)",
+          "effect_kind": "apply_ae",
+          "effect_label": "wst_wlp",
+          "target_ref": "self"
         }
       },
       "heroic_requirement": "",
+      "implementation_note": "Automated: after the Guard action without covering anyone, recover SL × your strongest Bond in HP, then choose Might or Willpower: one die size higher for one round.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
@@ -274,6 +330,14 @@
           "reaction_status_filter": "",
           "reaction_trigger": "creature_guards",
           "requires_skill": ""
+        },
+        "1": {
+          "$deleted": false,
+          "condition_formula": "DID_COVER_ALLY == 0",
+          "reaction_effect_ref": "wst_root",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_guards"
         }
       },
       "rolled_atr1": "-",

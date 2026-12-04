@@ -69,6 +69,14 @@ export const DEFEAT_STYLES = {
     // the prompt drawn above the black (battle-end-orchestrator.js reads it)
     battleEnd: { quiet: true },
   },
+  // Left the field as a defeat (leave_combat "Counts as Defeated": Disarming Rhetoric). The skill's own animation
+  // already walked the creature off; this only finishes the fade (defeat-fx "walked-off") and times the removal.
+  walked_off: {
+    label: "Walked off (left the battle)",
+    internal: true,
+    external: "walked-off",
+    totalMs: 450,
+  },
   ff7_soldier: {
     label: "FF7 fade (Soldier)",
     internal: true,

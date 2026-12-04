@@ -49,7 +49,9 @@ const FREE_ACTION_VIS = `equalText(sameRow("effect_kind",''), "free_action")`;
 // action_ref is shared by free_action (what to perform) and play_animation (whose
 // animation_script to play). Widened 2026-09-21 — a WIDER gate can never hide
 // authored data, so reconcileVis is safe on the existing column.
-const ACTION_REF_VIS = `or(equalText(sameRow("effect_kind",''), "free_action"), equalText(sameRow("effect_kind",''), "play_animation"))`;
+const ACTION_REF_VIS = `or(equalText(sameRow("effect_kind",''), "free_action"), equalText(sameRow("effect_kind",''), "play_animation"), equalText(sameRow("effect_kind",''), "start_gauge"))`;
+// start_gauge — a bar the bearer fills without spending turns (gauge.js, Overdrive).
+const GAUGE_VIS = `equalText(sameRow("effect_kind",''), "start_gauge")`;
 // remove_ae is the canonical AE-deletion kind; remove_tagged_ae is its alias.
 const REMOVE_AE_VIS = `or(equalText(sameRow("effect_kind",''), "remove_ae"), equalText(sameRow("effect_kind",''), "remove_tagged_ae"))`;
 // prompt_number — interactive amount picker (Blazing Tether's Burn-stack move).
@@ -243,6 +245,7 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
   textCol("damage_element", "Damage Element", { tooltip: "deal_damage element: fire/ice/bolt/earth/air/light/dark/physical/poison (default elementless).", vis: DEAL_VIS }),
   checkboxCol("damage_ignore_affinity", "Ignore Affinity", { tooltip: "deal_damage lands flat — skips RS/VU/IM/AB + condition-forced VU (for fixed/'true' damage like an opposed-check consequence). DR/shield still apply.", vis: DEAL_VIS }),
   textCol("damage_keywords", "Damage Keywords", { tooltip: "Comma-separated action keywords carried by THIS damage instance (the effect-damage counterpart of a weapon's action_keywords). Read today: crush = bypasses Immunity and damage reduction (skips flat + % DR, a reducing weapon-efficiency and a <1 damage_taken_mult; RS/IM/AB read as NE, VU stays VU). expose = affinity one stage lower for this hit (AB→IM→RS→NE→VU). Crush applies first, then Expose. The CLAMP keywords — ignore_resistance (RS→NE), ignore_immunity (RS+IM→NE), ignore_absorption (RS+IM+AB→NE) — collapse everything at or below the named rung, compose after both, and do not skip DR. ignore_affinity collapses EVERY affinity incl. VU to NE (\"ignore Affinities\"). The others never touch VU (a bypass strips defence, it must not cancel a vulnerability) and none bypass shields.", vis: DEAL_VIS }),
+  checkboxCol("add_target_replace", "Replace Targets", { tooltip: "add_target: the picks REPLACE the action's targets instead of joining them (an original target stays only if the pick includes it). Mathemagic: the spell now targets every creature whose die matches.", vis: `equalText(sameRow("effect_kind",''), "add_target")` }),
   checkboxCol("consume_can_defeat", "Can Defeat Target", { tooltip: "consume_resource: report an HP debit from this row to the battle director so the settle's Crisis and Defeat reactors fire — i.e. this loss can knock the target out. A plain consume writes HP silently, so it can empty the HP bar without ever KO-ing (Crisis still lands via the standing updateActor hook; Defeat does not, because auto-defeat is NPC-only). Turn ON for 'you lose X HP' curses (Cursed Sword); leave OFF for ordinary costs, which should never defeat their payer. To also let the debit take the LAST points instead of refusing when the target is short, set On Empty = drain — that is a separate control.", vis: CONSUME_RES_VIS }),
   // consume_item config — which carried item gets spent. Default subject is the
   // firing skill's container (a gear's linked _skill consumes its own gear), but
@@ -259,6 +262,25 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
     { key: "leap", value: "Leap (held)" },
     { key: "fly", value: "Fly (held)" },
   ], { tooltip: "play_pose: which battler pose to show. Held poses (KO / Leap / Fly) stay until a later play_pose 'idle' releases them.", vis: PLAY_POSE_VIS }),
+  // start_gauge config (gauge-rules.js normalizeSpec reads these).
+  textCol("gauge_id", "Gauge Id", { tooltip: "start_gauge: the gauge's id (a new gauge with the same id replaces the old one). Blank = overdrive.", vis: GAUGE_VIS }),
+  textCol("gauge_name", "Gauge Name", { tooltip: "start_gauge: the name on the bar and the status. Blank = Overdrive.", vis: GAUGE_VIS }),
+  textCol("gauge_x", "Gauge Size", { tooltip: "start_gauge: points to fill. A round is worth 10 time points (10 = one round). Default 10.", vis: GAUGE_VIS }),
+  textCol("gauge_fill_time", "Fill: Time", { tooltip: "start_gauge: how fast the round clock fills it (1 = 10 points a round, 0 = time does not fill it). Default 1.", vis: GAUGE_VIS }),
+  textCol("gauge_fill_turn", "Fill: Own Turn", { tooltip: "start_gauge: flat points each time the bearer takes a turn. Default 0.", vis: GAUGE_VIS }),
+  textCol("gauge_fill_hit", "Fill: Per Hit", { tooltip: "start_gauge: flat points each time the bearer takes damage (one per damage instance). Default 0.", vis: GAUGE_VIS }),
+  textCol("gauge_fill_damage", "Fill: Per HP Lost", { tooltip: "start_gauge: points per HP the bearer loses (0.1 = 1 point per 10 HP). Default 0.", vis: GAUGE_VIS }),
+  selectCol("gauge_release", "Gauge Release", [
+    { key: "round_end", value: "Round end (the round it fills in)" },
+    { key: "on_full", value: "As soon as it is full" },
+  ], { tooltip: "start_gauge: when a full gauge goes off.", vis: GAUGE_VIS, defaultValue: "round_end" }),
+  selectCol("gauge_at_round_end", "At Round End", [
+    { key: "full", value: "Only if full" },
+    { key: "always", value: "Always (a timed finisher)" },
+  ], { tooltip: "start_gauge: at round end, does it go off only when full, or always?", vis: GAUGE_VIS, defaultValue: "full" }),
+  checkboxCol("gauge_lock", "Unbreakable", { tooltip: "start_gauge: no damage check and no status stops it (lock icon on the bar); only KO or the battle's end clear it.", vis: GAUGE_VIS }),
+  checkboxCol("gauge_repeat", "Gauge Repeats", { tooltip: "start_gauge: after going off, it starts again at 0 instead of ending.", vis: GAUGE_VIS }),
+  textCol("gauge_target_focus", "Gauge Target Focus", { tooltip: "start_gauge: how the AI aims action_ref when it goes off — any pattern Target Focus value (lowest_hp_pct, highest_max_hp, ...). Blank = auto.", vis: GAUGE_VIS }),
   selectCol("damage_cause", "Damage Cause", [
     { key: "hazard", value: "Hazard (Burn/Poison/environment — not an attack)" },
     { key: "damage", value: "Damage (creature-inflicted — counts as an attack)" },
@@ -559,7 +581,8 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
     { key: "lowest_hp",     value: "Lowest current HP" },
     { key: "highest_hp",    value: "Highest current HP" },
     { key: "lowest_hp_pct", value: "Lowest HP %" },
-  ], { tooltip: "targeting (exact / up_to): order the pool by HP and take the first Count automatically (ties keep pool order). e.g. Beheading: lowest_hp + exact 1 = the weakest marked player. Blank = no sort (player picks / passive takes all).", vis: TGT_VIS, defaultValue: "" }),
+    { key: "most_debuffs",  value: "Most debuffs" },
+  ], { tooltip: "targeting (exact / up_to): order the pool by HP (or debuff count) and take the first Count automatically (ties keep pool order). e.g. Beheading: lowest_hp + exact 1 = the weakest marked player. Blank = no sort (player picks / passive takes all).", vis: TGT_VIS, defaultValue: "" }),
   textCol("exclude", "Exclude Refs", { tooltip: "targeting: drop any candidate appearing in these ref(s) — reserved (\"self\", \"action_targets\") or named targeting-row labels, comma-listed (\"self,tether_giver\"). Generic replacement for exclude_self / exclude_action_targets.", vis: TGT_VIS }),
   checkboxCol("allow_empty", "Allow Empty", { tooltip: "targeting: this row may legitimately resolve to ZERO targets (e.g. \"the REST of the enemies\" when there is only one). Without it, an empty pool returns ok:false and HALTS the enclosing chain; with it, an empty pool resolves to an empty set so dependent target_ref applies no-op and the chain continues.", vis: TGT_VIS }),
   // free_action config — perform ONE free turn-action (no menu). action_ref names
@@ -567,7 +590,7 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
   // an action TYPE / comma-list ("Attack" / "Attack,Hinder" → compose filtered,
   // like the legacy free_mode). target_ref (a general column) optionally LOCKS the
   // targets (Counterattack → the attacker); blank → picked at TARGET by role.
-  textCol("action_ref", "Free Action Ref", { tooltip: 'free_action: what to perform — "self" (re-cast the carrier skill), a skill/item NAME on the actor, or an action TYPE / comma-list ("Attack" / "Attack,Hinder"). A single specific action skips the menu and auto-performs. play_animation: the skill whose animation_script to play — a NAME on the reactor or an Item UUID.', vis: ACTION_REF_VIS, reconcileVis: true }),
+  textCol("action_ref", "Free Action Ref", { tooltip: 'start_gauge: the skill the gauge sets off (a NAME on the bearer). free_action: what to perform — "self" (re-cast the carrier skill), a skill/item NAME on the actor, or an action TYPE / comma-list ("Attack" / "Attack,Hinder"). A single specific action skips the menu and auto-performs. play_animation: the skill whose animation_script to play — a NAME on the reactor or an Item UUID.', vis: ACTION_REF_VIS, reconcileVis: true }),
   checkboxCol("chain", "Chain Strike", { tooltip: "free_action: mark this as a CHAIN strike (not a Free Attack) — it bypasses preventFreeAttack, so a 'no Free Attacks' debuff can't stop a Chain N attack. Used by Centimare Scythe (Chain 2).", vis: FREE_ACTION_VIS }),
   // Bonus/cost fields shared with the open_action_menu free_mode grant (register
   // them so the column self-heals where missing; free_action reuses the same
@@ -802,6 +825,7 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
     { key: "walk", value: "Walk" },
     { key: "none", value: "None" },
   ], { tooltip: "leave_combat: how the token leaves before it is removed. Run slides out fast and fades, Walk slowly, None just vanishes.", vis: LEAVE_COMBAT_VIS, defaultValue: "" }),
+  checkboxCol("leave_counts_defeated", "Counts as Defeated", { tooltip: "leave_combat: the creature leaves through the DEFEAT path (its HP goes to 0): EXP, loot and on-defeat reactions as for a kill, with no death effect (Disarming Rhetoric). Off = it simply leaves.", vis: LEAVE_COMBAT_VIS }),
   textCol("clock_ref", "Clock", { tooltip: "clock_advance: the Clock System clock id, or VAR_<NAME> holding one (an open_action_menu pick can stash the player's choice there).", vis: CLOCK_VIS }),
   selectCol("clock_direction", "Clock Direction", [
     { key: "",     value: "The acting side's own pole" },
@@ -871,6 +895,11 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
     { key: "accessory1", value: "Accessory 1" },
     { key: "accessory2", value: "Accessory 2" },
   ], { tooltip: "hide_item: take whatever the named EQUIPMENT SLOT currently holds. This is the mode that makes stripping another creature's gear authorable — the other two need to already know the item. A slot that is empty is a no-op, not an error: the target was already stripped, or fights bare-handed.", vis: HIDE_ITEM_VIS, defaultValue: "" }),
+
+  selectCol("hide_item_until", "Hide Item Until", [
+    { key: "",       value: "— (battle end)" },
+    { key: "action", value: "The free action it pays for is over (unequip only)" },
+  ], { tooltip: "hide_item: blank hides the item until battle end. 'action' only unequips it: it stays in the inventory, but the free action granted next cannot put it back on (Rocket Punch).", vis: HIDE_ITEM_VIS, defaultValue: "" }),
 
   // ── fields the ENGINE REQUIRES that this registry never declared ────────
   //

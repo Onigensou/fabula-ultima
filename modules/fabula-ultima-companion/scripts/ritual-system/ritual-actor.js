@@ -74,8 +74,8 @@ export function disciplinesForActorLike(actorLike) {
 
     if (d.classes?.length) {
       const hit = d.classes.find((c) => classes.has(c));
-      if (hit) out.push({ id: d.id, label: d.label, via: "class", reason: hit });
-      continue;
+      if (hit) { out.push({ id: d.id, label: d.label, via: "class", reason: hit }); continue; }
+      if (!(d.itemIds?.length || d.itemNames?.length)) continue;
     }
 
     const byId = (d.itemIds ?? []).some((i) => heldIds.has(i));
@@ -89,7 +89,7 @@ export function disciplinesForActorLike(actorLike) {
 export function ineligibilityReason(disciplineId) {
   const d = disciplineById(disciplineId);
   if (!d) return "Unknown discipline.";
-  if (d.classes?.length) return `Requires a ${d.classes.join(", ")} class.`;
+  if (d.classes?.length) return `Requires a ${d.classes.join(", ")} class${d.itemNames?.length ? ` or the ${d.itemNames[0]} skill` : ""}.`;
   return `Requires the ${d.itemNames[0]} skill.`;
 }
 

@@ -18,6 +18,7 @@
 //   isPassive, resolvedTargets (Map, mutated as resolution proceeds).
 
 import { log, warn } from "./logger.js";
+import { arWeaponType } from "./action-weapon-category.js";
 import { watchGone } from "./player-presence.js";
 import { stageOf } from "./director-camera.js";
 import { readTimedStrikeConfig, strikeDamage, finisherDamage } from "./timed-strikes-rules.js";
@@ -41,6 +42,7 @@ import { captureSubjectSnapshot, readPropNum, resolveAffinity, skillDeclaresVers
 import { tokensGrappledBy } from "./grappled.js";
 import { INVENTORY_ACTION_TAG } from "./skill-intent.js";
 import { isActorDefeated, settleRevive } from "./defeat-reactor.js";
+import { bearsSymbol, inBattle } from "./symbols.js";
 import { computeIncomingDamage, aeOutgoingActionKeywords } from "./damage-ruleset.js";
 import { appendBattleLog, buildDamageRow } from "./director-battle-log.js";
 import { isAutoFireReactionMode } from "./reaction-modes.js";
@@ -57,6 +59,7 @@ import { INTENTS } from "./intents.js";
 import { NAME as CODE_BACKED_NAME } from "../shared/code-backed-content.js";
 import { potionRainHalves } from "../healing-system/potion-rain.js";
 import { boundSummonRef } from "../shared/summon-bindings.js";
+import { findCampBuff } from "../camp-system/camp-buffs-rules.js";
 import { isRoundEndSwept } from "../shared/round-end-sweep.js";
 import { companionOf, isCompanionKind, announceCompanionRefused } from "../shared/companion-rule.js";
 import { classifyEffect, isStatusTier } from "./status-classifier.js";
@@ -65,7 +68,7 @@ import { isMassiveJoinRowKey } from "./massive-keyword.js";
 import { actorHpFloor, floorHp } from "../shared/hp-floor.js";
 import { resolveWornSlots } from "../shared/equipped-gear.js";
 import { deferVfxTable } from "./impact-offsets.js";
-import { flushPendingFollowUpsFor } from "./deferred-followups.js";
+import { flushPendingFollowUpsFor, resolveLastOrder } from "./deferred-followups.js";
 import { bakedStatusesFor } from "./summon-clone-status.js";
 import { WEAPON_READ_FAMILIES, weaponReadFamilyOf } from "./weapon-read-family.js";
 
@@ -304,14 +307,27 @@ function noHumanToAsk(ctx) {
     || typeof document === "undefined");
 }
 
-async function promptDefenderOptIn({ target, ae, damage }) {
+// Lazy: the rules are imported statically above, the asking only when a buff is there.
+const campBuffs = () => import("../camp-system/camp-buffs.js");
+// The holder's Double Portion / Pep Talk on an HP / MP recovery about to be written.
+async function campRecovery(actor, resource, amount) {
+  if (!(amount > 0) || !findCampBuff(actor, resource === "hp" ? "doublePortion" : resource === "mp" ? "pepTalk" : "")) return amount;
+  try { return await (await campBuffs()).askRecovery(actor, resource, amount); }
+  catch (e) { warn("camp buff (recovery) threw", e); return amount; }
+}
+const promptDefenderOptIn = ({ target, ae, damage }) => promptOwnerOptIn({
+  target, title: ae?.name || "Reaction", img: ae?.img || null, yes: `Use ${ae?.name ?? "reaction"}`,
+  subtitle: `${target?.name ?? "Target"} is about to take ${damage} damage — use ${ae?.name ?? "this reaction"}?`,
+});
+// A yes / no put to ONE creature's own player (the GM for the rest), from anywhere in the GM's resolve.
+export async function promptOwnerOptIn({ target, title, subtitle, img = null, yes = "Yes" }) {
   if (typeof document === "undefined") return false;
   if (globalThis.__FU_HARNESS_HEADLESS__ === true) return false;   // non-answer = DECLINE
   const listArgs = {
-    title: ae?.name || "Reaction",
-    subtitle: `${target?.name ?? "Target"} is about to take ${damage} damage — use ${ae?.name ?? "this reaction"}?`,
+    title,
+    subtitle,
     options: [
-      { primary: `Use ${ae?.name ?? "reaction"}`, value: 1, imageUrl: ae?.img || null },
+      { primary: yes, value: 1, imageUrl: img, cardHtml: `<p>${subtitle}</p>` },   // the command drawer shows the row's card, not the subtitle
       { primary: "Decline", value: 0 },
     ],
     cancelLabel: "Decline",
@@ -350,8 +366,26 @@ function ownerUserIdForDamageTarget(actor) {
   return candidates[0].id;
 }
 
+// `consume_shared`: delete every OTHER combatant's copy of a spent aura save.
+// Awaited inside the damage write, so a second ally in the same area attack can
+// no longer spend the same save.
+async function dropSharedSaveCopies(spender, names) {
+  const dc = globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.()?.dCombat;
+  const list = dc?.combatants ? (Array.isArray(dc.combatants) ? dc.combatants : Object.values(dc.combatants)) : [];
+  const seen = new Set([spender?.uuid]);
+  for (const c of list) {
+    const a = c?.actor ?? c?.actorDoc ?? c?.token?.actor ?? null;
+    if (!a || seen.has(a.uuid)) continue;
+    seen.add(a.uuid);
+    for (const ae of (a.effects?.contents ?? []).filter((e) => names.includes(e.name))) {
+      try { await ae.delete(); }
+      catch (e) { warn("dropSharedSaveCopies: delete failed", e); }
+    }
+  }
+}
+
 export async function resolveDamageReactions({ target, curHp, rawDamage, sourceActor = null, element = null, skipAeNames = null, actionHit = null } = {}) {
-  const result = { newHp: Math.max(0, curHp - rawDamage), dealtDamage: Math.max(0, rawDamage), consumedAeIds: [], fired: [], followUp: [] };
+  const result = { newHp: Math.max(0, curHp - rawDamage), dealtDamage: Math.max(0, rawDamage), consumedAeIds: [], consumedSharedNames: [], fired: [], followUp: [] };
   if (!target || rawDamage <= 0) return result;
   // AE names to leave out of this write — a Chain whose card already spent a
   // one-shot blocker (Ninja Log) on one strike must not let the same blocker
@@ -526,6 +560,12 @@ export async function resolveDamageReactions({ target, curHp, rawDamage, sourceA
         if (effRow.consume_self && !result.consumedAeIds.includes(ae.id)) {
           result.consumedAeIds.push(ae.id);
         }
+        // consume_shared — the save is ONE charge carried as an aura by several
+        // creatures (Fairy's Grace). The caller drops every other bearer's copy
+        // before the next target of the same action is written.
+        if (effRow.consume_shared === true && !result.consumedSharedNames.includes(ae.name)) {
+          result.consumedSharedNames.push(ae.name);
+        }
         // Stash chain follow-ups (e.g. apply_ae the "spent" marker) for the
         // caller to run post-write through the normal executor.
         if (followUpRows.length) {
@@ -539,6 +579,27 @@ export async function resolveDamageReactions({ target, curHp, rawDamage, sourceA
         }
       }
     }
+  }
+  // Daydream (camp buff): the holder may cut what is about to reach their HP.
+  if (dmg > 0 && findCampBuff(target, "daydream")) {
+    const to = await campBuffs().then((m) => m.askDaydream(target, dmg)).catch((e) => { warn("resolveDamageReactions: Daydream threw", e); return dmg; });
+    if (to < dmg) {
+      log(`damage-reaction: ${target.name} Daydream → damage ${dmg} → ${to}`);
+      result.fired.push({ aeId: null, aeName: "Daydream", op: "set", amount: to, from: dmg, to });
+      dmg = to;
+    }
+  }
+  // Symbol of Sacrifice: the Symbolist may take what is left of the hit. Asked last, of the Symbolist's own player.
+  if (dmg > 0) {
+    try {
+      const sac = await (await import("./symbols.js")).sacrificeFor({ target, damage: dmg, curHp });
+      if (sac) {
+        result.fired.push({ aeId: sac.ae.id, aeName: sac.ae.name, op: "set", amount: 0, from: dmg, to: 0, sacrifice: true });
+        result.consumedAeIds.push(sac.ae.id);
+        result.followUp.push({ rows: sac.rows, effectTable: {}, aeName: sac.ae.name, carrierImg: sac.ae.img ?? null, payload: { ...hitPayload, incomingDamage: dmg }, resolvedTargets: sac.resolvedTargets, ownCinematic: true });
+        dmg = 0;
+      }
+    } catch (e) { warn("resolveDamageReactions: Symbol of Sacrifice threw", e); }
   }
   result.newHp = Math.max(0, curHp - dmg);
   // The TRUE damage dealt to HP (post-reaction), NOT clamped to the HP floor —
@@ -814,12 +875,14 @@ export async function applyDamageToTarget({
   // elemental hit whose resource is MP; its affinity is already folded into
   // `damage` by the profile). No reactions (could add later for an MP-clamp AE).
   if (resource === "mp") {
-    const curMp = readPropNum(target, ["current_mp", "mp"]);
+    let curMp = readPropNum(target, ["current_mp", "mp"]);
     // Mana Burn into an Absorb: the element restores MP instead (user ruling
     // 2026-11-26 — affinity applies to Mana Burn like any hit of its element).
     if (affinity === "AB") {
       const maxMp = readPropNum(target, ["max_mp"], curMp);
-      const gained = Math.max(0, Math.min(Math.max(0, damage), maxMp - curMp));
+      const restored = await campRecovery(target, "mp", Math.max(0, damage));
+      curMp = readPropNum(target, ["current_mp", "mp"], curMp);
+      const gained = Math.max(0, Math.min(restored, maxMp - curMp));
       if (gained > 0) {
         await target.update({ "system.props.current_mp": curMp + gained });
         log(`${prefix}absorbed ${gained} MP on ${targetName}: ${curMp} → ${curMp + gained}${logSuffix}`);
@@ -846,12 +909,13 @@ export async function applyDamageToTarget({
   }
 
   // HP path — full affinity rules.
-  const curHp = readPropNum(target, ["current_hp", "hp"]);
+  let curHp = readPropNum(target, ["current_hp", "hp"]);
   const maxHp = readPropNum(target, ["max_hp"], curHp);
 
   // AB → heal flip.
   if (affinity === "AB") {
-    const healed = Math.max(0, damage);
+    const healed = await campRecovery(target, "hp", Math.max(0, damage));
+    curHp = readPropNum(target, ["current_hp", "hp"], curHp);   // it may have moved while its player was asked
     let newHp = curHp;
     if (healed > 0) {
       newHp = capAwareNext(curHp, healed, maxHp, { allowOverflow: mayExceedMax(target) });
@@ -895,7 +959,7 @@ export async function applyDamageToTarget({
     }
 
     // Overflow → HP, via the reaction AEs (Mercy clamp etc.).
-    const { newHp: _reactedHp, dealtDamage, consumedAeIds, fired, followUp } = await resolveDamageReactions({
+    const { newHp: _reactedHp, dealtDamage, consumedAeIds, consumedSharedNames, fired, followUp } = await resolveDamageReactions({
       target, curHp, rawDamage: toHp,
       // "elementless" is the log's display default, not an element.
       element: (_vfxElement && _vfxElement !== "elementless") ? _vfxElement : null,
@@ -904,8 +968,13 @@ export async function applyDamageToTarget({
         : null,
       actionHit,
     });
+    // HP may have moved while a player was being asked (a heal landing meanwhile):
+    // the hit comes off what is there NOW, or that change would be overwritten.
+    let reactedHp = _reactedHp;
+    const liveHp = readPropNum(target, ["current_hp", "hp"], curHp);
+    if (liveHp !== curHp) { curHp = liveHp; reactedHp = Math.max(0, liveHp - dealtDamage); }
     // `hp_floor` AE (Nox Servant): report the post-floor HP the preUpdateActor clamp will write.
-    const newHp = floorHp(_reactedHp, { curHp, maxHp, floor: actorHpFloor(target) });
+    const newHp = floorHp(reactedHp, { curHp, maxHp, floor: actorHpFloor(target) });
     const update = { "system.props.current_hp": newHp };
     if (absorbed > 0) update["system.props.shield_value"] = newShield;
     await target.update(update);
@@ -916,6 +985,7 @@ export async function applyDamageToTarget({
         catch (e) { warn("applyDamageToTarget: consume AE delete failed", e); }
       }
     }
+    if (consumedSharedNames?.length) await dropSharedSaveCopies(target, consumedSharedNames);
     // A defender reaction (Ninja Log) soaked the hit to 0 — the loss VFX
     // early-returns on amount 0, so float the "BLOCK" cue instead. This is the
     // universal-damage twin of the action-card RESOLVE block (state-handlers),
@@ -925,7 +995,7 @@ export async function applyDamageToTarget({
     // can run for seconds, and the block is what sets them off.
     const blockedByReaction = dealtDamage <= 0
       && fired.some((f) => Number(f.to) <= 0 && Number(f.from) > 0);
-    if (blockedByReaction) vfx?.block({ tokenUuid, via: fired.find((f) => Number(f.to) <= 0 && Number(f.from) > 0)?.aeName ?? null });
+    if (blockedByReaction && !fired.some((f) => f.sacrifice)) vfx?.block({ tokenUuid, via: fired.find((f) => Number(f.to) <= 0 && Number(f.from) > 0)?.aeName ?? null });
     const reactionNote = fired.length ? ` (reactions: ${fired.map((f) => f.aeName).join(", ")})` : "";
     const shieldNote = absorbed > 0 ? ` [shield −${absorbed}]` : "";
     log(`${prefix}applied ${toHp} dmg to ${targetName} [${affinity}]: ${curHp} → ${newHp}${shieldNote}${reactionNote}${logSuffix}`);
@@ -937,6 +1007,11 @@ export async function applyDamageToTarget({
       const killing = newHp === 0 && dealtDamage > 0;
       vfx?.loss({ tokenUuid, resource: "hp", amount: dealtDamage, affinity, element: _vfxElement, isCrit: _vfxIsCrit, pierce: _vfxPierce, impactOwned: !!impactClaimed },
         killing ? () => fireDefeatOnHit({ tokenUuid, actor: target, hpAfter: newHp, causeTokenUuid: sourceTokenUuid }) : null);
+    }
+    if (dealtDamage > 0 && !silent) {
+      Promise.all(_shown).catch(() => {}).then(() => import("./symbols.js"))
+        .then((m) => m.onDamageShown({ target, tokenUuid, element: _vfxElement, affinity }))
+        .catch((e) => warn("applyDamageToTarget: symbol moment failed", e));
     }
     // Transient HP bar (studied hostile NPCs only — gated inside). Carries the
     // shield band so a partially-soaked hit shows white + green shrinking in
@@ -968,7 +1043,7 @@ export async function applyDamageToTarget({
           // row (skill-targeting.findTargetingRow) — without it a follow-up could
           // only aim at reserved refs like "self" (Ninja Log), never at a pick made
           // by an earlier step of the same chain (Earthen Wire's random enemy).
-          const fctx = { director: dirf, reactorActor: target, reactorToken: tokf, skill: null, carrierImg: fu.carrierImg ?? null, payload: { ...(fu.payload ?? {}) }, effect_table: fu.effectTable, runtimeEffectTable: fu.effectTable, dCombat: dirf?.dCombat ?? null };
+          const fctx = { director: dirf, reactorActor: target, reactorToken: tokf, skill: null, carrierImg: fu.carrierImg ?? null, payload: { ...(fu.payload ?? {}) }, effect_table: fu.effectTable, runtimeEffectTable: fu.effectTable, dCombat: dirf?.dCombat ?? null, ...(fu.resolvedTargets ? { resolvedTargets: fu.resolvedTargets } : {}) };
           // Passive fallback (passive-anim.js): damage dealt by a damage-reaction
           // follow-up is a redirect (Earthen Wire) — an arc from the wearer.
           fctx.__passiveRec = { records: [] };
@@ -976,7 +1051,7 @@ export async function applyDamageToTarget({
             try { await applyEffectRow(frow, fctx); }
             catch (e) { warn(`applyDamageToTarget: follow-up "${frow.effect_label}" failed`, e); }
           }
-          if (!silent) {
+          if (!silent && !fu.ownCinematic) {
             import("./passive-anim.js")
               .then((m) => m.playPassiveFallback({ ctx: fctx, carrierName: fu.aeName ?? "passive", redirect: true }))
               .catch((e) => warn("applyDamageToTarget: passive fallback import failed", e));
@@ -1626,6 +1701,7 @@ export function analyzeChainCost(effectTable, startLabel, actor, skill = null, p
     const def = RESOURCE_PROPS[resource];
     if (!def) continue;
     const current = Number(actor.system?.props?.[def.prop] ?? 0) || 0;
+    if (resource === "ip" && bearsSymbol(actor, "creation") && inBattle()) continue;   // Symbol of Creation can pay it
     if (current < required) {
       out.shortfalls.push({ kind: "resource", resource, required, current });
       out.sufficient = false;
@@ -3387,7 +3463,7 @@ export async function refreshReactionSubjects({ acceptedCardReactions, ar, attac
         // there doesn't lose its subjects here.
         element: ar.damageType ?? ar.damage?.element ?? null,
         valueType: String(r.resource ?? ar.valueType ?? ar.damage?.resource ?? "hp").toLowerCase(),
-        weaponType: ar.weapon?.weaponType ?? null,
+        weaponType: arWeaponType(ar),
         weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
         affinity: r.affinity,
         sourceTokenUuid: ar.attacker?.tokenUuid ?? null,
@@ -3397,6 +3473,7 @@ export async function refreshReactionSubjects({ acceptedCardReactions, ar, attac
         hitTargetTokenUuids: hitTokenUuids,
         skillUuid: ar.skillUuid ?? null,
         weaponUuid: ar.weapon?.uuid ?? null,
+        actionWeaponCategory: ar.actionWeaponCategory ?? null,
         sourceSkillName: ar.skillName ?? ar.weapon?.name ?? null,
         defenseResolved,
         // The roll, as the CONFIRM scan carries it (state-handlers actionBase):
@@ -4745,6 +4822,31 @@ async function applyLeaveCombatEffect(row, ctx) {
   // condition has passed, so a passed Run Away check never shows it.
   const exitStyle = String(row.leave_exit ?? "").trim().toLowerCase() || "run";
   const playExit = exitStyle !== "none" && !ctx?.captureMode && ctx?.mode !== "preview";
+  // Counts as Defeated (Disarming Rhetoric, 2026-12-02): the creature leaves through the DEFEAT path so EXP, loot and
+  // on-defeat reactions run as for a kill. Its HP goes to 0 on the ledger (defeat-reactor reads every hp event at the
+  // settle) and its defeat style is "walked_off": no death effect, the token just finishes fading (the skill's own
+  // animation already walked it off).
+  if (row.leave_counts_defeated === true || String(row.leave_counts_defeated ?? "").toLowerCase() === "true") {
+    if (ctx?.mode === "preview" || ctx?.captureMode) return { ok: true, kind: "leave_combat", applied: [] };
+    const director = ctx?.director ?? globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.() ?? null;
+    for (const token of tr.tokens) {
+      const actor = token.actor; if (!actor) continue;
+      const hpBefore = readPropNum(actor, ["current_hp", "hp"]);
+      if (!(hpBefore > 0)) continue;
+      try {
+        // Hide it now on every client: the animation's end put the token back on the board, and the defeat settles later.
+        try { const { playDefeatFx } = await import("./defeat-fx.js"); playDefeatFx({ tokenUuid: token.uuid ?? token.document?.uuid, style: "walked_off" }).catch(() => {}); } catch (_e) { /* the defeat hides it */ }
+        const subjectSnapshot = captureSubjectSnapshot(actor);
+        await actor.setFlag("fabula-ultima-companion", "defeatStyle", "walked_off");
+        await actor.update({ "system.props.current_hp": 0 });
+        if (director) fireResourceChangeTrigger({ director, actor, subjectSnapshot, tokenUuid: token.uuid ?? token.document?.uuid ?? null, resource: "hp",
+          direction: "loss", amount: hpBefore, cause: "leave", originLabel: ctx.skill?.name ?? row.effect_label ?? "Leave", originUuid: ctx.skill?.uuid ?? null,
+          source: { actorUuid: ctx.reactorActor?.uuid ?? null, tokenUuid: ctx.reactorToken?.uuid ?? null }, extra: { leftAsDefeated: true } });
+        applied.push(token.uuid);
+      } catch (e) { warn("skill-effects.leave_combat: counts-as-defeated threw", e); }
+    }
+    return { ok: true, kind: "leave_combat", applied, asDefeat: true };
+  }
   for (const token of tr.tokens) {
     if (typeof bd?.removeCombatant === "function") {
       try {
@@ -4824,21 +4926,42 @@ async function applyPlaceSymbolEffect(row, ctx) {
   const playFx = async (targetTokenUuids) => {
     if (!fx || ctx?.captureMode || ctx?.mode === "preview") return;
     // the same etiquette as a play_animation row: overlays away, and the chain's caller waits for the whole cinematic
-    const res = await applyPlayAnimationEffect({ action_ref: `${S.SYMBOL_FX_UUID}#${fx}:${meta.key}`, target_ref: "__symbol_fx" },
+    const res = await applyPlayAnimationEffect({ action_ref: `${S.SYMBOL_FX_UUID}#${fx}:${S.fxKey(meta)}`, target_ref: "__symbol_fx" },
       { ...ctx, resolvedTargets: new Map([...(ctx.resolvedTargets ?? new Map()), ["__symbol_fx", { ok: true, tokens: targetTokenUuids.map((u) => fromUuidSync(u)).filter(Boolean) }]]) });
     if (!res?.played) log(`skill-effects.place_symbol: no animation (${fx}:${meta.key})`);
   };
-  if (fx === "load") { await playFx([]); return { ok: true, kind: "place_symbol", applied: [], loaded: meta.key }; }
+  // `creation_pays_ip`: a symbolist who bears Creation is asked BEFORE the new symbol lands (it could replace Creation). Paid that way, the
+  // chain's own payment row skips itself (VAR_SY_PAID). Declined = the row pays as usual.
+  const prePay = async () => {
+    const ip = Number(row.creation_pays_ip) || 0;
+    if (!(ip > 0) || ctx?.captureMode || ctx?.mode === "preview" || !bearsSymbol(owner, "creation")) return true;
+    const need = ipReducedAmount(ip, owner);
+    if (await S.payWithCreation(owner, need)) { if (ctx.payload) (ctx.payload._chainVars ??= {}).sy_paid = 1; return true; }
+    return (Number(owner.system?.props?.current_ip) || 0) >= need;
+  };
+  if (fx === "load") { if (!(await prePay())) return { ok: true, kind: "place_symbol", applied: [], reason: "not-paid", abort: true }; await playFx([]); return { ok: true, kind: "place_symbol", applied: [], loaded: meta.key }; }
   const npcOnly = meta.npcOnly === true;
   let tokens = (tr.tokens ?? []).filter((t) => t?.actor && (!npcOnly || String(t.actor.system?.props?.npc_rank ?? "").trim()));
   if (!tokens.length) return { ok: true, kind: "place_symbol", applied: [], reason: "no-targets" };
+  // Rune Bearer (armor) is a bearer of its own: choose the wearer or the armor.
+  let slot = null;
+  if (tokens.length === 1 && fx !== "stamp" && S.runeBearerOf(tokens[0].actor)) {
+    let pick = S.symbolBorneBy(tokens[0].actor, null) ? 1 : 0;   // no one to ask: the free place
+    if (!noHumanToAsk(ctx)) {
+      pick = await promptMenuList({ title: meta.name ?? tpl.name, subtitle: "Who bears the symbol?", cancelLabel: "Back",
+        options: [{ value: 0, primary: tokens[0].actor.name, imageUrl: tokens[0].actor.img }, { value: 1, primary: "Rune Bearer", imageUrl: S.runeBearerOf(tokens[0].actor).img }] }, ctx, { effect_label: row.effect_label });
+      if (pick == null) return { ok: true, kind: "place_symbol", applied: [], reason: "cancelled", abort: true };
+    }
+    if (Number(pick) === 1) slot = S.ARMOR_SLOT;
+  }
+  const idOf = (a) => S.bearerKey(a, slot);
   const limit = S.symbolLimit(owner);
   const active = S.symbolsOf(owner.uuid);
   if (limit > 0 && tokens.length > limit) {
     log(`skill-effects.place_symbol: ${tokens.length} bearers over the limit of ${limit} — the first ${limit} get one`);
     tokens = tokens.slice(0, limit);
   }
-  const { need, candidates } = S.roomNeeded({ active, targetIds: tokens.map((t) => t.actor.uuid), limit });
+  const { need, candidates } = S.roomNeeded({ active, targetIds: tokens.map((t) => idOf(t.actor)), limit });
   let doomed = [];
   if (need > 0 && limit > 0) {
     let picks;
@@ -4854,16 +4977,18 @@ async function applyPlaceSymbolEffect(row, ctx) {
     }
     doomed = picks.map((i) => candidates[i]).filter(Boolean);
   }
+  if (!(await prePay())) return { ok: true, kind: "place_symbol", applied: [], reason: "not-paid", abort: true };
   // what the new symbol replaces breaks too, whoever made it
-  const replaced = tokens.map((t) => { const eff = S.symbolBorneBy(t.actor); return eff ? { eff, actor: t.actor, bearerId: t.actor.uuid, name: eff.name } : null; }).filter(Boolean);
+  const replaced = tokens.map((t) => { const eff = S.symbolBorneBy(t.actor, slot); return eff ? { eff, actor: t.actor, bearerId: idOf(t.actor), name: eff.name } : null; }).filter(Boolean);
   if (doomed.length || replaced.length) await S.destroySymbols([...doomed, ...replaced], { reason: doomed.length ? "over the limit / replaced" : "replaced" });
   await playFx(tokens.map((t) => t.uuid ?? t.document?.uuid).filter(Boolean));
-  const inner = { ...row, effect_kind: "apply_ae", ae_template_ref: tpl.uuid, ae_family: S.SYMBOL_FAMILY, ae_duplicate_mode: "replace_family", ae_duration_rounds: "scene" };
+  const inner = { ...row, effect_kind: "apply_ae", ae_template_ref: tpl.uuid, ae_family: slot ? S.ARMOR_FAMILY : S.SYMBOL_FAMILY, ae_duplicate_mode: "replace_family", ae_duration_rounds: "scene" };
   const res = npcOnly || tokens.length !== (tr.tokens ?? []).length
     ? await applyApplyAeEffect({ ...inner, target_ref: "__symbol_targets" }, { ...ctx, resolvedTargets: new Map([...(ctx.resolvedTargets ?? new Map()), ["__symbol_targets", { ok: true, tokens }]]) })
     : await applyApplyAeEffect(inner, ctx);
+  if (res.ok && slot && !ctx?.captureMode && ctx?.mode !== "preview") await S.moveToArmor(tokens[0].actor, owner.uuid, code);
   if (res.ok && S.LANDED_FX[meta.key] && (res.applied ?? []).length && !ctx?.captureMode && ctx?.mode !== "preview") {
-    await applyPlayAnimationEffect({ action_ref: `${S.SYMBOL_FX_UUID}#${S.LANDED_FX[meta.key]}`, target_ref: "__symbol_fx" },
+    await applyPlayAnimationEffect({ action_ref: `${S.SYMBOL_FX_UUID}#${S.LANDED_FX[meta.key](meta)}`, target_ref: "__symbol_fx" },
       { ...ctx, resolvedTargets: new Map([["__symbol_fx", { ok: true, tokens }]]) });
   }
   return { ...res, kind: "place_symbol" };
@@ -5463,6 +5588,29 @@ async function applyNotifyEffect(row, ctx) {
   return { ok: true, kind: "notify", message, abort };
 }
 
+// ── show_traits ──────────────────────────────────────────────────────────
+// The system message panel (FU.SystemMessage, every client) lists each target's Traits (actor props.traits, HTML → text):
+// "Rakshasa's Traits: brutal, proud, hungry". Predictable! shows what the Loremaster read before choosing the action.
+async function applyShowTraitsEffect(row, ctx) {
+  if (ctx?.captureMode || ctx?.mode === "preview") return { ok: true, kind: "show_traits", skipped: true };
+  const tr = await resolveTargetRef(row.target_ref || "action_targets", ctx);
+  const lines = [];
+  for (const t of tr?.tokens ?? []) {
+    const a = t?.actor ?? t?.document?.actor ?? null;
+    if (!a) continue;
+    const raw = String(a.system?.props?.traits ?? "");
+    const text = raw.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+    const name = String(t?.name ?? a.name ?? "").replace(/[{}]/g, "");
+    lines.push(text ? `{w:${name}}'s Traits: ${text.replace(/[{}]/g, "")}` : `{w:${name}} shows no Traits.`);
+  }
+  if (!lines.length) return { ok: true, kind: "show_traits", shown: 0 };
+  try {
+    const SM = globalThis.FU?.SystemMessage;
+    if (SM?.broadcast) SM.broadcast(lines); else log(`skill-effects.show_traits: ${lines.join(" | ")}`);
+  } catch (e) { warn("skill-effects.show_traits: system message failed", e); }
+  return { ok: true, kind: "show_traits", shown: lines.length };
+}
+
 // ── delay ────────────────────────────────────────────────────────────────
 //
 // Pause the chain for `delay_ms` milliseconds (number or formula) so multi-step
@@ -5530,6 +5678,17 @@ async function applyPlayAnimationEffect(row, ctx) {
   if (!skillUuid && ref && reactor) skillUuid = reactor.items?.getName?.(ref)?.uuid ?? null;
   if (!skillUuid) return { ok: true, kind: "play_animation", skipped: true, reason: "no-skill-ref" };
 
+  // A move that replaces the attack's animation has already played as the attack (attack-takeover.js): never a second
+  // time. When the weapon kept its own animation (Chain, cinematic), only the move's effect plays here.
+  let impactPicks;
+  {
+    const { playAnimationVerdict } = await import("./attack-takeover.js");
+    const item = await fromUuid(skillUuid).catch(() => null);
+    const verdict = playAnimationVerdict(item, ctx, ctx.director ?? null);
+    if (verdict === "skip") return { ok: true, kind: "play_animation", skipped: true, reason: "takeover" };
+    if (verdict === "impact") impactPicks = ctx.menuPicks ?? null;
+  }
+
   const casterTokenUuid = ctx.reactorToken?.uuid
     ?? canvas?.tokens?.placeables?.find((t) => t.actor?.uuid === reactor?.uuid)?.document?.uuid
     ?? null;
@@ -5568,7 +5727,7 @@ async function applyPlayAnimationEffect(row, ctx) {
 
   try {
     const anim = await import("./director-animation.js");
-    const res = await anim.playSkillAnimation({ skillUuid, casterTokenUuid, targetTokenUuids, variant });
+    const res = await anim.playSkillAnimation({ skillUuid, casterTokenUuid, targetTokenUuids, variant, ...(impactPicks !== undefined ? { impactPicks } : {}) });
     // playSkillAnimation RETURNS at the damage gate (drop-stop) so a following
     // deal_damage lands at impact. But the full cinematic (return-home motion) is
     // still playing — stash its end-promise so the reaction dispatcher waits for
@@ -5632,6 +5791,32 @@ async function applyPlayPoseEffect(row, ctx) {
     warn("skill-effects.play_pose: threw", e);
     return { ok: true, kind: "play_pose", played: false, reason: "threw" };
   }
+}
+
+// ── start_gauge ────────────────────────────────────────────────────────────
+//
+// Put a gauge (gauge.js) on the target_ref creatures (self when blank): a bar they
+// fill without spending turns that sets off action_ref when ready. Deva's
+// Overdrive: { effect_kind: "start_gauge", action_ref: "Fists of Fury",
+// gauge_release: "round_end", gauge_at_round_end: "always", gauge_lock: true,
+// gauge_target_focus: "lowest_hp_pct" }. Fill / release options: gauge-rules.js.
+async function applyStartGaugeEffect(row, ctx) {
+  if (ctx?.captureMode || ctx?.mode === "preview") return { ok: true, kind: "start_gauge", skipped: true };
+  if (!String(row.action_ref ?? "").trim()) return { ok: false, kind: "start_gauge", reason: "no-action-ref" };
+  const tr = await resolveTargetRef(row.target_ref || "self", ctx);
+  if (!tr.ok || !tr.tokens.length) return { ok: false, kind: "start_gauge", reason: tr.reason ?? "no-targets", cancelled: !!tr.cancelled };
+  const { startGauge } = await import("./gauge.js");
+  const round = getActiveBdDirector()?.dCombat?.round ?? null;
+  const applied = [];
+  for (const token of tr.tokens) {
+    const actor = token?.actor;
+    if (!actor) continue;
+    try {
+      const g = await startGauge(actor, row, { tokenUuid: token?.uuid ?? token?.document?.uuid ?? null, round });
+      if (g) applied.push(actor.uuid);
+    } catch (e) { warn(`skill-effects.start_gauge: threw on ${actor?.name}`, e); }
+  }
+  return { ok: true, kind: "start_gauge", applied };
 }
 
 // ── Conflict-event modifiers — a battlefield rule that changes a number ──────
@@ -5877,6 +6062,7 @@ const EFFECT_KIND_DISPATCH = {
   open_action_menu:    applyOpenActionMenuEffect,
   summon_arcanum:      applySummonArcanumEffect,
   free_action:         applyFreeActionEffect,
+  remove_scene_spells: applyRemoveSceneSpellsEffect,
   adjust_charges:      applyAdjustChargesEffect,
   trigger_status:      triggerStatusRun,     // UNIFIED (see triggerStatusRun) — fire a status's tick N×
   prompt_number:       applyPromptNumberEffect,
@@ -5914,6 +6100,7 @@ const EFFECT_KIND_DISPATCH = {
   consume_item:        applyConsumeItemEffect,
   encyclopedia_record: applyEncyclopediaRecordEffect,
   notify:              applyNotifyEffect,
+  show_traits:         applyShowTraitsEffect,
   timed_strikes:       applyTimedStrikesEffect,
   transform_weapon:    applyTransformWeaponEffect,
   adjust_damage:       (row) => ({ ok: true, kind: "adjust_damage", applied: [], reason: "data-only" }),
@@ -6009,6 +6196,7 @@ const EFFECT_KIND_DISPATCH = {
   delay:               applyDelayEffect,
   play_animation:      applyPlayAnimationEffect,
   play_pose:           applyPlayPoseEffect,
+  start_gauge:         applyStartGaugeEffect,
 };
 
 // Canonical effect_kind keys (every kind the engine dispatches). The template
@@ -6039,6 +6227,7 @@ export const EFFECT_KIND_LABELS = {
   open_action_menu:    "Open Action Menu",
   summon_arcanum:      "Summon Arcanum (Arcanist)",
   free_action:         "Free Action (perform single action)",
+  remove_scene_spells: "Remove Scene Spells (effects of spells with a Scene duration)",
   adjust_charges:      "Adjust Charges (multiply/add a target's stacks)",
   trigger_status:      "Trigger Status (fire a status's tick N×, e.g. Burn)",
   adjust_cost:         "Adjust Cost (standing MP/IP cost modifier — e.g. focus discount)",
@@ -6075,6 +6264,7 @@ export const EFFECT_KIND_LABELS = {
   consume_item:        "Consume Item (spend one unit of a carried consumable — Life Charm)",
   encyclopedia_record: "Encyclopedia Record",
   notify:              "Notify (show a message — stub / info)",
+  show_traits:         "Show Traits (a system message on every client lists each target's Traits — Predictable!)",
   timed_strikes:       "Timed Strikes (N weapon strikes, each scaled by a player timing gauge — Renzokuken)",
   transform_weapon:    "Transform Weapon (switch this weapon to another form, spending its free transform — Gunblade)",
   adjust_damage:       "Adjust Damage",
@@ -6091,6 +6281,7 @@ export const EFFECT_KIND_LABELS = {
   delay:               "Delay (pause the chain N ms — space out multi-hit effects)",
   play_animation:      "Play Animation (a referenced skill's cinematic — bridges reaction/round-end actions into the animation system; action_ref = the skill)",
   play_pose:           "Play Pose (show a battler pose on target_ref, self when blank — ko/leap/fly hold until 'idle' releases them; Life Charm's fall)",
+  start_gauge:         "Start Gauge (a bar target_ref fills without spending turns; sets off action_ref when ready — Overdrive)",
 };
 
 // ── Effect-kind PREVIEW registry (ActionProfile / Action Card) ───────────────
@@ -6264,6 +6455,7 @@ const EFFECT_KIND_PREVIEW = {
   // free_action enqueues a free turn-action (drained by FREE_ACTION_WINDOW) —
   // not a target-facing inline row. No standalone card preview.
   free_action: () => null,
+  remove_scene_spells: () => null,
 
   // save_check rolls per-target saves at RESOLVE (via ONI.CheckRequester) — the
   // outcome isn't known at card time, so no inline preview row.
@@ -6749,6 +6941,8 @@ async function applyAddTargetEffect(row, ctx) {
     warn("skill-effects.add_target: no add-target sink on payload — fired outside an add_target window?");
     return { ok: false, kind: "add_target", reason: "no-sink", abort: true };
   }
+  // add_target_replace (Mathemagic): the picks BECOME the action's targets (an original target stays only if picked)
+  if (row.add_target_replace === true || String(row.add_target_replace).toLowerCase() === "true") sink.replace = true;
   const added = [];
   for (const t of tokens) {
     const uuid = t?.uuid ?? t?.document?.uuid ?? null;
@@ -7060,9 +7254,17 @@ async function grantApply(row, ctx, { resource, targetRef, amount }) {
       // already baked into the PRIMARY grant's perTargetResults (the fromProfile
       // branch above). Secondary/chain grants don't carry the boost by design.
     }
+    // Camp buffs: Double Portion / Pep Talk raise a recovery, Daydream cuts an
+    // HP loss somebody else's effect causes (a loss from your own is a price).
+    if (resource === "hp" || resource === "mp") recipAmount = await campRecovery(actor, resource, recipAmount);
+    if (resource === "hp" && recipAmount < 0 && actor.uuid !== ctx.reactorActor?.uuid && findCampBuff(actor, "daydream")) {
+      try { recipAmount = -(await (await campBuffs()).askDaydream(actor, -recipAmount)); }
+      catch (e) { warn("skill-effects.grant: Daydream threw", e); }
+    }
     const subjectSnapshot = resource === "hp" && recipAmount < 0 ? captureSubjectSnapshot(actor) : null;
     const result = await writeResourceDelta(actor, def, recipAmount);
     if (result.ok) {
+      if (result.applied > 0 && (resource === "hp" || resource === "mp")) import("./symbols.js").then((m) => m.onRecovery(actor, token?.uuid ?? token?.document?.uuid ?? null)).catch(() => {});
       applied.push({ actorUuid: actor.uuid, resource, delta: result.applied, newValue: result.newValue });
       // Itemize onto the director's post-commit resource ledger, the way
       // deal_damage / consume_resource / the attack path already do. The ledger
@@ -7378,7 +7580,7 @@ async function dealDamageApply(row, ctx, d) {
     (ctx.reactorActor ?? ctx.liveAttacker ?? applierActor)?.system?.props?.shield_value ?? 0
   ) || 0;
   const applied = [];
-  for (const token of targetResult.tokens) {
+  for (const token of resolveLastOrder(targetResult.tokens, (t) => t?.actor)) {
     const actor = token.actor;
     if (!actor) continue;
     // A damage-reaction chain still pending on this victim (deferred-followups.js)
@@ -7885,6 +8087,11 @@ async function consumeResourceApply(row, ctx, { resource, targetRef, amount }) {
     // cut a 3-IP rob to 2 and left the victim 1 IP.
     const isSpend = !ctx?.reactorActor || actor.uuid === ctx.reactorActor.uuid;
     const effAmount = (resource === "ip" && isSpend) ? ipReducedAmount(rowAmount, actor) : rowAmount;
+    if (resource === "ip" && isSpend && !ctx?.captureMode && bearsSymbol(actor, "creation")
+        && await (await import("./symbols.js")).payWithCreation(actor, effAmount)) {
+      applied.push({ actorUuid: actor.uuid, resource, amount: 0, waivedBy: "Symbol of Creation" });
+      continue;
+    }
     // An HP loss on a creature whose damage-reaction chain is still pending
     // (deferred-followups.js): the chain lands first, as it did inline.
     if (resource === "hp") {
@@ -8426,6 +8633,7 @@ async function applyApplyAeEffect(row, ctx) {
       || applierIgnoresImmunity(ctx.reactorActor, template.name);
     const conditionAffinity = ignoreImmunity ? null : getConditionAffinityFor(actor, { statuses: template.statuses, name: template.name });
     if (conditionAffinity === "IM") {
+      if (!ctx?.captureMode && ctx?.mode !== "preview") import("./symbols.js").then((m) => m.onStatusBlocked(actor, template.name)).catch(() => {});
       log(`skill-effects.apply_ae: ${actor.name} immune to "${template.name}" (condition_<slug>=IM)`);
       fireStatusImmuneVfx({ tokenUuid: token?.document?.uuid ?? token?.uuid ?? null, statusName: template.name });
       continue;
@@ -8494,6 +8702,16 @@ async function applyApplyAeEffect(row, ctx) {
       }
       log(`skill-effects.apply_ae: ${actor.name} caught "${template.name}" — ${pct}% chance, rolled ${rolled.toFixed(1)}`);
     }
+
+    // Training (camp buff): the holder may suffer none of this source's statuses.
+    // After the chance roll, so it is only asked about a status that would land.
+    try {
+      if (await (await campBuffs()).trainingBlocksInChain(actor, template, ctx, { unblockable: ignoreImmunity })) {
+        log(`skill-effects.apply_ae: ${actor.name} blocked "${template.name}" with Training`);
+        fireStatusImmuneVfx({ tokenUuid: token?.document?.uuid ?? token?.uuid ?? null, statusName: template.name });
+        continue;
+      }
+    } catch (e) { warn("skill-effects.apply_ae: Training threw", e); }
 
     // `familyEvictsOtherCasters` (template flag) — landing this AE removes every
     // same-family AE a DIFFERENT caster applied, then the row's own duplicate mode
@@ -8736,11 +8954,14 @@ async function applyApplyAeEffect(row, ctx) {
     // AE then carries its own baked value (Ally A: bonus_check += 3;
     // Ally B: bonus_check += 1). Non-formula values (plain numbers,
     // strings like "Light") pass through unchanged.
+    // A template flagged `bakeOnTarget` bakes against the RECEIVING creature instead: its value describes the bearer,
+    // not the caster (Heroic Companion's bond on the companion: its own Might die, its own SUMMONER_* identifiers).
+    const bakeOnTarget = data?.flags?.[FLAG_NS]?.bakeOnTarget === true;
     let bakeResolver = null;
     function getBakeResolver() {
       if (bakeResolver) return bakeResolver;
       bakeResolver = buildSkillResolver({
-        actor: ctx.reactorActor,
+        actor: bakeOnTarget ? actor : ctx.reactorActor,
         skill: ctx.skill,
         payload: {
           ...(ctx.payload ?? {}),
@@ -8814,7 +9035,7 @@ async function applyApplyAeEffect(row, ctx) {
         // They are function calls, so `looksLikeNumericFormula` says yes and the
         // bake would fold the whole directive to "0" — the same corruption, one
         // level up. Leave them verbatim for the gate to interpret.
-        if (/\b(?:aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeAffinityFloor|aeAffinityStep|aeAffinityCap)\s*\(/i.test(ch.value)) continue;
+        if (/\b(?:aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeAttrCap)\s*\(/i.test(ch.value)) continue;
         if (!isFormulaString(ch.value)) continue;
         // Only bake values that actually LOOK like a numeric formula. A bare
         // word string-literal change ("melee", "Light", "ranged" — used by
@@ -9788,17 +10009,20 @@ async function hideItemOnActor(row, ctx, actor) {
 
   // 2) Flag hidden + force isEquipped false. The flag drops it out of
   //    partitionInventory until battle-end cleanup restores it.
+  //    `hide_item_until: "action"` = unequip only: the item is kept out of the NEXT free
+  //    action's Equipment card, then FREE_ACTION_WINDOW gives it back (Rocket Punch).
+  const untilAction = String(row.hide_item_until ?? "").trim().toLowerCase() === "action";
   try {
     await item.update({
       "system.props.isEquipped": false,
-      "flags.fabula-ultima-companion.hiddenUntilBattleEnd": true,
+      "flags.fabula-ultima-companion.hiddenUntilBattleEnd": untilAction ? "action" : true,
     });
   } catch (e) {
     warn("skill-effects.hide_item: flag update threw", e);
     return { ok: false, reason: "update-threw" };
   }
 
-  log(`skill-effects.hide_item: ${actor.name} — "${item.name}" unequipped + hidden until battle end`);
+  log(`skill-effects.hide_item: ${actor.name} — "${item.name}" unequipped + hidden until ${untilAction ? "its free action is over" : "battle end"}`);
   return { ok: true, entry: { actor: actor.uuid, itemId: item.id, itemName: item.name } };
 }
 
@@ -9891,6 +10115,20 @@ async function applyConsumeItemEffect(row, ctx) {
     warn("skill-effects.consume_item: threw", e);
     return { ok: false, kind: "consume_item", reason: "threw" };
   }
+}
+
+// Gear unequipped with `hide_item_until: "action"` (Rocket Punch) comes back to the
+// inventory, unequipped, once the free action it paid for is over. The battle start / end
+// restore below is the safety net.
+export async function restoreActionHiddenItems(actor) {
+  const NS = "fabula-ultima-companion";
+  const upd = Array.from(actor?.items ?? [])
+    .filter((i) => i?.flags?.[NS]?.hiddenUntilBattleEnd === "action")
+    .map((i) => ({ _id: i.id, [`flags.${NS}.hiddenUntilBattleEnd`]: false }));
+  if (!upd.length) return 0;
+  await actor.updateEmbeddedDocuments("Item", upd);
+  log(`skill-effects.restoreActionHiddenItems: ${actor.name} — ${upd.length} item(s) back in the inventory`);
+  return upd.length;
 }
 
 // Counterpart to hide_item: bring back every item flagged `hiddenUntilBattleEnd`
@@ -12027,6 +12265,8 @@ async function applyFreeActionEffect(row, ctx) {
     enabledLabels, checkBonus, damageBonus, hrAsZero, freeOfCost, weaponRange,
     sourceLabel,
     sourceItemUuid: ctx.skill?.uuid ?? null,
+    // the reaction trigger that granted it (Counterattack: hit or missed picks the animation)
+    sourceTrigger: ctx.reactionTrigger ?? null,
     maxMpCost,
     // Forced target (e.g. Counter Pass "must target the triggering enemy"): the
     // first token resolved from row.target_ref. Carried to the grant so the
@@ -13058,6 +13298,12 @@ async function applyTransferAeEffect(row, ctx) {
       // in place with the moved (preserved-charge) data; else create.
       let appliedCount = 0;
       for (const destActor of dests) {
+        try {
+          if (await (await campBuffs()).trainingBlocksInChain(destActor, data, ctx)) {
+            log(`skill-effects.transfer_ae: ${destActor.name} blocked "${eff.name}" with Training`);
+            continue;
+          }
+        } catch (e) { warn("skill-effects.transfer_ae: Training threw", e); }
         const existing = Array.from(destActor.effects ?? []).find((e) => e.name === eff.name);
         try {
           if (existing) {
@@ -14182,6 +14428,26 @@ export function selectAEsOnActor(actor, { aeName = "", filterTag = "", includePe
 //
 // Fields: ae_template_ref / filter_tag (at least one), include_persistent, count,
 //         target_ref.
+// remove_scene_spells — end every effect a SPELL with a "Scene" duration left on the target (Clean Slate). A symbol is not a spell.
+async function applyRemoveSceneSpellsEffect(row, ctx) {
+  const tr = await resolveTargetRef(row.target_ref || "action_targets", ctx);
+  if (!tr.ok) return { ok: false, kind: "remove_scene_spells", reason: tr.reason ?? "no-targets", cancelled: !!tr.cancelled };
+  const applied = [];
+  for (const token of tr.tokens ?? []) {
+    const actor = token.actor, ids = [];
+    for (const ae of actor?.effects ?? []) {
+      const uuid = ae.flags?.[FLAG_NS]?.directorAppliedBy?.skillUuid;
+      const skill = uuid ? await fromUuid(uuid).catch(() => null) : null, p = skill?.system?.props ?? {};
+      if (String(p.skill_type ?? "").trim().toLowerCase() === "spell" && /scene/i.test(String(p.duration ?? ""))) ids.push(ae.id);
+    }
+    if (!ids.length || ctx?.captureMode) continue;
+    await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
+    applied.push({ actorUuid: actor.uuid, count: ids.length });
+    log(`skill-effects.remove_scene_spells: ${ids.length} effect(s) ended on ${actor.name}`);
+  }
+  return { ok: true, kind: "remove_scene_spells", applied };
+}
+
 async function applyRemoveTaggedAeEffect(row, ctx) {
   const filterTag = String(row.filter_tag ?? "").trim().toLowerCase();
   const aeName = String(row.ae_template_ref ?? "").trim();

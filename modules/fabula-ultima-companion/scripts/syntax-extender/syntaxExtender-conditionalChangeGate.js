@@ -44,6 +44,10 @@
  *                                            "resistance reduced to Neutral" (AB/IM/RS→NA,
  *                                            NA and VU untouched) — the Anomaly status.
  *
+ *   aeAttrCap(prop)                        — single-arg. CAPS the attribute number being
+ *                                            patched (dex_current) at another prop of the
+ *                                            same actor (dex_base): Symbol of Binding.
+ *
  * Equipment type tokens (for aeEquippedWhen / aeNotEquippedWhen):
  *   shield         → item.props.item_type === "shield"
  *   armor          → item.props.item_type === "armor"
@@ -69,7 +73,7 @@
   const TRACE_TAG = "[ONI][AE-Gate][TRACE]";
   const VERSION = "6.6.0-affinity-ladder-2026-11-26";
 
-  const HELPERS = ["aeWhen", "aeUuidWhen", "aeStatusWhen", "aeEquippedWhen", "aeNotEquippedWhen", "aeSlotEquippedWhen", "aeAffinityFloor", "aeAffinityStep", "aeAffinityCap", "aeSceneSpellWhen", "aeClassCount", "aeBuffDebuffWhen"];
+  const HELPERS = ["aeWhen", "aeUuidWhen", "aeStatusWhen", "aeEquippedWhen", "aeNotEquippedWhen", "aeSlotEquippedWhen", "aeAffinityFloor", "aeAffinityStep", "aeAffinityCap", "aeSceneSpellWhen", "aeClassCount", "aeBuffDebuffWhen", "aeAttrCap"];
 
   const PATCH_FLAGS = {
     actorPatched: "__oniAeConditionalGateActorPatched",
@@ -278,7 +282,7 @@
 
   function hasGateSyntax(value) {
     return typeof value === "string"
-      && /\b(?:aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeSceneSpellWhen|aeClassCount|aeBuffDebuffWhen)\s*\(/i.test(value);
+      && /\b(?:aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeSceneSpellWhen|aeClassCount|aeBuffDebuffWhen|aeAttrCap)\s*\(/i.test(value);
   }
 
   // Does the actor have any equipped item matching the requested type
@@ -926,7 +930,7 @@ function hasEffectStatus(actor, statusId, currentEffect = null) {
     // is active (i.e. current affinity isn't IM/AB); the affinity step takes
     // the signed rung count, quotes optional (aeAffinityStep(-1) parses too).
     const match1 = text.match(
-      /^\s*(?:\$\{\s*)?(aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeSceneSpellWhen|aeClassCount|aeBuffDebuffWhen)\s*\(\s*(?:(['"])(.*?)\2|([-+]?\d+(?:\.\d+)?))\s*\)\s*(?:\}\$)?\s*$/i
+      /^\s*(?:\$\{\s*)?(aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeSceneSpellWhen|aeClassCount|aeBuffDebuffWhen|aeAttrCap)\s*\(\s*(?:(['"])(.*?)\2|([-+]?\d+(?:\.\d+)?))\s*\)\s*(?:\}\$)?\s*$/i
     );
 
     if (match1) {
@@ -1074,6 +1078,14 @@ if (helperNorm === "aewhen") {
   const cap = ladder.indexOf(String(parsed.trueValue ?? "").trim().toUpperCase());
   active = true;
   computedValue = (cap >= 0 && (cur < 0 ? 1 : cur) > cap) ? ladder[cap] : (cur >= 0 ? currentVal : "NA");
+} else if (helperNorm === "aeattrcap") {
+  // Symbol of Binding: the number being patched (dex_current...) can't be higher than the named prop (dex_base). Reads both live,
+  // so author it at a high priority (it must run after every boost).
+  const k = String(change?.key ?? "").trim().replace(/^system\.props\./, "");
+  const props = actor?.system?.props ?? {};
+  const cur = Number.parseInt(props[k], 10), cap = Number.parseInt(props[parsed.trueValue], 10);
+  active = true;
+  computedValue = String(Number.isFinite(cur) && Number.isFinite(cap) ? Math.min(cur, cap) : (props[k] ?? ""));
 } else if (helperNorm === "aescenespellwhen") {
   // Fairy Tunic: active while the bearer carries an effect a SPELL with a
   // "Scene" duration applied (the director stamps directorAppliedBy.skillUuid

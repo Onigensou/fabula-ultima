@@ -209,6 +209,7 @@
       "sort": 0,
       "system": {
         "props": {
+          "action_weapon_category": "spear",
           "active_effect_config_table": {},
           "animation_damage_timing_offset": "1080",
           "animation_damage_timing_options": "offset",
@@ -278,6 +279,7 @@
       "system": {
         "props": {
           "action_command": "attack",
+          "action_weapon_category": "spear",
           "active_effect_config_table": {},
           "animation_damage_timing_offset": "660",
           "animation_damage_timing_options": "offset",
@@ -348,6 +350,7 @@
       "system": {
         "props": {
           "action_command": "attack",
+          "action_weapon_category": "spear",
           "active_effect_config_table": {},
           "animation_damage_timing_offset": "1960",
           "animation_damage_timing_options": "offset",
@@ -418,6 +421,7 @@
         "container": null,
         "props": {
           "action_command": "attack",
+          "action_weapon_category": "spear",
           "active_effect_config_table": {},
           "animation_damage_timing_offset": "450",
           "animation_damage_timing_options": "offset",
@@ -486,6 +490,7 @@
       "sort": 0,
       "system": {
         "props": {
+          "action_weapon_category": "spear",
           "active_effect_config_table": {},
           "animation_damage_timing_offset": "0",
           "animation_damage_timing_options": "default",
@@ -1431,6 +1436,7 @@
         "container": null,
         "props": {
           "action_command": "attack",
+          "action_weapon_category": "spear",
           "active_effect_config_table": {
             "0": {
               "$deleted": false,

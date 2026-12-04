@@ -137,8 +137,13 @@ export async function performCast({ performerUuid, spec, override = false } = {}
     return { ok: false, reason: `${actor.name} has ${currentMp(actor)} MP; the Ritual costs ${cost.mp}.` };
   }
 
+  // Meditate (camp buff) may lower the price; Massage never applies to a Ritual.
+  let mpOff = 0;
+  try { mpOff = (await globalThis.FUCompanion?.api?.campBuffs?.askMpDiscount?.(actor, cost.mp, { ritual: true })) ?? 0; }
+  catch (e) { console.warn("[Ritual] camp buff question failed", e); }
+
   // Spend first. See the header: a failure must never be able to skip payment.
-  const debit = await debitCost(actor, new Map([["mp", cost.mp]]));
+  const debit = await debitCost(actor, new Map([["mp", Math.max(0, cost.mp - mpOff)]]));
   if (!debit.ok) return { ok: false, reason: "Could not deduct Mind Points." };
   if (material) await consumeMaterial(material);
 

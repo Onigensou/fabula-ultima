@@ -8,13 +8,591 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "SymAeFlux0000001",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004544188,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "condition_dazed",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"IM\")"
+        }
+      ],
+      "description": "<p>The bearer is immune to <strong>Dazed</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeFlux0000001",
+          "originalParentId": "FDlP2u6SiLix3zzP",
+          "originalUuid": "Item.FDlP2u6SiLix3zzP.ActiveEffect.SymAeFlux0000001"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "🌀",
+            "choice": "Dazed: immune",
+            "code": 1101,
+            "key": "flux"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_flux.png",
+      "name": "Symbol of Flux (Dazed: immune)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-flux"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeFlux0000002",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004544218,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "condition_shaken",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"IM\")"
+        }
+      ],
+      "description": "<p>The bearer is immune to <strong>Shaken</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeFlux0000002",
+          "originalParentId": "FDlP2u6SiLix3zzP",
+          "originalUuid": "Item.FDlP2u6SiLix3zzP.ActiveEffect.SymAeFlux0000002"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "😨",
+            "choice": "Shaken: immune",
+            "code": 1102,
+            "key": "flux"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_flux.png",
+      "name": "Symbol of Flux (Shaken: immune)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-flux"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeFlux0000003",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004544227,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "condition_slow",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"IM\")"
+        }
+      ],
+      "description": "<p>The bearer is immune to <strong>Slow</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeFlux0000003",
+          "originalParentId": "FDlP2u6SiLix3zzP",
+          "originalUuid": "Item.FDlP2u6SiLix3zzP.ActiveEffect.SymAeFlux0000003"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "🐌",
+            "choice": "Slow: immune",
+            "code": 1103,
+            "key": "flux"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_flux.png",
+      "name": "Symbol of Flux (Slow: immune)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-flux"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeFlux0000004",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004544237,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "condition_weak",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"IM\")"
+        }
+      ],
+      "description": "<p>The bearer is immune to <strong>Weak</strong>.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeFlux0000004",
+          "originalParentId": "FDlP2u6SiLix3zzP",
+          "originalUuid": "Item.FDlP2u6SiLix3zzP.ActiveEffect.SymAeFlux0000004"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "💢",
+            "choice": "Weak: immune",
+            "code": 1104,
+            "key": "flux"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_flux.png",
+      "name": "Symbol of Flux (Weak: immune)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-flux"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeFlux0000005",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004544246,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "condition_dazed",
+          "mode": 5,
+          "priority": 900,
+          "value": "aeAffinityCap(\"NA\")"
+        }
+      ],
+      "description": "<p>The bearer loses immunity to <strong>Dazed</strong> and can't gain it.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeFlux0000005",
+          "originalParentId": "FDlP2u6SiLix3zzP",
+          "originalUuid": "Item.FDlP2u6SiLix3zzP.ActiveEffect.SymAeFlux0000005"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "🌀",
+            "choice": "Dazed: not immune",
+            "code": 1105,
+            "key": "flux"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_flux.png",
+      "name": "Symbol of Flux (Dazed: not immune)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-flux"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeFlux0000006",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004544263,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "condition_shaken",
+          "mode": 5,
+          "priority": 900,
+          "value": "aeAffinityCap(\"NA\")"
+        }
+      ],
+      "description": "<p>The bearer loses immunity to <strong>Shaken</strong> and can't gain it.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeFlux0000006",
+          "originalParentId": "FDlP2u6SiLix3zzP",
+          "originalUuid": "Item.FDlP2u6SiLix3zzP.ActiveEffect.SymAeFlux0000006"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "😨",
+            "choice": "Shaken: not immune",
+            "code": 1106,
+            "key": "flux"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_flux.png",
+      "name": "Symbol of Flux (Shaken: not immune)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-flux"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeFlux0000007",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004544272,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "condition_slow",
+          "mode": 5,
+          "priority": 900,
+          "value": "aeAffinityCap(\"NA\")"
+        }
+      ],
+      "description": "<p>The bearer loses immunity to <strong>Slow</strong> and can't gain it.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeFlux0000007",
+          "originalParentId": "FDlP2u6SiLix3zzP",
+          "originalUuid": "Item.FDlP2u6SiLix3zzP.ActiveEffect.SymAeFlux0000007"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "🐌",
+            "choice": "Slow: not immune",
+            "code": 1107,
+            "key": "flux"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_flux.png",
+      "name": "Symbol of Flux (Slow: not immune)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-flux"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "SymAeFlux0000008",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796004544283,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "condition_weak",
+          "mode": 5,
+          "priority": 900,
+          "value": "aeAffinityCap(\"NA\")"
+        }
+      ],
+      "description": "<p>The bearer loses immunity to <strong>Weak</strong> and can't gain it.</p><p>Lasts until destroyed. One symbol per creature.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "SymAeFlux0000008",
+          "originalParentId": "FDlP2u6SiLix3zzP",
+          "originalUuid": "Item.FDlP2u6SiLix3zzP.ActiveEffect.SymAeFlux0000008"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "symbol",
+          "category": "marker",
+          "crossScene": true,
+          "directorPermanent": true,
+          "familyEvictsOtherCasters": true,
+          "symbol": {
+            "chip": "💢",
+            "choice": "Weak: not immune",
+            "code": 1108,
+            "key": "flux"
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_flux.png",
+      "name": "Symbol of Flux (Weak: not immune)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-symbol-flux"
+      ],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
     }
   },
   "folder": "5UrrA7j0xrzcXLZu",
-  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_flux.png",
   "name": "Symbol of Flux",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
@@ -39,7 +617,7 @@
       "heroic_requirement": "",
       "id": "FDlP2u6SiLix3zzP",
       "ignore_hr": false,
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/ElSkill4i.png",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_flux.png",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -58,6 +636,7 @@
       "skill_animation_mode": "default",
       "skill_information": "",
       "skill_range": "Range",
+      "skill_tags": "symbol",
       "skill_target": "One creature",
       "skill_type": "Active",
       "type_damage": "",

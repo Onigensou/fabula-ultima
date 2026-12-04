@@ -126,7 +126,29 @@
           "draftTokens": "claude-2026-10-09",
           "draftName": "Dietrich",
           "draftDialogue": "claude-2026-10-12",
-          "dialogueTier": "mundane"
+          "dialogueTier": "mundane",
+          "faDuelist": {
+            "teams": [
+              [
+                "pyrefly",
+                "salamander",
+                "inferex"
+              ]
+            ],
+            "prizes": [
+              "pyrefly"
+            ],
+            "prize": "pyrefly",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         },
         "oni-event-system": {
           "isEventTile": true,
@@ -265,7 +287,29 @@
           "draftTokens": "claude-2026-10-09",
           "draftName": "Geirolf",
           "draftDialogue": "claude-2026-10-12",
-          "dialogueTier": "mundane"
+          "dialogueTier": "mundane",
+          "faDuelist": {
+            "teams": [
+              [
+                "manaray",
+                "kirin",
+                "cryo"
+              ]
+            ],
+            "prizes": [
+              "manaray"
+            ],
+            "prize": "manaray",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         },
         "oni-event-system": {
           "isEventTile": true,

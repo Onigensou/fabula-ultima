@@ -117,6 +117,9 @@
         "borderCustomFrameOpacity": 0.5,
         "noBorder": false
       },
+      "hex-size-support": {
+        "hideBorder": true
+      },
       "token-variants": {
         "disableHUDButton": false,
         "randomImgDefault": ""

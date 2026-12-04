@@ -89,9 +89,124 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "MdeqUw4KPINXrqMf",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796277639055,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.spell_mimic_mig_wlp",
+              "mode": 5,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "MdeqUw4KPINXrqMf",
+              "originalParentId": "46KpoqlsM0IK4PKc",
+              "originalUuid": "Actor.TGB44APysDdXbJ5M.Item.46KpoqlsM0IK4PKc.ActiveEffect.MdeqUw4KPINXrqMf"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/tingle.png",
+          "name": "Spell Mimic: MIG + WLP",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "sDMd2feFPTAg8EU1",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796277639055,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.spell_mimic_ins_wlp",
+              "mode": 5,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "sDMd2feFPTAg8EU1",
+              "originalParentId": "46KpoqlsM0IK4PKc",
+              "originalUuid": "Actor.TGB44APysDdXbJ5M.Item.46KpoqlsM0IK4PKc.ActiveEffect.sDMd2feFPTAg8EU1"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/tingle.png",
+          "name": "Spell Mimic: INS + WLP",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "bookText": "<p>When you see a creature belonging to the <strong>beast, monster</strong> or <strong>plant</strong> Species cast a spell, you may immediately choose to learn that spell as a Chimerist spell of your own: if you do, record the <strong>Species</strong> of the creature you learned it from.</p><p> When you first acquire this Skill, choose <strong>【INS + WLP】</strong>or<strong>【MIG + WLP】</strong>. From now on, your offensive (⚡) Chimerist spells will use the chosen Attributes for the Magic Check, regardless of the Attributes used by the creature you learned the spell from.</p><p> You may have <strong>up to 【SL + 2】 different Chimerist spells</strong> memorized this way. If you want to memorize a new Chimerist spell but are already at your limit, you must forget one of your old spells and replace it with the new spell.</p>"
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -109,7 +224,7 @@
           "class": "Chimerist",
           "cost": "",
           "damage_bonus": "0",
-          "description": "<p>When you see a creature belonging to the <strong>beast, monster</strong> or <strong>plant</strong> Species cast a spell, you may immediately choose to learn that spell as a Chimerist spell of your own: if you do, record the <strong>Species</strong> of the creature you learned it from.</p><p> When you first acquire this Skill, choose <strong>【INS + WLP】</strong>or<strong>【MIG + WLP】</strong>. From now on, your offensive (⚡) Chimerist spells will use the chosen Attributes for the Magic Check, regardless of the Attributes used by the creature you learned the spell from.</p><p> You may have <strong>up to 【SL + 2】 different Chimerist spells</strong> memorized this way. If you want to memorize a new Chimerist spell but are already at your limit, you must forget one of your old spells and replace it with the new spell.</p>",
+          "description": "<p>When you see a <strong>Beast</strong>, <strong>Monster</strong> or <strong>Plant</strong> cast a spell, you may roll <strong>【INS + WLP】</strong> to learn it as a Chimerist spell: DL 10, or 13 / 16 / 19 if the creature is 1 / 10 / 20+ levels above you. On a failure, or if you skip it, the spell is Seen; try again at your next rest, or the next time you see it cast.</p><p>When you first gain this Skill, choose <strong>【INS + WLP】</strong> or <strong>【MIG + WLP】</strong>. Your offensive (⚡) Chimerist spells use it for the Magic Check.</p><p>A learned spell keeps its name, element, targets and one status, but its MP and damage follow its tier. <strong>Lesser</strong>: 5 MP, <strong>【HR + 10】</strong>. <strong>Standard</strong>: 10 MP, <strong>【HR + 15】</strong>, or 10 × T MP for up to three. <strong>Greater</strong>: 20 MP, <strong>【HR + 25】</strong>, or 30 × T MP and <strong>【HR + 35】</strong> for up to three. <strong>Ultimate</strong>: 40 MP, every enemy, <strong>【HR + 20】</strong>. <strong>Curse</strong>: 10 MP, the status only. Statuses on damage spells land at most 50% of the time; Petrify, Paralyzed, Charmed, Sleep, Zombie, Turbulence and statuses on every-enemy spells, at most 25%.</p><p>You may memorize up to <strong>【SL + 2】</strong> Chimerist spells, and an Ultimate spell takes 2 slots. When full, forget one to learn a new one. If you lose a level of this Skill, choose which spells to put aside; they return when you have room.</p>",
           "duration": "",
           "heroic_requirement": "",
           "implementation_note": "Narrative + authoring convention. Learning a spell is a GM/story event (cap: SL + 2 memorised). Author each learned spell as its own Spell doc on the Chimerist (class Chimerist, skill_type Spell; offensive spells use the chosen INS+WLP or MIG+WLP in rolled_atr1/rolled_atr2) and record the source Species in skill_tags as two tags: 'chimerist' plus the species word ('chimerist beast' / 'chimerist monster' / 'chimerist plant'). Pathogenesis reads those tags.",
@@ -198,6 +313,228 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "jz9cyliYQ7dLpEAB",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796277639155,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.chimeric_mastery_construct",
+              "mode": 5,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "jz9cyliYQ7dLpEAB",
+              "originalParentId": "CedJIsHiW6aQQyLc",
+              "originalUuid": "Actor.TGB44APysDdXbJ5M.Item.CedJIsHiW6aQQyLc.ActiveEffect.jz9cyliYQ7dLpEAB"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/the_ram%27s_voice.png",
+          "name": "Chimeric Mastery: Construct",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "NA3NUthGiuYPm3f2",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796277639155,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.chimeric_mastery_elemental",
+              "mode": 5,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "NA3NUthGiuYPm3f2",
+              "originalParentId": "CedJIsHiW6aQQyLc",
+              "originalUuid": "Actor.TGB44APysDdXbJ5M.Item.CedJIsHiW6aQQyLc.ActiveEffect.NA3NUthGiuYPm3f2"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/the_ram%27s_voice.png",
+          "name": "Chimeric Mastery: Elemental",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "VhHHrcNAJSZSVESB",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796277639155,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.chimeric_mastery_undead",
+              "mode": 5,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "VhHHrcNAJSZSVESB",
+              "originalParentId": "CedJIsHiW6aQQyLc",
+              "originalUuid": "Actor.TGB44APysDdXbJ5M.Item.CedJIsHiW6aQQyLc.ActiveEffect.VhHHrcNAJSZSVESB"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/the_ram%27s_voice.png",
+          "name": "Chimeric Mastery: Undead",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "zUz4iY2C0hTGNIEK",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796277639155,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.chimeric_mastery_demon",
+              "mode": 5,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "zUz4iY2C0hTGNIEK",
+              "originalParentId": "CedJIsHiW6aQQyLc",
+              "originalUuid": "Actor.TGB44APysDdXbJ5M.Item.CedJIsHiW6aQQyLc.ActiveEffect.zUz4iY2C0hTGNIEK"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/the_ram%27s_voice.png",
+          "name": "Chimeric Mastery: Demon",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -225,7 +562,7 @@
           "isFacet": false,
           "isHeroic": true,
           "level": "1",
-          "max_level": "1",
+          "max_level": 2,
           "name": "Chimeric Mastery",
           "optional_params": {},
           "rolled_atr1": "-",
@@ -252,9 +589,68 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "iLJIRrmePNXfzi60",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796240027159,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "iLJIRrmePNXfzi60",
+              "originalParentId": "EK71o9QFumvCxiKS",
+              "originalUuid": "Actor.TGB44APysDdXbJ5M.Item.EK71o9QFumvCxiKS.ActiveEffect.iLJIRrmePNXfzi60"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/radiant_shield.png",
+          "name": "Magic Guard",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "move": "magicguard",
+            "take": 0
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -274,15 +670,74 @@
           "damage_bonus": "0",
           "description": "<p>When you perform the 【🛡️Guard】 action, if you choose not to provide cover to another creature, you gain the following benefit until the start of your next turn: when a creature you can see casts a spell, after that creature pays for the spell’s MP cost, you may spend an amount of <strong>Mind Points</strong> equal to <strong>【10 + the spell’s total MP cost】</strong> in order to completely stop the casting of the spell and negate its effects (the spell isn’t cast, but the creature is still considered to have spent their action).</p>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "1",
+              "ae_lifetime_mode": "target_turn_start",
+              "ae_template_ref": "Magic Guard",
+              "effect_kind": "apply_ae",
+              "effect_label": "mg_mark",
+              "target_ref": "self"
+            },
+            "1": {
+              "$deleted": false,
+              "chain_steps": "mg_pay, mg_anim, mg_negate",
+              "effect_kind": "chain",
+              "effect_label": "mg_stop"
+            },
+            "2": {
+              "$deleted": false,
+              "consume_amount": "10 + ACTION_COST_MP",
+              "consume_resource": "mp",
+              "effect_kind": "consume_resource",
+              "effect_label": "mg_pay",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "Magic Guard",
+              "effect_kind": "play_animation",
+              "effect_label": "mg_anim",
+              "target_ref": "trigger_actor"
+            },
+            "4": {
+              "$deleted": false,
+              "effect_kind": "negate_action",
+              "effect_label": "mg_negate"
+            }
+          },
           "heroic_requirement": "you must have mastered one or more Classes among Chimerist, Elementalist, Entropist, and Spiritist.",
+          "implementation_note": "Automated: after Guard without covering anyone, until the start of your next turn, when an enemy casts a spell you may spend 10 + that spell's MP cost to stop it: the spell is not cast, and the caster still spent the MP and the action.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Magic Guard",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "DID_COVER_ALLY == 0",
+              "reaction_effect_ref": "mg_mark",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_guards"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_MAGIC_GUARD > 0 && ACTION_IS_SPELL == 1 && CUR_MP >= 10 + ACTION_COST_MP",
+              "reaction_effect_ref": "mg_stop",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "enemy",
+              "reaction_trigger": "creature_performs_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
@@ -311,6 +766,12 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "chimerist",
+            "move": "pathogenesis"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -332,7 +793,7 @@
           "duration": "",
           "effect_table": {
             "0": {
-              "chain_steps": "patho_pool_beast,patho_apply_beast",
+              "chain_steps": "patho_pool_beast,patho_anim_beast,patho_apply_beast",
               "effect_kind": "chain",
               "effect_label": "patho_beast"
             },
@@ -352,7 +813,7 @@
               "target_ref": "patho_pool_beast"
             },
             "3": {
-              "chain_steps": "patho_pool_monster,patho_apply_monster",
+              "chain_steps": "patho_pool_monster,patho_anim_monster,patho_apply_monster",
               "effect_kind": "chain",
               "effect_label": "patho_monster"
             },
@@ -372,7 +833,7 @@
               "target_ref": "patho_pool_monster"
             },
             "6": {
-              "chain_steps": "patho_pool_plant,patho_apply_plant",
+              "chain_steps": "patho_pool_plant,patho_anim_plant,patho_apply_plant",
               "effect_kind": "chain",
               "effect_label": "patho_plant"
             },
@@ -390,6 +851,147 @@
               "effect_kind": "apply_ae",
               "effect_label": "patho_apply_plant",
               "target_ref": "patho_pool_plant"
+            },
+            "9": {
+              "$deleted": false,
+              "action_ref": "Pathogenesis",
+              "effect_kind": "play_animation",
+              "effect_label": "patho_anim_beast",
+              "target_ref": "patho_pool_beast"
+            },
+            "10": {
+              "$deleted": false,
+              "action_ref": "Pathogenesis",
+              "effect_kind": "play_animation",
+              "effect_label": "patho_anim_monster",
+              "target_ref": "patho_pool_monster"
+            },
+            "11": {
+              "$deleted": false,
+              "action_ref": "Pathogenesis",
+              "effect_kind": "play_animation",
+              "effect_label": "patho_anim_plant",
+              "target_ref": "patho_pool_plant"
+            },
+            "12": {
+              "$deleted": false,
+              "chain_steps": "patho_pool_construct,patho_anim_construct,patho_apply_construct",
+              "effect_kind": "chain",
+              "effect_label": "patho_construct"
+            },
+            "13": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "hit_action_targets",
+              "effect_kind": "targeting",
+              "effect_label": "patho_pool_construct",
+              "mode": "all",
+              "target_filter": "SPECIES_IS_CONSTRUCT == 1"
+            },
+            "14": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_same_status",
+              "ae_template_ref": "Poisoned",
+              "effect_kind": "apply_ae",
+              "effect_label": "patho_apply_construct",
+              "target_ref": "patho_pool_construct"
+            },
+            "15": {
+              "$deleted": false,
+              "action_ref": "Pathogenesis",
+              "effect_kind": "play_animation",
+              "effect_label": "patho_anim_construct",
+              "target_ref": "patho_pool_construct"
+            },
+            "16": {
+              "$deleted": false,
+              "chain_steps": "patho_pool_demon,patho_anim_demon,patho_apply_demon",
+              "effect_kind": "chain",
+              "effect_label": "patho_demon"
+            },
+            "17": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "hit_action_targets",
+              "effect_kind": "targeting",
+              "effect_label": "patho_pool_demon",
+              "mode": "all",
+              "target_filter": "SPECIES_IS_DEMON == 1"
+            },
+            "18": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_same_status",
+              "ae_template_ref": "Poisoned",
+              "effect_kind": "apply_ae",
+              "effect_label": "patho_apply_demon",
+              "target_ref": "patho_pool_demon"
+            },
+            "19": {
+              "$deleted": false,
+              "action_ref": "Pathogenesis",
+              "effect_kind": "play_animation",
+              "effect_label": "patho_anim_demon",
+              "target_ref": "patho_pool_demon"
+            },
+            "20": {
+              "$deleted": false,
+              "chain_steps": "patho_pool_elemental,patho_anim_elemental,patho_apply_elemental",
+              "effect_kind": "chain",
+              "effect_label": "patho_elemental"
+            },
+            "21": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "hit_action_targets",
+              "effect_kind": "targeting",
+              "effect_label": "patho_pool_elemental",
+              "mode": "all",
+              "target_filter": "SPECIES_IS_ELEMENTAL == 1"
+            },
+            "22": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_same_status",
+              "ae_template_ref": "Poisoned",
+              "effect_kind": "apply_ae",
+              "effect_label": "patho_apply_elemental",
+              "target_ref": "patho_pool_elemental"
+            },
+            "23": {
+              "$deleted": false,
+              "action_ref": "Pathogenesis",
+              "effect_kind": "play_animation",
+              "effect_label": "patho_anim_elemental",
+              "target_ref": "patho_pool_elemental"
+            },
+            "24": {
+              "$deleted": false,
+              "chain_steps": "patho_pool_undead,patho_anim_undead,patho_apply_undead",
+              "effect_kind": "chain",
+              "effect_label": "patho_undead"
+            },
+            "25": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "hit_action_targets",
+              "effect_kind": "targeting",
+              "effect_label": "patho_pool_undead",
+              "mode": "all",
+              "target_filter": "SPECIES_IS_UNDEAD == 1"
+            },
+            "26": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace_same_status",
+              "ae_template_ref": "Poisoned",
+              "effect_kind": "apply_ae",
+              "effect_label": "patho_apply_undead",
+              "target_ref": "patho_pool_undead"
+            },
+            "27": {
+              "$deleted": false,
+              "action_ref": "Pathogenesis",
+              "effect_kind": "play_animation",
+              "effect_label": "patho_anim_undead",
+              "target_ref": "patho_pool_undead"
             }
           },
           "heroic_requirement": "",
@@ -420,6 +1022,38 @@
             "2": {
               "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_PLANT == 1",
               "reaction_effect_ref": "patho_plant",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_action"
+            },
+            "3": {
+              "$deleted": false,
+              "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_CONSTRUCT == 1",
+              "reaction_effect_ref": "patho_construct",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_action"
+            },
+            "4": {
+              "$deleted": false,
+              "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_DEMON == 1",
+              "reaction_effect_ref": "patho_demon",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_action"
+            },
+            "5": {
+              "$deleted": false,
+              "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_ELEMENTAL == 1",
+              "reaction_effect_ref": "patho_elemental",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_action"
+            },
+            "6": {
+              "$deleted": false,
+              "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_CHIMERIST == 1 && SKILL_HAS_TAG_UNDEAD == 1",
+              "reaction_effect_ref": "patho_undead",
               "reaction_passive_mode": "force",
               "reaction_source": "self",
               "reaction_trigger": "creature_completes_action"
@@ -631,6 +1265,12 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "chimerist",
+            "move": "consume"
+          }
         }
       },
       "folder": null,
@@ -673,6 +1313,27 @@
               "grant_amount": "SL * 2",
               "grant_resource": "mp",
               "target_ref": "cs_self"
+            },
+            "2": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "hit_action_targets",
+              "effect_kind": "targeting",
+              "effect_label": "cs_hit",
+              "mode": "all"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "Consume",
+              "effect_kind": "play_animation",
+              "effect_label": "cs_anim",
+              "target_ref": "cs_hit"
+            },
+            "4": {
+              "$deleted": false,
+              "chain_steps": "cs_hit,cs_anim,cs_do",
+              "effect_kind": "chain",
+              "effect_label": "cs_chain"
             }
           },
           "heroic_requirement": "",
@@ -693,7 +1354,7 @@
               "condition_formula": "ACTION_IS_SPELL == 1 && (HAS_ARCANE_WEAPON == 1 || HAS_WEAPON_CATEGORY_DAGGER == 1 || HAS_WEAPON_CATEGORY_FLAIL == 1)",
               "reaction_damage_amount": "",
               "reaction_damage_type": "",
-              "reaction_effect_ref": "cs_do",
+              "reaction_effect_ref": "cs_chain",
               "reaction_passive_mode": "on",
               "reaction_passive_target": "self",
               "reaction_source": "self",
@@ -885,6 +1546,9 @@
             "value": 10
           }
         }
+      },
+      "hex-size-support": {
+        "hideBorder": true
       }
     },
     "height": 1,

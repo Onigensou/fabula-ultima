@@ -12,6 +12,9 @@
     "custom-system-builder": {
       "version": "4.4.2"
     },
+    "fabula-ultima-companion": {
+      "rangeChoice": true
+    },
     "fucompanion": {
       "itemMigratorBackup": {
         "detectedType": "weapon",
@@ -72,7 +75,7 @@
       "damage_bonus": "11",
       "demiHuman_ef": "100",
       "demon_ef": "100",
-      "description": "<ul><li><p>You may perform <strong>Range Attack </strong>with this weapon</p></li><li><p>When you attack with this weapon, you may <strong>unequip</strong> it, if you do, you may perform the <strong>【Equipment】</strong>action as a <strong>Free Action</strong></p></li></ul>",
+      "description": "<ul><li><p>Can perform <a class=\"content-link\" data-uuid=\"JournalEntry.Fcq1HgCEh3jxxELa\" data-id=\"Fcq1HgCEh3jxxELa\" data-type=\"JournalEntry\">Ranged</a> Attacks.</p></li><li><p>After attacking, you may <strong>unequip</strong> this weapon to perform the <strong>【Equipment】</strong> action as a <strong>Free Action</strong>. This action cannot re-equip it.</p></li></ul>",
       "dragon_ef": "100",
       "elemental_ef": "100",
       "enforcer_ef": "100",

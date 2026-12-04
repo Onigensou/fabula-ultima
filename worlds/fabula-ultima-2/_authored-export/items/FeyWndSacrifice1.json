@@ -38,12 +38,13 @@
           "reactionConfig": {
             "effect_table": {
               "0": {
-                "chain_steps": "fg_cap, fg_card, fg_heal, fg_fairy, fg_dismiss, fg_clear",
+                "chain_steps": "fg_cap, fg_card, fg_who, fg_heal, fg_fairy, fg_dismiss, fg_clear",
                 "effect_kind": "chain",
                 "effect_label": "fg_save"
               },
               "1": {
                 "consume_self": true,
+                "consume_shared": true,
                 "damage_amount": "CUR_HP - 1",
                 "damage_operation": "cap",
                 "damage_stage": "incoming",
@@ -62,7 +63,7 @@
                 "effect_label": "fg_heal",
                 "grant_amount": "20 + CHAR_LEVEL",
                 "grant_resource": "hp",
-                "target_ref": "all_party"
+                "target_ref": "fg_who"
               },
               "4": {
                 "allow_empty": true,
@@ -86,6 +87,18 @@
                 "effect_label": "fg_clear",
                 "include_persistent": true,
                 "target_ref": "all_party"
+              },
+              "7": {
+                "allow_empty": true,
+                "auto_target": "skip",
+                "candidate_source": "combat",
+                "category": "party",
+                "effect_kind": "targeting",
+                "effect_label": "fg_who",
+                "exclude_defeated": true,
+                "mode": "all",
+                "skip_when_passive": false,
+                "target_filter": "HEAL_REVERSED == 0"
               }
             },
             "name": "Fairy's Grace",
@@ -135,7 +148,7 @@
     "container": "FeyWndSetDef0001",
     "props": {
       "cost": "",
-      "description": "<ul><li><p>Once per scene, when an ally would fall to 0 HP, <strong>Fairy</strong> takes the blow instead. The ally is left at 1 HP, and every ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
+      "description": "<ul><li><p>Once per scene, when a party member would fall to 0 HP, <strong>Fairy</strong> takes the blow instead, even if the same attack fells it. The target is left at 1 HP, and every non-Undead ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
       "effect_table": {
         "0": {
           "ae_duplicate_mode": "replace",
@@ -143,7 +156,24 @@
           "ae_template_ref": "Fairy's Grace",
           "effect_kind": "apply_ae",
           "effect_label": "fs_aura",
-          "target_ref": "all_party"
+          "target_ref": "fs_who"
+        },
+        "1": {
+          "allow_empty": true,
+          "auto_target": "skip",
+          "candidate_source": "combat",
+          "category": "party",
+          "effect_kind": "targeting",
+          "effect_label": "fs_who",
+          "exclude_defeated": true,
+          "mode": "all",
+          "skip_when_passive": false,
+          "target_filter": "IS_SUMMON == 0 && IS_GUEST == 0"
+        },
+        "2": {
+          "chain_steps": "fs_who, fs_aura",
+          "effect_kind": "chain",
+          "effect_label": "fs_do"
         }
       },
       "id": "FeyWndSacrifice1",
@@ -157,7 +187,7 @@
         "0": {
           "condition_formula": "",
           "reaction_cause_filter": "",
-          "reaction_effect_ref": "fs_aura",
+          "reaction_effect_ref": "fs_do",
           "reaction_max_per_round": "",
           "reaction_passive_mode": "force",
           "reaction_requires_weapon_used": false,
@@ -166,7 +196,7 @@
           "reaction_trigger": "conflict_start"
         }
       },
-      "skill_description": "<ul><li><p>Once per scene, when an ally would fall to 0 HP, <strong>Fairy</strong> takes the blow instead. The ally is left at 1 HP, and every ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
+      "skill_description": "<ul><li><p>Once per scene, when a party member would fall to 0 HP, <strong>Fairy</strong> takes the blow instead, even if the same attack fells it. The target is left at 1 HP, and every non-Undead ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
       "skill_target": "Self",
       "skill_type": "Passive",
       "type_damage": "",

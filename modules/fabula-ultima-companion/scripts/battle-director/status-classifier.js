@@ -8,7 +8,8 @@
 // Tiers, first match wins:
 //   hidden   flagged hidden, or tag `hidden`            never shown anywhere
 //   resource tag `resource` / `points`                  Clocks; the HUD draws rings
-//   ready    tag `ready`, or a name ending in "Ready"   an ability still usable
+//   ready    tag `ready`, a name ending in "Ready", or a usable camp buff
+//                                                       an ability still usable
 //   debuff   an FU condition (Burn, Slow, Wet…), tag `debuff`, or a timed
 //            effect whose numeric changes are all negative
 //   buff     tag `buff` / `guard` / `cover`, Guard, or any other timed effect
@@ -30,6 +31,8 @@
 // Vocabulary rule (user, 2026-10-27): player-facing words are buff / debuff.
 //
 // Cues: the statuses that draw a visual on the token (status-cues.js, phase 6).
+
+import { readCampBuff, isChosenBuff } from "../camp-system/camp-buffs-rules.js";
 
 const NS = "fabula-ultima-companion";
 
@@ -163,6 +166,8 @@ export function classifyEffect(eff, statusConfig) {
   if (tone) return tone === "boon" ? TIER.BUFF : TIER.DEBUFF;
   const slugs = slugsOf(eff, statusConfig);
   if ([...slugs].some((s) => POSE_STATE_SLUGS.has(s))) return TIER.HIDDEN;
+  // A usable camp buff (Training, Daydream…) is an ability waiting to be used.
+  if (isChosenBuff(readCampBuff(eff))) return TIER.READY;
   if (tags.includes("ready") || /\bready$/i.test(String(eff.name ?? "").trim())) return TIER.READY;
   if (tags.includes("debuff") || conditionOf(eff, statusConfig)) return TIER.DEBUFF;
   if (BUFF_TAGS.some((t) => tags.includes(t))) return TIER.BUFF;

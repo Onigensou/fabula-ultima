@@ -117,6 +117,9 @@
         "borderCustomFrameOpacity": 0.5,
         "noBorder": false
       },
+      "hex-size-support": {
+        "hideBorder": true
+      },
       "token-variants": {
         "disableHUDButton": true,
         "randomImgDefault": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Victory%20Art/Victory_Fjord.png"

@@ -22,7 +22,7 @@ const tok = (id, cur, max) => ({ uuid: id, actor: { system: { props: { current_h
 const pool = [tok("A", 40, 100), tok("B", 12, 30), tok("C", 12, 120), tok("D", 90, 90)];
 const ids = (p) => p.map((t) => t.uuid);
 
-check("keys", TARGET_SORT_KEYS, ["lowest_hp", "highest_hp", "lowest_hp_pct"]);
+check("keys", TARGET_SORT_KEYS, ["lowest_hp", "highest_hp", "lowest_hp_pct", "most_debuffs"]);
 check("lowest_hp exact 1 (tie keeps pool order)", ids(sortTargetPool(pool, "lowest_hp", 1)), ["B"]);
 check("lowest_hp count 2",                         ids(sortTargetPool(pool, "lowest_hp", 2)), ["B", "C"]);
 check("highest_hp count 1",                        ids(sortTargetPool(pool, "highest_hp", 1)), ["D"]);
@@ -36,6 +36,15 @@ check("does not mutate input",                     ids(pool), ["A", "B", "C", "D
 check("count > pool returns all sorted",           ids(sortTargetPool(pool, "highest_hp", 10)), ["D", "A", "B", "C"]);
 check("empty pool",                                sortTargetPool([], "lowest_hp", 1), []);
 check("no max_hp → pct 1",                         ids(sortTargetPool([tok("X", 5, 0), tok("Y", 50, 100)], "lowest_hp_pct", 1)), ["Y"]);
+
+// most_debuffs (Purifying Glow): most debuffs first; ties → lowest HP %, then pool order.
+const DEB = { A: 1, B: 2, C: 2, D: 0 };
+const deb = { debuffsOf: (actor) => DEB[actor?.id] ?? 0 };
+const dtok = (id, cur, max) => ({ uuid: id, actor: { id, system: { props: { current_hp: cur, max_hp: max } } } });
+const dpool = [dtok("A", 40, 100), dtok("B", 12, 30), dtok("C", 12, 120), dtok("D", 90, 90)];
+check("most_debuffs exact 1 (B/C tie on 2 → C lower HP %)", ids(sortTargetPool(dpool, "most_debuffs", 1, deb)), ["C"]);
+check("most_debuffs full order",                  ids(sortTargetPool(dpool, "most_debuffs", 9, deb)), ["C", "B", "A", "D"]);
+check("most_debuffs no registry → HP % order",   ids(sortTargetPool(dpool, "most_debuffs", 9)), ["C", "A", "B", "D"]);
 
 console.log(failed ? `\n${failed} FAILED` : "\nall passed");
 process.exit(failed ? 1 : 0);

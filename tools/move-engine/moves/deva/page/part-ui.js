@@ -44,8 +44,8 @@ async function play(from = 0) {
 }
 
 // ───────── UI: groups → moves
-CUR = "slap";
-const STATUS_TXT = { approved: "approved · frozen", changes: "v21 change · needs review", "": "needs review" };
+CUR = "essence";
+const STATUS_TXT = { approved: "approved · frozen", changes: "v21 change · needs review", "": "v23 lean glow · needs review" };
 function pickSkill(k) { CUR = k; resetStage(); GATE_AT = null; TOTAL = null; renderAll(); }
 function renderSkills() { const box = $("skills"); box.innerHTML = "";
   for (const [g, gname] of Object.entries(GROUPS)) { const keys = SKL.filter((k) => SK[k].boss === g); if (!keys.length) continue;
@@ -81,5 +81,13 @@ $("play").onclick = () => play(0);
 $("speed").onchange = (e) => SPEED = +e.target.value;
 $("sound").onchange = (e) => SOUND = e.target.checked;
 $("sway").onchange = (e) => { SWAY = e.target.checked; };
+// ───────── the game's System Message panel (shared/system-message.js, bundled as is). In the game its host is fixed to
+// the Foundry window (vw / vh); on this page it sits in the stage view, sized to the stage.
+function devaSysHost() { const h = document.getElementById("fu-sysmsg-host"), V = $("view"); if (!h || !V) return; if (h.parentElement !== V) V.appendChild(h);
+  const w = V.clientWidth, ht = V.clientHeight;
+  h.style.setProperty("position", "absolute", "important"); h.style.setProperty("z-index", "60", "important");
+  h.style.setProperty("top", `calc(var(--sm-top) * ${ht / 100}px)`, "important");
+  h.style.setProperty("width", `calc(var(--sm-w) * ${w / 100}px)`, "important"); h.style.setProperty("font-size", `calc(var(--sm-fs) * ${w / 1920}px)`, "important"); }
+function devaSysMsg(line) { if (FAST || typeof FU === "undefined" || !FU.SystemMessage) return; FU.SystemMessage.show(line); for (let i = 0; i < 5; i++) setTimeout(devaSysHost, i * 16); }
 window.__LB = { SK, SKL, pickSkill, play: (i = 0) => play(i), state: () => ({ RUN, BEAT, GATE_AT, TOTAL, CUR }), ACT, DEVA_STATE };
 setTimeout(() => { pickSkill(CUR); }, 300);

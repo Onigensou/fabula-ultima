@@ -24,9 +24,12 @@ import {
   MODULE_ID, MODES, MODE_LABEL, LIMIT, LOG_MAX, TALK_SCENE_MODES,
   graphemes, units, langOf, clampUnits, typeMs, parseSlash, toSegments,
   sanitizeLine, faceCrop, resolveFace, NARRATOR_FACE, TalkQueue,
+  ITEM_MAX, itemToken, splitItems, liveItems, insertItemToken,
 } from "./party-talk-core.js";
 import { onTalkMessage, sendTalk, userMayTalk, senderMayTalk } from "./party-talk-net.js";
 import { getClientOption } from "../shared/client-options.js";
+import { resolveUuid } from "../linked-text/lt-terms.js";
+import { linkHTML } from "../linked-text/lt-render.js";
 
 const TAG = "[ONI][PartyTalk]";
 const LAYER_ID = "oni-party-talk";
@@ -56,6 +59,9 @@ const S = {
   history: [],
   histIdx: -1,
   pick: null,              // { flat: speaker[], idx, fromAt }
+  items: [],               // items put into the open box by the party menu's chain: [{ uuid, name }]
+  caret: null,             // where the cursor was when the box lost focus (the chain inserts there)
+  flashToken: null,        // the 【Name】 just inserted, lit once in the tint layer
 };
 const D = {};              // DOM refs
 
@@ -129,6 +135,13 @@ function renderSegs(el, segs, n) {
   let left = n;
   for (const s of segs) {
     if (left <= 0) break;
+    if (s.item) {
+      // An item link appears whole; the same node is kept, so a hover survives the typewriter.
+      left -= 1;
+      s.node ??= itemNode(s.item);
+      el.appendChild(s.node);
+      continue;
+    }
     const piece = s.g.slice(0, left).join("");
     left -= s.g.length;
     if (s.cls) {
@@ -139,8 +152,26 @@ function renderSegs(el, segs, n) {
     } else el.appendChild(document.createTextNode(piece));
   }
 }
-const segsOf = (line) => toSegments(line.text, line.mode, line.speaker.name, { narrator: line.speaker.narrator })
-  .map((s) => ({ cls: s.cls, g: graphemes(s.t) }));
+const segsOf = (line) => toSegments(line.text, line.mode, line.speaker.name, { narrator: line.speaker.narrator, items: line.items ?? [] })
+  .map((s) => (s.item !== undefined ? { item: line.items[s.item], g: [s.t] } : { cls: s.cls, g: graphemes(s.t) }));
+
+/**
+ * An item from a line, as the game's own item link (hover = full card, click =
+ * pinned Item Window; linked-text wires that page-wide and keeps the click from
+ * dismissing the bubble). Resolved on THIS client: an id it can't find shows as
+ * the plain 【Name】 the sender typed.
+ */
+function itemNode(it) {
+  let term = null;
+  try { term = resolveUuid(it.uuid, it.name); } catch { /* */ }
+  if (term?.uuid && term.doc) {
+    const t = document.createElement("template");
+    t.innerHTML = linkHTML(term);
+    const a = t.content.firstElementChild;
+    if (a) { a.classList.add("pt-item"); a.draggable = false; return a; }
+  }
+  return document.createTextNode(itemToken(it.name));
+}
 
 // ── sound ──────────────────────────────────────────────────────────────────
 function playPop() {
@@ -371,6 +402,74 @@ function updateCount() {
   const n = units(D.input.value);
   D.count.textContent = `${n}/${LIMIT}`;
   D.count.classList.toggle("warn", n > 100);
+  renderMirror();
+}
+
+// The box stays a plain <input> (IMEs); a layer behind it draws the same text
+// invisibly with each 【Name】 the chain put in tinted gold.
+function renderMirror() {
+  if (!D.mirrorIn) return;
+  const v = D.input.value;
+  const live = liveItems(v, S.items);
+  D.mirrorIn.replaceChildren();
+  if (live.length) {
+    for (const p of splitItems(v, live)) {
+      if (p.item === undefined) { D.mirrorIn.appendChild(document.createTextNode(p.t)); continue; }
+      const m = document.createElement("mark");
+      m.textContent = itemToken(live[p.item].name);
+      if (m.textContent === S.flashToken) m.className = "new";
+      D.mirrorIn.appendChild(m);
+    }
+  }
+  S.flashToken = null;
+  syncMirror();
+}
+function syncMirror() {
+  if (D.mirrorIn) D.mirrorIn.style.transform = `translateX(${-D.input.scrollLeft}px)`;
+}
+
+/**
+ * Put an item into the line being typed, at the cursor (the party menu's chain).
+ * Opens the box if it is closed. Returns true, "full" (ITEM_MAX already in the
+ * line), "too-long" (past the limit) or false (Talk can't run here: the caller
+ * posts to chat instead).
+ */
+export function insertItem(uuid, name) {
+  if (!uuid || !name || !canTalk()) return false;
+  const wasOpen = S.promptOpen;
+  if (!wasOpen && !openPrompt("")) return false;
+  const live = liveItems(D.input.value, S.items);
+  if (!live.some((it) => it.uuid === uuid) && live.length >= ITEM_MAX) return "full";
+  const caret = !wasOpen ? D.input.value.length
+    : document.activeElement === D.input ? D.input.selectionStart : (S.caret ?? D.input.value.length);
+  const r = insertItemToken(D.input.value, caret, name);
+  if (r.error) return r.error;
+  D.input.value = r.value;
+  S.items = [...live.filter((it) => it.uuid !== uuid), { uuid, name }];
+  S.caret = r.caret;
+  S.flashToken = itemToken(name);
+  updateCount();
+  // openPrompt focuses on a timeout; land the cursor after ours.
+  const place = () => { if (!S.promptOpen) return; D.input.focus(); D.input.setSelectionRange(r.caret, r.caret); syncMirror(); };
+  place();
+  setTimeout(place, 0);
+  layoutDock();
+  return true;
+}
+
+// A line with items is also written to Foundry chat (the ledger), with real item links.
+function postLedger(text, items, speaker, mode) {
+  try {
+    const live = liveItems(text, items);
+    if (!live.length) return;
+    const escH = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const body = splitItems(text, live).map((p) => (p.item === undefined ? escH(p.t)
+      : `@UUID[${live[p.item].uuid}]{${live[p.item].name.replace(/[{}[\]]/g, "")}}`)).join("");
+    const actor = speaker?.actorId ? game.actors?.get(speaker.actorId) : null;
+    const chatSpeaker = actor ? ChatMessage.getSpeaker({ actor }) : { ...ChatMessage.getSpeaker(), alias: speaker?.name || "GM" };
+    ChatMessage.create({ speaker: chatSpeaker, content: mode === "action" ? `<p><em>${body}</em></p>` : `<p>${body}</p>` })
+      .catch((e) => console.warn(TAG, "chat copy failed", e));
+  } catch (e) { console.warn(TAG, "chat copy failed", e); }
 }
 function sendTyping(on) {
   if (!S.speaker) return;
@@ -389,6 +488,8 @@ export function openPrompt(prefill = "") {
   S.speaker = sp;
   S.promptOpen = true;
   S.histIdx = -1;
+  S.items = [];
+  S.caret = null;
   D.prompt.hidden = false;
   D.prompt.classList.toggle("gm", !!game.user.isGM);
   D.root.classList.add("pt-typing");
@@ -414,6 +515,8 @@ export function closePrompt() {
   S.promptOpen = false;
   D.prompt.hidden = true;
   D.root.classList.remove("pt-typing");
+  S.items = [];
+  S.caret = null;
   sendTyping(false);
   D.input.blur();
 }
@@ -421,10 +524,12 @@ export function closePrompt() {
 function submit() {
   const text = clampUnits(D.input.value.trim());
   if (text && !/^@\S*$/.test(text) && S.speaker) {
-    S.history.unshift({ text, mode: S.mode });
+    const items = liveItems(text, S.items);
+    S.history.unshift({ text, mode: S.mode, items });
     if (S.history.length > 20) S.history.pop();
-    const line = { id: foundry.utils.randomID(), userId: game.user.id, mode: S.mode, text, ts: Date.now(), speaker: S.speaker };
+    const line = { id: foundry.utils.randomID(), userId: game.user.id, mode: S.mode, text, items, ts: Date.now(), speaker: S.speaker };
     sendTalk("line", { line });
+    if (items.length) postLedger(text, items, S.speaker, S.mode);
   }
   closePrompt();
 }
@@ -538,12 +643,13 @@ function onInputKey(e) {
     e.preventDefault();
     S.histIdx = Math.min(S.history.length - 1, S.histIdx + 1);
     const h = S.history[S.histIdx];
-    D.input.value = h.text; setMode(h.mode); updateCount();
+    D.input.value = h.text; S.items = h.items ?? []; setMode(h.mode); updateCount();
   } else if (e.key === "ArrowDown" && S.histIdx >= 0) {
     e.preventDefault();
     S.histIdx--;
     const h = S.history[S.histIdx];
     D.input.value = h ? h.text : "";
+    S.items = h?.items ?? [];
     if (h) setMode(h.mode);
     updateCount();
   }
@@ -600,7 +706,7 @@ function build() {
       <div class="pt-row">
         <button class="pt-speaker" type="button" tabindex="-1" aria-label="Speaker"></button>
         <button class="pt-chip" type="button" tabindex="-1" data-mode="say">Say</button>
-        <input class="pt-input" type="text" autocomplete="off" spellcheck="false" aria-label="Party Talk line">
+        <span class="pt-field"><span class="pt-mirror" aria-hidden="true"><span></span></span><input class="pt-input" type="text" autocomplete="off" spellcheck="false" aria-label="Party Talk line"></span>
         <span class="pt-count">0/${LIMIT}</span>
       </div>
       <div class="pt-speakas" hidden></div>
@@ -620,6 +726,7 @@ function build() {
     speakerBtn: root.querySelector(".pt-speaker"),
     chip: root.querySelector(".pt-chip"),
     input: root.querySelector(".pt-input"),
+    mirrorIn: root.querySelector(".pt-mirror > span"),
     count: root.querySelector(".pt-count"),
     speakAs: root.querySelector(".pt-speakas"),
     keys: root.querySelector(".pt-keys"),
@@ -630,9 +737,13 @@ function build() {
   D.input.addEventListener("keyup", (e) => e.stopPropagation());
   D.input.addEventListener("input", (e) => { if (e.isComposing) { updateCount(); return; } settleInput(); });
   D.input.addEventListener("compositionend", settleInput);
-  D.input.addEventListener("blur", () => setTimeout(() => {
-    if (S.promptOpen && document.activeElement !== D.input && !D.input.value.trim()) closePrompt();
-  }, 150));
+  D.input.addEventListener("blur", () => {
+    S.caret = D.input.selectionStart;   // the party menu's chain inserts here
+    setTimeout(() => {
+      if (S.promptOpen && document.activeElement !== D.input && !D.input.value.trim()) closePrompt();
+    }, 150);
+  });
+  for (const ev of ["scroll", "keyup", "click", "select"]) D.input.addEventListener(ev, syncMirror);
   D.chip.addEventListener("pointerdown", (e) => e.preventDefault());
   D.chip.addEventListener("click", () => { setMode(MODES[(MODES.indexOf(S.mode) + 1) % MODES.length]); D.input.focus(); });
   D.speakerBtn.addEventListener("pointerdown", (e) => e.preventDefault());
@@ -662,6 +773,13 @@ function injectStyles() {
   font-family: "Signika", "Leelawadee UI", "Yu Gothic UI", "Meiryo", "Noto Sans Thai", "Noto Sans JP", system-ui, sans-serif;
 }
 #${LAYER_ID}.pt-off .pt-col { display: none; }
+/* The party menu (z 10000) is a full-screen overlay: while it is up, Talk draws above it
+   (Item Windows at 10075 stay above Talk). */
+body.fud-pm-open #${LAYER_ID} { z-index: 10050; }
+/* Item links in a line: gold on the dark styles and in the log (the parchment styles keep the item colour). */
+#${LAYER_ID}:is(.st-glass, .st-subtitle, .st-ribbon) .pt-lines a.content-link.fu-lt.pt-item,
+#${LAYER_ID} .pt-log a.content-link.fu-lt.pt-item { color: #ffd98a !important; text-shadow: 0 1px 2px rgba(0,0,0,.85); }
+#${LAYER_ID} a.content-link.fu-lt.pt-item { font-style: normal; -webkit-text-stroke: 0; }
 #${LAYER_ID} kbd { display: inline-block; min-width: 1.6em; padding: 0 .4em; border-radius: 4px; text-align: center; font-family: inherit; font-weight: 700; font-size: .85em; line-height: 1.55;
   background: #ece4d3; color: #1b150b; box-shadow: inset 0 -2px 0 rgba(0,0,0,.35); border: 0; }
 #${LAYER_ID} code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; color: #f0d9a4; background: rgba(255,255,255,.08); padding: 0 .3em; border-radius: 3px; }
@@ -795,6 +913,15 @@ function injectStyles() {
 #${LAYER_ID} .pt-input { flex: 1; min-width: 0; height: auto; border: 0; outline: 0; box-shadow: none; background: transparent; color: #f6efe0;
   font-family: inherit; font-weight: 500; font-size: ${u(1.25)}; line-height: 1.4; padding: ${u(0.3)} 0; caret-color: var(--gold); }
 #${LAYER_ID} .pt-input::placeholder { color: #8d8270; }
+/* tint layer behind the box: same font and padding as .pt-input, text invisible, 【items】 tinted */
+.pt-field { position: relative; flex: 1; min-width: 0; display: flex; }
+#${LAYER_ID} .pt-field .pt-input { position: relative; z-index: 1; }
+.pt-mirror { position: absolute; inset: 0; overflow: hidden; pointer-events: none; white-space: pre; color: transparent;
+  font-family: inherit; font-weight: 500; font-size: ${u(1.25)}; line-height: 1.4; padding: ${u(0.3)} 0; }
+.pt-mirror > span { display: inline-block; white-space: pre; }
+.pt-mirror mark { color: transparent; background: rgba(214,180,106,.26); border-radius: 3px; box-shadow: 0 0 0 1px rgba(214,180,106,.75); }
+.pt-mirror mark.new { animation: pt-itemflash .9s ease-out; }
+@keyframes pt-itemflash { from { background: rgba(244,212,136,.85); } }
 .pt-count { flex: none; font-size: ${u(0.85)}; color: #8d8270; font-variant-numeric: tabular-nums; }
 .pt-count.warn { color: #e2a24a; }
 .pt-keys { display: flex; flex-wrap: wrap; gap: ${u(0.3)} ${u(1)}; color: #a99d86; font-size: ${u(0.85)}; padding-left: ${u(3.5)}; }
@@ -858,7 +985,7 @@ Hooks.once("ready", () => {
 
     window.oni = window.oni || {};
     window.oni.PartyTalk = {
-      openPrompt, closePrompt, toggleLog, canTalk, isPromptOpen, talkAllowedHere,
+      openPrompt, closePrompt, toggleLog, canTalk, isPromptOpen, talkAllowedHere, insertItem,
       /** Test/console helper: send a line as this user's default speaker. */
       say(text, mode = "say") {
         if (!canTalk() || !MODES.includes(mode)) return false;

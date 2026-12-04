@@ -49,6 +49,9 @@
     "displayName": 30,
     "disposition": 1,
     "flags": {
+      "hex-size-support": {
+        "hideBorder": true
+      },
       "token-variants": {
         "disableHUDButton": false,
         "randomImgDefault": "https://assets.forge-vtt.com/5faea46cf17c50c47382d836/Sardo%20FBU/FBU%2BSardo-1.png"

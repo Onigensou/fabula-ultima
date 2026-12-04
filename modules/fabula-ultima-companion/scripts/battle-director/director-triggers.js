@@ -115,6 +115,9 @@ export const DIRECTOR_NATIVE_TRIGGERS = new Set([
   // (when present) so `target_ref: "action_targets"` in the apply_ae chain
   // resolves cleanly.
   "creature_guards",
+  // Cast X: a Cast was declared (cost paid, targets locked). The going-off moment
+  // has no hook of its own: it is a normal action with the normal hooks.
+  "creature_starts_casting",
   // Resource-ledger triggers — the SINGLE post-commit event family for any
   // resource value moving (HP, MP, IP, FP, zero_power, shield, zenit, enmity).
   // "Damage" is NOT a separate event family — it's a `cause` of a loss (the
@@ -317,6 +320,7 @@ export const TRIGGER_PHASE = Object.freeze({
   // surface as pills on the Guard action card (Bodyguard's "Active" chip), so
   // its UI phase is pre-resolve. Was mis-declared post-resolve until 2026-08-02.
   "creature_guards":            "pre-resolve",
+  "creature_starts_casting":    "post-resolve",
   // Post-resolve — token-anchored menu, fires after action commits.
   "creature_deals_damage":      "post-resolve",
   "creature_completes_attack":  "post-resolve",

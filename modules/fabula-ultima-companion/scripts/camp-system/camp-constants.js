@@ -138,8 +138,6 @@
     DAYDREAM_RESULT:          "CAMP_DAYDREAM_RESULT",          // owner → GM (score) / GM → all (score+reduction)
     DAYDREAM_PROCEED:         "CAMP_DAYDREAM_PROCEED",         // owner → GM
     DAYDREAM_DONE:            "CAMP_DAYDREAM_DONE",
-    DAYDREAM_CHOICE_REQUEST:  "CAMP_DAYDREAM_CHOICE_REQUEST",  // GM → owner (in-combat "you may" dialog)
-    DAYDREAM_CHOICE_RESPONSE: "CAMP_DAYDREAM_CHOICE_RESPONSE", // owner → GM
     // Double Portion minigame
     DOUBLE_PORTION_START:            "CAMP_DOUBLE_PORTION_START",            // GM → all
     DOUBLE_PORTION_TARGET:           "CAMP_DOUBLE_PORTION_TARGET",           // owner → GM (ally chosen)
@@ -147,8 +145,6 @@
     DOUBLE_PORTION_RESULT:           "CAMP_DOUBLE_PORTION_RESULT",           // owner → GM (score) / GM → all (grade)
     DOUBLE_PORTION_PROCEED:          "CAMP_DOUBLE_PORTION_PROCEED",          // owner → GM
     DOUBLE_PORTION_DONE:             "CAMP_DOUBLE_PORTION_DONE",             // GM → all
-    DOUBLE_PORTION_CHOICE_REQUEST:   "CAMP_DOUBLE_PORTION_CHOICE_REQUEST",   // GM → target's owner (in-combat)
-    DOUBLE_PORTION_CHOICE_RESPONSE:  "CAMP_DOUBLE_PORTION_CHOICE_RESPONSE",  // target's owner → GM
     DOUBLE_PORTION_GAME_STATE:       "CAMP_DOUBLE_PORTION_GAME_STATE",       // owner → all clients (grid+order sync on start + each drop)
     // Massage minigame (Hot-and-Cold grid)
     MASSAGE_START:    "CAMP_MASSAGE_START",    // GM → all (show ally-picker)
@@ -166,8 +162,6 @@
     TRAINING_RESULT:           "CAMP_TRAINING_RESULT",           // owner → GM (score) / GM → all (score + charges)
     TRAINING_PROCEED:          "CAMP_TRAINING_PROCEED",          // owner → GM
     TRAINING_DONE:             "CAMP_TRAINING_DONE",             // GM → all
-    TRAINING_CHOICE_REQUEST:   "CAMP_TRAINING_CHOICE_REQUEST",   // GM → owner client (in-combat "prevent?" dialog)
-    TRAINING_CHOICE_RESPONSE:  "CAMP_TRAINING_CHOICE_RESPONSE",  // owner → GM (yes/no)
     // Sleep Soundly minigame (Radial Dream Protector)
     SLEEP_SOUNDLY_START:   "CAMP_SLEEP_SOUNDLY_START",   // GM → all clients
     SLEEP_SOUNDLY_BEGIN:   "CAMP_SLEEP_SOUNDLY_BEGIN",   // owner → all (Click to Begin; broadcasts RNG seed)
@@ -207,8 +201,6 @@
     PEP_TALK_RESULT:              "CAMP_PEP_TALK_RESULT",               // GM → all (final score + grade)
     PEP_TALK_PROCEED:             "CAMP_PEP_TALK_PROCEED",              // owner → GM
     PEP_TALK_DONE:                "CAMP_PEP_TALK_DONE",                 // GM → all
-    PEP_TALK_CHOICE_REQUEST:      "CAMP_PEP_TALK_CHOICE_REQUEST",       // GM → target's owner (in-combat "you may" dialog)
-    PEP_TALK_CHOICE_RESPONSE:     "CAMP_PEP_TALK_CHOICE_RESPONSE",      // target's owner → GM
     // Martial Practice minigame (Fruit Ninja)
     MARTIAL_PRACTICE_START:   "CAMP_MARTIAL_PRACTICE_START",   // GM → all clients
     MARTIAL_PRACTICE_BEGIN:   "CAMP_MARTIAL_PRACTICE_BEGIN",   // owner → all (Click to Begin; broadcasts RNG seed)
@@ -269,7 +261,7 @@
       target:        "Yourself",
       icon:          "fas fa-map",
       requiredClass: ["Wayfarer", "Rogue", "Merchant", "Pirate", "Hunter", "Loremaster"],
-      desc:          "Once before the next rest, after your group makes a travel roll, you may reroll the die and keep the new result.",
+      desc:          "Before the next rest, after your group makes a travel roll, you may reroll the die and keep the new result. You can do this 1 to 3 times, based on your score.",
     },
     {
       key:           "combat_lesson",
@@ -277,7 +269,7 @@
       target:        "One ally",
       icon:          "fas fa-fist-raised",
       requiredClass: ["Commander", "Weaponmaster", "Sharpshooter", "Guardian", "Darkblade", "Spell Fencer", "Loremaster"],
-      desc:          "Once before the next rest, after the target makes an Accuracy Check or Magic Check for an offensive spell, they may add +4 to the Result.",
+      desc:          "Once before the next rest, after the target makes an Accuracy Check or Magic Check for an offensive spell, they may add +1 to +5 to the Result. The closer your rolls, the higher the bonus.",
     },
     {
       key:           "curse",
@@ -285,7 +277,7 @@
       target:        "One Villain",
       icon:          "fas fa-skull",
       requiredClass: ["Hexer", "Necromancer"],
-      desc:          "Perform dark magic to curse your enemy. The next time you enter a conflict scene, if a Villain is present, they are inflicted with a random debuff. This effect lasts until it triggers or until your next rest.",
+      desc:          "Perform dark magic to curse your enemy. The next time a Villain appears before you, in a conflict or not, they are inflicted with a random debuff, or two with a perfect score. This effect lasts until it triggers or until your next rest.",
     },
     {
       key:           "cooking",
@@ -301,7 +293,7 @@
       target:        "Yourself",
       icon:          "fas fa-cloud",
       requiredClass: "any",
-      desc:          "Once before the next rest, when you lose Hit Points for any reason, you may choose to halve that HP loss.",
+      desc:          "Once before the next rest, when you take damage or lose Hit Points to an effect, you may reduce that HP loss by 25% to 75%, based on your score.",
     },
     {
       key:           "double_portion",
@@ -309,7 +301,7 @@
       target:        "One ally",
       icon:          "fas fa-utensils",
       requiredClass: ["Wayfarer", "Gourmet", "Merchant"],
-      desc:          "Once before the next rest, if the target is about to recover Hit Points, they may double the amount recovered.",
+      desc:          "Once before the next rest, if the target is about to recover Hit Points, they may double the amount recovered, or triple it with a perfect score.",
     },
     {
       key:           "exploration",
@@ -333,7 +325,7 @@
       target:        "Yourself",
       icon:          "fas fa-leaf",
       requiredClass: ["Gourmet", "Merchant", "Hunter", "Floralist"],
-      desc:          "Look for ingredients in the area; describe how, then roll 1d6. You may gain ingredients or accidentally trigger a conflict.",
+      desc:          "Look for ingredients in the area. You find 2 or 3 of them, and choose their taste with an exceptional score.",
     },
     {
       key:           "magic_lesson",
@@ -341,7 +333,7 @@
       target:        "One ally",
       icon:          "fas fa-magic",
       requiredClass: ["Elementalist", "Entropist", "Spiritist", "Illusionist", "Necromancer", "Spell Fencer", "Loremaster", "Chimerist", "Arcanist", "Symbolist"],
-      desc:          "Choose a single spell you know. Once before the next rest, the target may cast that spell (still paying MP cost and performing checks).",
+      desc:          "Choose a single spell you know. Before the next rest, the target may cast that spell 1 to 3 times (still paying MP cost and performing checks). The closer your rolls, the more uses.",
     },
     {
       key:           "martial_practice",
@@ -349,7 +341,7 @@
       target:        "Yourself",
       icon:          "fas fa-dumbbell",
       requiredClass: ["Weaponmaster", "Sharpshooter", "Darkblade", "Guardian", "Fury"],
-      desc:          "Once before the next rest, when you perform an attack, you may grant that attack multi (2) or increase its multi property by one.",
+      desc:          "Once before the next rest, when you perform an attack, you may grant that attack multi (2) to multi (4), based on your score.",
     },
     {
       key:           "massage",
@@ -357,7 +349,7 @@
       target:        "One ally",
       icon:          "fas fa-hand-paper",
       requiredClass: "any",
-      desc:          "Once before the next rest, if the target is about to pay a Mind Point cost, they may halve it. Cannot apply to a Ritual's MP cost.",
+      desc:          "Once before the next rest, if the target is about to pay a Mind Point cost, they may reduce it by 25% to 75%, based on your score. Cannot apply to a Ritual's MP cost.",
     },
     {
       key:           "meditate",
@@ -389,7 +381,7 @@
       target:        "One ally",
       icon:          "fas fa-comment",
       requiredClass: ["Orator", "Dancer", "Loremaster", "Chanter", "Commander"],
-      desc:          "Once before the next rest, if the target is about to recover Mind Points, they may double the amount recovered.",
+      desc:          "Once before the next rest, if the target is about to recover Mind Points, they may multiply the amount recovered by 1.5 to 3, based on your answers.",
     },
     {
       key:           "planning",
@@ -397,7 +389,7 @@
       target:        "One ally",
       icon:          "fas fa-chess",
       requiredClass: ["Commander", "Loremaster"],
-      desc:          "Once before the next rest, after the target performs a Group Check as leader or a Check to examine someone/something, they may add +4 to the Result.",
+      desc:          "Once before the next rest, after the target performs a Group Check as leader or a Check to examine someone/something, they may add +3 to +6 to the Result, based on how many choices you share.",
     },
     {
       key:           "sing",
@@ -413,7 +405,7 @@
       target:        "Yourself",
       icon:          "fas fa-bed",
       requiredClass: "any",
-      desc:          "Once before the next rest, you may perform an additional action on your turn during a conflict scene. This action must be Equipment, Hinder, or Inventory.",
+      desc:          "Before the next rest, you may perform an additional action on your turn during a conflict scene. This action must be Equipment, Hinder, or Inventory. You can do this 1 to 3 times, based on your score.",
     },
     {
       key:           "training",
@@ -421,7 +413,7 @@
       target:        "Yourself",
       icon:          "fas fa-shield-alt",
       requiredClass: "any",
-      desc:          "Once before the next rest, if you are about to suffer one or more status effects from the same source, you may instead choose to suffer none of them.",
+      desc:          "Before the next rest, if you are about to suffer one or more status effects from the same source, you may instead choose to suffer none of them. You can do this 1 to 3 times, based on your score. Does not work on status effects you cause yourself.",
     },
   ];
 
@@ -432,6 +424,8 @@
   // Reads class_list from actor.system.props (CSB dynamic table).
   // Each row: { $deleted: bool, class_name: string, level: string, benefit: string }
   // ---------------------------------------------------------------------------
+  // Sheets write some names as two words ("Dark Blade", "Weapon Master").
+  const className = (v) => String(v ?? "").toLowerCase().replace(/[^a-z]/g, "");
   CAMP.actorHasClass = function(actor, requiredClass) {
     if (!requiredClass) return true;
     const classes = Array.isArray(requiredClass) ? requiredClass : [requiredClass];
@@ -439,8 +433,8 @@
     const classList = actor?.system?.props?.class_list ?? {};
     const actorClasses = Object.values(classList)
       .filter(row => !row?.$deleted)
-      .map(row => String(row.class_name ?? "").toLowerCase().trim());
-    return classes.some(req => actorClasses.includes(String(req).toLowerCase().trim()));
+      .map(row => className(row.class_name));
+    return classes.some(req => actorClasses.includes(className(req)));
   };
 
   // ---------------------------------------------------------------------------

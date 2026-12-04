@@ -1718,7 +1718,7 @@
           "weapon_range": "Melee"
         },
         "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": null,
+        "templateSystemUniqueVersion": 3202566307,
         "unique": false
       },
       "type": "equippableItem"
@@ -13392,7 +13392,7 @@
       "bond_3": "Keren",
       "bond_4": "Freonia",
       "bond_5": "Zenit",
-      "bond_6": "King Geoger",
+      "bond_6": "King Gorger",
       "bond_temp": "",
       "bonus_defense": 7,
       "bonus_dex": 0,

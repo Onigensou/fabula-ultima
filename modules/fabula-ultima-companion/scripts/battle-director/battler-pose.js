@@ -331,7 +331,7 @@ function onTokenDrawn(token) {
   entry.shown = null;          // new mesh: whatever we laid on the old one is gone
   entry.applied = null;
   for (const src of declaredPoseSrcs(propsOf(token))) loadArt(token, src);
-  entry.lasting = lastingPose(effectsOf(token));
+  entry.lasting = lastingOf(token);
   entry.stateArt = entry.lasting === "state" ? statePoseSrc(effectsOf(token), _failedSrcs) : null;
   render(token, { fresh: true });
 }
@@ -350,7 +350,7 @@ function onEffectChanged(effect) {
     if (!inScope(token)) continue;
     const entry = entryFor(token);
     const effects = effectsOf(token);
-    const next = lastingPose(effects);
+    const next = lastingOf(token, effects);
     // A state can stay a state while its ART changes (Sword Stance -> Sword and
     // Flail Stance, one lit Asura blade -> two): re-render on the art too.
     const nextArt = next === "state" ? statePoseSrc(effects, _failedSrcs) : null;
@@ -892,6 +892,41 @@ function ensureStripTicker() {
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────
+function lastingOf(token, effects = effectsOf(token)) {
+  return lastingPose(effects, { castingArt: !!poseSrc(propsOf(token), "casting", _failedSrcs) });
+}
+
+// A push to one side and back (a broken Cast). Display only; takes over a running shake.
+export function knockBattler(tokenUuid, px = 26, ms = 500) {
+  const token = tokenFromUuid(tokenUuid);
+  if (!token?.mesh || token.destroyed || !inScope(token)) return;
+  if (globalThis.FUCompanion?.api?.vfxSuppressed?.()) return;
+  const entry = entryFor(token);
+  if (entry.lasting === "ko") return;
+  if (entry.shake) entry.shake.stop();
+  const t0 = performance.now();
+  const at = (t) => (t < 0.25 ? easeInOut(t / 0.25) : 1 - easeInOut((t - 0.25) / 0.75));
+  const tick = () => {
+    const m = token.mesh;
+    if (!m || token.destroyed) return stop();
+    const t = (performance.now() - t0) / ms;
+    if (t >= 1) return stop();
+    m.pivot.x = -px * at(t) * (token.document?.texture?.scaleX < 0 ? -1 : 1) / (Math.abs(m.scale.x) || 1);
+  };
+  let stopped = false;
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    try { canvas.app.ticker.remove(tick); } catch {}
+    if (token.mesh && !token.destroyed) token.mesh.pivot.x = 0;
+    if (entry.shake === handle) entry.shake = null;
+  }
+  const handle = { stop };
+  entry.shake = handle;
+  canvas.app.ticker.add(tick, null, PIXI.UPDATE_PRIORITY.LOW + 1);
+}
+const easeInOut = (t) => t * t * (3 - 2 * t);
+
 function entryFor(token) {
   let e = _tokens.get(token.id);
   if (!e) { e = { lasting: "idle", oneShot: null, shown: null, shownArt: null, applied: null, shake: null }; _tokens.set(token.id, e); }

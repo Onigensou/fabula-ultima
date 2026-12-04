@@ -22,8 +22,8 @@ weapon category, **Deva = Strike vs Magic** (the class of the check: vs DEF = St
   combat round in action patterns, so passive "Celestial Discipline" lays marker AEs at
   conflict / round start (Guard Round, Vajra/Maya Stance, Fist Ready, Strike/Magic Form, openers).
 - **Guard:** a 50/50 stance each Guard round (Vajra DEF 14 / MDEF 12, Maya the reverse); Missile
-  Fist every Guard round: 2 fists, DEF/MDEF 13, 3 hits to break, fuse 2, Detonate 60 flat on a random
-  party member. One area attack can crack both (user: AoE is the intended answer; damaging a fist
+  Fist every Guard round: 3 fists, DEF/MDEF 13, 2 hits to break, fuse 2, Detonate 60 flat on a random
+  party member. One area attack can crack all three (user: AoE is the intended answer; damaging a fist
   never damages Deva).
 - **Stacks:** +1 per attack aimed at her (hit or miss), by check class. The higher stack picks the
   Offense form, same-class mapping: Strike Form (HP pressure: Ground Slam, Fists of Fury, Surya Palm)
@@ -60,6 +60,7 @@ weapon category, **Deva = Strike vs Magic** (the class of the check: vs DEF = St
 | 2026-11-24 | Form-bound affinity: Fury = RS Light / VU Dark / attribute LIGHT, Focus = VU Light / RS Dark / attribute DARK, Guard = Neutral (changes on the 4 form AEs); EF spear 150 / brawling 50; HP 1400 → 1550. Engine fix: apply_ae no longer bakes an `attribute` change as a formula ("LIGHT" became "0") | To-do #15 (no affinities since the build; elite rule asks for 1 VU). JRPG shifting-weakness boss: the arm colour shows the weakness before the party acts; Enlightenment flips it mid-round. Party covers both elements (Hina Lux/Lunar Bow/Dark Orbit, Keren and Zarg dark weapons, Zarg dances, Elemental Weapon). Runner, story setup, 10 each: HP 1400 → median 4 rounds (the weakness shortened the fight), HP 1550 → median 5, ~82% party HP left, 0.2 KO/fight; 0 affinity-state mismatches in 19 fights | user | real-table look owed |
 | 2026-11-28 | IM Doomed + Grappled (world + `_build-deva.js`) | Boss rule 2026-11-28: every boss/solo elite is IM Charmed, Doomed and Grappled (she already had Charm, Frightened, Fatigue) | user | — |
 | 2026-11-28 | IM Paralyzed; Missile Fist cap fixed (hidden actor AE Fist Shell, HP-write path); Double Slap each target hit 30% Stunned, otherwise Shaken (migration 2026-11-28-deva-tuning) | Manual playtest: "WAAY easier than the other two". Paralyzed bars Skills = her 3 top pattern rows. The fist cap lived on the Fuse item's creature_takes_damage reaction, which runs post-resolve: it never capped, any hit of 3+ broke a fist (Glacies broke both in one cast) | user | runner check, see the next rows |
+| 2026-11-28 | Missile Fist: 3 fists (summon count/max 2 → 3), 2 hits to break (Detonate stays 60) — commit cd174a94; dossier synced 2026-12-04 | User pick: "tight but breakable in time if the party focuses its resources on them"; a 3-target spell cracks all three | user | — |
 
 ```json dossier
 {

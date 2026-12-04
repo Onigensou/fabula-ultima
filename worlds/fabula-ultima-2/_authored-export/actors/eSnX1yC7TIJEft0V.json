@@ -26,6 +26,59 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "U4vj1lLIdLgsYoXp",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796205594507,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "U4vj1lLIdLgsYoXp",
+              "originalParentId": "7MVlcZAqyZNXAQQS",
+              "originalUuid": "Actor.eSnX1yC7TIJEft0V.Item.7MVlcZAqyZNXAQQS.ActiveEffect.U4vj1lLIdLgsYoXp"
+            },
+            "fabula-ultima-companion": {
+              "lifetimeMode": "target_turn_end"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/05_SCH/consolation2.png",
+          "name": "Repetition",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -48,15 +101,74 @@
           "damage_bonus": "0",
           "description": "<p>Once per turn during a conflict, after you use the <strong>Condemn</strong> Skill or the <strong>Encourage</strong> Skill, you may immediately perform that same Skill again (on the same target or a different one). You must still pay the Mind Point cost for the second use of the Skill</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "1",
+              "ae_template_ref": "Repetition",
+              "effect_kind": "apply_ae",
+              "effect_label": "rp_mark",
+              "target_ref": "self"
+            },
+            "1": {
+              "$deleted": false,
+              "chain_steps": "rp_mark, rp_free_condemn",
+              "effect_kind": "chain",
+              "effect_label": "rp_condemn"
+            },
+            "2": {
+              "$deleted": false,
+              "action_ref": "Condemn",
+              "effect_kind": "free_action",
+              "effect_label": "rp_free_condemn",
+              "menu_description": "Use Condemn again (same target or another); you still pay its MP.",
+              "menu_label": "Repetition: Condemn again"
+            },
+            "3": {
+              "$deleted": false,
+              "chain_steps": "rp_mark, rp_free_encourage",
+              "effect_kind": "chain",
+              "effect_label": "rp_encourage"
+            },
+            "4": {
+              "$deleted": false,
+              "action_ref": "Encourage",
+              "effect_kind": "free_action",
+              "effect_label": "rp_free_encourage",
+              "menu_description": "Use Encourage again (same target or another); you still pay its MP.",
+              "menu_label": "Repetition: Encourage again"
+            }
+          },
           "heroic_requirement": "You must have mastered the Orator Class.",
+          "implementation_note": "Automated: once per turn, after you use Condemn or Encourage, you may use it again at once as a free action (you still pay its MP).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Repetition",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "ON_MY_TURN == 1 && AE_COUNT_REPETITION == 0 && PERFORMED_SKILL == \"Condemn\"",
+              "reaction_effect_ref": "rp_condemn",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_performs_action"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "ON_MY_TURN == 1 && AE_COUNT_REPETITION == 0 && PERFORMED_SKILL == \"Encourage\"",
+              "reaction_effect_ref": "rp_encourage",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_performs_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
@@ -366,6 +478,12 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "move": "disarm",
+            "take": 0
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -385,7 +503,49 @@
           "damage_bonus": "0",
           "description": "<p>During a conflict scene, you may use an action and choose a <strong>soldier</strong>-rank creature that can hear and understand you (the Game Master must tell you who is a valid target). If that creature is <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\">Shaken</a> or in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you may spend an amount of Mind Points equal to <strong>【20 + half that creature's level】</strong> to have them peacefully leave the conflict.</p><p>Describe how you convince them to desist</p>",
           "duration": "Instantaneous",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "dr_ok, dr_pay, dr_anim, dr_leave",
+              "effect_kind": "chain",
+              "effect_label": "dr_root"
+            },
+            "1": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "action_targets",
+              "effect_kind": "targeting",
+              "effect_label": "dr_ok",
+              "mode": "all",
+              "target_filter": "RANK_IS_SOLDIER * ((HAS_STATUS_SHAKEN + HAS_STATUS_CRISIS) > 0)"
+            },
+            "2": {
+              "$deleted": false,
+              "consume_amount": "20 + floor(ACTION_TARGET_LEVEL / 2)",
+              "consume_resource": "mp",
+              "effect_kind": "consume_resource",
+              "effect_label": "dr_pay",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "Disarming Rhetoric",
+              "effect_kind": "play_animation",
+              "effect_label": "dr_anim",
+              "target_ref": "dr_ok"
+            },
+            "4": {
+              "$deleted": false,
+              "effect_kind": "leave_combat",
+              "effect_label": "dr_leave",
+              "leave_counts_defeated": true,
+              "leave_exit": "none",
+              "target_ref": "dr_ok"
+            }
+          },
           "heroic_requirement": "You must have mastered the Orator Class.",
+          "implementation_note": "Automated: target a soldier who is Shaken or in Crisis (anyone else: nothing happens). Pay 20 + half its level in MP; it leaves the battle and counts as defeated. Whether it can hear and understand you is up to the GM.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -393,6 +553,7 @@
           "level": "1",
           "max_level": "1",
           "name": "Disarming Rhetoric",
+          "on_activate_effect_ref": "dr_root",
           "optional_params": {},
           "rolled_atr1": "-",
           "rolled_atr2": "-",
@@ -1008,6 +1169,9 @@
             "value": 10
           }
         }
+      },
+      "hex-size-support": {
+        "hideBorder": true
       }
     },
     "height": 1,

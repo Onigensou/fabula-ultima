@@ -30,14 +30,19 @@ export const SKILL_FORMULAS_SCHEMA = 13; // 13: ATTACKER_CURRENT_HP / ATTACKER_M
 //
 // No `eval` / `new Function`. Tokenizer + recursive-descent parser.
 
+import { castTimeOf } from "./cast-x-rules.js";
+import { bearsSymbol, symbolsBorne, symbolData, symbolOwnerUuid, personalTouch } from "./symbols.js";
+import { multiFromText } from "./attack-takeover-rules.js";
 import { log, warn } from "./logger.js";
 import { aliasCategories } from "./weapon-alias.js";
+import { actionWeaponCategoryOf } from "./action-weapon-category.js";
 import { crisisThreshold } from "./crisis-reactor.js";
 import { orbmentReduction } from "../orbment/orbment-dr.js";
 import { effectiveReductionPct, outgoingPct } from "../shared/stat-rules.js";
 import { bossStage, bossCycle } from "./boss-rules/boss-rules.js";
 import { companionOf } from "../shared/companion-rule.js";
 import { wornItem } from "../shared/equipped-gear.js";
+import { UNARMED_STRIKE_ID, isUnarmedUuid, unarmedShape, followsUnarmed, countsAsUnarmed, hasUnarmedStrike } from "../shared/unarmed.js";
 
 // snapshot.getBlockedActionLabels, registered by snapshot.js at load (it already
 // imports this module, so a static import back would be a cycle). Read by the
@@ -358,6 +363,10 @@ function evalNode(node, resolver) {
 // always has. Returns { available, reason }.
 export function evaluateSkillAvailability({ actor = null, skill = null } = {}) {
   const p = skill?.system?.props ?? {};
+  // Cast X: one bar at a time. A creature that is casting cannot start another.
+  if (castTimeOf(p) && actor?.effects?.some?.((e) => !e.disabled && e.flags?.["fabula-ultima-companion"]?.cast)) {
+    return { available: false, reason: "Already casting" };
+  }
   const formula = String(p.availability_formula ?? "").trim();
   if (!formula) return { available: true, reason: null };
   try {
@@ -675,6 +684,18 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // (payload.sourceSkillName). Present on creature_performs_action / *_uses_item
       // payloads. Pairs with AE_FLAG for "is this the same thing a marker recorded".
       case "PERFORMED_SKILL": return String(payload?.sourceSkillName ?? "");
+      // GRANTED_BY — name of the skill that granted the current action as a free one ("" when it was not), e.g.
+      // GRANTED_BY == "Counterattack" (Fleeting Moment). Stamped on the CONFIRM payload base (state-handlers actionBase).
+      // Falls back to the live action's grant (director ctx.actionResult.freeActionGrant): not every scan payload is
+      // built from actionBase.
+      case "GRANTED_BY": {
+        if (payload?.grantedBy) return String(payload.grantedBy);
+        let g = null;
+        try { g = globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.()?.ctx?.actionResult?.freeActionGrant ?? null; } catch (_e) { g = null; }
+        if (!g) return "";
+        try { const n = g.sourceItemUuid ? (foundry.utils.fromUuidSync?.(g.sourceItemUuid) ?? fromUuidSync?.(g.sourceItemUuid))?.name : null; if (n) return String(n); } catch (_e) { /* the label */ }
+        return String(g.sourceLabel ?? "");
+      }
       // AE_FLAG(aeName, flagKey) — the `fabula-ultima-companion` flag `flagKey`
       // off the FIRST non-disabled AE named `aeName` on the actor, as a STRING
       // ("" if the AE or flag is absent). General reader for AE-stored data —
@@ -825,6 +846,9 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // Heal, buffs) or an attack that misses/is nullified predicts 0, so the
       // reaction stays dormant. Matches RAW "when you take damage" (Ninja Log).
       // 0 outside that trigger (payload doesn't carry it), so a stray gate is safe.
+      // The whole action's damage, every target hit added up (creature_will_deal_damage payload): Symbol of Elements.
+      case "ACTION_TOTAL_DAMAGE":
+        return Math.max(0, Number(payload?.actionTotalDamage ?? 0) || 0);
       case "INCOMING_DAMAGE":
         return Math.max(0, Number(payload?.incomingDamage ?? 0) || 0);
       // On a creature_takes_damage row: 1 when the action landing this hit picked
@@ -1246,8 +1270,13 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
         if (!t || /weapon/.test(t)) return 0;
         return (/^one\b/.test(t) && !/^one or more\b/.test(t)) || t === "single" ? 1 : 0;
       }
+      // 1 only for the printed target "One creature" (any case): Mathemagic's "a spell with a target of One creature".
+      // Narrower than ACTION_TARGET_TEXT_IS_ONE ("One Enemy", "One ally", "One KO Creature" stay out).
+      case "ACTION_TARGET_TEXT_IS_ONE_CREATURE":
+        return /^one creature$/i.test(String(payload?.skillTarget ?? "").trim()) ? 1 : 0;
       case "ACTION_TARGET_COUNT": {
-        const t = payload?.targets;
+        // creature_targeted_by_action payloads carry only targetTokenUuids.
+        const t = payload?.targets ?? payload?.targetTokenUuids;
         return Array.isArray(t) ? t.length : 0;
       }
       // How many EXTRA targets an add_target purchase is adding — the multiplier
@@ -1277,6 +1306,20 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // else 0. Reads the action target list (token OR actor uuids resolve).
       // Used by Nocebo Weapon to grant its free attack only when you imbue your
       // OWN weapon (cast on self) — skipped when cast on an ally.
+      // The highest level among the action's own targets (0 with none) — a cost that grows with the target, e.g.
+      // Disarming Rhetoric's "20 + half that creature's level" MP. Reads the same target list as ACTION_TARGETS_SELF.
+      case "ACTION_TARGET_LEVEL": {
+        const list = payload?.targetActorUuids ?? payload?.targets
+          ?? payload?.targetTokenUuids ?? payload?.actionTargetUuids
+          ?? (payload?.targetUuid ? [payload.targetUuid] : []);
+        let best = 0;
+        for (const ref of (Array.isArray(list) ? list : [])) {
+          const a = _resolveActorByUuidSync(String(ref?.actorUuid ?? ref?.tokenUuid ?? ref));
+          const lv = Number(a?.system?.props?.level ?? a?.system?.level ?? 0) || 0;
+          if (lv > best) best = lv;
+        }
+        return best;
+      }
       case "ACTION_TARGETS_SELF": {
         if (!actor) return 0;
         const list = payload?.targetActorUuids ?? payload?.targets
@@ -1845,6 +1888,13 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
         const wr = String(payload?.weaponRange ?? "").toLowerCase();
         return (wr.includes("rang") || String(payload?.weaponType ?? "").toLowerCase() === "ranged") ? 1 : 0;
       }
+      // The acting weapon's own Multi (its targeting text: "Up to two creatures" = 2), 1 without one.
+      // First user: Tempest Strike. Extra targets a reaction added (Bladestorm) are not Multi of the weapon.
+      case "ATTACK_MULTI": {
+        const wu = payload?.weaponUuid ?? null;
+        let w = null; try { w = wu ? fromUuidSync(wu) : null; } catch { w = null; }
+        return multiFromText(w?.system?.props?.skill_target, (expr) => evaluateFormula(expr, buildSkillResolver({ actor, payload, skill, round, vars }), 1));
+      }
       case "ATTACK_IS_MELEE": {
         const wr = String(payload?.weaponRange ?? "").toLowerCase();
         return (wr.includes("mele") || String(payload?.weaponType ?? "").toLowerCase() === "melee") ? 1 : 0;
@@ -1943,6 +1993,23 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // flag. Side-blind on purpose — an enemy's own summons count too.
       case "IS_SUMMON":
         return _isSummonActor(actor) ? 1 : 0;
+      // HEAL_REVERSED — 1 when HP recovery lands as damage on this actor (Undead
+      // species or Zombie). `target_filter: "HEAL_REVERSED == 0"` keeps a party
+      // heal off the creatures it would hurt (Fairy's Sacrifice).
+      case "HEAL_REVERSED":
+        return isHealReversedActor(actor) ? 1 : 0;
+      // STUDY_BEST — the party's best Study of this creature in the Monster Encyclopedia (page flag bestResult; 0 = never
+      // studied / no page). 7+ = Identity: its Traits are known. Predictable!'s target_eligibility "STUDY_BEST >= 7".
+      // Same lookup as heal-warning.js studiedToIdentity (inlined: heal-warning imports this file).
+      case "STUDY_BEST": {
+        const enc = globalThis.FUCompanion?.api?.encyclopedia;
+        if (!enc?.getPageForActor || !actor) return 0;
+        let best = 0;
+        for (const uuid of [game.actors?.get?.(actor.id)?.uuid, actor.uuid].filter(Boolean)) {
+          try { best = Math.max(best, Number(enc.getPageForActor(uuid)?.getFlag?.("fabula-ultima-companion", "encyclopedia")?.bestResult ?? 0) || 0); } catch { /* next */ }
+        }
+        return best;
+      }
       case "IS_GUEST":
         return actor?.flags?.["fabula-ultima-companion"]?.bdGuest ? 1 : 0;
       // IS_PLAYER_CHARACTER — 1 when THIS actor (in a targeting row's
@@ -2039,6 +2106,16 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // The summoner's total level (0 when this actor has no summoner). Twin of
       // CHAR_LEVEL read off the OWNER, so a summon can scale itself from its
       // owner — Faithful Companion's "+ half your level" max HP.
+      // 1 when THIS actor is the filtering reactor's linked companion: a standing persistent summon of kind
+      // "companion" whose owner is the reactor (Faithful Companion's creature, King Gorger). A companion a piece of gear
+      // spawns for one conflict (the Mantle's Spirit Hawk) is not persistent, so it reads 0. Per-candidate, in a
+      // targeting row's target_filter (the reactor = filterReactorActorUuid): Heroic Companion's "your companion".
+      case "IS_MY_COMPANION": {
+        const f = actor?.flags?.["fabula-ultima-companion"] ?? {};
+        const me = String(payload?.filterReactorActorUuid ?? payload?.sourceActorUuid ?? "").trim();
+        const owner = String(f.summonOwnerActorUuid ?? "").trim();
+        return (me && owner === me && f.isPersistentSummon === true && String(f.persistentSummonKind ?? "").toLowerCase() === "companion") ? 1 : 0;
+      }
       case "SUMMONER_LEVEL": {
         const owner = _resolveActorByUuidSync(summonerUuidOf(actor));
         return owner ? (Number(owner?.system?.props?.level ?? owner?.system?.level ?? 0) || 0) : 0;
@@ -2162,6 +2239,38 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
           catch (_e) { return 0; }
           return item?.system?.props?.isEquipped === true ? 1 : 0;
         }
+        // USED_WEAPON_IS_UNARMED — the swing is an unarmed strike (an empty hand).
+        // USED_WEAPON_COUNTS_AS_UNARMED — that, or a weapon Greater Akromorphosis
+        // treats as one (Therion Ripper). Both 0 with no weapon threaded.
+        if (name === "USED_WEAPON_IS_UNARMED" || name === "USED_WEAPON_COUNTS_AS_UNARMED") {
+          const uuid = String(payload?.weaponUuid ?? "").trim();
+          if (!uuid) return 0;
+          let item = null;
+          try { item = foundry.utils.fromUuidSync?.(uuid) ?? fromUuidSync?.(uuid) ?? null; } catch (_e) { item = null; }
+          return countsAsUnarmed(uuid, item, { strict: name === "USED_WEAPON_IS_UNARMED" }) ? 1 : 0;
+        }
+        // CARRIER_WEAPON_ATTACK_DONE — creature_completes_attack: the attack is over (its
+        // last swing resolved) and it swung the weapon this skill is in. 1 / 0.
+        if (name === "CARRIER_WEAPON_ATTACK_DONE") {
+          const w = carrierWeaponOf(actor, skill);
+          if (!w || Number(payload?.attackPassesLeft ?? 0) > 0) return 0;
+          const used = Array.isArray(payload?.attackWeaponUuids) ? payload.attackWeaponUuids : [payload?.weaponUuid];
+          return used.includes(w.uuid) ? 1 : 0;
+        }
+        // UNARMED_CATEGORY_IS_<X> — the category of the actor's unarmed strikes right now.
+        if (name.startsWith("UNARMED_CATEGORY_IS_")) {
+          const fam = name.slice("UNARMED_CATEGORY_IS_".length).replace(/_/g, " ").toLowerCase().trim();
+          const { category, range } = unarmedShape(actor);
+          return (category === fam || aliasCategories(actor, category, range.toLowerCase()).includes(fam)) ? 1 : 0;
+        }
+        // TARGET_HAS_SHIELD / TARGET_HAS_MARTIAL_ARMOR — what the trigger SUBJECT wears.
+        if (name === "TARGET_HAS_SHIELD" || name === "TARGET_HAS_MARTIAL_ARMOR") {
+          const subject = _resolveActorByUuidSync(String(payload?.subjectActorUuid ?? "").trim());
+          if (!subject) return 0;
+          return (name === "TARGET_HAS_SHIELD"
+            ? hasEquippedItemOfType(subject, "shield")
+            : hasEquippedItemOfType(subject, "armor", { requireMartial: true })) ? 1 : 0;
+        }
         if (name.startsWith("USED_WEAPON_CATEGORY_IS_")) {
           const fam = name
             .slice("USED_WEAPON_CATEGORY_IS_".length)
@@ -2256,6 +2365,14 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
           const needle = name.slice("AFFECTED_BY_".length).replace(/_/g, " ").toLowerCase().trim();
           const tags = Array.isArray(payload?.appliedEffectTags) ? payload.appliedEffectTags : [];
           return tags.map((t) => String(t ?? "").toLowerCase().trim()).includes(needle) ? 1 : 0;
+        }
+        // Symbolist: BEARS_SYMBOL_<KEY> (this actor bears it, whoever made it); SUBJECT_BEARS_MY_SYMBOL_<KEY> (the trigger's
+        // subject bears one THIS actor made).
+        if (name.startsWith("BEARS_SYMBOL_")) return bearsSymbol(actor, name.slice("BEARS_SYMBOL_".length).toLowerCase()) ? 1 : 0;
+        if (name.startsWith("SUBJECT_BEARS_MY_SYMBOL_")) {
+          const key = name.slice("SUBJECT_BEARS_MY_SYMBOL_".length).toLowerCase();
+          const a = _resolveActorByUuidSync(String(payload?.subjectActorUuid ?? payload?.sourceActorUuid ?? ""));
+          return a && symbolsBorne(a).some((e) => symbolData(e).key === key && symbolOwnerUuid(e) === actor?.uuid) ? 1 : 0;
         }
         // Dynamic ANY_TARGET_HAS_MY_<STATUS> — per-applier twin of
         // ANY_TARGET_HAS_<STATUS>: 1 if ANY of the action's targets carries the
@@ -3081,11 +3198,18 @@ function hasEquippedWeaponOfType(actor, weaponType) {
     // not families — so match against BOTH so HAS_RANGED_WEAPON /
     // HAS_MELEE_WEAPON work (via weapon_range) alongside HAS_ARCANE_WEAPON
     // and other family gates (via category).
-    const cat = weaponFamilyOf(item);
+    const follows = followsUnarmed(item) ? unarmedShape(actor) : null;
+    const cat = follows?.category ?? weaponFamilyOf(item);
     // A transforming weapon's active form may change its range (Lionheart Gun = Ranged).
-    const range = String(activeFormOverride(item, "weapon_range") ?? p.weapon_range ?? "").toLowerCase();
+    const range = String(follows?.range ?? activeFormOverride(item, "weapon_range") ?? p.weapon_range ?? "").toLowerCase();
     // Blade Adept-style alias: a melee dagger that also counts as a sword (weapon-alias.js)
     if (cat === wanted || range === wanted || aliasCategories(actor, cat, range).includes(wanted)) return true;
+  }
+  // An empty hand counts as an equipped unarmed strike (core p.129; shared/unarmed.js).
+  if (hasUnarmedStrike(actor)) {
+    const { category, range } = unarmedShape(actor);
+    const r = range.toLowerCase();
+    if (category === wanted || r === wanted || aliasCategories(actor, category, r).includes(wanted)) return true;
   }
   // "You are treated as having an <X> weapon equipped" (Red Tunic): a live
   // `counts_as_weapon_category` AE change whose comma-list names the family.
@@ -3122,17 +3246,30 @@ function hasEquippedWeaponOfType(actor, weaponType) {
 // non-weapon skill), so a `== 1` gate fails CLOSED.
 function usedWeaponIsOfType(payload, weaponType) {
   const uuid = String(payload?.weaponUuid ?? "").trim();
-  if (!uuid) return false;
   const wanted = String(weaponType ?? "").toLowerCase();
+  // A weaponless action that declares a family (action_weapon_category, carried
+  // as payload.actionWeaponCategory: Kalina's dives = Spear) counts as that family.
+  const declared = String(payload?.actionWeaponCategory ?? "").trim().toLowerCase();
+  if (!uuid) return !!declared && declared === wanted;
+  if (isUnarmedUuid(uuid)) {
+    // The world item belongs to nobody: the category is the ATTACKER's.
+    const attacker = _resolveActorByUuidSync(String(payload?.sourceActorUuid ?? payload?.attackerActorUuid ?? ""));
+    const { category, range } = unarmedShape(attacker);
+    const r = range.toLowerCase();
+    return category === wanted || r === wanted || aliasCategories(attacker, category, r).includes(wanted);
+  }
   let item = null;
   try {
     item = foundry.utils.fromUuidSync?.(uuid) ?? fromUuidSync?.(uuid) ?? null;
   } catch (_e) { return false; }
   const p = item?.system?.props ?? null;
   if (!p) return false;
-  if (String(p.item_type ?? "").toLowerCase() !== "weapon") return false;
-  const cat = weaponFamilyOf(item);
-  const range = String(p.weapon_range ?? "").toLowerCase();
+  // Not a weapon: a monster Attack item (the NPC pseudo-weapon's uuid) counts as
+  // the family it declares, if any (Crysta's Moonlight Blade = Dagger).
+  if (String(p.item_type ?? "").toLowerCase() !== "weapon") return actionWeaponCategoryOf(p) === wanted;
+  const follows = followsUnarmed(item) ? unarmedShape(item.parent) : null;
+  const cat = follows?.category ?? weaponFamilyOf(item);
+  const range = String(follows?.range ?? p.weapon_range ?? "").toLowerCase();
   return cat === wanted || range === wanted || aliasCategories(item?.parent ?? null, cat, range).includes(wanted);
 }
 
@@ -3285,7 +3422,10 @@ export function buildDamageBonusParts({ actor, weapon, hand = "main", attackGran
   // NPCs (no weapon_list / no main_hand): the pseudo-weapon's damageBonus IS
   // the attack's base damage, so attribute it to a named line (the attack name)
   // instead of letting it fall through to "Other (unattributed)" below.
-  if (!handName && weapon) {
+  if (weapon?.unarmed) {
+    // An empty hand's unarmed strike: its base is the world item's, buffs are listed below.
+    weaponBase = Number(globalThis.game?.items?.get?.(UNARMED_STRIKE_ID)?.system?.props?.damage_bonus ?? 0) || 0;
+  } else if (!handName && weapon) {
     weaponBase = aggregateTarget; // = weapon.damageBonus − grant
   }
   if (weaponBase !== 0 || handName) {
@@ -4575,7 +4715,7 @@ export function applyHealReceiving(targetActor, amount) {
   const base = Number(amount) || 0;
   if (!targetActor || base <= 0) return base;
   const mult = Math.max(0, 1 + sumAeChangeKey(targetActor, "heal_receiving_mod_all"));
-  const flat = sumAeChangeKey(targetActor, "heal_receiving_flat_all");
+  const flat = sumAeChangeKey(targetActor, "heal_receiving_flat_all") + (mult > 0 ? personalTouch(targetActor, "recovery") : 0);
   const scaled = mult === 1 ? base : Math.floor(base * mult);
   return Math.max(0, scaled + flat);
 }
@@ -4695,7 +4835,7 @@ export function applyMpReceiving(targetActor, amount) {
   // False Idol: the gain becomes a loss of the same (unscaled) amount.
   if (isRecoveryReversedByEffect(targetActor, "mp")) return -base;
   const mult = Math.max(0, 1 + sumAeChangeKey(targetActor, "mp_receiving_mod_all"));
-  const flat = sumAeChangeKey(targetActor, "mp_receiving_flat_all");
+  const flat = sumAeChangeKey(targetActor, "mp_receiving_flat_all") + (mult > 0 ? personalTouch(targetActor, "recovery") : 0);
   const scaled = mult === 1 ? base : Math.floor(base * mult);
   return Math.max(0, scaled + flat);
 }
@@ -4860,6 +5000,9 @@ export function resolveIncomingReduction({ actor = null, props = null, elementTy
   const orb = orbmentReduction(actor, isNullElement(el) ? null : el);
   if (orb.flat) { flat += orb.flat; parts.push({ source: "Orbment", amount: -orb.flat }); }
 
+  if (base > 0 && actor) { const touch = personalTouch(actor, "damage"); if (touch > 0) { flat -= touch; parts.push({ source: "Personal Touch", amount: touch }); } }
+  // Extra damage (a negative reduction: Symbol of Weakness) adds to damage being dealt; it never makes a no-damage hit deal some.
+  if (base <= 0 && flat < 0) return { value: 0, parts: [] };
   let v = base - flat;
 
   // % reduction: sum the family (Orbment included), then the quiet diminishing

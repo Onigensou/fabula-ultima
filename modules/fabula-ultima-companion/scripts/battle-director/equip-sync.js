@@ -101,7 +101,9 @@ function labelSlotsTouched(changes) {
 }
 
 const WORN_SLOT_OPTION = "fuEquipWornSlot";
-const SLOT_KEYS = ["main", "off", "acc1", "acc2"];
+// armorHand = a weapon worn in the armor slot (Triple Slash); its label is armor_name, so an
+// armor equipped on the CSB sheet (a label-only write) clears its id through planLabelWrite.
+const SLOT_KEYS = ["main", "off", "acc1", "acc2", "armorHand"];
 
 export function installEquipSync() {
   // Before a RENAME, note which slot the item is worn in (resolved under its old

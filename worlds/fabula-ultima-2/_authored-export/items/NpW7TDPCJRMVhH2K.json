@@ -11,6 +11,14 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "attackTakeover": {
+        "move": "bladestorm",
+        "range": "melee",
+        "rank": 20,
+        "slot": "windup"
+      }
     }
   },
   "folder": "diBQChLQ9jkhmnXX",
@@ -33,7 +41,7 @@
       "cost": "10 MP",
       "damage_bonus": "0",
       "defense_target_type": "def",
-      "description": "<p>When you perform a <strong>melee attack</strong>, you may spend <strong>10 Mind Points</strong> to choose one option:</p><ul><li><p>the attack gains <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a><strong>&nbsp;2</strong></p></li><li><p>Increase the attack's multi property by one, up to a maximum of <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a><strong>&nbsp;3</strong></p></li></ul>",
+      "description": "<p>When you perform a <strong>melee attack</strong>, you may spend <strong>10 Mind Points</strong> to have the attack target <strong>one additional creature</strong>.</p>",
       "details_roller": "Show",
       "duration": "-",
       "effect_table": {
@@ -51,7 +59,7 @@
           "effect_kind": "add_target",
           "effect_label": "bladestorm_add",
           "from_resource": "",
-          "menu_description": "Spend 10 MP to strike one additional creature (up to multi 3).",
+          "menu_description": "Spend 10 MP to target one additional creature.",
           "menu_label": "Bladestorm",
           "target_ref": "bladestorm_pick",
           "to_resource": ""
@@ -112,7 +120,7 @@
       "optional_params": {},
       "reaction_config_table": {
         "0": {
-          "condition_formula": "ATTACK_IS_MELEE == 1 && ACTION_TARGET_COUNT < 3",
+          "condition_formula": "ATTACK_IS_MELEE == 1 && AE_COUNT_BREACH_ARMED == 0",
           "reaction_action_intent": "",
           "reaction_action_kind": "Attack",
           "reaction_action_target": "",

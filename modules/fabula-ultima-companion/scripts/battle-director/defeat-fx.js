@@ -88,6 +88,14 @@ const _external = new Map();
 export function registerExternalDefeat(name, fn) {
   if (name && typeof fn === "function") _external.set(String(name), fn);
 }
+// "walked_off" (left the battle as a defeat): the skill's animation already walked the creature away and faded it, and
+// the board puts the token back when an animation ends — so it is hidden at once (leave_combat starts this the moment
+// the creature leaves, before the defeat settles). No sound, no tint.
+registerExternalDefeat("walked-off", ({ token }) => {
+  try { if (token?.mesh && !token.mesh.destroyed) token.mesh.alpha = 0; } catch (_e) { /* gone */ }
+  try { const sh = shadowSpriteFor(token?.id); if (sh && !sh.destroyed) { sh.alpha = 0; if (sh.fudBase) sh.fudBase.alpha = 0; } } catch (_e) { /* no shadow */ }
+  return Promise.resolve();
+});
 
 // Playbacks told to stop (a defeat begun on the hit that did not stand). The
 // renderer checks it every frame; a new playback of the token clears it.
@@ -1137,3 +1145,11 @@ function lerpColor(a, b, k) {
   const mix = (s) => Math.round(ch(a, s) + (ch(b, s) - ch(a, s)) * k);
   return (mix(16) << 16) | (mix(8) << 8) | mix(0);
 }
+
+// The Smash KO drawing for a move-engine animation that stages its own launch (Deva's Fists of Fury Overdrive
+// finisher, approved mockup r7): the "launched" style's config and the same canvas painters, read live so a
+// tweak to the defeat reaches the move too. Screen-space painters (ctx, a { width, height } box, screen points).
+globalThis.__ONI_DEFEAT_DRAW__ = {
+  style: (name) => DEFEAT_STYLES[name] ?? null,
+  drawGlow, drawHitDim, rollSpeedLines, drawSpeedLines, drawImpact, drawJetTrail, drawAirRing, clamp01,
+};

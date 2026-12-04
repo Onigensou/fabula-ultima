@@ -11,6 +11,12 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "move": "disarm",
+        "take": 0
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -30,7 +36,49 @@
       "damage_bonus": "0",
       "description": "<p>During a conflict scene, you may use an action and choose a <strong>soldier</strong>-rank creature that can hear and understand you (the Game Master must tell you who is a valid target). If that creature is <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\">Shaken</a> or in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you may spend an amount of Mind Points equal to <strong>【20 + half that creature's level】</strong> to have them peacefully leave the conflict.</p><p>Describe how you convince them to desist</p>",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "dr_ok, dr_pay, dr_anim, dr_leave",
+          "effect_kind": "chain",
+          "effect_label": "dr_root"
+        },
+        "1": {
+          "$deleted": false,
+          "auto_target": "skip",
+          "candidate_source": "action_targets",
+          "effect_kind": "targeting",
+          "effect_label": "dr_ok",
+          "mode": "all",
+          "target_filter": "RANK_IS_SOLDIER * ((HAS_STATUS_SHAKEN + HAS_STATUS_CRISIS) > 0)"
+        },
+        "2": {
+          "$deleted": false,
+          "consume_amount": "20 + floor(ACTION_TARGET_LEVEL / 2)",
+          "consume_resource": "mp",
+          "effect_kind": "consume_resource",
+          "effect_label": "dr_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "3": {
+          "$deleted": false,
+          "action_ref": "Disarming Rhetoric",
+          "effect_kind": "play_animation",
+          "effect_label": "dr_anim",
+          "target_ref": "dr_ok"
+        },
+        "4": {
+          "$deleted": false,
+          "effect_kind": "leave_combat",
+          "effect_label": "dr_leave",
+          "leave_counts_defeated": true,
+          "leave_exit": "none",
+          "target_ref": "dr_ok"
+        }
+      },
       "heroic_requirement": "You must have mastered the Orator Class.",
+      "implementation_note": "Automated: target a soldier who is Shaken or in Crisis (anyone else: nothing happens). Pay 20 + half its level in MP; it leaves the battle and counts as defeated. Whether it can hear and understand you is up to the GM.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
@@ -38,6 +86,7 @@
       "level": "1",
       "max_level": "1",
       "name": "Disarming Rhetoric",
+      "on_activate_effect_ref": "dr_root",
       "optional_params": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",

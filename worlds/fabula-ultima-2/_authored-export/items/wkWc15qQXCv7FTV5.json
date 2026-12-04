@@ -1,0 +1,42 @@
+{
+  "_id": "wkWc15qQXCv7FTV5",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796240031757,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    }
+  },
+  "folder": "2OplVa9fwLYbzD8b",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/13_BLM/scathe.png",
+  "name": "Extra Spells",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "class": "Universal",
+      "description": "<p>Choose <strong>two spells</strong> from the list of the <strong>Elementalist</strong>, <strong>Entropist</strong> or <strong>Spiritist</strong> Class; both must come from the <strong>same list</strong>. You learn those spells.</p>",
+      "heroic_requirement": "",
+      "implementation_note": "Automated in the level-up window: picking this Heroic asks for the two spells (one list). Unlearning it takes them along.",
+      "isHeroic": true,
+      "level": "1",
+      "max_level": "1",
+      "name": "Extra Spells",
+      "skill_type": "Passive"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": true,
+    "uniqueId": "wkWc15qQXCv7FTV5"
+  },
+  "type": "equippableItem"
+}

@@ -74,6 +74,7 @@ export function patternTargetFocusOptions() {
     { key: "highest_hp", value: "Highest HP" },
     { key: "highest_max_hp", value: "Highest Max HP" },
     { key: "highest_current_hp", value: "Highest Current HP" },
+    { key: "lowest_hp_pct", value: "Lowest HP % (always)" },
     { key: "squishy", value: "Squishy" },
     { key: "burn_spread", value: "Burn Spread" },
     { key: "burn_focus", value: "Burn Focus" },
@@ -730,6 +731,21 @@ export async function buildAndPickActionReaderTargets(context, options = {}) {
     // `highest_current_hp` — strict pick of the most CURRENT HP (tie: highest Max HP).
     if (focusCtx.focus === "highest_current_hp" && legalCandidates.length > 1) {
       legalCandidates = narrowToHighestCurrentHp(legalCandidates);
+    }
+
+    // `lowest_hp_pct` — narrow to the candidate(s) with the lowest CURRENT/MAX HP
+    // ratio (ties kept). Unlike `lowest_hp`, which only weights the die toward the
+    // wounded, this ALWAYS picks the most-hurt one. Deva's Fists of Fury finisher
+    // (user 2026-12-04): "only target the players with the lowest HP", by percent
+    // so a small-pool PC is not the pick every time. Exact ratio, not the rounded
+    // hpPercent, so near-ties resolve correctly.
+    if (focusCtx.focus === "lowest_hp_pct" && legalCandidates.length > 1) {
+      const ratio = (c) => {
+        const max = AR.toNumber(c.hpMax, 0);
+        return max > 0 ? AR.toNumber(c.hpCurrent, 0) / max : 1;
+      };
+      const low = Math.min(...legalCandidates.map(ratio));
+      legalCandidates = legalCandidates.filter(c => ratio(c) === low);
     }
 
     // A row that fired on `player_in_crisis` is ABOUT the player in Crisis, so

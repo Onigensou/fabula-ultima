@@ -41,6 +41,11 @@ const LEGACY_REGISTRY = {
     "Skyfall Dive": g(LM.skyfallDive, "masked-skyfall-dive", "Skyfall Dive"),
     "Dragonfire Dive": g(LM.dragonfireDive, "masked-dragonfire-dive", "Dragonfire Dive"),
   } },
+  // guest Kalina (party side): her one-action dives on the Masked Girl dive code + poses (2026-12-03)
+  JNewwFN6zvDk7Bfn: { actorName: "Kalina", items: {
+    "Skyfall Dive": g(LM.guestSkyfallDive, "kalina-guest-skyfall-dive", "Skyfall Dive"),
+    "Dragonfire Dive": g(LM.guestDragonfireDive, "kalina-guest-dragonfire-dive", "Dragonfire Dive"),
+  } },
   "8nncIhGQAEJ0ABjl": { actorName: "⭐️ Jack", items: {
     "Zero Power: Apex Arrow": g(LT.apexArrow, "jack-apex-arrow", "Zero Power: Apex Arrow"),
     "Thief Bow": g(LT.thiefBow, "jack-thief-bow", "Thief Bow"),            // the skill (the weapon of the same name is skipped by the build)

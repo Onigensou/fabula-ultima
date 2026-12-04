@@ -119,6 +119,20 @@ function findStatusEffects(actor, statusId) {
   return (actor?.effects ?? []).filter(e => statusIdsOf(e).includes(statusId));
 }
 
+// Training (camp buff): its holder may refuse the status. Immune actors are not
+// asked; they are skipped further down.
+async function trainingTakers(targets, entry, source, skipped) {
+  const CB = globalThis.FUCompanion?.api?.campBuffs;
+  if (!CB?.trainingFilter) return targets;
+  const asked = targets.filter((a) => getConditionAffinityFor(a, { statuses: [entry.id], name: entry.name }) !== "IM");
+  let kept = asked;
+  try { kept = await CB.trainingFilter(asked, { name: entry.name, statuses: [entry.id] }, { sourceName: source }); }
+  catch (e) { warn("Training question failed", e); }
+  const blocked = new Set(asked.filter((a) => !kept.includes(a)));
+  for (const a of blocked) skipped.push({ actorUuid: a.uuid, name: a.name, reason: "training" });
+  return targets.filter((a) => !blocked.has(a));
+}
+
 // ── GM-side operations ─────────────────────────────────────────────────────
 async function gmInflict({ actors, status, source = "", turns = null, feedback = "show" } = {}) {
   const entry = matchStatus(statusEntries(), status);
@@ -132,7 +146,8 @@ async function gmInflict({ actors, status, source = "", turns = null, feedback =
 
   const applied = [];
   const skipped = [];
-  for (const actor of targets) {
+  const takes = await trainingTakers(targets, entry, source, skipped);
+  for (const actor of takes) {
     try {
       if (getConditionAffinityFor(actor, { statuses: [entry.id], name: entry.name }) === "IM") {
         skipped.push({ actorUuid: actor.uuid, name: actor.name, reason: "immune" });
@@ -191,7 +206,7 @@ async function gmApplyNow({ actors, status, steps = null, source = "", feedback 
   const applied = [];
   const skipped = [];
   const ok = [];
-  for (const actor of targets) {
+  for (const actor of await trainingTakers(targets, entry, source, skipped)) {
     if (getConditionAffinityFor(actor, { statuses: [entry.id], name: entry.name }) === "IM") {
       skipped.push({ actorUuid: actor.uuid, name: actor.name, reason: "immune" });
     } else ok.push(actor);
@@ -245,9 +260,16 @@ async function gmRemove({ actors, status, feedback = "show" } = {}) {
 // world actor, so the conversion is the same effect the sheet shows).
 async function gmActivate(actors) {
   const converted = [];
+  const bases = new Map();   // world actor → status ids its unlinked tokens took into the battle
   for (const actor of await resolveActors(actors)) {
     const held = (actor.effects ?? []).filter(isHeld);
     if (!held.length) continue;
+    // An unlinked token converts its own copy; the world actor it came from would
+    // hand the same status to the next battle's token too.
+    if (actor.isToken) {
+      const base = game.actors?.get(actor.id);
+      if (base) bases.set(base, [...(bases.get(base) ?? []), ...held.flatMap(statusIdsOf)]);
+    }
     const updates = [];
     for (const eff of held) {
       const affinity = getConditionAffinityFor(actor, { statuses: eff.statuses, name: eff.name });
@@ -261,6 +283,12 @@ async function gmActivate(actors) {
       converted.push({ actorUuid: actor.uuid, name: actor.name, effect: eff.name, charges: adopted?.flags?.[FLAG_NS]?.charges ?? null });
     }
     if (updates.length) await actor.updateEmbeddedDocuments("ActiveEffect", updates);
+  }
+  for (const [base, ids] of bases) {
+    const gone = (base.effects ?? []).filter(e => isHeld(e) && statusIdsOf(e).some(i => ids.includes(i))).map(e => e.id);
+    if (!gone.length) continue;
+    try { await base.deleteEmbeddedDocuments("ActiveEffect", gone); }
+    catch (e) { warn(`base actor release failed on ${base.name}`, e); }
   }
   if (converted.length) log("battle start: converted held statuses", converted);
   return { ok: true, converted };

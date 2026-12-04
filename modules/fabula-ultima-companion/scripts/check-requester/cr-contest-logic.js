@@ -26,7 +26,7 @@
   const num = (v, fb = 0) => { const n = Number(v); return Number.isFinite(n) ? n : fb; };
 
   const hasRolled = (s) => s && s.a != null && s.b != null;
-  const isCrit = (s) => hasRolled(s) && s.a === s.b && s.a >= 6 && !(s.a === 1 && s.b === 1);
+  const isCrit = (s) => hasRolled(s) && s.a === s.b && (s.a >= 6 || s.anyDoubles === true) && !(s.a === 1 && s.b === 1);
   const isFumble = (s) => hasRolled(s) && s.a === 1 && s.b === 1;
   const modTotal = (s) => (s?.mods ?? []).reduce((t, m) => t + num(m?.value), 0);
   const total = (s) => num(s?.a) + num(s?.b) + modTotal(s);

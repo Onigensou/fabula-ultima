@@ -470,7 +470,19 @@
    * @param {number|string} [opts.accuracy]           for battle log display
    * @returns {Promise<object>}  per-target result record
    */
-  async function applyToActor({
+  // Camp buffs (Daydream, Double Portion, Pep Talk): the holder is asked from a
+  // dry run, BEFORE anything is written. `campDecision` present (null included)
+  // means the caller already asked (traps and healing tiles show the outcome first).
+  async function applyToActor(opts = {}) {
+    const CB = globalThis.FUCompanion?.api?.campBuffs;
+    if (opts.dryRun || "campDecision" in opts || !opts.targetActor || !CB?.mayReact?.(opts.targetActor, opts)) return applyCore(opts);
+    let campDecision = null;
+    try { campDecision = await CB.decideField(opts.targetActor, await applyCore({ ...opts, dryRun: true })); }
+    catch (e) { console.warn("[applyDamage] camp buff question failed", e); }
+    return applyCore({ ...opts, campDecision });
+  }
+
+  async function applyCore({
     baseDamage         = 0,
     elementType        = "elementless",
     attackRange        = null,
@@ -521,6 +533,8 @@
     // flash, ONE sound and ONE Resource Panel on every screen. Default "none":
     // callers with their own output (battle, tiles) are unchanged.
     feedback           = "none",
+    // What the holder's camp buffs change: { hpLossCut } | { recoverBonus } | null.
+    campDecision       = null,
   } = {}) {
     if (!targetActor) throw new Error("[applyDamage] targetActor is required");
 
@@ -683,6 +697,12 @@
           shield -= absorbed; remaining -= absorbed;
           if (shield === 0 && startShield > 0) shieldBreak = true;
         }
+        // Daydream cuts HP lost, not what Shield soaked.
+        if (campDecision?.hpLossCut > 0) {
+          const left = Math.max(0, remaining - campDecision.hpLossCut);
+          finalValue -= remaining - left;
+          remaining = left;
+        }
         postShield = shield;
         postHP     = Math.max(startHP - remaining, 0);
         // Caller floor (traps) and any live `hp_floor` AE (Nox Servant) both apply.
@@ -695,6 +715,7 @@
         break;
       }
       case "hpRecovery": {
+        if (campDecision?.recoverBonus > 0) finalValue = Math.abs(finalValue || resolvedBase) + campDecision.recoverBonus;
         const amt = Math.abs(finalValue || resolvedBase);
         // Only a Soul Fragment may sit above Max (Soul Confluence); a heal never
         // lowers it. Everyone else clamps to Max exactly as before.
@@ -708,6 +729,7 @@
         break;
       }
       case "mpRecovery": {
+        if (campDecision?.recoverBonus > 0) finalValue = Math.abs(finalValue || resolvedBase) + campDecision.recoverBonus;
         const amt = Math.abs(finalValue || resolvedBase);
         postMP = Math.min(_fragOverflow ? Math.max(startMP, _num(props.max_mp)) : _num(props.max_mp), startMP + amt);
         if (!dryRun) await targetActor.update({ "system.props.current_mp": postMP });

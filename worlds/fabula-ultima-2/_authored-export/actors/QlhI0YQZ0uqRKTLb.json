@@ -1069,6 +1069,20 @@
           "version": "4.8.5"
         },
         "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "learnable",
+            "profile": {
+              "cost": "40 MP",
+              "keep": [
+                "gv_dmg"
+              ],
+              "spare": [
+                "champion"
+              ],
+              "text": "Every enemy hit loses 50% of its current HP. Never reduces HP to 0. Champions are immune.",
+              "tier": "Ultimate"
+            }
+          },
           "noxLegion": "Gravis"
         }
       },
@@ -1163,6 +1177,20 @@
           "version": "4.8.5"
         },
         "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "learnable",
+            "profile": {
+              "cost": "20 MP",
+              "keep": [
+                "rv_kill"
+              ],
+              "spare": [
+                "champion"
+              ],
+              "text": "An Undead or Zombie target is defeated at once. No effect on other creatures. Champions are immune.",
+              "tier": "Greater"
+            }
+          },
           "noxLegion": "Revive"
         }
       },
@@ -1352,6 +1380,9 @@
             "subdivisionsOwner": false
           }
         }
+      },
+      "hex-size-support": {
+        "hideBorder": true
       }
     },
     "height": 1,

@@ -724,6 +724,7 @@
           <button class="oni-cr-invoke-btn" data-action="bond"       data-slot="${pd.slotId}">🤝 Invoke Bond</button>
           <button class="oni-cr-invoke-btn" data-action="divination" data-slot="${pd.slotId}">🔮 Divination</button>
           <button class="oni-cr-invoke-btn" data-action="lucky"      data-slot="${pd.slotId}">🍀 Lucky Seven</button>
+          <button class="oni-cr-invoke-btn" data-action="planning"   data-slot="${pd.slotId}" style="display:none">🗺️ Planning</button>
         </div>
 
         <div class="oni-cr-sep" data-zone="sep2" style="display:none"></div>
@@ -866,8 +867,10 @@
     const luckUsable  = !!luckState;
     st._luckyNumber   = luckState?.luckyNumber ?? null;
     const anyInvoke    = st.canTrait || st.canBond || st.canDivination;
+    // Planning (camp activity): the holder, leading a Group Check or examining.
+    const planUsable  = canInvoke && st.canPlanning && !st.usedPlanning;
     const invokeEl = zone(el, "invoke");
-    const shouldShowInvoke = (canInvoke && anyInvoke) || divUsable || luckUsable;
+    const shouldShowInvoke = (canInvoke && anyInvoke) || divUsable || luckUsable || planUsable || (isOwner && st.usedPlanning);
     showZone(el, "invoke", shouldShowInvoke);
     let invokeJustShown = false;
     if (shouldShowInvoke && !st._invokeShown && invokeEl) {
@@ -913,6 +916,16 @@
             ? `🍀 Lucky Seven (${st._luckyNumber})`
             : "🍀 Lucky Seven";
         }
+      }
+    }
+
+    {
+      const planBtn = el.querySelector("[data-action='planning']");
+      if (planBtn) {
+        planBtn.style.display = planUsable || st.usedPlanning ? "" : "none";
+        planBtn.disabled = !planUsable;
+        planBtn.classList.toggle("used", !!st.usedPlanning);
+        if (st.canPlanning) planBtn.textContent = `🗺️ Planning (+${st.canPlanning})`;
       }
     }
 
@@ -1299,6 +1312,11 @@
     // Keeps the panel open for an observer to force a reroll; per-client button
     // visibility is decided locally in syncPanel.
     st.canDivination = anyDivinationAvailable(actor);
+    const CB = globalThis.FUCompanion?.api?.campBuffs;
+    const plan = CB?.findCampBuff?.(actor, "planning");
+    st.canPlanning = plan && CB.rules.planningApplies({
+      context: ses.opts?.context, label: ses.label ?? ses.opts?.label, attrA: st.attrA, attrB: st.singleDie ? "" : st.attrB,
+    }) ? plan.bonus : 0;
     syncPanel(slot);
   }
 
@@ -1452,7 +1470,7 @@
     if (!st || st.confirmed) return;
 
     const isFumble  = st.result?.isFumble;
-    const noOptions = !st.canTrait && !st.canBond && !st.canDivination;
+    const noOptions = !st.canTrait && !st.canBond && !st.canDivination && !st.canPlanning;
     // Also auto-confirm if caller passed a timeout
     const timedOut  = ses.opts?.timeout != null;
 
@@ -1484,6 +1502,29 @@
     else if (action === "bond")  await invokeBond(slot);
     else if (action === "divination") await invokeDivination(slot);
     else if (action === "lucky") await invokeLuckySeven(slot);
+    else if (action === "planning") await invokePlanning(slot);
+  }
+
+  // Planning (camp activity): its bonus, once.
+  async function invokePlanning(slot) {
+    const ses = _session;
+    const st = ses?.panelStates.get(slot);
+    if (!st || st.usedPlanning || !st.canPlanning || st.confirmed || st.result?.isFumble) return;
+    const CB = globalThis.FUCompanion?.api?.campBuffs;
+    const actor = st._actor ?? await resolveActor(st.actorUuid);
+    const buff = CB?.findCampBuff?.(actor, "planning");
+    if (!buff) { ui.notifications?.warn("Planning is no longer available."); st.canPlanning = 0; syncPanel(slot); return; }
+    st.usedPlanning = true;
+    if (!(await CB.spend(buff))) { st.usedPlanning = false; return; }
+    const oldTotal = st.result?.total ?? null;
+    st.modifierParts = [...(st.modifierParts ?? []), { label: "Planning", value: buff.bonus }];
+    const isSingle = !!st.singleDie;
+    st.result = computeCheck(st.rollA, isSingle ? st.rollA : (st.rollB ?? st.rollA), st.modifierParts, ses.dl, ses.opts?.singleDie);
+    const newTotal = st.result.total;
+    const totalRollup = oldTotal !== null && oldTotal !== newTotal ? { from: oldTotal, to: newTotal } : null;
+    const panelEl = getPanelEl(slot);
+    if (panelEl && totalRollup) await animateTotalRollup(panelEl, totalRollup.from, totalRollup.to);
+    broadcastUpdate(slot, null, totalRollup); syncPanel(slot);
   }
 
   async function invokeTrait(slot) {
@@ -1500,6 +1541,7 @@
     if (!choice) return;
 
     await actor.update({ [`system.props.${res.key}`]: getTraitPoints(actor) - 1 });
+    if (res.key === "fabula_point") await globalThis.FUCompanion?.api?.symbols?.onInvokePaid?.(actor);
 
     const rA = st.rollA, rB = isSingle ? st.rollA : (st.rollB ?? st.rollA);
     let newA = rA, newB = rB;
@@ -1568,6 +1610,7 @@
 
     const oldTotal = st.result?.total ?? null;
     await actor.update({ "system.props.fabula_point": getFP(actor) - 1 });
+    await globalThis.FUCompanion?.api?.symbols?.onInvokePaid?.(actor);
     st.modifierParts = [...(st.modifierParts ?? []), { label: `Bond: ${bond.name}`, value: bond.bonus }];
     const isSingle = !!st.singleDie;
     st.result = computeCheck(st.rollA, isSingle ? st.rollA : (st.rollB ?? st.rollA), st.modifierParts, ses.dl, ses.opts?.singleDie);
@@ -1705,7 +1748,7 @@
     game.socket.emit(SOCKET_CH, {
       type: MSG_UPDATE,
       payload: { sessionId: ses.sessionId, slot, rollA: st.rollA, rollB: st.rollB,
-        modifierParts: st.modifierParts, usedTrait: st.usedTrait, usedBond: st.usedBond, usedDivination: st.usedDivination, usedLuckySeven: st.usedLuckySeven,
+        modifierParts: st.modifierParts, usedTrait: st.usedTrait, usedBond: st.usedBond, usedDivination: st.usedDivination, usedLuckySeven: st.usedLuckySeven, usedPlanning: !!st.usedPlanning,
         animateDice: animateDice ?? null, totalRollup: totalRollup ?? null },
     });
   }
@@ -1736,7 +1779,7 @@
     st.confirmed = true;
     syncPanel(slot);
 
-    const anyInvokeUsed = st.usedTrait || st.usedBond || st.usedDivination || st.usedLuckySeven;
+    const anyInvokeUsed = st.usedTrait || st.usedBond || st.usedDivination || st.usedLuckySeven || st.usedPlanning;
     const cp = {
       sessionId: ses.sessionId, slotId: slot, actorUuid: st.actorUuid,
       actorName: st.actorName, tokenImg: st.tokenImg ?? "",
@@ -1870,12 +1913,12 @@
       }
 
       if (msg.type === MSG_UPDATE) {
-        const { sessionId, slot, rollA, rollB, modifierParts, usedTrait, usedBond, usedDivination, usedLuckySeven, animateDice, totalRollup } = msg.payload ?? {};
+        const { sessionId, slot, rollA, rollB, modifierParts, usedTrait, usedBond, usedDivination, usedLuckySeven, usedPlanning, animateDice, totalRollup } = msg.payload ?? {};
         const ses = _session;
         if (!ses || ses.sessionId !== sessionId) return;
         const st = ses.panelStates.get(slot);
         if (!st) return;
-        Object.assign(st, { rollA, rollB, modifierParts: modifierParts ?? [], usedTrait, usedBond, usedDivination, usedLuckySeven });
+        Object.assign(st, { rollA, rollB, modifierParts: modifierParts ?? [], usedTrait, usedBond, usedDivination, usedLuckySeven, usedPlanning: !!usedPlanning });
         const isSingle = !!st.singleDie;
         if (rollA !== null) st.result = computeCheck(rollA, isSingle ? rollA : (rollB ?? rollA), st.modifierParts, ses.dl, ses.opts?.singleDie);
         const panelEl = getPanelEl(slot);

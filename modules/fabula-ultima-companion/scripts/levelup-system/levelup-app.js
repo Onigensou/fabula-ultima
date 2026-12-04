@@ -20,6 +20,8 @@ import {
   classIcon, CLASS_META_DEFAULT,
 } from "./levelup-const.js";
 import { renderDescription, keywordRowHTML, RICHTEXT_CSS } from "./levelup-richtext.js";
+import { choiceTarget } from "./levelup-choices.js";
+import { asideNeeded } from "../chimerist/mimic-grimoire.js";
 import { isAdvancementSubject } from "../advancement/advancement-subject.js";
 import {
   sfx, hoverSfx, resetHover, preloadLevelUpSfx,
@@ -1290,16 +1292,18 @@ const LevelUpApp = {
 
     const learnedRows = (owned ?? []).map((h) => {
       const staged = proj.unlearns.some((p) => p.skillKey === h.key);
+      // a repeatable Heroic (Chimeric Mastery) shows its takes; unlearning gives back the last one
+      const takes = (h.takes ?? 1) > 1 ? ` ×${h.takes}` : "";
       return this._row({
-        uuid: h.uuid, img: h.img, name: h.name, tag: h.from, cls: staged ? "miss" : "have",
+        uuid: h.uuid, img: h.img, name: `${h.name}${takes}`, tag: h.from, cls: staged ? "miss" : "have",
         detail: {
           name: h.name, img: h.img, cost: h.cost,
-          meta: staged ? "Unlearning" : "Learned",
+          meta: staged ? ((h.takes ?? 1) > 1 ? "Unlearning one take" : "Unlearning") : `Learned${takes}`,
           description: h.description,
         },
         right: this._resetMode && !this._creation
           ? this._unlearnBtn(s, h, staged, proj)
-          : `<span class="lu-learned">Learned</span>`,
+          : `${this._choiceOwedBtn(h)}<span class="lu-learned">Learned</span>`,
       });
     }).join("");
 
@@ -1354,12 +1358,13 @@ const LevelUpApp = {
       const staged = this._pending.some((p) => p.op === "heroic" && p.skillUuid === h.skill.uuid);
       // Taking a Heroic is an increase, so Reset mode has nothing to offer here.
       const canTake = s.gate.open && !this._resetMode && h.met && (slotsLeft > 0 || staged);
+      const again = h.retake ? ` (take ${(h.heldLevel ?? 1) + 1})` : "";
       return this._row({
-        uuid: h.skill.uuid, img: h.skill.img, name: h.skill.name, tag: from,
+        uuid: h.skill.uuid, img: h.skill.img, name: `${h.skill.name}${again}`, tag: from,
         cls: staged ? "have" : h.met ? "" : "miss",
         detail: {
           name: h.skill.name, img: h.skill.img, cost: h.skill.cost,
-          meta: staged ? "staged" : h.met ? "Available" : "Not yet available",
+          meta: staged ? "staged" : h.met ? (h.retake ? "Available again" : "Available") : "Not yet available",
           description: h.skill.description,
           note: req,   // the unmet-requirement lines belong with the full text
         },
@@ -1677,6 +1682,8 @@ const LevelUpApp = {
       if (this._openChoicePicker(act, btn.dataset.key, btn.dataset.uuid)) return;
 
       this._pending.push({ op: act, classKey: btn.dataset.key, skillUuid: btn.dataset.uuid });
+      // Spell Mimic down a level with a full book: the player picks the spells to put aside (user 12-03)
+      if (act === "refund" && this._openAsidePicker(this._pending.length - 1, { fresh: true })) return;
       return this.render();
     }
 
@@ -1685,7 +1692,20 @@ const LevelUpApp = {
       const f = this._facet;
       if (!f) return;
       const u = btn.dataset.uuid;
+      if (f.mode === "aside") {
+        // slots, not spells: an Ultimate spell takes two. Re-click deselects; full = the oldest pick drops out.
+        const at = f.selected.indexOf(u);
+        if (at >= 0) f.selected.splice(at, 1);
+        else {
+          f.selected.push(u);
+          while (f.selected.length > 1 && this._asideSlots(f, f.selected.slice(1)) >= f.need) f.selected.shift();
+        }
+        if (this._asideSlots(f, f.selected) >= f.need) f.stage = "confirm";
+        return this.render();
+      }
       const at = f.selected.indexOf(u);
+      // one list only (Extra Spells): a spell from another list starts the choice over
+      if (at < 0 && f.sameList) { const list = f.pool.find((p) => p.uuid === u)?.list; if (f.selected.some((s) => f.pool.find((p) => p.uuid === s)?.list !== list)) f.selected = []; }
       if (at >= 0) f.selected.splice(at, 1);           // re-click deselects
       else if (f.selected.length < f.need) f.selected.push(u);
       else { f.selected.shift(); f.selected.push(u); } // full: oldest drops out
@@ -1700,6 +1720,13 @@ const LevelUpApp = {
       this._facet.stage = "pick";
       return this.render();
     }
+    if (act === "facetcancel" && this._facet?.mode === "aside") {
+      // No answer, no level change: the refund or unlearn that asked is taken back off the batch.
+      const f = this._facet;
+      this._facet = null;
+      if (f.fresh && f.editIndex >= 0) this._pending.splice(f.editIndex, 1);
+      return this.render();
+    }
     if (act === "facetcancel") {
       // A Facet grant cannot be left unresolved: either the player chooses, or
       // the level is not taken at all. Half-taking it — a level with the grant
@@ -1712,14 +1739,22 @@ const LevelUpApp = {
     if (act === "facetok") {
       const f = this._facet;
       this._facet = null;
+      if (f?.mode === "aside") {
+        if (this._pending[f.editIndex]) this._pending[f.editIndex].asideKeys = [...f.selected];
+        return this.render();
+      }
       if (f?.mode === "choice") {
         if (f.editIndex >= 0) this._pending[f.editIndex].choiceKeys = f.selected;
+        else if (f.act === "heroic") this._pending.push({ op: "heroic", skillUuid: f.skillUuid, name: f.skillName, choiceKeys: f.selected });
         else if (f.act === "choose") this._pending.push({
           op: "choose", skillKey: f.skillKey, skillUuid: f.skillUuid, name: f.skillName, choiceKeys: f.selected,
         });
         else this._pending.push({
           op: f.act, classKey: f.classKey, skillUuid: f.skillUuid, choiceKeys: f.selected,
         });
+      } else if (f?.act === "heroic") {
+        if (f.editIndex >= 0) this._pending[f.editIndex].facetUuids = f.selected;
+        else this._pending.push({ op: "heroic", skillUuid: f.skillUuid, name: f.skillName, facetUuids: f.selected });
       } else if (f) {
         if (f.editIndex >= 0) this._pending[f.editIndex].facetUuids = f.selected;
         else this._pending.push({
@@ -1731,7 +1766,10 @@ const LevelUpApp = {
     if (act === "facetedit") {
       const idx = Number(btn.dataset.idx);
       const p = this._pending[idx];
-      if (p?.choiceKeys?.length) this._openChoicePicker(p.op, p.classKey, p.skillUuid, idx);
+      if (p?.asideKeys?.length) this._openAsidePicker(idx);
+      else if (p?.op === "heroic" && p.choiceKeys?.length) this._openChoicePicker("heroic", null, p.skillUuid, idx);
+      else if (p?.op === "heroic") this._openHeroicSpellPicker(p.skillUuid, p.name, idx);
+      else if (p?.choiceKeys?.length) this._openChoicePicker(p.op, p.classKey, p.skillUuid, idx);
       else if (p) this._openFacetPicker(p.op, p.classKey, p.skillUuid, idx);
       return;
     }
@@ -1745,6 +1783,10 @@ const LevelUpApp = {
     if (act === "heroic") {
       const i = this._pending.findIndex((p) => p.op === "heroic" && p.skillUuid === btn.dataset.uuid);
       if (i >= 0) this._pending.splice(i, 1);
+      // a Heroic that teaches spells (Extra Spells) asks for them first; it is staged by the picker's Confirm
+      else if (this._openHeroicSpellPicker(btn.dataset.uuid, btn.dataset.name)) return;
+      // a Heroic that asks a choice with each take (Chimeric Mastery: two Species)
+      else if (this._openChoicePicker("heroic", null, btn.dataset.uuid)) return;
       else this._pending.push({ op: "heroic", skillUuid: btn.dataset.uuid, name: btn.dataset.name });
       return this.render();
     }
@@ -1753,7 +1795,10 @@ const LevelUpApp = {
       sfx("stageDown");
       const i = this._pending.findIndex((p) => p.op === "unlearn" && p.skillKey === btn.dataset.key);
       if (i >= 0) this._pending.splice(i, 1);
-      else this._pending.push({ op: "unlearn", skillKey: btn.dataset.key, name: btn.dataset.name });
+      else {
+        this._pending.push({ op: "unlearn", skillKey: btn.dataset.key, name: btn.dataset.name });
+        if (this._openAsidePicker(this._pending.length - 1, { fresh: true })) return;
+      }
       return this.render();
     }
 
@@ -1818,11 +1863,11 @@ const LevelUpApp = {
         const p = ordered[i];
         let res;
         if (p.op === "unlearn") {
-          res = await A.unlearnHeroic({ actorUuid: this._actorUuid, skillKey: p.skillKey });
+          res = await A.unlearnHeroic({ actorUuid: this._actorUuid, skillKey: p.skillKey, ...(p.asideKeys?.length ? { asideKeys: p.asideKeys } : {}) });
         } else if (p.op === "refund") {
           res = await A.refundPoint({
             actorUuid: this._actorUuid, classKey: p.classKey, skillUuid: p.skillUuid,
-            facetUuids: p.facetUuids, choiceKeys: p.choiceKeys,
+            facetUuids: p.facetUuids, choiceKeys: p.choiceKeys, ...(p.asideKeys?.length ? { asideKeys: p.asideKeys } : {}),
           });
           if (res?.ok) lost.push(p.skillUuid);
         } else if (p.op === "spend") {
@@ -1837,7 +1882,9 @@ const LevelUpApp = {
           res = await A.chooseOptions({ actorUuid: this._actorUuid, skillKey: p.skillKey, choiceKeys: p.choiceKeys });
           if (res?.ok) gained.push(p.skillUuid);
         } else {
-          res = await A.pickHeroic({ actorUuid: this._actorUuid, skillUuid: p.skillUuid });
+          res = await A.pickHeroic({ actorUuid: this._actorUuid, skillUuid: p.skillUuid,
+            ...(p.facetUuids?.length ? { facetUuids: p.facetUuids } : {}),
+            ...(p.choiceKeys?.length ? { choiceKeys: p.choiceKeys } : {}) });
         }
 
         if (!res?.ok) {
@@ -1890,6 +1937,33 @@ const LevelUpApp = {
    * `editIndex` points at an entry in `_pending` whose choice is being revised;
    * otherwise the picker stages a NEW operation on confirm.
    */
+  /**
+   * Extra Spells (LEVELUP.HEROIC_SPELL_GRANTS): pick the Heroic's spells, all from ONE list, in the Facet overlay. The pool
+   * is every spell of the lists the character does not hold, named "<list> · <spell>"; picking from another list starts
+   * the choice over. Returns false for a Heroic that grants no spells (the caller stages it as before).
+   */
+  _openHeroicSpellPicker(skillUuid, name, editIndex = -1) {
+    const key = String(name ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const g = LEVELUP.HEROIC_SPELL_GRANTS?.[key];
+    if (!g) return false;
+    const s = this._readState();
+    const pool = [];
+    for (const n of g.fromClasses) {
+      const cls = s?.classes?.find((c) => c.name === n);
+      for (const f of cls?.facets ?? []) if (!f.held) pool.push({ uuid: f.uuid, name: `${cls.name} · ${f.name}`, cost: f.cost, description: f.description, img: f.img, list: cls.key });
+    }
+    if (pool.length < g.count) return false;
+    this._facet = {
+      act: "heroic", classKey: null, skillUuid, editIndex,
+      className: null, skillName: name, noun: "spell", sameList: !!g.sameClass,
+      need: g.count, pool,
+      selected: editIndex >= 0 ? [...(this._pending[editIndex].facetUuids ?? [])] : [],
+      stage: "pick",
+    };
+    this.render();
+    return true;
+  },
+
   _openFacetPicker(act, classKey, skillUuid, editIndex = -1) {
     const s = this._readState();
     const cls = s?.classes?.find((c) => c.key === classKey);
@@ -1935,6 +2009,55 @@ const LevelUpApp = {
    * choice key. Returns false when there is nothing to ask, so a plain level is
    * staged as normal.
    */
+  /** The skill key a staged refund points at (its class row's skill), or the unlearn's own key. */
+  _pendingSkillKey(p) {
+    if (p?.skillKey) return p.skillKey;
+    const s = this._readState();
+    for (const c of s?.classes ?? []) {
+      if (p?.classKey && c.key !== p.classKey) continue;
+      const hit = c.skills.find((k) => k.uuid === p?.skillUuid);
+      if (hit) return hit.key;
+    }
+    return null;
+  },
+
+  _asideSlots(f, keys) { return keys.reduce((n, k) => n + (f.pool.find((p) => p.uuid === k)?.slots ?? 1), 0); },
+
+  /**
+   * Spell Mimic: a staged refund (or a Chimeric Mastery take given back) that leaves fewer slots than the learned spells
+   * fill asks which spells go aside; they come back when there is room again (user 12-03: the player picks). Counts every
+   * Spell Mimic / Mastery change staged up to and including this one. Spells whose Species the change locks go aside on
+   * their own and are listed.
+   * @returns {boolean} the picker opened
+   */
+  _openAsidePicker(index, { fresh = false } = {}) {
+    const op = this._pending[index];
+    const key = this._pendingSkillKey(op);
+    if (key !== "spellmimic" && key !== "chimericmastery") return false;
+    const actor = fromUuidSync?.(this._actorUuid);
+    if (!actor) return false;
+    const upTo = this._pending.slice(0, index + 1);
+    const mimicRefunds = upTo.filter((p) => p.op === "refund" && this._pendingSkillKey(p) === "spellmimic").length;
+    const masteryUnlearns = upTo.filter((p) => p.op === "unlearn" && p.skillKey === "chimericmastery").length;
+    let need = null;
+    try { need = asideNeeded(actor, { mimicRefunds, masteryUnlearns }); } catch (e) { console.warn(LEVELUP.TAG, "aside check threw", e); }
+    if (!need) return false;
+    const earlier = upTo.slice(0, -1).flatMap((p) => p.asideKeys ?? []);
+    const keep = (op.asideKeys?.length ? op.asideKeys : earlier).filter((k) => need.pool.some((p) => p.key === k));
+    this._facet = {
+      mode: "aside", act: op.op, editIndex: index, fresh,
+      skillName: key === "spellmimic" ? "Spell Mimic" : "Chimeric Mastery", noun: "spell",
+      need: need.over, cap: need.cap, locked: need.locked,
+      pool: need.pool.map((p) => ({ uuid: p.key, name: p.name, img: p.img, slots: p.slots,
+        cost: [p.tier, p.slots > 1 ? `${p.slots} slots` : ""].filter(Boolean).join(" · "),
+        description: p.creature ? `Learned from ${p.creature}.` : "" })),
+      selected: keep,
+      stage: "pick",
+    };
+    this.render();
+    return true;
+  },
+
   _openChoicePicker(act, classKey, skillUuid, editIndex = -1) {
     const s = this._readState();
     let cls = null, sk = null;
@@ -1942,6 +2065,15 @@ const LevelUpApp = {
       if (classKey && c.key !== classKey) continue;
       const hit = c.skills.find((k) => k.uuid === skillUuid);
       if (hit) { cls = c; sk = hit; break; }
+    }
+    // Heroics (Chimeric Mastery's Species): a take ("heroic", from the offer) or a held one's catch-up ("choose")
+    if (!sk && act === "heroic") {
+      const o = (s?.heroic?.available ?? []).find((h) => h.skill.uuid === skillUuid);
+      if (o) { cls = { key: null, name: "" }; sk = { key: o.skill.key, name: o.skill.name, level: o.heldLevel ?? 0, choice: o.choice }; }
+    }
+    if (!sk && act === "choose") {
+      const h = (s?.heroic?.owned ?? []).find((x) => x.uuid === skillUuid);
+      if (h) { cls = { key: null, name: h.from }; sk = { key: h.key, name: h.name, level: h.level, choice: h.choice }; }
     }
     const ch = sk?.choice;
     if (!cls || !ch) return false;
@@ -1958,11 +2090,11 @@ const LevelUpApp = {
     let pool, need;
     if (act === "refund") {
       pool = heldNow;
-      need = Math.max(0, heldNow.length - Math.max(0, levelNow - 1) * ch.perLevel);
+      need = Math.max(0, heldNow.length - choiceTarget(ch, levelNow - 1));
     } else {
       pool = ch.options.filter((o) => !heldNow.includes(o));
-      const reach = act === "spend" ? levelNow + 1 : levelNow;   // "choose" settles what is owed now
-      need = Math.max(0, reach * ch.perLevel - heldNow.length);
+      const reach = act === "spend" || act === "heroic" ? levelNow + 1 : levelNow;   // "choose" settles what is owed now
+      need = Math.max(0, choiceTarget(ch, reach) - heldNow.length);
     }
     need = Math.min(need, pool.length);
     if (!need) return false;
@@ -2344,9 +2476,57 @@ const LevelUpApp = {
     return "facet";
   },
 
+  _asideOverlay(f) {
+    const chosen = f.selected.map((u) => f.pool.find((p) => p.uuid === u)).filter(Boolean);
+    const lockedNote = f.locked?.length
+      ? `<p class="lu-lore">Also put aside, their Species is no longer unlocked: ${f.locked.map((l) => `<b>${esc(l.name)}</b>`).join(", ")}.</p>` : "";
+    const row = (p, on, btn) => {
+      const head = `<span class="lu-fhead">${p.img ? `<img src="${esc(p.img)}" alt="">` : ""}
+          <b>${on && btn ? "✓ " : ""}${esc(p.name)}</b>${p.cost ? ` <span class="lu-tag">${esc(p.cost)}</span>` : ""}</span>
+        ${describe(p.description, { clamp: false })}`;
+      return btn
+        ? `<button class="lu-fbtn ${on ? "is-on" : ""}" data-act="facettoggle" data-uuid="${esc(p.uuid)}">${head}</button>`
+        : `<div class="lu-fbtn is-on" style="cursor:default">${head}</div>`;
+    };
+    if (f.stage === "confirm") {
+      return `<div class="lu-facet"><div class="lu-panel lu-facetpanel lu-confirmpanel">
+        <div class="lu-head"><div>
+          <div class="lu-name">Confirm what you put aside</div>
+          <div class="lu-sub">${esc(f.skillName)} · your spell book holds ${f.cap} after this</div></div></div>
+        <div class="lu-main">
+          <p class="lu-lore">${chosen.length === 1 ? "This spell is" : "These spells are"} put aside. ${chosen.length === 1 ? "It comes" : "They come"} back when you have room again.</p>
+          ${chosen.map((c) => row(c, true, false)).join("")}
+          ${lockedNote}
+        </div>
+        <div class="lu-foot">
+          <span class="lu-foottext">Nothing is written until you Confirm the whole batch.</span>
+          <button class="lu-cta ghost" data-act="facetback">Back</button>
+          <button class="lu-cta go" data-act="facetok">Confirm</button>
+        </div>
+      </div></div>`;
+    }
+    const have = this._asideSlots(f, f.selected), left = Math.max(0, f.need - have);
+    return `<div class="lu-facet"><div class="lu-panel lu-facetpanel">
+      <div class="lu-head"><div>
+        <div class="lu-name">${esc(f.skillName)}</div>
+        <div class="lu-sub">Your spell book holds ${f.cap} after this. Choose ${f.need} ${f.need === 1 ? "slot" : "slots"} to put aside — ${left > 0 ? `${left} to go` : "ready"}</div></div>
+        <button class="lu-x" data-act="facetcancel" title="Back to the skill tree">×</button>
+      </div>
+      <div class="lu-main">
+        ${lockedNote}
+        ${f.pool.map((p) => row(p, f.selected.includes(p.uuid), true)).join("")}
+      </div>
+      <div class="lu-foot">
+        <span class="lu-foottext">${have} of ${f.need} chosen</span>
+        <button class="lu-cta ghost" data-act="facetcancel">${f.fresh ? "Cancel" : "Keep as is"}</button>
+      </div>
+    </div></div>`;
+  },
+
   _facetOverlay() {
     const f = this._facet;
     if (!f) return "";
+    if (f.mode === "aside") return this._asideOverlay(f);
     const noun = f.noun ?? this._facetNoun(f.className);
     // "species" is its own plural.
     const plural = (n) => (f.noun ? noun : `${noun}${n === 1 ? "" : "s"}`);

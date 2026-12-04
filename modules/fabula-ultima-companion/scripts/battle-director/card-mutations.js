@@ -1170,7 +1170,7 @@ async function applySetCheckDieMutation(ctx, cand, row) {
   const oldFace = which === "A" ? (Number(roll.rA) || 0) : (Number(roll.rB) || 0);
   const rA = which === "A" ? value : (Number(roll.rA) || 0);
   const rB = which === "B" ? value : (Number(roll.rB) || 0);
-  const derived = deriveCheck({ rA, rB, props, fumbleThreshold, checkBonus: Number(roll.checkBonus) || 0 });
+  const derived = deriveCheck({ rA, rB, props, fumbleThreshold, checkBonus: Number(roll.checkBonus) || 0, anyDoubles: roll.anyDoubles === true });
   const newRoll = { ...roll, ...derived, opportunities: derived.isCrit && !derived.isFumble };
 
   const newTotal = Number(newRoll.total ?? 0);

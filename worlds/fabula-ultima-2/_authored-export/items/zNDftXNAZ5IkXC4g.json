@@ -24,12 +24,42 @@
   "system": {
     "container": null,
     "props": {
+      "animation_damage_timing_options": "resolve",
       "check_bonus": "0",
       "class": "Symbolist",
-      "cost": "30 MP",
+      "cost": "5 x T MP",
       "damage_bonus": "0",
       "description": "<p>You may use an action and spend up to <strong>30 Mind Points</strong> to choose one creature you can see for every <strong>5 MP</strong> spent this way. Each creature chosen this way recovers from all status effects and is no longer affected by any spells with a <strong>duration</strong> of “Scene” that were affecting them.</p>\n",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "cs_fx, cs_status, cs_spells",
+          "effect_kind": "chain",
+          "effect_label": "cs"
+        },
+        "1": {
+          "$deleted": false,
+          "action_ref": "Item.SymbolistFx00001#clean",
+          "effect_kind": "play_animation",
+          "effect_label": "cs_fx",
+          "target_ref": "action_targets"
+        },
+        "2": {
+          "$deleted": false,
+          "count": "all",
+          "effect_kind": "remove_tagged_ae",
+          "effect_label": "cs_status",
+          "filter_tag": "debuff",
+          "target_ref": "action_targets"
+        },
+        "3": {
+          "$deleted": false,
+          "effect_kind": "remove_scene_spells",
+          "effect_label": "cs_spells",
+          "target_ref": "action_targets"
+        }
+      },
       "heroic_requirement": "you must have mastered the Symbolist Class",
       "isCheck": false,
       "isFacet": false,
@@ -38,12 +68,13 @@
       "level": "1",
       "max_level": "1",
       "name": "Clean Slate",
+      "on_activate_effect_ref": "cs",
       "optional_params": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
       "skill_range": "Any",
-      "skill_target": "Special",
+      "skill_target": "Up to six creatures",
       "skill_type": "Active",
       "type_damage": "",
       "use_optional_params": false

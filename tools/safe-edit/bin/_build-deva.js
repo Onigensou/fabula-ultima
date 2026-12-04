@@ -228,8 +228,9 @@ run(async ({ changes }) => {
     ae(D, "DvAeStrikeOpen01", "Strike Opener", MARK("deva_offense")),
     ae(D, "DvAeMagicOpen001", "Magic Opener", MARK("deva_offense")),
     ae(D, "DvAeEnlReady0001", "Enlightenment Ready", MARK("deva_offense")),
-    ae(D, "DvAeStrikeStack1", "Strike Stack", { tags: ["deva_stack"], blurb: "Attacks aimed at her Defense." }),
-    ae(D, "DvAeMagicStack01", "Magic Stack", { tags: ["deva_stack"], blurb: "Attacks aimed at her Magic Defense." }),
+    // Icons 2026-12-04 (_deva-stack-icons-1204.js): Strike → Holy sun (toward Fury/Light), Magic → Dark vortex (toward Focus/Dark).
+    ae(D, "DvAeStrikeStack1", "Strike Stack", { tags: ["deva_stack"], blurb: "Attacks aimed at her Defense.", icon: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Holy.png" }),
+    ae(D, "DvAeMagicStack01", "Magic Stack", { tags: ["deva_stack"], blurb: "Attacks aimed at her Magic Defense.", icon: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Dark.png" }),
     ae(D, "DvAeLastStrike01", "Last Form Strike", MARK("deva_memory")),
     ae(D, "DvAeLastMaya0001", "Last Stance Maya", MARK("deva_memory")),
   ];

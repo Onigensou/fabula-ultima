@@ -26,7 +26,7 @@ import { requestTargeting } from "./target-picker.js";
 // and the pick must come from one place.
 import { surveyActionTargets, restoresHp } from "./target-survey.js";
 import { postActionCard, BattlefieldActionCard, composeActionCardRenderPayload, ownerUserIdForActor } from "./action-card.js";
-import { pickWeaponMode, WeaponModePicker } from "./weapon-mode-picker.js";
+import { pickWeaponMode, pickSwingRanges, applySwingRanges, WeaponModePicker } from "./weapon-mode-picker.js";
 import { pickAttributePair, AttributePairPicker } from "./attribute-pair-picker.js";
 import { runDirectorInit } from "./director-init.js";
 import { destroyDirectorHud, publishTurnStatus } from "./director-player-hud.js";
@@ -48,7 +48,14 @@ import { ListPicker } from "./list-picker.js";
 import { composeAction, makeCancelToken } from "./compose-action.js";
 import { getInvokeCapability } from "./invoke/invoke-core.js";
 import { buildPseudoWeaponFromNpcAttack } from "./actor-shape.js";
+import { arWeaponType, actionWeaponCategoryOf } from "./action-weapon-category.js";
 import { isCarrierAttackSkill, buildCarrierAttackWeapon, rewriteCarrierAttackBundle } from "./carrier-attack.js";
+import {
+  castFired, castFizzled, castGoesOff, castTimeOf, cannotStartCast, closeCastTurn, endAllCasts, payCastsAtRoundEnd, releaseAllowed,
+  resolveCastStart, tickCastsAtTurnStart,
+} from "./cast-x.js";
+import { gaugeGoesOff, gaugeReleaseAllowed, gaugeReleaseDone } from "./gauge.js";
+import { retarget as retargetCast } from "./cast-x-rules.js";
 import { parseSkillCost, resolveCost, checkAffordable, debitCost, affordableTargetCount, mpCapTargetCount, computeEffectiveCost, mergeCostOverrides, formatCostMap } from "./skill-cost.js";
 // COMPUTE-side damage/accuracy helpers (resolveAccuracyParts, resolveOutgoingDamageParts,
 // isCriticalHit, applyCritDamage, resolveIncomingReduction, buildDamageBonusParts,
@@ -84,7 +91,7 @@ import { pushFrame, popFrame, peekTop, topIsFreeAction, topIsSrwDetour, topIsRes
 // Grappled (Advanced Debuff) — turn-start break-free helpers.
 import { isGrappled, breakFree } from "./grappled.js";
 import { recoveryStatusesOn, runRecoveryChecks } from "./status-recovery.js";
-import { escapeDlFacing } from "./snapshot.js";
+import { escapeDlFacing, actionMpSurchargeFor } from "./snapshot.js";
 import { targetsFilteredToNothing, shouldForfeitFreeAction } from "./free-action-lock-gate.js";
 // Boss "Super Armor" — Domination State / Ultima actions (Domination /
 // Escape / Recovery). See [[domination.js]].
@@ -123,11 +130,12 @@ import { computeActionProfile, projectProfileToActionResult, resolveChosenChainR
 import { classifyActionIntent, resolveActionTags, INVENTORY_ACTION_TAG } from "./skill-intent.js";
 import { isAutopilotEnabled, isAiControlledDeclarer, isAiControlledCombatant, autopilotPickCombatant, autopilotDecideAction } from "./enemy-autopilot.js";
 import { isSummonAutopilotEnabled, isAutomatedSummon, isAutomatedSummonTurn, summonVetoMs, isGuestActor } from "./summon-autopilot.js";
-import { isBattlefieldObject } from "./battlefield-object.js";
+import { isBattlefieldObject, isFieldObject } from "./battlefield-object.js";
 import { countsForSideWipe } from "./battle-end/outcome-inference.js";
 import { holdsKnockoutRevive } from "./knockout-revive.js";
 import { holdsStaysDown } from "./stays-down.js";
 import { resolveAnimationSpec, playDirectorAnimation, prestageAnimation } from "./director-animation.js";
+import { noteTakeover } from "./attack-takeover.js";
 import { chainSpecFor, drawChainTargets, pinProvokerStrike, narrowToTargets, buildChainPlan, chainTargetOf, chainHitsView, chainMissesOf, chainCombinedLine, chainCombinedMissOf } from "./chain-plan.js";
 import { provokePinKind, targetsAtRandom } from "./provoke-bypass.js";
 import { volleyShotContext } from "./chain-strikes.js";
@@ -135,7 +143,7 @@ import { computeDrawnChainPreview, extendChainPreview, isDrawnChainPreviewSpec }
 import { wasPresented, presentChainWithoutAnimation } from "./chain-presenter.js";
 import { beginHitCounter, endHitCounter } from "./hit-counter.js";
 import { emitBattlerPose, emitFollowUpsPending } from "./battler-pose.js";
-import { openFollowUpCollector, closeFollowUpCollector, flushPendingFollowUpsFor, runCollectedFollowUps } from "./deferred-followups.js";
+import { openFollowUpCollector, closeFollowUpCollector, flushPendingFollowUpsFor, runCollectedFollowUps, resolveLastOrder } from "./deferred-followups.js";
 import { actionPose } from "./battler-pose-rules.js";
 import { witnessNpcAbility, witnessFiredCandidate, witnessAffinityHits } from "./encyclopedia-witness.js";
 import { SimMode } from "./sim/sim-mode.js";
@@ -479,15 +487,42 @@ async function resolveAction(director, ar, opts = {}) {
     // NATIVE-cost spells (top-level `cost` prop → costSerialized); in-chain
     // consume_resource costs are discounted separately in skill-effects.
     const costMap = new Map(Object.entries(computeEffectiveCost(ar.costSerialized, ar.costOverride)));
+    // The action tax (Predictable!, Iron Forest: AE action_mp_surcharge): extra MP on this type of action, also on the
+    // normally free Attack and Guard. A bearer who cannot pay was steered away from it (getBlockedActionLabels).
+    try {
+      const tax = actionMpSurchargeFor(casterActor, ar.kind, ar.skillType ?? skill?.system?.props?.skill_type ?? "");
+      if (tax > 0) { costMap.set("mp", (Number(costMap.get("mp")) || 0) + tax); log(`Skill resolve: action tax +${tax} MP on ${ar.kind}`); }
+    } catch (e) { warn("Skill resolve: action tax read threw", e); }
     // Item CREATION always costs at least 1 IP — no discount (adjust_cost / Maid Cap /
     // Deep Pockets) may drop a real IP cost below 1. Parity with buildReducedIpCost's
     // own floor, applied here so the RESOLVE debit honors it too.
     if (ar.itemSelection?.mode === "create" && costMap.has("ip") && (Number(ar.costSerialized?.ip) || 0) > 0) {
       costMap.set("ip", Math.max(1, Number(costMap.get("ip")) || 0));
     }
+    if ((Number(costMap.get("ip")) || 0) > 0) {
+      const { payWithCreation } = await import("./symbols.js");
+      if (await payWithCreation(casterActor, Number(costMap.get("ip")))) costMap.delete("ip");
+    }
     // Snapshot AFTER the IP floor — this is the real figure §3b reconciles to.
     _debitedCost = Object.fromEntries(costMap);
-    if (costMap.size > 0) {
+    // Cast X: the cost was paid when the Cast was declared. Only what a reaction
+    // added (or took off) since then is settled here.
+    if (ar.castRelease) {
+      const owed = {};
+      for (const res of new Set([...costMap.keys(), ...Object.keys(ar.castRelease.paid ?? {})])) {
+        const d = (Number(costMap.get(res)) || 0) - (Number(ar.castRelease.paid?.[res]) || 0);
+        if (d !== 0) owed[res] = d;
+      }
+      if (Object.keys(owed).length) {
+        try {
+          const { settleCostDelta } = await import("./skill-cost.js");
+          const st = await settleCostDelta(casterActor, owed);
+          for (const [resource, amount] of Object.entries(st?.settled ?? {})) {
+            if (Number(amount) > 0) playResourceSpendVfx({ tokenUuid: ar.attacker?.tokenUuid, resource, amount: Number(amount) });
+          }
+        } catch (e) { warn("Skill resolve: Cast cost settlement threw", e); }
+      }
+    } else if (costMap.size > 0) {
       try {
         const debitRes = await debitCost(casterActor, costMap);
         // Spend float over the caster's token, one per resource actually
@@ -726,6 +761,13 @@ async function resolveAction(director, ar, opts = {}) {
       _chainAborted = true;
     }
   } catch (e) { warn("Skill resolve: fireActivationEffect threw", e); }
+  // A play_animation row in the chain (Volcano, Comet, Disarming Rhetoric) returns at its damage gate and parks the
+  // rest of the show on ctx.pendingAnimations; wait for it here, as the FSM path waits for director.ctx.animationEnd,
+  // so the turn does not move on under the animation's tail. Each end promise carries the 35 s failsafe.
+  if (Array.isArray(ctx.pendingAnimations) && ctx.pendingAnimations.length) {
+    const ends = ctx.pendingAnimations.splice(0);
+    try { await Promise.allSettled(ends); } catch (_) { /* settled */ }
+  }
 
   // 3b. Cost settlement — the seam that lets `adjust_cost` mean the same thing
   //     in a resolve-time chain as it does on a reaction.
@@ -841,7 +883,8 @@ async function resolveAction(director, ar, opts = {}) {
   const chainShown = ar.chainPlan ?? null;
   const chainSingle = chainShown?.single ? chainShown : null;
   const chainPlan = chainShown && !chainShown.single ? chainShown : null;
-  const hits = chainPlan ? chainHitsView(chainPlan, ar.perTargetResults ?? []) : (ar.perTargetResults ?? []);
+  const hits = resolveLastOrder(chainPlan ? chainHitsView(chainPlan, ar.perTargetResults ?? []) : (ar.perTargetResults ?? []),
+    (r) => { try { return fromUuidSync(r?.actorUuid); } catch { return null; } });
   // ── Card-normalized "is this a damaging attack?" — decided ONCE, never
   // re-derived from a weapon item at apply time. The Action Card is the
   // source of truth post-creation: an action is an Attack if its action
@@ -911,7 +954,7 @@ async function resolveAction(director, ar, opts = {}) {
               targetName: r.name,
               element: ar.damageType ?? ar.damage?.element ?? "elementless",
               accuracy: ar.roll?.total ?? null,
-              weaponType: ar.weapon?.weaponType ?? null,
+              weaponType: arWeaponType(ar),
               range: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
               sourceType: isAttackAction ? "Attack" : (view.kind ?? "Skill"),
               chain: chainLogOf(chainPlan, ct),
@@ -932,7 +975,7 @@ async function resolveAction(director, ar, opts = {}) {
           targetName: r.name,
           element: ar.damageType ?? "elementless",
           accuracy: ar.roll?.total ?? null,
-          weaponType: ar.weapon?.weaponType ?? null,
+          weaponType: arWeaponType(ar),
           range: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
           sourceType: isAttackAction ? "Attack" : (view.kind ?? "Skill"),
           ...(chainSingle ? { chain: chainLogOf(chainSingle, chainTargetOf(chainSingle, r.tokenUuid)) } : {}),
@@ -1024,7 +1067,7 @@ async function resolveAction(director, ar, opts = {}) {
           logContext: {
             attackerName: casterActor.name,
             element: ar.damageType ?? "elementless",
-            weaponType: ar.weapon?.weaponType ?? null,
+            weaponType: arWeaponType(ar),
             range: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
             accuracy: ar.roll?.total ?? null,
             isCrit: ct ? ct.crits > 0 : !!ar.roll?.isCrit,
@@ -1143,7 +1186,7 @@ async function resolveAction(director, ar, opts = {}) {
 
             originLabel: ar.skillName ?? skill?.name ?? null,  // the attack/skill that dealt it
             originUuid: skill?.uuid ?? null,
-            weaponType: ar.weapon?.weaponType ?? null,
+            weaponType: arWeaponType(ar),
             weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
             actionKind: view?.kind ?? null,
             actionIntent: ar.actionIntent ?? null,
@@ -1277,6 +1320,8 @@ async function resolveAction(director, ar, opts = {}) {
     // actionKind already carried on the pre-resolve creature_targeted_by_action
     // payload. Item-use reactions read this off creature_completes_item (§8b).
     actionKind: ar.kind ?? null,
+    // A weaponless action's declared weapon family (USED_WEAPON_CATEGORY_IS_<X>).
+    actionWeaponCategory: ar.actionWeaponCategory ?? null,
     // The consumable an Item action used (the carrier, not its linked skill) and
     // its name — the carrier may already be used up when a post-resolve reaction
     // reads this, so free_action's `trigger_item` falls back to the world item by
@@ -1558,11 +1603,12 @@ async function resolveAction(director, ar, opts = {}) {
             // Acting skill/weapon name for `reaction_source_skill` self-scoping.
             sourceSkillName: ar.skillName ?? ar.weapon?.name ?? null,
             weaponUuid: ar.weapon?.uuid ?? null,
+            actionWeaponCategory: ar.actionWeaponCategory ?? null,
             // Melee/ranged/arcane class of the acting weapon — drives the
             // ATTACK_IS_RANGED / ATTACK_IS_MELEE formula gates (Warning Shot,
             // ranged-only on-hit reactions). Mirrors the field on the
             // pre-resolve creature_will_deal_damage payload.
-            weaponType: ar.weapon?.weaponType ?? null,
+            weaponType: arWeaponType(ar),
             weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
             sourceActorUuid: ar.attackerActorRef,
             sourceTokenUuid: ar.attacker?.tokenUuid ?? null,
@@ -1610,6 +1656,11 @@ async function resolveAction(director, ar, opts = {}) {
           sourceTokenUuid: ar.attacker?.tokenUuid ?? null,
           actionIntent: ar.actionIntent,
           weaponUuid: ar.weapon?.uuid ?? null,
+          actionWeaponCategory: ar.actionWeaponCategory ?? null,
+          // Every weapon this attack swings and the swings still to come — read by
+          // CARRIER_WEAPON_ATTACK_DONE ("after attacking": once, after the last swing).
+          attackWeaponUuids: (director.ctx?.weaponsUsed ?? [ar.weapon]).map((w) => w?.uuid).filter(Boolean),
+          attackPassesLeft: (director.ctx?.pendingPasses ?? []).length,
           // Acting skill/weapon name for `reaction_source_skill` self-scoping.
           sourceSkillName: ar.skillName ?? ar.weapon?.name ?? null,
         },
@@ -1691,6 +1742,17 @@ async function resolveAction(director, ar, opts = {}) {
     });
   }
 
+  // Symbol of Revenge: a creature in Crisis that hits a bearer recovers 5 HP and 5 MP. The bearers were noted before the action.
+  // Arcane Mark: the next offensive spell spends it, whoever it was aimed at.
+  try { await (await import("./symbols.js")).spendArcaneMark(ar, casterActor); } catch (e) { warn("Arcane Mark: spending it threw", e); }
+  // Magic Lesson: casting the taught spell uses one of its castings.
+  if (ar.skillUuid && casterActor) {
+    try { await (await import("../camp-system/camp-buffs.js")).spendLesson(casterActor, ar.skillUuid); } catch (e) { warn("Magic Lesson: spending it threw", e); }
+  }
+  if (Array.isArray(director.ctx?.symbolRevenge) && director.ctx.symbolRevenge.length && Array.isArray(hits)) {
+    try { await (await import("./symbols.js")).fireRevenge({ director, ar, casterActor, hits, bearers: director.ctx.symbolRevenge }); }
+    catch (e) { warn("Symbol of Revenge threw", e); }
+  }
   // 7c-bis. Defender-side `creature_hit_by_action`. Declared in the reaction
   //     registry but never emitted by the Battle Director — only by the legacy
   //     Action Pipeline macro — so every authored row on it was dead in BD
@@ -1773,7 +1835,8 @@ async function resolveAction(director, ar, opts = {}) {
           // "ATTACK_IS_MELEE == 1" gate read 0 and the row was permanently
           // unavailable. Mirrors the fields §7d threads for Fancy Footwork.
           weaponUuid:        ar.weapon?.uuid ?? null,
-          weaponType:        ar.weapon?.weaponType ?? null,
+          actionWeaponCategory: ar.actionWeaponCategory ?? null,
+          weaponType:        arWeaponType(ar),
           weaponRange:       _hbWeaponRange,
           isMelee:           _hbIsMelee,
           isRanged:          _hbIsRanged,
@@ -1869,7 +1932,8 @@ async function resolveAction(director, ar, opts = {}) {
           actionSkillType:   payloadForPassives.actionSkillType ?? null,
           sourceSkillName:   skill?.name ?? ar.skillName ?? ar.weapon?.name ?? null,
           weaponUuid:        ar.weapon?.uuid ?? null,
-          weaponType:        ar.weapon?.weaponType ?? null,
+          actionWeaponCategory: ar.actionWeaponCategory ?? null,
+          weaponType:        arWeaponType(ar),
           weaponRange,
           isMelee,
           isRanged,
@@ -1924,7 +1988,8 @@ async function resolveAction(director, ar, opts = {}) {
           actionCanMiss:     !!ar.canMiss,
           sourceSkillName:   skill?.name ?? ar.skillName ?? ar.weapon?.name ?? null,
           weaponUuid:        ar.weapon?.uuid ?? null,
-          weaponType:        ar.weapon?.weaponType ?? null,
+          actionWeaponCategory: ar.actionWeaponCategory ?? null,
+          weaponType:        arWeaponType(ar),
           weaponRange,
           isMelee,
           isRanged,
@@ -1988,7 +2053,7 @@ async function resolveAction(director, ar, opts = {}) {
         targetName: "—",
         element: ar.damageType ?? "elementless",
         accuracy: ar.roll?.total ?? null,
-        weaponType: ar.weapon?.weaponType ?? null,
+        weaponType: arWeaponType(ar),
         range: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
         sourceType: isAttackAction ? "Attack" : (view.kind ?? "Skill"),
         // NOT "Miss". The end-of-battle rank counts every party-side Miss row
@@ -2189,6 +2254,8 @@ function describeActionForRewind(ar) {
       return `${attName} swapped equipment`;
     case "DoNothing":
       return `${attName} did nothing (no action it could take)`;
+    case "CastStart":
+      return `${attName} started casting ${ar.skillName ?? "?"} (Cast ${ar.castStart?.x ?? "?"})`;
     case "Item": {
       const sel = ar.itemSelection;
       if (!sel) return `${attName} (Item, no selection)`;
@@ -3205,6 +3272,14 @@ const TurnStart = {
     const _recoveryLost = await maybeRunRecoveryChecks(director, snap);
     if (_recoveryLost) log(`TURN_START: ${snap?.name ?? "?"} cannot act (recovery check failed) — turn lost`);
 
+    // Cast X: this turn pays its share of the round to every caster. A caster
+    // taking its own turn spends it on the bar; a full one is queued and goes off
+    // in the window below, before anyone declares.
+    let _castTurn = false;
+    try { _castTurn = await tickCastsAtTurnStart(director); }
+    catch (e) { warn("TURN_START: cast tick threw", e); }
+    if (_castTurn) log(`TURN_START: ${snap?.name ?? "?"} spends the turn casting`);
+
     await cue.untilInput();
 
     // Hand off to STANDALONE_REACTION_WINDOW for turn_start. Dispatched
@@ -3213,7 +3288,7 @@ const TurnStart = {
     // turn matches. Payload carries the acting actor's uuid for those
     // filters. After standalone resolves → DECLARE.
     director.ctx.standaloneTrigger = "turn_start";
-    director.ctx.standaloneAfter   = _recoveryLost ? STATES.CLEANUP : STATES.DECLARE;
+    director.ctx.standaloneAfter   = (_recoveryLost || _castTurn) ? STATES.CLEANUP : STATES.DECLARE;
     director.ctx.standalonePayload = {
       actingActorUuid: snap?.actorUuid,
       actingTokenUuid: snap?.tokenUuid,
@@ -3306,6 +3381,9 @@ function applyComposedBundleAndAdvance(director, winnerBundle) {
 
     if (winnerBundle.command === "Attack") {
       if (winnerBundle.attackMode) director.ctx.attackMode = winnerBundle.attackMode;
+      // Melee / Ranged per swing (Rocket Punch). Always re-set: a stale list must not
+      // reach the next attack.
+      director.ctx.swingRanges = Array.isArray(winnerBundle.swingRanges) ? [...winnerBundle.swingRanges] : null;
       if (Array.isArray(winnerBundle.targetUuids)) {
         director.ctx.pickedTargetUuids = [...winnerBundle.targetUuids];
       }
@@ -3372,6 +3450,13 @@ const Declare = {
     // Consume the free-transform return-to-menu flag — we've arrived back at the
     // menu, so it must not leak into a later action's CLEANUP transition.
     director.ctx.returnToMenuAfterCleanup = false;
+
+    // A Cast that went off at the start of this turn may have felled its owner.
+    if (!topIsFreeAction(director.ctx) && director.dCombat?.current?.isDefeatedLive?.()) {
+      log(`DECLARE: ${snap.name} was defeated before acting — turn over`);
+      director.enqueue({ type: INTENTS.TIMEOUT });
+      return;
+    }
 
     let token = canvas?.tokens?.get(snap.tokenId);
     // The host is showing some other scene (a GM wandered off, or a tool swapped
@@ -4057,6 +4142,19 @@ async function resolveActionTargets(director, attackerSnap, opts = {}) {
   const sequenceRaw = String(skill?.system?.props?.target_sequence ?? "").trim();
   if (sequenceRaw) {
     const refs = sequenceRaw.split(",").map((s) => s.trim()).filter(Boolean);
+    // Cast X: a released sequence keeps the picks made when it was declared.
+    const castPicks = topIsFreeAction(director.ctx) ? freeActions.get(attackerSnap?.actorId)?.castRelease?.namedPicks : null;
+    if (castPicks) {
+      const all = director.dCombat
+        ? snapshotEligibleTargetsFromDCombat(director.dCombat, attackerSnap, { category: "any" })
+        : snapshotEligibleTargets(director.combat, attackerSnap, { category: "any" });
+      const alive = new Set(all.map((e) => e.tokenUuid));
+      const kept = {};
+      for (const [ref, uuids] of Object.entries(castPicks)) kept[ref] = (uuids ?? []).filter((u) => alive.has(u));
+      const union = [...new Set(Object.values(kept).flat())];
+      if (!refs.every((ref) => kept[ref]?.length)) return noEligibleResult(director, attackerSnap);
+      return { ok: true, cancelled: false, targets: all.filter((e) => union.includes(e.tokenUuid)), targetUuids: union, namedPicks: kept };
+    }
     let reactorToken = null;
     try { reactorToken = await fromUuid(attackerSnap.tokenUuid); } catch { /* optional */ }
     const seqCtx = {
@@ -4186,6 +4284,12 @@ async function resolveActionTargets(director, attackerSnap, opts = {}) {
   // keep the usingPreComposed shortcut.
   const isObviousTargetSet = pickerMode === "self" || pickerMode === "all";
   let result;
+  // Cast X: the targets were locked at declare. "All" reads the field as it is
+  // now; otherwise a lost target is replaced by the next legal one.
+  const castRelease = topIsFreeAction(director.ctx) ? freeActions.get(attackerSnap?.actorId)?.castRelease ?? null : null;
+  const castTargets = castRelease && !isObviousTargetSet
+    ? retargetCast({ declared: composedTargetUuids ?? [], eligible: eligibleForPicker.map((e) => e.tokenUuid).filter(Boolean), preferred: mandatoryPins })
+    : null;
   // Pre-composed by the player — they ALREADY picked + acknowledged the target
   // on their own client during compose (e.g. the self-confirm a Self spell shows
   // in compose-action's resolveTargetsForSource). Trust that pick and DON'T
@@ -4201,7 +4305,11 @@ async function resolveActionTargets(director, attackerSnap, opts = {}) {
   const _grantLock = freeActions.get(attackerSnap?.actorId)?.lockedTargetTokenUuid ?? null;
   const _lockedPreComposed = !!_grantLock && Array.isArray(composedTargetUuids)
     && composedTargetUuids.length === 1 && composedTargetUuids[0] === _grantLock;
-  if ((pickerMode !== "random" || _lockedPreComposed) && usingPreComposed
+  if (castTargets) {
+    result = { ok: true, cancelled: false, tokenUuids: castTargets };
+  } else if (castRelease && isObviousTargetSet) {
+    result = { ok: true, cancelled: false, tokenUuids: eligibleForPicker.map((e) => e.tokenUuid).filter(Boolean) };
+  } else if ((pickerMode !== "random" || _lockedPreComposed) && usingPreComposed
       && Array.isArray(composedTargetUuids) && composedTargetUuids.length) {
     result = { ok: true, cancelled: false, tokenUuids: [...composedTargetUuids] };
   } else if (isObviousTargetSet && director.ctx?._skipActionTargetConfirm) {
@@ -4568,6 +4676,18 @@ const Target = {
       // it never exercised this branch.
       const intent = classifyActionIntent(skill);
 
+      // Cast X: one bar at a time (the pickers grey these; this is the backstop).
+      const castRelease = topIsFreeAction(director.ctx) ? freeActions.get(attackerSnap.actorId)?.castRelease ?? null : null;
+      const castX = castRelease ? 0 : castTimeOf(skill.system?.props);
+      if (castX) {
+        const no = cannotStartCast(director.dCombat?.combatants?.find?.((c) => c.tokenUuid === attackerSnap.tokenUuid)?.tokenDoc?.actor ?? attackerActor, skill);
+        if (no) {
+          ui.notifications?.warn(`${skill.name}: ${no}.`);
+          director.dispatch({ type: INTENTS.TARGET_BACK });
+          return;
+        }
+      }
+
       // 2) Resolve targets via the unified resolver. All mode/category/count
       //    parsing lives in resolveActionTargets; this branch just passes
       //    the skill's raw text + actor/skill refs for formula resolution.
@@ -4601,6 +4721,22 @@ const Target = {
       // 3) Re-check affordability with the actual target count (×T tokens).
       const parsedCost = parseSkillCost(String(skill.system?.props?.cost ?? ""));
       let costMap = resolveCost(parsedCost, { actor: attackerActor, targetCount: targets.length });
+      // Symbol of Sorcery: part of the total cost itself (the MP gates below read the reduced total).
+      if (isSpellAction) {
+        const { sorceryCost } = await import("./symbols.js");
+        const full = Number(costMap.get?.("mp") ?? 0) || 0, less = sorceryCost(full, targets.map((t) => t?.tokenUuid));
+        if (less !== full) { costMap.set("mp", less); log(`Symbol of Sorcery: ${skill.name} ${full} → ${less} MP`); }
+      }
+      // Magic Symbols: a borrowed spell's total cost may not pass SL × 10 once the real targets are chosen.
+      if (isSpellAction) {
+        const { borrowedSpellCap } = await import("./symbols.js");
+        const cap = borrowedSpellCap(attackerActor, skill), total = Number(costMap.get?.("mp") ?? 0) || 0;
+        if (cap != null && total > cap) {
+          ui.notifications?.warn(`${skill.name}: ${total} MP is over the ${cap} MP limit of Magic Symbols. Choose fewer targets or a cheaper spell.`);
+          director.dispatch({ type: INTENTS.TARGET_BACK });
+          return;
+        }
+      }
       // The spell's MP cost as composed for the real target count, captured
       // BEFORE any substitution / waiver below (Vismagus pays HP instead, a
       // cost-waiver zeroes it). RAW "total MP cost" gates (Spellblade) read
@@ -4632,7 +4768,7 @@ const Target = {
       // A free_of_cost grant (Bimagus's two spells) pays nothing at RESOLVE, so it
       // must not be refused — or answered with a Vismagus HP swap — for MP it
       // never spends. The grant's own MP budget was enforced just above.
-      let gate = isFreeOfCostCast(director, attackerSnap?.actorId)
+      let gate = (castRelease || isFreeOfCostCast(director, attackerSnap?.actorId))
         ? { ok: true, missing: [] }
         : checkAffordable(attackerActor, costMap);
 
@@ -4649,7 +4785,9 @@ const Target = {
       // The substitute_cost effect stamps `payload.vismagusHpPaid` (and
       // `payload.suppressSelfGrantOf`) when it mutates the map, so
       // RESOLVE's self-heal suppression continues to work for Vismagus.
-      let vismagusHpPaid = false;
+      let vismagusHpPaid = !!castRelease?.vismagusHpPaid;
+      // A released Cast owes what it was declared for, not a fresh count.
+      if (castRelease && castRelease.costSerialized) costMap = new Map(Object.entries(castRelease.costSerialized));
       let costWaivedBy = null;
       const onlyMpMissing = !gate.ok && gate.missing.every(
         (m) => String(m.resource ?? m.label ?? "").toLowerCase() === "mp"
@@ -4774,6 +4912,39 @@ const Target = {
       let skillRangeVal = String(_skillProps.skill_range ?? "");
       if (_usesWeapon(skillRangeVal)) skillRangeVal = primaryW?.range ?? "Melee";
 
+      // 4a) Cast X: this action only DECLARES. Targets are locked and the cost is
+      //     paid now (RESOLVE); the skill itself runs when the Cast goes off, as a
+      //     normal action with the normal hooks. See cast-x.js.
+      if (castX) {
+        director.ctx.actionResult = freezeActionResult({
+          kind: "CastStart",
+          attacker: attackerSnap,
+          attackerActorRef: attackerSnap.actorUuid,
+          skillName: skill.name,
+          skillImg: skill.img,
+          skillType: String(skill.system?.props?.skill_type ?? ""),
+          descriptionHtml: String(skill.system?.props?.description ?? ""),
+          targets,
+          rawCost: displayCost,
+          castStart: {
+            x: castX,
+            command,
+            skillUuid: skill.uuid,
+            sourceItemUuid: pick.sourceItemUuid ?? null,
+            targetUuids: [...targetUuids],
+            namedPicks: skillTargeting.namedPicks ?? null,
+            element: String(skillDamageType ?? ""),
+            costSerialized: serializeCostMap(costMap),
+            freeOfCost: isFreeOfCostCast(director, attackerSnap?.actorId),
+            vismagusHpPaid,
+          },
+        });
+        director.ctx.pickedTargetUuids = targetUuids;
+        director.dispatch({ type: INTENTS.TARGET_PICKED, body: { targetTokenUuids: targetUuids } });
+        return;
+      }
+      if (castRelease) displayCost = displayCost ? `${displayCost} (paid)` : "Paid";
+
       // 4) Build actionResult. We deliberately do NOT freeze the live
       //    skill doc (circular item.parent refs blow the freeze walk);
       //    only uuids + scalar fields. RESOLVE re-fetches via fromUuid.
@@ -4800,6 +4971,10 @@ const Target = {
         weaponType: primaryW?.weaponType ?? null,
         weaponRange: primaryW?.range ?? null,
         weaponElement: primaryW?.damageType ?? null,
+        // The weapon family this weaponless skill declares (action_weapon_category:
+        // Kalina's dives = Spear). Feeds the damage profile's weaponKey, the card
+        // bullet, the log and the trigger payloads; never the animation.
+        actionWeaponCategory: actionWeaponCategoryOf(skill),
         skillTarget: skillTargetText,
         sourceItemUuid: pick.sourceItemUuid ?? null,
         descriptionHtml: String(skill.system?.props?.description ?? ""),
@@ -4813,6 +4988,10 @@ const Target = {
         // (RAW: "you instead recover no HP, the spell still works on
         // other targets").
         vismagusHpPaid,
+        // Cast X: set on the action a finished Cast releases (cost already paid).
+        castRelease,
+        // Gauge (gauge.js): set on the action a full gauge releases.
+        gaugeRelease: topIsFreeAction(director.ctx) ? freeActions.get(attackerSnap.actorId)?.gaugeRelease ?? null : null,
         // target_sequence per-ref picks ({ ref: [tokenUuid] }) — carried so
         // RESOLVE re-seeds ctx.resolvedTargets and the chain's effect rows
         // resolve their giver/receiver refs without re-prompting.
@@ -5132,6 +5311,7 @@ const Target = {
         return;
       }
       let attackMode = "main";
+      const composedMode = !!director.ctx.attackMode;
       // Pre-populated by composeAction's bundle (player- or GM-driven
       // race winner). When set, skip the weapon-mode picker — the
       // decision was already made client-side.
@@ -5139,7 +5319,7 @@ const Target = {
         attackMode = director.ctx.attackMode;
         log(`TARGET (Attack): using pre-composed attackMode=${attackMode}`);
       } else {
-        const totalRealOptions = (hasMain ? 1 : 0) + (hasOff ? 1 : 0);
+        const totalRealOptions = (hasMain ? 1 : 0) + (hasOff ? 1 : 0) + (attacker.canTripleAttack && attacker.thirdWeapon ? 1 : 0);
         const needsPicker = totalRealOptions + virtualAttacks.length + (attacker.multiAttack ? 1 : 0) > 1;
         if (needsPicker) {
           // Live actor for the range-lockout read (the snapshot carries no AEs).
@@ -5151,6 +5331,9 @@ const Target = {
             offWeapon: attacker.offWeapon,
             allowTwoWeapon: !!attacker.canTwoWeaponFight,
             twoWeaponSolo: !!attacker.twoWeaponSolo,
+            // Triple Slash: the armor-slot weapon joins as a third pass (snapshot buildWeaponBundle).
+            thirdWeapon: attacker.thirdWeapon ?? null,
+            allowTriple: !!attacker.canTripleAttack,
             multiAttack: attacker.multiAttack ?? null,
             virtualAttacks,
             // Snared / Obscure — shown as disabled, red-tagged rows rather than
@@ -5161,7 +5344,7 @@ const Target = {
             },
             // Weighted keyword rows — disabled + stamped (the gate below enforces).
             modeBlock: (value) => weightedModeBlock(value, {
-              mainWeapon: attacker.weapon, offWeapon: attacker.offWeapon,
+              mainWeapon: attacker.weapon, offWeapon: attacker.offWeapon, thirdWeapon: attacker.thirdWeapon ?? null,
               multiAttack: attacker.multiAttack ?? null, virtualAttacks,
               grant: attacker?.actorId ? (freeActions.get(attacker.actorId) ?? null) : null,
               usedKeys: director.dCombat?.weightedWeaponsUsedThisTurn?.(weightedActorKey(attacker)) ?? [],
@@ -5187,16 +5370,33 @@ const Target = {
       // attacks in any order you prefer").
       // virtual:N modes single-pass; the synthesised profile is the
       // sole weapon for that attack (Twin Shields is RAW two-handed).
-      const weaponsUsed = attackMode.startsWith("virtual:")
+      const chosenWeapons = attackMode.startsWith("virtual:")
         ? [virtualAttacks[Number(attackMode.slice("virtual:".length)) | 0]].filter(Boolean)
         : (attackMode === "two-weapon-multi")
           // Multi-attack grant: the MAIN weapon, N passes (see actorMultiAttackGrant).
           ? Array.from({ length: Math.max(2, Math.floor(Number(attacker.multiAttack?.count) || 2)) }, () => attacker.weapon)
         : (attackMode === "two-weapon")
           ? [attacker.weapon, attacker.offWeapon]
+        : (attackMode === "two-weapon-triple")
+          // Triple Slash: main, off, then the armor-slot weapon — one pass each.
+          ? [attacker.weapon, attacker.offWeapon, attacker.thirdWeapon].filter(Boolean)
           : (attackMode === "two-weapon-off-first")
             ? [attacker.offWeapon, attacker.weapon]
             : (attackMode === "off" ? [attacker.offWeapon] : [attacker.weapon]);
+      // Pre-composed attacks bring their Melee / Ranged picks; a GM-side pick asks here.
+      if (!director.ctx.swingRanges && !composedMode && chosenWeapons.some((w) => w?.rangeChoice)) {
+        let rangeActor = null;
+        try { rangeActor = attacker.actorUuid ? await fromUuid(attacker.actorUuid) : null; } catch (_) {}
+        const ranges = await pickSwingRanges({
+          director, weapons: chosenWeapons,
+          force: (attacker?.actorId ? (freeActions.get(attacker.actorId)?.weaponRange ?? "") : ""),
+          rangeBlock: { melee: attackRangeBlockedBy(rangeActor, "Melee"), ranged: attackRangeBlockedBy(rangeActor, "Ranged") },
+        });
+        if (!ranges) { director.enqueue({ type: INTENTS.TARGET_BACK }); return; }
+        director.ctx.swingRanges = ranges;
+      }
+      const weaponsUsed = applySwingRanges(chosenWeapons, director.ctx.swingRanges);
+      director.ctx.swingRanges = null;
       director.ctx.attackMode = attackMode;
       // Whether THIS multi-pass attack keeps its High Roll (a Chain grant) — read by
       // action-profile.modeForcesHrZero via the COMPUTE ctx. Re-set on every attack.
@@ -5251,7 +5451,7 @@ const Target = {
     const currentPassNum = (director.ctx.passIndex ?? 0) + 1;
     let attackTitle, attackCancelLabel;
     if (totalPasses > 1) {
-      const hand = currentWeapon?.hand === "off" ? "Off-Hand" : "Main Hand";
+      const hand = currentWeapon?.hand === "off" ? "Off-Hand" : currentWeapon?.hand === "armor" ? "Armor Slot" : "Main Hand";
       attackTitle = `${attacker.name}'s ${currentWeapon?.name ?? "weapon"} — ${hand} (${currentPassNum}/${totalPasses})`;
       attackCancelLabel = isMultiPassReEntry ? "Skip Second Attack" : "Cancel";
     } else {
@@ -5568,7 +5768,8 @@ const Compute = {
       ? triggerIntent.body.targetTokenUuids
       : director.ctx.pickedTargetUuids ?? []);
 
-    if (command === "Guard" || command === "Equipment" || command === "DoNothing" || ULTIMA_COMMANDS.includes(command)) {
+    if (command === "Guard" || command === "Equipment" || command === "DoNothing" || ULTIMA_COMMANDS.includes(command)
+        || director.ctx.actionResult?.kind === "CastStart") {
       // Guard/Equipment/Ultima actionResult was already shaped in TARGET — all
       // are no-roll menu declarations. Pass through to CONFIRM where the card
       // collects the player's pick (cover target / equipment slots / the
@@ -5855,7 +6056,7 @@ const Compute = {
       let descriptionHtml = arForProfile.descriptionHtml;
       // A skill staged as a free action does not use your action, whatever its
       // description opens with.
-      if (topIsFreeAction(director.ctx) && (freeActions.get(attacker?.actorId)?.preset || ar.kind === "Objective")) {
+      if (topIsFreeAction(director.ctx) && !ar.castRelease && (freeActions.get(attacker?.actorId)?.preset || ar.kind === "Objective")) {
         descriptionHtml = SE().stripUsesYourAction(descriptionHtml);
       }
       let dynamicPickCost = null;
@@ -6109,6 +6310,7 @@ const Compute = {
             onHitEffectRefs: attackGrant.onHitEffectRefs ?? null,
             noDamage: attackGrant.noDamage === true,
             carryVars: attackGrant.carryVars ?? null,
+            sourceTrigger: attackGrant.sourceTrigger ?? null,
             sourceItemUuid: attackGrant.sourceItemUuid ?? null } } : {}),
         });
         if (_chainDraw) await attachChainPreview(director);
@@ -6243,7 +6445,8 @@ const Confirm = {
       const verbForKind = ar.kind === "Skill" ? "cast" : "posted";
       const kindLabel = ar.kind === "Skill"
         ? (ar.skillName ?? "Skill")
-        : ar.kind === "DoNothing" ? "Do Nothing" : ar.kind;
+        : ar.kind === "DoNothing" ? "Do Nothing"
+        : ar.kind === "CastStart" ? `starts casting ${ar.skillName ?? "?"}` : ar.kind;
       const cnfPhase = rewindPhaseLabel(director.ctx, dc?.round);
       saveDirectorState(director, {
         label: `${cnfPhase} · ${ar.attacker?.name ?? "?"} · ${kindLabel} ${verbForKind}${passTag}`,
@@ -6368,6 +6571,11 @@ const Confirm = {
       // free-action frame must not count). CONFIRM keeps the unguarded read the
       // damage window has always used, so no existing gate shifts.
       actionIsFreeCast: !!freeActions.get(ar.attacker?.actorId)?.freeOfCost,
+      // The skill that granted this action as a free one (GRANTED_BY): Fleeting Moment reads "a Counterattack".
+      // The live grant (freeActions, as for actionIsFreeCast) first: ar.freeActionGrant is only stamped later.
+      grantedBy: (() => { const g = freeActions.get(ar.attacker?.actorId) ?? ar.freeActionGrant ?? null; const u = g?.sourceItemUuid;
+        try { const n = u ? fromUuidSync(u)?.name : null; if (n) return String(n); } catch (_) { /* label below */ }
+        return String(g?.sourceLabel ?? ""); })(),
       actionName: ar.skillName ?? ar.weapon?.name ?? ar.kind,
       // No `?? kind` fallback: blank means "ambient" to the source-skill filter.
       sourceSkillName: ar.skillName ?? ar.weapon?.name ?? null,
@@ -6382,11 +6590,12 @@ const Confirm = {
       isCrit: !!ar.roll?.isCrit,
       isFumble: !!ar.roll?.isFumble,
       checkTotal: Number(ar.roll?.total ?? 0) || 0,
-      weaponType: ar.weapon?.weaponType ?? null,
+      weaponType: arWeaponType(ar),
       weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
       damageType: ar.damageType ?? ar.damage?.element ?? null,
       skillUuid: ar.skillUuid ?? null,
       weaponUuid: ar.weapon?.uuid ?? null,
+      actionWeaponCategory: ar.actionWeaponCategory ?? null,
       actionIntent: ar.actionIntent,
       // The BD round, read by ROUND in a reaction's condition_formula
       // (evaluateConditionFormula takes it from payload.round). Lifecycle
@@ -6590,6 +6799,7 @@ const Confirm = {
             targets: allTargetUuids,
             hitTargets: hitTargetUuids,
             rawDamage: entry.rawDamage,
+            actionTotalDamage: ar.perTargetResults.reduce((n, r) => n + (r?.hit ? Math.max(0, Number(r.damage) || 0) : 0), 0),
             hr: ar.roll?.hr ?? 0,
             damageType: ar.damageType ?? ar.damage?.element ?? null,
             // Canonical alias, as on creature_performs_action below: the
@@ -6603,7 +6813,7 @@ const Confirm = {
             // scope via DAMAGE_IS_HP / DAMAGE_IS_MP. Per-target resource wins;
             // falls back to the action-level value, then "hp".
             valueType: String(entry.resource ?? ar.valueType ?? ar.damage?.resource ?? "hp").toLowerCase(),
-            weaponType: ar.weapon?.weaponType ?? null,
+            weaponType: arWeaponType(ar),
             weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
             affinity: entry.affinity,
             // HIT_MARGIN at the PRE-damage window, same computation as the
@@ -6626,6 +6836,7 @@ const Confirm = {
             hitTargetTokenUuids: hitTargetUuids,
             skillUuid: ar.skillUuid ?? null,
             weaponUuid: ar.weapon?.uuid ?? null,
+            actionWeaponCategory: ar.actionWeaponCategory ?? null,
             // Acting skill/weapon name — lets a self-rider reaction row scope
             // itself to its own action via `reaction_source_skill` (replaces
             // the removed skill_type item-gate). Ambient reactions leave that
@@ -6692,6 +6903,10 @@ const Confirm = {
         }
         for (const cand of byKey.values()) delete cand._payloadFromHit;
         {
+          const { routeElements } = await import("./symbols.js");
+          for (const [k, agg] of byKey) if (!routeElements(agg, attackerActor)) byKey.delete(k);
+        }
+        {
           const { isGatedDamageBonus } = await getSkillEffectsExtras();
           for (const agg of byKey.values()) agg.gatedBonusOnly = await isGatedDamageBonus(agg);
         }
@@ -6708,7 +6923,7 @@ const Confirm = {
     // reactions (Barrage) ride the onAddTargetApply path — tagged `_addTarget`
     // when the reaction's effect contains add_target; everything else (Creeped's
     // negate / Energized) resolves as an ordinary pre-resolve pill.
-    const firePerformsAction = attackerActor && (ar.passIndex ?? 1) <= 1 && ar.kind !== "DoNothing";
+    const firePerformsAction = attackerActor && (ar.passIndex ?? 1) <= 1 && ar.kind !== "DoNothing" && ar.kind !== "CastStart";
     // Observer hook: the declared action with its FINAL targets (after the picker,
     // the Provoked pin's convergence pass, autopilot/pre-composed bundles). Read-only
     // and additive, like `fu-director-trigger` — but that hook is not fired on this
@@ -6806,6 +7021,7 @@ const Confirm = {
             // Acting skill/weapon name for `reaction_source_skill` self-scoping.
             sourceSkillName: ar.skillName ?? ar.weapon?.name ?? null,
             weaponUuid: ar.weapon?.uuid ?? null,
+            actionWeaponCategory: ar.actionWeaponCategory ?? null,
             skillUuid: ar.skillUuid ?? null,
             // ATTACK_IS_RANGED gate reads this.
             weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
@@ -6901,7 +7117,9 @@ const Confirm = {
     // charge consumed from the reactor). Rows with no effect ref are skipped — a
     // reaction that can't do anything must never surface a pill (e.g. Prophetic
     // Defender's vestigial creature_performs_action/enemy row).
-    const fireObserverPerforms = attackerActor && (ar.passIndex ?? 1) <= 1 && !!ar.canMiss;
+    // Also every SPELL, rolled or not (Magic Guard stops a heal or a buff spell too). The rolled-check observers
+    // (Divination, My Trust in You, Symbol of Destiny) gate on ACTION_ROLLS_ACCURACY, so a no-check spell offers them nothing.
+    const fireObserverPerforms = attackerActor && (ar.passIndex ?? 1) <= 1 && (!!ar.canMiss || String(ar.skillType ?? "").toLowerCase() === "spell");
     if (fireObserverPerforms) {
       try {
         const { findPassiveCandidates } = await getSkillEffectsExtras();
@@ -6933,6 +7151,11 @@ const Confirm = {
           weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
           skillUuid: ar.skillUuid ?? null,
           weaponUuid: ar.weapon?.uuid ?? null,
+          actionWeaponCategory: ar.actionWeaponCategory ?? null,
+          // the action's cost, as the performer payload has it (ACTION_COST_MP: Magic Guard pays 10 + the spell's MP)
+          costHp: Number(ar.costSerialized?.hp ?? 0) || 0,
+          costMp: Number(ar.costSerialized?.mp ?? 0) || 0,
+          costIp: Number(ar.costSerialized?.ip ?? 0) || 0,
         };
         const seenObs = new Set();
         for (const c of combatants) {
@@ -7114,7 +7337,7 @@ const Confirm = {
             isCrit: !!ar.roll?.isCrit,
             isFumble: !!ar.roll?.isFumble,
             weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
-            weaponType: ar.weapon?.weaponType ?? null,
+            weaponType: arWeaponType(ar),
             damageType: ar.damageType ?? ar.damage?.element ?? null,
             // Canonical spelling of the same element. `TRIGGER_DAMAGE_IS_<EL>`
             // reads ONLY `payload.element`, so on this trigger every such gate
@@ -7502,6 +7725,20 @@ const Confirm = {
       }
     } catch (e) { warn("CONFIRM: skip-action-card check threw — posting the normal card", e); }
 
+    // Field object (Missile Fist): a quiet turn — no action card, it just goes.
+    // Same safety rule as the quick-action path: a live reaction is only offered
+    // on the card, so a live reaction still posts the full card.
+    let quietFieldObject = false;
+    try { quietFieldObject = isFieldObject(attackerActor); } catch { quietFieldObject = false; }
+    if (!result && quietFieldObject) {
+      if (cardReactions.length) {
+        log(`CONFIRM: field object ${ar.attacker?.name ?? "?"} has ${cardReactions.length} live reaction(s) — posting the full card`);
+      } else {
+        log(`CONFIRM: field object ${ar.attacker?.name ?? "?"} — quiet turn, no action card`);
+        result = { confirmed: true };
+      }
+    }
+
     if (!result) result = await postActionCard({
       director,
       kind: ar.kind,
@@ -7636,7 +7873,11 @@ const Confirm = {
                 const snap = eligibleH.find((e) => e.tokenUuid === u);
                 if (snap && !newSnapsH.includes(snap)) newSnapsH.push(snap);
               }
-              if (!newSnapsH.length) {
+              // replace mode (add_target_replace, Mathemagic): the picks in order ARE the targets
+              const replaceH = sinkH.replace === true;
+              const pickedH = replaceH ? sinkH.addedTokenUuids.filter((u, i, a) => a.indexOf(u) === i)
+                .map((u) => (baseArH.targets ?? []).find((t) => t.tokenUuid === u) ?? eligibleH.find((e) => e.tokenUuid === u)).filter(Boolean) : null;
+              if (replaceH ? !pickedH.length : !newSnapsH.length) {
                 log(`CONFIRM onAddTargetApply(heal): no new targets resolved from picks [${sinkH.addedTokenUuids.join(", ")}] — pill stays pending`);
                 return { ok: false, cancelled: true };
               }
@@ -7644,7 +7885,7 @@ const Confirm = {
               // Nothing has been debited yet, so bailing here costs the player
               // nothing but the re-pick.
               if (!await gateAddTargetCost(newSnapsH.length)) return { ok: false };
-              const allSnapsH = [...(baseArH.targets ?? []), ...newSnapsH];
+              const allSnapsH = replaceH ? pickedH : [...(baseArH.targets ?? []), ...newSnapsH];
               const grantAdjust = sinkH.grantAdjust ?? null;
               const scaledAr = { ...baseArH, grantAdjust };
               const viewH = getRuntimeActionView(hSkill);
@@ -7722,6 +7963,20 @@ const Confirm = {
                 if (existingB.has(u)) continue;
                 const snap = eligibleB.find((e) => e.tokenUuid === u);
                 if (snap && !newSnapsB.includes(snap)) newSnapsB.push(snap);
+              }
+              // replace mode (add_target_replace, Mathemagic): the picks in order ARE the targets; the card rebuilds
+              if (sinkB.replace === true) {
+                const pickedB = sinkB.addedTokenUuids.filter((u, i, a) => a.indexOf(u) === i)
+                  .map((u) => (baseArB.targets ?? []).find((t) => t.tokenUuid === u) ?? eligibleB.find((e) => e.tokenUuid === u)).filter(Boolean);
+                if (!pickedB.length) { log("CONFIRM onAddTargetApply(buff): replace — no targets resolved — pill stays pending"); return { ok: false, cancelled: true }; }
+                if (!await gateAddTargetCost(newSnapsB.length)) return { ok: false };
+                const rowsB = pickedB.map((s) => (baseArB.perTargetResults ?? []).find((r) => r.tokenUuid === s.tokenUuid) ?? ({
+                  name: s.name, tokenUuid: s.tokenUuid, actorUuid: s.actorUuid, tokenImg: s.tokenImg, disposition: s.disposition,
+                  defense: 0, hit: true, crit: false, affinity: "NE", studied: true,
+                }));
+                director.ctx.actionResult = freezeActionResult({ ...baseArB, targets: pickedB, perTargetResults: rowsB, hitTokenUuids: rowsB.filter((r) => r.hit).map((r) => r.tokenUuid) });
+                log(`CONFIRM onAddTargetApply(buff): replaced the targets with ${pickedB.length} for ${baseArB.skillName ?? "buff"}`);
+                return { ok: true, replaceRows: rowsB, targets: pickedB.map((s) => ({ name: s.name, actorUuid: s.actorUuid, tokenUuid: s.tokenUuid, tokenImg: s.tokenImg, disposition: s.disposition })) };
               }
               if (!newSnapsB.length) {
                 log(`CONFIRM onAddTargetApply(buff): no new targets resolved from picks [${sinkB.addedTokenUuids.join(", ")}] — pill stays pending`);
@@ -7827,6 +8082,8 @@ const Confirm = {
               hitTokenUuids: [...(baseAr.hitTokenUuids ?? []), ...(delta.hitTokenUuids ?? [])],
             });
             log(`CONFIRM onAddTargetApply: spliced ${newSnaps.length} Barrage target(s) sharing roll total ${ar.roll.total}`);
+            // A camp buff (Martial Practice) is spent when the card is confirmed, not here.
+            if (cand?.carrierKind === "ae" && cand.carrierUuid) (director.ctx._campSpendOnConfirm ??= []).push(cand.carrierUuid);
             return { ok: true, addedRows };
           } catch (e) {
             warn("CONFIRM onAddTargetApply threw", e);
@@ -8033,6 +8290,10 @@ const Confirm = {
           // hitTokenUuids: null (hits zeroed separately) and must keep the original.
           if (Array.isArray(r.hitTokenUuids)) recomputedHitTokenUuids = r.hitTokenUuids;
           recomputedRoll = r.roll ?? recomputedRoll;
+          // Study has no per-target rows to judge an accuracy override against:
+          // its total IS the result, so the bonus (Planning) goes into the roll.
+          const studyBonus = String(ar.kind ?? "") === "Study" && r.accuracyRoll && r.accuracyOverride && !r.accuracyOverride.rerolled;
+          if (studyBonus) recomputedRoll = { ...r.accuracyRoll };
           // Only override the headline damage when the ROLL actually changed (reroll);
           // other mutations keep their existing payload-derived headline path.
           const rollChanged = !!(r.roll && liveAr.roll
@@ -8041,7 +8302,7 @@ const Confirm = {
           // so a roll-changed test alone would commit the per-target figures
           // while the headline kept the pre-edit number.
           if ((rollChanged || r.gmDamageApplied) && r.recomputedDamage) recomputedHeadlineDamage = r.recomputedDamage;
-          accuracyOverride = r.accuracyOverride ?? null;
+          accuracyOverride = studyBonus ? null : (r.accuracyOverride ?? null);
           costOverride = r.costOverride ?? null;
           if (Array.isArray(r.acceptedAfterGm)) acceptedAfterGm = r.acceptedAfterGm;
           if (r.gmDroppedReactions?.length) {
@@ -8186,6 +8447,9 @@ const Confirm = {
         // field. Stamping the unpruned list would charge a reactor for
         // defending against an action that no longer touches them.
         acceptedCardReactions: acceptedAfterGm ?? applied,
+        // Target-adding moves (Barrage, Bladestorm) are kept off the list above (RESOLVE must not re-fire them);
+        // the attack animation still needs to know they are on this action (attack-takeover.js).
+        acceptedAddTargets: costOnly,
         evaluatedCardReactions: evaluated,
         accuracyOverride,
         // MERGE, not assign: COMPUTE may have pre-composed this skill's own
@@ -8271,7 +8535,17 @@ const Confirm = {
     // appears as a consequence of the decision, not before they've seen the
     // action card. Fire-and-forget: the ~2s banner runs while RESOLVE executes.
     // Only on the first pass (no duplicate banner per multi-hit pass).
-    if (result.confirmed && (ar.passIndex ?? 1) <= 1) {
+    // A field object's action shows its name only when it does something
+    // (Detonate runs an effect chain; Hover has none and stays silent).
+    let namecardWanted = true;
+    if (quietFieldObject) {
+      try {
+        const sk = ar?.skillUuid ? await fromUuid(ar.skillUuid).catch(() => null) : null;
+        namecardWanted = !!String(sk?.system?.props?.on_activate_effect_ref ?? "").trim();
+      } catch { namecardWanted = false; }
+      if (!namecardWanted) log(`CONFIRM: field object ${ar.attacker?.name ?? "?"} — "${ar.name ?? "?"}" does nothing visible, no name banner`);
+    }
+    if (result.confirmed && (ar.passIndex ?? 1) <= 1 && namecardWanted) {
       // A boss line ("Feel my battle prowess!") speaks BEFORE the name banner,
       // once per playthrough (boss-line.js). Awaited, capped; no line = no wait.
       try {
@@ -8280,6 +8554,12 @@ const Confirm = {
       } catch (e) { warn("CONFIRM: playBossLine threw", e); }
       playActionNamecard(ar).catch((e) => warn("CONFIRM: playActionNamecard threw", e));
     }
+
+    try {
+      const spends = director.ctx._campSpendOnConfirm ?? [];
+      director.ctx._campSpendOnConfirm = [];
+      if (spends.length) await (await import("../camp-system/camp-buffs.js")).settleConfirmSpends(spends, { confirmed: !!result.confirmed });
+    } catch (e) { warn("CONFIRM: camp buff spend threw", e); }
 
     // A rolled-skill add_target spread (Rondo of Nightmare) pays its charge cost
     // at Apply-click; refund it if the card was cancelled, drop the record if not.
@@ -8404,6 +8684,8 @@ const Resolve = {
       // creature_guards trigger (kind === "Guard"). Null Common item (migration
       // not yet run) → resolveAction bails with a warn.
       await resolveAction(director, ar, { actionSkill: getCoreActionSkill("guard") });
+    } else if (ar.kind === "CastStart") {
+      await resolveCastStart(director, ar, { debitCost, playSpend: playResourceSpendVfx });
     } else if (ar.kind === "DoNothing") {
       log(`RESOLVE DoNothing: ${ar.attacker?.name ?? "?"} takes no action (${ar.reason ?? "no possible action"})`);
     } else if (ar.kind === "Equipment") {
@@ -8462,6 +8744,7 @@ const Resolve = {
           }
         } catch (e) { warn("RESOLVE: Polymorph Potion threw", e); }
       }
+      if (ar.castRelease) await castFired(ar.castRelease);
       if (!potionRefused) await resolveAction(director, ar, freeCast ? { skipCost: true } : {});
     } else if (ar.kind === "Hinder") {
       // Success-gating + fail/fumble Miss VFX stay here (presentation); on a
@@ -8778,6 +9061,16 @@ const Resolve = {
     // anything else starts (reaction menus, TURN_END, the next round's banner).
     await awaitAnimationTail(director, "RESOLVE");
 
+    // Spell Mimic: a hostile creature's spell can be learned by a Chimerist in
+    // the battle. Asks in their drawer, after the cast has finished playing.
+    // Never throws; a no-op without a Chimerist.
+    try {
+      const { afterResolve } = await import("../chimerist/mimic-battle.js");
+      await afterResolve(director, ar);
+    } catch (e) {
+      warn("RESOLVE: Spell Mimic step failed", e);
+    }
+
     director.enqueue({ type: INTENTS.INTERNAL_DONE });
   },
 };
@@ -9046,6 +9339,7 @@ const TurnEnd = {
       try { await runBossPendingBeat(director, "turn_end"); }
       catch (e) { warn("TURN_END: boss-rule beat threw", e); }
 
+      closeCastTurn(director.dCombat);
       try {
         const r = director.dCombat.nextTurn();
         director.ctx.endOfRound = !!r.wrappedRound;
@@ -9171,6 +9465,10 @@ const RoundEnd = {
     // Late Actor does not take a turn against nobody.
     if (routeEndedCombat(director, "ROUND_END")) return;
 
+    // Cast X: a round always pays its full 10 points, turns lost or not.
+    try { await payCastsAtRoundEnd(director); }
+    catch (e) { warn("ROUND_END: cast payout threw", e); }
+
     // Hand off to STANDALONE_REACTION_WINDOW for round_end. The transition
     // rule branches on endOfCombat (combat over → STOPPED, otherwise →
     // STANDALONE_REACTION_WINDOW → ROUND_START).
@@ -9277,6 +9575,9 @@ const StandaloneReactionWindow = {
             // etc.): a party member's standing clone-ally re-joins the battle on their
             // side. conflict_start only — not turn_start.
             if (trigger === "conflict_start") {
+              // Cast X: a follow-up conflict starts with no bar left over from the last one.
+              try { await endAllCasts(director, { settleCostDelta: (await import("./skill-cost.js")).settleCostDelta }); }
+              catch (e) { warn("STANDALONE_REACTION_WINDOW: endAllCasts threw", e); }
               try {
                 const { reAddPersistentSummons } = await import("./skill-effects.js");
                 await reAddPersistentSummons(director);
@@ -9298,6 +9599,9 @@ const StandaloneReactionWindow = {
                 const { sweepFoodConflictStart } = await import("./food-conflict-start.js");
                 await sweepFoodConflictStart(director);
               } catch (e) { warn(`STANDALONE_REACTION_WINDOW: food conflict-start sweep threw`, e); }
+              // Camp activity Curse: lands on an enemy Villain, then is gone (so a re-entry cannot repeat it).
+              try { await (await import("../camp-system/camp-buffs.js")).sweepCurses(director); }
+              catch (e) { warn(`STANDALONE_REACTION_WINDOW: curse sweep threw`, e); }
             }
           }
           // Field (scripts/field-system) — reconcile the Field actor to the
@@ -9538,11 +9842,25 @@ const FreeActionWindow = {
         ctx.freeActionForfeit = false;
       }
       const popped = popFrame(director);
+      if (popped?.extra?.request?.castRelease) {
+        try { await castFizzled(popped.extra.request.castRelease); }   // no-op once it went off
+        catch (e) { warn("FREE_ACTION_WINDOW: cast fizzle threw", e); }
+      }
+      if (popped?.extra?.request?.gaugeRelease) {
+        try { await gaugeReleaseDone(popped.extra.request.gaugeRelease); }   // fired → gone; else holds / fizzles
+        catch (e) { warn("FREE_ACTION_WINDOW: gauge release end threw", e); }
+      }
       const reactorId = popped?.extra?.reactorActorId
         ?? popped?.extra?.request?.reactorActorId
         ?? null;
       log(`FREE_ACTION_WINDOW: free action complete (${popped?.reason ?? "?"}) — popped + snapshot restored`);
       if (reactorId) freeActions.clear(reactorId);
+      // Gear that this free action was not allowed to put back on (Rocket Punch).
+      try {
+        const { restoreActionHiddenItems } = await SE();
+        const performer = await fromUuid(popped?.extra?.request?.reactorActorUuid ?? "").catch(() => null);
+        if (performer) await restoreActionHiddenItems(performer);
+      } catch (e) { warn("FREE_ACTION_WINDOW: restoring unequipped gear threw", e); }
     }
 
     // Drain the next request, or exit.
@@ -9577,6 +9895,21 @@ const FreeActionWindow = {
       return;
     }
 
+    // Cast X: the caster may have fallen or been stopped since the Cast was queued.
+    if (req.castRelease) {
+      let go = false;
+      try { go = await releaseAllowed(req.castRelease); }
+      catch (e) { warn("FREE_ACTION_WINDOW: cast release check threw", e); }
+      if (!go) { director.enqueue({ type: INTENTS.INTERNAL_DONE }); return; }
+    }
+    // Gauge (gauge.js): the bearer may have fallen since the gauge was queued.
+    if (req.gaugeRelease) {
+      let go = false;
+      try { go = await gaugeReleaseAllowed(req.gaugeRelease); }
+      catch (e) { warn("FREE_ACTION_WINDOW: gauge release check threw", e); }
+      if (!go) { director.enqueue({ type: INTENTS.INTERNAL_DONE }); return; }
+    }
+
     // Stunned / Sleep on the performer (status-recovery.js). A turn-less summon
     // (0 turns a round; it only acts through grants like this one) rolls its
     // recovery check now, at the moment it would act: pass = acts, fail = this
@@ -9584,7 +9917,8 @@ const FreeActionWindow = {
     // own turn; until then it cannot take a granted free action either.
     try {
       const perfActor = reactorTokenDoc.actor ?? reactorActor;
-      if (recoveryStatusesOn(perfActor).length) {
+      // A locked gauge (Overdrive) goes off whatever holds its bearer.
+      if (!req.gaugeRelease?.lock && recoveryStatusesOn(perfActor).length) {
         const comb = director.dCombat?.combatants?.find?.((c) => c.actorUuid === req.reactorActorUuid || c.tokenUuid === req.reactorTokenUuid);
         const turnless = Number(comb?.turnsPerRound) === 0;
         let skip = true;
@@ -9634,6 +9968,7 @@ const FreeActionWindow = {
       // and the sim brain's resolveAttackMode are all grant-blind for range, so
       // an NPC bearer is NOT restricted yet. null = unrestricted.
       weaponRange:           req.weaponRange ?? null,
+      sourceTrigger:         req.sourceTrigger ?? null,
       // Rider knobs (Ripples): force the spawned attack's element (adopt the
       // ally's) + run on-hit effect refs from the granting skill after it lands.
       elementOverride:       req.elementOverride ?? null,
@@ -9644,6 +9979,11 @@ const FreeActionWindow = {
       // determined action bundle. DECLARE reads this to skip composeAction and
       // stage the exact action directly. See applyFreeActionEffect.
       preset:           req.preset ?? null,
+      // Cast X: this is a finished Cast going off, not a free action (cast-x.js).
+      castRelease:      req.castRelease ?? null,
+      // Gauge (gauge.js): a full gauge going off; the AI aims it with targetFocus.
+      gaugeRelease:     req.gaugeRelease ?? null,
+      targetFocus:      req.targetFocus ?? null,
       // chain strike → bypasses preventFreeAttack (freeActions.get/set honor it).
       chain:            req.chain === true,
       // free_action-kind grant → a RAW free attack (no two-weapon; composeAttack).
@@ -9664,7 +10004,8 @@ const FreeActionWindow = {
 
     // Swap in the reactor's view. Pop will restore the originals.
     try {
-      const combatant = director.dCombat?.combatants?.find?.((c) => c.actorUuid === req.reactorActorUuid);
+      const combatant = (req.castRelease && director.dCombat?.combatants?.find?.((c) => c.tokenUuid === req.reactorTokenUuid))
+        || director.dCombat?.combatants?.find?.((c) => c.actorUuid === req.reactorActorUuid);
       if (combatant) {
         ctx.turnSnapshot = snapshotDirectorCombatant(combatant);
       } else {
@@ -9757,11 +10098,13 @@ const Animation = {
       }
     } catch (e) { warn("ANIMATION: hit counter begin threw", e); }
     // Symbol of Truth: the ink circle closes on its bearers before the attack plays.
-    try { const { playTruthCircles } = await import("./symbols.js"); await playTruthCircles(ar); }
-    catch (e) { warn("ANIMATION: Truth circle threw", e); }
+    // The other symbols that answer before the action plays (Sorcery, Growth), and who bears Revenge (a killing hit ends the symbol).
+    try { const { playTruthCircles, beforeAction } = await import("./symbols.js"); director.ctx.symbolRevenge = await beforeAction(ar); await playTruthCircles(ar); }
+    catch (e) { warn("ANIMATION: symbol moments threw", e); }
     // allowDefault: an Attack / Skill with no script of its own gets the short
     // default (action-anim-rules.js), per the "default action animations" setting.
     const spec = await resolveAnimationSpec(ar, { allowDefault: true });
+    noteTakeover(director, ar, spec.takeover ?? null);
     if (spec.source === "default") log(`ANIMATION: default — ${spec.defaultLabel} (damage at ${spec.timingOffset} ms)`);
     // RESOLVE reads this: the animation plays the hit sound, so the damage
     // number must not play its own on top (hit-sound-rules.js). Cleared again by
@@ -9770,6 +10113,9 @@ const Animation = {
     // Per-target impact offsets are reported by THIS action's script run
     // (playDirectorAnimation); never carry a previous action's into it.
     director.ctx.animImpactOffsets = null;
+
+    if (ar.castRelease) await castGoesOff(ar.castRelease);
+    if (ar.gaugeRelease) await gaugeGoesOff(ar.gaugeRelease);
 
     // Attack / cast pose on the actor, on every client — also for actions with
     // no animation script, the way a JRPG battler swings even without effects.
@@ -9787,8 +10133,9 @@ const Animation = {
       return;
     }
 
-    const casterTokenUuid    = ar?.attacker?.tokenUuid ?? null;
-    let targetTokenUuids     = (ar?.targets ?? []).map((t) => t.tokenUuid).filter(Boolean);
+    // an interrupt (Crossfire) plays from the interrupter at the attacker
+    const casterTokenUuid    = spec.casterTokenUuid ?? ar?.attacker?.tokenUuid ?? null;
+    let targetTokenUuids     = spec.targetTokenUuids ?? (ar?.targets ?? []).map((t) => t.tokenUuid).filter(Boolean);
     // Random / Volley Chains now keep every target on the CARD (random-target Chain
     // card), but the animation still plays on the creatures the strikes went to —
     // the set the card used to be trimmed to (re-draws included). Seek keeps the

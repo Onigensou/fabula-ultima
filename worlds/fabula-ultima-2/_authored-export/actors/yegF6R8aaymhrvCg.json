@@ -40,7 +40,11 @@
     "displayBars": 0,
     "displayName": 0,
     "disposition": -1,
-    "flags": {},
+    "flags": {
+      "hex-size-support": {
+        "hideBorder": true
+      }
+    },
     "height": 1,
     "hexagonalShape": 0,
     "light": {

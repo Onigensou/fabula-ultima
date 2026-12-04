@@ -2639,7 +2639,7 @@ function buildSubtitleHTML({ weapon, attackMode = "main", passIndex = 0, totalPa
   // doesn't map to Main/Off when the player chose the off-first order.
   const isTwoWeapon = String(attackMode).startsWith("two-weapon");
   if (isTwoWeapon) {
-    const hand = weapon.hand === "off" ? "Off-Hand" : "Main Hand";
+    const hand = weapon.hand === "off" ? "Off-Hand" : weapon.hand === "armor" ? "Armor Slot" : "Main Hand";
     const idx = (passIndex && totalPasses) ? ` ${passIndex}/${totalPasses}` : "";
     bullets.push(`<i class="fa-solid fa-swords" aria-hidden="true"></i>${hand}${idx}`);
   } else if (attackMode === "off") {
@@ -3410,7 +3410,11 @@ function appendTargetRow(root, r, kind, payload) {
     const list = root.querySelector(".fud-bf-target-list");
     if (!list || !r) return;
     const hasDamage = !!payload?.hasDamage || kind === "Attack";
-    const isSpellish = String(payload?.skillType ?? "").toLowerCase() === "spell";
+    // Same DEF/MDEF selector as the hit math (defense_target_type wins; Spells default to MDEF).
+    const isSpellish = resolvesVsMagicDefense({
+      defenseTargetType: payload?.defenseTargetType,
+      isSpell: String(kind ?? "").toLowerCase() === "spell" || String(payload?.skillType ?? "").toLowerCase() === "spell",
+    });
     const defLabelTag = isSpellish ? "MDEF" : "DEF";
     const div = document.createElement("div");
     div.className = "fud-bf-target-row is-added";
@@ -4695,6 +4699,36 @@ function buildDoNothingCard({ attacker, reason }) {
   };
 }
 
+// Cast X, declared: no roll yet. Confirm pays the cost and starts the bar; Cancel
+// goes back to the menu (nothing has happened and no reaction has fired).
+function buildCastStartCard({ attacker, skillName, skillImg, rawCost, targets, castStart, descriptionHtml }) {
+  const names = (targets ?? []).map((t) => t?.name).filter(Boolean).join(", ") || "None";
+  return {
+    titleIcon: skillImg ? `<img src="${escapeHtml(skillImg)}" alt="" style="width:24px;height:24px;border:none;border-radius:4px;">`
+      : `<i class="fa-solid fa-hourglass-start" style="font-size:20px; color:var(--fud-stroke,#7a6a55);"></i>`,
+    titleText: skillName ?? "Cast",
+    subtitle: `<div class="fud-bf-subtitle">Cast ${Number(castStart?.x) || "?"}<span class="dot">•</span>${escapeHtml(rawCost || "Free")}</div>`,
+    portraits: tryBuild("portraits", () => buildPortraitsHTML({ attacker, perTargetResults: [] })),
+    body: `
+      <fieldset class="fud-bf-section">
+        <legend>Starts Casting</legend>
+        <div class="fud-bf-attacker-row">
+          <div class="left">${escapeHtml(attacker.name)}</div>
+          <div class="mid"><i class="fa-solid fa-hourglass-start"></i></div>
+          <div class="right">${escapeHtml(names)}</div>
+        </div>
+      </fieldset>
+      ${descriptionHtml ? `<fieldset class="fud-bf-section" style="font-size:12.5px; line-height:1.5;"><legend>When it goes off</legend>${descriptionHtml}</fieldset>` : ""}
+    `,
+    buttons: `
+      <div class="fud-bf-btn-row">
+        <div class="fud-btn fud-btn-confirm" data-fud-action="confirm" role="button" tabindex="0">Confirm</div>
+        <div class="fud-btn fud-btn-cancel" data-fud-action="cancel" role="button" tabindex="0">Cancel</div>
+      </div>
+    `,
+  };
+}
+
 // ─── Ultima action cards (Boss/Villain — Domination / Escape / Recovery) ───
 // Simple no-roll declaration cards, one builder for all three. Cost chips
 // come from ar.ultimaCost / ar.dominanceCost (stamped in TARGET); the debit
@@ -5556,13 +5590,15 @@ function buildHinderCard({ attacker, target, roll, dl, success }) {
 // legacy CreateActionCard pattern for skills/spells: range • (weapon
 // type | "Arcane" for spells) • "Skill"/"Spell" • sub-type • cost.
 
-function buildSkillSubtitleHTML({ skillType, skillRange, rawCost, isSpellish }) {
+function buildSkillSubtitleHTML({ skillType, skillRange, rawCost, isSpellish, weaponCategory = null }) {
   const bullets = [];
   if (skillRange) bullets.push(escapeHtml(skillRange));
-  // Spells get an "Arcane" weapon-type bullet (per legacy). Skills don't
-  // currently surface a weapon-type field in actionResult, so we skip
-  // that bullet for non-spell skills.
-  if (isSpellish) {
+  // Weapon-type bullet: the family a weaponless skill declares
+  // (action_weapon_category: Kalina's dives = Spear), else "Arcane" for a
+  // spell (per legacy). A plain skill shows none.
+  if (weaponCategory) {
+    bullets.push(`${weaponIconHTML(weaponCategory)}${escapeHtml(cap(weaponCategory))}`);
+  } else if (isSpellish) {
     bullets.push(`${weaponIconHTML("arcane")}Arcane`);
   }
   bullets.push(isSpellish ? "Spell" : "Skill");
@@ -6021,6 +6057,7 @@ function buildSkillCard(payload) {
     attacker, skillName, skillImg, skillType, skillRange,
     damageType, hasDamage, hasHealing, rawCost, targets, roll, damage,
     perTargetResults, descriptionHtml, defenseTargetType, timedStrikes,
+    actionWeaponCategory,
   } = payload ?? {};
 
   // Visual identity (title icon, subtitle, "Spell" label) — driven by
@@ -6044,7 +6081,7 @@ function buildSkillCard(payload) {
     : fallbackIcon;
 
   const titleText = skillName ?? (isSpellish ? "Spell" : "Skill");
-  const subtitle = buildSkillSubtitleHTML({ skillType, skillRange, rawCost, isSpellish });
+  const subtitle = buildSkillSubtitleHTML({ skillType, skillRange, rawCost, isSpellish, weaponCategory: actionWeaponCategory ?? null });
 
   // Damage / Heal preview — fires for both elemental damage AND
   // recipe-grant skills (Heal, MP-restore). `damage` carries the
@@ -6173,6 +6210,7 @@ export function composeActionCardObject({ kind, payload }) {
     case "Hinder":    return buildHinderCard(payload);
     case "Equipment": return buildEquipmentCard(payload);
     case "DoNothing": return buildDoNothingCard(payload);
+    case "CastStart": return buildCastStartCard(payload);
     case "Skill":
     case "Objective": // skill-shaped: backing Item, optional Check, effect_table
     case "Item":      return buildSkillCard(payload);
@@ -6220,6 +6258,8 @@ const ACTION_CARD_RENDER_KEYS = [
   // Ultima actions (Domination / Escape / Recovery):
   "ultimaCost", "dominanceCost",
   "reason",
+  // Cast X declare card:
+  "castStart",
   // Manual GM overrides — the edit panel renders each field's CURRENT override
   // from this, so a support GM's mirror shows the same typed values as the host
   // instead of blank boxes over already-overridden numbers.
@@ -6247,7 +6287,7 @@ export function composeActionCardRenderPayload(ar) {
 // "Objective" is included: it renders through buildSkillCard from the same
 // serializable snapshot fields a Skill does (backing Item resolved GM-side into
 // skillName/skillImg/roll/targets), so a mirror client can rebuild it locally.
-const ACTION_CARD_LOCAL_RENDER_KINDS = new Set(["Attack", "Guard", "Study", "Hinder", "Skill", "Objective", "DoNothing"]);
+const ACTION_CARD_LOCAL_RENDER_KINDS = new Set(["Attack", "Guard", "Study", "Hinder", "Skill", "Objective", "DoNothing", "CastStart"]);
 
 // Display-only projection of a reaction candidate — exactly the fields
 // buildReactionPills reads. The full candidate carries GM-only resolution state
@@ -6773,10 +6813,11 @@ function gmEditContextFor(src, kind = null, title = null, reactions = null, live
     // `kind` is NOT part of the render payload, so it must be passed in — reading
     // it off the payload silently yielded undefined and mislabelled the defence
     // field on any mdef-tagged Attack.
-    isSpellish: String(kind ?? "").toLowerCase() !== "attack"
-      && resolvesVsMagicDefense({
+    // An mdef-tagged Attack (Mudra Lance, Arc Wand) IS vs MDEF: no Attack exclusion.
+    isSpellish: resolvesVsMagicDefense({
         defenseTargetType: src?.defenseTargetType,
-        isSpell: String(src?.skillType ?? "").toLowerCase() === "spell",
+        isSpell: String(kind ?? "").toLowerCase() === "spell"
+              || String(src?.skillType ?? "").toLowerCase() === "spell",
       }),
     title: title ?? src?.skillName ?? src?.weapon?.name ?? String(kind ?? "Action"),
   };
@@ -9875,10 +9916,14 @@ export async function postActionCard({ director, kind, payload }) {
           // (Attacks always vs DEF; Skills/Spells vs MDEF when Spell-kind or
           // defense_target_type='mdef'). Drives both the recomputed value pick
           // below and the DEF/MDEF label in applyCardTargetMutationDelta.
-          const redirectVsMDef =
-            String(arSnapshot.kind ?? "").toLowerCase() !== "attack" &&
-            (String(arSnapshot.skillType ?? "").toLowerCase() === "spell" ||
-             String(arSnapshot.defenseTargetType ?? "").toLowerCase() === "mdef");
+          // Same selector recomputePerTargetForRedirect uses for the VALUE, so the
+          // label can never disagree with it (12-04: Mudra Lance, an mdef-tagged
+          // Attack, redirected by Prophetic Defender showed "DEF 12" = her MDEF).
+          const redirectVsMDef = resolvesVsMagicDefense({
+            defenseTargetType: arSnapshot.defenseTargetType,
+            isSpell: String(arSnapshot.kind ?? "").toLowerCase() === "spell"
+                  || String(arSnapshot.skillType ?? "").toLowerCase() === "spell",
+          });
           const redirects = [];
           for (let i = 0; i < mutTargets.length; i++) {
             const t = mutTargets[i];

@@ -53,7 +53,7 @@ export function weightedActorKey(snapLike) {
  * handler's weaponsUsed mapping (state-handlers) so the picker and the gate
  * judge the same list.
  */
-export function weaponsForMode(mode, { mainWeapon = null, offWeapon = null, multiAttack = null, virtualAttacks = [] } = {}) {
+export function weaponsForMode(mode, { mainWeapon = null, offWeapon = null, thirdWeapon = null, multiAttack = null, virtualAttacks = [] } = {}) {
   const m = String(mode ?? "main");
   if (m.startsWith("virtual:")) {
     const i = Number(m.slice("virtual:".length)) | 0;
@@ -68,6 +68,8 @@ export function weaponsForMode(mode, { mainWeapon = null, offWeapon = null, mult
     return mainWeapon ? Array.from({ length: n }, () => mainWeapon) : [];
   }
   if (m === "two-weapon") return [mainWeapon, offWeapon].filter(Boolean);
+  // Triple Slash: one swing with each hand, then the armor-slot weapon.
+  if (m === "two-weapon-triple") return [mainWeapon, offWeapon, thirdWeapon].filter(Boolean);
   if (m === "two-weapon-off-first") return [offWeapon, mainWeapon].filter(Boolean);
   if (m === "off") return offWeapon ? [offWeapon] : [];
   if (m === "npc") return mainWeapon ? [mainWeapon] : [];
@@ -103,9 +105,9 @@ export function weightedBlockReason({ weapons = [], dropsHr = false, grant = nul
 }
 
 /** weightedBlockReason for one weapon-mode-picker value. */
-export function weightedModeBlock(mode, { mainWeapon = null, offWeapon = null, multiAttack = null, virtualAttacks = [], grant = null, usedKeys = [] } = {}) {
+export function weightedModeBlock(mode, { mainWeapon = null, offWeapon = null, thirdWeapon = null, multiAttack = null, virtualAttacks = [], grant = null, usedKeys = [] } = {}) {
   return weightedBlockReason({
-    weapons: weaponsForMode(mode, { mainWeapon, offWeapon, multiAttack, virtualAttacks }),
+    weapons: weaponsForMode(mode, { mainWeapon, offWeapon, thirdWeapon, multiAttack, virtualAttacks }),
     dropsHr: modeDropsHighRoll(mode, multiAttack),
     grant, usedKeys,
   });

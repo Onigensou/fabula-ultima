@@ -1247,6 +1247,12 @@
           "version": "4.6.4"
         },
         "fabula-ultima-companion": {
+          "attackTakeover": {
+            "move": "counter",
+            "range": "melee",
+            "rank": 10,
+            "slot": "windup"
+          },
           "noxViperCounter": true
         }
       },
@@ -1617,6 +1623,9 @@
             "subdivisionsOwner": false
           }
         }
+      },
+      "hex-size-support": {
+        "hideBorder": true
       }
     },
     "height": 1,

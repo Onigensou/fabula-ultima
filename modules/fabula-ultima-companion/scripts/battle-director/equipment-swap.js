@@ -28,9 +28,8 @@ import { reconcileSetBonuses, withManagedEquip } from "./set-bonus.js";
 import { getRegistry, resolveClass } from "../levelup-system/class-registry.js";
 import { NAME as CODE_BACKED_NAME } from "../shared/code-backed-content.js";
 import { resolveWornSlots, slotStamp } from "../shared/equipped-gear.js";
-import { isTwoHandedFor } from "../shared/hand-slots.js";
+import { isTwoHandedFor, armorSlotWeaponCategories, fitsArmorSlotShape, canWieldInArmorSlot } from "../shared/hand-slots.js";
 
-const UNARM_STRIKE_ITEM_ID = "bwqZvS4NXw7bCrmV";
 const FLAG_NS = "fabula-ultima-companion";
 
 const ITEM_TYPE_WEAPON    = "weapon";
@@ -177,6 +176,7 @@ function equipRestrictionClash(actor, item, slotKey) {
     slotKey !== "accessory1" ? worn.acc1 : null,
     slotKey !== "accessory2" ? worn.acc2 : null,
     slotKey !== "armor" ? worn.armorWorn : null,
+    slotKey !== "armor" ? worn.armorHand : null,
   ].filter((it) => it && it.id !== item.id);
   for (const other of staying) {
     const why = restrictionBreach(item, other) ?? restrictionBreach(other, item);
@@ -204,7 +204,18 @@ export function canEquip(actor, item, slotKey) {
   if (slotKey.startsWith("accessory") && type !== ITEM_TYPE_ACCESSORY) {
     return { ok: false, reason: "Not an accessory" };
   }
-  if (slotKey === "armor" && type !== ITEM_TYPE_ARMOR) {
+  if (slotKey === "armor" && type === ITEM_TYPE_WEAPON) {
+    // Triple Slash: a one-handed melee dagger / sword as a second off-hand, while both hands hold
+    // one too (shared/hand-slots.js). The weapon must not already be in a hand.
+    const cats = armorSlotWeaponCategories(actor);
+    if (!cats.length) return { ok: false, reason: "Not armor" };
+    if (!fitsArmorSlotShape(item, cats)) return { ok: false, reason: "Only a one-handed melee dagger or sword fits the armor slot" };
+    const worn = resolveWornItems(actor);
+    if (worn.main?.id === item.id || worn.off?.id === item.id) return { ok: false, reason: "Already in a hand" };
+    if (!canWieldInArmorSlot(actor, item, { main: worn.main, off: worn.off })) {
+      return { ok: false, reason: "Needs a one-handed melee dagger or sword in each hand" };
+    }
+  } else if (slotKey === "armor" && type !== ITEM_TYPE_ARMOR) {
     return { ok: false, reason: "Not armor" };
   }
 
@@ -227,6 +238,15 @@ export function canEquip(actor, item, slotKey) {
     const worn = equippedWeaponInSlot(actor, "main");
     const wornTwoH = worn && isTwoHandedFor(actor, worn);
     if (wornTwoH) return { ok: false, reason: `${worn.name} is two-handed` };
+  }
+  // A weapon worn in the armor slot (Triple Slash) needs a fitting weapon in each hand.
+  if (handSlot && !ok.reason) {
+    const worn = resolveWornItems(actor);
+    if (worn.armorHand && worn.armorHand.id !== item.id) {
+      const main = slotKey === "main" ? item : (worn.main?.id === item.id ? null : worn.main);
+      const off = slotKey === "off" ? item : (isTwoHanded || worn.off?.id === item.id ? null : worn.off);
+      if (!canWieldInArmorSlot(actor, worn.armorHand, { main, off })) ok.reason = `Unequips ${worn.armorHand.name} (armor slot)`;
+    }
   }
 
   // ── item equip restrictions (both directions) ──────────────────────────
@@ -270,7 +290,8 @@ function resolveWornItems(actor) {
   const worn = resolveWornSlots(actor, { handPool: handItems, accessoryPool: inv.accessories });
   // Armor has no slot prop — its own isEquipped is the source of truth.
   const armorWorn = inv.armor.find((a) => !!a?.system?.props?.isEquipped) ?? null;
-  return { ...inv, handItems, main: worn.main, off: worn.off, acc1: worn.acc1, acc2: worn.acc2, armorWorn };
+  // armorHand: a weapon worn in the armor slot (Triple Slash) — null while an armor is worn.
+  return { ...inv, handItems, main: worn.main, off: worn.off, acc1: worn.acc1, acc2: worn.acc2, armorHand: worn.armorHand, armorWorn };
 }
 
 // ─── Weapon FORMS (Transform) ───────────────────────────────────────────
@@ -586,7 +607,9 @@ export function buildArmorCandidate(it) {
 
 // `includeArmor` adds a 5th "armor" slot — RAW forbids armor swaps mid-combat,
 // so it's opt-in and the caller only enables it inside a debug/lean battle.
-export function gatherEquipmentSlots(actor, { round = null, includeArmor = false } = {}) {
+// `armorWeapons` (with includeArmor) also offers the weapons that may be worn in the armor slot
+// (armor_slot_weapon_categories — Triple Slash); out-of-battle equip flows only.
+export function gatherEquipmentSlots(actor, { round = null, includeArmor = false, armorWeapons = false } = {}) {
   if (!actor) return { slots: [], hasUnarmed: false };
 
   const worn = resolveWornItems(actor);
@@ -644,13 +667,20 @@ export function gatherEquipmentSlots(actor, { round = null, includeArmor = false
       // Armor (debug-battle only). Single slot — its own `isEquipped` is the
       // source of truth (no hand/accessory slot prop). Omitted entirely unless
       // includeArmor, so a normal battle's card is unchanged.
+      // A weapon worn in the armor slot (Triple Slash) shows as the slot's item; weapons are
+      // offered as candidates only with `armorWeapons` (the out-of-battle Party Menu) — the
+      // in-battle Equipment card never changes the armor slot's weapon.
       ...(includeArmor ? [(() => {
-        const wornArmor = worn.armorWorn;
+        const wornArmor = worn.armorHand ?? worn.armorWorn;
+        const cats = armorWeapons ? armorSlotWeaponCategories(actor) : [];
+        const weaponCands = cats.length
+          ? worn.weapons.filter((w) => fitsArmorSlotShape(w, cats)).map((w) => buildHandCandidate(w, actor))
+          : [];
         return {
           key: "armor", label: "Armor",
           currentItemId: wornArmor?.id ?? null,
           currentName: wornArmor?.system?.props?.name ?? "—",
-          candidates: armor.map(buildArmorCandidate),
+          candidates: [...armor.map(buildArmorCandidate), ...weaponCands],
         };
       })()] : []),
     ],
@@ -853,7 +883,18 @@ export function planEquipmentSwap(actor, selections, opts = {}) {
     wantMain = resolveWornItems(actor).main;
   }
 
-  const { main: curMain, off: curOff, acc1: curAcc1, acc2: curAcc2 } = resolveWornItems(actor);
+  const { main: curMain, off: curOff, acc1: curAcc1, acc2: curAcc2, armorHand: curArmorHand } = resolveWornItems(actor);
+
+  // ARMOR-SLOT WEAPON (Triple Slash). Chosen like armor — only an honoured `armor` selection
+  // (allowArmor) can put one there or take it off; every other swap keeps the current one. It
+  // drops whenever the new hands no longer qualify (both one-handed melee daggers / swords).
+  const armorSelected = allowArmor && ("armor" in selections);
+  const selArmorWeapon = armorSelected ? findById(weapons, selections.armor) : null;
+  let wantArmorHand = armorSelected ? selArmorWeapon : curArmorHand;
+  if (wantArmorHand && (wantArmorHand.id === wantMain?.id || wantArmorHand.id === wantOff?.id
+      || !canWieldInArmorSlot(actor, wantArmorHand, { main: wantMain, off: wantOff }))) {
+    wantArmorHand = null;
+  }
 
   const actorUpdates = {};
   const itemUpdateMap = new Map();   // itemId → { _id, ...patch }
@@ -914,7 +955,7 @@ export function planEquipmentSwap(actor, selections, opts = {}) {
 
   // isEquipped toggles + AE sync — mirrors legacy. Each item that's now
   // worn gets isEquipped=true; each item no longer worn gets false.
-  const desiredHandIds = new Set([wantMain?.id, wantOff?.id].filter(Boolean));
+  const desiredHandIds = new Set([wantMain?.id, wantOff?.id, wantArmorHand?.id].filter(Boolean));
   for (const item of handItems) {
     const cur = !!item.system?.props?.isEquipped;
     const next = desiredHandIds.has(item.id);
@@ -970,6 +1011,24 @@ export function planEquipmentSwap(actor, selections, opts = {}) {
         icon: "🛡️",
       });
     }
+  }
+
+  // Armor-slot weapon stamp — AFTER the armor block, which blanks the armor label when a weapon
+  // replaces the armor. Taking the weapon off only blanks the label when no armor goes on.
+  if ((curArmorHand?.id ?? null) !== (wantArmorHand?.id ?? null)) {
+    const stamp = slotStamp("armorHand", wantArmorHand);
+    const armorGoesOn = armorSelected && !!selections.armor && armor.some((a) => a.id === selections.armor);
+    if (wantArmorHand || !armorGoesOn) Object.assign(actorUpdates, stamp);
+    else actorUpdates[`flags.${FLAG_NS}.equipSlots.armorHand`] = null;
+    // One row for the slot: an armor ↔ weapon swap merges with the armor block's row.
+    const armorRow = changes.find((c) => c.slot === "Armor");
+    const row = {
+      slot: "Armor",
+      fromName: curArmorHand?.system?.props?.name ?? armorRow?.fromName ?? "None",
+      toName:   wantArmorHand?.system?.props?.name ?? armorRow?.toName ?? "None",
+      icon: wantArmorHand ? "⚔️" : "🛡️",
+    };
+    if (armorRow) Object.assign(armorRow, row); else changes.push(row);
   }
 
   return {
@@ -1056,7 +1115,7 @@ async function _reconcileEquip(actor) {
   const handItems = [...weapons, ...shields];
 
   const worn = resolveWornItems(actor);
-  const wornHandIds = new Set([worn.main?.id, worn.off?.id].filter(Boolean));
+  const wornHandIds = new Set([worn.main?.id, worn.off?.id, worn.armorHand?.id].filter(Boolean));
   const wornAccIds = new Set([worn.acc1?.id, worn.acc2?.id].filter(Boolean));
 
   const itemUpdates = [];

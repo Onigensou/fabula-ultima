@@ -37,3 +37,48 @@ export function isTwoHandedFor(actor, item) {
   const cat = String(item?.system?.props?.category ?? "").trim().toLowerCase();
   return !(cat && oneHandCategories(actor).includes(cat));
 }
+
+// ── Armor slot as a second off-hand (Triple Slash, Weaponmaster) ────────────
+// An AE change on the actor lists the weapon categories that may be worn in the ARMOR slot:
+//   key   armor_slot_weapon_categories     value  "dagger sword"
+// Only while BOTH hands hold a one-handed melee weapon of a listed category, and the armor-slot
+// weapon must be one too. One-handed means by DATA (isTwoHandedItem): a skill that holds a
+// two-handed weapon in one hand does not make it fit here. Categories may mix (dagger + sword).
+const ARMOR_SLOT_KEY = "armor_slot_weapon_categories";
+
+/** Weapon categories `actor` may wear in the armor slot (lowercase; empty = the rule is off). */
+export function armorSlotWeaponCategories(actor) {
+  const out = new Set();
+  let effs = [];
+  try { effs = Array.from(actor?.appliedEffects ?? actor?.effects?.contents ?? []); } catch { effs = []; }
+  for (const ae of effs) {
+    if (!ae || ae.disabled) continue;
+    for (const ch of ae.changes ?? []) {
+      if (ch?.key !== ARMOR_SLOT_KEY) continue;
+      for (const c of String(ch.value ?? "").toLowerCase().split(/[\s,;]+/)) if (c) out.add(c);
+    }
+  }
+  return [...out];
+}
+
+/** True when `item` is a one-handed (by data) melee weapon of one of `cats`. */
+export function fitsArmorSlotShape(item, cats) {
+  const p = item?.system?.props ?? {};
+  if (String(p.item_type ?? "").trim().toLowerCase() !== "weapon") return false;
+  const cat = String(p.category ?? "").trim().toLowerCase();
+  if (!cat || !(cats ?? []).includes(cat)) return false;
+  if (isTwoHandedItem(item)) return false;
+  return String(p.weapon_range ?? "Melee").trim().toLowerCase() !== "ranged";
+}
+
+/**
+ * May `actor` wear `item` in the armor slot while holding `main` / `off`? All three must fit the
+ * shape (above) and be three different items.
+ */
+export function canWieldInArmorSlot(actor, item, { main = null, off = null } = {}) {
+  const cats = armorSlotWeaponCategories(actor);
+  if (!cats.length || !item || !main || !off) return false;
+  if (!fitsArmorSlotShape(item, cats) || !fitsArmorSlotShape(main, cats) || !fitsArmorSlotShape(off, cats)) return false;
+  const ids = [item.id, main.id, off.id];
+  return ids.every((id) => id == null) || new Set(ids).size === 3;
+}

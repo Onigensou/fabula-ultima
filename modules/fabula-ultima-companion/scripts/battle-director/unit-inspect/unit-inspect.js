@@ -10,8 +10,9 @@
 // unit's own ground shadow is redrawn over the light pool when the actor uses
 // the in-game shadow (sprite-shadow flag) — art with a painted-in shadow
 // carries it in the sprite itself. The card: vitals / DEF & dice / affinities on the
-// left, tabs on the right (Effects | Passive & gear for allies; Effects |
-// Actions | Notes for enemies). What an enemy shows is gated by the Monster
+// left, tabs on the right (an ally: Effects | Passive | Equipment |
+// Actions | Profile, hero-render.js; an enemy: Effects | Actions | Notes). What an
+// enemy shows is gated by the Monster
 // Encyclopedia — see inspect-model.js.
 //
 // Input — ONE combo everywhere (user, 2026-10-22): the same Alt+Click opens it
@@ -21,6 +22,7 @@
 //   hold Alt over a unit .......... open while held; the click then pins it
 //   Esc / right-click / empty click close        Tab / Shift+Tab  next / previous unit
 //   Q / E ......................... previous / next tab
+//   Up / Down (ally, Equipment tab) previous / next slot
 //
 // Per client, read-only: no socket, no document writes (the darker units are a
 // local mesh tint, put back on close). The camera move is
@@ -45,6 +47,7 @@ import { tokenCastsSpriteShadow } from "../../sprite-shadow/sprite-shadow-config
 import { shadowSpriteFor } from "../../sprite-shadow/sprite-shadow-renderer.js";
 import { playSfx, preloadSfx } from "../director-sfx.js";
 import { SFX_NAV, SFX_OPEN } from "./study-visuals.js";
+import { equipSlot } from "./hero-render.js";
 import { installStudyReveal, releaseStudy } from "./study-reveal.js";
 
 const NS = "fabula-ultima-companion";
@@ -60,7 +63,7 @@ const POOL_CORE = 2.5;         // light pool width = this x the body's core widt
 const S = {
   root: null,
   open: null,          // { tokenId, viaAlt, savedView, targetView }
-  ui: { tab: "effects", filter: "all" },
+  ui: { tab: "effects", filter: "all", eq: "main" },
   model: null,
   raf: 0,
   els: null,           // { place, world, light, shadow, sprite, ctx, lightKey, shadowTex, topLight }
@@ -565,7 +568,10 @@ function renderCard({ pane = null } = {}) {
     const pa = frame.querySelector(".fui-pane"), pb = next?.querySelector(".fui-pane");
     if (pa && pb && pa.innerHTML !== pb.innerHTML) {
       if (pane) pb.classList.add(pane === "r" ? "is-in-r" : pane === "l" ? "is-in-l" : "is-in");
+      // A live refresh keeps the reader's place (an ally's Actions, the item text).
+      const keep = !pane && S.model.hero ? [pa.scrollTop, pa.querySelector(".fuq-det")?.scrollTop ?? 0] : null;
       pa.replaceWith(pb);
+      if (keep) { pb.scrollTop = keep[0]; const det = pb.querySelector(".fuq-det"); if (det) det.scrollTop = keep[1]; }
     }
     return true;
   } catch (e) {
@@ -634,7 +640,7 @@ export async function open(token, { viaAlt = false, study = null } = {}) {
   const root = ensureRoot();
   const switching = !!S.open;
   const savedView = S.open?.savedView ?? currentView();
-  S.ui = { tab: study ? "notes" : "effects", filter: "all" };
+  S.ui = { tab: study ? "notes" : "effects", filter: "all", eq: "main" };
   const b = band();
   const view = stageView(token, b, savedView);
   S.open = { tokenId: token.id, viaAlt: !!viaAlt, savedView, targetView: null, enemy: view.enemy, ax: view.ax, lightX: view.lightX, study };
@@ -826,6 +832,22 @@ function tabSide(key) {
   return d > 0 ? "r" : d < 0 ? "l" : null;
 }
 
+// The ally card's Equipment list: show another slot in the panel below it.
+function pickEquip(key) {
+  if (!S.model?.hero || key === equipSlot(S.model, S.ui)?.key) return;
+  S.ui.eq = key;
+  playSfx(SFX_NAV);
+  renderCard();
+  const det = S.els?.place?.querySelector(".fuq-det");
+  if (det) { det.scrollTop = 0; det.classList.add("in"); }
+}
+
+function stepEquip(dir) {
+  const list = S.model.hero.gear;
+  const i = Math.max(0, list.indexOf(equipSlot(S.model, S.ui)));
+  if (list.length) pickEquip(list[(i + dir + list.length) % list.length].key);
+}
+
 // Hovering an effect row shows its text on the keyword card, following the cursor.
 let _tipFor = null;
 
@@ -854,6 +876,7 @@ function onRootClick(ev) {
   else if (a === "next") step(1);
   else if (a === "tab") { const pane = tabSide(el.dataset.key); S.ui.tab = el.dataset.key; S.ui.filter = "all"; playSfx(SFX_NAV); renderCard({ pane }); }
   else if (a === "filter") { S.ui.filter = el.dataset.key; playSfx(SFX_NAV); renderCard({ pane: "fade" }); }
+  else if (a === "equip") pickEquip(el.dataset.key);
   else if (a === "bestiary") {
     const token = canvas?.tokens?.get(S.open.tokenId);
     close();
@@ -865,7 +888,7 @@ function onRootClick(ev) {
 
 function showPeek(token) {
   if (S.open || !inBattle() || !inspectable(token)) return;
-  const m = buildInspectModel(token, { side: sideOf(token), asPlayer: S.asPlayer });
+  const m = buildInspectModel(token, { side: sideOf(token), asPlayer: S.asPlayer, peek: true });
   if (!m) return;
   const root = ensureRoot();
   let wrap = root.querySelector(".fui-peekwrap");
@@ -964,6 +987,8 @@ function onKeyDown(ev) {
   if (ev.key === "Escape") { eat(); dismiss(); }
   else if (S.open.study && ev.code === "KeyZ" && !ev.ctrlKey && !ev.metaKey) { eat(); dismiss(); }
   else if (ev.key === "Tab") { eat(); step(ev.shiftKey ? -1 : 1); }
+  // Eaten even during targeting: the open card is what the arrows move, not the pick.
+  else if ((ev.key === "ArrowUp" || ev.key === "ArrowDown") && S.model?.hero && S.ui.tab === "equip") { eat(); stepEquip(ev.key === "ArrowUp" ? -1 : 1); }
   else {
     // Q / E by physical key: while Alt is held (Alt mode) ev.key is not "q".
     const dir = ev.code === "KeyQ" ? -1 : ev.code === "KeyE" ? 1 : 0;

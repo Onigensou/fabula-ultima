@@ -361,6 +361,23 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "mimic": {
+            "mode": "learnable",
+            "profile": {
+              "cost": "40 MP",
+              "keep": [
+                "dg_gaze"
+              ],
+              "slots": 2,
+              "spare": [
+                "champion"
+              ],
+              "text": "The target rolls <strong>【INS + WLP】</strong> against DL 13. On a failure, it drops to 0 HP. Champions are immune.",
+              "tier": "Greater"
+            }
+          }
         }
       },
       "folder": null,

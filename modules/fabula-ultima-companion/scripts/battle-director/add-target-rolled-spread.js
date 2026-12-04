@@ -107,11 +107,16 @@ export async function applyRolledSkillSpread({
     const snap = tok?.actor ? snapshotTargetForToken(tok) : null;
     if (snap) newSnaps.push(snap);
   }
-  if (!newSnaps.length) return fail(`no new targets resolved from picks [${sink.addedTokenUuids.join(", ")}]`, { cancelled: true });
+  // replace mode (add_target_replace, Mathemagic): the picks in pick order ARE the targets; an original target stays only
+  // when picked, and a spread whose only match is the original still succeeds (the cost row is the chain's own)
+  const replace = sink.replace === true;
+  const pickedSnaps = replace ? sink.addedTokenUuids.filter((u, i, a) => a.indexOf(u) === i)
+    .map((u) => (baseAr.targets ?? []).find((t) => t.tokenUuid === u) ?? newSnaps.find((s) => s.tokenUuid === u)).filter(Boolean) : null;
+  if (replace ? !pickedSnaps.length : !newSnaps.length) return fail(`no ${replace ? "" : "new "}targets resolved from picks [${sink.addedTokenUuids.join(", ")}]`, { cancelled: true });
   if (gateAddTargetCost && !await gateAddTargetCost(newSnaps.length)) return fail("unaffordable");
 
   const element = String(sink.elementOverride ?? "").trim().toLowerCase() || null;
-  const allSnaps = [...(baseAr.targets ?? []), ...newSnaps];
+  const allSnaps = replace ? pickedSnaps : [...(baseAr.targets ?? []), ...newSnaps];
   const arForRecompute = { ...baseAr, targets: allSnaps, ...(element ? { damageType: element } : {}) };
   const delta = await recomputeActionProfile({ ar: arForRecompute, targets: allSnaps, round: director.dCombat?.round ?? 0 });
   const rows = delta?.perTargetResults ?? [];

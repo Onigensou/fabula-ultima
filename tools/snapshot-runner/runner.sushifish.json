@@ -1,0 +1,11 @@
+{
+  "_comment": "Sushi fish (12-03): 14 generic fish + rows in every fish table. All items and tables, small actor set. node bin/build-snapshot.mjs --profile sushifish --snapshot snap-sushifish",
+  "scenes": ["Training Ground"],
+  "viewScene": "Training Ground",
+  "actors": {
+    "types": ["_template"],
+    "flags": ["isField"],
+    "folders": [],
+    "names": ["Test Caster", "Hina", "Keren", "Blanche", "Zarg"]
+  }
+}

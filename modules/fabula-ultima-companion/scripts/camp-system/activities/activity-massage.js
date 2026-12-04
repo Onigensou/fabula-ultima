@@ -109,6 +109,8 @@
             [MODULE_ID]: {
               campRestCharges:  1,
               massageReduction: reduction,
+              // The discount offered on this character's action cards.
+              reactionConfig:   globalThis.FUCompanion?.api?.campBuffs?.rules?.massageReactionConfig(reduction) ?? null,
               massageCasterId:  actor.id,
             },
           },

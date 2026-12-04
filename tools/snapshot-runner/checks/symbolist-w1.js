@@ -54,7 +54,7 @@ await aeU.delete();
 ok("room: 3 active, 2 targets, limit 3 → destroy 2", JSON.stringify(S.roomNeeded({ active: [{ bearerId: "a" }, { bearerId: "b" }, { bearerId: "c" }], targetIds: ["x", "y"], limit: 3 }).need) === "2");
 ok("room: replacing on the same bearer frees its slot", S.roomNeeded({ active: [{ bearerId: "a" }, { bearerId: "b" }, { bearerId: "c" }], targetIds: ["a"], limit: 3 }).need === 0);
 
-// ── 4. real fights
+// ── 4. real fights (Forbiddance, Rebirth: symbolist-w3b.js)
 const aes = []; Hooks.on("createActiveEffect", (e) => { if (S.symbolData(e)) aes.push("+ " + e.parent.name + ": " + e.name); }); Hooks.on("deleteActiveEffect", (e) => { if (S.symbolData(e)) aes.push("- " + e.parent.name + ": " + e.name); });
 const hp = []; Hooks.on("updateActor", (a, c) => { const p = c.system?.props; if (p && (p.current_hp !== undefined || p.current_mp !== undefined)) hp.push(`${a.name} hp=${p.current_hp ?? "-"} mp=${p.current_mp ?? "-"}`); });
 const battle = async (setup, label, rounds = 2) => { const from = out.lines.length; aes.length = 0; hp.length = 0; let cleanup = null;
@@ -62,11 +62,7 @@ const battle = async (setup, label, rounds = 2) => { const from = out.lines.leng
   catch (e) { out[label + "_err"] = String(e?.stack ?? e).slice(0, 600); }
   out[label] = { aes: [...aes], hp: hp.slice(0, 60), lines: out.lines.slice(from).slice(0, 60) }; try { await cleanup?.(); } catch {} };
 const hound = game.actors.getName("Hellhound");
-await battle(async () => { const a = await put(hound, 201); return () => hound.effects.get(a.id)?.delete(); }, "fightForbid");
-ok("Forbiddance (Attack): a Hellhound that attacks loses 20 HP / 20 MP", /sy_fb_hp|consume_resource/.test(JSON.stringify(out.fightForbid.lines)), out.fightForbid);
 const bl = game.actors.getName("Blanche");
-await battle(async () => { const a = await put(bl, 400); await bl.update({ "system.props.current_hp": 4 }); return () => bl.effects.get(a.id)?.delete(); }, "fightRebirth", 3);
-ok("Rebirth: Blanche at 4 HP survives the first lethal hit, symbol gone", /- Blanche: Symbol of Rebirth/.test(out.fightRebirth.aes.join("\n")), out.fightRebirth);
 await battle(async () => { const a = await put(hound, 100); return () => hound.effects.get(a.id)?.delete(); }, "fightTruth", 1);
 ok("Truth: attacks on the Hellhound get +2", /adjust_accuracy: add 2/.test(JSON.stringify(out.fightTruth.lines)), out.fightTruth);
 console.log = oL; console.warn = oW; console.error = oE;
