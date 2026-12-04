@@ -9,6 +9,7 @@ const fs = require("fs");
 const path = require("path");
 const GB = require("./game-build.js");
 const PAGE = require("../moves/deva/page.js");
+const FURYPAGE = require("../moves/deva/fury-page.js");   // the Overdrive finisher page (r7 approved 2026-12-04): its extra clips + sounds
 const ROOT = path.join(__dirname, "..");
 const FAM = path.join(ROOT, "moves", "deva");
 const OUT = path.join(ROOT, "..", "..", "modules", "fabula-ultima-companion", "data-migrations", "_deva-anims.js");
@@ -28,6 +29,11 @@ const CLIP_PATH = {
   // Essence shift (page v23, approved 2026-12-04): pixelfx fu/essence-shift, uploaded 2026-12-04
   pxfx_essence_light: "Animation/pixelfx/pxfx_essence_light.webm",
   pxfx_essence_dark: "Animation/pixelfx/pxfx_essence_dark.webm",
+  // Fists of Fury Overdrive finisher (r7, approved 2026-12-04): pixelfx fu/solar-charge (recoloured), impacts/crit-hit,
+  // impacts/ground-slam, uploaded 2026-12-04
+  pxfx_fury_charge: "Animation/pixelfx/pxfx_fury_charge.webm",
+  pxfx_fury_crit: "Animation/pixelfx/pxfx_fury_crit.webm",
+  pxfx_fury_slam: "Animation/pixelfx/pxfx_fury_slam.webm",
 };
 function clips() { const out = {};
   for (const [k, c] of Object.entries(PAGE.CLIPS)) {
@@ -47,6 +53,10 @@ const SFX = Object.fromEntries(Object.entries(PAGE.SFX).map(([k, [, forge]]) => 
 const ASSETS = { clips: clips(), sfx: SFX, sprites: SPRITES };
 // her three idle clips as caster poses (setForm), the same art the form AEs' poseArt shows on the board
 const POSES = { std: SPRITES.deva, fury: SPRITES.deva_fury, focus: SPRITES.deva_focus };
+// the finisher's own assets (only its script carries them, so every other script stays byte-identical)
+const FURY_ASSETS = { ...ASSETS,
+  clips: { ...ASSETS.clips, ...Object.fromEntries(Object.entries(FURYPAGE.CLIPS).map(([k, c]) => [k, { url: enc(CLIP_PATH[k]), w: c.w, h: c.h, dur: c.dur, ax: c.ax, ay: c.ay, k: .55, impact: c.impact, add: false }])) },
+  sfx: { ...ASSETS.sfx, ...Object.fromEntries(Object.entries(FURYPAGE.SFX).map(([k, [, , forge]]) => [k, enc(forge)])) } };
 
 // ── one script per skill. cfg: camera = the move drives the camera (Fury / Focus push in, Enlightenment's close-up);
 // gateOnNum = a non-Chain move's numbers land where the mockup shows them. Fury is a Chain (it cues its strikes),
@@ -60,7 +70,11 @@ const SCRIPTS = {
   SURYA:   { key: "surya", name: "Deva · Surya Palm", cfg: { gateOnNum: true, poses: POSES } },
   RAHU:    { key: "rahu",  name: "Deva · Rahu's Eclipse", cfg: { gateOnNum: true, poses: POSES } },
   KALA:    { key: "kala",  name: "Deva · Kala Strike", cfg: { gateOnNum: true, poses: POSES } },
-  FURY:    { key: "fury",  name: "Deva · Fists of Fury", cfg: { camera: true, poses: POSES } },
+  // Fists of Fury = her Overdrive finisher (fury-finisher.js "fury_od", page r7 approved 2026-12-04): the opt-in game/cinema.js
+  // part (bystander fade, field blur, parallax strip, KO-fall pose), the strips built before the dry run, each target's
+  // sprite_ko as a once-playing pose. Its Chain 12 is cued by the move (gameNum).
+  FURY:    { key: "fury_od", name: "Deva · Fists of Fury", cfg: { camera: true, poses: POSES, parallax: true, posesOnce: { ko: "sprite_ko" } },
+    files: ["game/cinema.js", "moves/deva/head.js", "moves/deva/deva.js", "moves/deva/fury-finisher.js"], assets: "fury" },
   FOCUS:   { key: "focus", name: "Deva · Fists of Focus", cfg: { camera: true, poses: POSES } },
   ENL:     { key: "enl",   name: "Deva · Enlightenment", cfg: { camera: true, poses: POSES } },
   MFIST:   { key: "fist",  name: "Deva · Missile Fist", cfg: {} },
@@ -80,7 +94,8 @@ const SCRIPTS = {
 const files = ["head", "deva"].map((f) => ({ name: "moves/deva/" + f + ".js", text: rd(path.join(FAM, f + ".js")) }));
 const out = {};
 for (const [id, s] of Object.entries(SCRIPTS)) {
-  const r = GB.buildScript({ key: s.key, name: s.name, files, assets: ASSETS, cfg: { ...BASE, ...s.cfg }, playOpts: s.playOpts || null, timeout: 30000 });
+  const fl = s.files ? s.files.map((p) => ({ name: p, text: rd(path.join(ROOT, p)) })) : files;
+  const r = GB.buildScript({ key: s.key, name: s.name, files: fl, assets: s.assets === "fury" ? FURY_ASSETS : ASSETS, cfg: { ...BASE, ...s.cfg }, playOpts: s.playOpts || null, timeout: 30000 });
   if (!r.ok) { console.error(id, r.errors); process.exit(1); }
   console.log(id.padEnd(8), s.key.padEnd(7), (r.chars / 1024).toFixed(0) + " KB", r.warnings.length ? "· warnings: " + r.warnings.length : "");
   out[id] = r;

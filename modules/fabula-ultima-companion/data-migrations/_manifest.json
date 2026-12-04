@@ -1005,6 +1005,10 @@
     {
       "key": "2026-12-04-deva-essence",
       "path": "data-migrations/2026-12-04-deva-essence.js"
+    },
+    {
+      "key": "2026-12-04-deva-fury-finisher",
+      "path": "data-migrations/2026-12-04-deva-fury-finisher.js"
     }
   ]
 }

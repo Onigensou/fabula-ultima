@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "cinema.js"), "utf8");
 const pure = src.slice(src.indexOf("// ── pure"), src.indexOf("// ── end pure"));
-const { meCurveAt, meParI, mePivotFeet } = new Function(pure + "\nreturn { meCurveAt, meParI, mePivotFeet };")();
+const { meCurveAt, meParI } = new Function(pure + "\nreturn { meCurveAt, meParI };")();
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≈ ${b}`);
 
 test("curve: base before the first key, eased between, held after", () => {
@@ -29,8 +29,3 @@ test("parallax offset = the mockup's per-frame accumulation, as a pure function 
   near(meParI(600), .4 * 600 + .6 * 300);
 });
 
-test("centre pivot: no turn = feet under the centre; half a turn = feet above it", () => {
-  assert.deepEqual(mePivotFeet(10, 50, 100, 0), { x: 10, y: 100 });
-  const p = mePivotFeet(10, 50, 100, 180); near(p.x, 10); near(p.y, 0);
-  const q = mePivotFeet(0, 0, 100, 90); near(q.x, -50); near(q.y, 0);
-});

@@ -110,7 +110,7 @@ function build(out, version) {
   for (const [pub, src] of Object.entries(files)) { const dst = path.join(outDir, pub); fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst); }
   return { out, files: [...r.files, ...Object.keys(files)] };
 }
-module.exports = { build };
+module.exports = { build, CLIPS, SFX };
 if (require.main === module) {
   const a = process.argv.slice(2), vi = a.indexOf("--version"), version = vi >= 0 ? a[vi + 1] : "r1";
   const out = a.find((x, i) => !x.startsWith("--") && a[i - 1] !== "--version");

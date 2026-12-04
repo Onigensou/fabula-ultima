@@ -24,8 +24,6 @@
 const meCurveAt = (keys, t, base) => { let v = base; for (const k of keys) { if (t < k.at) break; const u = k.ms > 0 ? Math.min(1, (t - k.at) / k.ms) : 1; v = k.from + (k.to - k.from) * (.5 - .5 * Math.cos(Math.PI * u)); } return v; };
 // the mockup strip's scroll: its per-frame step (.4 + .6 * min(1, t / 600)) integrated, so the offset is a pure function of time
 const meParI = (T) => .4 * T + .6 * (T < 600 ? T * T / 1200 : 300 + (T - 600));
-// a sprite drawn from its feet that must turn about its CENTRE (the mockup's DOM copies): the feet for centre (cx, cy)
-const mePivotFeet = (cx, cy, h, deg) => { const a = deg * Math.PI / 180; return { x: cx - h / 2 * Math.sin(a), y: cy + h / 2 * Math.cos(a) }; };
 // ── end pure
 
 const CIN = { by: [], blur: [], par: [], tex: null, on: false };

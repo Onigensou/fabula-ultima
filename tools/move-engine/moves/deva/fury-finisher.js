@@ -6,6 +6,14 @@ GROUPS.v1 = "Recovered: the first version (11-08)";
 const FF_PARTY = () => (typeof PARTY !== "undefined" && PARTY.length ? PARTY : DEVA_TARGETS());
 const FF_NAMES = FF_PARTY().map((a) => a.id[0].toUpperCase() + a.id.slice(1));   // the stage order
 const ffTarget = (C) => FF_PARTY()[tv(C, "tgt")] || FF_PARTY()[0];
+// ── the game port (r7 approved 2026-12-04 → tools/move-engine/build/deva-anims.js FURY). The page draws on its own DOM layers;
+// the game plays the same beats through game/cinema.js (bystander fade, field blur, parallax strip, the KO-fall pose, the
+// target's Crisis) and odLaunchG / odReturnG below. Numbers: the game's Chain 12 is cued with gameNum, n - 1 strikes during
+// the barrage and the last on the giant fist (the page's "the rest"); Execute's blow is drawn only (its x2 is in the
+// game's own numbers). The page's stand-in bar beat is skipped: the game's own Overdrive bar fires before the action.
+const ffBlur = (px, ms) => (IN_GAME ? meFieldBlur(px, ms) : odBlur(px, ms));
+const ffCrisis = (C, t) => (IN_GAME ? meInCrisis(t) : !!tv(C, "crisis"));
+const ffStrikes = (t) => (IN_GAME ? (moveStrikes(t).length || 12) : 12);
 
 // v1's fist: one energy fist from her front to a point on the target, a short afterimage streak, a pop on contact
 function rushFist(color, from, to, C, { big = false, whiff = false, size = null, flight = null } = {}) {
@@ -273,6 +281,86 @@ async function odReturn(C, t) {
   t.kx = t.ky = 1; holdHurt(t, false);
 }
 
+// ───────── the game's launch: the same freeze, flight and painters (defeat-fx.js's own, live), on a battlerCopy of the
+// target in world space (the page's copy lives in screen space); no beam. Layers: the dim / speed lines / jet trail /
+// air rings at world z 20.8 (over every battler, under the copy at 21), the impact star over it at 22.
+const OD_L0 = { hitstop: { ms: 700, zoom: 1.7, zoomInMs: 110, shake: [.075, .02], shakeHz: .62, strobeMs: 55, strobeUntilMs: 330, dim: .4, lines: 36, lineAlpha: .55 },
+  launch: { angleDeg: 34, edgeMs: 240, spinDeg: 900, zoomOutMs: 170, kick: { px: 7, ms: 150 }, trailMs: 200, trailAlpha: .75, rings: [0, .45], ringMs: 300 }, impact: null };   // if defeat-fx is not loaded: motion only
+async function odLaunchG(C, t, D, { onFreeze }) {
+  const G = meDefeatDraw(), cfg = (G && G.style("launched")) || OD_L0, Hs = cfg.hitstop, L = cfg.launch;
+  const body = { x: OX(t), y: OY(t) - hgt(t) / 2, w: wid(t), h: hgt(t) };
+  const side = Math.sign(OX(t) - OX(D)) || 1, ang = L.angleDeg * Math.PI / 180, dir = { x: side * Math.cos(ang), y: -Math.sin(ang) };
+  const hit = { x: body.x - side * body.w * .3, y: body.y - body.h * .05 };
+  const saved = { x: FCAM.x, y: FCAM.y, z: FCAM.z, r: 0 };
+  const exitDist = odRayExit(body, dir, { x0: saved.x - W / 2 / saved.z, x1: saved.x + W / 2 / saved.z, y0: saved.y - H / 2 / saved.z, y1: saved.y + H / 2 / saved.z });
+  const speed = exitDist / Math.max(1, L.edgeMs), flyEnd = (exitDist + Math.hypot(body.w, body.h)) / Math.max(1e-6, speed);   // on until the whole sprite has left the frame
+  const flightAt = (u) => ({ x: body.x + dir.x * speed * u, y: body.y + dir.y * speed * u });
+  FCAM.to({ x: (body.x + hit.x) / 2, y: body.y, z: saved.z * Hs.zoom, r: 0 }, Hs.zoomInMs, EASE.outCubic).catch(() => {});
+  const copy = battlerCopy(t, $("screen"), body.x, body.y + body.h / 2, { h: body.h, z: 4100 }), rs = -meRaw(t).flip;
+  copy.flip = TL.TOK[meRaw(t).key].flip; t.el.style.opacity = 0;
+  const place = (wp, rot, filter) => copy.set({ x: wp.x, y: wp.y + body.h / 2, h: body.h, rot: rot * rs, opacity: 1, filter });
+  const at0 = VT, total = Hs.ms + flyEnd + 40;
+  if (G && cfg.impact) {
+    const lines = Array.from({ length: Hs.lines }, () => ({})); let lineRoll = -Infinity;
+    const hS = () => body.h * meScreenK();
+    meWorldLayer(at0, total, 20.8, (g, tm, cv) => { const h = hS();
+      if (tm < Hs.ms) { const env = Math.min(1, tm / 90) * (1 - G.clamp01((tm - (Hs.ms - 160)) / 160)), c = meToScreen(body);
+        G.drawHitDim(g, cv, c, h, Hs.dim * env);
+        if (tm - lineRoll > 60) { lineRoll = tm; G.rollSpeedLines(lines); }
+        G.drawSpeedLines(g, cv, c, h, lines, (Hs.lineAlpha ?? .4) * env); return; }
+      const u = tm - Hs.ms, dimOut = 1 - G.clamp01(u / 120);
+      if (dimOut > 0) { g.globalCompositeOperation = "source-over"; g.fillStyle = `rgba(14,8,26,${Hs.dim * .75 * dimOut})`; g.fillRect(0, 0, cv.width, cv.height); }
+      const tailU = Math.max(0, u - L.trailMs), headU = Math.min(u, flyEnd);
+      if (headU > tailU) { const pts = []; for (let i = 0; i <= 12; i++) pts.push(meToScreen(flightAt(tailU + (headU - tailU) * (i / 12)))); G.drawJetTrail(g, pts, h, L.trailAlpha); }
+      for (const a of L.rings) { const u0 = a * L.edgeMs; G.drawAirRing(g, meToScreen(flightAt(u0)), dir, h, (u - u0) / L.ringMs); } });
+    meWorldLayer(at0, total, 22, (g, tm) => G.drawImpact(g, meToScreen(hit), hS(), cfg.impact, tm));
+  }
+  onFreeze && onFreeze();
+  // the release: the camera back out, a kick of the board, the heavy swing
+  wait(Hs.ms).then(() => { sfx("koswing", .5); FCAM.to(saved, L.zoomOutMs, EASE.outCubic).catch(() => {}); if (L.kick) shake(L.kick.px, L.kick.ms).catch(() => {}); });
+  await tween(total, EASE.lin, (k) => { const tm = k * total;
+    if (tm < Hs.ms) {   // the freeze: shaken in place, strobing white
+      const kk = tm / Hs.ms, amp = body.h * (Hs.shake[0] + (Hs.shake[1] - Hs.shake[0]) * kk);
+      const strobe = tm < Hs.strobeUntilMs && Math.floor(tm / Hs.strobeMs) % 2 === 0;
+      place({ x: body.x + Math.sin(tm * Hs.shakeHz) * amp, y: body.y + Math.cos(tm * Hs.shakeHz * 1.7) * amp * .35 }, 0, strobe ? "brightness(2.6) saturate(0.2)" : ""); return; }
+    const u = tm - Hs.ms;
+    if (u <= flyEnd) place(flightAt(u), L.spinDeg * (u / L.edgeMs), ""); else copy.set({ opacity: 0 }); });
+  C.fly = { copy, side, h: body.h };
+}
+// the game's way back: the page's odReturn on the world-space copy; the KO fall is the target's own sprite_ko (cfg.posesOnce)
+async function odReturnG(C, t) {
+  const F = C.fly; if (!F) return slide(t, 0, 600, 0, EASE.sine);
+  const { copy, side, h } = F;
+  await wait(tv(C, "offMs"));
+  const from = { x: FCAM.x - side * (W / 2 / FCAM.z + h), y: OY(t) - h * 1.1 }, land = { x: t.x, y: t.y }, ms = tv(C, "backMs"), turns = tv(C, "spins"), arc = tv(C, "arc");
+  const dx = land.x - from.x, b1 = { x: from.x + dx * tv(C, "bounceAt"), y: land.y }, b2 = { x: from.x + dx * .9, y: land.y };
+  const msA = ms, msB = ms * .32, msC = tv(C, "skidMs"), allMs = msA + msB + msC, dSc = t.s * .5 * tv(C, "dustSc");
+  let spent = 0;
+  const rotAt = (el) => -side * turns * 360 * (1 - EASE.outCubic(Math.min(1, el / allMs)));
+  const put = (x, feetY, rot) => copy.set({ x, y: feetY, h, rot, opacity: 1, filter: "" });
+  const ko = tv(C, "koLand") === 0 && mePoseOnce(t, "ko");   // the fall plays once from here, on the copy and (hidden) on her target
+  if (ko) copy.pose = "ko";
+  sfx("koswing", .45, 1.15);
+  await tween(msA, EASE.in, (k) => { const x = lerp(from.x, b1.x, k), fy = lerp(from.y, b1.y, k) - Math.sin(k * Math.PI) * h * arc; put(x, fy, rotAt(k * msA)); });
+  spent = msA;
+  sfx("blowL", .6, .8); sfx("earth2", .45); shake(6, 220).catch(() => {});
+  odDust(b1, side, dSc); odDust({ x: b1.x - side * 22, y: b1.y + 3 }, -side, dSc * .75, .8);
+  await tween(msB, EASE.lin, (k) => { const x = lerp(b1.x, b2.x, k), fy = land.y - Math.sin(k * Math.PI) * h * arc * .3; put(x, fy, rotAt(spent + k * msB)); });
+  spent += msB;
+  sfx("earth2", .4, 1.1); odDust(b2, side, dSc * .85);
+  // the page drops a puff each time the EASED skid passes another puffMs (dense at first, sparser as it slows); the game's dry
+  // run does not step a lone tween frame by frame, so the same moments are scheduled: eased k = n * puff / msC
+  const puff = tv(C, "puffMs");
+  for (let n = 0; n * puff / msC < .92; n++) { const k = n * puff / msC, tau = msC * (1 - Math.cbrt(1 - k));
+    wait(tau).then(() => odDust({ x: lerp(b2.x, land.x, k) - side * 10, y: land.y + 2 }, side, dSc * lerp(.8, .45, k), lerp(.9, .5, k))); }
+  await tween(msC, EASE.outCubic, (k) => { put(lerp(b2.x, land.x, k), land.y, rotAt(spent + k * msC) * (1 - k)); });
+  setPos(t, 0, 0); t.el.style.opacity = 1; copy.remove(); C.fly = null;
+  if (ko) { sfx("blowL", .55, .7); return; }
+  hitReact(t, "strong");
+  await tween(360, EASE.outBack, (k) => { t.kx = lerp(1.15, 1, k); t.ky = lerp(.82, 1, k); setPos(t, 0, 0); });
+  t.kx = t.ky = 1; holdHurt(t, false);
+}
+
 def("fury_od", { boss: "od", status: "round 7 · needs review", icon: "deva_fury", name: "Fists of Fury · Overdrive", tag: "Round end · one creature · lowest HP % · Crush · Execute",
   changes: [
     { id: "od-r7", re: "Use the defeat sprite during the tumble as well, if it is wired, same logic; keep the current teleport timing",
@@ -313,6 +401,7 @@ def("fury_od", { boss: "od", status: "round 7 · needs review", icon: "deva_fury
   beats: [
     inForm("fury"),
     { name: "Overdrive fires", note: "the r9 bar, full, fires: shackle opens, the bar fades", run: async (C) => {
+      if (IN_GAME) return;   // the game's own bar fires before the action
       const D = DV(), bar = odBar(D, C); C.bar = bar;
       await wait(tv(C, "barHold"));
       sfx("odfire", .6); odBarFinish(bar);
@@ -320,12 +409,13 @@ def("fury_od", { boss: "od", status: "round 7 · needs review", icon: "deva_fury
       wait(1150 * .5).then(() => bar.remove()); } },
     { name: "Overdrive surge", note: "black dim, the others fade out, the fury sun swells in her fist", run: async (C) => {
       const D = DV(), t = ffTarget(C), ms = tv(C, "surge");
-      odTextures();   // build the parallax strips now, off the barrage
+      if (!IN_GAME) odTextures();   // build the parallax strips now, off the barrage (game: cfg.parallax, before the dry run)
       fdim(tv(C, "dim"), 350, "#000").catch(() => {});
+      if (IN_GAME) meBystanders(0, tv(C, "fadeMs")).catch(() => {});   // party, guests, summons, Missile Fists
       FF_PARTY().filter((a) => a !== t).forEach((a) => fadeActor(a, 0, tv(C, "fadeMs")).catch(() => {}));
       sfx("powerup", .7); sfx("bell", .4, .8);
       clip("pxfx_fury_charge", handPt(1), { scale: D.s * 1.8, blend: "screen", rate: 1733 / ms });
-      for (const k of ["pxfx_fury_crit", "pxfx_fury_slam", "gg_dashsmoke_anim01"]) clip(k, center(D), { opacity: 0 });   // page only: warm the clips so they land on the frame
+      if (!IN_GAME) for (const k of ["pxfx_fury_crit", "pxfx_fury_slam", "gg_dashsmoke_anim01"]) clip(k, center(D), { opacity: 0 });   // page only: warm the clips so they land on the frame
       clip("051_powerup_1", feet(D), { scale: D.s * 1.3, filter: tint(5, 6, 1.2) });
       for (let k = 0; k < 16; k++) { const a = rnd(0, Math.PI * 2), r = rnd(110, 190), c = center(D); homing("field", { x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r * .7 }, handPt(1), RED, { ms: ms * .7, arc: 50, r: 3 }); }
       const ghosts = (async () => { for (let el = 0; el < ms; el += 110) { if (!FAST) barrageGhost(D, false, .3, 520); await wait(110); } })();
@@ -339,13 +429,14 @@ def("fury_od", { boss: "od", status: "round 7 · needs review", icon: "deva_fury
     { name: "Wind-up", note: "aura flares, the arms draw back", run: async () => { const D = DV(); sfx("powerup", .5);
       clip("051_powerup_1", feet(D), { scale: D.s * 1.2, filter: tint(5, 6, 1.1) }); await lean(D, -10, 380, EASE.out); } },
     { name: "The barrage", note: "a narrow cone through the target; the world streams past as it is driven back", gate: true, run: async (C) => {
-      const D = DV(), t = ffTarget(C), dur = tv(C, "dur"), rushDmg = Math.round(tv(C, "dmg") * .6), ticks = splitTicks(rushDmg, 12);
+      const D = DV(), t = ffTarget(C), dur = tv(C, "dur"), rushDmg = Math.round(tv(C, "dmg") * .6), ticks = splitTicks(rushDmg, ffStrikes(t));
       const push = tv(C, "push"), back = -face(t) * push, all = [];
       markGate(); holdHurt(t, true); rumble(true, 3);
       sfx("dash", .7);
       speedLines(true, { angle: face(D) > 0 ? 0 : Math.PI, color: "255,225,205", alpha: .55, n: tv(C, "lines") });
-      all.push(odBlur(tv(C, "blur"), 300));
-      const P = FAST ? null : odParallaxOn(C), pSpeed = tv(C, "parSpeed"), pOp = tv(C, "par"), streamDir = -Math.sign(back || 1);   // the world streams against the push
+      all.push(ffBlur(tv(C, "blur"), 300));
+      const P = FAST || IN_GAME ? null : odParallaxOn(C), pSpeed = tv(C, "parSpeed"), pOp = tv(C, "par"), streamDir = -Math.sign(back || 1);   // the world streams against the push
+      if (IN_GAME) meParallaxOn({ op: pOp, speed: pSpeed, dir: streamDir, dur });
       // the push: the target slides back for the whole barrage, she glides after it, the camera and the strip follow
       const t0 = t.dx, dx0 = D.dx, dy0 = D.dy, cx0 = FCAM.x, cy0 = FCAM.y, jab = tv(C, "jab"), jabMs = 55;
       let lastU = 0, lastDust = -1e9;
@@ -363,7 +454,8 @@ def("fury_od", { boss: "od", status: "round 7 · needs review", icon: "deva_fury
       }));
       for (let k = 0; k < ticks.length; k++) { const at = dur * .05 + dur * .9 * (k + rnd(.15, .85)) / ticks.length;
         all.push(wait(at).then(() => { if (FAST) return; ggImpact(t, (face(D) > 0 ? 0 : Math.PI) + rndFx(-.3, .3), false, { big: 1 });
-          dmgNum(t.id, numAt(t), ticks[k], { element: "physical", cascade: (k % 4) + 1 }); if (k % 2 === 0) hitReact(t, "normal"); })); }
+          if (IN_GAME) { if (k < ticks.length - 1) gameNum(t, ticks[k]); } else dmgNum(t.id, numAt(t), ticks[k], { element: "physical", cascade: (k % 4) + 1 });
+          if (k % 2 === 0) hitReact(t, "normal"); })); }
       const half = tv(C, "cone") * Math.PI / 180; let i = 0, lastJolt = -1e9, lastGhost = -1e9;
       for (let el = 0; el < dur && !FAST; el += tv(C, "rate")) {
         i++; const o = { x: OX(D) + face(D) * wid(D) * rndFx(.25, .55), y: OY(D) - hgt(D) * rndFx(.4, .72) }, c = center(t);
@@ -408,24 +500,26 @@ def("fury_od", { boss: "od", status: "round 7 · needs review", icon: "deva_fury
       clip("pxfx_fury_crit", c, { scale: t.s * .8 * tv(C, "critSc"), flip: face(D) < 0 });
       clip("pxfx_fury_slam", feet(t), { scale: t.s * .9 * tv(C, "slamSc") });
       ring(feet(t), { rgb: RED, r1: 280, ms: 620 });
-      dmgNum(t.id, numAt(t), rest, { element: "physical" });
+      if (IN_GAME) gameNum(t, rest); else dmgNum(t.id, numAt(t), rest, { element: "physical" });
       tween(240, EASE.outCubic, (u) => { D.kx = lerp(.93, 1, u); D.ky = lerp(1.06, 1, u); setPos(D, D.dx, D.dy); }).catch(() => {});
       if (FAST) return;
-      await odLaunch(C, t, D, { ko, onFreeze: () => {
-        if (!tv(C, "crisis")) return;   // Execute: a second, darker blow lands inside the freeze
+      await (IN_GAME ? odLaunchG : odLaunch)(C, t, D, { ko, onFreeze: () => {
+        if (!ffCrisis(C, t)) return;   // Execute: a second, darker blow lands inside the freeze
         wait(330).then(() => { sfx("blowL", 1, .75); sfx("crash", .5); flash("#5a0006", .5, 20, 320).catch(() => {});
           clip("pxfx_fury_crit", c, { scale: t.s * 1.05 * tv(C, "critSc"), flip: face(D) > 0, filter: "brightness(.9) saturate(1.6)" });
-          dmgNum(t.id, numAt(t), tv(C, "dmg"), { element: "physical" }); }); } });
+          if (!IN_GAME) dmgNum(t.id, numAt(t), tv(C, "dmg"), { element: "physical" }); }); } });
       await wait(300); } },
     { name: "Restore", note: "the blur and dim lift, the others fade back in, the camera eases out; then the target flies back in from the far edge, tumbling", run: async (C) => {
       const t = C.t || ffTarget(C), ko = false;
-      odBlur(0, 500).catch(() => {}); fdim(0, 500).catch(() => {});
+      ffBlur(0, 500).catch(() => {}); fdim(0, 500).catch(() => {});
       FF_PARTY().filter((a) => a !== t).forEach((a) => fadeActor(a, 1, 500).catch(() => {}));
+      if (IN_GAME) meBystanders(1, 500).catch(() => {});
       FCAM.to({ x: W / 2, y: H / 2, z: 1, r: 0 }, 650, EASE.outCubic).catch(() => {});
-      await wait(650); if (!ko) await odReturn(C, t); } },
-    { name: "Blink home", note: "she fades out and reappears at her spot", run: async () => {
+      await wait(650); if (!ko) await (IN_GAME ? odReturnG : odReturn)(C, t); } },
+    { name: "Blink home", note: "she fades out and reappears at her spot", run: async (C) => {
       const D = DV(); D.kx = D.ky = 1; await lean(D, 0, 200, EASE.sine); await devaBlink(D, D.x, D.y, { ms: 220 }); await wait(400);
-      FF_PARTY().forEach((a) => odKoPose(a, false)); } },
+      // a survivor stands back up; a KO'd target stays down (the game's defeat plays next)
+      if (IN_GAME) { const t = C.t; if (t && t.pose === "ko" && !meWillKO(t)) t.pose = null; } else FF_PARTY().forEach((a) => odKoPose(a, false)); } },
   ] });
 // the page reset also clears the field blur and the strip
 var resetExtra = function () { try { FF_PARTY().forEach((a) => odKoPose(a, false)); } catch (e) {} const f = $("fieldgl"); if (f) f.style.filter = ""; const p = document.getElementById("odpar"); if (p) p.remove(); };
