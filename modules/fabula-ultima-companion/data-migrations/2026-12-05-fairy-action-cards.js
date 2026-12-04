@@ -11,6 +11,11 @@
  * (free_action action_ref "self", target_ref the pick, free of cost). The effect itself now runs on
  * the cast (on_activate_effect_ref) against the action's target. Text unchanged (it still reads true).
  *
+ * Purifying Glow only goes off when an ally holds a debuff a cleanse CAN take (Virus is uncleansable,
+ * clocks are counters): the trigger reads ANY_ALLY_HAS_CLEANSABLE_DEBUFF and the pick
+ * CLEANSABLE_DEBUFF_COUNT > 0 instead of the plain debuff counters. Before, King Gorger's Virus fired it
+ * every turn end and it removed nothing; as a real action that would be an empty card every turn.
+ *
  * Every copy: world items, every actor's items, unlinked token copies. Pure transform. Idempotent.
  * Save slot 1 holds no Fairy actor and no copy of either item (the robe there only names the
  * summon), so there is no slot patch.
@@ -20,7 +25,9 @@ export const description = "Fey Wanderer Fairy: Fey Light and Purifying Glow pla
 
 const SKILLS = {
   FeyWndFeyLight01: { name: "Fey Light", trigger: "fl_heal_do", pick: "fl_pick", effect: "fl_heal", cast: "fl_cast" },
-  FeyWndPurGlow001: { name: "Purifying Glow", trigger: "pg_do", pick: "pg_pick", effect: "pg_clean", cast: "pg_cast" },
+  FeyWndPurGlow001: { name: "Purifying Glow", trigger: "pg_do", pick: "pg_pick", effect: "pg_clean", cast: "pg_cast",
+    cond: ["SUBJECT_IS_MY_SUMMONER == 1 && ANY_ALLY_HAS_DEBUFF == 1", "SUBJECT_IS_MY_SUMMONER == 1 && ANY_ALLY_HAS_CLEANSABLE_DEBUFF == 1"],
+    filter: ["STATUS_COUNT > 0", "CLEANSABLE_DEBUFF_COUNT > 0"] },
 };
 const which = (item) => SKILLS[item?._id ?? item?.id] ?? Object.values(SKILLS).find((s) => s.name === item?.name) ?? null;
 
@@ -55,6 +62,16 @@ export function itemPatch(item) {
       $deleted: false, effect_kind: "free_action", effect_label: s.cast, action_ref: "self",
       target_ref: s.pick, free_of_cost: true, source_label: s.name,
     };
+  }
+  // Purifying Glow: gate + pick on debuffs a cleanse can actually take
+  if (s.filter) {
+    const pk = byLabel(T, s.pick);
+    if (pk && pk[1].target_filter === s.filter[0]) out[`system.props.effect_table.${pk[0]}.target_filter`] = s.filter[1];
+  }
+  if (s.cond) {
+    for (const [rk, r] of live(P.reaction_config_table)) {
+      if (r.reaction_effect_ref === s.trigger && r.condition_formula === s.cond[0]) out[`system.props.reaction_config_table.${rk}.condition_formula`] = s.cond[1];
+    }
   }
   return out;
 }

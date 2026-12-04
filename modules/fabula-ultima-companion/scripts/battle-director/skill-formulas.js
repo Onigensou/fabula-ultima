@@ -34,6 +34,7 @@ import { castTimeOf } from "./cast-x-rules.js";
 import { bearsSymbol, symbolsBorne, symbolData, symbolOwnerUuid, personalTouch } from "./symbols.js";
 import { multiFromText } from "./attack-takeover-rules.js";
 import { log, warn } from "./logger.js";
+import { cleansableDebuffCount } from "./ae-cleanse-rules.js";
 import { aliasCategories } from "./weapon-alias.js";
 import { actionWeaponCategoryOf } from "./action-weapon-category.js";
 import { crisisThreshold } from "./crisis-reactor.js";
@@ -947,6 +948,12 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // debuff, else heal" split (two rows gated == 0 / >= 1).
       case "ALLY_DEBUFFED_COUNT": return allyActorsOf(actor).filter((a) => countStatusDebuffs(a) > 0).length;
       case "ANY_ALLY_HAS_DEBUFF": return allyActorsOf(actor).some((a) => countStatusDebuffs(a) > 0) ? 1 : 0;
+      // What a debuff CLEANSE (remove_ae filter_tag "debuff") could actually take:
+      // the counters above also count Virus (uncleansable) and clocks, so a cleanse
+      // gated on them can fire and remove nothing. Same rule as the removal
+      // (ae-cleanse-rules.js). Backs the Fairy's Purifying Glow.
+      case "CLEANSABLE_DEBUFF_COUNT": return cleansableDebuffCount(actor);
+      case "ANY_ALLY_HAS_CLEANSABLE_DEBUFF": return allyActorsOf(actor).some((a) => cleansableDebuffCount(a) > 0) ? 1 : 0;
       // Side AVERAGE total level, and the enemy Champion head-count. Backs the
       // Run Away objective, whose Group Check DL is a ladder over the level gap
       // (`7 + 3*(GAP >= 1) + 3*(GAP >= 10)` with GAP = ENEMY_AVG − PARTY_AVG),

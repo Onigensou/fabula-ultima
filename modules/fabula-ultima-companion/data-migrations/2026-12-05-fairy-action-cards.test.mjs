@@ -22,7 +22,6 @@ const t = (name, fn) => { fn(); n++; console.log("  ok", name); };
 for (const [name, trig, pick, eff, cast] of [["Fey Light", "fl_heal_do", "fl_pick", "fl_heal", "fl_cast"], ["Purifying Glow", "pg_do", "pg_pick", "pg_clean", "pg_cast"]]) {
   t(`${name}: becomes an Active skill cast at the summoner's turn end`, () => {
     const it = get(name);
-    const before = JSON.stringify(it.system.props.reaction_config_table);
     const up = itemPatch(it);
     apply(it, up);
     const P = it.system.props;
@@ -35,9 +34,18 @@ for (const [name, trig, pick, eff, cast] of [["Fey Light", "fl_heal_do", "fl_pic
     assert.equal(by(trig).chain_steps, `${pick}, ${cast}`);
     assert.equal(by(eff).target_ref, "action_targets");
     assert.deepEqual({ ...by(cast) }, { $deleted: false, effect_kind: "free_action", effect_label: cast, action_ref: "self", target_ref: pick, free_of_cost: true, source_label: name });
-    // the pick is untouched (same ally as before), the trigger is untouched
+    // same sort; Purifying Glow now gates + picks on debuffs a cleanse can take, Fey Light's trigger is untouched
     assert.equal(by(pick).target_sort, name === "Fey Light" ? "lowest_hp_pct" : "most_debuffs");
-    assert.equal(JSON.stringify(P.reaction_config_table), before);
+    const rc = Object.values(P.reaction_config_table).filter((r) => r && !r.$deleted);
+    assert.equal(rc.length, 1);
+    assert.equal(rc[0].reaction_trigger, "turn_end");
+    if (name === "Fey Light") {
+      assert.equal(rc[0].condition_formula, "SUBJECT_IS_MY_SUMMONER == 1");
+      assert.equal(by(pick).target_filter, "HEAL_REVERSED == 0");
+    } else {
+      assert.equal(rc[0].condition_formula, "SUBJECT_IS_MY_SUMMONER == 1 && ANY_ALLY_HAS_CLEANSABLE_DEBUFF == 1");
+      assert.equal(by(pick).target_filter, "CLEANSABLE_DEBUFF_COUNT > 0");
+    }
     assert.deepEqual(itemPatch(it), {}, "idempotent");
   });
 }
