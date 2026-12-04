@@ -543,22 +543,29 @@
         }));
         continue;
       }
-      // Reserved words (self / action_targets / …) are resolved by the
-      // targeting resolver, not by an effect_label — they're always valid.
-      if (isReservedTargetRef(tref)) continue;
-      const tRow = labelToRow.get(tref);
-      if (!tRow) {
-        issues.push(mkIssue({
-          code: "TARGET_REF_UNRESOLVED",
-          location: `${loc}.target_ref`,
-          message: `target_ref "${tref}" doesn't match any effect_label. Known: [${[...labelToRow.keys()].join(", ")}]`
-        }));
-      } else if (String(tRow?.effect_kind ?? "").trim().toLowerCase() !== "targeting") {
-        issues.push(mkIssue({
-          code: "TARGET_REF_NOT_TARGETING",
-          location: `${loc}.target_ref`,
-          message: `target_ref "${tref}" points at effect_kind "${tRow?.effect_kind}", not "targeting"`
-        }));
+      // The resolver's sugar (skill-targeting.js resolveTargetRef): "a|b" =
+      // a, or b when a yields nobody (split first); "a,b" = union. Every
+      // alternative / member is a ref of its own, so each is checked alone.
+      const refs = tref.split("|").flatMap((alt) => alt.split(",")).map((s) => s.trim()).filter(Boolean);
+      for (const ref of refs) {
+        // Reserved words (self / action_targets / …) are resolved by the
+        // targeting resolver, not by an effect_label — they're always valid.
+        if (isReservedTargetRef(ref)) continue;
+        const tRow = labelToRow.get(ref);
+        const part = refs.length > 1 ? `"${ref}" (in "${tref}")` : `"${ref}"`;
+        if (!tRow) {
+          issues.push(mkIssue({
+            code: "TARGET_REF_UNRESOLVED",
+            location: `${loc}.target_ref`,
+            message: `target_ref ${part} doesn't match any effect_label. Known: [${[...labelToRow.keys()].join(", ")}]`
+          }));
+        } else if (String(tRow?.effect_kind ?? "").trim().toLowerCase() !== "targeting") {
+          issues.push(mkIssue({
+            code: "TARGET_REF_NOT_TARGETING",
+            location: `${loc}.target_ref`,
+            message: `target_ref ${part} points at effect_kind "${tRow?.effect_kind}", not "targeting"`
+          }));
+        }
       }
     }
 

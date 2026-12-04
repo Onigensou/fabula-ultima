@@ -70,9 +70,9 @@ assert.equal(AR.isAiEnemyObject({ flags: { [NS]: { bdObjectAiEnemy: true } } }),
 assert.equal(AR.isUntargetableActor(tFrag1.actor), true); ok("default isUntargetableActor still true for the fragment");
 
 // 1. counts, party-side performer (Kalina)
-assert.equal(count(kalinaA, tKal, "enemy", field), 3); ok("Kalina enemy count = dragon + 2 ordinary fragments (perm, 0-HP, Crystal excluded)");
-assert.equal(count(kalinaA, tKal, "creature", field), 3); ok("Kalina creature count = same as enemy");
-assert.equal(count(kalinaA, tKal, "enemy", [tKal, tDragon, tPerm]), 1); ok("permanent flagged fragment -> not counted");
+assert.equal(count(kalinaA, tKal, "enemy", field), 4); ok("Kalina enemy count = dragon + 2 ordinary fragments + the permanent one (0-HP, Crystal excluded; ruling 2026-12-05)");
+assert.equal(count(kalinaA, tKal, "creature", field), 4); ok("Kalina creature count = same as enemy");
+assert.equal(count(kalinaA, tKal, "enemy", [tKal, tDragon, tPerm]), 2); ok("permanent flagged fragment -> counted (ruling 2026-12-05)");
 assert.equal(count(kalinaA, tKal, "enemy", [tKal, tDragon, tCrystal]), 1); ok("unflagged object (Crystal) -> not counted");
 assert.equal(count(kalinaA, tKal, "enemy", [tKal, tDragon, tDead]), 1); ok("0-HP flagged fragment -> not counted");
 assert.equal(count(kalinaA, tKal, "enemy", [tKal, tDragon, tFragOld]), 1); ok("fragment without the opt-in flag -> not counted (old behaviour)");
@@ -88,15 +88,15 @@ assert.equal(count(guardA, tGuard, "ally", guardField), count(guardA, tGuard, "a
 // 3. enemy_count pattern row (Kalina's Dragonfire Dive row: 3-99)
 assert.equal(await cond(kalinaA, tKal, [tKal, tDragon, tFrag1, tFrag2], "enemy_count", 3, 99), true); ok("enemy_count 3-99: dragon + 2 fragments -> passes");
 assert.equal(await cond(kalinaA, tKal, [tKal, tDragon, tFrag1], "enemy_count", 3, 99), false); ok("enemy_count 3-99: dragon + 1 fragment -> fails");
-assert.equal(await cond(kalinaA, tKal, [tKal, tDragon, tPerm, tCrystal, tDead], "enemy_count", 3, 99), false); ok("enemy_count 3-99: dragon + perm + Crystal + 0-HP -> fails (count 1)");
+assert.equal(await cond(kalinaA, tKal, [tKal, tDragon, tPerm, tCrystal, tDead], "enemy_count", 3, 99), false); ok("enemy_count 3-99: dragon + perm + Crystal + 0-HP -> fails (count 2)");
 
 // 4. "All enemies" pool for Kalina
-assert.deepEqual(await pick(kalinaA, tKal, field, "All Enemy"), ["tD", "tF1", "tF2"]); ok("All Enemy (no survey) = dragon + ordinary fragments");
-// The real survey lists the Crystal and both ordinary fragments (the permanent one is party-blocked there too).
+assert.deepEqual(await pick(kalinaA, tKal, field, "All Enemy"), ["tD", "tF1", "tF2", "tFp"]); ok("All Enemy (no survey) = dragon + all fragments incl. the permanent one");
+// The survey lists the Crystal and both ordinary fragments (the permanent one is no longer blocked).
 assert.deepEqual(await pick(kalinaA, tKal, field, "All Enemy", { survey: [tDragon, tFrag1, tFrag2, tCrystal] }), ["tD", "tF1", "tF2"]);
 ok("All Enemy (survey incl. Crystal) = dragon + ordinary fragments, no Crystal");
-assert.deepEqual(await pick(kalinaA, tKal, field, "All Enemy", { survey: [tDragon, tFrag1, tFrag2, tPerm, tCrystal] }), ["tD", "tF1", "tF2"]);
-ok("All Enemy (survey wrongly listing the permanent fragment) -> still dropped by the opponent block");
+assert.deepEqual(await pick(kalinaA, tKal, field, "All Enemy", { survey: [tDragon, tFrag1, tFrag2, tPerm, tCrystal] }), ["tD", "tF1", "tF2", "tFp"]);
+ok("All Enemy (survey listing the permanent fragment) -> kept (ruling 2026-12-05)");
 assert.deepEqual(await pick(kalinaA, tKal, [tKal, tDragon, tFragOld, tCrystal], "All Enemy"), ["tD"]); ok("All Enemy without the opt-in flag = dragon only (old behaviour)");
 assert.deepEqual(await pick(kalinaA, tKal, field, "All Ally"), ["tK", "tP"]); ok("All Ally unchanged");
 

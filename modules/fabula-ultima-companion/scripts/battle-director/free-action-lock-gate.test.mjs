@@ -1,7 +1,7 @@
 // Run: node scripts/battle-director/free-action-lock-gate.test.mjs
 // Stall hunt 2026-11-23, fixes A + B.
 //   A: a free_action / chain that LOCKS a target the performer may not target (the party vs a Nox
-//      Servant's permanent Soul Fragment) is not granted, and a chain does not pay its earlier steps.
+//      Servant; fixture was a permanent fragment until the 2026-12-05 ruling) is not granted, and a chain does not pay its earlier steps.
 //   B: TARGET filtering a pre-composed pick to ZERO targets bounces (no_eligible) instead of ok.
 //   Plus: the sim re-declare guard retires a bounced pick (no loop).
 // skill-effects / state-handlers need Foundry globals: a tolerant stub, only to let them LOAD.
@@ -21,7 +21,9 @@ const mk = (uuid, effects = [], disp, name = uuid) => ({ uuid, id: uuid, name, s
 const mark = (permanent) => ({ disabled: false, changes: [], flags: { [NS]: { soulFragmentMark: true, ...(permanent ? { soulPermanent: true } : {}) } } });
 const tokenOf = (actor, disp) => ({ uuid: "T." + actor.uuid, name: actor.name, disposition: disp, actor, document: null });
 const blanche = mk("A.blanche", [], 1, "Blanche");
-const permFrag = mk("A.permfrag", [mark(true)], -1, "Zarg's Soul Fragment");
+// 2026-12-05: a permanent fragment is party-targetable now; the untargetable fixture is a Nox Servant.
+const servantBlock = { disabled: false, changes: [{ key: "cannot_be_targeted_by", value: "opponent" }] };
+const permFrag = mk("A.servant", [servantBlock], -1, "Nox Servant");
 const normFrag = mk("A.normfrag", [mark(false)], -1, "Blanche's Soul Fragment");
 const permTok = tokenOf(permFrag, -1), normTok = tokenOf(normFrag, -1);
 globalThis.fromUuid = async (u) => ({ [permTok.uuid]: permTok, [normTok.uuid]: normTok }[u] ?? null);
@@ -34,10 +36,10 @@ const gate = await import("./free-action-lock-gate.js");
 const { applyEffectRow } = await import("./skill-effects.js");
 
 console.log("gate helper");
-await t("party vs permanent fragment is untargetable; ordinary fragment is fine", () => {
+await t("party vs Nox Servant is untargetable; ordinary fragment is fine", () => {
   assert.equal(gate.isLockedTargetBlocked(permFrag, blanche), true);
   assert.equal(gate.isLockedTargetBlocked(normFrag, blanche), false);
-  assert.equal(gate.isLockedTargetBlocked(permFrag, mk("A.nid", [], -1)), false, "Nidhogg side still may (Soul Devour)");
+  assert.equal(gate.isLockedTargetBlocked(permFrag, mk("A.nid", [], -1)), false, "Nidhogg side still may");
   assert.equal(gate.isLockedTargetBlocked(permFrag, permFrag), false, "self carve-out");
 });
 await t("first untargetable token / roster helpers", () => {
@@ -65,7 +67,7 @@ const ctxFor = (subject) => ({
   payload: { subjectTokenUuid: subject.uuid },
   skill: { name: "Counter Pass", uuid: "I.cp", system: { props: { effect_table: { 0: chainRow, 1: spendRow, 2: freeRow } } } },
 });
-await t("free_action locked on a permanent fragment: NOT granted", async () => {
+await t("free_action locked on an untargetable Servant: NOT granted", async () => {
   const r = await applyEffectRow(freeRow, ctxFor(permTok));
   assert.equal(r.ok, true); assert.equal(r.skipped, "locked-target-untargetable");
 });
@@ -228,7 +230,7 @@ await t("Q2: pre-flight leaves ctx.resolvedTargets untouched; a step with condit
 await t("Q3: refusal notifies (GM toast + whisper to the owning player), naming the target", async () => {
   warns.length = 0; chatMsgs.length = 0;
   await applyEffectRow(freeRow, ctxFor(permTok));
-  assert.equal(warns.length, 1); assert.match(warns[0], /can't be targeted/); assert.match(warns[0], /Soul Fragment/);
+  assert.equal(warns.length, 1); assert.match(warns[0], /can't be targeted/); assert.match(warns[0], /Nox Servant/);
   assert.equal(chatMsgs.length, 1); assert.deepEqual(chatMsgs[0].whisper, ["uPlayer"]);
   warns.length = 0; const r = await applyEffectRow(chainRow, ctxFor(permTok));
   assert.equal(r.ok, true); assert.equal(warns.length, 1, "chain refusal notifies once");

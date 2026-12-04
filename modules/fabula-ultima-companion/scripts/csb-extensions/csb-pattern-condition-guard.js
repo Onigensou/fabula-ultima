@@ -23,7 +23,7 @@ export const COL_STRING = 'action_pattern_string';
 export const COL_FOCUS = 'action_pattern_target_focus';
 export const CONDITION_FORMULA = 'formula';
 /** Focus values the widener adds (not in the layout's own list). */
-export const WIDENED_FOCUS = ['highest_max_hp'];
+export const WIDENED_FOCUS = ['highest_max_hp', 'highest_current_hp'];
 /** Value CSB re-stamps an unlisted focus to (the first option). */
 export const FOCUS_DEFAULTS = ['auto', ''];
 

@@ -71,9 +71,6 @@
   function _isOpponentBlocked(a, reactorDoc, targetDoc) {
     let has = false;
     for (const ae of (a?.effects?.contents ?? a?.effects ?? [])) {
-      // Servant's PERMANENT Soul Fragment (mark AE flags): same party-only rule. Mirror of isPermanentSoulFragment.
-      const nsf = ae?.flags?.["fabula-ultima-companion"];
-      if (nsf?.soulFragmentMark === true && nsf?.soulPermanent === true) has = true;
       if (ae?.disabled) continue;
       for (const ch of (ae?.changes ?? [])) {
         if (ch?.key !== "cannot_be_targeted_by") continue;

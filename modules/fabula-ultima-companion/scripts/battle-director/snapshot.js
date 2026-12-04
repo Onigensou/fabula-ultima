@@ -5,7 +5,6 @@
 
 import { warn } from "./logger.js";
 import { aliasCategories } from "./weapon-alias.js";
-import { isPermanentSoulFragment } from "./battlefield-object.js";
 import { crisisThreshold } from "./crisis-reactor.js";
 import { getActorKind, getNpcAttackItems } from "./actor-shape.js";
 import { buildSkillResolver, evaluateFormula, isFormulaString, registerBlockedActionReader, isHealReversedActor, isReviveKillTarget } from "./skill-formulas.js";
@@ -1994,12 +1993,12 @@ function _dispositionOfActor(actor, dCombat = null) {
 }
 
 export function isTargetBlockedFor(targetActor, performerActor, opts = {}) {
-  // Same predicate for two holders: a Nox Servant (`opponent` block token) and a Servant's PERMANENT
-  // Soul Fragment (party-only: the party side may not target it; Nidhogg's side still can, so Soul
-  // Devour keeps working). The fragment is a -1 token, so "opponent of the holder" = the party.
-  if (!targetActor || !(opponentBlockTokenPresent(targetActor) || isPermanentSoulFragment(targetActor))) return false;
+  // Holder: a Nox Servant (`opponent` block token). A Servant's PERMANENT Soul Fragment is NOT a holder:
+  // user ruling 2026-12-05 makes it targetable by the party (reverses 2026-11-20); only the Servant
+  // itself stays untargetable by Nidhogg's side.
+  if (!targetActor || !opponentBlockTokenPresent(targetActor)) return false;
   if (!performerActor) {
-    warn("isTargetBlockedFor: opponent block / permanent fragment present but performer unknown; refusing (fail closed)", targetActor?.name);
+    warn("isTargetBlockedFor: opponent block present but performer unknown; refusing (fail closed)", targetActor?.name);
     return true;
   }
   if (performerActor === targetActor || (performerActor.uuid && performerActor.uuid === targetActor.uuid)) return false;

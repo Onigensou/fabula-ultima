@@ -35,7 +35,7 @@ import { aliasCategories } from "./weapon-alias.js";
 import { crisisThreshold } from "./crisis-reactor.js";
 import { orbmentReduction } from "../orbment/orbment-dr.js";
 import { effectiveReductionPct, outgoingPct } from "../shared/stat-rules.js";
-import { bossStage } from "./boss-rules/boss-rules.js";
+import { bossStage, bossCycle } from "./boss-rules/boss-rules.js";
 import { companionOf } from "../shared/companion-rule.js";
 import { wornItem } from "../shared/equipped-gear.js";
 
@@ -504,10 +504,20 @@ function isConflictObjectOf(actor, rawId) {
 // The living conflict objects of kind `rawId` (HP above 0), deduped by token.
 // ONE gatherer: CONFLICT_OBJECT_COUNT_ and CONFLICT_OBJECT_HP_ both read it.
 function conflictObjectActors(rawId) {
+  const want = _normConflictObjectId(rawId);
+  if (!want) return [];
+  return _livingConflictObjects((kind) => kind === want);
+}
+
+// The shared walk behind conflictObjectActors (one kind) and MARKED_OBJECT_HP_ (any
+// kind): every living conflict object whose normalised kind passes `kindOk`.
+// `skipStale` (MARKED_OBJECT_HP_ only, so the older family keeps its exact
+// behaviour) drops a roster combatant whose token is no longer in its scene: the
+// dCombat entry of a REMOVED fragment can outlive its token for a beat, still
+// holding its HP and its AEs, and a damage read must not see a ghost.
+function _livingConflictObjects(kindOk, { skipStale = false } = {}) {
   try {
     const norm = _normConflictObjectId;
-    const want = norm(rawId);
-    if (!want) return [];
     const byToken = new Map();
     const add = (key, actor) => { if (actor && !byToken.has(key)) byToken.set(key, actor); };
     let dc = null;
@@ -515,6 +525,7 @@ function conflictObjectActors(rawId) {
       dc = globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.()?.dCombat ?? null;
       const list = dc?.combatants ? (Array.isArray(dc.combatants) ? dc.combatants : Object.values(dc.combatants)) : [];
       for (const c of list) {
+        if (skipStale && _isRemovedTokenDoc(c?.tokenDoc)) continue;
         const actor = c?.actorDoc ?? c?.actor ?? null;
         add(c?.tokenDoc?.id ?? c?.tokenId ?? actor?.uuid, actor);
       }
@@ -524,12 +535,40 @@ function conflictObjectActors(rawId) {
     for (const t of (scene?.tokens ?? [])) add(t.id, t.actor);
     const out = [];
     for (const a of byToken.values()) {
-      if (norm(a.flags?.["fabula-ultima-companion"]?.conflictObject) !== want) continue;
+      const kind = norm(a.flags?.["fabula-ultima-companion"]?.conflictObject);
+      if (!kind || !kindOk(kind)) continue;
       if (!(Number(a.system?.props?.current_hp) > 0)) continue;
       out.push(a);
     }
     return out;
   } catch { return []; }
+}
+
+// A token document whose parent scene no longer holds it (deleted). Unknown shape
+// (no parent / no collection) reads as present: the HP > 0 test still applies.
+function _isRemovedTokenDoc(td) {
+  try {
+    const coll = td?.parent?.tokens;
+    if (!td?.id || !coll || typeof coll.has !== "function") return false;
+    return !coll.has(td.id);
+  } catch { return false; }
+}
+
+// MARKED_OBJECT_HP_<AE>: the current HP of the living conflict object (ANY kind)
+// carrying a non-disabled AE named <AE> (the AE_COUNT_ needle: `_` -> space,
+// case-insensitive). Several carry it -> the HIGHEST HP (one deterministic answer;
+// an author who marks two objects reads the bigger one). None carries it, the
+// carrier is at 0 HP, or its token was removed (the AE went with it) -> 0.
+function markedObjectHp(rawAe) {
+  const needle = String(rawAe ?? "").replace(/_/g, " ").toLowerCase().trim();
+  if (!needle) return 0;
+  let top = 0;
+  for (const a of _livingConflictObjects(() => true, { skipStale: true })) {
+    const effects = a?.effects?.contents ?? Array.from(a?.effects ?? []);
+    if (!effects.some((e) => !e?.disabled && aeNameForNeedle(e?.name) === needle)) continue;
+    top = Math.max(top, Number(a.system?.props?.current_hp) || 0);
+  }
+  return top;
 }
 
 function conflictObjectCount(rawId) {
@@ -914,6 +953,14 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // Sword Enchant - Air" pattern row: `ENEMY_COUNT_FLYING > 0 && ENEMY_COUNT_GROUNDED == 0`.
       case "ENEMY_COUNT_FLYING": return directorOpponentsOf(actor).filter(_actorIsFlying).length;
       case "ENEMY_COUNT_GROUNDED": return directorOpponentsOf(actor).filter((a) => !_actorIsFlying(a)).length;
+      // Opponents the reactor can TARGET that are player characters (the one
+      // definition _isPlayerCharacterActor, shared with IS_PLAYER_CHARACTER below).
+      // Same roster as ENEMY_COUNT_FLYING (directorOpponentsOf: living, visible, the
+      // Battle Director's dCombat), so a creature the reactor's side cannot target
+      // (Nox Servant `opponent` block, `cannot_be_targeted_by: any`) is never counted.
+      // FOLD: no active director -> 0, so a `>= 1` gate fails CLOSED. Backs Wailing
+      // Inhale's "someone legal to breathe on" gate (2026-12-05 Option 2 ruling).
+      case "ENEMY_PLAYER_CHARACTER_COUNT": return directorOpponentsOf(actor).filter(_isPlayerCharacterActor).length;
       // Ally head-count / any-ally-in-Crisis, relative to the reactor (strict
       // same-sign disposition, self excluded). Backs the Guest system's heal
       // gate. Same enumeration as ENEMY_COUNT, mirrored to the ally side.
@@ -1182,6 +1229,11 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // battle no rule claims, so a "BOSS_STAGE >= 2" gate is simply off elsewhere.
       case "BOSS_STAGE": {
         try { return bossStage(globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.() ?? null); }
+        catch { return 0; }
+      }
+      // returns completed so far: dragon phase N reads N-1; 0 in a battle no rule claims
+      case "BOSS_CYCLE": {
+        try { return bossCycle(globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.() ?? null); }
         catch { return 0; }
       }
       // 1 when the acting skill's PRINTED target is a single creature ("One
@@ -1893,6 +1945,14 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
         return _isSummonActor(actor) ? 1 : 0;
       case "IS_GUEST":
         return actor?.flags?.["fabula-ultima-companion"]?.bdGuest ? 1 : 0;
+      // IS_PLAYER_CHARACTER — 1 when THIS actor (in a targeting row's
+      // target_filter, the CANDIDATE) is a player character: no npc_rank / species
+      // (the IS_NPC discriminator), not a summon / phantasm (IS_SUMMON), not a guest,
+      // not a battlefield object / conflict object, not a persistent summon. A Nox
+      // Servant still IS one: whether it can be targeted is the target block's
+      // question, answered by the pool. FOLD: no actor -> 0 (a keep-if filter drops it).
+      case "IS_PLAYER_CHARACTER":
+        return _isPlayerCharacterActor(actor) ? 1 : 0;
       // IS_SOURCE — 1 when THIS actor (in `target_eligibility`, the CANDIDATE) is
       // the payload SOURCE, i.e. the performer. `IS_SOURCE == 0` is RAW "choose
       // ANOTHER creature" (Peacock Dance, Provoke). The eligibility callers
@@ -2639,6 +2699,18 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
         if (name.startsWith("CONFLICT_OBJECT_TOP_HP_")) {
           return conflictObjectTopHp(name.slice("CONFLICT_OBJECT_TOP_HP_".length));
         }
+        // Dynamic MARKED_OBJECT_HP_<AE> — the current HP of the living conflict object
+        // (any kind, same roster + core combat + scene union, removed tokens skipped)
+        // that carries a non-disabled AE named <AE> (AE_COUNT_ needle rule). Several
+        // carry it -> the highest HP. 0 when none does / it is at 0 HP / it was removed
+        // / no board at all. Board state, so it reads the same for every creature and
+        // at every phase: in a damage_bonus it is read at COMPUTE (the release).
+        // Wailing Breath: "150 + MARKED_OBJECT_HP_SOUL_INHALED" (gone -> 150 flat).
+        // FOLD: a missing read is 0, so gate with `> 0` (fails closed); a `== 0`
+        // gate passes on a missing read.
+        if (name.startsWith("MARKED_OBJECT_HP_")) {
+          return markedObjectHp(name.slice("MARKED_OBJECT_HP_".length));
+        }
         // Dynamic TARGET_IS_CONFLICT_OBJECT_<ID> — 1 when the trigger SUBJECT
         // (payload.subjectActorUuid; in a `target_eligibility` that is the candidate)
         // is a conflict object of that kind, else 0. Same <ID> grammar as
@@ -3290,6 +3362,20 @@ function _isSummonActor(actor) {
   return false;
 }
 
+// THE "player character" test for IS_PLAYER_CHARACTER and ENEMY_PLAYER_CHARACTER_COUNT
+// (one definition, so a gate and the pick it guards agree). Same exclusions as Soul
+// Tithe's players() and the Massive join card: an NPC (npc_rank or species), a guest,
+// a battlefield / conflict object, a persistent summon, a summon / phantasm.
+function _isPlayerCharacterActor(a) {
+  if (!a) return false;
+  const sp = a.system?.props ?? {};
+  if (String(sp.npc_rank ?? "").trim() || String(sp.species ?? "").trim()) return false;
+  const f = a.flags?.["fabula-ultima-companion"] ?? {};
+  if (f.bdGuest || f.bdObject || f.conflictObject || f.isPersistentSummon) return false;
+  if (_isSummonActor(a)) return false;
+  return true;
+}
+
 function _resolveActorByUuidSync(uuid) {
   try {
     const doc = foundry.utils.fromUuidSync?.(uuid) ?? fromUuidSync?.(uuid);
@@ -3547,7 +3633,7 @@ function bondPresentOnScene(actor, emotion) {
 // <<nox-opponent-mirror:begin>>
 // Zero-import MIRROR of isTargetBlockedFor (battle-director/snapshot.js): "target holds
 // cannot_be_targeted_by:opponent and the performer is an opponent by NATURAL side or by the
-// performer's allegiance override (Charm), or a Servant's permanent Soul Fragment vs the party.
+// performer's allegiance override (Charm). (user ruling 2026-12-05: a Servant's permanent Soul Fragment is targetable by the party; this reverses 2026-11-20. Only the Servant itself stays blocked.)
 // Neutral (0) is not an opponent; performer or
 // dispositions unknown => blocked (fail closed). Drift-tested by
 // shared/target-block-drift.test.mjs; keep in step with snapshot.js.
@@ -3559,13 +3645,6 @@ function _noxOpponentBlockedFor(target, performer, opts = {}) {
     for (const ch of (ae?.changes ?? [])) {
       if (ch?.key !== "cannot_be_targeted_by") continue;
       if (String(ch.value ?? "").trim().toLowerCase().split(/[\s,]+/).includes("opponent")) has = true;
-    }
-  }
-  // A Servant's PERMANENT Soul Fragment (snapshot.js isPermanentSoulFragment): same predicate.
-  if (!has) {
-    for (const ae of (Array.isArray(target?.effects) ? target.effects : Array.from(target?.effects?.contents ?? target?.effects ?? []))) {
-      const fl = ae?.flags?.["fabula-ultima-companion"];
-      if (fl?.soulFragmentMark === true && fl?.soulPermanent === true) { has = true; break; }
     }
   }
   if (!has) return false;

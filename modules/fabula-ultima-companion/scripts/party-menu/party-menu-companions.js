@@ -223,6 +223,7 @@ function focusTag(row) {
     case "lowest_hp": return "Favors low HP";
     case "highest_hp": return "Favors high HP";
     case "highest_max_hp": return "Highest Max HP";
+    case "highest_current_hp": return "Highest current HP";
     case "squishy": return "Favors low defenses";
     case "status_focus": return named ? `Targets with ${k(named)}` : "";
     case "status_avoid": return named ? `Targets without ${k(named)}` : "";

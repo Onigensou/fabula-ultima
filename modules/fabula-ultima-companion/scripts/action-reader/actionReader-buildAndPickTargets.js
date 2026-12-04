@@ -47,6 +47,25 @@ const OBJECT_OPT_IN = /\b(?:TARGET_COUNTDOWN|TARGET_IS_CONFLICT_OBJECT_\w+)\b/;
 // Node-test seam (shared/target-block-drift.test.mjs): the pool builder, not part of the runtime API.
 export const _poolTestSeam = { getCandidatePool: (...a) => getCandidatePool(...a), normalizeSceneToken: (...a) => normalizeSceneToken(...a) };
 
+/**
+ * `highest_current_hp` — a STRICT pick of the candidate with the most CURRENT HP (not the
+ * weighted `highest_hp` bias). Ties go to the highest Max HP, then the pool's existing
+ * order, so the result is one candidate. A 0-HP candidate never wins; if every candidate is
+ * at 0 the pool is returned untouched (fail-open, nothing to rank). Empty stays empty.
+ * Pure: exported for node tests.
+ */
+export function narrowToHighestCurrentHp(candidates) {
+  const list = Array.isArray(candidates) ? candidates : [];
+  let best = null;
+  for (const c of list) {
+    const cur = AR.toNumber(c?.hpCurrent, 0);
+    if (cur <= 0) continue;
+    const max = AR.toNumber(c?.hpMax, 0);
+    if (!best || cur > best.cur || (cur === best.cur && max > best.max)) best = { c, cur, max };
+  }
+  return best ? [best.c] : list;
+}
+
 export function patternTargetFocusOptions() {
   return [
     { key: "auto", value: "Auto" },
@@ -54,6 +73,7 @@ export function patternTargetFocusOptions() {
     { key: "lowest_hp", value: "Lowest HP" },
     { key: "highest_hp", value: "Highest HP" },
     { key: "highest_max_hp", value: "Highest Max HP" },
+    { key: "highest_current_hp", value: "Highest Current HP" },
     { key: "squishy", value: "Squishy" },
     { key: "burn_spread", value: "Burn Spread" },
     { key: "burn_focus", value: "Burn Focus" },
@@ -705,6 +725,11 @@ export async function buildAndPickActionReaderTargets(context, options = {}) {
     if (focusCtx.focus === "highest_max_hp" && legalCandidates.length > 1) {
       const top = Math.max(...legalCandidates.map(c => AR.toNumber(c.hpMax, 0)));
       legalCandidates = legalCandidates.filter(c => AR.toNumber(c.hpMax, 0) === top);
+    }
+
+    // `highest_current_hp` — strict pick of the most CURRENT HP (tie: highest Max HP).
+    if (focusCtx.focus === "highest_current_hp" && legalCandidates.length > 1) {
+      legalCandidates = narrowToHighestCurrentHp(legalCandidates);
     }
 
     // A row that fired on `player_in_crisis` is ABOUT the player in Crisis, so
