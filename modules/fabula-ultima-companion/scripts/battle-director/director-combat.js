@@ -176,6 +176,12 @@ export class DirectorCombatant {
     // enemy side). Stale rounds read as 0. Saved + restored by persistence.js.
     this.turnPriority = null;
 
+    // Follow-up turn: { round, leaderId }, stamped by grantFollowUpTurn. This
+    // creature acts right after its leader's turn ends (nextTurn pins it) and is
+    // hidden from scheduling while the leader still has turns. Stale rounds are
+    // inert. Saved + restored by persistence.js.
+    this.followUp = null;
+
     // Free-form flags slot.
     this.flags = Object.create(null);
   }
@@ -270,6 +276,10 @@ export class DirectorCombat {
     // Turn manipulation: a combatant id that should act IMMEDIATELY after the
     // current turn (one-shot, consumed in nextTurn). Set via forceNextTurn().
     this.forcedNextCombatantId = null;
+    // A removal dropped a pinned follow-up rider and that wrapped the round;
+    // consumed by revalidateFollowUpPin at TURN_START. Not persisted: a reload
+    // routes a pending wrap to ROUND_START on its own.
+    this._followUpWrapPending = false;
     // Set by nextTurn() when both sides are exhausted; consumed by
     // beginPendingRound() from ROUND_START. Between the two the round-end phase
     // runs (ROUND_END -> round_end reactions -> Late Actor free actions) still
@@ -525,7 +535,7 @@ export class DirectorCombat {
   // The phase being played: the earliest phase (Quicken → Normal → Delay) that
   // still has a combatant with turns left on EITHER side. null = nobody left.
   currentPhaseTier() {
-    const live = this.combatants.filter((c) => this._hasTurnsLeft(c));
+    const live = this.combatants.filter((c) => this._hasTurnsLeft(c) && !this._isHeldFollower(c));
     if (!live.length) return null;
     const tiers = new Set(live.map((c) => this.speedTierOf(c)));
     for (const t of PHASE_ORDER) if (tiers.has(t)) return t;
@@ -552,7 +562,7 @@ export class DirectorCombat {
     const phase = this.currentPhaseTier();
     if (phase === null) return [];
     const list = this.combatants.filter((c) =>
-      c.side === side && this._hasTurnsLeft(c) && this.speedTierOf(c) === phase
+      c.side === side && this._hasTurnsLeft(c) && !this._isHeldFollower(c) && this.speedTierOf(c) === phase
     );
     // Turn priority only NARROWS a non-empty list to its top group, so every
     // emptiness test (nextTurn, outnumbered rule, wrap) is unchanged.
@@ -594,6 +604,152 @@ export class DirectorCombat {
     if (hadPriority) c.turnPriority = null;
     try { this._notifyTurnActions(); } catch (_e) {}
     return c.turnsRemaining !== before || hadPriority;
+  }
+
+  // ── Follow-up turns (general primitive) ──────────────────────────────
+  // The live leader this round, or null (no stamp, stale round, leader gone).
+  _followUpLeader(c) {
+    const f = c?.followUp;
+    if (!f || f.round !== this.round) return null;
+    return this.findById(f.leaderId) ?? null;
+  }
+
+  // Hidden from scheduling while the leader is alive and still has turns. A
+  // follower whose leader is spent, defeated or gone is an ordinary combatant.
+  // currentPhaseTier and eligibleOnSide MUST both use this: hiding it from only
+  // one leaves a phase "current" with nobody eligible and the round wraps early.
+  _isHeldFollower(c) {
+    const l = this._followUpLeader(c);
+    return !!l && this._hasTurnsLeft(l);
+  }
+
+  // +turns THIS round for c, to be played right after leaderId's turn ends.
+  // Idempotent per round is the caller's job (check c.followUp?.round).
+  grantFollowUpTurn(c, { leaderId, turns = 1 } = {}) {
+    if (!c || c.isDefeatedLive() || !leaderId) return false;
+    c.turnsRemaining = Math.max(0, Number(c.turnsRemaining) || 0) + Math.max(1, Math.floor(turns));
+    c.followUp = { round: this.round, leaderId };
+    try { this._notifyTurnActions(); } catch (_e) {}
+    return true;
+  }
+
+  // Cancel every follower of leaderId this round: zero its turns, clear the
+  // stamp. Works on defeated followers too. Returns the count revoked.
+  revokeFollowUps(leaderId) {
+    let n = 0;
+    for (const c of this.combatants) {
+      if (c.followUp?.round === this.round && c.followUp.leaderId === leaderId) {
+        c.turnsRemaining = 0;
+        c.followUp = null;
+        n++;
+      }
+    }
+    if (n) { try { this._notifyTurnActions(); } catch (_e) {} }
+    return n;
+  }
+
+  // Follower to ride after `leader`: lowest current HP among this round's
+  // followers with turns left; tie = roster order.
+  _pickFollower(leader) {
+    const hpOf = (c) => {
+      const raw = (c.tokenDoc?.actor ?? c.actorDoc)?.system?.props?.current_hp;
+      const n = typeof raw === "number" ? raw : Number(String(raw ?? "").replace(/[^0-9-]/g, ""));
+      return Number.isFinite(n) ? n : Infinity;
+    };
+    let best = null;
+    for (const c of this.combatants) {
+      if (c.followUp?.round !== this.round || c.followUp.leaderId !== leader.id) continue;
+      if (!this._hasTurnsLeft(c)) continue;
+      if (!best || hpOf(c) < hpOf(best)) best = c;
+    }
+    return best;
+  }
+
+  // ── Follow-up pin re-validation ──────────────────────────────────────
+  // nextTurn pins the rider at TURN_END, BEFORE the turn_end reaction window;
+  // the window can kill the rider, remove it, or kill the leader. Only pins set
+  // by nextTurn 1c carry `followUp.pin`, so a forced-next pin, a resume pin and a
+  // fight with no followUp stamps never reach the code below.
+
+  _clearFollowUpPins() {
+    for (const c of this.combatants) if (c.followUp?.pin) delete c.followUp.pin;
+  }
+
+  // Called by TURN_START before anything else. Returns
+  //   { status: "none" }                       no follow-up pin (unchanged path)
+  //   { status: "valid", riderId }             the pinned rider acts
+  //   { status: "repinned", riderId, reasons } the next-lowest follower acts instead
+  //   { status: "unpinned", reasons, wrappedRound, ended, currentSide }
+  //       no rider: currentCombatantId is null and currentSide is what normal
+  //       alternation gives after the leader's turn. wrappedRound = nobody holds
+  //       a turn (pendingRoundWrap is set; the caller routes to ROUND_END).
+  revalidateFollowUpPin() {
+    if (!this.started || this.ended) return { status: "none" };
+    // A removal already dropped the pin and wrapped the round (see _settleFollowUpPin).
+    if (this._followUpWrapPending) {
+      this._followUpWrapPending = false;
+      if (this.pendingRoundWrap && !this.currentCombatantId) {
+        return { status: "unpinned", reasons: ["rider removed"], wrappedRound: true, ended: false, currentSide: this.currentSide };
+      }
+    }
+    const reasons = [];
+    for (let guard = 0; guard <= this.combatants.length; guard++) {
+      const cur = this.current;
+      const s = cur?.followUp;
+      if (!cur || !s?.pin || s.round !== this.round) break;
+      const r = this._settleFollowUpPin(cur);
+      if (r.reason) reasons.push(r.reason);
+      if (r.status === "valid") return reasons.length ? { status: "repinned", riderId: r.riderId, reasons } : r;
+      if (r.status === "unpinned") return { ...r, reasons };
+      // "repinned": loop once more to validate the new rider and consume its pin.
+    }
+    return { status: "none" };
+  }
+
+  // Check a pinned rider and consume its pin. `removed` = it has just left the
+  // roster (the removal paths call this). Valid: rider present, alive, holding a
+  // turn, and its leader present and alive. Otherwise the next follower by the
+  // same lowest-HP rule is pinned (leader alive only), else the pin is dropped
+  // and the side advances from the leader's side as nextTurn would have.
+  _settleFollowUpPin(rider, { removed = false } = {}) {
+    const stamp = rider.followUp;
+    const fromSide = stamp.pin?.fromSide ?? this.currentSide;
+    delete stamp.pin;
+    const leader = this.findById(stamp.leaderId);
+    const leaderUp = !!leader && !leader.isDefeatedLive();
+    const present = !removed && !!this.findById(rider.id);
+    const riderUp = present && !rider.isDefeatedLive() && (Number(rider.turnsRemaining) || 0) > 0;
+    if (riderUp && leaderUp) return { status: "valid", riderId: rider.id };
+    const reason = !present ? `${rider.name} removed`
+      : rider.isDefeatedLive() ? `${rider.name} defeated`
+      : !riderUp ? `${rider.name} has no turn`
+      : !leader ? "leader gone" : "leader defeated";
+    if (leaderUp) {
+      const next = this._pickFollower(leader);
+      if (next) {
+        next.followUp.pin = { fromSide };
+        this.currentSide = next.side;
+        this.currentCombatantId = next.id;
+        log(`follow-up: ${reason} — ${next.name} rides after ${leader.name} instead`);
+        this._notifyTurnActions();
+        return { status: "repinned", riderId: next.id, reason };
+      }
+    }
+    this.currentCombatantId = null;
+    this.currentSide = fromSide;
+    const r = this._advanceSide();
+    // A removal runs outside TURN_START; remember a wrap it caused so TURN_START
+    // routes to ROUND_END instead of a picker nobody is eligible for.
+    if (removed && r.wrappedRound && !r.ended) this._followUpWrapPending = true;
+    log(`follow-up: ${reason} — no rider; ${r.ended ? "combat ended" : r.wrappedRound ? "round over" : `${r.currentSide} side next`}`);
+    return { status: "unpinned", reason, wrappedRound: !!r.wrappedRound, ended: !!r.ended, currentSide: this.currentSide };
+  }
+
+  // Removal hook: the removed combatant held the current pin as a follow-up rider.
+  _afterRemovedCurrent(removed) {
+    const s = removed?.followUp;
+    if (!s?.pin || s.round !== this.round || !this.started || this.ended) return;
+    this._settleFollowUpPin(removed, { removed: true });
   }
 
   _otherSide(side) {
@@ -737,12 +893,14 @@ export class DirectorCombat {
     const scene = this.scene;
     if (!scene?.tokens) return 0;
     const removed = [];
+    let removedCurrent = null;
     this.combatants = this.combatants.filter((c) => {
       if (scene.tokens.get(c.tokenId)) return true;
       removed.push(c);
-      if (this.currentCombatantId === c.id) this.currentCombatantId = null;
+      if (this.currentCombatantId === c.id) { this.currentCombatantId = null; removedCurrent = c; }
       return false;
     });
+    if (removedCurrent) this._afterRemovedCurrent(removedCurrent);
     if (removed.length) log(`pruneStaleCombatants: removed ${removed.length} ghost(s) — ${removed.map((c) => c.name).join(", ")}`);
     return removed.length;
   }
@@ -753,7 +911,10 @@ export class DirectorCombat {
     const i = this.combatants.findIndex((c) => c.id === id);
     if (i < 0) return null;
     const [removed] = this.combatants.splice(i, 1);
-    if (this.currentCombatantId === id) this.currentCombatantId = null;
+    if (this.currentCombatantId === id) {
+      this.currentCombatantId = null;
+      this._afterRemovedCurrent(removed);   // a pinned follow-up rider: re-pin or advance
+    }
     return removed;
   }
 
@@ -761,8 +922,10 @@ export class DirectorCombat {
     const id = (typeof combatantOrId === "string") ? combatantOrId : combatantOrId?.id;
     const idx = this.combatants.findIndex((c) => c.id === id);
     if (idx < 0) return false;
-    if (this.currentCombatantId === id) this.currentCombatantId = null;
-    this.combatants.splice(idx, 1);
+    const wasCurrent = this.currentCombatantId === id;
+    if (wasCurrent) this.currentCombatantId = null;
+    const [removed] = this.combatants.splice(idx, 1);
+    if (wasCurrent) this._afterRemovedCurrent(removed);   // a pinned follow-up rider: re-pin or advance
     return true;
   }
 
@@ -897,6 +1060,7 @@ export class DirectorCombat {
   beginPendingRound() {
     if (!this.pendingRoundWrap) return false;
     this.pendingRoundWrap = false;
+    this._followUpWrapPending = false;
     // The Free Round is round 0, so the bump below lands on Round 1 exactly.
     if (this.freeRound) {
       log(`Free Round over — Round 1 begins`);
@@ -934,6 +1098,9 @@ export class DirectorCombat {
 
     // 1. Decrement the just-acted combatant's remaining count.
     const acted = this.current;
+    // A follow-up pin is consumed by TURN_START (revalidateFollowUpPin); drop
+    // any left over (a caller that never revalidated) so it cannot outlive its turn.
+    this._clearFollowUpPins();
     if (acted) {
       this._turnsTakenThisRound++;
       acted.turnsRemaining = Math.max(0, acted.turnsRemaining - 1);
@@ -959,9 +1126,35 @@ export class DirectorCombat {
       log(`nextTurn: forced-next ${forcedId} not eligible (defeated/no turns) — ignoring`);
     }
 
+    // 1c. Follow-up rider: the combatant that just acted may lead followers
+    // (grantFollowUpTurn). The lowest-HP follower with a turn acts next, pinned
+    // like the forced-next above. Skipped when a forced-next already won, or
+    // when the leader fell during its own turn (followers are then ordinary).
+    if (acted && !acted.isDefeatedLive()) {
+      const f = this._pickFollower(acted);
+      if (f) {
+        // `pin` marks this as a follow-up pin (not forced / not a resume) so
+        // TURN_START re-checks it after the turn_end window. It rides on the
+        // stamp, so persistence.js saves it with followUp.
+        f.followUp.pin = { fromSide: this.currentSide };
+        this.currentSide = f.side;
+        this.currentCombatantId = f.id;
+        log(`nextTurn: FOLLOW-UP → ${f.name} rides after ${acted.name}`);
+        this._notifyTurnActions();
+        return { round: this.round, currentSide: this.currentSide, wrappedRound: false, ended: false, eligibleIds: [f.id], followUp: true };
+      }
+    }
+
     // Always clear; the picker fills it.
     this.currentCombatantId = null;
+    return this._advanceSide();
+  }
 
+  // Steps 2+ of nextTurn: from `currentSide` (the side whose turn just ended),
+  // alternate / stay / wrap. Expects currentCombatantId already null. Also used
+  // when a follow-up pin is dropped, so that case continues exactly as if the
+  // leader's turn had ended with no rider.
+  _advanceSide() {
     // 2. Compute remaining eligibility per side.
     const sameSide = this.currentSide;
     const otherSide = this._otherSide(sameSide);

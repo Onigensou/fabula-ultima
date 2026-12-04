@@ -33,6 +33,10 @@
 //   stage?(director)               -> the fight's stage as a number (sync), read by
 //                                     the BOSS_STAGE formula identifier — a boss kit
 //                                     escalates on it (Nidhogg: his crystal's cracks)
+//   phaseTag?(director, tag)       -> { c, cycle, phaseRound, showItem } while the named phase tag is on
+//                                     (a dragon phase in the tag's cycle range), else null (sync)
+//   cycle?(director)               -> completed cycles so far (dragon phase N reads N-1; sync), read by
+//                                     the BOSS_CYCLE formula identifier
 // }
 // Every seam is `rule?.x(...) ?? <the old value>`: with no rule claiming the
 // battle, nothing changes. A rule that throws is logged and ignored.
@@ -114,6 +118,29 @@ export function bossStage(director) {
     if (typeof r.stage !== "function") continue;
     try { const n = Number(r.stage(director)); if (Number.isFinite(n) && n > best) best = n; }
     catch (e) { warn(`boss-rules: ${r.id}.stage threw`, e); }
+  }
+  return best;
+}
+
+/** A named phase tag (rule `phaseTag`): the first claiming rule's non-null answer, else null. Sync, never throws. */
+export function bossPhaseTag(director, tag) {
+  if (!director) return null;
+  for (const r of activeBossRules(director)) {
+    if (typeof r.phaseTag !== "function") continue;
+    try { const t = r.phaseTag(director, tag); if (t) return t; }
+    catch (e) { warn(`boss-rules: ${r.id}.phaseTag threw`, e); }
+  }
+  return null;
+}
+
+/** The cycle count (BOSS_CYCLE): the highest any claiming rule reports, 0 with none. Sync, never throws. */
+export function bossCycle(director) {
+  if (!director) return 0;
+  let best = 0;
+  for (const r of activeBossRules(director)) {
+    if (typeof r.cycle !== "function") continue;
+    try { const n = Number(r.cycle(director)); if (Number.isFinite(n) && n > best) best = n; }
+    catch (e) { warn(`boss-rules: ${r.id}.cycle threw`, e); }
   }
   return best;
 }

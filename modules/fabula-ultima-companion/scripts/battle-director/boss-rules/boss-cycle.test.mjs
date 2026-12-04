@@ -7,7 +7,7 @@ import {
 } from "./boss-cycle.js";
 import {
   activeBossRules, bossRuleOwnsFall, bossRoundEndTrigger, bossSkipsRoundEndSweep, bossHoldsConflictEvent,
-  runBossPendingBeat, runBossRoundBoundary, bossRuleIds, bossStage,
+  runBossPendingBeat, runBossRoundBoundary, bossRuleIds, bossStage, bossPhaseTag, bossCycle,
 } from "./boss-rules.js";
 import { registerBossCycleTransition, bossCycleTransition, bossCycleStageReader, hpQuarterStage } from "./boss-cycle-styles.js";
 import { isOutOfPlay, outOfPlayEffectData } from "../out-of-play.js";
@@ -777,6 +777,88 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
     }
     delete globalThis.FUCompanion; globalThis.Hooks = prevHooks;
   }
+}
+
+
+// ── phase tags + the cycle count (Army phase 3, step B) ──
+{
+  const { readState: rs } = await import("./boss-cycle.js");
+  const mute2 = async (fn) => { const qw = console.warn, ql = console.log; console.warn = () => {}; console.log = () => {}; try { return await fn(); } finally { console.warn = qw; console.log = ql; } };
+  let eid2 = 0;
+  const mk = (id, name, props, effects = []) => {
+    const a = { id, uuid: `Actor.${id}`, name, flags: {}, system: { props: { ...props } }, effects: { contents: effects } };
+    a.update = async (u) => { for (const [k, v] of Object.entries(u)) if (k.startsWith("system.props.")) a.system.props[k.slice(13)] = v; };
+    a.createEmbeddedDocuments = async (_t, arr) => { for (const d of arr) a.effects.contents.push({ ...d, id: `pe${++eid2}` }); };
+    a.deleteEmbeddedDocuments = async (_t, ids) => { a.effects.contents = a.effects.contents.filter((e) => !ids.includes(e.id)); };
+    return a;
+  };
+  const rig = ({ tags, state = { phase: "active", cycle: 0, exposedLeft: 0, phaseRound: 1 }, round = 3 } = {}) => {
+    const dragon = mk("PTD", "Dragon", { current_hp: 0, max_hp: 5000, current_mp: 0, max_mp: 100 });
+    dragon.flags = { [NS]: { bossCycle: { core: "PTC", phaseTags: tags } } };
+    const ae = { id: `ps${++eid2}`, flags: { [NS]: { bossCycleState: state } } };
+    ae.update = async (u) => { ae.flags[NS].bossCycleState = u[`flags.${NS}.bossCycleState`]; };
+    const core = mk("PTC", "Crystal", { current_hp: 100, max_hp: 100 }, [ae]);
+    const director = { ctx: {}, dCombat: { round, scene: { id: "S" }, combatants: [
+      { side: "enemy", actorDoc: dragon, tokenDoc: { id: "PTDt", actorId: null } },
+      { side: "enemy", actorDoc: core, tokenDoc: { id: "PTCt", flags: { [NS]: { bossCycleCore: true, bossCycleOf: "PTD" } } } },
+    ] } };
+    return { dragon, core, director, ae };
+  };
+  const tags = [{ tag: "army", fromCycle: 2, showItem: "ITEM" }];
+  const setPhase = (R, st) => { R.ae.flags[NS].bossCycleState = { ...R.ae.flags[NS].bossCycleState, ...st }; };
+
+  // config
+  ok("phaseTags default []", JSON.stringify(readCycleConfig({ flags: { [NS]: { bossCycle: { core: "c" } } } }).phaseTags) === "[]");
+  const PT = readCycleConfig({ flags: { [NS]: { bossCycle: { core: "c", phaseTags: [
+    { tag: "a", fromCycle: 2, showItem: "I" }, { tag: "b", fromCycle: 1, toCycle: 3 }, { tag: " c ", fromCycle: "0", toCycle: "" },
+    { fromCycle: 1 }, { tag: "d" }, { tag: "e", fromCycle: -1 }, { tag: "f", fromCycle: 1.5 }, { tag: "g", fromCycle: 3, toCycle: 2 },
+    { tag: "h", fromCycle: 1, toCycle: "x" }, null, "str", 7] } } } }).phaseTags;
+  ok("phaseTags: well-formed kept and normalised, malformed dropped", JSON.stringify(PT) === JSON.stringify([
+    { tag: "a", fromCycle: 2, toCycle: null, showItem: "I" }, { tag: "b", fromCycle: 1, toCycle: 3, showItem: null }, { tag: "c", fromCycle: 0, toCycle: null, showItem: null }]), PT);
+  ok("phaseTags not an array -> []", readCycleConfig({ flags: { [NS]: { bossCycle: { core: "c", phaseTags: { tag: "a", fromCycle: 0 } } } } }).phaseTags.length === 0);
+
+  // cycle 0 / 1 / 2 across fall -> expose -> return (the real rule, the real state writes)
+  const R = rig({ tags });
+  ok("cycle reads 0 in the first dragon phase; phaseRound 1", bossCycle(R.director) === 0 && rs(R.core).phaseRound === 1);
+  setPhase(R, { phase: "down" });
+  await mute2(() => BossCycle.roundBoundary(R.director));
+  ok("down -> exposed: cycle still 0, phaseRound kept", rs(R.core).phase === "exposed" && bossCycle(R.director) === 0 && rs(R.core).phaseRound === 1, rs(R.core));
+  R.director.dCombat.round = 4;
+  await mute2(() => BossCycle.roundBoundary(R.director));
+  ok("return: cycle 1, phaseRound = old round + 1, same write", rs(R.core).phase === "active" && bossCycle(R.director) === 1 && rs(R.core).phaseRound === 5, rs(R.core));
+  setPhase(R, { phase: "down" }); R.director.dCombat.round = 7;
+  await mute2(() => BossCycle.roundBoundary(R.director)); R.director.dCombat.round = 8;
+  await mute2(() => BossCycle.roundBoundary(R.director));
+  ok("second return: cycle 2, phaseRound 9", bossCycle(R.director) === 2 && rs(R.core).phaseRound === 9 && rs(R.core).phase === "active", rs(R.core));
+  ok("phaseRound survives normState (readState round-trip)", rs({ effects: { contents: [{ flags: { [NS]: { bossCycleState: { phase: "active", cycle: 1, phaseRound: 6 } } } }] } }).phaseRound === 6
+    && rs({ effects: { contents: [{ flags: { [NS]: { bossCycleState: { phase: "active", cycle: 1 } } } }] } }).phaseRound === null);
+
+  // phaseTag gates
+  const pt = (R2) => bossPhaseTag(R2.director, "army");
+  const G = rig({ tags });
+  const gates = [];
+  for (const [phase, cycle] of [["active", 0], ["active", 1], ["active", 2], ["active", 3], ["falling", 2], ["down", 2], ["exposed", 2]]) {
+    setPhase(G, { phase, cycle, phaseRound: 9 }); gates.push(pt(G) ? 1 : 0);
+  }
+  ok("phaseTag: null below fromCycle, on from fromCycle, null while falling / down / exposed", gates.join("") === "0011000", gates);
+  setPhase(G, { phase: "active", cycle: 2, phaseRound: 9 });
+  const got = pt(G);
+  ok("phaseTag payload { c, cycle, phaseRound, showItem }", got.c === G.director.dCombat.combatants[0] && got.cycle === 2 && got.phaseRound === 9 && got.showItem === "ITEM", got);
+  ok("phaseTag: unknown tag -> null", bossPhaseTag(G.director, "nope") === null);
+  setPhase(G, { ascended: true });
+  ok("phaseTag: null once ascended", pt(G) === null);
+  const T = rig({ tags: [{ tag: "army", fromCycle: 1, toCycle: 2 }] });
+  const tg = [];
+  for (const cycle of [0, 1, 2, 3]) { setPhase(T, { phase: "active", cycle }); tg.push(pt(T) ? 1 : 0); }
+  ok("phaseTag respects toCycle", tg.join("") === "0110", tg);
+
+  // the Oath path leaves the cycle unchanged
+  const O = rig({ tags, state: { phase: "exposed", cycle: 1, exposedLeft: 0, permanent: true, phaseRound: 5 } });
+  await mute2(() => BossCycle.roundBoundary(O.director));
+  ok("Oath (permanent): the boundary stays, cycle unchanged, phaseRound kept", bossCycle(O.director) === 1 && rs(O.core).phase === "exposed" && rs(O.core).permanent === true && rs(O.core).phaseRound === 5 && pt(O) === null, rs(O.core));
+
+  // no claiming rule
+  ok("bossCycle 0 / bossPhaseTag null with no claiming rule", bossCycle(plain) === 0 && bossCycle(null) === 0 && bossPhaseTag(plain, "army") === null && bossPhaseTag(null, "army") === null);
 }
 
 console.log(`${pass} pass, ${fail} fail`);

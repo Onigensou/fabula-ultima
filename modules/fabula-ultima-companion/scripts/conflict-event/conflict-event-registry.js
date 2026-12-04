@@ -77,6 +77,12 @@ export const NONE_ID = "none";
  *                                    have settled, so everything that was going to
  *                                    hurt this round already has. Awaited, ahead of
  *                                    the new round. Not called when the fight ended.
+ *                                    Not called while a boss rule HOLDS the event
+ *                                    (boss-rules.js holdsConflictEvent).
+ *   onRoundEndHeld(evtCtx)         — the same round end, but while a boss rule holds
+ *                                    the event: called INSTEAD of onRoundEnd. For the
+ *                                    few upkeep steps that must not pause with the
+ *                                    rest. An event without it does nothing then.
  *   onObjectDestroyed(evtCtx, info) — a battlefield object just reached 0 HP. Called
  *                                    from the defeat reactor BEFORE the removal, so
  *                                    the object's token and combatant still exist.
@@ -101,6 +107,7 @@ export const EVENT_HANDLERS = Object.freeze([
   "onRoundStart",
   "onTurnStart",
   "onRoundEnd",
+  "onRoundEndHeld",
   "onObjectDestroyed",
   "onLedgerEvent",
   "onConflictEnd",
@@ -293,6 +300,7 @@ export function registerConflictEvent(event, { warn = console.warn } = {}) {
     onRoundStart: event.onRoundStart ?? null,
     onTurnStart: event.onTurnStart ?? null,
     onRoundEnd: event.onRoundEnd ?? null,
+    onRoundEndHeld: event.onRoundEndHeld ?? null,
     onObjectDestroyed: event.onObjectDestroyed ?? null,
     onLedgerEvent: event.onLedgerEvent ?? null,
     onConflictEnd: event.onConflictEnd ?? null,

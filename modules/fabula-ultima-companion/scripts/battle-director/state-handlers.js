@@ -2474,12 +2474,13 @@ const RoundStart = {
     // A pending wrap means a round just finished and its round_end reactions have
     // settled: the conflict event's round-end beat. (The first ROUND_START has no
     // wrap pending, so this never fires before Round 1.) No-ops without an event.
-    // Not after the Free Round: round-level rules wait for Round 1. Not while a
-    // boss rule holds it (Nidhogg's Soul Tithe is suspended while he is down).
-    if (director.dCombat?.pendingRoundWrap && !director.dCombat?.freeRound && !bossHoldsConflictEvent(director)) {
+    // Not after the Free Round: round-level rules wait for Round 1. While a boss
+    // rule holds it (Nidhogg's Soul Tithe is suspended while he is down) only the
+    // event's optional onRoundEndHeld runs; an event without one does nothing.
+    if (director.dCombat?.pendingRoundWrap && !director.dCombat?.freeRound) {
       try {
         const { dispatchConflictEventRoundEnd } = await import("../conflict-event/conflict-event-runtime.js");
-        await dispatchConflictEventRoundEnd(director);
+        await dispatchConflictEventRoundEnd(director, { held: bossHoldsConflictEvent(director) });
       } catch (e) { warn("ROUND_START: conflict-event round end threw", e); }
     }
     director.ctx.endOfRound = false;
@@ -2756,6 +2757,21 @@ function summonTurnKey(director, snapLike) {
 const TurnStart = {
   async onEnter(director) {
     if (routeEndedCombat(director, "TURN_START")) return;
+    // Follow-up rider pinned at TURN_END: re-check it after the turn_end window
+    // (dead / removed rider or fallen leader → next follower, or no rider and the
+    // side advances as if there had been none). No-op for any other pin.
+    if (director.dCombat) {
+      let fu = null;
+      try { fu = director.dCombat.revalidateFollowUpPin(); }
+      catch (e) { warn("TURN_START: follow-up revalidate threw", e); }
+      if (routeEndedCombat(director, "TURN_START")) return;
+      if (fu?.wrappedRound) {
+        director.ctx.endOfRound = true;
+        log("TURN_START — follow-up rider dropped and nobody holds a turn: to ROUND_END");
+        await director.transitionTo(STATES.ROUND_END);
+        return;
+      }
+    }
     // Boss rules: a fall between turns (a turn_end reaction, a free action) plays
     // here. A rule that cut the round (every turn spent) wraps it now.
     if (director.dCombat && !director.dCombat.currentCombatantId) {
