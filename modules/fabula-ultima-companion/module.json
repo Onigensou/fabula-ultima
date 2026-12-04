@@ -473,6 +473,7 @@
   ],
   "esmodules": [
     "scripts/shared/third-party-leak-fixes.js",
+    "scripts/shared/gone-doc-guard.js",
     "scripts/shared/hp-floor.js",
     "scripts/shared/token-border-default.js",
     "scripts/shared/stat-rules.js",

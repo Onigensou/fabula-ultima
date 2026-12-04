@@ -1033,6 +1033,10 @@
     {
       "key": "2026-12-05-deva-kala-accuracy",
       "path": "data-migrations/2026-12-05-deva-kala-accuracy.js"
+    },
+    {
+      "key": "2026-12-05-deva-guard-carry",
+      "path": "data-migrations/2026-12-05-deva-guard-carry.js"
     }
   ]
 }
