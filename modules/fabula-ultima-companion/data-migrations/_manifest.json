@@ -993,6 +993,10 @@
     {
       "key": "2026-12-03-chimerist-w4",
       "path": "data-migrations/2026-12-03-chimerist-w4.js"
+    },
+    {
+      "key": "2026-12-04-deva-pressure",
+      "path": "data-migrations/2026-12-04-deva-pressure.js"
     }
   ]
 }
