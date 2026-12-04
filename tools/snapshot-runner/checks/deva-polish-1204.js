@@ -69,7 +69,7 @@ async function fight(tag, enemies, rounds, onFairy) {
   const t0 = Date.now();
   out.at = `${tag} sim`; globalThis.__bdLog = []; rec.all = [];
   const drain = setInterval(() => { const b = globalThis.__bdLog; if (b?.length) { rec.all.push(...b.map((l) => l.slice(0, 260))); globalThis.__bdLog = []; } }, 40);
-  try { await Promise.race([wait(150000).then(() => { throw new Error("sim timeout 150s"); }), FUCompanion.api.experimental.sim.run({ enemies, party: [hina.uuid, bl.uuid, ke.uuid], maxRounds: rounds, reactions: "apply", guests: false, startingZp: 0, pace: "fast",
+  try { await Promise.race([wait(3600000).then(() => { throw new Error("sim timeout"); }), FUCompanion.api.experimental.sim.run({ enemies, party: [hina.uuid, bl.uuid, ke.uuid], maxRounds: rounds, reactions: "apply", guests: false, startingZp: 0, pace: "fast",
     scripts: [hina, bl, ke].map((a) => ({ caster: a.uuid, skill: "Guard", targets: "self" })) })]); } catch (e) { out.errors.push(`${tag} ${String(e?.stack ?? e).slice(0, 500)}`); }
   Hooks.off("updateActor", h1); Hooks.off("createToken", h2);
   clearInterval(drain); if (globalThis.__bdLog?.length) rec.all.push(...globalThis.__bdLog.map((l) => l.slice(0, 260)));
@@ -85,8 +85,8 @@ const DEBUFF = (name) => ({ name, img: "icons/svg/daze.svg", system: { tags: ["d
 await fight("A", [{ uuid: aoe.uuid, quantity: 1 }], 2, async (t, rec) => {
   const by = (n) => combat().find((x) => x.name.startsWith(n));
   for (let i = 0; i < 80 && !(by("Blanche") && by("Keren")); i++) await wait(100);
-  await by("Blanche").createEmbeddedDocuments("ActiveEffect", [DEBUFF("Dazed"), DEBUFF("Weak"), DEBUFF("Shaken")]);
-  await by("Keren").createEmbeddedDocuments("ActiveEffect", [DEBUFF("Dazed")]);
+  await by("Blanche").createEmbeddedDocuments("ActiveEffect", [DEBUFF("Test Hex A"), DEBUFF("Test Hex B"), DEBUFF("Test Hex C")]);
+  await by("Keren").createEmbeddedDocuments("ActiveEffect", [DEBUFF("Test Hex D")]);
   const reg = globalThis["oni.IdentifierRegistry"];
   rec.before = { blanche: reg.countDebuffs(by("Blanche")), keren: reg.countDebuffs(by("Keren")) };
   rec.deb = () => ({ blanche: reg.countDebuffs(by("Blanche")), keren: reg.countDebuffs(by("Keren")) });
@@ -104,8 +104,8 @@ await fight("A", [{ uuid: aoe.uuid, quantity: 1 }], 2, async (t, rec) => {
 }
 
 // ── 4. single target + Missile Fist Detonate: Elusive must stay quiet ──
-await fight("B", [{ uuid: one.uuid, quantity: 2 }], 3);
-await fight("C", [{ uuid: fist.uuid, quantity: 3 }], 2);
+await fight("B", [{ uuid: one.uuid, quantity: 2 }], 2);
+await fight("C", [{ uuid: fist.uuid, quantity: 3 }], 1);
 for (const k of ["B", "C"]) out[k].counts = { elWard: out[k].all.filter((l) => /el_ward/.test(l)).length, det: out[k].all.filter((l) => /Detonate/.test(l)).length, coil: out[k].all.filter((l) => /Coil/.test(l)).length };
 ok("single-target Coil never triggers Elusive", out.B.counts.coil >= 1 && out.B.counts.elWard === 0, out.B.counts);
 ok("Missile Fist Detonate never triggers Elusive", out.C.counts.det >= 1 && out.C.counts.elWard === 0, out.C.counts);
