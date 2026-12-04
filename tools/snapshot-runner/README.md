@@ -193,10 +193,12 @@ server that serves a different one. With no flags, everything works as before.
 ## PC load guard: polite / turbo (2026-12-05)
 
 The old "one headless client at a time" rule was never enforced, and on 12-05 five runs from
-three sessions held 10 GB and pinned all 16 threads (the desktop crawled). `run.mjs` now
-enforces it (`lib/slots.mjs`):
+three sessions held 10 GB and pinned all 16 threads (the desktop crawled). `run.mjs` can now
+enforce it (`lib/slots.mjs`). **Opt-in, per machine:** with no `~/.fu-runner/limits.json` the
+runner behaves exactly as before (no cap, normal priority, no extra output). Run
+`turbo.mjs off` once to opt a machine in.
 
-- **polite** (default): at most **3** runs at once machine-wide (worktrees included); a 4th
+- **polite** (opted-in machines): at most **3** runs at once machine-wide (worktrees included); a 4th
   waits for a free slot and says so every 30 s. Every run (node, server, headless Chrome) runs
   at **below-normal priority**, so the desktop and the real game come first.
 - **turbo**: no cap, normal priority, for the rare "everything at once, PC be damned" batch.

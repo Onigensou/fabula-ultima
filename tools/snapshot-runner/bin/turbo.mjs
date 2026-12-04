@@ -2,7 +2,7 @@
 //
 //   node tools/snapshot-runner/bin/turbo.mjs           # show the mode + busy slots
 //   node tools/snapshot-runner/bin/turbo.mjs on        # turbo: no parallel cap, normal priority
-//   node tools/snapshot-runner/bin/turbo.mjs off       # polite (default): cap + below-normal priority
+//   node tools/snapshot-runner/bin/turbo.mjs off       # polite: cap + below-normal priority (opts this machine in)
 //   node tools/snapshot-runner/bin/turbo.mjs max <n>   # polite cap (default 3)
 import { writeFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";

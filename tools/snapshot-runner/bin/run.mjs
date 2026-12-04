@@ -26,8 +26,8 @@
 //                       Reports (run-report, compare*, results-*) then go to that dir, not the tool root.
 //   --port <n>          the runner server's port (default: runner.config.json's).
 //
-// PC load: polite by default (at most 3 runs at once machine-wide, below-normal priority);
-//   --turbo for this run, or `node bin/turbo.mjs on|off|max <n>` for everyone. See lib/slots.mjs.
+// PC load (opt-in per machine, see lib/slots.mjs): an opted-in machine runs polite (at most 3 runs
+//   at once, below-normal priority); --turbo for this run, or `node bin/turbo.mjs on|off|max <n>`.
 //
 // Drawing: --canvas full|low|off (default off; see bin/canvas-mode.mjs). off = no canvas drawing
 // at all, for logic-only tests; full = as the game draws, for visual checks.
