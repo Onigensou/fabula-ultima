@@ -65,6 +65,15 @@ export function barLabel(g) {
   return String(g?.skillName ?? "").trim() || String(g?.name ?? "").trim() || GAUGE_AE_NAME;
 }
 
+/**
+ * The fill a restarted gauge keeps (user 2026-12-05, Deva's Enlightenment swaps her finisher mid-round): a gauge
+ * replacing one with the same id in the same round keeps its points, capped at the new x; anything else starts at 0.
+ */
+export function carriedPoints(old, x, round) {
+  if (!old || old.firing || round === null || round === undefined || old.round !== round) return 0;
+  return Math.min(Math.max(0, num(old.points)), Math.max(1, num(x, DEFAULT_X)));
+}
+
 /** Which fill sources are on: "time", "time + hits", ... (for the tooltip and logs). */
 export function fillLabel(fill = {}) {
   const parts = [];

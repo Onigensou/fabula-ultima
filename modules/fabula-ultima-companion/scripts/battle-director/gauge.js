@@ -26,7 +26,7 @@ import { getBlockedActionLabels } from "./snapshot.js";
 import { SimMode } from "./sim/sim-mode.js";
 import { FLAG_NS, castCheck, castCheckDL, damageOfInstance, rollDie } from "./cast-x-rules.js";
 import {
-  GAUGE_KEY, addTo, breaksOn, fillLabel, hitPoints, isFull, normalizeSpec, shouldRelease, timePoints,
+  GAUGE_KEY, addTo, breaksOn, carriedPoints, fillLabel, hitPoints, isFull, normalizeSpec, shouldRelease, timePoints,
 } from "./gauge-rules.js";
 
 export { normalizeSpec as normalizeGaugeSpec } from "./gauge-rules.js";
@@ -114,7 +114,11 @@ export async function startGauge(actor, spec, { tokenUuid = null, round = null }
     skillUuid: item.uuid, skillName: item.name, skillImg: item.img ?? null, command: commandOf(item),
     tokenUuid: tokenUuid ?? actor.getActiveTokens?.(true)?.[0]?.document?.uuid ?? null,
   };
-  const old = gaugeEffectsOf(actor).filter((e) => e.flags[FLAG_NS][GAUGE_KEY]?.id === s.id).map((e) => e.id);
+  const oldAes = gaugeEffectsOf(actor).filter((e) => e.flags[FLAG_NS][GAUGE_KEY]?.id === s.id);
+  const old = oldAes.map((e) => e.id);
+  // a same-round restart (Deva's Enlightenment swapping her finisher) keeps the fill: the bar changes move, not level
+  g.points = carriedPoints(oldAes[0]?.flags?.[FLAG_NS]?.[GAUGE_KEY] ?? null, s.x, round);
+  const carried = g.points > 0;
   if (old.length) {
     try { await actor.deleteEmbeddedDocuments("ActiveEffect", old, { fuGauge: "quiet" }); }
     catch (e) { warn("gauge: replacing the old gauge threw", e); }
@@ -127,7 +131,7 @@ export async function startGauge(actor, spec, { tokenUuid = null, round = null }
     system: { tags: [] },
     changes: [], disabled: false, transfer: false, duration: {},
     flags: { [FLAG_NS]: { [GAUGE_KEY]: g } },
-  }]);
+  }], carried ? { fuRestore: true } : {});
   log(`gauge: ${actor.name} starts ${s.name} → ${item.name} (x ${s.x}, fill ${fillLabel(s.fill)}, ${s.lock ? "locked" : "breakable"})`);
   return g;
 }

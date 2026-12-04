@@ -1025,6 +1025,10 @@
     {
       "key": "2026-12-05-deva-rahu-dark",
       "path": "data-migrations/2026-12-05-deva-rahu-dark.js"
+    },
+    {
+      "key": "2026-12-05-deva-enlightenment-gauge",
+      "path": "data-migrations/2026-12-05-deva-enlightenment-gauge.js"
     }
   ]
 }

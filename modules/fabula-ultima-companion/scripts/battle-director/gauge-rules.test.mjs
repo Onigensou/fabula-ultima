@@ -95,3 +95,12 @@ test("bar label = the move it sets off", () => {
   assert.equal(R.barLabel({ name: "Limit", skillName: "  " }), "Limit");
   assert.equal(R.barLabel(null), "Overdrive");
 });
+
+test("a restarted gauge keeps its fill in the same round only", () => {
+  assert.equal(R.carriedPoints({ points: 6, round: 4 }, 10, 4), 6);
+  assert.equal(R.carriedPoints({ points: 12, round: 4 }, 10, 4), 10);
+  assert.equal(R.carriedPoints({ points: 6, round: 2 }, 10, 4), 0);
+  assert.equal(R.carriedPoints({ points: 6, round: 4, firing: true }, 10, 4), 0);
+  assert.equal(R.carriedPoints(null, 10, 4), 0);
+  assert.equal(R.carriedPoints({ points: 6, round: null }, 10, null), 0);
+});
