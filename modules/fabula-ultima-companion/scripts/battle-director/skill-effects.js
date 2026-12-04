@@ -64,6 +64,7 @@ import { findCampBuff } from "../camp-system/camp-buffs-rules.js";
 import { isRoundEndSwept } from "../shared/round-end-sweep.js";
 import { companionOf, isCompanionKind, announceCompanionRefused } from "../shared/companion-rule.js";
 import { classifyEffect, isStatusTier } from "./status-classifier.js";
+import { tagSweepTakes } from "./ae-cleanse-rules.js";
 import { hotUrl } from "./hot-reload.js";
 import { isMassiveJoinRowKey } from "./massive-keyword.js";
 import { actorHpFloor, floorHp } from "../shared/hp-floor.js";
@@ -14491,20 +14492,13 @@ export function selectAEsOnActor(actor, { aeName = "", filterTag = "", includePe
     const isCounter = String(eff?.flags?.[FLAG_NS]?.lifetimeMode ?? "").trim().toLowerCase() === "persistent_counter";
     if (isCounter && !includePersistent) return false;
     if (names.length && names.includes(String(eff?.name ?? "").trim().toLowerCase())) return true;
-    // `uncleansable` (Virus): only a row that NAMES the effect can take it —
-    // never a tag, chargeKey or "*" sweep, include_persistent or not. Its one
-    // cure (Vaccine) removes it by name; every Cleanse/Dispel/transfer stays blind.
-    if (eff?.flags?.[FLAG_NS]?.uncleansable === true) return false;
-    if (tagAll) return true;
-    if (!tags.length) return false;
-    warnIfTagsMisfiled(eff, where);
-    const own = aeTagsOf(eff);
-    if (tags.some((t) => own.includes(t))) return true;
-    // A charge-based status's REAL identity is its chargeKey (e.g. "burn") —
-    // templates tag inconsistently, so a tag-only match would silently skip Burn
-    // from some sources. Same identity the cost walker keys on.
-    const chargeKey = String(eff?.flags?.[FLAG_NS]?.chargeKey ?? "").trim().toLowerCase();
-    return !!chargeKey && tags.includes(chargeKey);
+    // The tag path is ae-cleanse-rules.js's tagSweepTakes (the formula vars
+    // CLEANSABLE_DEBUFF_COUNT / ANY_ALLY_HAS_CLEANSABLE_DEBUFF read the same rule):
+    // `uncleansable` (Virus) only goes to a row that NAMES it (its cure, Vaccine),
+    // never a tag, chargeKey or "*" sweep; a charge-based status also matches by
+    // its chargeKey (templates tag inconsistently, e.g. Burn).
+    if (!tagAll && tags.length && eff?.flags?.[FLAG_NS]?.uncleansable !== true) warnIfTagsMisfiled(eff, where);
+    return tagSweepTakes(eff, tags, { all: tagAll, includePersistent });
   });
 }
 

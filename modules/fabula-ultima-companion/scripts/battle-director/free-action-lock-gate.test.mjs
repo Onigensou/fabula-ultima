@@ -282,6 +282,17 @@ await t("re-gate B1: AI-vs-human is decided by the declaration (autoDeclaredTurn
   const desc = Object.getOwnPropertyDescriptor(SimMode, "active"); Object.defineProperty(SimMode, "active", { configurable: true, get: () => true });
   try { assert.equal(fn({ dCombat: { round: 1 }, ctx: {} }, snap), true, "sim stays AI"); } finally { Object.defineProperty(SimMode, "active", desc); }
 });
+await t("presetIsMachineChosen: only a preset with engine-locked targets", async () => {
+  const f = gate.presetIsMachineChosen;
+  assert.equal(f({ command: "Skill", skillUuid: "I.x", targetUuids: ["T.pc"] }), true);
+  assert.equal(f({ command: "Skill", skillUuid: "I.x" }), false, "no lock: a pick is still owed at TARGET");
+  assert.equal(f({ command: "Skill", targetUuids: [] }), false);
+  assert.equal(f(null), false);
+  assert.equal(f({ targetUuids: ["T.pc"] }), false, "no command: not a preset");
+  // the DECLARE preset shortcut uses it
+  const src = readFileSync(new URL("./state-handlers.js", import.meta.url), "utf8");
+  assert.match(src, /presetIsMachineChosen\(presetGrant\.preset\) && isAutomatedSummonTurn\(director, snap\)/);
+});
 await t("isTransientAE is exported", async () => {
   const m = await import("./skill-effects.js"); assert.equal(typeof m.isTransientAE, "function");
 });

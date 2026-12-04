@@ -1037,6 +1037,10 @@
     {
       "key": "2026-12-05-deva-guard-carry",
       "path": "data-migrations/2026-12-05-deva-guard-carry.js"
+    },
+    {
+      "key": "2026-12-05-fairy-action-cards",
+      "path": "data-migrations/2026-12-05-fairy-action-cards.js"
     }
   ]
 }
