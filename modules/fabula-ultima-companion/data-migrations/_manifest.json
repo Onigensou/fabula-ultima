@@ -1021,6 +1021,10 @@
     {
       "key": "2026-12-05-deva-offense-pressure",
       "path": "data-migrations/2026-12-05-deva-offense-pressure.js"
+    },
+    {
+      "key": "2026-12-05-deva-rahu-dark",
+      "path": "data-migrations/2026-12-05-deva-rahu-dark.js"
     }
   ]
 }
