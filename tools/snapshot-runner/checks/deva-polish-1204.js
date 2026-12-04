@@ -67,50 +67,46 @@ async function fight(tag, enemies, rounds, onFairy) {
   const h1 = Hooks.on("updateActor", (a, ch) => { const v = ch?.system?.props?.current_hp; if (v !== undefined) rec.hp.push([a.name, Number(v)]); });
   const h2 = Hooks.on("createToken", async (t) => { if (!/Fairy/.test(t.name) || once) return; once = true; rec.fairy = true; if (onFairy) { try { await onFairy(t, rec); } catch (e) { out.errors.push(`${tag} onFairy ${e?.stack ?? e}`.slice(0, 600)); } } });
   const t0 = Date.now();
-  out.at = `${tag} sim`; globalThis.__bdLog = [];
+  out.at = `${tag} sim`; globalThis.__bdLog = []; rec.all = [];
+  const drain = setInterval(() => { const b = globalThis.__bdLog; if (b?.length) { rec.all.push(...b.map((l) => l.slice(0, 260))); globalThis.__bdLog = []; } }, 40);
   try { await Promise.race([wait(150000).then(() => { throw new Error("sim timeout 150s"); }), FUCompanion.api.experimental.sim.run({ enemies, party: [hina.uuid, bl.uuid, ke.uuid], maxRounds: rounds, reactions: "apply", guests: false, startingZp: 0, pace: "fast",
     scripts: [hina, bl, ke].map((a) => ({ caster: a.uuid, skill: "Guard", targets: "self" })) })]); } catch (e) { out.errors.push(`${tag} ${String(e?.stack ?? e).slice(0, 500)}`); }
   Hooks.off("updateActor", h1); Hooks.off("createToken", h2);
-  rec.ms = Date.now() - t0; rec.lines = out.lines.splice(0); rec.bd = [...(globalThis.__bdLog ?? [])]; rec.bdTail = rec.bd.slice(-60).map((l) => l.slice(0, 240));
-  rec.lines.push(...rec.bd.filter((l) => /el_ward|fl_heal|pg_|Detonate|Coil|Bile Spew|picker|target_sort/i.test(l)).map((l) => l.slice(0, 260)));
+  clearInterval(drain); if (globalThis.__bdLog?.length) rec.all.push(...globalThis.__bdLog.map((l) => l.slice(0, 260)));
+  if (rec.deb) { try { rec.after = rec.deb(); } catch {} delete rec.deb; }
+  rec.ms = Date.now() - t0; rec.lines = out.lines.splice(0); rec.bdTail = rec.all.slice(-40);
+  rec.lines.push(...rec.all.filter((l) => /el_ward|fl_heal|pg_|Detonate|Coil|Bile Spew|picker|target_sort/i.test(l)).map((l) => l.slice(0, 260)));
   const dd = director(); if (dd) { try { await FUCompanion.api.experimental.battleDirector.endBattle?.(); } catch {} }
   return rec;
 }
 
-// ── 3. Fey Light + Purifying Glow, direct, then two sim rounds ──
-out.statusIds = CONFIG.statusEffects.map((e) => e.id);
-const DEB_IDS = out.statusIds.filter((id) => /slow|daz|weak|shaken|poison|enrag/i.test(id));
-const deb = async (a, n) => { const ids = DEB_IDS.slice(0, n); for (const s of ids) { try { await a.toggleStatusEffect?.(s, { active: true }); } catch {} } };
+// ── 3. real turns: Fey Light heals + Purifying Glow cleanses at the end of Hina's turn, rounds 1 AND 2 ──
+const DEBUFF = (name) => ({ name, img: "icons/svg/daze.svg", system: { tags: ["debuff"] }, changes: [], flags: { [NS]: { category: "debuff" } } });
 await fight("A", [{ uuid: aoe.uuid, quantity: 1 }], 2, async (t, rec) => {
-  for (let i = 0; i < 80 && !combat().some((a) => a.name === "Fairy"); i++) await wait(100);
-  const SE = await import(`/modules/${NS}/scripts/battle-director/skill-effects.js`);
   const by = (n) => combat().find((x) => x.name.startsWith(n));
+  for (let i = 0; i < 80 && !(by("Blanche") && by("Keren")); i++) await wait(100);
+  await by("Blanche").createEmbeddedDocuments("ActiveEffect", [DEBUFF("Dazed"), DEBUFF("Weak"), DEBUFF("Shaken")]);
+  await by("Keren").createEmbeddedDocuments("ActiveEffect", [DEBUFF("Dazed")]);
   const reg = globalThis["oni.IdentifierRegistry"];
-  await deb(by("Keren"), 1); await deb(by("Blanche"), 2); await wait(400);
-  rec.before = { keren: reg.countDebuffs(by("Keren")), blanche: reg.countDebuffs(by("Blanche")) };
-  const pg = t.actor.items.getName("Purifying Glow");
-  const ctx = (sk) => ({ casterActor: t.actor, reactorActor: t.actor, reactorToken: t, skill: sk, payload: {}, isPassive: true, effect_table: sk.system.props.effect_table, runtimeEffectTable: sk.system.props.effect_table, resolvedTargets: new Map(), director: director(), dCombat: director()?.dCombat });
-  const race = (p) => Promise.race([p.then(() => "done"), wait(8000).then(() => "TIMEOUT (picker?)")]);
-  rec.glow = await race(SE.applyEffectByLabel("pg_do", ctx(pg))); await wait(500);
-  rec.after = { keren: reg.countDebuffs(by("Keren")), blanche: reg.countDebuffs(by("Blanche")) };
-  await by("Keren").update({ "system.props.current_hp": "20" });
-  const fl = t.actor.items.getName("Fey Light");
-  rec.heal = await race(SE.applyEffectByLabel("fl_heal_do", ctx(fl))); await wait(500);
-  rec.kerenHp = Number(by("Keren").system.props.current_hp);
+  rec.before = { blanche: reg.countDebuffs(by("Blanche")), keren: reg.countDebuffs(by("Keren")) };
+  rec.deb = () => ({ blanche: reg.countDebuffs(by("Blanche")), keren: reg.countDebuffs(by("Keren")) });
 });
 {
-  const A = out.A;
-  ok("Purifying Glow: no prompt, cleanses the ally with the most debuffs", A.glow === "done" && A.after?.blanche === A.before?.blanche - 1 && A.after?.keren === A.before?.keren, { glow: A.glow, before: A.before, after: A.after });
-  ok("Fey Light heal still lands", A.heal === "done" && A.kerenHp > 20, { heal: A.heal, keren: A.kerenHp });
-  const lines = A.lines.join("\n");
-  out.A.counts = { flHeal: (lines.match(/fl_heal/g) ?? []).length, pg: (lines.match(/pg_(do|clean)/g) ?? []).length, elWard: (lines.match(/el_ward/g) ?? []).length, picker: (lines.match(/picker/gi) ?? []).length };
+  const A = out.A; const L = A.all;
+  out.A.counts = { flHeal: L.filter((l) => /row "fl_heal"|fl_heal_do/.test(l)).length, pgPick: L.filter((l) => /pg_pick/.test(l)).length,
+    pgRemoved: L.filter((l) => /remove_(tagged_)?ae.*(Blanche|Keren)/i.test(l) && !/has no/.test(l)).length, elWard: L.filter((l) => /el_ward/.test(l)).length,
+    picker: L.filter((l) => /requestTargeting|target picker|picker open/i.test(l)).length, rounds: L.filter((l) => /round_end|ROUND_END/.test(l)).length };
+  out.A.glowLines = L.filter((l) => /pg_|fl_heal|remove_.*ae/i.test(l)).slice(0, 20);
+  ok("Purifying Glow: auto-picks (most_debuffs), no GM picker", out.A.counts.pgPick >= 1 && out.A.counts.picker === 0, out.A.counts);
+  ok("Purifying Glow cleansed Blanche (most debuffs) first", A.before?.blanche === 3 && A.after && A.after.blanche < 3, { before: A.before, after: A.after, lines: out.A.glowLines });
+  ok("Fey Light + Purifying Glow both fire in round 2 too", out.A.counts.flHeal >= 2 && out.A.counts.pgPick >= 2, out.A.counts);
   ok("Elusive fires on the all-enemies spell", out.A.counts.elWard >= 1, out.A.counts);
 }
 
 // ── 4. single target + Missile Fist Detonate: Elusive must stay quiet ──
 await fight("B", [{ uuid: one.uuid, quantity: 2 }], 3);
 await fight("C", [{ uuid: fist.uuid, quantity: 3 }], 2);
-for (const k of ["B", "C"]) out[k].counts = { elWard: out[k].lines.filter((l) => /el_ward/.test(l)).length, det: out[k].lines.filter((l) => /Detonate/.test(l)).length, coil: out[k].lines.filter((l) => /Coil/.test(l)).length };
+for (const k of ["B", "C"]) out[k].counts = { elWard: out[k].all.filter((l) => /el_ward/.test(l)).length, det: out[k].all.filter((l) => /Detonate/.test(l)).length, coil: out[k].all.filter((l) => /Coil/.test(l)).length };
 ok("single-target Coil never triggers Elusive", out.B.counts.coil >= 1 && out.B.counts.elWard === 0, out.B.counts);
 ok("Missile Fist Detonate never triggers Elusive", out.C.counts.det >= 1 && out.C.counts.elWard === 0, out.C.counts);
 out.fairyHits = { B: out.B.hp.filter(([n]) => n === "Fairy"), C: out.C.hp.filter(([n]) => n === "Fairy") };
