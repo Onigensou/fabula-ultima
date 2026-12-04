@@ -239,11 +239,12 @@
       "system": {
         "container": null,
         "props": {
-          "cost": "",
+          "cost": "-",
           "description": "<ul><li><p>At the end of your summoner's turn, restores <strong>【10 + ½ their level】</strong> HP to the ally with the lowest HP %.</p></li></ul>",
+          "duration": "Instantaneous",
           "effect_table": {
             "0": {
-              "chain_steps": "fl_pick, fl_heal",
+              "chain_steps": "fl_pick, fl_cast",
               "effect_kind": "chain",
               "effect_label": "fl_heal_do"
             },
@@ -267,6 +268,15 @@
               "effect_label": "fl_heal",
               "grant_amount": "10 + floor(SUMMONER_LEVEL / 2)",
               "grant_resource": "hp",
+              "target_ref": "action_targets"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "self",
+              "effect_kind": "free_action",
+              "effect_label": "fl_cast",
+              "free_of_cost": true,
+              "source_label": "Fey Light",
               "target_ref": "fl_pick"
             }
           },
@@ -276,7 +286,7 @@
           "isReaction": true,
           "max_level": 1,
           "name": "Fey Light",
-          "on_activate_effect_ref": "",
+          "on_activate_effect_ref": "fl_heal",
           "reaction_config_table": {
             "0": {
               "condition_formula": "SUBJECT_IS_MY_SUMMONER == 1",
@@ -291,8 +301,8 @@
             }
           },
           "skill_description": "<ul><li><p>At the end of your summoner's turn, restores <strong>【10 + ½ their level】</strong> HP to the ally with the lowest HP %.</p></li></ul>",
-          "skill_target": "Self",
-          "skill_type": "Passive",
+          "skill_target": "One Creature",
+          "skill_type": "Active",
           "type_damage": "",
           "uuid": "Item.FeyWndFeyLight01"
         },
@@ -310,8 +320,8 @@
         "coreVersion": "12.343",
         "createdTime": null,
         "duplicateSource": null,
-        "systemId": null,
-        "systemVersion": null
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
       },
       "flags": {
         "custom-system-builder": {
@@ -328,11 +338,12 @@
       "system": {
         "container": null,
         "props": {
-          "cost": "",
+          "cost": "-",
           "description": "<ul><li><p>At the end of your summoner's turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
+          "duration": "Instantaneous",
           "effect_table": {
             "0": {
-              "chain_steps": "pg_pick, pg_clean",
+              "chain_steps": "pg_pick, pg_cast",
               "effect_kind": "chain",
               "effect_label": "pg_do"
             },
@@ -348,7 +359,7 @@
               "exclude_self": true,
               "mode": "exact",
               "skip_when_passive": false,
-              "target_filter": "STATUS_COUNT > 0",
+              "target_filter": "CLEANSABLE_DEBUFF_COUNT > 0",
               "target_sort": "most_debuffs"
             },
             "2": {
@@ -356,6 +367,15 @@
               "effect_kind": "remove_tagged_ae",
               "effect_label": "pg_clean",
               "filter_tag": "debuff",
+              "target_ref": "action_targets"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "self",
+              "effect_kind": "free_action",
+              "effect_label": "pg_cast",
+              "free_of_cost": true,
+              "source_label": "Purifying Glow",
               "target_ref": "pg_pick"
             }
           },
@@ -365,10 +385,10 @@
           "isReaction": true,
           "max_level": 1,
           "name": "Purifying Glow",
-          "on_activate_effect_ref": "",
+          "on_activate_effect_ref": "pg_clean",
           "reaction_config_table": {
             "0": {
-              "condition_formula": "SUBJECT_IS_MY_SUMMONER == 1 && ANY_ALLY_HAS_DEBUFF == 1",
+              "condition_formula": "SUBJECT_IS_MY_SUMMONER == 1 && ANY_ALLY_HAS_CLEANSABLE_DEBUFF == 1",
               "reaction_cause_filter": "",
               "reaction_effect_ref": "pg_do",
               "reaction_max_per_round": "",
@@ -380,8 +400,8 @@
             }
           },
           "skill_description": "<ul><li><p>At the end of your summoner's turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
-          "skill_target": "Self",
-          "skill_type": "Passive",
+          "skill_target": "One Creature",
+          "skill_type": "Active",
           "type_damage": "",
           "uuid": "Item.FeyWndPurGlow001"
         },
