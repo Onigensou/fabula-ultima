@@ -53,7 +53,8 @@ export const CB = {
   finSfx: FORGE + "Sound/Soundboard/Flash1.ogg", finVol: 0.6, finPeak: 20, finFlare: 0.44, finSparks: 8,
   brkSfx: FORGE + "Sound/Soundboard/Break.ogg", brkVol: 0.6, brkPeak: 0,
 };
-const LOCK_SVG = '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2"/><rect x="2.5" y="7" width="11" height="8" rx="1.6" fill="currentColor"/></svg>';
+// Padlock after an unbreakable gauge's name, drawn like the empty bar (dark fill, amber border, dark outline).
+const LOCK_SVG = '<svg viewBox="-1.5 -3.5 19 21" width="21" height="23" aria-hidden="true"><defs><linearGradient id="fuodlkbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050403"/><stop offset="1" stop-color="#1d150c"/></linearGradient></defs><g class="sh"><path d="M4.5 7.6V5.2a3.5 3.5 0 0 1 7 0v2.4" fill="none" stroke="#140d05" stroke-width="5.6" stroke-linecap="round"/><path d="M4.5 7.6V5.2a3.5 3.5 0 0 1 7 0v2.4" fill="none" stroke="#e0ad48" stroke-width="3.8" stroke-linecap="round"/><path d="M4.5 7.6V5.2a3.5 3.5 0 0 1 7 0v2.4" fill="none" stroke="#0d0a06" stroke-width="1.4" stroke-linecap="round"/></g><rect x="2.4" y="7" width="11.2" height="8.4" rx="1.8" fill="none" stroke="#140d05" stroke-width="4"/><rect x="2.4" y="7" width="11.2" height="8.4" rx="1.8" fill="url(#fuodlkbg)" stroke="#e0ad48" stroke-width="2"/><path d="M8 10v2.4" stroke="#e0ad48" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const EL_HUE = { fire: 28, ice: 198, air: 144, earth: 42, bolt: 290, light: 50, dark: 268, poison: 110 };
 
 // Gauges (gauge.js) draw here too, as kind "gauge": the same bar with a lock badge and the
@@ -185,8 +186,34 @@ const CSS = `
 .fu-cb.gauge .fl::before{background:linear-gradient(180deg,#fff6d8,#ffc23d)}
 .fu-cb.gauge.near .fl{box-shadow:0 0 9px #ffc23d}
 .fu-cb.gauge{--ac:#ffc23d}
-.fu-cb .lk{position:absolute;left:-7px;top:-9px;z-index:6;width:19px;height:19px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3a2a14,#120c06);border:1.5px solid #ffd36b;color:#ffe08a;font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 0 6px rgba(255,200,80,.75)}
-.fu-cb.fin .lk,.fu-cb.gone .lk{opacity:0;transition:opacity .2s}
+.fu-cb.gauge.foe .ic,.fu-cb.gauge.foe .tr{border-color:#e0ad48}
+.fu-cb.gauge.foe{--ac:#ff3b22}
+.fu-cb.gauge .ic{border-width:2px;outline:1.5px solid #140d05}
+.fu-cb.gauge .tr{height:16px;margin:0 3px 0 6px;transform:skewX(-22deg);border-width:2px;border-radius:2px;outline:1.5px solid #140d05;background:linear-gradient(180deg,#050403,#1d150c)}
+.fu-cb.gauge .fl{border-radius:1px}
+.fu-cb.gauge .tr::before{content:"";position:absolute;left:2px;right:2px;top:2px;height:2px;z-index:3;pointer-events:none;background:rgba(255,245,210,.35)}
+.fu-cb.gauge.brk .ic,.fu-cb.gauge.brk .tr{border-color:#b3261c}.fu-cb.gauge.brk .tr{background:#3b2020}
+.fu-cb.gauge:not(.fin):not(.gone):not(.brk) .tr{animation:fuodbr 2.6s ease-in-out infinite}
+.fu-cb.gauge:not(.fin):not(.gone):not(.brk) .ic{animation:fuodbri 2.6s ease-in-out infinite}
+@keyframes fuodbr{0%,100%{box-shadow:0 1px 4px rgba(0,0,0,.6),0 0 2px rgba(255,170,60,.2)}50%{box-shadow:0 1px 4px rgba(0,0,0,.6),0 0 10px 2px rgba(255,170,60,.6);border-color:#ffd27a}}
+@keyframes fuodbri{0%,100%{box-shadow:0 0 2px rgba(255,170,60,.2)}50%{box-shadow:0 0 10px 2px rgba(255,170,60,.6);border-color:#ffd27a}}
+.fu-cb.gauge.foe:not(.fin):not(.gone):not(.brk) .tr{animation-name:fuodbrR}
+.fu-cb.gauge.foe:not(.fin):not(.gone):not(.brk) .ic{animation-name:fuodbriR}
+@keyframes fuodbrR{0%,100%{box-shadow:0 0 3px 1px rgba(255,45,25,.7),0 0 8px 3px rgba(0,0,0,.55)}50%{box-shadow:0 0 6px 2px rgba(255,60,35,1),0 0 11px 5px rgba(200,10,0,.65),0 0 19px 9px rgba(0,0,0,.8)}}
+@keyframes fuodbriR{0%,100%{box-shadow:0 0 3px 1px rgba(255,45,25,.7),0 0 8px 3px rgba(0,0,0,.55)}50%{box-shadow:0 0 6px 2px rgba(255,60,35,1),0 0 11px 5px rgba(200,10,0,.65),0 0 19px 9px rgba(0,0,0,.8)}}
+.fu-cb .fl .hz{position:absolute;inset:0;background:linear-gradient(100deg,transparent 0 38%,rgba(255,250,220,.6) 50%,transparent 62%);background-size:250% 100%;mix-blend-mode:screen;animation:fuodhz 2.4s linear infinite}
+@keyframes fuodhz{from{background-position:130% 0}to{background-position:-30% 0}}
+.fu-cb .nt .lk{position:relative;display:inline-block;width:21px;height:23px;margin-left:6px;vertical-align:-4px;line-height:0;filter:drop-shadow(0 0 2px rgba(255,170,60,.3));animation:none}
+.fu-cb .nt .lk svg{width:21px;height:23px;overflow:visible}
+.fu-cb.gauge:not(.fin):not(.gone):not(.brk) .nt .lk{animation:fuodlkb 2.6s ease-in-out infinite}
+@keyframes fuodlkb{0%,100%{filter:drop-shadow(0 0 1px rgba(255,170,60,.25))}50%{filter:drop-shadow(0 0 4px rgba(255,170,60,.85))}}
+.fu-cb.gauge.foe .nt .lk{filter:drop-shadow(0 0 2px rgba(255,45,25,.7)) drop-shadow(0 0 4px rgba(0,0,0,.6))}
+.fu-cb.gauge.foe:not(.fin):not(.gone):not(.brk) .nt .lk{animation-name:fuodlkbR}
+@keyframes fuodlkbR{0%,100%{filter:drop-shadow(0 0 2px rgba(255,45,25,.7)) drop-shadow(0 0 4px rgba(0,0,0,.6))}50%{filter:drop-shadow(0 0 3px rgba(255,60,35,1)) drop-shadow(0 0 6px rgba(200,10,0,.65)) drop-shadow(0 0 9px rgba(0,0,0,.85))}}
+.fu-cb .lk .sh{transition:transform .22s cubic-bezier(.3,1.6,.5,1);transform-origin:11.5px 7px}
+.fu-cb.fin .lk .sh{transform:translate(1px,-3px) rotate(28deg)}
+.fu-cb.fin .lk{opacity:1;transition:none;animation:fuodlko .45s .3s forwards}@keyframes fuodlko{to{opacity:0;scale:1.3}}
+.fu-cb.gone .lk{opacity:0;transition:opacity .2s}
 .fu-cbtip{position:fixed;transform:translate(-50%,-100%);padding:5px 12px;border:2px solid var(--g2);border-radius:7px;background:linear-gradient(180deg,#f6f1e6,#ebe3d0);color:#3a3228;font:700 16px/1.5 "Signika","Segoe UI",system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 7px rgba(0,0,0,.6)}
 .fu-cbtip small{display:block;font-size:13px;font-weight:600;color:#5c5142}
 @media(prefers-reduced-motion:reduce){.fu-cb.last .fl{animation:none}.fu-cb .ry{display:none}}
@@ -202,11 +229,16 @@ function buildBar(unit) {
   const img = el.querySelector("img");
   if (unit.cast.skillImg) img.src = unit.cast.skillImg; else img.remove();
   el.querySelector(".nt").textContent = gauge ? (unit.cast.name ?? "Overdrive") : (unit.cast.skillName ?? "Cast");
-  if (gauge && unit.cast.lock) {
-    const lk = document.createElement("div");
+  if (gauge) {   // heat shimmer that sweeps the Overdrive fill
+    const hz = document.createElement("div");
+    hz.className = "hz";
+    el.querySelector(".fl").appendChild(hz);
+  }
+  if (gauge && unit.cast.lock) {   // padlock after the name: can't be interrupted
+    const lk = document.createElement("span");
     lk.className = "lk";
     lk.innerHTML = LOCK_SVG;
-    el.appendChild(lk);
+    el.querySelector(".nt").appendChild(lk);
   }
   ensureRoot().appendChild(el);
   return el;
@@ -445,7 +477,7 @@ function drawUnit(unit, now) {
   const px = R.b.height / R.h;
   const u = zoom * ((canvas.grid?.size || CB.grid) / CB.grid);
   unit.el.style.left = `${view.left + R.b.x + R.b.width / 2}px`;
-  const lift = unit.kind === "gauge" && U.has(t.id) ? 46 * CB.scale * u : 0;
+  const lift = unit.kind === "gauge" && U.has(t.id) ? 54 * CB.scale * u : 0;   // the Overdrive bar is taller (16px track, padlock line)
   unit.el.style.top = `${view.top + R.b.y + R.b.height - unit.h * px - CB.gap * u - lift}px`;
   unit.el.style.setProperty("--s", String(CB.scale * u));
   unit.el.style.zIndex = String(Math.round(R.feet / 20));
