@@ -215,7 +215,11 @@
     "displayBars": 30,
     "displayName": 30,
     "disposition": 1,
-    "flags": {},
+    "flags": {
+      "hex-size-support": {
+        "hideBorder": true
+      }
+    },
     "height": 1,
     "hexagonalShape": 0,
     "light": {

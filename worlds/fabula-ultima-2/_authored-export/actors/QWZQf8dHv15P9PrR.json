@@ -1388,6 +1388,9 @@
             "value": 10
           }
         }
+      },
+      "hex-size-support": {
+        "hideBorder": true
       }
     },
     "height": 1,

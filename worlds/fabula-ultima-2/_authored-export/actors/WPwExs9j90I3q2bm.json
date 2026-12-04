@@ -3501,6 +3501,9 @@
       "barbrawl": {
         "resourceBars": {}
       },
+      "hex-size-support": {
+        "hideBorder": true
+      },
       "token-variants": {
         "disableHUDButton": false,
         "randomImgDefault": "https://assets.forge-vtt.com/5f846484909236cb82e01b38/Handout%20Images/FBU_Pictures/Player%27s%20Characters/Yuri/Yuri1.png"

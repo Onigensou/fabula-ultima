@@ -1056,6 +1056,9 @@
             "subdivisionsOwner": false
           }
         }
+      },
+      "hex-size-support": {
+        "hideBorder": true
       }
     },
     "height": 1,

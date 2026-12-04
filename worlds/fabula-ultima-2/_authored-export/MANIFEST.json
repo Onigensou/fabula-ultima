@@ -5825,6 +5825,12 @@
         "effects": 0
       },
       {
+        "id": "ElusivePassive01",
+        "name": "Elusive",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "UI9WP1hyxQomHxJb",
         "name": "Ember Petal",
         "type": "equippableItem",
@@ -19934,12 +19940,20 @@
         "type": "character",
         "items": [
           {
+            "id": "ElusivePassive01",
+            "name": "Elusive"
+          },
+          {
             "id": "FeyWndFeyLight01",
             "name": "Fey Light"
           },
           {
             "id": "HkWdHawkFlight01",
             "name": "Flying"
+          },
+          {
+            "id": "FeyWndPurGlow001",
+            "name": "Purifying Glow"
           }
         ],
         "effects": 2

@@ -7647,7 +7647,7 @@
           "damage_bonus": "0",
           "demiHuman_ef": "100",
           "demon_ef": "100",
-          "description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: has <strong>【20 + ½ your level】</strong> HP and takes <strong>50%</strong> damage from multi-target attacks.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP %.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+          "description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: has <strong>【20 + ½ your level】</strong> HP and <strong>Elusive</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP %.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
           "dragon_ef": "100",
           "effect_table": {},
           "elemental_ef": "100",
@@ -9099,7 +9099,7 @@
         "container": "HWVI41QlYyWeBInn",
         "props": {
           "cost": "",
-          "description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: has <strong>【20 + ½ your level】</strong> HP and takes <strong>50%</strong> damage from multi-target attacks.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP %.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+          "description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: has <strong>【20 + ½ your level】</strong> HP and <strong>Elusive</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP %.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
           "effect_table": {
             "0": {
               "effect_kind": "summon",
@@ -9134,7 +9134,7 @@
               "reaction_trigger": "conflict_start"
             }
           },
-          "skill_description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: has <strong>【20 + ½ your level】</strong> HP and takes <strong>50%</strong> damage from multi-target attacks.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP %.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+          "skill_description": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: has <strong>【20 + ½ your level】</strong> HP and <strong>Elusive</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP %.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
           "skill_target": "Self",
           "skill_type": "Passive",
           "type_damage": "",
@@ -17272,7 +17272,7 @@
       "anomaly_status": 0,
       "arcane_ef": "100",
       "arcanism": false,
-      "armor_details": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul>",
+      "armor_details": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
       "armor_mod": "1",
       "armor_name": "+5 Glimmerwing Robe",
       "backstory": "<p>เด็กสาวธรรมดาที่ถูกลักพาตัวไปโดยองค์กรชั่วร้ายซึ่งได้ทำการทดลองหวังว่าจะให้เธอได้กลายเป็นร่างทรงของเทพีแห่งราตรี แต่การทดลองถูกขัดขวางลงในขั้นตอนสุดท้ายโดยกลุ่มคนที่บุกมาช่วยทำให้การเป็นภาชนะไม่สมบูรณ์ ชิ้นส่วนของเทพีแห่งราตรี Frenio ติดอยู่ในร่าง Hina กลายเป็นคนสองบุคลิก หลังจากเหตุการณ์นั้นมาก็เริ่มมีอาการมองเห็นทางแยกของอนาคตเป็นพักๆ จึงใช้มันออกเดินทางช่วยเหลือผู้คน รวมไปถึงหาวิธีการแยกเทพีแห่งราตรีออกจากตัวเองด้วย</p>",
@@ -17287,7 +17287,7 @@
       "bond_2": "Blanche",
       "bond_3": "Zarg",
       "bond_4": "Keren",
-      "bond_5": "King Gourger",
+      "bond_5": "King Gorger",
       "bond_6": "Deva",
       "bond_temp": "Wandering Flame",
       "bonus_defense": 0,
@@ -18026,7 +18026,7 @@
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.GLE6h2EmyLBSYgRX"
         },
         "HWVI41QlYyWeBInn": {
-          "armor_description": "<p><ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: every <strong>2</strong> rounds, removes 1 debuff from an ally instead, if any ally has one.</p></li></ul></p>",
+          "armor_description": "<p><ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul></p>",
           "armor_martial": "",
           "id": "${item.id}",
           "name": "+5 Glimmerwing Robe",
