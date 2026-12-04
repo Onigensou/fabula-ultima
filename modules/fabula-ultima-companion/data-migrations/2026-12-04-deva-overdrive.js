@@ -36,7 +36,7 @@ const PROV = "<p>She cannot be ";
 function actorsNamed(re, id) {
   const out = []; for (const a of game.actors) if (a.id === id || re.test(a.name ?? "")) out.push(a);
   for (const s of game.scenes) for (const t of s.tokens) if (!t.actorLink && t.actor && re.test(t.actor.name ?? "")) out.push(t.actor);
-  return { applied: true, summary: out.join(" | ") };
+  return out;
 }
 const nextKey = (tbl) => Object.keys(tbl ?? {}).reduce((m, k) => Math.max(m, Number(k) + 1 || 0), 0);
 const byLabel = (tbl, label) => Object.entries(tbl ?? {}).find(([, r]) => r && r.$deleted !== true && r.effect_label === label);
