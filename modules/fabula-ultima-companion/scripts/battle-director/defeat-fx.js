@@ -1145,3 +1145,11 @@ function lerpColor(a, b, k) {
   const mix = (s) => Math.round(ch(a, s) + (ch(b, s) - ch(a, s)) * k);
   return (mix(16) << 16) | (mix(8) << 8) | mix(0);
 }
+
+// The Smash KO drawing for a move-engine animation that stages its own launch (Deva's Fists of Fury Overdrive
+// finisher, approved mockup r7): the "launched" style's config and the same canvas painters, read live so a
+// tweak to the defeat reaches the move too. Screen-space painters (ctx, a { width, height } box, screen points).
+globalThis.__ONI_DEFEAT_DRAW__ = {
+  style: (name) => DEFEAT_STYLES[name] ?? null,
+  drawGlow, drawHitDim, rollSpeedLines, drawSpeedLines, drawImpact, drawJetTrail, drawAirRing, clamp01,
+};

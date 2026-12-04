@@ -482,10 +482,40 @@ export function createTimeline(spec = {}, env = {}) {
     for (const [k, url] of Object.entries(spec.images || {})) IMG[k] = await imageOf(url);
   }
 
+  // ── poses added after load (a move's own extra art), e.g. a target's KO sprite ──
+  // addPose(k, p, { prop, url, once, foot }): the sheet field `prop` first (sprite_ko), else `url`. once = a video pose
+  // that plays ONE time from posePlay(k, p) and then holds its last frame (a fall), on its own staged copy. Resolves
+  // to the pose (null when the creature has no such art). Its copy is released when the run ends.
+  const OWNED = [];
+  async function addPose(k, p, { prop = null, url = null, once = false, foot = null } = {}) {
+    const T = TOK[k]; if (!T) return null;
+    const sheetUrl = prop && T.token ? String(actorProps(T.token)[prop] ?? "").trim() : "";
+    const src = sheetUrl || url; if (!src) return null;
+    let img = null;
+    if (once && /.(webm|mp4|m4v|ogv)(?|$)/i.test(src)) {
+      try { const c = await takeVideo(src); if (c?.video) { OWNED.push(c); img = c.video; img.loop = false; try { img.pause(); img.currentTime = 0; } catch {} } } catch (e) { console.warn(TAG, "pose take failed", src, e); }
+    }
+    if (!img) { img = await imageOf(src); once = false; }
+    if (!img) return null;
+    const iw = img.videoWidth || img.naturalWidth || img.width, ih = img.videoHeight || img.naturalHeight || img.height; if (!iw || !ih) return null;
+    const art = ART[k], artW = art?.videoWidth || art?.naturalWidth || art?.width || iw, scale = T.w / artW;
+    return ((POSE[k] ||= {})[p] = { img, foot: foot ?? T.foot, w: iw * scale, h: ih * scale, once: !!once });
+  }
+  function posePlay(k, p) { const P = POSE[k]?.[p]; if (!P?.once) return; try { P.img.currentTime = 0; P.img.play?.().catch(() => {}); } catch {} }
+
+  // ── board blur: S.boardBlur (screen px) blurs the board under the overlay (a BlurFilter on canvas.primary) ──
+  let BLUR = null;
+  function applyBoardBlur(px) {
+    const L = canvas?.primary; if (!L) return;
+    const on = px > 0.05;
+    if (on) { if (!BLUR) { try { BLUR = new PIXI_.BlurFilter(); BLUR.quality = 4; } catch { BLUR = null; return; } } BLUR.blur = px; const f = L.filters || []; if (!f.includes(BLUR)) L.filters = [...f, BLUR]; }
+    else if (BLUR && L.filters?.includes(BLUR)) { const f = L.filters.filter((x) => x !== BLUR); L.filters = f.length ? f : null; }
+  }
+
   // ── per-frame state ──
   function makeState() {
     const tok = {}; for (const k in TOK) tok[k] = { dx: 0, dy: 0, air: 0, sx: 1, sy: 1, alpha: 1, hidden: !!TOK[k].hidden, black: 0, tint: null, tintA: 0, glow: 0, rot: 0, noShadow: false, hurt: false, pose: null };
-    return { cam: { cx: REST.cx, cy: REST.cy, zoom: 1 }, dim: 0, flash: { a: 0, c: "#fff" }, white: 0, black: 0, shake: 0, letterbox: 0, topdark: 0, tok, world: [], screen: [], over: [], texts: [], beat: "", whiteUnder: 0, hideBoard: false, panY: 0, _skyOy: 0 };
+    return { cam: { cx: REST.cx, cy: REST.cy, zoom: 1 }, dim: 0, flash: { a: 0, c: "#fff" }, white: 0, black: 0, shake: 0, letterbox: 0, topdark: 0, tok, world: [], screen: [], over: [], texts: [], beat: "", whiteUnder: 0, hideBoard: false, boardBlur: 0, panY: 0, _skyOy: 0 };
   }
 
   // ── realtime clip (a staged copy; plays from its track start, no seeking) ──
@@ -713,6 +743,7 @@ export function createTimeline(spec = {}, env = {}) {
   function render(S, t) {
     if (!octx || !overlay) return;
     const g = octx; const { W, H, shx, shy } = applyCamera(S, t);
+    if (S.boardBlur || BLUR) applyBoardBlur(S.boardBlur || 0);
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, overlay.width, overlay.height);
     if (pctx) { pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.clearRect(0, 0, pover.width, pover.height); g.__plus = pctx; }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -843,6 +874,8 @@ export function createTimeline(spec = {}, env = {}) {
         try { ticker?.remove(tick); } catch {}
         for (const tr of tracks) if (tr.clip) tr.clip.stop();
         for (const k in HURT) { try { HURT[k].video.pause(); releaseVideo(HURT[k]); } catch {} }
+        for (const c of OWNED.splice(0)) { try { c.video.pause(); releaseVideo(c); } catch {} }
+        applyBoardBlur(0);
         removeOverlay();
         for (const r of restores) { try { r(); } catch {} }
         if (LIVE) liveTeardown();
@@ -871,7 +904,7 @@ export function createTimeline(spec = {}, env = {}) {
     SCENE, STAGE, REST, GRID, TOK, IMG, LIB, POSE,
     feet, JAW, tinted, view, toScreen, camView, depthS, depthRatio,
     art: (k) => ART[k] || null,
-    load, mk, run, makeState, decode: decodeFrames,
+    load, mk, run, makeState, decode: decodeFrames, addPose, posePlay,
     draw: { boltPath, screenCracks, glowCircle, speedlines, dragonEye, zoomLines, fireball, drawKeystone, drawCover, drawSkyPan, vlines, mountainscape, foregroundRocks, valleyXf, shockRing, needle, tintFrame },
   };
 }
