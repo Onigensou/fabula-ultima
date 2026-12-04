@@ -17,7 +17,7 @@
 // <<nox-opponent-mirror:begin>>
 // Zero-import MIRROR of isTargetBlockedFor (battle-director/snapshot.js): "target holds
 // cannot_be_targeted_by:opponent and the performer is an opponent by NATURAL side or by the
-// performer's allegiance override (Charm), or a Servant's permanent Soul Fragment vs the party.
+// performer's allegiance override (Charm). (user ruling 2026-12-05: a Servant's permanent Soul Fragment is targetable by the party; this reverses 2026-11-20. Only the Servant itself stays blocked.)
 // Neutral (0) is not an opponent; performer or
 // dispositions unknown => blocked (fail closed). Drift-tested by
 // shared/target-block-drift.test.mjs; keep in step with snapshot.js.
@@ -29,13 +29,6 @@ function _noxOpponentBlockedFor(target, performer, opts = {}) {
     for (const ch of (ae?.changes ?? [])) {
       if (ch?.key !== "cannot_be_targeted_by") continue;
       if (String(ch.value ?? "").trim().toLowerCase().split(/[\s,]+/).includes("opponent")) has = true;
-    }
-  }
-  // A Servant's PERMANENT Soul Fragment (snapshot.js isPermanentSoulFragment): same predicate.
-  if (!has) {
-    for (const ae of (Array.isArray(target?.effects) ? target.effects : Array.from(target?.effects?.contents ?? target?.effects ?? []))) {
-      const fl = ae?.flags?.["fabula-ultima-companion"];
-      if (fl?.soulFragmentMark === true && fl?.soulPermanent === true) { has = true; break; }
     }
   }
   if (!has) return false;

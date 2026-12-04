@@ -61,11 +61,11 @@ const cases = [
   ["no performer", servant(), null, undefined, 1, true],
   ["no performer, no block", mk("A.plain"), null, undefined, 1, false],
   ["dispositions unknown", servant(null), mk("A.x", [], null), null, null, true],
-  ["perm fragment vs party", mk("A.frag", [fragAE], -1), mk("A.pc", [], 1), 1, -1, true],
+  ["perm fragment vs party (ruling 2026-12-05: targetable)", mk("A.frag", [fragAE], -1), mk("A.pc", [], 1), 1, -1, false],
   ["perm fragment vs Nidhogg (same side)", mk("A.frag", [fragAE], -1), mk("A.nid", [], -1), -1, -1, false],
-  ["perm fragment vs no performer", mk("A.frag", [fragAE], -1), null, undefined, -1, true],
+  ["perm fragment vs no performer", mk("A.frag", [fragAE], -1), null, undefined, -1, false],
   ["temp fragment vs party", mk("A.tfrag", [tempFragAE], -1), mk("A.pc", [], 1), 1, -1, false],
-  ["perm fragment, charmed Nidhogg-side", mk("A.frag", [fragAE], -1), mk("A.mon5", [charm], -1), -1, -1, true]
+  ["perm fragment, charmed Nidhogg-side", mk("A.frag", [fragAE], -1), mk("A.mon5", [charm], -1), -1, -1, false]
 ];
 for (const [name, target, perf, pd, td, expect] of cases) {
   const canon = isTargetBlockedFor(target, perf, { attackerDisp: pd, targetDisp: td });
@@ -93,7 +93,7 @@ globalThis.canvas = { tokens: { placeables: all } };
 
 assert.equal(AR.isOpponentBlockedFor(sv, tSv, nid, tNid), true, "AR: monster vs Servant");
 assert.equal(AR.isOpponentBlockedFor(sv, tSv, pc1, tPc), false, "AR: party vs Servant");
-assert.equal(AR.isOpponentBlockedFor(frag, tFrag, pc1, tPc), true, "AR: party vs permanent fragment");
+assert.equal(AR.isOpponentBlockedFor(frag, tFrag, pc1, tPc), false, "AR: party vs permanent fragment (ruling 2026-12-05: targetable)");
 assert.equal(AR.isOpponentBlockedFor(frag, tFrag, nid, tNid), false, "AR: Nidhogg vs fragment");
 const charmedPc = mk("A.cpc", [charm], 1);
 assert.equal(AR.isOpponentBlockedFor(sv, tSv, charmedPc, mkTok("tC", charmedPc, 1)), true, "AR: charmed PC vs Servant");
@@ -101,7 +101,7 @@ assert.equal(AR.isOpponentBlockedFor(sv, tSv, charmedPc, mkTok("tC", charmedPc, 
 // counts
 assert.equal(AR.countSceneTargetsForRelation(nid, tNid, "enemy"), 2, "monster: 2 PCs, Servant not counted");
 assert.equal(AR.countSceneTargetsForRelation(pc1, tPc, "ally"), 3, "party: ally = self + pc2 + Servant (Servant counted)");
-assert.equal(AR.countSceneTargetsForRelation(pc1, tPc, "enemy"), 1, "party enemy count: Nidhogg only, permanent fragment is party-blocked");
+assert.equal(AR.countSceneTargetsForRelation(pc1, tPc, "enemy"), 2, "party enemy count: Nidhogg + the permanent fragment (ruling 2026-12-05)");
 assert.equal(AR.countSceneTargetsForRelation(charmedPc, mkTok("tC", charmedPc, 1), "ally"), 2, "charmed PC: Servant dropped from ally count (pc1, pc2 remain)");
 
 // candidate pool
@@ -112,6 +112,6 @@ assert.ok(!monsterPool.includes("tS"), "monster pool excludes the Servant");
 assert.ok(monsterPool.includes("tP") && monsterPool.includes("tP2"), "monster pool keeps the PCs");
 const partyPool = pool(pc1, tPc);
 assert.ok(partyPool.includes("tS"), "party pool includes the Servant");
-assert.ok(!partyPool.includes("tF"), "party pool excludes the permanent fragment");
+assert.ok(partyPool.includes("tF"), "party pool includes the permanent fragment (ruling 2026-12-05)");
 assert.ok(monsterPool.includes("tF"), "monster pool keeps the fragment (Soul Devour)");
 console.log("target-block-drift tests OK");

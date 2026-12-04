@@ -200,8 +200,8 @@ const markAeOf = (f) => f.actorDoc.effects.find((e) => e.flags?.[NS]?.soulFragme
   const fZ = await w.addFragment(zarg, 80, 40, 2);
   await run(w);
   ok("permanent donor: destroyed, recipient took its HP", !onField(w, fP) && onField(w, fZ) && fhp(fZ) === 110);
-  eq("permanent donor: owner's Max back, HP unmoved", owned(hina), { max: 120, hp: 1 });
-  eq("permanent donor: round end re-tears it (step = tear, no fragment standing)", servantStep({ hasFragment: false, fragmentPermanent: false, ownerMax: 120, ownerHp: 1 }), "tear");
+  eq("permanent donor: pays nothing, the Servant stays 1/1 (ruling 2026-12-05)", owned(hina), { max: 1, hp: 1 });
+  eq("permanent donor: round end respawns it (step = respawn, ledger still holds 119)", servantStep({ hasFragment: false, fragmentPermanent: false, ownerMax: 1, ownerHp: 1, held: 119 }), "respawn");
 }
 
 // F5 mid-merge: stamps written, donors still standing -> the next call finishes it, once
@@ -303,6 +303,247 @@ for (const k of [0, 1, 2]) {
   setServantPredicate(() => false);
   await ev.onRoundEnd(w.ctx);
   eq("already returned recipient: not resurrected", fhp(F[0]) <= 120, true);
+}
+
+// ── Remnant mode: `mergeFragments show=none remnant=armyOfTheDamned` (ruling 2026-12-04) ──
+{
+  const { setPhaseTagResolver } = await import("./soul-tithe.js");
+  const R = { remnant: true };
+  eq("plan remnant: donors keep 1, gain = sum(hp - 1)", planConfluence([{ id: "a", hp: 120, max: 120, slot: 0 }, { id: "b", hp: 90, max: 90, slot: 1 }, { id: "c", hp: 60, max: 60, slot: 2 }, { id: "d", hp: 40, max: 40, slot: 3 }], R),
+    { recipientId: "a", donorIds: ["b", "c", "d"], remnantIds: ["b", "c", "d"], gain: 187 });
+  eq("plan remnant: a 1/1 is no donor", planConfluence([{ id: "a", hp: 250, max: 250, slot: 0 }, { id: "b", hp: 1, max: 1, slot: 1 }, { id: "c", hp: 40, max: 40, slot: 2 }], R),
+    { recipientId: "a", donorIds: ["c"], remnantIds: ["c"], gain: 39 });
+  eq("plan remnant: only 1/1s besides the recipient -> null", planConfluence([{ id: "a", hp: 250, max: 250, slot: 0 }, { id: "b", hp: 1, max: 1, slot: 1 }, { id: "c", hp: 1, max: 1, slot: 2 }], R), null);
+  eq("plan remnant: a hurt donor (1/50) still counts, gives 0", planConfluence([{ id: "a", hp: 250, max: 250, slot: 0 }, { id: "b", hp: 1, max: 50, slot: 1 }], R),
+    { recipientId: "a", donorIds: ["b"], remnantIds: ["b"], gain: 0 });
+  eq("plan remnant: permanent donor gives all, is no remnant", planConfluence([{ id: "a", hp: 250, max: 250, slot: 0 }, { id: "p", hp: 30, max: 119, slot: 1, permanent: true }, { id: "c", hp: 40, max: 40, slot: 2 }], R),
+    { recipientId: "a", donorIds: ["c", "p"], remnantIds: ["c"], gain: 69 });
+  eq("plan remnant off: today's object (1/1 donors counted)", planConfluence([{ id: "a", hp: 250, max: 250, slot: 0 }, { id: "b", hp: 1, max: 1, slot: 1 }]), { recipientId: "a", donorIds: ["b"], gain: 1 });
+
+  const ARMY = (_d, tag) => (tag === "armyOfTheDamned" ? { c: { id: "boss" }, cycle: 2, phaseRound: 9, showItem: null } : null);
+  const runR = (w, effectCtx = { payload: {} }) => ev.actions.mergeFragments(w.ctx, { options: { show: "none", remnant: "armyOfTheDamned" }, effectCtx });
+  const fst = (f) => ({ hp: fhp(f), max: f.actorDoc.system.props.max_hp });
+  const b1 = (w) => w.logs.filter((m) => String(m).includes("soul_fragment_destroyed")).length;
+
+  { // four fragments, Army on
+    const { w, P, F } = await fourWorld();
+    F[2].turnsRemaining = 1; F[2].followUp = { round: 4, leaderId: "boss" };
+    setPhaseTagResolver(ARMY);
+    const e = { payload: {} };
+    eq("remnant merge: done", await runR(w, e), true);
+    eq("remnant merge: recipient 120 + 89 + 59 + 39 = 307", fst(F[0]), { hp: 307, max: 120 });
+    ok("remnant merge: every donor still on the field", [1, 2, 3].every((i) => onField(w, F[i])));
+    eq("remnant merge: donors 1/1", [1, 2, 3].map((i) => fst(F[i])), [{ hp: 1, max: 1 }, { hp: 1, max: 1 }, { hp: 1, max: 1 }]);
+    eq("remnant merge: donor owners get all but 1 Max back, HP unmoved", [P[1], P[2], P[3]].map(owned), [{ max: 299, hp: 100 }, { max: 299, hp: 100 }, { max: 299, hp: 100 }]);
+    eq("remnant merge: donor ledgers hold 1", [P[1], P[2], P[3]].map((p) => p.actorDoc.effects.find((x) => x.flags?.[NS]?.soulTorn)?.flags?.[NS]?.soulStolen), [1, 1, 1]);
+    eq("remnant merge: recipient's owner keeps the loss", owned(P[0]), { max: 180, hp: 100 });
+    eq("remnant merge: chain var", e.payload._chainVars.confluence_hp, 307);
+    eq("remnant merge: no soul_fragment_destroyed", b1(w), 0);
+    ok("remnant merge: donor stamps cleared, never paid out", [1, 2, 3].every((i) => mark(F[i]).soulMergedInto == null && mark(F[i]).soulMergeRemnant == null && mark(F[i]).soulReturned === false && mark(F[i]).soulRefundDone === undefined));
+    ok("remnant merge: recipient stamps cleared", mark(F[0]).soulMergeHp == null && mark(F[0]).soulMergeApplied == null);
+    eq("remnant merge: donor keeps its turn + follow-up stamp + Called round", { t: F[2].turnsRemaining, fu: F[2].followUp, c: mark(F[2]).soulCalledRound }, { t: 1, fu: { round: 4, leaderId: "boss" }, c: 2 });
+    // Board is now one big + three 1/1s: a second merge has no real donor.
+    eq("remnant merge again: no real donor -> false", await runR(w, { payload: {} }), false);
+    eq("remnant merge again: nothing changed", { r: fst(F[0]), d: fst(F[1]), o: owned(P[1]) }, { r: { hp: 307, max: 120 }, d: { hp: 1, max: 1 }, o: { max: 299, hp: 100 } });
+    // A later ordinary destroy of a remnant refunds exactly 1.
+    setPhaseTagResolver(null);
+    await ev.actions.destroy(w.ctx, { tokens: [F[1].tokenDoc], options: { show: "none" } });
+    eq("later destroy of a remnant: +1 Max, +1 HP", owned(P[1]), { max: 300, hp: 101 });
+  }
+  { // Army OFF with the option: today's merge
+    const { w, P, F } = await fourWorld();
+    setPhaseTagResolver(() => null);
+    eq("army off: done", await runR(w), true);
+    ok("army off: donors destroyed as today", !onField(w, F[1]) && !onField(w, F[2]) && !onField(w, F[3]) && fhp(F[0]) === 310);
+    eq("army off: owners get the whole Max back", owned(P[1]), { max: 300, hp: 100 });
+  }
+  { // no option, Army on: today's merge
+    const { w, F } = await fourWorld();
+    setPhaseTagResolver(ARMY);
+    await run(w);
+    ok("no option: donors destroyed even in an Army phase", !onField(w, F[1]) && fhp(F[0]) === 310);
+  }
+  { // one big + 1/1s only: false, nothing written, no stamp
+    const w = makeWorld();
+    const a = w.addPlayer("Hina", 400, 100), b = w.addPlayer("Keren", 300, 100), c = w.addPlayer("Zarg", 300, 100);
+    await w.addTorn(a, 250); await w.addTorn(b, 1); await w.addTorn(c, 1);
+    const fa = await w.addFragment(a, 250, 250, 2), fb = await w.addFragment(b, 1, 1, 0), fc = await w.addFragment(c, 1, 1, 0);
+    setPhaseTagResolver(ARMY);
+    const e = { payload: {} };
+    eq("big + 1/1s: false", await runR(w, e), false);
+    ok("big + 1/1s: untouched, no stamps", fhp(fa) === 250 && fhp(fb) === 1 && fhp(fc) === 1 && mark(fa).soulMergeHp === undefined && mark(fb).soulMergedInto === undefined);
+    eq("big + 1/1s: var 0", e.payload._chainVars.confluence_hp, 0);
+  }
+  { // big + 1/1 + 40/40: only the 40 gives (39), the 1/1 is untouched
+    const w = makeWorld();
+    const a = w.addPlayer("Hina", 400, 100), b = w.addPlayer("Keren", 300, 100), c = w.addPlayer("Zarg", 300, 100);
+    await w.addTorn(a, 250); await w.addTorn(b, 1); await w.addTorn(c, 40);
+    const fa = await w.addFragment(a, 250, 250, 2), fb = await w.addFragment(b, 1, 1, 0), fc = await w.addFragment(c, 40, 40, 2);
+    setPhaseTagResolver(ARMY);
+    eq("mixed: done", await runR(w), true);
+    eq("mixed: recipient +39, 1/1 untouched, 40 -> 1/1", { a: fhp(fa), b: fst(fb), c: fst(fc), ob: owned(b), oc: owned(c) }, { a: 289, b: { hp: 1, max: 1 }, c: { hp: 1, max: 1 }, ob: { max: 299, hp: 100 }, oc: { max: 299, hp: 100 } });
+    ok("mixed: the 1/1 never stamped", mark(fb).soulMergedInto === undefined);
+  }
+  { // permanent donor in an Army phase: destroyed, gives all, pays nothing
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 120, 1), zarg = w.addPlayer("Zarg", 300, 100);
+    await w.addTorn(hina, 119); await w.addTorn(zarg, 80);
+    const fP = await w.addFragment(hina, 30, 119, 2, true);
+    const fZ = await w.addFragment(zarg, 80, 80, 2);
+    setPhaseTagResolver(ARMY);
+    eq("permanent donor (Army): done", await runR(w), true);
+    ok("permanent donor (Army): destroyed, recipient took all 30", !onField(w, fP) && onField(w, fZ) && fhp(fZ) === 110);
+    eq("permanent donor (Army): owner pays nothing, stays 1/1", owned(hina), { max: 1, hp: 1 });
+  }
+  { // F5 mid remnant-merge: stamps written (remnant), recipient stamped, not applied -> resume adds hp-1 once, donors stay 1/1
+    const { w, P, F } = await fourWorld();
+    for (const i of [1, 2, 3]) await markAeOf(F[i]).update({ [`flags.${NS}.soulMergedInto`]: F[0].tokenDoc.id, [`flags.${NS}.soulMergeRemnant`]: true });
+    await markAeOf(F[0]).update({ [`flags.${NS}.soulMergeHp`]: 307, [`flags.${NS}.soulMergeApplied`]: false });
+    setPhaseTagResolver(() => null);   // the tag is off by now: the stamp decides
+    eq("resume remnant: finishes", await run(w), true);
+    eq("resume remnant: recipient 307 once", fhp(F[0]), 307);
+    ok("resume remnant: donors 1/1 on the field, owners 299", [1, 2, 3].every((i) => onField(w, F[i]) && fhp(F[i]) === 1) && owned(P[1]).max === 299);
+  }
+  { // F5 after the first donor became a remnant (recipient applied): the next merge finishes the rest, no double add / refund
+    // (the action's resume; the round end runs the same finishMerges, but its Calling + lock then move the numbers)
+    const { w, P, F } = await fourWorld();
+    for (const i of [1, 2, 3]) await markAeOf(F[i]).update({ [`flags.${NS}.soulMergedInto`]: F[0].tokenDoc.id, [`flags.${NS}.soulMergeRemnant`]: true });
+    await markAeOf(F[0]).update({ [`flags.${NS}.soulMergeHp`]: 307, [`flags.${NS}.soulMergeApplied`]: true });
+    await F[0].actorDoc.update({ "system.props.current_hp": 307 });
+    // donor 1 already done (owner refunded, fragment 1/1), stamp not yet cleared
+    const t1 = P[1].actorDoc.effects.find((x) => x.flags?.[NS]?.soulTorn);
+    await t1.update({ [`flags.${NS}.soulStolen`]: 1 });
+    await F[1].actorDoc.update({ "system.props.max_hp": 1, "system.props.current_hp": 1 });
+    eq("partial resume: finishes", await run(w), true);
+    eq("partial resume: recipient not added again, stamps cleared", { hp: fhp(F[0]), s: mark(F[0]).soulMergeHp ?? null }, { hp: 307, s: null });
+    eq("partial resume: donor 1 still 1/1, owner 299 (no second refund)", { f: fst(F[1]), o: owned(P[1]).max }, { f: { hp: 1, max: 1 }, o: 299 });
+    ok("partial resume: donors 2, 3 became remnants", [2, 3].every((i) => onField(w, F[i]) && mark(F[i]).soulMergedInto == null) && owned(P[2]).max === 299);
+  }
+  setPhaseTagResolver(null);
+}
+
+// ── Nox Servant rulings 2026-12-04 (A: Max 1 / HP 1, one permanent fragment holds the rest;
+//    B: that fragment recovers to full at round end), through the real onRoundEnd ─────────
+{
+  const { refundSplit } = await import("./soul-tithe.js");
+  const fmax = (f) => f.actorDoc.system.props.max_hp;
+  const servant = (...names) => setServantPredicate((a) => names.includes(a?.name));
+  { // mark + tear: owner 120/120 (base 150, torn 30) with a 30/30 ORDINARY fragment
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 150, 120); await w.addTorn(hina, 30);
+    const f = await w.addFragment(hina, 30, 30, 4);   // Called this round already: no Calling noise
+    servant("Hina");
+    await ev.onRoundEnd(w.ctx);
+    eq("A mark+tear: owner 1/1", owned(hina), { max: 1, hp: 1 });
+    ok("A mark+tear: same token, now permanent", onField(w, f) && mark(f).soulPermanent === true && w.dCombat.combatants.filter((c) => c.side === "enemy").length === 1);
+    eq("A mark+tear: fragment 149/149 (everything held)", { hp: fhp(f), max: fmax(f) }, { hp: 149, max: 149 });
+    eq("A mark+tear: ledger exact (stolen 149, nothing eaten)", { stolen: torn(hina).soulStolen, eaten: torn(hina).soulEaten ?? 0 }, { stolen: 149, eaten: 0 });
+    eq("A mark+tear: a later destroy refunds exactly what it holds", refundSplit({ stolen: torn(hina).soulStolen, eaten: torn(hina).soulEaten ?? 0 }), { returned: 149, keep: 0 });
+    // a second round end: nothing more to take (keep), no second lock line
+    const before = w.logs.filter((m) => String(m).startsWith("Hina locked")).length;
+    w.dCombat.round = 5; await markAeOf(f).update({ [`flags.${NS}.soulCalledRound`]: 5 });
+    await ev.onRoundEnd(w.ctx);
+    ok("A keep: the next round end takes nothing", w.logs.filter((m) => String(m).startsWith("Hina locked")).length === before && owned(hina).max === 1 && fmax(f) === 149);
+  }
+  { // mark + tear on a HURT ordinary fragment: Max 149, then B recovers it to full the same round end
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 150, 120); await w.addTorn(hina, 30);
+    const f = await w.addFragment(hina, 10, 30, 4);
+    servant("Hina");
+    await ev.onRoundEnd(w.ctx);
+    eq("A+B hurt ordinary: grown to 149 Max and recovered to 149", { hp: fhp(f), max: fmax(f), perm: mark(f).soulPermanent }, { hp: 149, max: 149, perm: true });
+  }
+  { // grow: a permanent fragment stands, but the Servant's Max is back above 1 (a refund / an old save)
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 150, 20); await w.addTorn(hina, 119);   // Max 31
+    const f = await w.addFragment(hina, 100, 119, 4, true);
+    servant("Hina");
+    await ev.onRoundEnd(w.ctx);
+    eq("A grow: owner 1/1", owned(hina), { max: 1, hp: 1 });
+    eq("A grow: the same permanent fragment holds 149, recovered full", { hp: fhp(f), max: fmax(f), stolen: torn(hina).soulStolen, n: w.dCombat.combatants.filter((c) => c.side === "enemy").length }, { hp: 149, max: 149, stolen: 149, n: 1 });
+  }
+  { // B: keep + recovery 96/192 -> 192/192; overflow 222/150 untouched; ordinary 40/80 untouched
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 193, 1); await w.addTorn(hina, 192);
+    const keren = w.addPlayer("Keren", 151, 1); await w.addTorn(keren, 150);
+    const zarg = w.addPlayer("Zarg", 300, 220); await w.addTorn(zarg, 80);
+    const fh = await w.addFragment(hina, 96, 192, 4, true);
+    const fk = await w.addFragment(keren, 222, 150, 4, true);
+    const fz = await w.addFragment(zarg, 40, 80, 4);
+    servant("Hina", "Keren");
+    await ev.onRoundEnd(w.ctx);
+    eq("B recover: 96/192 -> 192/192", { hp: fhp(fh), max: fmax(fh) }, { hp: 192, max: 192 });
+    eq("B overflow: 222/150 untouched", { hp: fhp(fk), max: fmax(fk) }, { hp: 222, max: 150 });
+    eq("B ordinary: 40/80 untouched", { hp: fhp(fz), max: fmax(fz) }, { hp: 40, max: 80 });
+    eq("B owners unchanged", [owned(hina), owned(keren), owned(zarg)], [{ max: 1, hp: 1 }, { max: 1, hp: 1 }, { max: 220, hp: 220 }]);
+    ok("B a recovery log line, without the words the gaps check greps (locked|spawned|tear)", w.logs.some((m) => /recovers to full/.test(String(m)) && !/locked|spawned|tear/.test(String(m))));
+  }
+  { // the binding (noxServant, tearDown): a KO'd player with an ordinary fragment -> mark + tear
+    const w = makeWorld();
+    const zarg = w.addPlayer("Zarg", 150, 0); await w.addTorn(zarg, 30);
+    const f = await w.addFragment(zarg, 30, 30, 4);
+    setServantPredicate(() => false);
+    await ev.actions.noxServant(w.ctx, { tokens: [zarg.tokenDoc] });
+    eq("A binding: Max 1 (HP stays 0: makeNoxServant revives)", owned(zarg), { max: 1, hp: 0 });
+    eq("A binding: same token, permanent, holds 149", { perm: mark(f).soulPermanent, hp: fhp(f), max: fmax(f), stolen: torn(zarg).soulStolen, on: onField(w, f) }, { perm: true, hp: 149, max: 149, stolen: 149, on: true });
+  }
+
+  // ── Fix pass 6 (2026-12-05): the round end while a boss rule HOLDS the event (Nidhogg down:
+  //    Crystal Round, or the permanent exposure after the Oath) runs onRoundEndHeld = the Servant
+  //    step ONLY. No Calling, no ordinary lock, no recovery. The same world through the OPEN
+  //    onRoundEnd is the control (it must do every one of those things, so this cannot pass vacuously).
+  ok("held: onRoundEndHeld is registered on Soul Tithe", typeof ev.onRoundEndHeld === "function");
+  const heldWorld = async () => {
+    const w = makeWorld();
+    const P = {};
+    // Servants
+    P.keren = w.addPlayer("Keren", 108, 21);                                    // no fragment (devoured last round), Max 108
+    P.blanche = w.addPlayer("Blanche", 150, 20); await w.addTorn(P.blanche, 119); // Max 31, a HURT permanent fragment
+    const fb = await w.addFragment(P.blanche, 100, 119, 4, true);
+    P.mira = w.addPlayer("Mira", 150, 120); await w.addTorn(P.mira, 30);        // an ORDINARY fragment
+    const fm = await w.addFragment(P.mira, 30, 30, 4);
+    P.hina = w.addPlayer("Hina", 193, 1); await w.addTorn(P.hina, 192);         // already 1/1, hurt permanent 96/192
+    const fh = await w.addFragment(P.hina, 96, 192, 4, true);
+    P.kael = w.addPlayer("Kael", 50, 0);                                        // a KO'd Servant, no fragment
+    P.gus = w.addPlayer("Gus", 200, 50); P.gus.actorDoc.flags[NS] = { bdGuest: true };   // a guest (never a player)
+    // non-Servants
+    P.zarg = w.addPlayer("Zarg", 300, 220); await w.addTorn(P.zarg, 80);        // ordinary fragment, may Call this round
+    const fz = await w.addFragment(P.zarg, 40, 80, 2);
+    P.tess = w.addPlayer("Tess", 300, 200);                                     // wounded, no fragment: the open lock tears her
+    setServantPredicate((a) => ["Keren", "Blanche", "Mira", "Hina", "Kael", "Gus"].includes(a?.name));
+    return { w, P, fb, fm, fh, fz };
+  };
+  const noFrag = (w, name) => w.logs.some((m) => String(m).startsWith("WARN") && String(m).includes(`${name} gets no fragment`));
+  const lockLines = (w) => w.logs.filter((m) => / locked — /.test(String(m))).length;
+  { // control: the OPEN round end does all of it
+    const { w, P, fb, fz } = await heldWorld();
+    await ev.onRoundEnd(w.ctx);
+    ok("held control (open): Zarg's fragment Calls (40 -> 80)", fhp(fz) === 80 && owned(P.zarg).max === 180);
+    ok("held control (open): Tess is locked (tear planned)", noFrag(w, "Tess"));
+    ok("held control (open): Blanche's grown fragment recovers to full", fhp(fb) === 149);
+    ok("held control (open): Keren's tear is planned", noFrag(w, "Keren"));
+  }
+  { // held
+    const { w, P, fb, fm, fh, fz } = await heldWorld();
+    await ev.onRoundEndHeld(w.ctx);
+    ok("held: Keren (Servant, Max 108, no fragment) is planned for the tear", noFrag(w, "Keren"));
+    eq("held: Keren keeps Max until a fragment stands (fragment first)", owned(P.keren), { max: 108, hp: 21 });
+    eq("held: Blanche grows to 1/1, fragment 130/149 (grown, NOT recovered)", { o: owned(P.blanche), hp: fhp(fb), max: fmax(fb), perm: mark(fb).soulPermanent }, { o: { max: 1, hp: 1 }, hp: 130, max: 149, perm: true });
+    eq("held: Mira's ordinary fragment is marked permanent and takes the rest", { o: owned(P.mira), hp: fhp(fm), max: fmax(fm), perm: mark(fm).soulPermanent }, { o: { max: 1, hp: 1 }, hp: 149, max: 149, perm: true });
+    eq("held: Hina (already 1/1) keep; her hurt permanent fragment is NOT recovered", { o: owned(P.hina), hp: fhp(fh), max: fmax(fh) }, { o: { max: 1, hp: 1 }, hp: 96, max: 192 });
+    ok("held: KO'd Servant Kael waits (no tear)", !noFrag(w, "Kael") && owned(P.kael).max === 50 && owned(P.kael).hp === 0);
+    ok("held: the guest is never a player (no tear)", !noFrag(w, "Gus") && owned(P.gus).max === 200);
+    eq("held: Zarg (non-Servant) untouched: no Calling", { o: owned(P.zarg), hp: fhp(fz), called: mark(fz).soulCalledRound }, { o: { max: 220, hp: 220 }, hp: 40, called: 2 });
+    ok("held: Tess (non-Servant, wounded) untouched: no ordinary lock", !noFrag(w, "Tess") && owned(P.tess).max === 300 && owned(P.tess).hp === 200);
+    ok("held: no Calling log, no recovery log", !w.logs.some((m) => / Calls — |recovers to full/.test(String(m))));
+    eq("held: exactly two lock lines (Blanche grow, Mira mark)", lockLines(w), 2);
+    // a replay (F5 inside ROUND_START before the wrap) changes nothing
+    const snap = JSON.stringify([owned(P.blanche), owned(P.mira), owned(P.hina), fhp(fb), fmax(fb), fhp(fm), fmax(fm), fhp(fh), torn(P.blanche).soulStolen, torn(P.mira).soulStolen, w.dCombat.combatants.length]);
+    await ev.onRoundEndHeld(w.ctx);
+    eq("held: a second run is a no-op (keep)", JSON.stringify([owned(P.blanche), owned(P.mira), owned(P.hina), fhp(fb), fmax(fb), fhp(fm), fmax(fm), fhp(fh), torn(P.blanche).soulStolen, torn(P.mira).soulStolen, w.dCombat.combatants.length]), snap);
+    eq("held: no new lock line on the replay", lockLines(w), 2);
+  }
+  setServantPredicate(null);
 }
 
 console.log(`soul-tithe-confluence: ${pass} passed, ${fail} failed`);

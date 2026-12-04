@@ -15,6 +15,19 @@
 //   buff     tag `buff` / `guard` / `cover`, Guard, or any other timed effect
 //   marker   everything else: food, camp results, standing passives
 //
+// Display opt-in for a marker (2026-12-05): an AE flagged
+// `flags.fabula-ultima-companion.showAsStatus` is DRAWN like a status (HUD pip,
+// NPC strip tile, pop text) although it carries no buff/debuff tag. "threat"
+// (or `true`) draws it in the debuff colour, "boon" in the buff colour. It is
+// display only, exactly like the Polymorph form below: cleanses (Cleanse,
+// Dispel, the on-KO cleanse: skill-effects isBuffOrDebuffAE, healing-cleanse
+// isDebuffEffect) and the buff / debuff counters (identifier-registry
+// countDebuffs, skill-formulas countAllyDistinctBuffs) read `system.tags`,
+// `flags.<ns>.category` and statuses, never this tier, so a flagged mark stays
+// uncleansable and uncounted. Keep the key and its values free of the words
+// "buff" / "debuff" / "condition": the Active Effect Manager's last-resort
+// category guess greps the flags JSON for them.
+//
 // Vocabulary rule (user, 2026-10-27): player-facing words are buff / debuff.
 //
 // Cues: the statuses that draw a visual on the token (status-cues.js, phase 6).
@@ -126,6 +139,19 @@ function changeSign(eff) {
   return nums.every((n) => n < 0) ? -1 : 1;
 }
 
+/** The AE flag that opts a mark into status display (see the header). */
+export const SHOW_AS_STATUS_FLAG = "showAsStatus";
+
+/**
+ * "threat" | "boon" when the effect opted into status display, else null.
+ * `true` and any other non-empty value read as "threat"; false / "" / absent = off.
+ */
+export function shownMarkTone(eff) {
+  const v = eff?.flags?.[NS]?.[SHOW_AS_STATUS_FLAG];
+  if (v === undefined || v === null || v === false || v === "") return null;
+  return String(v).trim().toLowerCase() === "boon" ? "boon" : "threat";
+}
+
 /** The tier for one effect (see the header). */
 export function classifyEffect(eff, statusConfig) {
   if (!eff) return TIER.HIDDEN;
@@ -135,6 +161,9 @@ export function classifyEffect(eff, statusConfig) {
   // A Polymorph form shows as a buff pip with its turns left (battle HUD + GM
   // desk). Display only: no "buff" tag, so buff counts / dispels never see it.
   if (eff.flags?.[NS]?.polymorph === true) return TIER.BUFF;
+  // A mark that opted into status display (header). Display only, like Polymorph.
+  const tone = shownMarkTone(eff);
+  if (tone) return tone === "boon" ? TIER.BUFF : TIER.DEBUFF;
   const slugs = slugsOf(eff, statusConfig);
   if ([...slugs].some((s) => POSE_STATE_SLUGS.has(s))) return TIER.HIDDEN;
   // A usable camp buff (Training, Daydream…) is an ability waiting to be used.

@@ -373,6 +373,8 @@ export async function saveDirectorState(director, opts = {}) {
         // Turn priority ({ round, value }): without it a reload mid-round
         // would drop an Army-of-the-Damned ordering grant.
         turnPriority: c.turnPriority ?? null,
+        // Follow-up stamp ({ round, leaderId }): a reload mid-round keeps who rides after whom.
+        followUp: c.followUp ?? null,
         // AI anti-repeat / action_pattern_cooldown memory (plain data). Without
         // it a reload would clear every running cooldown.
         actionMemory: (() => {
@@ -972,6 +974,7 @@ export async function reconstructDirectorCombat(state, scene) {
     combatant.defeated = !!sc.defeated;
     combatant.phaseLock = sc.phaseLock ?? null;
     combatant.turnPriority = (sc.turnPriority && typeof sc.turnPriority === "object") ? sc.turnPriority : null;
+    combatant.followUp = (sc.followUp && typeof sc.followUp === "object") ? sc.followUp : null;
     combatant.actionMemory = (sc.actionMemory && typeof sc.actionMemory === "object") ? sc.actionMemory : null;
     dc.combatants.push(combatant);
   }

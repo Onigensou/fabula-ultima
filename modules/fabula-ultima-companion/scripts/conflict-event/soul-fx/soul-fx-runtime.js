@@ -49,6 +49,7 @@ import { makeTithe, makeCalling, makeDestroy, TITHE, CALLING, DESTROY } from "./
 import { SOUL_SFX, SOUL_SFX_URLS, STACK_VOL } from "./soul-fx-sfx.js";
 import { makeCueTrack } from "../../shared/sfx-cues.js";
 import { playSfx, preloadSfx } from "../../battle-director/director-sfx.js";
+import { readLingerLook, sameLook, resolveToward, lingerAmount, actorConcernsToken } from "./soul-fx-linger.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const ACTION_PLAY = "FU_SOUL_FX_PLAY";
@@ -309,6 +310,23 @@ function radialTexture() {
 }
 function glowTexture() { return (_glowTex ??= radialTexture()); }
 function poolTexture() { return (_poolTex ??= radialTexture()); }
+// The lingering look's tether: a 2 px soul-green line (a cooler row under it) with one bead every TETHER_W px,
+// tiled along its length and scrolled toward the anchor (one quad, NEAREST: one texel = one effect px).
+const TETHER_W = 32;
+let _tetherTex = null;
+function tetherTexture() {
+  if (_tetherTex) return _tetherTex;
+  const buf = new Uint8Array(TETHER_W * 2 * 4), put = (x, y, c, a) => { const o = (y * TETHER_W + x) * 4; buf[o] = c & 255; buf[o + 1] = (c >>> 8) & 255; buf[o + 2] = (c >>> 16) & 255; buf[o + 3] = Math.round(a * 255); };
+  const LINE = hexRgb("#3cd66c"), LOW = hexRgb("#178066"), BEAD = hexRgb("#dcffd2"), rgb = (c) => c[0] | (c[1] << 8) | (c[2] << 16);
+  for (let x = 0; x < TETHER_W; x++) {
+    const bead = x >= TETHER_W - 3;
+    put(x, 0, rgb(bead ? BEAD : LINE), bead ? 1 : 0.8);
+    put(x, 1, rgb(LOW), bead ? 0.6 : 0.4);
+  }
+  _tetherTex = PIXI.Texture.fromBuffer(buf, TETHER_W, 2, { scaleMode: PIXI.SCALE_MODES.NEAREST });
+  try { _tetherTex.baseTexture.wrapMode = PIXI.WRAP_MODES.REPEAT; } catch { /* older core */ }
+  return _tetherTex;
+}
 function glowSprite(parent) {
   const s = new PIXI.Sprite(glowTexture());
   s.anchor.set(0.5); s.blendMode = PIXI.BLEND_MODES.ADD; s.visible = false;
@@ -418,6 +436,11 @@ class FragmentFire {
     this.released = false;         // its arrival has shown it on this client
     this.slot = -1; this.dirty = true; this.baked = new Array(BAKE_SLOTS).fill(null); this.nBaked = 0;
     this.filter = null;
+    // the lingering look an AE asks for (soul-fx-linger.js): re-read when a hook marks it stale, never on a timer
+    this.linger = null; this.lingerDirty = true; this.fresh = true;   // fresh: a look found on the first read shows at once (an F5)
+    this.lT0 = null; this.lAmt = 0; this.lWind = 0; this.lSign = 0; this.lTarget = null; this.lBox = null;
+    this.bakedL = null; this.tether = null;
+    this.lBoxKey = [NaN, NaN, NaN, NaN, NaN, NaN]; this.lEnd = { x: 0, y: 0, ok: false };
   }
   held() {
     if (this.released) return false;
@@ -430,6 +453,10 @@ class FragmentFire {
     const D = densityFor(canvas.scene);
     const a = captureArt(token, D, true);
     if (!a) return false;
+    return this.assemble(a, D);
+  }
+  /** Build from a captured art (`a.sil`, `a.w`, `a.h`, `a.geo`): the flame, its frames and sprites. */
+  assemble(a, D) {
     this.D = D; this.art = a;
     // local frame: effect px, the feet at (0, 0)
     const S = placeSil(a.sil, -Math.round(a.w / 2), -a.h);
@@ -455,8 +482,75 @@ class FragmentFire {
     destroySprites(this.spBack); destroySprites(this.spFront);
     for (const c of [this.back, this.front]) { try { c?.parent?.removeChild(c); c?.destroy({ children: true, texture: false, baseTexture: false }); } catch { /* gone */ } }
     try { dropFilter(this.token?.mesh, this.filter); } catch { /* gone */ }
+    this.tether = null;   // a child of `back`: destroyed with it (its texture is the shared one)
+    this.linger = null; this.lTarget = null; this.bakedL = null; this.lingerDirty = true;
     this.built = false;
   }
+  /** Re-read the AE's look (a hook marked it stale). Starting: a fade in on a live fire, at once on a fresh one. */
+  refreshLinger(now) {
+    this.lingerDirty = false;
+    const next = readLingerLook(this.token?.actor);   // the LIVE actor: an unlinked token's actor is rebuilt on updates
+    const fresh = this.fresh;
+    this.fresh = false;
+    if (!next) { this.stopLinger(); return; }
+    const was = this.linger;
+    if (!was) this.lT0 = fresh ? null : now;
+    if (!was || next.toward !== was.toward || !this.lTarget || this.lTarget.destroyed) {
+      this.lTarget = resolveToward(next.toward, canvas?.tokens?.placeables, this.token);
+      this.lBox = null; this.lEnd.ok = false;
+    }
+    if (!sameLook(was, next)) { this.bakedL = null; this.lSign = 0; this.lBox = null; this.lEnd.ok = false; }
+    this.linger = next; this.dirty = true;
+  }
+  /** Back to the plain fire, at once: no wind, no tether, no paleness, its own baked loop. */
+  stopLinger() {
+    if (!this.linger && !this.tether && !this.lWind) return;
+    this.linger = null; this.lTarget = null; this.lBox = null; this.lEnd.ok = false;
+    this.bakedL = null; this.lSign = 0; this.lAmt = 0; this.lT0 = null;
+    if (this.lWind) { this.flame?.setWind(0); this.lWind = 0; }
+    if (this.tether) { try { this.tether.parent?.removeChild(this.tether); this.tether.destroy({ texture: false, baseTexture: false }); } catch { /* gone */ } this.tether = null; }
+    this.dirty = true;
+  }
+  /**
+   * The look this frame: where its target's anchor is drawn (local effect px of the fire's containers), the
+   * tether to it, and the wind toward it (returned). No allocation: the anchor box is captured once per target
+   * place / size, the rest is arithmetic on fields.
+   */
+  lingerFrame(now, d, dy, k, amt) {
+    const L = this.linger, T = this.lTarget, E = this.lEnd;
+    if (!T || T.destroyed || !T.mesh) { E.ok = false; if (this.tether) this.tether.visible = false; if (T?.destroyed) this.lingerDirty = true; return 0; }
+    const doc = T.document ?? {}, key = this.lBoxKey, sx = Number(doc.texture?.scaleX) || 1;
+    if (!this.lBox || key[0] !== doc.x || key[1] !== doc.y || key[2] !== doc.width || key[3] !== doc.height || key[4] !== sx || key[5] !== (Number(doc.texture?.scaleY) || 1)) {
+      this.lBox = meshGeometry(T);
+      key[0] = doc.x; key[1] = doc.y; key[2] = doc.width; key[3] = doc.height; key[4] = sx; key[5] = Number(doc.texture?.scaleY) || 1;
+    }
+    const B = this.lBox, fx = sx < 0 ? 1 - L.at[0] : L.at[0];
+    const px = B.x0 + fx * B.w, py = B.y0 + L.at[1] * B.h, m = mapOf(T);
+    const ax = m ? m.bx + (px - m.fx) * m.m : px, ay = (m ? m.by + (py - m.fy) * m.m : py) + floatDy(T);
+    const s = d.m / this.D, ox = d.x, oy = d.y + dy;
+    E.x = (ax - ox) / s; E.y = (ay - oy) / s; E.ok = true;
+    const dx = ax - ox;
+    if (Math.abs(dx) > 2 && Math.sign(dx) !== this.lSign) { this.lSign = Math.sign(dx); this.bakedL = null; }
+    if (L.tether > 0) {
+      const a = L.tether * amt * k;
+      if (a > 0.01) {
+        if (!this.tether) {
+          const TS = PIXI.TilingSprite;
+          if (TS) { this.tether = new TS(tetherTexture(), TETHER_W, 2); this.tether.eventMode = "none"; this.tether.name = "fud-soul-tether"; this.tether.anchor?.set?.(0, 0.5); this.back.addChild(this.tether); }
+        }
+        const tt = this.tether;
+        if (tt) {
+          const c0x = this.sil.soul[0], c0y = this.sil.soul[1], vx = E.x - c0x, vy = E.y - c0y;
+          tt.position.set(c0x, c0y); tt.rotation = Math.atan2(vy, vx); tt.width = Math.max(1, Math.hypot(vx, vy)); tt.height = 2;
+          tt.alpha = a; tt.visible = true;
+          if (tt.tilePosition) tt.tilePosition.x = ((now / 1000) * L.flow) % TETHER_W;
+        }
+      } else if (this.tether) this.tether.visible = false;
+    }
+    return this.lSign * L.lean * amt;
+  }
+  /** This look's own baked loop (lazily: a look that never goes steady never allocates one). */
+  bakedLinger() { return (this.bakedL ??= new Array(BAKE_SLOTS).fill(null)); }
   /** The look, the hold and the position every display frame; the fire on 30 fps ticks. */
   step(now, isTick, jobs) {
     const token = this.token;
@@ -465,6 +559,9 @@ class FragmentFire {
       if (!isTick || this.failed > 90) return;
       if (!this.build()) { this.failed++; this.applyMesh(true); return; }
     }
+    if (this.lingerDirty) this.refreshLinger(now);
+    // the fade in, in 16 steps: the wind (and so the drawn frame) changes at most 16 times, never per display frame
+    const L = this.linger, amt = (this.lAmt = L ? Math.floor(lingerAmount(this.lT0, now, L.rampS) * 16) / 16 : 0);
     const ov = this.override, hide = this.held() || !!ov?.hideMesh;
     this.applyMesh(hide);
     // ride the token: where the camera draws its feet, plus its float
@@ -475,23 +572,28 @@ class FragmentFire {
     this.back.visible = this.front.visible = vis;
     if (!vis) return;
     const k = hide && !ov ? 0 : clamp(ov?.k ?? 1, 0, 1), flare = clamp(ov?.flare ?? 0, 0, 2);
+    // the lingering look: the same fire leaning toward whoever draws on it (its wind), and the tether
+    const wind = L ? this.lingerFrame(now, d, dy, k, amt) : 0;
+    if (wind !== this.lWind) { this.flame.setWind(wind); this.lWind = wind; }
     // the soft lights follow the breath every frame (cheap)
     const t = ((now / 1000) % FLAME_LOOP + FLAME_LOOP) % FLAME_LOOP;
-    const gl = this.flame.glows(t, k, flare, 1).map((g) => ({ ...g, x: g.x, y: g.y }));
+    const gl = this.flame.glows(t, k, flare, L ? 1 - L.glowDim * amt : 1).map((g) => ({ ...g, x: g.x, y: g.y }));
     setGlow(this.backGlow, gl.find((g) => g.back));
     const fg = gl.filter((g) => !g.back);
     this.glows.forEach((s, i) => setGlow(s, fg[i]));
     // steady = the baked loop at BAKE_HZ; igniting / flaring = live at the shows' FX_HZ
-    const steady = k >= 0.999 && flare <= 0.001, hz = steady ? BAKE_HZ : FX_HZ;
+    // (a lingering look is steady once faded in: its own baked loop, kept apart from the plain one)
+    const steady = k >= 0.999 && flare <= 0.001 && (!L || amt >= 1), hz = steady ? BAKE_HZ : FX_HZ;
     const slot = Math.floor(t * hz) % Math.round(FLAME_LOOP * hz);
     // a show taking over (or letting go) changes what this slot must show, even mid-slot
-    const look = `${steady ? "b" : "l"}${slot}|${k.toFixed(3)}|${flare.toFixed(3)}`;
+    const look = L ? `${steady ? "b" : "l"}${slot}|${k.toFixed(3)}|${flare.toFixed(3)}|w${wind.toFixed(3)}` : `${steady ? "b" : "l"}${slot}|${k.toFixed(3)}|${flare.toFixed(3)}`;
     if (look === this.look && !this.dirty) return;
     this.slot = slot; this.look = look; this.dirty = false;
     const tt = slot / hz, key = `fire:${this.id}`;
     if (k <= 0.02) { _queue.delete(key); this.clearFire(); return; }
-    if (steady && this.baked[slot]) { jobs.push({ key, run: () => this.replay(slot) }); return; }
-    jobs.push({ key, run: () => this.live(tt, k, flare, steady ? slot : -1) });
+    const bake = L ? this.bakedLinger() : this.baked;
+    if (steady && bake[slot]) { const b = bake[slot]; jobs.push({ key, run: () => this.replay(b) }); return; }
+    jobs.push({ key, run: () => this.live(tt, k, flare, steady ? slot : -1, bake) });
   }
   applyMesh(hide) {
     const token = this.token, mesh = token?.mesh;
@@ -507,26 +609,27 @@ class FragmentFire {
     const F = CMF();
     if (!F) return;
     if (!this.filter) { this.filter = new F(); this.filter.resolution = canvas.app?.renderer?.resolution ?? 1; }
-    const b = this.override?.bright ?? 0;
+    // a lingering look's paleness is a floor under a show's own bright (so a show handing back cannot dip it)
+    const ob = this.override?.bright ?? 0, b = this.linger ? Math.max(ob, Math.round(this.linger.bright * this.lAmt * 100) / 100) : ob;
     if (this._bright !== b) { this.filter.matrix = liftMatrix(b); this._bright = b; }
     ensureFilter(mesh, this.filter);
   }
   clearFire() {
     for (const s of [this.spBack, this.spFront]) { s.color.visible = false; s.light.visible = false; }
   }
-  live(tt, k, flare, keepSlot) {
+  live(tt, k, flare, keepSlot, bake = this.baked) {
     const { back, front } = this.frames, zero = () => 0;
     clearFrame(back); clearFrame(front);
     this.flame.drawBack(painterFor(back), tt, zero, k, flare);
     this.flame.draw(painterFor(front), tt, zero, k, flare, 1);
-    if (keepSlot >= 0 && !this.baked[keepSlot]) {
-      this.baked[keepSlot] = [rlePack(back.color), rlePack(back.light), rlePack(front.color), rlePack(front.light)];
-      if (++this.nBaked === BAKE_SLOTS) log(`soul-fx: ${this.token?.name} idle fire baked (${this.bakedBytes()} bytes)`);
+    if (keepSlot >= 0 && !bake[keepSlot]) {
+      bake[keepSlot] = [rlePack(back.color), rlePack(back.light), rlePack(front.color), rlePack(front.light)];
+      if (bake === this.baked && ++this.nBaked === BAKE_SLOTS) log(`soul-fx: ${this.token?.name} idle fire baked (${this.bakedBytes()} bytes)`);
     }
     this.show();
   }
-  replay(slot) {
-    const [bc, bl, fc, fl] = this.baked[slot], { back, front } = this.frames;
+  replay(entry) {
+    const [bc, bl, fc, fl] = entry, { back, front } = this.frames;
     rleUnpack(bc, back.color); rleUnpack(bl, back.light); rleUnpack(fc, front.color); rleUnpack(fl, front.light);
     this.show();
   }
@@ -567,6 +670,14 @@ function syncFires() {
   if (_fires.size) startTicker();
 }
 function dropAllFires() { for (const f of _fires.values()) f.destroy(); _fires.clear(); }
+/** An AE / actor hook touched `actor`: the fires of its tokens re-read their lingering look on the next frame. */
+function markLinger(actor) {
+  if (!actor) return;
+  for (const f of _fires.values()) if (actorConcernsToken(actor, f.token)) f.lingerDirty = true;
+}
+
+/** Node tests only (soul-fx-linger.test.mjs): the fire class, the live map and one frame. Not an API. */
+export const __soulFxTest = Object.freeze({ FragmentFire, fires: _fires, frame: (all = true) => frame(all), markLinger, setClock: (fn) => { _clock = typeof fn === "function" ? fn : REAL_CLOCK; _lastFx = -1; } });
 
 /** Longest an animation may hold a fragment's idle fire off; the restore always runs by then. */
 export const SUPPRESS_MAX_MS = 8000;
@@ -848,9 +959,23 @@ export function initSoulFx() {
   Hooks.on("canvasReady", () => { dropAllFires(); later(); });
   Hooks.on("canvasTearDown", () => { dropAllFires(); for (const r of [..._runs]) r.finish(); });
   Hooks.on("drawToken", (t) => { if (isFragmentDoc(t?.document)) later(); });
-  Hooks.on("createToken", (doc) => { if (isFragmentDoc(doc)) later(); });
-  Hooks.on("updateToken", (doc, ch) => { if (isFragmentDoc(doc) || ch?.flags?.[MODULE_ID]?.soulFragment !== undefined) later(); });
-  Hooks.on("deleteToken", (doc) => { const f = _fires.get(doc?.id); if (f) { f.destroy(); _fires.delete(doc.id); } });
+  Hooks.on("createToken", (doc) => {
+    if (isFragmentDoc(doc)) later();
+    else for (const f of _fires.values()) if (f.linger && !f.lTarget) f.lingerDirty = true;   // the look's target may have arrived
+  });
+  Hooks.on("updateToken", (doc, ch) => {
+    const f = _fires.get(doc?.id);
+    if (f) f.lingerDirty = true;   // an unlinked fragment's AEs and HP live in its token's delta
+    if (isFragmentDoc(doc) || ch?.flags?.[MODULE_ID]?.soulFragment !== undefined) later();
+  });
+  Hooks.on("deleteToken", (doc) => {
+    const f = _fires.get(doc?.id);
+    if (f) { f.destroy(); _fires.delete(doc.id); }
+    for (const g of _fires.values()) if (g.lTarget?.id === doc?.id) g.lingerDirty = true;
+  });
+  // the lingering looks (soul-fx-linger.js): any AE / actor change on a fragment marks its look stale; the next frame re-reads it
+  for (const h of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(h, (eff) => { if (eff?.parent?.documentName === "Actor") markLinger(eff.parent); });
+  Hooks.on("updateActor", (actor) => markLinger(actor));
   globalThis.__FU_SOUL_FX__ = {
     isHeld: (tokenId) => { const f = _fires.get(tokenId); return !!f && (f.held() || !!f.override?.hideMesh); },
     resetCost: () => { _costN = 0; _costAt = 0; _drawn = 0; _dropped = 0; _deferredFrames = 0; },
@@ -859,7 +984,7 @@ export function initSoulFx() {
       if (Number(fx) > 0) FX_HZ = Number(fx);
       if (Number(bake) > 0 && Number(bake) !== BAKE_HZ) {
         BAKE_HZ = Number(bake); BAKE_SLOTS = Math.round(FLAME_LOOP * BAKE_HZ);
-        for (const f of _fires.values()) { f.baked = new Array(BAKE_SLOTS).fill(null); f.nBaked = 0; f.dirty = true; }
+        for (const f of _fires.values()) { f.baked = new Array(BAKE_SLOTS).fill(null); f.nBaked = 0; f.bakedL = null; f.dirty = true; }
       }
       _lastFx = -1;
       return { fx: FX_HZ, bake: BAKE_HZ, slots: BAKE_SLOTS };
@@ -873,7 +998,8 @@ export function initSoulFx() {
     status: () => ({
       rate: { fx: FX_HZ, bake: BAKE_HZ, slots: BAKE_SLOTS },
       cost: costStats(),
-      fires: [..._fires.values()].map((f) => ({ id: f.id, name: f.token?.name, built: f.built, baked: f.nBaked, bytes: f.bakedBytes(), held: f.held(), override: f.override })),
+      fires: [..._fires.values()].map((f) => ({ id: f.id, name: f.token?.name, built: f.built, baked: f.nBaked, bytes: f.bakedBytes(), held: f.held(), override: f.override,
+        linger: f.linger ? { look: f.linger.look, amount: f.lAmt, wind: f.lWind, toward: f.linger.toward, target: f.lTarget?.name ?? null, baked: f.bakedL ? f.bakedL.filter(Boolean).length : 0 } : null })),
       runs: [..._runs].map((r) => ({ kind: r.spec.kind, items: r.items.length, t: (_clock() - r.t0) / 1000, end: r.end })),
     }),
     play: playSoulFxLocal,

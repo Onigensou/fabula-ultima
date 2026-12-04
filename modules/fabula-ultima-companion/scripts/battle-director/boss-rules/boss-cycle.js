@@ -96,7 +96,25 @@ export function readCycleConfig(actor) {
     stage: str(raw.stage) || "core-hp-quarters",
     voidWhileExposed: raw.voidWhileExposed === true,
     permanentExpose: readPermanentExpose(raw.permanentExpose),
+    phaseTags: readPhaseTags(raw.phaseTags),
   };
+}
+/**
+ * phaseTags: [{ tag, fromCycle >= 0, toCycle >= fromCycle | null, showItem | null }] — a named switch that is on while the
+ * boss is in a dragon ("active") phase whose cycle count is in range. Malformed entries are dropped; default [].
+ */
+function readPhaseTags(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const e of raw) {
+    if (!e || typeof e !== "object" || !str(e.tag)) continue;
+    const from = numOrNull(e.fromCycle);
+    if (from == null || from < 0 || !Number.isInteger(from)) continue;
+    const to = numOrNull(e.toCycle);
+    if (e.toCycle != null && e.toCycle !== "" && (to == null || !Number.isInteger(to) || to < from)) continue;
+    out.push({ tag: str(e.tag), fromCycle: from, toCycle: to, showItem: str(e.showItem) || null });
+  }
+  return out;
 }
 const clamp01 = (n) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
 /** permanentExpose settings, normalised, or null (absent / no key = the feature is off). */
@@ -188,6 +206,7 @@ export const stageNeverLower = (computed, state) => Math.max(Number(computed) ||
 const stateAe = (actor) => (actor?.effects?.contents ?? []).find((e) => flagsOf(e)[STATE_FLAG]) ?? null;
 // The fields are WHITELISTED here and in writeState: a field missing from either is dropped by the next write.
 //   permanent / oath    the Oath (permanentExpose) — oath = { bossHp, gain, coreHpBefore, coreMaxBefore, round, stageBefore }
+//   phaseRound          the round the current dragon phase began (1 at the start; on a return, the round about to begin)
 //   ascTickRound / ascended   the Ascension (B11): the round the last Zero Power tick ran for, and "the party has lost"
 const numOrNull = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 function normState(s) {
@@ -201,6 +220,7 @@ function normState(s) {
     } : null,
     ascTickRound: numOrNull(s.ascTickRound),
     ascended: s.ascended === true,
+    phaseRound: numOrNull(s.phaseRound),
   };
 }
 export function readState(actor) {
@@ -260,7 +280,7 @@ async function spawnCore(director) {
   await tokenDoc.update(Object.fromEntries(Object.entries(flags).map(([k, v]) => [`flags.${NS}.${k}`, v])));
   // out of play and in its first phase BEFORE anyone can see it
   await setOutOfPlay(tokenDoc.actor, true, { reason: RULE_ID });
-  await writeState(tokenDoc.actor, { phase: "active", cycle: 0, exposedLeft: 0 });
+  await writeState(tokenDoc.actor, { phase: "active", cycle: 0, exposedLeft: 0, phaseRound: 1 });
   await tokenDoc.update({ hidden: false });
   const c = dc.addCombatant({ tokenDoc, actorDoc: tokenDoc.actor, side: "enemy", disposition: -1 });
   c.turnsPerRound = 0; c.turnsRemaining = 0;
@@ -656,6 +676,17 @@ export const BossCycle = {
     const state = readState(core?.actorDoc);
     return stageNeverLower(fn ? Number(fn({ boss: boss.c.actorDoc, core: core?.actorDoc ?? null, cfg: boss.cfg, state })) || 0 : 0, state);
   },
+  // The cycle count: dragon phase N reads N-1 (returns so far). 0 with no state.
+  cycle: (director) => Number(readState(coreOf(director)?.actorDoc)?.cycle) || 0,
+  // A named phase tag (config phaseTags) while it is on, else null. Sync. On only in an "active" (dragon) phase, not ascended.
+  phaseTag(director, tag) {
+    const boss = bossOf(director);
+    if (!boss) return null;
+    const st = readState(coreOf(director, boss)?.actorDoc);
+    if (!st || st.phase !== "active" || st.ascended) return null;
+    const e = boss.cfg.phaseTags.find((t) => t.tag === tag && st.cycle >= t.fromCycle && (t.toCycle == null || st.cycle <= t.toCycle));
+    return e ? { c: boss.c, cycle: st.cycle, phaseRound: st.phaseRound, showItem: e.showItem } : null;
+  },
   async roundBoundary(director) {
     if (!game.user?.isGM) return null;
     const boss = bossOf(director), core = coreOf(director, boss);
@@ -668,7 +699,11 @@ export const BossCycle = {
     if (st.ascended) { await ascensionCheck(director, { boss, core }); return null; }
     const { state, act, label } = atRoundBoundary(st, boss.cfg);
     if (act === "expose" || act === "stay") await writeState(core.actorDoc, state);
-    else if (act === "return") await returnBoss(director, boss, core, state);
+    else if (act === "return") {
+      // the return runs before beginPendingRound, so dc.round is still the old round: the new phase begins on the next one.
+      // Set here so it lands in the same state write as cycle + 1.
+      await returnBoss(director, boss, core, { ...state, phaseRound: (Number(director?.dCombat?.round) || 0) + 1 });
+    }
     // the end of a Crystal Round after the Oath: the Zero Power tick + the Ascension
     if (act === "stay" && state.permanent) {
       try { await ascensionCheck(director, { boss, core, tick: true }); } catch (e) { warn("boss-cycle: ascensionCheck threw", e); }

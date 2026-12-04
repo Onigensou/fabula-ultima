@@ -22,7 +22,7 @@ globalThis.game = { user: { isGM: true } };
 globalThis.canvas = null;
 
 const { registerConflictEvent, clearConflictEvents } = await import("./conflict-event-registry.js");
-const { activeConflictEvent, LIFECYCLE_HANDLERS, conflictEventOffersAction } = await import("./conflict-event-runtime.js");
+const { activeConflictEvent, LIFECYCLE_HANDLERS, conflictEventOffersAction, roundEndHandlerName } = await import("./conflict-event-runtime.js");
 
 let pass = 0, fail = 0;
 const eq = (label, got, want) => {
@@ -113,6 +113,24 @@ eq("round_start → onRoundStart", LIFECYCLE_HANDLERS.round_start, "onRoundStart
 eq("turn_start → onTurnStart", LIFECYCLE_HANDLERS.turn_start, "onTurnStart");
 eq("turn_end is NOT dispatched", LIFECYCLE_HANDLERS.turn_end, undefined);
 eq("the map is frozen", Object.isFrozen(LIFECYCLE_HANDLERS), true);
+
+// ── Round end: open vs held (a boss rule holds the event) ──────────────────
+// Held asks for onRoundEndHeld ONLY: an event without it does nothing, exactly as
+// when the call site skipped the dispatch while held (before 2026-12-05).
+eq("round end, open → onRoundEnd", roundEndHandlerName(false), "onRoundEnd");
+eq("round end, default → onRoundEnd", roundEndHandlerName(), "onRoundEnd");
+eq("round end, held → onRoundEndHeld", roundEndHandlerName(true), "onRoundEndHeld");
+{
+  clearConflictEvents();
+  registerConflictEvent({ id: "open-only", label: "O", onRoundEnd: noop }, quiet);
+  const ev = activeConflictEvent(directorWith({ scene: sceneWith({ sceneMode: "conflict", conflictEvent: "open-only" }) }))?.event;
+  eq("held: an event without onRoundEndHeld has no handler (no-op, as before)", typeof ev?.[roundEndHandlerName(true)] === "function", false);
+  eq("open: the same event still has onRoundEnd", typeof ev?.[roundEndHandlerName(false)], "function");
+  clearConflictEvents();
+  registerConflictEvent({ id: "both", label: "B", onRoundEnd: noop, onRoundEndHeld: noop }, quiet);
+  const ev2 = activeConflictEvent(directorWith({ scene: sceneWith({ sceneMode: "conflict", conflictEvent: "both" }) }))?.event;
+  eq("held: onRoundEndHeld survives registration", typeof ev2?.[roundEndHandlerName(true)], "function");
+}
 
 
 // ── conflict_event_action gate: offers / absent ────────────────────────────

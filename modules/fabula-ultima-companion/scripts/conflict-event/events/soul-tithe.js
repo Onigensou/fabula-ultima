@@ -143,14 +143,66 @@ export function servantTear({ ownerMax, ownerHp } = {}) {
 
 /**
  * What the Servant step does for one Servant. Pure, so the decision table is testable.
- * "keep" = a permanent fragment already stands; "mark" = a standing ordinary fragment
- * becomes permanent (the normal lock may still add a wound); "tear" = none stands, tear
- * all but the floor; "wait" = KO'd (unless `tearDown`) or nothing left to tear.
+ * Ruling 2026-12-04 (A): a Nox Servant always ends at Max HP 1 / HP 1, and ONE permanent
+ * fragment holds all the rest. Every branch but "wait" takes `servantTear` (the stolen
+ * part may be 0), never the ordinary lock wound.
+ *   "tear" = none stands: tear all but the floor into a NEW permanent fragment;
+ *   "mark" = an ordinary fragment stands: it becomes permanent AND takes the rest (same token);
+ *   "grow" = a permanent fragment stands but the Servant's Max is above the floor: the rest goes into it;
+ *   "keep" = a permanent fragment stands and the Servant is already at the floor: nothing to do;
+ *   "respawn" = none stands, the Servant is already at the floor, but the Soul-Torn ledger still
+ *     holds an amount (`held` > 0): its permanent fragment was destroyed (no refund, ruling
+ *     2026-12-05). A new permanent fragment at full (Max = HP = held), no new tear;
+ *   "wait" = KO'd (unless `tearDown`), or no fragment and nothing left to tear or respawn.
+ * `held` is the ledger's held amount; a caller that must NOT respawn (an Army round start, the
+ * binding, the lock action: only a ROUND END may bring the fragment back) passes 0.
+ * (The 2026-11-21 "an existing fragment is kept as is" no longer holds.)
  */
-export function servantStep({ hasFragment, fragmentPermanent, ownerMax, ownerHp, tearDown = false } = {}) {
+export function servantStep({ hasFragment, fragmentPermanent, ownerMax, ownerHp, held = 0, tearDown = false } = {}) {
   if (whole(ownerHp) <= 0 && !tearDown) return "wait";
-  if (hasFragment) return fragmentPermanent ? "keep" : "mark";
-  return servantTear({ ownerMax, ownerHp }).stolen > 0 ? "tear" : "wait";
+  const rest = servantTear({ ownerMax, ownerHp }).stolen;
+  if (hasFragment && !fragmentPermanent) return "mark";
+  if (hasFragment) return rest > 0 ? "grow" : "keep";
+  if (rest > 0) return "tear";
+  return whole(held) > 0 ? "respawn" : "wait";
+}
+
+/**
+ * What a destroyed fragment pays its owner (returnToOwner's one seam). Ruling 2026-12-05
+ * (Option 1): a Nox Servant's PERMANENT fragment pays NOTHING on every path (party kill,
+ * sweep, Soul Devour, Soul Strike kill, Soul Confluence donor): the Servant stays at Max 1 /
+ * HP 1 and the fragment returns at full at the round end (servantStep "respawn"). Any other
+ * fragment pays `refund` unchanged. Returns "none" or the refund mode. Pure.
+ */
+export function permanentRefund({ permanent, refund } = {}) {
+  return permanent === true ? "none" : refund;
+}
+
+/**
+ * Round-end recovery of a Nox Servant's permanent fragment (ruling 2026-12-04, B): its
+ * current HP back to its Max. Returns the new HP, or null when nothing is written: not
+ * permanent, not standing (hp <= 0), already full, or overflowed above its Max (Soul
+ * Confluence), which is never trimmed. Pure.
+ */
+export function recoveredFragmentHp({ hp, max, permanent } = {}) {
+  if (permanent !== true) return null;
+  const h = whole(hp), m = whole(max);
+  if (h <= 0 || m <= 0 || h >= m) return null;
+  return m;
+}
+
+/** The Army show's once-per-phase key: this battle (dCombat id) and the phase's first round. Pure. */
+export function armyShowKey(combatId, phaseRound) {
+  return `${combatId ?? "?"}:${whole(phaseRound)}`;
+}
+
+/**
+ * Whether the Army show is due: the first round of the phase, a show item, and no record
+ * that this phase's show was already started (`shown` = the key saved on the holder). Pure.
+ */
+export function armyShowDue({ round, phaseRound, showItem, shown, combatId } = {}) {
+  if (!showItem || phaseRound == null || whole(round) !== whole(phaseRound)) return false;
+  return shown !== armyShowKey(combatId, phaseRound);
 }
 
 /** The owner's HP once their fragment is destroyed. A KO'd owner stays down. */
@@ -297,16 +349,63 @@ export function planStrike({ list = [], hit = false, pierceMiss = false } = {}) 
  * party slot (a missing slot sorts last). Fewer than 2 -> null (nothing to merge).
  * `gain` = the donors' current HP summed; the recipient's HP is not clamped to Max.
  */
-export function planConfluence(list = []) {
+export function planConfluence(list = [], { remnant = false } = {}) {
   const live = (list ?? []).filter((f) => f && whole(f.hp) > 0);
   if (live.length < 2) return null;
   const sorted = rankFragments(live);
   const [recipient, ...donors] = sorted;
+  if (!remnant) {
+    return {
+      recipientId: recipient.id,
+      donorIds: donors.map((d) => d.id),
+      gain: donors.reduce((n, d) => n + whole(d.hp), 0),
+    };
+  }
+  // Remnant mode (row option `remnant=<phaseTag>` while that tag is on): an ordinary donor stays
+  // as a 1/1 remnant and hands over only its HP above 1; one with nothing to give (Max 1, HP 1) is
+  // not a donor. A permanent (Nox Servant) donor keeps today's rule: destroyed, all its HP given.
+  const real = donors.filter((d) => d.permanent === true || remnantHasSomething(d));
+  if (!real.length) return null;
   return {
     recipientId: recipient.id,
-    donorIds: donors.map((d) => d.id),
-    gain: donors.reduce((n, d) => n + whole(d.hp), 0),
+    donorIds: real.map((d) => d.id),
+    remnantIds: real.filter((d) => d.permanent !== true).map((d) => d.id),
+    gain: real.reduce((n, d) => n + (d.permanent === true ? whole(d.hp) : remnantGive(d.hp)), 0),
   };
+}
+
+// ── Remnants (Army of the Damned ruling 2026-12-04) ─────────────────────────
+// "Only Nidhogg own, non-offensive moves like Soul Devour and Soul Confluence": while the boss
+// phase tag a row names (`remnant=armyOfTheDamned`) is on, the fragment such a row would remove
+// is left standing at 1 Max HP / 1 HP instead. Data on the row; no move is named here.
+
+/** A remnant's Max HP and HP. */
+export const REMNANT_HP = 1;
+
+/** What a remnant donor hands the Confluence recipient: its HP above the remnant's 1. Pure. */
+export function remnantGive(hp) {
+  return Math.max(0, whole(hp) - REMNANT_HP);
+}
+
+/** Whether leaving this fragment as a remnant changes anything (HP or Max above 1). Pure. */
+export function remnantHasSomething({ hp, max } = {}) {
+  return whole(hp) > REMNANT_HP || whole(max) > REMNANT_HP;
+}
+
+/**
+ * A fragment left as a remnant instead of removed, pure. `held` = what its owner's fragment
+ * holds (heldFrom: stolen less eaten). The owner gets back everything but the 1 Max HP the
+ * remnant still holds (`give`), with the row's refund mode for current HP (max_only: none,
+ * full: the same amount, as returnedHp); the ledger keeps `keep` (1, or 0 when nothing was
+ * held), so a later ordinary destroy refunds exactly that. The fragment ends at 1/1.
+ */
+export function remnantPlan({ held, ownerHp, ownerMax, refund = "full" } = {}) {
+  const h = Math.max(0, whole(held));
+  const keep = Math.min(h, REMNANT_HP);
+  const give = h - keep;
+  const nextMax = whole(ownerMax) + give;
+  const hp = refund === "max_only" ? whole(ownerHp) : returnedHp({ ownerHp, ownerMax: nextMax, stolen: give });
+  return { give, keep, ownerMax: nextMax, ownerHp: hp, fragment: { hp: REMNANT_HP, max: REMNANT_HP } };
 }
 
 /**
@@ -390,51 +489,83 @@ function fragmentCombatants(ctx) {
   return (ctx.dCombat?.combatants ?? []).filter((c) => isFragmentActor(c?.actorDoc));
 }
 
-/** Army of the Damned: the side-wide turn priority its fragments get (director-combat grantTurnsThisRound). */
-export const ARMY_PRIORITY = 10;
+/** The boss-cycle phase tag Army of the Damned is data-driven by (BD boss-rules bossPhaseTag). */
+export const ARMY_TAG = "armyOfTheDamned";
 
 /**
- * Who Army grants a turn to: a standing fragment (hp > 0) holding no turn, not already
- * granted this round (the idempotency marker is the priority stamp's round). Permanent
- * (Nox Servant) fragments are in the list like any other. Pure.
- * list: [{ id, hp, turnsRemaining, grantedRound }]. Returns { grant: [id...] }.
+ * Who Army raises at a round start: an owner standing (hp > 0) with no fragment and at
+ * least one Max HP to spare above the floor (1 is torn from them). The round-end lock's
+ * eligibility. Pure. list: [{ id, hp, max, hasFragment }]. Returns ids.
  */
-export function armyGrantPlan(list = [], round = 0) {
+export function armyRaisePlan(list = []) {
+  const raise = [];
+  for (const o of list ?? []) {
+    if (!o?.id || o.hasFragment) continue;
+    if ((Number(o.hp) || 0) <= 0) continue;
+    if ((Number(o.max) || 0) - 1 < MAX_HP_FLOOR) continue;
+    raise.push(o.id);
+  }
+  return raise;
+}
+
+/**
+ * Who takes the Servant step at an Army round start: EVERY Nox Servant (ruling 2026-12-04:
+ * the step itself decides tear / mark / grow / keep / wait), not only those the raise would
+ * pick. Pure. list: [{ id, isServant }]. Returns ids. The raise (armyRaisePlan) is then run
+ * on the other owners only.
+ */
+export function armyServantIds(list = []) {
+  return (list ?? []).filter((o) => o?.id && o.isServant).map((o) => o.id);
+}
+
+/** A raised owner's current HP once Max drops by `wound`: clamped, never raised. Pure. */
+export function raisedOwnerHp({ ownerHp, ownerMax, wound } = {}) {
+  return Math.min(whole(ownerHp), Math.max(0, whole(ownerMax) - Math.max(0, whole(wound))));
+}
+
+/**
+ * Who gets this round's follow-up turn: a standing fragment (hp > 0, permanent ones
+ * included) not already stamped for this round (idempotency = followUp.round). Pure.
+ * list: [{ id, hp, followRound }]. Returns ids.
+ */
+export function armyFollowPlan(list = [], round = 0) {
   const grant = [];
   for (const f of list ?? []) {
     if (!f?.id) continue;
     if ((Number(f.hp) || 0) <= 0) continue;
-    if ((Number(f.turnsRemaining) || 0) > 0) continue;
-    if (f.grantedRound != null && (Number(f.grantedRound) || 0) === (Number(round) || 0)) continue;
+    if (f.followRound != null && (Number(f.followRound) || 0) === (Number(round) || 0)) continue;
     grant.push(f.id);
   }
-  return { grant };
+  return grant;
 }
 
-/** The combatant an effect context names as its caster/reactor (token or actor), or null. */
-function casterCombatant(dc, effectCtx) {
-  const t = effectCtx?.reactorToken ?? effectCtx?.casterToken ?? null;
-  const id = t?.id ?? t?.document?.id ?? null;
-  const uuid = effectCtx?.reactorActor?.uuid ?? effectCtx?.casterActor?.uuid ?? null;
-  return (dc?.combatants ?? []).find((c) => (id && c.tokenDoc?.id === id) || (uuid && c.actorDoc?.uuid === uuid)) ?? null;
+let phaseTagOverride = null;
+/** Test seam: fn(director, tag) -> holder | null. Null restores boss-rules.js. */
+export function setPhaseTagResolver(fn) { phaseTagOverride = typeof fn === "function" ? fn : null; }
+async function resolvePhaseTag(director, tag) {
+  if (phaseTagOverride) return phaseTagOverride(director, tag);
+  try {
+    const path = "../../battle-director/boss-rules/boss-rules.js";
+    return (await import(path)).bossPhaseTag(director, tag) ?? null;
+  } catch { return null; }
 }
 
 /**
- * Take back every Army turn still unplayed this round (Nidhogg fell before his
+ * Take back every follow-up turn still unplayed this round (Nidhogg fell before his
  * fragments acted). Permanent fragments survive his fall, so theirs must be revoked
- * explicitly. Called by destroyAllFragments (the boss-cycle onDown row). Returns the count.
+ * explicitly: they end with 0 turns and no stamp. Called by destroyAllFragments (the
+ * boss-cycle onDown row). Returns the count.
  */
 export function revokeArmyGrants(ctx) {
   const dc = ctx?.dCombat;
-  if (!dc || typeof dc.revokeGrant !== "function") return 0;
-  let n = 0;
+  if (!dc || typeof dc.revokeFollowUps !== "function") return 0;
+  const leaders = new Set();
   for (const c of fragmentCombatants(ctx)) {
-    const p = c.turnPriority;
-    if (p && p.round === dc.round && p.value === ARMY_PRIORITY && (Number(c.turnsRemaining) || 0) > 0) {
-      if (dc.revokeGrant(c, { turns: 1 })) n += 1;
-    }
+    if (c.followUp && c.followUp.round === dc.round && c.followUp.leaderId) leaders.add(c.followUp.leaderId);
   }
-  if (n) ctx.log?.(`Army of the Damned: ${n} unplayed fragment turn(s) revoked`);
+  let n = 0;
+  for (const id of leaders) n += dc.revokeFollowUps(id);
+  if (n) ctx.log?.(`Army of the Damned: ${n} follow-up turn(s) revoked`);
   return n;
 }
 
@@ -497,7 +628,7 @@ function tornAeData(total) {
     img: TORN_ICON,
     transfer: false,
     disabled: false,
-    description: "Part of this soul is held by a Soul Fragment. Destroy the fragment to take it back.",
+    description: "Part of this soul is held by a Soul Fragment. Destroy the fragment to take it back. A Nox Servant's fragment gives nothing back and returns at the end of the round.",
     changes: [tornChange(total)],
     flags: {
       [FLAG_NS]: {
@@ -1047,12 +1178,43 @@ async function servantPredicate() {
   return () => false;
 }
 
+/** Holder-actor flag recording which phase's Army show was started: armyShowKey(combat id, phaseRound). */
+export const ARMY_SHOWN_FLAG = "soulArmyShown";
+
+let armyShowOverride = null;
+/** Test seam: fn(ctx, holder) replaces the show AND the "anyone watching" gate. Null restores both. */
+export function setArmyShowPlayer(fn) { armyShowOverride = typeof fn === "function" ? fn : null; }
+
+/**
+ * The Army show: the tagged boss's item animation, once, with the standing fragments as
+ * targets. Waits for the round banner (not nulled: TURN_START consumes it). A failed show
+ * never blocks the round.
+ */
+async function playArmyShow(ctx, holder) {
+  try {
+    const banner = ctx.director?.ctx?.initiativeBannerDone;
+    if (banner?.then) await Promise.race([Promise.resolve(banner).catch(() => {}), wait(8000)]);
+    const item = holder.c.actorDoc?.items?.get?.(holder.showItem);
+    const targets = fragmentCombatants(ctx)
+      .filter((c) => propNum(c.actorDoc, "current_hp") > 0).map((c) => c.tokenDoc?.uuid).filter(Boolean);
+    if (!item?.uuid || !holder.c.tokenDoc?.uuid || !targets.length) return;
+    const { playSkillAnimation } = await import("../../battle-director/director-animation.js");
+    const res = await Promise.race([
+      playSkillAnimation({ skillUuid: item.uuid, casterTokenUuid: holder.c.tokenDoc.uuid, targetTokenUuids: targets }),
+      wait(8000).then(() => null),
+    ]);
+    if (res?.endPromise) await Promise.race([res.endPromise, wait(6000)]);
+  } catch (e) {
+    ctx.warn("the Army show threw — the round goes on without it", e);
+  }
+}
+
 /**
  * The lock. `only` narrows it to some players (a skill that tithes the creatures it
  * hit, the `lock` action below); the round-end beat locks everyone. A player keeps
  * their party slot either way, so their fragment stands in the same place.
  */
-async function runLock(ctx, round, { only = null, servant = null, tearDown = false } = {}) {
+async function runLock(ctx, round, { only = null, servant = null, tearDown = false, fixedWound = null, respawn = false } = {}) {
   const party = players(ctx);
   const audience = await watched();
   const locks = [];
@@ -1064,28 +1226,38 @@ async function runLock(ctx, round, { only = null, servant = null, tearDown = fal
     const ownerMax = propNum(actor, "max_hp");
     const ownerHp = propNum(actor, "current_hp");
     let frag = liveFragmentOf(ctx, actor.uuid);
-    let wound = lockWound({ ownerMax, ownerHp });
+    let wound = fixedWound ?? lockWound({ ownerMax, ownerHp });
     let clampHp = null;
     let permanent = false;
+    let respawned = false;
     if (servant?.(owner)) {
-      const step = servantStep({ hasFragment: !!frag, fragmentPermanent: !!frag && isPermanentSoulFragment(frag.actorDoc), ownerMax, ownerHp, tearDown });
+      const step = servantStep({ hasFragment: !!frag, fragmentPermanent: !!frag && isPermanentSoulFragment(frag.actorDoc), ownerMax, ownerHp, tearDown, held: respawn ? heldFrom(actor) : 0 });
       if (step === "wait") continue;
       if (step === "mark") await markAe(frag.actorDoc)?.update({ [`flags.${FLAG_NS}.soulPermanent`]: true });
-      if (step === "tear") {
-        // Not the ordinary wound: every Max HP but the floor, into a permanent fragment.
-        const t = servantTear({ ownerMax, ownerHp });
-        wound = t.stolen;
-        clampHp = t.ownerHp;
-        permanent = true;
-      }
+      // Ruling 2026-12-04 (A): never the ordinary wound (nor a fixed raise) for a Servant. Every
+      // Max HP but the floor goes into the ONE permanent fragment: a new one ("tear"), the
+      // ordinary one just marked ("mark"), or the permanent one already standing ("grow").
+      // "keep" tears 0 and is skipped below.
+      const t = servantTear({ ownerMax, ownerHp });
+      wound = t.stolen;
+      clampHp = t.ownerHp;
+      // "respawn": a destroyed permanent fragment comes back at full from the ledger (no new tear).
+      permanent = step === "tear" || step === "respawn";
+      respawned = step === "respawn";
     }
-    if (wound <= 0) continue;
+    if (clampHp == null && fixedWound != null && wound > 0) {
+      // A fixed raise drops Max below a full-HP owner's current HP: clamp it (never raise it).
+      const next = raisedOwnerHp({ ownerHp, ownerMax, wound });
+      if (next < whole(ownerHp)) clampHp = next;
+    }
+    if (wound <= 0 && !respawned) continue;
 
     // The fragment first: a player must never lose Max HP to something that is not
     // on the field to be destroyed. Spawns stay one at a time.
     const isNew = !frag;
     if (isNew) {
       frag = await spawnFragment(ctx, owner, slot, heldFrom(actor) + wound, round, { hold: audience, permanent });
+      if (respawned) ctx.log(`${actor.name}'s permanent fragment returns at full (${heldFrom(actor)})`);
       if (!frag) continue;
       spawned = true;
     }
@@ -1110,6 +1282,25 @@ async function runLock(ctx, round, { only = null, servant = null, tearDown = fal
   }
   if (spawned) await refreshRoster(ctx);
   if (show) await show.done;
+}
+
+/**
+ * Ruling 2026-12-04 (B): at round end, after the lock / Servant step, every standing
+ * permanent (Nox Servant) fragment recovers to full HP (current = Max). An overflow (HP
+ * above Max, Soul Confluence) is left alone; ordinary fragments are untouched. Runs only
+ * where onRoundEnd runs, so not while the dragon is down (onRoundEndHeld skips it).
+ */
+async function recoverServantFragments(ctx) {
+  for (const c of fragmentCombatants(ctx)) {
+    const mark = markAe(c.actorDoc);
+    if (!mark || mark.flags?.[FLAG_NS]?.soulReturned === true) continue;
+    const hp = propNum(c.actorDoc, "current_hp");
+    const max = propNum(c.actorDoc, "max_hp");
+    const next = recoveredFragmentHp({ hp, max, permanent: isPermanentSoulFragment(c.actorDoc) });
+    if (next == null) continue;
+    await c.actorDoc.update({ "system.props.current_hp": next });
+    ctx.log(`${c.actorDoc.name} recovers to full at round end (${hp} -> ${next}/${max})`);
+  }
 }
 
 /**
@@ -1142,6 +1333,19 @@ async function returnToOwner(ctx, fragActor, tokenDoc, firedKeys = null, { refun
   if (f.soulRefundDone === true) return;
   // An eaten fragment pays nothing (Fragment Eater); its eat marks it done anyway.
   if (f.soulEatenAt != null) return;
+  // Ruling 2026-12-05 (Option 1): a permanent (Nox Servant) fragment pays nothing. The Soul-Torn
+  // ledger is not touched, so the Servant stays at Max 1 / HP 1; the token is removed by the caller
+  // as usual; the round end's Servant step ("respawn") brings it back at full. One write marks it
+  // paid (nothing), so an F5 or a second path cannot pay it.
+  if (permanentRefund({ permanent: isPermanentFragmentAe(mark), refund }) === "none") {
+    await mark?.update({
+      [`flags.${FLAG_NS}.soulReturned`]: true,
+      [`flags.${FLAG_NS}.soulRefundDone`]: true,
+      [`flags.${FLAG_NS}.soulRefundNone`]: true,
+    });
+    ctx.log(`${fragActor?.name} (permanent) destroyed — no refund, ${actor.name} stays at Max 1; it returns at the round end`);
+    return;
+  }
   const resuming = Number.isFinite(f.soulRefundHp);
   if (!resuming && !tornAe(actor)) return;
 
@@ -1193,7 +1397,66 @@ export const REFUND = Object.freeze({
 export function planDestroy({ options = {}, refund = null, show = null } = {}) {
   const raw = refund ?? options?.refund ?? REFUND.FULL;
   const showRaw = String(show ?? options?.show ?? "").trim().toLowerCase();
-  return { raw, mode: refundMode(raw), show: showRaw !== "none" };
+  // `remnant=<phaseTag>`: present only when the row asks (an absent option = today's object exactly).
+  const remnant = String(options?.remnant ?? "").trim();
+  return { raw, mode: refundMode(raw), show: showRaw !== "none", ...(remnant ? { remnant } : {}) };
+}
+
+/** True when a row's `remnant=<phaseTag>` applies now: the tag is named and that boss phase tag is on. */
+async function remnantOn(ctx, tag) {
+  const t = String(tag ?? "").trim();
+  if (!t) return false;
+  return !!(await resolvePhaseTag(ctx.director, t));
+}
+
+/** A fragment that may be left as a remnant: marked, not permanent, not eaten, not paid out. */
+function remnantEligible(c) {
+  const f = markAe(c?.actorDoc)?.flags?.[FLAG_NS];
+  if (!f) return false;
+  return !isPermanentSoulFragment(c.actorDoc) && f.soulEatenAt == null && f.soulReturned !== true;
+}
+
+/** Set what `actor`'s fragment holds (the eaten part stays as it is). */
+async function setHeld(actor, held) {
+  const ae = tornAe(actor);
+  if (!ae) return;
+  const total = eatenFrom(actor) + Math.max(0, whole(held));
+  if (total <= 0) { await ae.delete(); return; }
+  await ae.update({ changes: [tornChange(total)], [`flags.${FLAG_NS}.soulStolen`]: total });
+}
+
+/**
+ * Leave this fragment on the field at 1 Max HP / 1 HP instead of removing it (remnantPlan):
+ * the owner gets back all but the remnant's 1 (current HP by `refund`), the fragment's mark,
+ * Called state, unplayed turn and follow-up stamp are untouched. Nothing is destroyed, so no
+ * Destroyed show, no soul_fragment_destroyed, no removal. Owner first, fragment second: an F5
+ * between them leaves the ledger at 1, and the round-end reconcile squares the fragment to 1/1.
+ * Re-running it is a no-op (held 1 -> give 0).
+ */
+async function leaveRemnant(ctx, c, { refund = REFUND.FULL } = {}) {
+  const owner = players(ctx).find((p) => p.actorDoc?.uuid === ownerUuidOf(c)) ?? null;
+  const actor = owner?.actorDoc ?? null;
+  if (actor && tornAe(actor)) {
+    const now = propNum(actor, "current_hp");
+    const r = remnantPlan({ held: heldFrom(actor), ownerHp: now, ownerMax: propNum(actor, "max_hp"), refund });
+    if (r.give > 0) {
+      // The same write order as returnToOwner (no Crisis flicker either way).
+      if (endsInCrisis(r.ownerHp, r.ownerMax)) {
+        await setHeld(actor, r.keep);
+        await actor.update({ "system.props.current_hp": r.ownerHp }, { diff: false });
+      } else {
+        await actor.update({ "system.props.current_hp": r.ownerHp }, { diff: false });
+        await setHeld(actor, r.keep);
+        await touchActor(actor);
+      }
+    }
+    ctx.log(`${c.actorDoc?.name} left as a remnant (${refund}) — ${actor.name} recovers ${r.give} Max HP, now ${propNum(actor, "current_hp")}/${propNum(actor, "max_hp")}`);
+  } else if (actor) {
+    ctx.log(`${c.actorDoc?.name} left as a remnant — ${actor.name} holds nothing in it (no Soul-Torn), nothing refunded`);
+  } else {
+    ctx.warn(`${c.actorDoc?.name} left as a remnant, but its owner ${ownerUuidOf(c)} is not in this conflict (nothing refunded)`);
+  }
+  await setFragmentHp(c, REMNANT_HP, REMNANT_HP);
 }
 
 function refundMode(raw) {
@@ -1259,6 +1522,9 @@ async function destroyFragments(ctx, frags, { refund = REFUND.FULL, show: playSh
  *  - stamped, not applied: the stamped donors' CURRENT HP is ADDED to the recipient's current HP
  *    (damage dealt since the merge is kept), then `soulMergeApplied` is recorded - so the add runs once;
  *  - then the stamped donors are destroyed (max_only) and the recipient's stamp cleared.
+ * A donor also stamped `soulMergeRemnant` (remnant mode, decided when the merge was stamped)
+ * adds only its HP above 1 (remnantGive) and is left as a 1/1 remnant (leaveRemnant, max_only)
+ * instead of destroyed; its merge stamps are cleared after. Re-running that is a no-op.
  * Never a set from the stamp, never a pre-computed sum. Returns the number of donors it handled.
  */
 async function finishMerges(ctx, { show = false } = {}) {
@@ -1271,7 +1537,9 @@ async function finishMerges(ctx, { show = false } = {}) {
     if (!groups.has(rid)) groups.set(rid, []);
     groups.get(rid).push(d);
   }
-  const clearDonors = async (list) => { for (const d of list) await markAe(d.actorDoc)?.update({ [`flags.${FLAG_NS}.soulMergedInto`]: null }); };
+  const clearDonors = async (list) => { for (const d of list) await markAe(d.actorDoc)?.update({ [`flags.${FLAG_NS}.soulMergedInto`]: null, [`flags.${FLAG_NS}.soulMergeRemnant`]: null }); };
+  const isRemnant = (d) => markAe(d.actorDoc)?.flags?.[FLAG_NS]?.soulMergeRemnant === true;
+  const toRemnant = [];
   const clearRec = async (rec) => {
     await markAe(rec?.actorDoc)?.update({ [`flags.${FLAG_NS}.soulMergeHp`]: null, [`flags.${FLAG_NS}.soulMergeApplied`]: null });
   };
@@ -1288,15 +1556,21 @@ async function finishMerges(ctx, { show = false } = {}) {
       if (hp <= 0 || rf.soulReturned === true || rf.soulEatenAt != null) { await clearDonors(list); await clearRec(rec); continue; }
       // Written already (an F5 between the write and its record): the HP is exactly the planned total.
       if (hp !== whole(rf.soulMergeHp)) {
-        const gain = list.reduce((n, d) => n + Math.max(0, propNum(d.actorDoc, "current_hp")), 0);
+        const gain = list.reduce((n, d) => {
+          const dhp = propNum(d.actorDoc, "current_hp");
+          return n + (isRemnant(d) ? remnantGive(dhp) : Math.max(0, dhp));
+        }, 0);
         await setFragmentHp(rec, hp + gain, propNum(rec.actorDoc, "max_hp"));
       }
       await markAe(rec.actorDoc)?.update({ [`flags.${FLAG_NS}.soulMergeApplied`]: true });
     }
-    toDestroy.push(...list);
+    for (const d of list) (isRemnant(d) ? toRemnant : toDestroy).push(d);
     recs.push(rec);
     handled += list.length;
   }
+  // Remnant donors: owner refunded (max_only, all but 1), fragment 1/1, stamps cleared last.
+  for (const d of toRemnant) await leaveRemnant(ctx, d, { refund: REFUND.MAX_ONLY });
+  await clearDonors(toRemnant);
   await destroyFragments(ctx, toDestroy, { refund: REFUND.MAX_ONLY, show });
   for (const rec of recs) await clearRec(rec);
   return handled;
@@ -1380,7 +1654,7 @@ registerConflictEvent({
     pages: [
       { image: "", text: "At the end of each round, a wounded player's **Max HP drops to their current HP**. What they lost forms their **Soul Fragment** on the enemy side." },
       { image: "", text: `Each round a fragment survives, it uses **${ACTION_NAME}**: it steals Max HP equal to its current HP and gains that much HP. Damage it to slow the theft.` },
-      { image: "", text: "**Destroy a fragment** to return all the stolen Max HP to its owner, along with the same amount of HP." },
+      { image: "", text: "**Destroy a fragment** to return all the stolen Max HP to its owner, along with the same amount of HP. A **Nox Servant's** fragment gives nothing back and returns at the end of the round." },
     ],
   },
 
@@ -1401,10 +1675,96 @@ registerConflictEvent({
     await finishMerges(ctx);
     await reconcileFragments(ctx);
     await runCallings(ctx, round);
-    // After the Callings, before the normal lock: a Servant with no standing fragment (devoured,
-    // or killed by a hazard) is re-torn to Max 1, permanent. Pausing while Nidhogg is down is the caller's.
-    await runLock(ctx, round, { servant: servantOf(await servantPredicate()) });
+    // After the Callings, in the lock: every Servant ends at Max 1 / HP 1 with one permanent
+    // fragment holding the rest (servantStep: tear / mark / grow / keep / respawn). While Nidhogg is down
+    // the caller runs onRoundEndHeld instead (below).
+    await runLock(ctx, round, { servant: servantOf(await servantPredicate()), respawn: true });
+    // Then every Servant's permanent fragment recovers to full (one torn or grown just now too).
+    await recoverServantFragments(ctx);
     await saveNow(ctx);
+  },
+
+  /**
+   * The round end while a boss rule holds the event (Nidhogg down: his Crystal Round, and
+   * the permanent exposure after the Oath, where he never returns). User ruling 2026-12-04
+   * ("Player that becomes Nox Servant should always have 1 Hp"): ONLY the Servant step runs,
+   * so every Nox Servant is back at Max 1 / HP 1 with one permanent fragment holding the rest
+   * by the next round change. Still paused: the Callings, the ordinary lock of non-Servants,
+   * and the round-end recovery of a Servant's fragment (a fragment torn now is full anyway).
+   * The F5 repairs run first because the Servant step reads their result: a stray fragment
+   * from a cut-short spawn is adopted (else it would be torn a second time), a 0-HP or
+   * half-merged one is settled. They finish writes already made; they start no rule.
+   * Re-running is a no-op ("keep"), so an F5 that replays this beat changes nothing.
+   */
+  async onRoundEndHeld(ctx) {
+    const dc = ctx.dCombat;
+    if (!dc || dc.ended) return;
+    const round = Number(dc.round) || 0;
+    await adoptStrayFragments(ctx);
+    await sweepDestroyed(ctx);
+    await finishMerges(ctx);
+    await reconcileFragments(ctx);
+    const servant = servantOf(await servantPredicate());
+    await runLock(ctx, round, { only: servant, servant, respawn: true });
+    await saveNow(ctx);
+  },
+
+  /**
+   * Army of the Damned (the boss-cycle phase tag): every dragon-phase round, every Nox
+   * Servant takes the Servant step and the other owners with no fragment get a 1-Max-HP
+   * one, then every standing fragment (permanent included) gets ONE follow-up turn behind
+   * the tagged boss, then ONE save, then (first round of the phase only, recorded so it
+   * plays once) the boss's show. Runs after beginPendingRound (the round_start beat).
+   */
+  async onRoundStart(ctx) {
+    const dc = ctx.dCombat;
+    if (!dc || dc.ended || dc.freeRound) return;
+    const holder = await resolvePhaseTag(ctx.director, ARMY_TAG);
+    if (!holder?.c) return;
+    await adoptStrayFragments(ctx);
+    await sweepDestroyed(ctx);
+    const round = Number(dc.round) || 0;
+    // a. raise
+    const isServant = servantOf(await servantPredicate());
+    const owners = players(ctx).map((o) => ({
+      id: o.actorDoc?.uuid, hp: propNum(o.actorDoc, "current_hp"), max: propNum(o.actorDoc, "max_hp"),
+      hasFragment: !!liveFragmentOf(ctx, o.actorDoc?.uuid),
+      isServant: isServant(o),
+    }));
+    // Every Servant takes the Servant step (ruling 2026-12-04: Max 1 / HP 1, one permanent
+    // fragment holding the rest); the other owners with no fragment are raised by 1 Max HP.
+    const servants = new Set(armyServantIds(owners));
+    const raise = new Set(armyRaisePlan(owners.filter((o) => !servants.has(o.id))));
+    if (raise.size || servants.size) {
+      const id = (o) => o.actorDoc?.uuid;
+      await runLock(ctx, round, { only: (o) => raise.has(id(o)) || servants.has(id(o)), fixedWound: 1, servant: (o) => servants.has(id(o)) });
+    }
+    // b. follow-up turns
+    const frags = fragmentCombatants(ctx);
+    const grant = armyFollowPlan(frags.map((c) => ({
+      id: c.id, hp: propNum(c.actorDoc, "current_hp"), followRound: c.followUp?.round ?? null,
+    })), round);
+    let granted = 0;
+    for (const id of grant) {
+      const c = frags.find((f) => f.id === id);
+      if (c && dc.grantFollowUpTurn(c, { leaderId: holder.c.id, turns: 1 })) granted += 1;
+    }
+    await refreshRoster(ctx);
+    await saveNow(ctx);
+    ctx.log(`Army of the Damned: ${raise.size} raised, ${servants.size} Servant step(s), ${granted} follow-up turn(s) granted`);
+    // c. the show, once per dragon phase. The record ("<combat id>:<phaseRound>" on the holder's
+    // actor) is written BEFORE the show starts, so a round_start re-dispatched in this round
+    // (an F5 inside the window) does not play it twice; a later phase has a new phaseRound.
+    const combatId = dc.id ?? null;
+    const shown = holder.c.actorDoc?.flags?.[FLAG_NS]?.[ARMY_SHOWN_FLAG] ?? null;
+    if (armyShowDue({ round, phaseRound: holder.phaseRound, showItem: holder.showItem, shown, combatId })) {
+      const play = armyShowOverride ?? (await watched() ? playArmyShow : null);
+      if (play) {
+        try { await holder.c.actorDoc?.update?.({ [`flags.${FLAG_NS}.${ARMY_SHOWN_FLAG}`]: armyShowKey(combatId, holder.phaseRound) }); }
+        catch (e) { ctx.warn("could not record the Army show — it may replay after an F5", e); }
+        await play(ctx, holder);
+      }
+    }
   },
 
   async onObjectDestroyed(ctx, { actor, tokenDoc, firedKeys }) {
@@ -1441,37 +1801,6 @@ registerConflictEvent({
 
   actions: {
     /**
-     * Army of the Damned (Nidhogg): every standing fragment, permanent ones included,
-     * gets one turn THIS round, ahead of every other enemy (priority is side-wide).
-     * Idempotent within a round (grantedRound = the priority stamp). A fragment spawned
-     * after the cast is not in the plan, so it gets no turn. Quickened/Delayed Nidhogg:
-     * the fragments act in his phase. Returns false when nothing was granted.
-     */
-    async armyOfTheDamned(ctx, request = {}) {
-      const dc = ctx.dCombat;
-      if (!dc || dc.ended) return false;
-      await adoptStrayFragments(ctx);
-      await sweepDestroyed(ctx);
-      const caster = casterCombatant(dc, request.effectCtx);
-      const frags = fragmentCombatants(ctx);
-      const plan = armyGrantPlan(frags.map((c) => ({
-        id: c.id, hp: propNum(c.actorDoc, "current_hp"), turnsRemaining: c.turnsRemaining,
-        grantedRound: c.turnPriority?.round ?? null,   // null = never stamped (a Free Round 0 stamp is a real round)
-      })), dc.round);
-      const phaseTier = caster ? dc.speedTierOf(caster) : null;
-      let granted = 0;
-      for (const id of plan.grant) {
-        const c = frags.find((f) => f.id === id);
-        if (c && dc.grantTurnsThisRound(c, { turns: 1, priority: ARMY_PRIORITY, phaseTier })) granted += 1;
-      }
-      if (!granted) return false;
-      await refreshRoster(ctx);
-      await saveNow(ctx);
-      ctx.log(`Army of the Damned: ${granted} fragment turn(s) granted`);
-      return true;
-    },
-
-    /**
      * The lock, now, on the given creatures: what the round-end beat does to a wounded
      * player, run mid-round (Nidhogg's Call of the Master, a `conflict_event_action`
      * row aimed at the creatures it hit, after the damage lands). Each wounded player
@@ -1500,10 +1829,11 @@ registerConflictEvent({
     /**
      * A player becomes a Nox Servant (conflict_event_action `noxServant`, aimed at the
      * trigger subject): the fragment step, THEN makeNoxServant (nox-servant.js: status,
-     * HP to the fresh Max, revive). Fragment step per player: one already standing is
-     * kept and made permanent; none -> every Max HP but 1 is torn into a permanent
-     * fragment now (works on a KO'd owner: they are revived after). Anyone who is not a
-     * party player in this conflict is left alone.
+     * HP to the fresh Max, revive). Fragment step per player (servantStep, ruling
+     * 2026-12-04): every Max HP but 1 goes into ONE permanent fragment, the one already
+     * standing (made permanent, same token) or a new one torn now (works on a KO'd owner:
+     * they are revived after, at Max 1 / HP 1). Anyone who is not a party player in this
+     * conflict is left alone.
      */
     async noxServant(ctx, request = {}) {
       const dc = ctx.dCombat;
@@ -1568,6 +1898,10 @@ registerConflictEvent({
      * An unknown mode refuses the whole action rather than guess.
      * `options.show` = "none": no Destroyed show (a skill's own animation owns the
      * visuals); the refund is paid at once instead of on the show's first flamelet.
+     * `options.remnant` = a boss phase tag (e.g. "armyOfTheDamned"): while that tag is on,
+     * each ordinary standing target is left at 1 Max HP / 1 HP (leaveRemnant: owner refunded
+     * all but 1 by the same refund mode; nothing destroyed, no show, no trigger). Permanent
+     * targets, and every target while the tag is off, are destroyed as above.
      *
      * A skill that reads the fragment (its Max HP) must read it in an EARLIER chain
      * step: once this resolves the fragment is off the field.
@@ -1575,7 +1909,7 @@ registerConflictEvent({
     async destroy(ctx, { tokens, options = {}, refund = null, show = null } = {}) {
       const dc = ctx.dCombat;
       if (!dc || dc.ended) return;
-      const { raw, mode, show: playShow } = planDestroy({ options, refund, show });
+      const { raw, mode, show: playShow, remnant } = planDestroy({ options, refund, show });
       if (!mode) { ctx.warn(`destroy: unknown refund "${raw}" — nothing destroyed`); return; }
       const ids = new Set((tokens ?? []).map((t) => t?.id ?? t?.document?.id).filter(Boolean));
       if (!ids.size) return;
@@ -1583,8 +1917,17 @@ registerConflictEvent({
       await adoptStrayFragments(ctx);
       const frags = fragmentCombatants(ctx).filter((c) => ids.has(c.tokenDoc?.id) && markAe(c.actorDoc));
       if (!frags.length) { ctx.log("destroy: no standing Soul Fragment among the targets"); return; }
-      await destroyFragments(ctx, frags, { refund: mode, show: playShow });
-      ctx.log(`${frags.length} Soul Fragment(s) destroyed (${mode}${playShow ? "" : ", no show"})`);
+      // `remnant=<phaseTag>` while that tag is on: an ordinary standing fragment stays at 1/1
+      // (leaveRemnant); a permanent, eaten or paid-out one is destroyed as before.
+      const keep = remnant && (await remnantOn(ctx, remnant))
+        ? frags.filter((c) => remnantEligible(c) && propNum(c.actorDoc, "current_hp") > 0)
+        : [];
+      for (const c of keep) await leaveRemnant(ctx, c, { refund: mode });
+      const gone = frags.filter((c) => !keep.includes(c));
+      if (gone.length) await destroyFragments(ctx, gone, { refund: mode, show: playShow });
+      else await saveNow(ctx);
+      if (keep.length) ctx.log(`${keep.length} Soul Fragment(s) left as 1/1 remnants (${remnant} on, ${mode})`);
+      if (gone.length) ctx.log(`${gone.length} Soul Fragment(s) destroyed (${mode}${playShow ? "" : ", no show"})`);
     },
 
     /**
@@ -1675,10 +2018,14 @@ registerConflictEvent({
      * slot). Its HP may pass its Max (never clamped; a Calling then steals all of it, down
      * to the owner's Max 1). Donors are destroyed max_only: their owners get the Max HP back,
      * no current HP (as Soul Devour). A permanent (Nox Servant) donor goes the same way and
-     * is re-torn at the round end. Fewer than 2 standing fragments: nothing is written and
+     * pays nothing and returns at full at the round end (Servant step "respawn"). Fewer than 2 standing fragments: nothing is written and
      * the row returns false. Stamps first (donors `soulMergedInto`, then the recipient `soulMergeHp`),
      * so an F5 mid-merge is finished, not repeated, by the next merge or the round end.
      * Leaves VAR_CONFLUENCE_HP (the recipient's new HP) on the chain.
+     * `options.remnant` = a boss phase tag: while it is on, planConfluence runs in remnant mode
+     * (each ordinary donor is left at 1/1 and gives only its HP above 1; a 1/1 is no donor;
+     * permanent donors as before). The donors carry `soulMergeRemnant`, so a resume after an F5
+     * finishes the merge the same way whatever the tag says by then. No real donor: false.
      */
     async mergeFragments(ctx, { options = {}, effectCtx = null } = {}) {
       const dc = ctx.dCombat;
@@ -1701,18 +2048,26 @@ registerConflictEvent({
       await sweepDestroyed(ctx);
       const pl = players(ctx);
       const standing = standingFragments(ctx);
+      const remnant = await remnantOn(ctx, options?.remnant);
       const plan = planConfluence(standing.map((c) => ({
         id: c.tokenDoc?.id, hp: propNum(c.actorDoc, "current_hp"), max: propNum(c.actorDoc, "max_hp"),
         slot: pl.findIndex((p) => p.actorDoc?.uuid === ownerUuidOf(c)),
-      })));
-      if (!plan) { ctx.log(`mergeFragments: ${standing.length} standing fragment(s), nothing to merge`); return false; }
+        permanent: isPermanentSoulFragment(c.actorDoc),
+      })), { remnant });
+      if (!plan) { ctx.log(`mergeFragments: ${standing.length} standing fragment(s), nothing to merge${remnant ? " (remnant mode: no donor above 1/1)" : ""}`); return false; }
       const rec = standing.find((c) => c.tokenDoc?.id === plan.recipientId);
       const donors = standing.filter((c) => plan.donorIds.includes(c.tokenDoc?.id));
+      const remnantIds = new Set(plan.remnantIds ?? []);
       const hp = propNum(rec.actorDoc, "current_hp") + plan.gain;
       const round = Number(dc.round) || 0;
       // Donors first, the recipient last: a re-run that finds donors without a recipient stamp
       // clears them (the merge never began); one that finds the recipient stamp finishes it.
-      for (const d of donors) await markAe(d.actorDoc)?.update({ [`flags.${FLAG_NS}.soulMergedInto`]: plan.recipientId });
+      for (const d of donors) {
+        await markAe(d.actorDoc)?.update({
+          [`flags.${FLAG_NS}.soulMergedInto`]: plan.recipientId,
+          ...(remnantIds.has(d.tokenDoc?.id) ? { [`flags.${FLAG_NS}.soulMergeRemnant`]: true } : {}),
+        });
+      }
       await markAe(rec.actorDoc)?.update({ [`flags.${FLAG_NS}.soulMergeHp`]: hp, [`flags.${FLAG_NS}.soulMergeRound`]: round, [`flags.${FLAG_NS}.soulMergeApplied`]: false });
       const playShow = String(options?.show ?? "").trim().toLowerCase() !== "none";
       await finishMerges(ctx, { show: playShow });
@@ -1739,8 +2094,8 @@ registerConflictEvent({
      * because a 0 HP fragment pays the FULL refund (onObjectDestroyed / sweepDestroyed). A
      * partial loss is an absolute HP set. Stamps first (`soulStrikeRound`, `soulStrikeHp`,
      * `soulStrikeKill`, `soulStrikeAmount`), so an F5 mid-throw is finished, not repeated
-     * (finishStrikes). A permanent (Nox Servant) fragment goes the same way and is re-torn at
-     * the round end. Leaves VAR_STRIKE_AMOUNT (X = half the thrown fragment's HP) on the chain for a show;
+     * (finishStrikes). A permanent (Nox Servant) fragment pays nothing (ruling 2026-12-05) and
+     * returns at full at the round end (Servant step "respawn"). Leaves VAR_STRIKE_AMOUNT (X = half the thrown fragment's HP) on the chain for a show;
      * never use it as the damage (it is set at RESOLVE, after the card's damage was computed).
      * Returns false when there is no result row or no standing fragment.
      */

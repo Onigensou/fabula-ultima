@@ -76,8 +76,8 @@
       "Zarg"
     ],
     "enemyTarget": "Test Target Enemy",
-    "count": 504,
-    "engineVersion": "1.0.707",
+    "count": 505,
+    "engineVersion": "1.0.739",
     "override": {
       "SL": 5,
       "CHAR_LEVEL": 50,
@@ -1590,7 +1590,7 @@
       "perTarget": [],
       "roll": null,
       "skill": "Comet",
-      "skillType": "Active",
+      "skillType": "Spell",
       "targets": 1
     },
     "Entropist / Dark Weapon": {
@@ -2949,7 +2949,7 @@
       "perTarget": [],
       "roll": null,
       "skill": "Hope",
-      "skillType": "Active",
+      "skillType": "Spell",
       "targets": 1
     },
     "Hina / Iceberg": {
@@ -5822,7 +5822,7 @@
       "perTarget": [],
       "roll": null,
       "skill": "Hope",
-      "skillType": "Active",
+      "skillType": "Spell",
       "targets": 1
     },
     "Spiritist / Lux": {
@@ -7697,19 +7697,6 @@
       "skillType": "Active",
       "targets": 1
     },
-    "🌟 Nidhogg, Dragon King / Army of the Damned": {
-      "caster": "🌟 Nidhogg, Dragon King",
-      "element": "",
-      "hasDamage": false,
-      "hasHealing": false,
-      "offensive": true,
-      "ok": true,
-      "perTarget": [],
-      "roll": null,
-      "skill": "Army of the Damned",
-      "skillType": "Active",
-      "targets": 1
-    },
     "🌟 Nidhogg, Dragon King / Call of the Master": {
       "caster": "🌟 Nidhogg, Dragon King",
       "element": "poison",
@@ -7827,6 +7814,19 @@
       "skillType": "Spell",
       "targets": 1
     },
+    "🌟 Nidhogg, Dragon King / Terrifier": {
+      "caster": "🌟 Nidhogg, Dragon King",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Terrifier",
+      "skillType": "Active",
+      "targets": 1
+    },
     "🌟 Nidhogg, Dragon King / Wailing Breath": {
       "caster": "🌟 Nidhogg, Dragon King",
       "element": "poison",
@@ -7837,7 +7837,7 @@
       "perTarget": [
         {
           "affinity": "NE",
-          "damage": 300,
+          "damage": 150,
           "grant": null,
           "grantRes": null,
           "hit": true,
@@ -7847,6 +7847,19 @@
       "roll": null,
       "skill": "Wailing Breath",
       "skillType": "Spell",
+      "targets": 1
+    },
+    "🌟 Nidhogg, Dragon King / Wailing Inhale": {
+      "caster": "🌟 Nidhogg, Dragon King",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Wailing Inhale",
+      "skillType": "Active",
       "targets": 1
     }
   }

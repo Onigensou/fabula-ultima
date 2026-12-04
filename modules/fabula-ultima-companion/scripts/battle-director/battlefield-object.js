@@ -27,9 +27,16 @@
 //                            template) makes it an ordinary enemy for an enemy
 //                            count and an "All enemies" AI pool (isAiEnemyObject).
 //   conflict-event/events/soul-tithe.js
-//                            destroyAllFragments skips a PERMANENT Soul Fragment
-//                            (isPermanentSoulFragment below). The party-only target
-//                            block and Nidhogg's Oath fall read it too.
+//                            reads isPermanentSoulFragment (below) for a Nox Servant's
+//                            fragment: destroyAllFragments (Nidhogg's fall) keeps it,
+//                            the Servant round-end step grows / respawns it, it
+//                            recovers to full at round end, it is never left as a
+//                            remnant, and Soul Confluence plans around it. It is NOT
+//                            a target block any more (ruling 2026-12-05): the party
+//                            may attack it; destroyed, it pays nothing back and
+//                            returns at the round end.
+//   sim/hazard-brain.js      reads isPermanentSoulFragment for the sim's fragment
+//                            choice (spec wb-inhale 4f: to revisit after that ruling).
 //
 // Leaf module: no imports, so anything may import it without a cycle.
 // ============================================================================

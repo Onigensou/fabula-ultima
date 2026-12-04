@@ -253,19 +253,29 @@ export async function dispatchConflictEventLifecycle(director, trigger) {
  * the standalone window, before the round_end reactions (a Late Actor's dive, a
  * forced row), and an event that reads "what did this round do" has to come after
  * them. By ROUND_START they have all settled.
+ *
+ * `held`: a boss rule holds the event (boss-rules.js holdsConflictEvent). The
+ * event's `onRoundEndHeld` runs instead of `onRoundEnd`; an event without it does
+ * nothing, exactly as when the caller skipped the dispatch.
  */
-export async function dispatchConflictEventRoundEnd(director) {
+export async function dispatchConflictEventRoundEnd(director, { held = false } = {}) {
   if (!game.user?.isGM) return;
   const active = activeConflictEvent(director);
-  const handler = active?.event?.onRoundEnd;
+  const name = roundEndHandlerName(held);
+  const handler = active?.event?.[name];
   if (typeof handler !== "function") return;
   try {
     const ctx = await buildEventCtx(director, active.id);
-    log(`round end → ${active.id}.onRoundEnd()`);
+    log(`round end → ${active.id}.${name}()`);
     await handler(ctx);
   } catch (e) {
-    warn(`"${active.id}" onRoundEnd threw — the conflict continues without it`, e);
+    warn(`"${active.id}" ${name} threw — the conflict continues without it`, e);
   }
+}
+
+/** The round-end handler an event is asked for: the held variant while a boss rule holds it. Pure. */
+export function roundEndHandlerName(held = false) {
+  return held ? "onRoundEndHeld" : "onRoundEnd";
 }
 
 /**

@@ -7,6 +7,9 @@
 // replace it: markers, Clocks and hidden effects pop nothing; debuffs, buffs
 // and Ready abilities pop their icon and name over the head, tinted by tier,
 // rising when gained and sinking when lost. Outside a battle the core text runs.
+// A marker flagged `showAsStatus` (status-classifier.js) is classified as a
+// debuff / buff, so it pops too. The wrapper pops on its own, without the core
+// method's "has a status or a change" test, so a mark with neither still pops.
 //
 // FLASH: "fuStatusFlash" { tokenUuid?, actorId?, name } asks the HUD pips and
 // the NPC strip to flash the matching status (a Burn tick, a Ready spent).

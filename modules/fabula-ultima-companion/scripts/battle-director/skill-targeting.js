@@ -12,6 +12,8 @@
 //   "self"                                  → reserved word
 //   { candidate_source: "self", ... }       → inline targeting row (object)
 //   "label"                                 → look up `label` in effect_table
+//   "a,b"                                   → union of both refs
+//   "a|b"                                   → a, or b when a yields nobody
 //
 // The schema's full `targeting` row shape is supported when the ref is
 // an object or resolves to a row; sugar forms expand to the minimum
@@ -26,6 +28,7 @@
 //   trigger_subject   — the creature the trigger is about
 //   trigger_actor     — the acting creature on the source side
 //   action_targets    — the originating action card's targets
+//   action_target_owners — the owners of the targeted conflict objects
 //   self              — reactor only
 
 import { log, warn } from "./logger.js";
@@ -51,6 +54,14 @@ const RESERVED_REFS = {
   hit_action_targets:    { candidate_source: "hit_action_targets", mode: "all", auto_target: "skip" },
   ally_action_targets:   { candidate_source: "action_targets", category: "ally", mode: "all", auto_target: "skip" },
   enemy_action_targets:  { candidate_source: "action_targets", category: "enemy", mode: "all", auto_target: "skip" },
+  // The OWNERS of the action's targets: for each targeted conflict object that
+  // names an owner (token flag, CONFLICT_OBJECT_OWNER_FLAG_KEYS), that owner's token
+  // on the field. Deduped; an owner off the field, or one the performer cannot
+  // target (`cannot_be_targeted_by` any / opponent — the combat pool's rule) is
+  // dropped, so it can come back EMPTY. A defeated owner is kept (like
+  // action_targets); a named row with candidate_source "action_target_owners" and
+  // target_filter "CUR_HP > 0" drops it. Wailing Inhale marks the fragment's owner.
+  action_target_owners:  { candidate_source: "action_target_owners", mode: "all", auto_target: "skip" },
   trigger_actor:         { candidate_source: "trigger_actor", mode: "exact", count: 1 },
   trigger_attacker:      { candidate_source: "trigger_attacker", mode: "exact", count: 1 },
   trigger_subject:       { candidate_source: "trigger_subject", mode: "exact", count: 1 },
@@ -225,6 +236,42 @@ export async function resolveTargetRef(targetRef, ctx) {
   if (Array.isArray(captured) && captured.length) {
     const toks = await uuidsToTokens(captured);
     const result = { ok: toks.length > 0, tokens: toks, reason: toks.length ? undefined : "captured-gone" };
+    ctx.resolvedTargets.set(key, result);
+    return result;
+  }
+
+  // Ordered choice — "a|b|c" resolves the alternatives IN ORDER and returns the
+  // FIRST one that yields at least one token (the ordered sibling of the "," union
+  // below, and binding LOOSER than it: "a,b|c" = (a,b) else c). It is how a row says
+  // "these, or if there are none, those" as DATA: the fallback is an ordinary
+  // targeting row, so its policy (side, filter, sort, count) lives in authored
+  // columns, not in the engine. Wailing Inhale: "wi_owner|wi_fallback" — the
+  // fragment's owner, else the highest-HP player character he can target.
+  // FAILS CLOSED: when every alternative is empty the result is ok:false (which
+  // stops a chain) unless an alternative itself answered ok-and-empty (allow_empty),
+  // in which case it is ok:true with no tokens. A cancel in any alternative cancels.
+  if (key.includes("|")) {
+    const alts = key.split("|").map((s) => s.trim()).filter(Boolean);
+    let emptyOk = false;
+    let firstReason = null;
+    for (const alt of alts) {
+      const r = await resolveTargetRef(alt, ctx);
+      if (r?.cancelled) {
+        const cancelled = { ok: false, cancelled: true, reason: "cancelled", tokens: [] };
+        ctx.resolvedTargets.set(key, cancelled);
+        return cancelled;
+      }
+      if (r?.ok && (r.tokens?.length ?? 0) > 0) {
+        const result = { ok: true, tokens: [...r.tokens] };
+        ctx.resolvedTargets.set(key, result);
+        return result;
+      }
+      if (r?.ok) emptyOk = true;
+      else if (firstReason == null) firstReason = r?.reason ?? "no-targets";
+    }
+    const result = emptyOk
+      ? { ok: true, tokens: [] }
+      : { ok: false, reason: firstReason ?? "no-targets", tokens: [] };
     ctx.resolvedTargets.set(key, result);
     return result;
   }
@@ -806,7 +853,7 @@ function isOwnPerformedAction(ctx) {
 // target-insert-guard.actionIsHarmful: stamped intent, else the skill's classified intent,
 // else Attack / hasDamage). Ally SUPPORT onto a Servant is untouched. Fail closed on a throw.
 const DIRECT_REF_SOURCES = new Set(["action_targets", "hit_action_targets", "trigger_actor", "trigger_attacker",
-  "trigger_subject", "cause_actor", "ae_applier", "grappled_by_self"]);
+  "trigger_subject", "cause_actor", "ae_applier", "grappled_by_self", "action_target_owners"]);
 
 function ctxActionIsHarmful(ctx) {
   const p = ctx?.payload ?? {};
@@ -870,6 +917,7 @@ async function buildCandidatePoolRaw(source, ctx) {
     case "own_numen":           return collectOwnNumen(ctx);
     case "last_summoned":       return collectLastSummoned(ctx);
     case "action_targets":      return collectActionTargets(ctx);
+    case "action_target_owners": return collectActionTargetOwners(ctx);
     case "hit_action_targets":  return collectHitActionTargets(ctx);
     case "trigger_actor":       return collectTriggerActor(ctx);
     case "trigger_attacker":    return collectTriggerAttacker(ctx);
@@ -1097,6 +1145,68 @@ async function collectActionTargets(ctx) {
   // Resolve token UUIDs supplied by the action's TARGET state.
   const uuids = ctx.actionTargetUuids ?? ctx.payload?.targetTokenUuids ?? ctx.payload?.targets ?? [];
   return await uuidsToTokens(uuids);
+}
+
+// Token flag keys (module namespace) through which a conflict object names its
+// OWNER's actor uuid. Soul Tithe stamps `soulFragmentOwner` on each fragment token
+// (SOUL_FRAGMENT_OWNER_IS_ reads the same flag); a new owned object kind adds its
+// key here and action_target_owners serves it unchanged.
+export const CONFLICT_OBJECT_OWNER_FLAG_KEYS = Object.freeze(["soulFragmentOwner"]);
+
+/** The owner actor uuid a conflict-object token names, or "" (none / not an owned object). */
+export function conflictObjectOwnerUuid(td) {
+  try {
+    const f = (td?.flags ?? td?.document?.flags)?.["fabula-ultima-companion"] ?? {};
+    for (const k of CONFLICT_OBJECT_OWNER_FLAG_KEYS) {
+      const v = String(f[k] ?? "").trim();
+      if (v) return v;
+    }
+  } catch (_) { /* fall through */ }
+  return "";
+}
+
+// Every token on the field with the actor uuid it stands for, UNFILTERED (the same
+// three tiers as collectCombatTokensRaw: dCombat, then game.combat, then canvas).
+function fieldTokenEntries(ctx) {
+  const dc = ctx?.dCombat;
+  if (dc?.combatants?.length) {
+    return dc.combatants.filter((c) => c?.tokenDoc)
+      .map((c) => ({ td: c.tokenDoc, actorUuid: c.actorDoc?.uuid ?? c.actorUuid ?? c.tokenDoc?.actor?.uuid ?? null }));
+  }
+  const fc = globalThis.game?.combat;
+  if (fc?.combatants?.size) {
+    const out = [];
+    for (const c of fc.combatants) if (c?.token) out.push({ td: c.token, actorUuid: c.actor?.uuid ?? c.token?.actor?.uuid ?? null });
+    return out;
+  }
+  return (globalThis.canvas?.tokens?.placeables ?? []).map((t) => t?.document).filter(Boolean)
+    .map((td) => ({ td, actorUuid: td.actor?.uuid ?? null }));
+}
+
+// action_target_owners — see RESERVED_REFS. Order follows the action's targets.
+async function collectActionTargetOwners(ctx) {
+  const targets = await collectActionTargets(ctx);
+  if (!targets.length) return [];
+  const performer = performerActorOfCtx(ctx);
+  const entries = fieldTokenEntries(ctx);
+  const out = [];
+  const seen = new Set();
+  for (const target of targets) {
+    const ownerUuid = conflictObjectOwnerUuid(target);
+    if (!ownerUuid) continue;
+    const hit = entries.find((e) => e.actorUuid === ownerUuid
+      || (e.td?.actorLink && e.td?.actorId && `Actor.${e.td.actorId}` === ownerUuid));
+    if (!hit) { log(`targeting: action_target_owners — owner ${ownerUuid} is not on the field`); continue; }
+    const key = hit.td.uuid ?? hit.td.id;
+    if (seen.has(key)) continue;
+    if (isUntargetableTokenDoc(hit.td, performer)) {
+      log(`targeting: action_target_owners — owner ${hit.td.actor?.name ?? ownerUuid} cannot be targeted by the performer; dropped`);
+      continue;
+    }
+    seen.add(key);
+    out.push(hit.td);
+  }
+  return out;
 }
 
 async function collectHitActionTargets(ctx) {

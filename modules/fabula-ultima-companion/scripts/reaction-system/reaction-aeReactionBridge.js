@@ -10,9 +10,14 @@
  * item.
  *
  * This bridge fixes that: when an ActiveEffect is applied to an actor, look up
- * its source item by UUID (`origin`) and, if the source template carries
- * `reactionConfig`, copy that flag onto the AE. The matcher in
- * reaction-triggerCore then picks it up as usual.
+ * its source template and, if it carries `reactionConfig`, copy that flag onto
+ * the AE. The matcher in reaction-triggerCore then picks it up as usual.
+ *
+ * The match must be EXPLICIT: the template with the SAME NAME on the `origin`
+ * item, or the template named by `flags.<ns>.sourceEffId`. An `origin` item
+ * with no same-named template is not the source and copies nothing (see
+ * `resolveTemplateOnItem` — the old greedy "first reaction template on the
+ * item" fallback leaked reactions onto statuses; removed 2026-12-05).
  *
  * ⚡ Stamped at preCreate, NOT after creation (perf)
  *   The stamp used to be a post-create `setFlag`. That is a second document
@@ -114,10 +119,23 @@
           : null
       };
     }
-    // No same-named template — legacy single-reaction-AE items whose applied
-    // AE was renamed on copy: fall back to the item's sole reaction template.
-    const tmpl = tmplEffects.find(e => e?.flags?.[MODULE_ID]?.reactionConfig);
-    if (tmpl) return { decided: true, hit: { tmpl, sourceItem: doc } };
+    // No same-named template: the origin item is NOT this AE's template source,
+    // so it decides nothing. Only an explicit pointer (flags.sourceEffId, the
+    // index path) may still name a template.
+    //
+    // There used to be a GREEDY fallback here ("the item's first template with
+    // any reactionConfig") for applied AEs renamed on copy. The director's
+    // apply_ae keeps the template's name and clones its own flags (reactionConfig
+    // included), so for it the fallback could only ever catch a DIFFERENT AE whose `origin` merely points
+    // at the applying item: apply_ae stamps `origin = ctx.skill.uuid` on a
+    // status-hub template (Slow/Dazed/... carry origin null), and inside an
+    // AE-carried reaction ctx.skill is the item that applied the carrier AE. The
+    // status then inherited the carrier's whole reaction blob and the victim
+    // started firing it too, hop after hop (Terrifier, Bane Oils -> Slow/Weak,
+    // Soaring Strike -> Grounded, Shadow Possession -> Frightened, Gadgets,
+    // Crystal Disguise -> Paralyzed/Slow). Census 2026-12-05: no shipped content
+    // relied on the fallback. A status that must react carries its own
+    // reactionConfig on its hub template (Burn, Sleep, ...).
     return { decided: false };
   }
 
