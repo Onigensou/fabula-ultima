@@ -149,7 +149,29 @@
         },
         "fabula-ultima-companion": {
           "draftTokens": "claude-2026-10-09",
-          "draftName": "Ingrid"
+          "draftName": "Ingrid",
+          "faDuelist": {
+            "teams": [
+              [
+                "roo",
+                "hellhound",
+                "succubus"
+              ]
+            ],
+            "prizes": [
+              "roo"
+            ],
+            "prize": "roo",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         },
         "oni-event-system": {
           "isEventTile": true,
@@ -282,7 +304,29 @@
           "draftTokens": "claude-2026-10-09",
           "draftName": "Wilhelm",
           "draftDialogue": "claude-2026-10-12",
-          "dialogueTier": "mundane"
+          "dialogueTier": "mundane",
+          "faDuelist": {
+            "teams": [
+              [
+                "rgolem",
+                "obsidrax",
+                "salamander"
+              ]
+            ],
+            "prizes": [
+              "rgolem"
+            ],
+            "prize": "rgolem",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         },
         "oni-event-system": {
           "isEventTile": true,
@@ -423,6 +467,28 @@
           "dominanceCrestOffset": {
             "x": 0,
             "y": 0
+          },
+          "faDuelist": {
+            "teams": [
+              [
+                "skizzik",
+                "kirin",
+                "manaray"
+              ]
+            ],
+            "prizes": [
+              "kirin"
+            ],
+            "prize": "kirin",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
           }
         },
         "oni-event-system": {
@@ -558,7 +624,29 @@
           "draftTokens": "claude-2026-10-09",
           "draftName": "Ulfar",
           "draftDialogue": "claude-2026-10-12",
-          "dialogueTier": "mundane"
+          "dialogueTier": "mundane",
+          "faDuelist": {
+            "teams": [
+              [
+                "wolf",
+                "hellhound",
+                "roper"
+              ]
+            ],
+            "prizes": [
+              "wolf"
+            ],
+            "prize": "wolf",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         },
         "oni-event-system": {
           "isEventTile": true,
@@ -699,7 +787,29 @@
           "draftTokens": "claude-2026-10-09",
           "draftName": "Gunther",
           "draftDialogue": "claude-2026-10-12",
-          "dialogueTier": "mundane"
+          "dialogueTier": "mundane",
+          "faDuelist": {
+            "teams": [
+              [
+                "obsidrax",
+                "rgolem",
+                "archer"
+              ]
+            ],
+            "prizes": [
+              "obsidrax"
+            ],
+            "prize": "obsidrax",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         },
         "oni-event-system": {
           "isEventTile": true,
@@ -840,7 +950,29 @@
           "draftTokens": "claude-2026-10-09",
           "draftName": "Hedwig",
           "draftDialogue": "claude-2026-10-12",
-          "dialogueTier": "mundane"
+          "dialogueTier": "mundane",
+          "faDuelist": {
+            "teams": [
+              [
+                "wolf",
+                "roper",
+                "salamander"
+              ]
+            ],
+            "prizes": [
+              "roper"
+            ],
+            "prize": "roper",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         },
         "oni-event-system": {
           "isEventTile": true,
@@ -973,7 +1105,29 @@
           "draftTokens": "claude-2026-10-09",
           "draftName": "Greta",
           "draftDialogue": "claude-2026-10-12",
-          "dialogueTier": "mundane"
+          "dialogueTier": "mundane",
+          "faDuelist": {
+            "teams": [
+              [
+                "scorpion",
+                "pyrefly",
+                "roper"
+              ]
+            ],
+            "prizes": [
+              "scorpion"
+            ],
+            "prize": "scorpion",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         },
         "oni-event-system": {
           "isEventTile": true,
@@ -1114,7 +1268,29 @@
           "draftTokens": "claude-2026-10-09",
           "draftName": "Runa",
           "draftDialogue": "claude-2026-10-12",
-          "dialogueTier": "mundane"
+          "dialogueTier": "mundane",
+          "faDuelist": {
+            "teams": [
+              [
+                "sylph",
+                "gorger",
+                "fulgimite"
+              ]
+            ],
+            "prizes": [
+              "fulgimite"
+            ],
+            "prize": "fulgimite",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         },
         "oni-event-system": {
           "isEventTile": true,

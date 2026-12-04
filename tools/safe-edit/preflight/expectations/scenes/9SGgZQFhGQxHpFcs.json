@@ -384,7 +384,29 @@
             "bounce": false
           },
           "draftTokens": "claude-2026-10-13",
-          "draftName": "Old Villager"
+          "draftName": "Old Villager",
+          "faDuelist": {
+            "teams": [
+              [
+                "salamander",
+                "pyrefly",
+                "kirin"
+              ]
+            ],
+            "prizes": [
+              "salamander"
+            ],
+            "prize": "salamander",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         },
         "oni-event-system": {
           "isEventTile": true,
@@ -775,7 +797,29 @@
         },
         "fabula-ultima-companion": {
           "draftTokens": "claude-2026-10-13",
-          "draftName": "Carpenter"
+          "draftName": "Carpenter",
+          "faDuelist": {
+            "teams": [
+              [
+                "rgolem",
+                "obsidrax",
+                "wolf"
+              ]
+            ],
+            "prizes": [
+              "obsidrax"
+            ],
+            "prize": "obsidrax",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         },
         "oni-event-system": {
           "isEventTile": true,
@@ -1361,7 +1405,29 @@
         },
         "fabula-ultima-companion": {
           "draftTokens": "claude-2026-10-13",
-          "draftName": "Builder"
+          "draftName": "Builder",
+          "faDuelist": {
+            "teams": [
+              [
+                "roper",
+                "archer",
+                "wolf"
+              ]
+            ],
+            "prizes": [
+              "archer"
+            ],
+            "prize": "archer",
+            "diff": "casual",
+            "style": null,
+            "bestOf": 1,
+            "requiresSwitch": "Fabula Arcana Unlocked",
+            "quote": "Fancy a game of cards?",
+            "declineQuote": "Alright then.",
+            "npcWinQuote": "Ha! Better luck next time.",
+            "playerWinQuote": "You're good! Take this one.",
+            "rematchQuote": "Again? Sure!"
+          }
         },
         "oni-event-system": {
           "isEventTile": true,

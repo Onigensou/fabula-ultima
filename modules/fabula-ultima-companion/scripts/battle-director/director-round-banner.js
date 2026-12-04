@@ -31,6 +31,7 @@ import { setTurnGlow } from "./turn-glow.js";
 import { turnCueWillRun, isTurnCueEnabled, CUE_LANDED_HOOK } from "./turn-start-cue.js";
 import { playRoundPlateLocal, SEAL_AT_MS } from "./round-plate.js";
 import { speedTierOf } from "./speed-phase.js";
+import { isFieldObject } from "./battlefield-object.js";
 import { orderByTurnPriority } from "./turn-priority-ui.js";
 import { setTurnActionsCache, clearTurnActionsCache, getTurnActionsCache, turnActionsCacheGen, shouldRenderPulled } from "./turn-actions-cache.js";
 
@@ -191,7 +192,8 @@ export function initDirectorRoundBanner() {
     // before it swaps in — the swap and the token glow are that beat.
     Hooks.on("fu-director-turnactions", (dCombat) => {
       const next = dCombat?.currentCombatantId ?? null;
-      if (next && next !== _shownActiveId && turnCueWillRun()) { holdSpotlight(dCombat); return; }
+      // A field object's turn has no banner to wait for (quiet turn): no hold.
+      if (next && next !== _shownActiveId && turnCueWillRun() && !isQuietCombatantId(dCombat, next)) { holdSpotlight(dCombat); return; }
       refreshTurnActions(dCombat, { animate: true });
     });
     Hooks.on(CUE_LANDED_HOOK, () => releaseSpotlight());
@@ -954,6 +956,8 @@ async function buildSnapshotFromState(dc) {
       // Remaining activations this round → one lineup icon each (champions > 1).
       turnsRemaining: Number(sc.turnsRemaining) || 0,
       active: !!activeId && sc.id === activeId,
+      // Field object (Missile Fist): no lineup icon, never in the spotlight.
+      quiet: isQuietCombatant(shim),
       crisis: combatantInCrisis(shim),
       defeated: combatantDefeated(shim),
       tokenUuid: sc.tokenUuid ?? null,
@@ -1260,7 +1264,12 @@ function renderTurnActionsLocal(combatants = [], opts = {}) {
     // The current turn-taker is LIFTED out of its side row into the centre
     // spotlight (or a placeholder when no one is acting). The side rows render
     // everyone else; the active one returns to its slot when its turn ends.
-    const active = list.find((c) => c.active) ?? null;
+    // `spot` = who holds the spotlight. Usually the turn-taker; during a field
+    // object's quiet turn it stays on the last creature shown. An older payload
+    // without `spot` falls back to `active`.
+    const active = list.find((c) => c.spot)
+      ?? (list.some((c) => "spot" in c) ? null : list.find((c) => c.active && !c.quiet))
+      ?? null;
     setSpotlight(layer.__fu, active, animate);
     // The turn-taker glows on the battlefield for as long as it holds the spotlight.
     try {
@@ -1276,7 +1285,9 @@ function renderTurnActionsLocal(combatants = [], opts = {}) {
     const sideList = [];
     // Granted-turn priority (Army of the Damned): holders lead the lineup. No-op without priority.
     for (const c of orderByTurnPriority(list)) {
-      const n = Math.max(0, (Number(c.turnsRemaining) || 0) - (c.active ? 1 : 0));
+      // Field objects (Missile Fists) never get lineup icons.
+      if (c.quiet) continue;
+      const n =Math.max(0, (Number(c.turnsRemaining) || 0) - (c.active ? 1 : 0));
       for (let i = 0; i < n; i++) sideList.push({ ...c, _act: i });
     }
     const leftDesired = sideList.filter((c) => c.side === "enemy");
@@ -1489,7 +1500,23 @@ function combatantDefeated(c) {
 }
 
 // GM: snapshot dCombat's combatants into the slim shape the renderer needs.
-function buildTurnActionSnapshot(dCombat) {
+function isQuietCombatant(c) {
+  return isFieldObject(c?.actorDoc ?? c?.tokenDoc?.actor ?? null);
+}
+function isQuietCombatantId(dCombat, id) {
+  try { return isQuietCombatant((dCombat?.combatants ?? []).find((c) => c.id === id)); }
+  catch { return false; }
+}
+// Who holds the spotlight: the turn-taker, unless it is a field object (quiet
+// turn) — then whoever was shown last, if they are still on the field.
+function spotlightIdFor(dCombat) {
+  const activeId = dCombat?.currentCombatantId ?? null;
+  if (!activeId || !isQuietCombatantId(dCombat, activeId)) return activeId;
+  const prev = (dCombat?.combatants ?? []).find((c) => c.id === _shownActiveId);
+  return prev && !isOutOfPlay(prev.actorDoc) && !isQuietCombatant(prev) ? prev.id : null;
+}
+
+function buildTurnActionSnapshot(dCombat, spotId = spotlightIdFor(dCombat)) {
   const out = [];
   const activeId = dCombat?.currentCombatantId ?? null;
   for (const c of (dCombat?.combatants ?? [])) {
@@ -1509,6 +1536,9 @@ function buildTurnActionSnapshot(dCombat) {
       // Remaining activations this round → one lineup icon each (champions > 1).
       turnsRemaining: Number(c.turnsRemaining) || 0,
       active: !!activeId && c.id === activeId,
+      // Spotlight holder (see spotlightIdFor) and field-object flag (no lineup icon).
+      spot: !!spotId && c.id === spotId,
+      quiet: isQuietCombatant(c),
       crisis: combatantInCrisis(c),
       defeated: combatantDefeated(c),
       // Token UUID so enemy icons can open that monster's encyclopedia page.
@@ -1538,8 +1568,9 @@ export function refreshTurnActions(dCombat, { animate = false } = {}) {
     _lastDCombat = dCombat ?? _lastDCombat;
     // A new turn-taker is waiting for its banner — this refresh lands with it.
     if (_spotHold) { _spotHold.dCombat = dCombat ?? _spotHold.dCombat; return; }
-    _shownActiveId = dCombat?.currentCombatantId ?? null;
-    const snap = buildTurnActionSnapshot(dCombat);
+    const spotId = spotlightIdFor(dCombat);
+    _shownActiveId = spotId;
+    const snap = buildTurnActionSnapshot(dCombat, spotId);
     setTurnActionsCache(snap);
     renderTurnActionsLocal(snap, { animate });
     try { _socket?.executeForOthers?.(ACTION_TURNACTIONS, { list: snap, animate }); }

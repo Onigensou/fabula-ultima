@@ -495,7 +495,7 @@
             },
             "BylLEBDraAIeeQVS": {
               "initialType": "fishing",
-              "currentType": "blank",
+              "currentType": "fishing",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Fishing_Tile.png"
             },
             "Mw0LZSDg3az0C9Jd": {
@@ -724,7 +724,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1780396670285,
-      "modifiedTime": 1794060319093,
+      "modifiedTime": 1795279631164,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "lights": [

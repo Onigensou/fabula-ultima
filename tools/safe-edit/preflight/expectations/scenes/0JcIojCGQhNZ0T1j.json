@@ -616,8 +616,8 @@
             },
             "K8Jo2CPXV9ABE6SZ": {
               "initialType": "skill_check",
-              "currentType": "skill_check",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Blank_Tile.png"
+              "currentType": "blank",
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/SkillCheck_Tile.png"
             },
             "vRKQrcJo9y5FmgiH": {
               "initialType": "accessory",
@@ -711,8 +711,8 @@
             },
             "M00aVN2m82RMXxo4": {
               "initialType": "skill_check",
-              "currentType": "skill_check",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Blank_Tile.png"
+              "currentType": "blank",
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/SkillCheck_Tile.png"
             },
             "ZU3alWbWSzJKTl1M": {
               "initialType": "blank",
@@ -1010,7 +1010,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1780396665050,
-      "modifiedTime": 1794060318605,
+      "modifiedTime": 1795269940797,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "lights": [

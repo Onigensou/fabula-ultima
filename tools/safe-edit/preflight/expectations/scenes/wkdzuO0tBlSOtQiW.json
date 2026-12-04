@@ -445,7 +445,7 @@
             "iSWJDf4lzh2OamtI": {
               "initialType": "skill_check",
               "currentType": "skill_check",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Blank_Tile.png"
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/SkillCheck_Tile.png"
             },
             "OvATFi074tlofl6e": {
               "initialType": "blank",
@@ -510,7 +510,7 @@
             },
             "zZQrPRXJlhdYSF2o": {
               "initialType": "healing",
-              "currentType": "blank",
+              "currentType": "healing",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Healing_Tile.png"
             },
             "u0AFxocvz6CvUGCo": {
@@ -781,7 +781,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1780396667972,
-      "modifiedTime": 1794132706515,
+      "modifiedTime": 1795279631081,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "lights": [

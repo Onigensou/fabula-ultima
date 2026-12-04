@@ -467,8 +467,8 @@
             },
             "3Y2g5dcBiXB8Hrzu": {
               "initialType": "skill_check",
-              "currentType": "skill_check",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Blank_Tile.png"
+              "currentType": "blank",
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/SkillCheck_Tile.png"
             },
             "y95LBTW0IJLdeitR": {
               "initialType": "weapon",
@@ -742,7 +742,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1780453399403,
-      "modifiedTime": 1794132704752,
+      "modifiedTime": 1795269940905,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

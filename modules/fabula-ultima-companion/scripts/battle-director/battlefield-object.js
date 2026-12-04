@@ -46,6 +46,21 @@ export function isBattlefieldObject(actorDoc) {
 }
 
 /**
+ * A field object (actor flag `fieldObject`, e.g. Deva's Missile Fists): a thing on
+ * the field that takes turns but is not a creature on stage. Its turns run QUIETLY:
+ * no lineup icon or spotlight, no turn banner, no action card, and a name banner
+ * only when the action does something (Detonate yes, Hover no). Turn logic is
+ * unchanged. Not the same flag as `bdObject` above.
+ */
+export const FIELD_OBJECT_FLAG = "fieldObject";
+
+export function isFieldObject(actorDoc) {
+  try {
+    return actorDoc?.flags?.[FLAG_NS]?.[FIELD_OBJECT_FLAG] === true;
+  } catch { return false; }
+}
+
+/**
  * A Nox Servant's permanent Soul Fragment: the fragment's mark AE carries
  * soulFragmentMark AND soulPermanent (written by soul-tithe.js in the same
  * create as the mark, so a spawn is permanent atomically). It survives Nidhogg's
