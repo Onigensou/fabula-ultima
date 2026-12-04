@@ -4,7 +4,7 @@
 // PARTY / moveTarget(i). The Missile Fists are the page's ACT.fistA / ACT.fistB (in the game: the fist token casting).
 // NOT game-clean yet: the energy fists / barrage fists are sprite() props, and the fuse pips, the crack overlay, the
 // "Shaken" style status tags and the Enlightenment stack read are page DOM stand-ins (move-engine.js check lists them).
-const GROUPS = { guard: "Guard round", fist: "Missile Fist", offense: "Offense round", strike: "Strike Form · Fury", magic: "Magic Form · Focus", shipped: "Barrages · in game, v20 tuning" };
+const GROUPS = { tells: "Celestial Discipline · stack tells", guard: "Guard round", fist: "Missile Fist", offense: "Offense round", strike: "Strike Form · Fury", magic: "Magic Form · Focus", shipped: "Barrages · in game, v20 tuning" };
 const IN_GAME = typeof TARGETS !== "undefined";
 // game host only: the caster's actor (a Missile Fist casting its own Detonate / Fuse break, else Deva) and the form she holds
 const DV_GAME_ACTOR = IN_GAME ? (ctx.casterToken && ctx.casterToken.actor) || null : null;

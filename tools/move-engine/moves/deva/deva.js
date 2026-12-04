@@ -457,3 +457,26 @@ function barrageMove(color) {
 }
 def("fury", barrageMove("red"));
 def("focus", barrageMove("blue"));
+
+// ───────── Celestial Discipline · stack tells (2026-12-04, Deva polish round): every attack aimed at her adds a stack by
+// the check's class. A Strike stack leans her essence towards Light (Fury), a Magic stack towards Dark (Focus). The tell
+// is the pixelfx fu/essence-shift clip on her body + one System Message line; it plays over her without holding the
+// battle (the attack's own animation has already finished). Light: gold motes spiral up, a chest flash, a ring opens.
+// Dark: blue-violet motes pour down and in, a ring closes onto her chest, ink flecks fall.
+const ESSENCE_LINE = (dark) => `Deva's essence slightly shifts towards {w:${dark ? "Dark" : "Light"}}.`;
+def("essence", { boss: "tells", status: "", icon: "deva", name: "Essence shift", tag: "Passive tell · an attack aimed at her adds a stack · no hold", changes: [],
+  intro: "Each attack aimed at her pushes her essence one way. Aimed at her Defense (a Strike stack): gold motes spiral up her body into a flash at the chest and a ring of light opens round her, leaning her towards Fury. Aimed at her Magic Defense (a Magic stack): blue-violet motes pour down and in, a ring closes onto her chest and ink flecks fall, leaning her towards Focus. Then the game's System Message names the shift.",
+  rules: "Plays once per attack aimed at her, hit or miss, after that attack's animation. A multi-hit attack plays it once. It never pauses the battle. The first beat here is only a stand-in hit so you can judge it in context.",
+  tune: [TO("dir", "Shift towards", ["Light · Strike stack (Fury)", "Dark · Magic stack (Focus)"], 0), T("size", "Effect size", 1, .6, 1.6, .05), T("rate", "Effect speed", 1, .6, 1.6, .05),
+    T("vol", "Sound volume", .5, 0, 1, .05), TO("msg", "System Message", ["On", "Off"], 0)],
+  beats: [
+    { name: "An attack aimed at her", note: "stand-in hit, not part of the tell", run: async (C) => { const D = DV(); if (IN_GAME) return; sfx("blowA", .45);
+      clip("001_hit_physical", center(D), { scale: 1.1 * D.s }); await squash(D, .94, 1.04, 90); await squash(D, 1, 1, 160); await wait(380); } },
+    { name: "Essence shift", note: "the clip, the sound, the System Message", gate: true, run: async (C) => { const D = DV(), dark = tv(C, "dir") === 1; markGate();
+      const sc = tv(C, "size") * hgt(D) / 211;
+      clip(dark ? "pxfx_essence_dark" : "pxfx_essence_light", feet(D), { scale: sc, rate: tv(C, "rate"), blend: dark ? "" : "screen" });
+      if (dark) { sfx("absorb", tv(C, "vol") * .9); sfx("down", tv(C, "vol") * .6); } else { sfx("up", tv(C, "vol") * .9); sfx("saint3", tv(C, "vol") * .5); }
+      if (tv(C, "msg") === 0) { const line = ESSENCE_LINE(dark); if (typeof devaSysMsg === "function") devaSysMsg(line); else if (globalThis.FU && FU.SystemMessage) FU.SystemMessage.show(line); }
+      await wait(1050 / tv(C, "rate")); } },
+    { name: "Settle", note: "", run: async () => { await wait(1400); } },
+  ] });
