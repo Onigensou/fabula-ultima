@@ -25,6 +25,9 @@ const CLIP_PATH = {
   pxfx_dark_rahu_eclipse_back: "Animation/pixelfx/pxfx_dark_rahu_eclipse_back.webm",
   pxfx_dark_rahu_eclipse_front: "Animation/pixelfx/pxfx_dark_rahu_eclipse_front.webm",
   pxfx_dark_rahu_eclipse_light: "Animation/pixelfx/pxfx_dark_rahu_eclipse_light.webm",
+  // Essence shift (page v23, approved 2026-12-04): pixelfx fu/essence-shift, uploaded 2026-12-04
+  pxfx_essence_light: "Animation/pixelfx/pxfx_essence_light.webm",
+  pxfx_essence_dark: "Animation/pixelfx/pxfx_essence_dark.webm",
 };
 function clips() { const out = {};
   for (const [k, c] of Object.entries(PAGE.CLIPS)) {
@@ -65,10 +68,13 @@ const SCRIPTS = {
   // only the last beat (the third hit cracks it and it shatters), the first two hits are the party's own attacks
   F_BOOM:  { key: "boom",  name: "Missile Fist · Detonate", cfg: { gateOnNum: true } },
   F_BREAK: { key: "brk",   name: "Missile Fist · break", cfg: { skip: [0, 1, 2] } },
-  // Celestial Discipline (her round-start passive) carries the round-start moves; its play_animation rows pick one by variant
-  DISC:    { key: "stance", name: "Deva · Stance Change / Form Change", cfg: { poses: POSES },
-    playOpts: { byVariant: { stance_maya: "stance", stance_vajra: "stance", form_fury: "form", form_focus: "form" },
-      variantTune: { stance_maya: { from: 0 }, stance_vajra: { from: 1 }, form_fury: { form: 0 }, form_focus: { form: 1 } } } },
+  // Celestial Discipline (her round-start passive) carries the round-start moves; its play_animation rows pick one by variant.
+  // essence_light / essence_dark = the Essence shift tell (page v23): played by essence-tell.js (not a chain row) after the
+  // attack that added the stack, never awaited; the System Message is broadcast there, so the move's own line is off (msg 1).
+  DISC:    { key: "stance", name: "Deva · Stance Change / Form Change / Essence shift", cfg: { poses: POSES },
+    playOpts: { byVariant: { stance_maya: "stance", stance_vajra: "stance", form_fury: "form", form_focus: "form", essence_light: "essence", essence_dark: "essence" },
+      variantTune: { stance_maya: { from: 0 }, stance_vajra: { from: 1 }, form_fury: { form: 0 }, form_focus: { form: 1 },
+        essence_light: { dir: 0, msg: 1 }, essence_dark: { dir: 1, msg: 1 } } } },
 };
 
 const files = ["head", "deva"].map((f) => ({ name: "moves/deva/" + f + ".js", text: rd(path.join(FAM, f + ".js")) }));

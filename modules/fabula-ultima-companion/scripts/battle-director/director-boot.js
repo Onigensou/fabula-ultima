@@ -95,6 +95,7 @@ import { initAspectAura } from "./aspect-aura.js";
 import { initTokenTint } from "./token-tint.js";
 import { initStatusCues } from "./status-cues.js";
 import { initSpellFencerGlow } from "./spell-fencer-glow.js";
+import { initEssenceTell } from "./essence-tell.js";
 import { initBrandMark } from "./brand-mark.js";
 import { initSymbols } from "./symbols.js";
 import { initSymbolMark } from "./symbol-mark.js";
@@ -2120,6 +2121,9 @@ Hooks.once("ready", () => {
   // Spell Fencer aura outline glow (PIXI filter on the token; the turn glow wins on the acting token)
   try { initSpellFencerGlow(); }
   catch (e) { warn("initSpellFencerGlow on ready threw", e); }
+  // Deva's Celestial Discipline tells: lean glow on her token (every client) + the Essence shift after the attack (host)
+  try { initEssenceTell(); }
+  catch (e) { warn("initEssenceTell on ready threw", e); }
 
   // Brand Mark badges — same AE-replication pattern again. Keyed off the mark
   // AE itself, so a mark that is passed to an ally takes its badge along.

@@ -466,7 +466,8 @@ def("focus", barrageMove("blue"));
 const ESSENCE_LINE = (dark) => `Deva's essence slightly shifts towards {w:${dark ? "Dark" : "Light"}}.`;
 // v23 (user 12-04 review): a lasting glow on her sprite while her stacks lean one way. Orange = Fury (more Strike stacks),
 // blue = Focus (more Magic stacks); stronger the further it leans (lead 1..4); none on a tie. It breathes slowly and clears
-// when she changes form at the Offense round start. Game: a token filter on her battler (owed, like devaGlow's radiance).
+// when she changes form at the Offense round start. Game: these beats are page-only; essence-tell.js draws the same glow
+// live on her token (GlowFilter, LEAN_RGB / LEAN_K mirrored there) from her Strike / Magic Stack charges.
 const LEAN_RGB = { fury: "255,138,40", focus: "70,140,255" };
 const LEAN_K = [0, .4, .6, .8, 1];
 function leanGlow(side, k, pulse = 0) { const D = DV(); if (!D || !D.media) return; if (k <= 0) return applyStance(); const c = LEAN_RGB[side], a = k * (.75 + .25 * pulse);
@@ -486,10 +487,10 @@ def("essence", { boss: "tells", status: "", icon: "deva", name: "Essence shift",
       if (dark) { sfx("absorb", tv(C, "vol") * .9); sfx("down", tv(C, "vol") * .6); } else { sfx("up", tv(C, "vol") * .9); sfx("saint3", tv(C, "vol") * .5); }
       if (tv(C, "msg") === 0) { const line = ESSENCE_LINE(dark); if (typeof devaSysMsg === "function") devaSysMsg(line); else if (globalThis.FU && FU.SystemMessage) FU.SystemMessage.show(line); }
       await wait(1050 / tv(C, "rate")); } },
-    { name: "Lean glow rises", note: "eases in as the clip fades", run: async (C) => { const side = tv(C, "dir") === 1 ? "focus" : "fury", k = LEAN_K[tv(C, "lead") + 1] * tv(C, "glow");
+    { name: "Lean glow rises", note: "eases in as the clip fades", run: async (C) => { if (IN_GAME) return; const side = tv(C, "dir") === 1 ? "focus" : "fury", k = LEAN_K[tv(C, "lead") + 1] * tv(C, "glow");
       await tween(600, EASE.out, (u) => leanGlow(side, k * u, 0)); } },
-    { name: "Holds while she leans", note: "what the table sees for the rest of the Guard round", run: async (C) => { const side = tv(C, "dir") === 1 ? "focus" : "fury", k = LEAN_K[tv(C, "lead") + 1] * tv(C, "glow"), per = tv(C, "breathe") * 1000;
+    { name: "Holds while she leans", note: "what the table sees for the rest of the Guard round", run: async (C) => { if (IN_GAME) return; const side = tv(C, "dir") === 1 ? "focus" : "fury", k = LEAN_K[tv(C, "lead") + 1] * tv(C, "glow"), per = tv(C, "breathe") * 1000;
       await tween(per * 2, EASE.lin, (u) => leanGlow(side, k, .5 - .5 * Math.cos(u * Math.PI * 4))); } },
-    { name: "Clears (form change or tie)", note: "", run: async (C) => { const side = tv(C, "dir") === 1 ? "focus" : "fury", k = LEAN_K[tv(C, "lead") + 1] * tv(C, "glow");
+    { name: "Clears (form change or tie)", note: "", run: async (C) => { if (IN_GAME) return; const side = tv(C, "dir") === 1 ? "focus" : "fury", k = LEAN_K[tv(C, "lead") + 1] * tv(C, "glow");
       await tween(500, EASE.out, (u) => leanGlow(side, k * (1 - u), 0)); applyStance(); await wait(500); } },
   ] });

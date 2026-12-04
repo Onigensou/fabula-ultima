@@ -1001,6 +1001,10 @@
     {
       "key": "2026-12-04-deva-overdrive",
       "path": "data-migrations/2026-12-04-deva-overdrive.js"
+    },
+    {
+      "key": "2026-12-04-deva-essence",
+      "path": "data-migrations/2026-12-04-deva-essence.js"
     }
   ]
 }
