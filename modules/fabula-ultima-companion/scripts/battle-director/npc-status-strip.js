@@ -10,7 +10,11 @@
 //
 //   - EVERY buff and debuff shows, never folded (user rule 2026-10-27: a
 //     turn-based battle is a planning game; every modifier that can change the
-//     outcome stays visible). Markers never show on an NPC.
+//     outcome stays visible). Markers never show on an NPC, unless the AE opts
+//     in with `flags.<ns>.showAsStatus` (status-classifier.js): it is then
+//     classified as a debuff / buff tile for display only. Battlefield objects
+//     (Soul Fragment, Lightning Crystal) carry npc_rank + species, so
+//     isNpcActor() is true and this strip draws their tiles too.
 //   - Shield (system.props.shield_value > 0) is our own tile with its number
 //     and type, replacing Bar Brawl's shield bar (hidden in battle, battle-focus.js).
 //   - Names: on by default; key N toggles them per client (core keybinding,
