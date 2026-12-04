@@ -14,6 +14,9 @@
  *    【75% of the target's missing MP】 per target (creature_will_deal_damage → adjust_damage outgoing add).
  * 5. Fists of Fury = the Fury finisher: Chain (12) gone, one target, damage 46 → 93 (~100 with the roll),
  *    Crush + Execute, players only (no summons / guests), AI focus lowest_hp_pct (new deterministic mode).
+ * 6. Base Defense / Magic Defense 12 → 10 (def_mod / mdef_mod "+2" → "+0" on her d10 dice), to pay back the
+ *    Guard-round tiers so the fight keeps its length (user 2026-12-04).
+ * 7. Kala Strike: on hit also inflicts Bleed (pushes back on healing, user 2026-12-04).
  * Every copy (world actors, unlinked tokens). Idempotent.
  */
 export const key = "2026-12-04-deva-pressure";
@@ -33,7 +36,11 @@ const FURY_TEXT = `<ul><li><p>${CRUSH}</p></li><li><p>${EXECUTE}</p></li></ul>` 
   `<p>A storm of fists crashes down on one foe. Deals ${LIGHT}&nbsp;damage to the player with the lowest HP %.</p><p>Fury form.</p>`;
 const FOCUS_TEXT = `<p>A wall of dark fists slams across the whole field. Deals ${DARK}&nbsp;damage to all enemies.</p>` +
   `<p>Each target takes extra damage equal to 【75% of its missing MP】.</p><p>Focus form.</p>`;
-const PLAYERS_ONLY = "IS_SUMMON == 0 && IS_GUEST == 0";
+const KALA = "DvKalaStrike0001";
+const BLEED = link("JournalEntry.GePNxftPupElcCWp", "Bleed");
+const KALA_OLD = "<strong>Curse</strong></a>. Focus form.";
+const KALA_NEW = `<strong>Curse</strong></a> and ${BLEED}. Focus form.`;
+const PLAYERS_ONLY ="IS_SUMMON == 0 && IS_GUEST == 0";
 const FOCUS_GAP = "floor((TARGET_MAX_MP - TARGET_CURRENT_MP) * 0.75)";
 
 // ── 1. tier AEs + rows on Celestial Discipline ─────────────────────────────
@@ -169,6 +176,29 @@ export async function migrate(game, log = () => {}) {
         if (Object.keys(u).length) { await a.update(u); out.push(`~ ${tag(a)}: ${list} Fists of Fury entry`); }
       }
     }
+    // 6. base DEF / MDEF 12 → 10
+    {
+      const P = a.system?.props ?? {}, upd = {};
+      if (String(P.def_mod) === "+2") { upd["system.props.def_mod"] = "+0"; upd["system.props.defense"] = 10; }
+      if (String(P.mdef_mod) === "+2") { upd["system.props.mdef_mod"] = "+0"; upd["system.props.magic_defense"] = 10; }
+      if (Object.keys(upd).length) { await a.update(upd); out.push(`~ ${tag(a)}: base DEF/MDEF → 10`); }
+    }
+
+    // 7. Kala Strike: Bleed on hit
+    const kala = itemOf(KALA, "Kala Strike");
+    if (kala) {
+      const P = kala.system?.props ?? {}, upd = {};
+      if (!byLabel(P.effect_table, "ks_bleed")) upd[`system.props.effect_table.${nextKey(P.effect_table)}`] =
+        { $deleted: false, effect_kind: "apply_ae", effect_label: "ks_bleed", ae_template_ref: "Bleed", target_ref: "trigger_subject", ae_duplicate_mode: "replace" };
+      const wipe = byLabel(P.effect_table, "ks_wipe");
+      if (wipe && !String(wipe[1].chain_steps).includes("ks_bleed")) upd[`system.props.effect_table.${wipe[0]}.chain_steps`] = `${wipe[1].chain_steps},ks_bleed`;
+      const fix = (s) => String(s ?? "").includes(KALA_OLD) && !String(s).includes(BLEED) ? String(s).replace(KALA_OLD, KALA_NEW) : null;
+      const d = fix(P.description); if (d) upd["system.props.description"] = d;
+      if (Object.keys(upd).length) { await kala.update(upd); out.push(`~ ${tag(a)} / Kala Strike: Bleed on hit`); }
+      const e = a.system?.props?.attack_list?.[kala.id]; const ed = e ? fix(e.attack_description) : null;
+      if (ed) { await a.update({ [`system.props.attack_list.${kala.id}.attack_description`]: ed }); out.push(`~ ${tag(a)}: sheet entry Kala Strike text`); }
+    }
+
     const pt = a.system?.props?.action_pattern_table ?? {};
     for (const [rk, r] of Object.entries(pt)) {
       if (r && !r.$deleted && r.action_pattern_name === "Fists of Fury" && r.action_pattern_target_focus !== "lowest_hp_pct") {
