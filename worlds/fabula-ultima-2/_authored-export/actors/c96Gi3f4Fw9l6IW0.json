@@ -319,7 +319,7 @@
         }
       },
       "hex-size-support": {
-        "hideBorder": false,
+        "hideBorder": true,
         "hideFill": false
       },
       "token-variants": {

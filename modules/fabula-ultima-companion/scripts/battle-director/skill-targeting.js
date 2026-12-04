@@ -315,8 +315,11 @@ function findTargetingRow(ctxOrSkill, label) {
 // Pure (reads `t.actor.system.props` current_hp / max_hp only) so it is unit
 // tested. Returns the SAME array when the key is blank/unknown (no-op), else a new
 // array. Stable: ties keep the incoming pool order. Missing max_hp → pct 1.
-export const TARGET_SORT_KEYS = Object.freeze(["lowest_hp", "highest_hp", "lowest_hp_pct"]);
-export function sortTargetPool(pool, sortKey, count = Infinity) {
+// most_debuffs (12-04, Purifying Glow): the candidate with the most debuffs first, ties
+// broken by lowest HP % then pool order. The count comes from the shared identifier
+// registry (same source as STATUS_COUNT); `opts.debuffsOf` overrides it for tests.
+export const TARGET_SORT_KEYS = Object.freeze(["lowest_hp", "highest_hp", "lowest_hp_pct", "most_debuffs"]);
+export function sortTargetPool(pool, sortKey, count = Infinity, opts = {}) {
   const key = String(sortKey ?? "").trim().toLowerCase();
   if (!TARGET_SORT_KEYS.includes(key) || !Array.isArray(pool)) return pool;
   const hpOf = (t) => {
@@ -325,9 +328,12 @@ export function sortTargetPool(pool, sortKey, count = Infinity) {
     const max = Number(p.max_hp ?? 0) || 0;
     return { cur, pct: max > 0 ? cur / max : 1 };
   };
-  const scored = pool.map((t, i) => ({ t, i, ...hpOf(t) }));
+  const debuffsOf = typeof opts.debuffsOf === "function" ? opts.debuffsOf
+    : (actor) => Number(globalThis["oni.IdentifierRegistry"]?.countDebuffs?.(actor)) || 0;
+  const scored = pool.map((t, i) => ({ t, i, ...hpOf(t), deb: key === "most_debuffs" ? debuffsOf(t?.actor) : 0 }));
   const cmp = key === "highest_hp" ? (a, b) => (b.cur - a.cur) || (a.i - b.i)
     : key === "lowest_hp_pct" ? (a, b) => (a.pct - b.pct) || (a.i - b.i)
+    : key === "most_debuffs" ? (a, b) => (b.deb - a.deb) || (a.pct - b.pct) || (a.i - b.i)
     : (a, b) => (a.cur - b.cur) || (a.i - b.i);
   scored.sort(cmp);
   const n = Number.isFinite(Number(count)) && Number(count) >= 0 ? Math.floor(Number(count)) : scored.length;
@@ -612,7 +618,7 @@ async function resolveTargetingRow(row, ctx) {
     pool = scored.filter((s) => s.score === best).map((s) => s.t);
   }
 
-  // 3f. target_sort — "lowest_hp" | "highest_hp" | "lowest_hp_pct". For an
+  // 3f. target_sort — "lowest_hp" | "highest_hp" | "lowest_hp_pct" | "most_debuffs". For an
   // exact / up_to row the sort DECIDES: the pool narrows to the first `count`
   // candidates in that order (ties keep pool order), so the pick below is
   // assured. The Executioner's Beheading: round_end, marked players, exact 1,

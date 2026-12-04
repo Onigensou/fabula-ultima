@@ -165,6 +165,9 @@
     "displayName": 30,
     "disposition": 1,
     "flags": {
+      "hex-size-support": {
+        "hideBorder": true
+      },
       "token-variants": {
         "disableHUDButton": false,
         "randomImgDefault": ""
