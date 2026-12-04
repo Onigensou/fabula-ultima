@@ -37,7 +37,7 @@ function meCinTrack() {
     if (by < .999) for (const k in S.tok) if (k[0] === "x") S.tok[k].alpha *= Math.max(0, by);
     const bl = meCurveAt(CIN.blur, t, 0);
     if (bl > .01) { const v = TL.view(); S.boardBlur = Math.max(S.boardBlur || 0, bl * v.W / W); }
-    for (const p of CIN.par) if (t >= p.at && t < p.at + p.dur) S.world.push({ z: 1, draw: (g) => meParDraw(g, p, t - p.at, S) });
+    for (const p of CIN.par) if (t >= p.at && t < p.at + p.dur) S.world.push({ z: 1, draw: (g) => meParDraw(g, p, t - p.at) });
   } });
 }
 function meBystanders(to, ms = 450) { meCinKey(CIN.by, 1, to, ms); return wait(ms); }
@@ -61,8 +61,9 @@ async function meParTex() {
   CIN.tex = { far, mid: streaks(mk(), 70, "205,180,165", .12, .32, 6, 26, 220, 700), near: streaks(mk(), 46, "255,235,220", .25, .6, 1.5, 4, 260, 900) };
 }
 // the mockup's box: W x H x 1.6 / zoom round the camera focus, three layers (far .55 normal, mid 1.25 screen, near 2.6
-// screen; opacity 1 / .9 / .8), each tiled at the box's height, offset by off * speed; under the dim like the page's #field
-function meParDraw(g, p, tms, S) {
+// screen; opacity 1 / .9 / .8), each tiled at the box's height, offset by off * speed; OVER the dim (the page puts the strip
+// after #fdim; the timeline draws its dim first, then the z < 5 world layers)
+function meParDraw(g, p, tms) {
   const T = CIN.tex; if (!T) return;
   const ramp = Math.min(1, tms / 300, (p.dur - tms) / 350), op = p.op * Math.max(0, ramp); if (!(op > 0)) return;
   const off = p.dir * p.speed * meParI(tms), w = W * 1.6 / FCAM.z, h = H * 1.6 / FCAM.z, x0 = FCAM.x - w / 2, y0 = FCAM.y - h / 2;
@@ -72,7 +73,6 @@ function meParDraw(g, p, tms, S) {
     g.globalAlpha = op * o; g.globalCompositeOperation = k === "far" ? "source-over" : "screen";
     for (let x = x0 + sx - tw; x < x0 + w; x += tw) g.drawImage(c, x, y0, tw, h);
   }
-  if (S.dim > 0) { g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.fillStyle = `rgba(${S.dimRGB || "0,0,0"},${S.dim * op})`; g.fillRect(x0, y0, w, h); }
   g.restore();
 }
 
@@ -96,6 +96,8 @@ function meWorldLayer(t0, ms, z, fn) {
 }
 
 // ── before the dry run: the strips and the once-poses (MOVE_PLAY awaits ME_PRELOAD)
-if (ME_CFG.parallax) ME_PRELOAD.push(meParTex().catch(() => {}));
+// each capped: a read that never settles (no canvas, a stuck decoder) drops that piece (no strip / no KO pose), never the move
+const meCap = (p, ms = 6000) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((r) => setTimeout(() => r(null), ms))]);
+if (ME_CFG.parallax) ME_PRELOAD.push(meCap(meParTex()));
 if (ME_CFG.posesOnce && typeof TL.addPose === "function")
-  TARGETS.forEach((a, i) => { for (const [p, prop] of Object.entries(ME_CFG.posesOnce)) ME_PRELOAD.push(TL.addPose("t" + i, p, { prop, once: true }).catch(() => null)); });
+  TARGETS.forEach((a, i) => { for (const [p, prop] of Object.entries(ME_CFG.posesOnce)) ME_PRELOAD.push(meCap(TL.addPose("t" + i, p, { prop, once: true }))); });
