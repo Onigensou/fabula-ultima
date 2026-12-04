@@ -464,11 +464,19 @@ def("focus", barrageMove("blue"));
 // battle (the attack's own animation has already finished). Light: gold motes spiral up, a chest flash, a ring opens.
 // Dark: blue-violet motes pour down and in, a ring closes onto her chest, ink flecks fall.
 const ESSENCE_LINE = (dark) => `Deva's essence slightly shifts towards {w:${dark ? "Dark" : "Light"}}.`;
-def("essence", { boss: "tells", status: "", icon: "deva", name: "Essence shift", tag: "Passive tell · an attack aimed at her adds a stack · no hold", changes: [],
-  intro: "Each attack aimed at her pushes her essence one way. Aimed at her Defense (a Strike stack): gold motes spiral up her body into a flash at the chest and a ring of light opens round her, leaning her towards Fury. Aimed at her Magic Defense (a Magic stack): blue-violet motes pour down and in, a ring closes onto her chest and ink flecks fall, leaning her towards Focus. Then the game's System Message names the shift.",
-  rules: "Plays once per attack aimed at her, hit or miss, after that attack's animation. A multi-hit attack plays it once. It never pauses the battle. The first beat here is only a stand-in hit so you can judge it in context.",
+// v23 (user 12-04 review): a lasting glow on her sprite while her stacks lean one way. Orange = Fury (more Strike stacks),
+// blue = Focus (more Magic stacks); stronger the further it leans (lead 1..4); none on a tie. It breathes slowly and clears
+// when she changes form at the Offense round start. Game: a token filter on her battler (owed, like devaGlow's radiance).
+const LEAN_RGB = { fury: "255,138,40", focus: "70,140,255" };
+const LEAN_K = [0, .4, .6, .8, 1];
+function leanGlow(side, k, pulse = 0) { const D = DV(); if (!D || !D.media) return; if (k <= 0) return applyStance(); const c = LEAN_RGB[side], a = k * (.75 + .25 * pulse);
+  D.media.style.filter = `brightness(${1 + .08 * a}) drop-shadow(0 0 ${1.5 + 1.5 * a}px rgba(${c},${.55 + .45 * a})) drop-shadow(0 0 ${6 + 12 * a}px rgba(${c},${.35 + .5 * a})) drop-shadow(0 4px 3px rgba(0,0,0,.35))`; }
+def("essence", { boss: "tells", status: "", icon: "deva", name: "Essence shift", tag: "Passive tell · an attack aimed at her adds a stack · no hold", changes: [{ id: "lean-glow", re: "v22 review: keep it, add a glow while her stacks lean one way (blue = Focus, orange = Fury)", text: "After the shift her body keeps a soft breathing glow in the colour she leans towards, brighter the further her stacks lean (pick the lead). It clears when she changes form." }],
+  intro: "Each attack aimed at her pushes her essence one way. Aimed at her Defense (a Strike stack): gold motes spiral up her body into a flash at the chest and a ring of light opens round her, leaning her towards Fury. Aimed at her Magic Defense (a Magic stack): blue-violet motes pour down and in, a ring closes onto her chest and ink flecks fall, leaning her towards Focus. Then the game's System Message names the shift. From then on her body keeps a soft glow in the colour she leans towards (orange for Fury, blue for Focus), brighter the further she leans, so the table can read which form is coming.",
+  rules: "Plays once per attack aimed at her, hit or miss, after that attack's animation. A multi-hit attack plays it once. It never pauses the battle. The first beat here is only a stand-in hit so you can judge it in context. The lean glow follows her stack lead (Strike minus Magic): none on a tie, 1 to 4+ = four strengths. It clears when she changes form at the Offense round start.",
   tune: [TO("dir", "Shift towards", ["Light · Strike stack (Fury)", "Dark · Magic stack (Focus)"], 0), T("size", "Effect size", 1, .6, 1.6, .05), T("rate", "Effect speed", 1, .6, 1.6, .05),
-    T("vol", "Sound volume", .5, 0, 1, .05), TO("msg", "System Message", ["On", "Off"], 0)],
+    T("vol", "Sound volume", .5, 0, 1, .05), TO("msg", "System Message", ["On", "Off"], 0),
+    TO("lead", "Stack lead after this shift", ["1", "2", "3", "4+"], 1), T("glow", "Lean glow strength", 1, 0, 1.6, .05), T("breathe", "Glow breathe (s)", 2.6, 1.2, 5, .1)],
   beats: [
     { name: "An attack aimed at her", note: "stand-in hit, not part of the tell", run: async (C) => { const D = DV(); if (IN_GAME) return; sfx("blowA", .45);
       clip("001_hit_physical", center(D), { scale: 1.1 * D.s }); await squash(D, .94, 1.04, 90); await squash(D, 1, 1, 160); await wait(380); } },
@@ -478,5 +486,10 @@ def("essence", { boss: "tells", status: "", icon: "deva", name: "Essence shift",
       if (dark) { sfx("absorb", tv(C, "vol") * .9); sfx("down", tv(C, "vol") * .6); } else { sfx("up", tv(C, "vol") * .9); sfx("saint3", tv(C, "vol") * .5); }
       if (tv(C, "msg") === 0) { const line = ESSENCE_LINE(dark); if (typeof devaSysMsg === "function") devaSysMsg(line); else if (globalThis.FU && FU.SystemMessage) FU.SystemMessage.show(line); }
       await wait(1050 / tv(C, "rate")); } },
-    { name: "Settle", note: "", run: async () => { await wait(1400); } },
+    { name: "Lean glow rises", note: "eases in as the clip fades", run: async (C) => { const side = tv(C, "dir") === 1 ? "focus" : "fury", k = LEAN_K[tv(C, "lead") + 1] * tv(C, "glow");
+      await tween(600, EASE.out, (u) => leanGlow(side, k * u, 0)); } },
+    { name: "Holds while she leans", note: "what the table sees for the rest of the Guard round", run: async (C) => { const side = tv(C, "dir") === 1 ? "focus" : "fury", k = LEAN_K[tv(C, "lead") + 1] * tv(C, "glow"), per = tv(C, "breathe") * 1000;
+      await tween(per * 2, EASE.lin, (u) => leanGlow(side, k, .5 - .5 * Math.cos(u * Math.PI * 4))); } },
+    { name: "Clears (form change or tie)", note: "", run: async (C) => { const side = tv(C, "dir") === 1 ? "focus" : "fury", k = LEAN_K[tv(C, "lead") + 1] * tv(C, "glow");
+      await tween(500, EASE.out, (u) => leanGlow(side, k * (1 - u), 0)); applyStance(); await wait(500); } },
   ] });
