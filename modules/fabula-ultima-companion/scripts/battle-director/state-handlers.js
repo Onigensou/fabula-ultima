@@ -129,7 +129,7 @@ import { computeActionProfile, projectProfileToActionResult, resolveChosenChainR
 import { classifyActionIntent, resolveActionTags, INVENTORY_ACTION_TAG } from "./skill-intent.js";
 import { isAutopilotEnabled, isAiControlledDeclarer, isAiControlledCombatant, autopilotPickCombatant, autopilotDecideAction } from "./enemy-autopilot.js";
 import { isSummonAutopilotEnabled, isAutomatedSummon, isAutomatedSummonTurn, summonVetoMs, isGuestActor } from "./summon-autopilot.js";
-import { isBattlefieldObject } from "./battlefield-object.js";
+import { isBattlefieldObject, isFieldObject } from "./battlefield-object.js";
 import { countsForSideWipe } from "./battle-end/outcome-inference.js";
 import { holdsKnockoutRevive } from "./knockout-revive.js";
 import { holdsStaysDown } from "./stays-down.js";
@@ -7706,6 +7706,20 @@ const Confirm = {
       }
     } catch (e) { warn("CONFIRM: skip-action-card check threw — posting the normal card", e); }
 
+    // Field object (Missile Fist): a quiet turn — no action card, it just goes.
+    // Same safety rule as the quick-action path: a live reaction is only offered
+    // on the card, so a live reaction still posts the full card.
+    let quietFieldObject = false;
+    try { quietFieldObject = isFieldObject(attackerActor); } catch { quietFieldObject = false; }
+    if (!result && quietFieldObject) {
+      if (cardReactions.length) {
+        log(`CONFIRM: field object ${ar.attacker?.name ?? "?"} has ${cardReactions.length} live reaction(s) — posting the full card`);
+      } else {
+        log(`CONFIRM: field object ${ar.attacker?.name ?? "?"} — quiet turn, no action card`);
+        result = { confirmed: true };
+      }
+    }
+
     if (!result) result = await postActionCard({
       director,
       kind: ar.kind,
@@ -8502,7 +8516,17 @@ const Confirm = {
     // appears as a consequence of the decision, not before they've seen the
     // action card. Fire-and-forget: the ~2s banner runs while RESOLVE executes.
     // Only on the first pass (no duplicate banner per multi-hit pass).
-    if (result.confirmed && (ar.passIndex ?? 1) <= 1) {
+    // A field object's action shows its name only when it does something
+    // (Detonate runs an effect chain; Hover has none and stays silent).
+    let namecardWanted = true;
+    if (quietFieldObject) {
+      try {
+        const sk = ar?.skillUuid ? await fromUuid(ar.skillUuid).catch(() => null) : null;
+        namecardWanted = !!String(sk?.system?.props?.on_activate_effect_ref ?? "").trim();
+      } catch { namecardWanted = false; }
+      if (!namecardWanted) log(`CONFIRM: field object ${ar.attacker?.name ?? "?"} — "${ar.name ?? "?"}" does nothing visible, no name banner`);
+    }
+    if (result.confirmed && (ar.passIndex ?? 1) <= 1 && namecardWanted) {
       // A boss line ("Feel my battle prowess!") speaks BEFORE the name banner,
       // once per playthrough (boss-line.js). Awaited, capped; no line = no wait.
       try {

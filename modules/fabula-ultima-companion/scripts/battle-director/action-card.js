@@ -3410,7 +3410,11 @@ function appendTargetRow(root, r, kind, payload) {
     const list = root.querySelector(".fud-bf-target-list");
     if (!list || !r) return;
     const hasDamage = !!payload?.hasDamage || kind === "Attack";
-    const isSpellish = String(payload?.skillType ?? "").toLowerCase() === "spell";
+    // Same DEF/MDEF selector as the hit math (defense_target_type wins; Spells default to MDEF).
+    const isSpellish = resolvesVsMagicDefense({
+      defenseTargetType: payload?.defenseTargetType,
+      isSpell: String(kind ?? "").toLowerCase() === "spell" || String(payload?.skillType ?? "").toLowerCase() === "spell",
+    });
     const defLabelTag = isSpellish ? "MDEF" : "DEF";
     const div = document.createElement("div");
     div.className = "fud-bf-target-row is-added";
@@ -6809,10 +6813,11 @@ function gmEditContextFor(src, kind = null, title = null, reactions = null, live
     // `kind` is NOT part of the render payload, so it must be passed in — reading
     // it off the payload silently yielded undefined and mislabelled the defence
     // field on any mdef-tagged Attack.
-    isSpellish: String(kind ?? "").toLowerCase() !== "attack"
-      && resolvesVsMagicDefense({
+    // An mdef-tagged Attack (Mudra Lance, Arc Wand) IS vs MDEF: no Attack exclusion.
+    isSpellish: resolvesVsMagicDefense({
         defenseTargetType: src?.defenseTargetType,
-        isSpell: String(src?.skillType ?? "").toLowerCase() === "spell",
+        isSpell: String(kind ?? "").toLowerCase() === "spell"
+              || String(src?.skillType ?? "").toLowerCase() === "spell",
       }),
     title: title ?? src?.skillName ?? src?.weapon?.name ?? String(kind ?? "Action"),
   };
@@ -9911,10 +9916,14 @@ export async function postActionCard({ director, kind, payload }) {
           // (Attacks always vs DEF; Skills/Spells vs MDEF when Spell-kind or
           // defense_target_type='mdef'). Drives both the recomputed value pick
           // below and the DEF/MDEF label in applyCardTargetMutationDelta.
-          const redirectVsMDef =
-            String(arSnapshot.kind ?? "").toLowerCase() !== "attack" &&
-            (String(arSnapshot.skillType ?? "").toLowerCase() === "spell" ||
-             String(arSnapshot.defenseTargetType ?? "").toLowerCase() === "mdef");
+          // Same selector recomputePerTargetForRedirect uses for the VALUE, so the
+          // label can never disagree with it (12-04: Mudra Lance, an mdef-tagged
+          // Attack, redirected by Prophetic Defender showed "DEF 12" = her MDEF).
+          const redirectVsMDef = resolvesVsMagicDefense({
+            defenseTargetType: arSnapshot.defenseTargetType,
+            isSpell: String(arSnapshot.kind ?? "").toLowerCase() === "spell"
+                  || String(arSnapshot.skillType ?? "").toLowerCase() === "spell",
+          });
           const redirects = [];
           for (let i = 0; i < mutTargets.length; i++) {
             const t = mutTargets[i];
