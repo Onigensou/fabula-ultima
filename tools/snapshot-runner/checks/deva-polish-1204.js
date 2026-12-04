@@ -62,15 +62,15 @@ const fist = game.actors.get("MsFistSummon0001");
 const director = () => FUCompanion.api.experimental.battleDirector.getActiveDirector();
 const combat = () => { const d = director()?.dCombat; return (Array.isArray(d?.combatants) ? d.combatants : Object.values(d?.combatants ?? {})).map((c) => c.actor ?? c.actorDoc ?? c.token?.actor).filter(Boolean); };
 
-async function fight(tag, enemies, rounds, onFairy) {
+async function fight(tag, enemies, rounds, onFairy, party = [hina, bl, ke]) {
   const rec = out[tag] = { hp: [] }; let once = false;
   const h1 = Hooks.on("updateActor", (a, ch) => { const v = ch?.system?.props?.current_hp; if (v !== undefined) rec.hp.push([a.name, Number(v)]); });
   const h2 = Hooks.on("createToken", async (t) => { if (!/Fairy/.test(t.name) || once) return; once = true; rec.fairy = true; if (onFairy) { try { await onFairy(t, rec); } catch (e) { out.errors.push(`${tag} onFairy ${e?.stack ?? e}`.slice(0, 600)); } } });
   const t0 = Date.now();
   out.at = `${tag} sim`; globalThis.__bdLog = []; rec.all = [];
   const drain = setInterval(() => { const b = globalThis.__bdLog; if (b?.length) { rec.all.push(...b.map((l) => l.slice(0, 260))); globalThis.__bdLog = []; } }, 40);
-  try { await Promise.race([wait(3600000).then(() => { throw new Error("sim timeout"); }), FUCompanion.api.experimental.sim.run({ enemies, party: [hina.uuid, bl.uuid, ke.uuid], maxRounds: rounds, reactions: "apply", guests: false, startingZp: 0, pace: "fast",
-    scripts: [hina, bl, ke].map((a) => ({ caster: a.uuid, skill: "Guard", targets: "self" })) })]); } catch (e) { out.errors.push(`${tag} ${String(e?.stack ?? e).slice(0, 500)}`); }
+  try { await Promise.race([wait(3600000).then(() => { throw new Error("sim timeout"); }), FUCompanion.api.experimental.sim.run({ enemies, party: party.map((a) => a.uuid), maxRounds: rounds, reactions: "apply", guests: false, startingZp: 0, pace: "fast",
+    scripts: party.map((a) => ({ caster: a.uuid, skill: "Guard", targets: "self" })) })]); } catch (e) { out.errors.push(`${tag} ${String(e?.stack ?? e).slice(0, 500)}`); }
   Hooks.off("updateActor", h1); Hooks.off("createToken", h2);
   clearInterval(drain); if (globalThis.__bdLog?.length) rec.all.push(...globalThis.__bdLog.map((l) => l.slice(0, 260)));
   if (rec.deb) { try { rec.after = rec.deb(); } catch {} delete rec.deb; }
@@ -82,7 +82,7 @@ async function fight(tag, enemies, rounds, onFairy) {
 
 // ── 3. real turns: Fey Light heals + Purifying Glow cleanses at the end of Hina's turn, rounds 1 AND 2 ──
 const DEBUFF = (name) => ({ name, img: "icons/svg/daze.svg", system: { tags: ["debuff"] }, changes: [], flags: { [NS]: { category: "debuff" } } });
-await fight("A", [{ uuid: aoe.uuid, quantity: 1 }], 2, async (t, rec) => {
+await fight("A", [{ uuid: aoe.uuid, quantity: 1 }], 3, async (t, rec) => {
   const by = (n) => combat().find((x) => x.name.startsWith(n));
   for (let i = 0; i < 80 && !(by("Blanche") && by("Keren")); i++) await wait(100);
   await by("Blanche").createEmbeddedDocuments("ActiveEffect", [DEBUFF("Test Hex A"), DEBUFF("Test Hex B"), DEBUFF("Test Hex C")]);
@@ -93,8 +93,8 @@ await fight("A", [{ uuid: aoe.uuid, quantity: 1 }], 2, async (t, rec) => {
 });
 {
   const A = out.A; const L = A.all;
-  out.A.counts = { flHeal: L.filter((l) => /row "fl_heal"|fl_heal_do/.test(l)).length, pgPick: L.filter((l) => /pg_pick/.test(l)).length,
-    pgRemoved: L.filter((l) => /remove_(tagged_)?ae.*(Blanche|Keren)/i.test(l) && !/has no/.test(l)).length, elWard: L.filter((l) => /el_ward/.test(l)).length,
+  out.A.counts = { flHeal: L.filter((l) => /auto-fired "Fey Light"/.test(l)).length, pgPick: L.filter((l) => /auto-fired "Purifying Glow"/.test(l)).length,
+    pgRemoved: L.filter((l) => /remove_(tagged_)?ae.*(Blanche|Keren)/i.test(l) && !/has no/.test(l)).length, elWard: L.filter((l) => /on Fairy .*via Elusive/.test(l)).length,
     picker: L.filter((l) => /requestTargeting|target picker|picker open/i.test(l)).length, rounds: L.filter((l) => /round_end|ROUND_END/.test(l)).length };
   out.A.glowLines = L.filter((l) => /pg_|fl_heal|remove_.*ae/i.test(l)).slice(0, 20);
   ok("Purifying Glow: auto-picks (most_debuffs), no GM picker", out.A.counts.pgPick >= 1 && out.A.counts.picker === 0, out.A.counts);
@@ -104,10 +104,11 @@ await fight("A", [{ uuid: aoe.uuid, quantity: 1 }], 2, async (t, rec) => {
 }
 
 // ── 4. single target + Missile Fist Detonate: Elusive must stay quiet ──
-await fight("B", [{ uuid: one.uuid, quantity: 2 }], 2);
-await fight("C", [{ uuid: fist.uuid, quantity: 3 }], 1);
-for (const k of ["B", "C"]) out[k].counts = { elWard: out[k].all.filter((l) => /el_ward/.test(l)).length, det: out[k].all.filter((l) => /Detonate/.test(l)).length, coil: out[k].all.filter((l) => /Coil/.test(l)).length };
+await fight("B", [{ uuid: one.uuid, quantity: 2 }], 2, null, [hina]);
+await fight("C", [{ uuid: fist.uuid, quantity: 3 }], 1, null, [hina]);
+for (const k of ["B", "C"]) out[k].counts = { fairyHit: out[k].all.filter((l) => /applied d+ dmg to Fairy/.test(l)).length, elWard: out[k].all.filter((l) => /via Elusive/.test(l)).length, det: out[k].all.filter((l) => /Detonate/.test(l)).length, coil: out[k].all.filter((l) => /Coil/.test(l)).length };
 ok("single-target Coil never triggers Elusive", out.B.counts.coil >= 1 && out.B.counts.elWard === 0, out.B.counts);
+out.B.fairyLines = out.B.all.filter((l) => /dmg to Fairy|Detonate|fd_hit/.test(l)).slice(0, 10); out.C && (out.C.fairyLines = out.C.all.filter((l) => /dmg to|Detonate|fd_hit|fd_victim/.test(l)).slice(0, 12));
 ok("Missile Fist Detonate never triggers Elusive", out.C.counts.det >= 1 && out.C.counts.elWard === 0, out.C.counts);
 out.fairyHits = { B: out.B.hp.filter(([n]) => n === "Fairy"), C: out.C.hp.filter(([n]) => n === "Fairy") };
 
