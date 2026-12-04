@@ -26,6 +26,9 @@
 //                       Reports (run-report, compare*, results-*) then go to that dir, not the tool root.
 //   --port <n>          the runner server's port (default: runner.config.json's).
 //
+// PC load: polite by default (at most 3 runs at once machine-wide, below-normal priority);
+//   --turbo for this run, or `node bin/turbo.mjs on|off|max <n>` for everyone. See lib/slots.mjs.
+//
 // Drawing: --canvas full|low|off (default off; see bin/canvas-mode.mjs). off = no canvas drawing
 // at all, for logic-only tests; full = as the game draws, for visual checks.
 //
@@ -40,6 +43,7 @@ import { dirname, resolve } from "node:path";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { spawn, execSync } from "node:child_process";
 import { applyCanvasMode } from "./canvas-mode.mjs";
+import { acquireSlot } from "../lib/slots.mjs";
 import { applyTimeWarp, skipList, runCollector, buildBench, compareFingerprints } from "../lib/page-tasks.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -78,6 +82,10 @@ if (COMPARE && !ref) throw new Error(`no reference at ${REF_PATH}`);
 const refScene = ref?.scene ?? ref?._meta?.scene, refDummy = ref?.enemyTarget ?? ref?._meta?.enemyTarget;
 const refMode = ref?.mode ?? ref?._meta?.mode ?? "compute";
 if (COMPARE && refMode !== MODE) throw new Error(`the reference is a ${refMode} capture and this run is ${MODE}: pass --mode ${refMode}`);
+
+// PC load guard (lib/slots.mjs): polite mode waits for one of N runner slots and runs below-normal
+// priority; turbo (bin/turbo.mjs on, or --turbo) skips both. Taken before the server and browser start.
+const releaseSlot = await acquireSlot(TOOL, { turbo: has("--turbo") });
 
 const status = async () => { try { const r = await fetch(`${BASE}/api/status`, { signal: AbortSignal.timeout(1500) }); return r.ok ? await r.json() : null; } catch { return null; } };
 let child = null;
@@ -250,5 +258,6 @@ try {
   writeFileSync(resolve(OUT, "run-report.json"), JSON.stringify(R, null, 1));
   await browser.close();
   if (child) child.kill();
+  releaseSlot();
 }
 console.log(`[run] pageErrors ${R.pageErrors.length}, consoleErrors ${R.consoleErrors.length}, unanswered server events ${JSON.stringify(R.runnerEnd?.unknown ?? {})} (${resolve(OUT, "run-report.json").slice(TOOL.length + 1)})`);

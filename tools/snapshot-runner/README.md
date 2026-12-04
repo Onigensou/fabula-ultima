@@ -189,7 +189,28 @@ other's world mid-run. `build-snapshot --snapshot <dir>` writes elsewhere, and
 `run.mjs --snapshot <dir> --port <n>` serves it. Reports (run-report, compare*, results-*)
 then go to that dir. The server's `/api/status` names its snapshot, and `run.mjs` refuses a
 server that serves a different one. With no flags, everything works as before.
-The CPU rule still applies: one headless client at a time.
+
+## PC load guard: polite / turbo (2026-12-05)
+
+The old "one headless client at a time" rule was never enforced, and on 12-05 five runs from
+three sessions held 10 GB and pinned all 16 threads (the desktop crawled). `run.mjs` now
+enforces it (`lib/slots.mjs`):
+
+- **polite** (default): at most **3** runs at once machine-wide (worktrees included); a 4th
+  waits for a free slot and says so every 30 s. Every run (node, server, headless Chrome) runs
+  at **below-normal priority**, so the desktop and the real game come first.
+- **turbo**: no cap, normal priority, for the rare "everything at once, PC be damned" batch.
+
+```
+node tools/snapshot-runner/bin/turbo.mjs          # mode + busy slots
+node tools/snapshot-runner/bin/turbo.mjs on|off   # switch for every session
+node tools/snapshot-runner/bin/turbo.mjs max 2    # change the polite cap
+run.mjs ... --turbo                               # one run only
+```
+
+Slots and the switch live in `~/.fu-runner/` (slot-N.lock = owner pid; a dead pid's lock is
+taken over, so a crashed run never jams the queue). `--canvas full` draws the board on the CPU:
+use it only for a visual check, never for a logic run.
 
 ## RESOLVE stage (simulate) — refereed by the Staging World (2026-11-03)
 
