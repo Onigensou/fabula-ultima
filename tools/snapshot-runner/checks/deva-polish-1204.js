@@ -32,7 +32,7 @@ const hina = game.actors.getName("Hina"), bl = game.actors.getName("Blanche"), k
   ok("Fey Light = heal only, every round", out.rows.fl.join() === "fl_heal_do,fl_pick,fl_heal" && out.rows.flRc.join() === "SUBJECT_IS_MY_SUMMONER == 1", out.rows);
   ok("Purifying Glow = most_debuffs pick, every round", out.rows.pg.includes("pg_pick:most_debuffs") && /^turn_end\|SUBJECT_IS_MY_SUMMONER == 1 && ANY_ALLY_HAS_DEBUFF == 1$/.test(out.rows.pgRc[0]), out.rows);
   ok("Elusive = creature_targeted_by_action, 2+ targets", out.rows.el.join() === "creature_targeted_by_action|ACTION_TARGET_COUNT >= 2", out.rows);
-  ok("world item Elusive in Passive Item", game.items.get("ElusivePassive01")?.folder?.name === "Passive Item", game.items.get("ElusivePassive01")?.folder?.name);
+  ok("world item Elusive in Passive Item", game.items.get("ElusivePassive01")?.folder?.id === "kMUk901tczu8hwhi", game.items.get("ElusivePassive01")?.folder?.name);
   const robes = [...game.items, ...[...game.actors].flatMap((a) => [...a.items])].filter((i) => /Glimmerwing Robe/.test(i.name));
   ok("every robe copy has the new Fairy lines", robes.length >= 3 && robes.every((i) => /Elusive/.test(i.system.props.description) && /most debuffs/.test(i.system.props.description) && !/multi-target/.test(i.system.props.description)), robes.map((i) => [i.parent?.name ?? "world", i.name]));
   const bordered = game.actors.filter((a) => a.prototypeToken?.flags?.["hex-size-support"]?.hideBorder !== true).map((a) => a.name);
@@ -67,16 +67,20 @@ async function fight(tag, enemies, rounds, onFairy) {
   const h1 = Hooks.on("updateActor", (a, ch) => { const v = ch?.system?.props?.current_hp; if (v !== undefined) rec.hp.push([a.name, Number(v)]); });
   const h2 = Hooks.on("createToken", async (t) => { if (!/Fairy/.test(t.name) || once) return; once = true; rec.fairy = true; if (onFairy) { try { await onFairy(t, rec); } catch (e) { out.errors.push(`${tag} onFairy ${e?.stack ?? e}`.slice(0, 600)); } } });
   const t0 = Date.now();
-  out.at = `${tag} sim`;
+  out.at = `${tag} sim`; globalThis.__bdLog = [];
   try { await Promise.race([wait(150000).then(() => { throw new Error("sim timeout 150s"); }), FUCompanion.api.experimental.sim.run({ enemies, party: [hina.uuid, bl.uuid, ke.uuid], maxRounds: rounds, reactions: "apply", guests: false, startingZp: 0, pace: "fast",
     scripts: [hina, bl, ke].map((a) => ({ caster: a.uuid, skill: "Guard", targets: "self" })) })]); } catch (e) { out.errors.push(`${tag} ${String(e?.stack ?? e).slice(0, 500)}`); }
   Hooks.off("updateActor", h1); Hooks.off("createToken", h2);
-  rec.ms = Date.now() - t0; rec.lines = out.lines.splice(0);
+  rec.ms = Date.now() - t0; rec.lines = out.lines.splice(0); rec.bd = [...(globalThis.__bdLog ?? [])]; rec.bdTail = rec.bd.slice(-60).map((l) => l.slice(0, 240));
+  rec.lines.push(...rec.bd.filter((l) => /el_ward|fl_heal|pg_|Detonate|Coil|Bile Spew|picker|target_sort/i.test(l)).map((l) => l.slice(0, 260)));
+  const dd = director(); if (dd) { try { await FUCompanion.api.experimental.battleDirector.endBattle?.(); } catch {} }
   return rec;
 }
 
 // ── 3. Fey Light + Purifying Glow, direct, then two sim rounds ──
-const deb = async (a, n) => { const ids = ["slow", "dazed", "weak", "shaken"].slice(0, n); for (const s of ids) { try { await a.toggleStatusEffect?.(s, { active: true }); } catch {} } };
+out.statusIds = CONFIG.statusEffects.map((e) => e.id);
+const DEB_IDS = out.statusIds.filter((id) => /slow|daz|weak|shaken|poison|enrag/i.test(id));
+const deb = async (a, n) => { const ids = DEB_IDS.slice(0, n); for (const s of ids) { try { await a.toggleStatusEffect?.(s, { active: true }); } catch {} } };
 await fight("A", [{ uuid: aoe.uuid, quantity: 1 }], 2, async (t, rec) => {
   for (let i = 0; i < 80 && !combat().some((a) => a.name === "Fairy"); i++) await wait(100);
   const SE = await import(`/modules/${NS}/scripts/battle-director/skill-effects.js`);
