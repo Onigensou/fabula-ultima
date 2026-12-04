@@ -1009,6 +1009,10 @@
     {
       "key": "2026-12-04-deva-fury-finisher",
       "path": "data-migrations/2026-12-04-deva-fury-finisher.js"
+    },
+    {
+      "key": "2026-12-05-deva-guard-stacks",
+      "path": "data-migrations/2026-12-05-deva-guard-stacks.js"
     }
   ]
 }
