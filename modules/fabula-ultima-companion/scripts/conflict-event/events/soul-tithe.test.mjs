@@ -1,6 +1,6 @@
 // Bare-Node harness for Soul Tithe's pure rules.
 //   node scripts/conflict-event/events/soul-tithe.test.mjs
-import { callingSteal, resolveCalling, lockWound, returnedHp, fragmentMayCall, fragmentName, MAX_HP_FLOOR, planDestroy, REFUND, servantTear, servantStep, noxSubjectKeys, nextNoxZeroPower, grantNoxZeroPower, woundedFragmentHp } from "./soul-tithe.js";
+import { callingSteal, resolveCalling, lockWound, returnedHp, fragmentMayCall, fragmentName, MAX_HP_FLOOR, planDestroy, REFUND, servantTear, servantStep, recoveredFragmentHp, noxSubjectKeys, nextNoxZeroPower, grantNoxZeroPower, woundedFragmentHp } from "./soul-tithe.js";
 import { getConflictEvent } from "../conflict-event-registry.js";
 import { isPermanentSoulFragment } from "../../battle-director/battlefield-object.js";
 
@@ -125,7 +125,30 @@ ok("re-torn fragment Calls next round", fragmentMayCall({ spawnRound: 4, calledR
 // Round-end step decisions
 eq("step: none standing -> tear", servantStep({ hasFragment: false, ownerMax: 120, ownerHp: 120 }), "tear");
 eq("step: ordinary standing -> mark", servantStep({ hasFragment: true, fragmentPermanent: false, ownerMax: 90, ownerHp: 90 }), "mark");
-eq("step: permanent standing -> keep", servantStep({ hasFragment: true, fragmentPermanent: true, ownerMax: 1, ownerHp: 1 }), "keep");
+eq("step: permanent standing, Servant at Max 1 -> keep", servantStep({ hasFragment: true, fragmentPermanent: true, ownerMax: 1, ownerHp: 1 }), "keep");
+// Ruling 2026-12-04 (A): a Servant always ends at Max 1 / HP 1, one permanent fragment holding the rest
+eq("step: permanent standing, Servant Max > 1 (refund / heal of Max / old save) -> grow", servantStep({ hasFragment: true, fragmentPermanent: true, ownerMax: 31, ownerHp: 20 }), "grow");
+eq("step: ordinary standing, Servant at Max 1 -> mark (tears 0)", servantStep({ hasFragment: true, fragmentPermanent: false, ownerMax: 1, ownerHp: 1 }), "mark");
+eq("step: KO'd with an ordinary fragment waits", servantStep({ hasFragment: true, fragmentPermanent: false, ownerMax: 90, ownerHp: 0 }), "wait");
+eq("step: KO'd with a permanent fragment waits", servantStep({ hasFragment: true, fragmentPermanent: true, ownerMax: 90, ownerHp: 0 }), "wait");
+eq("step: tearDown + ordinary fragment -> mark (the binding)", servantStep({ hasFragment: true, fragmentPermanent: false, ownerMax: 120, ownerHp: 0, tearDown: true }), "mark");
+eq("step: tearDown + permanent, Max > 1 -> grow", servantStep({ hasFragment: true, fragmentPermanent: true, ownerMax: 120, ownerHp: 0, tearDown: true }), "grow");
+eq("step: tearDown, Max 1, no fragment -> wait", servantStep({ hasFragment: false, ownerMax: 1, ownerHp: 0, tearDown: true }), "wait");
+{ // mark + tear arithmetic (the runLock path uses servantTear + woundedFragmentHp + heldLoss)
+  // owner 120/120 (base 150, Soul-Torn 30) with a 30/30 ordinary fragment
+  const t = servantTear({ ownerMax: 120, ownerHp: 120 });
+  const stolen = 30 + t.stolen, fragMax = stolen;   // nothing eaten: the fragment holds the whole loss
+  const fragHp = woundedFragmentHp({ hp: 30, oldMax: 30, wound: t.stolen, max: fragMax });
+  eq("mark+tear: owner 1/1, wound 119, fragment 149/149, ledger 149", { owner: [t.ownerMax, t.ownerHp], wound: t.stolen, frag: [fragHp, fragMax], stolen }, { owner: [1, 1], wound: 119, frag: [149, 149], stolen: 149 });
+  eq("mark+tear: base Max = owner Max + ledger", 150 - stolen, t.ownerMax);
+}
+// Ruling 2026-12-04 (B): a Servant's permanent fragment recovers to full at round end
+eq("recover: 96/192 -> 192", recoveredFragmentHp({ hp: 96, max: 192, permanent: true }), 192);
+eq("recover: 222/150 overflow untouched", recoveredFragmentHp({ hp: 222, max: 150, permanent: true }), null);
+eq("recover: ordinary fragment untouched", recoveredFragmentHp({ hp: 10, max: 192, permanent: false }), null);
+eq("recover: already full -> no write", recoveredFragmentHp({ hp: 149, max: 149, permanent: true }), null);
+eq("recover: 0 HP (destroyed) not raised", recoveredFragmentHp({ hp: 0, max: 149, permanent: true }), null);
+eq("recover: missing args -> null", recoveredFragmentHp(), null);
 eq("step: KO'd owner waits", servantStep({ hasFragment: false, ownerMax: 120, ownerHp: 0 }), "wait");
 eq("step: KO'd owner tears when tearDown (the trigger)", servantStep({ hasFragment: false, ownerMax: 120, ownerHp: 0, tearDown: true }), "tear");
 eq("step: Max 1, no fragment -> wait", servantStep({ hasFragment: false, ownerMax: 1, ownerHp: 1 }), "wait");

@@ -302,5 +302,131 @@ ok("pure: a permanent fragment is not food", !fragmentMayBeEaten({ hp: 30, calle
   eq("overflow: titheWound keeps 300 and adds the wound", { hp: f.actorDoc.system.props.current_hp, max: f.actorDoc.system.props.max_hp }, { hp: 350, max: 70 });
 }
 
+// ── Remnants: Soul Devour's `destroy refund=max_only show=none remnant=armyOfTheDamned` (ruling 2026-12-04) ──
+{
+  const { remnantPlan, remnantGive, remnantHasSomething, REMNANT_HP, planDestroy, setPhaseTagResolver } = await import("./soul-tithe.js");
+  eq("remnant: size 1", REMNANT_HP, 1);
+  eq("remnantPlan max_only: give held-1, keep 1, HP unmoved", remnantPlan({ held: 120, ownerHp: 100, ownerMax: 180, refund: "max_only" }), { give: 119, keep: 1, ownerMax: 299, ownerHp: 100, fragment: { hp: 1, max: 1 } });
+  eq("remnantPlan full: HP + give, capped at the new Max", remnantPlan({ held: 120, ownerHp: 100, ownerMax: 180, refund: "full" }), { give: 119, keep: 1, ownerMax: 299, ownerHp: 219, fragment: { hp: 1, max: 1 } });
+  eq("remnantPlan full: a KO'd owner stays down", remnantPlan({ held: 40, ownerHp: 0, ownerMax: 60 }).ownerHp, 0);
+  eq("remnantPlan: held 1 gives nothing", remnantPlan({ held: 1, ownerHp: 50, ownerMax: 99, refund: "max_only" }), { give: 0, keep: 1, ownerMax: 99, ownerHp: 50, fragment: { hp: 1, max: 1 } });
+  eq("remnantPlan: held 0 keeps 0", remnantPlan({ held: 0, ownerHp: 50, ownerMax: 99 }).keep, 0);
+  eq("remnantGive: hp above 1", [remnantGive(120), remnantGive(1), remnantGive(0)], [119, 0, 0]);
+  eq("remnantHasSomething: 1/1 no, 1/50 yes, 3/1 yes", [remnantHasSomething({ hp: 1, max: 1 }), remnantHasSomething({ hp: 1, max: 50 }), remnantHasSomething({ hp: 3, max: 1 })], [false, true, true]);
+  eq("planDestroy: remnant option read", planDestroy({ options: { refund: "max_only", show: "none", remnant: "armyOfTheDamned" } }), { raw: "max_only", mode: "max_only", show: false, remnant: "armyOfTheDamned" });
+  eq("planDestroy: blank remnant = no key (today's object)", planDestroy({ options: { refund: "max_only", remnant: " " } }), { raw: "max_only", mode: "max_only", show: true });
+
+  const ARMY = (_d, tag) => (tag === "armyOfTheDamned" ? { c: { id: "boss" }, cycle: 2, phaseRound: 9, showItem: null } : null);
+  const SD = { refund: "max_only", show: "none", remnant: "armyOfTheDamned" };
+  const devour = (w, f, options = SD) => ev.actions.destroy(w.ctx, { tokens: [f.tokenDoc], options });
+  const owned = (p) => ({ max: p.actorDoc.system.props.max_hp, hp: p.actorDoc.system.props.current_hp });
+  const fstate = (f) => ({ hp: f.actorDoc.system.props.current_hp, max: f.actorDoc.system.props.max_hp });
+  const b1 = (w) => w.logs.filter((m) => String(m).includes("soul_fragment_destroyed")).length;
+
+  { // Army on: Hina (Max 300) torn 120, fragment 120/120 Called in round 2 -> remnant
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 300, 100); await w.addTorn(hina, 120);
+    const f = await w.addFragment(hina, 120, 120, 2);
+    f.turnsRemaining = 1; f.followUp = { round: 4, leaderId: "boss" };
+    await markCalledFlag(f);
+    setPhaseTagResolver(ARMY);
+    await devour(w, f);
+    ok("devour remnant: still on the field", onField(w, f) && w.scene.tokens.get(f.tokenDoc.id));
+    eq("devour remnant: fragment 1/1", fstate(f), { hp: 1, max: 1 });
+    eq("devour remnant: owner gets held-1 Max back, HP unmoved (max_only)", owned(hina), { max: 299, hp: 100 });
+    eq("devour remnant: ledger holds exactly 1", torn(hina).soulStolen, 1);
+    eq("devour remnant: turn, follow-up stamp kept", { t: f.turnsRemaining, fu: f.followUp }, { t: 1, fu: { round: 4, leaderId: "boss" } });
+    eq("devour remnant: mark + Called state kept, never paid / destroyed", { called: mark(f).soulCalledRound, spawn: mark(f).soulSpawnRound, ret: mark(f).soulReturned, done: mark(f).soulRefundDone, fired: mark(f).soulDestroyedFired, calledStatus: f.actorDoc.effects.some((e) => e.name === "Called") },
+      { called: 2, spawn: 1, ret: false, done: undefined, fired: undefined, calledStatus: true });
+    eq("devour remnant: no soul_fragment_destroyed", b1(w), 0);
+    // A second devour of the remnant changes nothing (held 1 -> give 0).
+    await devour(w, f);
+    eq("devour remnant again: no-op", { o: owned(hina), f: fstate(f), s: torn(hina).soulStolen }, { o: { max: 299, hp: 100 }, f: { hp: 1, max: 1 }, s: 1 });
+    // The round-end re-square leaves it alone (held 1 = Max 1).
+    setPhaseTagResolver(null);
+    // A later ordinary destroy (a party kill / full) refunds exactly 1.
+    await ev.actions.destroy(w.ctx, { tokens: [f.tokenDoc], options: { show: "none" } });
+    ok("later destroy: remnant gone", !onField(w, f));
+    eq("later destroy: refunds exactly 1 (Max 300, HP 101)", owned(hina), { max: 300, hp: 101 });
+    ok("later destroy: Soul-Torn cleared", torn(hina) === null);
+    eq("later destroy: soul_fragment_destroyed now fires", b1(w), 1);
+  }
+  { // eaten part stays eaten: stolen 150, eaten 30 -> held 120; remnant leaves stolen 31
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 300, 100); await w.addTorn(hina, 150, 30);
+    const f = await w.addFragment(hina, 120, 120, 2);
+    setPhaseTagResolver(ARMY);
+    await devour(w, f);
+    eq("devour remnant, eaten 30: ledger stolen 31 / eaten 30, Max 269", { s: torn(hina).soulStolen, e: torn(hina).soulEaten, max: owned(hina).max }, { s: 31, e: 30, max: 269 });
+  }
+  { // refund=full + remnant: the HP part too (general option)
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 300, 100); await w.addTorn(hina, 120);
+    const f = await w.addFragment(hina, 120, 120, 2);
+    setPhaseTagResolver(ARMY);
+    await devour(w, f, { show: "none", remnant: "armyOfTheDamned" });
+    eq("full + remnant: owner 299 / 219, fragment 1/1", { o: owned(hina), f: fstate(f) }, { o: { max: 299, hp: 219 }, f: { hp: 1, max: 1 } });
+  }
+  { // Army OFF: today's destroy
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 300, 100); await w.addTorn(hina, 120);
+    const f = await w.addFragment(hina, 120, 120, 2);
+    setPhaseTagResolver(() => null);
+    await devour(w, f);
+    ok("army off: destroyed", !onField(w, f));
+    eq("army off: max_only refund in full", owned(hina), { max: 300, hp: 100 });
+    eq("army off: soul_fragment_destroyed fires", b1(w), 1);
+  }
+  { // no option, Army on: today's destroy
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 300, 100); await w.addTorn(hina, 120);
+    const f = await w.addFragment(hina, 120, 120, 2);
+    setPhaseTagResolver(ARMY);
+    await devour(w, f, { refund: "max_only", show: "none" });
+    ok("no option: destroyed even in an Army phase", !onField(w, f) && owned(hina).max === 300);
+  }
+  { // option names a tag that is off (another tag on)
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 300, 100); await w.addTorn(hina, 120);
+    const f = await w.addFragment(hina, 120, 120, 2);
+    setPhaseTagResolver(ARMY);
+    await devour(w, f, { refund: "max_only", show: "none", remnant: "someOtherTag" });
+    ok("other tag: destroyed", !onField(w, f));
+  }
+  { // permanent (Nox Servant) fragment: destroyed, pays nothing (ruling 2026-12-05), respawns at the round end
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 120, 1); await w.addTorn(hina, 119);
+    const f = await w.addFragment(hina, 119, 119, 2, true);
+    setPhaseTagResolver(ARMY);
+    await devour(w, f);
+    ok("permanent: destroyed, not a remnant", !onField(w, f));
+    eq("permanent: no refund, Servant stays 1/1", owned(hina), { max: 1, hp: 1 });
+  }
+  { // Soul Strike is untouched in an Army phase: half thrown, rest stands, no ledger change
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 300, 100); await w.addTorn(hina, 200);
+    const f = await w.addFragment(hina, 200, 200, 2);
+    setPhaseTagResolver(ARMY);
+    const res = await ev.actions.strikeFragment(w.ctx, { options: { show: "none" }, effectCtx: { payload: {}, actionResult: { perTargetResults: [{ hit: true }] } } });
+    eq("strike in Army: 200 -> 100, Max 200, owner unchanged", { res, f: fstate(f), o: owned(hina), s: torn(hina).soulStolen }, { res: true, f: { hp: 100, max: 200 }, o: { max: 100, hp: 100 }, s: 200 });
+    // a Strike kill (F5 kill stamp) still destroys max_only in an Army phase
+    await f.actorDoc.effects.find((e) => e.flags?.[NS]?.soulFragmentMark).update({ [`flags.${NS}.soulStrikeKill`]: true, [`flags.${NS}.soulStrikeRound`]: 4 });
+    await ev.actions.strikeFragment(w.ctx, { options: { show: "none" }, effectCtx: { payload: {}, actionResult: { perTargetResults: [{ hit: true }] } } });
+    ok("strike kill in Army: destroyed, not a remnant", !onField(w, f) && owned(hina).max === 300);
+  }
+  { // a 0 HP target is not a remnant
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 300, 100); await w.addTorn(hina, 40);
+    const f = await w.addFragment(hina, 0, 40, 2);
+    setPhaseTagResolver(ARMY);
+    await devour(w, f);
+    ok("0 HP target: destroyed, not lifted to 1", !onField(w, f));
+  }
+  setPhaseTagResolver(null);
+}
+async function markCalledFlag(f) {
+  await f.actorDoc.createEmbeddedDocuments("ActiveEffect", [{ name: "Called", flags: { [NS]: { soulCalled: true } } }]);
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

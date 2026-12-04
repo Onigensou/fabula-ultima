@@ -1,4 +1,4 @@
-// Army of the Damned S2: armyGrantPlan + the armyOfTheDamned action + revoke on his fall.
+// Army of the Damned phase 3 step C: armyRaisePlan, armyFollowPlan, onRoundStart, revoke on his fall.
 //   node scripts/conflict-event/events/soul-tithe-army.test.mjs
 // Real DirectorCombat, stand-in fragment documents (no Foundry).
 globalThis.Hooks = { on() {}, once() {}, callAll() {}, off() {} };
@@ -9,7 +9,8 @@ globalThis.foundry = { utils: { randomID: () => "t-" + Math.random().toString(36
 globalThis.game = { user: { isGM: false }, combat: null, items: [], scenes: { contents: [], current: null },
   modules: { get: () => ({ api: {} }) }, settings: { get: () => null, set: () => {} } };
 
-const { armyGrantPlan, ARMY_PRIORITY, revokeArmyGrants } = await import("./soul-tithe.js");
+const { armyServantIds, raisedOwnerHp, armyRaisePlan, armyFollowPlan, revokeArmyGrants, setPhaseTagResolver } = await import("./soul-tithe.js");
+const S = await import("./soul-tithe.js");
 const { getConflictEvent } = await import("../conflict-event-registry.js");
 const { DirectorCombat, DirectorCombatant } = await import("../../battle-director/director-combat.js");
 
@@ -18,21 +19,38 @@ const ok = (n, c) => { if (c) pass++; else { fail++; console.error(`FAIL ${n}`);
 const eq = (n, a, b) => ok(`${n} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`, JSON.stringify(a) === JSON.stringify(b));
 const NS = "fabula-ultima-companion";
 
-// -- pure plan --
-ok("priority constant", ARMY_PRIORITY === 10);
+// -- pure plans --
+eq("raise: fine owner", armyRaisePlan([{ id: "a", hp: 30, max: 50, hasFragment: false }]), ["a"]);
+eq("raise: KO'd skipped", armyRaisePlan([{ id: "a", hp: 0, max: 50, hasFragment: false }]), []);
+eq("raise: at the Max HP floor skipped", armyRaisePlan([{ id: "a", hp: 1, max: 1, hasFragment: false }]), []);
+eq("raise: max 2 still raised", armyRaisePlan([{ id: "a", hp: 2, max: 2, hasFragment: false }]), ["a"]);
+eq("raise: already has a fragment skipped", armyRaisePlan([{ id: "a", hp: 30, max: 50, hasFragment: true }]), []);
+eq("raise: mixed, order kept", armyRaisePlan([
+  { id: "a", hp: 30, max: 50, hasFragment: false }, { id: "b", hp: 0, max: 50, hasFragment: false },
+  { id: "c", hp: 9, max: 1, hasFragment: false }, { id: "d", hp: 9, max: 9, hasFragment: true }, { id: "e", hp: 5, max: 20, hasFragment: false },
+]), ["a", "e"]);
+eq("raise: empty", armyRaisePlan([]), []);
+// Ruling 2026-12-04: EVERY Servant takes the Servant step at an Army round start (servantStep decides).
+eq("servant ids: every Servant, fragment or not, KO'd included (the step waits)", armyServantIds([
+  { id: "a", hp: 30, max: 50, hasFragment: false, isServant: true },
+  { id: "b", hp: 30, max: 50, hasFragment: false },
+  { id: "c", hp: 0, max: 50, hasFragment: false, isServant: true },
+  { id: "d", hp: 30, max: 50, hasFragment: true, isServant: true },
+]), ["a", "c", "d"]);
+eq("servant ids: empty / no id", [armyServantIds([]), armyServantIds([{ isServant: true }])], [[], []]);
+eq("clamp: full HP owner 60/60 -> 59", raisedOwnerHp({ ownerHp: 60, ownerMax: 60, wound: 1 }), 59);
+eq("clamp: owner below new Max untouched", raisedOwnerHp({ ownerHp: 30, ownerMax: 60, wound: 1 }), 30);
+eq("clamp: never negative", raisedOwnerHp({ ownerHp: 5, ownerMax: 1, wound: 3 }), 0);
 const L = [
-  { id: "a", hp: 10, turnsRemaining: 0, grantedRound: null },
-  { id: "b", hp: 0, turnsRemaining: 0, grantedRound: null },     // dead
-  { id: "c", hp: 5, turnsRemaining: 1, grantedRound: null },        // already holds a turn
-  { id: "d", hp: 5, turnsRemaining: 0, grantedRound: 3 },        // granted this round
-  { id: "e", hp: 7, turnsRemaining: 0, grantedRound: 2 },        // older stamp
+  { id: "a", hp: 10, followRound: null },
+  { id: "b", hp: 0, followRound: null },   // dead
+  { id: "d", hp: 5, followRound: 3 },      // stamped this round
+  { id: "e", hp: 7, followRound: 2 },      // older stamp
 ];
-eq("plan: HP>0, no turn, not granted this round", armyGrantPlan(L, 3).grant, ["a", "e"]);
-eq("plan: empty roster", armyGrantPlan([], 3).grant, []);
-eq("plan: re-run after grant = empty", armyGrantPlan(L.map((f) => (["a", "e"].includes(f.id) ? { ...f, turnsRemaining: 1, grantedRound: 3 } : f)), 3).grant, []);
-eq("plan: spent this round (grantedRound==round) = empty", armyGrantPlan([{ id: "a", hp: 9, turnsRemaining: 0, grantedRound: 3 }], 3).grant, []);
-eq("plan: Free Round 0, never stamped (null) = grants", armyGrantPlan([{ id: "a", hp: 9, turnsRemaining: 0, grantedRound: null }], 0).grant, ["a"]);
-eq("plan: round 0 already stamped 0 = empty", armyGrantPlan([{ id: "a", hp: 9, turnsRemaining: 0, grantedRound: 0 }], 0).grant, []);
+eq("follow: HP>0, not stamped this round", armyFollowPlan(L, 3), ["a", "e"]);
+eq("follow: idempotent after stamping", armyFollowPlan(L.map((f) => (["a", "e"].includes(f.id) ? { ...f, followRound: 3 } : f)), 3), []);
+eq("follow: Free Round 0 unstamped grants, stamped 0 does not", [armyFollowPlan([{ id: "a", hp: 9, followRound: null }], 0), armyFollowPlan([{ id: "a", hp: 9, followRound: 0 }], 0)], [["a"], []]);
+eq("follow: empty", armyFollowPlan([], 3), []);
 
 // -- world --
 let n = 0;
@@ -74,65 +92,152 @@ function makeWorld(round = 2) {
   return { ctx, dc, scene, boss, other, frag, logs };
 }
 const ev = getConflictEvent("soul-tithe");
-ok("registry: armyOfTheDamned is a function", typeof ev?.actions?.armyOfTheDamned === "function");
-const effectCtxOf = (w) => ({ reactorToken: { id: w.boss.tokenDoc.id } });
+ok("registry: onRoundStart is a function", typeof ev?.onRoundStart === "function");
+ok("registry: armyOfTheDamned action is gone", ev?.actions?.armyOfTheDamned === undefined);
+ok("old exports are gone", S.armyGrantPlan === undefined && S.ARMY_PRIORITY === undefined);
 
-{ // grant: standing + permanent, not dead
+const holderOf = (w, extra = {}) => ({ c: w.boss, cycle: 2, phaseRound: 99, showItem: null, ...extra });
+const holderTag = (w, extra) => (_d, tag) => (tag === "armyOfTheDamned" ? holderOf(w, extra) : null);
+
+{ // no tag -> nothing happens
   const w = makeWorld(2);
-  const f1 = w.frag("F1", 10), f2 = w.frag("F2", 12, { permanent: true }), f3 = w.frag("F3", 5), dead = w.frag("D", 0);
-  const r = await ev.actions.armyOfTheDamned(w.ctx, { effectCtx: effectCtxOf(w) });
-  ok("grant: returns true", r === true);
-  ok("grant: normal and permanent got 1 turn", f1.turnsRemaining === 1 && f2.turnsRemaining === 1 && f3.turnsRemaining === 1);
-  ok("grant: priority stamped", f1.turnPriority?.round === 2 && f1.turnPriority?.value === ARMY_PRIORITY);
-  ok("grant: dead fragment gets none", !w.dc.combatants.includes(dead) || dead.turnsRemaining === 0);
-  const elig = w.dc.eligibleOnSide("enemy");
-  ok("grant: only fragments eligible (side-wide priority over Nidhogg + Minion)", elig.length >= 3 && elig.every((c) => c.turnPriority?.value === ARMY_PRIORITY));
-  const again = await ev.actions.armyOfTheDamned(w.ctx, { effectCtx: effectCtxOf(w) });
-  ok("re-run: false, nothing granted twice", again === false && f1.turnsRemaining === 1);
-  f1.turnsRemaining = 0;
-  ok("spent this round: no re-grant", (await ev.actions.armyOfTheDamned(w.ctx, { effectCtx: effectCtxOf(w) })) === false && f1.turnsRemaining === 0);
-  const late = w.frag("Late", 9);
-  ok("late-torn fragment (after Army) has no turn", late.turnsRemaining === 0 && !w.dc.eligibleOnSide("enemy").includes(late));
-  f2.turnsRemaining = 1; f3.turnsRemaining = 1;
-  f2.turnPriority = { round: 2, value: ARMY_PRIORITY }; f3.turnPriority = { round: 2, value: ARMY_PRIORITY };
-  const k = revokeArmyGrants(w.ctx);
-  ok("revoke: both unplayed grants taken back", k === 2 && f2.turnsRemaining === 0 && f3.turnsRemaining === 0 && f2.turnPriority === null);
-  ok("revoke again: nothing left", revokeArmyGrants(w.ctx) === 0);
+  const f = w.frag("F1", 10);
+  setPhaseTagResolver(() => null);
+  await ev.onRoundStart(w.ctx);
+  ok("no phase tag: no follow-up granted", !f.followUp && f.turnsRemaining === 0);
 }
-{ // revoke via the real destroyAllFragments (permanent survives, turn gone)
+{ // free round / ended / no combat
+  const w = makeWorld(2); const f = w.frag("F1", 10);
+  setPhaseTagResolver(holderTag(w));
+  w.dc.freeRound = true; await ev.onRoundStart(w.ctx);
+  ok("free round: skipped", !f.followUp);
+  w.dc.freeRound = false; w.dc.ended = true; await ev.onRoundStart(w.ctx);
+  ok("ended: skipped", !f.followUp);
+  let threw = false; try { await ev.onRoundStart({ ...w.ctx, dCombat: null }); } catch { threw = true; }
+  ok("no combat: skipped, no throw", !threw);
+}
+{ // grant: standing + permanent, not dead; idempotent
+  const w = makeWorld(2);
+  const f1 = w.frag("F1", 10), f2 = w.frag("F2", 12, { permanent: true }), dead = w.frag("D", 0);
+  setPhaseTagResolver(holderTag(w));
+  await ev.onRoundStart(w.ctx);
+  ok("grant: normal and permanent got 1 turn", f1.turnsRemaining === 1 && f2.turnsRemaining === 1);
+  ok("grant: stamped with round + leader", f1.followUp?.round === 2 && f1.followUp?.leaderId === w.boss.id);
+  ok("grant: dead fragment gets none", !dead.followUp && dead.turnsRemaining === 0);
+  f1.turnsRemaining = 0;   // it rode already
+  await ev.onRoundStart(w.ctx);
+  ok("re-run: no second turn (stamp)", f1.turnsRemaining === 0 && f2.turnsRemaining === 1);
+}
+{ // revoke
+  const w = makeWorld(2);
+  const f1 = w.frag("F1", 10), f2 = w.frag("F2", 12, { permanent: true });
+  setPhaseTagResolver(holderTag(w));
+  await ev.onRoundStart(w.ctx);
+  const k = revokeArmyGrants(w.ctx);
+  ok("revoke: both taken back", k === 2 && f1.turnsRemaining === 0 && f2.turnsRemaining === 0 && f1.followUp === null && f2.followUp === null);
+  ok("revoke again: nothing", revokeArmyGrants(w.ctx) === 0);
+}
+{ // through destroyAllFragments: permanent survives with 0 turns, no stamp
   const w = makeWorld(2);
   const perm = w.frag("P", 10, { permanent: true });
-  await ev.actions.armyOfTheDamned(w.ctx, { effectCtx: effectCtxOf(w) });
-  ok("pre: permanent holds the Army turn", perm.turnsRemaining === 1);
+  setPhaseTagResolver(holderTag(w));
+  await ev.onRoundStart(w.ctx);
+  ok("pre: permanent holds the follow-up turn", perm.turnsRemaining === 1);
   await ev.actions.destroyAllFragments(w.ctx);
-  ok("destroyAllFragments: permanent kept, Army turn revoked", w.dc.combatants.includes(perm) && perm.turnsRemaining === 0 && !w.dc.eligibleOnSide("enemy").includes(perm));
+  ok("destroyAllFragments: permanent kept, 0 turns, no stamp", w.dc.combatants.includes(perm) && perm.turnsRemaining === 0 && perm.followUp === null);
 }
-{ // phaseTier passthrough
-  const w = makeWorld(2);
-  const f = w.frag("F", 10);
-  w.dc.speedTierOf = () => 1;
-  await ev.actions.armyOfTheDamned(w.ctx, { effectCtx: effectCtxOf(w) });
-  ok("phaseTier: fragment locked into Nidhogg's phase", f.phaseLock?.round === 2 && f.phaseLock?.tier === 1);
-  const w2 = makeWorld(2); const f2 = w2.frag("F", 10);
-  await ev.actions.armyOfTheDamned(w2.ctx, { effectCtx: {} });
-  ok("no caster resolved: granted, no phase lock", f2.turnsRemaining === 1 && !f2.phaseLock);
-  const w3 = makeWorld(2); const f3 = w3.frag("F", 10);
-  await ev.actions.armyOfTheDamned(w3.ctx, { effectCtx: { casterToken: { document: { id: w3.boss.tokenDoc.id } } } });
-  ok("casterToken fallback resolves", f3.turnsRemaining === 1);
+{ // stale stamp from another round is not revoked, and does not block this round
+  const w = makeWorld(3);
+  const f = w.frag("F", 10); f.followUp = { round: 2, leaderId: w.boss.id };
+  ok("stale stamp: revoke touches nothing", revokeArmyGrants(w.ctx) === 0);
+  setPhaseTagResolver(holderTag(w));
+  await ev.onRoundStart(w.ctx);
+  ok("stale stamp: new round still grants", f.followUp.round === 3 && f.turnsRemaining === 1);
 }
-{ // nothing to grant -> false
-  const w = makeWorld(2);
-  ok("no fragments: false", (await ev.actions.armyOfTheDamned(w.ctx, { effectCtx: effectCtxOf(w) })) === false);
-}
-{ // eaten fragment takes its granted turn with it
+{ // eaten fragment takes its turn with it
   const w = makeWorld(2);
   const a = w.frag("A", 30, { calledRound: 1 }), b = w.frag("B", 10, { calledRound: 1 });
-  await ev.actions.armyOfTheDamned(w.ctx, { effectCtx: effectCtxOf(w) });
+  setPhaseTagResolver(holderTag(w));
+  await ev.onRoundStart(w.ctx);
   const res = await ev.actions.consumeFragment(w.ctx, { tokens: [], row: { conflict_pick: "largest" }, effectCtx: { payload: {} } });
   ok("eaten: consumeFragment ran", res === true);
-  ok("eaten: gone from the roster, no turn left", !w.dc.combatants.includes(a) && !w.dc.eligibleOnSide("enemy").includes(a));
+  ok("eaten: gone from the roster", !w.dc.combatants.includes(a));
   ok("eaten: the other still holds its turn", w.dc.combatants.includes(b) && b.turnsRemaining === 1);
 }
+{ // remnant (Soul Devour row option, ruling 2026-12-04) on a real DirectorCombat: the follow-up turn survives
+  const w = makeWorld(2);
+  const f = w.frag("F", 30, { calledRound: 1 }), g = w.frag("G", 20, { calledRound: 1 });
+  setPhaseTagResolver(holderTag(w));
+  await ev.onRoundStart(w.ctx);
+  await ev.actions.destroy(w.ctx, { tokens: [f.tokenDoc], options: { refund: "max_only", show: "none", remnant: "armyOfTheDamned" } });
+  ok("remnant: still on the roster with its follow-up turn + stamp", w.dc.combatants.includes(f) && f.turnsRemaining === 1 && f.followUp?.round === 2 && f.followUp?.leaderId === w.boss.id);
+  ok("remnant: no destroyed trigger logged", !w.logs.some((m) => String(m).includes("soul_fragment_destroyed")));
+  setPhaseTagResolver(() => null);
+  await ev.actions.destroy(w.ctx, { tokens: [g.tokenDoc], options: { refund: "max_only", show: "none", remnant: "armyOfTheDamned" } });
+  ok("tag off: destroyed and off the roster", !w.dc.combatants.includes(g));
+}
+{ // Servant with a STANDING permanent fragment and Max above 1: the Army round start tears the rest into it (step "grow")
+  const w = makeWorld(2);
+  const pf = w.frag("HinaFrag", 30, { permanent: true });
+  pf.tokenDoc.flags[NS].soulFragmentOwner = "Actor.Hina";
+  S.setServantPredicate((a) => a?.name === "Hina");
+  setPhaseTagResolver(holderTag(w));
+  await ev.onRoundStart(w.ctx);
+  ok("army servant grow: Hina's Max 50 torn down to 1 into her permanent fragment (lock line, wound 49)", w.logs.some((m) => String(m).startsWith("Hina locked — lost 49 Max HP")));
+  ok("army servant grow: summary counts 1 Servant step, 0 raised", w.logs.some((m) => String(m).includes("0 raised, 1 Servant step(s)")));
+  S.setServantPredicate(null);
+}
+{ // ruling 2026-12-05: a destroyed permanent fragment must NOT come back at an Army round START (only a round end brings it back)
+  const w = makeWorld(3);
+  const hina = w.dc.combatants.find((c) => c.name === "Hina");
+  hina.actorDoc.system.props.max_hp = 1;
+  hina.actorDoc.effects.push({ id: "t1", name: "Soul-Torn", flags: { [NS]: { soulTorn: true, soulStolen: 119 } }, update: async () => {} });
+  S.setServantPredicate((a) => a?.name === "Hina");
+  setPhaseTagResolver(holderTag(w));
+  await ev.onRoundStart(w.ctx);
+  ok("army respawn guard: Servant 1/1 with the ledger holding 119 and no fragment: no spawn attempt at round start", !w.logs.some((m) => String(m).includes("gets no fragment")) && !w.logs.some((m) => String(m).startsWith("Hina locked")) && !w.logs.some((m) => String(m).includes("returns at full")));
+  S.setServantPredicate(null);
+}
+{ // the Army show: once per dragon phase, recorded BEFORE it starts
+  const w = makeWorld(2);
+  w.frag("F1", 10);
+  const bossA = w.boss.actorDoc;
+  bossA.update = async (u) => { for (const [k, v] of Object.entries(u)) { const ks = k.split("."); let o = bossA; for (const x of ks.slice(0, -1)) o = (o[x] ??= {}); o[ks[ks.length - 1]] = v; } };
+  const calls = [];
+  S.setArmyShowPlayer(async (_ctx, h) => { calls.push({ phaseRound: h.phaseRound, recordedFirst: bossA.flags?.[NS]?.[S.ARMY_SHOWN_FLAG] ?? null }); });
+  setPhaseTagResolver(holderTag(w, { phaseRound: 2, showItem: "itm" }));
+  await ev.onRoundStart(w.ctx);
+  eq("show: played on the phase's first round", calls.length, 1);
+  eq("show: the record was saved before the show started", calls[0]?.recordedFirst, S.armyShowKey(w.dc.id, 2));
+  await ev.onRoundStart(w.ctx);   // a round_start re-dispatched in the same round (F5 inside the window)
+  eq("show: a second dispatch in the same phaseRound does not play it again", calls.length, 1);
+  w.dc.round = 3;
+  await ev.onRoundStart(w.ctx);
+  eq("show: a later round of the same phase does not play it", calls.length, 1);
+  w.dc.round = 6;
+  setPhaseTagResolver(holderTag(w, { phaseRound: 6, showItem: "itm" }));
+  await ev.onRoundStart(w.ctx);
+  eq("show: a new dragon phase (new phaseRound) plays it again", calls.map((c) => c.phaseRound), [2, 6]);
+  const oldId = w.dc.id; w.dc.id = "another-battle";
+  await ev.onRoundStart(w.ctx);
+  eq("show: same phaseRound in ANOTHER battle (new combat id) plays", calls.length, 3);
+  w.dc.id = oldId;
+  setPhaseTagResolver(holderTag(w, { phaseRound: 6, showItem: null }));
+  w.dc.id = "third";
+  await ev.onRoundStart(w.ctx);
+  eq("show: no show item -> nothing", calls.length, 3);
+  S.setArmyShowPlayer(null);
+}
+// pure: armyShowDue / armyShowKey
+eq("showDue: first round, nothing recorded", S.armyShowDue({ round: 4, phaseRound: 4, showItem: "x", shown: null, combatId: "c" }), true);
+eq("showDue: recorded for this phase", S.armyShowDue({ round: 4, phaseRound: 4, showItem: "x", shown: "c:4", combatId: "c" }), false);
+eq("showDue: recorded for an EARLIER phase", S.armyShowDue({ round: 9, phaseRound: 9, showItem: "x", shown: "c:4", combatId: "c" }), true);
+eq("showDue: not the phase's first round", S.armyShowDue({ round: 5, phaseRound: 4, showItem: "x", shown: null, combatId: "c" }), false);
+eq("showDue: no show item", S.armyShowDue({ round: 4, phaseRound: 4, showItem: null, shown: null, combatId: "c" }), false);
+eq("showDue: no phaseRound", S.armyShowDue({ round: 0, phaseRound: null, showItem: "x", shown: null, combatId: "c" }), false);
+eq("showKey shape", S.armyShowKey("abc", 7), "abc:7");
+setPhaseTagResolver(null);
 
-console.log(`\n${pass} passed, ${fail} failed`);
+console.log(`
+${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
