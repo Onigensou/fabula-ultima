@@ -55,6 +55,7 @@ import { simInvoke } from "./sim/invoke-brain.js";
 import { hotUrl } from "./hot-reload.js";
 import { readConfirmLock, setInvokeApplying, INVOKE_LOCK_LABEL } from "./invoke/invoke-confirm-lock.js";
 import { isMassiveJoinRowKey } from "./massive-keyword.js";
+import { lineText as effectLineText, rowAffinity as effectRowAffinity } from "./effect-damage-preview-rules.js";
 
 // Resolve which active player client decides for the given actor doc. Returns
 // userId or null. Delegates to the shared Spectator helper so a spectator
@@ -987,6 +988,10 @@ export function ensureStyles() {
     }
     .fud-bf-card .fud-bf-target-row .t-result.chain-range small.im { color: #5a6a85; }
     @keyframes fud-chain-swing { from { opacity: 1; } to { opacity: 0.3; } }
+    /* Effect-damage Result (no-Check deal_damage rows): one or more lines per target, e.g. "−60 MP · 15 Dark". */
+    .fud-bf-card .fud-bf-target-row .t-result.fx-dmg .t-num { font-size: 18px; }
+    .fud-bf-card .fud-bf-target-row .t-result.fx-dmg .fx-mp { color: #1e6cff; }
+    .fud-bf-card .fud-bf-target-row .t-result.fx-dmg .fx-sep { opacity: 0.45; margin: 0 3px; }
     @media (prefers-reduced-motion: reduce) {
       .fud-bf-card .fud-bf-target-row .t-result.chain-range { animation: none; opacity: 0.75; }
     }
@@ -3215,6 +3220,49 @@ function affinityLineHTML(affinity, elemLabel) {
     return `<p><b>Affinity:</b> Neutral to ${escapeHtml(elemLabel)} (×1)</p>`;
   }
   return `<p><b>Affinity:</b> <span style="color:${meta.color}; font-weight:800;">${meta.word}</span> to ${escapeHtml(elemLabel)} (${meta.mult})</p>`;
+}
+
+// Result rows for an action with no Check that deals damage through effect rows (Rahu's Eclipse): each target with
+// what every row takes, ruled against THAT target (action-profile.js -> skill-effects.js previewEffectDamage, the
+// same ruling the hit applies). Shape per row: { tokenUuid, actorUuid, name, hp, maxHp, studied, lines[] }.
+function buildEffectDamageResultHTML(effectDamagePreview) {
+  const rows = (effectDamagePreview ?? []).filter((r) => r && Array.isArray(r.lines) && r.lines.length);
+  if (!rows.length) return "";
+  const html = rows.map((r, i) => {
+    const idAttrs = ` data-fud-target-token-uuid="${escapeHtml(String(r.tokenUuid ?? ""))}"`
+      + ` data-fud-target-actor-uuid="${escapeHtml(String(r.actorUuid ?? ""))}"`
+      + ` data-fud-target-slot-index="${i}"`;
+    if (r.studied === false) {
+      const tip = `<p>Study this target to identity tier (≥7) to reveal its HP, damage and affinity.</p>`;
+      return `<div class="fud-bf-target-row is-unstudied is-fx-dmg"${idAttrs} data-fud-equip-desc="${escapeHtml(tip)}" data-fud-equip-desc-name="${escapeHtml(r.name)}">
+        <span class="t-name">${escapeHtml(r.name)}</span>
+        <span class="t-def">HP ???</span>
+        <span class="t-result">???</span>
+      </div>`;
+    }
+    const aff = effectRowAffinity(r.lines);
+    const cls = aff === "AB" ? "absorb" : aff === "IM" ? "miss" : aff === "VU" ? "weak" : aff === "RS" ? "resist" : "hit";
+    const parts = r.lines.map((l) => {
+      const t = effectLineText(l);
+      const num = t.num != null ? `<span class="t-num">${escapeHtml(t.num)}</span>` : "";
+      const unit = t.unit ? ` <span class="t-unit">${escapeHtml(t.unit)}</span>` : "";
+      return `<span class="fx-line${l.resource === "mp" ? " fx-mp" : ""}">${num}${unit}</span>`;
+    }).join(`<span class="fx-sep">·</span>`);
+    const tag = buildAffinityTagHTML({ affinity: aff, hit: true, studied: r.studied });
+    const def = (r.hp != null && r.maxHp != null) ? `HP ${r.hp}/${r.maxHp}` : "";
+    const tipLines = r.lines.map((l) => {
+      const t = effectLineText(l);
+      return `<p>${escapeHtml([t.num, t.unit].filter(Boolean).join(" "))}</p>`;
+    });
+    if (r.mp != null && r.maxMp != null) tipLines.unshift(`<p><b>MP:</b> ${r.mp}/${r.maxMp}</p>`);
+    tipLines.push(`<p style="opacity:0.85;">No Check — every target takes this.</p>`);
+    return `<div class="fud-bf-target-row is-fx-dmg"${idAttrs} data-fud-equip-desc="${escapeHtml(tipLines.join(""))}" data-fud-equip-desc-name="${escapeHtml(r.name)}">
+        <span class="t-name">${escapeHtml(r.name)}${tag}</span>
+        <span class="t-def">${escapeHtml(def)}</span>
+        <span class="t-result fx-dmg ${cls}">${parts}</span>
+      </div>`;
+  }).join("");
+  return `<fieldset class="fud-bf-section"><legend>Result</legend><div class="fud-bf-target-list">${html}</div></fieldset>`;
 }
 
 function buildPerTargetHTML({ perTargetResults, legendSuffix = "", weapon = null, element = null, roll = null, isSpellish = false, hasDamage = true }) {
@@ -6057,7 +6105,7 @@ function buildSkillCard(payload) {
     attacker, skillName, skillImg, skillType, skillRange,
     damageType, hasDamage, hasHealing, rawCost, targets, roll, damage,
     perTargetResults, descriptionHtml, defenseTargetType, timedStrikes,
-    actionWeaponCategory,
+    actionWeaponCategory, effectDamagePreview,
   } = payload ?? {};
 
   // Visual identity (title icon, subtitle, "Spell" label) — driven by
@@ -6113,6 +6161,11 @@ function buildSkillCard(payload) {
         hasDamage,
       }))
     : "";
+  // No Check, damage dealt by effect rows (Rahu's Eclipse): each target with what it takes. Only when the normal
+  // per-target rows are absent, so a check-based card never shows two Result sections.
+  const effectDamageHTML = (!hasPerTargetRows && Array.isArray(effectDamagePreview) && effectDamagePreview.length)
+    ? tryBuild("skillEffectDamage", () => buildEffectDamageResultHTML(effectDamagePreview))
+    : "";
 
   // The accuracy panel's vs-DEF/vs-MDEF icon is meaningful for any Check
   // (offensive status spells route vs MDEF too). Hide it only when there's
@@ -6154,6 +6207,7 @@ function buildSkillCard(payload) {
       ${damageHTML}
       ${timedHTML}
       ${perTargetHTML}
+      ${effectDamageHTML}
       ${descHTML}
     `,
     // Same Confirm + Invoke Trait + Invoke Bond row as Attack. Invokes
@@ -6238,6 +6292,8 @@ export function composeActionCardObject({ kind, payload }) {
 // in lockstep: a builder that starts reading a new `ar.*` field must add it here.
 const ACTION_CARD_RENDER_KEYS = [
   "attacker", "weapon", "targets", "roll", "damage", "perTargetResults",
+  // No-Check effect-damage Result (effect-damage-preview-rules.js): plain rows + lines.
+  "effectDamagePreview",
   "attackMode", "passIndex", "totalPasses",
   // Chain N (chain-plan.js): { count, mode, strikeTargets? } — the header badge.
   "chain",

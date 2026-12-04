@@ -313,7 +313,8 @@ async function runTail({ chains, rowMs = 0, order = ["T1", "T2", "T3"], offsets 
     && ADT.indexOf("flushPendingFollowUpsFor(") < ADT.indexOf('let curHp = readPropNum(target, ["current_hp", "hp"]);'));
   const DD = SE_SRC.slice(SE_SRC.indexOf("const _casterShield = Number("));
   ok("3 deal_damage flushes before amount / HP-before", DD.indexOf("flushPendingFollowUpsFor(") > 0
-    && DD.indexOf("flushPendingFollowUpsFor(") < DD.indexOf("evaluateFormula(amountFormula, resolver, 0)")
+    // The amount is ruled in ruleDealDamageForVictim (shared with the card preview); the flush must precede that call.
+    && DD.indexOf("flushPendingFollowUpsFor(") < DD.indexOf("await ruleDealDamageForVictim(row, d, ctx,")
     && DD.indexOf("flushPendingFollowUpsFor(") < DD.indexOf('const hpBefore = readPropNum(actor, ["current_hp", "hp"]);'));
   const RH = SE_SRC.slice(SE_SRC.indexOf("async function applyReversedHealDamage("));
   ok("3 reversed heal flushes before HP-before", RH.indexOf("flushPendingFollowUpsFor(") > 0

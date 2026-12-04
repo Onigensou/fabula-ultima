@@ -32,7 +32,7 @@ import { applyGmDamageInput, gmDamageInput, applyGmPrimaryOverrides } from "./gm
 import { volleyShotContext, volleyPrimary, volleyShareOps, volleyFinalShare } from "./chain-strikes.js";
 import { previewEffectRow, resolveDamageElementOverride,
   computeSenderDamageBonuses, applyDamageOp, describeGrant,
-  getConditionAffinityFor } from "./skill-effects.js";
+  getConditionAffinityFor, previewEffectDamage } from "./skill-effects.js";
 import { MASSIVE_KEYWORD, massiveShare, massiveDefenseBonus } from "./massive-keyword.js";
 import { carrierDamageMults } from "./carrier-attack.js";
 import { arcaneMarkApplies } from "./symbols.js";
@@ -1413,6 +1413,32 @@ export async function computeActionProfile(input) {
     : null;
   const { selfEffects, targetedEffects } = gatherEffectPreviews({ view, resolver, targetResolver, chainVars, casterActor: liveAttacker });
 
+  // Effect-damage Result (user 2026-12-05): an action with NO Check whose damage comes from deal_damage rows aimed at
+  // its targets (Rahu's Eclipse) gets a per-target forecast — each row read against that target, through the same
+  // ruling the hit commits (skill-effects previewEffectDamage). Display only: never sets hasDamage, never adds
+  // perTargetResults, so RESOLVE is untouched. Skipped for menu skills (their pick is scoped/lifted above) and for
+  // anything with a Check or a primary damage (those already show a Result).
+  let effectDamage = null;
+  if (kind !== "Attack" && !check.required && primary.mode !== "damage" && !(Array.isArray(_menuPicks) && _menuPicks.length)
+      && Array.isArray(targets) && targets.length) {
+    const startRef = String(view?.fire_points?.on_activate_effect_ref ?? skill?.system?.props?.on_activate_effect_ref ?? "").trim();
+    if (startRef && view?.effect_table) {
+      try {
+        effectDamage = await previewEffectDamage({
+          effectTable: view.effect_table, startRef, targets, casterActor: liveAttacker, skill,
+          round: ctx?.round ?? 0, chainVars, countsAsItem: !!ar?.countsAsItem,
+        });
+        // A player caster sees an un-Studied enemy's numbers as "???" (they would give its affinities away).
+        if (effectDamage) {
+          for (const row of effectDamage) {
+            const t = targets.find((x) => x?.tokenUuid && x.tokenUuid === row.tokenUuid) ?? targets.find((x) => x?.actorUuid === row.actorUuid);
+            row.studied = t ? studiedGate(t) !== false : true;
+          }
+        }
+      } catch (e) { warn("computeActionProfile: effect-damage preview threw", e); effectDamage = null; }
+    }
+  }
+
   // Per-target status fan-out (additive): surface each targeted status AE on the
   // roster rows it applies to, tagged with a per-target `immune` flag — the status
   // analogue of damage affinity. `appliedEffects` is kept (the card still reads it);
@@ -1455,6 +1481,7 @@ export async function computeActionProfile(input) {
     perTarget,
     selfEffects,
     appliedEffects: targetedEffects,   // non-primary, non-self effect rows
+    effectDamage,                      // no-Check effect-damage forecast per target (or null)
     decisions: [],
     reactions: { pending: false, candidates: [] },
     gate: { canRoll: true, canConfirm: true, reason: null },
@@ -1696,6 +1723,8 @@ export function projectProfileToActionResult(profile, baseAr = {}, targets = nul
     // timed_strikes preview (Renzokuken): per-strike TRIGGER / otherwise values
     // and the fumble→perfect total, for the skill card's damage panel.
     timedStrikes: (profile.appliedEffects ?? []).find((e) => e?.type === "timed_strikes") ?? null,
+    // No-Check effect-damage forecast (Rahu's Eclipse) — the skill card's Result section.
+    effectDamagePreview: profile.effectDamage ?? null,
   };
 }
 
