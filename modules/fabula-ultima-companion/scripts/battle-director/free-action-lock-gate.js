@@ -133,6 +133,17 @@ export async function notifyGrantRefused(performerActor, message, { sim = false 
 }
 
 /**
+ * Was this free-action PRESET fully chosen by the engine? A preset names the exact action; when its
+ * targets are locked too (a free_action row with a target_ref, e.g. the Fairy's Fey Light on the
+ * lowest-HP ally) nobody is left to choose anything, so for an automated summon DECLARE counts it as
+ * auto-declared and CONFIRM arms the summon veto window, the same as an autopilot-chosen action.
+ * A preset without locked targets still needs a pick at TARGET: not machine-chosen.
+ */
+export function presetIsMachineChosen(preset) {
+  return !!(preset?.command && Array.isArray(preset.targetUuids) && preset.targetUuids.length > 0);
+}
+
+/**
  * B1 policy: should a no_eligible inside a free-action frame FORFEIT the free action?
  * Yes when there is no real choice left: a preset grant, a target-locked grant, or an AI performer
  * (autopilot / sim: its re-pick repeats the same lock, so the forfeit is what bounds the loop).

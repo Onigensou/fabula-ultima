@@ -92,7 +92,7 @@ import { pushFrame, popFrame, peekTop, topIsFreeAction, topIsSrwDetour, topIsRes
 import { isGrappled, breakFree } from "./grappled.js";
 import { recoveryStatusesOn, runRecoveryChecks } from "./status-recovery.js";
 import { escapeDlFacing, actionMpSurchargeFor } from "./snapshot.js";
-import { targetsFilteredToNothing, shouldForfeitFreeAction } from "./free-action-lock-gate.js";
+import { targetsFilteredToNothing, shouldForfeitFreeAction, presetIsMachineChosen } from "./free-action-lock-gate.js";
 // Boss "Super Armor" — Domination State / Ultima actions (Domination /
 // Escape / Recovery). See [[domination.js]].
 import {
@@ -3524,6 +3524,14 @@ const Declare = {
         log(`DECLARE: free_action preset "${presetGrant.sourceLabel}" → ${presetGrant.preset.command} BLOCKED by ${presetBlock.reason}; falling through to compose`);
       } else {
         log(`DECLARE: free_action preset "${presetGrant.sourceLabel}" → ${presetGrant.preset.command} (skip compose)`);
+        // An automated summon's preset with engine-locked targets (Fey Light on the lowest-HP ally)
+        // was chosen by the machine end to end: stamp it like an autopilot pick so CONFIRM arms the
+        // summon veto window instead of parking the card on a human.
+        try {
+          if (presetIsMachineChosen(presetGrant.preset) && isAutomatedSummonTurn(director, snap)) {
+            director.ctx.autoDeclaredTurnKey = summonTurnKey(director, snap);
+          }
+        } catch (e) { warn("DECLARE: preset auto-declare stamp threw (card stays manual)", e); }
         applyComposedBundleAndAdvance(director, presetGrant.preset);
         return;
       }
