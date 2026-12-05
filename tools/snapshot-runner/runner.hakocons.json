@@ -1,0 +1,11 @@
+{
+  "_comment": "Hako consumable rolls (12-05): Hako + the party, all items. node bin/build-snapshot.mjs --profile hakocons --snapshot snap-hako-cons",
+  "scenes": ["Training Ground"],
+  "viewScene": "Training Ground",
+  "actors": {
+    "types": ["_template"],
+    "flags": ["isField"],
+    "folders": [],
+    "names": ["Test Caster", "Hina", "Keren", "Blanche", "Zarg", "Hako"]
+  }
+}
