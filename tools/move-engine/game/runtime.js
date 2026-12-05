@@ -311,8 +311,8 @@ function flashActor(a, color = "#fff", ms = 260) { const m = a.media; if (PHASE 
 async function hurt(a, color) { flashActor(a, color).catch(() => {}); const d = -face(a); await tween(300, EASE.lin, (t) => setPos(a, d * Math.sin(t * Math.PI * 4) * 7 * (1 - t), a.dy)); setPos(a, 0, a.dy); }
 function buffBeat(a) { clip("051_powerup_1", feet(a), { scale: tokenScaleAt(OY(a)) }); sfx("powerup", .35 / .75); }
 // afterimage (replaces shared/common.js's DOM version in game/overrides.js): the actor's pose is read when it shows
-function meAfterimage(a, { opacity = .5, ms = 380, hue = null } = {}) { if (PHASE !== "dry") return;
-  const f = hue == null ? "brightness(1.6) saturate(.4)" : `sepia(1) saturate(5) hue-rotate(${hue - 38}deg) brightness(1.35)`;
+function meAfterimage(a, { opacity = .5, ms = 380, hue = null, filter = null } = {}) { if (PHASE !== "dry") return;
+  const f = filter ? filter : hue == null ? "brightness(1.6) saturate(.4)" : `sepia(1) saturate(5) hue-rotate(${hue - 38}deg) brightness(1.35)`;
   ME_AFTER.push({ t0: VT, ms, op: opacity, filter: f, a: meRaw(a), snap: null }); }
 
 // ───────── chroma (replaces shared/fx-melee.js's DOM version): the same SVG filter on the board view + the timeline overlay

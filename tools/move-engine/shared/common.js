@@ -14,8 +14,8 @@ function moveActor(a, x, y, ms, ease = EASE.sine, { hop = 0, trail = 0, hue = nu
 }
 const goHome = (a, ms = 420, o = {}) => moveActor(a, a.x, a.y, ms, EASE.quad, o);
 function teleport(a, x, y) { a.s = tokenScaleAt(y); a.el.style.zIndex = Math.round(y); setPos(a, x - a.x, y - a.y); }
-function afterimage(a, { opacity = .5, ms = 380, hue = null } = {}) {
-  if (FAST) return; const f = hue == null ? "brightness(1.6) saturate(.4)" : `sepia(1) saturate(5) hue-rotate(${hue - 38}deg) brightness(1.35)`;
+function afterimage(a, { opacity = .5, ms = 380, hue = null, filter = null } = {}) {
+  if (FAST) return; const f = filter ? filter : hue == null ? "brightness(1.6) saturate(.4)" : `sepia(1) saturate(5) hue-rotate(${hue - 38}deg) brightness(1.35)`;
   const g = sprite(a.media.getAttribute("src"), $("factors"), { x: OX(a), y: OY(a) - (a.lift || 0), h: hgt(a), opacity, z: Math.round(OY(a)) - 1, flip: a.flip, filter: f });
   g.set({ rot: a.rot }); g.fade(0, ms).then(() => g.remove()).catch(() => g.remove());
 }
