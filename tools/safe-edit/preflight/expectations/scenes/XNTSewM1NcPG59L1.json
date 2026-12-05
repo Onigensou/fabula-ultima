@@ -157,7 +157,9 @@
         },
         "fabula-ultima-companion": {
           "draftEntrances": "claude-2026-11-16-entrances",
-          "draftName": "Rakshasa"
+          "draftName": "Rakshasa",
+          "facingDir": "left",
+          "facing": "right"
         },
         "oni-event-system": {
           "isEventTile": true,
@@ -1523,18 +1525,20 @@
         "scaleX": 3.1,
         "scaleY": 3.1,
         "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Rakshasa_Battle_Idle.webm",
-        "tint": "#07060c"
+        "tint": "#ffffff"
       },
       "width": 1,
       "actorId": "Rk5haXsaDemonAAA",
       "hidden": true,
       "_id": "qNxU3dILVw7pqivZ",
-      "x": 968,
-      "y": 387,
+      "x": 975,
+      "y": 161,
       "elevation": 0,
       "sort": 0,
       "locked": false,
-      "_regions": []
+      "_regions": [
+        "gC67czqTtOCfCNmN"
+      ]
     }
   ],
   "notes": [],
@@ -1581,8 +1585,7 @@
       "battle-transitions": {
         "version": "1.1.6",
         "autoTrigger": false,
-        "sequence": [],
-        "isTriggered": false
+        "sequence": []
       },
       "LockView": {
         "editViewbox": false,
@@ -1623,7 +1626,7 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "Feeding Pit",
-            "sceneVisited": false,
+            "sceneVisited": true,
             "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
@@ -1768,7 +1771,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359059497,
-      "modifiedTime": 1795136089244,
+      "modifiedTime": 1795885832223,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "regions": [

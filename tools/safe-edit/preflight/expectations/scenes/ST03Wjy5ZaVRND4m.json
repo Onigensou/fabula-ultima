@@ -47,8 +47,7 @@
       "battle-transitions": {
         "version": "1.1.6",
         "autoTrigger": false,
-        "sequence": [],
-        "isTriggered": false
+        "sequence": []
       },
       "LockView": {
         "editViewbox": false,
@@ -89,7 +88,7 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "Valley of the Dragon - Pit Road",
-            "sceneVisited": false,
+            "sceneVisited": true,
             "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
@@ -261,7 +260,8 @@
             "uIfufi9iQR9uBhOR": {
               "initialType": "story",
               "currentType": "story",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Story_Tile.png"
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Story_Tile.png",
+              "expired": true
             },
             "5IOU97bcfKE7AlXj": {
               "initialType": "blank",
@@ -285,17 +285,17 @@
             },
             "VUNnuQOPoPL80IZN": {
               "initialType": "skill_check",
-              "currentType": "skill_check",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/SkillCheck_Tile.png"
             },
             "1Vl9PPcTN4H3Tm4g": {
               "initialType": "consumable",
-              "currentType": "consumable",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Consumeable_Tile.png"
             },
             "gYbmlwUuezKN33Aq": {
               "initialType": "gold",
-              "currentType": "gold",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Gold_Tile.png"
             },
             "WQF7Fv7YTmd9DRFz": {
@@ -318,6 +318,24 @@
               "currentType": "healing",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Healing_Tile.png"
             }
+          },
+          "visitedTiles": {
+            "XR5OY2A6KKoSGZqe": true,
+            "5IOU97bcfKE7AlXj": true,
+            "WFYqOeKhJbd4fAwE": true,
+            "v5qUr1Usbvfqa8VX": true,
+            "qLVxhYKqaP28gPsN": true,
+            "VUNnuQOPoPL80IZN": true,
+            "weJLKPvhjyoBWNhS": true,
+            "1Vl9PPcTN4H3Tm4g": true,
+            "gYbmlwUuezKN33Aq": true,
+            "WQF7Fv7YTmd9DRFz": true,
+            "w6JVBLK5S3lcLyWE": true,
+            "rxK4L9bv02HI1L2E": true,
+            "uIfufi9iQR9uBhOR": true
+          },
+          "fogRevealed": {
+            "gYbmlwUuezKN33Aq": true
           }
         }
       },
@@ -424,7 +442,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359055288,
-      "modifiedTime": 1795270751951,
+      "modifiedTime": 1796004530923,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

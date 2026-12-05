@@ -1,129 +1,8 @@
 {
   "sceneId": "V1pUCPofEqLN4sze",
   "name": "Valley_Map013",
-  "tokens": [
-    {
-      "name": "Hina",
-      "actorId": "t6E3CQ0pGxwLgXrn",
-      "actorLink": true
-    }
-  ],
-  "tokensFull": [
-    {
-      "name": "Hina",
-      "displayName": 0,
-      "actorLink": true,
-      "appendNumber": false,
-      "prependAdjective": false,
-      "width": 1,
-      "height": 1,
-      "texture": {
-        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Hina/Hina_Standard.png",
-        "anchorX": 0.5,
-        "anchorY": 0.5,
-        "offsetX": 0,
-        "offsetY": 0,
-        "fit": "contain",
-        "scaleX": 1.14,
-        "scaleY": 1.14,
-        "rotation": 0,
-        "tint": "#ffffff",
-        "alphaThreshold": 0.75
-      },
-      "hexagonalShape": 0,
-      "lockRotation": false,
-      "rotation": 0,
-      "alpha": 1,
-      "disposition": 1,
-      "displayBars": 50,
-      "bar1": {
-        "attribute": null
-      },
-      "bar2": {
-        "attribute": null
-      },
-      "light": {
-        "negative": false,
-        "priority": 0,
-        "alpha": 0.15,
-        "angle": 360,
-        "bright": 0,
-        "color": "#eea149",
-        "coloration": 1,
-        "dim": 0,
-        "attenuation": 0.5,
-        "luminosity": 0.5,
-        "saturation": 0,
-        "contrast": 0,
-        "shadows": 0,
-        "animation": {
-          "type": "flame",
-          "speed": 2,
-          "intensity": 4,
-          "reverse": false
-        },
-        "darkness": {
-          "min": 0,
-          "max": 1
-        }
-      },
-      "sight": {
-        "enabled": false,
-        "range": 5,
-        "angle": 360,
-        "visionMode": "basic",
-        "color": null,
-        "attenuation": 0.1,
-        "brightness": 0,
-        "saturation": 0,
-        "contrast": 0
-      },
-      "detectionModes": [],
-      "occludable": {
-        "radius": 0
-      },
-      "ring": {
-        "enabled": false,
-        "colors": {
-          "ring": null,
-          "background": null
-        },
-        "effects": 0,
-        "subject": {
-          "scale": 1,
-          "texture": null
-        }
-      },
-      "flags": {
-        "barbrawl": {
-          "resourceBars": {}
-        },
-        "wall-height": {
-          "tokenHeight": 0
-        },
-        "token-z": {
-          "zIndex": 0
-        },
-        "token-variants": {
-          "randomImgDefault": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/Image/Overworld%20Tokens/Hina%20Party/Hina_Standard.png",
-          "disableHUDButton": false
-        },
-        "hex-size-support": {
-          "hideBorder": true,
-          "hideFill": true
-        }
-      },
-      "actorId": "t6E3CQ0pGxwLgXrn",
-      "x": 1353,
-      "y": 802,
-      "_id": "JNSBaPHRftupGKPg",
-      "elevation": 0,
-      "sort": 0,
-      "locked": false,
-      "hidden": false,
-      "_regions": []
-    }
-  ],
+  "tokens": [],
+  "tokensFull": [],
   "notes": [],
   "tileCount": 17,
   "full": {
@@ -412,6 +291,10 @@
             "drawings": 16,
             "kept": []
           },
+          "fogRevealed": {
+            "8zKyz9kttKSspwfx": true,
+            "QU8DrKj5ShHnJxpf": true
+          },
           "tileStates": {
             "979tUDwZ3grTqyer": {
               "initialType": "door",
@@ -476,7 +359,7 @@
             },
             "cmdK9p7vAFKCKqUb": {
               "initialType": "gathering",
-              "currentType": "gathering",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Gathering_Tile.png"
             },
             "6me9hbQJY8MEMAaH": {
@@ -514,11 +397,8 @@
             "cmdK9p7vAFKCKqUb": true,
             "6me9hbQJY8MEMAaH": true,
             "E2sFI9K2SVbNalbQ": true,
-            "NFEVgXQzp0WDwHEO": true
-          },
-          "fogRevealed": {
-            "8zKyz9kttKSspwfx": true,
-            "QU8DrKj5ShHnJxpf": true
+            "NFEVgXQzp0WDwHEO": true,
+            "CrbN2avEjKjqRY5I": true
           }
         }
       },
@@ -625,7 +505,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359033081,
-      "modifiedTime": 1795284233634,
+      "modifiedTime": 1795886760492,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

@@ -47,8 +47,7 @@
       "battle-transitions": {
         "version": "1.1.6",
         "autoTrigger": false,
-        "sequence": [],
-        "isTriggered": false
+        "sequence": []
       },
       "LockView": {
         "editViewbox": false,
@@ -89,7 +88,7 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "Valley of the Dragon - East Ridge",
-            "sceneVisited": false,
+            "sceneVisited": true,
             "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
@@ -270,14 +269,30 @@
             },
             "aubxXFjN09HYlXds": {
               "initialType": "weapon",
-              "currentType": "weapon",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Weapon_Tile.png"
             },
             "CgOqzR5tsEjaQaMB": {
               "initialType": "gold",
-              "currentType": "gold",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Gold_Tile.png"
             }
+          },
+          "visitedTiles": {
+            "Kvz5xNhsMGK91fsT": true,
+            "eYPs1HgTyGnNrl7E": true,
+            "f5Pk7t32w1uQZR0S": true,
+            "8cbc3EAtFSuQ3J2u": true,
+            "u10jhluMwPgbjByj": true,
+            "YTmtNiKPSyymQSFI": true,
+            "CgOqzR5tsEjaQaMB": true,
+            "aubxXFjN09HYlXds": true,
+            "VykYosq586tG1SsE": true,
+            "p3o9xmNTrHmuitlZ": true,
+            "tZ4lkCEfxiA8oznn": true
+          },
+          "fogRevealed": {
+            "aubxXFjN09HYlXds": true
           }
         }
       },
@@ -315,6 +330,18 @@
               "spark_duration": 1310,
               "brightness": 1.3
             }
+          }
+        }
+      },
+      "world": {
+        "battleInit": {
+          "promptMarker": {
+            "status": "cancelled",
+            "at": "2026-11-28T15:32:21.813Z",
+            "runId": "bi_prompt_1795879939827_pe2vy0",
+            "sceneId": "g8segD1wSQEHY4Jp",
+            "sceneName": "Valley_Map018",
+            "via": "close-x"
           }
         }
       }
@@ -384,7 +411,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359051802,
-      "modifiedTime": 1795270751933,
+      "modifiedTime": 1795879978891,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

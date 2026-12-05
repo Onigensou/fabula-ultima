@@ -139,7 +139,7 @@
             "cameraFollowToken": false,
             "sceneMode": "conflict",
             "conflictEvent": "lightning-storm",
-            "sceneVisited": false,
+            "sceneVisited": true,
             "scanRadius": null,
             "fastTravelEnabled": true,
             "disableTransition": false,
@@ -241,7 +241,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1795136089224,
-      "modifiedTime": 1795136089224,
+      "modifiedTime": 1795885836789,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [
