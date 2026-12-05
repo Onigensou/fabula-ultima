@@ -64,6 +64,11 @@ function repairTokens() {
     }
     try { mesh.texture = next; } catch { /* */ }
     try { t.renderFlags?.set?.({ refreshMesh: true, refreshSize: true }); } catch { /* */ }
+    // Its own image was the dead one too: redraw the token, which loads its art fresh (what fixed Blanche by hand).
+    if (next === PIXI.Texture.EMPTY && !t.__fuRedrawing) {
+      t.__fuRedrawing = true;
+      Promise.resolve().then(() => t.draw()).catch(() => {}).finally(() => { try { t.__fuRedrawing = false; } catch { /* */ } });
+    }
   }
 }
 
