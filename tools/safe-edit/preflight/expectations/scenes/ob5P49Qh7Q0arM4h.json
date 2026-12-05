@@ -78,7 +78,7 @@
         "forceInitialView": true
       },
       "fabula-ultima-companion": {
-        "campSceneUuid": "",
+        "campSceneUuid": "Scene.RHHxaTLKlG3zPp39",
         "oniFabula": {
           "general": {
             "sceneMode": "dungeon",
@@ -288,9 +288,9 @@
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Door_Tile.png"
             },
             "lH7AMNWGeL8dUFnx": {
-              "initialType": "blank",
-              "currentType": "blank",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Blank_Tile.png"
+              "initialType": "camp",
+              "currentType": "camp",
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Camp_Tile.png"
             },
             "93rcpDUvgEJeLYao": {
               "initialType": "random_battle",
@@ -431,7 +431,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359073526,
-      "modifiedTime": 1795269939132,
+      "modifiedTime": 1796475762968,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

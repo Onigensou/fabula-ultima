@@ -78,7 +78,7 @@
         "forceInitialView": true
       },
       "fabula-ultima-companion": {
-        "campSceneUuid": "",
+        "campSceneUuid": "Scene.RHHxaTLKlG3zPp39",
         "oniFabula": {
           "general": {
             "sceneMode": "exploration",
@@ -189,7 +189,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359091976,
-      "modifiedTime": 1791828461156,
+      "modifiedTime": 1796475740970,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "regions": [
