@@ -173,19 +173,60 @@ def("brk", { boss: "fist", status: "approved", icon: "fistA", fists: true, name:
   ] });
 
 // ───────── Offense round
-def("form", { boss: "offense", status: "approved", icon: "deva", name: "Form Change", tag: "Round start · Fury or Focus", changes: [],
-  intro: "At the top of an Offense round she gathers herself; the form's colour spirals in, then the halo snaps on and the giant arms swell out of her shoulders.",
-  rules: "The arms and halo are the official in-game idle clips (Deva_Fury / Deva_Focus_Battle_Idle); the swell is a scale pop on the swap.",
-  tune: [T("gather", "Gather (ms)", 900, 300, 2000, 50), T("pop", "Swell (ms)", 420, 150, 1000, 20), TO("form", "Form", ["Fury · Strike Form (red)", "Focus · Magic Form (blue)"], 0)],
+/// Form Change v2 (round 2026-12-05: "keep the sequence, more animation budget, camera plays and particle fx like
+// Enlightenment, no yin-yang"). Same three steps (Gather → Halo and arms → Settle), now with the camera on her, a dimmed
+// field, a float with form-coloured afterimages, a pixelfx power-up aura behind her (fu/dark-aura recoloured), and a
+// punch-in + particle burst on the swap. Enlightenment keeps the full blackout, the radiance and the orb.
+const FORM_V2 = { id: "form-v2", re: "Keep the sequence, more animation budget, camera plays and particle fx like Enlightenment (no yin-yang)",
+  text: "Same three steps, about 5 s instead of 2.6 s. The camera now closes in on her while the field dims and the party fades back. During the gather she floats up trailing afterimages in her form's colour, motes spiral in, and a flame aura in that colour builds behind her. The halo flashes a beat before the swap. On the swap the camera punches in, the screen shakes, and a burst of form-coloured particles and light blows out from her body. Then she lands, the aura fades, and the camera and field come back. No orb or reversal: those stay Enlightenment's. Every new step has its own slider." };
+const formOf = (C) => ["fury", "focus"][tv(C, "form")];
+const formHue = (form) => form === "focus" ? 205 : 5;
+const formBodyAt = (D, k = .5) => ({ x: OX(D), y: OY(D) - (D.lift || 0) - hgt(D) * k });
+def("form", { boss: "offense", status: "changes", icon: "deva", name: "Form Change", tag: "Celestial Discipline · her first action on Offense rounds · Fury or Focus", changes: [FORM_V2],
+  intro: "Her first action on an Offense round. The camera closes in and the field dims while she rises, trailing afterimages, and a flame aura in the form's colour builds behind her as motes spiral in. The halo flashes, then the giant arms swell out of her shoulders with a camera punch and a burst of light and particles. She lands, the aura fades, and the field comes back.",
+  rules: "The arms and halo are the official in-game idle clips (Deva_Fury / Deva_Focus_Battle_Idle); the swell is a scale pop on the swap. The aura is a pixelfx clip (fu/dark-aura recoloured red / blue) on the ground layer behind her. The body glow is a page stand-in (CSS filter), the same as Enlightenment's.",
+  tune: [T("zoom", "Camera zoom on her (x)", 1.45, 1, 2.4, .05), T("inMs", "Camera in + dim (ms)", 900, 300, 2000, 50), T("dim", "Field dim (0–1)", .7, 0, 1, .02),
+    T("partyTo", "Party fades to (0–1)", .35, 0, 1, .05),
+    T("gather", "Gather + float (ms)", 1600, 500, 3000, 50), T("rise", "Float height (px)", 36, 0, 120, 2), T("trailEvery", "Afterimage every (ms)", 110, 40, 300, 10),
+    T("motes", "Motes spiralling in", 44, 10, 90, 2), T("aura", "Aura size (x her height)", .6, .3, 1.4, .05),
+    T("haloLead", "Halo flash before the swap (ms)", 160, 0, 500, 10), T("punch", "Camera punch-in (x)", 1.12, 1, 1.4, .01),
+    T("burstN", "Burst particles", 40, 10, 90, 2), T("pop", "Swell (ms)", 420, 150, 1000, 20), T("hold", "Hold on the new form (ms)", 450, 0, 1500, 50),
+    T("outMs", "Land + camera reset (ms)", 1100, 300, 2500, 50),
+    TO("form", "Form", ["Fury · Strike Form (red)", "Focus · Magic Form (blue)"], 0)],
   beats: [
-    { name: "Gather", note: "the form colour spirals in", run: async (C) => { const D = DV(), form = ["fury", "focus"][tv(C, "form")], rgb = formRgb(form); sfx("magic", .4);
-      for (let k = 0; k < 26; k++) { const a = rnd(0, Math.PI * 2), r = rnd(120, 220); homing("field", { x: OX(D) + Math.cos(a) * r, y: OY(D) - hgt(D) * .55 + Math.sin(a) * r * .6 }, center(D), rgb, { ms: tv(C, "gather") * .8, arc: 50, r: 3 }); }
-      await Promise.all([fdim(.3, tv(C, "gather")), moveActor(D, D.x, D.y, tv(C, "gather"), EASE.sine, { hop: 12 })]); } },
-    { name: "Halo and arms", note: "the swell", gate: true, run: async (C) => { const D = DV(), form = ["fury", "focus"][tv(C, "form")]; markGate(); sfx("powerup", .7); sfx("bell", .45); setForm(form);
-      flash("#fff", .3, 30, 220).catch(() => {}); clip("d4_flash_ring_white", center(D), { scale: 3.2 * D.s, filter: tint(form === "focus" ? 205 : 5, 5, 1.2) });
+    { name: "Focus in", note: "camera closes in on her, the field dims, the party fades back", run: async (C) => { const D = DV(), ms = tv(C, "inMs"), c = center(D); sfx("saint", .3);
+      await Promise.all([FCAM.to({ x: c.x, y: c.y - tv(C, "rise") * .5, z: tv(C, "zoom"), r: 0 }, ms, EASE.sine), fdim(tv(C, "dim"), ms), partyFade(tv(C, "partyTo"), ms * .8)]); } },
+    { name: "Gather", note: "she rises, the aura builds, the form colour spirals in", run: async (C) => { const D = DV(), form = formOf(C), rgb = formRgb(form), ms = tv(C, "gather"), every = tv(C, "trailEvery");
+      sfx("magic", .45); sfx("up", .3);
+      const top = { x: OX(D), y: OY(D) - tv(C, "rise") - 4 };
+      C.aura = clip("pxfx_form_aura_" + form, top, { scale: tv(C, "aura") * hgt(D) / 165, loop: true, blend: "screen", parent: $("fground"), fadeIn: ms * .6 });
+      const to = { x: OX(D), y: OY(D) - tv(C, "rise") - hgt(D) * .55 };
+      for (let k = 0; k < tv(C, "motes"); k++) { const a = rnd(0, Math.PI * 2), r = rnd(130, 240); homing("field", { x: to.x + Math.cos(a) * r, y: to.y + Math.sin(a) * r * .6 }, to, k % 4 ? rgb : RADIANT, { ms: ms * rnd(.55, .9), arc: 60, r: 3 }); }
+      const rise = liftTo(D, tv(C, "rise"), ms, EASE.sine), glowUp = tween(ms, EASE.sine, (u) => devaGlow(u * .45, rgb));
+      for (let el = 0; el < ms && !FAST; el += every) { afterimage(D, { hue: formHue(form), opacity: .4, ms: 480 }); await wait(every); }
+      await Promise.all([rise, glowUp]); } },
+    { name: "Halo and arms", note: "the halo flashes, the arms swell, the camera punches in, light and particles burst", gate: true, run: async (C) => { const D = DV(), form = formOf(C), rgb = formRgb(form);
+      markGate(); sfx("bell", .5);
+      clip("d4_flash_ring_white", formBodyAt(D, .95), { scale: 2.2 * D.s, filter: tint(formHue(form), 5, 1.3) });
+      await wait(tv(C, "haloLead"));
+      sfx("powerup", .75); sfx("saint3", .4); setForm(form); devaGlow(1, rgb);
+      flash("#fff", .35, 30, 240).catch(() => {}); shake(5, 280).catch(() => {});
+      const c0 = { x: FCAM.x, y: FCAM.y, z: FCAM.z }, z0 = tv(C, "zoom");
+      FCAM.to({ x: c0.x, y: c0.y, z: z0 * tv(C, "punch"), r: 0 }, 110, EASE.outCubic).then(() => FCAM.to({ x: c0.x, y: c0.y, z: z0, r: 0 }, 420, EASE.sine)).catch(() => {});
+      const p = formBodyAt(D, .55);
+      clip("d4_flash_ring_white", p, { scale: 3.8 * D.s, filter: tint(formHue(form), 5, 1.2) });
+      clip("120_glowing_light", p, { scale: D.s * 1.1, blend: "screen", filter: tint(formHue(form), 4, 1.15) });
+      for (let k = 0; k < tv(C, "burstN"); k++) { const a = rnd(0, Math.PI * 2), sp = rnd(.12, .34);
+        addP("field", { x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * .75, drag: .985, life: rnd(600, 1150), r: rnd(2, 4), rgb: k % 5 ? rgb : RADIANT,
+          draw: (c, q, t) => glow(c, q.x, q.y, q.r * 3, q.rgb, 1 - t) }); }
       await squash(D, .75, .75, 1); await squash(D, 1, 1, tv(C, "pop"), EASE.outBack);
-      for (let k = 0; k < 18; k++) ember("field", OX(D) + rnd(-90, 90), OY(D) - rnd(40, 200), formRgb(form)); } },
-    { name: "Settle", note: "embers drift off the arms", run: async () => { await fdim(0, 600); await wait(700); } },
+      for (let k = 0; k < 24; k++) ember("field", OX(D) + rnd(-100, 100), OY(D) - (D.lift || 0) - rnd(40, 220), rgb);
+      await wait(tv(C, "hold")); } },
+    { name: "Settle", note: "she lands, the aura fades, the camera and the field come back", run: async (C) => { const D = DV(), ms = tv(C, "outMs"), rgb = formRgb(formOf(C));
+      if (C.aura) C.aura.stop(ms * .7);
+      await Promise.all([fdim(0, ms), partyFade(1, ms), FCAM.to({ x: W / 2, y: H / 2, z: 1, r: 0 }, ms, EASE.sine), liftTo(D, 0, ms, EASE.sine),
+        tween(ms, EASE.sine, (u) => devaGlow(1 - u, rgb))]);
+      devaGlow(0); await wait(400); } },
   ] });
 
 /// Enlightenment v18 (round rmwzrtftn: "keep the theming, more budget, more epic"): on Offense rounds 4, 8, 12 her first
