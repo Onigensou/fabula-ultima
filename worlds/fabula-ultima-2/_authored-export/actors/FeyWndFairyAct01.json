@@ -240,15 +240,17 @@
         "container": null,
         "props": {
           "cost": "-",
-          "description": "<ul><li><p>At the end of your summoner's turn, restores <strong>【10 + ½ their level】</strong> HP to the ally with the lowest HP %.</p></li></ul>",
+          "description": "<ul><li><p>At the end of your summoner's turn, restores <strong>【10 + ½ their level】</strong> HP to the ally with the lowest HP %.</p></li><li><p>The Fairy uses one of its skills per turn.</p></li></ul>",
           "duration": "Instantaneous",
           "effect_table": {
             "0": {
+              "$deleted": true,
               "chain_steps": "fl_pick, fl_cast",
               "effect_kind": "chain",
               "effect_label": "fl_heal_do"
             },
             "1": {
+              "$deleted": true,
               "allow_empty": true,
               "auto_target": "skip",
               "candidate_source": "combat",
@@ -271,13 +273,19 @@
               "target_ref": "action_targets"
             },
             "3": {
-              "$deleted": false,
+              "$deleted": true,
               "action_ref": "self",
               "effect_kind": "free_action",
               "effect_label": "fl_cast",
               "free_of_cost": true,
               "source_label": "Fey Light",
               "target_ref": "fl_pick"
+            },
+            "4": {
+              "$deleted": false,
+              "action_ref": "Skill",
+              "effect_kind": "free_action",
+              "effect_label": "fairy_act"
             }
           },
           "id": "FeyWndFeyLight01",
@@ -289,9 +297,9 @@
           "on_activate_effect_ref": "fl_heal",
           "reaction_config_table": {
             "0": {
-              "condition_formula": "SUBJECT_IS_MY_SUMMONER == 1",
+              "condition_formula": "SUBJECT_IS_MY_SUMMONER == 1 && (ANY_ALLY_HURT == 1 || ANY_ALLY_HAS_CLEANSABLE_DEBUFF == 1)",
               "reaction_cause_filter": "",
-              "reaction_effect_ref": "fl_heal_do",
+              "reaction_effect_ref": "fairy_act",
               "reaction_max_per_round": "",
               "reaction_passive_mode": "force",
               "reaction_requires_weapon_used": false,
@@ -301,8 +309,9 @@
             }
           },
           "skill_description": "<ul><li><p>At the end of your summoner's turn, restores <strong>【10 + ½ their level】</strong> HP to the ally with the lowest HP %.</p></li></ul>",
-          "skill_target": "One Creature",
+          "skill_target": "One Ally",
           "skill_type": "Active",
+          "target_eligibility": "IS_SOURCE == 0 && HEAL_REVERSED == 0 && CUR_HP < MAX_HP",
           "type_damage": "",
           "uuid": "Item.FeyWndFeyLight01"
         },
@@ -339,15 +348,17 @@
         "container": null,
         "props": {
           "cost": "-",
-          "description": "<ul><li><p>At the end of your summoner's turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
+          "description": "<ul><li><p>At the end of your summoner's turn, removes 1 debuff from the ally with the most debuffs.</p></li><li><p>The Fairy uses one of its skills per turn.</p></li></ul>",
           "duration": "Instantaneous",
           "effect_table": {
             "0": {
+              "$deleted": true,
               "chain_steps": "pg_pick, pg_cast",
               "effect_kind": "chain",
               "effect_label": "pg_do"
             },
             "1": {
+              "$deleted": true,
               "allow_empty": true,
               "auto_target": "skip",
               "candidate_source": "combat",
@@ -370,7 +381,7 @@
               "target_ref": "action_targets"
             },
             "3": {
-              "$deleted": false,
+              "$deleted": true,
               "action_ref": "self",
               "effect_kind": "free_action",
               "effect_label": "pg_cast",
@@ -386,22 +397,11 @@
           "max_level": 1,
           "name": "Purifying Glow",
           "on_activate_effect_ref": "pg_clean",
-          "reaction_config_table": {
-            "0": {
-              "condition_formula": "SUBJECT_IS_MY_SUMMONER == 1 && ANY_ALLY_HAS_CLEANSABLE_DEBUFF == 1",
-              "reaction_cause_filter": "",
-              "reaction_effect_ref": "pg_do",
-              "reaction_max_per_round": "",
-              "reaction_passive_mode": "force",
-              "reaction_requires_weapon_used": false,
-              "reaction_resource_filter": "",
-              "reaction_source": "ally",
-              "reaction_trigger": "turn_end"
-            }
-          },
+          "reaction_config_table": {},
           "skill_description": "<ul><li><p>At the end of your summoner's turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
-          "skill_target": "One Creature",
+          "skill_target": "One Ally",
           "skill_type": "Active",
+          "target_eligibility": "IS_SOURCE == 0 && CLEANSABLE_DEBUFF_COUNT > 0",
           "type_damage": "",
           "uuid": "Item.FeyWndPurGlow001"
         },
@@ -700,33 +700,33 @@
     "activeConditionalModifierGroups": [],
     "props": {
       "action_pattern_table": {
-        "0": {
+        "2": {
           "$deleted": false,
-          "action_pattern_condition": "random",
+          "action_pattern_condition": "formula",
           "action_pattern_cooldown": "0",
           "action_pattern_focus_status": "",
           "action_pattern_hp_ceiling": "0",
           "action_pattern_hp_reserve": "0",
-          "action_pattern_name": "Dive Strike",
-          "action_pattern_priority": "8",
-          "action_pattern_string": "",
-          "action_pattern_target_focus": "by_affinity",
-          "action_pattern_value_1": "34",
-          "action_pattern_value_2": ""
-        },
-        "1": {
-          "$deleted": false,
-          "action_pattern_condition": "always",
-          "action_pattern_cooldown": "0",
-          "action_pattern_focus_status": "",
-          "action_pattern_hp_ceiling": "0",
-          "action_pattern_hp_reserve": "0",
-          "action_pattern_name": "Talon Rake",
-          "action_pattern_priority": "2",
-          "action_pattern_string": "",
-          "action_pattern_target_focus": "auto",
+          "action_pattern_name": "Fey Light",
+          "action_pattern_priority": "5",
+          "action_pattern_string": "ANY_ALLY_HURT == 1",
+          "action_pattern_target_focus": "lowest_hp_pct",
           "action_pattern_value_1": "0",
-          "action_pattern_value_2": "100"
+          "action_pattern_value_2": "0"
+        },
+        "3": {
+          "$deleted": false,
+          "action_pattern_condition": "formula",
+          "action_pattern_cooldown": "0",
+          "action_pattern_focus_status": "",
+          "action_pattern_hp_ceiling": "0",
+          "action_pattern_hp_reserve": "0",
+          "action_pattern_name": "Purifying Glow",
+          "action_pattern_priority": "6",
+          "action_pattern_string": "ANY_ALLY_HAS_CLEANSABLE_DEBUFF == 1",
+          "action_pattern_target_focus": "most_cleansable_debuffs",
+          "action_pattern_value_1": "0",
+          "action_pattern_value_2": "0"
         }
       },
       "activation": "0",
