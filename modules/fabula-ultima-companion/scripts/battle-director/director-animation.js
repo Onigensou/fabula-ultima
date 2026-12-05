@@ -24,6 +24,7 @@ import { armImpactOffsetsCollector } from "./impact-offsets.js";
 import { hpLossPlan, publishShowHpPlan, clearShowHpPlan } from "./show-hurt-rules.js";
 import { SimMode } from "./sim/sim-mode.js";
 import { beginAnimRun, closeAnimRun, endBelongsToRun, startBelongsToRun } from "./anim-run-scope.js";
+import { moveRunsFor } from "../pseudo-animation/move-run-tracker.js";
 import { CHAIN_MAX, fallbackBeatMs } from "./chain-strikes.js";
 import {
   normalizeCategory, normalizeElement, summarizeOutcome, pickAttack,
@@ -686,6 +687,10 @@ function armAnimationEndWatch(casterTokenUuid, { timeoutMs = 35000, actionId = n
     const src = evtPayload?.sourceTokenId ?? null;
     if (casterId && src && src !== casterId) return; // a different animation's end — ignore
     if (!endBelongsToRun(evtPayload, runId)) return; // an earlier run's late end — ignore
+    // A move-engine script ends its gate at the FIRST hit and plays on (a barrage, the return home): the action is over
+    // when the caster's run here is (move-run-tracker.js). The failsafe above still caps the wait.
+    const playing = moveRunsFor(casterTokenUuid);
+    if (playing) { Hooks.off("oni:animationEnd", onEnd); playing.then(settle, settle); return; }
     settle();
   };
   // Records which run an id-less start belongs to (anim-run-scope.js) even under "default"

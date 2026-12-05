@@ -16,6 +16,7 @@
 import { buildOni } from "../anim-studio/oni-helpers.js";
 import { frameMeter } from "../action-animation/animation-stage.js";
 import { sweepAllowed, scopedPixi, sweepWhenUnused } from "./texture-sweep.js";
+import { isMoveScriptId, beginMoveRun } from "./move-run-tracker.js";
 
 // A pseudo script runs on EVERY client, so a Sequencer call inside it must play
 // only here. Sequencer's default is to also push to every other client, which
@@ -190,7 +191,10 @@ try {
       // Dynamic script mode
       if (msg.scriptSource) {
         log(`RUN (dynamic) runId=${runId}`, { scriptBytes: msg.scriptSource.length });
-        await runDynamicScript(msg.scriptSource, ctx);
+        // A move-engine run is listed while it plays, so the director waits for its last frame (move-run-tracker.js).
+        const endRun = isMoveScriptId(msg.scriptId) ? beginMoveRun(runId, msg.casterTokenUuid) : null;
+        try { await runDynamicScript(msg.scriptSource, ctx); }
+        finally { endRun?.(); }
         log(`DONE (dynamic) runId=${runId}`);
         return;
       }
