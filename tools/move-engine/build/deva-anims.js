@@ -34,6 +34,9 @@ const CLIP_PATH = {
   pxfx_fury_charge: "Animation/pixelfx/pxfx_fury_charge.webm",
   pxfx_fury_crit: "Animation/pixelfx/pxfx_fury_crit.webm",
   pxfx_fury_slam: "Animation/pixelfx/pxfx_fury_slam.webm",
+  // Form Change v26 (approved 2026-12-05): pixelfx fu/dark-aura recoloured red / blue, uploaded 2026-12-05
+  pxfx_form_aura_fury: "Animation/pixelfx/pxfx_form_aura_fury.webm",
+  pxfx_form_aura_focus: "Animation/pixelfx/pxfx_form_aura_focus.webm",
 };
 function clips() { const out = {};
   for (const [k, c] of Object.entries(PAGE.CLIPS)) {
@@ -85,7 +88,8 @@ const SCRIPTS = {
   // Celestial Discipline (her round-start passive) carries the round-start moves; its play_animation rows pick one by variant.
   // essence_light / essence_dark = the Essence shift tell (page v23): played by essence-tell.js (not a chain row) after the
   // attack that added the stack, never awaited; the System Message is broadcast there, so the move's own line is off (msg 1).
-  DISC:    { key: "stance", name: "Deva · Stance Change / Form Change / Essence shift", cfg: { poses: POSES },
+  // Form Change v26 (page approved 2026-12-05): its two takes drive the camera (cameraVariants); stance / essence stay on the live board.
+  DISC:    { key: "stance", name: "Deva · Stance Change / Form Change / Essence shift", cfg: { poses: POSES, cameraVariants: ["form_fury", "form_focus"] },
     playOpts: { byVariant: { stance_maya: "stance", stance_vajra: "stance", form_fury: "form", form_focus: "form", essence_light: "essence", essence_dark: "essence" },
       variantTune: { stance_maya: { from: 0 }, stance_vajra: { from: 1 }, form_fury: { form: 0 }, form_focus: { form: 1 },
         essence_light: { dir: 0, msg: 1 }, essence_dark: { dir: 1, msg: 1 } } } },

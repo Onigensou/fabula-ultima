@@ -52,7 +52,9 @@ const ME_POSES = ME_CFG.poses ? { k: Object.fromEntries(Object.entries(ME_CFG.po
 if (ME_CFG.targetPoses) ME_TARGET_TOKS.forEach((t, i) => { ME_POSES["t" + i] = Object.fromEntries(Object.entries(ME_CFG.targetPoses).map(([p, prop]) => [p, { prop }])); });
 // cfg.casterPoses { pose: sheetProp }: the same for the caster (a move played on its own bearer, e.g. Symbol of Rebirth's KO art)
 if (ME_CFG.casterPoses) ME_POSES.k = { ...(ME_POSES.k || {}), ...Object.fromEntries(Object.entries(ME_CFG.casterPoses).map(([p, prop]) => [p, { prop }])) };
-const ME_CAM = !!ME_CFG.camera;
+// cfg.cameraVariants [variant…] (1.4.1): only these takes of a many-take script drive the camera (Deva: the form change, not
+// the stance / Essence shift takes that play over the live board)
+const ME_CAM = !!ME_CFG.camera || !!(ME_CFG.cameraVariants && ME_CFG.cameraVariants.includes((ctx.params && ctx.params.variant) || ""));
 const TL = oni.timeline({ tokens: ME_TOKENS, clips: M.clips, images: {}, poses: ME_POSES, live: !ME_CAM, depthRef: "k" });
 await TL.load();
 const TRK = [];                       // timeline tracks
