@@ -202,7 +202,7 @@ function ggImpact(t, dir, blue, { big = 1 } = {}) {
       draw: (cx, q, u) => { const v = Math.hypot(q.vx, q.vy) || 1; cx.strokeStyle = `rgba(${rgb},${1 - u})`; cx.lineWidth = 2.6 * (1 - u) + .6;
         cx.beginPath(); cx.moveTo(q.x, q.y); cx.lineTo(q.x - q.vx / v * q.len, q.y - q.vy / v * q.len); cx.stroke(); } }); } }
 // the hurt pose held for the whole barrage, released after the closing impact
-function holdHurt(t, on) { const m = t.media; if (!m || m.tagName !== "VIDEO") return; const art = hurtArt(t.id), idle = t.src; if (!art || !idle) return;
+function holdHurt(t, on) { if (IN_GAME) { t.hurtHold = !!on; t.hurt = !!on; return; } const m = t.media; if (!m || m.tagName !== "VIDEO") return; const art = hurtArt(t.id), idle = t.src; if (!art || !idle) return;
   clearTimeout(t.hurtT);
   if (on && !t.hurtHold) { t.hurtHold = true; m.loop = false; m.src = art; m.play().catch(() => {}); }
   else if (!on && t.hurtHold) { t.hurtHold = false; m.src = idle; m.loop = true; m.play().catch(() => {}); } }

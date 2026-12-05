@@ -235,7 +235,10 @@ const numAt = (a) => () => ({ x: OX(a), y: OY(a) - hgt(a) * .5 });
 async function namecard(title) { traceEv("namecard", { title }); return wait(350); }
 async function critCutin(id) { traceEv("critCutin", { id, note: "game: BD plays the crit cut-in before the animation" }); }
 async function cutin(src, { slideIn = 650, hold = 850, slideOut = 650 } = {}) { traceEv("cutin", { note: "game: not drawn by the move" }); return wait(slideIn + hold + slideOut); }
-function hitReact() {} function npcBar() {} function npcBarReset() {} function hcAdd() {} function hcReset() {} function hcDmg() {} function pop() {}
+// hitReact (the mockup's): whoever got hit shows its hurt loop (the sheet's sprite_hurt, drawn by the timeline: oni-timeline
+// HURT) for 900 ms after the LAST hit, so a barrage holds it; holdHurt (a move's own) keeps it until released. No hurt art = as before.
+function hitReact(t) { if (!t || FAST) return; t.hurt = true; const n = (t.hurtN = (t.hurtN || 0) + 1); wait(900).then(() => { if (t.hurtN === n && !t.hurtHold) t.hurt = false; }); }
+function npcBar() {} function npcBarReset() {} function hcAdd() {} function hcReset() {} function hcDmg() {} function pop() {}
 function hudForm() {} function hudNoForm() {} function hudCost() {} function hudSpendMP() {} function renderBalance() {} function renderMeta() {} function releaseVideos() {}
 // not available in the game runtime (DOM-only mockup helpers). The build refuses moves that call them; at run time: warn, no-op.
 const meUnsupported = (name) => (...a) => { meWarn("not in the game runtime: " + name + "()"); traceEv("unsupported", { name }); return Promise.resolve(); };
@@ -345,7 +348,7 @@ function meBaked(key, filter, pose = null) { const img = meArt(key, pose); if (!
   c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.filter = filter.replace(/([\d.]+)px/g, (m0, n) => (Number(n) * w / Math.max(1, TL.TOK[key].w / KP)).toFixed(2) + "px"); x.drawImage(img, 0, 0, w, h); ME_BAKE.set(id, c); return c; }
 // flipR (1.3.0): the mockup's a.flip relative to the actor's resting facing (a Paper Mario spin writes flip), folded into kx
 function meSnap(a) { const o = parseFloat(a.el.style.opacity), fr = a.baseFlip ? (a.flip == null ? 1 : a.flip / a.baseFlip) : 1;
-  return { dx: a.dx, dy: a.dy, air: (a.lift || 0) - (a.bob || 0), rot: a.rot || 0, kx: (a.kx == null ? 1 : a.kx) * fr, ky: a.ky == null ? 1 : a.ky, alpha: Number.isFinite(o) ? o : 1, filter: a.media.style.filter || "", glowK: a.glowK || 0, glowC: a.glowC || null, pose: a.pose || null }; }
+  return { dx: a.dx, dy: a.dy, air: (a.lift || 0) - (a.bob || 0), rot: a.rot || 0, kx: (a.kx == null ? 1 : a.kx) * fr, ky: a.ky == null ? 1 : a.ky, alpha: Number.isFinite(o) ? o : 1, filter: a.media.style.filter || "", glowK: a.glowK || 0, glowC: a.glowC || null, pose: a.pose || null, hurt: !!a.hurt }; }
 // the art an actor shows now: its pose (cfg.poses) or the token's own art
 const meArt = (key, pose) => (pose && TL.POSE[key] && TL.POSE[key][pose] && TL.POSE[key][pose].img) || TL.art(key);
 // a prop image (URL or data: URI), loaded before playback
@@ -439,6 +442,7 @@ function meFrame(t, S) {
   for (const a of ME_ACTORS) { const st = meSnap(a), q = S.tok[a.key]; if (!q) continue;
     q.dx = st.dx * KP; q.dy = st.dy * KP; q.air = st.air * KP; q.rot = st.rot * Math.PI / 180; q.sx = st.kx; q.sy = st.ky; q.alpha = st.alpha;
     if (st.pose) q.pose = st.pose;
+    q.hurt = st.hurt && !st.pose;   // the timeline draws the token's hurt loop in place of its art; a move's own pose (KO) wins
     if (st.glowK > 0 && st.glowC) { q.pose = "blank"; const ra = meRaw(a); S.world.push({ z: 20, draw: (g) => mePaintGlow(g, ra, st, st.alpha) }); }
     else if (st.filter) { q.pose = "blank"; const ra = meRaw(a); S.world.push({ z: 20, draw: (g) => mePaint(g, ra, st, meArt(ra.key, st.pose), st.alpha, st.filter) }); } }
   // sprite props (1.3.0): alive between their creation and remove(); the mockup's z-index decides above / below the battlers

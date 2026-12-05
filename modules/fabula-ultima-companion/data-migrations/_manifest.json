@@ -1053,6 +1053,10 @@
     {
       "key": "2026-12-05-deva-form-anim",
       "path": "data-migrations/2026-12-05-deva-form-anim.js"
+    },
+    {
+      "key": "2026-12-05-deva-hurt-pose",
+      "path": "data-migrations/2026-12-05-deva-hurt-pose.js"
     }
   ]
 }
