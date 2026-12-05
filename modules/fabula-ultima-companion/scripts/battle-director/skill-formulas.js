@@ -1001,6 +1001,14 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // (ae-cleanse-rules.js). Backs the Fairy's Purifying Glow.
       case "CLEANSABLE_DEBUFF_COUNT": return cleansableDebuffCount(actor);
       case "ANY_ALLY_HAS_CLEANSABLE_DEBUFF": return allyActorsOf(actor).some((a) => cleansableDebuffCount(a) > 0) ? 1 : 0;
+      // An ally (self excluded) a heal would help: alive, below max HP, and not one healing hurts
+      // (Undead / Zombie). Backs the Fairy's Fey Light row + its one turn-end trigger (user 2026-12-05):
+      // "skip when nobody is hurt", so the free action never lands on a GM compose menu.
+      case "ANY_ALLY_HURT": return allyActorsOf(actor).some((a) => {
+        const cur = Number(a?.system?.props?.current_hp ?? 0) || 0;
+        const max = Number(a?.system?.props?.max_hp ?? 0) || 0;
+        return cur > 0 && cur < max && !isHealReversedActor(a);
+      }) ? 1 : 0;
       // Side AVERAGE total level, and the enemy Champion head-count. Backs the
       // Run Away objective, whose Group Check DL is a ladder over the level gap
       // (`7 + 3*(GAP >= 1) + 3*(GAP >= 10)` with GAP = ENEMY_AVG − PARTY_AVG),

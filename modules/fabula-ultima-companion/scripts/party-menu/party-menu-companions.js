@@ -225,6 +225,7 @@ function focusTag(row) {
     case "highest_max_hp": return "Highest Max HP";
     case "highest_current_hp": return "Highest current HP";
     case "lowest_hp_pct": return "Lowest HP %";
+    case "most_cleansable_debuffs": return "Most cleansable debuffs";
     case "squishy": return "Favors low defenses";
     case "status_focus": return named ? `Targets with ${k(named)}` : "";
     case "status_avoid": return named ? `Targets without ${k(named)}` : "";
