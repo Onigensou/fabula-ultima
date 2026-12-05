@@ -83,9 +83,20 @@ export function fillLabel(fill = {}) {
   return parts.join(" + ") || "none";
 }
 
-/** Points a round-clock share is worth to this gauge (+ its own-turn bonus). */
-export function timePoints(fill, share, own = false) {
-  return num(share) * num(fill?.time, 0) + (own ? num(fill?.turn, 0) : 0);
+/** Points a round-clock share is worth to this gauge (+ its own-turn bonus). `scale` = the gauge's late-start fill scale. */
+export function timePoints(fill, share, own = false, scale = 1) {
+  return num(share) * num(fill?.time, 0) * Math.max(1, num(scale, 1)) + (own ? num(fill?.turn, 0) : 0);
+}
+
+/**
+ * A gauge started mid-round still fills by round end (user 2026-12-05, Deva's Overdrive now starts on her first action
+ * of an Offense round, not at round start): its time fill is scaled by the round clock's full size over what is left of
+ * it. Started at round start the scale is 1. Returns null when nothing is left of the round (started at round end): the
+ * caller starts that gauge full.
+ */
+export function lateStartScale(full, left) {
+  if (!(num(left) > EPS)) return null;
+  return Math.max(1, num(full) / num(left));
 }
 
 /** Points one damage instance is worth (hit + per-HP). */

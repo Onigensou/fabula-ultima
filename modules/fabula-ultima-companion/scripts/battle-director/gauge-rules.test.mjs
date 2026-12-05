@@ -104,3 +104,14 @@ test("a restarted gauge keeps its fill in the same round only", () => {
   assert.equal(R.carriedPoints(null, 10, 4), 0);
   assert.equal(R.carriedPoints({ points: 6, round: null }, 10, null), 0);
 });
+
+test("late start: the time fill is scaled so a gauge started mid-round is full at round end", () => {
+  assert.equal(R.lateStartScale(10, 10), 1);                 // started at round start
+  assert.equal(R.lateStartScale(10, 2.5), 4);                // 3/4 of the round gone
+  assert.equal(R.lateStartScale(10, 0), null);               // round already over: start full
+  assert.equal(R.lateStartScale(10, 12), 1);                 // never slows a gauge down
+  // the rest of the round, paid at the scale, fills x 10 exactly: 2.5 left = 1.5 + 1 (two more turns)
+  const s = R.lateStartScale(10, 2.5);
+  assert.equal(R.timePoints({ time: 1 }, 1.5, false, s) + R.timePoints({ time: 1 }, 1, false, s), 10);
+  assert.equal(R.timePoints({ time: 1 }, 1.5), 1.5);         // unscaled default unchanged
+});

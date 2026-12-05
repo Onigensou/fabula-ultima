@@ -5808,13 +5808,16 @@ async function applyStartGaugeEffect(row, ctx) {
   const tr = await resolveTargetRef(row.target_ref || "self", ctx);
   if (!tr.ok || !tr.tokens.length) return { ok: false, kind: "start_gauge", reason: tr.reason ?? "no-targets", cancelled: !!tr.cancelled };
   const { startGauge } = await import("./gauge.js");
-  const round = getActiveBdDirector()?.dCombat?.round ?? null;
+  const dc = getActiveBdDirector()?.dCombat ?? null;
+  const round = dc?.round ?? null;
+  let clock = null;
+  try { if (dc) clock = (await import("./cast-x.js")).roundClockNow(dc); } catch (e) { warn("skill-effects.start_gauge: no round clock", e); }
   const applied = [];
   for (const token of tr.tokens) {
     const actor = token?.actor;
     if (!actor) continue;
     try {
-      const g = await startGauge(actor, row, { tokenUuid: token?.uuid ?? token?.document?.uuid ?? null, round });
+      const g = await startGauge(actor, row, { tokenUuid: token?.uuid ?? token?.document?.uuid ?? null, round, clock });
       if (g) applied.push(actor.uuid);
     } catch (e) { warn(`skill-effects.start_gauge: threw on ${actor?.name}`, e); }
   }
