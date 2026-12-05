@@ -13,6 +13,7 @@
       "version": "4.8.5"
     },
     "fabula-ultima-companion": {
+      "fabulaVillain": "villain",
       "layoutRef": "a90e8fa4f8147c2b",
       "spriteShadow": true,
       "trioSteals": true
@@ -1310,6 +1311,7 @@
           "skill_range": "Melee",
           "skill_target": "All Enemy",
           "skill_type": "Active",
+          "target_eligibility": "1 - TARGET_IS_FLYING",
           "type_damage": "Bolt",
           "use_optional_params": false,
           "uuid": "Actor.0AwQ7wEDz4ISA9mA.Item.NFruWlBHrgfNSJmM"
@@ -3592,8 +3594,8 @@
       "offsetX": 0,
       "offsetY": 0,
       "rotation": 0,
-      "scaleX": 2.25,
-      "scaleY": 2.25,
+      "scaleX": 2.75,
+      "scaleY": 2.75,
       "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Asura_Battle_Idle.webm",
       "tint": "#ffffff"
     },

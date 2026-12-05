@@ -122,6 +122,7 @@
       "effect_table": {
         "0": {
           "ae_duplicate_mode": "replace_per_caster",
+          "ae_duration_rounds": "scene",
           "ae_template_ref": "Mercy",
           "effect_kind": "apply_ae",
           "effect_label": "mercy_apply",

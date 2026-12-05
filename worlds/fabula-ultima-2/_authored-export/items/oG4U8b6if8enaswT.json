@@ -16,7 +16,9 @@
       "cookingConfig": {
         "cookbook": [
           "dark:sweet",
-          "recipe:Manta Sashimi"
+          "recipe:Manta Sashimi",
+          "dark:umami",
+          "dish:salty:sea"
         ],
         "darkDishIds": {
           "bitter": "CkV2DarkBitter00",
@@ -31,7 +33,9 @@
         "goopDishId": "Vp2ssK4jo3hm2gp0",
         "hints": [
           "Herbal Tea",
-          "Sage Congee"
+          "Sage Congee",
+          "Dragon Stew",
+          "Pufferfish Sashimi"
         ],
         "ingredientKinds": {
           "Animal Fang": "meat",
@@ -356,7 +360,11 @@
           "Golden Koi",
           "Venom Jellyfish",
           "Mindful Sole",
-          "Dewdrop"
+          "Dewdrop",
+          "Hamachi",
+          "Wandering Shark",
+          "Moonshroom",
+          "Stash Gar"
         ],
         "yaminabe": {
           "bonus": 2,

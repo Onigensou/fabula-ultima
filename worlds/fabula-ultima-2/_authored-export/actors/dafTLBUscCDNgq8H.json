@@ -40,7 +40,7 @@
         },
         "fabula-ultima-companion": {
           "chargeKey": "lucky_number",
-          "charges": 5,
+          "charges": 1,
           "chargesMax": 12,
           "crossScene": false,
           "directorAppliedBy": {
@@ -51,7 +51,7 @@
           "directorPermanent": true,
           "hudResourceColor": "#ff6a00",
           "lifetimeMode": "",
-          "luckySevenUsedScene": "V1pUCPofEqLN4sze",
+          "luckySevenUsedScene": "RHHxaTLKlG3zPp39",
           "reactionConfig": {
             "effect_table": {
               "0": {
@@ -180,24 +180,17 @@
       "type": "base"
     },
     {
-      "_id": "ifuikpNJw0Dx3fw5",
+      "_id": "gEEbYqsCoWWqUU23",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1795889891055,
+        "createdTime": 1796493648557,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
-      "changes": [
-        {
-          "key": "max_mp",
-          "mode": 2,
-          "priority": null,
-          "value": "40"
-        }
-      ],
-      "description": "<p>Everyone who eats gains <strong>+40 Maximum MP</strong> until the next rest.</p>",
+      "changes": [],
+      "description": "Once before the next rest, when you lose HP for any reason, you may choose to reduce that HP loss by 70%.",
       "disabled": false,
       "duration": {
         "combat": null,
@@ -211,20 +204,13 @@
       "flags": {
         "custom-system-builder": {
           "isFromTemplate": false,
-          "originalId": "ifuikpNJw0Dx3fw5",
+          "originalId": "gEEbYqsCoWWqUU23",
           "originalParentId": "dafTLBUscCDNgq8H",
-          "originalUuid": "Actor.dafTLBUscCDNgq8H.ActiveEffect.ifuikpNJw0Dx3fw5"
+          "originalUuid": "Actor.dafTLBUscCDNgq8H.ActiveEffect.gEEbYqsCoWWqUU23"
         },
         "fabula-ultima-companion": {
           "campRestCharges": 0,
-          "cookingDish": {
-            "dishId": "CkV2DarkSweet000",
-            "family": "sweet",
-            "group": "dark",
-            "instant": {},
-            "tier": 4
-          },
-          "foodBuff": true
+          "daydreamReduction": 70
         },
         "statuscounter": {
           "config": {
@@ -235,18 +221,14 @@
           "visible": false
         }
       },
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Food/Genshin/Item_Rainbow_Macarons.webp",
-      "name": "Starfall Macarons",
-      "origin": "Item.CkV2DarkSweet000",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Laby/ShiningRomanticaSkill3.png",
+      "name": "Daydream",
+      "origin": "Actor.dafTLBUscCDNgq8H",
       "sort": 0,
       "statuses": [
         "permanent"
       ],
-      "system": {
-        "tags": [
-          "food"
-        ]
-      },
+      "system": {},
       "tint": "#ffffff",
       "transfer": false,
       "type": "base"
@@ -381,17 +363,17 @@
       "type": "base"
     },
     {
-      "_id": "p8c6EgT75LzlcAho",
+      "_id": "Y0i2LAAn9MWVA0UA",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1796004533824,
+        "createdTime": 1796500684691,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
       "changes": [],
-      "description": "<p>This creature cannot be targeted by Melee attacks</p>",
+      "description": "<p>A hulking bone-in roast crusted with sea salt and rendered fat — practically a wall on a plate. Grants <strong>30 Shield</strong> immediately.</p>",
       "disabled": false,
       "duration": {
         "combat": null,
@@ -405,26 +387,21 @@
       "flags": {
         "custom-system-builder": {
           "isFromTemplate": false,
-          "isPredefined": true,
-          "originalId": "p8c6EgT75LzlcAho",
+          "originalId": "Y0i2LAAn9MWVA0UA",
           "originalParentId": "dafTLBUscCDNgq8H",
-          "originalUuid": "Actor.dafTLBUscCDNgq8H.ActiveEffect.p8c6EgT75LzlcAho"
-        },
-        "dfreds-convenient-effects": {
-          "ceEffectId": "ce-flying",
-          "isBackup": false,
-          "isConvenient": true,
-          "isDynamic": false,
-          "isTemporary": false,
-          "isViewable": true
+          "originalUuid": "Actor.dafTLBUscCDNgq8H.ActiveEffect.Y0i2LAAn9MWVA0UA"
         },
         "fabula-ultima-companion": {
-          "derivedStatus": {
-            "byRules": [
-              "icarus-wing-flight"
-            ],
-            "forStatus": "Flying"
-          }
+          "campRestCharges": 0,
+          "cookingDish": {
+            "dishId": "jAooP1bMhGYfaXJ0",
+            "family": "salty",
+            "instant": {
+              "shield": 30
+            },
+            "tier": 3
+          },
+          "foodBuff": true
         },
         "statuscounter": {
           "config": {
@@ -435,82 +412,16 @@
           "visible": false
         }
       },
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/summon_garuda_II.png",
-      "name": "Flying",
-      "origin": "Item.XVOWOq9oUmEECGrU.ActiveEffect.wWX3DvOWaeMB6Uji",
+      "img": "icons/consumables/food/shank-meat-bone-glazed-brown.webp",
+      "name": "Grand Brined Stash Gar Chowder",
+      "origin": "Item.jAooP1bMhGYfaXJ0",
       "sort": 0,
       "statuses": [
-        "CVxHWmDb0gQsob1q"
-      ],
-      "system": {
-        "tags": []
-      },
-      "tint": "#ffffff",
-      "transfer": false,
-      "type": "base"
-    },
-    {
-      "_id": "XFgth82Zg6VdUG30",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1795886808428,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "changes": [],
-      "description": "<p><em>Heart of Darkness:</em> armed for this scene.</p>",
-      "disabled": false,
-      "duration": {
-        "combat": null,
-        "rounds": null,
-        "seconds": null,
-        "startRound": null,
-        "startTime": null,
-        "startTurn": null,
-        "turns": null
-      },
-      "flags": {
-        "custom-system-builder": {
-          "isFromTemplate": false,
-          "originalId": "TQINaXFTRwWZBJvx",
-          "originalParentId": "EGYilCNAGvl2BldF",
-          "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.EGYilCNAGvl2BldF.ActiveEffect.TQINaXFTRwWZBJvx"
-        },
-        "fabula-ultima-companion": {
-          "category": "buff",
-          "chargeKey": "hod_ready",
-          "charges": 1,
-          "chargesMax": 1,
-          "directorAppliedBy": {
-            "appliedAtRound": 0,
-            "effectLabel": "hod_refresh",
-            "reactorActorUuid": "Actor.dafTLBUscCDNgq8H",
-            "reactorTokenUuid": "Scene.XHe8LfutYAkPuR5B.Token.HDhSVgsxtAovEX60",
-            "skillUuid": "Actor.dafTLBUscCDNgq8H.Item.EGYilCNAGvl2BldF"
-          },
-          "directorPermanent": true
-        },
-        "statuscounter": {
-          "config": {
-            "multiplyEffect": true,
-            "type": "default"
-          },
-          "value": 1,
-          "visible": false
-        }
-      },
-      "img": "icons/magic/unholy/silhouette-evil-horned-giant.webp",
-      "name": "Heart of Darkness Ready",
-      "origin": "Actor.dafTLBUscCDNgq8H.Item.EGYilCNAGvl2BldF",
-      "sort": 0,
-      "statuses": [
-        "fud-heart-of-darkness-ready"
+        "permanent"
       ],
       "system": {
         "tags": [
-          "ready"
+          "food"
         ]
       },
       "tint": "#ffffff",
@@ -554,9 +465,9 @@
       "entranceStyle": "mirror",
       "equipSlots": {
         "acc1": "gMHVtSecAgiriC6S",
-        "acc2": "7S9f0RR7IfYa0lIv",
+        "acc2": "KNUGkqYU6MfeCNFx",
         "main": "IFCo0t2WRzXWnhvX",
-        "off": "9GquE1k7ZaVvMLfS"
+        "off": "bedINxyHei0RA2aY"
       },
       "fishCaught": [
         "Blade Angler",
@@ -566,7 +477,9 @@
         "Prophet Tuna",
         "Hearty Cod",
         "Golden Koi",
-        "Toxic Puffer"
+        "Toxic Puffer",
+        "Hamachi",
+        "Magnificent Mahi-mahi"
       ],
       "iconFocus": {
         "x": 50,
@@ -848,7 +761,7 @@
       "name": "",
       "optalign": "top",
       "settings": {
-        "emote": "surprised",
+        "emote": "happy",
         "textcolor": null,
         "textflyin": "typewriter",
         "textfont": null,
@@ -1044,6 +957,7 @@
           "effect_table": {
             "0": {
               "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "scene",
               "ae_template_ref": "Mercy",
               "effect_kind": "apply_ae",
               "effect_label": "mercy_apply",
@@ -1541,6 +1455,128 @@
       "type": "equippableItem"
     },
     {
+      "_id": "1wuBm0cMvmSf8ps1",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796497872052,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Genshin/Item_Noctilucous_Jade.webp",
+      "name": "Obsidian",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><em>Volcanic glass, black and sharp enough to cut the hand that picks it up.</em></p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "Ct03jR1j4OXXr55R",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Genshin/Item_Noctilucous_Jade.webp",
+          "ingredient_taste": "",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isIngredient": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "120",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Common",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Obsidian",
+          "optional_params": {},
+          "plant_ef": "100",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.Ct03jR1j4OXXr55R",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "Ct03jR1j4OXXr55R"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "1YCy3tDdDVE02GXJ",
       "_stats": {
         "compendiumSource": null,
@@ -1824,6 +1860,148 @@
       "type": "equippableItem"
     },
     {
+      "_id": "2iJF5iX9SwpZuD7s",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796482014475,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.6.4"
+        },
+        "fucompanion": {
+          "itemMigratorBackup": {
+            "category": "skill",
+            "detectedType": "spellcard_v1",
+            "fromTemplate": "XfUpjwaovj4v9AjI",
+            "itemId": "OmWE7jRa80TMTc1x",
+            "itemName": "Regen",
+            "pickedOldProps": {
+              "class": "Spiritist",
+              "cost": "10 MP",
+              "damage": "0",
+              "description": "<p>You awaken the regenerative power in target creature, For the next <strong>3 rounds,</strong> The target gains the following effects:</p><ul><li><p>At the start of your turn, restore <strong>【20% of your Max HP】</strong></p></li></ul>",
+              "discipline": "spiritism",
+              "duration": "3 Round",
+              "id": "OmWE7jRa80TMTc1x",
+              "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Epic%207/show%20-%202025-07-20T213818.767.png",
+              "name": "Regen",
+              "target": "One Creature",
+              "type_damage": "",
+              "uuid": "Item.OmWE7jRa80TMTc1x"
+            },
+            "ts": 1770021428497
+          }
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Bradium%20Shield.gif",
+      "name": "Aegis Field",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 600000,
+      "system": {
+        "container": "bedINxyHei0RA2aY",
+        "props": {
+          "action_command": "spell",
+          "active_effect_config_table": {},
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "animation_script": "",
+          "check_bonus": "0",
+          "class": "",
+          "cost": "80 MP",
+          "damage_bonus": "",
+          "defense_target_type": "def",
+          "description": "<p>Until the end of this round, the HP of every creature in the scene cannot be reduced.</p>",
+          "duration": "Instantaneous",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "aegis_all, aegis_apply",
+              "effect_kind": "chain",
+              "effect_label": "aegis_use"
+            },
+            "1": {
+              "$deleted": false,
+              "auto_target": "skip",
+              "candidate_source": "combat",
+              "effect_kind": "targeting",
+              "effect_label": "aegis_all",
+              "mode": "all"
+            },
+            "2": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Item.E0SS6NYLKUyvisTv.ActiveEffect.GyyvVFxUfNPseVdl",
+              "effect_kind": "apply_ae",
+              "effect_label": "aegis_apply",
+              "target_ref": "aegis_all"
+            }
+          },
+          "heroic_requirement": "",
+          "id": "E0SS6NYLKUyvisTv",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Bradium%20Shield.gif",
+          "isCheck": false,
+          "isFacet": false,
+          "isHeroic": false,
+          "isOffensiveSpell": false,
+          "isReaction": false,
+          "level": "1",
+          "max_level": "1",
+          "name": "Aegis Field",
+          "on_activate_effect_ref": "aegis_use",
+          "optional_params": {},
+          "reaction_config_table": {},
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_default": "",
+          "skill_animation_mode": "default",
+          "skill_information": "",
+          "skill_range": "Any",
+          "skill_target": "All creature",
+          "skill_type": "Spell",
+          "type_damage": "",
+          "use_optional_params": false,
+          "uuid": "Item.E0SS6NYLKUyvisTv"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "E0SS6NYLKUyvisTv"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "2QV4dfxKeibAejia",
       "_stats": {
         "compendiumSource": "Item.6HdBHEPiRoPMMydJ",
@@ -1977,7 +2155,7 @@
       },
       "sort": 0,
       "system": {
-        "container": "SCdL3yGW9VO3LnOC",
+        "container": null,
         "props": {
           "active_effect_config_table": {},
           "animation_damage_timing_offset": "0",
@@ -2930,7 +3108,7 @@
           },
           "changes": [],
           "description": "",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -3061,7 +3239,7 @@
           "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/wing.png",
           "insect_ef": "100",
           "ip_cost": "",
-          "isEquipped": true,
+          "isEquipped": false,
           "isKey": false,
           "isMartial": false,
           "isModule": false,
@@ -3294,7 +3472,7 @@
             }
           ],
           "description": "",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -3356,7 +3534,7 @@
             }
           ],
           "description": "Boost Physical damage reduction",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -3480,7 +3658,7 @@
           "ingredient_taste2": "",
           "insect_ef": "100",
           "ip_cost": "",
-          "isEquipped": true,
+          "isEquipped": false,
           "isIngredient": false,
           "isKey": false,
           "isMartial": false,
@@ -3540,6 +3718,705 @@
         "templateSystemUniqueVersion": 3202566307,
         "unique": false,
         "uniqueId": "sHMfimeSyKQcj8bM"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "ABALNkOozj1Nr2Nk",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796500812717,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "fish": {
+            "likes": "sour",
+            "shape": "std",
+            "size": 1.15
+          }
+        }
+      },
+      "folder": "M5VOqokm97pmFqrA",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/Mahi-mahi_icon2.png",
+      "name": "Magnificent Mahi-mahi",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><em>Blazes gold and green as it breaches, then dulls the moment it is landed. Worth the sight alone.</em></p>",
+          "dragon_ef": "100",
+          "effect_table": {},
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "ZHfjikNnFjGQr8Kq",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/Mahi-mahi_icon2.png",
+          "ingredient_taste": "umami",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "0",
+          "isEquipped": false,
+          "isIngredient": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "250",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": "1",
+          "item_rarity": "Legendary",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Magnificent Mahi-mahi",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reaction_config_table": {},
+          "recipe_dish_uuid": "",
+          "recipe_kind": "",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "skill_tags": "",
+          "skill_target": "One Enemy",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.ZHfjikNnFjGQr8Kq",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "ZHfjikNnFjGQr8Kq"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "bedINxyHei0RA2aY",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796482014232,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "eIv0oSFAXWS0Tixl",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796482561468,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "check_mod_init",
+              "mode": 2,
+              "priority": null,
+              "value": "${isEquipped ? 1 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "eIv0oSFAXWS0Tixl",
+              "originalParentId": "bedINxyHei0RA2aY",
+              "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.bedINxyHei0RA2aY.ActiveEffect.eIv0oSFAXWS0Tixl"
+            },
+            "fabula-ultima-companion": {
+              "orbment": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/svg/upgrade.svg",
+          "name": "Initiative Up (Orbment)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "orbment"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "Is5vg2lghOu09P6i",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796482561468,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "spell_restore_mod",
+              "mode": 2,
+              "priority": null,
+              "value": "3"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "Is5vg2lghOu09P6i",
+              "originalParentId": "bedINxyHei0RA2aY",
+              "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.bedINxyHei0RA2aY.ActiveEffect.Is5vg2lghOu09P6i"
+            },
+            "fabula-ultima-companion": {
+              "orbment": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/svg/upgrade.svg",
+          "name": "Healing Up (Orbment)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "orbment"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "KaoWGyWkQTpH8xgD",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "bonus_defense",
+              "mode": 2,
+              "priority": 2,
+              "value": "${isEquipped ? (item_def_bonus * 1) : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": 298800,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "core": {
+              "overlay": false
+            },
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "KaoWGyWkQTpH8xgD",
+              "originalParentId": "8kYk4DuNB20Eb8Yg",
+              "originalUuid": "Item.8kYk4DuNB20Eb8Yg.ActiveEffect.KaoWGyWkQTpH8xgD"
+            },
+            "dfreds-convenient-effects": {
+              "ceEffectId": "def-up",
+              "isBackup": false,
+              "isConvenient": true,
+              "isDynamic": false,
+              "isTemporary": false,
+              "isViewable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Granblue%20Fantasy/Status_DefenseUp.webp",
+          "name": "DEF UP",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": []
+          },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "WqSHpKsuJvqhFSlp",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "bonus_magic_defense",
+              "mode": 2,
+              "priority": 2,
+              "value": "${isEquipped ? (item_mdef_bonus * 1) : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": 298800,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "core": {
+              "overlay": false
+            },
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "WqSHpKsuJvqhFSlp",
+              "originalParentId": "8kYk4DuNB20Eb8Yg",
+              "originalUuid": "Item.8kYk4DuNB20Eb8Yg.ActiveEffect.WqSHpKsuJvqhFSlp"
+            },
+            "dfreds-convenient-effects": {
+              "ceEffectId": "ce-mdef-up",
+              "isBackup": false,
+              "isConvenient": true,
+              "isDynamic": false,
+              "isTemporary": false,
+              "isViewable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Granblue%20Fantasy/Status_DefenseUpStack.webp",
+          "name": "MDEF UP",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": []
+          },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "X9YTJIeHsPSAH7aZ",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796482561468,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "system.props.max_mp",
+              "mode": 2,
+              "priority": null,
+              "value": "15"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "X9YTJIeHsPSAH7aZ",
+              "originalParentId": "bedINxyHei0RA2aY",
+              "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.bedINxyHei0RA2aY.ActiveEffect.X9YTJIeHsPSAH7aZ"
+            },
+            "fabula-ultima-companion": {
+              "orbment": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/svg/upgrade.svg",
+          "name": "Max MP +15 (Orbment)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "orbment"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "zG7Fa0WDcy7ZQTJ5",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796482367119,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "system.props.damage_receiving_mod_physical",
+              "mode": 2,
+              "priority": 20,
+              "value": "4"
+            }
+          ],
+          "description": "Boost Physical damage reduction",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "zG7Fa0WDcy7ZQTJ5",
+              "originalParentId": "bedINxyHei0RA2aY",
+              "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.bedINxyHei0RA2aY.ActiveEffect.zG7Fa0WDcy7ZQTJ5"
+            },
+            "fabula-ultima-companion": {
+              "refinementBonus": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Granblue%20Fantasy/Status_DefenseUp.webp",
+          "name": "Shield Refinement",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "defUpMdefUpHelperKeyPatchBackup_v1": {
+            "createdAt": 1777708857019,
+            "effects": [
+              {
+                "changes": [
+                  {
+                    "key": "defense",
+                    "mode": 2,
+                    "priority": 2,
+                    "value": "${isEquipped ? item_def_bonus : 0}$"
+                  }
+                ],
+                "id": "KaoWGyWkQTpH8xgD",
+                "name": "DEF UP"
+              },
+              {
+                "changes": [
+                  {
+                    "key": "magic_defense",
+                    "mode": 2,
+                    "priority": 2,
+                    "value": "${isEquipped ? item_mdef_bonus : 0}$"
+                  }
+                ],
+                "id": "WqSHpKsuJvqhFSlp",
+                "name": "MDEF UP"
+              }
+            ],
+            "itemId": "8kYk4DuNB20Eb8Yg",
+            "itemName": "Shield of Egis",
+            "itemType": "shield",
+            "itemUuid": "Item.8kYk4DuNB20Eb8Yg",
+            "owner": {
+              "actor": "",
+              "actorUuid": "",
+              "source": "World Item"
+            }
+          },
+          "orbment": {
+            "baseProps": [],
+            "linkGroup": [
+              "bedINxyHei0RA2aY"
+            ],
+            "slots": [
+              {
+                "id": "max_mp",
+                "param": null,
+                "source": "roll",
+                "value": 15
+              },
+              {
+                "id": "initiative_up",
+                "param": null,
+                "source": "roll",
+                "value": 1
+              },
+              {
+                "id": "healing_up",
+                "param": null,
+                "source": "roll",
+                "value": 3
+              }
+            ],
+            "version": 3
+          },
+          "rosterSource": "8kYk4DuNB20Eb8Yg"
+        },
+        "fucompanion": {
+          "itemMigratorBackup": {
+            "detectedType": "shield",
+            "fromTemplate": "tJixj9vNEQd3F0IO",
+            "itemId": "8kYk4DuNB20Eb8Yg",
+            "itemName": "Shield of Egis",
+            "pickedOldProps": {
+              "cost": "3000",
+              "def_bonus": "",
+              "initiative": "0",
+              "martial": true,
+              "mdef_bonus": "+2"
+            },
+            "ts": 1769647436445
+          }
+        }
+      },
+      "folder": "y2rCDkOoxKBkdu0x",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Bradium%20Shield.gif",
+      "name": "+4 Shield of Egis",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<ul><li><p>You may cast the spell <a class=\"content-link\" data-uuid=\"Item.E0SS6NYLKUyvisTv\" data-id=\"E0SS6NYLKUyvisTv\" data-type=\"Item\">Aegis Field</a></p></li></ul>",
+          "dragon_ef": "100",
+          "effect_table": {},
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "8kYk4DuNB20Eb8Yg",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Bradium%20Shield.gif",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": true,
+          "isKey": false,
+          "isMartial": true,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "3000",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "+2",
+          "item_quantity": 1,
+          "item_rarity": "Legendary",
+          "item_type": "shield",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Shield of Egis",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reaction_config_table": {},
+          "refine_count": 4,
+          "refine_level": 4,
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.8kYk4DuNB20Eb8Yg",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "8kYk4DuNB20Eb8Yg"
       },
       "type": "equippableItem"
     },
@@ -4008,6 +4885,62 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "mwMWruQEVG6DRGCq"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "CfVrnpPkIM6MgXSl",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796497871743,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Food/Ingredient/turnip_gph.webp",
+      "name": "Turnip",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "description": "<p><em>A stout root, peppery and bitter at the skin. Field rations for a hundred generations of soldiers who had nothing better.</em></p>",
+          "effect_table": {},
+          "ingredient_taste": "bitter",
+          "ingredient_taste2": "",
+          "ip_cost": "0",
+          "isEquipped": false,
+          "isIngredient": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_cost": "15",
+          "item_quantity": 1,
+          "item_rarity": "Common",
+          "item_type": "material",
+          "name": "Turnip",
+          "optional_params": {},
+          "recipe_dish_uuid": "",
+          "recipe_kind": ""
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "FoodTurnip000001"
       },
       "type": "equippableItem"
     },
@@ -6727,6 +7660,164 @@
       "type": "equippableItem"
     },
     {
+      "_id": "gzpOpvropZabosYx",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796482098672,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "GrAuBriefAe00000",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "chargeKey": "brief-respite",
+              "charges": 0,
+              "chargesMax": 999,
+              "gearAuthoring": "ae",
+              "lifetimeMode": "persistent_counter"
+            }
+          },
+          "img": null,
+          "name": "Brief Respite",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": []
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "gearAuthoring": "created"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "icons/equipment/neck/amulet-carved-stone-spiral-blue.webp",
+      "name": "Brief Respite (Passive)",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": "KNUGkqYU6MfeCNFx",
+        "props": {
+          "cost": "",
+          "description": "<ul><li><p>After spending MP on a spell or skill, gain <a class=\"content-link\" data-uuid=\"JournalEntry.wrw2ENSwzCBjztvt\" data-id=\"wrw2ENSwzCBjztvt\" data-type=\"JournalEntry\">Shield</a> equal to <strong>50%</strong> of the MP spent. Once per turn.</p></li><li><p>The Shield lasts until the start of your next turn.</p></li></ul>",
+          "effect_table": {
+            "0": {
+              "chain_steps": "br_mark, br_shield",
+              "effect_kind": "chain",
+              "effect_label": "br_root"
+            },
+            "1": {
+              "ae_duplicate_mode": "replace",
+              "ae_initial_charges": "max(0, floor(ACTION_EFFECTIVE_COST_MP / 2) - CUR_SHIELD)",
+              "ae_template_ref": "Item.GrAuBriefPsv0000.ActiveEffect.GrAuBriefAe00000",
+              "effect_kind": "apply_ae",
+              "effect_label": "br_mark",
+              "target_ref": "self"
+            },
+            "2": {
+              "effect_kind": "set_resource",
+              "effect_label": "br_shield",
+              "grant_amount": "floor(ACTION_EFFECTIVE_COST_MP / 2)",
+              "grant_resource": "shield",
+              "target_ref": "self"
+            },
+            "3": {
+              "consume_amount": "min(CUR_SHIELD, AE_CHARGES_BRIEF_RESPITE)",
+              "consume_resource": "shield",
+              "effect_kind": "consume_resource",
+              "effect_label": "br_drop",
+              "on_empty": "drain",
+              "target_ref": "self"
+            },
+            "4": {
+              "ae_template_ref": "Brief Respite",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "br_unmark",
+              "target_ref": "self"
+            }
+          },
+          "id": "GrAuBriefPsv0000",
+          "img": "icons/equipment/neck/amulet-carved-stone-spiral-blue.webp",
+          "isCheck": false,
+          "isReaction": true,
+          "max_level": 1,
+          "name": "Brief Respite (Passive)",
+          "on_activate_effect_ref": "",
+          "reaction_config_table": {
+            "0": {
+              "condition_formula": "ACTION_EFFECTIVE_COST_MP > 1 && ACTION_IS_FREE_CAST == 0 && ACTION_IS_ATTACK == 0",
+              "reaction_effect_ref": "br_root",
+              "reaction_max_per_round": "1",
+              "reaction_max_scope": "round",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_performs_action"
+            },
+            "1": {
+              "condition_formula": "AE_CHARGES_BRIEF_RESPITE > 0 && CUR_SHIELD > 0",
+              "reaction_effect_ref": "br_drop",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "turn_start"
+            },
+            "2": {
+              "condition_formula": "AE_COUNT_BRIEF_RESPITE > 0",
+              "reaction_effect_ref": "br_unmark",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "turn_start"
+            }
+          },
+          "skill_description": "<ul><li><p>After spending MP on a spell or skill, gain <a class=\"content-link\" data-uuid=\"JournalEntry.wrw2ENSwzCBjztvt\" data-id=\"wrw2ENSwzCBjztvt\" data-type=\"JournalEntry\">Shield</a> equal to <strong>50%</strong> of the MP spent. Once per turn.</p></li><li><p>The Shield lasts until the start of your next turn.</p></li></ul>",
+          "skill_target": "Self",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "uuid": "Item.GrAuBriefPsv0000"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "GrAuBriefPsv0000"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "H0DADhpEoUIbwhex",
       "_stats": {
         "compendiumSource": "Item.ooo1vmilBi2YWAiH",
@@ -7098,6 +8189,128 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "089x5tFpzoHi2O6z"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "hEUX1DCZ7TR3orom",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796499882989,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "ecNejqoUPx2RnGus",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "max_hp",
+              "mode": 2,
+              "priority": 20,
+              "value": "${level * 5}$"
+            }
+          ],
+          "description": "<p><em>Fortress:</em> Max HP +5×SL.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": 298800,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "RJYFvV9MBcADJkUE",
+              "originalParentId": "KGCFXR53w9u6ispa",
+              "originalUuid": "Actor.uJFaNQCSvwwsr2AW.Item.KGCFXR53w9u6ispa.ActiveEffect.RJYFvV9MBcADJkUE"
+            },
+            "fabula-ultima-companion": {
+              "crossScene": false,
+              "directorPermanent": false
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/equipment/shoulder/pauldron-segmented-steel-yellow.webp",
+          "name": "Fortress",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "buff"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "levelupGrant": true
+        }
+      },
+      "folder": null,
+      "img": "icons/equipment/shoulder/pauldron-segmented-steel-yellow.webp",
+      "name": "Fortress",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "class": "Guardian",
+          "cost": "",
+          "damage_bonus": "0",
+          "defense_target_type": "def",
+          "description": "<p>Permanently increase your maximum Hit Points by <strong>【SL × 5】</strong>.</p>",
+          "effect_table": {},
+          "isCheck": false,
+          "isReaction": false,
+          "level": 1,
+          "max_level": 4,
+          "name": "Fortress",
+          "on_activate_effect_ref": "",
+          "passive_logic_action": "",
+          "pre_activate_effect_ref": "",
+          "reaction_config_table": {},
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_range": "-",
+          "skill_target": "",
+          "skill_type": "Passive",
+          "type_damage": ""
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "9lA0CTakvrMenahO"
       },
       "type": "equippableItem"
     },
@@ -9070,6 +10283,118 @@
       "type": "equippableItem"
     },
     {
+      "_id": "jQur3I0Ub7kzBmKK",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796500785133,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "fish": {
+            "likes": "umami",
+            "shape": "std",
+            "size": 1.05
+          }
+        }
+      },
+      "folder": "M5VOqokm97pmFqrA",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Ash_tuna_icon1.png",
+      "name": "Prophet Tuna",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><em>An old, scarred giant with eyes that track you before the hook does. It is said to know which way the season turns.</em></p>",
+          "dragon_ef": "100",
+          "effect_table": {},
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "epTljNMoOwYyy3FD",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Ash_tuna_icon1.png",
+          "ingredient_taste": "bitter",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "0",
+          "isEquipped": false,
+          "isIngredient": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "150",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": "1",
+          "item_rarity": "Legendary",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Prophet Tuna",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reaction_config_table": {},
+          "recipe_dish_uuid": "",
+          "recipe_kind": "",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "skill_tags": "",
+          "skill_target": "One Enemy",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.epTljNMoOwYyy3FD",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "epTljNMoOwYyy3FD"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "jrcDsj3uHTp4UKZ2",
       "_stats": {
         "compendiumSource": null,
@@ -9373,28 +10698,75 @@
       "type": "equippableItem"
     },
     {
-      "_id": "kvAC6n4mRSrkKQ8u",
+      "_id": "KNUGkqYU6MfeCNFx",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1795888065778,
+        "createdTime": 1796482098441,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
       "flags": {
         "custom-system-builder": {
-          "version": "4.8.5"
+          "version": "4.4.2"
+        },
+        "fabula-ultima-companion": {
+          "gearAuthoring": true,
+          "gearBalance": true,
+          "rosterSource": "6f3U2Cz826kB5ZIp"
+        },
+        "fucompanion": {
+          "itemMigratorBackup": {
+            "detectedType": "accessory",
+            "fromTemplate": "r0yZpLPAK9VXhM2p",
+            "itemId": "6f3U2Cz826kB5ZIp",
+            "itemName": "Brief Respite",
+            "pickedOldProps": {
+              "cost": "2300",
+              "def_bonus": "",
+              "defense": "0",
+              "defense_include_dex": false,
+              "initiative": "0",
+              "magic_defense": "0",
+              "magic_defense_include_ins": false,
+              "mdef_bonus": ""
+            },
+            "ts": 1769647435349
+          }
         }
       },
-      "folder": "36rowiHAcXnIPsKK",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/905.gif",
-      "name": "Darkroot Herb",
+      "folder": "5uQIy5BCy7UEVfcT",
+      "img": "icons/equipment/neck/amulet-carved-stone-spiral-blue.webp",
+      "name": "Brief Respite",
       "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
         "JQGNzKpDPHJmcUIW": 3,
-        "default": 0
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
       },
-      "sort": 0,
+      "sort": 4500000,
       "system": {
         "container": null,
         "props": {
@@ -9411,9 +10783,8 @@
           "damage_bonus": "0",
           "demiHuman_ef": "100",
           "demon_ef": "100",
-          "description": "A dense, almost-black root with a brutally sharp bite. Used in scholarly cuisine.",
+          "description": "<ul><li><p>After spending MP on a spell or skill, gain <a class=\"content-link\" data-uuid=\"JournalEntry.wrw2ENSwzCBjztvt\" data-id=\"wrw2ENSwzCBjztvt\" data-type=\"JournalEntry\">Shield</a> equal to <strong>50%</strong> of the MP spent. Once per turn.</p></li><li><p>The Shield lasts until the start of your next turn.</p></li></ul>",
           "dragon_ef": "100",
-          "effect_table": {},
           "elemental_ef": "100",
           "enforcer_ef": "100",
           "fey_ef": "100",
@@ -9424,14 +10795,11 @@
           "hand_slots": "One-handed",
           "human_ef": "100",
           "humanoid_ef": "100",
-          "id": "0nnDHyX2zs80s8qz",
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/905.gif",
-          "ingredient_taste": "bitter",
-          "ingredient_taste2": "",
+          "id": "6f3U2Cz826kB5ZIp",
+          "img": "icons/equipment/neck/amulet-carved-stone-spiral-blue.webp",
           "insect_ef": "100",
-          "ip_cost": "0",
-          "isEquipped": false,
-          "isIngredient": true,
+          "ip_cost": "",
+          "isEquipped": true,
           "isKey": false,
           "isMartial": false,
           "isModule": false,
@@ -9440,39 +10808,35 @@
           "isUnique": false,
           "item_baseDef": "0",
           "item_baseMdef": "0",
-          "item_cost": "0",
+          "item_cost": "2300",
           "item_def_bonus": "0",
           "item_mdef_bonus": "0",
           "item_quantity": 1,
-          "item_rarity": "Uncommon",
-          "item_type": "material",
+          "item_rarity": "Rare",
+          "item_type": "accessory",
           "mimic_ef": "100",
           "monster_ef": "100",
-          "name": "Darkroot Herb",
+          "name": "Brief Respite",
           "optional_params": {},
           "plant_ef": "100",
-          "reaction_config_table": {},
-          "recipe_dish_uuid": "",
-          "recipe_kind": "",
           "refine_count": "0",
           "refine_level": "0",
           "reptilian_ef": "100",
           "rolled_atr1": "DEX",
           "rolled_atr2": "DEX",
-          "set_name": "<Set Name>",
-          "skill_target": "One Enemy",
+          "set_name": "",
           "soldier_ef": "100",
           "spirit_ef": "100",
           "type_damage": "Physical",
           "undead_ef": "100",
-          "uuid": "Item.0nnDHyX2zs80s8qz",
+          "uuid": "Item.6f3U2Cz826kB5ZIp",
           "vehicle_ef": "100",
           "weapon_range": "Melee"
         },
         "template": "ZoiV53VaLzeRsEps",
         "templateSystemUniqueVersion": 3202566307,
         "unique": false,
-        "uniqueId": "0nnDHyX2zs80s8qz"
+        "uniqueId": "6f3U2Cz826kB5ZIp"
       },
       "type": "equippableItem"
     },
@@ -10562,117 +11926,6 @@
       "type": "equippableItem"
     },
     {
-      "_id": "MTpzXnwi94d0y5aa",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1795279530271,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.8.5"
-        },
-        "fabula-ultima-companion": {
-          "fish": {
-            "likes": "sweet",
-            "shape": "std",
-            "size": 1
-          }
-        }
-      },
-      "folder": "M5VOqokm97pmFqrA",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Silverfish_icon1.png",
-      "name": "Golden Koi",
-      "ownership": {
-        "JQGNzKpDPHJmcUIW": 3,
-        "default": 0
-      },
-      "sort": 0,
-      "system": {
-        "container": null,
-        "props": {
-          "active_effect_config_table": {},
-          "aquatic_ef": "100",
-          "automaton_ef": "100",
-          "avian_ef": "100",
-          "beast_ef": "100",
-          "category": "Arcane",
-          "celestial_ef": "100",
-          "check": "Check",
-          "check_bonus": "0",
-          "construct_ef": "100",
-          "damage_bonus": "0",
-          "demiHuman_ef": "100",
-          "demon_ef": "100",
-          "description": "<p><em>Solid, impossible gold from nose to tail, and somehow still alive. Most fishers see one once and never again.</em></p>",
-          "dragon_ef": "100",
-          "effect_table": {},
-          "elemental_ef": "100",
-          "enforcer_ef": "100",
-          "fey_ef": "100",
-          "flora_ef": "100",
-          "fungus_ef": "100",
-          "golem_ef": "100",
-          "gorger_ef": "100",
-          "hand_slots": "One-handed",
-          "human_ef": "100",
-          "humanoid_ef": "100",
-          "id": "lTqvatWNAQ4vdfkM",
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Silverfish_icon1.png",
-          "ingredient_taste": "sweet",
-          "ingredient_taste2": "",
-          "insect_ef": "100",
-          "ip_cost": "0",
-          "isEquipped": false,
-          "isIngredient": true,
-          "isKey": false,
-          "isMartial": false,
-          "isModule": false,
-          "isRelatedItem": false,
-          "isSet": false,
-          "isUnique": false,
-          "item_baseDef": "0",
-          "item_baseMdef": "0",
-          "item_cost": "500",
-          "item_def_bonus": "0",
-          "item_mdef_bonus": "0",
-          "item_quantity": "1",
-          "item_rarity": "Legendary",
-          "item_type": "material",
-          "mimic_ef": "100",
-          "monster_ef": "100",
-          "name": "Golden Koi",
-          "optional_params": {},
-          "plant_ef": "100",
-          "reaction_config_table": {},
-          "recipe_dish_uuid": "",
-          "recipe_kind": "",
-          "refine_count": "0",
-          "refine_level": "0",
-          "reptilian_ef": "100",
-          "rolled_atr1": "DEX",
-          "rolled_atr2": "DEX",
-          "set_name": "<Set Name>",
-          "skill_target": "One Enemy",
-          "soldier_ef": "100",
-          "spirit_ef": "100",
-          "type_damage": "Physical",
-          "undead_ef": "100",
-          "uuid": "Item.lTqvatWNAQ4vdfkM",
-          "vehicle_ef": "100",
-          "weapon_range": "Melee"
-        },
-        "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": 3202566307,
-        "unique": false,
-        "uniqueId": "lTqvatWNAQ4vdfkM"
-      },
-      "type": "equippableItem"
-    },
-    {
       "_id": "mU2bOHDJze9rSquP",
       "_stats": {
         "compendiumSource": "Item.mJuSEmMc3A0HrqNO",
@@ -11751,110 +13004,6 @@
       "type": "equippableItem"
     },
     {
-      "_id": "Pwh0hEJpbFqaDEri",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1795281976037,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.8.5"
-        }
-      },
-      "folder": "36rowiHAcXnIPsKK",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/7121.gif",
-      "name": "Honey",
-      "ownership": {
-        "JQGNzKpDPHJmcUIW": 3,
-        "default": 0
-      },
-      "sort": 0,
-      "system": {
-        "container": null,
-        "props": {
-          "active_effect_config_table": {},
-          "aquatic_ef": "100",
-          "automaton_ef": "100",
-          "avian_ef": "100",
-          "beast_ef": "100",
-          "category": "Arcane",
-          "celestial_ef": "100",
-          "check": "Check",
-          "check_bonus": "0",
-          "construct_ef": "100",
-          "damage_bonus": "0",
-          "demiHuman_ef": "100",
-          "demon_ef": "100",
-          "description": "Honey cultivated from silk-bee hives nested in arcane blossoms. Supernaturally sweet.",
-          "dragon_ef": "100",
-          "effect_table": {},
-          "elemental_ef": "100",
-          "enforcer_ef": "100",
-          "fey_ef": "100",
-          "flora_ef": "100",
-          "fungus_ef": "100",
-          "golem_ef": "100",
-          "gorger_ef": "100",
-          "hand_slots": "One-handed",
-          "human_ef": "100",
-          "humanoid_ef": "100",
-          "id": "ugn10gyqh2bFbrot",
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/7121.gif",
-          "ingredient_taste": "sweet",
-          "ingredient_taste2": "",
-          "insect_ef": "100",
-          "ip_cost": "0",
-          "isEquipped": false,
-          "isIngredient": true,
-          "isKey": false,
-          "isMartial": false,
-          "isModule": false,
-          "isRelatedItem": false,
-          "isSet": false,
-          "isUnique": false,
-          "item_baseDef": "0",
-          "item_baseMdef": "0",
-          "item_cost": "0",
-          "item_def_bonus": "0",
-          "item_mdef_bonus": "0",
-          "item_quantity": 1,
-          "item_rarity": "Uncommon",
-          "item_type": "material",
-          "mimic_ef": "100",
-          "monster_ef": "100",
-          "name": "Honey",
-          "optional_params": {},
-          "plant_ef": "100",
-          "reaction_config_table": {},
-          "recipe_dish_uuid": "",
-          "recipe_kind": "",
-          "refine_count": "0",
-          "refine_level": "0",
-          "reptilian_ef": "100",
-          "rolled_atr1": "DEX",
-          "rolled_atr2": "DEX",
-          "set_name": "<Set Name>",
-          "skill_target": "One Enemy",
-          "soldier_ef": "100",
-          "spirit_ef": "100",
-          "type_damage": "Physical",
-          "undead_ef": "100",
-          "uuid": "Item.ugn10gyqh2bFbrot",
-          "vehicle_ef": "100",
-          "weapon_range": "Melee"
-        },
-        "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": 3202566307,
-        "unique": false,
-        "uniqueId": "ugn10gyqh2bFbrot"
-      },
-      "type": "equippableItem"
-    },
-    {
       "_id": "PYEwTCOd67VK4k5u",
       "_stats": {
         "compendiumSource": null,
@@ -12128,6 +13277,102 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "eW2d3HmbS2ur9hax"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "R1QhIBzYsXVTdBM7",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796496961522,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "carryLimit": 1,
+          "faCard": {
+            "cid": "deva"
+          }
+        }
+      },
+      "folder": null,
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Arcana/Monster%20Cards/Deva.png",
+      "name": "Deva Card",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "",
+          "celestial_ef": "100",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><strong>Deva</strong> · Light · ★★★ · Striker</p><p>ATK 3 · HP 12 · DEF 1 · SPD 2</p><p><strong>Celestial Discipline:</strong> Odd rounds: this unit is Light and gains +1 DEF. Even rounds: this unit is Dark and gains +1 ATK.</p><p><em>A Fabula Arcana card. Play it in a card duel at camp or against a challenger.</em></p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flavor_text": "",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Arcana/Monster%20Cards/Deva.png",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": true,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "0",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": "1",
+          "item_rarity": "Rare",
+          "item_type": "card",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Deva Card",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": null,
+        "unique": false
       },
       "type": "equippableItem"
     },
@@ -13510,110 +14755,6 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "JL9xPk3EXxh16ooY"
-      },
-      "type": "equippableItem"
-    },
-    {
-      "_id": "sUuf5W9gKtQBB5wA",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1795281976469,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.8.5"
-        }
-      },
-      "folder": "36rowiHAcXnIPsKK",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Food/Genshin/Item_Starshroom.webp",
-      "name": "Moonshroom",
-      "ownership": {
-        "JQGNzKpDPHJmcUIW": 3,
-        "default": 0
-      },
-      "sort": 0,
-      "system": {
-        "container": null,
-        "props": {
-          "active_effect_config_table": {},
-          "aquatic_ef": "100",
-          "automaton_ef": "100",
-          "avian_ef": "100",
-          "beast_ef": "100",
-          "category": "Arcane",
-          "celestial_ef": "100",
-          "check": "Check",
-          "check_bonus": "0",
-          "construct_ef": "100",
-          "damage_bonus": "0",
-          "demiHuman_ef": "100",
-          "demon_ef": "100",
-          "description": "A luminescent fungus that grows only under moonlight. Rich, earthy, deeply savoury.",
-          "dragon_ef": "100",
-          "effect_table": {},
-          "elemental_ef": "100",
-          "enforcer_ef": "100",
-          "fey_ef": "100",
-          "flora_ef": "100",
-          "fungus_ef": "100",
-          "golem_ef": "100",
-          "gorger_ef": "100",
-          "hand_slots": "One-handed",
-          "human_ef": "100",
-          "humanoid_ef": "100",
-          "id": "7OvlYY62jp1Br152",
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Food/Genshin/Item_Starshroom.webp",
-          "ingredient_taste": "umami",
-          "ingredient_taste2": "",
-          "insect_ef": "100",
-          "ip_cost": "0",
-          "isEquipped": false,
-          "isIngredient": true,
-          "isKey": false,
-          "isMartial": false,
-          "isModule": false,
-          "isRelatedItem": false,
-          "isSet": false,
-          "isUnique": false,
-          "item_baseDef": "0",
-          "item_baseMdef": "0",
-          "item_cost": "0",
-          "item_def_bonus": "0",
-          "item_mdef_bonus": "0",
-          "item_quantity": 1,
-          "item_rarity": "Uncommon",
-          "item_type": "material",
-          "mimic_ef": "100",
-          "monster_ef": "100",
-          "name": "Moonshroom",
-          "optional_params": {},
-          "plant_ef": "100",
-          "reaction_config_table": {},
-          "recipe_dish_uuid": "",
-          "recipe_kind": "",
-          "refine_count": "0",
-          "refine_level": "0",
-          "reptilian_ef": "100",
-          "rolled_atr1": "DEX",
-          "rolled_atr2": "DEX",
-          "set_name": "<Set Name>",
-          "skill_target": "One Enemy",
-          "soldier_ef": "100",
-          "spirit_ef": "100",
-          "type_damage": "Physical",
-          "undead_ef": "100",
-          "uuid": "Item.7OvlYY62jp1Br152",
-          "vehicle_ef": "100",
-          "weapon_range": "Melee"
-        },
-        "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": 3202566307,
-        "unique": false,
-        "uniqueId": "7OvlYY62jp1Br152"
       },
       "type": "equippableItem"
     },
@@ -15426,6 +16567,102 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "Ymvl5y6DJMEUTzv1"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "w7SaY6IxoX4FskfA",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796489311449,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "carryLimit": 1,
+          "faCard": {
+            "cid": "asura"
+          }
+        }
+      },
+      "folder": null,
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Arcana/Monster%20Cards/Asura.png",
+      "name": "Asura Card",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "",
+          "celestial_ef": "100",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><strong>Asura</strong> · Physical · ★★★ · Combo</p><p>ATK 4 · HP 10 · DEF 0 · SPD 3</p><p><strong>Ascension:</strong> After an attack of a new element damages this unit: +1 ATK for the rest of the match (max +3). Elementless doesn&#39;t count.</p><p><em>A Fabula Arcana card. Play it in a card duel at camp or against a challenger.</em></p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flavor_text": "",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Arcana/Monster%20Cards/Asura.png",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": true,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "0",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": "1",
+          "item_rarity": "Rare",
+          "item_type": "card",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Asura Card",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": null,
+        "unique": false
       },
       "type": "equippableItem"
     },
@@ -17254,8 +18491,8 @@
   "system": {
     "activeConditionalModifierGroups": [],
     "props": {
-      "accessory2_details": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p></li></ul>",
-      "accessory2_name": "Icarus Wing",
+      "accessory2_details": "<ul><li><p>After spending MP on a spell or skill, gain <a class=\"content-link\" data-uuid=\"JournalEntry.wrw2ENSwzCBjztvt\" data-id=\"wrw2ENSwzCBjztvt\" data-type=\"JournalEntry\">Shield</a> equal to <strong>50%</strong> of the MP spent. Once per turn.</p></li><li><p>The Shield lasts until the start of your next turn.</p></li></ul>",
+      "accessory2_name": "Brief Respite",
       "accessory_details": "<ul><li>You <strong>Absorb</strong> <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage but have <strong>Vulnerability</strong> to <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> damage.</li></ul>",
       "accessory_name": "Ring of Magma",
       "activation": 1,
@@ -17272,7 +18509,7 @@
       "anomaly_status": 0,
       "arcane_ef": "100",
       "arcanism": false,
-      "armor_details": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
+      "armor_details": "<ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: has <strong>【20 + ½ your level】</strong> HP and <strong>Elusive</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP %.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul>",
       "armor_mod": "1",
       "armor_name": "+5 Glimmerwing Robe",
       "backstory": "<p>เด็กสาวธรรมดาที่ถูกลักพาตัวไปโดยองค์กรชั่วร้ายซึ่งได้ทำการทดลองหวังว่าจะให้เธอได้กลายเป็นร่างทรงของเทพีแห่งราตรี แต่การทดลองถูกขัดขวางลงในขั้นตอนสุดท้ายโดยกลุ่มคนที่บุกมาช่วยทำให้การเป็นภาชนะไม่สมบูรณ์ ชิ้นส่วนของเทพีแห่งราตรี Frenio ติดอยู่ในร่าง Hina กลายเป็นคนสองบุคลิก หลังจากเหตุการณ์นั้นมาก็เริ่มมีอาการมองเห็นทางแยกของอนาคตเป็นพักๆ จึงใช้มันออกเดินทางช่วยเหลือผู้คน รวมไปถึงหาวิธีการแยกเทพีแห่งราตรีออกจากตัวเองด้วย</p>",
@@ -17294,7 +18531,7 @@
       "bonus_dex": 0,
       "bonus_hp": 0,
       "bonus_ins": 0,
-      "bonus_magic_defense": 0,
+      "bonus_magic_defense": 2,
       "bonus_mig": 0,
       "bonus_mp": 0,
       "bonus_wlp": 0,
@@ -17311,7 +18548,7 @@
       "charm_status": 0,
       "check_mod_accuracy": 0,
       "check_mod_all": 0,
-      "check_mod_init": 0,
+      "check_mod_init": 1,
       "check_mod_magic": 6,
       "check_mod_melee": 0,
       "check_mod_ranged": 0,
@@ -17358,7 +18595,7 @@
           "$deleted": false,
           "benefit": "hp",
           "class_name": "Guardian",
-          "level": "4"
+          "level": 5
         },
         "8": {
           "$deleted": false,
@@ -17806,9 +19043,9 @@
       "critical_damage_bonus": 0,
       "critical_damage_multiplier": 1,
       "critical_dice_range": 0,
-      "current_hp": "140",
+      "current_hp": 146,
       "current_ip": "6",
-      "current_mp": "158",
+      "current_mp": 134,
       "curse_status": 0,
       "cut_in_critical": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/Image/Cut-in/hina_Cut-in002.png",
       "cut_in_fumble": "",
@@ -17837,7 +19074,7 @@
       "damage_receiving_mod_ice": 0,
       "damage_receiving_mod_light": 0,
       "damage_receiving_mod_melee": 0,
-      "damage_receiving_mod_physical": 5,
+      "damage_receiving_mod_physical": 4,
       "damage_receiving_mod_poison": 0,
       "damage_receiving_mod_range": 0,
       "damage_receiving_percentage_air": 0,
@@ -17875,7 +19112,7 @@
       "emotion_4_2": "mistrust",
       "emotion_4_3": "affection",
       "emotion_5_1": "admiration",
-      "emotion_5_2": "",
+      "emotion_5_2": "loyalty",
       "emotion_5_3": "affection",
       "emotion_6_1": "",
       "emotion_6_2": "mistrust",
@@ -17887,8 +19124,8 @@
       "enraged_status": 0,
       "entropism": false,
       "envenomed_status": 0,
-      "exp_meter": "7.24",
-      "experience": "7.24",
+      "exp_meter": "3.35",
+      "experience": "3.35",
       "experience_ui": "0",
       "extra_damage_mod_air": 0,
       "extra_damage_mod_all": 0,
@@ -17914,7 +19151,7 @@
       "extra_damage_mod_spell": 0,
       "extra_damage_mod_sword": 0,
       "extra_damage_mod_thrown": 0,
-      "fabula_point": "10",
+      "fabula_point": 7,
       "fatigue_status": 0,
       "firearm_ef": "100",
       "flail_ef": "100",
@@ -18026,7 +19263,7 @@
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.GLE6h2EmyLBSYgRX"
         },
         "HWVI41QlYyWeBInn": {
-          "armor_description": "<p><ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul></p>",
+          "armor_description": "<p><ul><li><p>You begin each conflict with the companion <strong>Fairy</strong>.</p></li><li><p><strong>Fairy</strong>: has <strong>【20 + ½ your level】</strong> HP and <strong>Elusive</strong>.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, restores <strong>【10 + ½ your level】</strong> HP to the ally with the lowest HP %.</p></li><li><p><strong>Fairy</strong>: at the end of your turn, removes 1 debuff from the ally with the most debuffs.</p></li></ul></p>",
           "armor_martial": "",
           "id": "${item.id}",
           "name": "+5 Glimmerwing Robe",
@@ -18275,6 +19512,14 @@
           "shield_martial": "♦️",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.J7mG8kY9PvmDxWti"
         },
+        "bedINxyHei0RA2aY": {
+          "id": "${item.id}",
+          "name": "+4 Shield of Egis",
+          "roll": "",
+          "shield_description": "<ul><li><p>You may cast the spell <a class=\"content-link\" data-uuid=\"Item.E0SS6NYLKUyvisTv\" data-id=\"E0SS6NYLKUyvisTv\" data-type=\"Item\">Aegis Field</a></p></li></ul>",
+          "shield_martial": "♦️",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.bedINxyHei0RA2aY"
+        },
         "yXOdZdsrT65lJI3X": {
           "id": "${item.id}",
           "name": "Titanic Shield",
@@ -18335,7 +19580,7 @@
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.5yOJF1XG0lbOqvFH"
         },
         "7S9f0RR7IfYa0lIv": {
-          "acess_description": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>, You loses this effect when you take&nbsp;<a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a>&nbsp;damage</p></li></ul>",
+          "acess_description": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p></li></ul>",
           "id": "${item.id}",
           "name": "Icarus Wing",
           "roll": "",
@@ -18396,6 +19641,13 @@
           "name": "Dragonskull Helm",
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.IwM6788CAIfKwzRp"
+        },
+        "KNUGkqYU6MfeCNFx": {
+          "acess_description": "<ul><li><p>After spending MP on a spell or skill, gain <a class=\"content-link\" data-uuid=\"JournalEntry.wrw2ENSwzCBjztvt\" data-id=\"wrw2ENSwzCBjztvt\" data-type=\"JournalEntry\">Shield</a> equal to <strong>50%</strong> of the MP spent. Once per turn.</p></li><li><p>The Shield lasts until the start of your next turn.</p></li></ul>",
+          "id": "${item.id}",
+          "name": "Brief Respite",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.KNUGkqYU6MfeCNFx"
         },
         "NFXZsl7dqSnl93Np": {
           "acess_description": "<ul><li><p><strong>+1 DEF / +1 MDEF</strong></p></li><li><p>You may perform the skill 【💥Draconic Roar】</p></li></ul>",
@@ -18702,10 +19954,10 @@
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.UZnpVGqiERTugSXw"
         }
       },
-      "level": "48",
+      "level": "49",
       "lifesteal_percentage": 0,
       "lifesteal_value": 0,
-      "magic_defense": 12,
+      "magic_defense": 14,
       "magic_defense_mod": "1",
       "main_attrib_1": "WLP",
       "main_attrib_2": "WLP",
@@ -18722,6 +19974,13 @@
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.1rfyKWLh5rC0dBc2"
         },
+        "1wuBm0cMvmSf8ps1": {
+          "id": "${item.id}",
+          "key_description": "<p><em>Volcanic glass, black and sharp enough to cut the hand that picks it up.</em></p>",
+          "name": "Obsidian",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.1wuBm0cMvmSf8ps1"
+        },
         "3KiV0amP5eS5NUum": {
           "id": "${item.id}",
           "key_description": "<p><em>A spiky ball with a rich, savory taste and a briny edge. Some call it the treasure of the sea.</em></p>",
@@ -18735,6 +19994,20 @@
           "name": "Animal Fur",
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.4Lo8gr20LL6SOAdK"
+        },
+        "ABALNkOozj1Nr2Nk": {
+          "id": "${item.id}",
+          "key_description": "<p><em>Blazes gold and green as it breaches, then dulls the moment it is landed. Worth the sight alone.</em></p>",
+          "name": "Magnificent Mahi-mahi",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.ABALNkOozj1Nr2Nk"
+        },
+        "CfVrnpPkIM6MgXSl": {
+          "id": "${item.id}",
+          "key_description": "<p><em>A stout root, peppery and bitter at the skin. Field rations for a hundred generations of soldiers who had nothing better.</em></p>",
+          "name": "Turnip",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.CfVrnpPkIM6MgXSl"
         },
         "H19ZXeoB6oFIkxWr": {
           "id": "${item.id}",
@@ -18805,6 +20078,20 @@
           "name": "Charred Bone",
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.SzMEB4panlh7XBF6"
+        },
+        "T1sXqY9dOtMHysan": {
+          "id": "${item.id}",
+          "key_description": "<p>A small crystallization created by some monsters.</p>",
+          "name": "Jellopy",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.T1sXqY9dOtMHysan"
+        },
+        "YJEIIYJt4MUv6cpC": {
+          "id": "${item.id}",
+          "key_description": "A fast fish with a yellow stripe down its side. Fatty and rich, and a favourite served raw.",
+          "name": "Hamachi",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.YJEIIYJt4MUv6cpC"
         },
         "YLavri98ZmLSiDqa": {
           "id": "${item.id}",
@@ -18897,6 +20184,13 @@
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.itilFsbr3OrIaVpA"
         },
+        "jQur3I0Ub7kzBmKK": {
+          "id": "${item.id}",
+          "key_description": "<p><em>An old, scarred giant with eyes that track you before the hook does. It is said to know which way the season turns.</em></p>",
+          "name": "Prophet Tuna",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.jQur3I0Ub7kzBmKK"
+        },
         "kvAC6n4mRSrkKQ8u": {
           "id": "${item.id}",
           "key_description": "A dense, almost-black root with a brutally sharp bite. Used in scholarly cuisine.",
@@ -18947,9 +20241,9 @@
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.yijRyy3UAPcDknnP"
         }
       },
-      "max_hp": 140,
+      "max_hp": 146,
       "max_ip": 6,
-      "max_mp": 158,
+      "max_mp": 134,
       "memories_list": {
         "0": {
           "$deleted": false,
@@ -19249,6 +20543,17 @@
           "spell_target": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.frF0Jp6MkosRDglY"
         },
+        "hiN88Kg4D6NNPXQa": {
+          "class": "Spiritist",
+          "cost": "40 MP",
+          "duration": "Instantaneous",
+          "id": "${item.id}",
+          "name": "Hope",
+          "roll": "",
+          "spell_description": "<p>You rekindle the flames of courage and hope within a defeated hero.</p><p><strong>Choose</strong> a Player Character who <strong>surrendered</strong> but is still present on the scene:</p><ul><li><p>That Player Character immediately regains consciousness and recovers an amount of Hit Points equal to their <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a> score.</p></li></ul><p> Note that this spell will not undo the <strong>consequences</strong> of the character's surrender and is of no use if the character left the scene as part of their surrender — such as if they were captured and dragged away, or if they were trapped in a parallel dimension, and so on.</p><p>A Player Character may only be affected by this spell once per scene; if a character is brought back into the conflict by this spell and is subsequently reduced to 0 Hit Points again, they must <strong>sacrifice</strong> themselves or <strong>surrender</strong> as per the normal rules <em>(including a new consequence and 2 more Fabula Points if they surrender)</em></p>",
+          "spell_target": "One KO Ally",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.hiN88Kg4D6NNPXQa"
+        },
         "iH9oBONH16z9AnlK": {
           "class": "Entropist",
           "cost": 5,
@@ -19397,13 +20702,13 @@
       "obscure_status": 0,
       "off_attrib_1": "SHI",
       "off_attrib_2": "SHI",
-      "off_base_mod_1": "1",
-      "off_base_mod_2": "0",
-      "off_details": "<ul><li><p>At the start of your turn, you recovers <strong>10%</strong> of your <strong>Max HP</strong></p></li></ul>",
-      "off_hand": "+5 Shield of Rejuvenation",
+      "off_base_mod_1": "0",
+      "off_base_mod_2": "+2",
+      "off_details": "<ul><li><p>You may cast the spell <a class=\"content-link\" data-uuid=\"Item.E0SS6NYLKUyvisTv\" data-id=\"E0SS6NYLKUyvisTv\" data-type=\"Item\">Aegis Field</a></p></li></ul>",
+      "off_hand": "+4 Shield of Egis",
       "off_hand_attack": "",
-      "off_mod_1": 1,
-      "off_mod_2": 0,
+      "off_mod_1": 0,
+      "off_mod_2": 2,
       "offensive_spell_list": {
         "1Gk1uR5PcOn9xgPA": {
           "class": "Entropist",
@@ -19636,7 +20941,7 @@
       "rolled_atr2": "MIG",
       "shaken_status": 0,
       "shield_type": "PHYSICAL",
-      "shield_value": "0",
+      "shield_value": 30,
       "silence_status": 0,
       "skill_active_list": {
         "0OCE2n8Axtv463yq": {
@@ -19698,6 +21003,18 @@
           "name": "Ritual Entropism",
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.2QV4dfxKeibAejia"
+        },
+        "2wtmJwJBfSFmwHq8": {
+          "active_class": "Guardian",
+          "active_cost": "",
+          "active_description": "<p>When another creature is threatened by an <strong>attack, spell</strong> or <strong>other danger</strong>, you may take their place (any Checks that are part of the danger will be performed against you; you may declare the use of this Skill <strong>before or after</strong> the Checks have been made). If the danger already affected you, it affects you <strong>twice</strong> (resolve both instances separately); you also cannot protect multiple creatures from the same danger. If you use this Skill during a conflict, you cannot use it again until the start of your next turn.</p>",
+          "active_duration": "Instantaneous",
+          "active_level": 1,
+          "active_target": "One Creature",
+          "id": "${item.id}",
+          "name": "Protect",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.2wtmJwJBfSFmwHq8"
         },
         "3AH2rZa8VXKdcCAv": {
           "active_class": "",
@@ -20227,6 +21544,18 @@
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.gxhrLIGVxzSJCc7H"
         },
+        "hEUX1DCZ7TR3orom": {
+          "active_class": "Guardian",
+          "active_cost": "",
+          "active_description": "<p>Permanently increase your maximum Hit Points by <strong>【SL × 5】</strong>.</p>",
+          "active_duration": "",
+          "active_level": 1,
+          "active_target": "",
+          "id": "${item.id}",
+          "name": "Fortress",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.hEUX1DCZ7TR3orom"
+        },
         "hiN88Kg4D6NNPXQa": {
           "active_class": "Spiritist",
           "active_cost": "40 MP",
@@ -20434,7 +21763,7 @@
       },
       "skill_class_filter": "",
       "skill_hideEffect": false,
-      "skill_point": "0",
+      "skill_point": 0,
       "skill_point_bonus": "0",
       "skill_type_filter": "All",
       "slow_status": 0,
@@ -21692,7 +23021,7 @@
       "wlp_base": "10",
       "wlp_current": 10,
       "your_class_name": "Night Guidance",
-      "zenit": "8537",
+      "zenit": "3113",
       "zero_label": "Zero Power",
       "zero_power_description": "<p style=\"text-align: center\"><strong>Choose and trigger 3 oppertunity choice.</strong></p>",
       "zero_power_macro": "",
