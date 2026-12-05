@@ -5,6 +5,7 @@
 //   Status).
 //   Show Text keeps its style and text speed; the typewriter's slow pace.
 //   Boss Banner: its timing, the card's frames and the face aim.
+//   Location Title: defaults, repair, fade timing, Wait.
 //
 // What this cannot check: anything drawn (the card on screen, the camera glide)
 // and anything that crosses a socket between two clients.
@@ -98,7 +99,7 @@ globalThis.oni.EventSystem.ShowText = {
 load("event-showText-execute.js");
 for (const file of [
   "event-client.js", "event-gameState.js", "event-eventRegistry.js", "event-flow.js",
-  "event-rows-check.js", "event-rows-party-effects.js", "event-rows-banner.js"
+  "event-rows-check.js", "event-rows-party-effects.js", "event-rows-banner.js", "event-rows-title.js"
 ]) load(file);
 
 const ES = globalThis.oni.EventSystem;
@@ -355,6 +356,45 @@ async function runEvent(rawRows) {
     const t1 = Date.now();
     await runEvent([{ type: "bossBanner", name: "Asura", seconds: 0.5, wait: false }]);
     check("Boss Banner: without Wait the event goes straight on", Date.now() - t1 < 200);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Location Title
+// ---------------------------------------------------------------------------
+{
+  const T = ES.RowsTitle;
+  check("Location Title: registered", EventRegistry.has("locationTitle") && EventRegistry.peek("locationTitle").label === "Location Title");
+
+  const row = EventRegistry.makeDefaultRow("locationTitle");
+  check("Location Title: defaults = the approved mockup (serif 120 px at 42%, 0.5 / 4.5 / 0.5 s, waits)",
+    row.text === "" && row.font === "serif" && row.size === 120 && row.height === 42
+    && row.fadeIn === 0.5 && row.hold === 4.5 && row.fadeOut === 0.5 && row.wait === true, JSON.stringify(row));
+
+  const fixed = EventRegistry.normalizeRows([{ type: "locationTitle", text: "X", font: "comic", size: 999, height: -5, fadeIn: "x", hold: 99, fadeOut: -1 }])[0];
+  check("Location Title: a damaged row is repaired",
+    fixed.font === "serif" && fixed.size === 200 && fixed.height === 10 && fixed.fadeIn === 0.5 && fixed.hold === 20 && fixed.fadeOut === 0, JSON.stringify(fixed));
+
+  const t = T.timing({ fadeIn: 0.5, hold: 4.5, fadeOut: 0.5 });
+  check("Location Title: 5.5 s in all", t.inMs === 500 && t.holdMs === 4500 && t.outMs === 500 && t.totalMs === 5500);
+  check("Location Title: linear fade in, full hold, linear fade out",
+    T.titleAlpha(0, t) === 0 && Math.abs(T.titleAlpha(250, t) - 0.5) < 1e-9 && T.titleAlpha(500, t) === 1
+    && T.titleAlpha(4999, t) === 1 && Math.abs(T.titleAlpha(5250, t) - 0.5) < 1e-9 && T.titleAlpha(5500, t) === 0);
+  const cut = T.timing({ fadeIn: 0, hold: 1, fadeOut: 0 });
+  check("Location Title: zero-length fades cut in and out", T.titleAlpha(0, cut) === 1 && T.titleAlpha(1000, cut) === 0);
+  check("Location Title: the halo scales with the size", T.haloCss(156).textShadow.includes("36.00") && T.haloCss(78).textShadow.includes("18.00"));
+
+  await quiet(async () => {
+    const t0 = Date.now();
+    const out = await runEvent([{ type: "locationTitle", text: "Fafnir Castle", fadeIn: 0.1, hold: 0.3, fadeOut: 0.1 }]);
+    const took = Date.now() - t0;
+    check("Location Title: Wait holds the event until the title is gone", out.ok && took >= 480, `${took} ms`);
+    const t1 = Date.now();
+    await runEvent([{ type: "locationTitle", text: "Fafnir Castle", fadeIn: 0.1, hold: 0.3, fadeOut: 0.1, wait: false }]);
+    check("Location Title: without Wait the event goes straight on", Date.now() - t1 < 200);
+    const t2 = Date.now();
+    await runEvent([{ type: "locationTitle", text: "  ", hold: 5 }]);
+    check("Location Title: no text = skipped, no wait", Date.now() - t2 < 200);
   });
 }
 
