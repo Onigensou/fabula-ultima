@@ -307,6 +307,50 @@
    "k": 0.55,
    "impact": 3100,
    "add": true
+  },
+  "pxfx_essence_light": {
+   "url": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/pixelfx/pxfx_essence_light.webm",
+   "w": 352,
+   "h": 480,
+   "dur": 1033,
+   "ax": 0.5,
+   "ay": 0.9583,
+   "k": 0.55,
+   "impact": 400,
+   "add": true
+  },
+  "pxfx_essence_dark": {
+   "url": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/pixelfx/pxfx_essence_dark.webm",
+   "w": 352,
+   "h": 480,
+   "dur": 1033,
+   "ax": 0.5,
+   "ay": 0.9583,
+   "k": 0.55,
+   "impact": 400,
+   "add": false
+  },
+  "pxfx_form_aura_fury": {
+   "url": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/pixelfx/pxfx_form_aura_fury.webm",
+   "w": 760,
+   "h": 700,
+   "dur": 800,
+   "ax": 0.5,
+   "ay": 0.96,
+   "k": 0.55,
+   "impact": 0,
+   "add": false
+  },
+  "pxfx_form_aura_focus": {
+   "url": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/pixelfx/pxfx_form_aura_focus.webm",
+   "w": 760,
+   "h": 700,
+   "dur": 800,
+   "ax": 0.5,
+   "ay": 0.96,
+   "k": 0.55,
+   "impact": 0,
+   "add": false
   }
  },
  "sfx": {

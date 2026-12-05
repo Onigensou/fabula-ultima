@@ -250,7 +250,7 @@ function battlerCopy(a, parent, x, y, opt = {}) { const h = a.hb * (opt.P ? toke
 
 // ───────── Effect clips. Sizes follow the game's MV/RO tables, relative to a 170 px battler.
 const CLIPS = [];
-function clip(key, pt, { scale = 1, filter = "", blend = "", rate = 1, flip = false, rot = 0, opacity = 1, parent = $("ffx"), loop = false, z = 0, sy = 1 } = {}) {
+function clip(key, pt, { scale = 1, filter = "", blend = "", rate = 1, flip = false, rot = 0, opacity = 1, parent = $("ffx"), loop = false, z = 0, sy = 1, fadeIn = 0 } = {}) {
   const c = M.clips[key];
   if (!FAST) traceEv("clip", { key, at2: tracePt(pt), scale: Math.round(scale * 1000) / 1000, rate, ...(filter ? { filter } : {}), ...(flip ? { flip } : {}), ...(rot ? { rot } : {}), ...(loop ? { loop } : {}), ...(c ? {} : { missing: true }) });
   const dummy = { done: Promise.resolve(), impact: Promise.resolve(), el: null, stop() { return Promise.resolve(); } };
@@ -260,6 +260,7 @@ function clip(key, pt, { scale = 1, filter = "", blend = "", rate = 1, flip = fa
   Object.assign(v.style, { left: (pt.x - w * c.ax) + "px", top: (pt.y - h * c.ay) + "px", width: w + "px", height: h + "px", opacity, zIndex: z, pointerEvents: "none", transformOrigin: `${c.ax*100}% ${c.ay*100}%` });
   const tf = []; if (flip) tf.push("scaleX(-1)"); if (rot) tf.push(`rotate(${rot}deg)`); if (sy !== 1) tf.push(`scaleY(${sy})`); if (tf.length) v.style.transform = tf.join(" ");
   if (filter) v.style.filter = filter; if (blend) v.style.mixBlendMode = blend;
+  if (fadeIn > 0) { v.style.opacity = 0; tween(fadeIn, EASE.sine, (t) => v.style.opacity = opacity * t).catch(() => {}); }
   parent.appendChild(v); v.playbackRate = SPEED * rate; v.play().catch(() => {}); CLIPS.push(v);
   const done = loop ? new Promise(() => {}) : new Promise((r) => { v.onended = r; setTimeout(r, c.dur / (SPEED * rate) + 900); }).then(() => { releaseVideos(v); v.remove(); });
   const impact = wait((c.impact ?? c.dur * .4) / rate);

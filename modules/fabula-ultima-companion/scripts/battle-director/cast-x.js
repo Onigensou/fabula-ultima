@@ -100,6 +100,13 @@ function clockOf(dc) {
   return syncClock(dc.castClock, { round: dc.round, free: !!dc.freeRound });
 }
 
+/** The round clock now: { full, left }. A gauge started mid-round scales its fill by it (gauge.js startGauge). */
+export function roundClockNow(dc) {
+  if (!dc) return null;
+  const clock = clockOf(dc);
+  return { full: clock.free ? POINTS_PER_FREE_ROUND : POINTS_PER_ROUND, left: num(clock.left) };
+}
+
 /** Turns this round still has, the current one included. */
 export function turnsLeftThisRound(dc) {
   let n = 0;

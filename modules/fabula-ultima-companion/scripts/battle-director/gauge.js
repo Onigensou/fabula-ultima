@@ -26,7 +26,7 @@ import { getBlockedActionLabels } from "./snapshot.js";
 import { SimMode } from "./sim/sim-mode.js";
 import { FLAG_NS, castCheck, castCheckDL, damageOfInstance, rollDie } from "./cast-x-rules.js";
 import {
-  GAUGE_KEY, addTo, breaksOn, carriedPoints, fillLabel, hitPoints, isFull, normalizeSpec, shouldRelease, timePoints,
+  GAUGE_KEY, addTo, breaksOn, carriedPoints, fillLabel, hitPoints, isFull, lateStartScale, normalizeSpec, shouldRelease, timePoints,
 } from "./gauge-rules.js";
 
 export { normalizeSpec as normalizeGaugeSpec } from "./gauge-rules.js";
@@ -103,7 +103,7 @@ function describe(g) {
  * Put a gauge on `actor` (replacing one with the same id). `spec` is a raw or
  * normalised spec (gauge-rules.js normalizeSpec). Returns the gauge data, or null.
  */
-export async function startGauge(actor, spec, { tokenUuid = null, round = null } = {}) {
+export async function startGauge(actor, spec, { tokenUuid = null, round = null, clock = null } = {}) {
   if (!actor) return null;
   const s = normalizeSpec(spec);
   const item = findSkill(actor, s.skill);
@@ -119,6 +119,16 @@ export async function startGauge(actor, spec, { tokenUuid = null, round = null }
   // a same-round restart (Deva's Enlightenment swapping her finisher) keeps the fill: the bar changes move, not level
   g.points = carriedPoints(oldAes[0]?.flags?.[FLAG_NS]?.[GAUGE_KEY] ?? null, s.x, round);
   const carried = g.points > 0;
+  // Started mid-round (Deva's Celestial Discipline on her first Offense turn): fill faster so it is still full at
+  // round end. `clock` = { full, left } of the round clock; only round-end gauges; a restart that kept its fill keeps its scale.
+  if (carried) {
+    const oldScale = num(oldAes[0]?.flags?.[FLAG_NS]?.[GAUGE_KEY]?.fillScale, 1);
+    if (oldScale > 1) g.fillScale = oldScale;
+  } else if (clock && s.release === "round_end") {
+    const scale = lateStartScale(clock.full, clock.left);
+    if (scale == null) g.points = s.x;
+    else if (scale > 1) g.fillScale = scale;
+  }
   if (old.length) {
     try { await actor.deleteEmbeddedDocuments("ActiveEffect", old, { fuGauge: "quiet" }); }
     catch (e) { warn("gauge: replacing the old gauge threw", e); }
@@ -177,7 +187,7 @@ export async function tickGaugesAtTurnStart(director, share, acting) {
       const why = blockReason(entry.actor, entry.g);
       if (why) { await breakGauge(entry.actor, entry.g.id, { reason: why }); continue; }
       const own = !!acting && entry.c === acting;
-      const g = await addPointsTo(entry, timePoints(entry.g.fill, share, own));
+      const g = await addPointsTo(entry, timePoints(entry.g.fill, share, own, entry.g.fillScale ?? 1));
       // A round-end gauge that was full and lost its release (an F5 ate the queue) goes now.
       const overdue = g.release === "round_end" && isFull(g.points, g.x) && g.round != null && round != null && g.round < round;
       if (shouldRelease(g, "tick") || overdue) queueRelease(director, { ...entry, g });
@@ -191,7 +201,7 @@ export async function payGaugesAtRoundEnd(director, rest) {
     try {
       const why = blockReason(entry.actor, entry.g);
       if (why) { await breakGauge(entry.actor, entry.g.id, { reason: why }); continue; }
-      const g = await addPointsTo(entry, timePoints(entry.g.fill, rest, false));
+      const g = await addPointsTo(entry, timePoints(entry.g.fill, rest, false, entry.g.fillScale ?? 1));
       if (shouldRelease(g, "round_end") || shouldRelease(g, "tick")) queueRelease(director, { ...entry, g });
     } catch (e) { warn(`gauge: round-end payout threw for ${entry.actor?.name}`, e); }
   }
