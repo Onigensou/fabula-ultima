@@ -1057,6 +1057,10 @@
     {
       "key": "2026-12-05-deva-hurt-pose",
       "path": "data-migrations/2026-12-05-deva-hurt-pose.js"
+    },
+    {
+      "key": "2026-12-05-hako-consumable-rolls",
+      "path": "data-migrations/2026-12-05-hako-consumable-rolls.js"
     }
   ]
 }
