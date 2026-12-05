@@ -27,6 +27,7 @@
  * ========================================================================== */
 
 import { getMaxActionTargets } from "../battle-director/snapshot.js";
+import { cleansableDebuffCount } from "../battle-director/ae-cleanse-rules.js";
 import { ActionReaderCore as AR } from "./actionReader-core.js";
 import { ActionReaderDebug as ARD } from "./actionReader-debug.js";
 
@@ -66,6 +67,24 @@ export function narrowToHighestCurrentHp(candidates) {
   return best ? [best.c] : list;
 }
 
+/**
+ * `most_cleansable_debuffs` — a STRICT pick of the candidate holding the most debuffs a cleanse can take
+ * (ae-cleanse-rules: Virus and persistent clocks do not count). Candidates with none are dropped, so an
+ * ally with nothing to cleanse is never the pick; if nobody has one the pool comes back EMPTY and the
+ * action finds no legal target (the feasibility fallback re-picks another action). Ties keep pool order.
+ * The Fairy's Purifying Glow (user 2026-12-05). Pure: exported for node tests; `countOf` reads a candidate.
+ */
+export function narrowToMostCleansable(candidates, countOf) {
+  const list = Array.isArray(candidates) ? candidates : [];
+  let best = null;
+  for (const c of list) {
+    const n = Number(countOf?.(c)) || 0;
+    if (n <= 0) continue;
+    if (!best || n > best.n) best = { c, n };
+  }
+  return best ? [best.c] : [];
+}
+
 export function patternTargetFocusOptions() {
   return [
     { key: "auto", value: "Auto" },
@@ -75,6 +94,7 @@ export function patternTargetFocusOptions() {
     { key: "highest_max_hp", value: "Highest Max HP" },
     { key: "highest_current_hp", value: "Highest Current HP" },
     { key: "lowest_hp_pct", value: "Lowest HP % (always)" },
+    { key: "most_cleansable_debuffs", value: "Most cleansable debuffs (always)" },
     { key: "squishy", value: "Squishy" },
     { key: "burn_spread", value: "Burn Spread" },
     { key: "burn_focus", value: "Burn Focus" },
@@ -746,6 +766,11 @@ export async function buildAndPickActionReaderTargets(context, options = {}) {
       };
       const low = Math.min(...legalCandidates.map(ratio));
       legalCandidates = legalCandidates.filter(c => ratio(c) === low);
+    }
+
+    // `most_cleansable_debuffs` — the ally with the most debuffs a cleanse can take, strictly; nobody = no target.
+    if (focusCtx.focus === "most_cleansable_debuffs") {
+      legalCandidates = narrowToMostCleansable(legalCandidates, (c) => cleansableDebuffCount(c.actor));
     }
 
     // A row that fired on `player_in_crisis` is ABOUT the player in Crisis, so
