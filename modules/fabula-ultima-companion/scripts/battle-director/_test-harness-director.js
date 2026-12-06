@@ -2973,6 +2973,12 @@ function makeHarnessCombat(round = 1, actingActorId = null) {
       const set = globalThis.__FU_HARNESS_TURNS__ ?? {};
       return Object.prototype.hasOwnProperty.call(set, actorId) ? Number(set[actorId]) || 0 : 1;
     },
+    // FIFTH: ACTED_THIS_ROUND. 0 (not acted: listed) unless a test sets
+    // `globalThis.__FU_HARNESS_ACTED__ = [<actorId>, ...]`.
+    actedThisRoundFor(actorId) {
+      const set = globalThis.__FU_HARNESS_ACTED__;
+      return Array.isArray(set) && set.includes(actorId) ? 1 : 0;
+    },
     addSpellMpSpent(actorId, amount) {
       const n = Number(amount) || 0;
       if (!actorId || n <= 0) return;

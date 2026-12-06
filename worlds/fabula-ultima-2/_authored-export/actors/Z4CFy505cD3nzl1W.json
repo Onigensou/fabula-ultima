@@ -10233,6 +10233,7 @@
           "skill_tags": "dance, managed",
           "skill_target": "One ally",
           "skill_type": "Active",
+          "target_eligibility": "IS_SOURCE == 0 && ACTED_THIS_ROUND == 0",
           "type_damage": "",
           "use_optional_params": false
         },

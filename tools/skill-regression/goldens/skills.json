@@ -76,8 +76,8 @@
       "Zarg"
     ],
     "enemyTarget": "Test Target Enemy",
-    "count": 505,
-    "engineVersion": "1.0.739",
+    "count": 507,
+    "engineVersion": "1.0.749",
     "override": {
       "SL": 5,
       "CHAR_LEVEL": 50,
@@ -2422,35 +2422,9 @@
       "skillType": "Active",
       "targets": 1
     },
-    "Hako / Aegis Field": {
+    "Hako / Trailblaze Strike": {
       "caster": "Hako",
-      "element": "",
-      "hasDamage": false,
-      "hasHealing": false,
-      "offensive": true,
-      "ok": true,
-      "perTarget": [],
-      "roll": null,
-      "skill": "Aegis Field",
-      "skillType": "Spell",
-      "targets": 1
-    },
-    "Hako / Raise Dead": {
-      "caster": "Hako",
-      "element": "",
-      "hasDamage": false,
-      "hasHealing": false,
-      "offensive": true,
-      "ok": true,
-      "perTarget": [],
-      "roll": null,
-      "skill": "Raise Dead",
-      "skillType": "Spell",
-      "targets": 1
-    },
-    "Hako / Wit's End": {
-      "caster": "Hako",
-      "element": "dark",
+      "element": "fire",
       "hasDamage": true,
       "hasHealing": false,
       "offensive": true,
@@ -2470,8 +2444,8 @@
         "fumble": false,
         "hr": 6
       },
-      "skill": "Wit's End",
-      "skillType": "Spell",
+      "skill": "Trailblaze Strike",
+      "skillType": "Active",
       "targets": 1
     },
     "Hexer / Abyss": {
@@ -2709,6 +2683,19 @@
       "perTarget": [],
       "roll": null,
       "skill": "Acceleration",
+      "skillType": "Spell",
+      "targets": 1
+    },
+    "Hina / Aegis Field": {
+      "caster": "Hina",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Aegis Field",
       "skillType": "Spell",
       "targets": 1
     },
@@ -3017,7 +3004,20 @@
       "skillType": "Spell",
       "targets": 1
     },
-    "Hina / Protect": {
+    "Hina / Protect #dafT:2wtmJw": {
+      "caster": "Hina",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Protect",
+      "skillType": "Active",
+      "targets": 1
+    },
+    "Hina / Protect #dafT:ZiXcR0": {
       "caster": "Hina",
       "element": "",
       "hasDamage": false,
@@ -3897,6 +3897,13 @@
       "skillType": "Spell",
       "targets": 1
     },
+    "Keren / Create Phantasm: Dread": {
+      "caster": "Keren",
+      "ok": false,
+      "reason": "skipped",
+      "skill": "Create Phantasm: Dread",
+      "skillType": "Spell"
+    },
     "Keren / Create Phantasm: Numen": {
       "caster": "Keren",
       "element": "",
@@ -3959,32 +3966,6 @@
       "roll": null,
       "skill": "Life Transference",
       "skillType": "Active",
-      "targets": 1
-    },
-    "Keren / Multi Shatter": {
-      "caster": "Keren",
-      "element": "physical",
-      "hasDamage": true,
-      "hasHealing": false,
-      "offensive": true,
-      "ok": true,
-      "perTarget": [
-        {
-          "affinity": "NE",
-          "damage": 21,
-          "grant": null,
-          "grantRes": null,
-          "hit": true,
-          "resource": "hp"
-        }
-      ],
-      "roll": {
-        "crit": false,
-        "fumble": false,
-        "hr": 6
-      },
-      "skill": "Multi Shatter",
-      "skillType": "Spell",
       "targets": 1
     },
     "Keren / Nocebo Weapon": {
@@ -6791,6 +6772,19 @@
       "skillType": "Active",
       "targets": 1
     },
+    "Zarg / Symbol of Protection": {
+      "caster": "Zarg",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": false,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Symbol of Protection",
+      "skillType": "Active",
+      "targets": 1
+    },
     "Zarg / Symbol of Rebirth": {
       "caster": "Zarg",
       "element": "",
@@ -6814,6 +6808,19 @@
       "perTarget": [],
       "roll": null,
       "skill": "Symbol of Truth",
+      "skillType": "Active",
+      "targets": 1
+    },
+    "Zarg / Symbol of Weakness": {
+      "caster": "Zarg",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": false,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Symbol of Weakness",
       "skillType": "Active",
       "targets": 1
     },

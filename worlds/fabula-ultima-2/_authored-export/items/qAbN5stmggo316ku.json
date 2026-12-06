@@ -76,7 +76,8 @@
           "effect_kind": "targeting",
           "effect_label": "tblaze_pick",
           "exclude_self": true,
-          "mode": "exact"
+          "mode": "exact",
+          "target_filter": "ACTED_THIS_ROUND == 0"
         },
         "5": {
           "effect_kind": "take_turn_next",
