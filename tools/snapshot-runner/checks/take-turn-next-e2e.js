@@ -39,6 +39,7 @@ const SE = await import(`${BD}/skill-effects.js`);
 const { SimMode } = await import(`${BD}/sim/sim-mode.js`);
 const { freeActions } = await import(`${BD}/free-actions.js`);
 const SNAP = await import(`${BD}/snapshot.js`);
+const EA = await import(`${BD}/enemy-autopilot.js`);
 const TS = await import(`${BD}/target-survey.js`);
 const CA = await import(`${BD}/compose-action.js`);
 const DCM = await import(`${BD}/director-combat.js`);
@@ -772,10 +773,10 @@ async function p6Player() {
     ic.__p6Wrapped = true; P6.bakePlumbing.icWrapped = true; P6.bakePlumbing.icRestore = () => { ic.broadcastMenuOpen = o; delete ic.__p6Wrapped; };
   };
   // decline a Dance frame: every name Zarg could spend it on is blocked for the sim brain under the engine's own turn key
-  // (enemy-autopilot.js simFallbackBundle: `${round}:${combatantId}:free:${sourceLabel}`), so autopilot returns null
+  // (enemy-autopilot.js freeActionTurnKey: round:combatantId:free:sourceLabel#grant-ordinal), so autopilot returns null
   const decline = (dc, zc, grant, why) => {
     const snapZ = SNAP.snapshotDirectorCombatant(zc);
-    const key = `${dc.round}:${snapZ?.combatantId ?? snapZ?.tokenId ?? "?"}:free:${grant.sourceLabel ?? "?"}`;
+    const key = EA.freeActionTurnKey(dc.round, snapZ, freeActions.get(snapZ?.actorId) ?? grant);
     const names = [...new Set([...(actorOf(zc)?.items ?? [])].map((i) => i.name).concat(["Attack", "Guard", "Skill", "Spell", "Item", "Study", "Objective", "Hinder", "Inventory", "Equipment"]))];
     for (const n of names) SimMode.blockForTurn(key, n);
     P6.declines.push({ r: dc.round, why, key, blocked: names.length });

@@ -27,6 +27,7 @@ import { log, warn } from "../logger.js";
 import { profileFor, GENERIC_PROFILE, mpItemPolicy, hpItemPolicy, revivePolicy, refreshFocus, freeSupportSpell, TUNING } from "./profiles.js";
 import { isPolymorphed, polymorphItemInPlay } from "../../polymorph/polymorph-gates.js";
 import { SimMode } from "./sim-mode.js";
+import { filterByTargetEligibility } from "../target-survey.js";
 import { Journal } from "./sim-journal.js";
 import { isOutOfPlay } from "../out-of-play.js";
 import { canAffordItem, parseCost } from "./cost.js";
@@ -879,7 +880,15 @@ export function bestFreeSkill(api, actorDoc, allFoes, { allowedSkillRefs = null,
     if (/self/.test(targetText)) {
       target = api.alliesAll().find((a) => a.actorDoc?.uuid === actorDoc.uuid) ?? null;
     } else if (/ally|allies/.test(targetText)) {
-      target = api.allies()
+      // Only creatures the skill's own `target_eligibility` accepts (Ouroboros Dance: not the
+      // dancer, and an activation still to come). The engine drops a pick outside that set and
+      // forfeits the whole free action, so an empty pool means this skill is not on offer.
+      const pool = filterByTargetEligibility(api.allies(), { action: item, performerActor: actorDoc, round: dCombat?.round ?? 0 });
+      if (!pool.length) {
+        SimMode.note("free-action", `${actorDoc?.name}: skips ${item.name} - no eligible target`);
+        continue;
+      }
+      target = pool
         .slice()
         .sort((a, b) =>
           pctOf(a.actorDoc, "current_hp", "max_hp") - pctOf(b.actorDoc, "current_hp", "max_hp"))[0] ?? null;

@@ -426,17 +426,30 @@ function applyTargetEligibility(pool, { action, performerActor, dCombat, round }
   return pool.filter((e) => {
     const cand = eligibleActor(e, dCombat);
     if (!cand) return false;
-    // The candidate is also the payload SUBJECT, so TARGET_* identifiers
-    // (TARGET_IS_FLYING — Terra "cannot target creatures in mid-air") read it.
-    // Before 2026-09-26 they folded to 0 here; no authored formula used them.
-    const resolver = buildSkillResolver({
-      actor: cand,
-      payload: { sourceActorUuid: performerActor?.uuid ?? null, subjectActorUuid: cand.uuid },
-      skill: action,
-      round,
-    });
-    return Number(evaluateFormula(formula, resolver, 0)) > 0;
+    return candidatePassesEligibility(formula, cand, { action, performerActor, round });
   });
+}
+
+// One candidate actor against the action's `target_eligibility` formula. The candidate is also the
+// payload SUBJECT, so TARGET_* identifiers (TARGET_IS_FLYING — Terra "cannot target creatures in
+// mid-air") read it. Before 2026-09-26 they folded to 0 here; no authored formula used them.
+function candidatePassesEligibility(formula, cand, { action, performerActor, round }) {
+  const resolver = buildSkillResolver({
+    actor: cand,
+    payload: { sourceActorUuid: performerActor?.uuid ?? null, subjectActorUuid: cand.uuid },
+    skill: action,
+    round,
+  });
+  return Number(evaluateFormula(formula, resolver, 0)) > 0;
+}
+
+// The same gate for callers that already hold the candidates' actors (the sim player brain's
+// free-action target pick). Entries are anything with an `actorDoc`; an entry without one is dropped,
+// exactly like applyTargetEligibility. Blank formula = no filter.
+export function filterByTargetEligibility(entries, { action, performerActor, round = 0 } = {}) {
+  const formula = String(action?.system?.props?.target_eligibility ?? "").trim();
+  if (!formula || !entries?.length) return entries ?? [];
+  return entries.filter((e) => e?.actorDoc && candidatePassesEligibility(formula, e.actorDoc, { action, performerActor, round }));
 }
 
 // Action-level pool focus (e.g. "Roulette — highest Burn stack"). A skill may

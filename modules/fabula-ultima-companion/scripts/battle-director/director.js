@@ -43,6 +43,17 @@ function _dropOpenFollowUps(where) {
   } catch (e) { warn(`${where}: follow-up registry reset threw`, e); }
 }
 
+// Snapshot Runner only: a time warp of F makes timers run F times faster while Date.now stays real
+// (unless `clocks` also warps it), so the guard's real-time window holds F times the game time and an
+// ordinary fight crosses it. Scale the limit by F then. Without the runner's `__timeWarp` global (every
+// live game) or with F <= 1, or when the clocks are warped too, the limit is returned unchanged.
+export function transitionLimitFor(base, g = globalThis) {
+  const w = g?.__timeWarp;
+  const F = Number(w?.F);
+  if (!w || w.clocks || !(F > 1)) return base;
+  return Math.ceil(base * F);
+}
+
 export class BattleDirector {
   constructor({ combat, payload, stateHandlers, onNaturalStop } = {}) {
     // Combat can be null at construction when started via a payload — the
@@ -321,8 +332,9 @@ export class BattleDirector {
     while (this._transitionTimestamps.length && this._transitionTimestamps[0] < cutoff) {
       this._transitionTimestamps.shift();
     }
-    if (this._transitionTimestamps.length > this._MAX_TRANSITIONS_PER_WINDOW) {
-      err(`Transition rate-limit exceeded (${this._transitionTimestamps.length} in ${this._TRANSITION_WINDOW_MS}ms). Stopping director to prevent runaway.`);
+    const limit = transitionLimitFor(this._MAX_TRANSITIONS_PER_WINDOW);
+    if (this._transitionTimestamps.length > limit) {
+      err(`Transition rate-limit exceeded (${this._transitionTimestamps.length} in ${this._TRANSITION_WINDOW_MS}ms, limit ${limit}). Stopping director to prevent runaway.`);
       this._stopped = true;
       try { this.hooks.disposeAll(); } catch {}
       try { this.timers.disposeAll(); } catch {}
