@@ -223,12 +223,13 @@ t("tracker: classifyGrappleEnd sorts fell / freed by action / freed by the free 
   assert.equal(G.classifyGrappleEnd({ victimHp: 30, isCurrent: true, pendingRound: 3, round: 4 }), "freed-check");
   assert.equal(G.classifyGrappleEnd({ victimHp: 30, isCurrent: false }), "ended-other");
 });
-t("tracker: a splash hit = an ally's action whose targets include the held unit", () => {
+t("tracker: a splash hit = an ally's action whose targets include the held unit AND its grappler", () => {
   const ar = { perTargetResults: [{ tokenUuid: "tok.dragon" }, { tokenUuid: "tok.keren" }] };
-  assert.equal(G.isSplashHit({ victimSide: "party", victimTok: "tok.keren", performerSide: "party", performerTok: "tok.hina", ar }), true);
-  assert.equal(G.isSplashHit({ victimSide: "party", victimTok: "tok.keren", performerSide: "enemy", performerTok: "tok.dragon", ar }), false, "the dragon's own hit");
-  assert.equal(G.isSplashHit({ victimSide: "party", victimTok: "tok.keren", performerSide: "party", performerTok: "tok.keren", ar }), false, "her own action");
-  assert.equal(G.isSplashHit({ victimSide: "party", victimTok: "tok.keren", performerSide: "party", performerTok: "tok.hina", ar: { perTargetResults: [{ tokenUuid: "tok.dragon" }] } }), false);
+  const grappler = { tokenUuid: "tok.dragon" };
+  assert.equal(G.isSplashHit({ victimSide: "party", victimTok: "tok.keren", performerSide: "party", performerTok: "tok.hina", grappler, ar }), true);
+  assert.equal(G.isSplashHit({ victimSide: "party", victimTok: "tok.keren", performerSide: "enemy", performerTok: "tok.dragon", grappler, ar }), false, "the dragon's own hit");
+  assert.equal(G.isSplashHit({ victimSide: "party", victimTok: "tok.keren", performerSide: "party", performerTok: "tok.keren", grappler, ar }), false, "her own action");
+  assert.equal(G.isSplashHit({ victimSide: "party", victimTok: "tok.keren", performerSide: "party", performerTok: "tok.hina", grappler, ar: { perTargetResults: [{ tokenUuid: "tok.dragon" }] } }), false);
 });
 t("tracker: hooks count start, splash HP, break-free declared + freed by action, and a fall", () => {
   const H = {}; const hooks = { on: (k, f) => { (H[k] ??= []).push(f); } };

@@ -31,6 +31,7 @@ import { resolvesVsMagicDefense } from "../snapshot.js";
 import { isNoxServant } from "../nox-servant.js";
 import { isOutOfPlay } from "../out-of-play.js";
 import { isInconsequential, mostSlotsWasted } from "./support-value.js";
+import { hpHealOf, potionRainVerdict, isHealHarmedDc } from "./undead-heal-brain.js";
 
 // Local copy — importing it from player-brain would close a cycle (player-brain already
 // imports protectExhausted from here).
@@ -488,11 +489,25 @@ function barragePolicy() {
 // Potion Rain turns Zarg's consumable into an area effect — one turn, the whole
 // party topped up. Free, and it only ever fires on an item he was already using, so
 // there is nothing to weigh: take it.
-function potionRainPolicy({ director }) {
+function potionRainPolicy({ director, ar, reactorActor }) {
   // 2026-11-29: not when MOST of the slots would land on Nox Servants, full-HP/MP allies or
   // out-of-play bodies (run 7: 12 splashes reached Servants). Slots = the party side.
   const party = (director?.dCombat?.combatants ?? []).filter((c) => c.side !== "enemy" && !c.isDefeatedLive?.());
-  const isSup = (c) => !!c?.actorDoc && !isSummon(c.actorDoc) && !cannotBenefit(c.actorDoc);
+  // 2026-11-30: the spread has no per-target switch, so an Undead / Zombie ally on the side
+  // (healing him is damage: skill-formulas shouldReverseHeal) makes it all-or-nothing:
+  // skip when the potion would defeat him or hurt him more than it heals the others.
+  // Those slots also stop counting as "useful" for an HP potion below.
+  const item = ar?.item ?? ar?.skill ?? (ar?.skillUuid ? (() => { try { return globalThis.fromUuidSync?.(ar.skillUuid) ?? null; } catch { return null; } })() : null);
+  const heal = item ? hpHealOf(item, { level: Number(reactorActor?.system?.props?.level) || 0 }) : { heals: true, amount: 0 };
+  const harmedSlot = heal.heals ? party.filter((c) => isHealHarmedDc(c, heal.amount || 1)) : [];
+  if (harmedSlot.length) {
+    const v = potionRainVerdict({ party, amount: heal.amount, isBeneficiary: (c) => !!c?.actorDoc && !isSummon(c.actorDoc) && !cannotBenefit(c.actorDoc) });
+    if (v?.decision === "skip") {
+      SimMode.note("undead-heal", `avoided: Potion Rain skipped: ${v.why}`, { event: "avoided", item: "Potion Rain", verdict: "refused", victims: harmedSlot.map((c) => c.name ?? null) });
+      return { decision: "skip", why: v.why };
+    }
+  }
+  const isSup = (c) => !!c?.actorDoc && !isSummon(c.actorDoc) && !cannotBenefit(c.actorDoc) && !(heal.heals && isHealHarmedDc(c, heal.amount || 1));
   const m = mostSlotsWasted(party, isSup, { wasteFraction: TUNING.potionRainWasteFraction });
   if (m.wasted) return { decision: "skip", why: `only ${m.useful} of ${m.slots} slots would help (Servants / full HP and MP)` };
   return { decision: "apply", why: `spreads the potion: ${m.useful} of ${m.slots} slots help` };

@@ -143,7 +143,7 @@ Breaking the Crystal frees nothing: it destroys the soul.
 |---|---|
 | Level | **60** (past the game's level cap of 50, on purpose) |
 | Attributes | MIG / DEX / INS / WLP all **d12** |
-| HP / MP | **700 HP** (RULED user 2026-11-29: 'for now'; raised after a per-character damage analysis put the party at about 900 in one all-in Crystal Round and about 330 per round on the dragon: tools/handoffs/dps-*-2026-11-29.md); was 600 (RULED 2026-11-28), 1500 from 2026-11-11 / **400 MP** (placeholder, pending the balance sim). Reason on record: five seeded full fights at 1500 (Crystal 2500) never brought him down once; after the cut and the changes below he falls once per fight in 5 of 5 (see "Balance runs", §5). |
+| HP / MP | **600 HP** (RULED (user, 2026-12-06): 600 HP per dragon phase, was 700; to shorten the fight). Previously **700 HP** (RULED user 2026-11-29: 'for now'; raised after a per-character damage analysis put the party at about 900 in one all-in Crystal Round and about 330 per round on the dragon: tools/handoffs/dps-*-2026-11-29.md); was 600 (RULED 2026-11-28), 1500 from 2026-11-11 / **400 MP** (placeholder, pending the balance sim). Reason on record: five seeded full fights at 1500 (Crystal 2500) never brought him down once; after the cut and the changes below he falls once per fight in 5 of 5 (see "Balance runs", §5). |
 | Rank | **the highest there is**: Champion, at the 🌟 Super Boss tier (champion rank, unfair budget, optional/secret; see [hako-superboss-design.md](hako-superboss-design.md)) |
 | Turns per round | **4** (`activation: 4`) |
 
@@ -153,7 +153,7 @@ the user's `worlds/fabula-ultima-2/assets/Beastiary/Nidhoggr_Standard.png` (859 
 sprite; enemies are mirrored to face right in battle). A SHELL: no skills, no action pattern, no entrance or defeat
 style yet. Built by `tools/fvtt-playwright/scripts/_author-nidhogg-dragon.mjs` (idempotent) as a clone of ⭐️ Fafnir with
 every item, effect and table dropped and every Fafnir value reset.
-- Ruled: L60, d12 ×4, Champion, 4 turns, **700 HP** (RULED user 2026-11-29: 'for now'; raised after a per-character damage analysis put the party at about 900 in one all-in Crystal Round and about 330 per round on the dragon: tools/handoffs/dps-*-2026-11-29.md); was 600 (RULED 2026-11-28), 1500 before, 400 MP (**PLACEHOLDER, pending
+- Ruled: L60, d12 ×4, Champion, 4 turns, **600 HP** (RULED (user, 2026-12-06): 600 HP per dragon phase, was 700; to shorten the fight). Previously **700 HP** (RULED user 2026-11-29: 'for now'; raised after a per-character damage analysis put the party at about 900 in one all-in Crystal Round and about 330 per round on the dragon: tools/handoffs/dps-*-2026-11-29.md); was 600 (RULED 2026-11-28), 1500 before, 400 MP (**PLACEHOLDER, pending
   the balance sim**).
 - **Damage affinities (RULED, user, 2026-11-29; before that all neutral):** weak to **Light**; immune to **Poison**;
   resistant to **Dark** and **Fire**; the other five neutral. **Weapon efficiency (RULED, user, 2026-11-29):** Spear
@@ -419,7 +419,7 @@ Moves (in the order given):
 12. **Soulflare** — AUTHORED (recorded 2026-11-28 from the world data). Spell. Accuracy INS + WLP + 5 (RULED, user,
    2026-11-28; was +7), vs **M.DEF**,
    Range. Up to 3 targets. Damage HR + 40 Poison (RULED, user, 2026-11-28; was HR + 60). Costs **50 MP per target** (150 for three). Adds Burn to each target
-   hit. AI: priority 4, **cooldown 2 = at most every other round, so it alternates with Terrifier (RULED, user, 2026-12-05; was 1; BUILD IN PROGRESS, not yet in the world)**, plus a last-resort row (priority -2, no cooldown) used only when
+   hit. AI: priority 4, **cooldown 1 again (RULED, user, 2026-12-05 evening, after balance run 16 showed the cooldown-2 fight too gentle; was 2 for one day)**, plus a last-resort row (priority -2, no cooldown) used only when
    Claw and Tail Stab cannot act. Authoring record: `tools/handoffs/nidhogg-soulflare-author.md` (authored 2026-11-21;
    lead pre-test gate rulings 2026-11-22). No dated user ruling for this move is recorded in that file.
 13. **Requiem of Soul** — AUTHORED (recorded 2026-11-28 from the world data). Spell. No accuracy roll; each enemy makes
@@ -452,6 +452,9 @@ Moves (in the order given):
    - "I would have it increases accuracy + 3 as well, just for the fragments."
    - "The move name can be Terrifier. With a roar included in the animation. The buff effect itself should be on a darker, more serious side animation."
    - "Instead of 50 Mp per target. 75 Mp that affect self + ally should be better."
+   **RULED (user, 2026-12-05, after the push):** the random debuff keeps drawing among statuses the target is *immune* to (a wasted
+   draw on Hina / Blanche is fine: "It's ok"). No change. **Magic Mirror may reflect Wailing Breath** ("It's a one-time usage and a good
+   moment for the player"): keep the engine behaviour, do not block it.
    Lead defaults awaiting confirmation: lasts until the end of the round (a cut round ends it too); moves that roll no check (Requiem of
    Soul, Wailing Breath) do not trigger it; a target immune to the drawn status just shows the immune cue; both effect templates are tagged
    buff + dispellable, so they show on the status strip and the party can dispel them (Dispel / Disenchant remove them); Soulflare is not changed. Look: a roar by Nidhogg, then a dark,
@@ -466,7 +469,7 @@ Moves (in the order given):
    | 2 | Tail Stab | always | 1 | 0 | |
    | 3 | Soul Devour | formula | 15 | 1 | `CUR_MP < 100 && CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT > 0 && AE_COUNT_SOUL_DEVOUR == 0` (focus highest_max_hp) |
    | 4 | Wailing Breath (the release) | formula | 30 | 0 | `AE_COUNT_WAILING_INHALE >= 1` (2026-12-05, BUILD IN PROGRESS, not yet in the world; was pri 10 / cd 1 `CUR_MP >= 300 && BOSS_CYCLE >= 1`, and `BOSS_STAGE >= 2` before 2026-12-04) |
-   | 5 | Soulflare | always | 4 | 2 | RULED (user, 2026-12-05): every other round, alternates with Terrifier. BUILD IN PROGRESS, not yet in the world (was 1) |
+   | 5 | Soulflare | always | 4 | 1 | cooldown 1 again (RULED, user, 2026-12-05 evening, after balance run 16 showed the cooldown-2 fight too gentle; was 2 for one day) |
    | 6 | Requiem of Soul | formula | 5 | 1 | `ENEMY_COUNT_LACKING_POISONED__ENVENOMED >= 2` |
    | 7 | ~~Army of the Damned~~ | | | | REMOVED 2026-12-04 (build in progress): the Army is now a phase rule, not an AI move |
    | 8 | Soul Confluence | formula | 23 | 2 | `ACTIVATION_NO == 1 && CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT >= 2 && CONFLICT_OBJECT_HP_SOUL_FRAGMENT >= 200 && CONFLICT_OBJECT_TOP_HP_SOUL_FRAGMENT < 300 && CONFLICT_OBJECT_HP_SOUL_FRAGMENT - CONFLICT_OBJECT_TOP_HP_SOUL_FRAGMENT >= 50` (RULED 2026-12-04, one rule for every phase: cap 300, at least 50 HP to give; BUILD IN PROGRESS, not yet in the world) |
@@ -538,7 +541,7 @@ real-table damage is unknown. That is the open question for the playtest.
 
 After these runs the HP was raised to 700 (dragon) / 2000 (Crystal) on 2026-11-29; the runs above were at 600 / 900. The Crystal was then lowered to 1500 (RULED user 2026-11-29; was 2000 earlier the same day: measured Crystal Rounds average about 410 damage, about 720 with nobody down and the minion alive, and no Zero Power bursts: tools/handoffs/nidhogg-balance-sim-run8-2026-11-29.md).
 
-**HP is closed at 700 / 1500 (RULED, user, 2026-11-29, after run 9).** Run 9 gave the automated party its first wins (2 of 5, rounds 12 and 15, both through the Oath's back-to-back Crystal Rounds; 3 defeats by Ascension with the Crystal at 422 / 273 / 104): tools/handoffs/nidhogg-balance-sim-run9-2026-11-29.md. User: "I think player should do better as time goes on and they learn the moveset. The player winning during Oath is perfect, tho I doubt it will happen in actual play." Do not lower HP to make the automated party win; re-open only if the playtest says so.
+**(Superseded: dragon HP is now 600, RULED user 2026-12-06, to shorten the fight; Crystal stays at the value in its own row.) HP was closed at 700 / 1500 (RULED, user, 2026-11-29, after run 9).** Run 9 gave the automated party its first wins (2 of 5, rounds 12 and 15, both through the Oath's back-to-back Crystal Rounds; 3 defeats by Ascension with the Crystal at 422 / 273 / 104): tools/handoffs/nidhogg-balance-sim-run9-2026-11-29.md. User: "I think player should do better as time goes on and they learn the moveset. The player winning during Oath is perfect, tho I doubt it will happen in actual play." Do not lower HP to make the automated party win; re-open only if the playtest says so.
 
 ---
 
@@ -888,7 +891,7 @@ its own "eat the soul" animation.
 
 ## 9. Open questions (for the user)
 
-1. Nidhogg's kit theme (§4c). HP is ruled at 700 (2026-11-29, for now; was 600 on 2026-11-28); MP 400 is still a placeholder.
+1. Nidhogg's kit theme (§4c). HP is ruled at 600 (RULED user 2026-12-06; was 700 from 2026-11-29, 600 on 2026-11-28); MP 400 is still a placeholder.
 2. ~~Who makes the Nidhogg actor and sprite~~: the user drew the sprite; the dragon actor is made (§4b).
 3. Rise / sink animations (§7b) are not mocked up yet; the death is (§8).
 

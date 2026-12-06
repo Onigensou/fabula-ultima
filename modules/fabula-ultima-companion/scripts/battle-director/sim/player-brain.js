@@ -35,6 +35,7 @@ import { isOutOfBattleOnlyItem } from "../field-only-items.js";
 import { protectExhausted } from "./reaction-brain.js";
 import { resolveAttackerWeapon, resolveUnarmedStrike, resolveVirtualAttacks, resolvePrimaryAttackWeapon, getTargetSideBlocks, escapeDlFacing } from "../snapshot.js";
 import { heldAllies, makeGrappleGuard, breakFreeChoice, holdFireSupport, noteBreakFreeDeclared, noteRedirect, installGrappleTracker, BREAK_FREE_NAME } from "./grapple-brain.js";
+import { isHealHarmedDc, guardHeal, noteAvoided } from "./undead-heal-brain.js";
 import { isLockedUuidBlockedInCombat, targetableRows } from "../free-action-lock-gate.js";
 import { isNoxServant } from "../nox-servant.js";
 import { evaluateSkillAvailability } from "../skill-formulas.js";
@@ -91,6 +92,10 @@ export function sides(director, snap) {
     // A companion / summon that deals no damage (King Gorger) is never a support target
     // either: nothing is lost if it falls (support-value.isInconsequential).
     allies: allies.filter((c) => isSupportable(c) && !isInconsequential(c)),
+    // …and the subset a HEAL may be aimed at: an ally that healing would harm (Undead,
+    // Zombie: skill-formulas shouldReverseHeal) is supportable for a buff or a Protect,
+    // but a heal on him is damage, so every heal decision reads this list instead.
+    healAllies: allies.filter((c) => isSupportable(c) && !isInconsequential(c) && !isHealHarmedDc(c)),
     // …but some decisions need the whole side (Keren checking whether her phantasm is
     // on the field, for one — it's a summon, and that's the point).
     alliesAll: allies,
@@ -401,7 +406,7 @@ export async function fetchCreatables(actorDoc) {
 
 // ── The policy API handed to profile.policy() ────────────────────────────────
 export function makePolicyApi(director, snap, self, creatables = []) {
-  const { allies, alliesAll, foes } = sides(director, snap);
+  const { allies, healAllies, alliesAll, foes } = sides(director, snap);
   // Grappled (grapple-brain.js): who on my side is held, and the splash guard for MY
   // actions. Built on first use so the estimator reads the api's (possibly overridden)
   // affinity / defence readers.
@@ -420,6 +425,7 @@ export function makePolicyApi(director, snap, self, creatables = []) {
     self: self?.actorDoc ?? null,
     round: director?.dCombat?.round ?? 0,
     allies: () => allies,            // support-eligible: summons excluded
+    healAllies: () => healAllies,    // …and not harmed by healing (Undead / Zombie)
     alliesAll: () => alliesAll,      // the whole side, summons included
     foes: () => foes,
 
@@ -452,8 +458,19 @@ export function makePolicyApi(director, snap, self, creatables = []) {
       }) ?? null;
     },
 
+    // An HP heal never lands on an ally that healing would harm (undead-heal-brain). Returns
+    // the targets to use (he may be dropped), or null = do not cast.
+    healGuard(item, targetDcs) {
+      if (!item) return targetDcs;
+      const g = guardHeal({ item, targetDcs, level: Number(self?.actorDoc?.system?.props?.level) || 0 });
+      if (g.verdict === "ok" || g.verdict === "accepted") return targetDcs;
+      noteAvoided(self?.name ?? "?", item, g);
+      return g.verdict === "steered" ? g.targets : null;
+    },
+
     castOn(item, targetDcs) {
-      const uuids = targetDcs.map(tokenUuidOf).filter(Boolean);
+      if (item && targetDcs?.length) { targetDcs = this.healGuard(item, targetDcs); if (!targetDcs) return null; }
+      const uuids = (targetDcs ?? []).map(tokenUuidOf).filter(Boolean);
       if (!item || !uuids.length) return null;
       // An augment fires ON an action; it cannot BE one. Same guard as the
       // rotation, so a hand-written policy can't make this mistake either.
@@ -556,6 +573,7 @@ export function makePolicyApi(director, snap, self, creatables = []) {
     // USE a consumable from the pack — it is spent. Mirrors the item-picker's "use"
     // row: key = the item's id, cost 0.
     useItem(item, targetDcs) {
+      if (item && targetDcs?.length) { targetDcs = this.healGuard(item, targetDcs); if (!targetDcs) return null; }
       const uuids = targetDcs.map(tokenUuidOf).filter(Boolean);
       if (!item || !uuids.length) return null;
       if (isOutOfBattleOnlyItem(item)) return null;   // field use only (to-do #13)
@@ -579,6 +597,7 @@ export function makePolicyApi(director, snap, self, creatables = []) {
     // CREATE it on the spot, paying IP. Mirrors the item-picker's "create" row:
     // key = the recipe key, cost = its IP price (state-handlers charges it).
     createItem(candidate, targetDcs) {
+      if (candidate?.doc && targetDcs?.length) { targetDcs = this.healGuard(candidate.doc, targetDcs); if (!targetDcs) return null; }
       const uuids = targetDcs.map(tokenUuidOf).filter(Boolean);
       if (!candidate || !uuids.length) return null;
       return {

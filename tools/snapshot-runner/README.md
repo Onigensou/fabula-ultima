@@ -430,3 +430,46 @@ Traps found while building it:
 Not covered: in-memory module state that is not a document (registries, caches) is not reset. The
 referee runs above are the evidence that it does not leak between these tests; a new test kind
 should repeat that (run it twice in one page, then compare with a fresh run.mjs).
+
+## Specs (test toolkit T2, 2026-11-22)
+
+A test is a short spec using the `SC` helpers (lib/scenario/README.md), not a 300-line check.
+`specs/<name>.spec.mjs` default-exports:
+
+```js
+export default {
+  name: "example-soulflare",
+  profile: "noxa",                         // snapshot = snap-<profile> (built on demand); or snapshot: "snap-x"
+  flags: { canvas: "off", timeWarp: 20, viewport: "800x450", reloadAfterBoot: true, code: "<gitref>" },
+  authors: ["soulflare"],                  // short names -> tools/fvtt-playwright/scripts/_author-nidhogg-<name>.mjs, or a path
+  params: { arm: "M" },                    // globalThis.__SC_PARAMS (arm -> __ARM); the check receives it as `params`
+  check: async (SC, params) => { ... },    // self-contained (serialised into the page); do NOT call SC.end()
+  // or body: "async function body text using SC, params"
+  control: { code: "HEAD", differs: ["row name"] },   // optional code A/B
+};
+```
+
+- Run: `node tools/snapshot-runner/bin/spec.mjs <spec|dir> [--only name] [--code <ref>] [--warm] [--port n] [--no-control] [--flag k=v]`.
+  `--flag k=v` (repeatable) overrides `spec.flags` for one invocation, e.g. `--flag reloadAfterBoot=false`.
+- `authorWait: { <label>: { until: () => bool, retry: () => value, timeout } }` (optional): the wrapper calls `SC.author(label, undefined, {waitFor: until, retry})`
+  before deciding the author is bad. nox-servant needs it (its emit can run before the boot migration declares `creature_stays_down`; area A).
+- **Suite (T3):** `node tools/snapshot-runner/bin/spec.mjs tools/snapshot-runner/specs` = example-soulflare, sc-ai-pool (+ control @ HEAD), sc-barrier-servants. ~20 s per cold run.
+  One spec = one cold `run.mjs`. A directory = the suite, serially (one test slot), summary at the end.
+  `--warm` sends the built eval to a warm runner (`--port`, default 30103) instead; `reloadAfterBoot` then means `warm.mjs reload`.
+- Output: a compact table (verdict, pass/fail/void, failing and void rows with evidence, leaks), JSON in
+  `results/specs/<name>-<ts>.json`, exit 0 only when the verdict is PASS (and the control behaved).
+- The wrapper runs, in order: `SC.author(label)` for each author (a bad emit skips the body), the check inside
+  `SC.step`, then the single `SC.end()`.
+- **Authors:** `run.mjs --author a,b` runs each script's `--emit` half and passes it to `buildEval`; each emit's preflight is
+  read back into `run-report.json` (`authorResults`). A refused or thrown emit makes the verdict **VOID** with `authorBad[]`
+  (unless a row already FAILed). Emits that publish on `globalThis` instead of `const __AUTHOR` are listed in `lib/authors.mjs` (`GLOBALS`).
+- **Control:** `control: { code, differs }` re-runs the spec on that git ref (`--code`) and requires each named row
+  to have a different status than in the main run. Rows missing from the main run count as not differing.
+- **reloadAfterBoot / `run.mjs --reload-after-boot`:** boot, one page reload, then canvas mode / time warp, authors, check.
+  For the CSB layout-cache trap: a column the boot sync declares is pruned by reloadTemplate until a reload.
+- `run.mjs` also takes `--scenario`, `--param k=v` (repeatable) and `--params-file <json>` for hand-built evals.
+- Not supported: `--author` on `warm.mjs` itself (spec.mjs builds the file for it), a reload inside a warm test other than `warm.mjs reload`.
+
+### After a real F5 (Staging specs): `SC.resumeSim()` vs `SC.driveThroughPCs()`
+- **`SC.resumeSim(config?)`** for logic-after-F5 tests. The F5 kills the in-page sim brain. Call it after the reload and BEFORE `SC.unpause()`. It re-arms the canonical `SimMode` (dice override, accept-passives, CheckRequester/OpportunitySystem shims) with `carry.__simConfig`, which `SC.startBattle` hands over from phase 0. Scripts are not re-applied. The battle then plays itself (no human prompts). Returns `{active, sameInstance, config}`. Teardown (`SC.cleanupSim`) always calls `SimMode.end()`.
+- **`SC.driveThroughPCs()`** for "a human resumes" tests, and as the fallback for a prompt the director already opened before `resumeSim`. It clicks each prompt through the UI. It aborts after `stallAbortMs` (default 90 s) with the FSM state unchanged: reason `stall:<STATE>`, `stalled: true`, plus a final stall-dump row.

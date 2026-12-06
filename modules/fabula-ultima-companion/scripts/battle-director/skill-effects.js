@@ -13947,7 +13947,7 @@ async function applySummonEffect(row, ctx) {
   }
   // Register the spawned tokens under THIS row's effect_label — exactly like a
   // targeting row — so a later chain row can `target_ref: "<this label>"` to act
-  // on the just-summoned creature (take_turn_next → Numen acts immediately).
+  // on the just-summoned creature (take_turn_next → Living Shadow acts immediately).
   // resolveTargetRef checks the resolvedTargets memo first, so the label resolves
   // to these tokens without trying to re-run the summon row as a targeting row.
   if (!ctx.resolvedTargets) ctx.resolvedTargets = new Map();
@@ -14115,12 +14115,41 @@ export async function reAddPersistentSummons(director) {
   return { ok: true, added };
 }
 
+// Why take_turn_next must NOT move combatant `c` up, or null if it may.
+//   "acting-now"     c is the creature whose turn is running (a second turn back to back).
+//   "already-next"   c is currentCombatantId but only PINNED (nextTurn's forced / follow-up
+//                    pin, or an earlier take_turn_next between turns) and its turn has not
+//                    started (dc.pinnedAheadId). It acts next anyway: the caller treats this
+//                    as a no-op success, not a refusal.
+//   "already-acted"  c TOOK a turn this round (c.lastActedRound === dc.round, stamped by
+//                    nextTurn) and has none left (turnsPerRound > 0, turnsRemaining <= 0).
+// Not refused (by design):
+//   - never acted this round, whatever turnsRemaining says: a summon that entered unable
+//     to act this round (1 per round / 0 left), an ally KO'd at the round wrap and revived
+//     mid-round, an out-of-play creature. The effect then grants it a turn.
+//   - acted but still has turns left (2+ activations, one used): moved up, as before.
+//   - 0 turns of its own (turnsPerRound 0: Phantasm, Living Shadow): it only ever acts by
+//     being pulled, so it may be pulled again in the same round. Living Shadow depends on
+//     this: it acts after EACH of Geist's 4 turns.
+export function takeTurnNextRefusal(dc, c) {
+  if (dc?.currentCombatantId != null && dc.currentCombatantId === c?.id) {
+    return (dc.pinnedAheadId != null && dc.pinnedAheadId === c.id) ? "already-next" : "acting-now";
+  }
+  const actedThisRound = c?.lastActedRound != null && dc?.round != null && c.lastActedRound === dc.round;
+  if (actedThisRound && (Number(c?.turnsPerRound) || 0) > 0 && !(Number(c?.turnsRemaining) > 0)) return "already-acted";
+  return null;
+}
+
 // ── take_turn_next — a creature acts IMMEDIATELY after the current turn ──────
-// General turn-manipulation primitive: resolve target_ref → grant the creature
-// a turn if it has none (turnsRemaining = 1, so it's eligible this round) →
-// mark it forced-next on the dCombat (consumed by nextTurn, overriding side
-// alternation). First user: Create Phantasm: Numen (the summoned Numen acts
-// right after its summoner's turn). target_ref defaults to last_summoned.
+// General turn-manipulation primitive: resolve target_ref → refuse a creature
+// that already took its turn this round or is acting now (takeTurnNextRefusal) →
+// grant the creature a turn if it has none (turnsRemaining = 1, so it's eligible
+// this round) → mark it forced-next on the dCombat (consumed by nextTurn,
+// overriding side alternation). Users: Living Shadow (Geist: `lsh_act` on the
+// fresh summon, `lsh_next` after each of Geist's turns), Ouroboros Dance,
+// Trailblaze Strike, Stolen Time, Crushing Chariot. (Create Phantasm: Numen does
+// NOT use it: its summon acts through a turn_end free_action row.)
+// target_ref defaults to last_summoned.
 async function applyTakeTurnNextEffect(row, ctx) {
   if (ctx?.mode === "preview") return { ok: true, kind: "take_turn_next", applied: [], reason: "preview" };
   const director = ctx.director
@@ -14131,6 +14160,8 @@ async function applyTakeTurnNextEffect(row, ctx) {
   const tr = await resolveTargetRef(row.target_ref || "last_summoned", ctx);
   if (!tr.ok || !tr.tokens.length) return { ok: false, kind: "take_turn_next", reason: tr.reason ?? "no-targets" };
   const applied = [];
+  const refused = [];
+  const alreadyNext = [];
   // Are we BETWEEN turns? A turn_end reaction resolves AFTER TURN_END already
   // called nextTurn() (which cleared currentCombatantId and consumed any
   // forced-next slot). A deferred forceNextTurn() here would sit unconsumed
@@ -14144,11 +14175,27 @@ async function applyTakeTurnNextEffect(row, ctx) {
   for (const token of tr.tokens) {
     const c = dc.combatants?.find?.((x) => x.tokenId === token.id || x.tokenDoc?.uuid === token.uuid);
     if (!c) { warn(`skill-effects.take_turn_next: ${token.name ?? token.uuid} is not a combatant`); continue; }
+    // Only a creature that still has a turn to take this round may be moved up.
+    // Never hand a turn BACK to one that already spent it, or to the one acting now.
+    const why = takeTurnNextRefusal(dc, c);
+    if (why === "already-next") {
+      // Pinned to act next, turn not started (turn_end window after a forced /
+      // follow-up pin). Nothing to move; succeed without touching the counters.
+      alreadyNext.push(c.id);
+      log(`take_turn_next: ${c.name} already acts next — no-op`);
+      continue;
+    }
+    if (why) {
+      refused.push({ id: c.id, name: c.name, reason: why });
+      log(`take_turn_next: refused ${c.name} (${why})`);
+      continue;
+    }
     // Ensure it has a turn to take this round (a fresh summon has 0).
     if (!(c.turnsRemaining > 0)) c.turnsRemaining = Math.max(1, c.turnsPerRound || 1);
     if (betweenTurns) {
       dc.currentSide = c.side;
       dc.currentCombatantId = c.id;      // PIN — TURN_START honors it (no re-pick)
+      dc.pinnedAheadId = c.id;           // pinned, turn not started (lockPhase clears)
       dc.forcedNextCombatantId = null;
     } else {
       dc.forceNextTurn(c.id);
@@ -14156,7 +14203,20 @@ async function applyTakeTurnNextEffect(row, ctx) {
     applied.push(c.id);
   }
   if (applied.length) { try { dc._notifyTurnActions?.(); } catch {} }
-  return { ok: !!applied.length, kind: "take_turn_next", applied };
+  const extra = { ...(refused.length ? { refused } : {}), ...(alreadyNext.length ? { alreadyNext } : {}) };
+  if (!applied.length && !alreadyNext.length && refused.length) {
+    const WHY = { "acting-now": "is taking their turn right now", "already-acted": "has already taken their turn this round" };
+    const msg = `Take turn next: ${refused.map((r) => `${r.name ?? "That creature"} ${WHY[r.reason] ?? "cannot take the next turn"}`).join("; ")}.`;
+    // Same gate as the summon-cap toast: a player-facing toast only for a live,
+    // non-passive use; passive / headless contexts just log.
+    if (!ctx.isPassive && typeof ui !== "undefined" && ui?.notifications) {
+      try { ui.notifications.info(msg); } catch { /* non-fatal */ }
+    } else {
+      log(`skill-effects.take_turn_next: ${msg}`);
+    }
+    return { ok: false, kind: "take_turn_next", applied, ...extra, reason: refused[0].reason };
+  }
+  return { ok: !!(applied.length || alreadyNext.length), kind: "take_turn_next", applied, ...extra };
 }
 
 // ── modify_turns ──────────────────────────────────────────────────────────

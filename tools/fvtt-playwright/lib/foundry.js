@@ -16,6 +16,7 @@ import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { ensureServerUp } from "./server.js";
+import { installPromptAnswerer } from "./prompt-answerer.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -101,8 +102,10 @@ export async function launch(cfg) {
   // single headless client + authoring agents ran. Headless Chromium on Windows
   // still drives the real GPU through ANGLE/D3D11, and that is the TDR trigger
   // class. SwiftShader gives WebGL on the CPU only — slower canvas, zero GPU.
-  // Opt back into the GPU with FVTT_GPU=true (or cfg.gpu) for a short visual run.
-  const useGpu = process.env.FVTT_GPU === "true" || cfg.gpu === true;
+  // REAL GPU BY DEFAULT (2026-11-21): the TDR/BSOD crashes were resolved 2026-11-17
+  // (user-confirmed; memory reference_machine_gpu_tdr_bsod_hazard), and SwiftShader
+  // makes a test battle crawl on the CPU. Opt OUT with FVTT_GPU=false (or cfg.gpu=false).
+  const useGpu = process.env.FVTT_GPU !== "false" && cfg.gpu !== false;
   // chrome-headless-shell falls back to SwiftShader unless --enable-gpu is passed
   // (measured 2026-10-31: [] -> SwiftShader, ["--enable-gpu"] -> RTX 3060 Ti / D3D11).
   const gpuArgs = useGpu ? ["--enable-gpu"] : ["--disable-gpu", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
@@ -157,7 +160,7 @@ export async function launch(cfg) {
 export const CANVAS_MODES = ["full", "low", "off"];
 
 /** Runs IN THE PAGE (init script + evaluate). Self-contained on purpose. */
-function installCanvasMode(argMode) {
+export function installCanvasMode(argMode) {
   const KEY = "fvttCanvasMode";
   let mode = argMode;
   try { mode = sessionStorage.getItem(KEY) ?? argMode; sessionStorage.setItem(KEY, mode); } catch { /* */ }
@@ -177,22 +180,33 @@ function installCanvasMode(argMode) {
           if (typeof ex?.[k] !== "function") continue;
           const orig = ex[k].bind(ex);
           ex[k] = (...a) => {
-            const prev = { render: r.render, resolution: r.resolution };
-            r.render = r.__fvttReal.render;
-            // One real frame first, at the real size: Foundry draws lighting / vision /
-            // occlusion into intermediate render textures DURING the main render, so with
-            // drawing off those are stale and an extract reads a darker, out-of-date stage.
-            if (r.resolution !== r.__fvttReal.resolution) { r.resolution = r.__fvttReal.resolution; fit(r); }
-            try { globalThis.canvas?.app?.render?.(); } catch { /* */ }
+            // In-flight counter, not a saved snapshot: two overlapping extracts used to
+            // restore in the wrong order (the 2nd one's "previous" was already the real
+            // render) and left the renderer at full resolution for the rest of the run.
+            S.inflight = (S.inflight || 0) + 1;
+            let done = false;
             const back = () => {
-              r.render = prev.render;
-              if (r.resolution !== prev.resolution) { r.resolution = prev.resolution; fit(r); }
+              if (done) return;
+              done = true;
+              S.inflight = Math.max(0, S.inflight - 1);
+              if (S.inflight === 0) S.apply(); // re-establish whatever the current mode says
             };
-            try { const v = orig(...a); if (v && typeof v.then === "function") return v.finally(back); back(); return v; }
-            catch (e) { back(); throw e; }
+            try {
+              r.render = r.__fvttReal.render;
+              // One real frame first, at the real size: Foundry draws lighting / vision /
+              // occlusion into intermediate render textures DURING the main render, so with
+              // drawing off those are stale and an extract reads a darker, out-of-date stage.
+              if (r.resolution !== r.__fvttReal.resolution) { r.resolution = r.__fvttReal.resolution; fit(r); }
+              try { globalThis.canvas?.app?.render?.(); } catch { /* */ }
+              const v = orig(...a);
+              if (v && typeof v.then === "function") return v.finally(back);
+              back();
+              return v;
+            } catch (e) { back(); throw e; }
           };
         }
       }
+      if (S.inflight > 0) return true; // an extract holds the real render; its back() re-applies
       const real = r.__fvttReal;
       if (S.mode === "full") {
         r.render = real.render;
@@ -364,6 +378,8 @@ export async function connect(overrides = {}) {
   }
 
   const { browser, context, page, client } = await launch(cfg);
+  // Answers Check Requester / opportunity prompts so a real-battle run never waits for a human. Off: FVTT_AUTO_ANSWER=0 or cfg.autoAnswer=false.
+  await installPromptAnswerer(page, cfg.autoAnswer === false ? { enabled: false } : (cfg.autoAnswer ?? {}));
 
   page.on("pageerror", (e) => console.error("[page error]", e.message, process.env.FVTT_STACK ? (e.stack ?? "").split("\n").slice(0, 6).join(" | ") : ""));
 
