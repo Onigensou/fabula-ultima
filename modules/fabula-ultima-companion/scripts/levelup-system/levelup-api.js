@@ -314,7 +314,8 @@ function nextRowKey(table) {
  * `granted` is reported so a GM can see which heroics were excluded and why.
  */
 export function heroicSlots(actor) {
-  const heldAll = [...indexActorSkills(actor).entries()].filter(([, h]) => h.isHeroic);
+  // gear copies too: they are reported in `granted` and kept out of `used` below
+  const heldAll = [...indexActorSkills(actor, { excludeContained: false }).entries()].filter(([, h]) => h.isHeroic);
   const held = heldAll.map(([, h]) => h);
   // a repeatable Heroic (Chimeric Mastery) fills one slot per take
   const used = heldAll.filter(([, h]) => !isContained(h.item)).reduce((n, [key, h]) => n + heroicTakes(key, h.level), 0);
@@ -798,7 +799,7 @@ async function applyUnlearn({ actorUuid, skillKey, asideKeys = null, requesterUs
   const wrongSubject = subjectFailure(actor) ?? requesterFailure(actor, requesterUserId);
   if (wrongSubject) return fail(wrongSubject);
 
-  const held = indexActorSkills(actor);
+  const held = indexActorSkills(actor, { excludeContained: false }); // sees gear, to refuse with heroic_from_gear
   const heroic = held.get(skillKey);
   if (!heroic?.isHeroic) return fail("heroic_not_held");
   // Equipment grants this one. It arrives and leaves with the item.
