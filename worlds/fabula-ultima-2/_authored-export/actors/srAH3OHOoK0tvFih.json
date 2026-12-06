@@ -2096,7 +2096,7 @@
               "effect_label": "tblaze_pick",
               "exclude_self": true,
               "mode": "exact",
-              "target_filter": "ACTED_THIS_ROUND == 0"
+              "target_filter": "TURNS_REMAINING > 0"
             },
             "5": {
               "effect_kind": "take_turn_next",
