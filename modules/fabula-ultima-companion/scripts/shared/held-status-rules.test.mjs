@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   FLAG_NS, isHeld, statusIdsOf, matchStatus, buildHeldEffectData,
   holdExistingUpdate, conversionUpdate, describeHeld,
+  isPlainRegistryStatus, registryConversionUpdate,
 } from "./held-status-rules.js";
 
 let n = 0;
@@ -97,6 +98,41 @@ t("conversionUpdate drops held/crossScene and carries the battle stamp + charges
 t("describeHeld", () => {
   const d = describeHeld({ id: "e2", name: "Slow", statuses: ["slow"], flags: { [FLAG_NS]: { heldSource: "Boulder", heldTurns: 2 } } });
   assert.deepEqual(d, { effectId: "e2", name: "Slow", statuses: ["slow"], source: "Boulder", turns: 2 });
+});
+
+t("isPlainRegistryStatus: registry copy yes; held, BD-shaped, no status no", () => {
+  const reg = (extra = {}, statuses = ["burn"]) => ({ statuses, flags: { [FLAG_NS]: { appliedFromRegistry: true, ...extra } } });
+  assert.equal(isPlainRegistryStatus(reg()), true);
+  assert.equal(isPlainRegistryStatus(reg({ heldUntilBattle: true })), false);
+  assert.equal(isPlainRegistryStatus(reg({ bdAdopted: true })), false);
+  assert.equal(isPlainRegistryStatus(reg({ directorAppliedBy: { effectLabel: "x" } })), false);
+  assert.equal(isPlainRegistryStatus(reg({}, [])), false);
+  assert.equal(isPlainRegistryStatus({ statuses: new Set(["burn"]), flags: {} }), false);
+  assert.equal(isPlainRegistryStatus({ statuses: new Set(["burn"]), flags: { [FLAG_NS]: { appliedFromRegistry: true } } }), true);
+});
+
+t("registryConversionUpdate carries the template's charges + reactions, drops the dungeon count", () => {
+  const rc = { burn_dmg: { trigger: "turn_start" } };
+  const adopted = { changes: [{ key: "a", value: "1" }], flags: { [FLAG_NS]: { charges: 3, chargeKey: "burn", lifetimeMode: "on_activation", stackMode: "add", reactionConfig: rc, bdAdopted: true, directorAppliedBy: { effectLabel: "adopted:Burn", lifetimeMode: "on_activation" } }, statuscounter: { visible: true } } };
+  const u = registryConversionUpdate({ _id: "b1" }, adopted);
+  const F = (k) => "flags." + FLAG_NS + "." + k;
+  assert.equal(u._id, "b1");
+  assert.ok(F("-=dungeonTurnsRemaining") in u);
+  assert.ok(F("-=dungeonTickGrace") in u);
+  assert.equal(u[F("charges")], 3);
+  assert.equal(u[F("chargeKey")], "burn");
+  assert.equal(u[F("lifetimeMode")], "on_activation");
+  assert.equal(u[F("reactionConfig")], rc);
+  assert.equal(u[F("bdAdopted")], true);
+  assert.equal(u[F("registryConverted")], true);
+  assert.equal(u[F("directorAppliedBy")].effectLabel, "adopted:Burn");
+  assert.deepEqual(u.changes, adopted.changes);
+  assert.equal(u["flags.statuscounter.value"], 3);
+  assert.equal(u["duration.rounds"], null);
+  const bare = registryConversionUpdate({ id: "b2" }, { flags: { [FLAG_NS]: { directorAppliedBy: { effectLabel: "x" } } } });
+  assert.equal(bare._id, "b2");
+  assert.ok(!(F("charges") in bare));
+  assert.ok(!("changes" in bare));
 });
 
 console.log(`\n${n} checks passed`);

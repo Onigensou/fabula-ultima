@@ -831,6 +831,14 @@
     return entry;
   }
 
+  // A status entry stays a PLAIN copy on purpose: the template's changes, tags
+  // and category, never its charges / lifetimeMode / reactionConfig. Out of
+  // battle the dungeon ticker (shared/ae-lifetime.js) counts down only
+  // turn-bound effects and skips charge-governed ones, so a charge-shaped copy
+  // would never expire while exploring. Battles reshape the plain copy from the
+  // canonical template instead: on creation (battle-director/condition-adoption.js)
+  // and, for one carried in from exploring, at battle start (shared/held-status.js
+  // gmConvertCarried). Do not "fix" this entry by copying the flags.
   function buildConfigStatusEffectEntry(status, templateIndex = undefined) {
     const id = safeString(status?.id ?? status?.name ?? status?.label);
     const name = safeString(status?.name ?? status?.label ?? status?.id, "Unnamed Status");

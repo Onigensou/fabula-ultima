@@ -158,3 +158,46 @@ export function describeHeld(eff) {
     turns: f.heldTurns ?? null,
   };
 }
+
+// ── Carried-in registry statuses (12-06) ───────────────────────────────────
+// A status landed OUTSIDE battle through the AE-manager registry (Affliction
+// in the dungeon, a dungeon tile, the AEM UI) is a plain copy of the
+// CONFIG.statusEffects entry: the template's changes, no charges, no
+// reactionConfig. That is on purpose — the dungeon ticker counts only
+// turn-bound effects down, so a charge-shaped copy would never expire while
+// exploring. When such a status walks into a battle, the battle start turns it
+// into the full condition (the template's charges and turn reactions, e.g.
+// Burn's 3 turn-start burns), with a fresh count, the way a held status is
+// converted. Inside a battle, condition-adoption.js reshapes it on creation.
+
+/** A registry-applied status no battle has shaped yet. */
+export function isPlainRegistryStatus(eff) {
+  const f = flagsOf(eff);
+  if (f.appliedFromRegistry !== true) return false;
+  if (f[HELD_FLAG] === true || f.directorAppliedBy || f.bdAdopted) return false;
+  return statusIdsOf(eff).length > 0;
+}
+
+const CARRIED_KEYS = ["charges", "chargeKey", "lifetimeMode", "stackMode", "reactionConfig"];
+
+/** The in-place update that turns a carried-in registry status into the adopted battle condition. */
+export function registryConversionUpdate(eff, adopted) {
+  const ns = adopted?.flags?.[FLAG_NS] ?? {};
+  const upd = {
+    _id: eff?._id ?? eff?.id,
+    [`flags.${FLAG_NS}.-=dungeonTurnsRemaining`]: null,
+    [`flags.${FLAG_NS}.-=dungeonTickGrace`]: null,
+    [`flags.${FLAG_NS}.directorAppliedBy`]: ns.directorAppliedBy ?? null,
+    [`flags.${FLAG_NS}.bdAdopted`]: true,
+    [`flags.${FLAG_NS}.registryConverted`]: true,
+    "duration.rounds": null, "duration.turns": null, "duration.seconds": null,
+  };
+  for (const k of CARRIED_KEYS) if (ns[k] !== undefined) upd[`flags.${FLAG_NS}.${k}`] = ns[k];
+  if (Array.isArray(adopted?.changes)) upd.changes = adopted.changes;
+  const sc = adopted?.flags?.statuscounter;
+  if (sc?.visible === true && ns.charges != null) {
+    upd["flags.statuscounter.visible"] = true;
+    upd["flags.statuscounter.value"] = ns.charges;
+  }
+  return upd;
+}

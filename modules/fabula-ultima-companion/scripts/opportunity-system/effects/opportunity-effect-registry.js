@@ -93,6 +93,22 @@
     sourceActorUuid = null,
     includeSource   = false,
   } = {}) {
+    // In a Battle Director battle, pick the director's way (its combat list,
+    // its picker, the GM's copy alongside): battle-director/external-target-pick.js.
+    // Outside battle (or no host reachable) the JRPG picker below stays.
+    const bdPick = globalThis.__FU_BD_EXT_PICK__;
+    if (bdPick?.pick && isInBattle()) {
+      const r = await bdPick.pick({ sourceActorUuid, skillTarget, includeSource, title });
+      if (r?.reason !== "no-host") {
+        if (!r?.ok || !r.tokenUuid) { console.debug(TAG, "[pickToken] BD pick → null", r); return null; }
+        const live = (canvas?.tokens?.placeables ?? []).find(t => t.document?.uuid === r.tokenUuid);
+        if (live) return live;
+        // Not on this client's canvas (a GM viewing another scene): hand back the placeable shape.
+        const doc = await fromUuid(r.tokenUuid).catch(() => null);
+        return doc?.object ?? (doc ? { id: doc.id, name: doc.name, document: doc, actor: doc.actor } : null);
+      }
+    }
+
     const targeting = globalThis["__ONI_JRPG_TARGETING_API__"];
     console.debug(TAG, "[pickToken] entry", { title, skillTarget, sourceActorUuid, includeSource, apiFound: !!targeting });
 
@@ -315,9 +331,13 @@
    * member, not a canvas token: in dungeon mode the whole party is ONE token, so a
    * token picker can never offer the other members (bug list 11-08 #16).
    */
+  // Every client: the director instance lives only on the host GM, so a
+  // player's client asks the host tracker (external-target-pick isLive) and
+  // falls back to director-spawned tokens on the canvas.
   function isInBattle() {
-    try { return !!globalThis.FUCompanion?.api?.experimental?.battleDirector?.isRunning?.(); }
-    catch { return false; }
+    try { if (globalThis.FUCompanion?.api?.experimental?.battleDirector?.isRunning?.()) return true; } catch { /* next */ }
+    try { if (globalThis.__FU_BD_EXT_PICK__?.isLive?.()) return true; } catch { /* next */ }
+    return (canvas?.tokens?.placeables ?? []).some(t => !!t.document?.flags?.["fabula-ultima-companion"]?.directorSpawned);
   }
 
   /** The current game's party (member_id_1..8 on the game DB actor), as Actors. */

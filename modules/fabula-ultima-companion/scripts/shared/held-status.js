@@ -31,6 +31,7 @@
 import {
   FLAG_NS, isHeld, statusIdsOf, matchStatus, buildHeldEffectData,
   holdExistingUpdate, conversionUpdate, describeHeld,
+  isPlainRegistryStatus, registryConversionUpdate,
 } from "./held-status-rules.js";
 import {
   getConditionAffinityFor,
@@ -294,6 +295,34 @@ async function gmActivate(actors) {
   return { ok: true, converted };
 }
 
+// Carried-in registry statuses (held-status-rules isPlainRegistryStatus): a
+// status landed outside battle is a plain registry copy that never ticks in a
+// battle. Battle start rebuilds it from the condition's canonical template,
+// fresh count; no template = left alone. IM since = the status ends.
+async function gmConvertCarried(actors) {
+  const converted = [];
+  for (const actor of await resolveActors(actors)) {
+    const plain = (actor.effects ?? []).filter(isPlainRegistryStatus);
+    if (!plain.length) continue;
+    const updates = [];
+    for (const eff of plain) {
+      const tpl = resolveCanonicalConditionTemplate(eff.statuses);
+      if (!tpl) continue;
+      const affinity = getConditionAffinityFor(actor, { statuses: eff.statuses, name: eff.name });
+      if (affinity === "IM") {
+        await actor.deleteEmbeddedDocuments("ActiveEffect", [eff.id]).catch(() => {});
+        continue;
+      }
+      const adopted = buildAdoptedConditionData(tpl, { affinity: affinity === "RS" ? "RS" : null });
+      updates.push(registryConversionUpdate(eff, adopted));
+      converted.push({ actorUuid: actor.uuid, name: actor.name, effect: eff.name, charges: adopted?.flags?.[FLAG_NS]?.charges ?? null });
+    }
+    if (updates.length) await actor.updateEmbeddedDocuments("ActiveEffect", updates);
+  }
+  if (converted.length) log("battle start: converted carried-in registry statuses", converted);
+  return { ok: true, converted };
+}
+
 // ── relay (player client → primary GM) ─────────────────────────────────────
 const OPS = { inflict: gmInflict, applyNow: gmApplyNow, release: gmRelease, remove: gmRemove, activate: (args) => gmActivate(args?.actors) };
 const _pending = new Map();
@@ -347,6 +376,12 @@ function installBattleHook() {
       const actors = combatants.map(c => c.actorDoc ?? c.tokenDoc?.actor).filter(a => a && (a.effects ?? []).some(isHeld));
       if (actors.length) await gmActivate(actors);
     } catch (e) { warn("battle-start conversion failed", e); }
+    try {
+      if (!amBattleHost()) return;
+      const combatants = Array.isArray(director?.dCombat?.combatants) ? director.dCombat.combatants : [];
+      const carried = combatants.map(c => c.actorDoc ?? c.tokenDoc?.actor).filter(a => a && (a.effects ?? []).some(isPlainRegistryStatus));
+      if (carried.length) await gmConvertCarried(carried);
+    } catch (e) { warn("battle-start carried-in conversion failed", e); }
   });
 }
 
@@ -367,6 +402,8 @@ const api = {
   remove: (args = {}) => run("remove", args),
   /** Convert held statuses into battle conditions now. GM / tests. */
   activate: (actors) => run("activate", { actors }),
+  /** Convert carried-in registry statuses into battle conditions now (battle start does this). GM / tests. */
+  convertCarried: (actors) => (game.user?.isGM ? gmConvertCarried(actors) : Promise.resolve({ ok: false, error: "GM_ONLY" })),
   /**
    * Read held statuses. No argument → every party member. Synchronous for one
    * actor; returns a Promise for the party form.
