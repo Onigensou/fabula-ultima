@@ -9,7 +9,8 @@
 //
 // --canvas low (not off): textures only reach the GPU when something renders. A/B the code with
 // --code <gitref>. Options: prepend `globalThis.__FX_LEAK_OPTS = {...};` in a wrapper file.
-//   workloads  which to run (default all): anim, hud, battle, scene; plus `tour` (needs --profile tour)
+//   workloads  which to run (default all): anim, hud, battle, scene; plus `tour` (needs --profile tour) and `return`
+//              (Nidhogg's return played whole on a stepped clock, on the view scene: his dragon actor + a crystal token)
 //   reps       repeats per workload (default 4; the first is the warm-up)
 //   casters    "party" (default), "enemies", "all" (half each), or a list of actor names
 //   skills     animation skill names, looked up on the casters (default casters "all" when given;
@@ -67,7 +68,14 @@ const P = globalThis.__fxLeakProbe ??= (() => {
     if (!this.__fxBy) { try { this.__fxBy = creator(); } catch { this.__fxBy = "?"; } }
     return rp.apply(this, a);
   };
-  return { to, iv, raf, videos };
+  // live Workers (painter Workers made per show must be terminated with it)
+  const workers = new Set(), W0 = w.Worker;
+  if (W0 && !W0.__fxProbe) {
+    const Wp = function (...a) { const wk = new W0(...a); workers.add(wk); const t = wk.terminate; wk.terminate = function () { workers.delete(wk); return t.call(this); }; return wk; };
+    Wp.prototype = W0.prototype; Wp.__fxProbe = true;
+    w.Worker = Wp;
+  }
+  return { to, iv, raf, videos, workers };
 })();
 // A substring of a stack trace keeps the WHOLE stack string alive (V8 sliced strings): the probe's own
 // labels once held ~33 MB over 5 animation repeats and read as a leak in the heap (2026-11-12). Copy.
@@ -136,6 +144,7 @@ async function sample() {
     cachedTextures: Object.keys(PIXI.utils.TextureCache).length,
     cachedBaseTextures: Object.keys(PIXI.utils.BaseTextureCache).length,
     liveVideos,
+    workers: P.workers?.size ?? null,
     pendingFrames: P.raf.size,
     shortTimeouts: [...P.to.values()].filter((ms) => ms <= 5000).length,
     intervals: P.iv.size,
@@ -176,7 +185,7 @@ function survivors(sinceSample) {
   return Object.entries(by).sort((a, b) => b[1] - a[1]).map(([what, n]) => `${n}x ${what}`);
 }
 // growth that counts as a leak, per repeat after the warm-up
-const MIN = { rendererListeners: 1, hookEvents: 1, gpuTextures: 1, framebuffers: 1, cachedTextures: 1, cachedBaseTextures: 1, liveVideos: 1, pendingFrames: 1,
+const MIN = { rendererListeners: 1, hookEvents: 1, gpuTextures: 1, framebuffers: 1, cachedTextures: 1, cachedBaseTextures: 1, liveVideos: 1, workers: 1, pendingFrames: 1,
   shortTimeouts: 2, intervals: 1, tickerListeners: 1, hooks: 1, mediaInDom: 1, domNodes: 25, stageChildren: 1, heapMB: 2 };
 function verdict(samples) {
   const out = {};
@@ -311,6 +320,49 @@ const WORKLOADS = {
   },
   async scene() {
     return { async rep() { await canvas.draw(); } };
+  },
+  // Nidhogg's return (WP6), played WHOLE on this client: his crystal's close-in (crystal Worker), the star, phase 2's
+  // build (his pixels, halos, the smoke painters on two Workers, the GPU veil), the camera, the rings, the look. On a
+  // stepped clock (1/30 s a step; each smoke frame waited for) so every layer is really painted and uploaded.
+  async return() {
+    const R = globalThis.__FU_NIDHOGG_RETURN__;
+    const dragonA = game.actors.get("UfL16aNJqFM6Zw55") ?? game.actors.find((a) => /Nidhogg, Dragon King/.test(a.name ?? ""));
+    if (!R || !dragonA) return { skipped: "no return show / no dragon actor in this snapshot" };
+    const dragon = await tokenFor(dragonA, 700, 300);
+    // a crystal: any token flagged sealingCrystal (crystal-runtime draws it); made once, before the warm-up
+    const NS2 = NS, cA = game.actors.getName("Test Target Enemy") ?? party[0];
+    let crystal = canvas.tokens.placeables.find((t) => t.document.flags?.[NS2]?.sealingCrystal);
+    if (!crystal && cA) {
+      const data = (await cA.getTokenDocument({ x: 1100, y: 500 })).toObject();
+      data.flags = { ...(data.flags ?? {}), [NS2]: { ...(data.flags?.[NS2] ?? {}), sealingCrystal: true, sealingCrystalTest: true } };
+      const [doc] = await canvas.scene.createEmbeddedDocuments("Token", [data]);
+      for (let i = 0; i < 40 && !doc.object; i++) await sleep(25);
+      crystal = doc.object;
+    }
+    const during = [];
+    return {
+      label: [`${dragonA.name} (${dragon?.id})`, `crystal ${crystal?.id ?? "none"}`],
+      during,
+      async rep() {
+        let clk = performance.now();
+        const done = R.play({ dragonTokenId: dragon.id, crystalTokenId: crystal?.id ?? null }, { clock: () => clk });
+        const sh = R.shows().at(-1);
+        if (!sh) throw new Error("the return did not start");
+        let peak = 0, wPeak = 0, steps = 0;
+        for (let D = 0; D <= sh.end + 0.05 && !sh.finished; D += 1 / 30) {
+          sh.seek(D);
+          const t0 = performance.now();
+          while (!sh.finished && Math.abs(sh.state.T - D) > 1e-9 && performance.now() - t0 < 5000) await new Promise((r) => requestAnimationFrame(r));
+          const sm = sh.p2?.smoke;
+          for (let i = 0; sm && sm.inflight && !sm.dropped && i < 400; i++) await settle(5);
+          peak = Math.max(peak, canvas.app.renderer.texture.managedTextures.length); wPeak = Math.max(wPeak, P.workers?.size ?? 0);
+          steps++;
+        }
+        sh.seek(sh.end + 1);
+        await Promise.race([done, settle(10000)]);
+        during.push({ steps, gpuTexturesPeak: peak, workersPeak: wPeak, smokeFrames: sh.p2?.smoke?.frames ?? null, lanes: sh.p2?.smoke?.lanes?.() ?? null, finished: sh.finished });
+      },
+    };
   },
 };
 

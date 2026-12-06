@@ -183,6 +183,15 @@ export class DirectorCombatant {
     // inert. Saved + restored by persistence.js.
     this.followUp = null;
 
+    // The round this creature last TOOK a turn in (stamped by nextTurn where the
+    // turn is consumed). Compared to the live round, so it needs no reset: a stale
+    // round reads as "has not acted this round". It is what tells "spent its turn"
+    // apart from "never had one" (a summon that cannot act this round, an ally
+    // KO'd at the wrap then revived), which turnsRemaining alone cannot.
+    // Read by take_turn_next (skill-effects takeTurnNextRefusal). Saved + restored
+    // by persistence.js.
+    this.lastActedRound = null;
+
     // Free-form flags slot.
     this.flags = Object.create(null);
   }
@@ -277,6 +286,12 @@ export class DirectorCombat {
     // Turn manipulation: a combatant id that should act IMMEDIATELY after the
     // current turn (one-shot, consumed in nextTurn). Set via forceNextTurn().
     this.forcedNextCombatantId = null;
+    // The combatant nextTurn (or a between-turns take_turn_next) PINNED as
+    // currentCombatantId whose turn has NOT started yet (cleared by lockPhase at
+    // TURN_START). Lets take_turn_next tell "acts next anyway" from "acting now"
+    // in a turn_end window. Not persisted: lost on reload, the creature then
+    // reads as acting now (a refusal, never a grant).
+    this.pinnedAheadId = null;
     // A removal dropped a pinned follow-up rider and that wrapped the round;
     // consumed by revalidateFollowUpPin at TURN_START. Not persisted: a reload
     // routes a pending wrap to ROUND_START on its own.
@@ -548,6 +563,8 @@ export class DirectorCombat {
   // turn does not move its remaining activations. Idempotent within a round.
   lockPhase(c) {
     if (!c) return;
+    // The picked creature's turn is starting: any "pinned ahead" mark is spent.
+    this.pinnedAheadId = null;
     if (c.phaseLock && c.phaseLock.round === this.round) return;
     const tier = this.speedTierOf(c);
     c.phaseLock = { round: this.round, tier };
@@ -1116,14 +1133,17 @@ export class DirectorCombat {
     // A follow-up pin is consumed by TURN_START (revalidateFollowUpPin); drop
     // any left over (a caller that never revalidated) so it cannot outlive its turn.
     this._clearFollowUpPins();
+    this.pinnedAheadId = null;
     if (acted) {
       this._turnsTakenThisRound++;
       acted.turnsRemaining = Math.max(0, acted.turnsRemaining - 1);
+      acted.lastActedRound = this.round;   // "took a turn in round N" (take_turn_next reads it)
       log(`nextTurn: ${acted.name} acted (turnsRemaining now ${acted.turnsRemaining}/${acted.turnsPerRound})`);
     }
 
     // 1b. Forced-next override (turn manipulation: a creature acts IMMEDIATELY
-    // after the current turn — Create Phantasm: Numen). One-shot: PIN the
+    // after the current turn — take_turn_next, e.g. Living Shadow after Geist,
+    // Ouroboros Dance danced at turn start). One-shot: PIN the
     // combatant directly so TURN_START uses it without the side-alternation or
     // the picker (TURN_START only re-picks when currentCombatantId is null).
     // Overrides RAW alternation by design (a granted extra/priority turn).
@@ -1134,6 +1154,7 @@ export class DirectorCombat {
       if (forced && !forced.isDefeatedLive?.() && forced.turnsRemaining > 0) {
         this.currentSide = forced.side;
         this.currentCombatantId = forced.id;   // PIN — TURN_START honors a set id
+        this.pinnedAheadId = forced.id;        // pinned, turn not started yet
         log(`nextTurn: FORCED next turn → ${forced.name} (turn manipulation)`);
         this._notifyTurnActions();
         return { round: this.round, currentSide: this.currentSide, wrappedRound: false, ended: false, eligibleIds: [forced.id], forced: true };
@@ -1154,6 +1175,7 @@ export class DirectorCombat {
         f.followUp.pin = { fromSide: this.currentSide };
         this.currentSide = f.side;
         this.currentCombatantId = f.id;
+        this.pinnedAheadId = f.id;             // pinned, turn not started yet
         log(`nextTurn: FOLLOW-UP → ${f.name} rides after ${acted.name}`);
         this._notifyTurnActions();
         return { round: this.round, currentSide: this.currentSide, wrappedRound: false, ended: false, eligibleIds: [f.id], followUp: true };
@@ -1303,6 +1325,7 @@ export class DirectorCombat {
         rank: c.rank,
         turnsPerRound: c.turnsPerRound,
         turnsRemaining: c.turnsRemaining,
+        lastActedRound: c.lastActedRound ?? null,
         speedTier: this.speedTierOf(c),
         disposition: c.disposition,
         tokenId: c.tokenId,

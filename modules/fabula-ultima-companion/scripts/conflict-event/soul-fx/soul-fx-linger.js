@@ -32,13 +32,52 @@ const NS = "fabula-ultima-companion";
  *   rampS    the fade in when it starts on a live fire (it always ends at once)
  *   at       the default anchor on the target's art (fractions of its box)
  */
+/**
+ * The sustained "being drawn" loop (the Wailing Inhale linger), an extra on the `drawn` look: the show's gathering goes on
+ * (its air spiralling into the open mouth, its rings, its halo), the same air runs backwards out of the fragment toward him,
+ * soul-fire pixels peel off it and spiral into his mouth, and `bright` breathes and flickers (soul-fx-intake.js; look
+ * pass 3, 2026-12-06). Only sprites move (no fire re-bake), so these numbers are NOT part of sameLook (compare with
+ * sameIntake). Each is clamped by INTAKE_RANGE; an AE can override them through `soulFx.intake = { key: n }` (unknown keys
+ * ignored). The shape itself is fixed (INTAKE_K, the show's numbers); since look pass 3 several keys are read but unused,
+ * kept so the AE schema and saved AEs stay valid:
+ *   moteRate / maxMotes   unused (the wisps' count and timing are fixed, the show's)
+ *   beadGap / beadSpeed   unused (no bead stream / ribbon since look pass 3)
+ *   pullPeriodS           one pull period, s: the paleness breathing, the feet ring and the body glow pulse
+ *   pulseBright           +/- breathing of `bright` at the pull period (quantise to 0.01 when drawing)
+ *   holderRampS           the extras fade in, s
+ *   fadeOutS              the extras fade out when the AE goes away, s
+ *   swirlArms / swirlBeads   unused (the rings at the mouth are the show's: 3 rings x 3 arms)
+ *   hold                  the rig motion Nidhogg holds while it lasts (a string; not overridable by the AE)
+ * The mouth anchor is the AE's static `at` (not the posed mouth).
+ */
+export const INTAKE_RANGE = Object.freeze({
+  moteRate: [0, 30], maxMotes: [0, 14], beadGap: [4, 40], beadSpeed: [10, 120], pullPeriodS: [0.4, 4],
+  pulseBright: [0, 0.15], holderRampS: [0.05, 1.5], fadeOutS: [0, 1], swirlArms: [0, 3], swirlBeads: [0, 6],
+});
+const INTAKE_INT = new Set(["maxMotes", "swirlArms", "swirlBeads"]);
+export const INTAKE_DEFAULT = Object.freeze({
+  moteRate: 9, maxMotes: 14, beadGap: 11, beadSpeed: 55, pullPeriodS: 1.2, pulseBright: 0.12,
+  holderRampS: 0.35, fadeOutS: 0.25, swirlArms: 3, swirlBeads: 6, hold: "inhaleHold",
+});
+
 export const LINGER_LOOKS = Object.freeze({
-  drawn: Object.freeze({ lean: 0.6, bright: 0.25, glowDim: 0.2, tether: 0.55, flow: 22, rampS: 0.5, at: Object.freeze([0.5, 0.3]) }),
+  drawn: Object.freeze({ lean: 0.6, bright: 0.5, glowDim: 0.2, tether: 0.55, flow: 22, rampS: 0.5, at: Object.freeze([0.5, 0.3]), intake: INTAKE_DEFAULT }),
 });
 export const LEAN_MAX = 0.7;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const num = (v, d) => (v == null || v === "" || !Number.isFinite(Number(v)) ? d : Number(v));
+/** The intake numbers: the look's defaults, with the AE's overrides clamped (unknown keys / non-numbers ignored). null when the look has none. */
+export function readIntake(base, over) {
+  if (!base) return null;
+  const out = { hold: base.hold };
+  for (const k of Object.keys(INTAKE_RANGE)) {
+    const [lo, hi] = INTAKE_RANGE[k];
+    const v = clamp(num(over && typeof over === "object" ? over[k] : null, base[k]), lo, hi);
+    out[k] = INTAKE_INT.has(k) ? Math.round(v) : v;
+  }
+  return out;
+}
 const effectsOf = (a) => { const e = a?.effects; return !e ? [] : Array.isArray(e) ? e : (e.contents ?? [...e]); };
 
 /** The look an actor asks for now, or null: the first enabled, unsuppressed AE with a known soulFx look. A dead fragment (HP <= 0) asks for none. */
@@ -59,12 +98,19 @@ export function readLingerLook(actor) {
       bright: clamp(num(spec.bright, base.bright), 0, 1),
       tether: clamp(num(spec.tether, base.tether), 0, 1),
       glowDim: base.glowDim, flow: base.flow, rampS: base.rampS,
+      intake: readIntake(base.intake, spec.intake),
     };
   }
   return null;
 }
 
-/** Same look? (a re-read that changed nothing keeps the fire's baked frames) */
+/** Same intake numbers? (sprites only: kept out of sameLook so a change never re-bakes the fire) */
+export function sameIntake(a, b) {
+  if (!a || !b) return a === b;
+  return a.hold === b.hold && Object.keys(INTAKE_RANGE).every((k) => a[k] === b[k]);
+}
+
+/** Same look? (a re-read that changed nothing keeps the fire's baked frames; the intake extras are NOT part of it) */
 export function sameLook(a, b) {
   if (!a || !b) return a === b;
   return a.look === b.look && a.toward === b.toward && a.at[0] === b.at[0] && a.at[1] === b.at[1] && a.lean === b.lean && a.bright === b.bright && a.tether === b.tether;

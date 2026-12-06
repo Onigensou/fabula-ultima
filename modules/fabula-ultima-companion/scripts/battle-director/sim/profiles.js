@@ -233,9 +233,13 @@ export const pct = (cur, max) => {
 
 const propNum = (actor, key) => Number(actor?.system?.props?.[key]);
 
+// Allies a HEAL may target / that count as "needing healing": not harmed by healing
+// (Undead / Zombie, undead-heal-brain). Fakes without the list fall back to allies().
+export const healTargets = (api) => (api.healAllies ? api.healAllies() : api.allies());
+
 // The most-hurt living ally (including self), as { dc, frac } — or null.
 function weakestAlly(api) {
-  const allies = api.allies();
+  const allies = healTargets(api);
   if (!allies.length) return null;
   const scored = allies.map((dc) => ({
     dc,
@@ -254,7 +258,7 @@ export function safeRoundHeal(api, spellName, mpPerTarget) {
   if (api.budgetSpent(api.round, "safe-heal") >= sr.healsPerRound) return null;
   const item = api.findItem(spellName);
   if (!item) return null;
-  const hurt = api.allies()
+  const hurt = healTargets(api)
     .map((dc) => ({ dc, frac: pct(propNum(dc.actorDoc, "current_hp"), propNum(dc.actorDoc, "max_hp")) }))
     .filter((a) => a.frac <= sr.healAtOrBelow)
     .sort((a, b) => a.frac - b.frac);
@@ -297,7 +301,7 @@ export function teamHealPolicy({ spellName = "Heal", mpPerTarget = 10, perTarget
     if (api.safeRound?.()) return safeRoundHeal(api, spellName, mpPerTarget);
     const item = api.findItem(spellName);
     if (!item) return null;
-    const hurt = api.allies()
+    const hurt = healTargets(api)
       .map((dc) => ({ dc, frac: pct(propNum(dc.actorDoc, "current_hp"), propNum(dc.actorDoc, "max_hp")) }))
       .filter((a) => a.frac < TUNING.healWorthItFraction)
       .sort((a, b) => a.frac - b.frac);
@@ -329,7 +333,7 @@ export function teamHealPolicy({ spellName = "Heal", mpPerTarget = 10, perTarget
 function hinaHealPolicy(api) {
   if (api.safeRound?.()) return safeRoundHeal(api, "Heal", 10);
   const round = api.round;
-  const allies = api.allies();
+  const allies = healTargets(api);
   if (!allies.length) return null;
 
   const hurt = allies
@@ -378,7 +382,7 @@ function hinaHealPolicy(api) {
 // Is the party under pressure? Same notions as the heal gate: somebody at/below the
 // low-HP fraction, or two+ allies below the hurt fraction. `allies` = api.allies()
 // (real, in-play, non-Servant party members).
-export function partyPressure(api, allies = api.allies()) {
+export function partyPressure(api, allies = healTargets(api)) {
   const c = TUNING.accelerationPressure;
   const rows = allies
     .map((dc) => ({ dc, frac: pct(propNum(dc.actorDoc, "current_hp"), propNum(dc.actorDoc, "max_hp")) }))
@@ -615,7 +619,7 @@ export function revivePolicy(api) {
   const down = api.koAllies();
   if (!down.length) return null;
 
-  const threatened = api.allies().some(
+  const threatened = healTargets(api).some(
     (dc) => pct(propNum(dc.actorDoc, "current_hp"), propNum(dc.actorDoc, "max_hp")) <= TUNING.healKoRiskFraction
   );
   if (threatened) return null;   // heal first — a revive now just makes two casualties
@@ -693,7 +697,7 @@ export function hpItemPolicy(api) {
   const round = api.round;
   if (api.budgetSpent(round, "hp-item") >= TUNING.hpItemsPerRound) return null;
 
-  const dying = api.allies().filter(
+  const dying = healTargets(api).filter(
     (dc) => pct(propNum(dc.actorDoc, "current_hp"), propNum(dc.actorDoc, "max_hp")) <= TUNING.healKoRiskFraction
   );
   if (!dying.length) return null;
@@ -796,7 +800,7 @@ function hinaPolicy(api) {
   }
 
   const allies = api.allies();
-  const anyoneHurt = allies.some(
+  const anyoneHurt = healTargets(api).some(
     (dc) => pct(propNum(dc.actorDoc, "current_hp"), propNum(dc.actorDoc, "max_hp")) < TUNING.healWorthItFraction
   );
 
@@ -807,7 +811,7 @@ function hinaPolicy(api) {
   //    Bimagus is her turn. WHO: party under pressure -> herself (defensive: her free
   //    follow-up is a support spell, freeSupportSpell); healthy -> the free action with
   //    the best expected damage (pickAccelerationTarget, normally Zarg).
-  const pressure = partyPressure(api, allies);
+  const pressure = partyPressure(api);
   if ((!anyoneHurt || pressure.under) && !allies.some((dc) => api.hasAe(dc, TUNING.accelerationAe))) {
     const acc = api.findItem("Acceleration");
     if (acc && propNum(api.self, "current_mp") >= 20 && accelerationWorthIt(api)) {

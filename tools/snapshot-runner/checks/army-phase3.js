@@ -43,7 +43,13 @@ await SC.section("1 authored data landed", async () => {
   SC.expect("1 Army item effect row 0 $deleted", it("yP9hB7ylwkXr0nwM").effect_table?.["0"]?.$deleted, "eq", true);
   SC.expect("1 Army item keeps animation_script", String(it("yP9hB7ylwkXr0nwM").animation_script ?? "").length, "gt", 0);
   SC.expect("1 AI row 7 (Army) $deleted", T["7"]?.$deleted, "eq", true, { evidence: T["7"]?.action_pattern_name });
-  SC.expect("1 Wailing Breath row 4 string", T["4"]?.action_pattern_string, "eq", WB_NEW);
+  // 2026-12-05 (wb-inhale-spec): once the Wailing Breath author has run, row 4 is the forced release and the cycle gate lives on
+  // the "Wailing Inhale" row (its string starts with WB_NEW). Without that author, row 4 still carries WB_NEW (the army author's write).
+  const wiRow = Object.values(T).find((r) => r?.action_pattern_name === "Wailing Inhale" && !r?.$deleted);
+  if (wiRow) {
+    SC.expect("1 Wailing Breath row 4 = release gate (WB author ran)", T["4"]?.action_pattern_string, "eq", "AE_COUNT_WAILING_INHALE >= 1");
+    SC.expect("1 Wailing Inhale row carries the cycle gate", String(wiRow.action_pattern_string ?? "").startsWith(WB_NEW), "eq", true, { evidence: wiRow.action_pattern_string });
+  } else SC.expect("1 Wailing Breath row 4 string", T["4"]?.action_pattern_string, "eq", WB_NEW);
   SC.expect("1 Soul Confluence AI row 8 string", T["8"]?.action_pattern_string, "eq", CF_AI_NEW);
   SC.expect("1 Soul Devour target_eligibility", it("jySNvluZNVA4v9ee").target_eligibility, "eq", "TARGET_IS_CONFLICT_OBJECT_SOUL_FRAGMENT == 1 && TARGET_MAX_HP >= 50");
   SC.expect("1 Soul Devour row 3 conflict_action", it("jySNvluZNVA4v9ee").effect_table?.["3"]?.conflict_action, "eq", "destroy refund=max_only show=none remnant=armyOfTheDamned");

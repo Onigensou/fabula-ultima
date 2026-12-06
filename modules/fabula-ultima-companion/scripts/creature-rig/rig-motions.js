@@ -189,14 +189,35 @@ defineMotion("beamBreath", {
 // and it settles (Nidhogg's Soul Devour, 2026-11-20). Options:
 //   swallow  seconds from the start to the swallow (default 2.5; the peak)   jaw   full gape (default 30)
 //   head     head lift while drawing breath (default +10)   thrust  head at the swallow, forward (default -6)
+//   keep     seconds the full gape is HELD at the peak instead of the snap (default 0 = the snap). The tremor settles
+//            into a slow quiver (0.6 deg at 0.4 Hz, inhaleHold's), then it eases shut over keepOutS (default 0.5). While
+//            held, a motion played with takeOver "inhale" (the intake loop's inhaleHold, Wailing Inhale 2026-12-06)
+//            replaces it at the same weight (holdWeight), so the jaw never closes between the show and the loop.
+const KEEP_Q = 0.6, KEEP_HZ = 0.4;
 defineMotion("inhale", {
   calm: 0.3, fadeIn: 0, fadeOut: 0,             // starts and ends at rest by itself
-  duration: (o = {}) => (o.swallow ?? 2.5) + 0.12 + 0.9,
+  duration: (o = {}) => (o.swallow ?? 2.5) + (o.keep > 0 ? o.keep + (o.keepOutS ?? 0.5) : 0.12 + 0.9),
   peakAt: (o = {}) => o.swallow ?? 2.5,
+  /** How much of the held gape it shows at t (0..1), for a takeOver: the opening's share, 1 while kept, its ease out. 0 after a snap. */
+  holdWeight(t, o = {}) {
+    const S = o.swallow ?? 2.5, J = o.jaw ?? 30;
+    if (t < 0.1) return 0;
+    if (t < S) { const s = this.sample(t, o); return Math.max(0, Math.min(1, s.jaw / J)); }
+    if (!(o.keep > 0)) return 0;
+    return 1 - ease((t - (S + o.keep)) / (o.keepOutS ?? 0.5));
+  },
   sample(t, o = {}) {
     const S = o.swallow ?? 2.5, J = o.jaw ?? 30, HD = o.head ?? 10, TH = o.thrust ?? -6;
     const t2 = S + 0.12, t3 = t2 + 0.9;
     let jaw, lift, breath, wings;
+    if (o.keep > 0 && t >= S) {
+      // the kept gape: the last tremor settles into the slow quiver over 0.4 s, then the ease shut after keep
+      const w = ease((t - S) / 0.4), k = 1 - ease((t - (S + o.keep)) / (o.keepOutS ?? 0.5));
+      if (k <= 0) return { jaw: 0, lift: 0, breath: 0, wings: 0 };
+      jaw = k * (J + (1 - w) * 1.2 * Math.sin(t * 33) + w * KEEP_Q * Math.sin(2 * Math.PI * KEEP_HZ * t));
+      lift = k * (HD + (1 - w) * 0.6 * Math.sin(t * 41)); breath = k * 1.3; wings = k * -6;
+      return { jaw, lift, breath, wings };
+    }
     if (t < 0.1) { jaw = 0; lift = 0; breath = 0; wings = 0; }
     else if (t < 0.3) { const e = ease((t - 0.1) / 0.2); jaw = 8 * e; lift = 3 * e; breath = 0.4 * e; wings = 0; }
     else if (t < S) {
@@ -239,6 +260,39 @@ defineMotion("hurl", {
   },
 });
 
+// ---- inhaleHold: a HELD pose while a soul is being drawn in (Nidhogg holding "Soul Inhaled" on a fragment between
+// turns, 2026-12-06): the Wailing Inhale show's OPEN mouth kept (look pass 3, the user's verdict: his mouth stays open
+// while the gathering loops), with a slow quiver. It runs until released and EASES ITSELF OUT, so a cancel() afterwards
+// never pops. Options (the defaults ARE the show's kept gape: inhale jaw 26 / head 8, its breath 1.3 / wings -6; pinned
+// by tools/anim-studio/test/wailing-inhale.test.mjs (10)):
+//   jaw 26   lift 8   breath 1.3   wings -6   quiver 0.6 (deg, at 0.4 Hz on the jaw)
+//   delay   seconds before the ease in starts (default 0; a live start waits for the inhale show's own motion)
+//   fadeIn  seconds of the ease in (default 0.35)   releaseS  seconds of the ease out (default 0.3)
+//   from    the weight it starts at (default 0; a takeOver sets it to the replaced motion's holdWeight, delay 0)
+//   releaseAtT  motion seconds at which the ease out starts (a number, for pure callers), OR
+//   ctl     a shared object { release }: once `ctl.release` is set, the next sample latches ctl.releaseAtT = t
+//           (the play() opts are copied shallowly, so the caller keeps the same ctl object to release with)
+// The spec's own fadeIn is 0 because the ease in lives in sample() (after `delay`); the last 0.5 s of its long
+// duration also eases out, so even a hold nobody released ends at rest.
+const HOLD_DUR = 1800;
+defineMotion("inhaleHold", {
+  calm: 0.6, fadeIn: 0, fadeOut: 0,
+  duration: () => HOLD_DUR,
+  peakAt: (o = {}) => (o.delay ?? 0) + (o.fadeIn ?? 0.35),
+  sample(t, o = {}) {
+    const ctl = o.ctl && typeof o.ctl === "object" ? o.ctl : null;
+    if (ctl && ctl.release && !Number.isFinite(ctl.releaseAtT)) ctl.releaseAtT = t;
+    const rel = Number.isFinite(o.releaseAtT) ? o.releaseAtT : ctl && Number.isFinite(ctl.releaseAtT) ? ctl.releaseAtT : null;
+    const D = o.delay ?? 0, FI = Math.max(0.01, o.fadeIn ?? 0.35), R = Math.max(0.01, o.releaseS ?? 0.3);
+    const F0 = Math.max(0, Math.min(1, o.from ?? 0));
+    let k = (F0 + (1 - F0) * ease((t - D) / FI)) * (1 - ease((t - (HOLD_DUR - 0.5)) / 0.5));
+    if (rel != null) k *= 1 - ease((t - rel) / R);
+    if (k <= 0) return { jaw: 0, lift: 0, breath: 0, wings: 0 };
+    const q = (o.quiver ?? KEEP_Q) * Math.sin(2 * Math.PI * KEEP_HZ * t);
+    return { jaw: k * ((o.jaw ?? 26) + q), lift: k * (o.lift ?? 8), breath: k * (o.breath ?? 1.3), wings: k * (o.wings ?? -6) };
+  },
+});
+
 /** One animator per rigged token (per client). Time is in seconds, supplied by the caller. */
 export class RigAnimator {
   constructor() {
@@ -251,10 +305,26 @@ export class RigAnimator {
     this.now = 0;
   }
 
-  /** Start a named motion. Returns { done, peak, cancel }. Unknown names resolve at once with ok:false. */
+  /**
+   * Start a named motion. Returns { done, peak, cancel }. Unknown names resolve at once with ok:false.
+   * opts.takeOver: a motion name (or names). A running one that shows a share of a held pose (its spec's holdWeight(t, opts)
+   * > 0: the kept inhale) is replaced in this same sample, and the new motion starts at that weight (opts.from, delay 0),
+   * so a show's held gape hands over to a hold without the jaw moving. Nothing to take over: it starts as asked.
+   */
   play(name, opts = {}, now = this.now) {
     const spec = MOTIONS.get(name);
     if (!spec) return { done: Promise.resolve({ ok: false, reason: "unknown-motion" }), peak: Promise.resolve(false), cancel() {} };
+    if (opts.takeOver) {
+      const names = Array.isArray(opts.takeOver) ? opts.takeOver : [opts.takeOver];
+      let from = 0;
+      for (const o of [...this.active]) {
+        if (!names.includes(o.name) || typeof o.spec.holdWeight !== "function") continue;
+        let w = 0;
+        try { w = Number(o.spec.holdWeight((now - o.t0) * o.speed, o.opts)) || 0; } catch { w = 0; }
+        if (w > 0) { from = Math.max(from, Math.min(1, w)); this.#finish(o, "replaced"); }
+      }
+      if (from > 0) opts = { ...opts, from, delay: 0 };
+    }
     // the same motion asked for again while it runs JOINS it (a roar while roaring keeps roaring; restarting
     // would snap the jaw shut mid-gape). opts.restart: true starts over instead.
     if (opts.exclusive !== false && !opts.restart) {
