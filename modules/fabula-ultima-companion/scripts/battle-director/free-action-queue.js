@@ -44,8 +44,20 @@ const _queue = [];
 // anything, so plain FIFO ran the second spell ahead of the reactions to the
 // first. Ripples then saw the hex still up and fired a second time, and the
 // second spell got the hex bonus that Ripples should already have ended.
+//
+// A companion acts after its user (user, 12-05 live): a request from a summon
+// (`summonerUuid` = the actor that summoned it, set by the producer) waits while
+// its summoner still has a request queued. The Fairy's turn-end action is an
+// auto trigger, queued in the forced pass; Hina's Acceleration is an ask, queued
+// in the ask pass after it, so plain FIFO ran the Fairy first. A summoner with
+// nothing queued holds nothing up; other creatures keep their FIFO order.
+function waitsForSummoner(r) {
+  const s = r?.summonerUuid;
+  return !!s && _queue.some((o) => o !== r && o?.reactorActorUuid === s);
+}
 function nextIndex() {
-  const i = _queue.findIndex((r) => !r?.afterReactions);
+  let i = _queue.findIndex((r) => !r?.afterReactions && !waitsForSummoner(r));
+  if (i < 0) i = _queue.findIndex((r) => !r?.afterReactions);
   return i < 0 ? 0 : i;
 }
 

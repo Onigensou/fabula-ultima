@@ -4204,7 +4204,7 @@ function myFocusInCrisis(actor, payload) {
 // creation and read between battles); a transient summon only has the live
 // token's `summonedBy`, so fall back to the actor's active tokens. Feeds the
 // SUBJECT_IS_MY_SUMMONER / SUMMONER_* identifier family.
-function summonerUuidOf(actor) {
+export function summonerUuidOf(actor) {
   const NS = "fabula-ultima-companion";
   const stamped = String(actor?.flags?.[NS]?.summonOwnerActorUuid ?? "").trim();
   if (stamped) return stamped;

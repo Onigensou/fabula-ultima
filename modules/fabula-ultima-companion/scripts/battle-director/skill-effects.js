@@ -24,7 +24,7 @@ import { stageOf } from "./director-camera.js";
 import { readTimedStrikeConfig, strikeDamage, finisherDamage } from "./timed-strikes-rules.js";
 import { resolveOutgoingDamageParts } from "./skill-formulas.js";
 import * as EffectDamageRules from "./effect-damage-preview-rules.js";
-import { shortSkillName, evaluateFormula, buildSkillResolver, isFormulaString, resolveRestoreParts, sumRestoreParts, applyGrantAdjust, applyAdjustOp, isNullifyOp, effectiveDamageOps, readAdjustment, applyHealReceiving, applyMpReceiving, arcanumQuickSummonLock, shouldReverseHeal, isHealReversedActor, isReviveKillImmune, rowIgnoresUndead } from "./skill-formulas.js";
+import { shortSkillName, evaluateFormula, buildSkillResolver, isFormulaString, resolveRestoreParts, sumRestoreParts, applyGrantAdjust, applyAdjustOp, isNullifyOp, effectiveDamageOps, readAdjustment, applyHealReceiving, applyMpReceiving, arcanumQuickSummonLock, shouldReverseHeal, isHealReversedActor, isReviveKillImmune, rowIgnoresUndead, summonerUuidOf } from "./skill-formulas.js";
 import { pickFromList } from "./list-picker.js";
 import { sourceSkillMatches } from "./source-skill-filter.js";
 import { polymorphItemInPlay } from "../polymorph/polymorph-gates.js";
@@ -11920,6 +11920,8 @@ async function applyOpenActionMenuEffect(row, ctx) {
       sourceItemUuid: ctx.skill?.uuid ?? null,
       maxMpCost:             null,    // future: row.max_mp_cost
       lockedTargetTokenUuid: null,    // future: Painful Lesson
+      // a summon's action waits behind its summoner's (free-action-queue.js)
+      summonerUuid: summonerUuidOf(reactor) || null,
     });
     log(`open_action_menu free_mode: enqueued "${sourceLabel}" request for ${reactor.name} (enabled: ${enabledLabels.join(", ") || "any"}, +${checkBonus} check / +${damageBonus} dmg)`);
     // The queue persists in-memory until drained. FREE_ACTION_WINDOW
@@ -12418,6 +12420,10 @@ async function applyFreeActionEffect(row, ctx) {
     // A follow-up to a spell the performer just finished runs after the reactions
     // to that spell (see free-action-queue.js nextIndex).
     afterReactions: ctx.reactionTrigger === "creature_completes_spell",
+    // A companion acts after its user: a summon's action waits while its
+    // summoner still has one queued (free-action-queue.js; the Fairy vs Hina's
+    // Acceleration at turn end, 12-05).
+    summonerUuid: summonerUuidOf(performer) || null,
   };
 
   // A summon with no turn of its own (Birth of the Cruel's Minion) under
