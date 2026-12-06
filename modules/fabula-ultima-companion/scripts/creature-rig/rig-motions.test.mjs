@@ -194,5 +194,27 @@ ok(["roar", "flinch", "snarl"].every((n) => motionNames().includes(n)), "built-i
   const B = new RigAnimator(); B.idleOn = false; B.idleK = 0; B.play("hurl", { jaw: 20, thrust: -4, rear: 6 }, 0);
   const b1 = B.sample(1.27); ok(b1.jaw > 18 && b1.jaw < 23 && b1.lift < -3 && b1.lift > -5.5 && B.sample(0.6).lift < 7, `jaw / thrust / rear options (jaw ${b1.jaw.toFixed(1)}, lift ${b1.lift.toFixed(1)})`);
 }
+// inhaleHold (the soul-fx intake held pose): holds until released, then eases itself to rest (full cases: rig-intake-hold.test.mjs)
+{
+  const A = new RigAnimator(); A.idleOn = false; A.idleK = 0; A.play("inhaleHold", { releaseAtT: 2 }, 0);
+  ok(motionNames().includes("inhaleHold") && A.sample(1).jaw > 25 && A.sample(1.5).lift > 7.9, "inhaleHold holds the show's open mouth (jaw 26, lift 8)");
+  for (let t = 1.5; t < 2.31; t += 1 / 60) A.sample(t);
+  ok(CHANNELS.every((c) => Math.abs(A.sample(2.32)[c]) < 1e-9) && A.busy, "inhaleHold eases to rest 0.3 s after releaseAtT (still running: cancel() then adds no pop)");
+}
+// inhale keep (Wailing Inhale, look pass 3): the gape is held at the peak instead of the snap, then eases shut; the default is untouched
+{
+  const o = { swallow: 1.3, jaw: 26, head: 8, thrust: -4 };
+  ok(near(motionTiming("inhale", { ...o, keep: 2 }).durationMs, 1300 + 2000 + 500) && motionTiming("inhale", { ...o, keep: 2 }).peakMs === 1300, "keep: duration S + keep + keepOutS, peak still at the swallow");
+  const A = new RigAnimator(); A.idleOn = false; A.idleK = 0; A.play("inhale", { ...o, keep: 2 }, 0);
+  const B = new RigAnimator(); B.idleOn = false; B.idleK = 0; B.play("inhale", o, 0);
+  let same = true; for (let t = 0; t < 1.3; t += 1 / 120) { const a = A.sample(t), b = B.sample(t); if (CHANNELS.some((c) => Math.abs(a[c] - b[c]) > 1e-9)) same = false; }
+  ok(same, "keep: identical to the plain inhale up to the peak");
+  let worst = 0, prev = A.sample(1.3 - 1 / 240), jmin = 99;
+  for (let t = 1.3; t < 3.3; t += 1 / 240) { const p = A.sample(t); worst = Math.max(worst, Math.abs(p.jaw - prev.jaw), Math.abs(p.lift - prev.lift)); prev = p; jmin = Math.min(jmin, p.jaw); }
+  ok(jmin > 24.5 && worst < 0.6, `keep: the jaw stays wide (min ${jmin.toFixed(2)}), no step at the peak (worst ${worst.toFixed(3)} at 240 Hz)`);
+  const p = A.sample(3.0); ok(near(p.lift, 8) && near(p.breath, 1.3) && near(p.wings, -6), "keep: held at lift 8 / breath 1.3 / wings -6 (inhaleHold's pose)");
+  ok(CHANNELS.every((c) => Math.abs(A.sample(3.81)[c]) < 1e-9) && !A.busy, "keep: eased shut and ended by S + keep + 0.5");
+  ok(near(B.sample(1.6).jaw, 0, 3), "no keep: the snap is still there (Soul Devour unchanged)");
+}
 ok(near(idle(0, 0).jaw, 0), "idle weight 0 is still");
 console.log(fails ? `${fails} FAILED` : "all passed"); process.exit(fails ? 1 : 0);

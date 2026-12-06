@@ -544,6 +544,15 @@ function resolveTargetOutcome({ check, kind, primary, defStat, rolled, isPreRoll
 }
 
 // ── Per-target outcome + primary EffectPreview ───────────────────────────────
+// The divisor for a Massive action: REAL target slots only. A phantasm that an Illusory
+// Shield (shield_redirect) added carries `shieldedVia`; it cannot opt in to a Massive
+// attack, so it is no share slot. It soaks the defended creature's share instead
+// (applyShieldSplit) and never dilutes anyone else's.
+export function massiveSlotCount(targets) {
+  const list = Array.isArray(targets) ? targets : [];
+  return Math.max(1, list.filter((t) => !t?.shieldedVia).length);
+}
+
 async function buildPerTarget({ view, ar, attacker, primary, check, targets, liveAttacker, ctx, studiedGate, opsMap, weapon, gmHitOverrides = null, gmDamage = null, defenseOverrides = null }) {
   const kind = view?.kind ?? ar?.kind ?? "Skill";
   const out = [];
@@ -590,7 +599,8 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
   // every target on it (rounded down) — a joiner added mid-card re-derives every
   // row through here, so the share follows the live target count.
   const isMassive = actionKeywordSet.includes(MASSIVE_KEYWORD);
-  const massiveCount = isMassive ? Math.max(1, targets.length) : 1;
+  // Real slots only: a shield's phantasm (`shieldedVia`) cannot opt in to a Massive action.
+  const massiveCount = isMassive ? massiveSlotCount(targets) : 1;
 
   const rolled = check.required && check.total != null;
   const effectiveHr = check.grantHrAsZero || modeForcesHrZero(ctx) || skillIgnoresHr(view)
@@ -1836,8 +1846,9 @@ export async function recomputeActionProfile({ ar, targets = null, acceptedReact
       } catch { snap = null; }
       if (!snap) snap = t;
       // addedVia rides along too: the Massive +1 DEF tells an ORIGINAL target from a joiner by it.
-      snaps.push((t?.redirectedFrom || t?.addedVia)
-        ? { ...snap, ...(t.redirectedFrom ? { redirectedFrom: t.redirectedFrom } : {}), ...(t.addedVia ? { addedVia: t.addedVia } : {}) }
+      // shieldedVia rides along as well: Massive does not count a shield's phantasm as a share slot.
+      snaps.push((t?.redirectedFrom || t?.addedVia || t?.shieldedVia)
+        ? { ...snap, ...(t.redirectedFrom ? { redirectedFrom: t.redirectedFrom } : {}), ...(t.addedVia ? { addedVia: t.addedVia } : {}), ...(t.shieldedVia ? { shieldedVia: t.shieldedVia } : {}) }
         : snap);
     }
     const view = await buildActionViewFromAr(ar);

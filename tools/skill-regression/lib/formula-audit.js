@@ -46,6 +46,13 @@ const ROW_FORMULA_PROPS = ["condition_formula", "target_filter", "focus_max_form
 // closed and silently refuses reach the author meant to grant, which is exactly
 // the indistinguishable-from-working failure this audit exists to surface.
 const AE_CHANGE_FORMULA_KEYS = ["cannot_be_targeted_by_unless"];
+// The `formula` ACTION-PATTERN condition (actionReader-evaluateConditions.js):
+// an actor's `action_pattern_table` row whose condition is `formula` carries a
+// skill formula in `action_pattern_string`, evaluated with the pattern var the
+// action-reader injects (they live outside battle-director/, so the vars scrape
+// below cannot see them). Like every gate here an unknown identifier folds to 0,
+// which a `== 0` test reads as TRUE, so a typo makes the AI row fire always.
+const PATTERN_FORMULA_VARS = ["ACTIVATION_NO"];   // ROUND is the resolver's own (the director round), already in the vocabulary
 
 // Identifiers the resolver serves through a PREFIX rather than a literal case.
 // Anything starting with one of these is resolvable by construction.
@@ -169,6 +176,16 @@ function collectFormulas() {
     }
     const p = doc?.system?.props;
     if (!p) continue;
+    const pat = p.action_pattern_table;
+    if (pat && typeof pat === "object") {
+      for (const [rk, row] of Object.entries(pat)) {
+        if (!row || typeof row !== "object" || row.$deleted === true) continue;
+        if (String(row.action_pattern_condition ?? "").trim().toLowerCase() !== "formula") continue;
+        const v = String(row.action_pattern_string ?? "").trim();
+        // An EMPTY formula row is a defect too (it fails closed, so the row never acts).
+        found.push({ where, field: `action_pattern_table[${rk}].action_pattern_string`, formula: v || "(empty)", empty: !v, extraVocab: PATTERN_FORMULA_VARS });
+      }
+    }
     for (const key of TOP_LEVEL_FORMULA_PROPS) {
       const v = p[key];
       if (v && String(v).trim()) found.push({ where, field: key, formula: String(v).trim() });
@@ -195,6 +212,32 @@ function collectFormulas() {
   return found;
 }
 
+// ENEMY_COUNT_LACKING_<A>[__<B>...]: an unknown status name matches nothing, so
+// every enemy "lacks" it and counts (fails permissive) while the prefix check
+// passes. Validate each `__`-separated name against the status library: the AE
+// names carried by activeEffectContainer items in the export.
+const LACKING_PREFIX = "ENEMY_COUNT_LACKING_";
+function readStatusLibraryNames() {
+  const names = new Set();
+  const dir = path.join(EXPORT_DIR, "items");
+  if (!fs.existsSync(dir)) return names;
+  for (const f of fs.readdirSync(dir)) {
+    if (!f.endsWith(".json")) continue;
+    let doc; try { doc = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch (e) { continue; }
+    if (doc.type !== "activeEffectContainer") continue;
+    for (const e of (doc.effects || [])) if (e?.name) names.add(String(e.name).trim().toLowerCase());
+  }
+  return names;
+}
+// Bad suffix names (`_` -> space, lowercased) of one identifier; [] when fine.
+function badLackingNames(id, library) {
+  if (!id.startsWith(LACKING_PREFIX)) return [];
+  const needles = id.slice(LACKING_PREFIX.length).split("__")
+    .map((x) => x.replace(/_/g, " ").toLowerCase().trim());
+  if (!needles.length || needles.some((n) => !n)) return ["(empty status name)"];
+  return needles.filter((n) => !library.has(n));
+}
+
 function runFormulaAudit() {
   const voc = readVocabulary();
   if (!voc) return { engineMissing: true };
@@ -203,12 +246,21 @@ function runFormulaAudit() {
   const formulas = collectFormulas();
   const unparseable = [];
   const unknown = new Map();   // identifier -> [{where, field, formula}]
+  const library = readStatusLibraryNames();
 
   for (const entry of formulas) {
-    const probs = parseProblems(entry.formula);
+    const probs = entry.empty ? ["empty formula (a `formula` pattern row with nothing to test never acts)"] : parseProblems(entry.formula);
     if (probs.length) unparseable.push({ ...entry, problems: probs });
     for (const id of identifiersIn(entry.formula)) {
+      const bad = badLackingNames(id, library);
+      if (bad.length) {
+        const key = `${id}  (unknown status name: ${bad.join(", ")})`;
+        if (!unknown.has(key)) unknown.set(key, []);
+        unknown.get(key).push(entry);
+        continue;
+      }
       if (voc.vocab.has(id)) continue;
+      if (entry.extraVocab?.includes(id)) continue;
       if (voc.prefixes.some((p) => id.startsWith(p))) continue;
       if (!unknown.has(id)) unknown.set(id, []);
       unknown.get(id).push(entry);
@@ -256,6 +308,27 @@ function selfTest() {
       unknownIds("equalText(skill_type, 'ACTIVE')").length === 0,
       JSON.stringify(unknownIds("equalText(skill_type, 'ACTIVE')")));
   add("a real formula parses clean", parseProblems("OWN_NUMEN_COUNT == 0").length === 0, "");
+  add("pattern vars are NOT global vocabulary (ACTIVATION_NO outside a pattern row is caught)",
+      unknownIds("ACTIVATION_NO == 1").includes("ACTIVATION_NO"), "");
+  add("conflict-object prefix passes (CONFLICT_OBJECT_COUNT_)",
+      unknownIds("CONFLICT_OBJECT_COUNT_SOUL_FRAGMENT == 0").length === 0, "");
+  add("conflict-object HP prefix passes (CONFLICT_OBJECT_HP_)",
+      unknownIds("CONFLICT_OBJECT_HP_SOUL_FRAGMENT >= 200").length === 0, "");
+  add("conflict-object TOP_HP prefix passes (CONFLICT_OBJECT_TOP_HP_)",
+      unknownIds("CONFLICT_OBJECT_TOP_HP_SOUL_FRAGMENT >= 100").length === 0, "");
+  // ENEMY_COUNT_LACKING_ suffix is validated against the status library
+  const lib = new Set(["poisoned", "envenomed", "soul link"]);
+  add("lacking: typo'd status name is caught (ENEMY_COUNT_LACKING_POISIONED)",
+      badLackingNames("ENEMY_COUNT_LACKING_POISIONED", lib).length === 1,
+      JSON.stringify(badLackingNames("ENEMY_COUNT_LACKING_POISIONED", lib)));
+  add("lacking: one typo in a __ list is caught",
+      badLackingNames("ENEMY_COUNT_LACKING_POISONED__ENVENOMD", lib).join() === "envenomd", "");
+  add("lacking: real names pass (incl. underscore -> space)",
+      badLackingNames("ENEMY_COUNT_LACKING_POISONED__ENVENOMED", lib).length === 0
+      && badLackingNames("ENEMY_COUNT_LACKING_SOUL_LINK", lib).length === 0, "");
+  add("lacking: empty suffix is caught", badLackingNames("ENEMY_COUNT_LACKING_", lib).length === 1, "");
+  add("lacking: library is non-empty and holds Poisoned + Envenomed",
+      (() => { const l = readStatusLibraryNames(); return l.has("poisoned") && l.has("envenomed"); })(), "");
   return t;
 }
 

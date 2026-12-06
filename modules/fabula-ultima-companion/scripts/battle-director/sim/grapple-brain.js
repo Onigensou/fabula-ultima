@@ -36,6 +36,7 @@ import { SimMode } from "./sim-mode.js";
 import { isGrappled, grapplerOf } from "../grappled.js";
 import { estimateOn, isDamaging, checkOdds } from "./damage-estimate.js";
 import { TUNING } from "./profiles.js";
+import { isHealHarmHit, noteHarmed } from "./undead-heal-brain.js";
 
 const NS = "fabula-ultima-companion";
 const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
@@ -220,14 +221,24 @@ export function classifyGrappleEnd({ victimHp, victimDefeated = false, isCurrent
   return "ended-other";
 }
 
-// A party actor's HP loss is a SPLASH hit when it is Grappled, and the action being
-// resolved belongs to another member of its own side whose targets include it.
-export function isSplashHit({ victimSide, victimTok, victimActorUuid, performerSide, performerTok, ar = null }) {
+// A party actor's HP loss is a SPLASH hit only when it came through the Grappling splash:
+// the action belongs to another member of its own side and it was ADDED to that action
+// because the grappler was targeted (card-mutations add_target stamps `addedVia` on the
+// added row and appends it to ar.targets, but the added row is not always in
+// perTargetResults, so every target list is read). A victim that is merely a target of
+// the action (a heal that Undead reverses into damage) is NOT a splash: the grappler must
+// be a target too, or the row must carry addedVia.
+//   grappler = { tokenUuid, actorUuid } of whoever holds the victim (grapplerOf).
+export function isSplashHit({ victimSide, victimTok, victimActorUuid, performerSide, performerTok, grappler = null, ar = null }) {
   if (!victimSide || victimSide !== performerSide) return false;
   if (!performerTok || performerTok === victimTok) return false;
-  const rows = ar?.perTargetResults ?? [];
-  if (!rows.length) return true;
-  return rows.some((r) => (victimTok && r?.tokenUuid === victimTok) || (victimActorUuid && r?.actorUuid === victimActorUuid));
+  const rows = [...(ar?.targets ?? []), ...(ar?.perTargetResults ?? []), ...(ar?.perTargets ?? [])];
+  const isVictim = (r) => (!!victimTok && r?.tokenUuid === victimTok) || (!!victimActorUuid && r?.actorUuid === victimActorUuid);
+  const isGrappler = (r) => !!grappler && ((!!grappler.tokenUuid && r?.tokenUuid === grappler.tokenUuid) || (!!grappler.actorUuid && r?.actorUuid === grappler.actorUuid));
+  const mine = rows.filter(isVictim);
+  if (!mine.length) return false;
+  if (mine.some((r) => r?.addedVia)) return true;
+  return rows.some(isGrappler);
 }
 
 const GRAPPLED_RE = /^grappled$/i;
@@ -281,10 +292,28 @@ export function installGrappleTracker({ hooks = globalThis.Hooks, getDirector = 
       if (!(loss > 0)) return;
       const c = ctxOf(actor); if (!c?.row || !c.current) return;
       const ar = c.d?.ctx?.actionResult ?? null;
-      if (!isSplashHit({ victimSide: c.row.side, victimTok: tokUuid(c.row), victimActorUuid: actor?.uuid, performerSide: c.current.side, performerTok: tokUuid(c.current), ar })) return;
+      if (!isSplashHit({ victimSide: c.row.side, victimTok: tokUuid(c.row), victimActorUuid: actor?.uuid, performerSide: c.current.side, performerTok: tokUuid(c.current), grappler: grapplerOf(actor), ar })) return;
       stats.splashHp += loss;
       record("splash", "splash", `${c.row.name} takes ${loss} from ${c.current.name}'s ${ar?.skillName ?? ar?.weapon?.name ?? "action"} (R${c.round})`,
         { who: c.row.name, from: c.current.name, hp: loss, skill: ar?.skillName ?? ar?.weapon?.name ?? null, round: c.round });
+    } catch { /* logging only */ }
+  });
+  // Undead / Zombie ally: a friendly heal that landed as damage (kind "undead-heal",
+  // prefix "harmed:"). Not a splash, and not gated on Grappled.
+  hooks.on("preUpdateActor", (actor, change) => {
+    try {
+      if (!SimMode.active) return;
+      const p = change?.system?.props ?? {};
+      const nv = "current_hp" in p ? p.current_hp : change?.["system.props.current_hp"];
+      if (nv === undefined) return;
+      const loss = num(props(actor).current_hp) - num(nv);
+      if (!(loss > 0)) return;
+      const c = ctxOf(actor); if (!c?.row || !c.current) return;
+      const ar = c.d?.ctx?.actionResult ?? null;
+      const base = { victimSide: c.row.side, victimTok: tokUuid(c.row), victimActorUuid: actor?.uuid, performerSide: c.current.side, performerTok: tokUuid(c.current), ar };
+      const splash = isGrappled(actor) && isSplashHit({ ...base, grappler: grapplerOf(actor) });
+      if (!isHealHarmHit({ ...base, victimDoc: actor, splash, loss })) return;
+      noteHarmed(c.row.name, c.current.name, ar?.skillName ?? ar?.weapon?.name ?? null, loss, c.round);
     } catch { /* logging only */ }
   });
   return true;

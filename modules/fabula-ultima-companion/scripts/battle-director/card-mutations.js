@@ -40,7 +40,7 @@
 import { log, warn } from "./logger.js";
 import { resolveTargetRef as resolveBdTargetRef, makeChainContext as makeBdChainContext } from "./skill-targeting.js";
 import { deriveCheck, decideHit, checkHitChance } from "./check.js";
-import { resolvesVsMagicDefense } from "./snapshot.js";
+import { resolvesVsMagicDefense, applyAffinityToDamage as applyAffinityToOverflow } from "./snapshot.js";
 import { canInsertTarget, actionIsHarmful } from "./target-insert-guard.js";
 import { applyKeywordAffinity } from "./damage-ruleset.js";
 import {
@@ -723,6 +723,13 @@ async function applyShieldRedirectMutation(ctx, cand, row) {
       defendedName,
       pv,
       via: cand.carrierName ?? "Illusory Shield",
+      // DEGRADED fallback only. The overflow's affinity code is derived by the engine
+      // (deriveShieldOverflowAffinities: the defended's row re-derived as a forced hit),
+      // so it never depends on the defended's own accuracy roll. If that derivation
+      // fails, applyShieldSplit reads this map (snapshot.readAffinities: lowercase
+      // element keys) for the action's element.
+      defendedAffinities: ctx.targets[defIdx]?.affinities ?? null,
+      element: String(ctx.ar?.damageType ?? "").trim().toLowerCase() || null,
     });
     // The defended KEEPS its target slot so applyShieldSplit can route the
     // phantasm's overflow damage into its perTargetResults row (RESOLVE's damage
@@ -766,8 +773,14 @@ async function applyShieldRedirectMutation(ctx, cand, row) {
 //     attack's on-hit statuses.
 //   - the OVERFLOW passes to the DEFENDED creature ("remaining damage goes to the
 //     defended creature"), applied FORCED: a forced hit (bypasses the defended
-//     creature's own DEF/MDEF — the attack rolled against the phantasm, not it) +
-//     neutral affinity (raw — no resist/vulnerable/absorb on the passthrough).
+//     creature's own DEF/MDEF — the attack rolled against the phantasm, not it), but
+//     the defended creature's OWN affinity applies to the overflow (ruling 2026-12-06:
+//     Resist halves, Immune zeroes, Vulnerable doubles, Absorb heals), exactly as its
+//     own row would be treated. Ruling 2026-12-06 (2): its OWN FLAT damage reduction also
+//     applies to the overflow (link.overflowReductionParts, derived by the engine in
+//     deriveShieldOverflowAffinities), in the order a normal row runs: Massive share ->
+//     flat/% reduction -> ... -> affinity. So the order here is: overflow -> flat
+//     reduction (clamp 0) -> affinity. Percent reduction / class mults are NOT re-run.
 //     The defended creature is dropped from the hit list so the attack's on-hit
 //     statuses are nullified for it (only-defended-escapes-statuses).
 // Returns fresh { perTargetResults, hitTokenUuids }.
@@ -781,23 +794,136 @@ export function applyShieldSplit(perTargetResults, hitTokenUuids, shieldLinks) {
     const incoming = phantRow.hit ? Math.max(0, Number(phantRow.damage) || 0) : 0;
     const absorbed = Math.min(incoming, Math.max(0, Number(link.pv) || 0));
     const overflow = Math.max(0, incoming - absorbed);
+    // The defended's OWN flat reduction parts (negative amounts = reduction), engine-derived.
+    const redParts = (Array.isArray(link.overflowReductionParts) ? link.overflowReductionParts : [])
+      .filter((p) => p && Number.isFinite(Number(p.amount)) && Number(p.amount) !== 0)
+      .map((p) => ({ source: String(p.source ?? "Reduction"), amount: Number(p.amount) }));
+    const reduced = overflow > 0 ? Math.max(0, overflow + redParts.reduce((s, p) => s + p.amount, 0)) : 0;
     // Phantasm soaks up to its PV (stays in the hit list → can take statuses).
     phantRow.damage = absorbed;
     phantRow.shieldAbsorbed = absorbed;
-    // Defended creature: takes the overflow, FORCED (bypasses its DEF/MDEF) and
-    // RAW (neutral affinity); statuses nullified (dropped from the hit list).
+    // Defended creature: takes the overflow, FORCED (bypasses its DEF/MDEF) with ITS OWN
+    // affinity applied to that amount; statuses nullified (dropped from the hit list).
     const defRow = rows.find((r) => r.tokenUuid === link.defendedTokenUuid);
     if (defRow) {
-      defRow.damage = overflow;
-      defRow.affinity = "NE";         // raw passthrough — no resist/vulnerable/absorb
-      defRow.hit = overflow > 0;      // forced hit bypasses the defended's DEF/MDEF
-      defRow.element = phantRow.element ?? defRow.element;
-      defRow.shieldedBy = { name: link.phantasmName, absorbed, overflow, via: link.via };
+      // Flat rows carry `element` only when a reaction overrode it (flattenRow).
+      const element = phantRow.element ?? defRow.element ?? null;
+      // The code comes from the engine: the defended's row re-derived as a FORCED hit
+      // (deriveShieldOverflowAffinities), i.e. the same resolver a hit row uses — element
+      // affinity, status folds, reaction element override, Crush/Expose pass, class
+      // absorb. It does not depend on the defended's own accuracy roll.
+      let code = link.overflowAffinity ? String(link.overflowAffinity) : null;
+      if (!code) {
+        // Degraded fallback (the derivation failed): a hit row's own code is still the
+        // resolver's output; otherwise the snapshot's map (lowercase element keys).
+        const key = String(element ?? link.element ?? "").trim().toLowerCase();
+        code = (defRow.hit && defRow.affinity)
+          ? String(defRow.affinity)
+          : String(link.defendedAffinities?.[key] ?? defRow.affinity ?? "NE");
+        warn(`shield_redirect split: no engine-derived affinity for ${link.defendedName}; fallback ${code}`);
+      }
+      defRow.damage = applyAffinityToOverflow(reduced, code);   // AB keeps the amount; RESOLVE heals by the code
+      defRow.affinity = code;
+      defRow.hit = reduced > 0;      // forced hit bypasses the defended's DEF/MDEF
+      if (element) defRow.element = element;
+      // Card breakdown: the overflow was sized on the PHANTASM's hit, so the defended's
+      // own parts (its unshielded share) no longer describe it. Show the phantasm's
+      // parts, its affinity step if it moved the number, and what it absorbed, so
+      // rawDamage (pre-affinity for the defended) = the overflow.
+      const parts = (Array.isArray(phantRow.damageModParts) ? phantRow.damageModParts : []).map((p) => ({ ...p }));
+      const phantPre = Number(phantRow.rawDamage);
+      if (Number.isFinite(phantPre) && phantPre !== incoming) {
+        parts.push({ source: `${link.phantasmName} affinity (${phantRow.affinity ?? "NE"})`, amount: incoming - phantPre });
+      }
+      if (absorbed > 0) parts.push({ source: `Absorbed by ${link.phantasmName} (${link.via})`, amount: -absorbed });
+      // The defended's own flat reduction on the overflow (its real source labels). Only the
+      // part that actually bit is listed, so the tooltip still adds up when it clamps at 0.
+      if (overflow > 0) {
+        let left = overflow;
+        for (const p of redParts) {
+          const amt = Math.max(-left, p.amount);
+          if (amt !== 0) parts.push({ source: p.source, amount: amt });
+          left += amt;
+        }
+      }
+      defRow.damageModParts = parts;
+      defRow.rawDamage = reduced;   // pre-affinity for the defended
+      defRow.shieldedBy = { name: link.phantasmName, absorbed, overflow, via: link.via, ...(redParts.length ? { reduced } : {}) };
       if (hits) hits = hits.filter((u) => u !== link.defendedTokenUuid);
     }
-    log(`shield_redirect split: ${link.phantasmName} soaks ${absorbed}/${link.pv}; overflow ${overflow} → ${link.defendedName} (forced, raw); statuses nullified`);
+    log(`shield_redirect split: ${link.phantasmName} soaks ${absorbed}/${link.pv}; overflow ${overflow}${reduced !== overflow ? ` (after own reduction ${reduced})` : ""} → ${link.defendedName} (forced, ${defRow ? defRow.affinity : "n/a"}); statuses nullified`);
   }
   return { perTargetResults: rows, hitTokenUuids: hits };
+}
+
+// The affinity code each shielded creature's OWN row gets when this action hits it,
+// derived by the engine: the defended's row is re-derived alone as a FORCED hit
+// (gmHitOverrides) with the same accepted reactions, so it runs the same resolver a
+// hit row runs (element affinity incl. status folds, reaction element override,
+// Crush/Expose pass, class absorb). One path for every case, so the overflow's code
+// never depends on the defended's own accuracy roll (a missed flat row reads "NE").
+// Also yields the defended's own FLAT reduction parts (ruling 2026-12-06 (2)): the parts of
+// that same forced row's `incomingBreakdown` which are flat damage reduction. Returns
+// Map(defendedTokenUuid -> { code, reductionParts }); a link with no entry falls back in
+// applyShieldSplit (and logs it).
+// `recompute` is the SAME recomputeActionProfile the caller's full re-derive used
+// (one import seam, so a test fork that stubs it covers this pass too).
+// The flat damage-reduction parts on the defended's forced row. Nothing is re-implemented:
+// the row's own `incomingBreakdown` (its real parts, after the Massive share) is the source
+// of truth for WHAT applied (so Crush, which skips reduction, yields none). To tell the flat
+// reduction parts from crit / efficiency / Vulnerable parts (labels are AE names, so no
+// string rule works) each is matched against what the engine's own resolveIncomingReduction
+// reports for this actor (range unknown here -> null/melee/ranged, max multiplicity) minus
+// the percent part (`Reduction (N%)`: depends on the raw size, left alone).
+async function deriveFlatReductionParts(profile, link) {
+  const eff = profile?.perTarget?.[0]?.effects?.find?.((x) => x?.type === "resource_delta" && x.damageClass === "primary");
+  const incoming = Array.isArray(eff?.incomingBreakdown) ? eff.incomingBreakdown : [];
+  if (!eff || !incoming.length || eff.resource === "mp") return [];
+  const actor = await fromUuid(link.defendedActorUuid).catch(() => null);
+  if (!actor) return [];
+  const { resolveIncomingReduction } = await import("./skill-formulas.js");
+  const key = (p) => `${p.source}|${p.amount}`;
+  const cand = new Map();
+  for (const range of [null, "melee", "ranged"]) {
+    const here = new Map();
+    for (const p of resolveIncomingReduction({ actor, elementType: eff.element, range, raw: Number(eff.outgoing) || 0 }).parts) {
+      if (/^Reduction \(-?\d+(\.\d+)?%\)$/.test(String(p.source))) continue;
+      here.set(key(p), (here.get(key(p)) ?? 0) + 1);
+    }
+    for (const [k, n] of here) cand.set(k, Math.max(cand.get(k) ?? 0, n));
+  }
+  const out = [];
+  for (const p of incoming) {
+    const k = key(p);
+    if ((cand.get(k) ?? 0) > 0) { cand.set(k, cand.get(k) - 1); out.push({ source: p.source, amount: p.amount }); }
+  }
+  return out;
+}
+
+async function deriveShieldOverflowAffinities({ recompute, ar, targets, links, accepted, round = 0, grantOverride = null }) {
+  const out = new Map();
+  if (typeof recompute !== "function" || !ar || !Array.isArray(links) || !links.length) return out;
+  for (const link of links) {
+    const tok = link?.defendedTokenUuid;
+    if (!tok || out.has(tok)) continue;
+    const target = (targets ?? []).find((t) => t?.tokenUuid === tok);
+    if (!target) continue;   // the GM removed the defended: nothing to route the overflow to
+    try {
+      const d = await recompute({
+        ar, targets: [target], acceptedReactions: accepted, round, grantOverride,
+        gmHitOverrides: { [tok]: true }, withProfile: true,
+      });
+      const row = Array.isArray(d?.perTargetResults) ? d.perTargetResults[0] : null;
+      if (row?.hit && row.affinity) {
+        let reductionParts = [];
+        try { reductionParts = await deriveFlatReductionParts(d?._profile, link); }
+        catch (e) { warn(`shield_redirect: flat-reduction derivation for ${link.defendedName} threw`, e); }
+        out.set(tok, { code: String(row.affinity), reductionParts });
+      }
+      else warn(`shield_redirect: forced-hit derivation for ${link.defendedName} returned no hit row`);
+    } catch (e) { warn(`shield_redirect: forced-hit derivation for ${link.defendedName} threw`, e); }
+  }
+  return out;
 }
 
 // ── Accuracy adjustment (effect_kind: "adjust_accuracy") ─────────────────
@@ -1929,6 +2055,8 @@ export async function applyTargetSetMutation({ ar, accepted, costOnlyAccepted = 
   let damageOverrides = overridesOf(mut.perTargetResults, "damageOverride");
   let hitTokenUuids = null;
   let massiveRederived = false;   // the full per-target re-derive adopted (Massive fail-safe below)
+  let recomputeAr = null;         // the post-mutation ar the recompute ran on (shield overflow affinity)
+  let recomputeFn = null;         // the recompute itself, reused for the shield's forced-hit affinity pass
   // The recomputed action-level (headline) damage. When a mutation changed the roll
   // (check_reroll), the COMPUTE-time payload.damage has the STALE HR baked into
   // finalIfHit — the card must show THIS instead, sourced from the same recompute as
@@ -2023,12 +2151,14 @@ export async function applyTargetSetMutation({ ar, accepted, costOnlyAccepted = 
       defenseOverrides = composeGmDefenseOverrides(gmOverride, defenseOverrides, perTargetResults ?? []);
     }
     const mutatedAr = { ...ar, roll: gmRoll ?? mut.roll ?? ar.roll, targets: mutatedTargets, perTargetResults };
+    recomputeAr = mutatedAr;
     if (attackerActor) {
       const { refreshReactionSubjects } = await import("./skill-effects.js" + sfx);
       try { await refreshReactionSubjects({ acceptedCardReactions: accepted, ar: mutatedAr, attackerActor }); }
       catch (e) { warn("applyTargetSetMutation: refreshReactionSubjects threw", e); }
     }
     const { recomputeActionProfile } = await import("./action-profile.js" + sfx);
+    recomputeFn = recomputeActionProfile;
     const delta = await recomputeActionProfile({
       ar: mutatedAr, targets: mutatedTargets, acceptedReactions: accepted, round, accuracyOverride, grantOverride, defenseOverrides, damageOverrides, gmHitOverrides, gmDamage,
     });
@@ -2066,8 +2196,46 @@ export async function applyTargetSetMutation({ ar, accepted, costOnlyAccepted = 
   // and drops the defended creature from the hit list (nullifying the attack's
   // on-hit statuses for it; the phantasm, as the new hit target, can still get
   // them). See applyShieldRedirectMutation + applyShieldSplit.
-  if (Array.isArray(mut.shieldLinks) && mut.shieldLinks.length) {
-    const split = applyShieldSplit(perTargetResults, hitTokenUuids, mut.shieldLinks);
+  let shieldLinks = Array.isArray(mut.shieldLinks) ? mut.shieldLinks : [];
+  // Shield fails SAFE on a Massive action too: without the full re-derive, the
+  // phantasm's row is the provisional one rederiveTargetRow built for it ALONE
+  // (undivided), so splitting it would spill nearly the whole action onto the
+  // defended. Drop the shield instead, exactly like the joiners above: the phantasm
+  // slot and row go, the defended is back in the action as before, and the shield
+  // decision moves to the dropped list (no cost, card pill moot).
+  if (!massiveRederived && shieldLinks.length && (mutatedTargets ?? []).some((t) => t?.shieldedVia)
+      && await actionIsMassive(ar)) {
+    const gone = new Set((mutatedTargets ?? []).filter((t) => t?.shieldedVia).map((t) => t.tokenUuid));
+    const phantActors = new Set(shieldLinks.map((l) => l?.phantasmActorUuid).filter(Boolean));
+    const defended = new Set(shieldLinks.map((l) => l?.defendedTokenUuid).filter(Boolean));
+    warn(`applyTargetSetMutation: Massive re-derive failed — ${gone.size} Illusory Shield slot(s) dropped so no phantasm splits an undivided row`);
+    mutatedTargets = mutatedTargets
+      .filter((t) => !gone.has(t?.tokenUuid))
+      .map((t) => {
+        if (!defended.has(t?.tokenUuid) || !t?.shieldedOutOfChain) return t;
+        const { shieldedOutOfChain: _drop, ...rest } = t;
+        return rest;
+      });
+    perTargetResults = (perTargetResults ?? []).filter((r) => !gone.has(r?.tokenUuid));
+    if (Array.isArray(hitTokenUuids)) hitTokenUuids = hitTokenUuids.filter((u) => !gone.has(u));
+    const shields = gmReactionCut.kept.filter((c) => c?.pickedShieldPhantasmUuid && phantActors.has(c.pickedShieldPhantasmUuid));
+    if (shields.length) {
+      for (const c of shields) if (c && typeof c === "object") c.dropReason = "Massive re-derive failed";
+      const s = new Set(shields);
+      gmReactionCut.kept = gmReactionCut.kept.filter((c) => !s.has(c));
+      gmReactionCut.dropped = [...gmReactionCut.dropped, ...shields];
+    }
+    mut.mutationsApplied = Math.max(0, (mut.mutationsApplied ?? 0) - shields.length);
+    shieldLinks = [];
+  }
+  if (shieldLinks.length) {
+    const codes = await deriveShieldOverflowAffinities({
+      recompute: recomputeFn, ar: recomputeAr, targets: mutatedTargets, links: shieldLinks, accepted, round, grantOverride,
+    });
+    shieldLinks = shieldLinks.map((l) => (codes.has(l?.defendedTokenUuid)
+      ? { ...l, overflowAffinity: codes.get(l.defendedTokenUuid).code, overflowReductionParts: codes.get(l.defendedTokenUuid).reductionParts }
+      : l));
+    const split = applyShieldSplit(perTargetResults, hitTokenUuids, shieldLinks);
     perTargetResults = split.perTargetResults;
     hitTokenUuids = split.hitTokenUuids;
   }
@@ -2182,6 +2350,8 @@ export async function applyTargetSetMutation({ ar, accepted, costOnlyAccepted = 
     // `mut.roll` (post-mutation roll) rides through the `...mut` spread for HR.
     recomputedDamage,
     hitTokenUuids,
+    // The links the split actually used (affinity code stamped; empty after the Massive fail-safe).
+    shieldLinks: shieldLinks.length ? shieldLinks : null,
     negated: false, cancelled: false,
   };
 }

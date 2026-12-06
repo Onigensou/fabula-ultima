@@ -49,7 +49,8 @@ import { makeTithe, makeCalling, makeDestroy, TITHE, CALLING, DESTROY } from "./
 import { SOUL_SFX, SOUL_SFX_URLS, STACK_VOL } from "./soul-fx-sfx.js";
 import { makeCueTrack } from "../../shared/sfx-cues.js";
 import { playSfx, preloadSfx } from "../../battle-director/director-sfx.js";
-import { readLingerLook, sameLook, resolveToward, lingerAmount, actorConcernsToken } from "./soul-fx-linger.js";
+import { readLingerLook, sameLook, sameIntake, resolveToward, lingerAmount, actorConcernsToken } from "./soul-fx-linger.js";
+import { IntakeLoop, INTAKE_K, liveIntakeLoops, dropAllIntakeLoops, warmIntakeTextures } from "./soul-fx-intake.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const ACTION_PLAY = "FU_SOUL_FX_PLAY";
@@ -277,7 +278,7 @@ class DynLayer {
     const x0 = Math.floor(b.x0) - 1, y0 = Math.floor(b.y0) - 1;
     const w = Math.ceil(b.x1) - x0 + 2, h = Math.ceil(b.y1) - y0 + 2;
     if (!(w > 0 && h > 0 && w < 4096 && h < 4096)) { this.hide(); return; }
-    if (w > this.cap[0] || h > this.cap[1]) {
+    if (!this.frame || !this.sp || w > this.cap[0] || h > this.cap[1]) {
       const W = Math.ceil(Math.max(w, this.cap[0]) / 32) * 32, H = Math.ceil(Math.max(h, this.cap[1]) / 32) * 32;
       destroySprites(this.sp);
       this.frame = createFrame(W, H);
@@ -290,7 +291,7 @@ class DynLayer {
     fn(painterFor(f));
     for (const s of [this.sp.color, this.sp.light]) { s.position.set(x0, y0); s.visible = true; upload(s); }
   }
-  destroy() { destroySprites(this.sp); this.sp = null; this.frame = null; }
+  destroy() { destroySprites(this.sp); this.sp = null; this.frame = null; this.cap = [0, 0]; }
 }
 
 /* ── Glow sprites (the idle fire's big soft lights, on the GPU) ─────────── */
@@ -314,6 +315,22 @@ function poolTexture() { return (_poolTex ??= radialTexture()); }
 // tiled along its length and scrolled toward the anchor (one quad, NEAREST: one texel = one effect px).
 const TETHER_W = 32;
 let _tetherTex = null;
+/**
+ * Compile PIXI's TilingSprite shader once per canvas, off screen: its first use is compiled on the frame that draws it, and
+ * the linger tether is the first TilingSprite most boards draw, so that frame (the Wailing Inhale hand-back) cost one
+ * dropped vsync, 33 ms (recorder real-time pass, look gate 2026-12-06; CPU profile: TilingSpriteRenderer generateProgram).
+ */
+let _warmedRenderer = null;
+function warmTilingShader() {
+  try {
+    const R = canvas?.app?.renderer, TS = PIXI.TilingSprite, RT = PIXI.RenderTexture;
+    if (!R || R === _warmedRenderer || !TS || !RT?.create || typeof R.render !== "function") return;
+    _warmedRenderer = R;
+    const rt = RT.create({ width: 4, height: 4 }), ts = new TS(tetherTexture(), 4, 2);
+    R.render(ts, { renderTexture: rt, clear: true });
+    ts.destroy(); rt.destroy(true);
+  } catch (e) { warn("soul-fx: tiling shader warm-up failed", e); }
+}
 function tetherTexture() {
   if (_tetherTex) return _tetherTex;
   const buf = new Uint8Array(TETHER_W * 2 * 4), put = (x, y, c, a) => { const o = (y * TETHER_W + x) * 4; buf[o] = c & 255; buf[o + 1] = (c >>> 8) & 255; buf[o + 2] = (c >>> 16) & 255; buf[o + 3] = Math.round(a * 255); };
@@ -341,6 +358,27 @@ function setGlow(s, g) {
   s.tint = ((g.c & 255) << 16) | (((g.c >>> 8) & 255) << 8) | ((g.c >>> 16) & 255);
   s.alpha = clamp(g.k, 0, 1);
   s.visible = true;
+}
+
+// The intake loop's handles on the runtime (soul-fx-intake.js stays free of canvas imports).
+const INTAKE_ENV = Object.freeze({ placeBy, glowTexture });
+/**
+ * What the intake holder is placed right after: the target's mesh, or a fragment fire drawn later than it. Fragments spawn
+ * round the dragon's head (soul-tithe ANCHORS), and the slot-2 one stands right in front of his mouth: placed after his mesh
+ * alone, the mouth glow and swirl went BEHIND that fragment (look gate 2026-12-06). Additive glow on top reads as the intake.
+ */
+function intakeAnchor(mesh) {
+  const prim = canvas.primary;
+  if (!prim || !mesh || mesh.destroyed) return mesh;
+  let best = mesh, bi = prim.children.indexOf(mesh);
+  if (bi < 0) return mesh;
+  for (const f of _fires.values()) {
+    const c = f.front;
+    if (!c || c.destroyed || c.parent !== prim) continue;
+    const i = prim.children.indexOf(c);
+    if (i > bi) { best = c; bi = i; }
+  }
+  return best;
 }
 
 /* ── Baked loop frames: run-length packed (zeros / literals) ─────────────── */
@@ -440,7 +478,9 @@ class FragmentFire {
     this.linger = null; this.lingerDirty = true; this.fresh = true;   // fresh: a look found on the first read shows at once (an F5)
     this.lT0 = null; this.lAmt = 0; this.lWind = 0; this.lSign = 0; this.lTarget = null; this.lBox = null;
     this.bakedL = null; this.tether = null;
-    this.lBoxKey = [NaN, NaN, NaN, NaN, NaN, NaN]; this.lEnd = { x: 0, y: 0, ok: false };
+    this.lBoxKey = [NaN, NaN, NaN, NaN, NaN, NaN]; this.lEnd = { x: 0, y: 0, ok: false, face: 1, kM: INTAKE_K.kmDefault };
+    // the intake loop (soul-fx-intake.js), its slow paleness breathing, the lift matrices made for this fire
+    this.intake = null; this.lPulse = 0; this._mats = null;
   }
   held() {
     if (this.released) return false;
@@ -479,6 +519,8 @@ class FragmentFire {
     // destroy has run they have no texture left to free (a second destroy throws inside the try), so their
     // 4 buffer textures leaked until texture GC (found 2026-11-12). The containers keep texture:false because the
     // glow sprites share the singleton glow textures.
+    if (this.intake) { this.intake.destroy(); this.intake = null; }   // its holder sits in canvas.primary, not in back/front
+    this.lPulse = 0;
     destroySprites(this.spBack); destroySprites(this.spFront);
     for (const c of [this.back, this.front]) { try { c?.parent?.removeChild(c); c?.destroy({ children: true, texture: false, baseTexture: false }); } catch { /* gone */ } }
     try { dropFilter(this.token?.mesh, this.filter); } catch { /* gone */ }
@@ -501,9 +543,13 @@ class FragmentFire {
     }
     if (!sameLook(was, next)) { this.bakedL = null; this.lSign = 0; this.lBox = null; this.lEnd.ok = false; }
     this.linger = next; this.dirty = true;
+    // the intake extras move sprites only: new numbers go to the live loop (never a re-bake); a look without them lets it go
+    if (this.intake && !this.intake.released) { if (!next.intake) this.intake.release(now); else if (!sameIntake(this.intake.params, next.intake)) this.intake.setParams(next.intake); }
   }
-  /** Back to the plain fire, at once: no wind, no tether, no paleness, its own baked loop. */
+  /** Back to the plain fire, at once: no wind, no tether, no paleness, its own baked loop. The intake extras fade out (fadeOutS). */
   stopLinger() {
+    if (this.intake) this.intake.release();   // intakeFrame destroys the loop once it has faded
+    this.lPulse = 0;
     if (!this.linger && !this.tether && !this.lWind) return;
     this.linger = null; this.lTarget = null; this.lBox = null; this.lEnd.ok = false;
     this.bakedL = null; this.lSign = 0; this.lAmt = 0; this.lT0 = null;
@@ -528,11 +574,14 @@ class FragmentFire {
     const px = B.x0 + fx * B.w, py = B.y0 + L.at[1] * B.h, m = mapOf(T);
     const ax = m ? m.bx + (px - m.fx) * m.m : px, ay = (m ? m.by + (py - m.fy) * m.m : py) + floatDy(T);
     const s = d.m / this.D, ox = d.x, oy = d.y + dy;
-    E.x = (ax - ox) / s; E.y = (ay - oy) / s; E.ok = true;
+    E.x = (ax - ox) / s; E.y = (ay - oy) / s; E.ok = true; E.face = fx >= 0.5 ? 1 : -1;   // the anchor on the box's right half = facing right
+    E.kM = clamp((B.w * (m ? m.m : 1) * this.D) / INTAKE_K.kmDiv, 0.3, 3);              // the target's drawn scale in E px (the intake loop's kM, the show's KM0)
     const dx = ax - ox;
     if (Math.abs(dx) > 2 && Math.sign(dx) !== this.lSign) { this.lSign = Math.sign(dx); this.bakedL = null; }
     if (L.tether > 0) {
-      const a = L.tether * amt * k;
+      let a = L.tether * amt * k;
+      // the intake loop's bead stream takes over: the straight line settles to a faint core as the loop comes in
+      if (this.intake && !this.intake.released) a += (Math.min(a, INTAKE_K.tetherCore * amt * k) - a) * this.intake.amount(now);
       if (a > 0.01) {
         if (!this.tether) {
           const TS = PIXI.TilingSprite;
@@ -551,6 +600,37 @@ class FragmentFire {
   }
   /** This look's own baked loop (lazily: a look that never goes steady never allocates one). */
   bakedLinger() { return (this.bakedL ??= new Array(BAKE_SLOTS).fill(null)); }
+  /** The lift matrix for a paleness. Values on the 0.01 grid (the look's, its breathing included) are made once per fire. */
+  liftFor(b) {
+    const q = Math.round(b * 100);
+    if (Math.abs(q - b * 100) > 1e-6) return liftMatrix(b);
+    const M = (this._mats ??= new Map());
+    let m = M.get(q);
+    if (!m) { if (M.size > 128) M.clear(); m = liftMatrix(b); M.set(q, m); }
+    return m;
+  }
+  /**
+   * The intake loop (soul-fx-intake.js): built once the look's target and mouth anchor are known (at most MAX_LOOPS at
+   * once; another fragment keeps the plain look until one ends), released with the AE (stopLinger), destroyed once it has
+   * faded, or at once when the look's target changed or went.
+   */
+  intakeFrame(now, k, amt) {
+    const L = this.linger, T = this.lTarget, E = this.lEnd;
+    let loop = this.intake;
+    if (loop && (loop.target?.destroyed || (L && (loop.released || loop.target !== T || !L.intake)))) { loop.destroy(); loop = this.intake = null; }
+    const ok = !!(L?.intake && T && !T.destroyed && T.mesh && E.ok);
+    if (!loop && ok && IntakeLoop.canStart()) {
+      loop = this.intake = new IntakeLoop({ parent: this.front, back: this.back, sil: this.sil, target: T, params: L.intake, now, fresh: this.lT0 == null, seed: this.id, D: this.D, env: INTAKE_ENV });
+    }
+    if (!loop) return;
+    if (loop.frame(now, ok, this.sil.soul[0], this.sil.soul[1], E.x, E.y, k * amt, this.front, intakeAnchor((T ?? loop.target)?.mesh ?? null), E.face, E.kM)) { loop.destroy(); this.intake = null; }
+  }
+  /** Off screen: the loop hides (its holder is not inside the fire's containers) and still ends when it would have. */
+  intakeHidden(now) {
+    const loop = this.intake;
+    loop.hide();
+    if (loop.target?.destroyed || (this.linger && loop.target !== this.lTarget) || (loop.released && loop.amount(now) <= 0)) { loop.destroy(); this.intake = null; }
+  }
   /** The look, the hold and the position every display frame; the fire on 30 fps ticks. */
   step(now, isTick, jobs) {
     const token = this.token;
@@ -562,6 +642,7 @@ class FragmentFire {
     if (this.lingerDirty) this.refreshLinger(now);
     // the fade in, in 16 steps: the wind (and so the drawn frame) changes at most 16 times, never per display frame
     const L = this.linger, amt = (this.lAmt = L ? Math.floor(lingerAmount(this.lT0, now, L.rampS) * 16) / 16 : 0);
+    this.lPulse = L && this.intake && this.intake.target === this.lTarget ? this.intake.brightPulse(now, amt) : 0;   // the intake's slow paleness breathing (applyMesh)
     const ov = this.override, hide = this.held() || !!ov?.hideMesh;
     this.applyMesh(hide);
     // ride the token: where the camera draws its feet, plus its float
@@ -570,11 +651,12 @@ class FragmentFire {
     placeBy(this.back, mesh, 0); placeBy(this.front, mesh, 1);
     const vis = mesh.visible !== false && token.visible !== false && shouldRender();
     this.back.visible = this.front.visible = vis;
-    if (!vis) return;
+    if (!vis) { if (this.intake) this.intakeHidden(now); return; }
     const k = hide && !ov ? 0 : clamp(ov?.k ?? 1, 0, 1), flare = clamp(ov?.flare ?? 0, 0, 2);
     // the lingering look: the same fire leaning toward whoever draws on it (its wind), and the tether
     const wind = L ? this.lingerFrame(now, d, dy, k, amt) : 0;
     if (wind !== this.lWind) { this.flame.setWind(wind); this.lWind = wind; }
+    if (this.intake || L?.intake) this.intakeFrame(now, k, amt);
     // the soft lights follow the breath every frame (cheap)
     const t = ((now / 1000) % FLAME_LOOP + FLAME_LOOP) % FLAME_LOOP;
     const gl = this.flame.glows(t, k, flare, L ? 1 - L.glowDim * amt : 1).map((g) => ({ ...g, x: g.x, y: g.y }));
@@ -610,8 +692,8 @@ class FragmentFire {
     if (!F) return;
     if (!this.filter) { this.filter = new F(); this.filter.resolution = canvas.app?.renderer?.resolution ?? 1; }
     // a lingering look's paleness is a floor under a show's own bright (so a show handing back cannot dip it)
-    const ob = this.override?.bright ?? 0, b = this.linger ? Math.max(ob, Math.round(this.linger.bright * this.lAmt * 100) / 100) : ob;
-    if (this._bright !== b) { this.filter.matrix = liftMatrix(b); this._bright = b; }
+    const ob = this.override?.bright ?? 0, b = this.linger ? Math.max(ob, Math.round((this.linger.bright * this.lAmt + this.lPulse) * 100) / 100) : ob;
+    if (this._bright !== b) { this.filter.matrix = this.liftFor(b); this._bright = b; }
     ensureFilter(mesh, this.filter);
   }
   clearFire() {
@@ -669,7 +751,7 @@ function syncFires() {
   for (const [id, f] of _fires) if (!seen.has(id)) { f.destroy(); _fires.delete(id); }
   if (_fires.size) startTicker();
 }
-function dropAllFires() { for (const f of _fires.values()) f.destroy(); _fires.clear(); }
+function dropAllFires() { for (const f of _fires.values()) f.destroy(); _fires.clear(); dropAllIntakeLoops(); }
 /** An AE / actor hook touched `actor`: the fires of its tokens re-read their lingering look on the next frame. */
 function markLinger(actor) {
   if (!actor) return;
@@ -677,7 +759,7 @@ function markLinger(actor) {
 }
 
 /** Node tests only (soul-fx-linger.test.mjs): the fire class, the live map and one frame. Not an API. */
-export const __soulFxTest = Object.freeze({ FragmentFire, fires: _fires, frame: (all = true) => frame(all), markLinger, setClock: (fn) => { _clock = typeof fn === "function" ? fn : REAL_CLOCK; _lastFx = -1; } });
+export const __soulFxTest = Object.freeze({ FragmentFire, DynLayer, fires: _fires, frame: (all = true) => frame(all), markLinger, setClock: (fn) => { _clock = typeof fn === "function" ? fn : REAL_CLOCK; _lastFx = -1; } });
 
 /** Longest an animation may hold a fragment's idle fire off; the restore always runs by then. */
 export const SUPPRESS_MAX_MS = 8000;
@@ -956,7 +1038,13 @@ export function initSoulFx() {
   Hooks.on("fuClientOptionChanged", ({ key } = {}) => { if (key === "fxFrameRate") applyRateOption(); });
   registerExternalDefeat("soul-release", ({ tokenUuid }) => awaitSoulRelease(tokenUuid));
   const later = () => setTimeout(() => { try { syncFires(); } catch (e) { warn("soul-fx: sync threw", e); } }, 0);
-  Hooks.on("canvasReady", () => { dropAllFires(); later(); });
+  // the intake loop's shared textures, made outside any animation (the first loop's AE frame missed a vsync building them)
+  const warmIntake = () => { try { warmIntakeTextures(); } catch (e) { warn("soul-fx: intake texture warm-up failed", e); } };
+  // initSoulFx runs on "ready", AFTER the first canvasReady: warm both here too, or the first scene never gets them. Without
+  // this the TilingSprite program was linked in the Wailing Inhale hand-back frame (the tether's first draw): measured
+  // 10.7 ms generateProgram (5.8 ms of it the link-status read) inside that frame's render, its one 33 ms frame (2026-12-06)
+  if (canvas?.ready) { warmTilingShader(); warmIntake(); }
+  Hooks.on("canvasReady", () => { dropAllFires(); later(); warmTilingShader(); warmIntake(); });
   Hooks.on("canvasTearDown", () => { dropAllFires(); for (const r of [..._runs]) r.finish(); });
   Hooks.on("drawToken", (t) => { if (isFragmentDoc(t?.document)) later(); });
   Hooks.on("createToken", (doc) => {
@@ -998,8 +1086,9 @@ export function initSoulFx() {
     status: () => ({
       rate: { fx: FX_HZ, bake: BAKE_HZ, slots: BAKE_SLOTS },
       cost: costStats(),
+      intakeLoops: liveIntakeLoops(),
       fires: [..._fires.values()].map((f) => ({ id: f.id, name: f.token?.name, built: f.built, baked: f.nBaked, bytes: f.bakedBytes(), held: f.held(), override: f.override,
-        linger: f.linger ? { look: f.linger.look, amount: f.lAmt, wind: f.lWind, toward: f.linger.toward, target: f.lTarget?.name ?? null, baked: f.bakedL ? f.bakedL.filter(Boolean).length : 0 } : null })),
+        linger: f.linger ? { look: f.linger.look, amount: f.lAmt, wind: f.lWind, toward: f.linger.toward, target: f.lTarget?.name ?? null, baked: f.bakedL ? f.bakedL.filter(Boolean).length : 0 } : null, intake: f.intake ? f.intake.status() : null })),
       runs: [..._runs].map((r) => ({ kind: r.spec.kind, items: r.items.length, t: (_clock() - r.t0) / 1000, end: r.end })),
     }),
     play: playSoulFxLocal,

@@ -29,9 +29,10 @@ class DO {
 class Sprite extends DO { constructor(t) { super(); this.texture = t; } }
 let tilingMade = 0;
 class TilingSprite extends Sprite { constructor(t, w, h) { super(t); tilingMade++; this.width = w; this.height = h; this.tilePosition = new Pt(); this.rotation = 0; } }
-const tex = () => ({ baseTexture: { resource: { update() {} } } });
+class Texture { constructor(base, frame) { this.baseTexture = base ?? { resource: { update() {} } }; this.frame = frame ?? null; } static fromBuffer() { return new Texture(); } static from() { return new Texture(); } }
+class Rectangle { constructor(x = 0, y = 0, width = 0, height = 0) { Object.assign(this, { x, y, width, height }); } }
 globalThis.PIXI = {
-  Container: DO, Sprite, TilingSprite, Point: Pt, Texture: { fromBuffer: tex, from: tex },
+  Container: DO, Sprite, TilingSprite, Point: Pt, Texture, Rectangle,
   SCALE_MODES: { NEAREST: 0 }, BLEND_MODES: { ADD: 1 }, ALPHA_MODES: { UNPACK: 0 }, WRAP_MODES: { REPEAT: 2 }, UPDATE_PRIORITY: { LOW: -25 },
   ColorMatrixFilter: class { constructor() { this.matrix = null; } }, Ticker: { shared: { add() {}, remove() {} } },
 };
@@ -42,6 +43,7 @@ globalThis.canvas = { ready: true, scene: { id: "scene" }, stage: { scale: { x: 
 globalThis.game = { modules: { get: () => null }, settings: { get: () => 60 }, time: { serverTime: Date.now() } };
 
 const rt = await import("./soul-fx-runtime.js");
+const IN = await import("./soul-fx-intake.js");
 const T = rt.__soulFxTest;
 
 // a stand-in fragment silhouette (soul-fx-effects.test.mjs's party sprite)
@@ -149,14 +151,21 @@ let aeA;
   ok("on: fully in after the ramp", fA.lAmt === 1);
   ok("on: the fade changes the wind in at most 17 steps (never per display frame)", winds.size <= 17 && winds.size >= 8, String(winds.size));
   ok("on: wind toward Nidhogg (left) at the look's lean", Math.abs(fA.lWind + 0.6) < 1e-9, String(fA.lWind));
-  ok("on: mesh paler (bright 0.25)", fA._bright === 0.25, String(fA._bright));
+  // the intake loop breathes the paleness +/- (pulseBright 0.12 + flicker 0.05) around the look's 0.5, on the 0.01 grid (look gate 2)
+  ok("on: mesh paler (bright 0.5 +/- the intake breathing)", Math.abs(fA._bright - 0.5) <= 0.17 + 1e-9 && Math.abs(fA._bright * 100 - Math.round(fA._bright * 100)) < 1e-6, String(fA._bright));
+  // look pass 3: once the intake loop is fully in, the straight tether stays as a faint core under its streams (INTAKE_K.tetherCore)
+  ok("on: tether in the fire's back container, faint under the intake loop (tetherCore)", !!fA.tether && fA.tether.parent === fA.back && fA.tether.visible && Math.abs(fA.tether.alpha - Math.min(0.55, IN.INTAKE_K.tetherCore)) < 0.02, String(fA.tether?.alpha));
+  // the tether itself (a drawn look without a loop: the loops blocked, as for a 3rd fragment over MAX_LOOPS)
+  const canStart = IN.IntakeLoop.canStart;
+  IN.IntakeLoop.canStart = () => false; fA.intake?.destroy(); fA.intake = null; step(16);
   const tt = fA.tether;
-  ok("on: tether visible in the fire's back container", !!tt && tt.parent === fA.back && tt.visible && Math.abs(tt.alpha - 0.55) < 1e-9, tt && `${tt.alpha}`);
+  ok("on: no loop = the full tether (0.55)", !!tt && tt.visible && Math.abs(tt.alpha - 0.55) < 1e-9, tt && `${tt.alpha}`);
   // the anchor: Nidhogg's box (100,200 400x380) at (0.13, 0.64); the fire rides A's feet ((900 + 32), 400 + 142)
   const ex = 100 + 0.13 * 400 - 932, ey = 200 + 0.64 * 380 - 542, c0 = fA.sil.soul;
   ok("on: tether runs chest -> anchor", Math.abs(tt.width - Math.hypot(ex - c0[0], ey - c0[1])) < 1e-6 && Math.abs(tt.rotation - Math.atan2(ey - c0[1], ex - c0[0])) < 1e-9, `${tt.width}`);
   const tp0 = tt.tilePosition.x; step(100);
   ok("on: beads flow steadily toward the anchor", Math.abs(((tt.tilePosition.x - tp0 + 32) % 32) - 2.2) < 1e-6, `${tt.tilePosition.x - tp0}`);
+  IN.IntakeLoop.canStart = canStart;
   // the leaning loop bakes apart from the plain one, and is the recipe with that wind
   for (let i = 0; i < 130; i++) step(1000 / 60);
   ok("on: the drawn loop baked separately, plain loop kept", fA.bakedL?.filter(Boolean).length === 60 && fA.nBaked === 60 && fA.baked.every(Boolean));
@@ -220,7 +229,7 @@ let aeC;
   for (let i = 0; i < 40; i++) step(1000 / 60);
   ok("B drawn toward him", Math.abs(fB.lWind + 0.6) < 1e-9);
   nid.destroyed = true; placeables.splice(placeables.indexOf(nid), 1); fire("deleteToken", nid.document); step(16);
-  ok("target gone: upright, tether hidden, still pale", fB.lWind === 0 && !(fB.tether?.visible) && fB._bright === 0.25);
+  ok("target gone: upright, tether hidden, still pale", fB.lWind === 0 && !(fB.tether?.visible) && fB._bright === 0.5);
   nid.destroyed = false; placeables.push(nid); fire("createToken", nid.document); step(16);
   ok("target back: leans again", Math.abs(fB.lWind + 0.6) < 1e-9);
   delAE(B, ae); step(16);
@@ -249,11 +258,11 @@ let aeC;
   for (let i = 0; i < 40; i++) step(1000 / 60);
   ok("held at k 0: look on underneath, tether hidden", fB.linger?.look === "drawn" && fB.lAmt === 1 && !(fB.tether?.visible));
   restore.look({ k: 0.5, bright: 0.1 }); step(16);
-  ok("hand-back half way: tether at half strength, bright floor 0.25", fB.tether?.visible && Math.abs(fB.tether.alpha - 0.275) < 1e-9 && fB._bright === 0.25, `${fB.tether?.alpha} ${fB._bright}`);
-  restore.look({ k: 1, bright: 0.4 }); step(16);
-  ok("a show's brighter bright wins", fB._bright === 0.4);
+  ok("hand-back half way: tether faint (at most tetherCore x k under the loop), bright floor 0.5 (+/- breathing)", (!fB.tether?.visible || fB.tether.alpha <= Math.min(0.55, IN.INTAKE_K.tetherCore) * 0.5 + 0.02) && Math.abs(fB._bright - 0.5) <= 0.17 + 1e-9, `${fB.tether?.alpha} ${fB._bright}`);
+  restore.look({ k: 1, bright: 0.8 }); step(16);
+  ok("a show's brighter bright wins", fB._bright === 0.8);
   restore(); step(16);
-  ok("handed back: the look alone", fB.override === null && fB._bright === 0.25 && Math.abs(fB.tether.alpha - 0.55) < 1e-9);
+  ok("handed back: the look alone (the tether faint under the loop)", fB.override === null && Math.abs(fB._bright - 0.5) <= 0.17 + 1e-9 && (!fB.tether?.visible || Math.abs(fB.tether.alpha - Math.min(0.55, IN.INTAKE_K.tetherCore)) < 0.02), `${fB._bright} ${fB.tether?.alpha}`);
   delAE(B, ae); step(16);
 }
 
@@ -269,7 +278,7 @@ globalThis.setTimeout = _st; globalThis.setInterval = _si;
   const only = (f) => { for (const [id, g] of T.fires) if (g !== f) { T.fires.delete(id); only.kept.push([id, g]); } };
   only.kept = [];
   const restoreAll = () => { for (const [id, g] of only.kept) T.fires.set(id, g); only.kept = []; };
-  const time = (f, n = 1000) => { only(f); const a = []; for (let i = 0; i < n; i++) { clockMs += 1000 / 60; const t0 = performance.now(); T.frame(true); a.push(performance.now() - t0); } restoreAll(); a.sort((x, y) => x - y); return { avg: a.reduce((s, v) => s + v, 0) / n, p95: a[Math.floor(n * 0.95)], max: a[n - 1] }; };
+  const time = (f, n = 1000) => { only(f); const a = []; for (let i = 0; i < n; i++) { clockMs += 1000 / 60; const t0 = performance.now(); T.frame(true); a.push(performance.now() - t0); } restoreAll(); a.sort((x, y) => x - y); return { avg: a.reduce((s, v) => s + v, 0) / n, med: a[n >> 1], p95: a[Math.floor(n * 0.95)], max: a[n - 1] }; };
   time(fP, 300); time(fL, 300);
   const P = time(fP), Lk = time(fL);
   const live = (wind) => { const fl = makeSoulFlame(placeSil(SIL, -32, -142), { gpuGlow: true }); fl.setWind(wind); const e = fl.extent, w = e.x1 - e.x0, h = e.y1 - e.y0; const b = createFrame(w, h), fr = createFrame(w, h); const a = []; for (let i = 0; i < 1000; i++) { const tt = (i % 60) / 30, t0 = performance.now(); clearFrame(b); clearFrame(fr); fl.drawBack(painterFor(b), tt, () => 0, 1, 0); fl.draw(painterFor(fr), tt, () => 0, 1, 0, 1); a.push(performance.now() - t0); } a.sort((x, y) => x - y); return { avg: a.reduce((s, v) => s + v, 0) / 1000, p95: a[950], max: a[999] }; };
@@ -278,8 +287,42 @@ globalThis.setTimeout = _st; globalThis.setInterval = _si;
   const f = (r) => `avg ${r.avg.toFixed(3)} / p95 ${r.p95.toFixed(3)} / max ${r.max.toFixed(3)} ms`;
   console.log(`  steady fire frame (step + replay job, 1000 frames @60): plain ${f(P)} | drawn ${f(Lk)} | added avg ${(Lk.avg - P.avg).toFixed(3)} ms`);
   console.log(`  live flame pass (bake / fade-in only, 1000 draws): wind 0 ${f(L0)} | wind 0.6 ${f(L6)}`);
-  ok("cost: a steady drawn fire adds under 0.05 ms per frame over a plain one", Lk.avg - P.avg < 0.05, `${(Lk.avg - P.avg).toFixed(3)}`);
+  // the median, not the mean: one GC pause or a busy machine moved the mean past the bar (look gate 2: +0.013 / +0.086 / +0.034 in three runs)
+  // look pass 3: the drawn look carries the intake loop (602 sprites: the show's air in dithered strips, 48 wisps with their
+  // trails) at about +0.06..0.09 ms median here (+0.03 more with a balance run busy on the machine), so the bar is 0.12 (was
+  // 0.05 for the 67-sprite loop of look gate 2); the loop's own budget is pinned in soul-fx-intake.test.mjs, its fps in-game
+  ok("cost: a steady drawn fire adds under 0.12 ms per frame over a plain one (median)", Lk.med - P.med < 0.12, `${(Lk.med - P.med).toFixed(3)} (avg ${(Lk.avg - P.avg).toFixed(3)})`);
   if (PERF) console.log(`  baked bytes: plain ${fP.bakedBytes()} | drawn loop ${fL.bakedL.reduce((n, b) => n + (b ? b.reduce((m, x) => m + x.byteLength, 0) : 0), 0)}`);
+}
+
+// ── the intake look data (pure) ──
+{
+  const LG = await import("./soul-fx-linger.js");
+  const D = LG.LINGER_LOOKS.drawn.intake;
+  ok("intake: drawn carries the spec numbers", D.moteRate === 9 && D.maxMotes === 14 && D.beadGap === 11 && D.beadSpeed === 55 && D.pullPeriodS === 1.2 && D.pulseBright === 0.12 && D.holderRampS === 0.35 && D.swirlArms === 3 && D.swirlBeads === 6);
+  ok("intake: lead decisions (0.25 s fade out, inhaleHold)", D.fadeOutS === 0.25 && D.hold === "inhaleHold");
+  const act = (flags, extra = {}) => ({ system: { props: { current_hp: 5 } }, effects: [{ id: "e1", origin: "Actor.aaaaaaaaaaaaaaaa.Item.bbbbbbbbbbbbbbbb", flags: { [NS]: { soulFx: flags } }, ...extra }] });
+  const base = LG.readLingerLook(act({ look: "drawn", at: [0.13, 0.636] }));
+  ok("intake: read passes the defaults through", base && base.intake && base.intake.moteRate === 9 && base.intake.hold === "inhaleHold" && LG.sameIntake(base.intake, D));
+  ok("intake: steady look numbers (lean .6, bright .5 since look gate 2, tether .55)", base.lean === 0.6 && base.bright === 0.5 && base.tether === 0.55 && base.glowDim === 0.2);
+  const big = LG.readLingerLook(act({ look: "drawn", intake: { moteRate: 9999, maxMotes: 99, beadGap: -5, beadSpeed: "x", pullPeriodS: 0, pulseBright: 5, holderRampS: 0, fadeOutS: 9, swirlArms: 7.4, swirlBeads: -1, hold: "evil", bogus: 1 } })).intake;
+  ok("intake: overrides are clamped", big.moteRate === 30 && big.maxMotes === 14 && big.beadGap === 4 && big.pullPeriodS === 0.4 && big.pulseBright === 0.15 && big.holderRampS === 0.05 && big.fadeOutS === 1 && big.swirlArms === 3 && big.swirlBeads === 0, JSON.stringify(big));
+  ok("intake: non-numbers fall back to the default", big.beadSpeed === 55);
+  ok("intake: unknown keys ignored, hold not overridable", !("bogus" in big) && big.hold === "inhaleHold");
+  const keys = Object.keys(big).sort().join();
+  ok("intake: exactly the declared keys", keys === [...Object.keys(LG.INTAKE_RANGE), "hold"].sort().join(), keys);
+  const frac = LG.readLingerLook(act({ look: "drawn", intake: { maxMotes: 6.6 } })).intake;
+  ok("intake: integer keys round", frac.maxMotes === 7);
+  const none = LG.readLingerLook(act({ look: "nope", intake: { moteRate: 1 } }));
+  ok("intake: unknown look still ignored", none === null);
+  ok("intake: readIntake(null) is null", LG.readIntake(null, { moteRate: 1 }) === null);
+  const b2 = LG.readLingerLook(act({ look: "drawn", at: [0.13, 0.636], intake: { moteRate: 12 } }));
+  ok("sameLook ignores intake numbers (no re-bake)", LG.sameLook(base, b2));
+  ok("sameIntake sees them", !LG.sameIntake(base.intake, b2.intake) && LG.sameIntake(b2.intake, { ...b2.intake }));
+  ok("sameIntake sees a changed hold", !LG.sameIntake(base.intake, { ...base.intake, hold: "x" }));
+  ok("sameIntake null handling", LG.sameIntake(null, null) && !LG.sameIntake(null, base.intake));
+  ok("sameLook still sensitive to lean / bright / tether / at", !LG.sameLook(base, { ...base, lean: 0.5 }) && !LG.sameLook(base, { ...base, bright: 0.3 }) && !LG.sameLook(base, { ...base, tether: 0.4 }) && !LG.sameLook(base, { ...base, at: [0.2, 0.636] }));
+  ok("LINGER_LOOKS.drawn.intake is frozen", Object.isFrozen(D));
 }
 
 console.log(`soul-fx-linger: ${pass} passed, ${fail} failed`);

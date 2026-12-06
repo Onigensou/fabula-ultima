@@ -375,6 +375,9 @@ export async function saveDirectorState(director, opts = {}) {
         turnPriority: c.turnPriority ?? null,
         // Follow-up stamp ({ round, leaderId }): a reload mid-round keeps who rides after whom.
         followUp: c.followUp ?? null,
+        // Round this creature last took a turn in: without it a reload mid-round
+        // would let take_turn_next hand a spent turn back.
+        lastActedRound: c.lastActedRound ?? null,
         // AI anti-repeat / action_pattern_cooldown memory (plain data). Without
         // it a reload would clear every running cooldown.
         actionMemory: (() => {
@@ -975,6 +978,7 @@ export async function reconstructDirectorCombat(state, scene) {
     combatant.phaseLock = sc.phaseLock ?? null;
     combatant.turnPriority = (sc.turnPriority && typeof sc.turnPriority === "object") ? sc.turnPriority : null;
     combatant.followUp = (sc.followUp && typeof sc.followUp === "object") ? sc.followUp : null;
+    combatant.lastActedRound = Number.isFinite(sc.lastActedRound) ? sc.lastActedRound : null;
     combatant.actionMemory = (sc.actionMemory && typeof sc.actionMemory === "object") ? sc.actionMemory : null;
     dc.combatants.push(combatant);
   }

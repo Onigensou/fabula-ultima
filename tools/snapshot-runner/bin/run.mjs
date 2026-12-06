@@ -10,6 +10,11 @@
 //   --control affinity|dice|hp   negative controls (see below)
 //   --eval <file> [--dump <out>]   run code in the booted page
 //   --world-setting ns.key=<json>  override a world setting for this boot (repeatable)
+//   --scenario          prepend the SC library (lib/scenario) to the --eval check (implied by --author/--param)
+//   --author a,b        author-script short names (nox-servant,soulflare,...) or paths: run their --emit
+//                       half in the page before the check; a refused emit makes the verdict VOID (see README "Specs")
+//   --param k=v         (repeatable) / --params-file <json>: globalThis.__SC_PARAMS (arm -> __ARM)
+//   --reload-after-boot reload the page once after boot, before authors + check (CSB layout-cache trap)
 //   --keep <min>        leave the browser open (debug)
 //
 // Collector knobs (same meaning as skill-regression's; scene / dummy default to the reference's):
@@ -43,6 +48,8 @@ import { dirname, resolve } from "node:path";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { spawn, execSync } from "node:child_process";
 import { applyCanvasMode } from "./canvas-mode.mjs";
+import { buildEval } from "../lib/scenario/index.mjs";
+import { resolveAuthors } from "../lib/authors.mjs";
 import { acquireSlot } from "../lib/slots.mjs";
 import { applyTimeWarp, skipList, runCollector, buildBench, compareFingerprints } from "../lib/page-tasks.mjs";
 
@@ -121,6 +128,15 @@ try {
     R.timings.readyMs = Date.now() - t0;
     await page.waitForFunction(() => globalThis.canvas?.ready === true, null, { timeout: 60000 }).catch(() => {});
     R.timings.canvasMs = Date.now() - t0;
+    // --reload-after-boot: a column/prop the boot sync declares is pruned by reloadTemplate until the page
+    // reloads (CSB caches the old layout). Reload once, wait for ready again; canvas/time-warp apply after.
+    if (has("--reload-after-boot")) {
+      const tr = Date.now();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => globalThis.game?.ready === true, null, { timeout: 120000 });
+      await page.waitForFunction(() => globalThis.canvas?.ready === true, null, { timeout: 60000 }).catch(() => {});
+      R.timings.reloadMs = Date.now() - tr; R.reloadedAfterBoot = true;
+    }
     // --viewport WxH: a smaller page has less to paint. With the canvas off, painting the HTML UI
     // in software is most of what is left of a headless run (measured below as main-thread task time).
     if (val("--viewport")) { const [w, h] = val("--viewport").split("x").map(Number); await page.setViewportSize({ width: w, height: h }); R.viewport = { w, h }; }
@@ -141,7 +157,15 @@ try {
 
   const ei = process.argv.indexOf("--eval");
   if (ei > 0) {
-    const code = readFileSync(resolve(process.cwd(), process.argv[ei + 1]), "utf8");
+    let code = readFileSync(resolve(process.cwd(), process.argv[ei + 1]), "utf8");
+    const scenario = has("--scenario") || val("--author") || val("--param") || val("--params-file");
+    if (scenario) {
+      const params = val("--params-file") ? JSON.parse(readFileSync(resolve(process.cwd(), val("--params-file")), "utf8")) : {};
+      process.argv.forEach((a, i) => { if (a !== "--param") return; const [k, ...v] = process.argv[i + 1].split("="); const raw = v.join("="); try { params[k] = JSON.parse(raw); } catch { params[k] = raw; } });
+      const emits = val("--author") ? resolveAuthors(val("--author")) : [];
+      R.authors = emits.map((e) => e.label);
+      code = buildEval({ check: code, params: Object.keys(params).length ? params : null, emits });
+    }
     // Main-thread busy time over the eval (CDP Performance metrics): busy vs waiting, in real seconds.
     const cdp = await page.context().newCDPSession(page); await cdp.send("Performance.enable");
     // window.__runnerGC(): force a full GC and return the used JS heap (bytes), for leak checks (checks/fx-leak.js)
@@ -193,7 +217,17 @@ try {
     const tEval = Date.now();
     R.eval = await page.evaluate(`(async () => { ${code}
 })()`).catch((e) => ({ evalError: e.message }));
-    R.timings.evalMs = Date.now() - tEval;   // node clock: real time even under --warp-clocks
+    R.timings.evalMs = Date.now() - tEval;
+    if (R.authors?.length) {
+      // each emit's preflight, read back from the page. A refused / thrown emit = VOID with bad[], never a quiet continue.
+      R.authorResults = await page.evaluate(() => Object.fromEntries(Object.entries(globalThis.SC?._authored ?? {}).map(([k, v]) => [k, { error: v?.error ?? null, ok: v?.ok ?? null, fails: v?.preflight?.fails ?? null, preflight: v?.preflight ?? null }]))).catch((e) => ({ _error: e.message }));
+      const bad = R.authors.filter((l) => { const a = R.authorResults?.[l]; return !a || a.error || a.ok === false || a.fails?.length; });
+      if (bad.length && R.eval && typeof R.eval === "object") {
+        R.eval.authorBad = bad.map((l) => ({ label: l, ...(R.authorResults?.[l] ?? { error: "no emit result" }), preflight: undefined }));
+        if (R.eval.verdict !== "FAIL") { R.eval.verdictWas = R.eval.verdict; R.eval.verdict = "VOID"; R.eval.reason = `author emit refused: ${bad.join(", ")}`; }
+      }
+      if (R.eval && typeof R.eval === "object") R.eval.authorResults = R.authorResults;
+    }   // node clock: real time even under --warp-clocks
     const m1 = await metrics(), d = (k) => +((m1[k] ?? 0) - (m0[k] ?? 0)).toFixed(2);
     R.mainThread = { taskS: d("TaskDuration"), scriptS: d("ScriptDuration"), styleLayoutS: +(d("RecalcStyleDuration") + d("LayoutDuration")).toFixed(2), wallS: +(R.timings.evalMs / 1000).toFixed(1) };
     console.log("[run] main thread", JSON.stringify(R.mainThread));
