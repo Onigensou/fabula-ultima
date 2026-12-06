@@ -2,7 +2,7 @@
   "id": "fabula-ultima-companion",
   "title": "FabulaUltimaCompanion",
   "description": "Adds custom hooks and cool functionality.",
-  "version": "1.0.750",
+  "version": "1.0.751",
   "compatibility": {
     "minimum": "12",
     "verified": "12"
@@ -541,6 +541,7 @@
     "scripts/levelup-system/levelup-api.js",
     "scripts/levelup-system/levelup-app.js",
     "scripts/levelup-system/levelup-badge.js",
+    "scripts/levelup-system/progression-guard.js",
     "scripts/attribute-system/attribute-api.js",
     "scripts/attribute-system/attribute-app.js",
     "scripts/attribute-system/attribute-badge.js",
