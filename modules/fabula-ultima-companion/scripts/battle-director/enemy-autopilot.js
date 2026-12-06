@@ -673,6 +673,19 @@ function patternReachesNobody(ctx, rows, token) {
 //      self-guard) and is never gated by a debuff, so the turn always resolves.
 // A Guard here is a real in-fiction choice, not a skipped turn, so it shows up
 // honestly in the transcript rather than silently vanishing.
+const _grantOrdinals = new WeakMap();
+let _grantSeq = 0;
+function grantOrdinal(g) {
+  let n = _grantOrdinals.get(g);
+  if (n == null) { n = ++_grantSeq; _grantOrdinals.set(g, n); }
+  return n;
+}
+// The re-declare guard's key for a granted free action (see SimMode.declaredThisTurn). Exported so a
+// probe can block names under the exact key the autopilot will read.
+export function freeActionTurnKey(round, snap, g) {
+  return `${round ?? 0}:${snap?.combatantId ?? snap?.tokenId ?? "?"}:free:${g?.sourceLabel ?? "?"}#${grantOrdinal(g)}`;
+}
+
 async function simFallbackBundle(director, snap) {
   // Identify THIS combatant's turn. A re-entry into DECLARE for the same
   // (round, combatant) means the last action bounced — see SimMode's re-declare
@@ -692,7 +705,10 @@ async function simFallbackBundle(director, snap) {
     const g = freeActions.get?.(snap?.actorId);
     if (g?.enabledLabels?.length) {
       grant = g;
-      freeTag = `:free:${g.sourceLabel ?? "?"}`;
+      // One key per GRANT, not per source: freeActions.set stores a fresh object for every grant and
+      // get() hands the same object back on every re-entry, so a bounce of THIS grant repeats the key
+      // (still caught by the re-declare guard) while a second Dance grant the same round gets its own.
+      freeTag = "grant";
       SimMode.note(
         "free-action",
         `${snap?.name} has a free action from ${g.sourceLabel ?? "?"} (${g.enabledLabels.join(", ")}`
@@ -708,7 +724,9 @@ async function simFallbackBundle(director, snap) {
   // free Attack collides with the Attack the same combatant may already have made
   // this round — the re-declare guard would read that as a bounce and Guard
   // instead of taking the free shot.
-  const turnKey = `${director?.dCombat?.round ?? 0}:${snap?.combatantId ?? snap?.tokenId ?? "?"}${freeTag}`;
+  const turnKey = freeTag
+    ? freeActionTurnKey(director?.dCombat?.round, snap, grant)
+    : `${director?.dCombat?.round ?? 0}:${snap?.combatantId ?? snap?.tokenId ?? "?"}`;
 
   for (let attempt = 0; attempt < 4; attempt++) {
     let bundle = null;
