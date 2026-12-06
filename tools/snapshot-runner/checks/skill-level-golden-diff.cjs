@@ -17,6 +17,10 @@ for (const ak of keys) {
   for (const pk of new Set([...Object.keys(a.props), ...Object.keys(b.props)])) {
     if (!same(a.props[pk], b.props[pk])) diffs.push({ actor: ak, field: "props." + pk, before: a.props[pk], after: b.props[pk] });
   }
+  if (!same(a.status, b.status)) {
+    const sa = new Set(Array.isArray(a.status) ? a.status : [String(a.status)]), sb = new Set(Array.isArray(b.status) ? b.status : [String(b.status)]);
+    diffs.push({ actor: ak, field: "status", removed: [...sa].filter((m) => !sb.has(m)), added: [...sb].filter((m) => !sa.has(m)) });
+  }
   if (!same(a.menu, b.menu)) {
     const ma = new Set(a.menu ?? []), mb = new Set(b.menu ?? []);
     diffs.push({ actor: ak, field: "menu", removed: [...ma].filter((m) => !mb.has(m)), added: [...mb].filter((m) => !ma.has(m)) });

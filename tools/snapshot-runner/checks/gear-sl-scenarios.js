@@ -82,6 +82,31 @@ try {
   const s9 = { sl: SL(hina, armorProt()), carriers: carriers(hina, "Protect") };
   ok("S9 unworn, not learned: preview SL 1, no card", s9.sl === 1 && s9.carriers.length === 0, s9);
 
+  // ── S10 Blanche takes the cape off: its Provoke (new format) still previews 1 ──
+  const cape = bl.items.find((i) => i.name === "Matador Cape");
+  await INV.setEquipSlot(bl, slotOf(bl, cape.id) ?? "accessory1", null); await settle();
+  const capeProv2 = bl.items.find((i) => i.name === "Provoke");
+  const s10 = { worn: cape.system.props.isEquipped, sl: SL(bl, capeProv2), rsl: RF.evaluate("SL", { reactorActor: bl, firingSkill: capeProv2 }), pm: pm(capeProv2), carriers: carriers(bl, "Provoke") };
+  ok("S10 cape off: Provoke previews 1 (SL, reaction SL, menu), no card", !s10.worn && s10.sl === 1 && s10.rsl === 1 && s10.pm.level === 1 && s10.carriers.length === 0, s10);
+
+  // ── S11 The Selfless in the NEW format (what Part 2 writes): "+1 Protect" effect (hidden), stored copy 0 ──
+  const fx = { name: "Protect SL+1", img: "icons/svg/upgrade.svg", disabled: !selfless.system.props.isEquipped, transfer: true,
+    changes: [{ key: "flags.fabula-ultima-companion.skill_level_bonus_protect", mode: 2, value: "${isEquipped ? 1 : 0}$", priority: null }],
+    flags: { "fabula-ultima-companion": { hidden: true, gearSkillGrant: true } } };
+  await selfless.createEmbeddedDocuments("ActiveEffect", [fx]);
+  await armorProt().update({ "system.props.level": 0 }); await settle();
+  const PE = await import(M + "party-menu/party-menu-effects.js");
+  const statusRows = () => PE.effectRowsOf(hina).map((r) => r.name);
+  // unworn, not learned (state after S9): preview 1, reaction 1, no card
+  const s11a = { sl: SL(hina, armorProt()), rsl: RF.evaluate("SL", { reactorActor: hina, firingSkill: armorProt() }), pm: pm(armorProt()), carriers: carriers(hina, "Protect") };
+  ok("S11a new format, unworn: preview 1, reaction SL 1, menu 1, no card", s11a.sl === 1 && s11a.rsl === 1 && s11a.pm.level === 1 && s11a.carriers.length === 0, s11a);
+  await INV.setEquipSlot(hina, "armor", selfless.id); await settle();
+  const s11b = { worn: selfless.system.props.isEquipped, fxOn: selfless.effects.find((e) => e.name === "Protect SL+1")?.disabled === false, sl: SL(hina, armorProt()), rsl: RF.evaluate("SL", { reactorActor: hina, firingSkill: armorProt() }), pm: pm(armorProt()), carriers: carriers(hina, "Protect"), statusRow: statusRows().includes("Protect SL+1") };
+  ok("S11b new format, worn: SL 1, card from the armor, NOT on the Status page", s11b.worn && s11b.fxOn && s11b.sl === 1 && s11b.rsl === 1 && s11b.pm.level === 1 && !s11b.pm.bonuses.length && s11b.carriers.join() === "+4 The Selfless" && !s11b.statusRow, s11b);
+  const [own3] = await hina.createEmbeddedDocuments("Item", [ownData]); await settle();
+  const s11c = { sl: SL(hina, own3), pm: pm(own3), carriers: carriers(hina, "Protect") };
+  ok("S11c new format + learned: 1 + 1 = 2, her own card, menu 1 ▲ The Selfless +1", s11c.sl === 2 && s11c.pm.level === 1 && s11c.pm.bonuses.join() === "+4 The Selfless:1" && s11c.carriers.join() === "own", s11c);
+
   // ── S6 an item-only skill (Zarg, Apple o' Archer worn): still SL 1, one entry ──
   const zarg = game.actors.getName("Zarg");
   const apple = zarg.items.find((i) => i.name === "Apple o' Archer" && i.system.container);

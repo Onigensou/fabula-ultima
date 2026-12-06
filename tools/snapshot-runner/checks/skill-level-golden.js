@@ -18,6 +18,7 @@ const SF = await import(M + "battle-director/skill-formulas.js");
 const SE = await import(M + "battle-director/skill-effects.js");
 const SP = await import(M + "battle-director/skill-picker.js");
 const PM = await import(M + "party-menu/party-menu-core.js");
+const PE = await import(M + "party-menu/party-menu-effects.js");
 const RF = window["oni.ReactionFormula"];
 const GEAR = new Set(["accessory", "armor", "weapon", "shield"]);
 const isSkill = (i) => String(i.system?.props?.skill_type ?? "").trim() !== "";
@@ -50,6 +51,10 @@ for (const actor of game.actors.contents) {
         pm: s && typeof s === "object" ? { level: s.level, bonus: (s.levelBonuses ?? []).reduce((n, b) => n + (Number(b.amount) || 0), 0), from: (s.levelBonuses ?? []).map((b) => `${b.source}:${b.amount}`).sort().join(",") } : s,
       };
     }
+    // Status page rows (party menu, battle HUD, GM desk, unit inspect all read effectRowsOf)
+    try {
+      a.status = PE.effectRowsOf(actor).map((r) => `${r.name}|${(r.chips ?? []).map((c) => typeof c === "object" ? `${c.k ?? ""}${c.v ?? ""}` : String(c)).join(",")}|${r.inactive ? "off" : "on"}`).sort();
+    } catch (e) { a.status = "ERR:" + String(e?.message ?? e).slice(0, 80); }
     if (holdsGearSkill || PARTY.has(actor.name)) {
       try {
         const cands = await SP.gatherSkillsForActor(actor);
