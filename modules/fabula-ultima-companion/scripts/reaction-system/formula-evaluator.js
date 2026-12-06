@@ -548,6 +548,16 @@ Hooks.once("ready", () => {
       // universal _all). Kept in lock-step with skill-formulas.js skillLevelBonus
       // (inlined here to keep the reaction-system module decoupled from the BD one).
       case "SL": {
+        // A skill document reads the ONE rule (AE gate skillLevelParts, 12-06):
+        // learned level + what worn gear adds. Plain skill objects, and a page
+        // without the gate, keep the read below.
+        const gateApi = globalThis.FUCompanion?.api?.activeEffectConditionalGate;
+        if (reactorActor && firingSkill?.documentName === "Item" && typeof gateApi?.skillLevelParts === "function") {
+          try {
+            const parts = gateApi.skillLevelParts(reactorActor, firingSkill);
+            return Math.max(0, (parts.base ?? 0) + (Number(parts.bonus) || 0));
+          } catch (_) { /* the read below */ }
+        }
         const lv = firingSkill?.level
                 ?? firingSkill?.system?.props?.level
                 ?? firingSkill?.system?.level

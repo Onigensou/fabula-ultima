@@ -462,6 +462,14 @@
         const wanted = String(skillName ?? "").trim();
         if (!wanted) return 0;
         const owned = actor.items.find(i => String(i?.name ?? "") === wanted);
+        // The ONE skill-level rule (AE gate skillLevelParts, 12-06): learned + worn gear.
+        const gateApi = globalThis.FUCompanion?.api?.activeEffectConditionalGate;
+        if (owned && typeof gateApi?.skillLevelParts === "function") {
+          try {
+            const parts = gateApi.skillLevelParts(actor, owned);
+            return Math.max(0, Math.trunc((parts.base ?? 0) + (Number(parts.bonus) || 0)));
+          } catch (_) { /* stored level below */ }
+        }
         return Math.max(0, parseInt(owned?.system?.props?.level ?? "0", 10) || 0);
       }
     };

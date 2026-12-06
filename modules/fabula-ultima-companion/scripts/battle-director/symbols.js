@@ -13,6 +13,7 @@
 // A PC at 0 HP keeps both (user ruling 2026-11-29).
 
 import { log, warn } from "./logger.js";
+import { skillLevelOf } from "../shared/skill-level.js";
 
 const FLAG_NS = "fabula-ultima-companion";
 export const SYMBOL_FAMILY = "symbol";
@@ -44,7 +45,7 @@ export const symbolOwnerTokenUuid = (eff) => eff?.flags?.[FLAG_NS]?.directorAppl
 export function symbolismLevel(actor) {
   const it = (actor?.items?.contents ?? [...(actor?.items ?? [])]).find((i) => String(i?.name ?? "").trim().toLowerCase() === SYMBOLISM_NAME.toLowerCase());
   if (!it) return 0;
-  const n = Math.trunc(Number(it.system?.props?.level));
+  const n = Math.trunc(skillLevelOf(actor, it, { blankAs: 0 }));
   return Number.isFinite(n) && n > 0 ? n : 1;
 }
 export const symbolLimit = (actor) => { const sl = symbolismLevel(actor); return sl > 0 ? sl + 1 : 0; };
@@ -319,7 +320,7 @@ export const momentFor = (key, actor) => playSymbolMoment(key, tokenUuidOf(actor
 
 /* ── class and Heroic Skills (wave 3) ──────────────────────────────────────── */
 
-const skillLevel = (actor, name) => { const it = [...(actor?.items ?? [])].find((i) => String(i?.name ?? "").trim() === name); if (!it) return 0; const n = Math.trunc(Number(it.system?.props?.level)); return Number.isFinite(n) && n > 0 ? n : 1; };
+const skillLevel = (actor, name) => { const it = [...(actor?.items ?? [])].find((i) => String(i?.name ?? "").trim() === name); if (!it) return 0; const n = Math.trunc(skillLevelOf(actor, it, { blankAs: 0 })); return Number.isFinite(n) && n > 0 ? n : 1; };
 const dispositionOf = (actor) => actor?.token?.disposition ?? actor?.getActiveTokens?.()?.[0]?.document?.disposition ?? actor?.prototypeToken?.disposition ?? (isNpc(actor) ? -1 : 1);
 const sameSide = (a, b) => Math.sign(dispositionOf(a)) === Math.sign(dispositionOf(b));
 const ownersOn = (actor) => [...new Set(symbolsBorne(actor).map(symbolOwnerUuid).filter(Boolean))].map((u) => { try { return fromUuidSync(u); } catch { return null; } }).filter(Boolean);

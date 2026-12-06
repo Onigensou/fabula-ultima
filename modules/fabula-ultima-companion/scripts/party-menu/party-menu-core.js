@@ -281,8 +281,31 @@ function skillLevelBonusesOf(item) {
   }
 }
 
+// Level fact for the Ability list, from the ONE skill-level rule (AE gate
+// skillLevelParts): base = the learned level, bonuses = what worn gear adds. A gear
+// copy nobody learned shows its own item's grant as its base ("Sonic Blow 1"), not
+// "0 ▲1"; any OTHER item adding to it still shows as a bonus.
+function skillLevelView(item) {
+  const stored = num(item?.system?.props?.level, 0);
+  const actor = item?.parent;
+  if (actor?.documentName !== "Actor") return { level: stored, bonuses: [] };
+  try {
+    const parts = globalThis.FUCompanion?.api?.activeEffectConditionalGate?.skillLevelParts?.(actor, item);
+    if (!parts) return { level: stored, bonuses: skillLevelBonusesOf(item) };
+    const sources = parts.sources ?? [];
+    const self = sources.filter((s) => s.self).reduce((n, s) => n + (Number(s.amount) || 0), 0);
+    return {
+      level: (parts.base ?? stored) + self,
+      bonuses: sources.filter((s) => !s.self).map(({ source, amount }) => ({ source, amount })),
+    };
+  } catch (_) {
+    return { level: stored, bonuses: [] };
+  }
+}
+
 export function skillSummary(item) {
   const p = item?.system?.props ?? {};
+  const lv = skillLevelView(item);
   const cost = str(p.cost);
   return {
     id: item.id,
@@ -293,11 +316,11 @@ export function skillSummary(item) {
     bucket: skillBucket(item),
     cost: cost === "-" ? "" : cost,
     cls: str(p.class),
-    level: num(p.level, 0),
+    level: lv.level,
     maxLevel: num(p.max_level, 0),
     // Gear/effect grants on this skill's level ([{ source, amount }]); summed
     // by the AE gate from the same table the rules use. May exceed maxLevel.
-    levelBonuses: skillLevelBonusesOf(item),
+    levelBonuses: lv.bonuses,
     target: str(p.skill_target),
     range: str(p.skill_range),
     duration: str(p.duration),

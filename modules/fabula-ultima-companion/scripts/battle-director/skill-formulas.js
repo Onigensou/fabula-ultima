@@ -43,6 +43,7 @@ import { effectiveReductionPct, outgoingPct } from "../shared/stat-rules.js";
 import { bossStage, bossCycle } from "./boss-rules/boss-rules.js";
 import { companionOf } from "../shared/companion-rule.js";
 import { wornItem } from "../shared/equipped-gear.js";
+import { skillLevelOf } from "../shared/skill-level.js";
 import { UNARMED_STRIKE_ID, isUnarmedUuid, unarmedShape, followsUnarmed, countsAsUnarmed, hasUnarmedStrike } from "../shared/unarmed.js";
 
 // snapshot.getBlockedActionLabels, registered by snapshot.js at load (it already
@@ -727,10 +728,10 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
         const hit = effects.find((e) => !e.disabled && String(e?.name ?? "").trim().toLowerCase() === aeName);
         return String(hit?.flags?.["fabula-ultima-companion"]?.[key] ?? "");
       }
-      // Skill level — base level + any RUNTIME boost (gear/effects that raise a
-      // skill's EFFECTIVE level without persistently mutating system.level; see
-      // skillLevelBonus). Floored at 1 like the bare base read.
-      case "SL": return Math.max(1, (Number(skill?.system?.level ?? skill?.system?.props?.skill_level ?? skill?.system?.props?.level ?? 1) || 1) + skillLevelBonus(actor, skill));
+      // Skill level — the ONE rule (shared/skill-level.js → AE gate skillLevelParts):
+      // learned level + what worn gear adds. Floored at 1 like the bare base read; a
+      // blank or 0 stored level reads as 1 (the old `Number(level) || 1`).
+      case "SL": return skillLevelOf(actor, skill, { blankAs: 1, zeroAsBlank: true, floor: 1 });
       // Character (caster) total level — sum of class levels in
       // Fabula Ultima, lives at `actor.system.props.level`. Used by
       // skills that scale on the caster's overall power (Heal's
@@ -2218,8 +2219,7 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
           if (!owner || !needle) return 0;
           const item = Array.from(owner.items ?? []).find((i) => String(i?.name ?? "").trim().toLowerCase() === needle);
           if (!item) return 0;
-          const base = Number(item?.system?.level ?? item?.system?.props?.skill_level ?? item?.system?.props?.level ?? 1) || 1;
-          return Math.max(1, base + skillLevelBonus(owner, item));
+          return skillLevelOf(owner, item, { blankAs: 1, zeroAsBlank: true, floor: 1 });
         }
         if (name.startsWith("HAS_SKILL_")) {
           const needle = name
@@ -3365,19 +3365,15 @@ export function skillLevelBonus(actor, skill) {
 // the Twin Shields damage rider. Skill items expose level at
 // `system.level`, `system.props.skill_level`, or `system.props.level`
 // depending on template — check all three (same fallback chain as the
-// `SL` identifier in buildSkillResolver). Includes the runtime skill-level
-// boost (skillLevelBonus) so a gear-boosted skill scales SL_<NAME> too.
+// `SL` identifier in buildSkillResolver). Reads the ONE rule (skillLevelOf):
+// every copy of a skill reports the same level (learned + worn gear), so the
+// first copy found is enough.
 function getNamedSkillLevel(actor, wantedLower) {
   if (!actor) return 0;
   const items = actor.items?.contents ?? (Array.isArray(actor.items) ? actor.items : []);
   for (const item of items) {
     if (String(item?.name ?? "").trim().toLowerCase() !== wantedLower) continue;
-    const lvl = Number(item?.system?.level
-      ?? item?.system?.props?.skill_level
-      ?? item?.system?.props?.level
-      ?? 0);
-    const base = Number.isFinite(lvl) ? Math.max(0, lvl) : 0;
-    return base + skillLevelBonus(actor, item);
+    return skillLevelOf(actor, item, { blankAs: 0, floor: 0 });
   }
   return 0;
 }
