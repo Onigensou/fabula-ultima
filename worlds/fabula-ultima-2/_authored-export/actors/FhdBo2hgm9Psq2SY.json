@@ -3116,7 +3116,7 @@
           "skill_tags": "dance, managed",
           "skill_target": "One ally",
           "skill_type": "Active",
-          "target_eligibility": "IS_SOURCE == 0 && ACTED_THIS_ROUND == 0"
+          "target_eligibility": "IS_SOURCE == 0 && TURNS_REMAINING > 0"
         },
         "template": "j0F5Msw5RZ8aIB3j",
         "templateSystemUniqueVersion": 2125250754,
