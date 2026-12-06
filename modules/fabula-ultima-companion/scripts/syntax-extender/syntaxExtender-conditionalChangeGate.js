@@ -1749,17 +1749,19 @@ function getBaseValueForChange(actor, change) {
         table.get(slug).push({ source: skillBonusSourceLabel(effect), amount });
       }
     }
-    // Old-format items (no "+N" yet): a worn stored copy's level IS that item's
-    // "+N" (see "ONE skill-level rule" below). Skipped when the item states a
-    // "+N" for the skill, so an item never counts twice.
+    // Old-format items (no "+N" yet): a WORN item's stored copy level IS that
+    // item's "+N" (see "ONE skill-level rule" below). Only worn gear adds: a
+    // Versatile copy is usable unworn but adds nothing from the bag. Skipped when
+    // the item states a "+N" for the skill (never counts twice), and when the
+    // stored level is blank (no amount stated; see skillLevelParts).
     for (const it of actor?.items ?? []) {
       if (!isSkillDoc(it)) continue;
       const holder = gearHolderOf(actor, it);
-      if (!holder || !storedCopyIsLive(holder, it)) continue;
+      if (!holder || !holderIsWorn(holder)) continue;
       const slug = skillLevelSlug(it.name);
       if (!slug || holderStatesPlusN(holder, slug)) continue;
-      const amount = storedCopyGrant(it);
-      if (!amount) continue;
+      const amount = storedLevelOrNull(it);
+      if (!amount || amount < 0) continue;
       if (!table.has(slug)) table.set(slug, []);
       table.get(slug).push({ source: holder.name, amount, viaStoredCopy: true });
     }
@@ -1825,9 +1827,13 @@ function getBaseValueForChange(actor, change) {
     return item?.system?.props?.versatile === true || item?.flags?.[MODULE_ID]?.versatile === true;
   }
 
-  /** A stored copy counts while its gear is worn, or always when it is Versatile (usable unworn). */
+  function holderIsWorn(holder) {
+    return holder?.system?.props?.isEquipped === true;
+  }
+
+  /** A stored copy is USABLE while its gear is worn, or unworn when it is Versatile. Only worn gear ADDS levels. */
   function storedCopyIsLive(holder, copy) {
-    return holder?.system?.props?.isEquipped === true || isVersatileSkill(copy);
+    return holderIsWorn(holder) || isVersatileSkill(copy);
   }
 
   function holderStatesPlusN(holder, slug) {
@@ -1846,12 +1852,6 @@ function getBaseValueForChange(actor, change) {
     if (raw === undefined || raw === null || String(raw).trim() === "") return null;
     const n = Number(raw);
     return Number.isFinite(n) ? n : null;
-  }
-
-  /** An old-format stored copy's grant: its level (blank = 1, the old SL default). */
-  function storedCopyGrant(copy) {
-    const n = storedLevelOrNull(copy);
-    return n === null ? 1 : Math.max(0, n);
   }
 
   /** The character's own (uncontained) copy of the named skill, or null. */
@@ -1884,16 +1884,20 @@ function getBaseValueForChange(actor, change) {
     if (!holder) return { base: storedLevelOrNull(item), bonus, sources, gear: false };
     const learned = learnedCopyOf(actor, item.name);
     if (learned) return { base: storedLevelOrNull(learned), bonus, sources, gear: true };
-    // Nobody learned it: the gear is the whole level. A copy whose gear is not worn
-    // is read as if worn (a preview, its own unequip trigger), so it never reads
-    // lower than the stored level it read before.
+    // Nobody learned it: the gear is the whole level.
     const slug = skillLevelSlug(item.name);
-    if (!storedCopyIsLive(holder, item) && slug && !holderStatesPlusN(holder, slug)) {
-      const amount = storedCopyGrant(item);
-      bonus += amount;
-      sources.push({ source: holder.name, amount, viaStoredCopy: true, unworn: true });
-    }
+    const plusN = !!slug && holderStatesPlusN(holder, slug);
+    const stored = storedLevelOrNull(item);
     for (const s of sources) if (s.source === holder.name) s.self = true;
+    // An old-format copy with a BLANK level states no amount: base stays blank so
+    // each reader keeps its old default (SL 1, reaction SL 0, menu 0).
+    if (!plusN && stored === null) return { base: null, bonus, sources, gear: true };
+    // A copy whose gear is not worn reads its own stored level as if worn (a
+    // preview, a Versatile use, its own unequip trigger): never lower than before.
+    if (!plusN && !holderIsWorn(holder) && stored > 0) {
+      bonus += stored;
+      sources.push({ source: holder.name, amount: stored, viaStoredCopy: true, unworn: true, self: true });
+    }
     return { base: 0, bonus, sources, gear: true };
   }
 
