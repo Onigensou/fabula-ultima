@@ -1751,22 +1751,6 @@ function getBaseValueForChange(actor, change) {
         table.get(slug).push({ source: skillBonusSourceLabel(effect), amount });
       }
     }
-    // Old-format items (no "+N" yet): a WORN item's stored copy level IS that
-    // item's "+N" (see "ONE skill-level rule" below). Only worn gear adds: a
-    // Versatile copy is usable unworn but adds nothing from the bag. Skipped when
-    // the item states a "+N" for the skill (never counts twice), and when the
-    // stored level is blank (no amount stated; see skillLevelParts).
-    for (const it of actor?.items ?? []) {
-      if (!isSkillDoc(it)) continue;
-      const holder = gearHolderOf(actor, it);
-      if (!holder || !holderIsWorn(holder)) continue;
-      const slug = skillLevelSlug(it.name);
-      if (!slug || holderStatesPlusN(holder, slug)) continue;
-      const amount = storedLevelOrNull(it);
-      if (!amount || amount < 0) continue;
-      if (!table.has(slug)) table.set(slug, []);
-      table.get(slug).push({ source: holder.name, amount, viaStoredCopy: true });
-    }
     return table;
   }
 
@@ -1798,17 +1782,17 @@ function getBaseValueForChange(actor, change) {
   // skill is active (skill menu, reaction deck): the learned one, else the
   // first worn gear copy.
   //
-  // An item states its amount ONE way: a "+N" change on skill_level_bonus_<slug>.
-  // Its stored copy of the skill (a `_skill` whose system.container is the
-  // gear) is only the clickable vehicle for a character at 0. OLD-FORMAT items
-  // (no "+N" yet: The Selfless, Sonic Katar …) still carry their amount as the
-  // stored copy's level; until the item migration they count that level as their
-  // "+N" (`viaStoredCopy`). An item that has a "+N" for the skill never ALSO
-  // counts its stored copy (Matador Cape "Provoke SL+1" had both: SL 2).
+  // An item states its amount ONE way: a "+N" change on skill_level_bonus_<slug>
+  // (a hidden "<Skill> SL+N" effect, `${isEquipped ? N : 0}$`). Its stored copy
+  // of the skill (a `_skill` whose system.container is the gear, level "0") is
+  // only the clickable vehicle: usable, a menu entry, a reaction card. The copy's
+  // own level is never an amount (12-06 Part 3; every item was migrated in Part 2,
+  // tools/safe-edit/bin/_gear-sl-migrate-1206.js), so a copy whose gear has no
+  // "+N" adds nothing: tools/safe-edit/bin/check-gear-skill-grants.js flags it.
   //
   // Every reader goes through skillLevelParts: SL / SL_<NAME> / SUMMONER_SKILL_LEVEL
   // (shared/skill-level.js), the reaction SL, the passive `${level}$` below, the
-  // party menu. Part 3 of the plan drops the old-format branch.
+  // party menu.
   const GEAR_ITEM_TYPES = new Set(["accessory", "armor", "weapon", "shield"]);
 
   function isSkillDoc(item) {
@@ -1851,16 +1835,6 @@ function getBaseValueForChange(actor, change) {
     return n;
   }
 
-  function holderStatesPlusN(holder, slug) {
-    const want = SLB_PREFIX + slug;
-    for (const effect of holder?.effects ?? []) {
-      for (const change of effect?.changes ?? []) {
-        if (String(change?.key ?? "") === want) return true;
-      }
-    }
-    return false;
-  }
-
   /** A stored level as a number, or null when blank / missing (callers keep their own default). */
   function storedLevelOrNull(item) {
     const raw = item?.system?.props?.level;
@@ -1885,8 +1859,8 @@ function getBaseValueForChange(actor, change) {
   /**
    * The level of `item` on `actor`, in parts:
    *   base    — the learned level (null = blank stored level; the caller keeps its default)
-   *   bonus   — every live grant: "+N" changes, old-format stored copies, _all
-   *   sources — [{ source, amount, viaStoredCopy?, self? }] behind `bonus`
+   *   bonus   — every live grant: "+N" changes, _all
+   *   sources — [{ source, amount, self?, unworn? }] behind `bonus`
    *   gear    — true when `item` is a gear's stored copy (its base is the learned level or 0)
    * `self` marks the grant of the item's OWN gear on a gear copy nobody learned, so
    * a display can show "Sonic Blow 1" rather than "0 + Sonic Katar 1".
@@ -1901,21 +1875,11 @@ function getBaseValueForChange(actor, change) {
     if (learned) return { base: storedLevelOrNull(learned), bonus, sources, gear: true };
     // Nobody learned it: the gear is the whole level.
     const slug = skillLevelSlug(item.name);
-    const plusN = !!slug && holderStatesPlusN(holder, slug);
-    const stored = storedLevelOrNull(item);
     for (const s of sources) if (s.source === holder.name) s.self = true;
-    // An old-format copy with a BLANK level states no amount: base stays blank so
-    // each reader keeps its old default (SL 1, reaction SL 0, menu 0).
-    if (!plusN && stored === null) return { base: null, bonus, sources, gear: true };
-    // A copy whose gear is not worn reads its own stored level as if worn (a
-    // preview, a Versatile use, its own unequip trigger): never lower than before.
-    if (!plusN && !holderIsWorn(holder) && stored > 0) {
-      bonus += stored;
-      sources.push({ source: holder.name, amount: stored, viaStoredCopy: true, unworn: true, self: true });
-    }
-    // Same for a new-format item: an unworn item's own copy reads the item's "+N"
-    // as if worn (its effect is off while unworn, so the table above has none of it).
-    if (plusN && !holderIsWorn(holder)) {
+    // An unworn item's own copy reads the item's "+N" as if worn (a preview, a
+    // Versatile use, its own unequip trigger): its effect is off while unworn, so
+    // the table above has none of it.
+    if (slug && !holderIsWorn(holder)) {
       const amount = plusNIfWorn(actor, holder, slug);
       if (amount) {
         bonus += amount;

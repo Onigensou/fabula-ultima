@@ -2,8 +2,8 @@
 //
 // The rule lives in the AE gate (syntax-extender/syntaxExtender-conditionalChangeGate.js,
 // "ONE skill-level rule" / skillLevelParts): SL = the character's learned level + what
-// every worn item adds; an item's amount is its "+N" (skill_level_bonus_<slug>), or, for
-// an old-format item, its stored skill copy's level. The gate is a classic script that also
+// every worn item adds; an item's amount is its "+N" (skill_level_bonus_<slug>); a gear's
+// stored skill copy is a level-0 vehicle (12-06 Part 3). The gate is a classic script that also
 // computes passive effects and feeds the party menu, so every reader agrees by asking it.
 //
 // Outside Foundry (unit tests) the gate is absent and this falls back to the pre-12-06
