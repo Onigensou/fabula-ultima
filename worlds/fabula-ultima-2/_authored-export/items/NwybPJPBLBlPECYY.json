@@ -110,7 +110,7 @@
       "isOffensiveSpell": true,
       "isReaction": false,
       "isZeroPower": false,
-      "level": "1",
+      "level": "0",
       "max_level": "1",
       "name": "Ignis Finis",
       "on_activate_effect_ref": "ifinis_opportunity",

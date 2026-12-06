@@ -40,6 +40,7 @@
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Valkyrie%20Connect/Hati_the_Doll_(Sp.)_icon.webp",
       "isCheck": false,
       "isReaction": true,
+      "level": "0",
       "name": "Straw Doll (Passive)",
       "on_activate_effect_ref": "",
       "reaction_config_table": {

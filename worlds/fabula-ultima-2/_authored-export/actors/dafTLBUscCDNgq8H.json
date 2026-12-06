@@ -1976,7 +1976,7 @@
           "isHeroic": false,
           "isOffensiveSpell": false,
           "isReaction": false,
-          "level": "1",
+          "level": "0",
           "max_level": "1",
           "name": "Aegis Field",
           "on_activate_effect_ref": "aegis_use",
@@ -2733,6 +2733,53 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "WaPumjSn2qTlSdkv",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796533038835,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.skill_level_bonus_glowstick_passive",
+              "mode": 2,
+              "priority": null,
+              "value": "${isEquipped ? 1 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "gearSkillGrant": true,
+              "hidden": true
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/wand.png",
+          "name": "Glowstick (Passive) SL+1",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "3.2.4"
@@ -3097,6 +3144,51 @@
           "type": "base"
         },
         {
+          "_id": "tzuGL0LwMiDjBXxv",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796533038835,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.skill_level_bonus_icarus_wing_gear_skill",
+              "mode": 2,
+              "priority": null,
+              "value": "${isEquipped ? 1 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "gearSkillGrant": true,
+              "hidden": true
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/wing.png",
+          "name": "Icarus Wing (gear skill) SL+1",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
           "_id": "Z4n4fsHHfLGvldLf",
           "_stats": {
             "compendiumSource": null,
@@ -3415,7 +3507,7 @@
           "isOffensiveSpell": true,
           "isReaction": false,
           "isZeroPower": false,
-          "level": "1",
+          "level": "0",
           "max_level": "1",
           "name": "Glacies Finis",
           "on_activate_effect_ref": "gfinis_opportunity",
@@ -3565,6 +3657,51 @@
           },
           "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Granblue%20Fantasy/Status_DefenseUp.webp",
           "name": "Shield Refinement",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "vPzxEloWNDc6xi0v",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796533038834,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.skill_level_bonus_shield_of_rejuvenation_passive",
+              "mode": 2,
+              "priority": null,
+              "value": "${isEquipped ? 1 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "gearSkillGrant": true,
+              "hidden": true
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/2126.gif",
+          "name": "Shield of Rejuvenation (Passive) SL+1",
           "origin": null,
           "sort": 0,
           "statuses": [],
@@ -3844,6 +3981,51 @@
         "systemVersion": "4.8.5"
       },
       "effects": [
+        {
+          "_id": "5bEE317x27QDFAE9",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796533038833,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.skill_level_bonus_aegis_field",
+              "mode": 2,
+              "priority": null,
+              "value": "${isEquipped ? 1 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "gearSkillGrant": true,
+              "hidden": true
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Bradium%20Shield.gif",
+          "name": "Aegis Field SL+1",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
         {
           "_id": "eIv0oSFAXWS0Tixl",
           "_stats": {
@@ -4954,6 +5136,53 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "5pyIMokooTsrBLsx",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796533038834,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.skill_level_bonus_rock_your_world",
+              "mode": 2,
+              "priority": null,
+              "value": "${isEquipped ? 1 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "gearSkillGrant": true,
+              "hidden": true
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/11_BRD/nature%27s_minne.png",
+          "name": "Rock your World SL+1",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
@@ -6925,7 +7154,7 @@
           "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/2126.gif",
           "isCheck": false,
           "isReaction": true,
-          "level": "1",
+          "level": "0",
           "max_level": "1",
           "name": "Shield of Rejuvenation (Passive)",
           "on_activate_effect_ref": "",
@@ -7776,6 +8005,7 @@
           "img": "icons/equipment/neck/amulet-carved-stone-spiral-blue.webp",
           "isCheck": false,
           "isReaction": true,
+          "level": "0",
           "max_level": 1,
           "name": "Brief Respite (Passive)",
           "on_activate_effect_ref": "",
@@ -8507,6 +8737,51 @@
       },
       "effects": [
         {
+          "_id": "BMtKfwfZPIsAcUeW",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796533038834,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.skill_level_bonus_glimmerwing_robe_passive",
+              "mode": 2,
+              "priority": null,
+              "value": "${isEquipped ? 1 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "gearSkillGrant": true,
+              "hidden": true
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/FF%20Brave%20Exvius/Icon-Siren%2527s_Robe.webp",
+          "name": "Glimmerwing Robe (Passive) SL+1",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
           "_id": "CCtlJ4XcVAjtD2ln",
           "_stats": {
             "compendiumSource": null,
@@ -9053,6 +9328,51 @@
               "orbment"
             ]
           },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "ZBIWKZlJNq11sJFV",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796533038835,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.skill_level_bonus_sprout_ward",
+              "mode": 2,
+              "priority": null,
+              "value": "${isEquipped ? 1 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "gearSkillGrant": true,
+              "hidden": true
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Sword%20of%20Convollaria/Gleam_Short_Staff-icon.webp",
+          "name": "Sprout Ward SL+1",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
           "tint": "#ffffff",
           "transfer": true,
           "type": "base"
@@ -10442,6 +10762,7 @@
           "img": "icons/commodities/materials/feather-blue-grey.webp",
           "isCheck": false,
           "isReaction": true,
+          "level": "0",
           "max_level": 1,
           "name": "Glimmerwing Robe (Passive)",
           "on_activate_effect_ref": "",
@@ -10707,6 +11028,53 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "kxsgj2X2fHrPwRf0",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796533038834,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.skill_level_bonus_brief_respite_passive",
+              "mode": 2,
+              "priority": null,
+              "value": "${isEquipped ? 1 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "gearSkillGrant": true,
+              "hidden": true
+            }
+          },
+          "img": "icons/equipment/neck/amulet-carved-stone-spiral-blue.webp",
+          "name": "Brief Respite (Passive) SL+1",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.4.2"
@@ -12017,7 +12385,7 @@
           "isOffensiveSpell": false,
           "isReaction": false,
           "isZeroPower": false,
-          "level": "1",
+          "level": "0",
           "max_level": "1",
           "name": "Rock your World",
           "on_activate_effect_ref": "ryw_menu",
@@ -14126,6 +14494,51 @@
           "tint": "#ffffff",
           "transfer": true,
           "type": "base"
+        },
+        {
+          "_id": "WvGqNQMexoRcpKik",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796533038833,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.skill_level_bonus_protect",
+              "mode": 2,
+              "priority": null,
+              "value": "${isEquipped ? 1 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "gearSkillGrant": true,
+              "hidden": true
+            }
+          },
+          "img": "icons/equipment/chest/robe-layered-blue.webp",
+          "name": "Protect SL+1",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
         }
       ],
       "flags": {
@@ -15527,6 +15940,53 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "rvPoALJStg6YoAZ6",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1796533038833,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.skill_level_bonus_glacies_finis",
+              "mode": 2,
+              "priority": null,
+              "value": "${isEquipped ? 1 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "gearSkillGrant": true,
+              "hidden": true
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/13_BLM/blizzard_II.png",
+          "name": "Glacies Finis SL+1",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.4.2"
@@ -15977,6 +16437,7 @@
           },
           "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/wing.png",
           "isReaction": true,
+          "level": "0",
           "name": "Icarus Wing (gear skill)",
           "reaction_config_table": {
             "0": {
@@ -16543,7 +17004,7 @@
           "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/wand.png",
           "isCheck": false,
           "isReaction": true,
-          "level": "1",
+          "level": "0",
           "max_level": "1",
           "name": "Glowstick (Passive)",
           "on_activate_effect_ref": "",
@@ -17426,7 +17887,7 @@
           "isHeroic": false,
           "isOffensiveSpell": false,
           "isReaction": true,
-          "level": "1",
+          "level": "0",
           "max_level": "1",
           "name": "Sprout Ward",
           "on_activate_effect_ref": "sw_apply",
@@ -18360,7 +18821,7 @@
           "isOffensiveSpell": false,
           "isReaction": true,
           "isZeroPower": false,
-          "level": 1,
+          "level": "0",
           "max_level": "1",
           "name": "Protect",
           "optional_params": {},

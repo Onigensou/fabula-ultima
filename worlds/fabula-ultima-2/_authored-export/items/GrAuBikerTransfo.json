@@ -93,6 +93,7 @@
       },
       "id": "GrAuBikerTransfo",
       "img": "icons/equipment/waist/belt-armored-buckle-steel.webp",
+      "level": "0",
       "max_level": 1,
       "name": "Transform",
       "on_activate_effect_ref": "bk_menu",

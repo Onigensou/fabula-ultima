@@ -81,6 +81,51 @@
       "type": "base"
     },
     {
+      "_id": "qYnUy9E2FqtZM0rW",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1796533038684,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.skill_level_bonus_rakshasa_armor_passive",
+          "mode": 2,
+          "priority": null,
+          "value": "${isEquipped ? 1 : 0}$"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "gearSkillGrant": true,
+          "hidden": true
+        }
+      },
+      "img": "icons/commodities/materials/feather-blue-grey.webp",
+      "name": "Rakshasa Armor (Passive) SL+1",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    },
+    {
       "_id": "UvzWozh7zg3s2wcl",
       "_stats": {
         "compendiumSource": null,

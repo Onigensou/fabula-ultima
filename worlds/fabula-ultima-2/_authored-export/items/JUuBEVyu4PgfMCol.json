@@ -129,6 +129,7 @@
         }
       },
       "isReaction": true,
+      "level": "0",
       "max_level": "1",
       "name": "Silver Bolt (Passive)",
       "reaction_config_table": {

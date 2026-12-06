@@ -116,6 +116,7 @@
         }
       },
       "isReaction": true,
+      "level": "0",
       "max_level": "1",
       "name": "Lightning Rod (Passive)",
       "reaction_config_table": {

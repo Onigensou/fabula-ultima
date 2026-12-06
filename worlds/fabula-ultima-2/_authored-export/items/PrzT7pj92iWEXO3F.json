@@ -33,6 +33,7 @@
           "effect_label": "lockpick_buff_etf0rw"
         }
       },
+      "level": "0",
       "max_level": "1",
       "name": "Thief Dagger (Passive)",
       "rolled_atr1": "DEX",

@@ -41,6 +41,7 @@
         }
       },
       "isReaction": true,
+      "level": "0",
       "max_level": "1",
       "name": "Persuader (Passive)",
       "reaction_config_table": {

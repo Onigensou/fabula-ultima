@@ -37,6 +37,7 @@
       },
       "isCheck": false,
       "isReaction": false,
+      "level": "0",
       "max_level": "1",
       "name": "Sneaker (Passive)",
       "on_activate_effect_ref": "",

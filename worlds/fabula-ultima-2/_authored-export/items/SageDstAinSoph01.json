@@ -130,7 +130,7 @@
       "isHeroic": false,
       "isOffensiveSpell": true,
       "isReaction": false,
-      "level": "1",
+      "level": "0",
       "max_level": "1",
       "name": "Ain Soph Aur",
       "on_activate_effect_ref": "asa_root",

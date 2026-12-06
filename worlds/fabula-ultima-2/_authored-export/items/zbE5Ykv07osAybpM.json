@@ -33,6 +33,7 @@
           "effect_label": "tclothes_steal"
         }
       },
+      "level": "0",
       "max_level": "1",
       "name": "Thief Clothes (Passive)",
       "reaction_config_table": {},

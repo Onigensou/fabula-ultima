@@ -89,7 +89,7 @@
       "isOffensiveSpell": true,
       "isReaction": true,
       "isZeroPower": false,
-      "level": "1",
+      "level": "0",
       "max_level": "1",
       "name": "Wit's End",
       "on_activate_effect_ref": "",

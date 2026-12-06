@@ -40,6 +40,7 @@
       "img": "icons/weapons/misc/whip-red-yellow.webp",
       "isCheck": false,
       "isReaction": true,
+      "level": "0",
       "name": "Explosion Whip (Passive)",
       "on_activate_effect_ref": "",
       "reaction_config_table": {

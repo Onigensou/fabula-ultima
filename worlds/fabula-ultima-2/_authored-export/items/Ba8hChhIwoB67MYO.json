@@ -66,6 +66,7 @@
         }
       },
       "isReaction": true,
+      "level": "0",
       "max_level": "1",
       "name": "Excaliblur (Passive)",
       "reaction_config_table": {

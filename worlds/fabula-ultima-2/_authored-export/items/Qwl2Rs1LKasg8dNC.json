@@ -33,6 +33,7 @@
           "effect_label": "thiefboot_stealth_buff"
         }
       },
+      "level": "0",
       "max_level": "1",
       "name": "Thief Boot (Passive)",
       "rolled_atr1": "DEX",

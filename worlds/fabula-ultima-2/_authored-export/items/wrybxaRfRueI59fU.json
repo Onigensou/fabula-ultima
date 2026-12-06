@@ -699,6 +699,7 @@
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/2386.gif",
       "isCheck": false,
       "isReaction": true,
+      "level": "0",
       "name": "Chameleon Armor (Passive)",
       "on_activate_effect_ref": "",
       "reaction_config_table": {

@@ -33,6 +33,7 @@
           "effect_label": "hfeet_dance"
         }
       },
+      "level": "0",
       "max_level": "1",
       "name": "Happy Feet (Passive)",
       "reaction_config_table": {},

@@ -38,6 +38,7 @@
       "img": "https://www.dotafire.com/images/skill/troll-warlord-whirling-axes-ranged.png",
       "isCheck": false,
       "isReaction": true,
+      "level": "0",
       "name": "Whirling Axe (Passive)",
       "on_activate_effect_ref": "",
       "reaction_config_table": {

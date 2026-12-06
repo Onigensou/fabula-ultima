@@ -141,6 +141,7 @@
       "img": "icons/weapons/polearms/spear-hooked-blue.webp",
       "isCheck": false,
       "isReaction": true,
+      "level": "0",
       "name": "The Cross (Passive)",
       "on_activate_effect_ref": "",
       "reaction_config_table": {

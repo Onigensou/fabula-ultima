@@ -107,6 +107,7 @@
         }
       },
       "isReaction": true,
+      "level": "0",
       "max_level": "1",
       "name": "Stitched-Up Jacket (Passive)",
       "reaction_config_table": {

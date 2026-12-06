@@ -2606,19 +2606,19 @@
         "id": "LJn3h9S03gES5tG6",
         "name": "Adept Fire Wand",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "a7ZGvZGyPR5NZXOK",
         "name": "Adept Ice Wand",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "B6Sj8UiSrWnVfcxz",
         "name": "Adept Lightning Wand",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "scQBoLY1lMtMqDdg",
@@ -2696,7 +2696,7 @@
         "id": "W8cC2u8sBR5DSRWg",
         "name": "Adversity",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "l4iakcTTuEciUMsp",
@@ -2714,7 +2714,7 @@
         "id": "GinhTHdt1zZD3xAJ",
         "name": "Ægishjálmr",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "8ZE9ndpM1urgADRm",
@@ -2774,7 +2774,7 @@
         "id": "nxAL0WdeqCy6tVwq",
         "name": "Alchemist Codex",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "mjcOkC66OwKtDYwy",
@@ -2786,7 +2786,7 @@
         "id": "GtDJyikCuScbp7CI",
         "name": "Alchemist Vial",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "UuZtk5eZYZ19VJK2",
@@ -2816,7 +2816,7 @@
         "id": "0b9L1O59jxijKJ1I",
         "name": "Alpha Regalia",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "GrAuAlphaRegPsv0",
@@ -2978,7 +2978,7 @@
         "id": "dhGCKitpetFxtw3o",
         "name": "Apple o' Archer",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "ykKEyw9o3OVdHwHY",
@@ -3014,13 +3014,13 @@
         "id": "kBVCZiHd3Y8Fd7VH",
         "name": "Arc Wand",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "36xO7InIbrbVP2Kx",
         "name": "Arcana Avant",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "LUvox7eCZ95MS0yT",
@@ -3068,19 +3068,19 @@
         "id": "GlhhS493B7q3hJ8l",
         "name": "Arch Fire Wand",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "8mXI5OJRvKbBpmsm",
         "name": "Arch Ice Wand",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "zxc3ur6SeRawxngr",
         "name": "Arch Lightning Wand",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "SushiArcBonito00",
@@ -3170,7 +3170,7 @@
         "id": "m8kOI8j6mhWVSQtR",
         "name": "Assassin's Blade",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "GmbT4IyKBC7fb9Uu",
@@ -3182,7 +3182,7 @@
         "id": "TrElAsuraBlade01",
         "name": "Asura Blade",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 2
       },
       {
         "id": "TrElAsuraBldPsv1",
@@ -3248,7 +3248,7 @@
         "id": "7ywxRYdvYmDk94bL",
         "name": "Auto Aimer",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "mLAOS5OJ5BUwVWrb",
@@ -3278,7 +3278,7 @@
         "id": "vH6Q88n3beOHjxKq",
         "name": "Avalon",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "GrAuAvalonPsv000",
@@ -3338,7 +3338,7 @@
         "id": "Ef9i1q5WWmWw0ZcI",
         "name": "Ball Gag",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "GrAuBallGagPsv00",
@@ -3356,13 +3356,13 @@
         "id": "jGvUQbTDGWuOYOrf",
         "name": "Balmung",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "aTdfmfmApSbbJ2c4",
         "name": "Bamboo Copter",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "Yw9PHbIjnnrrWkkb",
@@ -3386,7 +3386,7 @@
         "id": "6vnqLdS9ER3gWiSc",
         "name": "Bandit Gloves",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "xWSJekUpNxlS8Fld",
@@ -3404,7 +3404,7 @@
         "id": "clx7re0RW1nsaQN0",
         "name": "Bandit King",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "Uegl7JU70tCX7mBs",
@@ -3536,7 +3536,7 @@
         "id": "Y2FqqcwEbuEkprP5",
         "name": "Battle Wrench",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "ISqkaovKt2NQMmDO",
@@ -3548,7 +3548,7 @@
         "id": "E3pWg5IWc9mGcGOx",
         "name": "BDSM Garment",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "NYsZRGgjHTD4KsWJ",
@@ -3584,7 +3584,7 @@
         "id": "9G7GfCYAFNV1ojkx",
         "name": "Beast Tamer",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "VMMFIPkPQe0y8VUt",
@@ -3608,7 +3608,7 @@
         "id": "Bu3U5MhkxzFhZjRa",
         "name": "Beowulf",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "BeowulfPassive01",
@@ -3638,7 +3638,7 @@
         "id": "BrskArmor0000001",
         "name": "Berserker Armor",
         "type": "equippableItem",
-        "effects": 3
+        "effects": 4
       },
       {
         "id": "BrskArmorPsv0001",
@@ -3650,7 +3650,7 @@
         "id": "BrskAxe000000001",
         "name": "Berserker Axe",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "BrskAxePsv000001",
@@ -3704,7 +3704,7 @@
         "id": "HlSNO4jVVSMkSCT7",
         "name": "Biker Suit",
         "type": "equippableItem",
-        "effects": 3
+        "effects": 5
       },
       {
         "id": "GrAuBikerPsv0000",
@@ -3866,7 +3866,7 @@
         "id": "6FDc9xRcZzb5kyfK",
         "name": "Blazing Sword",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "Hf5NTFdxliioeIOx",
@@ -3884,7 +3884,7 @@
         "id": "Rrjrpt19t7sM6Mbu",
         "name": "Blindfold",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "bjhFQPrkM1MR1Yoa",
@@ -3926,7 +3926,7 @@
         "id": "XxEaCUNVxCoinBLw",
         "name": "Blood Helm",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "QPxTsK7pPYZBo2ZU",
@@ -3938,7 +3938,7 @@
         "id": "dMc6zPtiuBgAjvTA",
         "name": "Blood Mail",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "I0yxBBNQa7CvVvq5",
@@ -3956,7 +3956,7 @@
         "id": "cxdX5YSm5TvPFlkP",
         "name": "Blood Shield",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "cyFoJiEh7gJIUzkk",
@@ -3968,7 +3968,7 @@
         "id": "kALWkUzVhaUPCQuG",
         "name": "Blood Sword",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "YoN1fOuvVvSJLGCd",
@@ -3992,7 +3992,7 @@
         "id": "jsT5SaI4Rj9WFW2a",
         "name": "Bloodthirster",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "oFcM8ZUpllAK30pF",
@@ -4100,7 +4100,7 @@
         "id": "xswSyDHMuKJdHGZf",
         "name": "Boots of Swiftness",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "OyTw9FegtPhNorsO",
@@ -4154,7 +4154,7 @@
         "id": "6f3U2Cz826kB5ZIp",
         "name": "Brief Respite",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "GrAuBriefPsv0000",
@@ -4214,7 +4214,7 @@
         "id": "Y2ItFIBB8PtKttz8",
         "name": "Budding Maple Wand",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "0rfKFWTyPt7TfUvl",
@@ -4262,7 +4262,7 @@
         "id": "zFmDu6fZmQLx5oQC",
         "name": "Butler Uniform",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "VBNSL2OC0prKRSp2",
@@ -4466,7 +4466,7 @@
         "id": "vNmsoBmSPYlVAPWM",
         "name": "Chameleon Armor",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "wrybxaRfRueI59fU",
@@ -4478,7 +4478,7 @@
         "id": "QuzY0QG9S1RfjuUF",
         "name": "Champion Gloves",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "W6EHEoy4AwUu4FIu",
@@ -4568,7 +4568,7 @@
         "id": "DwQBvo01cFf1IcN3",
         "name": "Chronos Sphere",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 2
       },
       {
         "id": "rYRlYXfeH2Fxc6L5",
@@ -4640,7 +4640,7 @@
         "id": "DeIMdUFdNlbApDVT",
         "name": "Clockwork Heart",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "zfi7tJxmcaQGRHRi",
@@ -4658,7 +4658,7 @@
         "id": "w7aYOFr8mnN0SLhD",
         "name": "Cold Finger",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "xLdAspRazwaLWNew",
@@ -4700,7 +4700,7 @@
         "id": "TonJhOEDvCr8RrdU",
         "name": "Commander Banner",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "7WR5iBvxjbXtA14B",
@@ -4766,7 +4766,7 @@
         "id": "Hurc7SbzCtjIAaC3",
         "name": "Copycat",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "GrAuCopycatPsv00",
@@ -4886,7 +4886,7 @@
         "id": "Xb0RBOMwfTAQSDw7",
         "name": "Crimson Gloves",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "xpI8x62bhRT2pdw2",
@@ -4988,7 +4988,7 @@
         "id": "3QBrbZe41Yx2UAWD",
         "name": "Curse Collector",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "HkC4CurseCollPsv",
@@ -5006,7 +5006,7 @@
         "id": "DY5RBlybpPqfV4dw",
         "name": "Curse Mallet",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "A7DaASySso4pdaar",
@@ -5024,7 +5024,7 @@
         "id": "T5sBr6Ge33ZRihfW",
         "name": "Cursed Ivory Statue",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "HkC4IvoryStatPsv",
@@ -5036,7 +5036,7 @@
         "id": "Y9y95j2PQAwF2K3H",
         "name": "Cursed Sword",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "xOuzir5B9xUCx9P6",
@@ -5108,7 +5108,7 @@
         "id": "JAOtuEZGBjGgDVJo",
         "name": "Dark Ring",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "6Rh9zw11K9P9SOgB",
@@ -5162,7 +5162,7 @@
         "id": "FwWbV9Ig4LEvmA1o",
         "name": "Death Scythe",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "HkC4DScythePsv01",
@@ -5216,7 +5216,7 @@
         "id": "4OH9H2YYxr9KhhBx",
         "name": "Defense Matrix",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "GrAuDefMatrixPsv",
@@ -5240,7 +5240,7 @@
         "id": "WT3oJrnIrKPU6PkO",
         "name": "Demongrin",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "D14OMH5uNi2SUFz1",
@@ -5252,7 +5252,7 @@
         "id": "9Z9bVEVwAW9hiuFe",
         "name": "Demonshield",
         "type": "equippableItem",
-        "effects": 3
+        "effects": 4
       },
       {
         "id": "49dhNVvJRJpD2v4W",
@@ -5372,7 +5372,7 @@
         "id": "V3R1cSiLgIfXVgRj",
         "name": "Dominatrix Leotard",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "GrAuDominaPsv000",
@@ -5384,7 +5384,7 @@
         "id": "2sLJqsT2XTEZtewC",
         "name": "Dominatrix Whip",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "ulv9vOb2Zp0NzHyc",
@@ -5402,7 +5402,7 @@
         "id": "eCzSEIagUBh1JoRJ",
         "name": "Dorsal Fin",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "vNnH5DgzafIsUy7i",
@@ -5438,7 +5438,7 @@
         "id": "37zrTkcEtdrwiIIF",
         "name": "Draconic Claw",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "CSayaO2mcgjutXio",
@@ -5474,7 +5474,7 @@
         "id": "Y7JL7P9hbWipwb90",
         "name": "Dragonic Scalemail",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "GuSIfaG2yJNH3tmG",
@@ -5486,7 +5486,7 @@
         "id": "YpRxmj2S5mNfkal2",
         "name": "Dragonskull Helm",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "4c78hX0NKrnn02IS",
@@ -5504,7 +5504,7 @@
         "id": "D32pUz6M6e1smWrB",
         "name": "Dragontrap Bow",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "WNWoQrisHlUuxSny",
@@ -5546,7 +5546,7 @@
         "id": "NoxStDullahArm01",
         "name": "Dullahan Armor",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "NoxStDullahPsv01",
@@ -5678,7 +5678,7 @@
         "id": "vpaxa0QdgJ0XHfmW",
         "name": "Elemental Bane",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "rOyCauBGsn7yCj9n",
@@ -5894,7 +5894,7 @@
         "id": "3UYXnhsSCTo0lV68",
         "name": "Encyclopedia",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 2
       },
       {
         "id": "QjuNoo0rGl9iUWiO",
@@ -5930,7 +5930,7 @@
         "id": "GN7J22oyhK3BevNR",
         "name": "Enforcer Hat",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "ucZxmM1CLfMQasXI",
@@ -5942,7 +5942,7 @@
         "id": "2MAkZpclKVJH9Hvx",
         "name": "Enforcer Uniform",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "GrAuEnforcerPsv0",
@@ -6002,7 +6002,7 @@
         "id": "IPezvtbd25xqxmR8",
         "name": "Excaliblur",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "Ba8hChhIwoB67MYO",
@@ -6014,7 +6014,7 @@
         "id": "iMFVHkxiflRK9L4K",
         "name": "Excalibur",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "Y8J71qhXnk5hJbKb",
@@ -6068,7 +6068,7 @@
         "id": "UQmfh1jf8CSx6uHU",
         "name": "Explosion Whip",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "IGxIeTephfjr422G",
@@ -6134,13 +6134,13 @@
         "id": "wkNlrgImrWe33oy9",
         "name": "Fairy Cloak",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "NNTvabK5vy807Mvt",
         "name": "Fairy Ring",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "G8fBxPWSabEzD5V6",
@@ -6176,7 +6176,7 @@
         "id": "L15zxS1OesPs4l2h",
         "name": "False Idol",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "GrAuFalseIdolPsv",
@@ -6272,7 +6272,7 @@
         "id": "eTC044V2Msm9OhcA",
         "name": "Fire Wand",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "nP3vrf5FrG7YwG1t",
@@ -6428,7 +6428,7 @@
         "id": "53YPmJxiXvLx7Ysa",
         "name": "Forest Hatchet",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "ppwCoA4hBGjTP15q",
@@ -6464,7 +6464,7 @@
         "id": "4LUmNF9a2STRFmTD",
         "name": "Frantic Nail",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "HkC4FranticPsv01",
@@ -6542,7 +6542,7 @@
         "id": "tqx7YuLnGXgF2hWi",
         "name": "Frying Pan",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "sx1tBof2vJLVS3eV",
@@ -6656,7 +6656,7 @@
         "id": "i4oM2NTWVz9lRIZz",
         "name": "Gae Bolg",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "qesmCvPumDLyWAuy",
@@ -6686,7 +6686,7 @@
         "id": "fXTiW1mHRFBGSGR8",
         "name": "Gambler's Dice",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "GrAuGamblerPsv00",
@@ -6812,13 +6812,13 @@
         "id": "PavIYTUnaqWtpy2D",
         "name": "Geo Suits",
         "type": "equippableItem",
-        "effects": 3
+        "effects": 4
       },
       {
         "id": "SageDstGevurah01",
         "name": "Gevurah Robe",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "SageDstRobePsv01",
@@ -6872,7 +6872,7 @@
         "id": "FRwmrAhwe8xSLEXZ",
         "name": "Glacial Staff",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "5FJroVCi4rjKmXQO",
@@ -6914,7 +6914,7 @@
         "id": "FeyWndEarring001",
         "name": "Glimmerwing Earring",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "FeyWndEarPsv0001",
@@ -6926,7 +6926,7 @@
         "id": "FeyWndRobe000001",
         "name": "Glimmerwing Robe",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "FeyWndRobePsv001",
@@ -6938,7 +6938,7 @@
         "id": "FeyWndStaff00001",
         "name": "Glimmerwing Staff",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "FHSVeepym01zqx6T",
@@ -6950,7 +6950,7 @@
         "id": "ul6xqem2wH1VnYQK",
         "name": "Glowstick",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "Ymvl5y6DJMEUTzv1",
@@ -7004,7 +7004,7 @@
         "id": "His63KQSRmc72YE8",
         "name": "Golden Mace",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "Y3nGFoZt0oei2nWL",
@@ -7022,7 +7022,7 @@
         "id": "t2hmo5SnPi9LCcdZ",
         "name": "Golem Fist",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "hArlldtJn8DH9wKi",
@@ -7154,7 +7154,7 @@
         "id": "XS2XcpLQhbq9p04p",
         "name": "Gothic Lolita Dress",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "HkC4GothicPsv001",
@@ -7256,7 +7256,7 @@
         "id": "BIbreDnYgqPYJy6s",
         "name": "Gravedigger Shovel",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "2PBZPjsE6sXmG0DE",
@@ -7274,7 +7274,7 @@
         "id": "wzwQj3HC41TFByOw",
         "name": "Gravity Mace",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "o4g4GTVkuj3yJGME",
@@ -7394,7 +7394,7 @@
         "id": "mODVDmjIfozcfERi",
         "name": "Gunblade",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 2
       },
       {
         "id": "SnGbGunbladePsv1",
@@ -7466,7 +7466,7 @@
         "id": "4sRQe37ayG9OebW3",
         "name": "Hannya Mask",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "RwBCUv6voor57gDu",
@@ -7478,7 +7478,7 @@
         "id": "cG0hXOFNc0NftvbM",
         "name": "Happy Feet",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "crwsyuWDzJppRFoh",
@@ -7574,13 +7574,13 @@
         "id": "lqIjqJNa8wCrWW0p",
         "name": "Heart Rocker",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "GTydGAnT25DCc6Va",
         "name": "Heart Stone",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "Rtl3EmsDG8aGBXCt",
@@ -7640,7 +7640,7 @@
         "id": "96gMkuCexILXHXyI",
         "name": "Hekat Shield",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "GrAuHekatPsv0000",
@@ -7760,7 +7760,7 @@
         "id": "Puae42Fovo2JhEQc",
         "name": "Holy Bible",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "k2huLrX9cf2f5J7n",
@@ -7898,7 +7898,7 @@
         "id": "Yn6en8A515u0Gd4c",
         "name": "Hot Pants",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "KccxJo2tiTOgWdKg",
@@ -7910,7 +7910,7 @@
         "id": "G5KhFrfss8c8AHm7",
         "name": "Hrotti",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "xuU805QkJfaHapTT",
@@ -7922,7 +7922,7 @@
         "id": "duaQp4cjNOboR9Gk",
         "name": "Hunter Boots",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "b4WDIQiy7HB7caRW",
@@ -7934,7 +7934,7 @@
         "id": "09KjioTnamwnRFv4",
         "name": "Hunter's Mantle",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 4
       },
       {
         "id": "HkWdMantlePsv001",
@@ -7988,7 +7988,7 @@
         "id": "nt0aSfqujhxInx6y",
         "name": "Hypno Pendulum",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "iFtE5IEKqQjsWaQY",
@@ -8000,7 +8000,7 @@
         "id": "KtD7PgidI510dvHa",
         "name": "Icarus Wing",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "awSX2ZLNSFzmQtGo",
@@ -8042,7 +8042,7 @@
         "id": "XHmqjybgji5dQXLl",
         "name": "Ice Wand",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "VMu0aaKdIoi6qRi2",
@@ -8240,7 +8240,7 @@
         "id": "cSynFyjRWqRbgrZx",
         "name": "Invisibility Cloak",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "OpYfRpjj6aJRqhAr",
@@ -8438,13 +8438,13 @@
         "id": "Ll5YDptyYjmwjuhW",
         "name": "Jetpack",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "Y5nq86PNvHWLcyyQ",
         "name": "Jormungand",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "whsGum6GvIiHHpl6",
@@ -8516,7 +8516,7 @@
         "id": "SageDstKeterRod1",
         "name": "Keter Rod",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 2
       },
       {
         "id": "SageDstRodPsv001",
@@ -8546,13 +8546,13 @@
         "id": "Z4juGssM2ArmX7Vq",
         "name": "Kindred Feather",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "aTVhiVRcHZpMinbg",
         "name": "Kindred Spirit",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "HkWdKSpiritPsv01",
@@ -8612,7 +8612,7 @@
         "id": "6hVl6ETi6wDQlnWh",
         "name": "Kusarigama",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "HkC4KusariPsv001",
@@ -8660,7 +8660,7 @@
         "id": "BXCY3beJ2HouEdSX",
         "name": "Lens of Insight",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "fABWj5MvuADYTbpR",
@@ -8720,7 +8720,7 @@
         "id": "YJ5lY7F4Y6JIsEw4",
         "name": "Lightning Greaves",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "zad3Y9IBr1WC1SV3",
@@ -8738,7 +8738,7 @@
         "id": "nvsyVWdA6cevPiIL",
         "name": "Lightning Rod",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "uEAuWAA7dZeSnaFk",
@@ -8750,7 +8750,7 @@
         "id": "6y5mdxrHe6MpCMD8",
         "name": "Lightning Wand",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "TNFpY2ncBnYuN7ek",
@@ -8774,7 +8774,7 @@
         "id": "GNQXRnV6t7CR9hZ5",
         "name": "Lionheart",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 2
       },
       {
         "id": "LhRzLionheartPsv",
@@ -8816,7 +8816,7 @@
         "id": "08Aj60g6ffE0XmAW",
         "name": "Little Devil",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "GrAuLilDevilPsv0",
@@ -8828,7 +8828,7 @@
         "id": "OSaOzEBWrArAvd3a",
         "name": "Lobster Claw",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "vGhOBmRM6TlwtImZ",
@@ -8852,7 +8852,7 @@
         "id": "bOyrz1SaqA1TQRzo",
         "name": "Longinus",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "L9sBnpQmCpKpyXKQ",
@@ -8876,7 +8876,7 @@
         "id": "7rqRLdk9jF3m9xe2",
         "name": "Looting Bow",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "xvDqknzAmILCfCvc",
@@ -8924,7 +8924,7 @@
         "id": "r0dthPszZhHz2SVH",
         "name": "Luchador Gloves",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "HkLuGlovesPsv001",
@@ -8942,7 +8942,7 @@
         "id": "e4fETqmxyFgqnGDO",
         "name": "Luchador Pant",
         "type": "equippableItem",
-        "effects": 3
+        "effects": 4
       },
       {
         "id": "HkLuPantPsv00001",
@@ -8966,7 +8966,7 @@
         "id": "0AlyI2roR4BT5RAv",
         "name": "Lucky Mallet",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "NpyhqBvnjX0vvtM4",
@@ -8996,7 +8996,7 @@
         "id": "6pUwTZO1peHgSBya",
         "name": "Lunar Bow",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "I44gazsj0lrkq9ab",
@@ -9224,7 +9224,7 @@
         "id": "P8L1KkGNgdqvydZT",
         "name": "Magus Robe",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "PsPKj3jaXv6BOpFb",
@@ -9236,7 +9236,7 @@
         "id": "ZZG5sHvIc3GH26w7",
         "name": "Maid cap",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "uaGIN00QQ5WoJRmI",
@@ -9248,7 +9248,7 @@
         "id": "I8wXcpGE6TGCM87B",
         "name": "Maid Uniform",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "c4JpYv2ubs2WhclV",
@@ -9260,7 +9260,7 @@
         "id": "PCoOu6WTIe1wGgpG",
         "name": "Maids Pocketwatch",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "OOaC9Q9mR2qo2CjJ",
@@ -9296,7 +9296,7 @@
         "id": "5E2jOUDbpFlIkySU",
         "name": "Man Catcher",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "BxnHeKLeI6eKZXf5",
@@ -9602,7 +9602,7 @@
         "id": "seumBxHYbWkD4puo",
         "name": "Minotaurus Axe",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "A7pZnKkWvw9WRd0C",
@@ -9638,7 +9638,7 @@
         "id": "HkC4MirrorShld01",
         "name": "Mirror Shield",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "HkC4MirrorShPsv1",
@@ -9656,7 +9656,7 @@
         "id": "o6OrL1676fHvOffJ",
         "name": "Mistress Mask",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "Bl4Vg8uFW6x9aV8Y",
@@ -9716,7 +9716,7 @@
         "id": "Knt8Qr5y1rgq3TSa",
         "name": "Mjolnir",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "lGv8LhV2TMJ4zE63",
@@ -9974,7 +9974,7 @@
         "id": "nJXcfE31UpQ0rGJI",
         "name": "Moon Dancer Chakram",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "MoonDncChakPsv01",
@@ -10016,7 +10016,7 @@
         "id": "roafy3ui2JMXHqsa",
         "name": "Moonlight Dancer Robe",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "MoonDncRobePsv01",
@@ -10058,7 +10058,7 @@
         "id": "jqykkhAB5m9durso",
         "name": "Morrigan",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "AN5Vw7iyc7hSIXvH",
@@ -10076,7 +10076,7 @@
         "id": "xLxNHk49QhvNc3uM",
         "name": "Mountain Cleaver",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "6pjBWpijmao9yHng",
@@ -10094,7 +10094,7 @@
         "id": "TrElMukutaCrown1",
         "name": "Mukuta",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "TrElMukutaPsv001",
@@ -10130,7 +10130,7 @@
         "id": "HkC4Muramasa0001",
         "name": "Muramasa",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "HkC4MuramasaPsv1",
@@ -10142,7 +10142,7 @@
         "id": "KRD2oLQnj3dgVq0j",
         "name": "Muscly Arm",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "ryWjpp391Ib6Yhvq",
@@ -10220,7 +10220,7 @@
         "id": "wjUCpLZK3lxYd16i",
         "name": "Near-Death Sword",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "mUmVssoKyCteJGv1",
@@ -10304,7 +10304,7 @@
         "id": "2alvo0XOqhSGEkFm",
         "name": "Noble Dress",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "2AO7brQmvgfkHRl6",
@@ -10328,7 +10328,7 @@
         "id": "QOGYJMwOPTaWVUfG",
         "name": "Norimitsu",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "oTPXDmefeZbJ2Yhp",
@@ -10358,7 +10358,7 @@
         "id": "UgcS71lsTsfnUG1b",
         "name": "Oak Staff",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "OsPalVigilSkl001",
@@ -10490,7 +10490,7 @@
         "id": "8xmL5DAYFpSozzhz",
         "name": "Pantie",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "h0PragT8IWUf6AaH",
@@ -10580,7 +10580,7 @@
         "id": "CtVrZqnTjAHvmYLG",
         "name": "Persuader",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "qnc83vG0OH8xwEsu",
@@ -10676,7 +10676,7 @@
         "id": "ecMYjBVVRm8TieSi",
         "name": "Pinwheel Rod",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "WYi7CDOr9Z2y4ajc",
@@ -10730,7 +10730,7 @@
         "id": "razS1f4g7zqZPpB7",
         "name": "Plot Armor",
         "type": "equippableItem",
-        "effects": 3
+        "effects": 4
       },
       {
         "id": "FhKxFtFRa1b1YOdV",
@@ -10796,7 +10796,7 @@
         "id": "GyArIXzGOCwQzDYY",
         "name": "Poison Lash",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "S5fOPmIzrVxsAv3S",
@@ -10808,7 +10808,7 @@
         "id": "UUWalUbZ5HIZyRnQ",
         "name": "Poisoned Dagger",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "NAhxhYpxpcmWXMn0",
@@ -11066,7 +11066,7 @@
         "id": "3PPbTNuD6rPBkICm",
         "name": "Psychic Dagger",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "kHtY4xWAMWfcBwfg",
@@ -11132,7 +11132,7 @@
         "id": "pl3WqLGgAKPapUWh",
         "name": "Punishment",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "Q81j6M4k4ILDDCLd",
@@ -11174,7 +11174,7 @@
         "id": "NUmsmp8rNcSFbH6j",
         "name": "Quatermain",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "YJRaNLeVP0n0pgeD",
@@ -11246,7 +11246,7 @@
         "id": "TrElRakshArmor01",
         "name": "Rakshasa Armor",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "TrElRakshArmPsv1",
@@ -11294,7 +11294,7 @@
         "id": "AWttAMETOrXXUmeF",
         "name": "Razor Plume",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "r5YlGxjwTfvpt5yM",
@@ -11324,7 +11324,7 @@
         "id": "KvWeGBF2wU1tjm7D",
         "name": "Reaper Scythe",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "4Zej9Ip5Sjjp3zUu",
@@ -11360,7 +11360,7 @@
         "id": "3jT3wIWyzV7sgAb6",
         "name": "Red Bandana",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "XnhMQfWfxKi7wukc",
@@ -11492,7 +11492,7 @@
         "id": "Qvpvcl0RlEtn4sSd",
         "name": "Rest&Rage",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "YMGyD6WwrLiVOo1I",
@@ -11612,7 +11612,7 @@
         "id": "5WURnu429nWHULpD",
         "name": "Ring of Defiance",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "RnAowtZKK2SGLtOR",
@@ -11648,7 +11648,7 @@
         "id": "Ykbs1UX7TZAfYOwl",
         "name": "Ring of Tales",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "BQ2ldHY3byexu8Rq",
@@ -11768,7 +11768,7 @@
         "id": "xbPqXpTF8FDw0OqJ",
         "name": "Robe of Flesh",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "RB3CDF98qYlgsgzX",
@@ -11816,7 +11816,7 @@
         "id": "5CjAC78JMmlcO744",
         "name": "Rocket Punch",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "RocketPunchPsv01",
@@ -11888,7 +11888,7 @@
         "id": "pdsnWFo6XwEIL0TV",
         "name": "Rumbling Staves",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "lsK8I0TL1GjdWn7S",
@@ -11930,7 +11930,7 @@
         "id": "iTT3JNZKFeIE55ge",
         "name": "Rusty Pipe",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "5HOZlsSWESTULS8w",
@@ -11972,7 +11972,7 @@
         "id": "NHQNneNjKb1Je06v",
         "name": "Sage Ring",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "1XAVlkivXswdvW6j",
@@ -12062,7 +12062,7 @@
         "id": "zKJP8tR2S8Gg1rRZ",
         "name": "Save the Queen",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 2
       },
       {
         "id": "rrtMjWJ0MlrYHQhD",
@@ -12086,7 +12086,7 @@
         "id": "bUSzzJWSTpDdpf6S",
         "name": "Scouter",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "AQqb37jPpVi1h6j6",
@@ -12146,7 +12146,7 @@
         "id": "NAZlvtDB6iZX0mqr",
         "name": "Seigfried",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "jmbtQQsJBq9Tyway",
@@ -12158,7 +12158,7 @@
         "id": "iQ9BRZAuT9lfex5O",
         "name": "Seismic Pillar",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "I71DEY1AKTbrxrGY",
@@ -12170,7 +12170,7 @@
         "id": "zI5VtjavzBGg6AbY",
         "name": "Selachian Fang",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "AO4nLf5Qa9sgn9CA",
@@ -12188,7 +12188,7 @@
         "id": "kAPQGMazVwFUkbMO",
         "name": "Seraph Shield",
         "type": "equippableItem",
-        "effects": 3
+        "effects": 4
       },
       {
         "id": "1pdKebDOmwzdmHdq",
@@ -12260,7 +12260,7 @@
         "id": "atJFfZ7TPLnxFbfq",
         "name": "Shark Hoodie",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "psBiOzCliFnjxJlC",
@@ -12272,13 +12272,13 @@
         "id": "8kYk4DuNB20Eb8Yg",
         "name": "Shield of Egis",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "sHMfimeSyKQcj8bM",
         "name": "Shield of Rejuvenation",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "dLnk3JUUeBISkOmp",
@@ -12302,7 +12302,7 @@
         "id": "vNzVes988MJdlWGn",
         "name": "Shooting Star Crystal",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "wwrB7X0CJ2Bve2v9",
@@ -12314,7 +12314,7 @@
         "id": "3QlMaxE5sjpo5bfS",
         "name": "Shooting Star Fragment",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "SmFU8jzoDpU5mK5P",
@@ -12392,7 +12392,7 @@
         "id": "aPVUpJ1KwspTpUTV",
         "name": "Silver Bolt",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "JUuBEVyu4PgfMCol",
@@ -12404,7 +12404,7 @@
         "id": "2qY1KhC6cpihpdZY",
         "name": "Silver Knives",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "FieZC4khuZR685gt",
@@ -12458,7 +12458,7 @@
         "id": "hPNGofTLZQVvhtbf",
         "name": "Skull Orb",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "tGgGFGEavGVjJVAz",
@@ -12560,7 +12560,7 @@
         "id": "YNRwUI8yD6PLZo5U",
         "name": "Sneaker",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "nWasi2AW6FFlUKCN",
@@ -12584,7 +12584,7 @@
         "id": "jDsRKKpWmXs6aAJF",
         "name": "Sniper Scope",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "kepuJymPWTa06LHB",
@@ -12638,7 +12638,7 @@
         "id": "3ZV5drjroWrvXqkw",
         "name": "Sonic Katar",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 3
       },
       {
         "id": "rSdCKOYJzRyfFcVe",
@@ -12674,7 +12674,7 @@
         "id": "VSsGppucRLw8Ti6A",
         "name": "Soul Gorger",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "HANfcVGjWEeGQ9JG",
@@ -12698,7 +12698,7 @@
         "id": "VgaustkUmW90hgSl",
         "name": "Soul Ring",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "kts0d30fHnryE14F",
@@ -12788,7 +12788,7 @@
         "id": "SpFnHat000000001",
         "name": "Spell Fencer Hat",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "SpFnHatPsv000001",
@@ -12938,7 +12938,7 @@
         "id": "HkC4StaffStupid1",
         "name": "Staff of Stupidity",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 3
       },
       {
         "id": "HkC4StaffStupPsv",
@@ -12950,13 +12950,13 @@
         "id": "UjwPQbjFx3RuOM74",
         "name": "Staff of the Necromancer",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "HkC4StalwartShd1",
         "name": "Stalwart Shield",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "HkC4StalwartPsv1",
@@ -13034,7 +13034,7 @@
         "id": "5rmKFhigrbXO5Pcl",
         "name": "Steady Knuckle",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 2
       },
       {
         "id": "sbIiYgtes1zQWyEN",
@@ -13094,7 +13094,7 @@
         "id": "1RLyAV6Hx7n1PmBb",
         "name": "Stitched-Up Jacket",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "NsEPkgoPjLnmTyjl",
@@ -13130,7 +13130,7 @@
         "id": "1wK4VjvHOefDJ4Ig",
         "name": "Straw Doll",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "eVSxhFxfzxfxSii2",
@@ -13196,7 +13196,7 @@
         "id": "xvzmpqg8yVtkNoJg",
         "name": "Sunflower Staff",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 2
       },
       {
         "id": "sQHr84bvUjSIMLXO",
@@ -13322,19 +13322,19 @@
         "id": "UgwDZq3PayHxEzxQ",
         "name": "Sword of Exile",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "uNsw1vWtAssZo4Bz",
         "name": "Swordbreaker",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "ZdwdNhKXtC96Z2VB",
         "name": "Sylvan Reaper",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "8vO1aPET9hgTgQn4",
@@ -13628,7 +13628,7 @@
         "id": "rIxMsRTAdn8ZQVYH",
         "name": "The Cross",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 2
       },
       {
         "id": "pt3AvOnolAl9WrZA",
@@ -13646,13 +13646,13 @@
         "id": "SJSmfMW8C8gzwsuT",
         "name": "The Selfless",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "xktj2JJX7QZ5z6jA",
         "name": "The Tormentor",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "fMn2bdJP0BI5d7Cq",
@@ -13682,7 +13682,7 @@
         "id": "7Qc6YoHblezkuamj",
         "name": "Therion Ripper",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "TherionRipPsv001",
@@ -13700,7 +13700,7 @@
         "id": "Qzsa8k7cOe3Hnvt9",
         "name": "Thief Boot",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "Qwl2Rs1LKasg8dNC",
@@ -13718,7 +13718,7 @@
         "id": "XUMYmQYoS0onLkkF",
         "name": "Thief Clothes",
         "type": "equippableItem",
-        "effects": 3
+        "effects": 4
       },
       {
         "id": "zbE5Ykv07osAybpM",
@@ -13730,7 +13730,7 @@
         "id": "etf0rw7s8rlcuXdd",
         "name": "Thief Dagger",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "PrzT7pj92iWEXO3F",
@@ -13766,7 +13766,7 @@
         "id": "gmqiLVM5ymdrjxLd",
         "name": "Thunder Bow",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "2qhIJG9OTmyPYMFB",
@@ -13964,7 +13964,7 @@
         "id": "Xl16aahsbiCGM6oW",
         "name": "Toxic Orb",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "RoK94mEVE3pGNRDb",
@@ -14012,7 +14012,7 @@
         "id": "hYALwS07yAA0LgQQ",
         "name": "Trailblazer Shield",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "JDTtyWNY8nNSyNwe",
@@ -14090,7 +14090,7 @@
         "id": "LfGNQqeQN5ch9uko",
         "name": "Trickster Wand",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "mMdpiA1IzeE9HWUk",
@@ -14318,7 +14318,7 @@
         "id": "NqcG61Mir9aOQAqe",
         "name": "Vajra",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "nBSoueqQEie3lQ1R",
@@ -14342,7 +14342,7 @@
         "id": "3JRMahpv7q0004l4",
         "name": "Valkyrie Spear",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "S1Wdikp3QcyfRvCs",
@@ -14354,7 +14354,7 @@
         "id": "hMJnRXDNfdXiaMlX",
         "name": "Vampire Cloak",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "gYYK1flu0FxWTlVN",
@@ -14384,7 +14384,7 @@
         "id": "CptpnDmAZDa0y12E",
         "name": "Vengueful Yoroi",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "KIxltqVSxlYylczj",
@@ -14486,7 +14486,7 @@
         "id": "HRKMErxra6n5K4yp",
         "name": "Viper Bone",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "47Y2qMXAidOuKU75",
@@ -14594,7 +14594,7 @@
         "id": "DzXNAIk2nGsnrNmU",
         "name": "Warrior Emblem",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "rJeqysQwMBULVHQY",
@@ -14666,7 +14666,7 @@
         "id": "bjiYR2V7wNcjI3dv",
         "name": "Whirling Axe",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "v1FBABLgBO8NFFrM",
@@ -14684,7 +14684,7 @@
         "id": "aURvtyi45KxNXa43",
         "name": "White Tunic",
         "type": "equippableItem",
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "6RQzGcVHA1dMjZks",
@@ -14744,7 +14744,7 @@
         "id": "quJxn5TAZFaY5i7C",
         "name": "Windpiercer",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "8rxdGdcaGpaqA7mc",
@@ -14780,7 +14780,7 @@
         "id": "oGop1MLCHPzdpdR5",
         "name": "Witch Hat",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "xFcOrEIikOsnOMne",
@@ -14810,7 +14810,7 @@
         "id": "Cqm1AVi7jJ1ozlrd",
         "name": "Wolf Officer Hat",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "naXTQ5YOmPSqGJ9h",
@@ -14846,7 +14846,7 @@
         "id": "LHxw85DB0ONmPTc7",
         "name": "Yellow Book",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "89SUvlTXjpInX8qd",
@@ -14882,7 +14882,7 @@
         "id": "CmfeUhDwT0Fwyy1t",
         "name": "Zenith Blade",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "HkC4ZenithPsv001",

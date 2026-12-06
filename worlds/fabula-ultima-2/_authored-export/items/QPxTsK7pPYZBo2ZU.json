@@ -47,6 +47,7 @@
         }
       },
       "isReaction": true,
+      "level": "0",
       "max_level": "1",
       "name": "Blood Helm (Passive)",
       "reaction_config_table": {

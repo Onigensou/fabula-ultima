@@ -167,6 +167,7 @@
       "img": "https://img.altema.jp/valkyrieconnect/sobi/ico/686.jpg",
       "isCheck": false,
       "isReaction": true,
+      "level": "0",
       "name": "Rest&Rage (Passive)",
       "on_activate_effect_ref": "",
       "reaction_config_table": {

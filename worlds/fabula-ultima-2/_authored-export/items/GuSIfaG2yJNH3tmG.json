@@ -46,6 +46,7 @@
       "img": "icons/equipment/chest/breastplate-scale-grey.webp",
       "isCheck": false,
       "isReaction": true,
+      "level": "0",
       "name": "Dragonic Scalemail (Passive)",
       "on_activate_effect_ref": "",
       "reaction_config_table": {

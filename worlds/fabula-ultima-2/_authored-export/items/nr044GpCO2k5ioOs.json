@@ -42,7 +42,7 @@
       "isHeroic": false,
       "isOffensiveSpell": true,
       "isReaction": false,
-      "level": "1",
+      "level": "0",
       "max_level": "5",
       "name": "Soul Eater",
       "optional_params": {},

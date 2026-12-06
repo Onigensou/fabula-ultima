@@ -189,6 +189,7 @@
       "img": "icons/equipment/waist/belt-armored-buckle-steel.webp",
       "isCheck": false,
       "isReaction": true,
+      "level": "0",
       "max_level": 1,
       "name": "Biker Suit (Passive)",
       "on_activate_effect_ref": "",

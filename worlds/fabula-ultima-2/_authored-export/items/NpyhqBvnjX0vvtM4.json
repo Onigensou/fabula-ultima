@@ -45,6 +45,7 @@
         }
       },
       "isReaction": true,
+      "level": "0",
       "max_level": "1",
       "name": "Lucky Mallet (Passive)",
       "reaction_config_table": {

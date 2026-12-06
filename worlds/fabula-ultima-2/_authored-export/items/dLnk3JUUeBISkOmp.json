@@ -53,7 +53,7 @@
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/2126.gif",
       "isCheck": false,
       "isReaction": true,
-      "level": "1",
+      "level": "0",
       "max_level": "1",
       "name": "Shield of Rejuvenation (Passive)",
       "on_activate_effect_ref": "",

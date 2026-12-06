@@ -60,7 +60,7 @@
       "isOffensiveSpell": false,
       "isReaction": false,
       "isZeroPower": true,
-      "level": "1",
+      "level": "0",
       "max_level": "1",
       "name": "Judgement Sword",
       "on_activate_effect_ref": "jsword_dmg",

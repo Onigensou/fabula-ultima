@@ -73,7 +73,7 @@
       "isOffensiveSpell": false,
       "isReaction": false,
       "isZeroPower": false,
-      "level": "1",
+      "level": "0",
       "max_level": "5",
       "name": "Soul Steal",
       "on_activate_effect_ref": "soul_steal_root",

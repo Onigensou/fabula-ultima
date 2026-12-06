@@ -177,6 +177,7 @@
       "item_activeEffect": "",
       "item_skill_active": {},
       "item_skill_passive": {},
+      "level": "0",
       "max_level": 1,
       "name": "Spell Fencer Hat (Passive)",
       "on_activate_effect_ref": "",

@@ -43,7 +43,7 @@
       "isHeroic": false,
       "isOffensiveSpell": false,
       "isReaction": false,
-      "level": "1",
+      "level": "0",
       "max_level": "1",
       "name": "Illusory Field",
       "optional_params": {},

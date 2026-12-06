@@ -39,7 +39,7 @@
       "isHeroic": false,
       "isOffensiveSpell": false,
       "isReaction": false,
-      "level": "1",
+      "level": "0",
       "max_level": "3",
       "name": "Dodge",
       "optional_params": {},

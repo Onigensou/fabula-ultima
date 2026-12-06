@@ -40,6 +40,7 @@
       "id": "zad3Y9IBr1WC1SV3",
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/grieve.png",
       "isReaction": true,
+      "level": "0",
       "name": "Lightning Greaves (gear skill)",
       "reaction_config_table": {
         "0": {

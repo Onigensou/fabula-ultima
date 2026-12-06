@@ -115,6 +115,7 @@
       "img": "icons/equipment/neck/amulet-carved-stone-spiral-blue.webp",
       "isCheck": false,
       "isReaction": true,
+      "level": "0",
       "max_level": 1,
       "name": "Brief Respite (Passive)",
       "on_activate_effect_ref": "",

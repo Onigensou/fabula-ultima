@@ -43,7 +43,7 @@
       "isHeroic": false,
       "isOffensiveSpell": true,
       "isReaction": false,
-      "level": "1",
+      "level": "0",
       "max_level": "1",
       "name": "Ignis Alta",
       "optional_params": {},

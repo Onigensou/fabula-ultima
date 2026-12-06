@@ -42,6 +42,7 @@
       "id": "CLgQXnqra3eY2FUy",
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/spear.png",
       "isReaction": false,
+      "level": "0",
       "max_level": "1",
       "name": "Valkyrie Flight",
       "on_activate_effect_ref": "valk_fly",

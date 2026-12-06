@@ -47,6 +47,7 @@
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/04_WHM/assize.png",
       "isCheck": false,
       "isOffensiveSpell": false,
+      "level": "0",
       "name": "Hex",
       "on_activate_effect_ref": "hex_damage",
       "skill_animation_mode": "custom",

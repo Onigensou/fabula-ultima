@@ -42,6 +42,7 @@
       "img": "icons/commodities/materials/feather-blue-grey.webp",
       "isCheck": false,
       "isReaction": true,
+      "level": "0",
       "name": "Gothic Lolita Dress (Passive)",
       "on_activate_effect_ref": "",
       "reaction_config_table": {

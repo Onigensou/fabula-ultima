@@ -123,6 +123,7 @@
       "img": "icons/equipment/chest/breastplate-layered-steel-black.webp",
       "isCheck": false,
       "isReaction": true,
+      "level": "0",
       "name": "Vengueful Yoroi (Passive)",
       "on_activate_effect_ref": "",
       "reaction_config_table": {

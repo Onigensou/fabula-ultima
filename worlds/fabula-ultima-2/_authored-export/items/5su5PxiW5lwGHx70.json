@@ -140,7 +140,7 @@
       "isOffensiveSpell": false,
       "isReaction": true,
       "isZeroPower": false,
-      "level": "1",
+      "level": "0",
       "max_level": "3",
       "name": "Cataclysm",
       "optional_params": {},

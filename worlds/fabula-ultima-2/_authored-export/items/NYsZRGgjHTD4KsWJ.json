@@ -42,6 +42,7 @@
         }
       },
       "isReaction": true,
+      "level": "0",
       "max_level": "1",
       "name": "BDSM Garment (Passive)",
       "reaction_config_table": {

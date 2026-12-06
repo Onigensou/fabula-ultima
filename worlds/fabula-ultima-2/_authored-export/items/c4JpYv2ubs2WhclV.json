@@ -37,6 +37,7 @@
         }
       },
       "isReaction": true,
+      "level": "0",
       "max_level": "1",
       "name": "Maid Uniform (Passive)",
       "reaction_config_table": {

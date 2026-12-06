@@ -91,7 +91,7 @@
       "isHeroic": false,
       "isOffensiveSpell": false,
       "isReaction": true,
-      "level": "1",
+      "level": "0",
       "max_level": "1",
       "name": "Trailblaze Strike",
       "on_activate_effect_ref": "tblaze_menu",

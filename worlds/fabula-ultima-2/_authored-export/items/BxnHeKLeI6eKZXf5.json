@@ -65,7 +65,7 @@
       "isOffensiveSpell": false,
       "isReaction": true,
       "isZeroPower": false,
-      "level": "1",
+      "level": "0",
       "max_level": "1",
       "name": "Man Catcher (Passive)",
       "on_activate_effect_ref": "",

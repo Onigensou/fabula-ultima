@@ -42,6 +42,7 @@
       "img": "icons/commodities/materials/feather-blue-grey.webp",
       "isCheck": false,
       "isReaction": true,
+      "level": "0",
       "max_level": 1,
       "name": "Gevurah Robe (Passive)",
       "on_activate_effect_ref": "",
