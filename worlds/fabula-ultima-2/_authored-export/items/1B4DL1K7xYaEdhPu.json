@@ -40,7 +40,6 @@
         },
         "fabula-ultima-companion": {
           "category": "buff",
-          "crossScene": true,
           "reactionConfig": {
             "effect_table": {
               "0": {
