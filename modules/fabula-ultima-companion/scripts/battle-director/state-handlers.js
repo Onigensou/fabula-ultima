@@ -4257,7 +4257,7 @@ async function resolveActionTargets(director, attackerSnap, opts = {}) {
   const showLockedPool = !isSelf && !eligibleForPicker.length && eligibleForPicker.showWhenNoneLeft === true
     && !(usingPreComposed && Array.isArray(composedTargetUuids) && composedTargetUuids.length);
   if (!isSelf && !eligibleForPicker.length && !showLockedPool) {
-    const categoryLabel = category === "any" ? "creatures" : `${category}s`;
+    const categoryLabel = category === "any" ? "creatures" : category === "ally" ? "allies" : `${category}s`;
     ui.notifications?.warn(`No eligible ${categoryLabel} on this scene.`);
     return noEligibleResult(director, attackerSnap);
   }

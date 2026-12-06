@@ -20,6 +20,11 @@
 // Final pass (tools/handoffs/acted-this-round-final-2026-12-06.md): P4.c asserts the new "no eligible target" message on an
 // empty menu-option pool (P4.a asserts its absence); P6 = a LIVE Ouroboros Dance with the STORED formula (legal pick resolves;
 // a self pick at turn_end bounces at TARGET with no cost and the fight continues).
+// TURNS_REMAINING pass (tools/handoffs/turns-remaining-gate-probe-2026-12-06.md): the stored gate is now "has an activation
+// left" (Dance `IS_SOURCE == 0 && TURNS_REMAINING > 0`, Trailblaze row 4 `TURNS_REMAINING > 0`). The gate set is anchored on
+// {allies with live turnsRemaining > 0, minus self}; takeTurnNextRefusal is deliberately LOOSER (null for the 0-turn Fairy and a
+// revived ally) and is only RECORDED for those. P0 = stored strings; P6 adds the engine's own DECLARE bake (menuSpec captured at
+// intentChannel.broadcastMenuOpen) at a turn_start and a turn_end Dance frame, and an all-allies-at-0 live cast (z).
 // Every probe records the PRECONDITION it read at that instant; a probe whose precondition never held FAILS (not skipped).
 const NS = "fabula-ultima-companion";
 const BD = `/modules/${NS}/scripts/battle-director`;
@@ -40,6 +45,19 @@ const DCM = await import(`${BD}/director-combat.js`);
 const TTR = await import(`${BD}/take-turn-next-rules.js`);
 const strip = (n) => String(n ?? "").replace(/\s*\[SIM\]\s*$/i, "").trim();
 const dirOf = () => FUCompanion.api.experimental.battleDirector.getActiveDirector();
+
+// ---- P0: the STORED gate strings on the 5 real world documents (system AND _source), read before any fight
+const F_NEW = "IS_SOURCE == 0 && TURNS_REMAINING > 0";        // Ouroboros Dance target_eligibility (stored, owner ruling 2026-12-06)
+const TB_FILTER = "TURNS_REMAINING > 0";                       // Trailblaze Strike effect_table.4.target_filter (stored)
+const F_ACTED = "IS_SOURCE == 0 && ACTED_THIS_ROUND == 0";     // the retired gate: in-memory clone only (one step)
+{
+  const te = (uuid) => { const it = fromUuidSync(uuid); return { uuid, name: it?.name ?? null, kind: "dance", sys: it?.system?.props?.target_eligibility ?? null, src: it?._source?.system?.props?.target_eligibility ?? null }; };
+  const tf = (uuid) => { const it = fromUuidSync(uuid); const r = it?.system?.props?.effect_table?.["4"]; return { uuid, name: it?.name ?? null, kind: "trailblaze", label: r?.effect_label ?? null, sys: r?.target_filter ?? null, src: it?._source?.system?.props?.effect_table?.["4"]?.target_filter ?? null }; };
+  out.p0 = { docs: [te("Actor.Z4CFy505cD3nzl1W.Item.bik5TL6rLy0NerM9"), te("Item.eAUaGhDdy3uogln7"), te("Actor.FhdBo2hgm9Psq2SY.Item.uLsbNu7EhDOFG5QH"),
+    tf("Item.qAbN5stmggo316ku"), tf("Actor.srAH3OHOoK0tvFih.Item.cMU13sHZr80OGOnT")] };
+  ok("P0 stored gate text on all 5 real docs (system AND _source): Ouroboros Dance x3 == \"IS_SOURCE == 0 && TURNS_REMAINING > 0\", Trailblaze Strike x2 row 4 (tblaze_pick) == \"TURNS_REMAINING > 0\"",
+    out.p0.docs.length === 5 && out.p0.docs.every((d) => d.name && (d.kind === "dance" ? (d.name === "Ouroboros Dance" && d.sys === F_NEW && d.src === F_NEW) : (d.name === "Trailblaze Strike" && d.label === "tblaze_pick" && d.sys === TB_FILTER && d.src === TB_FILTER))), out.p0.docs);
+}
 
 // ---- which code is this? (the NEW boot logged module 1.0.517 last time)
 try {
@@ -195,7 +213,7 @@ function pickProbe(dc, zc, frame) {
 // compose runs at the end of P1 (bdApi.stop wrapped: director halted, tokens still on the board, global nulled).
 // =====================================================================================================
 const P3 = out.p3 = { frames: [], captureErrors: [], d: null, player: null };
-const F_NEW = "IS_SOURCE == 0 && ACTED_THIS_ROUND == 0", F_OLD = "IS_SOURCE == 0 && TURNS_REMAINING > 0", F_NONE = "";
+const F_NONE = "";                         // F_NEW (stored, TURNS_REMAINING) / F_ACTED (retired, in-memory) are defined with P0
 // The stored formula, read from the world documents themselves (design F). Zarg Lean's Dance is a toObject copy of Zarg's.
 const Z_DANCE_ID = "bik5TL6rLy0NerM9";
 {
@@ -212,12 +230,12 @@ const cloneWith = (item, props) => item.clone({ system: { props } }, { keepId: t
 function p3Capture(dc, zc, frame) {
   if (P3.frames.length >= 16) return;
   const zActor = actorOf(zc);
-  // "new" = Zarg's REAL WORLD Dance item with its STORED formula (no clone, untouched). "old" / "none" stay in-memory
-  // clones of it (controls; "none" = the same item with the formula blanked in memory). Performer = Zarg Lean.
+  // "new" = Zarg's REAL WORLD Dance item with its STORED formula (no clone, untouched). "acted" (the retired
+  // ACTED_THIS_ROUND gate) / "none" stay in-memory clones of it (controls; "none" = the formula blanked in memory).
   const zWorld = game.actors.get("Z4CFy505cD3nzl1W");
   const item = zWorld?.items?.get(Z_DANCE_ID) ?? null;
   const leanDance = zActor?.items?.getName?.("Ouroboros Dance") ?? null;
-  const clones = item ? { new: item, old: cloneWith(item, { target_eligibility: F_OLD }), none: cloneWith(item, { target_eligibility: F_NONE }) } : {};
+  const clones = item ? { new: item, acted: cloneWith(item, { target_eligibility: F_ACTED }), none: cloneWith(item, { target_eligibility: F_NONE }) } : {};
   const snapZ = SNAP.snapshotDirectorCombatant(zc);
   const list = SNAP.snapshotEligibleTargetsFromDCombat(dc, snapZ, { category: "ally" });
   const entries = list.map((e) => {
@@ -237,8 +255,9 @@ function p3Capture(dc, zc, frame) {
       leanDanceFormula: leanDance?.system?.props?.target_eligibility ?? null } : null,
     clones: Object.fromEntries(Object.entries(clones).map(([k, c]) => [k, { formula: c.system?.props?.target_eligibility ?? null, sameId: c.id === item.id, isOriginal: c === item, inCollection: zWorld.items.get(c.id) === c }])),
     entries,
-    expected: entries.filter((e) => !e.self && !REFUSED.has(e.refusal)).map((e) => e.name).sort(),
-    gm: { new: survey(clones.new), old: survey(clones.old), none: survey(clones.none) },
+    // the gate's contract: allies with a LIVE activation left, minus self (not the refusal: it is looser by design)
+    expected: entries.filter((e) => !e.self && e.liveLeft > 0).map((e) => e.name).sort(),
+    gm: { new: survey(clones.new), acted: survey(clones.acted), none: survey(clones.none) },
     ko: koName ? { name: koName, round: koRound, revived, revivedRound } : null,
   };
   P3.frames.push(fr);
@@ -282,9 +301,13 @@ async function p3Player() {
       const { fr, list, snapZ, zActor, clones } = k;
       const tokensResolve = list.every((e) => !!globalThis.fromUuidSync?.(e.tokenUuid)?.actor);
       const setOf = async (src, l = list) => (await CA.filterTargetEligibility(l, { source: src, actor: zActor, snap: snapZ, director: null })).map((e) => strip(e.name)).sort();
-      const stripped = list.map((e) => { const o = { ...e }; delete o.actedThisRound; delete o.turnsRemaining; return o; });
-      const forb = list.find((e) => e.combatantId !== snapZ.combatantId && REFUSED.has(fr.entries.find((x) => x.name === strip(e.name))?.refusal))
-        ?? list.find((e) => e.combatantId === snapZ.combatantId) ?? null;
+      const noLeft = list.map((e) => { const o = { ...e }; delete o.turnsRemaining; return o; });   // A5 control: the baked counter removed
+      const ent = (e) => fr.entries.find((x) => x.name === strip(e.name));
+      // the creature the gate must NOT pick, placed FIRST: the revived ally (F3), else an acted ally, else a 0-turn creature, else self
+      const forb = (fr.ko?.revived && list.find((e) => strip(e.name) === fr.ko.name && ent(e)?.liveLeft === 0))
+        || list.find((e) => e.combatantId !== snapZ.combatantId && REFUSED.has(ent(e)?.refusal) && ent(e)?.liveLeft === 0)
+        || list.find((e) => e.combatantId !== snapZ.combatantId && ent(e)?.liveLeft === 0)
+        || list.find((e) => e.combatantId === snapZ.combatantId) || null;
       const order = forb ? [forb, ...list.filter((e) => e !== forb)] : [...list];
       const pick = async (src) => {
         const r = await CA.resolveTargetsForSource({ director: null, snap: snapZ, actor: zActor, eligible: { allies: order, enemies: [] }, source: src, cancelSentinel: never });
@@ -292,8 +315,8 @@ async function p3Player() {
         return { cancelled: !!r?.cancelled, reason: r?.reason ?? null, picked: ids.map((u) => strip(list.find((e) => e.tokenUuid === u)?.name ?? u)) };
       };
       PL.frames.push({ i: fr.i, r: fr.r, frame: fr.frame, tokensResolve, forbidden: forb ? strip(forb.name) : null, forbiddenIsSelf: forb?.combatantId === snapZ.combatantId,
-        orderFirst: order[0] ? strip(order[0].name) : null,
-        sets: { new: await setOf(clones.new), old: await setOf(clones.old), none: await setOf(clones.none), oldStripped: await setOf(clones.old, stripped), newStripped: await setOf(clones.new, stripped) },
+        orderFirst: order[0] ? strip(order[0].name) : null, leftTypes: list.map((e) => typeof e.turnsRemaining),
+        sets: { new: await setOf(clones.new), acted: await setOf(clones.acted), none: await setOf(clones.none), newNoLeft: await setOf(clones.new, noLeft), noneNoLeft: await setOf(clones.none, noLeft) },
         pick: { new: await pick(clones.new), none: await pick(clones.none) } });
     }
     PL.globalNullAtEnd = globalThis.__fudActiveDCombat == null;
@@ -472,7 +495,6 @@ if (geist) {
 // The probe answers every such hint with the ACTED ally: if she is in the pool she is picked.
 // =====================================================================================================
 const P4 = out.p4 = { frames: {}, hintCalls: [], forceCalls: [], statusOps: [], p5: null, frameLog: [] };
-const TB_FILTER = "ACTED_THIS_ROUND == 0";
 const HKN = "Hako Lean", KN = "Keren Lean", BN4 = "Blanche Lean";
 const row4 = (it) => { const r = it?.system?.props?.effect_table?.["4"]; return it ? { uuid: it.uuid, name: it.name, label: r?.effect_label ?? null, kind: r?.effect_kind ?? null, category: r?.category ?? null, excludeSelf: r?.exclude_self ?? null, filter: r?.target_filter ?? null, sourceFilter: it._source?.system?.props?.effect_table?.["4"]?.target_filter ?? null } : null; };
 const setTbFilter = (it, v) => { it.system.props.effect_table["4"].target_filter = v; const s = it._source?.system?.props?.effect_table?.["4"]; if (s) s.target_filter = v; };
@@ -595,7 +617,7 @@ const setTbFilter = (it, v) => { it.system.props.effect_table["4"].target_filter
   const landed = (f) => !!animLine(f) && !/\(miss\)/.test(animLine(f));
   const realDc = (f) => f.pre.isDirectorCombat && f.pre.combatClass === "DirectorCombat" && !f.pre.harnessCombat && f.pre.globalIsDc;
   const isRow = (r) => !!r && r.name === "Trailblaze Strike" && r.label === "tblaze_pick" && r.kind === "targeting" && r.category === "ally" && r.excludeSelf === true;
-  ok("P4.0 precondition: STORED tblaze_pick row 4 target_filter == \"ACTED_THIS_ROUND == 0\" on the world item, Hako's embedded copy and Hako Lean's copy (system and _source)",
+  ok("P4.0 precondition: STORED tblaze_pick row 4 target_filter == \"TURNS_REMAINING > 0\" on the world item, Hako's embedded copy and Hako Lean's copy (system and _source)",
     isRow(S?.worldItem) && isRow(S?.hakoWorld) && isRow(S?.hakoLean) && [S.worldItem, S.hakoWorld, S.hakoLean].every((r) => r.filter === TB_FILTER) && S.hakoLean.sourceFilter === TB_FILTER && S.hakoLeanSameId, S);
   const shapeAB = (f) => realDc(f) && f.pre.hakoCurrent && f.pre.hakoRefusal === "acting-now"
     && f.pre.allies.some((x) => x.name === KN && x.refusal === "already-acted" && x.engineActed) && f.pre.allies.some((x) => x.name === BN4 && x.refusal === null && x.left > 0 && !x.engineActed);
@@ -604,8 +626,13 @@ const setTbFilter = (it, v) => { it.system.props.effect_table["4"].target_filter
     F.a, (f) => shapeAB(f) && f.pre.filterAtDeclare?.filter === TB_FILTER && landed(f), { animLine: animLine(F.a ?? {}) });
   fr("P4.a the real menu offered and took \"Blaze a trail\" (list-picker hint matched), the action declared on Bag", F.a,
     (f) => !!f.declared && f.hints.some((h) => h.who === "list-picker") && f.trace.some((t) => /list-picker: hint matched "blaze a trail"/i.test(t)) && f.trace.some((t) => /auto-picked "Blaze a trail"/.test(t)));
-  fr("P4.a tblaze_pick pool == the un-acted ally only: the picker never asked for a choice (1-candidate locked confirm), the performer and the acted ally were not taken", F.a,
-    (f) => !f.hints.some((h) => h.who === "target-picker" && h.windowOpen) && f.forces.length === 1 && f.forces[0].name === BN4 && !f.lines.some((l) => /refused/.test(l.s)));
+  // A7: the pool contract = allies with a live activation left (Keren 0, Blanche 1); no 0-turn creature in this fight (recorded)
+  const leftAllies = (f) => f.pre.allies.filter((x) => !x.defeated && Number(x.left) > 0).map((x) => x.name).sort();
+  P4.fairyInFight = F.a ? F.a.pre.allies.filter((x) => x.perRound === 0).map((x) => x.name) : null;
+  fr("P4.a tblaze_pick pool == {allies with turnsRemaining > 0} == [Blanche]: the picker never asked for a choice (1-candidate locked confirm), the performer and the 0-left acted ally were not taken", F.a,
+    (f) => JSON.stringify(leftAllies(f)) === JSON.stringify([BN4]) && f.pre.allies.some((x) => x.name === KN && Number(x.left) === 0)
+      && !f.hints.some((h) => h.who === "target-picker" && h.windowOpen) && f.forces.length === 1 && f.forces[0].name === BN4 && !f.lines.some((l) => /refused/.test(l.s)),
+    { alliesWithLeft: F.a ? leftAllies(F.a) : null, zeroTurnCreaturesInFight: P4.fairyInFight });
   fr("P4.a take_turn_next lands on Blanche: forceNextTurn(Blanche) captured, engine FORCED line, and the very next turn is Blanche in the same round", F.a,
     (f) => f.forces.some((x) => x.name === BN4) && f.lines.some((l) => /FORCED next turn/.test(l.s) && l.s.includes(BN4)) && f.post?.nextGuard === BN4 && f.post.nextGuardRound === f.round);
   // b. control: the same row with target_filter "1" in memory
@@ -620,8 +647,10 @@ const setTbFilter = (it, v) => { it.system.props.effect_table["4"].target_filter
   // c/a: the chain-stop message (skill-effects notifyMenuOptionNoTarget, acted-this-round-final-2026-12-06 item 1)
   const NO_TGT_TOAST = /no eligible target for "Blaze a trail"/i, NO_TGT_LOG = /menu option "tblaze_ally"|menu option "Blaze a trail" found no eligible target/i;
   const CHAIN_STOP = /chain: step "tblaze_pick" returned ok=false \(no-candidates\); stopping chain/;
-  fr("P4.c the empty tblaze_pick pool now TELLS the player: chain stopped on tblaze_pick (no-candidates) AND a warn toast 'no eligible target for \"Blaze a trail\"' AND the engine's notify log line", F.c,
-    (f) => f.trace.some((t) => CHAIN_STOP.test(t)) && f.toasts.some((t) => /^warn: /.test(t) && NO_TGT_TOAST.test(t)) && f.trace.some((t) => NO_TGT_LOG.test(t)),
+  fr("P4.c every ally at 0 left: the empty tblaze_pick pool TELLS the player: chain stopped on tblaze_pick (no-candidates) AND a warn toast 'no eligible target for \"Blaze a trail\"' AND the engine's notify log line; NO take_turn_next (no forceNextTurn, no FORCED line)", F.c,
+    (f) => f.trace.some((t) => CHAIN_STOP.test(t)) && f.toasts.some((t) => /^warn: /.test(t) && NO_TGT_TOAST.test(t)) && f.trace.some((t) => NO_TGT_LOG.test(t))
+      && f.forces.length === 0 && f.lines.length === 0 && !f.trace.some((t) => /take_turn_next|FORCED next turn/.test(t))
+      && f.pre.allies.filter((x) => !x.defeated).every((x) => Number(x.left) === 0),
     { chainStop: (F.c?.trace ?? []).filter((t) => CHAIN_STOP.test(t)), notifyLines: (F.c?.trace ?? []).filter((t) => /no eligible target/i.test(t)) });
   fr("P4.a normal case (pool = Blanche): NO 'no eligible target' toast and no notify log line (the message is not noise)", F.a,
     (f) => !f.toasts.some((t) => /no eligible target/i.test(t)) && !f.trace.some((t) => /found no eligible target/i.test(t)) && !f.trace.some((t) => CHAIN_STOP.test(t)));
@@ -641,8 +670,8 @@ const setTbFilter = (it, v) => { it.system.props.effect_table["4"].target_filter
   const p = P4.p5;
   ok("P5 precondition: Zarg's world Dance stores F_NEW; the seeded ally really read 2/round with 1 left and acted this round; values restored after",
     !!p && p.item?.stored === F_NEW && p.seeded?.perRound === 2 && p.seeded?.left === 1 && p.seeded?.lastActedRound === p.r && p.restored, p);
-  ok("P5 a 2-turns-per-round ally with 1 used is LISTED by the stored Dance formula (GM survey + baked acted 0); the same ally unseeded (1/1 used) is NOT (control)",
-    !!p && p.seeded?.ok && p.seeded.names.includes(p.ally) && p.seeded.refusal === null && p.seeded.baked?.acted === 0 && p.real?.ok && !p.real.names.includes(p.ally) && p.real.refusal === "already-acted" && !p.seeded.names.includes(p.performer), p);
+  ok("P5 (A4, SEEDED) a 2-turns-per-round ally with 1 used is LISTED by the stored Dance formula (GM survey, baked turnsRemaining 1); the same ally unseeded (acted, 0 left) is NOT; performer absent",
+    !!p && p.seeded?.ok && p.seeded.names.includes(p.ally) && p.seeded.refusal === null && p.seeded.baked?.left === 1 && p.real?.ok && !p.real.names.includes(p.ally) && p.real.left === 0 && p.real.baked?.left === 0 && p.real.refusal === "already-acted" && !p.seeded.names.includes(p.performer), p);
 }
 
 // =====================================================================================================
@@ -653,8 +682,38 @@ const setTbFilter = (it, v) => { it.system.props.effect_table["4"].target_filter
 //   b: the first later turn_end frame where Zarg has acted (0 left): Dance scripted on HIMSELF -> bounced at TARGET
 //      before any cost (MP unchanged, no Ouroboros declared), the free action forfeited/returned as the engine does,
 //      and the fight goes on (later rounds reached, outcome not stalled).
+// TURNS_REMAINING pass:
+//   bake s / e: the first turn_start (s) and then turn_end (e) Dance frame after b. Zarg's free action is DECLINED (every
+//      name blocked for the sim brain -> autopilot null -> DECLARE's manual-compose path), which runs the engine's own
+//      pre-bake (state-handlers.js ~3617-3630) and the compose-action broadcast (~3696). Spectator.deciderUserIdForActor is
+//      patched ONLY while armed so Zarg has a (non-GM) recipient; intentChannel.broadcastMenuOpen is wrapped and the menuSpec
+//      CAPTURED (not forwarded). The baked counters are compared with the live ones at that instant; the player-style list
+//      is computed from the captured menuSpec at stop (director halted, global nulled, director: null).
+//   z: after e, Zarg gets Delayed (acts last); the first turn_end frame where every ally (and Zarg) is at 0: Ouroboros on
+//      an ally -> RECORD the no-eligible outcome (message, nothing spent).
 // =====================================================================================================
-const P6 = out.p6 = { probes: {}, frames: [], reasks: [], unscriptedOuroboros: 0, maxRound: 0 };
+const P6 = out.p6 = { probes: {}, frames: [], reasks: [], unscriptedOuroboros: 0, maxRound: 0, bake: {}, bakeArms: {}, bakeErrors: [], bakeMissed: {}, declines: [], delay: null, player: null };
+const p6Keep = {};
+async function p6Player() {
+  if (P6.player) return; P6.player = { frames: {} };
+  const PL = P6.player;
+  try { PL.halted = await dirOf()?.halt?.({ timeoutMs: 8000 }); } catch (e) { PL.haltError = String(e); }
+  const prevG = globalThis.__fudActiveDCombat, hadH = "__FU_HARNESS_HEADLESS__" in globalThis, prevH = globalThis.__FU_HARNESS_HEADLESS__;
+  try {
+    globalThis.__fudActiveDCombat = null; globalThis.__FU_HARNESS_HEADLESS__ = true;
+    PL.globalNullAtStart = globalThis.__fudActiveDCombat == null;
+    for (const [id, k] of Object.entries(p6Keep)) {
+      const { allies, snap, zActor, item } = k;
+      const setOf = async (src, l) => (await CA.filterTargetEligibility(l, { source: src, actor: zActor, snap, director: null })).map((e) => strip(e.name)).sort();
+      const noLeft = allies.map((e) => { const o = { ...e }; delete o.turnsRemaining; return o; });
+      const none = item ? cloneWith(item, { target_eligibility: F_NONE }) : null;
+      PL.frames[id] = { tokensResolve: allies.every((e) => !!globalThis.fromUuidSync?.(e.tokenUuid)?.actor), formula: item?.system?.props?.target_eligibility ?? null,
+        new: item ? await setOf(item, allies) : null, newNoLeft: item ? await setOf(item, noLeft) : null, none: none ? await setOf(none, allies) : null, noneNoLeft: none ? await setOf(none, noLeft) : null };
+    }
+    PL.globalNullAtEnd = globalThis.__fudActiveDCombat == null;
+  } catch (e) { PL.error = String(e?.stack ?? e).slice(0, 500); }
+  finally { globalThis.__fudActiveDCombat = prevG; if (hadH) globalThis.__FU_HARNESS_HEADLESS__ = prevH; else delete globalThis.__FU_HARNESS_HEADLESS__; }
+}
 {
   const zarg6 = await lean("Zarg", ["Dance"]), hina6 = await lean("Hina"), blanche6 = await lean("Blanche");
   const leanItem6 = zarg6.items.get(Z_DANCE_ID) ?? zarg6.items.getName("Ouroboros Dance");
@@ -667,21 +726,91 @@ const P6 = out.p6 = { probes: {}, frames: [], reasks: [], unscriptedOuroboros: 0
     if (p6Live && /take_turn_next|FORCED|FOLLOW-UP/.test(s)) (p6Live.lines ??= []).push(s.slice(0, 200));
   };
   const danceOf = (zc) => actorOf(zc)?.items?.getName?.("Ouroboros Dance") ?? null;   // the copy the engine reads (token actor)
+  // ---- bake capture plumbing (armed for ONE declined Dance frame at a time)
+  const SPEC = FUCompanion.api?.Spectator ?? null;
+  const recipient = (game.users?.contents ?? []).find((u) => !u.isGM) ?? null;
+  const origDecider = SPEC?.deciderUserIdForActor;
+  let bakeArm = null;
+  P6.bakePlumbing = { spectator: !!SPEC, frozen: SPEC ? Object.isFrozen(SPEC) : null, hadDecider: typeof origDecider === "function", recipient: recipient ? { id: recipient.id, name: recipient.name, isGM: recipient.isGM, active: recipient.active } : null, deciderPatched: false, icWrapped: false };
+  if (SPEC && recipient && typeof origDecider === "function" && !Object.isFrozen(SPEC)) {
+    try {
+      SPEC.deciderUserIdForActor = function (actor, ...r) {
+        if (bakeArm && strip(actor?.name) === ZN) { bakeArm.deciderCalls = (bakeArm.deciderCalls ?? 0) + 1; return recipient.id; }
+        return origDecider.call(this, actor, ...r);
+      };
+      P6.bakePlumbing.deciderPatched = SPEC.deciderUserIdForActor !== origDecider;
+    } catch (x) { P6.bakeErrors.push("decider patch: " + x); }
+  }
+  const captureBake = (args) => {
+    const A = bakeArm; bakeArm = null;
+    const ms = args.menuSpec, dc = dirOf()?.dCombat, zc = dc ? zcOf(dc) : null;
+    const allies = JSON.parse(JSON.stringify(ms?.eligible?.allies ?? []));
+    const snap = JSON.parse(JSON.stringify(ms?.snap ?? null));
+    const item = zc ? danceOf(zc) : null;
+    const entries = allies.map((e) => {
+      const c = dc?.combatants?.find((x) => x.id === e.combatantId);
+      return { name: strip(e.name), combatantId: e.combatantId, self: e.combatantId === zc?.id, bakedLeft: e.turnsRemaining, bakedLeftType: typeof e.turnsRemaining, bakedActed: e.actedThisRound,
+        liveLeftRaw: c?.turnsRemaining ?? null, liveLeft: c ? Math.max(0, Number(c.turnsRemaining) || 0) : null, perRound: c?.turnsPerRound ?? null, lastActedRound: c?.lastActedRound ?? null,
+        engineActed: c ? has6(dc, c) : null, refusal: c ? SE.takeTurnNextRefusal(dc, c) : "no-combatant", defeated: !!c?.isDefeatedLive?.() };
+    });
+    let gm = null;
+    try { const r = TS.surveyActionTargets({ dCombat: dc, performer: SNAP.snapshotDirectorCombatant(zc), action: item }); gm = { ok: r.ok, reason: r.reason ?? null, names: (r.eligible ?? []).map((e) => strip(e.name)).sort() }; } catch (x) { gm = { error: String(x) }; }
+    P6.bake[A.id] = { id: A.id, armedRound: A.r, armedFrame: A.frame, r: dc?.round ?? null, currentIsZarg: dc?.currentCombatantId === zc?.id, kind: ms?.kind ?? null,
+      recipients: args.targetUserIds ?? (args.targetUserId ? [args.targetUserId] : []), grantLabel: ms?.freeActionGrant?.sourceLabel ?? null, snapName: strip(snap?.name), snapIsZarg: snap?.combatantId === zc?.id,
+      deciderCalls: A.deciderCalls ?? 0, isDirectorCombat: dc instanceof DCM.DirectorCombat, harnessCombat: !!dc?.__isHarnessCombat, globalIsDc: globalThis.__fudActiveDCombat === dc,
+      formula: item?.system?.props?.target_eligibility ?? null, sourceFormula: item?._source?.system?.props?.target_eligibility ?? null,
+      enemiesBaked: (ms?.eligible?.enemies ?? []).length, entries, gm, expected: entries.filter((e) => !e.self && e.liveLeft > 0).map((e) => e.name).sort() };
+    p6Keep[A.id] = { allies, snap, zActor: zc ? actorOf(zc) : null, item };
+  };
+  const wrapIC = () => {
+    const ic = dirOf()?.intentChannel; if (!ic || ic.__p6Wrapped) return;
+    const o = ic.broadcastMenuOpen;
+    ic.broadcastMenuOpen = function (args, ...rest) {
+      try { if (bakeArm && args?.menuSpec?.kind === "compose-action") { captureBake(args); return; } } catch (x) { P6.bakeErrors.push("capture: " + String(x?.stack ?? x).slice(0, 300)); }
+      return o.call(this, args, ...rest);
+    };
+    ic.__p6Wrapped = true; P6.bakePlumbing.icWrapped = true; P6.bakePlumbing.icRestore = () => { ic.broadcastMenuOpen = o; delete ic.__p6Wrapped; };
+  };
+  // decline a Dance frame: every name Zarg could spend it on is blocked for the sim brain under the engine's own turn key
+  // (enemy-autopilot.js simFallbackBundle: `${round}:${combatantId}:free:${sourceLabel}`), so autopilot returns null
+  const decline = (dc, zc, grant, why) => {
+    const snapZ = SNAP.snapshotDirectorCombatant(zc);
+    const key = `${dc.round}:${snapZ?.combatantId ?? snapZ?.tokenId ?? "?"}:free:${grant.sourceLabel ?? "?"}`;
+    const names = [...new Set([...(actorOf(zc)?.items ?? [])].map((i) => i.name).concat(["Attack", "Guard", "Skill", "Spell", "Item", "Study", "Objective", "Hinder", "Inventory", "Equipment"]))];
+    for (const n of names) SimMode.blockForTurn(key, n);
+    P6.declines.push({ r: dc.round, why, key, blocked: names.length });
+    return null;
+  };
+  bdApi.stop = async function (...a) { try { await p6Player(); } catch (e) { out.errors.push("p6Player: " + e); } return origBdStop.apply(this, a); };
   const acts6 = await fight("P6", [zarg6, hina6, blanche6], [{ uuid: bag.uuid, quantity: 1 }], (c, grant, dc) => {
+    wrapIC();
     if (!grant) return { guard: true };
     if (strip(c.name) !== ZN) return null;
     const isDance = JSON.stringify(grant.allowedSkillRefs ?? "").toLowerCase().includes("dance") || /dance/i.test(grant.sourceLabel ?? "");
     if (!isDance) { P6.frames.push({ r: dc.round, frame: "other-free", label: grant.sourceLabel ?? null }); return null; }
     const zc = c, frame = dc.currentCombatantId === zc.id ? "turn_start" : "turn_end";
     const item = danceOf(zc);
-    let pk = null;
+    let pk = null, bakeId = null;
+    if (bakeArm) { P6.frames.push({ r: dc.round, frame, probe: `reask-bake-${bakeArm.id}` }); return decline(dc, zc, grant, `re-ask while bake ${bakeArm.id} armed`); }
     if (!p6Live) {
       const allies = dc.combatants.filter((x) => x.side === zc.side && x !== zc && !x.isDefeatedLive() && x.turnsPerRound > 0);
       const notActed = allies.filter((x) => !has6(dc, x) && x.turnsRemaining > 0 && dc.currentCombatantId !== x.id && SE.takeTurnNextRefusal(dc, x) === null);
       if (!P6.probes.a && frame === "turn_start" && notActed.length) pk = { id: "a", target: allyPref(notActed), why: "ally has not acted, has a turn left, not current" };
       else if (P6.probes.a?.post && !P6.probes.b && frame === "turn_end" && has6(dc, zc) && !(zc.turnsRemaining > 0)) pk = { id: "b", target: zc, why: "Zarg acted this round, 0 left: self pick" };
+      else if (P6.probes.b?.post && !P6.bakeArms.s && frame === "turn_start") bakeId = "s";
+      else if (P6.bake.s && !P6.bakeArms.e && frame === "turn_end") bakeId = "e";
+      else if (P6.delay?.appliedRound != null && !P6.probes.z && frame === "turn_end" && dc.round > P6.delay.appliedRound && has6(dc, zc) && !(zc.turnsRemaining > 0)
+        && allies.length > 0 && allies.every((x) => has6(dc, x) && !(x.turnsRemaining > 0))) pk = { id: "z", target: allyPref(allies), why: "every ally (and Zarg) acted this round, 0 left" };
+      else if (((P6.bake.s && !P6.bake.e) || (P6.bake.e && !P6.probes.z)) && frame === "turn_start") { P6.frames.push({ r: dc.round, frame, probe: "decline-keep-token", formula: item?.system?.props?.target_eligibility ?? null }); return decline(dc, zc, grant, "keep the Dance token for a turn_end frame"); }
     }
-    P6.frames.push({ r: dc.round, frame, probe: pk?.id ?? (p6Live ? `reask-${p6Live.id}` : "filler"), formula: item?.system?.props?.target_eligibility ?? null });
+    if (bakeId) {
+      bakeArm = { id: bakeId, r: dc.round, frame, atLen: acts6Len };
+      P6.bakeArms[bakeId] = { r: dc.round, frame, decider: P6.bakePlumbing.deciderPatched, ic: P6.bakePlumbing.icWrapped,
+        live: dc.combatants.filter((x) => x.side === zc.side).map((x) => `${strip(x.name)}:${x.turnsPerRound}/${x.turnsRemaining}${has6(dc, x) ? ":acted" : ""}`) };
+      P6.frames.push({ r: dc.round, frame, probe: `bake-${bakeId}`, formula: item?.system?.props?.target_eligibility ?? null });
+      return decline(dc, zc, grant, `bake ${bakeId}`);
+    }
+    P6.frames.push({ r: dc.round, frame, probe: pk?.id ?? (p6Live ? `reask-${p6Live.id}` : bakeArm ? `reask-bake-${bakeArm.id}` : "filler"), formula: item?.system?.props?.target_eligibility ?? null });
     if (!pk) { if (p6Live) P6.reasks.push({ r: dc.round, frame, during: p6Live.id }); return { skill: "Lion Dance", targets: "self", free: true }; }
     const t = pk.target;
     let pool = null;
@@ -690,13 +819,25 @@ const P6 = out.p6 = { probes: {}, frames: [], reasks: [], unscriptedOuroboros: 0
       id: pk.id, frame, round: dc.round, target: strip(t.name), precondition: pk.why, atI: acts6Len, skipOwnGuard: frame === "turn_start", trace: [], toasts: [], lines: [],
       pre: { target: snapC(t, dc), zarg: snapC(zc, dc), currentSide: dc.currentSide, actedThisRound: [...(acted6[dc.round] ?? [])], refusal: SE.takeTurnNextRefusal(dc, t),
         formula: item?.system?.props?.target_eligibility ?? null, sourceFormula: item?._source?.system?.props?.target_eligibility ?? null, itemId: item?.id ?? null,
-        pool, zargMp: mpOf(zc), zargAEs: aes(zc), isDirectorCombat: dc instanceof DCM.DirectorCombat, harnessCombat: !!dc.__isHarnessCombat },
+        pool, zargMp: mpOf(zc), zargAEs: aes(zc), isDirectorCombat: dc instanceof DCM.DirectorCombat, harnessCombat: !!dc.__isHarnessCombat,
+        allies: dc.combatants.filter((x) => x.side === zc.side && x !== zc).map((x) => ({ ...snapC(x, dc), engineActed: has6(dc, x), refusal: SE.takeTurnNextRefusal(dc, x) })),
+        zargEngineActed: has6(dc, zc) },
     };
     P6.probes[pk.id] = p6Live;
     return { skill: "Ouroboros Dance", targets: [t.tokenUuid ?? t.tokenDoc?.uuid], free: true };
   }, async (e, dc, acts) => {
     acts6Len = acts.length;
     if (dc && e.round > P6.maxRound) P6.maxRound = e.round;
+    if (bakeArm && e.i >= bakeArm.atLen) { P6.bakeMissed[bakeArm.id] = { armed: { ...bakeArm }, firstActionAfter: `${e.round}:${e.who}:${e.name}` }; bakeArm = null; }
+    // z set-up: once bake e is captured, give Zarg the real Delayed status (acts after everyone in Normal) from the next round
+    if (P6.bake.e && !P6.delay && dc) {
+      P6.delay = { appliedRound: dc.round, after: `${e.round}:${e.who}:${e.name}` };
+      try { const [ae] = await actorOf(zcOf(dc)).createEmbeddedDocuments("ActiveEffect", [{ name: "Delayed", statuses: ["delayed"], img: "icons/svg/clockwork.svg" }]); P6.delay.ae = ae; P6.delay.applied = !!ae; }
+      catch (x) { out.errors.push("P6 delay apply: " + x); }
+    }
+    if (P6.probes.z?.post && P6.delay?.ae && !P6.delay.removedRound && dc) {
+      P6.delay.removedRound = dc.round; try { await P6.delay.ae.delete(); } catch (x) { out.errors.push("P6 delay remove: " + x); }
+    }
     const L = p6Live;
     if (e.who === ZN && /Ouroboros Dance/.test(e.name)) {
       if (L && !L.declared) L.declared = { i: e.i, round: e.round, targets: e.targets }; else P6.unscriptedOuroboros++;
@@ -709,7 +850,12 @@ const P6 = out.p6 = { probes: {}, frames: [], reasks: [], unscriptedOuroboros: 0
     L.post = { nextGuard: e.who, nextGuardRound: e.round, zargMp: mpOf(zc), zargAEs: aes(zc), target: snapC(t, dc), zarg: snapC(zc, dc) };
     L.mpDelta = L.post.zargMp - L.pre.zargMp;
     p6Live = null;
-  }, 5);
+  }, 9);
+  bdApi.stop = origBdStop;
+  try { if (P6.bakePlumbing.deciderPatched) SPEC.deciderUserIdForActor = origDecider; P6.bakePlumbing.deciderRestored = SPEC?.deciderUserIdForActor === origDecider; } catch (x) { out.errors.push("P6 decider restore: " + x); }
+  try { P6.bakePlumbing.icRestore?.(); delete P6.bakePlumbing.icRestore; } catch (x) { out.errors.push("P6 ic restore: " + x); }
+  if (bakeArm) { P6.bakeMissed[bakeArm.id] = { armed: { ...bakeArm }, firstActionAfter: "fight ended" }; bakeArm = null; }
+  if (P6.delay) { P6.delay.aeName = P6.delay.ae?.name ?? null; delete P6.delay.ae; }
   if (p6Live) { p6Live.unfinished = true; p6Live = null; }
   out.logs.P6 = LOG.splice(0).map((l) => `${l.r}| ${l.s}`);
   P6.outcome = out.outcomes?.P6 ?? null;
@@ -745,6 +891,46 @@ const P6 = out.p6 = { probes: {}, frames: [], reasks: [], unscriptedOuroboros: 0
   ok("P6.b the fight CONTINUES: Guards in at least the two rounds after the bounce round, outcome not stalled, no P6 error",
     !!pb && P6.guardRounds.includes(pb.round + 1) && P6.guardRounds.includes(pb.round + 2) && !!P6.outcome && P6.outcome !== "stalled" && !out.errors.some((x) => /^P6/.test(x)),
     { bounceRound: pb?.round, guardRounds: P6.guardRounds, outcome: P6.outcome, maxRound: P6.maxRound });
+
+  // ---- the engine's own DECLARE bake (menuSpec) at a turn_start (s) and a turn_end (e) Dance frame
+  const sameA = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
+  const BK = P6.bake, PLB = P6.player?.frames ?? {};
+  const bdet = (id) => ({ arm: P6.bakeArms[id] ?? null, bake: BK[id] ?? null, player: PLB[id] ?? null, missed: P6.bakeMissed[id] ?? null, plumbing: P6.bakePlumbing, errors: P6.bakeErrors, declines: P6.declines.slice(0, 12), frames: P6.frames });
+  const bakeReal = (b) => !!b && b.kind === "compose-action" && b.snapIsZarg && b.deciderCalls > 0 && b.isDirectorCombat && !b.harnessCombat && b.formula === F_NEW && b.sourceFormula === F_NEW;
+  const fresh = (b) => b.entries.length > 0 && b.entries.every((x) => x.bakedLeftType === "number" && x.bakedLeft === x.liveLeft);
+  ok("P6.bake plumbing: Spectator.deciderUserIdForActor patched (armed-only) and restored, intentChannel.broadcastMenuOpen wrapped and restored, no capture error",
+    P6.bakePlumbing.deciderPatched && P6.bakePlumbing.deciderRestored && P6.bakePlumbing.icWrapped && !("icRestore" in P6.bakePlumbing) && P6.bakeErrors.length === 0, { plumbing: P6.bakePlumbing, errors: P6.bakeErrors });
+  ok("P1 precondition (engine bake, turn_start s): the compose-action menuSpec the engine built for Zarg's declined Dance at a turn_start frame (Zarg current) was CAPTURED; every eligible.allies entry has typeof turnsRemaining === \"number\" and equals the live counter at that instant (FRESH bake)",
+    bakeReal(BK.s) && BK.s.armedFrame === "turn_start" && BK.s.currentIsZarg && fresh(BK.s), bdet("s"));
+  ok("P1 precondition (engine bake, turn_end e): same at a turn_end frame (Zarg not current, acted): typeof turnsRemaining number on every entry, == live; Zarg's own baked left == 0 (post-nextTurn) though it was 1 in bake s",
+    bakeReal(BK.e) && BK.e.armedFrame === "turn_end" && !BK.e.currentIsZarg && fresh(BK.e) && BK.e.entries.find((x) => x.self)?.bakedLeft === 0 && BK.s?.entries?.find((x) => x.self)?.bakedLeft === 1, bdet("e"));
+  ok("P6.bake player-style precondition: the player list was computed from the CAPTURED menuSpec at stop: director halted, __fudActiveDCombat null before and after, director: null, every baked token resolves, no error",
+    !!P6.player && P6.player.globalNullAtStart === true && P6.player.globalNullAtEnd === true && !P6.player.error && ["s", "e"].every((id) => PLB[id]?.tokensResolve === true && PLB[id]?.formula === F_NEW),
+    { halted: P6.player?.halted, haltError: P6.player?.haltError, nullStart: P6.player?.globalNullAtStart, nullEnd: P6.player?.globalNullAtEnd, error: P6.player?.error, frames: PLB });
+  const fairyOf = (b) => b?.entries?.find((x) => x.perRound === 0 && !x.self) ?? null;
+  ok("A1 (bake s, natural): an ally with 1 left is LISTED on the player list (from the menuSpec) and on the GM survey; player list == GM list == {allies with live left > 0, minus self}",
+    !!BK.s && !!PLB.s && BK.s.entries.some((x) => !x.self && x.liveLeft === 1 && x.perRound === 1 && PLB.s.new?.includes(x.name) && BK.s.gm?.names?.includes(x.name))
+      && sameA(PLB.s.new, BK.s.gm?.names) && sameA(BK.s.gm?.names, BK.s.expected), bdet("s"));
+  ok("A2 (bake s and e, natural): the 0-turn Fairy (turnsPerRound 0) is ABSENT from the player and GM lists; takeTurnNextRefusal(Fairy) === null recorded (looser by design)",
+    ["s", "e"].every((id) => { const f = fairyOf(BK[id]); return !!f && f.liveLeft === 0 && !PLB[id]?.new?.includes(f.name) && !BK[id].gm?.names?.includes(f.name) && f.refusal === null; }),
+    { s: fairyOf(BK.s), e: fairyOf(BK.e), playerS: PLB.s?.new, playerE: PLB.e?.new, gmS: BK.s?.gm?.names, gmE: BK.e?.gm?.names });
+  ok("A6 (bake e, natural): turn_end with the dancer at 0 left: dancer absent from both lists, player == GM == {allies with live left > 0, minus self} (post-nextTurn counters)",
+    !!BK.e && !!PLB.e && BK.e.entries.find((x) => x.self)?.liveLeft === 0 && !PLB.e.new?.includes(ZN) && !BK.e.gm?.names?.includes(ZN) && sameA(PLB.e.new, BK.e.gm?.names) && sameA(BK.e.gm?.names, BK.e.expected), bdet("e"));
+  ok("A5 control (bake s and e): turnsRemaining DELETED from the menuSpec entries -> the player list goes EMPTY (the baked value drives the result; the gate fails closed); formula \"\" on the same entries is NOT empty (the control can fail)",
+    ["s", "e"].every((id) => Array.isArray(PLB[id]?.newNoLeft) && PLB[id].newNoLeft.length === 0 && (PLB[id]?.noneNoLeft?.length ?? 0) > 0 && (PLB[id]?.new?.length ?? 0) > 0),
+    { s: PLB.s, e: PLB.e });
+
+  // ---- z: every ally at 0 left, a live Ouroboros on an ally with the stored formula: RECORD the no-eligible outcome
+  const pz = P6.probes.z;
+  if (pz) P6.zOutcome = { declared: !!pz.declared, bounceLines: pz.trace.filter((t) => /ZERO eligible|no_eligible|No eligible/i.test(t)).slice(0, 8), toasts: pz.toasts,
+    forfeitLines: pz.trace.filter((t) => FORFEIT.test(t)), mpBefore: pz.pre.zargMp, mpAfter: pz.post?.zargMp ?? null, aesBefore: pz.pre.zargAEs, aesAfter: pz.post?.zargAEs ?? null, lines: pz.lines, next: pz.post ? `${pz.post.nextGuardRound}:${pz.post.nextGuard}` : null };
+  ok("A6 z precondition: real DirectorCombat, turn_end, Zarg acted with 0 left, EVERY ally acted with 0 left (Fairy 0/0 present), stored formula; the stored-formula GM pool is EMPTY",
+    !!pz && pz.frame === "turn_end" && pz.pre.isDirectorCombat && !pz.pre.harnessCombat && pz.pre.zargEngineActed && pz.pre.zarg.left === 0 && pz.pre.formula === F_NEW
+      && pz.pre.allies.filter((x) => !x.defeated && x.perRound > 0).length > 0 && pz.pre.allies.filter((x) => !x.defeated && x.perRound > 0).every((x) => x.engineActed && x.left === 0)
+      && pz.pre.allies.some((x) => x.perRound === 0) && !pz.pre.pool?.error && Array.isArray(pz.pre.pool?.names) && pz.pre.pool.names.length === 0, det(pz));
+  ok("A6 z outcome: no Ouroboros declared, a 'no eligible' message reached the table, nothing spent (MP at the next turn == MP at the frame), no take_turn_next",
+    !!pz && !pz.declared && !!pz.post && pz.post.zargMp === pz.pre.zargMp && pz.toasts.some((t) => /no eligible/i.test(t)) && !pz.lines.some((l) => /FORCED next turn/.test(l)),
+    { ...det(pz), outcome: P6.zOutcome ?? null, delay: P6.delay ? { appliedRound: P6.delay.appliedRound, applied: P6.delay.applied, removedRound: P6.delay.removedRound ?? null } : null });
 }
 
 // =====================================================================================================
@@ -752,7 +938,7 @@ const P6 = out.p6 = { probes: {}, frames: [], reasks: [], unscriptedOuroboros: 0
 // =====================================================================================================
 {
   const FR = P3.frames, PLf = (f) => P3.player?.frames?.find((x) => x.i === f?.i) ?? null;
-  const brief = (f) => f ? { i: f.i, r: f.r, frame: f.frame, entries: f.entries.map((e) => `${e.name}${e.self ? "(self)" : ""}:${e.refusal ?? "-"}:acted${e.bakedActed}/left${e.bakedLeft}`), expected: f.expected, gmNew: f.gm.new?.names, gmOld: f.gm.old?.names, gmNone: f.gm.none?.names, player: PLf(f) } : null;
+  const brief = (f) => f ? { i: f.i, r: f.r, frame: f.frame, entries: f.entries.map((e) => `${e.name}${e.self ? "(self)" : ""}:${e.refusal ?? "-"}:acted${e.bakedActed}/left${e.bakedLeft}`), expected: f.expected, gmNew: f.gm.new?.names, gmActed: f.gm.acted?.names, gmNone: f.gm.none?.names, player: PLf(f) } : null;
   const frameList = () => FR.map((f) => `${f.r}:${f.frame}:${f.entries.map((e) => `${e.name}=${e.refusal ?? "-"}/${e.bakedLeft}`).join(",")}`);
   const same = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
   const step = (n, f, pred, extra) => { if (!f) return ok(n, false, { notReached: true, frames: frameList(), captureErrors: P3.captureErrors }); let v = false; try { v = pred(f); } catch (e) { v = false; extra = { threw: String(e) }; } ok(n, v, { ...brief(f), ...(extra ?? {}) }); };
@@ -766,52 +952,66 @@ const P6 = out.p6 = { probes: {}, frames: [], reasks: [], unscriptedOuroboros: 0
     !!WS && [WS.zarg, WS.worldItem, WS.dancerTemplate].every((x) => x && x.name === "Ouroboros Dance" && x.stored === F_NEW), WS);
   ok("P1 precondition: Zarg Lean's Dance copy (runner-only actor) had the stored formula and was BLANKED at creation, so P1 still reaches the RESOLVE refusal",
     P1.leanDance?.found && P1.leanDance.storedBefore === F_NEW && FR.length > 0 && FR.every((f) => f.item?.leanDanceFormula === ""), { leanDance: P1.leanDance, perFrame: FR.map((f) => f.item?.leanDanceFormula) });
-  ok("P3.1b the survey's \"new\" action IS Zarg's real WORLD Dance item (Actor.Z4CFy505cD3nzl1W.Item.bik5TL6rLy0NerM9), its STORED formula == F_NEW (system and _source) at every frame; controls old/\"\" are in-memory clones outside the collection",
+  ok("P3.1b the survey's \"new\" action IS Zarg's real WORLD Dance item (Actor.Z4CFy505cD3nzl1W.Item.bik5TL6rLy0NerM9), its STORED formula == F_NEW (system and _source) at every frame; controls acted/\"\" are in-memory clones outside the collection",
     FR.length > 0 && FR.every((f) => f.item && f.item.parent === "Zarg" && f.item.parentIsWorldZarg && f.item.collectionHasOriginal && f.item.sameIdAsWorld && f.item.storedFormula === F_NEW && f.item.sourceFormula === F_NEW
       && f.clones.new?.isOriginal && f.clones.new?.inCollection && f.clones.new?.formula === F_NEW
-      && f.clones.old?.formula === F_OLD && f.clones.none?.formula === F_NONE && ["old", "none"].every((k) => !f.clones[k].isOriginal && !f.clones[k].inCollection && f.clones[k].sameId)),
+      && f.clones.acted?.formula === F_ACTED && f.clones.none?.formula === F_NONE && ["acted", "none"].every((k) => !f.clones[k].isOriginal && !f.clones[k].inCollection && f.clones[k].sameId)),
     { item: FR[0]?.item, clones: FR[0]?.clones, frames: FR.map((f) => f.item?.storedFormula) });
   const bad = FR.flatMap((f) => f.entries.filter((e) => !(typeof e.bakedActed === "number" && typeof e.bakedLeft === "number" && e.bakedActed === e.liveActed && e.bakedLeft === e.liveLeft && e.bakedActed === (REFUSED.has(e.refusal) ? 1 : 0))).map((e) => ({ r: f.r, frame: f.frame, ...e })));
   ok("P3.1c precondition: every entry of the real snapshotEligibleTargetsFromDCombat list has NUMERIC actedThisRound/turnsRemaining equal to the live values (and acted == refusal in {acting-now, already-acted})",
     FR.length > 0 && FR.every((f) => f.entries.length > 0) && bad.length === 0, { mismatches: bad, entriesChecked: FR.reduce((n, f) => n + f.entries.length, 0) });
+  // anchor: the engine's own turn log and the live counters agree (an engine-acted 1-per-round creature has 0 left)
+  const logOff = FR.flatMap((f) => f.entries.filter((e) => e.engineActed && e.perRound === 1 && e.liveLeft !== 0).map((e) => ({ r: f.r, frame: f.frame, ...e })));
+  ok("P3.1d precondition: the engine's turn log ('nextTurn: X acted') and the live counters agree at every frame (every engine-acted 1-per-round creature has 0 left)",
+    FR.length > 0 && logOff.length === 0, { off: logOff });
   // ---- 2. frames (picked from the real run by the live state, not by round number)
-  const F1 = FR.find((f) => f.frame === "turn_start" && f.currentIsZarg && f.entries.some((e) => e.self && e.refusal === "acting-now") && f.entries.some((e) => !e.self && e.refusal === null));
+  const F1 = FR.find((f) => f.frame === "turn_start" && f.currentIsZarg && f.entries.some((e) => e.self && e.refusal === "acting-now") && f.entries.some((e) => !e.self && e.refusal === null && e.liveLeft === 1));
   const F2 = FR.find((f) => f.frame === "turn_end" && f.entries.some((e) => !e.self && e.refusal === "already-acted" && e.engineActed));
   const F3 = FR.find((f) => f.ko?.revived && f.r >= f.ko.revivedRound && f.entries.some((e) => e.name === f.ko.name && e.refusal === null && e.lastActedRound !== f.r && e.bakedLeft === 0 && e.perRound >= 1));
-  P3.framesUsed = { F1: F1 ? `${F1.r}:${F1.frame}` : null, F2: F2 ? `${F2.r}:${F2.frame}` : null, F3: F3 ? `${F3.r}:${F3.frame}` : null };
-  step("P3.2a turn_start (Zarg acting-now): GM survey excludes Zarg, lists every un-acted ally, == refusal-derived set", F1,
-    (f) => f.gm.new?.ok && !f.gm.new.names.includes(selfName(f)) && f.entries.filter((e) => !e.self && e.refusal === null).every((e) => f.gm.new.names.includes(e.name)) && same(f.gm.new.names, f.expected));
-  step("P3.2b turn_end after an ally acted (already-acted, engine 'acted' line): GM survey excludes that ally and Zarg, == refusal-derived set", F2,
-    (f) => f.gm.new?.ok && !f.gm.new.names.includes(selfName(f)) && f.entries.filter((e) => !e.self && e.refusal === "already-acted").every((e) => !f.gm.new.names.includes(e.name)) && same(f.gm.new.names, f.expected));
-  step("P3.2c REVIVED ally (KO'd last round, 1/round, 0 left, not acted this round): LISTED by the GM survey", F3,
-    (f) => f.gm.new?.ok && f.gm.new.names.includes(f.ko.name) && same(f.gm.new.names, f.expected));
+  const fairy = (f) => f?.entries?.find((e) => !e.self && e.perRound === 0) ?? null;
+  const FF = FR.find((f) => !!fairy(f));
+  P3.framesUsed = { F1: F1 ? `${F1.r}:${F1.frame}` : null, F2: F2 ? `${F2.r}:${F2.frame}` : null, F3: F3 ? `${F3.r}:${F3.frame}` : null, FF: FF ? `${FF.r}:${FF.frame}` : null };
+  step("P3.2a (A1) turn_start (Zarg acting-now): GM survey excludes Zarg, lists every ally with 1 left, == {allies with live left > 0, minus self}", F1,
+    (f) => f.gm.new?.ok && !f.gm.new.names.includes(selfName(f)) && f.entries.filter((e) => !e.self && e.liveLeft > 0).every((e) => f.gm.new.names.includes(e.name)) && same(f.gm.new.names, f.expected));
+  step("P3.2b (A4) turn_end after allies acted (engine 'acted' line, 0 left): GM survey excludes them and Zarg, == {allies with live left > 0, minus self}", F2,
+    (f) => f.gm.new?.ok && !f.gm.new.names.includes(selfName(f)) && f.entries.some((e) => !e.self && e.engineActed && e.liveLeft === 0)
+      && f.entries.filter((e) => !e.self && e.engineActed).every((e) => !f.gm.new.names.includes(e.name)) && same(f.gm.new.names, f.expected));
+  step("P3.2c (A3) REVIVED ally (KO'd last round, revived this round, 1/round, 0 left, never acted this round): NOT listed by the GM survey; takeTurnNextRefusal === null recorded (looser by design)", F3,
+    (f) => { const k = f.entries.find((e) => e.name === f.ko.name); return !!f.gm.new?.ok && !!k && k.liveLeft === 0 && !k.engineActed && k.refusal === null && !f.gm.new.names.includes(f.ko.name) && same(f.gm.new.names, f.expected); },
+    { revived: F3 ? F3.entries.find((e) => e.name === F3.ko.name) : null });
+  step("P3.2e (A2) the 0-turn Fairy (turnsPerRound 0): NOT listed by the GM survey at ANY frame; takeTurnNextRefusal(Fairy) === null recorded (looser by design)", FF,
+    () => FR.filter((f) => fairy(f)).every((f) => fairy(f).liveLeft === 0 && fairy(f).refusal === null && f.gm.new?.ok && !f.gm.new.names.includes(fairy(f).name)),
+    { fairyPerFrame: FR.map((f) => fairy(f) ? `${f.r}:${f.frame}:left${fairy(f).liveLeft}:refusal=${fairy(f).refusal}:inGm=${!!f.gm.new?.names?.includes(fairy(f).name)}` : `${f.r}:${f.frame}:none`) });
   const offF = FR.filter((f) => !(f.gm.new?.ok && same(f.gm.new.names, f.expected)));
-  ok("P3.2d every captured Dance frame: GM survey (new formula) == the set the refusal allows", FR.length > 0 && offF.length === 0, { frames: FR.length, off: offF.map(brief) });
+  ok("P3.2d every captured Dance frame: GM survey (stored formula) == {allies with live turnsRemaining > 0, minus self}", FR.length > 0 && offF.length === 0, { frames: FR.length, off: offF.map(brief) });
   // ---- 3. player-style compose
   const PL = P3.player;
-  ok("P3.3a player precondition: bdApi.stop wrapped, director halted, __fudActiveDCombat null before AND after, every captured token still resolves, no error",
-    P3.stopWrapped && !!PL && PL.halted !== undefined && PL.globalNullAtStart === true && PL.globalNullAtEnd === true && !PL.error && PL.frames.length === FR.length && PL.frames.every((x) => x.tokensResolve),
-    PL ? { halted: PL.halted, haltError: PL.haltError, nullStart: PL.globalNullAtStart, nullEnd: PL.globalNullAtEnd, error: PL.error, frames: PL.frames.length, tokensResolve: PL.frames.map((x) => x.tokensResolve) } : { player: null, note: "bdApi.stop was never called with the director running" });
-  for (const [k, f] of [["F1", F1], ["F2", F2], ["F3", F3]]) {
+  ok("P3.3a player precondition: bdApi.stop wrapped, director halted, __fudActiveDCombat null before AND after, director: null, every captured token still resolves, every baked turnsRemaining is a number, no error",
+    P3.stopWrapped && !!PL && PL.halted !== undefined && PL.globalNullAtStart === true && PL.globalNullAtEnd === true && !PL.error && PL.frames.length === FR.length && PL.frames.every((x) => x.tokensResolve && x.leftTypes.length > 0 && x.leftTypes.every((t) => t === "number")),
+    PL ? { halted: PL.halted, haltError: PL.haltError, nullStart: PL.globalNullAtStart, nullEnd: PL.globalNullAtEnd, error: PL.error, frames: PL.frames.length, tokensResolve: PL.frames.map((x) => x.tokensResolve), leftTypes: PL.frames.map((x) => x.leftTypes) } : { player: null, note: "bdApi.stop was never called with the director running" });
+  for (const [k, f] of [["F1", F1], ["F2", F2], ["F3", F3], ["FF", FF]]) {
     step(`P3.3b ${k} player filterTargetEligibility (vars from the baked list) == GM survey set`, f, (x) => same(PLf(x)?.sets?.new, x.gm.new?.names));
   }
   const offP = FR.filter((f) => !same(PLf(f)?.sets?.new, f.gm.new?.names));
   ok("P3.3b every captured frame: player set == GM survey set", FR.length > 0 && !!PL && offP.length === 0, { off: offP.map(brief) });
+  // headless pick with the forbidden creature FIRST: never picks it; picks one member of the gate set, or nothing when that set is empty
+  const pickOk = (f, p) => !!p && !!p.forbidden && p.orderFirst === p.forbidden && !p.pick.new.picked.includes(p.forbidden) && p.pick.new.picked.every((n) => f.gm.new.names.includes(n))
+    && (f.gm.new.names.length === 0 ? p.pick.new.picked.length === 0 : (!p.pick.new.cancelled && p.pick.new.picked.length === 1));
   step("P3.3c F2 player headless pick (resolveTargetsForSource, director null) with the ACTED ally placed FIRST does not pick it", F2,
-    (f) => { const p = PLf(f); return !!p && !p.forbiddenIsSelf && p.orderFirst === p.forbidden && !p.pick.new.cancelled && p.pick.new.picked.length === 1 && !p.pick.new.picked.includes(p.forbidden) && f.gm.new.names.includes(p.pick.new.picked[0]); });
-  for (const [k, f] of [["F1", F1], ["F3", F3]]) {
-    step(`P3.3c ${k} player headless pick with the forbidden creature FIRST does not pick it`, f,
-      (x) => { const p = PLf(x); return !!p && !!p.forbidden && p.orderFirst === p.forbidden && !p.pick.new.cancelled && p.pick.new.picked.length === 1 && !p.pick.new.picked.includes(p.forbidden); });
-  }
+    (f) => { const p = PLf(f); return !!p && !p.forbiddenIsSelf && pickOk(f, p); });
+  step("P3.3c F3 player headless pick with the REVIVED ally (0 left) placed FIRST does not pick it", F3,
+    (f) => { const p = PLf(f); return !!p && p.forbidden === f.ko.name && pickOk(f, p); });
+  step("P3.3c F1 player headless pick with a 0-left creature (Fairy) placed FIRST does not pick it", F1,
+    (f) => { const p = PLf(f); return !!p && p.forbidden === fairy(f)?.name && pickOk(f, p); });
   // ---- 4. controls
   step("P3.4a control formula \"\" (F2): the acted ally IS in the player set and IS picked (the test can fail)", F2,
     (f) => { const p = PLf(f); return !!p && p.sets.none.includes(p.forbidden) && same(p.pick.none.picked, [p.forbidden]) && f.gm.none?.names.includes(p.forbidden); });
-  step("P3.4b control old formula (F1): with the baked turnsRemaining as vars the player set is NOT empty (hole closed)", F1,
-    (f) => { const p = PLf(f); return !!p && p.sets.old.length > 0 && same(p.sets.old, f.gm.old?.names); });
-  step("P3.4b control old formula (F3): the revived ally is HIDDEN, player and GM survey (why ACTED_THIS_ROUND exists)", F3,
-    (f) => { const p = PLf(f); return !!p && !p.sets.old.includes(f.ko.name) && !f.gm.old?.names.includes(f.ko.name) && p.sets.new.includes(f.ko.name); });
-  step("P3.4c control (F1): the baked facts stripped -> old formula on the player is EMPTY (the BLOCKING hole the bake closes)", F1,
-    (f) => { const p = PLf(f); return !!p && p.sets.oldStripped.length === 0; }, { newStrippedFailsOpen: PLf(F1)?.sets?.newStripped });
+  step("P3.4b ACTED_THIS_ROUND still evaluates (in-memory clone, F2): excludes every engine-acted ally and Zarg, lists the never-acting Fairy; the \"\" control lists the acted allies", F2,
+    (f) => { const acted = f.entries.filter((e) => !e.self && e.engineActed).map((e) => e.name); const fy = fairy(f);
+      return !!f.gm.acted?.ok && acted.length > 0 && acted.every((n) => !f.gm.acted.names.includes(n) && f.gm.none?.names?.includes(n)) && !f.gm.acted.names.includes(selfName(f)) && !!fy && f.gm.acted.names.includes(fy.name); },
+    { gmActed: F2?.gm?.acted, gmNone: F2?.gm?.none });
+  step("P3.4c (A5) control (F1, builder list): turnsRemaining DELETED from the player entries -> the stored formula's player set is EMPTY; formula \"\" on the same entries is not", F1,
+    (f) => { const p = PLf(f); return !!p && p.sets.new.length > 0 && Array.isArray(p.sets.newNoLeft) && p.sets.newNoLeft.length === 0 && p.sets.noneNoLeft.length > 0; });
   // ---- 5. section D
   const D = P3.d;
   ok("P3.5a precondition: an UNLINKED performer (synthetic actor uuid != world actor uuid) given as a plain snapshot (no actor, no performerActor)",
