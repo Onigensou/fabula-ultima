@@ -1941,6 +1941,20 @@ export function weaponReactionInPlay(item, payload, casterActor) {
 // CONTAINER item's `isEquipped` (the `_skill` itself has no equip state).
 // Fail-open when the container is missing/dangling or isn't equippable gear, so
 // ordinary (non-gear-linked) skill/AE reactions are never gated.
+// Does `actor` hold its OWN (not inside any container) skill with `item`'s name?
+function actorKnowsOwnSkill(actor, item) {
+  const name = String(item?.name ?? "").trim().toLowerCase();
+  if (!name) return false;
+  for (const it of actor?.items ?? []) {
+    if (it === item || it?.id === item?.id) continue;
+    if (!String(it.system?.props?.skill_type ?? "").trim()) continue;
+    const c = String(it.system?.container ?? "").trim();
+    if (c && c !== "-") continue;
+    if (String(it.name ?? "").trim().toLowerCase() === name) return true;
+  }
+  return false;
+}
+
 export function containerReactionInPlay(item, casterActor, payload) {
   const containerId = item?.system?.container;
   if (!containerId) return true;
@@ -1955,6 +1969,12 @@ export function containerReactionInPlay(item, casterActor, payload) {
   const itemType = String(container.system?.props?.item_type ?? "").toLowerCase();
   const GEAR = new Set(["accessory", "armor", "weapon", "shield"]);
   if (!GEAR.has(itemType)) return true;
+  // "You gain [Skill]" gear only teaches a skill the wearer LACKS. When the wearer
+  // knows it (an own, uncontained copy), the gear's copy sleeps, so the reaction is
+  // offered once, from the learned copy (the skill menu does the same: skill-picker
+  // knownNames). Gear "SL+N" bonuses ride skill_level_bonus_<slug> and still apply
+  // to the learned copy. 12-06: Hina's own Protect + The Selfless's Protect.
+  if (actorKnowsOwnSkill(casterActor, item)) return false;
   // `Versatile` (Keyword Repository RJqcUnjSTQeMiA7Z): "This ability can be used
   // even if you don't have this item equipped" — a declared opt-out of the equip
   // gate, declared on the `_skill` (checkbox prop or the durable flag — see

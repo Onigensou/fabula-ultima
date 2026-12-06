@@ -1,0 +1,37 @@
+{
+  "_comment": "valleyboss + every Classes/ actor (the level-up registry). gear-skill-dedupe 12-06.",
+  "scenes": [
+    "Training Ground",
+    "Valley_Battlemap001",
+    "Valley_Battlemap005",
+    "Valley_Battlemap006",
+    "Valley_Battlemap007"
+  ],
+  "viewScene": "Valley_Battlemap005",
+  "actors": {
+    "types": [
+      "_template"
+    ],
+    "flags": [
+      "isField"
+    ],
+    "folders": [
+      "Classes"
+    ],
+    "names": [
+      "Test Caster",
+      "Test Target Ally",
+      "Test Target Enemy",
+      "Hina",
+      "Keren",
+      "Blanche",
+      "Zarg",
+      "Kalina",
+      "Fox fire",
+      "Asura",
+      "Rakshasa",
+      "Deva",
+      "Missile Fist"
+    ]
+  }
+}
