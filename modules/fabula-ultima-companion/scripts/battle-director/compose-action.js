@@ -58,7 +58,7 @@ import { buildObjectiveMenuSpec } from "./objectives.js";
 import { pickFromList } from "./list-picker.js";
 import { potionTargetText } from "../polymorph/polymorph-potions.js";
 import { provokePinKind } from "./provoke-bypass.js";
-import { applyAttackRangeGate, applyStudyGuardExclusion, collectForcedIncludeTargets, pinActionKindForSkill, snapshotEligibleTargetsFromDCombat,
+import { applyAttackRangeGate, applySkillRangeGate, applyStudyGuardExclusion, collectForcedIncludeTargets, pinActionKindForSkill, snapshotEligibleTargetsFromDCombat,
          attackRangeBlockedBy, applyMultiOffensiveGate, applySingleTargetGate, applyAreaGate, targetsKnockedOut,
          targetsKnockedOutAlly, mergeUndeadRevivePool } from "./snapshot.js";
 
@@ -1187,6 +1187,8 @@ export async function resolveTargetsForSource({ director, snap, actor, eligible,
     targetList = kept;
   }
 
+  // Melee skill vs Flying / Cover: same gate as the survey (applySkillRangeGate).
+  targetList = applySkillRangeGate(targetList, { skill: source, attacker: actor, intent });
   // Shadow Mask: a multi-target offensive spell cannot select a `multi_offensive` bearer.
   targetList = applyMultiOffensiveGate(targetList, { skill: source, skillTargetText });
   // Hidden: a single-target HARMFUL skill/spell cannot select a `single_target`

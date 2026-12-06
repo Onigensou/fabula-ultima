@@ -81,6 +81,7 @@ import { classifyActionIntent } from "./skill-intent.js";
 import { affordableTargetCount, mpCapTargetCount } from "./skill-cost.js";
 import {
   applyAttackRangeGate,
+  applySkillRangeGate,
   applyMultiOffensiveGate,
   applySingleTargetGate,
   applyAreaGate,
@@ -603,6 +604,9 @@ export function surveyActionTargets({
     if (blockedBy) eligible = [];
     // RAW Core p.70 — Covered creatures can't be melee-targeted; Vanish likewise.
     else eligible = applyAttackRangeGate(eligible, weapon, actor);
+  } else if (action) {
+    // A melee SKILL meets the same Flying / Cover blocks (see applySkillRangeGate).
+    eligible = applySkillRangeGate(eligible, { skill: action, attacker: actor });
   }
   // Shadow Mask: a multi-target attack / offensive spell cannot select a bearer
   // of `cannot_be_targeted_by: "multi_offensive"`.
