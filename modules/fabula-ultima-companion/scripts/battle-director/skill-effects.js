@@ -3970,15 +3970,24 @@ export async function tickDirectorAEsForBearerTurnStart(bearerActorUuid) {
 //
 // GM-authoritative (driven by the director, which is GM-only). Returns
 // `{ reaped, names }`.
-export async function reapApplierTiedAEs(applierActorUuid) {
-  if (!applierActorUuid) return { reaped: 0, names: [] };
+//
+// Bearers = collectDirectorAEBearers() (world actors + UNLINKED token actors):
+// most monsters are unlinked, so a sweep over game.actors alone never saw a
+// debuff sitting on an enemy (12-05: King Gorger's "Element Gorge (Ice)" stayed
+// on Asura after King Gorger fell). The applier matches by actor uuid OR token
+// uuid (`applierTokenUuid`): an unlinked applier's stamp may carry its synthetic
+// actor uuid while a caller only knows the token, or the reverse.
+export async function reapApplierTiedAEs(applierActorUuid, { applierTokenUuid = null } = {}) {
+  if (!applierActorUuid && !applierTokenUuid) return { reaped: 0, names: [] };
   const deleteByActor = new Map();   // actorUuid -> Set<aeId>
   const names = [];
-  for (const actor of game.actors ?? []) {
+  for (const actor of collectDirectorAEBearers()) {
     for (const eff of actor.effects ?? []) {
       const stamp = eff.flags?.[FLAG_NS]?.directorAppliedBy;
       if (!stamp) continue;
-      if (stamp.reactorActorUuid !== applierActorUuid) continue;
+      const byActor = !!applierActorUuid && stamp.reactorActorUuid === applierActorUuid;
+      const byToken = !!applierTokenUuid && stamp.reactorTokenUuid === applierTokenUuid;
+      if (!byActor && !byToken) continue;
       if (eff.flags?.[FLAG_NS]?.charges == null) continue;  // no counter → not applier-tied
       if (eff.flags?.[FLAG_NS]?.directorPermanent === true) continue;
       // Applier-tied = the DEFAULT mode (applier-turn-start) and applier_turn_end
@@ -3997,7 +4006,7 @@ export async function reapApplierTiedAEs(applierActorUuid) {
       if (actor) await actor.deleteEmbeddedDocuments("ActiveEffect", Array.from(ids));
     } catch (e) { warn(`reapApplierTiedAEs: delete failed for ${actorUuid}`, e); }
   }));
-  if (names.length) log(`reapApplierTiedAEs: applier ${applierActorUuid} left battle → reaped ${names.length} stranded AE(s): ${names.join(", ")}`);
+  if (names.length) log(`reapApplierTiedAEs: applier ${applierActorUuid ?? applierTokenUuid} left battle → reaped ${names.length} stranded AE(s): ${names.join(", ")}`);
   return { reaped: names.length, names };
 }
 
