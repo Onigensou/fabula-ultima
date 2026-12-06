@@ -113,6 +113,16 @@ try {
   const s11c = { sl: SL(hina, own3), pm: pm(own3), carriers: carriers(hina, "Protect") };
   ok("S11c new format + learned: 1 + 1 = 2, her own card, menu 1 ▲ The Selfless +1", s11c.sl === 2 && s11c.pm.level === 1 && s11c.pm.bonuses.join() === "+4 The Selfless:1" && s11c.carriers.join() === "own", s11c);
 
+  // ── S12 (Part 3) a copy's own level is never an amount: a worn charm holding Protect at "3" with NO "+N" adds nothing ──
+  const od = (hina.items.find((i) => String(i.system?.props?.item_type).toLowerCase() === "accessory") ?? bell).toObject();
+  delete od._id; od.name = "Test Old-Format Charm"; od.system.props.isEquipped = false; od.effects = [];
+  const [oldCharm] = await hina.createEmbeddedDocuments("Item", [od]);
+  const ocd = own3.toObject(); delete ocd._id; ocd.system.container = oldCharm.id; ocd.system.props.level = "3";
+  await hina.createEmbeddedDocuments("Item", [ocd]);
+  await INV.setEquipSlot(hina, slotOf(hina, oldCharm.id) ?? "accessory1", oldCharm.id); await settle();
+  const s12 = { worn: oldCharm.system.props.isEquipped, sl: SL(hina, own3), pm: pm(own3), carriers: carriers(hina, "Protect") };
+  ok("S12 Part 3: worn charm with a level-3 copy and no +N adds nothing (still 1 + The Selfless 1 = 2)", s12.worn && s12.sl === 2 && s12.pm.bonuses.join() === "+4 The Selfless:1" && s12.carriers.join() === "own", s12);
+
   // ── S6 an item-only skill (Zarg, Apple o' Archer worn): still SL 1, one entry ──
   const zarg = game.actors.getName("Zarg");
   const apple = zarg.items.find((i) => i.name === "Apple o' Archer" && i.system.container);
