@@ -549,6 +549,7 @@ export function surveyActionTargets({
 
   const actor = performerActor
     ?? performer?.actor
+    ?? (snap.combatantId ? (dCombat?.combatants ?? []).find((c) => c.id === snap.combatantId)?.actorDoc : null)
     ?? (snap.actorId ? (game.actors?.get?.(snap.actorId) ?? null) : null);
   const theRound = Number.isFinite(round) ? round : (dCombat?.round ?? 0);
 

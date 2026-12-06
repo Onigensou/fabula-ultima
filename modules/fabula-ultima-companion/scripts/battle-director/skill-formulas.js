@@ -8,7 +8,7 @@
 // reactor itself. Prev: ALLY_COUNT / ANY_ALLY_IN_CRISIS for the Guest system;
 // TARGET_MDEF / CLASS_COUNT / ENEMY_COUNT; pow(); ALL_TARGETS_HIT).
 // Not load-bearing; diagnostic only.
-export const SKILL_FORMULAS_SCHEMA = 13; // 13: ATTACKER_CURRENT_HP / ATTACKER_MAX_HP
+export const SKILL_FORMULAS_SCHEMA = 14; // 14: ACTED_THIS_ROUND. 13: ATTACKER_CURRENT_HP / ATTACKER_MAX_HP
 
 // Skill formula resolver — director-native equivalent of legacy
 // `window["oni.ReactionFormula"]`. The schema doc (docs/reaction-config-
@@ -31,6 +31,7 @@ export const SKILL_FORMULAS_SCHEMA = 13; // 13: ATTACKER_CURRENT_HP / ATTACKER_M
 // No `eval` / `new Function`. Tokenizer + recursive-descent parser.
 
 import { castTimeOf } from "./cast-x-rules.js";
+import { actedThisRound, combatantForActor } from "./take-turn-next-rules.js";
 import { bearsSymbol, symbolsBorne, symbolData, symbolOwnerUuid, personalTouch } from "./symbols.js";
 import { multiFromText } from "./attack-takeover-rules.js";
 import { log, warn } from "./logger.js";
@@ -790,6 +791,16 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
         if (typeof dc.turnsRemainingFor === "function") return Math.max(0, Number(dc.turnsRemainingFor(mine)) || 0);
         const c = (dc.combatants ?? []).find((x) => String(x?.actorId ?? "").trim() === mine);
         return Math.max(0, Number(c?.turnsRemaining ?? 0) || 0);
+      }
+      // ACTED_THIS_ROUND: 1 when take_turn_next would REFUSE this actor (took its turn this round and has
+      // none left, or is acting now). SAME predicate as the RESOLVE refusal (take-turn-next-rules.js).
+      // RAW "who has yet to take a turn during this round" = `ACTED_THIS_ROUND == 0`. Players have no dCombat:
+      // compose-action injects the GM-baked value via `vars`. Neither available -> 0 (open; RESOLVE refusal is the gate).
+      case "ACTED_THIS_ROUND": {
+        const dc = globalThis.__fudActiveDCombat ?? null;
+        if (!dc || !actor) return 0;
+        if (typeof dc.actedThisRoundFor === "function") return dc.actedThisRoundFor(String(actor.id ?? "")) ? 1 : 0; // harness
+        return actedThisRound(dc, combatantForActor(dc, actor));
       }
       // ON_MY_TURN — IS_MY_TURN, PLUS the turn_end window of this creature's own
       // turn. TURN_END advances the BD (dCombat.current → null) BEFORE the

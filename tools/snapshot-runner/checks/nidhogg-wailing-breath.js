@@ -350,6 +350,8 @@ const withWarns = async (fn) => {
 const S = {};   // shared between the S sections
 
 await section("S0_setup", async () => {
+  // Fixture: session shield_value on the PCs soaks RESOLVE damage before HP. Seed 0, in-run only.
+  for (const tok of [hinaT, kerenT, blancheT, zargT]) await tok.actor.update({ "system.props.shield_value": 0 });
   await prepFox();
   const opc = Number(SF.evaluateFormula("OWN_PHANTASM_COUNT", SF.buildSkillResolver({ actor: kerenT.actor }), -1));
   const shieldItem = kerenT.actor.items.get(SHIELD_ITEM_ID);

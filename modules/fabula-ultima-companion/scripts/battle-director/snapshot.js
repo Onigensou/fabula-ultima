@@ -11,6 +11,7 @@ import { buildSkillResolver, evaluateFormula, isFormulaString, registerBlockedAc
 import { hasIgnoreActionGating, snapshotUltimaBundle } from "./domination.js";
 import { classifyActionIntent } from "./skill-intent.js";
 import { weightedActorKey } from "./weighted-rules.js";
+import { actedThisRound } from "./take-turn-next-rules.js";
 import { tokensGrappledBy, grapplerOf } from "./grappled.js";
 import { wornItem, itemAttackBonuses } from "../shared/equipped-gear.js";
 import { canWieldInArmorSlot } from "../shared/hand-slots.js";
@@ -2358,6 +2359,10 @@ export function snapshotEligibleTargetsFromDCombat(dCombat, attackerSnapshot, { 
       isFlying: targetIsFlying(actor),
       // Living Undead / Zombie — a KO-ally revive may also aim here (A2).
       undeadOrZombie: hp > 0 && isReviveKillTarget(actor),
+      // Turn facts baked here (GM side) for formulas a PLAYER client cannot read (no dCombat):
+      // compose-action passes them as ACTED_THIS_ROUND / TURNS_REMAINING vars.
+      actedThisRound: actedThisRound(dCombat, c),
+      turnsRemaining: Math.max(0, Number(c.turnsRemaining) || 0),
       targetingBlocks: Object.freeze(getTargetSideBlocks(actor).map((b) =>
         Object.freeze({ aeName: b.aeName, ranges: Object.freeze([...b.ranges]), bypass: b.bypass ?? "" })
       )),

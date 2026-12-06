@@ -10,6 +10,8 @@ globalThis.document = { createElement: el, addEventListener() {}, head: {}, body
 for (const k of ["PIXI", "foundry", "game", "canvas", "ui", "CONFIG", "Handlebars", "Actor", "Item", "ChatMessage", "Roll", "CONST", "fromUuid", "fromUuidSync"]) globalThis[k] ??= deep;
 
 const { takeTurnNextRefusal } = await import("./skill-effects.js");
+const { actedThisRound, combatantForActor } = await import("./take-turn-next-rules.js");
+const { buildSkillResolver, evaluateFormula } = await import("./skill-formulas.js");
 const { DirectorCombat } = await import("./director-combat.js");
 let n = 0; const t = (name, fn) => { fn(); n++; console.log("  ok", name); };
 const R = 3;   // the live round in these fixtures
@@ -58,6 +60,76 @@ t("DirectorCombat.nextTurn stamps lastActedRound; forced pin sets pinnedAheadId;
   d.round = R + 1;   // next round: the stamp is stale, nothing to reset
   z.turnsRemaining = 1;
   assert.equal(takeTurnNextRefusal(d, z), null);
+});
+// ACTED_THIS_ROUND: the same predicate as the refusal, readable from a formula.
+t("drift guard: actedThisRound === (refusal is acting-now or already-acted) over every fixture", () => {
+  const fx = [
+    [dc(null), { id: "z", turnsPerRound: 1, turnsRemaining: 0, lastActedRound: R }],
+    [dc("z"), { id: "z", turnsPerRound: 1, turnsRemaining: 1, lastActedRound: R - 1 }],
+    [dc("z"), { id: "a", turnsPerRound: 1, turnsRemaining: 1, lastActedRound: R - 1 }],
+    [dc("k"), { id: "numen", turnsPerRound: 0, turnsRemaining: 0, lastActedRound: null }],
+    [dc("g"), { id: "sh", turnsPerRound: 0, turnsRemaining: 0, lastActedRound: R }],
+    [dc(null), { id: "n", turnsPerRound: 2, turnsRemaining: 1, lastActedRound: R }],
+    [dc(null), { id: "n", turnsPerRound: 2, turnsRemaining: 0, lastActedRound: R }],
+    [dc("z"), { id: "h", turnsPerRound: 1, turnsRemaining: 0, lastActedRound: R - 1 }],
+    [dc("z"), { id: "s", turnsPerRound: 1, turnsRemaining: 0, lastActedRound: null }],
+    [dc(null), { id: "u" }],
+    [{}, { id: "u", turnsPerRound: 1, turnsRemaining: 0, lastActedRound: 1 }],
+    [dc("f", { pinnedAheadId: "f" }), { id: "f", turnsPerRound: 1, turnsRemaining: 1, lastActedRound: R - 1 }],
+  ];
+  assert.equal(fx.length, 12);
+  for (const [d, c] of fx) {
+    const why = takeTurnNextRefusal(d, c);
+    assert.equal(actedThisRound(d, c), why === "acting-now" || why === "already-acted" ? 1 : 0, JSON.stringify(c));
+  }
+  assert.equal(actedThisRound(undefined, undefined), 0);
+});
+
+const withDc = (d, fn) => { const prev = globalThis.__fudActiveDCombat; globalThis.__fudActiveDCombat = d; try { return fn(); } finally { if (prev === undefined) delete globalThis.__fudActiveDCombat; else globalThis.__fudActiveDCombat = prev; } };
+const acted = (actor, vars) => evaluateFormula("ACTED_THIS_ROUND", buildSkillResolver({ actor, payload: null, skill: null, vars }), -99);
+const turns = (actor) => evaluateFormula("TURNS_REMAINING", buildSkillResolver({ actor, payload: null, skill: null }), -99);
+const room = (list, extra = {}) => dc(null, { combatants: list, ...extra });
+const cb = (id, actor, o = {}) => ({ id, actorId: actor.id, actorDoc: actor, turnsPerRound: 1, turnsRemaining: 1, lastActedRound: null, ...o });
+
+t("ACTED_THIS_ROUND resolver on a roster: acted 1/0 -> 1, fresh -> 0", () => {
+  const a = { id: "A" }, b = { id: "B" };
+  const d = room([cb("ca", a, { turnsRemaining: 0, lastActedRound: R }), cb("cb", b)]);
+  withDc(d, () => { assert.equal(acted(a), 1); assert.equal(acted(b), 0); });
+});
+t("revived ally (stamp from last round, 1 per round / 0 left) -> ACTED 0 while TURNS_REMAINING 0", () => {
+  const a = { id: "A" };
+  withDc(room([cb("ca", a, { turnsRemaining: 0, lastActedRound: R - 1 })]), () => { assert.equal(acted(a), 0); assert.equal(turns(a), 0); });
+});
+t("summon 1/0 never acted -> 0; Living Shadow (perRound 0, acted) -> 0", () => {
+  const s = { id: "S" }, l = { id: "L" };
+  withDc(room([cb("cs", s, { turnsRemaining: 0 }), cb("cl", l, { turnsPerRound: 0, turnsRemaining: 0, lastActedRound: R })]), () => { assert.equal(acted(s), 0); assert.equal(acted(l), 0); });
+});
+t("acting now -> 1", () => {
+  const a = { id: "A" };
+  withDc(room([cb("ca", a)], { currentCombatantId: "ca" }), () => assert.equal(acted(a), 1));
+});
+t("two unlinked copies answer per token", () => {
+  const mk = (u) => ({ id: "NPC", isToken: true, token: { uuid: u } });
+  const t1 = mk("Scene.s.Token.t1"), t2 = mk("Scene.s.Token.t2");
+  const list = [
+    { id: "c1", actorId: "NPC", tokenDoc: { uuid: "Scene.s.Token.t1" }, turnsPerRound: 1, turnsRemaining: 1, lastActedRound: null },
+    { id: "c2", actorId: "NPC", tokenDoc: { uuid: "Scene.s.Token.t2" }, turnsPerRound: 1, turnsRemaining: 0, lastActedRound: R },
+  ];
+  assert.equal(combatantForActor(room(list), t2).id, "c2");
+  withDc(room(list), () => { assert.equal(acted(t1), 0); assert.equal(acted(t2), 1); });
+});
+t("no global + vars -> the var; no global no vars -> 0; vars null falls through", () => {
+  const a = { id: "A" };
+  withDc(undefined, () => {
+    assert.equal(acted(a, { ACTED_THIS_ROUND: 1 }), 1);
+    assert.equal(acted(a), 0);
+    assert.equal(acted(a, null), 0);
+  });
+});
+t("harness combat answers through actedThisRoundFor", () => {
+  const a = { id: "A" };
+  const h = { __isHarnessCombat: true, actedThisRoundFor: (id) => (id === "A" ? 1 : 0) };
+  withDc(h, () => { assert.equal(acted(a), 1); assert.equal(acted({ id: "B" }), 0); });
 });
 console.log(`${n} passed`);
 process.exit(0);

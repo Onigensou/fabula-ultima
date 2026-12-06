@@ -14238,30 +14238,8 @@ export async function reAddPersistentSummons(director) {
   return { ok: true, added };
 }
 
-// Why take_turn_next must NOT move combatant `c` up, or null if it may.
-//   "acting-now"     c is the creature whose turn is running (a second turn back to back).
-//   "already-next"   c is currentCombatantId but only PINNED (nextTurn's forced / follow-up
-//                    pin, or an earlier take_turn_next between turns) and its turn has not
-//                    started (dc.pinnedAheadId). It acts next anyway: the caller treats this
-//                    as a no-op success, not a refusal.
-//   "already-acted"  c TOOK a turn this round (c.lastActedRound === dc.round, stamped by
-//                    nextTurn) and has none left (turnsPerRound > 0, turnsRemaining <= 0).
-// Not refused (by design):
-//   - never acted this round, whatever turnsRemaining says: a summon that entered unable
-//     to act this round (1 per round / 0 left), an ally KO'd at the round wrap and revived
-//     mid-round, an out-of-play creature. The effect then grants it a turn.
-//   - acted but still has turns left (2+ activations, one used): moved up, as before.
-//   - 0 turns of its own (turnsPerRound 0: Phantasm, Living Shadow): it only ever acts by
-//     being pulled, so it may be pulled again in the same round. Living Shadow depends on
-//     this: it acts after EACH of Geist's 4 turns.
-export function takeTurnNextRefusal(dc, c) {
-  if (dc?.currentCombatantId != null && dc.currentCombatantId === c?.id) {
-    return (dc.pinnedAheadId != null && dc.pinnedAheadId === c.id) ? "already-next" : "acting-now";
-  }
-  const actedThisRound = c?.lastActedRound != null && dc?.round != null && c.lastActedRound === dc.round;
-  if (actedThisRound && (Number(c?.turnsPerRound) || 0) > 0 && !(Number(c?.turnsRemaining) > 0)) return "already-acted";
-  return null;
-}
+import { takeTurnNextRefusal } from "./take-turn-next-rules.js";
+export { takeTurnNextRefusal };
 
 // ── take_turn_next — a creature acts IMMEDIATELY after the current turn ──────
 // General turn-manipulation primitive: resolve target_ref → refuse a creature

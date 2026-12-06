@@ -1066,6 +1066,31 @@ async function composeHinder({ director, snap, eligible, cancelSentinel }) {
   };
 }
 
+// `target_eligibility` filter (see the comment at the call site): keep the candidates whose own actor
+// satisfies the formula. A candidate carrying baked turn facts (GM snapshot) passes them as vars, because a
+// player client has no dCombat for ACTED_THIS_ROUND / TURNS_REMAINING to read. `typeof`, not `!= null`:
+// the vars seam does Number(v), and Number(null) = 0 would quietly pass a `== 0` gate.
+export async function filterTargetEligibility(list, { source, actor, snap, director } = {}) {
+  const targetFilter = String(source?.system?.props?.target_eligibility ?? "").trim();
+  if (!targetFilter || !list?.length) return list;
+  const kept = [];
+  for (const cand of list) {
+    let candActor = null;
+    try { candActor = (await fromUuid(cand.tokenUuid))?.actor ?? null; } catch { /* unresolved → drop */ }
+    // Inject the CASTER as the payload source so caster-relative per-candidate
+    // predicates resolve (e.g. BONDED_TO_SOURCE — "this ally is Bonded to you").
+    // Caster-agnostic checks (SPECIES_IS_*, RANK_IS_*) ignore payload, so this
+    // is backward-compatible with the existing Love Potion filter.
+    // The candidate is also the SUBJECT (TARGET_IS_FLYING etc.) — matches the survey.
+    const vars = {};
+    if (typeof cand.actedThisRound === "number") vars.ACTED_THIS_ROUND = cand.actedThisRound;
+    if (typeof cand.turnsRemaining === "number") vars.TURNS_REMAINING = cand.turnsRemaining;
+    const r = buildSkillResolver({ actor: candActor, payload: { sourceActorUuid: actor?.uuid ?? snap?.actorUuid ?? null, subjectActorUuid: candActor?.uuid ?? null }, skill: source, round: director?.dCombat?.round ?? 0, vars });
+    if (Number(evaluateFormula(targetFilter, r, 0)) > 0) kept.push(cand);
+  }
+  return kept;
+}
+
 // ─── Skill / Spell ───────────────────────────────────────────────────
 //
 // 1) Pick a skill from the actor's roster (active or spell).
@@ -1170,22 +1195,7 @@ export async function resolveTargetsForSource({ director, snap, actor, eligible,
   // ROW column; this is a top-level _Skill Template column ("Eligibility Filter").
   // First user: Love Potion → Humanoid non-Champions only
   // ("SPECIES_IS_HUMANOID == 1 && RANK_IS_CHAMPION == 0").
-  const targetFilter = String(source?.system?.props?.target_eligibility ?? "").trim();
-  if (targetFilter && targetList.length) {
-    const kept = [];
-    for (const cand of targetList) {
-      let candActor = null;
-      try { candActor = (await fromUuid(cand.tokenUuid))?.actor ?? null; } catch { /* unresolved → drop */ }
-      // Inject the CASTER as the payload source so caster-relative per-candidate
-      // predicates resolve (e.g. BONDED_TO_SOURCE — "this ally is Bonded to you").
-      // Caster-agnostic checks (SPECIES_IS_*, RANK_IS_*) ignore payload, so this
-      // is backward-compatible with the existing Love Potion filter.
-      // The candidate is also the SUBJECT (TARGET_IS_FLYING etc.) — matches the survey.
-      const r = buildSkillResolver({ actor: candActor, payload: { sourceActorUuid: actor?.uuid ?? snap?.actorUuid ?? null, subjectActorUuid: candActor?.uuid ?? null }, skill: source, round: director?.dCombat?.round ?? 0 });
-      if (Number(evaluateFormula(targetFilter, r, 0)) > 0) kept.push(cand);
-    }
-    targetList = kept;
-  }
+  targetList = await filterTargetEligibility(targetList, { source, actor, snap, director });
 
   // Melee skill vs Flying / Cover: same gate as the survey (applySkillRangeGate).
   targetList = applySkillRangeGate(targetList, { skill: source, attacker: actor, intent });
