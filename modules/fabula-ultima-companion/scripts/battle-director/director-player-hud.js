@@ -1020,6 +1020,21 @@ function injectStyles() {
 .dhud-bar .dhud-cost.is-on { display: block; }
 .dhud-bar .dhud-cost.is-short { background: repeating-linear-gradient(135deg, rgba(220,40,30,.8) 0 3px, rgba(220,40,30,.35) 3px 6px); }
 
+/* ── Shield badge (shared look: scripts/shared/shield-badge.js; mockup r4 approved
+   12-06, badge 140%). Every host floats over the HUD (position: absolute): a badge
+   appearing never moves or grows anything else (user, mockup r2). The plate's
+   sits after its HP numbers, a party card's on its portrait's corner. */
+.dhud-shb { position: absolute; z-index: 4; display: inline-flex; align-items: center; pointer-events: auto; line-height: 0; }
+.dhud-shb.is-empty { display: none; }
+.dhud-hpnum { position: relative; }
+.dhud-shb.at-head { left: 100%; top: 50%; transform: translateY(-50%); margin-left: 4px; }
+.dhud-shb.at-head .fu-shb { width: calc(22px * var(--shb-k, 1.4)); height: calc(26px * var(--shb-k, 1.4)); }
+.dhud-shb.at-head .fu-shb b { font-size: calc(12px * var(--shb-k, 1.4)); line-height: calc(14px * var(--shb-k, 1.4)); }
+.dhud-pcard { position: relative; }
+.dhud-shb.at-portrait { right: calc(-8px * var(--shb-k, 1.4)); bottom: -4px; }
+.dhud-shb.at-portrait .fu-shb { width: calc(16px * var(--shb-k, 1.4)); height: calc(19px * var(--shb-k, 1.4)); }
+.dhud-shb.at-portrait .fu-shb b { font-size: calc(9px * var(--shb-k, 1.4)); line-height: calc(12px * var(--shb-k, 1.4)); }
+
 /* ── Clock rings ──────────────────────────────────────────────────────────── */
 .dhud-rslot { position: relative; display: block; flex: none; pointer-events: auto; }
 .dhud-ring { display: block; overflow: visible; }
@@ -1050,6 +1065,7 @@ function injectStyles() {
   st.id = STYLE_ID;
   st.textContent = css;
   document.head.appendChild(st);
+  globalThis.FUShieldBadge?.ensureStyles();
 }
 
 // ── card / plate DOM builders ─────────────────────────────────────────────────
@@ -1059,6 +1075,8 @@ function cardHandle(el, kind) {
     el, kind,
     hpFill: el.querySelector(".dhud-hp .dhud-fill"),
     hpTrail: el.querySelector(".dhud-hp .dhud-trail"),
+    hpSeg:  el.querySelector(".dhud-hp .fu-shseg"),
+    shbHost: el.querySelector(".dhud-shb"),
     mpFill: el.querySelector(".dhud-mp .dhud-fill"),
     zpFill: el.querySelector(".dhud-zp .dhud-fill"),
     hpCur:  el.querySelector(".dhud-hpcur"),
@@ -1083,18 +1101,44 @@ function cardHandle(el, kind) {
 // HP bar + damage trail. On a loss the trail keeps the old width for a beat,
 // then shrinks to the new one, so a big hit is readable even if you looked
 // away; a heal moves both at once.
+//
+// A Shield (temp HP) is the white segment right after the fill, and it always shows
+// while there is one (mockup r4, approved 12-06). When HP + shield runs past Max,
+// the bar's scale grows to HP + shield: the green shrinks a little, the HP number
+// still reads full ("squeeze", the MOBA convention). With a Soul Tithe on the bar
+// the scale stays Max + taken (the burn owns the right end and the fill's ease)
+// and the segment covers the end of the living part instead.
+const shieldOf = (actor) => globalThis.FUShieldBadge?.read(actor)?.v || 0;
+function hpLayout(hp) {
+  const stolen = hp.stolen || 0, sh = hp.shield || 0, B = globalThis.FUShieldBadge;
+  if (!B || !(sh > 0)) return { scale: hp.m + stolen, seg: null };
+  if (stolen > 0) {
+    const l = B.barLayout({ hp: hp.v, shield: sh, full: hp.m, fit: "cover" }), k = hp.m / (hp.m + stolen);
+    return { scale: hp.m + stolen, seg: l.seg && { left: l.seg.left * k, width: l.seg.width * k } };
+  }
+  return { scale: Math.max(hp.m, clamp(hp.v, 0, hp.m) + sh), seg: B.barLayout({ hp: hp.v, shield: sh, full: hp.m }).seg };
+}
 function setHpBar(card, hp) {
-  // the bar's scale: Max HP now, plus what the Soul Tithe holds (it burns at the right end)
-  const full = hp.m + (hp.stolen || 0);
+  // the bar's scale: Max HP now, plus what the Soul Tithe holds (it burns at the right end),
+  // grown to HP + shield when a shield runs past Max
+  const lay = hpLayout(hp);
+  const full = lay.scale;
+  card._hpScale = full;
   const f = clamp(hp.v / full, 0, 1);
-  const prev = card._hpFrac;
+  const prev = card._hpFrac, prevV = card._hpV;
   card._hpFrac = f;
+  card._hpV = hp.v;
   tintHp(card.hpFill, hp.v, hp.m);
   card.hpFill.style.width = pct(hp.v, full);
+  if (card.hpSeg) {
+    card.hpSeg.classList.toggle("is-on", !!lay.seg);
+    if (lay.seg) { card.hpSeg.style.left = `${lay.seg.left.toFixed(4)}%`; card.hpSeg.style.width = `${lay.seg.width.toFixed(4)}%`; }
+  }
   const tr = card.hpTrail;
   if (!tr) return;
   clearTimeout(card._trailT);
-  if (prev != null && f < prev) {
+  // the damage trail is for HP lost: a shield arriving shrinks the fill (the scale grew) with no trail
+  if (prev != null && f < prev && (prevV == null || hp.v < prevV)) {
     const shown = Math.max(prev, (parseFloat(tr.style.width) || 0) / 100);
     tr.style.transition = "none";
     tr.style.width = `${(shown * 100).toFixed(4)}%`;
@@ -1134,8 +1178,9 @@ function paintExtras(card, actor) {
 
 function paintStats(card, actor) {
   const hp = readHP(actor), mp = readMP(actor), zp = readZP(actor);
-  if (hp) { hp.stolen = soulStolenOf(actor); syncSoul(card, hp, hp.stolen, true); }
+  if (hp) { hp.stolen = soulStolenOf(actor); hp.shield = shieldOf(actor); syncSoul(card, hp, hp.stolen, true); }
   setHpBar(card, hp); flash(card.hpFill);
+  globalThis.FUShieldBadge?.paintBadge(card.shbHost, actor);
   card.mpFill.style.width = pct(mp.v, mp.m); flash(card.mpFill);
   card.zpFill.style.width = pct(zp.v, zp.m); flash(card.zpFill);
   card.zpFill.classList.toggle("dhud-glow", zp.v >= zp.m);
@@ -1154,7 +1199,7 @@ function makeCompactCard(actor, token) {
   el.dataset.actorId = actor.id;
   el.innerHTML = `
     <div class="dhud-ctab"><div class="dhud-statuses"></div><div class="dhud-readies"></div></div>
-    <div class="dhud-pcard"><div class="art"><img src="${esc(portrait)}" alt=""></div></div>
+    <div class="dhud-pcard"><div class="art"><img src="${esc(portrait)}" alt=""></div><span class="dhud-shb at-portrait is-empty"></span></div>
     <div class="dhud-cbody">
       <div class="dhud-top"><span class="dhud-name">${esc(token?.name || actor?.name || "—")}</span><span class="dhud-ip${ip.m > 8 ? " is-many" : ""}">${dotRow(ip.m, ip.v)}</span></div>
       <div class="dhud-hpline">
@@ -1163,7 +1208,7 @@ function makeCompactCard(actor, token) {
         <span class="mp"><span class="dhud-lbl">MP</span><span class="dhud-mpnum">${nice(mp.v)}</span></span>
       </div>
       <div class="dhud-cbars">
-        <span class="dhud-lbl">HP</span><div class="dhud-bar dhud-hp"><i class="dhud-trail"></i><div class="dhud-fill"></div></div>
+        <span class="dhud-lbl">HP</span><div class="dhud-bar dhud-hp"><i class="dhud-trail"></i><div class="dhud-fill"></div><i class="fu-shseg"></i></div>
         <span class="dhud-lbl">MP</span><div class="dhud-bar dhud-mp"><div class="dhud-fill"></div></div>
         <span class="dhud-lbl">ZP</span><div class="dhud-bar dhud-zp"><div class="dhud-fill"></div></div>
       </div>
@@ -1201,9 +1246,9 @@ function makePlate(actor, token) {
         <span class="dhud-fp"><span class="dhud-lbl">FP</span><b class="dhud-fpnum">–</b></span></div>
       <div class="dhud-row2">
         <div class="dhud-res hp"><div class="head"><span class="dhud-lbl">HP</span>
-          <span class="num dhud-hpnum"><span class="dhud-hpcur">${nice(hp.v)}</span><span class="sl">/</span><span class="dhud-hpmax">${nice(hp.m)}</span></span>
+          <span class="num dhud-hpnum"><span class="dhud-hpcur">${nice(hp.v)}</span><span class="sl">/</span><span class="dhud-hpmax">${nice(hp.m)}</span><span class="dhud-shb at-head is-empty"></span></span>
           <span class="dhud-stamp">Crisis</span></div>
-          <div class="dhud-bar dhud-hp"><i class="dhud-trail"></i><div class="dhud-fill"></div><i class="dhud-cost"></i></div></div>
+          <div class="dhud-bar dhud-hp"><i class="dhud-trail"></i><div class="dhud-fill"></div><i class="fu-shseg"></i><i class="dhud-cost"></i></div></div>
         <div class="dhud-res mp"><div class="head"><span class="dhud-lbl">MP</span>
           <span class="num"><span class="dhud-mpnum">${nice(mp.v)}</span><span class="sl">/</span><span class="dhud-mpmax">${nice(mp.m)}</span></span></div>
           <div class="dhud-bar dhud-mp"><div class="dhud-fill"></div><i class="dhud-cost"></i></div></div>
@@ -1235,6 +1280,8 @@ function updateCard(card, actor) {
     const prev = Number(card.hpCur?.textContent?.replace(/,/g, "")) || 0;
     glideNumber(card.hpCur, prev, hp.v, 420);
     hp.stolen = soulStolenOf(actor);
+    hp.shield = shieldOf(actor);
+    globalThis.FUShieldBadge?.paintBadge(card.shbHost, actor);
     if (card.hpMax) {
       // the Max counts down when the Soul Tithe takes it, in step with the burning front; when
       // it comes back it shows at once, so the HP gliding up never reads above it
@@ -1287,7 +1334,7 @@ function paintCost(card) {
     const r = actor ? read(actor) : null;
     if (!need || !r) { el.classList.remove("is-on"); continue; }
     const spend = Math.min(need, Math.max(0, r.v));
-    const full = r.m + (key === "hp" ? soulStolenOf(actor) : 0);   // the HP bar's own scale
+    const full = key === "hp" ? (card._hpScale || r.m + soulStolenOf(actor)) : r.m;   // the HP bar's own scale (grown by a shield)
     el.style.left = pct(Math.max(0, r.v - spend), full);
     el.style.width = pct(Math.max(spend, r.m * 0.012), full);
     el.classList.toggle("is-short", need > r.v);

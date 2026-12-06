@@ -2,7 +2,7 @@
   "id": "fabula-ultima-companion",
   "title": "FabulaUltimaCompanion",
   "description": "Adds custom hooks and cool functionality.",
-  "version": "1.0.753",
+  "version": "1.0.754",
   "compatibility": {
     "minimum": "12",
     "verified": "12"
@@ -213,6 +213,7 @@
     "scripts/dungeon-pathing-system/dp-confirm-dialog.js",
     "scripts/dungeon-pathing-system/dp-events.js",
     "scripts/dungeon-pathing-system/dp-ae-lifecycle.js",
+    "scripts/shared/shield-badge.js",
     "scripts/dungeon-pathing-system/dp-status-hud.js",
     "scripts/dungeon-pathing-system/dp-socket.js",
     "scripts/dungeon-pathing-system/dp-regions.js",

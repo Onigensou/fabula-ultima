@@ -32,6 +32,7 @@
   // ── Stylesheet ─────────────────────────────────────────────────────────────
 
   function injectStyles() {
+    globalThis.FUShieldBadge?.ensureStyles();
     if (document.getElementById(STYLE_ID)) return;
     const s = document.createElement("style");
     s.id = STYLE_ID;
@@ -151,6 +152,11 @@
 }
 .oni-dp-hud-bar-wrap.is-hp { position: relative; }
 .oni-dp-hud-bar-wrap.is-hp .oni-dp-hud-bar-fill { position: relative; z-index: 1; }
+.oni-dp-hud-bar-wrap.is-hp .fu-shseg { z-index: 2; }
+/* Shield badge on the portrait corner (shared look, 140% as approved in mockup r1) */
+.oni-dp-shb { position: absolute; z-index: 4; display: inline-flex; align-items: center; pointer-events: auto; line-height: 0; }
+.oni-dp-shb .fu-shb { width: calc(15px * var(--shb-k, 1.4)); height: calc(18px * var(--shb-k, 1.4)); }
+.oni-dp-shb .fu-shb b { font-size: calc(8.5px * var(--shb-k, 1.4)); line-height: calc(10px * var(--shb-k, 1.4)); }
 .oni-dp-hud-bar-ghost {
   position: absolute; left: 0; top: 0; bottom: 0; width: 0;
   border-radius: 2px; background: linear-gradient(90deg, #d92c1e, #ff6a55);
@@ -600,7 +606,9 @@
 
     const fill  = row.querySelector(".oni-dp-hud-bar-hp");
     const ghost = row.querySelector(".oni-dp-hud-bar-ghost");
-    const b = _pct(r.before, r.max), a = _pct(r.after, r.max);
+    // the bar's own scale: Max, or HP + shield when a shield runs past Max
+    const scale = Number(row.querySelector(".oni-dp-hud-bar-wrap.is-hp")?.dataset.scale) || r.max;
+    const b = _pct(r.before, scale), a = _pct(r.after, scale);
     ghost?.classList.toggle("is-gain", r.kind === "heal");
 
     // Heal: the pale-green lead jumps to the new HP, the fill catches up.
@@ -694,7 +702,7 @@
   let _hpRedrawTimer = null;
   function onActorResourceChange(actor, change) {
     const p = change?.system?.props;
-    if (!p || !(("current_hp" in p) || ("current_mp" in p) || ("current_ip" in p) || ("max_hp" in p))) return;
+    if (!p || !(("current_hp" in p) || ("current_mp" in p) || ("current_ip" in p) || ("max_hp" in p) || ("shield_value" in p))) return;
     if (!rowEl(actor?.id)) return;
     const wait = _busyUntil - performance.now();
     if (wait <= 0) { scheduleRender(); return; }
@@ -704,9 +712,21 @@
 
   // ── Row HTML builders ───────────────────────────────────────────────────────
 
+  // Shield (temp HP; camp Mending and food grant it out of battle): the shared white
+  // segment after the fill, always shown while there is one; past Max the bar's scale
+  // grows to HP + shield (scripts/shared/shield-badge.js barLayout, mockup r4 12-06).
+  function shieldLayout(p) {
+    const B = globalThis.FUShieldBadge;
+    const sh = B?.read(p)?.v || 0;
+    const cur = Math.max(0, parseInt(p.current_hp) || 0), max = Number(p.max_hp) || 0;
+    if (!sh || !(max > 0)) return null;
+    return { sh, scale: Math.max(max, Math.min(cur, max) + sh), ...B.barLayout({ hp: cur, shield: sh, full: max }) };
+  }
+
   function renderResources(actor) {
     const p     = actor?.system?.props ?? {};
-    const hpPct = getPct(p.current_hp, p.max_hp);
+    const shl   = shieldLayout(p);
+    const hpPct = shl ? shl.fill : getPct(p.current_hp, p.max_hp);
     const mpPct = getPct(p.current_mp, p.max_mp);
     const maxIp = Math.max(1, Number(p.max_ip) || 6);
     const curIp = parseInt(p.current_ip) || 0;
@@ -715,7 +735,9 @@
       `<span class="oni-dp-hud-pip${i < curIp ? " filled" : ""}"></span>`
     ).join("");
 
-    const hpLabel = `HP ${parseInt(p.current_hp)||0} / ${Number(p.max_hp)||0}`;
+    const hpLabel = `HP ${parseInt(p.current_hp)||0} / ${Number(p.max_hp)||0}${shl ? ` · Shield ${shl.sh}` : ""}`;
+    const segHtml = shl?.seg
+      ? `<i class="fu-shseg is-on" style="left:${shl.seg.left}%;width:${shl.seg.width}%"></i>` : "";
     const mpLabel = `MP ${parseInt(p.current_mp)||0} / ${Number(p.max_mp)||0}`;
     const ipLabel = `IP ${curIp} / ${maxIp}`;
 
@@ -723,9 +745,10 @@
 
     return `
       <div class="oni-dp-hud-resources">
-        <div class="oni-dp-hud-bar-wrap is-hp" title="${hpLabel}">
+        <div class="oni-dp-hud-bar-wrap is-hp" title="${hpLabel}" data-scale="${shl ? shl.scale : ""}">
           <div class="oni-dp-hud-bar-ghost" style="width:${hpPct}%"></div>
           <div class="oni-dp-hud-bar-fill oni-dp-hud-bar-hp${band}" style="width:${hpPct}%"></div>
+          ${segHtml}
         </div>
         <div class="oni-dp-hud-bar-wrap" title="${mpLabel}">
           <div class="oni-dp-hud-bar-fill oni-dp-hud-bar-mp" style="width:${mpPct}%"></div>
@@ -813,7 +836,7 @@
       return `
         <div class="oni-dp-hud-row" data-actor-id="${_esc(actor.id)}">
           <img class="oni-dp-hud-portrait" src="${portrait}" alt="${name}" title="${name}">
-          ${renderResources(actor)}${aesSection}
+          ${renderResources(actor)}${aesSection}${shieldBadgeHtml(actor)}
         </div>`;
     }).join("");
 
@@ -823,8 +846,25 @@
     const turnChip = DP.TurnStart?.chipEl?.();
     if (turnChip) panel.prepend(turnChip);
 
+    placeShieldBadges(panel);
     reapplyPulses();
     panel.classList.add("dp-hud-visible");
+  }
+
+  // The badge floats on the portrait's lower-right corner (mockup r1-r4): an overlay,
+  // so it never moves the row. Placed from the portrait's box after each rebuild.
+  function shieldBadgeHtml(actor) {
+    const h = globalThis.FUShieldBadge?.html(actor, { tipDir: "RIGHT" }) || "";
+    return h ? `<span class="oni-dp-shb">${h}</span>` : "";
+  }
+  function placeShieldBadges(panel) {
+    for (const b of panel.querySelectorAll(".oni-dp-shb")) {
+      const img = b.parentElement?.querySelector(".oni-dp-hud-portrait");
+      if (!img) continue;
+      const put = () => { b.style.left = (img.offsetLeft + img.offsetWidth - 13) + "px"; b.style.top = (img.offsetTop + img.offsetHeight - 17) + "px"; };
+      put();
+      if (!img.complete) img.addEventListener("load", put, { once: true });
+    }
   }
 
   // ── Lifecycle ───────────────────────────────────────────────────────────────

@@ -16,7 +16,7 @@
 //     (Soul Fragment, Lightning Crystal) carry npc_rank + species, so
 //     isNpcActor() is true and this strip draws their tiles too.
 //   - Shield (system.props.shield_value > 0) is our own tile with its number
-//     and type, replacing Bar Brawl's shield bar (hidden in battle, battle-focus.js).
+//     (shared look, scripts/shared/shield-badge.js), replacing Bar Brawl's shield bar (hidden in battle, battle-focus.js).
 //   - Names: on by default; key N toggles them per client (core keybinding,
 //     editable in Configure Controls); targeting forces them on
 //     (fud.actionPickerOpen / fud.actionPickerClose).
@@ -119,7 +119,6 @@ function ensureStyles() {
 .fu-nst-t.is-spent::after { display: none; }
 .fu-nst-sh { position: relative; flex: none; width: 18px; height: 21px; margin: 0; pointer-events: auto;
   --sh-rim: #dfe8f7; --sh-top: #6d86c4; --sh-bot: #2d3f78; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
-.fu-nst-sh.is-magic { --sh-rim: #efdcff; --sh-top: #9a6cc8; --sh-bot: #4a2a78; }
 .fu-nst-sh svg { display: block; width: 18px; height: 21px; }
 .fu-nst-sh b { position: absolute; left: 0; right: 0; top: 4px; text-align: center; font: 800 10px/12px "Signika", sans-serif; color: #ffffff !important;
   -webkit-text-stroke: 0; text-shadow: 0 1px 1px rgba(8,6,20,.95), 0 0 3px rgba(8,6,20,.8); pointer-events: none; }
@@ -144,26 +143,12 @@ function stripRows(actor) {
     .filter((r) => r.tier === TIER.DEBUFF || r.tier === TIER.BUFF || r.tier === TIER.READY));
 }
 
-// Octopath Traveler's shield badge: a heraldic shield, steel blue (violet for a
-// magical shield) with a light rim, the number inside it, leading the row.
-// Flat fills set through style (CSS variables do not resolve in SVG
-// presentation attributes) and no shared gradient id, so each badge keeps its
-// own physical / magical colours.
-const SHIELD_SVG = `<svg viewBox="0 0 24 28" aria-hidden="true">`
-  + `<path d="M12 1.5 2.5 4.6v8.3c0 6 4.1 10.6 9.5 13.6 5.4-3 9.5-7.6 9.5-13.6V4.6z" style="fill:var(--sh-rim)"/>`
-  + `<path d="M12 3.6 4.4 6.1v6.8c0 4.9 3.3 8.7 7.6 11.2 4.3-2.5 7.6-6.3 7.6-11.2V6.1z" style="fill:var(--sh-bot)"/>`
-  + `<path d="M12 3.6 4.4 6.1v6.8c0 4.9 3.3 8.7 7.6 11.2V3.6z" style="fill:var(--sh-top)" opacity=".55"/>`
-  + `<path d="M12 3.6 4.4 6.1v6.8c0 1.6.4 3.1 1 4.4C8 9.5 12 7 19.6 6.1z" fill="#fff" opacity=".18"/></svg>`;
-
+// Octopath Traveler's shield badge: a heraldic shield, steel blue with a light rim,
+// the number inside it, leading the row. Shared with the party HUDs
+// (scripts/shared/shield-badge.js): ONE look, since a shield is plain temporary HP
+// that soaks every damage type (shield_type is cosmetic; user 12-06, no violet).
 function shieldHTML(actor) {
-  const p = actor?.system?.props ?? {};
-  const v = Math.round(Number(p.shield_value) || 0);
-  if (v <= 0) return "";
-  const type = String(p.shield_type ?? "").trim();
-  const magic = /magic/i.test(type);
-  const tip = `<div class="fu-st-tip t-buff"><div class="th fold"><div><strong>Shield ${v}</strong><small>${esc(type || "Shield")}</small></div></div>`
-    + `<div class="tb"><div class="desc">Absorbs ${magic ? "magical" : "incoming"} damage before Hit Points are lost.</div></div></div>`;
-  return `<span class="fu-nst-sh${magic ? " is-magic" : ""}" data-st="shield" data-tooltip="${esc(tip)}" data-tooltip-direction="UP">${SHIELD_SVG}<b>${v}</b></span>`;
+  return globalThis.FUShieldBadge?.html(actor, { cls: "fu-nst-sh" }) ?? "";
 }
 
 function stripHTML(actor, rows) {
