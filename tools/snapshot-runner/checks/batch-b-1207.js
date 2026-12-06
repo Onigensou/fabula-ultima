@@ -56,7 +56,7 @@ try {
 // ── #8 contained skills ──
 try {
   const bl = game.actors.getName("Blanche");
-  const all = req.indexActorSkills(bl).get("provoke"), own = req.indexActorSkills(bl, { excludeContained: true }).get("provoke");
+  const all = req.indexActorSkills(bl, { excludeContained: false }).get("provoke"), own = req.indexActorSkills(bl).get("provoke");
   out.lvl = { all: all ? { lvl: all.level, container: all.item.system.container ?? all.item.system.props?.container ?? null } : null, own: own ? own.level : null };
   ok("#8 Blanche's cape Provoke is not her own copy", !!all && !own, out.lvl);
 } catch (e) { out.errors.push("#8 " + String(e?.stack ?? e).slice(0, 600)); }
