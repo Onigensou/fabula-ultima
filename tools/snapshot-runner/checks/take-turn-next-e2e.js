@@ -17,6 +17,9 @@
 // target_eligibility on Zarg's Dance (no clone); P4 casts Hako's real Trailblaze Strike (stored tblaze_pick
 // target_filter) in a real DirectorCombat through the real RESOLVE path (menu -> chain -> targeting -> take_turn_next);
 // P5 = a seeded 2-turns-per-round ally with 1 used vs the stored Dance formula.
+// Final pass (tools/handoffs/acted-this-round-final-2026-12-06.md): P4.c asserts the new "no eligible target" message on an
+// empty menu-option pool (P4.a asserts its absence); P6 = a LIVE Ouroboros Dance with the STORED formula (legal pick resolves;
+// a self pick at turn_end bounces at TARGET with no cost and the fight continues).
 // Every probe records the PRECONDITION it read at that instant; a probe whose precondition never held FAILS (not skipped).
 const NS = "fabula-ultima-companion";
 const BD = `/modules/${NS}/scripts/battle-director`;
@@ -61,7 +64,11 @@ const LOG = []; let onLine = null;
 let p4Live = null;                         // P4: the Trailblaze activation in flight (full [BD] trace + every toast while set)
 const LINE_RE = /take_turn_next|nextTurn:|skill-effects\.summon: row|Round advanced/;
 const bdStr = (a) => a.slice(1).map((x) => (typeof x === "string" ? x : (() => { try { return JSON.stringify(x); } catch { return String(x); } })())).join(" ");
-const p4Trace = (lvl, s) => { if (!p4Live) return; if (p4Live.menuAnswered && /STANDALONE_REACTION_WINDOW/.test(s)) p4Live.hintWindowClosed = true; if ((p4Live.trace ??= []).length < 160) p4Live.trace.push(`${lvl}: ${s.slice(0, 300)}`); };
+let p6Live = null;                         // P6: the live stored-formula Ouroboros probe in flight (same trace/toast capture)
+const p4Trace = (lvl, s) => {
+  if (p6Live && (p6Live.trace ??= []).length < 200) p6Live.trace.push(`${lvl}: ${s.slice(0, 300)}`);
+  if (!p4Live) return; if (p4Live.menuAnswered && /STANDALONE_REACTION_WINDOW/.test(s)) p4Live.hintWindowClosed = true; if ((p4Live.trace ??= []).length < 160) p4Live.trace.push(`${lvl}: ${s.slice(0, 300)}`);
+};
 const origLog = console.log, origCWarn = console.warn, origCErr = console.error;
 console.log = function (...a) {
   try {
@@ -73,11 +80,11 @@ console.log = function (...a) {
   } catch { /* never break logging */ }
   return origLog.apply(this, a);
 };
-console.warn = function (...a) { try { if (p4Live) p4Trace("WARN", a[0] === "[BD]" ? bdStr(a) : bdStr(["", ...a])); } catch {} return origCWarn.apply(this, a); };
-console.error = function (...a) { try { if (p4Live) p4Trace("ERROR", a[0] === "[BD]" ? bdStr(a) : bdStr(["", ...a])); } catch {} return origCErr.apply(this, a); };
+console.warn = function (...a) { try { if (p4Live || p6Live) p4Trace("WARN", a[0] === "[BD]" ? bdStr(a) : bdStr(["", ...a])); } catch {} return origCWarn.apply(this, a); };
+console.error = function (...a) { try { if (p4Live || p6Live) p4Trace("ERROR", a[0] === "[BD]" ? bdStr(a) : bdStr(["", ...a])); } catch {} return origCErr.apply(this, a); };
 const notes = ui.notifications;
 const origInfo = notes.info.bind(notes), origWarn = notes.warn.bind(notes), origErr = notes.error.bind(notes);
-const p4Toast = (kind, m) => { if (p4Live) (p4Live.toasts ??= []).push(`${kind}: ${String(m).slice(0, 200)}`); };
+const p4Toast = (kind, m) => { if (p4Live) (p4Live.toasts ??= []).push(`${kind}: ${String(m).slice(0, 200)}`); if (p6Live) (p6Live.toasts ??= []).push(`${kind}: ${String(m).slice(0, 200)}`); };
 notes.info = (m, ...r) => { if (/take turn next/i.test(String(m))) out.toasts.push(String(m)); p4Toast("info", m); return origInfo(m, ...r); };
 notes.warn = (m, ...r) => { if (/take turn next/i.test(String(m))) out.toasts.push(String(m)); p4Toast("warn", m); return origWarn(m, ...r); };
 notes.error = (m, ...r) => { p4Toast("error", m); return origErr(m, ...r); };
@@ -610,6 +617,15 @@ const setTbFilter = (it, v) => { it.system.props.effect_table["4"].target_filter
   fr("P4.c precondition: real DirectorCombat, Hako acting LAST (Delayed), every ally with turns has acted (already-acted), stored filter at declare", F.c,
     (f) => realDc(f) && f.pre.hakoCurrent && f.pre.filterAtDeclare?.filter === TB_FILTER && f.pre.allies.filter((x) => !x.defeated && x.perRound > 0).length > 0
       && f.pre.allies.filter((x) => !x.defeated && x.perRound > 0).every((x) => x.refusal === "already-acted"));
+  // c/a: the chain-stop message (skill-effects notifyMenuOptionNoTarget, acted-this-round-final-2026-12-06 item 1)
+  const NO_TGT_TOAST = /no eligible target for "Blaze a trail"/i, NO_TGT_LOG = /menu option "tblaze_ally"|menu option "Blaze a trail" found no eligible target/i;
+  const CHAIN_STOP = /chain: step "tblaze_pick" returned ok=false \(no-candidates\); stopping chain/;
+  fr("P4.c the empty tblaze_pick pool now TELLS the player: chain stopped on tblaze_pick (no-candidates) AND a warn toast 'no eligible target for \"Blaze a trail\"' AND the engine's notify log line", F.c,
+    (f) => f.trace.some((t) => CHAIN_STOP.test(t)) && f.toasts.some((t) => /^warn: /.test(t) && NO_TGT_TOAST.test(t)) && f.trace.some((t) => NO_TGT_LOG.test(t)),
+    { chainStop: (F.c?.trace ?? []).filter((t) => CHAIN_STOP.test(t)), notifyLines: (F.c?.trace ?? []).filter((t) => /no eligible target/i.test(t)) });
+  fr("P4.a normal case (pool = Blanche): NO 'no eligible target' toast and no notify log line (the message is not noise)", F.a,
+    (f) => !f.toasts.some((t) => /no eligible target/i.test(t)) && !f.trace.some((t) => /found no eligible target/i.test(t)) && !f.trace.some((t) => CHAIN_STOP.test(t)));
+  P4.bNoTargetMessage = F.b ? { toasts: F.b.toasts.filter((t) => /no eligible target/i.test(t)), lines: F.b.trace.filter((t) => /found no eligible target/i.test(t)) } : null;
   if (F.c) P4.cObservation = {
     declared: !!F.c.declared, animLine: animLine(F.c), menuHint: F.c.hints.filter((h) => h.who === "list-picker"),
     menuLines: F.c.trace.filter((t) => /list-picker|menu|Blaze|Stagger/i.test(t)).slice(0, 12),
@@ -627,6 +643,108 @@ const setTbFilter = (it, v) => { it.system.props.effect_table["4"].target_filter
     !!p && p.item?.stored === F_NEW && p.seeded?.perRound === 2 && p.seeded?.left === 1 && p.seeded?.lastActedRound === p.r && p.restored, p);
   ok("P5 a 2-turns-per-round ally with 1 used is LISTED by the stored Dance formula (GM survey + baked acted 0); the same ally unseeded (1/1 used) is NOT (control)",
     !!p && p.seeded?.ok && p.seeded.names.includes(p.ally) && p.seeded.refusal === null && p.seeded.baked?.acted === 0 && p.real?.ok && !p.real.names.includes(p.ally) && p.real.refusal === "already-acted" && !p.seeded.names.includes(p.performer), p);
+}
+
+// =====================================================================================================
+// P6 (tools/handoffs/acted-this-round-final-2026-12-06.md): a LIVE Ouroboros Dance with the STORED formula.
+// P1's Zarg Lean has his Dance formula blanked (so P1 still reaches the RESOLVE refusal); P6 uses a second runner-only
+// copy, "Zarg Lean" again, whose Dance KEEPS target_eligibility == F_NEW. Same scripted-Guard fight shape as P1.
+//   a: r1 turn_start (Zarg acting): Dance on an ally who has not acted -> declares, resolves, FORCED next turn, MP spent.
+//   b: the first later turn_end frame where Zarg has acted (0 left): Dance scripted on HIMSELF -> bounced at TARGET
+//      before any cost (MP unchanged, no Ouroboros declared), the free action forfeited/returned as the engine does,
+//      and the fight goes on (later rounds reached, outcome not stalled).
+// =====================================================================================================
+const P6 = out.p6 = { probes: {}, frames: [], reasks: [], unscriptedOuroboros: 0, maxRound: 0 };
+{
+  const zarg6 = await lean("Zarg", ["Dance"]), hina6 = await lean("Hina"), blanche6 = await lean("Blanche");
+  const leanItem6 = zarg6.items.get(Z_DANCE_ID) ?? zarg6.items.getName("Ouroboros Dance");
+  P6.leanDance = { found: !!leanItem6, stored: leanItem6?.system?.props?.target_eligibility ?? null, source: leanItem6?._source?.system?.props?.target_eligibility ?? null };
+  const acted6 = {};
+  const has6 = (dc, c) => !!acted6[dc.round]?.has(strip(c.name));
+  let acts6Len = 0;
+  onLine = (s, dc, e) => {
+    const m = /nextTurn: (.+?) acted/.exec(s); if (m) (acted6[e.r] ??= new Set()).add(strip(m[1]));
+    if (p6Live && /take_turn_next|FORCED|FOLLOW-UP/.test(s)) (p6Live.lines ??= []).push(s.slice(0, 200));
+  };
+  const danceOf = (zc) => actorOf(zc)?.items?.getName?.("Ouroboros Dance") ?? null;   // the copy the engine reads (token actor)
+  const acts6 = await fight("P6", [zarg6, hina6, blanche6], [{ uuid: bag.uuid, quantity: 1 }], (c, grant, dc) => {
+    if (!grant) return { guard: true };
+    if (strip(c.name) !== ZN) return null;
+    const isDance = JSON.stringify(grant.allowedSkillRefs ?? "").toLowerCase().includes("dance") || /dance/i.test(grant.sourceLabel ?? "");
+    if (!isDance) { P6.frames.push({ r: dc.round, frame: "other-free", label: grant.sourceLabel ?? null }); return null; }
+    const zc = c, frame = dc.currentCombatantId === zc.id ? "turn_start" : "turn_end";
+    const item = danceOf(zc);
+    let pk = null;
+    if (!p6Live) {
+      const allies = dc.combatants.filter((x) => x.side === zc.side && x !== zc && !x.isDefeatedLive() && x.turnsPerRound > 0);
+      const notActed = allies.filter((x) => !has6(dc, x) && x.turnsRemaining > 0 && dc.currentCombatantId !== x.id && SE.takeTurnNextRefusal(dc, x) === null);
+      if (!P6.probes.a && frame === "turn_start" && notActed.length) pk = { id: "a", target: allyPref(notActed), why: "ally has not acted, has a turn left, not current" };
+      else if (P6.probes.a?.post && !P6.probes.b && frame === "turn_end" && has6(dc, zc) && !(zc.turnsRemaining > 0)) pk = { id: "b", target: zc, why: "Zarg acted this round, 0 left: self pick" };
+    }
+    P6.frames.push({ r: dc.round, frame, probe: pk?.id ?? (p6Live ? `reask-${p6Live.id}` : "filler"), formula: item?.system?.props?.target_eligibility ?? null });
+    if (!pk) { if (p6Live) P6.reasks.push({ r: dc.round, frame, during: p6Live.id }); return { skill: "Lion Dance", targets: "self", free: true }; }
+    const t = pk.target;
+    let pool = null;
+    try { const r = TS.surveyActionTargets({ dCombat: dc, performer: SNAP.snapshotDirectorCombatant(zc), action: item }); pool = { ok: r.ok, reason: r.reason ?? null, names: (r.eligible ?? []).map((e) => strip(e.name)).sort() }; } catch (x) { pool = { error: String(x) }; }
+    p6Live = {
+      id: pk.id, frame, round: dc.round, target: strip(t.name), precondition: pk.why, atI: acts6Len, skipOwnGuard: frame === "turn_start", trace: [], toasts: [], lines: [],
+      pre: { target: snapC(t, dc), zarg: snapC(zc, dc), currentSide: dc.currentSide, actedThisRound: [...(acted6[dc.round] ?? [])], refusal: SE.takeTurnNextRefusal(dc, t),
+        formula: item?.system?.props?.target_eligibility ?? null, sourceFormula: item?._source?.system?.props?.target_eligibility ?? null, itemId: item?.id ?? null,
+        pool, zargMp: mpOf(zc), zargAEs: aes(zc), isDirectorCombat: dc instanceof DCM.DirectorCombat, harnessCombat: !!dc.__isHarnessCombat },
+    };
+    P6.probes[pk.id] = p6Live;
+    return { skill: "Ouroboros Dance", targets: [t.tokenUuid ?? t.tokenDoc?.uuid], free: true };
+  }, async (e, dc, acts) => {
+    acts6Len = acts.length;
+    if (dc && e.round > P6.maxRound) P6.maxRound = e.round;
+    const L = p6Live;
+    if (e.who === ZN && /Ouroboros Dance/.test(e.name)) {
+      if (L && !L.declared) L.declared = { i: e.i, round: e.round, targets: e.targets }; else P6.unscriptedOuroboros++;
+      return;
+    }
+    if (!L || !dc || e.name !== "Guard" || e.i < L.atI) return;
+    if (L.declared && L.skipOwnGuard && e.who === ZN && e.i > L.declared.i) { L.skipOwnGuard = false; L.ownGuardSkipped = e.i; return; }
+    if (L.id === "a" && !L.declared) return;                                     // a must declare first; a stall shows as "never posted"
+    const zc = zcOf(dc), t = byName(dc, L.target);
+    L.post = { nextGuard: e.who, nextGuardRound: e.round, zargMp: mpOf(zc), zargAEs: aes(zc), target: snapC(t, dc), zarg: snapC(zc, dc) };
+    L.mpDelta = L.post.zargMp - L.pre.zargMp;
+    p6Live = null;
+  }, 5);
+  if (p6Live) { p6Live.unfinished = true; p6Live = null; }
+  out.logs.P6 = LOG.splice(0).map((l) => `${l.r}| ${l.s}`);
+  P6.outcome = out.outcomes?.P6 ?? null;
+  P6.guardRounds = [...new Set(acts6.filter((a) => a.name === "Guard").map((a) => a.round))].sort((x, y) => x - y);
+
+  const pa = P6.probes.a, pb = P6.probes.b;
+  const det = (p) => p ? { id: p.id, round: p.round, frame: p.frame, target: p.target, pre: p.pre, declared: p.declared ?? null, post: p.post ?? null, mpDelta: p.mpDelta, lines: p.lines, toasts: p.toasts, unfinished: !!p.unfinished } : { notReached: true, frames: P6.frames, reasks: P6.reasks };
+  ok("P6 precondition: the P6 Zarg Lean's Dance copy KEEPS the stored formula (F_NEW, system and _source)", P6.leanDance.found && P6.leanDance.stored === F_NEW && P6.leanDance.source === F_NEW, P6.leanDance);
+  ok("P6 no Ouroboros Dance the probe did not order", P6.unscriptedOuroboros === 0, { unscripted: P6.unscriptedOuroboros, acts: out.acts.P6?.slice(0, 30) });
+  // a. legal pick
+  ok("P6.a precondition: real DirectorCombat, turn_start frame (Zarg acting-now), target has not acted, has a turn, refusal null, IN the stored-formula pool; the engine's copy stores F_NEW",
+    !!pa && pa.frame === "turn_start" && pa.pre.zarg.current && pa.pre.isDirectorCombat && !pa.pre.harnessCombat && !pa.pre.actedThisRound.includes(pa.target) && pa.pre.target.left > 0 && !pa.pre.target.current
+      && pa.pre.refusal === null && pa.pre.formula === F_NEW && pa.pre.sourceFormula === F_NEW && !!pa.pre.pool?.ok && pa.pre.pool.names.includes(pa.target) && !pa.pre.pool.names.includes(ZN), det(pa));
+  ok("P6.a legal pick DECLARES and RESOLVES: Ouroboros declared on the target, engine FORCED line, the very next turn is the target (same round), no refusal",
+    !!pa?.declared && pa.declared.targets.length === 1 && pa.declared.targets[0] === pa.target && pa.lines.some((l) => l.includes("FORCED next turn") && l.includes(pa.target))
+      && !pa.lines.some((l) => /refused/.test(l)) && pa.post?.nextGuard === pa.target && pa.post.nextGuardRound === pa.round, det(pa));
+  ok("P6.a the cast PAID: Zarg's MP went down", !!pa?.post && Number.isFinite(pa.mpDelta) && pa.mpDelta < 0, { mpBefore: pa?.pre?.zargMp, mpAfter: pa?.post?.zargMp, mpDelta: pa?.mpDelta });
+  // b. self pick at turn_end: bounced at TARGET
+  const BOUNCE = /resolveActionTargets: pick left ZERO eligible targets for Zarg Lean.*bouncing \(no_eligible\)/;
+  const EMPTY_POOL = /No eligible .* on this scene/;
+  const FORFEIT = /FREE_ACTION_WINDOW: free action .* FORFEITED \(no eligible target\)/;
+  if (pb) P6.bBounce = { bounceLines: pb.trace.filter((t) => BOUNCE.test(t)), emptyPoolToasts: pb.toasts.filter((t) => EMPTY_POOL.test(t)), toasts: pb.toasts,
+    forfeitLines: pb.trace.filter((t) => FORFEIT.test(t)), freeActionLines: pb.trace.filter((t) => /FREE_ACTION_WINDOW|TARGET_BACK|no_eligible|re-declare|bounce/i.test(t)).slice(0, 20),
+    reasksDuringB: P6.reasks.filter((x) => x.during === "b"), costLines: pb.trace.filter((t) => /consume|cost|MP/i.test(t)).slice(0, 10) };
+  ok("P6.b precondition: turn_end frame, Zarg acted this round (engine line) with 0 left, the stored-formula pool is non-empty and EXCLUDES Zarg (a forbidden self pick)",
+    !!pb && pb.frame === "turn_end" && pb.target === ZN && pb.pre.actedThisRound.includes(ZN) && pb.pre.zarg.left === 0 && pb.pre.formula === F_NEW && !!pb.pre.pool?.ok && pb.pre.pool.names.length > 0 && !pb.pre.pool.names.includes(ZN), det(pb));
+  ok("P6.b self pick BOUNCED at TARGET: never declared, the engine logged 'pick left ZERO eligible targets ... bouncing (no_eligible)' and warned the table",
+    !!pb && !pb.declared && pb.trace.some((t) => BOUNCE.test(t)) && pb.toasts.some((t) => /^warn: No eligible target left for this action/.test(t)), { ...det(pb), bounce: P6.bBounce });
+  ok("P6.b no cost paid: Zarg's MP at the next turn == MP at the frame",
+    !!pb?.post && pb.post.zargMp === pb.pre.zargMp, { mpBefore: pb?.pre?.zargMp, mpAfter: pb?.post?.zargMp, aesBefore: pb?.pre?.zargAEs, aesAfter: pb?.post?.zargAEs });
+  ok("P6.b the free action is FORFEITED (sim performer: no real choice) or returned to the performer, as the engine does",
+    !!pb && (pb.trace.some((t) => FORFEIT.test(t)) || P6.reasks.some((x) => x.during === "b")), P6.bBounce ?? null);
+  ok("P6.b the fight CONTINUES: Guards in at least the two rounds after the bounce round, outcome not stalled, no P6 error",
+    !!pb && P6.guardRounds.includes(pb.round + 1) && P6.guardRounds.includes(pb.round + 2) && !!P6.outcome && P6.outcome !== "stalled" && !out.errors.some((x) => /^P6/.test(x)),
+    { bounceRound: pb?.round, guardRounds: P6.guardRounds, outcome: P6.outcome, maxRound: P6.maxRound });
 }
 
 // =====================================================================================================
