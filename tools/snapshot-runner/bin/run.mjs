@@ -170,6 +170,9 @@ try {
     const cdp = await page.context().newCDPSession(page); await cdp.send("Performance.enable");
     // window.__runnerGC(): force a full GC and return the used JS heap (bytes), for leak checks (checks/fx-leak.js)
     await page.exposeFunction("__runnerGC", async () => { await cdp.send("HeapProfiler.collectGarbage"); return (await cdp.send("Runtime.getHeapUsage")).usedSize; }).catch(() => {});
+    // window.__runnerDomCounters(): full GC, then Memory.getDOMCounters (nodes incl. detached ones still held,
+    // JS event listeners): the same counters session-mode/perf-watch.mjs records at the table.
+    await page.exposeFunction("__runnerDomCounters", async () => { await cdp.send("HeapProfiler.collectGarbage"); return cdp.send("Memory.getDOMCounters"); }).catch(() => {});
     // window.__runnerHeapSnapshot(label): full V8 heap snapshot (after a GC) streamed to
     // <snapshot dir>/heap-<label>.heapsnapshot; returns the path. Diff two with bin/heap-diff.mjs.
     await page.exposeFunction("__runnerHeapSnapshot", async (label) => {
