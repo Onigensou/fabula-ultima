@@ -82,7 +82,20 @@ export function installConditionAdoptionWatcher({ getActiveDirector } = {}) {
       // THE FILTER: only RS/IM-flagged conditions. null covers non-condition
       // AEs and NA conditions → leave them exactly as they are today.
       const affinity = getConditionAffinityFor(bearer, { statuses: effect.statuses, name: effect.name });
-      if (!affinity) return;
+      if (!affinity) {
+        // NA bearer, but the AE came from the AE-manager registry (Opportunity:
+        // Affliction, the AEM UI): the registry entry for a CONFIG status keeps
+        // the template's changes but NOT its charges / lifetimeMode /
+        // reactionConfig, so it landed as a bare, scene-long AE that never
+        // ticked (12-05: Hina's Affliction Burn on Deva never burned). Reshape
+        // it from the canonical template, exactly as RS does but unclamped.
+        // Only when a canonical template exists; anything else is left alone.
+        if (ns.appliedFromRegistry !== true) return;
+        const tpl = resolveCanonicalConditionTemplate(effect.statuses);
+        if (!tpl) return;
+        effect.updateSource(buildAdoptedConditionData(tpl));
+        return;
+      }
 
       if (affinity === "IM") {
         try { playStatusImmuneVfx({ tokenUuid: bearerTokenUuid(bearer), statusName: effect.name }); }
