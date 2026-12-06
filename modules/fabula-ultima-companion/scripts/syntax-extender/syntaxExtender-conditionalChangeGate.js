@@ -1749,6 +1749,22 @@ function getBaseValueForChange(actor, change) {
         table.get(slug).push({ source: skillBonusSourceLabel(effect), amount });
       }
     }
+    // Old-format items (no "+N" yet): a WORN item's stored copy level IS that
+    // item's "+N" (see "ONE skill-level rule" below). Only worn gear adds: a
+    // Versatile copy is usable unworn but adds nothing from the bag. Skipped when
+    // the item states a "+N" for the skill (never counts twice), and when the
+    // stored level is blank (no amount stated; see skillLevelParts).
+    for (const it of actor?.items ?? []) {
+      if (!isSkillDoc(it)) continue;
+      const holder = gearHolderOf(actor, it);
+      if (!holder || !holderIsWorn(holder)) continue;
+      const slug = skillLevelSlug(it.name);
+      if (!slug || holderStatesPlusN(holder, slug)) continue;
+      const amount = storedLevelOrNull(it);
+      if (!amount || amount < 0) continue;
+      if (!table.has(slug)) table.set(slug, []);
+      table.get(slug).push({ source: holder.name, amount, viaStoredCopy: true });
+    }
     return table;
   }
 
@@ -1769,14 +1785,150 @@ function getBaseValueForChange(actor, change) {
     return [...(slug ? table.get(slug) ?? [] : []), ...(table.get("all") ?? [])];
   }
 
+  // ------------------------------------------------------------
+  // ONE skill-level rule (gear grants), 2026-12-06
+  // ------------------------------------------------------------
+  //
+  // User rule (HRPG/MMO convention): a skill's level = the character's LEARNED
+  // level (their own, uncontained copy; 0 if never learned) + what every worn
+  // item adds. Items never "give" a separate skill: an item that grants Sonic
+  // Blow is "+1 Sonic Blow" on a character at 0, so 0 + 1 = 1. One copy of the
+  // skill is active (skill menu, reaction deck): the learned one, else the
+  // first worn gear copy.
+  //
+  // An item states its amount ONE way: a "+N" change on skill_level_bonus_<slug>.
+  // Its stored copy of the skill (a `_skill` whose system.container is the
+  // gear) is only the clickable vehicle for a character at 0. OLD-FORMAT items
+  // (no "+N" yet: The Selfless, Sonic Katar …) still carry their amount as the
+  // stored copy's level; until the item migration they count that level as their
+  // "+N" (`viaStoredCopy`). An item that has a "+N" for the skill never ALSO
+  // counts its stored copy (Matador Cape "Provoke SL+1" had both: SL 2).
+  //
+  // Every reader goes through skillLevelParts: SL / SL_<NAME> / SUMMONER_SKILL_LEVEL
+  // (shared/skill-level.js), the reaction SL, the passive `${level}$` below, the
+  // party menu. Part 3 of the plan drops the old-format branch.
+  const GEAR_ITEM_TYPES = new Set(["accessory", "armor", "weapon", "shield"]);
+
+  function isSkillDoc(item) {
+    return String(item?.system?.props?.skill_type ?? "").trim() !== "";
+  }
+
+  /** The gear item holding this stored skill copy, or null (own skill, Arcanum child, …). */
+  function gearHolderOf(actor, item) {
+    const id = String(item?.system?.container ?? "").trim();
+    if (!id || id === "-") return null;
+    const holder = actor?.items?.get?.(id);
+    if (!holder) return null;
+    return GEAR_ITEM_TYPES.has(String(holder.system?.props?.item_type ?? "").trim().toLowerCase()) ? holder : null;
+  }
+
+  // Same reader as battle-director/snapshot.js skillDeclaresVersatile (this classic script cannot import it).
+  function isVersatileSkill(item) {
+    return item?.system?.props?.versatile === true || item?.flags?.[MODULE_ID]?.versatile === true;
+  }
+
+  function holderIsWorn(holder) {
+    return holder?.system?.props?.isEquipped === true;
+  }
+
+  /** A stored copy is USABLE while its gear is worn, or unworn when it is Versatile. Only worn gear ADDS levels. */
+  function storedCopyIsLive(holder, copy) {
+    return holderIsWorn(holder) || isVersatileSkill(copy);
+  }
+
+  function holderStatesPlusN(holder, slug) {
+    const want = SLB_PREFIX + slug;
+    for (const effect of holder?.effects ?? []) {
+      for (const change of effect?.changes ?? []) {
+        if (String(change?.key ?? "") === want) return true;
+      }
+    }
+    return false;
+  }
+
+  /** A stored level as a number, or null when blank / missing (callers keep their own default). */
+  function storedLevelOrNull(item) {
+    const raw = item?.system?.props?.level;
+    if (raw === undefined || raw === null || String(raw).trim() === "") return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  /** The character's own (uncontained) copy of the named skill, or null. */
+  function learnedCopyOf(actor, name) {
+    const want = String(name ?? "").trim().toLowerCase();
+    if (!want) return null;
+    for (const it of actor?.items ?? []) {
+      if (!isSkillDoc(it)) continue;
+      const c = String(it.system?.container ?? "").trim();
+      if (c && c !== "-") continue;
+      if (String(it.name ?? "").trim().toLowerCase() === want) return it;
+    }
+    return null;
+  }
+
+  /**
+   * The level of `item` on `actor`, in parts:
+   *   base    — the learned level (null = blank stored level; the caller keeps its default)
+   *   bonus   — every live grant: "+N" changes, old-format stored copies, _all
+   *   sources — [{ source, amount, viaStoredCopy?, self? }] behind `bonus`
+   *   gear    — true when `item` is a gear's stored copy (its base is the learned level or 0)
+   * `self` marks the grant of the item's OWN gear on a gear copy nobody learned, so
+   * a display can show "Sonic Blow 1" rather than "0 + Sonic Katar 1".
+   */
+  function skillLevelParts(actor, item) {
+    const sources = skillLevelBonusSources(actor, item).map((s) => ({ ...s }));
+    let bonus = sources.reduce((n, s) => n + s.amount, 0);
+    const holder = gearHolderOf(actor, item);
+    // own copy / Arcanum child / anything not held by gear: its own level, as before
+    if (!holder) return { base: storedLevelOrNull(item), bonus, sources, gear: false };
+    const learned = learnedCopyOf(actor, item.name);
+    if (learned) return { base: storedLevelOrNull(learned), bonus, sources, gear: true };
+    // Nobody learned it: the gear is the whole level.
+    const slug = skillLevelSlug(item.name);
+    const plusN = !!slug && holderStatesPlusN(holder, slug);
+    const stored = storedLevelOrNull(item);
+    for (const s of sources) if (s.source === holder.name) s.self = true;
+    // An old-format copy with a BLANK level states no amount: base stays blank so
+    // each reader keeps its old default (SL 1, reaction SL 0, menu 0).
+    if (!plusN && stored === null) return { base: null, bonus, sources, gear: true };
+    // A copy whose gear is not worn reads its own stored level as if worn (a
+    // preview, a Versatile use, its own unequip trigger): never lower than before.
+    if (!plusN && !holderIsWorn(holder) && stored > 0) {
+      bonus += stored;
+      sources.push({ source: holder.name, amount: stored, viaStoredCopy: true, unworn: true, self: true });
+    }
+    return { base: 0, bonus, sources, gear: true };
+  }
+
+  /**
+   * Menus and the reaction deck offer ONE copy of a skill: the learned one, else
+   * the first worn gear copy (actor item order). An unworn copy is left to the
+   * equip gates (Versatile, weapon used, own unequip trigger).
+   */
+  function isActiveSkillCopy(actor, item) {
+    const holder = gearHolderOf(actor, item);
+    if (!holder) return true;
+    if (learnedCopyOf(actor, item.name)) return false;
+    if (!storedCopyIsLive(holder, item)) return true;
+    const want = String(item.name ?? "").trim().toLowerCase();
+    for (const it of actor?.items ?? []) {
+      if (!isSkillDoc(it) || String(it.name ?? "").trim().toLowerCase() !== want) continue;
+      const h = gearHolderOf(actor, it);
+      if (h && storedCopyIsLive(h, it)) return it.id === item.id;
+    }
+    return true;
+  }
+
   function withBoostedSkillLevel(effect, run) {
     const item = effect?.parent;
     if (!isOwnedSkillItem(item)) return run();
-    const bonus = skillLevelBonusSources(item.parent, item).reduce((n, s) => n + s.amount, 0);
-    if (!bonus) return run();
     const props = item.system.props;
     const stored = props.level;
-    props.level = Math.max(0, (Number(stored) || 0) + bonus);
+    const { base, bonus } = skillLevelParts(item.parent, item);
+    const level = Math.max(0, (base ?? (Number(stored) || 0)) + bonus);
+    if (level === (Number(stored) || 0)) return run();
+    props.level = level;
     try {
       return run();
     } finally {
@@ -2108,6 +2260,16 @@ function getBaseValueForChange(actor, change) {
       // [{ source, amount }] of gear/effects lifting this skill's level.
       skillLevelBonusSources(actor, skill) {
         return skillLevelBonusSources(actor, skill).map((s) => ({ ...s }));
+      },
+
+      // The ONE skill-level rule (see "ONE skill-level rule"): { base, bonus, sources, gear }.
+      skillLevelParts(actor, skill) {
+        return skillLevelParts(actor, skill);
+      },
+
+      // Is this the copy of the skill that menus / the reaction deck should offer?
+      isActiveSkillCopy(actor, skill) {
+        return isActiveSkillCopy(actor, skill);
       },
 
       status() {

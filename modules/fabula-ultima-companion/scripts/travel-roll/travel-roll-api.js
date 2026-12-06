@@ -150,9 +150,23 @@
     }) ?? null;
   }
 
+  // The skill's level by the ONE skill-level rule (AE gate skillLevelParts, 12-06):
+  // learned level + what worn gear adds; the stored level without the gate.
+  function rawSkillLevel(skill) {
+    const gateApi = globalThis.FUCompanion?.api?.activeEffectConditionalGate;
+    const actor = skill?.parent;
+    if (actor?.documentName === "Actor" && typeof gateApi?.skillLevelParts === "function") {
+      try {
+        const parts = gateApi.skillLevelParts(actor, skill);
+        return (parts.base ?? 1) + (Number(parts.bonus) || 0);
+      } catch (_) { /* stored level below */ }
+    }
+    return safeInt(skill?.system?.props?.level, 1);
+  }
+
   function skillLevel(skill, spec) {
     const maxLv = Math.max(1, safeInt(skill?.system?.props?.max_level, spec.maxSl));
-    return Math.max(1, Math.min(maxLv, safeInt(skill?.system?.props?.level, 1)));
+    return Math.max(1, Math.min(maxLv, rawSkillLevel(skill)));
   }
 
   // Party members only — see the note on the skill constants above.

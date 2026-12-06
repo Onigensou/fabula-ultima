@@ -274,6 +274,9 @@ export async function gatherSkillsForActor(actor, { freeOfCost = false } = {}) {
       if (!cand) continue;
       seenUuids.add(skill.uuid);
       candidates.push(cand);
+      // One entry per skill: a second item granting the same skill only adds its
+      // level (the ONE skill-level rule), it is not a second menu entry.
+      knownNames.add(String(skill.name ?? "").trim().toLowerCase());
     }
   }
 

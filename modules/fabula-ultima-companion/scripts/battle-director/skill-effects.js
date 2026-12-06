@@ -62,6 +62,7 @@ import { potionRainHalves } from "../healing-system/potion-rain.js";
 import { boundSummonRef } from "../shared/summon-bindings.js";
 import { findCampBuff } from "../camp-system/camp-buffs-rules.js";
 import { isRoundEndSwept } from "../shared/round-end-sweep.js";
+import { skillLevelOf } from "../shared/skill-level.js";
 import { companionOf, isCompanionKind, announceCompanionRefused } from "../shared/companion-rule.js";
 import { classifyEffect, isStatusTier } from "./status-classifier.js";
 import { tagSweepTakes } from "./ae-cleanse-rules.js";
@@ -1969,12 +1970,15 @@ export function containerReactionInPlay(item, casterActor, payload) {
   const itemType = String(container.system?.props?.item_type ?? "").toLowerCase();
   const GEAR = new Set(["accessory", "armor", "weapon", "shield"]);
   if (!GEAR.has(itemType)) return true;
-  // "You gain [Skill]" gear only teaches a skill the wearer LACKS. When the wearer
-  // knows it (an own, uncontained copy), the gear's copy sleeps, so the reaction is
-  // offered once, from the learned copy (the skill menu does the same: skill-picker
-  // knownNames). Gear "SL+N" bonuses ride skill_level_bonus_<slug> and still apply
-  // to the learned copy. 12-06: Hina's own Protect + The Selfless's Protect.
-  if (actorKnowsOwnSkill(casterActor, item)) return false;
+  // ONE copy of a skill is offered (AE gate isActiveSkillCopy, 12-06): the learned
+  // copy, else the first worn gear copy. The others sleep; their item's level still
+  // adds to the skill (the ONE skill-level rule). 12-06: Hina's own Protect + The
+  // Selfless's Protect. Without the gate (unit tests): the learned-copy check alone.
+  const gateApi = globalThis.FUCompanion?.api?.activeEffectConditionalGate;
+  const activeCopy = typeof gateApi?.isActiveSkillCopy === "function"
+    ? gateApi.isActiveSkillCopy(casterActor, item)
+    : !actorKnowsOwnSkill(casterActor, item);
+  if (!activeCopy) return false;
   // `Versatile` (Keyword Repository RJqcUnjSTQeMiA7Z): "This ability can be used
   // even if you don't have this item equipped" — a declared opt-out of the equip
   // gate, declared on the `_skill` (checkbox prop or the durable flag — see
@@ -11695,7 +11699,7 @@ function findQuickSummoning(actor) {
 // Exported for unit tests + any future consumer. Returns { level, costReduction }.
 export function quickSummonMods(actor) {
   const qs = findQuickSummoning(actor);
-  const level = qs ? Math.max(0, Number(qs.system?.props?.level ?? qs.system?.props?.skill_level ?? 0) || 0) : 0;
+  const level = qs ? skillLevelOf(actor, qs, { blankAs: 0, floor: 0 }) : 0;
   return { owns: !!qs, level, costReduction: level * 5 };
 }
 // Revelation (June-22 variant): "When you summon an Arcanum, if you are in Crisis
