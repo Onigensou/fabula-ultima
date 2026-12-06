@@ -8406,7 +8406,7 @@
           },
           "isCheck": false,
           "isHeroic": false,
-          "level": 2,
+          "level": 1,
           "max_level": "5",
           "name": "Bladework",
           "optional_params": {},
@@ -13471,7 +13471,7 @@
           "$deleted": false,
           "benefit": "hp",
           "class_name": "Spell Fencer",
-          "level": 5
+          "level": 4
         }
       },
       "clock_adoration": "0",
