@@ -914,6 +914,7 @@ export class DirectorCombat {
     const [removed] = this.combatants.splice(i, 1);
     if (this.currentCombatantId === id) {
       this.currentCombatantId = null;
+      this._noteRemovedCurrent(removed);
       this._afterRemovedCurrent(removed);   // a pinned follow-up rider: re-pin or advance
     }
     return removed;
@@ -926,8 +927,17 @@ export class DirectorCombat {
     const wasCurrent = this.currentCombatantId === id;
     if (wasCurrent) this.currentCombatantId = null;
     const [removed] = this.combatants.splice(idx, 1);
+    if (wasCurrent) this._noteRemovedCurrent(removed);
     if (wasCurrent) this._afterRemovedCurrent(removed);   // a pinned follow-up rider: re-pin or advance
     return true;
+  }
+
+  // A field object that leaves DURING its own turn (Missile Fist: Detonate
+  // removes it) leaves no `current` for nextTurn to read, so remember that the
+  // turn being closed was a field object's: it is still a free turn.
+  _noteRemovedCurrent(removed) {
+    try { this._removedCurrentWasFieldObject = !!removed && isFieldObject(removed.tokenDoc?.actor ?? removed.actorDoc); }
+    catch { this._removedCurrentWasFieldObject = false; }
   }
 
   // ── Lifecycle ───────────────────────────────────────────────────────
@@ -1099,6 +1109,10 @@ export class DirectorCombat {
 
     // 1. Decrement the just-acted combatant's remaining count.
     const acted = this.current;
+    // Read + clear the "a field object left mid-turn" note up front, so an early
+    // return below (forced / follow-up) cannot leave it for a later turn.
+    const removedFieldObject = !!this._removedCurrentWasFieldObject;
+    this._removedCurrentWasFieldObject = false;
     // A follow-up pin is consumed by TURN_START (revalidateFollowUpPin); drop
     // any left over (a caller that never revalidated) so it cannot outlive its turn.
     this._clearFollowUpPins();
@@ -1153,8 +1167,10 @@ export class DirectorCombat {
     // creature behind it still acts (12-05: a Fist's turn handed the slot back to
     // the party and Deva lost its turn). The object still spends its own turn above,
     // so it ticks once a round as before.
+    // Detonate removes the Fist mid-turn: then `acted` is null and the flag set
+    // by _noteRemovedCurrent says whose turn it was.
     let freeTurn = false;
-    try { freeTurn = !!acted && isFieldObject(acted.tokenDoc?.actor ?? acted.actorDoc); } catch { freeTurn = false; }
+    try { freeTurn = acted ? isFieldObject(acted.tokenDoc?.actor ?? acted.actorDoc) : removedFieldObject; } catch { freeTurn = false; }
     return this._advanceSide({ freeTurn });
   }
 
