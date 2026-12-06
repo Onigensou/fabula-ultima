@@ -179,12 +179,20 @@ async function stashItems(actor, items) {
  * The data to create this skill from: the character's stashed copy if there is
  * one, otherwise the class's. Null if neither exists.
  */
+// Class levels are counted on the character's own skill copies, never on a
+// copy that lives inside equipment (see indexActorSkills excludeContained).
+const OWN_COPY = Object.freeze({ excludeContained: true });
+
 async function skillDataFor(actor, key, sourceUuid) {
   const kept = readStash(actor)[key];
   let data = kept ? foundry.utils.deepClone(kept) : null;
   if (!data && sourceUuid) data = (await fromUuid(sourceUuid))?.toObject() ?? null;
   if (!data) return null;
   delete data._id;
+  // A class copy is the character's own: never inside a piece of gear (a stashed
+  // copy could still carry the link from a gear-granted original).
+  if (data.system && "container" in data.system) data.system.container = null;
+  if (data.system?.props && "container" in data.system.props) data.system.props.container = null;
   foundry.utils.setProperty(data, "system.props.level", 1);
   foundry.utils.setProperty(data, `flags.${LEVELUP.MODULE_ID}.${LEVELUP.GRANT_FLAG}`, true);
   return data;
@@ -492,7 +500,7 @@ function validateSpend(actor, cls, skill) {
   const owned = cls.skills.find((s) => s.uuid === skill.uuid || s.key === skill.key);
   if (!owned) return fail("skill_not_in_class");
 
-  const held = indexActorSkills(actor).get(owned.key);
+  const held = indexActorSkills(actor, OWN_COPY).get(owned.key);
   const level = held ? held.level : 0;
   if (level >= owned.maxLevel) return fail("skill_maxed", { level, maxLevel: owned.maxLevel });
 
@@ -539,7 +547,7 @@ async function applySpend({ actorUuid, classKey, skillUuid, benefit, facetUuids,
   // Everything that can fail to resolve is resolved BEFORE the first write. This
   // used to happen after the class row was raised, so a missing source item left
   // a free class level behind with no point charged.
-  const heldBefore = indexActorSkills(actor).get(skill.key);
+  const heldBefore = indexActorSkills(actor, OWN_COPY).get(skill.key);
   const skillData = heldBefore ? null : await skillDataFor(actor, skill.key, skill.uuid);
   if (!heldBefore && !skillData) return fail("skill_source_missing");
 
@@ -589,7 +597,7 @@ async function applySpend({ actorUuid, classKey, skillUuid, benefit, facetUuids,
     // 2a. The level's choice — switched on the character's copy, which on a
     //     first take is the item just created.
     if (choiceCheck.picks.length) {
-      await setPicks(indexActorSkills(actor).get(skill.key)?.item, choiceCheck.picks, true);
+      await setPicks(indexActorSkills(actor, OWN_COPY).get(skill.key)?.item, choiceCheck.picks, true);
     }
 
     // 2b. Companion skills that come WITH this one (see grantCompanions). Runs
@@ -678,7 +686,7 @@ async function applyRefund({ actorUuid, classKey, skillUuid, facetUuids, choiceK
   const skill = cls.skills.find((s) => s.uuid === skillUuid) ?? null;
   if (!skill) return fail("skill_not_found");
 
-  const held = indexActorSkills(actor).get(skill.key);
+  const held = indexActorSkills(actor, OWN_COPY).get(skill.key);
   if (!held || held.level < 1) return fail("skill_not_held");
 
   // A level gives back everything it granted, up to what is still held. Taking
