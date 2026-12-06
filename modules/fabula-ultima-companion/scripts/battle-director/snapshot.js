@@ -2543,6 +2543,42 @@ export function applyAttackRangeGate(eligible, weapon, attacker = null) {
   return out;
 }
 
+// ── Skill range gate (melee skills vs Flying / Cover) ─────────────────────────
+// A skill whose `skill_range` is Melee meets the same target-side range blocks as
+// a melee Attack: the synthesised Flying block (bypass ATTACKER_IS_FLYING ||
+// CAN_REACH_FLYING) and Cover. Before this, applyAttackRangeGate only ran for
+// Attack actions, so a melee SKILL reached flyers on every path (12-05: Asura
+// Strike, Melee / All Enemy, hit a Flying Zarg twice; Deva's Ground Slam too).
+// "WEAPON" (= the wielder's weapon range) gates with the actor's primary weapon.
+// Only HARMFUL skills are gated: a melee-range heal or buff on a flying ally is
+// not an attack. Other ranges ("", "-", Any, Range, Sight, Scene) are not gated
+// here, so nothing changes for them. Attacker-side blocks (Snared / Obscure) stay
+// Attack-only on purpose: whether they stop a melee skill is a rules call.
+export function skillRangeGateShape(skill, attacker = null) {
+  const raw = String(skill?.system?.props?.skill_range ?? "").trim().toLowerCase();
+  if (raw === "melee") return { range: "melee", weaponType: "" };
+  if (raw === "weapon") {
+    const attackerActor = attacker?.actor ?? attacker ?? null;
+    let w = null;
+    try { w = resolvePrimaryAttackWeapon(attackerActor); } catch { w = null; }
+    const wr = String(w?.range ?? "").trim().toLowerCase();
+    if (!w || wr === "melee" || !wr) return w ? { ...w, range: "melee" } : { range: "melee", weaponType: "" };
+    return null;
+  }
+  return null;
+}
+
+export function applySkillRangeGate(eligible, { skill = null, attacker = null, intent = null } = {}) {
+  if (!Array.isArray(eligible) || !skill) return eligible;
+  const shape = skillRangeGateShape(skill, attacker);
+  if (!shape) return eligible;
+  const offensiveSpell = skill?.system?.props?.isOffensiveSpell === true
+    || String(skill?.system?.props?.isOffensiveSpell ?? "").toLowerCase() === "true";
+  const resolved = intent != null ? String(intent) : classifyActionIntent(skill);
+  if (!offensiveSpell && resolved.trim().toLowerCase() !== "harmful") return eligible;
+  return applyAttackRangeGate(eligible, shape, attacker);
+}
+
 // ── Multi-target offensive block (Shadow Mask) ────────────────────────────────
 // `cannot_be_targeted_by: "multi_offensive"` — the bearer "cannot be selected as a
 // target for an attack or offensive spell that has multiple targets". A range

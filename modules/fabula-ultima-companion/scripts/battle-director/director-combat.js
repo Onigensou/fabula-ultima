@@ -41,6 +41,7 @@ import { log, warn } from "./logger.js";
 import { isOutOfPlay } from "./out-of-play.js";
 import { speedTierOf as actorSpeedTier, PHASE_ORDER, tierName } from "./speed-phase.js";
 import { bossHoldsSideWipe } from "./boss-rules/boss-rules.js";
+import { isFieldObject } from "./battlefield-object.js";
 
 // Base activation count from actor (Champions/Elites can have >1; PCs default 1).
 // Mirrors the legacy `readDesiredActivations` in `Battle Initiator`.
@@ -913,6 +914,7 @@ export class DirectorCombat {
     const [removed] = this.combatants.splice(i, 1);
     if (this.currentCombatantId === id) {
       this.currentCombatantId = null;
+      this._noteRemovedCurrent(removed);
       this._afterRemovedCurrent(removed);   // a pinned follow-up rider: re-pin or advance
     }
     return removed;
@@ -925,8 +927,17 @@ export class DirectorCombat {
     const wasCurrent = this.currentCombatantId === id;
     if (wasCurrent) this.currentCombatantId = null;
     const [removed] = this.combatants.splice(idx, 1);
+    if (wasCurrent) this._noteRemovedCurrent(removed);
     if (wasCurrent) this._afterRemovedCurrent(removed);   // a pinned follow-up rider: re-pin or advance
     return true;
+  }
+
+  // A field object that leaves DURING its own turn (Missile Fist: Detonate
+  // removes it) leaves no `current` for nextTurn to read, so remember that the
+  // turn being closed was a field object's: it is still a free turn.
+  _noteRemovedCurrent(removed) {
+    try { this._removedCurrentWasFieldObject = !!removed && isFieldObject(removed.tokenDoc?.actor ?? removed.actorDoc); }
+    catch { this._removedCurrentWasFieldObject = false; }
   }
 
   // ── Lifecycle ───────────────────────────────────────────────────────
@@ -1098,6 +1109,10 @@ export class DirectorCombat {
 
     // 1. Decrement the just-acted combatant's remaining count.
     const acted = this.current;
+    // Read + clear the "a field object left mid-turn" note up front, so an early
+    // return below (forced / follow-up) cannot leave it for a later turn.
+    const removedFieldObject = !!this._removedCurrentWasFieldObject;
+    this._removedCurrentWasFieldObject = false;
     // A follow-up pin is consumed by TURN_START (revalidateFollowUpPin); drop
     // any left over (a caller that never revalidated) so it cannot outlive its turn.
     this._clearFollowUpPins();
@@ -1147,14 +1162,23 @@ export class DirectorCombat {
 
     // Always clear; the picker fills it.
     this.currentCombatantId = null;
-    return this._advanceSide();
+    // A field object's quiet turn (Deva's Missile Fist: Fuse / Detonate) is not
+    // an activation of its side: the side keeps its slot and picks again, so the
+    // creature behind it still acts (12-05: a Fist's turn handed the slot back to
+    // the party and Deva lost its turn). The object still spends its own turn above,
+    // so it ticks once a round as before.
+    // Detonate removes the Fist mid-turn: then `acted` is null and the flag set
+    // by _noteRemovedCurrent says whose turn it was.
+    let freeTurn = false;
+    try { freeTurn = acted ? isFieldObject(acted.tokenDoc?.actor ?? acted.actorDoc) : removedFieldObject; } catch { freeTurn = false; }
+    return this._advanceSide({ freeTurn });
   }
 
   // Steps 2+ of nextTurn: from `currentSide` (the side whose turn just ended),
   // alternate / stay / wrap. Expects currentCombatantId already null. Also used
   // when a follow-up pin is dropped, so that case continues exactly as if the
   // leader's turn had ended with no rider.
-  _advanceSide() {
+  _advanceSide({ freeTurn = false } = {}) {
     // 2. Compute remaining eligibility per side.
     const sameSide = this.currentSide;
     const otherSide = this._otherSide(sameSide);
@@ -1167,7 +1191,10 @@ export class DirectorCombat {
     const consecutive = this._alternationPolicyForRound(this.round) === "consecutive";
 
     let wrappedRound = false;
-    if (consecutive && sameEligible.length > 0) {
+    if (freeTurn && sameEligible.length > 0) {
+      // A field object just took a quiet turn: same side, same slot.
+      log(`nextTurn: field object turn is free — ${sameSide} side keeps its slot`);
+    } else if (consecutive && sameEligible.length > 0) {
       // Surprise round: the leading side keeps acting until it runs out.
       // currentSide stays.
     } else if (otherEligible.length > 0) {

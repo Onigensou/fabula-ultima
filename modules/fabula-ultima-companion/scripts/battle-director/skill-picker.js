@@ -12,6 +12,7 @@
 import { borrowedSpells, sorceryOnField, sorceryTotal } from "./symbols.js";
 import { lessonSpells } from "../camp-system/camp-buffs.js";
 import { log, warn } from "./logger.js";
+import { applyIpReductionToParsed } from "./skill-cost.js";
 import { parseSkillCost, resolveCost, checkAffordable, formatParsedCost,
          findCostSubstitution, canSubstituteForShortfall } from "./skill-cost.js";
 import { buildSkillResolver, evaluateFormula, normalizeDamageType, arcanumQuickSummonLock, evaluateSkillAvailability } from "./skill-formulas.js";
@@ -340,7 +341,8 @@ function candidateFromSkill(skill, actor, { source, sourceItem, freeOfCost = fal
   if (isDraft(skill)) return null;
   const p = skill.system?.props ?? {};
   const rawCost = String(p.cost ?? "");
-  const parsedCost = parseSkillCost(rawCost);
+  // Badge + gate show the IP cost after Deep Pockets (same as TARGET charges).
+  const parsedCost = applyIpReductionToParsed(parseSkillCost(rawCost), actor);
   // Resolve at targetCount=1 for the affordability gate — variable costs
   // resolve against the MINIMUM (variableAmount defaults to 0).
   const stringCostMap = resolveCost(parsedCost, { actor, targetCount: 1, variableAmount: 0 });

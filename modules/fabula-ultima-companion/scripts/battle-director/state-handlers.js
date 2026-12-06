@@ -56,7 +56,7 @@ import {
 } from "./cast-x.js";
 import { gaugeGoesOff, gaugeReleaseAllowed, gaugeReleaseDone } from "./gauge.js";
 import { retarget as retargetCast } from "./cast-x-rules.js";
-import { parseSkillCost, resolveCost, checkAffordable, debitCost, affordableTargetCount, mpCapTargetCount, computeEffectiveCost, mergeCostOverrides, formatCostMap } from "./skill-cost.js";
+import { parseSkillCost, resolveCost, checkAffordable, debitCost, affordableTargetCount, mpCapTargetCount, computeEffectiveCost, mergeCostOverrides, formatCostMap, applyIpReductionToParsed } from "./skill-cost.js";
 // COMPUTE-side damage/accuracy helpers (resolveAccuracyParts, resolveOutgoingDamageParts,
 // isCriticalHit, applyCritDamage, resolveIncomingReduction, buildDamageBonusParts,
 // resolveDamageElementOverride) moved to action-profile.js (single-source COMPUTE).
@@ -235,7 +235,7 @@ export function installApplierReaperWatcher(director) {
       const newHp = foundry.utils.getProperty(change, "system.props.current_hp");
       if (newHp === undefined || newHp === null) return;
       if (Number(newHp) > 0) return;
-      await SE().reapApplierTiedAEs(actor.uuid);
+      await SE().reapApplierTiedAEs(actor.uuid, { applierTokenUuid: actor.token?.uuid ?? null });
     } catch (e) { warn("Applier reaper (defeat) threw", e); }
   }, { label: "applier-reaper:defeat" });
 
@@ -4727,7 +4727,7 @@ const Target = {
       const targetUuids = skillTargeting.targetUuids;
 
       // 3) Re-check affordability with the actual target count (×T tokens).
-      const parsedCost = parseSkillCost(String(skill.system?.props?.cost ?? ""));
+      const parsedCost = applyIpReductionToParsed(parseSkillCost(String(skill.system?.props?.cost ?? "")), attackerActor);
       let costMap = resolveCost(parsedCost, { actor: attackerActor, targetCount: targets.length });
       // Symbol of Sorcery: part of the total cost itself (the MP gates below read the reduced total).
       if (isSpellAction) {

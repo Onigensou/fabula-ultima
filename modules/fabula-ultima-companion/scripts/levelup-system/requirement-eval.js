@@ -37,9 +37,17 @@ export const stashUuid = (key) => `stash:${key}`;
  * `hasSkill` (which covers "…the Drain Spirit and Drain Vigor spells") and
  * `skillLevel`.
  */
-export function indexActorSkills(actor) {
+//
+// `excludeContained`: skip skills that live inside equipment (a gear grant, see
+// isContained). The skill-point spend / refund paths use it: leveling must raise
+// the character's OWN copy, never the gear's child (12-05: Hina's SP leveled the
+// Protect inside +4 The Selfless; with the armor off, containerReactionInPlay
+// gated that Protect out and her reaction was dead; selling the armor would
+// have deleted it).
+export function indexActorSkills(actor, { excludeContained = false } = {}) {
   const byKey = new Map();
   for (const item of actor?.items?.contents ?? []) {
+    if (excludeContained && isContained(item)) continue;
     const p = item.system?.props ?? {};
     // Anything with a skill level is a candidate; equipment has none.
     const key = idKey(item.name);

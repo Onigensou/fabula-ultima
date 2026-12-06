@@ -430,6 +430,27 @@ export async function debitCost(actor, costMap) {
 // Convenience — display a parsed cost as a short string for the picker
 // (e.g. "10 MP", "10 MP + 2 IP", "up to 25 MP"). Used by skill-picker
 // to render cost badges. Variable tokens render with "up to" prefix.
+// Deep Pockets et al.: an actor's `ip_reduction_value` lowers every IP SPEND by
+// that much, never below 1 (same rule as skill-effects ipReducedAmount and
+// command-itemCreate buildReducedIpCost). Applied to a skill's PRINTED cost here:
+// that path never passes consume_resource, so it never got the discount
+// (12-05: Zarg's Bane Oils, "2 IP", charged 2 with Deep Pockets 1).
+// Only plain fixed IP tokens are reduced (not %, ×T or "up to"). Returns a
+// copy; the input is left untouched. No reduction → the same object.
+export function applyIpReductionToParsed(parsedCost, actor) {
+  const red = Math.max(0, Math.trunc(Number(actor?.system?.props?.ip_reduction_value) || 0));
+  const tokens = parsedCost?.tokens ?? [];
+  if (!red || !tokens.some((t) => t.resource === "ip")) return parsedCost;
+  return {
+    ...parsedCost,
+    tokens: tokens.map((t) => {
+      if (t.resource !== "ip" || t.isPercent || t.multiplyByTargets || t.isVariable) return t;
+      const amt = Number(t.amount) || 0;
+      return amt > 0 ? { ...t, amount: Math.max(1, amt - red) } : t;
+    }),
+  };
+}
+
 export function formatParsedCost(parsedCost) {
   const tokens = parsedCost?.tokens ?? [];
   if (!tokens.length) return "";

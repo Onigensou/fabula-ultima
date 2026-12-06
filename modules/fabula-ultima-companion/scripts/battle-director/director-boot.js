@@ -140,7 +140,19 @@ import { registerAutopilotSetting, registerAutopilotDevTool } from "./enemy-auto
 import { registerSummonAutopilotSetting, registerSummonAutopilotDevTool } from "./summon-autopilot.js";
 import { isRewardRecipient } from "./battle-end/battle-end-rewards.js";
 import { initDirectorSurfaces, getActiveSurfaces, hasSurface, countSurfaces, clearAllSurfaces } from "./director-surfaces.js";
-import { sweepTransientAEsAtSceneEnd, sweepRetainedSummonsAtSceneEnd, clearQuickSummonLocks, firePassiveTriggers, installRiderAeLinkage, installOnRemoveFollowup, fireResourceChangeTrigger } from "./skill-effects.js";
+import { sweepTransientAEsAtSceneEnd, sweepRetainedSummonsAtSceneEnd, clearQuickSummonLocks, firePassiveTriggers, installRiderAeLinkage, installOnRemoveFollowup, fireResourceChangeTrigger, reapApplierTiedAEs } from "./skill-effects.js";
+
+// A combatant left the battle (leave_combat / destroy_summon / banish / defeat
+// removal / token deleted): drop the AEs whose lifetime ticks on ITS turn. That
+// turn never comes, so they would strand until the conflict-end sweep.
+async function reapRemovedApplier(c, tokenDoc) {
+  try {
+    const actorUuid = tokenDoc?.actor?.uuid ?? c?.actorDoc?.uuid ?? null;
+    const tokenUuid = tokenDoc?.uuid ?? c?.tokenUuid ?? null;
+    if (!actorUuid && !tokenUuid) return;
+    await reapApplierTiedAEs(actorUuid, { applierTokenUuid: tokenUuid });
+  } catch (e) { warn("reapRemovedApplier threw", e); }
+}
 import { installMaxPoolClamp } from "../shared/max-pool-clamp.js";
 import { LEGACY_BRIDGED_TRIGGERS } from "./director-triggers.js";
 import { PassiveManager } from "./passive-manager.js";
@@ -1549,6 +1561,10 @@ Hooks.once("ready", () => {
       try {
         const removed = dc.removeCombatantById(c.id);
         const td = removed?.tokenDoc;
+        // The director keeps its own roster, so a removal never fires Foundry's
+        // deleteCombatant (the reaper's removal hook). Reap applier-tied AEs here,
+        // BEFORE the token goes, while its actor uuid still resolves.
+        await reapRemovedApplier(c, td);
         if (td?.id && td.parent) {
           try { await td.parent.deleteEmbeddedDocuments("Token", [td.id]); } catch (e) { warn("removeCombatant: token delete threw", e); }
         }
@@ -1746,6 +1762,7 @@ Hooks.once("ready", () => {
       const c = dc.combatants.find((x) => x.tokenId === tokenDoc.id);
       if (!c) return;
       dc.removeCombatantById(c.id);
+      if (game.user?.isGM) reapRemovedApplier(c, tokenDoc).catch((e) => warn("deleteToken: applier reap threw", e));
       try { bannerRefreshTurnActions(dc); } catch (_e) {}
       try { Hooks.callAll("fu-director-roster-changed", { dCombat: dc, change: "token-deleted", combatantId: c.id }); } catch (_e) {}
       log(`deleteToken: pruned ghost combatant ${c.name}`);
