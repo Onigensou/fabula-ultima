@@ -123,6 +123,9 @@ class RefinementSocketHandler {
           bonusValue = rfComputeShieldBonus(result.newRefineLevel);
         }
 
+        // Max HP before the bonus changes, so current HP can follow it (refine-hp.js).
+        const maxHpBefore = aeKey === "system.props.max_hp" ? _rfMaxHp(actor) : null;
+
         if (aeKey) {
           const existingAe = item.effects?.find(
             e => e.flags?.["fabula-ultima-companion"]?.refinementBonus === true
@@ -151,6 +154,8 @@ class RefinementSocketHandler {
             }
           }
         }
+
+        if (maxHpBefore != null) await _rfFollowMaxHp(actor, maxHpBefore);
       }
 
       await _rfPostChatCard(actor, result);
@@ -224,6 +229,31 @@ class RefinementSocketHandler {
     } catch (e) {
       console.error("[Refinement] _onSocket error:", e);
     }
+  }
+}
+
+// ── Current HP follows the Max HP change ───────────────────────────────────
+
+function _rfMaxHp(actor) {
+  const n = Number(actor?.system?.props?.max_hp);
+  return Number.isFinite(n) ? n : null;
+}
+
+// Max HP moved by X → current HP moves by X (floor 1, cap max; a fallen
+// character stays at 0). Rule + reasons: refine-hp.js. Unequipped armor does
+// not change Max HP, so nothing happens for it.
+async function _rfFollowMaxHp(actor, maxHpBefore) {
+  try {
+    // The bonus lives on an item effect: make sure the wearer is re-derived before reading.
+    try { actor.reset?.(); } catch (_) { /* prepared already */ }
+    const maxHpAfter = _rfMaxHp(actor);
+    const hp = actor.system?.props?.current_hp;
+    const next = window["oni.RefineHp"]?.hpAfterMaxChange({ hp, maxBefore: maxHpBefore, maxAfter: maxHpAfter });
+    if (next == null) return;
+    await actor.update({ "system.props.current_hp": next });
+    console.log(`[Refinement] ${actor.name}: Max HP ${maxHpBefore} → ${maxHpAfter}, HP ${hp} → ${next}`);
+  } catch (e) {
+    console.warn("[Refinement] current HP follow-up failed:", e);
   }
 }
 
