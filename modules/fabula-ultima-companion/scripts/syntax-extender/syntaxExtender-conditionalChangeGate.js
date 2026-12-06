@@ -1705,13 +1705,15 @@ function getBaseValueForChange(actor, change) {
     return String(item.system?.props?.skill_type ?? "").trim() !== "";
   }
 
-  function evalSkillBonusValue(effect, actor, raw) {
+  // propsOverride: read the value as if the item's props were different
+  // ({ isEquipped: true } = "what this unworn item would add if worn").
+  function evalSkillBonusValue(effect, actor, raw, propsOverride = null) {
     const text = String(raw ?? "").trim();
     if (!text.includes("${")) return Number(text) || 0;
     const CP = game?.CustomSystemBuilder?.API?.Formulas?.ComputablePhrase;
     if (!CP) return 0;
     const parent = effect?.parent;
-    const props = { ...(parent?.system?.props ?? {}), target: actor?.system?.props ?? {} };
+    const props = { ...(parent?.system?.props ?? {}), ...(propsOverride ?? {}), target: actor?.system?.props ?? {} };
     try {
       const out = CP.computeMessageStatic(text, props, {
         source: `activeEffect.${effect?.name}.value`,
@@ -1836,6 +1838,19 @@ function getBaseValueForChange(actor, change) {
     return holderIsWorn(holder) || isVersatileSkill(copy);
   }
 
+  /** The "+N" an UNWORN item states for this skill, read as if it were worn. */
+  function plusNIfWorn(actor, holder, slug) {
+    const want = SLB_PREFIX + slug;
+    let n = 0;
+    for (const effect of holder?.effects ?? []) {
+      for (const change of effect?.changes ?? []) {
+        if (String(change?.key ?? "") !== want || Number(change?.mode) !== 2) continue;
+        n += evalSkillBonusValue(effect, actor, change.value, { isEquipped: true });
+      }
+    }
+    return n;
+  }
+
   function holderStatesPlusN(holder, slug) {
     const want = SLB_PREFIX + slug;
     for (const effect of holder?.effects ?? []) {
@@ -1897,6 +1912,15 @@ function getBaseValueForChange(actor, change) {
     if (!plusN && !holderIsWorn(holder) && stored > 0) {
       bonus += stored;
       sources.push({ source: holder.name, amount: stored, viaStoredCopy: true, unworn: true, self: true });
+    }
+    // Same for a new-format item: an unworn item's own copy reads the item's "+N"
+    // as if worn (its effect is off while unworn, so the table above has none of it).
+    if (plusN && !holderIsWorn(holder)) {
+      const amount = plusNIfWorn(actor, holder, slug);
+      if (amount) {
+        bonus += amount;
+        sources.push({ source: holder.name, amount, unworn: true, self: true });
+      }
     }
     return { base: 0, bonus, sources, gear: true };
   }
