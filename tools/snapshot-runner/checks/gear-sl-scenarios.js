@@ -62,6 +62,9 @@ try {
   // S4 a second item granting Protect (accessory with a Protect copy) → one Protect at SL 2
   const d = hina.items.find((i) => String(i.system?.props?.item_type).toLowerCase() === "accessory")?.toObject() ?? bell.toObject();
   delete d._id; d.name = "Test Protect Charm"; d.system.props.isEquipped = false; d.effects = [];
+  // migrated world (Part 2b): the copy is a level-0 vehicle, the amount is the item's "+1 Protect" effect
+  const armorGrant = selfless.effects.find((e) => (e.changes ?? []).some((c) => c.key === "flags.fabula-ultima-companion.skill_level_bonus_protect"));
+  if (armorGrant) { const g = armorGrant.toObject(); delete g._id; g.disabled = true; d.effects = [g]; }
   const [charm] = await hina.createEmbeddedDocuments("Item", [d]);
   const cd = armorProt().toObject(); delete cd._id; cd.system.container = charm.id;
   const [charmProt] = await hina.createEmbeddedDocuments("Item", [cd]);
@@ -93,7 +96,10 @@ try {
   const fx = { name: "Protect SL+1", img: "icons/svg/upgrade.svg", disabled: !selfless.system.props.isEquipped, transfer: true,
     changes: [{ key: "flags.fabula-ultima-companion.skill_level_bonus_protect", mode: 2, value: "${isEquipped ? 1 : 0}$", priority: null }],
     flags: { "fabula-ultima-companion": { hidden: true, gearSkillGrant: true } } };
-  await selfless.createEmbeddedDocuments("ActiveEffect", [fx]);
+  // migrated world (Part 2b): the armor already states it; else write it here
+  const fxName = selfless.effects.find((e) => (e.changes ?? []).some((c) => c.key === fx.changes[0].key))?.name;
+  out.info.s11migrated = fxName ?? null;
+  if (fxName) fx.name = fxName; else await selfless.createEmbeddedDocuments("ActiveEffect", [fx]);
   await armorProt().update({ "system.props.level": 0 }); await settle();
   const PE = await import(M + "party-menu/party-menu-effects.js");
   const statusRows = () => PE.effectRowsOf(hina).map((r) => r.name);
@@ -101,7 +107,7 @@ try {
   const s11a = { sl: SL(hina, armorProt()), rsl: RF.evaluate("SL", { reactorActor: hina, firingSkill: armorProt() }), pm: pm(armorProt()), carriers: carriers(hina, "Protect") };
   ok("S11a new format, unworn: preview 1, reaction SL 1, menu 1, no card", s11a.sl === 1 && s11a.rsl === 1 && s11a.pm.level === 1 && s11a.carriers.length === 0, s11a);
   await INV.setEquipSlot(hina, "armor", selfless.id); await settle();
-  const s11b = { worn: selfless.system.props.isEquipped, fxOn: selfless.effects.find((e) => e.name === "Protect SL+1")?.disabled === false, sl: SL(hina, armorProt()), rsl: RF.evaluate("SL", { reactorActor: hina, firingSkill: armorProt() }), pm: pm(armorProt()), carriers: carriers(hina, "Protect"), statusRow: statusRows().includes("Protect SL+1") };
+  const s11b = { worn: selfless.system.props.isEquipped, fxOn: selfless.effects.find((e) => e.name === fx.name)?.disabled === false, sl: SL(hina, armorProt()), rsl: RF.evaluate("SL", { reactorActor: hina, firingSkill: armorProt() }), pm: pm(armorProt()), carriers: carriers(hina, "Protect"), statusRow: statusRows().includes(fx.name) };
   ok("S11b new format, worn: SL 1, card from the armor, NOT on the Status page", s11b.worn && s11b.fxOn && s11b.sl === 1 && s11b.rsl === 1 && s11b.pm.level === 1 && !s11b.pm.bonuses.length && s11b.carriers.join() === "+4 The Selfless" && !s11b.statusRow, s11b);
   const [own3] = await hina.createEmbeddedDocuments("Item", [ownData]); await settle();
   const s11c = { sl: SL(hina, own3), pm: pm(own3), carriers: carriers(hina, "Protect") };

@@ -50,6 +50,17 @@ for (const actor of game.actors.contents) {
         inPlay: rc && typeof rc === "object" ? safe(() => SE.containerReactionInPlay(item, actor, {})) : null,
         pm: s && typeof s === "object" ? { level: s.level, bonus: (s.levelBonuses ?? []).reduce((n, b) => n + (Number(b.amount) || 0), 0), from: (s.levelBonuses ?? []).map((b) => `${b.source}:${b.amount}`).sort().join(",") } : s,
       };
+      // gear copies: the item's own sheet fields except `level` (catches a CSB field computed from ${level}$)
+      if (gear) {
+        const ip = {};
+        for (const [k, v] of Object.entries(item.system?.props ?? {})) {
+          if (k === "level") continue;
+          if (v === null || ["number", "boolean"].includes(typeof v)) ip[k] = v;
+          else if (typeof v === "string") ip[k] = v.length > 160 ? `${v.length}:${v.slice(0, 60)}…${v.slice(-60)}` : v;
+          else { const j = JSON.stringify(v) ?? ""; let h = 0; for (let i = 0; i < j.length; i++) h = (h * 31 + j.charCodeAt(i)) | 0; ip[k] = `obj:${j.length}:${h}`; }
+        }
+        a.skills[`${item.name}#${item.id}`].iprops = ip;
+      }
     }
     // Status page rows (party menu, battle HUD, GM desk, unit inspect all read effectRowsOf)
     try {

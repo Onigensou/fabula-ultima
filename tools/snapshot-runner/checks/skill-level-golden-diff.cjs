@@ -13,6 +13,9 @@ for (const ak of keys) {
     const x = a.skills[sk], y = b.skills[sk];
     if (!x || !y) { diffs.push({ actor: ak, skill: sk, what: "skill missing on one side" }); continue; }
     for (const f of ["sl", "slName", "rsl", "inPlay", "pm"]) if (!same(x[f], y[f])) diffs.push({ actor: ak, skill: sk, gear: y.gear, field: f, before: x[f], after: y[f] });
+    if (x.iprops && y.iprops) for (const k of new Set([...Object.keys(x.iprops), ...Object.keys(y.iprops)])) {
+      if (!same(x.iprops[k], y.iprops[k])) diffs.push({ actor: ak, skill: sk, gear: y.gear, field: "item." + k, before: x.iprops[k], after: y.iprops[k] });
+    }
   }
   for (const pk of new Set([...Object.keys(a.props), ...Object.keys(b.props)])) {
     if (!same(a.props[pk], b.props[pk])) diffs.push({ actor: ak, field: "props." + pk, before: a.props[pk], after: b.props[pk] });
