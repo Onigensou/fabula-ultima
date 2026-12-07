@@ -417,6 +417,10 @@ export function getState(actorUuid) {
         uuid: f.uuid, key: f.key, name: f.name, img: f.img,
         description: f.description, cost: f.cost,
         held: held.has(f.key),
+        // Facet swap (12-07): the Heroic that granted this spell (Extra Spells), and gear-granted copies, which the
+        // window does not offer to swap.
+        heroicGrant: held.has(f.key) ? heroicGrantOf(held.get(f.key).item) : null,
+        fromGear: held.has(f.key) ? isContained(held.get(f.key).item) : false,
       })),
     };
   });
@@ -911,6 +915,114 @@ export function heroicSpellPools(actor, heroicKey) {
     .map((cls) => ({ cls, spells: cls.facets.filter((f) => !held.has(f.key)) }));
 }
 
+/**
+ * Swap one learned Facet (or one per-level choice) for another, for 1 Forget me Nut (Keren's ask, 12-07).
+ * Class level, skill level and Skill Points stay as they are: only WHICH Facet the level bought changes.
+ *
+ *   kind "facet":  { classKey, outKey, inUuid }  a Facet of that class this character learned → one they have not.
+ *                  A spell a Heroic granted (Extra Spells) swaps only within that Heroic's lists and keeps its mark.
+ *   kind "choice": { skillKey, outKey, inKey }   one per-level pick switched off, another switched on (Bane Oils,
+ *                  Heroic Companion, Spell Mimic, Chimeric Mastery, Expanded Party).
+ *
+ * The Facet that leaves is stashed like a refund's, so learning it again later brings back the same copy.
+ */
+async function applySwap({ actorUuid, kind, classKey, skillKey, outKey, inUuid, inKey, requesterUserId }) {
+  const gate = gateState();
+  if (!gate.open) return fail("gate_closed", { gate });
+
+  const actor = resolveActor(actorUuid);
+  if (!actor) return fail("actor_not_found");
+
+  const wrongSubject = subjectFailure(actor) ?? requesterFailure(actor, requesterUserId);
+  if (wrongSubject) return fail(wrongSubject);
+
+  const nutsBefore = readNuts(actor).count;
+
+  if (kind === "choice") {
+    const held = indexActorSkills(actor, OWN_COPY).get(skillKey);
+    if (!held || held.level < 1) return fail("skill_not_held");
+    if (isContained(held.item)) return fail("skill_from_gear");
+    const c = readChoices(held.item, held.level);
+    if (!c) return fail("choice_not_offered");
+    const out = c.options.find((o) => o.key === String(outKey));
+    const inn = c.options.find((o) => o.key === String(inKey));
+    if (!out || !inn) return fail("choice_unknown", { key: !out ? outKey : inKey });
+    if (!out.held) return fail("choice_not_held", { key: out.key });
+    if (inn.held) return fail("choice_already_held", { key: inn.key });
+    if (nutsBefore < 1) return fail("no_nuts", { have: nutsBefore, need: 1 });
+    try {
+      await setPicks(held.item, [out], false);
+      await setPicks(held.item, [inn], true);
+      // a repeatable Heroic remembers which picks came with which take: the new pick takes the old one's place
+      const takes = held.item.flags?.[LEVELUP.MODULE_ID]?.choiceTakes;
+      if (REPEATABLE_HEROICS.has(skillKey) && Array.isArray(takes)) {
+        const next = takes.map((t) => (Array.isArray(t) ? t.map((k) => (k === out.key ? inn.key : k)) : t));
+        await held.item.update({ [`flags.${LEVELUP.MODULE_ID}.choiceTakes`]: next });
+      }
+      await consumeNut(actor);
+      log(`swap: ${actor.name} → ${held.item.name}: ${out.label} → ${inn.label}`);
+      await recordLedger(actor, `swapped a ${c.spec.label} of ${held.item.name}: ${out.label} → ${inn.label} (1 nut paid)`, requesterUserId);
+      await runSkillChange({ actor, key: skillKey, op: "swap", level: held.level, prevLevel: held.level });
+      return { ok: true, out: out.label, in: inn.label, nutsLeft: readNuts(actor).count };
+    } catch (e) {
+      err("applySwap (choice) threw", e);
+      return fail("error", { message: String(e?.message ?? e) });
+    }
+  }
+
+  if (kind !== "facet") return fail("swap_kind", { kind });
+  const cls = resolveClass(classKey);
+  if (!cls) return fail("class_not_found");
+  const heldSkills = indexActorSkills(actor);
+  const outFacet = cls.facets.find((f) => f.key === outKey) ?? null;
+  if (!outFacet) return fail("facet_not_found");
+  const outHeld = heldSkills.get(outFacet.key);
+  if (!outHeld) return fail("facet_not_held");
+  if (isContained(outHeld.item)) return fail("facet_from_gear");
+  const inFacet = cls.facets.find((f) => f.uuid === inUuid) ?? null;
+  if (!inFacet) return fail("facet_not_in_class");
+  if (heldSkills.has(inFacet.key)) return fail("facet_already_held");
+
+  const grant = heroicGrantOf(outHeld.item);
+  if (grant) {
+    // Extra Spells: only spells of the lists that Heroic offers
+    const pools = heroicSpellPools(actor, grant) ?? [];
+    if (!pools.some((p) => p.cls.key === cls.key && p.spells.some((f) => f.key === inFacet.key))) {
+      return fail("facet_not_in_heroic_pool", { heroic: grant });
+    }
+  } else {
+    // a class Facet must be one this class's levels bought
+    const mine = readActorClasses(actor).find((c) => (c.class ? c.class.key : c.key) === cls.key);
+    if (!mine || mine.level < 1) return fail("class_not_held");
+  }
+
+  const { broken } = changeBlockers(actor, { removed: [outFacet.key] });
+  if (broken.length) return fail("would_orphan_heroic", { broken });
+  if (nutsBefore < 1) return fail("no_nuts", { have: nutsBefore, need: 1 });
+
+  try {
+    // the new copy is built BEFORE anything leaves, so a missing source cannot cost the old Facet
+    const data = await skillDataFor(actor, inFacet.key, inFacet.uuid);
+    if (!data) return fail("facet_source_missing");
+    // keeps (or drops) the Heroic's mark: a stashed copy could carry one from an earlier Extra Spells take
+    if (grant) foundry.utils.setProperty(data, `flags.${LEVELUP.MODULE_ID}.grantedByHeroic`, grant);
+    else if (data.flags?.[LEVELUP.MODULE_ID]) delete data.flags[LEVELUP.MODULE_ID].grantedByHeroic;
+    await stashItems(actor, [outHeld.item]);
+    await actor.deleteEmbeddedDocuments("Item", [outHeld.item.id]);
+    await actor.createEmbeddedDocuments("Item", [data]);
+    await clearStash(actor, [inFacet.key]);
+    await consumeNut(actor);
+    log(`swap: ${actor.name} → ${cls.name}: ${outFacet.name} → ${inFacet.name}`);
+    await recordLedger(actor, `swapped a Facet: ${outFacet.name} → ${inFacet.name} (1 nut paid)`, requesterUserId);
+    await runSkillChange({ actor, key: inFacet.key, op: "swap", level: 1, prevLevel: 0 });
+    await runSkillChange({ actor, key: outFacet.key, op: "swap", level: 0, prevLevel: 1 });
+    return { ok: true, out: outFacet.name, in: inFacet.name, nutsLeft: readNuts(actor).count, pointsLeft: unspentPoints(actor) };
+  } catch (e) {
+    err("applySwap (facet) threw", e);
+    return fail("error", { message: String(e?.message ?? e) });
+  }
+}
+
 async function applyHeroic({ actorUuid, skillUuid, facetUuids = null, choiceKeys = null, requesterUserId }) {
   const gate = gateState();
   if (!gate.open) return fail("gate_closed", { gate });
@@ -1010,6 +1122,7 @@ registerHandler(LEVELUP.MSG.REFUND_REQ, LEVELUP.MSG.REFUND_RES, applyRefund);
 registerHandler(LEVELUP.MSG.HEROIC_REQ, LEVELUP.MSG.HEROIC_RES, applyHeroic);
 registerHandler(LEVELUP.MSG.UNLEARN_REQ, LEVELUP.MSG.UNLEARN_RES, applyUnlearn);
 registerHandler(LEVELUP.MSG.CHOOSE_REQ, LEVELUP.MSG.CHOOSE_RES, applyChoose);
+registerHandler(LEVELUP.MSG.SWAP_REQ, LEVELUP.MSG.SWAP_RES, applySwap);
 
 const REQ_OPTS = { timeoutMs: LEVELUP.REQUEST_TIMEOUT_MS };
 
@@ -1052,6 +1165,7 @@ export const refundPoint = (p) => request(LEVELUP.MSG.REFUND_REQ, p, REQ_OPTS);
 export const pickHeroic  = (p) => request(LEVELUP.MSG.HEROIC_REQ, p, REQ_OPTS);
 export const unlearnHeroic = (p) => request(LEVELUP.MSG.UNLEARN_REQ, p, REQ_OPTS);
 export const chooseOptions = (p) => request(LEVELUP.MSG.CHOOSE_REQ, p, REQ_OPTS);
+export const swapSkill = (p) => request(LEVELUP.MSG.SWAP_REQ, p, REQ_OPTS);
 
 /**
  * What would refuse this change? Pure read, for the window's − buttons.
@@ -1076,7 +1190,7 @@ function registerApi() {
   globalThis.FUCompanion = globalThis.FUCompanion ?? {};
   globalThis.FUCompanion.api = globalThis.FUCompanion.api ?? {};
   globalThis.FUCompanion.api.levelUp = {
-    getState, spendPoint, refundPoint, pickHeroic, unlearnHeroic, chooseOptions, previewChange, healPoints,
+    getState, spendPoint, refundPoint, pickHeroic, unlearnHeroic, chooseOptions, swapSkill, previewChange, healPoints,
     heroicSlots, gateState, invalidateRegistry,
     // Used by save-extractors.js (see "save load" above).
     isProgressSkill, isGrantedSkill, choicesDiffer, restoreChoices, stashForRollback,
