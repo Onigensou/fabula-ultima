@@ -1,0 +1,205 @@
+{
+  "_id": "VltDiscPsv000001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669817824,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "effects": [
+    {
+      "_id": "VltCmdSpentAE001",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": null,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Queen's Command was used this scene.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "category": "Other",
+          "directorPermanent": true,
+          "uncleansable": true,
+          "velvetTyrant": "spent"
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/DNC/technical_finish.png",
+      "name": "Command Spent",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "velvetTyrant": "created"
+    }
+  },
+  "folder": "VltFolder0000001",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Weapon/FF%20Brave%20Exvius%20Weapon/Whip/Icon-Serpentbone_Whip_of_the_Crimson_Lily.webp",
+  "name": "Discipline (Passive)",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "VltDiscipline001",
+    "props": {
+      "cost": "",
+      "description": "<ul><li><p>Attacks with this weapon against an ally hit automatically.</p></li><li><p>After an ally takes damage from this weapon, they recover HP equal to <strong>50%</strong> of it. An ally the hit reduced to 0 HP doesn't recover.</p></li><li><p>Once per round, when you hit an ally with this weapon, they may immediately perform a free <strong>【Attack】</strong> with a weapon they have equipped.</p></li></ul>",
+      "effect_table": {
+        "0": {
+          "effect_kind": "grant",
+          "effect_label": "dc_heal",
+          "grant_amount": "floor(DAMAGE_DEALT * 50 / 100)",
+          "grant_resource": "hp",
+          "target_ref": "trigger_subject"
+        },
+        "1": {
+          "action_ref": "Attack",
+          "effect_kind": "free_action",
+          "effect_label": "dc_spur",
+          "performer_ref": "trigger_subject",
+          "source_label": "Discipline"
+        },
+        "2": {
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Item.VltDiscPsv000001.ActiveEffect.VltCmdSpentAE001",
+          "effect_kind": "apply_ae",
+          "effect_label": "qc_spend",
+          "target_ref": "self"
+        },
+        "3": {
+          "action_ref": "Attack",
+          "effect_kind": "free_action",
+          "effect_label": "qc_spur",
+          "performer_ref": "trigger_subject",
+          "source_label": "Queen's Command"
+        },
+        "4": {
+          "ae_template_ref": "Command Spent",
+          "effect_kind": "remove_ae",
+          "effect_label": "qc_clear",
+          "include_persistent": true,
+          "on_empty": "skip",
+          "target_ref": "self"
+        }
+      },
+      "id": "VltDiscPsv000001",
+      "img": "icons/commodities/materials/feather-blue-grey.webp",
+      "isCheck": false,
+      "isReaction": true,
+      "level": "0",
+      "max_level": 1,
+      "name": "Discipline (Passive)",
+      "on_activate_effect_ref": "",
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "SUBJECT_IS_ALLY == 1 && DAMAGE_IS_HP == 1 && DAMAGE_DEALT > 0 && TARGET_CURRENT_HP > 0 && PERFORMED_SKILL != \"Queen's Command\"",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "dc_heal",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": true,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_deals_damage"
+        },
+        "1": {
+          "condition_formula": "SUBJECT_IS_ALLY == 1 && TARGET_CURRENT_HP > 0 && PERFORMED_SKILL != \"Queen's Command\"",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "dc_spur",
+          "reaction_max_per_round": "1",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": true,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_deals_damage"
+        },
+        "2": {
+          "condition_formula": "",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "qc_spend",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_source_skill": "Queen's Command",
+          "reaction_trigger": "creature_performs_action"
+        },
+        "3": {
+          "condition_formula": "SUBJECT_IS_ALLY == 1 && DAMAGE_IS_HP == 1 && DAMAGE_DEALT > 0 && TARGET_CURRENT_HP > 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "dc_heal",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_source_skill": "Queen's Command",
+          "reaction_trigger": "creature_deals_damage"
+        },
+        "4": {
+          "condition_formula": "SUBJECT_IS_ALLY == 1 && TARGET_CURRENT_HP > 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "qc_spur",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_source_skill": "Queen's Command",
+          "reaction_trigger": "creature_deals_damage"
+        },
+        "5": {
+          "condition_formula": "",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "qc_clear",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "",
+          "reaction_trigger": "conflict_end"
+        }
+      },
+      "skill_description": "<ul><li><p>Attacks with this weapon against an ally hit automatically.</p></li><li><p>After an ally takes damage from this weapon, they recover HP equal to <strong>50%</strong> of it. An ally the hit reduced to 0 HP doesn't recover.</p></li><li><p>Once per round, when you hit an ally with this weapon, they may immediately perform a free <strong>【Attack】</strong> with a weapon they have equipped.</p></li></ul>",
+      "skill_target": "Self",
+      "skill_type": "Passive",
+      "type_damage": "",
+      "uuid": "Item.VltDiscPsv000001"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "VltDiscPsv000001"
+  },
+  "type": "equippableItem"
+}

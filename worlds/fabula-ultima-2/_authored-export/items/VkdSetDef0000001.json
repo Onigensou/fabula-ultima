@@ -1,0 +1,102 @@
+{
+  "_id": "VkdSetDef0000001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669814791,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "effects": [
+    {
+      "_id": "VkdLanceMastAE01",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": null,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.weapon_keywords_spear",
+          "mode": 5,
+          "priority": 20,
+          "value": "pierce"
+        }
+      ],
+      "description": "<p>All your spear attacks gain Pierce.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "valkyriesDescent": "gear"
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Valkyrie%20Connect/Valkyrie_Spear_%2528Sp.%2529_icon.webp",
+      "name": "Valkyrie's Descent: Lance Mastery",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    }
+  ],
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "valkyriesDescent": "created"
+    }
+  },
+  "folder": "VkdFolder0000001",
+  "img": "icons/svg/item-bag.svg",
+  "name": "Valkyrie's Descent — Equipment Set",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": null,
+    "props": {
+      "id": "VkdSetDef0000001",
+      "isSet": false,
+      "name": "Valkyrie's Descent — Equipment Set",
+      "set_bonus_table": {
+        "0": {
+          "bonus_ae_ref": "Valkyrie's Descent: Lance Mastery",
+          "bonus_label": "All your spear attacks gain Pierce",
+          "bonus_skill_ref": "",
+          "pieces": "2"
+        },
+        "1": {
+          "bonus_ae_ref": "",
+          "bonus_label": "Jump landing heals an ally in Crisis",
+          "bonus_skill_ref": "Valkyrie's Choice",
+          "pieces": "3"
+        }
+      },
+      "set_name": "Valkyrie's Descent",
+      "uuid": "Item.VkdSetDef0000001"
+    },
+    "template": "G5TD2bhPplfTQkn1",
+    "templateSystemUniqueVersion": 100000004,
+    "unique": false,
+    "uniqueId": "VkdSetDef0000001"
+  },
+  "type": "equippableItem"
+}

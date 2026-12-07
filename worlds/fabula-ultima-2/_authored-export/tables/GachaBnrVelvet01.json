@@ -1,0 +1,123 @@
+{
+  "_id": "GachaBnrVelvet01",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669823202,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "description": "<p>Pain Is the Lesson</p>",
+  "displayRoll": true,
+  "flags": {
+    "fabula-ultima-companion": {
+      "gacha": {
+        "mainSet": "Velvet Tyrant"
+      },
+      "velvetTyrant": "banner"
+    }
+  },
+  "folder": "QGWhvmRAHt4ibvnG",
+  "formula": "1d6",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Weapon/FF%20Brave%20Exvius%20Weapon/Whip/Icon-Serpentbone_Whip_of_the_Crimson_Lily.webp",
+  "name": "Velvet Tyrant",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "replacement": true,
+  "results": [
+    {
+      "_id": "alhNpSzDfEZn2pXw",
+      "documentCollection": "Item",
+      "documentId": "2sLJqsT2XTEZtewC",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Rope.gif",
+      "range": [
+        4,
+        4
+      ],
+      "text": "Dominatrix Whip",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "COWwKIWlQsHUDPU9",
+      "documentCollection": "Item",
+      "documentId": "VltChoker0000001",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Valkyrie%20Connect/Kitty_Collar_%2528Sp.%2529_icon.webp",
+      "range": [
+        3,
+        3
+      ],
+      "text": "Velvet Choker",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "ufrXLQiwJ6YBgxGp",
+      "documentCollection": "Item",
+      "documentId": "E3pWg5IWc9mGcGOx",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/bra.png",
+      "range": [
+        5,
+        5
+      ],
+      "text": "BDSM Garment",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "Wle6XZ58ELlSgjP9",
+      "documentCollection": "Item",
+      "documentId": "VltDiscipline001",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Weapon/FF%20Brave%20Exvius%20Weapon/Whip/Icon-Serpentbone_Whip_of_the_Crimson_Lily.webp",
+      "range": [
+        1,
+        1
+      ],
+      "text": "Discipline",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "x3Fz2wtP9ZnKrmxX",
+      "documentCollection": "Item",
+      "documentId": "VltCorset0000001",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/FF%20Brave%20Exvius/Icon-Black_Leather.webp",
+      "range": [
+        2,
+        2
+      ],
+      "text": "Velvet Corset",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "xjzI0k10TeFMqSVg",
+      "documentCollection": "Item",
+      "documentId": "o6OrL1676fHvOffJ",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Opera%20Phantom.gif",
+      "range": [
+        6,
+        6
+      ],
+      "text": "Mistress Mask",
+      "type": "document",
+      "weight": 1
+    }
+  ],
+  "sort": 0
+}

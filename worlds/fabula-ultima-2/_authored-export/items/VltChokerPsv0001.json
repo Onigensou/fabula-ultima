@@ -1,0 +1,108 @@
+{
+  "_id": "VltChokerPsv0001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669820480,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "velvetTyrant": "created"
+    }
+  },
+  "folder": "VltFolder0000001",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Valkyrie%20Connect/Kitty_Collar_%2528Sp.%2529_icon.webp",
+  "name": "Velvet Choker (Passive)",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "VltChoker0000001",
+    "props": {
+      "cost": "",
+      "description": "<ul><li><p>Your <strong>Flail</strong> attacks can't reduce an ally below <strong>1</strong> HP and deal no damage to an ally in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>.</p></li><li><p>When you hit an ally with a <strong>Flail</strong>, recover <strong>5</strong> MP.</p></li></ul>",
+      "effect_table": {
+        "0": {
+          "action_keyword": "benign",
+          "effect_kind": "apply_action_keyword",
+          "effect_label": "ck_benign"
+        },
+        "1": {
+          "damage_amount": "0",
+          "damage_operation": "set",
+          "damage_stage": "outgoing",
+          "effect_kind": "adjust_damage",
+          "effect_label": "ck_zero"
+        },
+        "2": {
+          "effect_kind": "grant",
+          "effect_label": "ck_mp",
+          "grant_amount": "5",
+          "grant_resource": "mp",
+          "target_ref": "self"
+        }
+      },
+      "id": "VltChokerPsv0001",
+      "img": "icons/commodities/materials/feather-blue-grey.webp",
+      "isCheck": false,
+      "isReaction": true,
+      "level": "0",
+      "max_level": 1,
+      "name": "Velvet Choker (Passive)",
+      "on_activate_effect_ref": "",
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "USED_WEAPON_CATEGORY_IS_FLAIL == 1 && SUBJECT_IS_ALLY == 1",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "ck_benign",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "on",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_will_deal_damage"
+        },
+        "1": {
+          "condition_formula": "USED_WEAPON_CATEGORY_IS_FLAIL == 1 && SUBJECT_IS_ALLY == 1 && TARGET_CURRENT_HP <= TARGET_CRISIS_HP",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "ck_zero",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "on",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_will_deal_damage"
+        },
+        "2": {
+          "condition_formula": "USED_WEAPON_CATEGORY_IS_FLAIL == 1 && SUBJECT_IS_ALLY == 1",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "ck_mp",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_deals_damage"
+        }
+      },
+      "skill_description": "<ul><li><p>Your <strong>Flail</strong> attacks can't reduce an ally below <strong>1</strong> HP and deal no damage to an ally in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>.</p></li><li><p>When you hit an ally with a <strong>Flail</strong>, recover <strong>5</strong> MP.</p></li></ul>",
+      "skill_target": "Self",
+      "skill_type": "Passive",
+      "type_damage": "",
+      "uuid": "Item.VltChokerPsv0001"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "VltChokerPsv0001"
+  },
+  "type": "equippableItem"
+}

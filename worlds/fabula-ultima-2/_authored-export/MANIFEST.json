@@ -1011,6 +1011,12 @@
         "parent": "Vg0nGevL0N3Wqh0D"
       },
       {
+        "id": "GwrFolder0000001",
+        "name": "Gearwright",
+        "type": "Item",
+        "parent": "5KFkUixjqI5c6PpK"
+      },
+      {
         "id": "DX8WAjNaYGUiuWpb",
         "name": "Generic NPCs",
         "type": "Actor",
@@ -2307,6 +2313,12 @@
         "parent": null
       },
       {
+        "id": "VkdFolder0000001",
+        "name": "Valkyrie's Descent",
+        "type": "Item",
+        "parent": "5KFkUixjqI5c6PpK"
+      },
+      {
         "id": "RBurzhUXBqf46PbU",
         "name": "Valley of the Dragon",
         "type": "Scene",
@@ -2335,6 +2347,12 @@
         "name": "Vastwind Field",
         "type": "RollTable",
         "parent": "OeC0hsLCW5zTWD6w"
+      },
+      {
+        "id": "VltFolder0000001",
+        "name": "Velvet Tyrant",
+        "type": "Item",
+        "parent": "5KFkUixjqI5c6PpK"
       },
       {
         "id": "PXuHxOcp7hxBzeWg",
@@ -3135,6 +3153,18 @@
         "name": "Arpaktida",
         "type": "equippableItem",
         "effects": 0
+      },
+      {
+        "id": "GwrArquebus00001",
+        "name": "Arquebus Mk. II",
+        "type": "equippableItem",
+        "effects": 2
+      },
+      {
+        "id": "GwrArqPsv0000001",
+        "name": "Arquebus Mk. II (Passive)",
+        "type": "equippableItem",
+        "effects": 2
       },
       {
         "id": "qErJzJ9P0wqeZqwL",
@@ -4349,6 +4379,18 @@
         "effects": 0
       },
       {
+        "id": "GwrGoggles000001",
+        "name": "Calibration Goggles",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
+        "id": "GwrGoglPsv000001",
+        "name": "Calibration Goggles (Passive)",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "iEScEE5UqHVRgaSR",
         "name": "Camera Obscura",
         "type": "equippableItem",
@@ -5337,6 +5379,18 @@
         "name": "Disarming Rhetoric",
         "type": "equippableItem",
         "effects": 0
+      },
+      {
+        "id": "VltDiscipline001",
+        "name": "Discipline",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
+        "id": "VltDiscPsv000001",
+        "name": "Discipline (Passive)",
+        "type": "equippableItem",
+        "effects": 1
       },
       {
         "id": "Ydbba6k0hFjWZvJv",
@@ -6713,6 +6767,12 @@
         "effects": 0
       },
       {
+        "id": "GwrSetDef0000001",
+        "name": "Gearwright — Equipment Set",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "oj6qaRTPR0nZ6YNu",
         "name": "Gelum Shield",
         "type": "equippableItem",
@@ -6824,7 +6884,7 @@
         "id": "SageDstGevurah01",
         "name": "Gevurah Robe",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 3
       },
       {
         "id": "SageDstRobePsv01",
@@ -6932,7 +6992,7 @@
         "id": "FeyWndRobe000001",
         "name": "Glimmerwing Robe",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 3
       },
       {
         "id": "FeyWndRobePsv001",
@@ -7421,6 +7481,18 @@
         "effects": 1
       },
       {
+        "id": "GwrCoat000000001",
+        "name": "Gunsmith's Coat",
+        "type": "equippableItem",
+        "effects": 3
+      },
+      {
+        "id": "GwrCoatPsv000001",
+        "name": "Gunsmith's Coat (Passive)",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
         "id": "acdicWHrJMEMe20N",
         "name": "Gunsword",
         "type": "equippableItem",
@@ -7623,6 +7695,12 @@
         "name": "Hearty Hot-Pot",
         "type": "equippableItem",
         "effects": 1
+      },
+      {
+        "id": "GwrHeatBlast0001",
+        "name": "Heat Blast",
+        "type": "equippableItem",
+        "effects": 0
       },
       {
         "id": "ogj25OGEkmVE7JGr",
@@ -8461,6 +8539,18 @@
       {
         "id": "6nMEO6F1qogSymUQ",
         "name": "Judgement Sword",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "VkdJump000000001",
+        "name": "Jump",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
+        "id": "VkdJumpLand00001",
+        "name": "Jump Landing",
         "type": "equippableItem",
         "effects": 0
       },
@@ -10457,6 +10547,12 @@
         "effects": 2
       },
       {
+        "id": "GwrOverdrive0001",
+        "name": "Overdrive",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "SageDstOvrRite01",
         "name": "Overflow Rite",
         "type": "equippableItem",
@@ -10997,6 +11093,12 @@
         "effects": 0
       },
       {
+        "id": "GwrPrimed0000001",
+        "name": "Primed",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
         "id": "wOiDH5AooBXaKX5c",
         "name": "Private Stock",
         "type": "equippableItem",
@@ -11179,6 +11281,12 @@
       {
         "id": "YJRaNLeVP0n0pgeD",
         "name": "Quatermain (Passive)",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "VltQueenCmd00001",
+        "name": "Queen's Command",
         "type": "equippableItem",
         "effects": 0
       },
@@ -12263,6 +12371,12 @@
         "effects": 0
       },
       {
+        "id": "VltSharedPain001",
+        "name": "Shared Pain",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
         "id": "atJFfZ7TPLnxFbfq",
         "name": "Shark Hoodie",
         "type": "equippableItem",
@@ -12284,7 +12398,7 @@
         "id": "sHMfimeSyKQcj8bM",
         "name": "Shield of Rejuvenation",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 3
       },
       {
         "id": "dLnk3JUUeBISkOmp",
@@ -14345,8 +14459,38 @@
         "effects": 0
       },
       {
+        "id": "VkdCirclet000001",
+        "name": "Valkyrie Circlet",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
         "id": "CLgQXnqra3eY2FUy",
         "name": "Valkyrie Flight",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "VkdPike000000001",
+        "name": "Valkyrie Pike",
+        "type": "equippableItem",
+        "effects": 3
+      },
+      {
+        "id": "VkdPikePsv000001",
+        "name": "Valkyrie Pike (Passive)",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
+        "id": "VkdPlate00000001",
+        "name": "Valkyrie Plate",
+        "type": "equippableItem",
+        "effects": 3
+      },
+      {
+        "id": "VkdPlatePsv00001",
+        "name": "Valkyrie Plate (Passive)",
         "type": "equippableItem",
         "effects": 0
       },
@@ -14361,6 +14505,18 @@
         "name": "Valkyrie Wings",
         "type": "equippableItem",
         "effects": 2
+      },
+      {
+        "id": "VkdValkChoice001",
+        "name": "Valkyrie's Choice",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "VkdSetDef0000001",
+        "name": "Valkyrie's Descent — Equipment Set",
+        "type": "equippableItem",
+        "effects": 1
       },
       {
         "id": "hMJnRXDNfdXiaMlX",
@@ -14383,6 +14539,36 @@
       {
         "id": "maKF4xySIfDpHB3g",
         "name": "Vaultbreaker",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "VltChoker0000001",
+        "name": "Velvet Choker",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
+        "id": "VltChokerPsv0001",
+        "name": "Velvet Choker (Passive)",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "VltCorset0000001",
+        "name": "Velvet Corset",
+        "type": "equippableItem",
+        "effects": 3
+      },
+      {
+        "id": "VltCorsetPsv0001",
+        "name": "Velvet Corset (Passive)",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "VltSetDef0000001",
+        "name": "Velvet Tyrant — Equipment Set",
         "type": "equippableItem",
         "effects": 0
       },
@@ -14468,7 +14654,7 @@
         "id": "AA4Q5zF1fnkriTFk",
         "name": "Verdant Force",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 2
       },
       {
         "id": "iskSPzjrcZHPH7XS",
@@ -29258,6 +29444,11 @@
         "results": 6
       },
       {
+        "id": "GachaBnrGearwrt1",
+        "name": "Gearwright",
+        "results": 6
+      },
+      {
         "id": "krmgo70mxn7HYI8w",
         "name": "Generic - Fish",
         "results": 38
@@ -29453,6 +29644,11 @@
         "results": 6
       },
       {
+        "id": "GachaBnrValkyri1",
+        "name": "Valkyrie's Descent",
+        "results": 6
+      },
+      {
         "id": "86Lj4WaVPFkt286A",
         "name": "Valley of the Dragon - Accessory",
         "results": 22
@@ -29616,6 +29812,11 @@
         "id": "oIdlLAgL2CDmemCw",
         "name": "Vastwind Field (Lower Road) - Encounter",
         "results": 20
+      },
+      {
+        "id": "GachaBnrVelvet01",
+        "name": "Velvet Tyrant",
+        "results": 6
       },
       {
         "id": "HkC4WardenBanner",

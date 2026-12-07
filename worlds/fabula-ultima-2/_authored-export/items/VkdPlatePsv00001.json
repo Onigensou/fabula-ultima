@@ -1,0 +1,128 @@
+{
+  "_id": "VkdPlatePsv00001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669813366,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "valkyriesDescent": "created"
+    }
+  },
+  "folder": "VkdFolder0000001",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/01_PLD/intervention.png",
+  "name": "Valkyrie Plate (Passive)",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "VkdPlate00000001",
+    "props": {
+      "cost": "",
+      "description": "<ul><li><p>Once per round, while you are <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>, when an ally in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a> is targeted by an attack, you may stop <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> to become the target instead. Then perform a free <strong>【Attack】</strong> against the attacker.</p></li></ul>",
+      "effect_table": {
+        "0": {
+          "chain_steps": "ev_redirect, ev_unfly, ev_unmark, ev_strike",
+          "effect_kind": "chain",
+          "effect_label": "ev_root",
+          "menu_description": "Stop Flying and take the attack for your ally, then strike back.",
+          "menu_label": "Einherjar's Vow"
+        },
+        "1": {
+          "destination_ref": "ev_self",
+          "effect_kind": "redirect_target",
+          "effect_label": "ev_redirect",
+          "on_empty": "abort",
+          "rebuild_card": true,
+          "target_ref": "ev_incoming"
+        },
+        "2": {
+          "auto_confirm_when_obvious": true,
+          "candidate_source": "self",
+          "count": "1",
+          "effect_kind": "targeting",
+          "effect_label": "ev_self",
+          "iteration_mode": "together",
+          "mode": "exact",
+          "skip_when_passive": true
+        },
+        "3": {
+          "auto_confirm_when_obvious": true,
+          "candidate_source": "action_targets",
+          "count": "1",
+          "effect_kind": "targeting",
+          "effect_label": "ev_incoming",
+          "exclude_self": true,
+          "iteration_mode": "together",
+          "mode": "exact",
+          "skip_when_passive": true
+        },
+        "4": {
+          "ae_template_ref": "Flying",
+          "effect_kind": "remove_ae",
+          "effect_label": "ev_unfly",
+          "include_persistent": true,
+          "on_empty": "skip",
+          "target_ref": "self"
+        },
+        "5": {
+          "ae_template_ref": "Jumping",
+          "effect_kind": "remove_ae",
+          "effect_label": "ev_unmark",
+          "include_persistent": true,
+          "on_empty": "skip",
+          "target_ref": "self"
+        },
+        "6": {
+          "action_ref": "Attack",
+          "effect_kind": "free_action",
+          "effect_label": "ev_strike",
+          "source_label": "Einherjar's Vow",
+          "target_ref": "cause_actor"
+        }
+      },
+      "id": "VkdPlatePsv00001",
+      "img": "icons/commodities/materials/feather-blue-grey.webp",
+      "isCheck": false,
+      "isReaction": true,
+      "level": "0",
+      "max_level": 1,
+      "name": "Valkyrie Plate (Passive)",
+      "on_activate_effect_ref": "",
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "AE_COUNT_FLYING > 0 && TARGET_AE_COUNT_CRISIS > 0",
+          "reaction_action_intent": "harmful",
+          "reaction_action_kind": "Attack",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "ev_root",
+          "reaction_max_per_round": "1",
+          "reaction_passive_mode": "ask",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "ally",
+          "reaction_trigger": "creature_targeted_by_action"
+        }
+      },
+      "skill_description": "<ul><li><p>Once per round, while you are <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>, when an ally in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a> is targeted by an attack, you may stop <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> to become the target instead. Then perform a free <strong>【Attack】</strong> against the attacker.</p></li></ul>",
+      "skill_target": "Self",
+      "skill_type": "Passive",
+      "type_damage": "",
+      "uuid": "Item.VkdPlatePsv00001"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "VkdPlatePsv00001"
+  },
+  "type": "equippableItem"
+}

@@ -1,0 +1,123 @@
+{
+  "_id": "GachaBnrValkyri1",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669816484,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "description": "<p>Feathers and Falling Stars</p>",
+  "displayRoll": true,
+  "flags": {
+    "fabula-ultima-companion": {
+      "gacha": {
+        "mainSet": "Valkyrie's Descent"
+      },
+      "valkyriesDescent": "banner"
+    }
+  },
+  "folder": "QGWhvmRAHt4ibvnG",
+  "formula": "1d6",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Valkyrie%20Connect/Valkyrie_Spear_%2528Sp.%2529_icon.webp",
+  "name": "Valkyrie's Descent",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "replacement": true,
+  "results": [
+    {
+      "_id": "6ZgCdsANjGKqre2R",
+      "documentCollection": "Item",
+      "documentId": "VkdPike000000001",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Valkyrie%20Connect/Valkyrie_Spear_%2528Sp.%2529_icon.webp",
+      "range": [
+        1,
+        1
+      ],
+      "text": "Valkyrie Pike",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "flPM2nvcT0BZxqUo",
+      "documentCollection": "Item",
+      "documentId": "VkdPlate00000001",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/FF%20Brave%20Exvius/Icon-Kain%2527s_Armor_%2528FFIV%2529.webp",
+      "range": [
+        2,
+        2
+      ],
+      "text": "Valkyrie Plate",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "HhELJXAwRD6geNVn",
+      "documentCollection": "Item",
+      "documentId": "tSjnChD08DRG7Ox5",
+      "drawn": false,
+      "flags": {},
+      "img": "https://img.altema.jp/valkyrieconnect/sobi/ico/561.jpg",
+      "range": [
+        6,
+        6
+      ],
+      "text": "Hope Leggings",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "Ia3YFE8wDvNPOuhj",
+      "documentCollection": "Item",
+      "documentId": "tB1aPVmJEHhFU0ok",
+      "drawn": false,
+      "flags": {},
+      "img": "https://img.altema.jp/valkyrieconnect/sobi/ico/2496.jpg",
+      "range": [
+        5,
+        5
+      ],
+      "text": "Hope Battlesuit",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "k3m9avgUCEVab4au",
+      "documentCollection": "Item",
+      "documentId": "2NJdGZQYdJMBeGGV",
+      "drawn": false,
+      "flags": {},
+      "img": "https://img.altema.jp/valkyrieconnect/sobi/ico/1210.jpg",
+      "range": [
+        4,
+        4
+      ],
+      "text": "Hope Sword&amp;Shield",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "Px8njGgz3vVbdiWB",
+      "documentCollection": "Item",
+      "documentId": "VkdCirclet000001",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Fantasy%20Life%20I/Armor/Valkyrie_Helm.webp",
+      "range": [
+        3,
+        3
+      ],
+      "text": "Valkyrie Circlet",
+      "type": "document",
+      "weight": 1
+    }
+  ],
+  "sort": 0
+}

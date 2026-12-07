@@ -1,0 +1,172 @@
+{
+  "_id": "GwrPrimed0000001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669807171,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "effects": [
+    {
+      "_id": "GwrHeatT2AE00001",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": null,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<ul><li><p>Gain 1 when you hit with the <strong>Arquebus Mk. II</strong>. Max <strong>3</strong>.</p></li><li><p>Spent by <strong>Heat Blast</strong>. Lost at the end of the conflict.</p></li></ul>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "chargeKey": "heat",
+          "charges": 0,
+          "chargesMax": 3,
+          "conflictScoped": true,
+          "crossScene": false,
+          "directorPermanent": true,
+          "gearwright": "heat",
+          "hudResourceColor": "#e0602a",
+          "lifetimeMode": "persistent_counter",
+          "uncleansable": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 0,
+          "visible": true
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/12_MCH/heat_blast.png",
+      "name": "Heat",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "gearwright": "created"
+    }
+  },
+  "folder": "GwrFolder0000001",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/12_MCH/heat_blast.png",
+  "name": "Primed",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "GwrSetDef0000001",
+    "props": {
+      "cost": "",
+      "description": "<ul><li><p>Start each conflict with 1 <a class=\"content-link\" data-uuid=\"JournalEntry.HeatGaugeKwd0001\" data-id=\"HeatGaugeKwd0001\" data-type=\"JournalEntry\">Heat</a>.</p></li><li><p>Critical successes with a firearm give 1 extra <a class=\"content-link\" data-uuid=\"JournalEntry.HeatGaugeKwd0001\" data-id=\"HeatGaugeKwd0001\" data-type=\"JournalEntry\">Heat</a>.</p></li></ul>",
+      "effect_table": {
+        "0": {
+          "ae_duplicate_mode": "replace",
+          "ae_initial_charges": "1",
+          "ae_initial_charges_max": "3",
+          "ae_template_ref": "Item.GwrPrimed0000001.ActiveEffect.GwrHeatT2AE00001",
+          "effect_kind": "apply_ae",
+          "effect_label": "pr_start",
+          "target_ref": "self"
+        },
+        "1": {
+          "chain_steps": "pr_heat_add, pr_heat_new",
+          "effect_kind": "chain",
+          "effect_label": "pr_heat"
+        },
+        "2": {
+          "charge_ae_name": "Heat",
+          "charge_amount": "1",
+          "charge_max": "3",
+          "charge_operation": "add",
+          "condition_formula": "AE_COUNT_HEAT > 0",
+          "effect_kind": "adjust_charges",
+          "effect_label": "pr_heat_add",
+          "target_ref": "self"
+        },
+        "3": {
+          "ae_duplicate_mode": "replace",
+          "ae_initial_charges": "1",
+          "ae_initial_charges_max": "3",
+          "ae_template_ref": "Item.GwrPrimed0000001.ActiveEffect.GwrHeatT2AE00001",
+          "condition_formula": "AE_COUNT_HEAT == 0",
+          "effect_kind": "apply_ae",
+          "effect_label": "pr_heat_new",
+          "target_ref": "self"
+        }
+      },
+      "id": "GwrPrimed0000001",
+      "img": "icons/commodities/materials/feather-blue-grey.webp",
+      "isCheck": false,
+      "isReaction": true,
+      "level": "0",
+      "max_level": 1,
+      "name": "Primed",
+      "on_activate_effect_ref": "",
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "pr_start",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "",
+          "reaction_trigger": "conflict_start"
+        },
+        "1": {
+          "condition_formula": "ATTACK_IS_CRIT == 1 && USED_WEAPON_CATEGORY_IS_FIREARM == 1 && AE_COUNT_OVERHEATED == 0 && DAMAGE_IS_HP == 1",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "pr_heat",
+          "reaction_max_per_round": "1",
+          "reaction_max_scope": "turn",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_deals_damage"
+        }
+      },
+      "skill_description": "<ul><li><p>Start each conflict with 1 <a class=\"content-link\" data-uuid=\"JournalEntry.HeatGaugeKwd0001\" data-id=\"HeatGaugeKwd0001\" data-type=\"JournalEntry\">Heat</a>.</p></li><li><p>Critical successes with a firearm give 1 extra <a class=\"content-link\" data-uuid=\"JournalEntry.HeatGaugeKwd0001\" data-id=\"HeatGaugeKwd0001\" data-type=\"JournalEntry\">Heat</a>.</p></li></ul>",
+      "skill_target": "Self",
+      "skill_type": "Passive",
+      "type_damage": "",
+      "uuid": "Item.GwrPrimed0000001"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "GwrPrimed0000001"
+  },
+  "type": "equippableItem"
+}

@@ -1,0 +1,96 @@
+{
+  "_id": "VkdValkChoice001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669815496,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "valkyriesDescent": "created"
+    }
+  },
+  "folder": "VkdFolder0000001",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/08_DRG/dragon_sight.png",
+  "name": "Valkyrie's Choice",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "VkdSetDef0000001",
+    "props": {
+      "cost": "",
+      "description": "<ul><li><p>When you land from Jump, one ally in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a> recovers HP equal to the damage you dealt.</p></li></ul>",
+      "effect_table": {
+        "0": {
+          "chain_steps": "vc_pick, vc_heal",
+          "effect_kind": "chain",
+          "effect_label": "vc_root"
+        },
+        "1": {
+          "auto_confirm_when_obvious": true,
+          "candidate_source": "combat",
+          "category": "ally",
+          "count": "1",
+          "effect_kind": "targeting",
+          "effect_label": "vc_pick",
+          "exclude_defeated": true,
+          "iteration_mode": "together",
+          "mode": "exact",
+          "skip_when_passive": false,
+          "target_filter": "AE_COUNT_CRISIS > 0",
+          "target_prompt": "Valkyrie's Choice: an ally in Crisis recovers HP"
+        },
+        "2": {
+          "effect_kind": "grant",
+          "effect_label": "vc_heal",
+          "grant_amount": "DAMAGE_DEALT",
+          "grant_resource": "hp",
+          "on_empty": "skip",
+          "target_ref": "vc_pick"
+        }
+      },
+      "id": "VkdValkChoice001",
+      "img": "icons/commodities/materials/feather-blue-grey.webp",
+      "isCheck": false,
+      "isReaction": true,
+      "level": "0",
+      "max_level": 1,
+      "name": "Valkyrie's Choice",
+      "on_activate_effect_ref": "",
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "DAMAGE_IS_HP == 1 && DAMAGE_DEALT > 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "vc_root",
+          "reaction_max_per_round": "1",
+          "reaction_max_scope": "turn",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_source_skill": "Jump Landing",
+          "reaction_trigger": "creature_deals_damage"
+        }
+      },
+      "skill_description": "<ul><li><p>When you land from Jump, one ally in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a> recovers HP equal to the damage you dealt.</p></li></ul>",
+      "skill_target": "Self",
+      "skill_type": "Passive",
+      "type_damage": "",
+      "uuid": "Item.VkdValkChoice001"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "VkdValkChoice001"
+  },
+  "type": "equippableItem"
+}

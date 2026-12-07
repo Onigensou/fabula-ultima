@@ -1,0 +1,167 @@
+{
+  "_id": "VltSharedPain001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669821828,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "effects": [
+    {
+      "_id": "VltSharedPainAE1",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": null,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Your next hit this round deals extra damage equal to this effect's charges.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "charges": 1,
+          "chargesMax": 9999,
+          "lifetimeMode": "round_end",
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "damage_amount": "AE_CHARGES_SHARED_PAIN",
+                "damage_operation": "add",
+                "damage_stage": "outgoing",
+                "effect_kind": "adjust_damage",
+                "effect_label": "sp_dmg"
+              },
+              "1": {
+                "ae_template_ref": "Shared Pain",
+                "effect_kind": "remove_ae",
+                "effect_label": "sp_end",
+                "include_persistent": true,
+                "on_empty": "skip",
+                "target_ref": "self"
+              }
+            },
+            "name": "Shared Pain",
+            "reaction_config_table": {
+              "0": {
+                "condition_formula": "DAMAGE_IS_HP == 1 && AE_CHARGES_SHARED_PAIN > 0 && SUBJECT_IS_SELF == 0",
+                "reaction_cause_filter": "",
+                "reaction_effect_ref": "sp_dmg",
+                "reaction_max_per_round": "1",
+                "reaction_passive_mode": "on",
+                "reaction_requires_weapon_used": false,
+                "reaction_resource_filter": "",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_will_deal_damage"
+              },
+              "1": {
+                "condition_formula": "DAMAGE_IS_HP == 1 && SUBJECT_IS_SELF == 0",
+                "reaction_cause_filter": "",
+                "reaction_effect_ref": "sp_end",
+                "reaction_max_per_round": "",
+                "reaction_passive_mode": "force",
+                "reaction_requires_weapon_used": false,
+                "reaction_resource_filter": "",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_deals_damage"
+              }
+            }
+          },
+          "velvetTyrant": "sharedPain"
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/blackblood.png",
+      "name": "Shared Pain",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": [
+          "buff"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "velvetTyrant": "created"
+    }
+  },
+  "folder": "VltFolder0000001",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/blackblood.png",
+  "name": "Shared Pain",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "VltSetDef0000001",
+    "props": {
+      "cost": "",
+      "description": "<ul><li><p>When an ally you hit with a <strong>Flail</strong> this round hits a creature, that creature takes extra damage equal to the HP your whip took from that ally, after any HP they recovered from it (once per round).</p></li></ul>",
+      "effect_table": {
+        "0": {
+          "ae_duplicate_mode": "replace",
+          "ae_initial_charges": "DAMAGE_DEALT - floor(DAMAGE_DEALT * USED_WEAPON_FLAG_ALLYHEALPCT / 100) * (TARGET_CURRENT_HP > 0)",
+          "ae_initial_charges_max": "9999",
+          "ae_template_ref": "Item.VltSharedPain001.ActiveEffect.VltSharedPainAE1",
+          "effect_kind": "apply_ae",
+          "effect_label": "sp_mark",
+          "target_ref": "trigger_subject"
+        }
+      },
+      "id": "VltSharedPain001",
+      "img": "icons/commodities/materials/feather-blue-grey.webp",
+      "isCheck": false,
+      "isReaction": true,
+      "level": "0",
+      "max_level": 1,
+      "name": "Shared Pain",
+      "on_activate_effect_ref": "",
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "USED_WEAPON_CATEGORY_IS_FLAIL == 1 && SUBJECT_IS_ALLY == 1 && DAMAGE_IS_HP == 1 && DAMAGE_DEALT > 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "sp_mark",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_deals_damage"
+        }
+      },
+      "skill_description": "<ul><li><p>When an ally you hit with a <strong>Flail</strong> this round hits a creature, that creature takes extra damage equal to the HP your whip took from that ally, after any HP they recovered from it (once per round).</p></li></ul>",
+      "skill_target": "Self",
+      "skill_type": "Passive",
+      "type_damage": "",
+      "uuid": "Item.VltSharedPain001"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "VltSharedPain001"
+  },
+  "type": "equippableItem"
+}

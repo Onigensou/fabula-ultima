@@ -1,0 +1,92 @@
+{
+  "_id": "GwrGoglPsv000001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669805557,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "gearwright": "created"
+    }
+  },
+  "folder": "GwrFolder0000001",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/FF%20Brave%20Exvius/Icon-Sniper_Goggles.webp",
+  "name": "Calibration Goggles (Passive)",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "GwrGoggles000001",
+    "props": {
+      "cost": "",
+      "description": "<ul><li><p>Your attacks gain <a class=\"content-link\" data-uuid=\"JournalEntry.Cz6U0ps98sYN8jMH\" data-id=\"Cz6U0ps98sYN8jMH\" data-type=\"JournalEntry\">Conquer</a> <strong>5</strong>: learn the target's Affinities.</p></li><li><p>Once per turn, when you hit a creature Vulnerable to the hit, it takes <strong>5</strong> extra damage.</p></li></ul>",
+      "effect_table": {
+        "0": {
+          "effect_kind": "reveal_affinities",
+          "effect_label": "gg_reveal",
+          "target_ref": "trigger_subject"
+        },
+        "1": {
+          "damage_amount": "5",
+          "damage_operation": "add",
+          "damage_stage": "outgoing",
+          "effect_kind": "adjust_damage",
+          "effect_label": "gg_vu"
+        }
+      },
+      "id": "GwrGoglPsv000001",
+      "img": "icons/commodities/materials/feather-blue-grey.webp",
+      "isCheck": false,
+      "isReaction": true,
+      "level": "0",
+      "max_level": 1,
+      "name": "Calibration Goggles (Passive)",
+      "on_activate_effect_ref": "",
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "HIT_MARGIN >= 5",
+          "reaction_action_kind": "Attack",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "gg_reveal",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "on",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_deals_damage"
+        },
+        "1": {
+          "condition_formula": "DAMAGE_IS_HP == 1 && ((TRIGGER_DAMAGE_IS_PHYSICAL == 1 && TARGET_AFFINITY_PHYSICAL == -1) || (TRIGGER_DAMAGE_IS_AIR == 1 && TARGET_AFFINITY_AIR == -1) || (TRIGGER_DAMAGE_IS_BOLT == 1 && TARGET_AFFINITY_BOLT == -1) || (TRIGGER_DAMAGE_IS_DARK == 1 && TARGET_AFFINITY_DARK == -1) || (TRIGGER_DAMAGE_IS_EARTH == 1 && TARGET_AFFINITY_EARTH == -1) || (TRIGGER_DAMAGE_IS_FIRE == 1 && TARGET_AFFINITY_FIRE == -1) || (TRIGGER_DAMAGE_IS_ICE == 1 && TARGET_AFFINITY_ICE == -1) || (TRIGGER_DAMAGE_IS_LIGHT == 1 && TARGET_AFFINITY_LIGHT == -1) || (TRIGGER_DAMAGE_IS_POISON == 1 && TARGET_AFFINITY_POISON == -1))",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "gg_vu",
+          "reaction_max_per_round": "1",
+          "reaction_max_scope": "turn",
+          "reaction_passive_mode": "on",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_will_deal_damage"
+        }
+      },
+      "skill_description": "<ul><li><p>Your attacks gain <a class=\"content-link\" data-uuid=\"JournalEntry.Cz6U0ps98sYN8jMH\" data-id=\"Cz6U0ps98sYN8jMH\" data-type=\"JournalEntry\">Conquer</a> <strong>5</strong>: learn the target's Affinities.</p></li><li><p>Once per turn, when you hit a creature Vulnerable to the hit, it takes <strong>5</strong> extra damage.</p></li></ul>",
+      "skill_target": "Self",
+      "skill_type": "Passive",
+      "type_damage": "",
+      "uuid": "Item.GwrGoglPsv000001"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "GwrGoglPsv000001"
+  },
+  "type": "equippableItem"
+}

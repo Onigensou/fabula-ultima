@@ -303,7 +303,8 @@
           "source": "World Item"
         }
       },
-      "gearAuthoring": true
+      "gearAuthoring": true,
+      "gearwright": "rare"
     },
     "fucompanion": {
       "itemMigratorBackup": {
@@ -400,7 +401,7 @@
       "item_def_bonus": "+1",
       "item_mdef_bonus": "+2",
       "item_quantity": "1",
-      "item_rarity": "Uncommon",
+      "item_rarity": "Rare",
       "item_type": "armor",
       "mimic_ef": "100",
       "monster_ef": "100",

@@ -1,0 +1,56 @@
+{
+  "_id": "VltSetDef0000001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669821162,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "velvetTyrant": "created"
+    }
+  },
+  "folder": "VltFolder0000001",
+  "img": "icons/svg/item-bag.svg",
+  "name": "Velvet Tyrant — Equipment Set",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": null,
+    "props": {
+      "id": "VltSetDef0000001",
+      "isSet": false,
+      "name": "Velvet Tyrant — Equipment Set",
+      "set_bonus_table": {
+        "0": {
+          "bonus_ae_ref": "",
+          "bonus_label": "Shared Pain: the ally you whipped hits back harder",
+          "bonus_skill_ref": "Shared Pain",
+          "pieces": "2"
+        },
+        "1": {
+          "bonus_ae_ref": "",
+          "bonus_label": "Queen's Command: whip every ally, then they strike",
+          "bonus_skill_ref": "Queen's Command",
+          "pieces": "3"
+        }
+      },
+      "set_name": "Velvet Tyrant",
+      "uuid": "Item.VltSetDef0000001"
+    },
+    "template": "G5TD2bhPplfTQkn1",
+    "templateSystemUniqueVersion": 100000004,
+    "unique": false,
+    "uniqueId": "VltSetDef0000001"
+  },
+  "type": "equippableItem"
+}

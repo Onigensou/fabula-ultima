@@ -12,6 +12,9 @@
     "custom-system-builder": {
       "version": "4.4.2"
     },
+    "fabula-ultima-companion": {
+      "valkyriesDescent": "rare"
+    },
     "fucompanion": {
       "itemMigratorBackup": {
         "detectedType": "accessory",
@@ -50,6 +53,7 @@
       "item_cost": "1500",
       "item_def_bonus": "1",
       "item_mdef_bonus": "1",
+      "item_rarity": "Rare",
       "item_type": "accessory",
       "name": "Hope Leggings",
       "set_description": "<p><strong>【Set Bonus】</strong></p><p><strong>2-Piece</strong></p><ul><li><p>While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, your attack ignore resist and immunity.</p></li><li><p><strong>【Adrenaline】SL+3</strong></p><hr contenteditable=\"false\"></li></ul><p><strong>3-Piece</strong></p><ul><li><p>When you are the <strong>last </strong>person in the party, you gain <strong>All Basic Buff</strong></p></li><li><p><span class=\"fontstyle0\">When your allies <strong>surrender</strong>, you gain <strong>1 turn activation</strong> or <strong>2 turn activation</strong> if they <strong>sacrifice</strong>. This effect doesn't stack and only the highest one apply.</span></p></li></ul>",
