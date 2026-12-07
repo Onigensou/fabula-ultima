@@ -5213,6 +5213,12 @@
         "effects": 1
       },
       {
+        "id": "ShD1shDeepreef00",
+        "name": "Deepreef Stew",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
         "id": "4OH9H2YYxr9KhhBx",
         "name": "Defense Matrix",
         "type": "equippableItem",
@@ -11753,6 +11759,12 @@
         "effects": 0
       },
       {
+        "id": "ShD1shRiverBake0",
+        "name": "Riverbank Fish Bake",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
         "id": "vconOKEgyBDkfYQQ",
         "name": "RNGenerator",
         "type": "equippableItem",
@@ -13791,6 +13803,12 @@
         "name": "Thunderstorm",
         "type": "equippableItem",
         "effects": 0
+      },
+      {
+        "id": "ShD1shTidewall00",
+        "name": "Tidewall Abalone",
+        "type": "equippableItem",
+        "effects": 1
       },
       {
         "id": "0a1wfB3Zez2ETSCw",

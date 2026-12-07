@@ -340,6 +340,43 @@
             ],
             "dishId": "ZpD1shSaehrimnir",
             "name": "Sæhrímnir Feast"
+          },
+          {
+            "core": [
+              {
+                "name": "Sardine"
+              },
+              {
+                "name": "Mudfish"
+              }
+            ],
+            "dishId": "ShD1shRiverBake0",
+            "name": "Riverbank Fish Bake"
+          },
+          {
+            "core": [
+              {
+                "name": "Rock Octopus"
+              },
+              {
+                "name": "Tentacle"
+              }
+            ],
+            "dishId": "ShD1shDeepreef00",
+            "name": "Deepreef Stew"
+          },
+          {
+            "core": [
+              {
+                "name": "Abalone"
+              },
+              {
+                "name": "Keystone Ray"
+              }
+            ],
+            "dishId": "ShD1shTidewall00",
+            "name": "Tidewall Abalone",
+            "yaminabeOnly": true
           }
         ],
         "spoiledDishIds": {
