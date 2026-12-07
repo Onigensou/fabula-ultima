@@ -5,8 +5,8 @@
  * removes every dispellable effect from all enemies (Mercy, Barrier, Elemental Shroud, Acceleration…), no damage.
  * Players were spreading Mercy across the whole party; this answers a buff-stacking strategy and nothing else.
  *
- * The AI only uses it when the party carries 4+ dispellable buffs (ENEMY_DISPELLABLE_BUFF_COUNT, skill-formulas.js:
- * every copy counts, so Mercy on four allies = 4). Why 4: a support's 3-turn spells (Barrier, Shrouds) hold at about
+ * The AI only uses it when the party carries 5+ dispellable buffs (ENEMY_DISPELLABLE_BUFF_COUNT, skill-formulas.js:
+ * every copy counts, so Mercy on four allies = 4). Why 5 (user, 12-07; first 4): a support's 3-turn spells (Barrier, Shrouds) hold at about
  * 3 at once, so normal support play never triggers it; scene-long Mercy piles up, so spreading it does.
  * Cooldown 1 round (Fafnir acts 4 times a round: at most one roar per round). Priority sits a step above her usual
  * picks so it wins about 60% of her turns once the trigger is met, not every time:
@@ -18,13 +18,13 @@
  * Every copy: both world actors and every unlinked token copy of them on any scene. Idempotent.
  */
 export const key = "2026-12-07-fafnir-spellbreaker";
-export const description = "Both Fafnirs learn Spellbreaker Roar (dispel all enemies) and use it when the party holds 4+ dispellable buffs.";
+export const description = "Both Fafnirs learn Spellbreaker Roar (dispel all enemies) and use it when the party holds 5+ dispellable buffs.";
 
 export const FAFNIR_ID = "P1uCkpNnxLRBNqZr";
 export const HILDE_ID = "2SFrEMqLBfqzc7Nj";
 export const SKILL_ID = "FafSpellbreakr01";
 export const SKILL_NAME = "Spellbreaker Roar";
-export const THRESHOLD = 4;
+export const THRESHOLD = 5;
 export const FORMULA = `ENEMY_DISPELLABLE_BUFF_COUNT >= ${THRESHOLD}`;
 const PRIORITY = { [FAFNIR_ID]: 8, [HILDE_ID]: 7 };
 const DESCRIPTION = "<p>Lets out a roar that tears magic apart. Removes all magical buffs from every enemy.</p>";

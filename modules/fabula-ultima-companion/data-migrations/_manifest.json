@@ -1068,7 +1068,8 @@
     },
     {
       "key": "2026-12-07-fafnir-spellbreaker",
-      "path": "data-migrations/2026-12-07-fafnir-spellbreaker.js"
+      "path": "data-migrations/2026-12-07-fafnir-spellbreaker.js",
+      "idempotent": true
     }
   ]
 }

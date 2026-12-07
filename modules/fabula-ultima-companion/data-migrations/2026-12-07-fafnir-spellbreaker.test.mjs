@@ -1,6 +1,6 @@
 // Run: node data-migrations/2026-12-07-fafnir-spellbreaker.test.mjs
 // Pure transforms against the real Fafnir exports: Spellbreaker Roar built from Hilde's Disenchant (one remove_ae row,
-// dispellable, all, action_targets; All Enemies; 30 MP), the pattern row per Fafnir (formula >= 4, cooldown 1, priority
+// dispellable, all, action_targets; All Enemies; 30 MP), the pattern row per Fafnir (formula >= 5, cooldown 1, priority
 // 8 / 7), a second pass is a no-op, drift is corrected, and Bandit Fafnir is never touched.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -59,13 +59,16 @@ t("drifted copy is corrected (cost + extra row)", () => {
 for (const [doc, pri] of [[fafnir, "8"], [hilde, "7"]]) {
   t(`${doc.name}: pattern row added once, formula + cooldown + priority ${pri}`, () => {
     const d = structuredClone(doc);
+    // the export may already hold the row (world migrated): start from the pre-migration table
+    const T = d.system.props.action_pattern_table;
+    for (const [k, r] of Object.entries(T)) if (r?.action_pattern_name === "Spellbreaker Roar") delete T[k];
     const before = live(d.system.props.action_pattern_table).length;
     apply(d, M.patternPatch(d));
     const rows = live(d.system.props.action_pattern_table);
     assert.equal(rows.length, before + 1);
     const r = rows.find((x) => x.action_pattern_name === "Spellbreaker Roar");
     assert.equal(r.action_pattern_condition, "formula");
-    assert.equal(r.action_pattern_string, "ENEMY_DISPELLABLE_BUFF_COUNT >= 4");
+    assert.equal(r.action_pattern_string, "ENEMY_DISPELLABLE_BUFF_COUNT >= 5");
     assert.equal(r.action_pattern_cooldown, "1");
     assert.equal(r.action_pattern_priority, pri);
     assert.deepEqual(M.patternPatch(d), {});
