@@ -26,7 +26,12 @@ let watch = null;
 
 const zenitOf = (actor) => Math.max(0, Math.floor(Number(actor?.system?.props?.zenit) || 0));
 const userOf = (id) => game.users?.get(id) ?? null;
-const owns = (actor, user) => !!actor?.testUserPermission?.(user, "OWNER");
+/**
+ * Yours to trade: you are named as its owner, or it is your assigned character.
+ * "Everyone owns it" (a shared guest such as Zarg, default OWNER) does not count:
+ * every player would otherwise trade away a shared character's bag.
+ */
+const owns = (actor, user) => !!actor && !!user && (actor.ownership?.[user.id] === CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER || user.character?.id === actor.id);
 
 /** The party characters `user` may trade as: active + reserve members they own (a GM: any of them). */
 export async function tradableActorsFor(user, roster = null) {

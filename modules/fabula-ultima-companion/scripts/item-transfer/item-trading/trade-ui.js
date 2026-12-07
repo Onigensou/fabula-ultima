@@ -196,7 +196,8 @@ function bagBody() {
 }
 function bagWin() {
   const actor = myActor(), p = clampPos(loadPos().bag, SIZE.bag), grid = U.bagMode !== "list";
-  const tabs = visibleItemFilters().map((f) => `<span class="pm-tab pm-hit ${U.filter === f.id ? "is-on" : ""}" data-act="filter" data-id="${f.id}"><i class="fas ${f.icon}"></i>${esc(f.label)}</span>`).join("");
+  // no Key tab: Key Items stay with their owner (they still show, locked, under All)
+  const tabs = visibleItemFilters().filter((f) => f.id !== "key").map((f) => `<span class="pm-tab pm-hit ${U.filter === f.id ? "is-on" : ""}" data-act="filter" data-id="${f.id}"><i class="fas ${f.icon}"></i>${esc(f.label)}</span>`).join("");
   return `<div class="pm-win tr-bag tr-float" data-win="bag" style="left:${p.x}px;top:${p.y}px">
     <div class="tr-wbar"><i class="fas fa-grip-vertical tr-grip" title="Drag to move"></i><span class="pm-label">${esc(actor.name)}'s bag</span><span class="pm-sub tr-bagz">${zenitIcon()}${fmt(zOf(actor))} z</span><i class="fas fa-lock tr-pin" title="Stays open until the trade ends"></i></div>
     <div class="tr-bagtools"><label class="tr-search"><i class="fas fa-magnifying-glass"></i><input type="search" id="fud-trade-q" placeholder="Search items" value="${esc(U.search)}" aria-label="Search items by name" autocomplete="off"></label>

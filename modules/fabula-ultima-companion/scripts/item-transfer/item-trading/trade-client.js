@@ -53,6 +53,7 @@ export const trade = {
       if (!chars.length) continue;
       people.push({ userId: u.id, player: u.name, online: !!u.active, actors: chars.map((a) => ({ id: a.id, name: a.name, img: a.img })) });
     }
+    people.sort((x, y) => (y.online - x.online) || x.player.localeCompare(y.player));
     return { mine: mine.map((a) => ({ id: a.id, name: a.name, img: a.img })), people, gmSide: !!user.isGM };
   },
 };
