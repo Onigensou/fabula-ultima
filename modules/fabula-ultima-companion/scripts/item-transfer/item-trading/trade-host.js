@@ -87,8 +87,8 @@ async function hStart(p) {
   const uid = p?.requesterUserId ?? game.user.id;
   const me = userOf(uid), them = userOf(p?.targetUserId);
   if (!me || !them || me.id === them.id) return { ok: false, reason: "no-target" };
-  if (!them.active) return { ok: false, reason: "target-offline" };
   if (them.isGM && !me.isGM) return { ok: false, reason: "no-target" };      // the GM side is a GM tool, hidden from players
+  if (!them.active) return { ok: false, reason: "target-offline" };
   if (conflictLive()) return { ok: false, reason: "in-combat" };
   if (busy(me.id)) return { ok: false, reason: "you-busy" };
   if (busy(them.id)) return { ok: false, reason: "target-busy" };
