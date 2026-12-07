@@ -232,7 +232,7 @@ async function createPieces(out) {
 
   await createIfMissing(cloneItem(DONOR.acc, { id: ID.circ, name: "Valkyrie Circlet", img: IMG.circ,
     effects: [gearAe(ID.aeCirc, "Valkyrie Circlet — Piercing Eye", IMG.circ, [
-      { key: `flags.${M}.pierce_miss_pct`, mode: 4, priority: 20, value: String(T.pierceMissPct) },
+      { key: `flags.${M}.pierce_miss_pct`, mode: 5, priority: 20, value: String(T.pierceMissPct) },
       { key: "check_mod_weapon_spear", mode: 2, priority: 20, value: String(T.spearAcc) },
     ], "Pierce misses deal 75% damage; spear attacks +1 Accuracy.")],
     props: { ...GEAR, item_type: "accessory", item_cost: "2000", description: ul(...TEXT.circ), flavor_text: FLAVOR.circ } }), out, "Valkyrie Circlet");

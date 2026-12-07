@@ -37,13 +37,21 @@ export function isCarrierAttackSkill(item) {
 
 // The carrier weapon's snapshot among the turn snapshot's hands, by the skill's
 // container id (an embedded skill's system.container = its weapon's id).
+//
+// `flags.<ns>.carrierAttack.carrierCategory` (Queen's Command, 2026-12-07): a skill that does not
+// sit inside a weapon (a set bonus) attacks with an equipped weapon of that category instead —
+// main hand first. Its container match still wins when the skill IS inside one.
 export function findCarrierWeaponSnapshot(skill, attacker) {
   const cid = String(skill?.system?.container ?? "").trim();
-  if (!cid) return null;
-  for (const w of [attacker?.weapon, attacker?.offWeapon]) {
-    const u = String(w?.uuid ?? "");
-    if (u && u.split(".").pop() === cid) return w;
+  const hands = [attacker?.weapon, attacker?.offWeapon];
+  if (cid) {
+    for (const w of hands) {
+      const u = String(w?.uuid ?? "");
+      if (u && u.split(".").pop() === cid) return w;
+    }
   }
+  const cat = String(skill?.flags?.[NS]?.carrierAttack?.carrierCategory ?? "").trim().toLowerCase();
+  if (cat) for (const w of hands) if (w && String(w.weaponType ?? "").trim().toLowerCase() === cat) return w;
   return null;
 }
 

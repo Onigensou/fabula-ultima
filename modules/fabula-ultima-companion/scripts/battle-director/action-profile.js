@@ -285,6 +285,8 @@ function describePrimary({ view, ar, weapon, liveAttacker, resolver, grant = nul
       // Attack. `weapon?.hasPierce` stays for the NPC pseudo-weapon path.
       pierce: !!weapon?.hasPierce || attackKeywords.includes("pierce"),
       keywords: attackKeywords,
+      // Ally whip: an attack with this weapon hits an ally automatically (buildPerTarget).
+      autoHitAllies: weapon?.autoHitAllies === true,
     };
   }
 
@@ -670,8 +672,12 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
       : pickDef(e) + (isMassive ? massiveDefenseBonus(e, targets) : 0);
     // Manual GM verdict for THIS slot, keyed by token (not actor) so two linked
     // tokens sharing one world actor stay independently editable.
-    const hitOverride = (gmHitOverrides && e?.tokenUuid && e.tokenUuid in gmHitOverrides)
+    let hitOverride = (gmHitOverrides && e?.tokenUuid && e.tokenUuid in gmHitOverrides)
       ? gmHitOverrides[e.tokenUuid] : null;
+    // Ally whip (Discipline): "attacks with this weapon against an ally hit automatically".
+    // The GM's own verdict still wins (only fills an empty override).
+    if (hitOverride == null && primary?.autoHitAllies && attacker?.disposition != null && e?.disposition != null
+      && Number(e.disposition) === Number(attacker.disposition) && e?.tokenUuid !== attacker?.tokenUuid) hitOverride = true;
     const { hit, pierceMiss, outcome } = resolveTargetOutcome({ check, kind, primary, defStat, rolled, isPreRoll, hitOverride });
 
     const effects = [];

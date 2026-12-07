@@ -397,6 +397,10 @@ export function resolveAttackerWeapon(actor, { which = "main" } = {}) {
     // mechanical action keyword like Pierce (Windpiercer) — no bespoke per-quality
     // boolean; a future benign weapon is just action_keywords:"benign".
     actionKeywords: String(weaponItem?.system?.props?.action_keywords ?? ""),
+    // Ally whip (Velvet Tyrant's Discipline, 2026-12-07): this weapon's 【Attack】 may target an ally
+    // (compose-action adds the allies to the pool) and hits an ally automatically (action-profile).
+    ...(weaponItem?.flags?.[FLAG_NS]?.attacksAllies === true ? { attacksAllies: true } : {}),
+    ...(weaponItem?.flags?.[FLAG_NS]?.autoHitAllies === true ? { autoHitAllies: true } : {}),
     // Weighted granted by the wielder's kit rather than the weapon itself
     // (Titanic Shield: "Your equipped weapon gain Weighted") — see
     // actorGrantedWeaponKeywords. The weapon's own `weighted` keyword is read
