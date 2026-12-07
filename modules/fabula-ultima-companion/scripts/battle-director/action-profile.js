@@ -233,7 +233,14 @@ function describePrimary({ view, ar, weapon, liveAttacker, resolver, grant = nul
     // pierceMiss (50%-on-miss) and the RS→NE downgrade are decided — exactly like
     // a skill's inherent keyword. (Benign works as a reaction keyword because it's
     // a hit-time cap; Pierce cannot, so it MUST be inherent here.)
-    const weaponKeywords = String(weapon?.actionKeywords ?? "")
+    // + the attacker's `weapon_keywords_<category>` flag: keywords every attack with a
+    // weapon of that category gains (Valkyrie's Descent 2-Piece "All your spear attacks
+    // gain Pierce", 2026-12-07 — an AE writing flags.<ns>.weapon_keywords_spear = "pierce").
+    const _famKw = (() => {
+      const fam = String(weapon?.weaponType ?? "").trim().toLowerCase();
+      return fam ? String(liveAttacker?.flags?.["fabula-ultima-companion"]?.[`weapon_keywords_${fam}`] ?? "") : "";
+    })();
+    const weaponKeywords = [String(weapon?.actionKeywords ?? ""), _famKw].join(",")
       .split(/[,\n]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
     const attackKeywords = weaponKeywords.length
       ? [...new Set([...keywords, ...weaponKeywords])]
@@ -783,7 +790,10 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
       const shareBase = massiveShare(outBase, massiveCount);
       if (shareBase !== outBase) damageModParts.push({ source: `Massive (÷${massiveCount})`, amount: shareBase - outBase });
       const outgoingPartCount = damageModParts.length;   // the parts after this are the target's own
-      rawDamage = pierceMiss ? Math.ceil(shareBase / 2) : shareBase;
+      // Pierce on a miss deals 50 %; the attacker's `pierce_miss_pct` flag raises it
+      // (Valkyrie Circlet "75% instead of 50%", 2026-12-07 — UPGRADE mode, highest wins).
+      const _piercePct = Math.min(100, Math.max(50, Number(_fns.pierce_miss_pct) || 50));
+      rawDamage = pierceMiss ? Math.ceil(shareBase * _piercePct / 100) : shareBase;
 
       // Target actor for the incoming layer (DR + weapon efficiency), fetched
       // once and reused (null for MP damage, which skips the incoming layer).
