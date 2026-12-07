@@ -54,6 +54,9 @@ async function makePc(name, ids = [], main = null, armor = null, acc = null) {
   const sh = hero.effects.filter((e) => /shield/i.test(e.name ?? "")).map((e) => e.id);
   if (sh.length) await hero.deleteEmbeddedDocuments("ActiveEffect", sh);
   await hero.update({ "system.props.shield_value": 0 });
+  // A clean test PC: drop Hina's own reaction kit (Protect redirects the whip, Lucky Number moves dice).
+  const rx = hero.items.filter((i) => Object.keys(i.system?.props?.reaction_config_table ?? {}).length || i.system?.props?.isReaction === true).map((i) => i.id);
+  if (rx.length) await hero.deleteEmbeddedDocuments("Item", rx);
   const got = {};
   for (const id of ids) {
     const s = W(id).toObject(); delete s._id; s.system.props.isEquipped = false;
@@ -131,21 +134,21 @@ async function runSim(label, { allyHp = null, scripts }) {
 await safe("sim whip", async () => {
   const s = await runSim("VT1", { scripts: (a, ally) => [{ caster: a.uuid, skill: "Attack", attack: true, targets: "other-allies", once: true }] });
   out.simWhip = { ...s, lines: out.lines.filter((l) => /dc_|vc_|ck_|sp_|free_action|FREE_ACTION|autoHit|Shared Pain/i.test(l)).slice(-60) };
-  const allyHp = s.ev.filter((x) => x.startsWith("hp VT1 Ally=")).map((x) => Number(x.split("=")[1]));
+  const allyHp = s.ev.filter((x) => /^hp VT1 Ally( \[SIM\])?=/.test(x)).map((x) => Number(x.split("=")[1]));
   out.simWhip.allyHp = allyHp;
   ok("sim: whip hit the ally (HP dropped)", allyHp.some((v) => v < s.start.allyHp), out.simWhip);
   ok("sim: ally recovered part of it (heal-back)", allyHp.length >= 2 && allyHp.some((v, i) => i > 0 && v > allyHp[i - 1]), allyHp);
   ok("sim: Corset → Energized + Clarity on the ally", s.ev.some((x) => /^\+Energized@VT1 Ally/.test(x)) && s.ev.some((x) => /^\+Clarity@VT1 Ally/.test(x)), s.ev);
-  ok("sim: Choker +5 MP on the hero", s.ev.some((x) => x.startsWith("mp Velvet Hero=")), s.ev);
+  ok("sim: Choker +5 MP on the hero", s.ev.some((x) => /^mp Velvet Hero/.test(x)), s.ev);
   ok("sim: Shared Pain on the ally, then spent", s.ev.some((x) => /^\+Shared Pain@VT1 Ally/.test(x)) && s.ev.some((x) => /^-Shared Pain@VT1 Ally/.test(x)), s.ev);
-  ok("sim: ally took a free Attack (dummy hit)", s.ev.some((x) => x.startsWith("hp VT1 Dummy=")), s.ev);
+  ok("sim: ally took a free Attack (dummy hit)", s.ev.some((x) => /^hp VT1 Dummy/.test(x)), s.ev);
 });
 
 await safe("sim crisis ally", async () => {
   // An ally in Crisis takes 0 from the whip (Choker); still gets the hit riders.
   const s = await runSim("VT2", { allyHp: 10, scripts: (a, ally) => [{ caster: a.uuid, skill: "Attack", attack: true, targets: "other-allies", once: true }] });
   out.simCrisis = s;
-  const allyHp = s.ev.filter((x) => x.startsWith("hp VT2 Ally=")).map((x) => Number(x.split("=")[1]));
+  const allyHp = s.ev.filter((x) => /^hp VT2 Ally( \[SIM\])?=/.test(x)).map((x) => Number(x.split("=")[1]));
   out.simCrisis.zeroLine = out.lines.filter((l) => /ck_zero|ck_benign|VT2 Ally/.test(l)).slice(-20);
   ok("sim: Crisis HP was set on the ally clone", s.ev.some((x) => /^set VT2 Ally.*hp=10/.test(x)), s.ev);
   ok("sim: ally in Crisis takes no whip damage", allyHp.length > 0 && allyHp.every((v) => v >= 10), { allyHp, ev: s.ev });
@@ -156,10 +159,10 @@ await safe("sim queen", async () => {
   for (const e of H.hero.effects.filter((x) => x.name === "Command Spent")) { try { await e.delete(); } catch {} }
   const s = await runSim("VT3", { scripts: (a) => [{ caster: a.uuid, skill: "Queen's Command", targets: "other-allies", once: true }] });
   out.simQueen = { ...s, lines: out.lines.filter((l) => /Queen|qc_|Command Spent|carrier/i.test(l)).slice(-50) };
-  const allyHp = s.ev.filter((x) => x.startsWith("hp VT3 Ally=")).map((x) => Number(x.split("=")[1]));
+  const allyHp = s.ev.filter((x) => /^hp VT3 Ally( \[SIM\])?=/.test(x)).map((x) => Number(x.split("=")[1]));
   ok("sim: Queen's Command spent marker", s.ev.some((x) => /^\+Command Spent@Velvet Hero/.test(x)), s.ev);
   ok("sim: Queen's Command hit the ally and healed half back", allyHp.some((v) => v < s.start.allyHp) && allyHp.some((v, i) => i > 0 && v > allyHp[i - 1]), allyHp);
-  ok("sim: ally free Attack after Queen's Command (dummy hit)", s.ev.some((x) => x.startsWith("hp VT3 Dummy=")), s.ev);
+  ok("sim: ally free Attack after Queen's Command (dummy hit)", s.ev.some((x) => /^hp VT3 Dummy/.test(x)), s.ev);
 });
 
 console.log = oL; console.warn = oW; console.error = oE;
