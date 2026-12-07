@@ -11,6 +11,7 @@
 import { registerHandler, installNet, isActingGM, NET_CHANNEL } from "../../advancement/advancement-net.js";
 import { getPartyRoster, conflictLive } from "../../party-menu/party-menu-core.js";
 import { isInventoryItem, isWorn, itemType, quantityOf } from "../../party-menu/party-menu-inventory.js";
+import { ZENIT_ICON } from "../../party-menu/party-menu-ui.js";
 import { newSession, reduce, bothReady, settleCheck, publicView, sideOf, other, SIDES, REQUEST_MS, REASONS } from "./trade-rules.js";
 
 const TAG = "[Trade]";
@@ -188,7 +189,7 @@ async function settle(s) {
         const res = await ITC.transfer({ mode, itemUuid: it.uuid, quantity: o.qty, senderActorUuid: from.system ? null : `Actor.${from.actorId}`,
           receiverActorUuid: to.system ? null : `Actor.${to.actorId}`, requestedByUserId: from.userId });
         if (res && res.ok === false) failed.push(`${o.name} (${res.reason ?? "refused"})`);
-        else moved[other(side)].push({ name: o.name, qty: o.qty, bag: !!res?.overflow?.quantity });
+        else moved[other(side)].push({ name: o.name, qty: o.qty, img: o.img ?? null, bag: !!res?.overflow?.quantity });
       } catch (e) { warn("transfer failed", o, e); failed.push(o.name); }
     }
     const z = s.zenit[side];
@@ -210,8 +211,11 @@ async function settle(s) {
 
 async function receipt(s, moved, failed) {
   const esc = foundry.utils.escapeHTML ?? ((v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`));
-  const line = (m) => m.zenit ? `<li>${m.zenit.toLocaleString("en-US")} z</li>` : `<li>${esc(m.name)} ×${m.qty}${m.bag ? " <em>(the extra went to the Party Bag)</em>" : ""}</li>`;
-  const block = (side) => `<div class="fu-trade-rc-side"><b>${esc(s.sides[side].name)} received</b><ul>${moved[side].map(line).join("") || "<li>Nothing</li>"}</ul></div>`;
+  // the Trade complete box's icon list (trade-ui-css.js receiptCss)
+  const line = (m) => m.zenit
+    ? `<li><img src="${ZENIT_ICON}" alt=""><span>Zenit</span><b>${m.zenit.toLocaleString("en-US")} z</b></li>`
+    : `<li><img src="${esc(m.img || "icons/svg/item-bag.svg")}" alt=""><span>${esc(m.name)}${m.bag ? " <em>(extra to the Party Bag)</em>" : ""}</span><b>×${m.qty}</b></li>`;
+  const block = (side) => `<div class="fu-trade-rc-side"><b>${esc(s.sides[side].name)} received</b><ul class="tr-rlist">${moved[side].map(line).join("") || "<li><span>Nothing</span></li>"}</ul></div>`;
   const content = `<div class="fu-trade-receipt"><div class="fu-trade-rc-head"><i class="fas fa-right-left"></i>Trade complete · ${esc(s.sides.a.name)} ⇄ ${esc(s.sides.b.name)}</div>${block("a")}${block("b")}${failed.length ? `<div class="fu-trade-rc-fail">Did not move: ${failed.map(esc).join(", ")}</div>` : ""}</div>`;
   try {
     await ChatMessage.create({ content, whisper: [...new Set([s.sides.a.userId, s.sides.b.userId])], speaker: { alias: "Trade" }, flags: { "fabula-ultima-companion": { tradeReceipt: s.id } } });

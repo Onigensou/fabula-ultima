@@ -1,6 +1,6 @@
 // node scripts/item-transfer/item-trading/trade-rules.test.mjs
 import assert from "node:assert/strict";
-import { newSession, reduce, settleCheck, bothReady, itemRefusal, LOCK_MS, sideOf } from "./trade-rules.js";
+import { newSession, reduce, settleCheck, bothReady, itemRefusal, LOCK_MS, MAX_ITEMS, sideOf } from "./trade-rules.js";
 
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log(`ok - ${name}`); };
@@ -24,6 +24,14 @@ t("an offer never shows more than you carry, across repeated drops", () => {
   assert.equal(r.error, "none-left");
   s = step(s, "a", "add", { itemId: "i1", qty: 2, info: bag() }).session;
   assert.deepEqual(s.offers.a.map((o) => o.qty), [5]);
+});
+
+t("at most MAX_ITEMS different items per side; more of one already offered still fits", () => {
+  let s = open();
+  for (let i = 0; i < MAX_ITEMS; i++) s = step(s, "a", "add", { itemId: "i" + i, qty: 1, info: bag() }).session;
+  assert.equal(step(s, "a", "add", { itemId: "extra", qty: 1, info: bag() }).error, "full");
+  assert.equal(step(s, "a", "add", { itemId: "i0", qty: 1, info: bag() }).error, "");
+  assert.equal(step(s, "b", "add", { itemId: "j", qty: 1, info: bag() }).error, "");
 });
 
 t("take an item back", () => {

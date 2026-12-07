@@ -12,6 +12,7 @@
 
 export const LOCK_MS = 2000;
 export const REQUEST_MS = 60000;
+export const MAX_ITEMS = 8;      // different items per side (the window shows 8 rows)
 export const SIDES = ["a", "b"];
 export const other = (side) => (side === "a" ? "b" : "a");
 
@@ -28,6 +29,7 @@ export const REASONS = {
   "closed": "This trade has ended.",
   "not-open": "The other player hasn't opened the trade yet.",
   "not-in-offer": "That item isn't in your offer.",
+  "full": "Your side is full (8 items).",
 };
 
 const posInt = (n) => { const v = Math.floor(Number(n)); return Number.isFinite(v) && v > 0 ? v : 0; };
@@ -79,6 +81,7 @@ export function reduce(session, side, op, args = {}, now = Date.now()) {
     const already = cur?.qty ?? 0;
     const held = s.sides[side].system ? Infinity : posInt(args.info?.held);
     if (already + qty > held) return { session, error: "none-left" };
+    if (!cur && mine.length >= MAX_ITEMS) return { session, error: "full" };
     if (cur) cur.qty += qty;
     else mine.push({ itemId: args.itemId, qty, name: String(args.name ?? "Item"), img: args.img ?? null, uuid: args.uuid ?? null });
     changed(s, side, now);

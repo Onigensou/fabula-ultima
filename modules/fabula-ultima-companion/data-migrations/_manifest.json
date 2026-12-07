@@ -1061,6 +1061,10 @@
     {
       "key": "2026-12-05-hako-consumable-rolls",
       "path": "data-migrations/2026-12-05-hako-consumable-rolls.js"
+    },
+    {
+      "key": "2026-12-07-trade-window",
+      "path": "data-migrations/2026-12-07-trade-window.js"
     }
   ]
 }
