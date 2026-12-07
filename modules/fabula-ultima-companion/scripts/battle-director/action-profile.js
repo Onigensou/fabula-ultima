@@ -407,7 +407,8 @@ function computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice,
   // don't fold these today (parity).
   if (kind === "Attack" || kind === "Skill" || kind === "Spell" || (kind !== "Hinder" && kind !== "Study" && required)) {
     if (kind === "Attack" || accKind != null || required) {
-      const accParts = resolveAccuracyParts({ actor: liveAttacker, props, kind: accKind, attrs: [A1, A2] });
+      const accWeaponKey = kind === "Attack" ? (String(weapon?.weaponType ?? "").toLowerCase() || null) : null;
+      const accParts = resolveAccuracyParts({ actor: liveAttacker, props, kind: accKind, attrs: [A1, A2], weaponKey: accWeaponKey });
       for (const p of accParts) { baseBonus += p.amount; bonusParts.push(p); }
     }
   }

@@ -115,6 +115,9 @@ const DATA = [
   // Effects of the same name on Spellweave / Bladework drive the token status and the red / blue aura.
   ["Next Spell",  "SpFnNextSpell001", BF + "MAGIC%20UP.png",             "status"],
   ["Next Attack", "SpFnNextAttack01", BF + "AttackUp.png",               "status"],
+  // Gearwright set (2026-12-07): Overheated, the Arquebus Mk. II burst status. Journal created by
+  // data-migrations/2026-12-07-gearwright.js with this same text; its rules live HERE (hover), the item only links it.
+  ["Overheated",  "OverheatedKwd001", SK + "12_MCH/hypercharge.png",     "status"],
 ];
 
 // ── Damage Types (Damage Type section) ──────────────────────────────────────
@@ -158,6 +161,8 @@ const KW_EXTRA = [
   // Spell Fencer class resource (2026-11-23, synthetic id, no journal). Chanter's official skill "Resonance" is an Item and
   // keeps its own card: lookupLinkTerm never turns an Item link into this keyword by name.
   ["Resonance",     "SpFnResonanceKw1", "15_RDM/dualcast.png"],
+  // Gearwright Arquebus Mk. II gauge (2026-12-07; journal by data-migrations/2026-12-07-gearwright.js).
+  ["Heat",          "HeatGaugeKwd0001", "12_MCH/heat_blast.png"],
   ["Strike Damage", "ZunRGiMDSgAapm5G", null],
   ["Magic Damage",  "XYQUsuXPU0CQjEYa", null],
   ["Melee",         "10LjF01NAYNKpRvn", null],
@@ -166,7 +171,7 @@ const KW_EXTRA = [
 
 // Terms that are a class RESOURCE, not a rule of the action: the card gives them no
 // keyword badge, only an icon + hover where the sentence names them.
-const RESOURCE_TERMS = new Set(["SpFnResonanceKw1"]);
+const RESOURCE_TERMS = new Set(["SpFnResonanceKw1", "HeatGaugeKwd0001"]);
 
 // ── Equipment Keywords (Equipment Keyword section) ──────────────────────────
 // [ name, journalIdTail, iconFile (under SK) ]
@@ -286,6 +291,8 @@ const DESC = {
   "1v5xrozP0fHlnjQj": "<ul><li><p><strong>Actions</strong> with this keyword will have their success conditions reversed: an accuracy check result <strong>lower</strong> than the target's defense counts as a <strong>hit</strong>, while a result <strong>higher</strong> than the target's defense counts as a <strong>miss</strong>.</p></li></ul>",
   "SpFnResonanceKw1": "<ul><li><p>Gain 1 when you switch between a weapon attack and an <strong>【⚡Offensive Spell】</strong>.</p></li><li><p>Start each conflict with 1. Max stacks: <strong>【Spellweave SL + 1】</strong>. Lost at the end of the scene.</p></li><li><p>Spent by <strong>Spellblade Rhapsody</strong> and <strong>Spellweave</strong>. Spellblade Rhapsody turns generate none.</p></li></ul>",
   "SpFnNextSpell001": "<ul><li><p>Your last action was a weapon attack.</p></li><li><p>Cast an <strong>【⚡Offensive Spell】</strong> next to gain 1 <strong>Resonance</strong>.</p></li></ul>",
+  "OverheatedKwd001": "<ul><li><p>Your attacks with firearms deal <strong>5</strong> extra damage.</p></li><li><p>You can't gain <strong>Heat</strong> or perform <strong>Heat Blast</strong>.</p></li><li><p>Lasts until the end of the next round.</p></li></ul>",
+  "HeatGaugeKwd0001": "<ul><li><p>Gain 1 when you hit with the <strong>Arquebus Mk. II</strong>. Max <strong>3</strong>.</p></li><li><p>Spent by <strong>Heat Blast</strong>. Lost at the end of the conflict.</p></li></ul>",
   "SpFnNextAttack01": "<ul><li><p>Your last action was an <strong>【⚡Offensive Spell】</strong>.</p></li><li><p>Make a weapon attack next to gain 1 <strong>Resonance</strong>.</p></li></ul>",
   "ZunRGiMDSgAapm5G":"<ul><li>Any damage that targeted the target's Defense is consider \"Strike Damage\"</li></ul>",
   "XYQUsuXPU0CQjEYa": "<ul><li>Any damage that targeted the target Magic Defense is considered <strong>\"Magic Damage\"</strong></li></ul>",

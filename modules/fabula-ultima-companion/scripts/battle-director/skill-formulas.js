@@ -4534,7 +4534,7 @@ export function attributeModParts({ actor, key, total, label, sign = 1 } = {}) {
 // falls back to the generic label.
 const _CHECK_ATTRS = new Set(["mig", "dex", "ins", "wlp"]);
 
-export function resolveAccuracyParts({ actor = null, props = null, kind = null, attrs = null } = {}) {
+export function resolveAccuracyParts({ actor = null, props = null, kind = null, attrs = null, weaponKey = null } = {}) {
   const p = props ?? actor?.system?.props ?? null;
   if (!p) return [];
   const parts = [];
@@ -4560,6 +4560,11 @@ export function resolveAccuracyParts({ actor = null, props = null, kind = null, 
   if (kind === "melee")  add("check_mod_melee",  "Check (Melee)");
   if (kind === "ranged") add("check_mod_ranged", "Check (Ranged)");
   if (kind === "magic")  add("check_mod_magic",  "Check (Magic)");
+  // check_mod_weapon_<category> — attacks with a weapon of that category only (2026-12-07:
+  // Gunsmith's Coat "+3 Accuracy to your next firearm attack", Valkyrie Circlet "spear attacks
+  // +1 Accuracy"). Not a CSB column: read through add()'s AE-sum fallback.
+  const wk = String(weaponKey ?? "").trim().toLowerCase();
+  if (wk) add(`check_mod_weapon_${wk}`, `Accuracy (${wk[0].toUpperCase()}${wk.slice(1)})`);
   const rolled = new Set();
   for (const raw of attrs ?? []) {
     const a = String(raw ?? "").trim().toLowerCase();

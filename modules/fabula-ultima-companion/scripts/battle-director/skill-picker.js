@@ -321,6 +321,7 @@ const CHARGE_LABELS = {
   cartridge: "Cartridge",
   resonance: "Resonance",   // Spell Fencer class resource
   encore:    "Encore",      // Spell Fencer Heroic: one free Rhapsody per scene
+  heat:      "Heat",        // Gearwright Arquebus Mk. II (spent by Heat Blast)
 };
 
 // Build a candidate from props (shared by the live-item walk and the
