@@ -1077,7 +1077,7 @@
           "action_pattern_hp_reserve": "0",
           "action_pattern_name": "Spellbreaker Roar",
           "action_pattern_priority": "7",
-          "action_pattern_string": "ENEMY_DISPELLABLE_BUFF_COUNT >= 4",
+          "action_pattern_string": "ENEMY_DISPELLABLE_BUFF_COUNT >= 5",
           "action_pattern_target_focus": "auto",
           "action_pattern_value_1": "",
           "action_pattern_value_2": "",
