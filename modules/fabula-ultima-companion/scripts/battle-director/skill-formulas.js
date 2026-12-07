@@ -2261,6 +2261,22 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
         // worn, but only on Snipe 15 when thrown. Fails CLOSED (0) with no weapon
         // threaded, e.g. on a spell, which is the safe side for a "when equipped"
         // bonus clause.
+        // USED_WEAPON_FLAG_<KEY> — a number the weapon actually swung carries in its
+        // module flags (key matched case-insensitively, underscores ignored), 0 when
+        // absent or no weapon is threaded. Lets a set bonus read what ONE weapon does
+        // without naming it: Shared Pain (Velvet Tyrant) nets the heal-back that only
+        // Discipline gives (flags.<ns>.allyHealPct 50) → USED_WEAPON_FLAG_ALLYHEALPCT.
+        if (name.startsWith("USED_WEAPON_FLAG_")) {
+          const uuid = String(payload?.weaponUuid ?? "").trim();
+          if (!uuid) return 0;
+          let item = null;
+          try { item = foundry.utils.fromUuidSync?.(uuid) ?? fromUuidSync?.(uuid) ?? null; } catch (_e) { item = null; }
+          const want = name.slice("USED_WEAPON_FLAG_".length).replace(/_/g, "").toLowerCase();
+          const fl = item?.flags?.["fabula-ultima-companion"] ?? {};
+          const k = Object.keys(fl).find((x) => x.replace(/_/g, "").toLowerCase() === want);
+          const v = k ? fl[k] : 0;
+          return v === true ? 1 : (Number(v) || 0);
+        }
         if (name === "USED_WEAPON_IS_EQUIPPED") {
           const uuid = String(payload?.weaponUuid ?? "").trim();
           if (!uuid) return 0;

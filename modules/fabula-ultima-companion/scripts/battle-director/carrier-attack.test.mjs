@@ -37,8 +37,9 @@ eq("string flag", isCarrierAttackSkill({ system: { props: { attack_with_carrier:
 eq("finds main hand", findCarrierWeaponSnapshot(skill, { weapon: katar })?.name, "Sonic Katar");
 eq("finds off hand", findCarrierWeaponSnapshot(skill, { weapon: { uuid: "Actor.a.Item.OTHER" }, offWeapon: katar })?.name, "Sonic Katar");
 eq("not in hand", findCarrierWeaponSnapshot(skill, { weapon: { uuid: "Actor.a.Item.OTHER" } }), null);
-eq("riders", carrierRiders(skill), { damageMult: 2, critDamageMult: 1.5, noCritOpportunity: true, perfectMult: 1.5 });
-eq("riders default", carrierRiders({}), { damageMult: 1, critDamageMult: 1, noCritOpportunity: false, perfectMult: 1 });
+eq("riders", carrierRiders(skill), { damageMult: 2, critDamageMult: 1.5, noCritOpportunity: true, perfectMult: 1.5, autoHitAllies: false });
+eq("riders default", carrierRiders({}), { damageMult: 1, critDamageMult: 1, noCritOpportunity: false, perfectMult: 1, autoHitAllies: false });
+eq("riders autoHitAllies", carrierRiders({ flags: { "fabula-ultima-companion": { carrierAttack: { autoHitAllies: true } } } }).autoHitAllies, true);
 
 // ── the pseudo-weapon ────────────────────────────────────────────────────────
 const w = buildCarrierAttackWeapon(skill, { weapon: katar });

@@ -16,6 +16,8 @@
 //     critDamageMult: 1.5,      a Critical Success hit deals × this
 //     noCritOpportunity: true,  a Critical Success grants no Opportunity
 //     perfectMult: 1.5,         a Chain whose every strike lands: total × this
+//     autoHitAllies: true,      hits on allies land automatically, whatever the
+//                               weapon (Queen's Command, 2026-12-07)
 //   }
 //
 // The engine side: DECLARE rewrites the Skill bundle into an Attack bundle
@@ -65,6 +67,7 @@ export function carrierRiders(skill) {
     critDamageMult: Math.max(0, num(f.critDamageMult, 1)),
     noCritOpportunity: truthy(f.noCritOpportunity),
     perfectMult: Math.max(0, num(f.perfectMult, 1)),
+    autoHitAllies: truthy(f.autoHitAllies),
   };
 }
 
@@ -95,6 +98,7 @@ export function buildCarrierAttackWeapon(skill, attacker) {
     ...(r.critDamageMult !== 1 ? { critDamageMult: r.critDamageMult } : {}),
     ...(r.noCritOpportunity ? { noCritOpportunity: true } : {}),
     ...(r.perfectMult !== 1 ? { chainPerfectMult: r.perfectMult } : {}),
+    ...(r.autoHitAllies ? { autoHitAllies: true } : {}),
   });
 }
 
