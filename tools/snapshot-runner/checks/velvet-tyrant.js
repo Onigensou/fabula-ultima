@@ -79,6 +79,15 @@ async function makePc(name, ids = [], main = null, armor = null, acc = null) {
   return { hero, got };
 }
 
+
+// "applied D dmg to <label> Ally" followed by "dc_heal applied floor(D/2) hp" (the HP bar can clamp at max).
+const halfHeal = (label) => {
+  const i = out.lines.findIndex((l) => l.includes("dmg to " + label + " Ally"));
+  if (i < 0) return { found: false };
+  const d = Number((out.lines[i].match(/applied (\d+) dmg/) ?? [])[1]);
+  const h = out.lines.slice(i, i + 12).map((l) => l.match(/row "dc_heal" applied (\d+) hp/)).find(Boolean);
+  return { found: true, dmg: d, heal: h ? Number(h[1]) : null, ok: !!h && Number(h[1]) === Math.floor(d / 2) };
+};
 let H = null;
 await safe("hero", async () => {
   H = await makePc("Velvet Hero", [ID.whip, ID.corset, ID.choker], ID.whip, ID.corset, ID.choker);
@@ -141,7 +150,7 @@ await safe("sim whip", async () => {
   const allyHp = s.ev.filter((x) => /^hp VT1 Ally( \[SIM\])?=/.test(x)).map((x) => Number(x.split("=")[1]));
   out.simWhip.allyHp = allyHp;
   ok("sim: whip hit the ally (HP dropped)", allyHp.some((v) => v < s.start.allyHp), out.simWhip);
-  ok("sim: ally recovered part of it (heal-back)", allyHp.length >= 2 && allyHp.some((v, i) => i > 0 && v > allyHp[i - 1]), allyHp);
+  ok("sim: ally recovered half of it (heal-back)", halfHeal("VT1").ok, halfHeal("VT1"));
   ok("sim: Corset → Energized + Clarity on the ally", s.ev.some((x) => /^\+Energized@VT1 Ally/.test(x)) && s.ev.some((x) => /^\+Clarity@VT1 Ally/.test(x)), s.ev);
   ok("sim: Choker +5 MP on the hero", s.ev.some((x) => /^mp Velvet Hero/.test(x)), s.ev);
   ok("sim: Shared Pain on the ally, then spent", s.ev.some((x) => /^\+Shared Pain@VT1 Ally/.test(x)) && s.ev.some((x) => /^-Shared Pain@VT1 Ally/.test(x)), s.ev);
@@ -165,7 +174,7 @@ await safe("sim queen", async () => {
   out.simQueen = { ...s, lines: out.lines.filter((l) => /Queen|qc_|Command Spent|carrier/i.test(l)).slice(-50) };
   const allyHp = s.ev.filter((x) => /^hp VT3 Ally( \[SIM\])?=/.test(x)).map((x) => Number(x.split("=")[1]));
   ok("sim: Queen's Command spent marker", s.ev.some((x) => /^\+Command Spent@Velvet Hero/.test(x)), s.ev);
-  ok("sim: Queen's Command hit the ally and healed half back", allyHp.some((v) => v < s.start.allyHp) && allyHp.some((v, i) => i > 0 && v > allyHp[i - 1]), allyHp);
+  ok("sim: Queen's Command hit the ally and healed half back", halfHeal("VT3").ok, halfHeal("VT3"));
   ok("sim: ally free Attack after Queen's Command (dummy hit)", s.ev.some((x) => /^hp VT3 Dummy/.test(x)), s.ev);
 });
 
