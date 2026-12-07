@@ -228,6 +228,10 @@
     const potNames = contribs.map(c => c.name).sort();
     const exact = [], named = [], pattern = [], near = [];
     recipes.forEach(r => {
+      // `yaminabeOnly`: a top-tier recipe that only a Yaminabe pot can make. In a
+      // Hot Pot it does not exist at all (no match, no near-miss hint), so the
+      // same ingredients just cook by taste.
+      if (r.yaminabeOnly && !dark) return;
       const req = _recipeExactNames(r).sort();
       if (req.length && req.length === potNames.length && req.every((n, i) => n === potNames[i])) { exact.push(r); return; }
       if (!Array.isArray(r.core) || !r.core.length) return;
@@ -570,7 +574,7 @@
         const first = _expandCounted(r.core ?? r.ingredients ?? [])[0];
         const firstText = first ? (first.name ?? (first.taste ? `any ${TASTE_LABEL[first.taste]}` : `any ${STYLES[first.kind]?.label}`)) : "?";
         return { name: g ? r.name : null, img: g ? dishImg(id) : null, got: g, pattern: _isPattern(r),
-          hint: g ? null : (_isPattern(r) ? _coreText(r) : hints.has(r.name) ? `${firstText} + ?` : null) };
+          hint: g ? null : (_isPattern(r) ? _coreText(r) : hints.has(r.name) ? `${firstText} + ?` : r.yaminabeOnly ? "🌑 ???" : null) };
       }),
       specials: [
         ...TASTES.filter(t => cfg.darkDishIds?.[t]).map(t => ({ group: "dark", taste: t, name: got.has("dark:" + t) ? dishName(cfg.darkDishIds[t]) : null, img: got.has("dark:" + t) ? dishImg(cfg.darkDishIds[t]) : null, got: got.has("dark:" + t) })),
