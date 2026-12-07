@@ -3,7 +3,7 @@
 // CLEANSABLE_DEBUFF_COUNT / ANY_ALLY_HAS_CLEANSABLE_DEBUFF formula vars (2026-12-05, Fairy cards).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { tagSweepTakes, cleansableDebuffCount } from "./ae-cleanse-rules.js";
+import { tagSweepTakes, cleansableDebuffCount, dispellableBuffCount } from "./ae-cleanse-rules.js";
 
 const NS = "fabula-ultima-companion";
 const ae = (tags, flags = {}, extra = {}) => ({ system: { tags }, flags: { [NS]: flags }, ...extra });
@@ -39,5 +39,21 @@ t("selectAEsOnActor and the formula vars read this rule", () => {
   const sf = readFileSync(new URL("./skill-formulas.js", import.meta.url), "utf8");
   assert.match(sf, /case "CLEANSABLE_DEBUFF_COUNT": return cleansableDebuffCount\(actor\);/);
   assert.match(sf, /case "ANY_ALLY_HAS_CLEANSABLE_DEBUFF":/);
+});
+t("dispellableBuffCount: good dispellable effects only (Fafnir's Spellbreaker Roar, 12-07)", () => {
+  const actor = { effects: [
+    ae(["buff", "dispellable"]),                       // Mercy
+    ae(["dispellable"]),                               // Acceleration / Elemental Weapon: no buff tag, still counts
+    ae(["debuff", "dispellable"]),                     // Mockery: removing it helps the target, not counted
+    ae(["buff"]),                                      // Bane Oils: not dispellable
+    ae(["buff", "dispellable"], { uncleansable: true }),
+    ae(["buff", "dispellable"], {}, { disabled: true }),
+    ae(["buff", "dispellable"], {}, { isSuppressed: true }),
+  ] };
+  assert.equal(dispellableBuffCount(actor), 2);
+  assert.equal(dispellableBuffCount(null), 0);
+  const sf = readFileSync(new URL("./skill-formulas.js", import.meta.url), "utf8");
+  assert.ok(sf.includes('case "ENEMY_DISPELLABLE_BUFF_COUNT"'), "formula var wired");
+  assert.ok(sf.includes("n + dispellableBuffCount(a)"), "sums every opponent");
 });
 console.log(`ae-cleanse-rules: ${n} ok`);

@@ -40,3 +40,18 @@ export function cleansableDebuffCount(actor) {
   }
   return n;
 }
+
+/**
+ * Good effects on `actor` a dispel (remove_ae filter_tag "dispellable") would take: Mercy, Barrier, the Shrouds,
+ * Acceleration, Elemental Weapon… Debuffs that happen to be dispellable (Mockery) are left out: removing those helps
+ * the target, so they are no reason to dispel. Backs ENEMY_DISPELLABLE_BUFF_COUNT (Fafnir's Spellbreaker, 12-07).
+ */
+export function dispellableBuffCount(actor) {
+  let n = 0;
+  for (const eff of actor?.effects ?? []) {
+    if (eff?.disabled || eff?.isSuppressed) continue;
+    if (ownTags(eff).includes("debuff")) continue;
+    if (tagSweepTakes(eff, ["dispellable"])) n++;
+  }
+  return n;
+}

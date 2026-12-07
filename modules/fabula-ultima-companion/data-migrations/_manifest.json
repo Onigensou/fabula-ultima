@@ -1065,6 +1065,10 @@
     {
       "key": "2026-12-07-trade-window",
       "path": "data-migrations/2026-12-07-trade-window.js"
+    },
+    {
+      "key": "2026-12-07-fafnir-spellbreaker",
+      "path": "data-migrations/2026-12-07-fafnir-spellbreaker.js"
     }
   ]
 }

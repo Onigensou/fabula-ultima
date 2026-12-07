@@ -35,7 +35,7 @@ import { actedThisRound, combatantForActor } from "./take-turn-next-rules.js";
 import { bearsSymbol, symbolsBorne, symbolData, symbolOwnerUuid, personalTouch } from "./symbols.js";
 import { multiFromText } from "./attack-takeover-rules.js";
 import { log, warn } from "./logger.js";
-import { cleansableDebuffCount } from "./ae-cleanse-rules.js";
+import { cleansableDebuffCount, dispellableBuffCount } from "./ae-cleanse-rules.js";
 import { aliasCategories } from "./weapon-alias.js";
 import { actionWeaponCategoryOf } from "./action-weapon-category.js";
 import { crisisThreshold } from "./crisis-reactor.js";
@@ -1013,6 +1013,10 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // (ae-cleanse-rules.js). Backs the Fairy's Purifying Glow.
       case "CLEANSABLE_DEBUFF_COUNT": return cleansableDebuffCount(actor);
       case "ANY_ALLY_HAS_CLEANSABLE_DEBUFF": return allyActorsOf(actor).some((a) => cleansableDebuffCount(a) > 0) ? 1 : 0;
+      // Good effects a dispel could strip from the other side, every copy counted (Mercy on three
+      // allies = 3). Same roster as ENEMY_COUNT_FLYING (living, visible, targetable). Gates Fafnir's
+      // Spellbreaker so a party that stacks buffs gets them stripped, and one support never does.
+      case "ENEMY_DISPELLABLE_BUFF_COUNT": return directorOpponentsOf(actor).reduce((n, a) => n + dispellableBuffCount(a), 0);
       // An ally (self excluded) a heal would help: alive, below max HP, and not one healing hurts
       // (Undead / Zombie). Backs the Fairy's Fey Light row + its one turn-end trigger (user 2026-12-05):
       // "skip when nobody is hurt", so the free action never lands on a GM compose menu.
