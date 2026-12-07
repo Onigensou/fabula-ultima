@@ -51,6 +51,9 @@ async function makePc(name, ids = [], main = null, armor = null, acc = null) {
   if (ws.length) await hero.deleteEmbeddedDocuments("ActiveEffect", ws);
   const charm = hero.items.filter((i) => /Life Charm/i.test(i.name)).map((i) => i.id);
   if (charm.length) await hero.deleteEmbeddedDocuments("Item", charm);
+  const sh = hero.effects.filter((e) => /shield/i.test(e.name ?? "")).map((e) => e.id);
+  if (sh.length) await hero.deleteEmbeddedDocuments("ActiveEffect", sh);
+  await hero.update({ "system.props.shield_value": 0 });
   const got = {};
   for (const id of ids) {
     const s = W(id).toObject(); delete s._id; s.system.props.isEquipped = false;
@@ -90,13 +93,20 @@ await safe("hero", async () => {
 async function runSim(label, { allyHp = null, scripts }) {
   const a = H.hero;
   const ally = (await makePc(`${label} Ally`)).hero;
-  if (allyHp != null) await ally.update({ "system.props.current_hp": allyHp });
   const dd = game.actors.getName("Test Target Enemy").toObject(); delete dd._id; dd.name = `${label} Dummy`;
   dd.system.props.max_hp = 3000; dd.system.props.current_hp = 3000;
   const dummy = await Actor.create(dd);
   const ev = [];
   const on = (n, fn) => Hooks.on(n, fn);
   const hs = [
+    ["createActor", on("createActor", (act) => {
+      if (!new RegExp(`^${label} Ally`).test(act.name ?? "")) return;
+      setTimeout(async () => {
+        const upd = { "system.props.shield_value": 0 };
+        if (allyHp != null) upd["system.props.current_hp"] = allyHp;
+        try { await act.update(upd); ev.push(`set ${act.name} hp=${allyHp ?? "-"} shield=0`); } catch (e) { ev.push(`set failed ${e}`); }
+      }, 300);
+    })],
     ["createActiveEffect", on("createActiveEffect", (e) => { if (/Velvet Hero|Ally/.test(e.parent?.name ?? "")) ev.push(`+${e.name}@${e.parent.name}${e.flags?.[NS]?.charges != null ? `#${e.flags[NS].charges}` : ""}`); })],
     ["deleteActiveEffect", on("deleteActiveEffect", (e) => { if (/Velvet Hero|Ally/.test(e.parent?.name ?? "")) ev.push(`-${e.name}@${e.parent.name}`); })],
     ["updateActor", on("updateActor", (act, ch) => {
@@ -119,7 +129,7 @@ async function runSim(label, { allyHp = null, scripts }) {
 }
 
 await safe("sim whip", async () => {
-  const s = await runSim("VT1", { scripts: (a, ally) => [{ caster: a.uuid, skill: "Attack", attack: true, targets: [ally.uuid], once: true }] });
+  const s = await runSim("VT1", { scripts: (a, ally) => [{ caster: a.uuid, skill: "Attack", attack: true, targets: "other-allies", once: true }] });
   out.simWhip = { ...s, lines: out.lines.filter((l) => /dc_|vc_|ck_|sp_|free_action|FREE_ACTION|autoHit|Shared Pain/i.test(l)).slice(-60) };
   const allyHp = s.ev.filter((x) => x.startsWith("hp VT1 Ally=")).map((x) => Number(x.split("=")[1]));
   out.simWhip.allyHp = allyHp;
@@ -133,10 +143,12 @@ await safe("sim whip", async () => {
 
 await safe("sim crisis ally", async () => {
   // An ally in Crisis takes 0 from the whip (Choker); still gets the hit riders.
-  const s = await runSim("VT2", { allyHp: 10, scripts: (a, ally) => [{ caster: a.uuid, skill: "Attack", attack: true, targets: [ally.uuid], once: true }] });
+  const s = await runSim("VT2", { allyHp: 10, scripts: (a, ally) => [{ caster: a.uuid, skill: "Attack", attack: true, targets: "other-allies", once: true }] });
   out.simCrisis = s;
   const allyHp = s.ev.filter((x) => x.startsWith("hp VT2 Ally=")).map((x) => Number(x.split("=")[1]));
-  ok("sim: ally in Crisis takes no whip damage, never below 1", allyHp.every((v) => v >= 10) || allyHp.every((v) => v >= 1), { allyHp, ev: s.ev });
+  out.simCrisis.zeroLine = out.lines.filter((l) => /ck_zero|ck_benign|VT2 Ally/.test(l)).slice(-20);
+  ok("sim: Crisis HP was set on the ally clone", s.ev.some((x) => /^set VT2 Ally.*hp=10/.test(x)), s.ev);
+  ok("sim: ally in Crisis takes no whip damage", allyHp.length > 0 && allyHp.every((v) => v >= 10), { allyHp, ev: s.ev });
   ok("sim: Crisis ally still gets Energized (0-damage hit counts)", s.ev.some((x) => /^\+Energized@VT2 Ally/.test(x)), s.ev);
 });
 

@@ -39,6 +39,7 @@ await safe("data", async () => {
   const b = listBanners().find((x) => x.name === "Valkyrie's Descent");
   out.banner = b ? { epithet: b.epithet, lead: b.lead?.name, fillers: (b.fillerSets ?? []).map((s) => s.setName ?? s) } : null;
   ok("banner listed with epithet + Last Hope filler", !!b && out.banner.epithet === "Feathers and Falling Stars" && /Last Hope/.test(JSON.stringify(out.banner)), out.banner);
+  ok("Last Hope pieces Rare", ["2NJdGZQYdJMBeGGV", "tB1aPVmJEHhFU0ok", "tSjnChD08DRG7Ox5"].every((id) => P(id).item_rarity === "Rare"), ["2NJdGZQYdJMBeGGV", "tB1aPVmJEHhFU0ok", "tSjnChD08DRG7Ox5"].map((id) => `${W(id)?.name}:${P(id).item_rarity}`));
 });
 
 async function makeHero(name, ids, main, armor, acc) {

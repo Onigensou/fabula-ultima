@@ -250,6 +250,17 @@ async function createSet(out) {
     props: passiveProps(T3_RC, T3_EFF, TEXT.t3) }), out, "3-Piece Valkyrie's Choice");
 }
 
+// Last Hope (filler) → Rare. Its text-only lines are NOT authored here (user decision pending, 12-07 report).
+async function fillerRare(out) {
+  for (const id of Object.values(FILLER)) {
+    const it = game.items.get(id);
+    if (!it) { out.push(`! filler ${id} missing`); continue; }
+    if (it.system?.props?.item_rarity === "Rare") continue;
+    await it.update({ "system.props.item_rarity": "Rare", [`flags.${M}.${FLAG}`]: "rare" });
+    out.push(`~ ${it.name} → Rare`);
+  }
+}
+
 async function createBanner(out, { id, name, epithet, mainSet, pieceIds }) {
   if (game.tables.get(id)) { out.push(`= banner ${name}`); return; }
   const donor = game.tables.get(ID.bannerDonor);
@@ -271,6 +282,7 @@ export async function migrate(game, log = () => {}) {
   await ensureFolder(out);
   await createPieces(out);
   await createSet(out);
+  await fillerRare(out);
   await createBanner(out, { id: ID.banner, name: SET_NAME, epithet: "Feathers and Falling Stars", mainSet: SET_NAME,
     pieceIds: [ID.pike, ID.plate, ID.circ, FILLER.sword, FILLER.suit, FILLER.legs] });
   for (const l of out) log(l);
