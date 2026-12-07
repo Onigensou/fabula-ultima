@@ -73,6 +73,9 @@ export function keyLabel(key) {
   if (cond) return cond[1][0].toUpperCase() + cond[1].slice(1);
   const dmg = /^extra_damage_mod_(\w+)$/.exec(k);
   if (dmg) return `${dmg[1][0].toUpperCase()}${dmg[1].slice(1)} damage`;
+  // Per-weapon-category Accuracy (resolveAccuracyParts weaponKey, 2026-12-07): Reloaded, Valkyrie Circlet.
+  const wacc = /^check_mod_weapon_(\w+)$/.exec(k);
+  if (wacc) return `${wacc[1][0].toUpperCase()}${wacc[1].slice(1)} Accuracy`;
   const chk = /^check_mod_(\w+)$/.exec(k);
   if (chk) return `${["dex", "ins", "mig", "wlp"].includes(chk[1]) ? chk[1].toUpperCase() : chk[1][0].toUpperCase() + chk[1].slice(1)} checks`;
   const red = /^damage_receiving_mod_(\w+)$/.exec(k);

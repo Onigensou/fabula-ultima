@@ -542,3 +542,13 @@
 .fu-skill-desc   a.content-link[data-uuid="Item.tDcCWc67Ary9nVxe"] { color: #2e8b57 !important; text-shadow: 0 0 4px #66ff99; }
 .fu-preview-desc a.content-link[data-uuid="Item.tDcCWc67Ary9nVxe"]::before,
 .fu-skill-desc   a.content-link[data-uuid="Item.tDcCWc67Ary9nVxe"]::before { content: "\f714"; font-weight: 900; }
+.fu-preview-desc a.content-link[data-uuid="JournalEntry.OverheatedKwd001"]::before,
+.fu-skill-desc   a.content-link[data-uuid="JournalEntry.OverheatedKwd001"]::before { /* Overheated (Gearwright, 2026-12-07) */
+  content: ""; display: inline-block; width: 18px; height: 18px; margin-right: 3px;
+  background: url("https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/12_MCH/hypercharge.png") center/contain no-repeat;
+}
+.fu-preview-desc a.content-link[data-uuid="JournalEntry.HeatGaugeKwd0001"]::before,
+.fu-skill-desc   a.content-link[data-uuid="JournalEntry.HeatGaugeKwd0001"]::before { /* Heat (Gearwright, 2026-12-07) */
+  content: ""; display: inline-block; width: 18px; height: 18px; margin-right: 3px;
+  background: url("https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/12_MCH/heat_blast.png") center/contain no-repeat;
+}
