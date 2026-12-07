@@ -596,6 +596,8 @@
     "scripts/party-menu/party-menu-core.js",
     "scripts/item-transfer/carry-limit.js",
     "scripts/party-menu/party-menu-app.js",
+    "scripts/item-transfer/item-trading/trade-host.js",
+    "scripts/item-transfer/item-trading/trade-client.js",
     "scripts/party-menu/party-menu-button.js",
     "scripts/camp-system/camp-summons-bootstrap.js",
     "scripts/map-system/exploration-parallax.js",
