@@ -57,6 +57,10 @@ async function makePc(name, ids = [], main = null, armor = null, acc = null) {
   // A clean test PC: drop Hina's own reaction kit (Protect redirects the whip, Lucky Number moves dice).
   const rx = hero.items.filter((i) => Object.keys(i.system?.props?.reaction_config_table ?? {}).length || i.system?.props?.isReaction === true).map((i) => i.id);
   if (rx.length) await hero.deleteEmbeddedDocuments("Item", rx);
+  const lucky = hero.items.filter((i) => /Lucky/i.test(i.name ?? "")).map((i) => i.id);
+  if (lucky.length) await hero.deleteEmbeddedDocuments("Item", lucky);
+  const rxAe = hero.effects.filter((e) => e.flags?.[NS]?.reactionConfig || /Lucky/i.test(e.name ?? "")).map((e) => e.id);
+  if (rxAe.length) await hero.deleteEmbeddedDocuments("ActiveEffect", rxAe);
   const got = {};
   for (const id of ids) {
     const s = W(id).toObject(); delete s._id; s.system.props.isEquipped = false;
