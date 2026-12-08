@@ -1176,6 +1176,26 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // bonds via getBondSlots. Designed for a `target_filter` on an ally pick —
       // the RAW "choose an ally that has a Bond towards you" (Unicorn Dance):
       // "BONDED_TO_SOURCE >= 1".
+      // Dragon's Gate (2026-12-09): where THIS candidate stands relative to the ACTING creature's
+      // face. The source carries `gate_front` (left | right); the candidate carries `battle_side`.
+      // IN_FRONT_OF_SOURCE = 1 when they match, BEHIND_SOURCE = 1 when the candidate has a side
+      // that is not the front. A candidate with no side, or a source with no face, reads 0 on both.
+      // Used as a skill's `target_eligibility` so each of the Gate's moves reaches one side only.
+      case "IN_FRONT_OF_SOURCE":
+      case "BEHIND_SOURCE": {
+        if (!actor) return 0;
+        const srcRef = payload?.sourceActorUuid ?? null;
+        const src = srcRef ? _resolveActorByUuidSync(String(srcRef)) : null;
+        if (!src) return 0;
+        const changeOf = (a, key) => {
+          const effs = a?.appliedEffects ? Array.from(a.appliedEffects) : (a?.effects?.contents ?? Array.from(a?.effects ?? []));
+          for (const ae of effs) { if (!ae || ae.disabled) continue; for (const ch of (ae.changes ?? [])) { if (ch?.key === key) return String(ch.value ?? "").trim().toLowerCase(); } }
+          return "";
+        };
+        const front = changeOf(src, "gate_front"), side = changeOf(actor, "battle_side");
+        if (!front || !side || side === "both") return 0;
+        return (name === "IN_FRONT_OF_SOURCE" ? side === front : side !== front) ? 1 : 0;
+      }
       case "BONDED_TO_SOURCE": {
         if (!actor) return 0;
         const srcRef = payload?.sourceActorUuid ?? payload?.subjectActorUuid ?? null;

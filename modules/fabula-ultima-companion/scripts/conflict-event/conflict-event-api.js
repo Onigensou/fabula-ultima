@@ -42,6 +42,7 @@ import "./events/lightning-crystal.js";
 import "./events/soul-tithe.js";
 import "./events/updraft.js";
 import "./events/sylphid-blaze.js";
+import "./events/dragons-gate.js";
 
 const TAG = "[FU][ConflictEvent]";
 
