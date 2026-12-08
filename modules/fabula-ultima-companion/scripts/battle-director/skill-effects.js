@@ -7767,7 +7767,7 @@ async function ruleDealDamageForVictim(row, d, ctx, { actor, applierActor = null
   const ruled = isMp ? null : computeIncomingDamage(actor, {
     base: _outgoing, element, ignoreAffinity, keywords: _kw,
     range: d.damageRange, weaponType: d.damageWeaponType,
-    hazard: _hazardTick,
+    hazard: _hazardTick, attackerActor: _srcActor,
   });
   return { amount, element, isMp, ruled };
 }

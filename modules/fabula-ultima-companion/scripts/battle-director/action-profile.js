@@ -955,7 +955,7 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
         const cm = applyClassAffinityAndMult(liveTarget, damageVal, {
           damageClass: dmgClass,
           elementAbsorbed: affinityCode === "AB",
-          noReduction: crushHit, expose: exposeHit,
+          noReduction: crushHit, expose: exposeHit, attackerActor: liveAttacker,
         });
         damageVal = cm.value;
         if (cm.absorbed && affinityCode !== "AB") affinityCode = "AB";
@@ -998,7 +998,7 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
           damageVal = applyClassAffinityAndMult(liveTarget, damageVal, {
             damageClass: check.required ? (vsMDef ? "magic" : "strike") : null,
             elementAbsorbed: affinityCode === "AB",
-            noReduction: crushHit, expose: exposeHit,
+            noReduction: crushHit, expose: exposeHit, attackerActor: liveAttacker,
           }).value;
         }
         if (reactionBreakdown) {

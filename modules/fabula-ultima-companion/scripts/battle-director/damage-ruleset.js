@@ -73,6 +73,8 @@ export function applyClassAffinityAndMult(actor, value, {
   // neutral: the hit already picks up Expose's VU on the element axis, and a
   // second VU here would double it again (×4 for one keyword).
   expose = false,
+  // The creature dealing the hit, when known. Only the Dragon's Gate Back Plating reads it.
+  attackerActor = null,
 } = {}) {
   let v = value;
   let classCode = ignoreAffinity ? null : classAffinityCode(actor, damageClass);
@@ -84,8 +86,40 @@ export function applyClassAffinityAndMult(actor, value, {
   if (!absorbed) {
     const mult = _num(actor?.flags?.[FLAG_NS]?.damage_taken_mult, 1);
     if (mult > 0 && mult !== 1 && !(noReduction && mult < 1)) v = Math.ceil(v * mult);
+    const plate = sidePlatingMult(actor, attackerActor);
+    if (plate !== 1 && !noReduction) v = Math.ceil(v * plate);
   }
   return { value: Math.max(0, Math.ceil(v)), absorbed };
+}
+
+// ── Back Plating (Dragon's Gate, 2026-12-09) ────────────────────────────────
+// The target carries `back_plating` (a multiplier, 0.5 = "takes 50% less damage") and
+// `gate_front` (left | right: the side its face points at). An attacker whose `battle_side`
+// is set, not "both", and not the front side is Behind it, and the hit is scaled. Crush
+// pierces it like any damage reduction. Unknown attacker or no side = no change.
+function _liveEffectChanges(actor) {
+  let effs = [];
+  try {
+    if (actor?.appliedEffects) effs = Array.from(actor.appliedEffects);
+    else if (actor?.effects?.contents) effs = actor.effects.contents;
+    else if (actor?.effects) effs = Array.from(actor.effects);
+  } catch { effs = []; }
+  const out = [];
+  for (const ae of effs) { if (!ae || ae.disabled) continue; for (const ch of (ae.changes ?? [])) out.push(ch); }
+  return out;
+}
+export function sidePlatingMult(target, attacker) {
+  if (!target || !attacker || target === attacker || (attacker.uuid && attacker.uuid === target.uuid)) return 1;
+  let plate = null, front = "";
+  for (const ch of _liveEffectChanges(target)) {
+    if (ch?.key === "back_plating") plate = Number(ch.value);
+    else if (ch?.key === "gate_front") front = String(ch.value ?? "").trim().toLowerCase();
+  }
+  if (!(plate > 0 && plate < 1) || !front) return 1;
+  let side = "";
+  for (const ch of _liveEffectChanges(attacker)) { if (ch?.key === "battle_side") { side = String(ch.value ?? "").trim().toLowerCase(); break; } }
+  if (!side || side === "both") return 1;
+  return side === front ? 1 : plate;
 }
 
 // ── Crush + Expose (Keyword Repository, user ruling 2026-11-11) ──────────────
@@ -236,6 +270,8 @@ export function computeIncomingDamage(actor, {
   // Boots). The CALLER decides what counts as a hazard — see isHazardTick in
   // skill-effects.js and applyToActor's isHazard in apply-damage-core.js.
   hazard = false,
+  // The creature dealing the hit (Back Plating). Optional.
+  attackerActor = null,
 } = {}) {
   const breakdown = [];
   let v = Math.max(0, Math.ceil(_num(base)));
@@ -286,7 +322,7 @@ export function computeIncomingDamage(actor, {
   //    the attack path (action-profile) applies them identically.
   const cm = applyClassAffinityAndMult(actor, v, {
     damageClass, ignoreAffinity, elementAbsorbed: elementCode === "AB",
-    noReduction: crush, expose: hasExpose(keywords),
+    noReduction: crush, expose: hasExpose(keywords), attackerActor,
   });
   v = cm.value;
   const absorbed = cm.absorbed;
