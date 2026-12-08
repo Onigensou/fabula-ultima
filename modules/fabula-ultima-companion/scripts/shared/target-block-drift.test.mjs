@@ -114,4 +114,27 @@ const partyPool = pool(pc1, tPc);
 assert.ok(partyPool.includes("tS"), "party pool includes the Servant");
 assert.ok(partyPool.includes("tF"), "party pool includes the permanent fragment (ruling 2026-12-05)");
 assert.ok(monsterPool.includes("tF"), "monster pool keeps the fragment (Soul Devour)");
+// Dragon's Gate sides (2026-12-09): `battle_side` left|right|both, same verdict in every mirror.
+{
+  const sideAE = (v, disabled = false) => ({ name: "Side", disabled, changes: [{ key: "battle_side", value: v }] });
+  const L = (id, d = 1) => mk(id, [sideAE("left")], d), R = (id, d = 1) => mk(id, [sideAE("right")], d);
+  const gate = mk("A.gate", [sideAE("both")], -1);
+  const sideCases = [
+    ["hero left vs ally right (heal across)", R("A.h2"), L("A.h1"), 1, 1, true],
+    ["hero left vs ally left", L("A.h2"), L("A.h1"), 1, 1, false],
+    ["hero vs the Gate (both)", gate, L("A.h1"), 1, -1, false],
+    ["Gate vs hero either side", R("A.h2"), gate, -1, 1, false],
+    ["self", L("A.h1"), null, undefined, 1, false],
+    ["hero with side vs creature without side", mk("A.plain", [], 1), L("A.h1"), 1, 1, false],
+    ["disabled side AE", mk("A.d", [sideAE("right", true)], 1), L("A.h1"), 1, 1, false],
+    ["no performer", R("A.h2"), null, undefined, 1, false],
+  ];
+  for (const [name, target, perf, pd, td, expect] of sideCases) {
+    const canon = isTargetBlockedFor(target, perf, { attackerDisp: pd, targetDisp: td });
+    assert.equal(canon, expect, `canonical side: ${name}`);
+    for (const f of FILES) assert.equal(mirrors[f](target, perf, { performerDisp: pd, targetDisp: td }), canon, `DRIFT side ${f}: ${name}`);
+  }
+  const h = L("A.self");
+  assert.equal(isTargetBlockedFor(h, h, {}), false, "side: self is never blocked");
+}
 console.log("target-block-drift tests OK");

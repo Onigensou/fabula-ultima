@@ -68,6 +68,15 @@
   // `cannot_be_targeted_by: "opponent"` (Nox Servant): blocked only for a performer that is an
   // opponent of the holder. Inline mirror of isTargetBlockedFor (battle-director/snapshot.js);
   // keep in step. No allegiance overrides here. Unknown reactor => blocked (fail closed).
+  // Dragon's Gate sides (mirror of snapshot.js isSideBlockedFor): both carry `battle_side`, neither
+  // "both", sides differ => blocked. Fail open.
+  function _isSideBlocked(a, reactorDoc) {
+    const r = reactorDoc?.actor ?? reactorDoc?.document?.actor ?? null;
+    if (!a || !r || a === r || (a.uuid && a.uuid === r.uuid)) return false;
+    const side = (x) => { for (const ae of (x?.effects?.contents ?? x?.effects ?? [])) { if (ae?.disabled) continue; for (const ch of (ae?.changes ?? [])) { if (ch?.key === "battle_side") return String(ch.value ?? "").trim().toLowerCase(); } } return ""; };
+    const ts = side(a), ps = side(r);
+    return !!(ts && ps && ts !== "both" && ps !== "both" && ts !== ps);
+  }
   function _isOpponentBlocked(a, reactorDoc, targetDoc) {
     let has = false;
     for (const ae of (a?.effects?.contents ?? a?.effects ?? [])) {
@@ -103,6 +112,7 @@
       const actor = doc.actor ?? tok.actor ?? null;
       if (_isUntargetable(actor)) continue;
       if (_isOpponentBlocked(actor, reactorToken, doc)) continue;
+      if (_isSideBlocked(actor, reactorToken)) continue; // Dragon's Gate: other side of the Gate
       const tokenName = String(doc.name ?? tok.name ?? "").trim();
       const actorName = String(actor?.name ?? "").trim();
       if (!tokenName && !actorName) continue;

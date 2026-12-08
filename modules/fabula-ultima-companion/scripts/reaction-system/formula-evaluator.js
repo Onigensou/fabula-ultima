@@ -66,6 +66,13 @@ function _isUntargetable(a) {
 // shared/target-block-drift.test.mjs; keep in step with snapshot.js.
 function _noxOpponentBlockedFor(target, performer, opts = {}) {
   const live = (a) => (a?.appliedEffects ? Array.from(a.appliedEffects) : (a?.effects?.contents ?? Array.from(a?.effects ?? [])));
+  // Dragon's Gate sides (2026-12-09): `battle_side` left|right|both. Both creatures carry a side,
+  // neither is "both" and the sides differ => blocked. Fail OPEN: no performer or no side = no side rule.
+  const side = (a) => { for (const ae of live(a)) { if (ae?.disabled) continue; for (const ch of (ae?.changes ?? [])) { if (ch?.key === "battle_side") return String(ch.value ?? "").trim().toLowerCase(); } } return ""; };
+  if (target && performer && performer !== target && !(performer.uuid && performer.uuid === target.uuid)) {
+    const ts = side(target), ps = side(performer);
+    if (ts && ps && ts !== "both" && ps !== "both" && ts !== ps) return true;
+  }
   let has = false;
   for (const ae of live(target)) {
     if (ae?.disabled) continue;

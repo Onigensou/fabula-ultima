@@ -2166,7 +2166,30 @@ function _dispositionOfActor(actor, dCombat = null) {
   } catch { return null; }
 }
 
+// Dragon's Gate sides (2026-12-09). An AE change `battle_side` = left | right | both says where a
+// creature stands. Two creatures that both carry a side, neither "both", on different sides cannot
+// target or affect each other. "both" = the Gate itself (everyone can reach it). The rule fails OPEN:
+// no performer, or either creature without a side, means no side rule (hazards, events, summons
+// before the event gives them a side). Mirrors: the <<nox-opponent-mirror>> blocks + visible-token-picker.
+export function getBattleSide(actor) {
+  if (!actor) return "";
+  for (const ae of enumerateLiveEffects(actor)) {
+    for (const ch of (ae?.changes ?? [])) {
+      if (ch?.key === "battle_side") return String(ch.value ?? "").trim().toLowerCase();
+    }
+  }
+  return "";
+}
+
+export function isSideBlockedFor(targetActor, performerActor) {
+  if (!targetActor || !performerActor) return false;
+  if (performerActor === targetActor || (performerActor.uuid && performerActor.uuid === targetActor.uuid)) return false;
+  const ts = getBattleSide(targetActor), ps = getBattleSide(performerActor);
+  return !!(ts && ps && ts !== "both" && ps !== "both" && ts !== ps);
+}
+
 export function isTargetBlockedFor(targetActor, performerActor, opts = {}) {
+  if (isSideBlockedFor(targetActor, performerActor)) return true;
   // Holder: a Nox Servant (`opponent` block token). A Servant's PERMANENT Soul Fragment is NOT a holder:
   // user ruling 2026-12-05 makes it targetable by the party (reverses 2026-11-20); only the Servant
   // itself stays untargetable by Nidhogg's side.
@@ -2273,7 +2296,7 @@ export function snapshotEligibleTargetsFromDCombat(dCombat, attackerSnapshot, { 
   const mustTargetActive = !!mustTarget && mustTarget.kinds.has("attack")
     && combatants.some((c) => {
       const a = c.actorDoc; if (!a) return false;
-      return readPropNum(a, ["current_hp", "hp"]) > 0 && mustTarget.uuids.has(a.uuid);
+      return readPropNum(a, ["current_hp", "hp"]) > 0 && mustTarget.uuids.has(a.uuid) && !isSideBlockedFor(a, attackerActor); // a provoker across the Dragon's Gate lapses
     });
   const out = [];
   const excluded = [];
@@ -2911,7 +2934,7 @@ export function snapshotEligibleTargets(combat, attackerSnapshot, { category = "
   const mustTargetActive = !!mustTarget && mustTarget.kinds.has("attack")
     && combatants.some((c) => {
       const a = c.actor; if (!a) return false;
-      return readPropNum(a, ["current_hp", "hp"]) > 0 && mustTarget.uuids.has(a.uuid);
+      return readPropNum(a, ["current_hp", "hp"]) > 0 && mustTarget.uuids.has(a.uuid) && !isSideBlockedFor(a, attackerActor); // a provoker across the Dragon's Gate lapses
     });
   const out = [];
   const excluded = [];
