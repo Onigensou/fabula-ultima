@@ -26,7 +26,7 @@
 import { log, warn, err } from "./logger.js";
 import { stageOf, hasStageRect, restViewFor, settleRestFraming } from "./director-camera.js";
 import { buildDirectorCombat } from "./director-combat.js";
-import { DIRECTOR_STATIC_URLS, playBattleStartTransition, playBattleBgm, stopBattleBgm, preloadDirectorSfx } from "./director-vfx.js";
+import { DIRECTOR_STATIC_URLS, playBattleStartTransition, playBattleBgm, primeBattleBgm, stopBattleBgm, preloadDirectorSfx } from "./director-vfx.js";
 import { preloadDirectorCutins } from "./director-cutin.js";
 import { playSfx } from "./director-sfx.js";
 import { playBattleStartBanner } from "./director-round-banner.js";
@@ -1680,6 +1680,8 @@ async function runDirectorInitInner(payload) {
   // unchanged when the flag is absent. See test-battle-tool.js.
   const lean = !!(payload?.context?.lean ?? payload?.lean);
   if (lean) log("runDirectorInit: LEAN mode — cinematics skipped");
+  // BGM step 1c: an adaptive battle track starts preloading on every client now (bounded wait promise, or null).
+  const bgmReady = lean ? null : primeBattleBgm(payload);
 
   // Legacy-listener suppression is handled by director-boot.start() before
   // this function runs (in the FSM path, PrepState.onEnter awaits us — boot
@@ -1824,6 +1826,7 @@ async function runDirectorInitInner(payload) {
     if (preloadResult?.timedOut) {
       ui.notifications?.warn?.("Battle Director: asset preload timed out; some clients may see fallbacks.");
     }
+    if (bgmReady) await bgmReady;   // BGM step 1c: the curtain also waits for every client's adaptive track (bounded)
   }
 
   // Warm-decode the director's short SFX cues (hit / heal / coin / etc.) into

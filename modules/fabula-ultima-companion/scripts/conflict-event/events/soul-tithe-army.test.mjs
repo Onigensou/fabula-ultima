@@ -228,6 +228,46 @@ const holderTag = (w, extra) => (_d, tag) => (tag === "armyOfTheDamned" ? holder
   eq("show: no show item -> nothing", calls.length, 3);
   S.setArmyShowPlayer(null);
 }
+{ // the music cue (adaptive BGM step 3a): announceArmyMusic, and the cue when the show is due but does not play
+  const cues = [];
+  const realCallAll = Hooks.callAll;
+  Hooks.callAll = (name, e) => { if (name === "fu.bossShowStart") { cues.push({ ...e }); if (e.preRoll && e.played) e.holdS = 2.27; } };
+  const w = makeWorld(2);
+  const hold = S.announceArmyMusic(w.ctx, { c: w.boss });
+  eq("music cue: the hold the director writes back is returned", hold, 2.27);
+  eq("music cue: payload", [cues[0]?.show, cues[0]?.kind, cues[0]?.preRoll, cues[0]?.played, cues[0]?.holdS, cues[0]?.casterTokenId], ["nidhogg-army", "army", true, true, 0, w.boss.tokenDoc.id]);
+  ok("music cue: startedAt is a number (the hook time; the director moves it to the show's t0)", Number.isFinite(cues[0]?.startedAt));
+  eq("music cue: played false (due, not played) -> fired with played false, no hold", [S.announceArmyMusic(w.ctx, { c: w.boss }, { played: false }), cues[1]?.played], [0, false]);
+  Hooks.callAll = (_n, e) => { e.holdS = 99; };
+  eq("music cue: a hold over 6 s is clamped", S.announceArmyMusic(w.ctx, { c: w.boss }), 6);
+  Hooks.callAll = () => { throw new Error("listener broke"); };
+  eq("music cue: a throwing listener -> no hold, no throw", S.announceArmyMusic(w.ctx, { c: w.boss }), 0);
+  Hooks.callAll = () => {};
+  eq("music cue: no listener (no adaptive music) -> no hold", S.announceArmyMusic(w.ctx, { c: w.boss }), 0);
+  // the show is due and nobody is watching (no test seam; watched() is false in Node): ONE cue with played false
+  cues.length = 0;
+  Hooks.callAll = (name, e) => { if (name === "fu.bossShowStart") cues.push({ ...e }); };
+  const w2 = makeWorld(2);
+  w2.frag("F1", 10);
+  w2.boss.actorDoc.update = async () => {};
+  setPhaseTagResolver(holderTag(w2, { phaseRound: 2, showItem: "itm" }));
+  await ev.onRoundStart(w2.ctx);
+  eq("due, not watched: one music cue, played false", cues.map((c) => [c.show, c.played]), [["nidhogg-army", false]]);
+  w2.dc.round = 3;
+  await ev.onRoundStart(w2.ctx);
+  eq("not due (a later round of the phase): no music cue", cues.length, 1);
+  setPhaseTagResolver(holderTag(w2, { phaseRound: 3, showItem: null }));
+  await ev.onRoundStart(w2.ctx);
+  eq("no show item (not due): no music cue", cues.length, 1);
+  // the test seam replaces the show: no cue from onRoundStart itself (playArmyShow fires it)
+  S.setArmyShowPlayer(async () => {});
+  w2.dc.round = 7; setPhaseTagResolver(holderTag(w2, { phaseRound: 7, showItem: "itm" }));
+  await ev.onRoundStart(w2.ctx);
+  eq("played through the seam: onRoundStart fires no fallback cue", cues.length, 1);
+  S.setArmyShowPlayer(null);
+  setPhaseTagResolver(null);
+  Hooks.callAll = realCallAll;
+}
 // pure: armyShowDue / armyShowKey
 eq("showDue: first round, nothing recorded", S.armyShowDue({ round: 4, phaseRound: 4, showItem: "x", shown: null, combatId: "c" }), true);
 eq("showDue: recorded for this phase", S.armyShowDue({ round: 4, phaseRound: 4, showItem: "x", shown: "c:4", combatId: "c" }), false);

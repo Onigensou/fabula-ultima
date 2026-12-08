@@ -19,6 +19,7 @@ import { emitImpactFx } from "./damage-numbers/director-impact-fx.js";
 import { emitHurtReaction } from "./damage-numbers/director-hurt-reaction.js";
 import { lossSound } from "./hit-sound-rules.js";
 import { createGainCoalescer } from "./gain-coalesce.js";
+import { findAdaptiveBgmSound, awaitAdaptiveBgmReady } from "../shared/adaptive-bgm/ready-gate.js";
 
 export const DIRECTOR_STATIC_URLS = Object.freeze([
   // Guard / Covered AE icons (Forge-vtt — remote, slowest first-fetch).
@@ -327,6 +328,17 @@ function getBgmNameFromPayload(payload) {
 // (rather than nuking whatever the GM is playing). Cleared on stop.
 let _currentBgm = null; // { playlistId, soundId }
 
+// BGM step 1c: if the battle's track is adaptive (and not already playing), start the preload on every client now and
+// return the bounded ready-wait promise; null otherwise (an unflagged track adds nothing).
+export function primeBattleBgm(payload) {
+  try {
+    const name = String(getBgmNameFromPayload(payload) ?? "").trim();
+    const snd = name ? findAdaptiveBgmSound(name) : null;
+    if (!snd || snd.playing) return null;
+    return awaitAdaptiveBgmReady(snd);
+  } catch (e) { warn("primeBattleBgm threw", e); return null; }
+}
+
 export async function playBattleBgm(payload) {
   try {
     const name = String(getBgmNameFromPayload(payload) ?? "").trim();
@@ -347,6 +359,9 @@ export async function playBattleBgm(payload) {
       log(`battle BGM carried on: ${pl.name} / ${snd.name}`);
       return;
     }
+    // An adaptive track (BGM step 1c, ready-gate.js) starts only once every connected client has it loaded (bounded).
+    const adaptiveSnd = findAdaptiveBgmSound(name);
+    if (adaptiveSnd) await awaitAdaptiveBgmReady(adaptiveSnd);
     // Stop currently-playing playlist sounds so the new BGM doesn't layer.
     await Promise.allSettled(
       (game.playlists ?? [])
@@ -754,12 +769,25 @@ export async function preloadDirectorSfx() {
 // Stop the battle BGM at battle end. Stops exactly the track we started
 // (tracked in _currentBgm); `fallbackName` (the payload's bgm name) covers the
 // case where a mid-battle F5 cleared _currentBgm. Broadcasts via the playlist.
-export async function stopBattleBgm(fallbackName) {
+// BGM step 3b: an ADAPTIVE track first ends its own way (adaptive-bgm/music-state.js endAdaptiveTrack): after its
+// victory nothing is cut (waits out the victory's tail, normally over already); any other ending fades it out over
+// BATTLE_END_FADE_S (2.0 s) on every client, then it is stopped. opts.immediate: the old instant stop (an undone defeat).
+// A plain track is stopped at once, exactly as before.
+export async function stopBattleBgm(fallbackName, { immediate = false } = {}) {
+  const endAdaptive = async (snd) => {
+    if (immediate || !snd?.playing || !snd.flags?.["fabula-ultima-companion"]?.adaptive) return;
+    try {
+      const { endAdaptiveTrack } = await import("../shared/adaptive-bgm/music-state.js");
+      const r = await endAdaptiveTrack(snd);
+      log(`battle BGM (adaptive): ${r?.how} before the stop (${Math.round(r?.waitMs ?? 0)} ms)`);
+    } catch (e) { warn("stopBattleBgm: adaptive ending threw (stopping now)", e); }
+  };
   try {
     if (_currentBgm) {
       const pl = game.playlists?.get?.(_currentBgm.playlistId);
       const snd = pl?.sounds?.get?.(_currentBgm.soundId);
       if (pl && snd) {
+        await endAdaptive(snd);
         try { await pl.stopSound(snd); log(`battle BGM stopped: ${pl.name} / ${snd.name}`); }
         catch (e) { warn("stopBattleBgm stopSound threw", e); }
       }
@@ -769,7 +797,7 @@ export async function stopBattleBgm(fallbackName) {
     if (name) {
       for (const pl of (game.playlists ?? [])) {
         const snd = pl.sounds?.getName?.(name);
-        if (snd?.playing) { try { await pl.stopSound(snd); } catch {} }
+        if (snd?.playing) { await endAdaptive(snd); try { if (snd.playing) await pl.stopSound(snd); } catch {} }
       }
     }
   } catch (e) {
