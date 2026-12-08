@@ -34,6 +34,8 @@ import { speedTierOf } from "./speed-phase.js";
 import { isFieldObject } from "./battlefield-object.js";
 import { orderByTurnPriority } from "./turn-priority-ui.js";
 import { setTurnActionsCache, clearTurnActionsCache, getTurnActionsCache, turnActionsCacheGen, shouldRenderPulled } from "./turn-actions-cache.js";
+// Video portraits are drawn into canvases: a <video> on the page held the whole page at 30 Hz.
+import { createVideoCanvas, releaseVideoCanvasesIn } from "./video-canvas.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const ACTION_PLAY = "FU_DIRECTOR_ROUND_PLAY";
@@ -1065,15 +1067,15 @@ function buildTurnActionIcon(c) {
   if (!c.speed) icon.title = c.name ?? "";
   let media;
   if (isVideoSrc(c.img)) {
-    media = document.createElement("video");
-    media.autoplay = true; media.loop = true; media.muted = true;
-    media.playsInline = true; media.setAttribute("playsinline", "");
+    // A canvas fed by a hidden looping video (video-canvas.js), not a <video>: a video surface
+    // drops the page to 30 Hz. Same class, so the crop / focus / filter rules apply unchanged.
+    media = createVideoCanvas(c.img);
   } else {
     media = document.createElement("img");
     media.draggable = false;
+    if (c.img) media.src = c.img;
   }
   media.className = "fu-rb-ta-media";
-  if (c.img) media.src = c.img;
   applyIconFocusStyle(media, c.focus);
   // icon (rect, owns glow/opacity) > frame (gold trapezoid) > wrap (inset
   // trapezoid that masks the sprite, leaving the gold rim) > media.
@@ -1118,21 +1120,20 @@ function buildTurnActionIcon(c) {
 function buildSpotlightContent(sp, active) {
   const hasMedia = !!(active && active.img);
   sp.classList.toggle("placeholder", !hasMedia);
+  releaseVideoCanvasesIn(sp);
   sp.replaceChildren();
   const frame = document.createElement("div"); frame.className = "fu-rb-spot-frame";
   const wrap = document.createElement("div"); wrap.className = "fu-rb-spot-wrap";
   if (hasMedia) {
     let media;
     if (isVideoSrc(active.img)) {
-      media = document.createElement("video");
-      media.autoplay = true; media.loop = true; media.muted = true;
-      media.playsInline = true; media.setAttribute("playsinline", "");
+      media = createVideoCanvas(active.img);   // see buildTurnActionIcon
     } else {
       media = document.createElement("img");
       media.draggable = false;
+      media.src = active.img;
     }
     media.className = "fu-rb-ta-media";
-    media.src = active.img;
     applyIconFocusStyle(media, active.focus);
     wrap.appendChild(media);
   } else {
@@ -1201,7 +1202,7 @@ function exitIconAnimated(el, left) {
     [{ transform: base + "scale(1)", opacity: 1 },
      { marginLeft: `-${half}vh`, marginRight: `-${half}vh`, transform: base + "scale(.3)", opacity: 0 }],
     { duration: ICON_ANIM_MS, easing: EASE_EXIT, fill: "forwards" });
-  setTimeout(() => el.remove(), ICON_ANIM_MS + 60);
+  setTimeout(() => { releaseVideoCanvasesIn(el); el.remove(); }, ICON_ANIM_MS + 60);
 }
 
 // Animate a freshly-added lineup icon IN (a new activation): it slides in from
@@ -1330,6 +1331,8 @@ function renderTurnActionsLocal(combatants = [], opts = {}) {
         reconcileGroupAnimated(leftGroup, leftDesired, true);
         reconcileGroupAnimated(rightGroup, rightDesired, false);
       } else {
+        releaseVideoCanvasesIn(leftGroup);
+        releaseVideoCanvasesIn(rightGroup);
         leftGroup.replaceChildren();
         rightGroup.replaceChildren();
         for (const c of sideList) {
@@ -1374,6 +1377,7 @@ function clearTurnActionsLocal() {
   unlightEnds();
   const layer = document.getElementById(LAYER_ID);
   if (!layer?.__fu) return;
+  releaseVideoCanvasesIn(layer); // stop + free the portraits' hidden videos
   layer.__fu.leftGroup?.replaceChildren();
   layer.__fu.rightGroup?.replaceChildren();
   // Clear the centre spotlight too (battle end / hide).
