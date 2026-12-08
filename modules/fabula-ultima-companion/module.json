@@ -40,6 +40,7 @@
     "scripts/scene-texture-repair.js",
     "scripts/reload-broadcast.js",
     "scripts/reload-button.js",
+    "scripts/gm-event-button.js",
     "scripts/session-end/session-end.js",
     "scripts/fabula-ledger/fl-logic.js",
     "scripts/fabula-ledger/fl-ledger.js",

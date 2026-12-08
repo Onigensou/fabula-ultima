@@ -28,6 +28,7 @@ import { STATES } from "./states.js";
 import { forceSkipRefusal } from "./force-skip-guard.js";
 import { INTENTS } from "./intents.js";
 import { showBattleEndPrompt } from "./battle-end/battle-end-prompt.js";
+import { resolveReturnTo } from "./battle-end/battle-end-orchestrator.js";
 import {
   setFollowupActive,
   isFollowupActive,
@@ -1723,6 +1724,10 @@ Hooks.once("ready", () => {
           expByActorId:   _bdSnap.expByActorId   ?? {},
           zenitByActorId: _bdSnap.zenitByActorId ?? {},
         },
+        // The battle's own return point (an event's Start Battle "Return to"):
+        // without it this prompt defaulted to the source scene, and the
+        // transition then skipped moving the party (its scene no longer matched).
+        returnTo: (() => { try { return resolveReturnTo(d.ctx?.payload ?? d.payload); } catch { return null; } })(),
       };
 
       // Show the prompt — FSM keeps running normally while GM decides.

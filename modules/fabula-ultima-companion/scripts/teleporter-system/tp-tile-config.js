@@ -325,6 +325,7 @@
       const sfxUrl      = typeof flags.sfxUrl === "string" ? flags.sfxUrl : "";
       const promptName  = typeof flags.promptName === "string" ? flags.promptName : "";
       const reqSwitch   = typeof flags.requiresSwitch === "string" ? flags.requiresSwitch : "";
+      const offSwitch   = typeof flags.disabledWhen === "string" ? flags.disabledWhen : "";
       const escAttr    = (v) => String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
       tabPanel.innerHTML = `
@@ -392,6 +393,18 @@
                    placeholder="e.g. Great Seal Open" />
           </div>
           <p class="notes">This teleporter does nothing until the Event System switch is ON. Blank = always works.</p>
+        </div>
+
+        <div class="form-group">
+          <label>Disabled When Switch ON</label>
+          <div class="form-fields">
+            <input type="text"
+                   name="flags.${MODULE_ID}.${FLAG_ROOT}.disabledWhen"
+                   value="${escAttr(offSwitch)}"
+                   placeholder="e.g. Nidhogg Battle Done" />
+          </div>
+          <p class="notes">This teleporter stops working once the Event System switch is ON (a door closed by the story). Blank = never.
+          To also hide the tile, set the Story Gate rule hiddenWhen to the same switch.</p>
         </div>
 
         <h3><i class="fas fa-map-marker-alt"></i> Destination</h3>

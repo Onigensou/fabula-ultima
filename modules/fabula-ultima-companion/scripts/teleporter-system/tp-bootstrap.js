@@ -309,14 +309,18 @@
 
   // A teleporter with `requiresSwitch` does nothing until that switch is ON
   // (story-gate.js). A blank name is no gate.
-  function isSwitchLocked(flags) {
+  // `disabledWhen` is the other way round: it does nothing once that switch is
+  // ON (set on the teleporter flag, or on the scene's storyGate.tiles rule for
+  // this tile; story-gate.js teleporterDisabled). Needs the tile document.
+  function isSwitchLocked(flags, tileDoc = null) {
     const name = String(flags?.requiresSwitch ?? "").trim();
-    return !!name && (globalThis.oni?.StoryGate?.isClosed?.(name) ?? true);
+    if (name && (globalThis.oni?.StoryGate?.isClosed?.(name) ?? true)) return true;
+    return !!tileDoc && globalThis.oni?.StoryGate?.teleporterDisabled?.(tileDoc) === true;
   }
 
   function isTeleporterEnabled(tileDoc) {
     const f = getFlags(tileDoc);
-    return (f?.enabled === true || f?.enabled === "true") && !isSwitchLocked(f);
+    return (f?.enabled === true || f?.enabled === "true") && !isSwitchLocked(f, tileDoc);
   }
 
   function getSceneMode(scene) {
@@ -790,7 +794,7 @@
     }
 
     const flags = getFlags(tileDoc);
-    if (!flags?.enabled || isSwitchLocked(flags)) return;
+    if (!flags?.enabled || isSwitchLocked(flags, tileDoc)) return;
 
     const dest = destination ?? flags.destination;
     if (!dest) {
@@ -925,7 +929,7 @@
     for (const tileDoc of (canvas?.scene?.tiles ?? [])) {
       const flags = tileDoc?.flags?.[MODULE_ID]?.[FLAG_ROOT];
       if (flags?.enabled !== true && flags?.enabled !== "true") continue;
-      if (isSwitchLocked(flags)) continue;
+      if (isSwitchLocked(flags, tileDoc)) continue;
       _tpTileCache.push({
         tileDoc,
         rx: tileDoc.x,         ry: tileDoc.y,
@@ -946,6 +950,10 @@
   Hooks.on("updateTile", (tileDoc, changes) => {
     if ("flags" in changes || "x" in changes || "y" in changes ||
         "width" in changes || "height" in changes) _invalidateTileCache();
+  });
+  // A scene's storyGate.tiles rules (disabledWhen) changed.
+  Hooks.on("updateScene", (scene, changes) => {
+    if (changes?.flags && scene?.id === canvas?.scene?.id) _invalidateTileCache();
   });
 
   // ── Enter detection ──────────────────────────────────────────────────────────

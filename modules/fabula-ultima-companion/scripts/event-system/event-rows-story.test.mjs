@@ -30,6 +30,24 @@ check("enemy list: × and repeats add up", JSON.stringify(S.parseEnemyList("Void
 check("enemy list: star names and blanks", JSON.stringify(S.parseEnemyList(" , ⭐️ Fafnir ,")) === JSON.stringify([{ name: "⭐️ Fafnir", quantity: 1 }]));
 check("enemy list: a name ending in x stays", S.parseEnemyList("Phoenix")[0]?.name === "Phoenix");
 
+// Actor id references in the enemies list
+const J = JSON.stringify;
+check("ids: id only", J(S.parseEnemyList("Actor.UfL16aNJqFM6Zw55")) === J([{ name: "Actor.UfL16aNJqFM6Zw55", id: "Actor.UfL16aNJqFM6Zw55", quantity: 1 }]));
+check("ids: mixed with names and counts", J(S.parseEnemyList("Actor.UfL16aNJqFM6Zw55, Goblin x2")) === J([{ name: "Actor.UfL16aNJqFM6Zw55", id: "Actor.UfL16aNJqFM6Zw55", quantity: 1 }, { name: "Goblin", quantity: 2 }]));
+check("ids: id with quantity", S.parseEnemyList("Actor.UfL16aNJqFM6Zw55 x2")[0]?.quantity === 2);
+check("ids: compendium UUID accepted", S.parseEnemyList("Compendium.world.bestiary.Actor.UfL16aNJqFM6Zw55")[0]?.id === "Compendium.world.bestiary.Actor.UfL16aNJqFM6Zw55");
+check("ids: malformed refs stay names", S.parseEnemyList("Actor Ghost")[0]?.id === undefined && S.parseEnemyList("Actor.short")[0]?.id === undefined);
+check("ids: the comma name still splits as a name (old behaviour)", J(S.parseEnemyList("Nidhogg, Dragon King").map(x => x.name)) === J(["Nidhogg", "Dragon King"]));
+const dragon = { id: "UfL16aNJqFM6Zw55", uuid: "Actor.UfL16aNJqFM6Zw55", name: "\u{1F31F} Nidhogg, Dragon King" };
+const crystal = { id: "nR6asin3do1U1eLj", uuid: "Actor.nR6asin3do1U1eLj", name: "Nidhogg" };
+const actors = [crystal, dragon];
+globalThis.game = { actors: { get: (id) => actors.find(a => a.id === id) ?? null, find: (fn) => actors.find(fn) } };
+check("ids: Nidhogg row resolves to the dragon, not the crystal", S.resolveEnemyActor(S.parseEnemyList("Actor.UfL16aNJqFM6Zw55")[0]) === dragon);
+check("ids: the name 'Nidhogg' still reaches the crystal", S.resolveEnemyActor(S.parseEnemyList("Nidhogg")[0]) === crystal);
+check("ids: unknown id resolves to null (no name fallback)", S.resolveEnemyActor(S.parseEnemyList("Actor.AAAAAAAAAAAAAAAA")[0]) === null);
+check("ids: comma-named actor reachable by id", S.resolveEnemyActor(S.parseEnemyList("Actor.UfL16aNJqFM6Zw55")[0]).name.includes(","));
+check("ids: compendium ref resolves via fromUuidSync only", (() => { globalThis.fromUuidSync = (u) => (u === "Compendium.w.b.Actor.UfL16aNJqFM6Zw55" ? { documentName: "Actor", name: "C" } : null); return S.resolveEnemyActor(S.parseEnemyList("Compendium.w.b.Actor.UfL16aNJqFM6Zw55")[0])?.name === "C" && S.resolveEnemyActor(S.parseEnemyList("Compendium.w.b.Actor.AAAAAAAAAAAAAAAA")[0]) === null; })());
+
 const w = S.parseWaypoints("Kid Start; 1030, 900 ;Crowd Spot");
 check("waypoints: markers and points", JSON.stringify(w) === JSON.stringify([{ mark: "Kid Start" }, { x: 1030, y: 900 }, { mark: "Crowd Spot" }]));
 
