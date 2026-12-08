@@ -36,6 +36,7 @@ const CORE_REQUIRED_FIELDS = {
   ActiveEffect: ["_id", "name"],
   Combatant: ["_id"],
   PlaylistSound: ["_id", "name", "path"],
+  Tile: ["_id"],
 };
 
 const IMMUTABLE_FIELDS = ["_id", "type"];

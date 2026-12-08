@@ -29,6 +29,7 @@ const SUB_DOC_TYPES = {
   ActiveEffect: { subKey: "effects", parentField: "effects" },
   Combatant: { subKey: "combatants", parentField: "combatants" },
   PlaylistSound: { subKey: "sounds", parentField: "sounds" },   // under Playlist (added 2026-12-08, bgm-step5b)
+  Tile: { subKey: "tiles", parentField: "tiles" },   // under Scene (added 2026-12-09, nidhogg-gm-start-button)
 };
 
 function parseUuid(uuid) {
