@@ -61,7 +61,7 @@ import { NAME as CODE_BACKED_NAME } from "../shared/code-backed-content.js";
 import { potionRainHalves } from "../healing-system/potion-rain.js";
 import { boundSummonRef } from "../shared/summon-bindings.js";
 import { findCampBuff } from "../camp-system/camp-buffs-rules.js";
-import { isRoundEndSwept } from "../shared/round-end-sweep.js";
+import { isRoundEndSwept, roundEndsLeftAfterSweep, ROUND_ENDS_LEFT_FLAG } from "../shared/round-end-sweep.js";
 import { skillLevelOf } from "../shared/skill-level.js";
 import { companionOf, isCompanionKind, announceCompanionRefused } from "../shared/companion-rule.js";
 import { classifyEffect, isStatusTier } from "./status-classifier.js";
@@ -3820,10 +3820,17 @@ export async function tickDirectorAEsAtRoundEnd({ extraActors = [], cutRound = f
   let swept = 0;
   await Promise.all(Array.from(pool.values()).map(async (actor) => {
     const ids = [];
+    const keep = [];   // round_end AEs with round ends left (roundEndsLeft) — count down
     for (const eff of actor.effects ?? []) {
       if (!isRoundEndSwept(eff, { cutRound })) continue;
+      const left = cutRound ? null : roundEndsLeftAfterSweep(eff);
+      if (left != null) { keep.push({ _id: eff.id, [`flags.${FLAG_NS}.${ROUND_ENDS_LEFT_FLAG}`]: left }); continue; }
       ids.push(eff.id);
       names.push(eff.name);
+    }
+    if (keep.length) {
+      try { await actor.updateEmbeddedDocuments("ActiveEffect", keep); }
+      catch (e) { warn(`tickDirectorAEsAtRoundEnd: count-down failed for ${actor.uuid}`, e); }
     }
     if (!ids.length) return;
     try {
@@ -5064,6 +5071,50 @@ async function applyBreakFreeEffect(row, ctx) {
   return { ok: true, kind: "break_free", applied };
 }
 
+// ── reveal_affinities — learn a creature's Affinities (Bestiary) ───────────
+//
+// "Your attacks gain Conquer 5: learn the target's Affinities" (Calibration
+// Goggles, 2026-12-07). Records EVERY element as learned on each target's
+// Monster Encyclopedia page — the same store the hit-witness fills one element
+// at a time (encyclopedia-witness.js), so the battle UI and the Party Menu
+// Bestiary show them at once. Party members (disposition 1) are skipped. GM-only
+// API; the director harness never teaches the real Bestiary.
+//
+//   { effect_kind: "reveal_affinities", target_ref: "trigger_subject" }
+const REVEAL_ELEMENTS = ["physical", "air", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
+async function applyRevealAffinitiesEffect(row, ctx) {
+  const tr = await resolveTargetRef(row.target_ref || "trigger_subject", ctx);
+  if (!tr.ok || !tr.tokens.length) {
+    return { ok: false, kind: "reveal_affinities", reason: tr.reason ?? "no-targets", cancelled: !!tr.cancelled };
+  }
+  const api = globalThis.FUCompanion?.api?.encyclopedia ?? null;
+  const applied = [];
+  if (!api?.recordLearnedAffinities || !api?.resolveActorPrototypeUuid) {
+    warn("skill-effects.reveal_affinities: encyclopedia API missing");
+    return { ok: true, kind: "reveal_affinities", applied };
+  }
+  if (globalThis.__fudActiveDCombat?.__isHarnessCombat === true) {
+    log("skill-effects.reveal_affinities: harness combat — Bestiary untouched");
+    return { ok: true, kind: "reveal_affinities", applied, harness: true };
+  }
+  const seen = new Set();
+  for (const token of tr.tokens) {
+    const doc = token?.document ?? token;
+    if (Number(doc?.disposition) === 1) continue;
+    const tokenUuid = doc?.uuid ?? null;
+    if (!tokenUuid) continue;
+    try {
+      const proto = await api.resolveActorPrototypeUuid(tokenUuid);
+      if (!proto || seen.has(proto)) continue;
+      seen.add(proto);
+      const res = await api.recordLearnedAffinities({ actorUuid: proto, elements: REVEAL_ELEMENTS });
+      applied.push({ actorUuid: proto, added: res?.added ?? [] });
+    } catch (e) { warn(`skill-effects.reveal_affinities: threw on ${tokenUuid}`, e); }
+  }
+  log(`skill-effects.reveal_affinities: ${applied.length} creature(s)`);
+  return { ok: true, kind: "reveal_affinities", applied };
+}
+
 // ── polymorph_revert — end a Polymorph form (the "Revert" Objective) ───────
 //
 // Delegates to FUCompanion.api.polymorph.revert, which carries HP/MP back,
@@ -6123,6 +6174,7 @@ const EFFECT_KIND_DISPATCH = {
   clock_advance:       applyClockAdvanceEffect,
   conflict_event_action: applyConflictEventActionEffect,
   break_free:          applyBreakFreeEffect,
+  reveal_affinities:   applyRevealAffinitiesEffect,
   place_symbol:        applyPlaceSymbolEffect,
   polymorph_revert:    applyPolymorphRevertEffect,
   destroy_summon:      applyDestroySummonEffect,
@@ -6287,6 +6339,7 @@ export const EFFECT_KIND_LABELS = {
   clock_advance:       "Clock Advance (move a Clock System clock — roll mode commits this action's own check)",
   conflict_event_action: "Conflict Event Action (ask the active conflict event to act — adjust a Crystal's countdown, reveal an impostor)",
   break_free:          "Break Free (end a Grapple, incl. the grappler-side Grappling cleanup)",
+  reveal_affinities:   "Reveal Affinities (learn every Affinity of the target in the Bestiary)",
   place_symbol:        "Place Symbol (Symbolist: one per creature, limit SL + 1)",
   polymorph_revert:    "Polymorph Revert (end the target's Polymorph form; HP/MP carry back)",
   destroy_summon:      "Destroy Summon (shatter/despawn one of my summons)",
@@ -6518,6 +6571,7 @@ const EFFECT_KIND_PREVIEW = {
   clock_advance: () => null,
   conflict_event_action: () => null,
   break_free: () => null,
+  reveal_affinities: () => null,
   place_symbol: () => null,
   polymorph_revert: () => null,
   destroy_summon: () => null,

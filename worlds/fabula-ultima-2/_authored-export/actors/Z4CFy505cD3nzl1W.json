@@ -17555,7 +17555,7 @@
             }
           ],
           "description": "Increase Max HP",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -25273,7 +25273,7 @@
       "critical_damage_bonus": 0,
       "critical_damage_multiplier": 1,
       "critical_dice_range": 0,
-      "current_hp": "144",
+      "current_hp": 124,
       "current_ip": "10",
       "current_mp": "89",
       "curse_status": 0,

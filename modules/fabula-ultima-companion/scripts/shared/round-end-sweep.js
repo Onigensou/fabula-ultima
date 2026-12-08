@@ -16,6 +16,16 @@ export function endsOnCutRound(effect) {
   return f[ENDS_ON_CUT_ROUND_FLAG] === true || f.directorAppliedBy?.[ENDS_ON_CUT_ROUND_FLAG] === true;
 }
 
+// "Until the end of the NEXT round" (Gearwright's Overheated, 2026-12-07): a round_end
+// AE whose flags carry `roundEndsLeft: N` (N > 1) survives N - 1 round ends — the sweep
+// counts it down instead of removing it. Returns the count left AFTER this round end
+// when the effect should stay, else null (remove it). Missing / ≤ 1 = remove now.
+export const ROUND_ENDS_LEFT_FLAG = "roundEndsLeft";
+export function roundEndsLeftAfterSweep(effect) {
+  const n = Number(effect?.flags?.[NS]?.[ROUND_ENDS_LEFT_FLAG]);
+  return Number.isFinite(n) && n > 1 ? Math.floor(n) - 1 : null;
+}
+
 export function isRoundEndSwept(effect, { cutRound = false } = {}) {
   const stamp = effect?.flags?.[NS]?.directorAppliedBy;
   if (!stamp) return false;

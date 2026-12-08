@@ -426,6 +426,27 @@ function injectStyles() {
 #${ROOT_ID} .lu-fbtn.is-on { background: #dceccb; border-color: #5f8b3c; box-shadow: 0 0 0 1px #5f8b3c inset; }
 #${ROOT_ID} .lu-fbtn.is-on b { color: #2c5216; }
 #${ROOT_ID} .lu-btn.edit { background: #e3dcf1; border-color: #7a6aa3; }
+/* Facet swap (Forget me Nut, 12-07): the ⇄ is the size of − / +, violet like ✎; ✓ undoes a staged swap */
+#${ROOT_ID} .lu-btn.swap { background: #e3dcf1; border-color: #7a6aa3; font-size: 15px; }
+#${ROOT_ID} .lu-btn.swap.on { background: #d8e8c8; border-color: #6f8a52; }
+#${ROOT_ID} .lu-row .lu-learned + .lu-btn { margin-left: 6px; }
+#${ROOT_ID} .lu-tag.swapin { background: #cfe6bd; border-color: #6f9c55; color: #234f14; }
+#${ROOT_ID} .lu-tag.swapout { background: #efd6d6; border-color: #a3706f; color: #5e2a29; }
+#${ROOT_ID} .lu-lore.swaphint { margin-top: -2px; }
+#${ROOT_ID} .lu-fbtn.is-out { background: #f6e9e9; border-color: #a3706f; }
+#${ROOT_ID} .lu-fbtn.is-out b { color: #6b2f2e; text-decoration: line-through; text-decoration-color: rgba(107,47,46,.45); }
+#${ROOT_ID} .lu-swaparrow { font-size: 20px; color: #6b543a; text-align: center; margin: 2px 0 6px; }
+#${ROOT_ID} .lu-cost { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12.5px; }
+#${ROOT_ID} .lu-cost img { width: 22px; height: 22px; object-fit: contain; border: 0 !important; }
+/* The unsaved-changes warning: the window's own confirm panel, above every other layer */
+#${ROOT_ID} .lu-leave { z-index: 30; }
+#${ROOT_ID} .lu-leavepanel { width: 560px; }
+#${ROOT_ID} .lu-cta.warn { background: #8b3b2d; border-color: #5e2419; color: #fff0ea; }
+#${ROOT_ID} .lu-cta.warn:hover { background: #a14634; }
+#${ROOT_ID} .lu-pend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#${ROOT_ID} .lu-pend img { width: 26px; height: 26px; border-radius: 5px; object-fit: cover; border: 0 !important; }
+#${ROOT_ID} .lu-pend .out { text-decoration: line-through; text-decoration-color: rgba(107,47,46,.5); color: #6b2f2e; }
+#${ROOT_ID} .lu-pend .arr { opacity: .6; }
 ${RICHTEXT_CSS(`#${ROOT_ID}`)}
 ${FX_CSS}
 
@@ -518,8 +539,9 @@ const LevelUpApp = {
   // and the point counter as three updates, and re-rendering between them
   // showed a drift warning for the instant the books didn't balance. Batching
   // means the window never observes a half-applied spend.
-  _pending: [],         // [{ op:"spend"|"refund"|"heroic"|"unlearn"|"choose", classKey, skillUuid, skillKey, benefit, facetUuids, choiceKeys }]
+  _pending: [],         // [{ op:"spend"|"refund"|"heroic"|"unlearn"|"choose"|"swap", classKey, skillUuid, skillKey, benefit, facetUuids, choiceKeys }]
   _applying: false,
+  _leave: null,         // the unsaved-changes warning while open: { from: "x" | "esc" | "outside" | "toggle" }
   _onClose: null,       // one-shot, set by open(); see open()
 
   get isOpen() { return Boolean(this._root?.isConnected); },
@@ -549,7 +571,7 @@ const LevelUpApp = {
     document.body.appendChild(root);
     this._root = root;
 
-    root.addEventListener("mousedown", (ev) => { if (ev.target === root) this.close(); });
+    root.addEventListener("mousedown", (ev) => { if (ev.target === root) this.requestClose("outside"); });
     root.addEventListener("click", (ev) => this._onClick(ev));
 
     // The cursor is placed from the focused element's screen rect, so a wheel
@@ -629,6 +651,7 @@ const LevelUpApp = {
     // this session, and reopening the window starts a fresh one.
     this._pending = [];
     this._facet = null;
+    this._leave = null;
     this._benefit = null;
     this._benefitChoice.clear();
     resetHover();
@@ -649,7 +672,7 @@ const LevelUpApp = {
     try { after?.(); } catch (e) { console.warn("[LevelUp] onClose failed", e); }
   },
 
-  toggle(uuid) { this.isOpen ? this.close() : this.open(uuid); },
+  toggle(uuid) { this.isOpen ? this.requestClose("toggle") : this.open(uuid); },
 
   // The character this user is here to level: their assigned actor, else a
   // selected token, else nothing. Both are filtered to player characters —
@@ -690,19 +713,21 @@ const LevelUpApp = {
     const bump = (m, k, d) => m.set(k, (m.get(k) ?? 0) + d);
 
     for (const p of this._pending) {
-      if (p.op === "heroic" || p.op === "unlearn" || p.op === "choose") continue;   // no points move
+      if (p.op === "heroic" || p.op === "unlearn" || p.op === "choose" || p.op === "swap") continue;   // no points move
       const d = p.op === "spend" ? 1 : -1;
       bump(classDelta, p.classKey, d);
       bump(skillDelta, p.skillUuid, d);
       points -= d;
     }
     const unlearns = this._pending.filter((p) => p.op === "unlearn");
+    const swaps = this._pending.filter((p) => p.op === "swap");
     return {
       classDelta, skillDelta, points,
       heroics: this._pending.filter((p) => p.op === "heroic"),
       unlearns,
-      // Nuts owed by the staged batch — one per level or Heroic being given back.
-      refundCount: this._pending.filter((p) => p.op === "refund").length + unlearns.length,
+      swaps,
+      // Nuts owed by the staged batch — one per level or Heroic given back, and one per swap.
+      refundCount: this._pending.filter((p) => p.op === "refund").length + unlearns.length + swaps.length,
     };
   },
 
@@ -714,6 +739,7 @@ const LevelUpApp = {
     const classLevels = {}, skillLevels = {}, removed = [];
     for (const p of this._pending) {
       if (p.op === "unlearn") { removed.push(p.skillKey); continue; }
+      if (p.op === "swap" && p.kind === "facet") { removed.push(p.outKey); continue; }
       if (p.op !== "refund") continue;
       const cls = s.classes.find((c) => c.key === p.classKey);
       const sk = cls?.skills.find((k) => k.uuid === p.skillUuid);
@@ -862,6 +888,19 @@ const LevelUpApp = {
         windowAnim(el.querySelector(".lu-benefitpanel"), "in");
       }
     }
+
+    // The unsaved-changes warning, above everything: Keep editing has the focus, so Enter / Esc go back.
+    this._root.querySelector(`#${ROOT_ID}-leave`)?.remove();
+    if (this._leave) {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = this._leaveOverlay();
+      const el = wrap.firstElementChild;
+      if (el) {
+        el.id = `${ROOT_ID}-leave`;
+        this._root.appendChild(el);
+        el.querySelector('[data-act="leavestay"]')?.focus({ preventScroll: true });
+      }
+    }
   },
 
   /**
@@ -952,7 +991,7 @@ const LevelUpApp = {
     const left = nuts.count - proj.refundCount;
     // Icon then count, side by side — the item is the label, so it leads.
     const purse = this._resetMode
-      ? `<div class="lu-purse ${left <= 0 ? "empty" : ""}" title="${esc(nuts.name ?? "Forget me Nut")} — one per level or Heroic Skill given back">
+      ? `<div class="lu-purse ${left <= 0 ? "empty" : ""}" title="${esc(nuts.name ?? "Forget me Nut")} — one per level or Heroic Skill given back, or per swap">
           <img src="${esc(nuts.img ?? "")}" alt="${esc(nuts.name ?? "")}">
           <b>${left}</b>${proj.refundCount ? `<em>of ${nuts.count}</em>` : ""}
         </div>`
@@ -1084,7 +1123,10 @@ const LevelUpApp = {
       const blocked = this._resetMode && !this._creation && lvl > 0 && lvl <= sk.level
         ? this._refundBlock(s, cls, sk)
         : null;
-      const canRefund = s.gate.open && lvl > 0 && !outOfNuts && !blocked;
+      // a swap staged on this skill's picks: + / − would change what it swaps from, so they wait for it
+      const swapHeld = !this._creation && this._swapStagedOn(sk.key) >= 0;
+      const swapWait = `Undo the staged swap on ${sk.name} first`;
+      const canRefund = s.gate.open && lvl > 0 && !outOfNuts && !blocked && !swapHeld;
       // Character Creation is the exception to that purse: nothing has been
       // written yet, so there is nothing to buy back. Its state reports an
       // unbounded supply, which turns the arithmetic above into a no-op rather
@@ -1092,6 +1134,7 @@ const LevelUpApp = {
       const refundTitle = lvl <= 0 ? "Nothing to give back"
         : this._creation ? "Give back this level"
         : blocked ? blocked
+        : swapHeld ? swapWait
         : outOfNuts ? `No ${s.nuts?.name ?? "Forget me Nut"} left — one is needed per level`
         : `Give back a level — costs 1 ${s.nuts?.name ?? "Forget me Nut"}`;
       return this._row({
@@ -1108,6 +1151,7 @@ const LevelUpApp = {
         // Creation shows both at once — there, taking a level back is just
         // undoing a decision, not a transaction needing its own mode.
         right:
+          (this._resetMode && !this._creation && sk.level > 0 && lvl === sk.level ? this._choiceSwapBtn(s, sk, proj) : "") +
           (this._resetMode || this._creation
             ? `<button class="lu-btn sell" data-act="refund" data-key="${esc(cls.key)}" data-uuid="${esc(sk.uuid)}"
                 ${canRefund ? "" : "disabled"} title="${esc(refundTitle)}">−</button>`
@@ -1116,8 +1160,8 @@ const LevelUpApp = {
           `<span class="lu-pips ${moved ? "moved" : ""}">${lvl} / ${sk.maxLevel}</span>` +
           this._facetEditBtn(sk) +
           `<button class="lu-btn buy" data-act="spend" data-key="${esc(cls.key)}" data-uuid="${esc(sk.uuid)}"
-            ${canBuy && (this._creation || !this._resetMode) ? "" : "disabled"}
-            title="${esc(this._resetMode && !this._creation ? "Leave Reset mode to spend" : buyTitle)}">+</button>`,
+            ${canBuy && !swapHeld && (this._creation || !this._resetMode) ? "" : "disabled"}
+            title="${esc(this._resetMode && !this._creation ? "Leave Reset mode to spend" : swapHeld ? swapWait : buyTitle)}">+</button>`,
       });
     }).join("");
 
@@ -1142,6 +1186,7 @@ const LevelUpApp = {
    */
   _choiceOwedBtn(sk) {
     if (this._creation || !sk.choice || sk.level < 1) return "";
+    if (this._swapStagedOn(sk.key) >= 0) return "";
     const staged = this._pending
       .filter((p) => p.op === "choose" && p.skillKey === sk.key)
       .reduce((n, p) => n + (p.choiceKeys?.length ?? 0), 0);
@@ -1200,6 +1245,7 @@ const LevelUpApp = {
     }
     for (const p of proj.heroics) bits.push(`Heroic: ${p.name ?? "skill"}`);
     for (const p of proj.unlearns) bits.push(`Unlearn: ${p.name ?? "skill"}`);
+    for (const p of proj.swaps) bits.push(`Swap: ${p.outName} → ${p.inName}`);
     const facetsIn = this._pending.filter((p) => p.op === "spend").flatMap((p) => p.facetUuids ?? []).length;
     const facetsOut = this._pending.filter((p) => p.op === "refund").flatMap((p) => p.facetUuids ?? []).length;
     if (facetsIn) bits.push(`+${facetsIn} facet${facetsIn === 1 ? "" : "s"}`);
@@ -1235,25 +1281,37 @@ const LevelUpApp = {
         <div class="lu-empty">This class has no Facets.</div>`;
     }
 
+    // Facet swaps staged for this class (Forget me Nut): the one going and the one coming, by uuid → its batch index
+    const swaps = this._pending.map((p, i) => ({ p, i })).filter(({ p }) => p.op === "swap" && p.kind === "facet" && p.classKey === cls.key);
+    const swapIn = new Map(swaps.map(({ p, i }) => [p.inUuid, i]));
+    const swapOut = new Map(swaps.map(({ p, i }) => [p.outUuid, i]));
+
     const rank = (f) => {
-      if (staged.has(f.uuid)) return 0;                      // about to be learned
-      if (f.held) return givingBack.has(f.uuid) ? 2 : 1;     // held, or handing back
-      return 3;                                              // not learned
+      if (staged.has(f.uuid) || swapIn.has(f.uuid)) return 0;                      // about to be learned
+      if (f.held) return givingBack.has(f.uuid) || swapOut.has(f.uuid) ? 2 : 1;   // held, or handing back
+      return 3;                                                                   // not learned
     };
     const sorted = [...cls.facets].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
-    const have = cls.facets.filter((f) => (f.held && !givingBack.has(f.uuid)) || staged.has(f.uuid)).length;
+    const have = cls.facets.filter((f) => rank(f) <= 1).length;
+    const resetting = this._resetMode && !this._creation;
+    const proj = this._project(s);
 
     // Same one-column row as the skill list — this is the same kind of thing
     // being read, and two layouts for one class would just look like two pages.
     const row = (f) => {
       const r = rank(f);
-      const tag = r === 0 ? "staged" : r === 2 ? "giving back" : "";
+      const sIn = swapIn.has(f.uuid), sOut = r === 2 && swapOut.has(f.uuid);
+      const tag = sIn ? "swapping in" : sOut ? "swapping out" : r === 0 ? "staged" : r === 2 ? "giving back" : "";
+      const undo = (idx) => resetting ? this._unswapBtn(idx) : "";
       return this._row({
-        uuid: f.uuid, img: f.img, name: f.name, tag,
+        uuid: f.uuid, img: f.img, name: f.name, tag, tagCls: sIn ? "swapin" : sOut ? "swapout" : "",
         cls: r <= 1 ? "have" : r === 2 ? "away" : "miss",
         detail: { name: f.name, img: f.img, cost: f.cost, description: f.description,
-          meta: r <= 1 ? "Learned" : "Not learned" },
-        right: r <= 1 ? `<span class="lu-learned">Learned</span>` : "",
+          meta: sIn ? "Swapping in" : sOut ? "Swapping out" : r <= 1 ? "Learned" : "Not learned" },
+        right: sIn ? `<span class="lu-learned">Learned</span>${undo(swapIn.get(f.uuid))}`
+          : r === 1 ? `<span class="lu-learned">Learned</span>${resetting ? this._facetSwapBtn(s, cls, f, proj) : ""}`
+          : sOut ? undo(swapOut.get(f.uuid))
+          : "",
       });
     };
 
@@ -1266,8 +1324,12 @@ const LevelUpApp = {
       ? `<div class="lu-lore">Learned by taking levels in <b>${esc(granter.name)}</b> — ${granter.facetGrant} per level.</div>`
       : `<div class="lu-lore">This class has no skill that grants Facets; these are acquired elsewhere.</div>`;
 
+    const swapHint = resetting && cls.facets.some((f) => f.held)
+      ? `<div class="lu-lore swaphint">Reset: <b>⇄</b> swaps a learned Facet for another one from this class — 1 ${esc(s.nuts?.name ?? "Forget me Nut")}, your levels stay.</div>`
+      : "";
+
     return `<div class="lu-h2"><b>${esc(cls.name)}</b><span>${have} of ${cls.facets.length} learned</span></div>
-      ${hint}
+      ${hint}${swapHint}
       ${learned.map(row).join("")}
       ${rest.length && learned.length ? `<div class="lu-railhead" style="margin:10px 2px 5px">Not yet learned</div>` : ""}
       ${rest.map(row).join("")}`;
@@ -1302,7 +1364,7 @@ const LevelUpApp = {
           description: h.description,
         },
         right: this._resetMode && !this._creation
-          ? this._unlearnBtn(s, h, staged, proj)
+          ? (staged ? "" : this._choiceSwapBtn(s, h, proj)) + this._unlearnBtn(s, h, staged, proj)
           : `${this._choiceOwedBtn(h)}<span class="lu-learned">Learned</span>`,
       });
     }).join("");
@@ -1338,13 +1400,289 @@ const LevelUpApp = {
     const broken = staged ? [] : (api()?.previewChange?.(this._actorUuid, change).broken ?? []);
     const nut = s.nuts?.name ?? "Forget me Nut";
     const outOfNuts = !staged && (s.nuts?.count ?? 0) - proj.refundCount <= 0;
-    const title = staged ? "Keep this Heroic Skill"
+    let title = staged ? "Keep this Heroic Skill"
       : broken.length ? dependsText(broken)
       : outOfNuts ? `No ${nut} left — one is needed`
       : `Unlearn and free its slot — costs 1 ${nut}`;
-    const can = s.gate.open && !broken.length && !outOfNuts;
+    const swapHeld = !staged && this._swapStagedOn(h.key) >= 0;
+    const can = s.gate.open && !broken.length && !outOfNuts && !swapHeld;
+    if (swapHeld) title = `Undo the staged swap on ${h.name} first`;
     return `<button class="lu-btn sell" data-act="unlearn" data-key="${esc(h.key)}" data-name="${esc(h.name)}"
       ${can ? "" : "disabled"} title="${esc(title)}">${staged ? "✓" : "−"}</button>`;
+  },
+
+  // ── Facet swap (Forget me Nut, Keren's ask 12-07) ───────────────────────
+  //
+  // ⇄ swaps one learned Facet (or one per-level pick) for another for 1 nut; the levels stay. Staged like everything
+  // else, written by Confirm (levelup-api applySwap).
+
+  /** Index of a staged swap that touches this skill: a choice swap on it, or a swap of a spell it granted. -1 if none. */
+  _swapStagedOn(skillKey) {
+    return this._pending.findIndex((p) => p.op === "swap"
+      && ((p.kind === "choice" && p.skillKey === skillKey) || (p.kind === "facet" && p.heroicGrant && p.heroicGrant === skillKey)));
+  },
+
+  _unswapBtn(idx) {
+    const p = this._pending[idx];
+    if (!p) return "";
+    return `<button class="lu-btn swap on" data-act="unswap" data-idx="${idx}" title="${esc(`Keep ${p.outName} (undo this swap)`)}">✓</button>`;
+  },
+
+  /** Facets of a class a swap could bring in: not held, not already coming in by another staged spend or swap. */
+  _swapInFacets(s, classKey, editOutUuid = null) {
+    const cls = s.classes.find((c) => c.key === classKey);
+    if (!cls) return [];
+    const coming = new Set([
+      ...this._pending.filter((p) => p.op === "spend").flatMap((p) => p.facetUuids ?? []),
+      ...this._pending.filter((p) => p.op === "heroic").flatMap((p) => p.facetUuids ?? []),
+      ...this._pending.filter((p) => p.op === "swap" && p.kind === "facet" && p.outUuid !== editOutUuid).map((p) => p.inUuid),
+    ]);
+    return cls.facets.filter((f) => !f.held && !coming.has(f.uuid))
+      .map((f) => ({ uuid: f.uuid, key: f.key, name: f.name, img: f.img, cost: f.cost, description: f.description, classKey: cls.key }));
+  },
+
+  /** Why a ⇄ cannot be pressed (shared checks), or null. */
+  _swapRefusal(s, proj) {
+    const nut = s.nuts?.name ?? "Forget me Nut";
+    if (!s.gate.open) return s.gate.reason;
+    if ((s.nuts?.count ?? 0) - proj.refundCount <= 0) return `No ${nut} left — one is needed per swap`;
+    return null;
+  },
+
+  _facetSwapBtn(s, cls, f, proj) {
+    const nut = s.nuts?.name ?? "Forget me Nut";
+    let why = this._swapRefusal(s, proj);
+    if (!why && f.fromGear) why = `${f.name} comes from equipment — it arrives and leaves with the item`;
+    if (!why && !this._swapInFacets(s, cls.key).length) why = `Every ${cls.name} Facet is already learned or staged`;
+    if (!why) {
+      const change = this._stagedChange(s);
+      change.removed.push(f.key);
+      const broken = api()?.previewChange?.(this._actorUuid, change).broken ?? [];
+      if (broken.length) why = dependsText(broken);
+    }
+    const title = why ?? `Swap ${f.name} for another ${cls.name} Facet — costs 1 ${nut}. Your levels stay as they are.`;
+    return `<button class="lu-btn swap" data-act="swap" data-kind="facet" data-key="${esc(cls.key)}" data-uuid="${esc(f.uuid)}"
+      ${why ? "disabled" : ""} title="${esc(title)}">⇄</button>`;
+  },
+
+  /**
+   * ⇄ on a skill or Heroic row: swap one per-level pick (Bane Oils' species), or for a spell-granting Heroic (Extra
+   * Spells) one of the spells it granted. `h` = { uuid, key, name, level, choice }. Empty when there is nothing to swap.
+   */
+  _choiceSwapBtn(s, h, proj) {
+    if (this._creation || !h || (h.level ?? 0) < 1) return "";
+    const staged = this._swapStagedOn(h.key);
+    if (staged >= 0) return this._unswapBtn(staged);
+    const granted = this._heroicGranted(s, h.key);
+    const ch = h.choice;
+    const canChoice = ch && ch.options.some((o) => o.held) && ch.options.some((o) => !o.held);
+    const canSpell = granted.length && granted.some((g) => this._swapInFacets(s, g.classKey).length);
+    if (!canChoice && !granted.length) return "";
+    const nut = s.nuts?.name ?? "Forget me Nut";
+    let why = this._swapRefusal(s, proj);
+    const other = this._pending.some((p) => p.op !== "swap" && (p.skillKey === h.key || p.skillUuid === h.uuid));
+    if (!why && other) why = `Confirm or discard the other staged change to ${h.name} first`;
+    if (!why && !canChoice && !canSpell) why = `No other spell left to learn instead`;
+    const what = canChoice ? `one ${ch.noun} of ${h.name}` : `a spell ${h.name} granted`;
+    const title = why ?? `Swap ${what} for another — costs 1 ${nut}. The level stays.`;
+    return `<button class="lu-btn swap" data-act="swap" data-kind="${canChoice ? "choice" : "heroicspell"}" data-key="${esc(h.key)}"
+      data-uuid="${esc(h.uuid)}" ${why ? "disabled" : ""} title="${esc(title)}">⇄</button>`;
+  },
+
+  /** Spells a Heroic granted (Extra Spells), as swap candidates going out. */
+  _heroicGranted(s, heroicKey) {
+    const out = [];
+    for (const c of s.classes ?? []) for (const f of c.facets) {
+      if (f.held && f.heroicGrant === heroicKey && !f.fromGear) {
+        out.push({ uuid: f.uuid, key: f.key, name: f.name, img: f.img, cost: f.cost, description: f.description, classKey: c.key, className: c.name });
+      }
+    }
+    return out;
+  },
+
+  /** Open the swap overlay from a ⇄ (mode "swap" of the Facet overlay). */
+  _openSwap(kind, key, uuid) {
+    const s = this._readState();
+    if (!s?.ok) return false;
+    if (kind === "facet") {
+      const cls = s.classes.find((c) => c.key === key);
+      const f = cls?.facets.find((x) => x.uuid === uuid);
+      if (!f) return false;
+      const granter = cls.skills.find((k) => k.facetGrant > 0);
+      const heroic = f.heroicGrant ? (s.heroic?.owned ?? []).find((h) => h.key === f.heroicGrant) : null;
+      this._facet = {
+        mode: "swap", kind: "facet", stage: "pick", fromStart: false,
+        skillName: heroic?.name ?? granter?.name ?? cls.name, noun: this._facetNoun(cls.name),
+        stays: heroic ? `${heroic.name} stays as it is` : granter ? `${granter.name} stays at ${granter.level}` : `${cls.name} stays at ${cls.level}`,
+        heroicGrant: f.heroicGrant ?? null,
+        out: { uuid: f.uuid, key: f.key, name: f.name, img: f.img, cost: f.cost, description: f.description, classKey: cls.key },
+        outPool: [], sel: null,
+      };
+      return true;
+    }
+    // a skill row or a Heroic row
+    let h = null;
+    for (const c of s.classes) { const k = c.skills.find((x) => x.uuid === uuid); if (k) { h = { ...k }; break; } }
+    if (!h) h = (s.heroic?.owned ?? []).find((x) => x.uuid === uuid) ?? null;
+    if (!h) return false;
+    if (kind === "heroicspell") {
+      const pool = this._heroicGranted(s, h.key);
+      if (!pool.length) return false;
+      this._facet = {
+        mode: "swap", kind: "facet", stage: "pickout", fromStart: true,
+        skillName: h.name, noun: "spell", stays: `${h.name} stays as it is`, heroicGrant: h.key,
+        out: null, outPool: pool.map((p) => ({ ...p, name: `${p.className} · ${p.name}` })), sel: null,
+      };
+      return true;
+    }
+    const ch = h.choice;
+    if (!ch) return false;
+    const opt = (o) => ({ uuid: o.key, key: o.key, name: o.label, img: o.img, cost: "", description: "" });
+    this._facet = {
+      mode: "swap", kind: "choice", stage: "pickout", fromStart: true,
+      skillName: h.name, skillKey: h.key, skillUuid: h.uuid, noun: ch.noun,
+      stays: `${h.name} stays at ${h.level}`,
+      out: null, outPool: ch.options.filter((o) => o.held).map(opt), sel: null,
+      inAll: ch.options.filter((o) => !o.held).map(opt),
+    };
+    return true;
+  },
+
+  /** What the swap overlay offers to bring in, once the outgoing one is known. */
+  _swapInPool(f) {
+    if (f.kind === "choice") return f.inAll ?? [];
+    const s = this._readState();
+    return f.out ? this._swapInFacets(s, f.out.classKey) : [];
+  },
+
+  _swapOverlay(f) {
+    const s = this._readState();
+    const proj = this._project(s);
+    const nutsLeft = (s.nuts?.count ?? 0) - proj.refundCount;
+    const card = (p, cls) => `<div class="lu-fbtn ${cls}" style="cursor:default"><span class="lu-fhead">${p.img ? `<img src="${esc(p.img)}" alt="">` : ""}
+        <b>${esc(p.name)}</b>${p.cost ? ` <span class="lu-tag">${esc(p.cost)}</span>` : ""}</span></div>`;
+    const pickBtn = (p, on) => `<button class="lu-fbtn ${on ? "is-on" : ""}" data-act="facettoggle" data-uuid="${esc(p.uuid)}">
+        <span class="lu-fhead">${p.img ? `<img src="${esc(p.img)}" alt="">` : ""}
+          <b>${on ? "✓ " : ""}${esc(p.name)}</b>${p.cost ? ` <span class="lu-tag">${esc(p.cost)}</span>` : ""}</span>
+        ${describe(p.description, { clamp: false })}
+      </button>`;
+    const verb = f.kind === "choice" ? "take" : "learn";
+    if (f.stage === "confirm" && f.out && f.sel) {
+      return `<div class="lu-facet"><div class="lu-panel lu-facetpanel lu-confirmpanel">
+        <div class="lu-head"><div><div class="lu-name">Confirm the swap</div><div class="lu-sub">${esc(f.skillName)}</div></div></div>
+        <div class="lu-main">
+          <p class="lu-lore">You will ${f.kind === "choice" ? "give up" : "unlearn"}:</p>
+          ${card(f.out, "is-out")}
+          <div class="lu-swaparrow">↓</div>
+          <p class="lu-lore">and ${verb} instead:</p>
+          ${card(f.sel, "is-on")}
+          <div class="lu-cost">${s.nuts?.img ? `<img src="${esc(s.nuts.img)}" alt="">` : ""}<span>Costs <b>1 ${esc(s.nuts?.name ?? "Forget me Nut")}</b> (${nutsLeft} → ${nutsLeft - 1}). ${esc(f.stays)}, no Skill Points used.</span></div>
+        </div>
+        <div class="lu-foot">
+          <span class="lu-foottext">Nothing is written until you Confirm the whole batch.</span>
+          <button class="lu-cta ghost" data-act="facetback">Back</button>
+          <button class="lu-cta go" data-act="facetok">Confirm</button>
+        </div>
+      </div></div>`;
+    }
+    const pickout = f.stage === "pickout";
+    const pool = pickout ? f.outPool : this._swapInPool(f);
+    return `<div class="lu-facet"><div class="lu-panel lu-facetpanel">
+      <div class="lu-head"><div>
+        <div class="lu-name">${pickout ? esc(f.skillName) : `Swap ${esc(f.out?.name ?? "")}`}</div>
+        <div class="lu-sub">${pickout ? `Choose 1 ${esc(f.noun)} to swap out` : `Choose 1 ${esc(f.noun)} to ${verb} instead`} — 1 to go</div></div>
+        <button class="lu-x" data-act="facetcancel" title="Back to the skill tree">×</button>
+      </div>
+      <div class="lu-main">
+        ${pool.length ? pool.map((p) => pickBtn(p, false)).join("") : `<div class="lu-empty">Nothing left to ${verb} instead.</div>`}
+      </div>
+      <div class="lu-foot">
+        <span class="lu-foottext">0 of 1 chosen — nothing is swapped unless you choose</span>
+        ${!pickout && f.fromStart ? `<button class="lu-cta ghost" data-act="facetback">Back</button>` : ""}
+        <button class="lu-cta ghost" data-act="facetcancel">Cancel</button>
+      </div>
+    </div></div>`;
+  },
+
+  // ── unsaved-changes warning (12-07: players left with a batch staged and lost it) ──
+
+  /**
+   * A player's way out (×, Esc, a click outside the window, the toggle). With anything staged it asks first;
+   * closes made by the game itself (the gate shutting, camp ending, api.close) stay silent and go through close().
+   */
+  requestClose(from = "x") {
+    if (!this.isOpen || this._closing || this._leave) return;
+    if (this._pending.length && !this._creation) {
+      this._leave = { from };
+      this._facet = null;
+      sfx("cursor");
+      return this.render();
+    }
+    return this.close();
+  },
+
+  /** A row per staged change, for the warning. */
+  _pendingRows(s) {
+    const findSkill = (p) => {
+      for (const c of s.classes) {
+        if (p.classKey && c.key !== p.classKey) continue;
+        const k = c.skills.find((x) => x.uuid === p.skillUuid);
+        if (k) return { sk: k, cls: c };
+      }
+      return null;
+    };
+    const line = (imgs, html, tag) => `<div class="lu-fbtn" style="cursor:default"><span class="lu-fhead lu-pend">${imgs}${html} <span class="lu-tag">${esc(tag)}</span></span></div>`;
+    const img = (src) => (src ? `<img src="${esc(src)}" alt="">` : "");
+    const nut = "1 nut";
+    return this._pending.map((p) => {
+      if (p.op === "swap") {
+        return line("", `${img(p.outImg)}<b class="out">${esc(p.outName)}</b><span class="arr">→</span>${img(p.inImg)}<b>${esc(p.inName)}</b>`, `Swap · ${nut}`);
+      }
+      if (p.op === "spend" || p.op === "refund") {
+        const hit = findSkill(p);
+        const name = hit ? `${hit.sk.name} (${hit.cls.name})` : "a skill";
+        return line(img(hit?.sk.img), `<b class="${p.op === "refund" ? "out" : ""}">${esc(name)}</b>`,
+          p.op === "spend" ? "+1 level · 1 Skill Point" : `−1 level · ${nut}`);
+      }
+      if (p.op === "unlearn") {
+        const h = (s.heroic?.owned ?? []).find((x) => x.key === p.skillKey);
+        return line(img(h?.img), `<b class="out">${esc(p.name ?? h?.name ?? "Heroic Skill")}</b>`, `Unlearn · ${nut}`);
+      }
+      if (p.op === "heroic") {
+        const o = (s.heroic?.available ?? []).find((x) => x.skill.uuid === p.skillUuid);
+        return line(img(o?.skill.img), `<b>${esc(p.name ?? o?.skill.name ?? "Heroic Skill")}</b>`, "Heroic Skill");
+      }
+      const hit = findSkill(p);
+      return line(img(hit?.sk.img), `<b>${esc(p.name ?? hit?.sk.name ?? "choice")}</b>`, `Choose ${p.choiceKeys?.length ?? 0}`);
+    }).join("");
+  },
+
+  _leaveOverlay() {
+    const s = this._readState();
+    if (!s?.ok) return "";
+    const proj = this._project(s);
+    const n = this._pending.length;
+    const nuts = proj.refundCount, have = s.nuts?.count ?? 0;
+    const pts = s.points.stored - proj.points;
+    const costs = [];
+    if (nuts) costs.push(`<b>${nuts} ${esc(s.nuts?.name ?? "Forget me Nut")}</b> (${have} → ${have - nuts})`);
+    if (pts > 0) costs.push(`<b>${pts} Skill Point${pts === 1 ? "" : "s"}</b> (${s.points.stored} → ${proj.points})`);
+    const cost = costs.length
+      ? `<div class="lu-cost">${nuts && s.nuts?.img ? `<img src="${esc(s.nuts.img)}" alt="">` : ""}<span>Apply and close spends ${costs.join(" and ")}.</span></div>`
+      : "";
+    return `<div class="lu-facet lu-leave"><div class="lu-panel lu-facetpanel lu-confirmpanel lu-leavepanel" role="alertdialog" aria-label="Unsaved changes">
+      <div class="lu-head"><div><div class="lu-name">Leave without applying?</div>
+        <div class="lu-sub">${n} change${n === 1 ? " is" : "s are"} staged but not applied yet</div></div></div>
+      <div class="lu-main">
+        <p class="lu-lore">Nothing below has happened yet. Closing now throws ${n === 1 ? "it" : "them"} away, and nothing is spent.</p>
+        ${this._pendingRows(s)}
+        ${cost}
+      </div>
+      <div class="lu-foot">
+        <button class="lu-cta ghost" data-act="leavestay" title="Back to the window, changes kept (Esc)">Keep editing</button>
+        <button class="lu-cta warn" data-act="leavediscard" title="Throw the staged changes away and close">Discard and close</button>
+        <button class="lu-cta go" data-act="leaveapply" title="Apply the staged changes, then close">Apply and close</button>
+      </div></div></div>`;
   },
 
   _heroicRows(s, list) {
@@ -1554,7 +1892,17 @@ const LevelUpApp = {
     if (!btn || this._busy) return;
     const act = btn.dataset.act;
 
-    if (act === "close") return this.close();
+    if (act === "close") return this.requestClose("x");
+    // ── unsaved-changes warning ──
+    if (act === "leavestay") { sfx("deselect"); this._leave = null; return this.render(); }
+    if (act === "leavediscard") { this._leave = null; return this.close(); }
+    if (act === "leaveapply") {
+      this._leave = null;
+      await this._commit();
+      // only once everything went through; a refusal stays open with the batch and the reason (the warning toast)
+      if (!this._pending.length && this.isOpen) setTimeout(() => this.close(), 450);
+      return;
+    }
     if (act === "tab") {
       if (btn.dataset.tab === this._tab) return;
       sfx("tab");
@@ -1684,6 +2032,44 @@ const LevelUpApp = {
       this._pending.push({ op: act, classKey: btn.dataset.key, skillUuid: btn.dataset.uuid });
       // Spell Mimic down a level with a full book: the player picks the spells to put aside (user 12-03)
       if (act === "refund" && this._openAsidePicker(this._pending.length - 1, { fresh: true })) return;
+      return this.render();
+    }
+
+    // ── Facet swap ────────────────────────────────────────────────────────
+    if (act === "swap") {
+      if (this._openSwap(btn.dataset.kind, btn.dataset.key, btn.dataset.uuid)) { sfx("stageUp"); this.render(); }
+      return;
+    }
+    if (act === "unswap") {
+      sfx("stageDown");
+      const i = Number(btn.dataset.idx);
+      if (this._pending[i]?.op === "swap") this._pending.splice(i, 1);
+      return this.render();
+    }
+    if (this._facet?.mode === "swap" && ["facettoggle", "facetback", "facetcancel", "facetok"].includes(act)) {
+      const f = this._facet;
+      if (act === "facettoggle") {
+        sfx("cursor");
+        // one pick fills it, so it moves straight on
+        if (f.stage === "pickout") { f.out = f.outPool.find((x) => x.uuid === btn.dataset.uuid) ?? null; if (f.out) f.stage = "pick"; }
+        else { f.sel = this._swapInPool(f).find((x) => x.uuid === btn.dataset.uuid) ?? null; if (f.sel) f.stage = "confirm"; }
+      } else if (act === "facetback") {
+        sfx("deselect");
+        if (f.stage === "confirm") { f.stage = "pick"; f.sel = null; }
+        else if (f.stage === "pick" && f.fromStart) { f.stage = "pickout"; f.out = null; }
+      } else if (act === "facetcancel") {
+        sfx("deselect");
+        this._facet = null;
+      } else if (f.out && f.sel) {
+        sfx("stageUp");
+        this._facet = null;
+        this._pending.push(f.kind === "choice"
+          ? { op: "swap", kind: "choice", skillKey: f.skillKey, skillUuid: f.skillUuid, name: f.skillName,
+              outKey: f.out.key, outName: f.out.name, outImg: f.out.img, inKey: f.sel.key, inName: f.sel.name, inImg: f.sel.img }
+          : { op: "swap", kind: "facet", classKey: f.out.classKey, heroicGrant: f.heroicGrant ?? null,
+              outKey: f.out.key, outUuid: f.out.uuid, outName: f.out.name.replace(/^.* · /, ""), outImg: f.out.img,
+              inUuid: f.sel.uuid, inName: f.sel.name, inImg: f.sel.img });
+      }
       return this.render();
     }
 
@@ -1848,6 +2234,7 @@ const LevelUpApp = {
     const ordered = [
       ...this._pending.filter((p) => p.op === "unlearn"),
       ...this._pending.filter((p) => p.op === "refund"),
+      ...this._pending.filter((p) => p.op === "swap"),
       ...this._pending.filter((p) => p.op === "spend"),
       ...this._pending.filter((p) => p.op === "choose"),
       ...this._pending.filter((p) => p.op === "heroic"),
@@ -1878,6 +2265,12 @@ const LevelUpApp = {
           });
           if (res?.ok && res.mastered) mastered = true;
           if (res?.ok) gained.push(p.skillUuid);
+        } else if (p.op === "swap") {
+          res = await A.swapSkill(p.kind === "choice"
+            ? { actorUuid: this._actorUuid, kind: "choice", skillKey: p.skillKey, outKey: p.outKey, inKey: p.inKey }
+            : { actorUuid: this._actorUuid, kind: "facet", classKey: p.classKey, outKey: p.outKey, inUuid: p.inUuid });
+          if (res?.ok && p.kind === "choice") gained.push(p.skillUuid);
+          else if (res?.ok) { gained.push(p.inUuid); lost.push(p.outUuid); }
         } else if (p.op === "choose") {
           res = await A.chooseOptions({ actorUuid: this._actorUuid, skillKey: p.skillKey, choiceKeys: p.choiceKeys });
           if (res?.ok) gained.push(p.skillUuid);
@@ -1950,7 +2343,8 @@ const LevelUpApp = {
     const pool = [];
     for (const n of g.fromClasses) {
       const cls = s?.classes?.find((c) => c.name === n);
-      for (const f of cls?.facets ?? []) if (!f.held) pool.push({ uuid: f.uuid, name: `${cls.name} · ${f.name}`, cost: f.cost, description: f.description, img: f.img, list: cls.key });
+      const swapIns = new Set(this._pending.filter((p) => p.op === "swap" && p.kind === "facet").map((p) => p.inUuid));
+      for (const f of cls?.facets ?? []) if (!f.held && !swapIns.has(f.uuid)) pool.push({ uuid: f.uuid, name: `${cls.name} · ${f.name}`, cost: f.cost, description: f.description, img: f.img, list: cls.key });
     }
     if (pool.length < g.count) return false;
     this._facet = {
@@ -1974,11 +2368,13 @@ const LevelUpApp = {
     // Dance twice in one batch cannot offer the same dance both times. The
     // entry being edited is excluded from that set — its own picks stay
     // selectable.
-    const spoken = new Set(
-      this._pending
+    const spoken = new Set([
+      ...this._pending
         .filter((p, i) => i !== editIndex && p.op === act)
-        .flatMap((p) => p.facetUuids ?? [])
-    );
+        .flatMap((p) => p.facetUuids ?? []),
+      // staged Facet swaps: what comes in is taken, what goes out is already leaving
+      ...this._pending.filter((p) => p.op === "swap" && p.kind === "facet").map((p) => (act === "spend" ? p.inUuid : p.outUuid)),
+    ]);
     const pool = cls.facets.filter((f) =>
       (act === "spend" ? !f.held : f.held) && !spoken.has(f.uuid)
     );
@@ -2119,7 +2515,7 @@ const LevelUpApp = {
    * `closest()` finds the nearest one, so clicking + or − never pins by
    * accident.
    */
-  _row({ uuid, img, name, tag, right, cls = "", detail }) {
+  _row({ uuid, img, name, tag, tagCls = "", right, cls = "", detail }) {
     if (detail) this._details.set(uuid, detail);
     const pinned = this._pinned === uuid;
 
@@ -2131,7 +2527,7 @@ const LevelUpApp = {
         <img src="${esc(img)}" alt="">
         <div class="lu-rtext">
           <span class="lu-rtitle"><b>${esc(name)}</b>
-            ${tag ? `<span class="lu-tag">${esc(tag)}</span>` : ""}
+            ${tag ? `<span class="lu-tag ${tagCls}">${esc(tag)}</span>` : ""}
             ${detail?.cost ? `<span class="lu-tag">${esc(detail.cost)}</span>` : ""}</span>
           ${describe(detail?.description)}${detail?.note ?? ""}
         </div>
@@ -2142,7 +2538,7 @@ const LevelUpApp = {
     return `<div class="lu-row ${cls} ${pinned ? "pinned" : ""}" data-act="pin" data-detail="${esc(uuid)}">
       <img src="${esc(img)}" alt="">
       <b>${esc(name)}</b>
-      ${tag ? `<span class="lu-tag">${esc(tag)}</span>` : ""}
+      ${tag ? `<span class="lu-tag ${tagCls}">${esc(tag)}</span>` : ""}
       <span class="lu-gap"></span>
       ${right ?? ""}
     </div>`;
@@ -2182,6 +2578,15 @@ const LevelUpApp = {
       // A layered picker gets the keys first — it is the question in front of
       // the player, and the list behind it is not what they are answering.
       // The benefit window is the outermost of those, so it is asked first.
+      // The unsaved-changes warning sits above even that: Esc and Enter both mean Keep editing.
+      if (this._leave) {
+        if (keyMatch(ev, KEYS.CANCEL) || keyMatch(ev, KEYS.CONFIRM)) {
+          sfx("deselect");
+          this._leave = null;
+          this.render();
+        }
+        return;
+      }
       if (this._benefit) {
         if (keyMatch(ev, KEYS.CANCEL)) {
           sfx("deselect");
@@ -2200,7 +2605,7 @@ const LevelUpApp = {
       }
       if (this._pickerOpen) return void this._pickerKey(ev);
 
-      if (keyMatch(ev, KEYS.CANCEL)) return void this.close();
+      if (keyMatch(ev, KEYS.CANCEL)) return void this.requestClose("esc");
       if (keyMatch(ev, KEYS.TAB_NEXT)) return void this._cycleTab(1);
       if (keyMatch(ev, KEYS.TAB_PREV)) return void this._cycleTab(-1);
       if (keyMatch(ev, KEYS.CONFIRM)) return void this._activate();
@@ -2527,6 +2932,7 @@ const LevelUpApp = {
     const f = this._facet;
     if (!f) return "";
     if (f.mode === "aside") return this._asideOverlay(f);
+    if (f.mode === "swap") return this._swapOverlay(f);
     const noun = f.noun ?? this._facetNoun(f.className);
     // "species" is its own plural.
     const plural = (n) => (f.noun ? noun : `${noun}${n === 1 ? "" : "s"}`);

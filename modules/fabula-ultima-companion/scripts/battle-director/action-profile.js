@@ -233,7 +233,14 @@ function describePrimary({ view, ar, weapon, liveAttacker, resolver, grant = nul
     // pierceMiss (50%-on-miss) and the RS→NE downgrade are decided — exactly like
     // a skill's inherent keyword. (Benign works as a reaction keyword because it's
     // a hit-time cap; Pierce cannot, so it MUST be inherent here.)
-    const weaponKeywords = String(weapon?.actionKeywords ?? "")
+    // + the attacker's `weapon_keywords_<category>` flag: keywords every attack with a
+    // weapon of that category gains (Valkyrie's Descent 2-Piece "All your spear attacks
+    // gain Pierce", 2026-12-07 — an AE writing flags.<ns>.weapon_keywords_spear = "pierce").
+    const _famKw = (() => {
+      const fam = String(weapon?.weaponType ?? "").trim().toLowerCase();
+      return fam ? String(liveAttacker?.flags?.["fabula-ultima-companion"]?.[`weapon_keywords_${fam}`] ?? "") : "";
+    })();
+    const weaponKeywords = [String(weapon?.actionKeywords ?? ""), _famKw].join(",")
       .split(/[,\n]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
     const attackKeywords = weaponKeywords.length
       ? [...new Set([...keywords, ...weaponKeywords])]
@@ -278,6 +285,8 @@ function describePrimary({ view, ar, weapon, liveAttacker, resolver, grant = nul
       // Attack. `weapon?.hasPierce` stays for the NPC pseudo-weapon path.
       pierce: !!weapon?.hasPierce || attackKeywords.includes("pierce"),
       keywords: attackKeywords,
+      // Ally whip: an attack with this weapon hits an ally automatically (buildPerTarget).
+      autoHitAllies: weapon?.autoHitAllies === true,
     };
   }
 
@@ -407,7 +416,8 @@ function computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice,
   // don't fold these today (parity).
   if (kind === "Attack" || kind === "Skill" || kind === "Spell" || (kind !== "Hinder" && kind !== "Study" && required)) {
     if (kind === "Attack" || accKind != null || required) {
-      const accParts = resolveAccuracyParts({ actor: liveAttacker, props, kind: accKind, attrs: [A1, A2] });
+      const accWeaponKey = kind === "Attack" ? (String(weapon?.weaponType ?? "").toLowerCase() || null) : null;
+      const accParts = resolveAccuracyParts({ actor: liveAttacker, props, kind: accKind, attrs: [A1, A2], weaponKey: accWeaponKey });
       for (const p of accParts) { baseBonus += p.amount; bonusParts.push(p); }
     }
   }
@@ -662,8 +672,12 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
       : pickDef(e) + (isMassive ? massiveDefenseBonus(e, targets) : 0);
     // Manual GM verdict for THIS slot, keyed by token (not actor) so two linked
     // tokens sharing one world actor stay independently editable.
-    const hitOverride = (gmHitOverrides && e?.tokenUuid && e.tokenUuid in gmHitOverrides)
+    let hitOverride = (gmHitOverrides && e?.tokenUuid && e.tokenUuid in gmHitOverrides)
       ? gmHitOverrides[e.tokenUuid] : null;
+    // Ally whip (Discipline): "attacks with this weapon against an ally hit automatically".
+    // The GM's own verdict still wins (only fills an empty override).
+    if (hitOverride == null && primary?.autoHitAllies && attacker?.disposition != null && e?.disposition != null
+      && Number(e.disposition) === Number(attacker.disposition) && e?.tokenUuid !== attacker?.tokenUuid) hitOverride = true;
     const { hit, pierceMiss, outcome } = resolveTargetOutcome({ check, kind, primary, defStat, rolled, isPreRoll, hitOverride });
 
     const effects = [];
@@ -782,7 +796,10 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
       const shareBase = massiveShare(outBase, massiveCount);
       if (shareBase !== outBase) damageModParts.push({ source: `Massive (÷${massiveCount})`, amount: shareBase - outBase });
       const outgoingPartCount = damageModParts.length;   // the parts after this are the target's own
-      rawDamage = pierceMiss ? Math.ceil(shareBase / 2) : shareBase;
+      // Pierce on a miss deals 50 %; the attacker's `pierce_miss_pct` flag raises it
+      // (Valkyrie Circlet "75% instead of 50%", 2026-12-07 — UPGRADE mode, highest wins).
+      const _piercePct = Math.min(100, Math.max(50, Number(_fns.pierce_miss_pct) || 50));
+      rawDamage = pierceMiss ? Math.ceil(shareBase * _piercePct / 100) : shareBase;
 
       // Target actor for the incoming layer (DR + weapon efficiency), fetched
       // once and reused (null for MP damage, which skips the incoming layer).

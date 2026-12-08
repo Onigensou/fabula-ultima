@@ -1,0 +1,85 @@
+{
+  "_id": "VltQueenCmd00001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669822484,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "carrierAttack": {
+        "autoHitAllies": true,
+        "carrierCategory": "flail",
+        "damageMult": 1
+      },
+      "velvetTyrant": "created"
+    }
+  },
+  "folder": "VltFolder0000001",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/DNC/technical_finish.png",
+  "name": "Queen's Command",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "VltSetDef0000001",
+    "props": {
+      "action_command": "skill",
+      "action_keywords": "",
+      "active_effect_config_table": {},
+      "animation_damage_timing_offset": "656",
+      "animation_damage_timing_options": "offset",
+      "animation_script": "",
+      "attack_with_carrier": true,
+      "availability_formula": "AE_COUNT_COMMAND_SPENT == 0",
+      "availability_reason": "Once per scene",
+      "check_bonus": "0",
+      "class": "Rogue",
+      "cost": "",
+      "damage_bonus": "",
+      "defense_target_type": "def",
+      "description": "<ul><li><p>Attack every ally with a <strong>Flail</strong> you have equipped. These attacks hit automatically.</p></li><li><p>Each ally hit recovers HP equal to <strong>50%</strong> of the damage, then may immediately perform a free <strong>【Attack】</strong>.</p></li><li><p>Once per scene.</p></li></ul>",
+      "duration": "Instantaneous",
+      "effect_table": {},
+      "heroic_requirement": "",
+      "id": "VltQueenCmd00001",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Epic%207/show%20-%202025-07-20T213534.340.png",
+      "isCheck": true,
+      "isFacet": false,
+      "isHeroic": false,
+      "isOffensiveSpell": false,
+      "isReaction": false,
+      "level": "0",
+      "max_level": 1,
+      "name": "Queen's Command",
+      "on_activate_effect_ref": "",
+      "optional_params": {},
+      "reaction_config_table": {},
+      "rolled_atr1": "DEX",
+      "rolled_atr2": "WLP",
+      "skill_animation_default": "",
+      "skill_animation_mode": "default",
+      "skill_description": "<p><strong>Target:</strong> All allies</p><p><strong>Duration:</strong> Instantaneous</p><ul><li><p>Attack every ally with a <strong>Flail</strong> you have equipped. These attacks hit automatically.</p></li><li><p>Each ally hit recovers HP equal to <strong>50%</strong> of the damage, then may immediately perform a free <strong>【Attack】</strong>.</p></li><li><p>Once per scene.</p></li></ul>",
+      "skill_information": "",
+      "skill_range": "",
+      "skill_target": "All Ally",
+      "skill_type": "Active",
+      "type_damage": "",
+      "use_optional_params": false,
+      "uuid": "Item.VltQueenCmd00001"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "VltQueenCmd00001"
+  },
+  "type": "equippableItem"
+}

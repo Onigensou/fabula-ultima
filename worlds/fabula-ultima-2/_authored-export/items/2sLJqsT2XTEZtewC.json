@@ -59,6 +59,10 @@
     "custom-system-builder": {
       "version": "3.2.4"
     },
+    "fabula-ultima-companion": {
+      "attacksAllies": true,
+      "velvetTyrant": "filler"
+    },
     "fucompanion": {
       "itemMigratorBackup": {
         "detectedType": "weapon",
@@ -149,7 +153,7 @@
       "item_def_bonus": "0",
       "item_mdef_bonus": "0",
       "item_quantity": "1",
-      "item_rarity": "Uncommon",
+      "item_rarity": "Rare",
       "item_type": "weapon",
       "mimic_ef": "100",
       "monster_ef": "100",
@@ -163,7 +167,7 @@
       "rolled_atr2": "WLP",
       "set_description": "<p><strong>【Set Bonus】</strong></p><p><strong>2 Piece</strong></p><ul><li><p>When you <strong>hit&nbsp;</strong>an ally with a&nbsp;<strong>Flail&nbsp;</strong>weapon, after the damage is dealt, you may <strong>heal&nbsp;</strong>the target by 200% of the damage.</p><hr></li></ul><p><strong>3 Piece</strong></p><ul><li><p>As an&nbsp;<strong>Skill Action,&nbsp;</strong>remove <a class=\"content-link\" data-uuid=\"JournalEntry.XkuOy0BFvKJTewGS\" data-id=\"XkuOy0BFvKJTewGS\" data-type=\"JournalEntry\">Enraged</a> from all ally, then for all <strong>Enraged&nbsp;</strong>removed this way, replace it with <strong>Clarity </strong>instead</p><hr></li></ul><p>&nbsp;</p>",
       "set_name": "Midnight Mistress",
-      "skill_target": "One Enemy",
+      "skill_target": "One Creature",
       "soldier_ef": "100",
       "spirit_ef": "100",
       "type_damage": "Fire",

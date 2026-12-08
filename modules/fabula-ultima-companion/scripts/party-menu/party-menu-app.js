@@ -867,6 +867,8 @@ function confirmCmd() {
   if (!c) return;
   if (c.id === "close") { closePartyMenu(); return; }
   if (!canUseCommand(c.id)) { play(SND.buzz, 0.5); return; }
+  // Trade opens its own windows over the game; the menu steps aside.
+  if (c.id === "trade") { play(SND.ok); closePartyMenu(); globalThis.FUCompanion?.api?.trade?.openPicker?.(); return; }
   if (NEEDS_MEMBER.has(c.id)) {
     if (!S.roster.active.length) {
       // No one in the party, but Status can still look at a guest or summon.
@@ -1232,7 +1234,17 @@ function ensureStyles() {
   if (document.getElementById(STYLE_ID)) return;
   const el = document.createElement("style");
   el.id = STYLE_ID;
-  el.textContent = `
+  el.textContent = menuCss();
+  document.head.appendChild(el);
+}
+
+/**
+ * The menu's whole skin, scoped to #<rootId>. Other HUD windows that should look
+ * exactly like the menu (the trade window) inject it under their own root.
+ */
+export function menuCss(rootId = ROOT_ID) {
+  const ROOT_ID = rootId;   // the rules below are written against ROOT_ID
+  return `
 /* Skin = the CSB sheets' own "item-type-css" JRPG parchment card (parchment
    fill, gold rivet, pill titles, gold buttons) so the menu reads as part of the
    same game. Layout + hand cursor stay FF9.
@@ -1849,7 +1861,6 @@ ${ITEMLINK_CSS(ROOT_ID)}
   #${ROOT_ID} .pm-skill-list { grid-template-columns: 1fr; }
 }
 `;
-  document.head.appendChild(el);
 }
 
 Hooks.once("ready", () => {

@@ -16,6 +16,8 @@
 //     critDamageMult: 1.5,      a Critical Success hit deals × this
 //     noCritOpportunity: true,  a Critical Success grants no Opportunity
 //     perfectMult: 1.5,         a Chain whose every strike lands: total × this
+//     autoHitAllies: true,      hits on allies land automatically, whatever the
+//                               weapon (Queen's Command, 2026-12-07)
 //   }
 //
 // The engine side: DECLARE rewrites the Skill bundle into an Attack bundle
@@ -37,13 +39,21 @@ export function isCarrierAttackSkill(item) {
 
 // The carrier weapon's snapshot among the turn snapshot's hands, by the skill's
 // container id (an embedded skill's system.container = its weapon's id).
+//
+// `flags.<ns>.carrierAttack.carrierCategory` (Queen's Command, 2026-12-07): a skill that does not
+// sit inside a weapon (a set bonus) attacks with an equipped weapon of that category instead —
+// main hand first. Its container match still wins when the skill IS inside one.
 export function findCarrierWeaponSnapshot(skill, attacker) {
   const cid = String(skill?.system?.container ?? "").trim();
-  if (!cid) return null;
-  for (const w of [attacker?.weapon, attacker?.offWeapon]) {
-    const u = String(w?.uuid ?? "");
-    if (u && u.split(".").pop() === cid) return w;
+  const hands = [attacker?.weapon, attacker?.offWeapon];
+  if (cid) {
+    for (const w of hands) {
+      const u = String(w?.uuid ?? "");
+      if (u && u.split(".").pop() === cid) return w;
+    }
   }
+  const cat = String(skill?.flags?.[NS]?.carrierAttack?.carrierCategory ?? "").trim().toLowerCase();
+  if (cat) for (const w of hands) if (w && String(w.weaponType ?? "").trim().toLowerCase() === cat) return w;
   return null;
 }
 
@@ -57,6 +67,7 @@ export function carrierRiders(skill) {
     critDamageMult: Math.max(0, num(f.critDamageMult, 1)),
     noCritOpportunity: truthy(f.noCritOpportunity),
     perfectMult: Math.max(0, num(f.perfectMult, 1)),
+    autoHitAllies: truthy(f.autoHitAllies),
   };
 }
 
@@ -87,6 +98,7 @@ export function buildCarrierAttackWeapon(skill, attacker) {
     ...(r.critDamageMult !== 1 ? { critDamageMult: r.critDamageMult } : {}),
     ...(r.noCritOpportunity ? { noCritOpportunity: true } : {}),
     ...(r.perfectMult !== 1 ? { chainPerfectMult: r.perfectMult } : {}),
+    ...(r.autoHitAllies ? { autoHitAllies: true } : {}),
   });
 }
 

@@ -908,6 +908,11 @@ async function resolveAction(director, ar, opts = {}) {
   // spillover deals the dealt amount to other enemies). For a single-target
   // skill this is exactly the one hit's value. Loss only (heals don't count).
   let totalDamageDealt = 0;
+  // What each struck token actually took (the damage write's own result), so the Attack
+  // branch's per-target creature_deals_damage can carry DAMAGE_DEALT / DAMAGE_IS_HP — it is
+  // built from `struck`, after this loop, and had no damage figure at all (Velvet Tyrant's
+  // heal-back, Valkyrie's Choice, Midnight Mending all read DAMAGE_DEALT there). 2026-12-07.
+  const _dealtByToken = new Map();
   // Pre-damage per-target status snapshots (keyed by tokenUuid), captured in the
   // damage loop BEFORE the HP write so the queued post-resolve
   // creature_deals_damage reaction can read a slain target's statuses. `hits`/`r`
@@ -1084,6 +1089,7 @@ async function resolveAction(director, ar, opts = {}) {
         const finalValue = dmgRes.finalValue;
         const valueType = dmgRes.resource;
         const valueDirection = dmgRes.valueDirection;
+        if (r.tokenUuid) _dealtByToken.set(r.tokenUuid, { finalValue, valueType, valueDirection, shieldAbsorbed: Number(dmgRes.shieldAbsorbed) || 0 });
         const damageTypeForPayload = valueDirection === "recover" ? "healing" : ar.damageType;
 
         // Rider cosmetics (rider-cosmetic.js): a damage rider folded into this hit
@@ -1626,6 +1632,12 @@ async function resolveAction(director, ar, opts = {}) {
             // silently read 0 here. Drives "Snipe N" (Persuader, Man Catcher),
             // the check-total twin of HIT_MARGIN's "Conquer N".
             checkTotal: Number(_sr.total) || 0,
+            // The damage this target took from the hit (whole action — one write per
+            // target, Chain strikes included). DAMAGE_DEALT / DAMAGE_IS_HP / HP_LOST.
+            ...(() => {
+              const d = _dealtByToken.get(r.tokenUuid);
+              return d ? { finalValue: d.finalValue, valueType: d.valueType, valueDirection: d.valueDirection, shieldAbsorbed: d.shieldAbsorbed } : {};
+            })(),
           },
         });
         }

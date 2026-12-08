@@ -35,7 +35,7 @@ import { actedThisRound, combatantForActor } from "./take-turn-next-rules.js";
 import { bearsSymbol, symbolsBorne, symbolData, symbolOwnerUuid, personalTouch } from "./symbols.js";
 import { multiFromText } from "./attack-takeover-rules.js";
 import { log, warn } from "./logger.js";
-import { cleansableDebuffCount } from "./ae-cleanse-rules.js";
+import { cleansableDebuffCount, dispellableBuffCount } from "./ae-cleanse-rules.js";
 import { aliasCategories } from "./weapon-alias.js";
 import { actionWeaponCategoryOf } from "./action-weapon-category.js";
 import { crisisThreshold } from "./crisis-reactor.js";
@@ -1013,6 +1013,10 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // (ae-cleanse-rules.js). Backs the Fairy's Purifying Glow.
       case "CLEANSABLE_DEBUFF_COUNT": return cleansableDebuffCount(actor);
       case "ANY_ALLY_HAS_CLEANSABLE_DEBUFF": return allyActorsOf(actor).some((a) => cleansableDebuffCount(a) > 0) ? 1 : 0;
+      // Good effects a dispel could strip from the other side, every copy counted (Mercy on three
+      // allies = 3). Same roster as ENEMY_COUNT_FLYING (living, visible, targetable). Gates Fafnir's
+      // Spellbreaker so a party that stacks buffs gets them stripped, and one support never does.
+      case "ENEMY_DISPELLABLE_BUFF_COUNT": return directorOpponentsOf(actor).reduce((n, a) => n + dispellableBuffCount(a), 0);
       // An ally (self excluded) a heal would help: alive, below max HP, and not one healing hurts
       // (Undead / Zombie). Backs the Fairy's Fey Light row + its one turn-end trigger (user 2026-12-05):
       // "skip when nobody is hurt", so the free action never lands on a GM compose menu.
@@ -2257,6 +2261,22 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
         // worn, but only on Snipe 15 when thrown. Fails CLOSED (0) with no weapon
         // threaded, e.g. on a spell, which is the safe side for a "when equipped"
         // bonus clause.
+        // USED_WEAPON_FLAG_<KEY> — a number the weapon actually swung carries in its
+        // module flags (key matched case-insensitively, underscores ignored), 0 when
+        // absent or no weapon is threaded. Lets a set bonus read what ONE weapon does
+        // without naming it: Shared Pain (Velvet Tyrant) nets the heal-back that only
+        // Discipline gives (flags.<ns>.allyHealPct 50) → USED_WEAPON_FLAG_ALLYHEALPCT.
+        if (name.startsWith("USED_WEAPON_FLAG_")) {
+          const uuid = String(payload?.weaponUuid ?? "").trim();
+          if (!uuid) return 0;
+          let item = null;
+          try { item = foundry.utils.fromUuidSync?.(uuid) ?? fromUuidSync?.(uuid) ?? null; } catch (_e) { item = null; }
+          const want = name.slice("USED_WEAPON_FLAG_".length).replace(/_/g, "").toLowerCase();
+          const fl = item?.flags?.["fabula-ultima-companion"] ?? {};
+          const k = Object.keys(fl).find((x) => x.replace(/_/g, "").toLowerCase() === want);
+          const v = k ? fl[k] : 0;
+          return v === true ? 1 : (Number(v) || 0);
+        }
         if (name === "USED_WEAPON_IS_EQUIPPED") {
           const uuid = String(payload?.weaponUuid ?? "").trim();
           if (!uuid) return 0;
@@ -4530,7 +4550,7 @@ export function attributeModParts({ actor, key, total, label, sign = 1 } = {}) {
 // falls back to the generic label.
 const _CHECK_ATTRS = new Set(["mig", "dex", "ins", "wlp"]);
 
-export function resolveAccuracyParts({ actor = null, props = null, kind = null, attrs = null } = {}) {
+export function resolveAccuracyParts({ actor = null, props = null, kind = null, attrs = null, weaponKey = null } = {}) {
   const p = props ?? actor?.system?.props ?? null;
   if (!p) return [];
   const parts = [];
@@ -4556,6 +4576,11 @@ export function resolveAccuracyParts({ actor = null, props = null, kind = null, 
   if (kind === "melee")  add("check_mod_melee",  "Check (Melee)");
   if (kind === "ranged") add("check_mod_ranged", "Check (Ranged)");
   if (kind === "magic")  add("check_mod_magic",  "Check (Magic)");
+  // check_mod_weapon_<category> — attacks with a weapon of that category only (2026-12-07:
+  // Gunsmith's Coat "+3 Accuracy to your next firearm attack", Valkyrie Circlet "spear attacks
+  // +1 Accuracy"). Not a CSB column: read through add()'s AE-sum fallback.
+  const wk = String(weaponKey ?? "").trim().toLowerCase();
+  if (wk) add(`check_mod_weapon_${wk}`, `Accuracy (${wk[0].toUpperCase()}${wk.slice(1)})`);
   const rolled = new Set();
   for (const raw of attrs ?? []) {
     const a = String(raw ?? "").trim().toLowerCase();

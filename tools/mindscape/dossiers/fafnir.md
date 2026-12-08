@@ -37,6 +37,7 @@ Storm Calm and Summon are recovery-phase actions only.
 | Date | Change | Why | Decided by | Result |
 |---|---|---|---|---|
 | 2026-09-20 | Two-phase MP latch AI + Cruel Ultimatum rebuild | flickering phases; broken edict | user | live-tested on Training Ground (no full battle) |
+| 2026-12-07 | Spellbreaker Roar (30 MP, All Enemies, remove_ae dispellable all, no damage); pattern `ENEMY_DISPELLABLE_BUFF_COUNT >= 5` (first 4; user raised to 5 the same day: Acceleration, Divination count too), cooldown 1, priority 8. Same skill on ⭐️ Hilde-Fafnir at priority 7 (she keeps single-target Disenchant). Never on Bandit Fafnir | players spread scene-long Mercy across the party; JRPG convention = count-triggered party dispel (DQ Disruptive Wave, SMT Dekaja). 4 = above what a support's 3-turn spells hold (~3), so normal support play never triggers it | user (approved recommendation) | migration 2026-12-07-fafnir-spellbreaker; runner snap-sbr: 5 buffs → roars rounds 1 + 2, all stripped, buff-only effect kept, 1 per round; 4 buffs → never. Sim parties don't spread Mercy, so real trigger rate is unmeasured |
 
 ```json dossier
 {
@@ -59,7 +60,9 @@ Storm Calm and Summon are recovery-phase actions only.
     { "id": "summon-cap-2", "item": "Summon Elemental Drake", "table": "effect_table", "row": "summon_drakes", "field": "summon_max", "equals": "2",
       "why": "One pair alive at a time." },
     { "id": "ultimatum-ignores-absorb", "item": "Zero Power: Cruel Ultimatum", "table": "effect_table", "row": "cu_120", "field": "damage_keywords", "equals": "ignore_absorption",
-      "why": "Per the edict text." }
+      "why": "Per the edict text." },
+    { "id": "spellbreaker-gate", "table": "action_pattern_table", "where": { "action_pattern_name": "Spellbreaker Roar" }, "field": "action_pattern_string", "equals": "ENEMY_DISPELLABLE_BUFF_COUNT >= 5",
+      "why": "Answers buff stacking only (12-07); normal support play holds about 3." }
   ],
   "blind_spots": [
     "Mindscape cannot simulate the player choices: Torment / Condemn redirects (ask) and Cruel Ultimatum's menu.",

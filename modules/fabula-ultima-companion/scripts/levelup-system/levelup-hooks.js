@@ -7,7 +7,7 @@
  * stashes learned spells over the new limit and a re-buy brings them back.
  *
  * A listener receives { actor, key, op, level, prevLevel }:
- *   key    the skill's idKey; op "spend" | "refund" | "heroic" | "unlearn" | "choose"
+ *   key    the skill's idKey; op "spend" | "refund" | "heroic" | "unlearn" | "choose" | "swap"
  *   level  the skill level after the change (0 = gone), prevLevel before it.
  *   asideKeys  (refund / unlearn) what the player chose to put aside, when the change leaves too little room (Spell Mimic).
  * A listener that throws is logged and skipped: the level change itself has already been written and paid.

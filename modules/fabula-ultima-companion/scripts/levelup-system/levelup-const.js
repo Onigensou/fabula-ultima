@@ -28,6 +28,8 @@ export const LEVELUP = Object.freeze({
     UNLEARN_RES: "levelup.unlearn.res",
     CHOOSE_REQ: "levelup.choose.req",
     CHOOSE_RES: "levelup.choose.res",
+    SWAP_REQ: "levelup.swap.req",
+    SWAP_RES: "levelup.swap.res",
   }),
 
   // Actor flag holding the copies of skills given back, keyed by idKey(name).

@@ -498,7 +498,8 @@
     const str = Math.round(st.gv ?? 0); st.str = str;
     const level = T().castLevel(str, st.stats, st.rod.attr, st.bait);
     const lx = 300 + str / 100 * 380; st.lx = lx;
-    _consumeBait();
+    // Bait is spent only when a fish is hooked (strikePress), not on the cast:
+    // a lure that times out, or an ESC reel-in, keeps the bait (Oni, 12-07).
     send(CAMP.MSG.FISHING_CAST, { actorId: st.actorId, strength: str, perfect: str >= 97, lx, level });
     castVisual(str, level, lx, () => beginWait());
   }
@@ -716,6 +717,7 @@
     const v = st.v;
     if (v && v.state === "hooked") {                  // confirmed → fight
       const off = performance.now() - v.hookT0 - T().HIT_T, adv = T().strikeTiming(off); st.adv = adv;
+      _consumeBait();   // hooked → the bait is gone, even if the fish escapes the fight
       v.state = "struck"; st.lureId++; st.phase = "bite"; st.tier = v.tier; st.fish = v.fish; st.len = v.len; st.fe = v.e; st.fe.style.opacity = "";
       if (st._vSent) { lure("v", { x: Math.round(v.x), y: Math.round(v.y), len: v.len, dir: v.dir, sh: v.fish?.sh, legend: v.tier === 3, tilt: 0, op: 1 }); }
       preload(v.fish?.img);   // the result window reveals it: have it ready

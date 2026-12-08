@@ -104,6 +104,18 @@ expect("pattern recipe", [r.kind, r.recipeName, r.pattern], ["recipe", "Meatball
 r = cooking.resolve([ing("Rice", "sweet"), ing("Turnip", "bitter"), ing("Ember Petal", "sweet", "Common", { name: "Petal B" })], opts({ config: { ...CFG, recipes: CFG.recipes.filter(x => x.name !== "Sweet Mush") } }));
 expect("near miss", r.near.map(n => [n.name, n.have]), [["Rice Ball", ["Rice"]]]);
 
+// 12b. yaminabeOnly recipe: Yaminabe matches it; Hot Pot ignores it (no match, no near-miss hint)
+{
+  const yCfg = { ...CFG_NP, recipes: [...CFG_NP.recipes, { name: "Tidewall", dishId: "tidewall", yaminabeOnly: true, core: [{ name: "Abalone" }, { name: "Keystone Ray" }] }] };
+  const pot = [ing("Abalone", "salty", "Rare"), ing("Keystone Ray", "salty", "Rare")];
+  r = cooking.resolve(pot, opts({ config: yCfg, mode: "dark" }));
+  expect("yaminabeOnly: Yaminabe matches", [r.kind, r.dishId], ["recipe", "tidewall"]);
+  r = cooking.resolve(pot, opts({ config: yCfg }));
+  expect("yaminabeOnly: Hot Pot cooks by taste", [r.kind, r.family], ["dish", "salty"]);
+  r = cooking.resolve([ing("Abalone", "salty", "Rare"), ing("Turnip", "bitter")], opts({ config: yCfg }));
+  expect("yaminabeOnly: no Hot Pot near-miss", r.near.map(n => n.name).includes("Tidewall"), false);
+}
+
 // 13. weirdness ≥ 2 → goop
 r = cooking.resolve([ing("Coin", "", "Common", { isIngredient: false }), ing("Ore", "", "Common", { isIngredient: false }), ing("Honey", "sweet", "Uncommon")], opts());
 expect("weird → goop", r.kind, "goop");

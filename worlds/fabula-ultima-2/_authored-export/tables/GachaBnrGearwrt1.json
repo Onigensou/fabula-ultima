@@ -1,0 +1,123 @@
+{
+  "_id": "GachaBnrGearwrt1",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669808827,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "description": "<p>The Barrel Never Cools</p>",
+  "displayRoll": true,
+  "flags": {
+    "fabula-ultima-companion": {
+      "gacha": {
+        "mainSet": "Gearwright"
+      },
+      "gearwright": "banner"
+    }
+  },
+  "folder": "QGWhvmRAHt4ibvnG",
+  "formula": "1d6",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Weapon/FF%20Brave%20Exvius%20Weapon/Gun/Icon-Romandan_Pistol.webp",
+  "name": "Gearwright",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "replacement": true,
+  "results": [
+    {
+      "_id": "jAC4aKRDL28CQdfd",
+      "documentCollection": "Item",
+      "documentId": "GwrArquebus00001",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Weapon/FF%20Brave%20Exvius%20Weapon/Gun/Icon-Romandan_Pistol.webp",
+      "range": [
+        1,
+        1
+      ],
+      "text": "Arquebus Mk. II",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "MG3rcU0jBAU0t9aY",
+      "documentCollection": "Item",
+      "documentId": "GN7J22oyhK3BevNR",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Wolf%20Hat.png",
+      "range": [
+        6,
+        6
+      ],
+      "text": "Enforcer Hat",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "SdfXKKRVUj21Ja7X",
+      "documentCollection": "Item",
+      "documentId": "GwrGoggles000001",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/FF%20Brave%20Exvius/Icon-Sniper_Goggles.webp",
+      "range": [
+        3,
+        3
+      ],
+      "text": "Calibration Goggles",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "UnoGziuwnMvBqaeh",
+      "documentCollection": "Item",
+      "documentId": "mODVDmjIfozcfERi",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Weapon/Gunblade_Revolver.webp",
+      "range": [
+        4,
+        4
+      ],
+      "text": "Gunblade",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "vWgmYUDvvRH7uauy",
+      "documentCollection": "Item",
+      "documentId": "2MAkZpclKVJH9Hvx",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/suit.png",
+      "range": [
+        5,
+        5
+      ],
+      "text": "Enforcer Uniform",
+      "type": "document",
+      "weight": 1
+    },
+    {
+      "_id": "WFoZkMYrJGoz16h9",
+      "documentCollection": "Item",
+      "documentId": "GwrCoat000000001",
+      "drawn": false,
+      "flags": {},
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/FF%20Brave%20Exvius/Icon-Laguna%2527s_Jacket_%2528FFVIII%2529.webp",
+      "range": [
+        2,
+        2
+      ],
+      "text": "Gunsmith's Coat",
+      "type": "document",
+      "weight": 1
+    }
+  ],
+  "sort": 0
+}

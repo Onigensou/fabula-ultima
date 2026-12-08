@@ -1,0 +1,157 @@
+{
+  "_id": "GwrGoggles000001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669804785,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "effects": [
+    {
+      "_id": "GwrSLGoglPsv0001",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": null,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.skill_level_bonus_calibration_goggles_passive",
+          "mode": 2,
+          "priority": null,
+          "value": "${isEquipped ? 1 : 0}$"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "gearSkillGrant": true,
+          "hidden": true
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/FF%20Brave%20Exvius/Icon-Sniper_Goggles.webp",
+      "name": "Calibration Goggles (Passive) SL+1",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    }
+  ],
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "gearwright": "created"
+    }
+  },
+  "folder": "GwrFolder0000001",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/FF%20Brave%20Exvius/Icon-Sniper_Goggles.webp",
+  "name": "Calibration Goggles",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": null,
+    "props": {
+      "active_effect_config_table": {},
+      "aquatic_ef": "100",
+      "automaton_ef": "100",
+      "avian_ef": "100",
+      "beast_ef": "100",
+      "category": "Arcane",
+      "celestial_ef": "100",
+      "check": "Check",
+      "check_bonus": "0",
+      "construct_ef": "100",
+      "damage_bonus": "0",
+      "demiHuman_ef": "100",
+      "demon_ef": "100",
+      "description": "<ul><li><p>Your attacks gain <a class=\"content-link\" data-uuid=\"JournalEntry.Cz6U0ps98sYN8jMH\" data-id=\"Cz6U0ps98sYN8jMH\" data-type=\"JournalEntry\">Conquer</a> <strong>5</strong>: learn the target's Affinities.</p></li><li><p>Once per turn, when you hit a creature Vulnerable to the hit, it takes <strong>5</strong> extra damage.</p></li></ul>",
+      "dragon_ef": "100",
+      "effect_table": {},
+      "elemental_ef": "100",
+      "enforcer_ef": "100",
+      "fey_ef": "100",
+      "flavor_text": "<p><em>The left lens reads wind. The right lens reads regret.</em></p>",
+      "flora_ef": "100",
+      "fungus_ef": "100",
+      "golem_ef": "100",
+      "gorger_ef": "100",
+      "hand_slots": "One-handed",
+      "human_ef": "100",
+      "humanoid_ef": "100",
+      "id": "GwrGoggles000001",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Accessories/2741.gif",
+      "ingredient_taste": "",
+      "ingredient_taste2": "",
+      "insect_ef": "100",
+      "ip_cost": "",
+      "isEquipped": false,
+      "isIngredient": false,
+      "isKey": false,
+      "isMartial": false,
+      "isModule": false,
+      "isRelatedItem": false,
+      "isSet": true,
+      "isUnique": false,
+      "item_activeEffect": "",
+      "item_baseDef": "0",
+      "item_baseMdef": "0",
+      "item_cost": "1800",
+      "item_def_bonus": "0",
+      "item_mdef_bonus": "0",
+      "item_quantity": "1",
+      "item_rarity": "Rare",
+      "item_type": "accessory",
+      "mimic_ef": "100",
+      "monster_ef": "100",
+      "name": "Calibration Goggles",
+      "optional_params": {},
+      "plant_ef": "100",
+      "reaction_config_table": {},
+      "recipe_dish_uuid": "",
+      "recipe_kind": "",
+      "refine_count": "0",
+      "refine_level": "0",
+      "reptilian_ef": "100",
+      "rolled_atr1": "DEX",
+      "rolled_atr2": "DEX",
+      "set_description": "<p><strong>【Set Bonus】</strong></p><p><strong>2 Piece</strong></p><ul><li><p>Start each conflict with 1 <a class=\"content-link\" data-uuid=\"JournalEntry.HeatGaugeKwd0001\" data-id=\"HeatGaugeKwd0001\" data-type=\"JournalEntry\">Heat</a>.</p></li><li><p>Critical successes with a firearm give 1 extra <a class=\"content-link\" data-uuid=\"JournalEntry.HeatGaugeKwd0001\" data-id=\"HeatGaugeKwd0001\" data-type=\"JournalEntry\">Heat</a>.</p></li></ul><p><strong>3 Piece</strong></p><ul><li><p>Your <a class=\"content-link\" data-uuid=\"JournalEntry.OverheatedKwd001\" data-id=\"OverheatedKwd001\" data-type=\"JournalEntry\">Overheated</a> status gives <strong>15</strong> extra damage instead of <strong>5</strong>.</p></li></ul>",
+      "set_name": "Gearwright",
+      "skill_target": "One Enemy",
+      "soldier_ef": "100",
+      "spirit_ef": "100",
+      "type_damage": "Physical",
+      "undead_ef": "100",
+      "uuid": "Item.GwrGoggles000001",
+      "vehicle_ef": "100",
+      "weapon_range": "Melee"
+    },
+    "template": "ZoiV53VaLzeRsEps",
+    "templateSystemUniqueVersion": 3202566307,
+    "unique": false,
+    "uniqueId": "GwrGoggles000001"
+  },
+  "type": "equippableItem"
+}

@@ -1,0 +1,74 @@
+{
+  "_id": "GwrOverdrive0001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669807939,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "gearwright": "created"
+    }
+  },
+  "folder": "GwrFolder0000001",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/12_MCH/hypercharge.png",
+  "name": "Overdrive",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "GwrSetDef0000001",
+    "props": {
+      "cost": "",
+      "description": "<ul><li><p>Your <a class=\"content-link\" data-uuid=\"JournalEntry.OverheatedKwd001\" data-id=\"OverheatedKwd001\" data-type=\"JournalEntry\">Overheated</a> status gives <strong>15</strong> extra damage instead of <strong>5</strong>.</p></li></ul>",
+      "effect_table": {
+        "0": {
+          "damage_amount": "10",
+          "damage_operation": "add",
+          "damage_stage": "outgoing",
+          "effect_kind": "adjust_damage",
+          "effect_label": "od_dmg"
+        }
+      },
+      "id": "GwrOverdrive0001",
+      "img": "icons/commodities/materials/feather-blue-grey.webp",
+      "isCheck": false,
+      "isReaction": true,
+      "level": "0",
+      "max_level": 1,
+      "name": "Overdrive",
+      "on_activate_effect_ref": "",
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "AE_COUNT_OVERHEATED > 0 && USED_WEAPON_CATEGORY_IS_FIREARM == 1 && DAMAGE_IS_HP == 1",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "od_dmg",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "on",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_will_deal_damage"
+        }
+      },
+      "skill_description": "<ul><li><p>Your <a class=\"content-link\" data-uuid=\"JournalEntry.OverheatedKwd001\" data-id=\"OverheatedKwd001\" data-type=\"JournalEntry\">Overheated</a> status gives <strong>15</strong> extra damage instead of <strong>5</strong>.</p></li></ul>",
+      "skill_target": "Self",
+      "skill_type": "Passive",
+      "type_damage": "",
+      "uuid": "Item.GwrOverdrive0001"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "GwrOverdrive0001"
+  },
+  "type": "equippableItem"
+}

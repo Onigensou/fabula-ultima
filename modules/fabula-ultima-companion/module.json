@@ -2,7 +2,7 @@
   "id": "fabula-ultima-companion",
   "title": "FabulaUltimaCompanion",
   "description": "Adds custom hooks and cool functionality.",
-  "version": "1.0.755",
+  "version": "1.0.761",
   "compatibility": {
     "minimum": "12",
     "verified": "12"
@@ -163,10 +163,10 @@
     "scripts/item-transfer/TransferCardUI.js",
     "scripts/item-transfer/itemTransferCore.js",
     "scripts/item-transfer/item-trading/ItemTransferQuantityUI.js",
-    "scripts/item-transfer/item-trading/TradeWindow_Core.js",
-    "scripts/item-transfer/item-trading/TradeWindow_UI.js",
-    "scripts/item-transfer/item-trading/Trade_ModuleListener.js",
-    "scripts/item-transfer/item-trading/Trade_StartTrade_API.js",
+    
+    
+    
+    
     "scripts/map-system/movementControl-debug.js",
     "scripts/map-system/movementControl-resolver.js",
     "scripts/map-system/movementControl-store.js",
@@ -600,6 +600,9 @@
     "scripts/party-menu/party-menu-core.js",
     "scripts/item-transfer/carry-limit.js",
     "scripts/party-menu/party-menu-app.js",
+    "scripts/item-transfer/item-trading/trade-host.js",
+    "scripts/item-transfer/item-trading/trade-client.js",
+    "scripts/item-transfer/item-trading/trade-ui.js",
     "scripts/party-menu/party-menu-button.js",
     "scripts/camp-system/camp-summons-bootstrap.js",
     "scripts/map-system/exploration-parallax.js",

@@ -106,6 +106,7 @@
     },
     "fabula-ultima-companion": {
       "activeForm": 0,
+      "gearwright": "rare",
       "moveEngine": "1.2.2",
       "sonicGunblade": true,
       "weaponForms": [
@@ -201,7 +202,7 @@
       "item_def_bonus": "0",
       "item_mdef_bonus": "0",
       "item_quantity": "1",
-      "item_rarity": "Uncommon",
+      "item_rarity": "Rare",
       "item_type": "weapon",
       "mimic_ef": "100",
       "monster_ef": "100",

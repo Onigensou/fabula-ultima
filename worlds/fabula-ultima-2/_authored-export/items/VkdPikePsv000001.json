@@ -1,0 +1,198 @@
+{
+  "_id": "VkdPikePsv000001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669811925,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "effects": [
+    {
+      "_id": "VkdLandedAE00001",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": null,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>You landed from Jump this turn: you can't Jump again until your next turn.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "category": "Other",
+          "uncleansable": true,
+          "valkyriesDescent": "Landed"
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/08_DRG/stardiver.png",
+      "name": "Landed",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "valkyriesDescent": "created"
+    }
+  },
+  "folder": "VkdFolder0000001",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Valkyrie%20Connect/Valkyrie_Spear_%2528Sp.%2529_icon.webp",
+  "name": "Valkyrie Pike (Passive)",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "VkdPike000000001",
+    "props": {
+      "cost": "",
+      "description": "<ul><li><p>At the start of your turn after Jump, you land and perform the landing attack.</p></li></ul>",
+      "effect_table": {
+        "0": {
+          "chain_steps": "pk_unmark, pk_unfly, pk_landed, pk_strike",
+          "effect_kind": "chain",
+          "effect_label": "pk_land"
+        },
+        "1": {
+          "ae_template_ref": "Jumping",
+          "effect_kind": "remove_ae",
+          "effect_label": "pk_unmark",
+          "include_persistent": true,
+          "on_empty": "skip",
+          "target_ref": "self"
+        },
+        "2": {
+          "ae_template_ref": "Flying",
+          "effect_kind": "remove_ae",
+          "effect_label": "pk_unfly",
+          "include_persistent": true,
+          "on_empty": "skip",
+          "target_ref": "self"
+        },
+        "3": {
+          "ae_duplicate_mode": "replace",
+          "ae_initial_charges": "1",
+          "ae_initial_charges_max": "1",
+          "ae_lifetime_mode": "target_turn_end",
+          "ae_template_ref": "Item.VkdPikePsv000001.ActiveEffect.VkdLandedAE00001",
+          "effect_kind": "apply_ae",
+          "effect_label": "pk_landed",
+          "target_ref": "self"
+        },
+        "4": {
+          "action_ref": "Jump Landing",
+          "effect_kind": "free_action",
+          "effect_label": "pk_strike",
+          "source_label": "Jump"
+        },
+        "5": {
+          "ae_template_ref": "Jumping",
+          "effect_kind": "remove_ae",
+          "effect_label": "pk_fizzle",
+          "include_persistent": true,
+          "on_empty": "skip",
+          "target_ref": "self"
+        },
+        "6": {
+          "chain_steps": "pk_c1, pk_c2",
+          "effect_kind": "chain",
+          "effect_label": "pk_clear"
+        },
+        "7": {
+          "ae_template_ref": "Jumping",
+          "effect_kind": "remove_ae",
+          "effect_label": "pk_c1",
+          "include_persistent": true,
+          "on_empty": "skip",
+          "target_ref": "self"
+        },
+        "8": {
+          "ae_template_ref": "Landed",
+          "effect_kind": "remove_ae",
+          "effect_label": "pk_c2",
+          "include_persistent": true,
+          "on_empty": "skip",
+          "target_ref": "self"
+        }
+      },
+      "id": "VkdPikePsv000001",
+      "img": "icons/commodities/materials/feather-blue-grey.webp",
+      "isCheck": false,
+      "isReaction": true,
+      "level": "0",
+      "max_level": 1,
+      "name": "Valkyrie Pike (Passive)",
+      "on_activate_effect_ref": "",
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "AE_COUNT_JUMPING > 0 && AE_COUNT_FLYING > 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "pk_land",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "turn_start"
+        },
+        "1": {
+          "condition_formula": "AE_COUNT_JUMPING > 0 && AE_COUNT_FLYING == 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "pk_fizzle",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "turn_start"
+        },
+        "2": {
+          "condition_formula": "",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "pk_clear",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "",
+          "reaction_trigger": "conflict_end"
+        }
+      },
+      "skill_description": "<ul><li><p>At the start of your turn after Jump, you land and perform the landing attack.</p></li></ul>",
+      "skill_target": "Self",
+      "skill_type": "Passive",
+      "type_damage": "",
+      "uuid": "Item.VkdPikePsv000001"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "VkdPikePsv000001"
+  },
+  "type": "equippableItem"
+}

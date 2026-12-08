@@ -711,8 +711,14 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
   // Shadow Mask: a multi-target attack cannot select a `multi_offensive` bearer.
   // Hidden: a single-target attack cannot select a `single_target` bearer.
   const attackShape = { isAttack: true, skillTargetText: String(currentWeapon?.skillTarget ?? "") };
+  // A weapon flagged `attacksAllies` (Velvet Tyrant's Discipline) may also swing at an ally (never at
+  // the attacker itself). Every other weapon keeps the enemies-only pool.
+  const selfUuid = token?.document?.uuid ?? token?.uuid ?? null;
+  const attackPool = currentWeapon?.attacksAllies
+    ? [...enemies, ...(eligible?.allies ?? []).filter((a) => a?.tokenUuid && a.tokenUuid !== selfUuid)]
+    : enemies;
   const filtered = noxMassiveGate(applyAreaGate(applySingleTargetGate(applyMultiOffensiveGate(
-    applyAttackRangeGate(enemies, currentWeapon, token?.actor ?? null),
+    applyAttackRangeGate(attackPool, currentWeapon, token?.actor ?? null),
     attackShape), attackShape), attackShape), { director, weapon: currentWeapon });
   if (!filtered.length) {
     const isMelee = String(currentWeapon?.range ?? "").trim().toLowerCase() === "melee";

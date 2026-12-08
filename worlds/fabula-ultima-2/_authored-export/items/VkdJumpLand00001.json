@@ -1,0 +1,84 @@
+{
+  "_id": "VkdJumpLand00001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669811214,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "carrierAttack": {
+        "damageMult": 1.25
+      },
+      "valkyriesDescent": "created"
+    }
+  },
+  "folder": "VkdFolder0000001",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/08_DRG/stardiver.png",
+  "name": "Jump Landing",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "VkdPike000000001",
+    "props": {
+      "action_command": "skill",
+      "action_keywords": "pierce",
+      "active_effect_config_table": {},
+      "animation_damage_timing_offset": "656",
+      "animation_damage_timing_options": "offset",
+      "animation_script": "",
+      "attack_with_carrier": true,
+      "availability_formula": "",
+      "availability_reason": "",
+      "check_bonus": "0",
+      "class": "Rogue",
+      "cost": "",
+      "damage_bonus": "",
+      "defense_target_type": "def",
+      "description": "<ul><li><p>Perform an attack with this weapon. It gains <a class=\"content-link\" data-uuid=\"JournalEntry.2hNU23YLpCcZCCmf\" data-id=\"2hNU23YLpCcZCCmf\" data-type=\"JournalEntry\">Pierce</a> and deals <strong>125%</strong> damage.</p></li></ul>",
+      "duration": "Instantaneous",
+      "effect_table": {},
+      "heroic_requirement": "",
+      "id": "VkdJumpLand00001",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Epic%207/show%20-%202025-07-20T213534.340.png",
+      "isCheck": true,
+      "isFacet": false,
+      "isHeroic": false,
+      "isOffensiveSpell": false,
+      "isReaction": false,
+      "level": "0",
+      "max_level": 1,
+      "menu_hidden": true,
+      "name": "Jump Landing",
+      "on_activate_effect_ref": "",
+      "optional_params": {},
+      "reaction_config_table": {},
+      "rolled_atr1": "DEX",
+      "rolled_atr2": "MIG",
+      "skill_animation_default": "",
+      "skill_animation_mode": "default",
+      "skill_description": "<ul><li><p>Perform an attack with this weapon. It gains <a class=\"content-link\" data-uuid=\"JournalEntry.2hNU23YLpCcZCCmf\" data-id=\"2hNU23YLpCcZCCmf\" data-type=\"JournalEntry\">Pierce</a> and deals <strong>125%</strong> damage.</p></li></ul>",
+      "skill_information": "",
+      "skill_range": "",
+      "skill_target": "",
+      "skill_type": "Active",
+      "type_damage": "",
+      "use_optional_params": false,
+      "uuid": "Item.VkdJumpLand00001"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "VkdJumpLand00001"
+  },
+  "type": "equippableItem"
+}

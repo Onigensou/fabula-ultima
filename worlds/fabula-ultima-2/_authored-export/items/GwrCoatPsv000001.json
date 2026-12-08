@@ -1,0 +1,176 @@
+{
+  "_id": "GwrCoatPsv000001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669804050,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "effects": [
+    {
+      "_id": "GwrReloadAE00001",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": null,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "check_mod_weapon_firearm",
+          "mode": 2,
+          "priority": 20,
+          "value": "3"
+        }
+      ],
+      "description": "<ul><li><p>Your next firearm attack gains <strong>+3</strong> Accuracy, and the first creature it hits takes <strong>【5 + ¼ level】</strong> extra damage.</p></li></ul>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "charges": 2,
+          "chargesMax": 2,
+          "gearwright": "reloaded",
+          "lifetimeMode": "applier_turn_end"
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/12_MCH/reload.png",
+      "name": "Reloaded",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": [
+          "buff"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "gearwright": "created"
+    }
+  },
+  "folder": "GwrFolder0000001",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/FF%20Brave%20Exvius/Icon-Laguna%2527s_Jacket_%2528FFVIII%2529.webp",
+  "name": "Gunsmith's Coat (Passive)",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "GwrCoat000000001",
+    "props": {
+      "cost": "",
+      "description": "<ul><li><p>After you perform the <strong>【⚗️Inventory】</strong> action, your first firearm attack before the end of your next turn gains <strong>+3</strong> Accuracy, and the first creature it hits takes <strong>【5 + ¼ level】</strong> extra damage.</p></li></ul>",
+      "effect_table": {
+        "0": {
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Item.GwrCoatPsv000001.ActiveEffect.GwrReloadAE00001",
+          "effect_kind": "apply_ae",
+          "effect_label": "gc_reload",
+          "target_ref": "self"
+        },
+        "1": {
+          "damage_amount": "5 + floor(CHAR_LEVEL / 4)",
+          "damage_operation": "add",
+          "damage_stage": "outgoing",
+          "effect_kind": "adjust_damage",
+          "effect_label": "gc_dmg"
+        },
+        "2": {
+          "ae_template_ref": "Reloaded",
+          "effect_kind": "remove_ae",
+          "effect_label": "gc_spend",
+          "include_persistent": true,
+          "target_ref": "self"
+        }
+      },
+      "id": "GwrCoatPsv000001",
+      "img": "icons/commodities/materials/feather-blue-grey.webp",
+      "isCheck": false,
+      "isReaction": true,
+      "level": "0",
+      "max_level": 1,
+      "name": "Gunsmith's Coat (Passive)",
+      "on_activate_effect_ref": "",
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "",
+          "reaction_action_kind": "Item",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "gc_reload",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_performs_action"
+        },
+        "1": {
+          "condition_formula": "AE_COUNT_RELOADED > 0 && USED_WEAPON_CATEGORY_IS_FIREARM == 1 && DAMAGE_IS_HP == 1",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "gc_dmg",
+          "reaction_max_per_round": "1",
+          "reaction_passive_mode": "on",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_will_deal_damage"
+        },
+        "2": {
+          "condition_formula": "AE_COUNT_RELOADED > 0 && USED_WEAPON_CATEGORY_IS_FIREARM == 1",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "gc_spend",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_deals_damage"
+        },
+        "3": {
+          "condition_formula": "AE_COUNT_RELOADED > 0 && USED_WEAPON_CATEGORY_IS_FIREARM == 1",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "gc_spend",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_miss_action"
+        }
+      },
+      "skill_description": "<ul><li><p>After you perform the <strong>【⚗️Inventory】</strong> action, your first firearm attack before the end of your next turn gains <strong>+3</strong> Accuracy, and the first creature it hits takes <strong>【5 + ¼ level】</strong> extra damage.</p></li></ul>",
+      "skill_target": "Self",
+      "skill_type": "Passive",
+      "type_damage": "",
+      "uuid": "Item.GwrCoatPsv000001"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "GwrCoatPsv000001"
+  },
+  "type": "equippableItem"
+}

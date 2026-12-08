@@ -1,0 +1,56 @@
+{
+  "_id": "GwrSetDef0000001",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796669806377,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "gearwright": "created"
+    }
+  },
+  "folder": "GwrFolder0000001",
+  "img": "icons/svg/item-bag.svg",
+  "name": "Gearwright — Equipment Set",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": null,
+    "props": {
+      "id": "GwrSetDef0000001",
+      "isSet": false,
+      "name": "Gearwright — Equipment Set",
+      "set_bonus_table": {
+        "0": {
+          "bonus_ae_ref": "",
+          "bonus_label": "Start each conflict with 1 Heat; firearm crits give 1 extra Heat",
+          "bonus_skill_ref": "Primed",
+          "pieces": "2"
+        },
+        "1": {
+          "bonus_ae_ref": "",
+          "bonus_label": "Overheated gives 15 extra damage instead of 5",
+          "bonus_skill_ref": "Overdrive",
+          "pieces": "3"
+        }
+      },
+      "set_name": "Gearwright",
+      "uuid": "Item.GwrSetDef0000001"
+    },
+    "template": "G5TD2bhPplfTQkn1",
+    "templateSystemUniqueVersion": 100000004,
+    "unique": false,
+    "uniqueId": "GwrSetDef0000001"
+  },
+  "type": "equippableItem"
+}

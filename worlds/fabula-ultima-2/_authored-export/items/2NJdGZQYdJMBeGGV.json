@@ -12,6 +12,9 @@
     "custom-system-builder": {
       "version": "4.4.2"
     },
+    "fabula-ultima-companion": {
+      "valkyriesDescent": "rare"
+    },
     "fucompanion": {
       "itemMigratorBackup": {
         "detectedType": "weapon",
@@ -45,6 +48,7 @@
       "isMartial": true,
       "isSet": true,
       "item_cost": "2300",
+      "item_rarity": "Rare",
       "item_type": "weapon",
       "name": "Hope Sword&Shield",
       "rolled_atr1": "DEX",
