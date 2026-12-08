@@ -32,6 +32,31 @@ export const DEATH = {
   end: 28,
 };
 /**
+ * The killing blow as bullet time (design: tools/handoffs/crystal-death-bullet-time-design.md), all inside the first
+ * DEATH.spin s and limited to the crystal and the show's own overlay (the ticker is never slowed):
+ *   - hit-stop: the spin frozen for `hitStop` s, a white screen flash `flash` -> 0 by `flashOut`;
+ *   - the crystal punches in to `punch` x in `punchIn` s about its heart, eased back to 1 by `punchBack`;
+ *   - slow motion: the spin's speed w0 * (1 - u)^slowPow from the hit-stop's end (no jump) to 0 at DEATH.spin;
+ *   - an afterimage pulse on every echo (dt): a ghost of the crystal's frame (ADD), alpha `ghostAlpha[i]` fading out
+ *     over `ghostLife` s while it grows to 1 + `ghostGrow`; all gone by D 1.7;
+ *   - a vignette in the overlay: 0 -> `vignette` over `vignetteIn` s, out across `vignetteOut`.
+ * The killing blow's echo: the blow's own sound repeats four times with widening gaps, falling level and pitch, each
+ * through a lowpass, over before the first flash. dt = seconds after D 0, db = level against the first hit,
+ * rate = playbackRate, lp = lowpass Hz.
+ */
+export const BLOW = {
+  hitStop: 0.12, slowPow: 2, punch: 1.08, punchIn: 0.03, punchBack: 0.9,
+  flash: 0.35, flashOut: 0.12, vignette: 0.45, vignetteIn: 0.4, vignetteOut: [1.2, 2.0],
+  ghostAlpha: [0.30, 0.17, 0.10, 0.06], ghostGrow: 0.10, ghostLife: 0.35,
+  echo: [
+    { dt: 0.22, db: -6, rate: 0.92, lp: 6000 },
+    { dt: 0.50, db: -11, rate: 0.85, lp: 4000 },
+    { dt: 0.86, db: -16, rate: 0.78, lp: 2800 },
+    { dt: 1.30, db: -21, rate: 0.72, lp: 2000 },
+  ],
+  echoFile: "Soundboard/SE_BTL_HitBlowS.ogg", echoVol: 0.354,
+};
+/**
  * The battle's ending (the user, 2026-11-11): when the crystal is the battle's last foe the white does NOT clear onto
  * the arena. Full white holds `holdWhite` s, then the screen fades to black over `toBlack` s and stays black: the GM's
  * battle-end prompt and the result screen run on black, and the scene change takes the black away.
@@ -52,11 +77,46 @@ const smooth = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
 /** 0 → 1 across the build-up, steepening (it is the run-up to the explosion). */
 export const surgeAt = (D) => (D < DEATH.surge || D >= DEATH.shatter ? 0 : Math.pow((D - DEATH.surge) / (DEATH.shatter - DEATH.surge), 1.6));
 
-/** The extra yaw the spin-down adds (the crystal stops after DEATH.spin seconds). */
+/**
+ * The extra yaw the spin-down adds (the crystal stops after DEATH.spin seconds): frozen through the blow's hit-stop,
+ * then slow motion, its speed w0 * (1 - u)^p from the hit-stop's end (the spin's own speed: no jump) down to 0.
+ */
 export function deathSpin(D, turn) {
-  const w0 = TAU / turn, u = clamp(D / DEATH.spin);
-  return w0 * DEATH.spin * (u - (u * u) / 2);
+  const w0 = TAU / turn, hs = BLOW.hitStop, span = DEATH.spin - hs, p1 = BLOW.slowPow + 1;
+  if (!(D > hs)) return 0;
+  const u = clamp((D - hs) / span);
+  return ((w0 * span) / p1) * (1 - Math.pow(1 - u, p1));
 }
+
+// ------------------------------------------------------------------------------------- the blow's picture (D 0-2)
+// Pure functions of D, so a stepped clock or a seek draws the same frame.
+/** The crystal's scale multiplier (about its heart): in to BLOW.punch, eased back to 1. */
+export function blowPunch(D) {
+  const B = BLOW, k = B.punch - 1;
+  if (!(D >= 0) || D >= B.punchBack) return 1;
+  if (D < B.punchIn) return 1 + k * easeOut(D / B.punchIn);
+  return 1 + k * (1 - smooth((D - B.punchIn) / (B.punchBack - B.punchIn)));
+}
+/** The white impact flash over the screen (alpha). */
+export const blowFlash = (D) => (D >= 0 && D < BLOW.flashOut ? BLOW.flash * (1 - D / BLOW.flashOut) : 0);
+/** The vignette's edge darkness (alpha). */
+export function blowVignette(D) {
+  const B = BLOW, [o0, o1] = B.vignetteOut;
+  if (!(D > 0) || D >= o1) return 0;
+  if (D < B.vignetteIn) return B.vignette * smooth(D / B.vignetteIn);
+  if (D < o0) return B.vignette;
+  return B.vignette * (1 - smooth((D - o0) / (o1 - o0)));
+}
+/** The afterimage pulses, one per echo: { a: alpha (0 = not shown), s: scale }. */
+export function blowGhosts(D) {
+  return BLOW.echo.map((e, i) => {
+    const k = (D - e.dt) / BLOW.ghostLife;
+    if (!(k >= 0) || k >= 1) return { a: 0, s: 1 };
+    return { a: BLOW.ghostAlpha[i] * (1 - k), s: 1 + BLOW.ghostGrow * easeOut(k) };
+  });
+}
+/** When the last afterimage is gone. */
+export const BLOW_GHOSTS_END = Math.max(...BLOW.echo.map((e) => e.dt)) + BLOW.ghostLife;
 
 /** Everything the page and the crystal need to know about the moment D. */
 export function deathTimeline(D) {

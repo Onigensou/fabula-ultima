@@ -13,13 +13,15 @@
 //   - the ARENA VOID (arena-void.js): pitch black under the battlers from the
 //     smoke's settle on. The Crystal Round keeps it up from its own state.
 //   - the CRYSTAL (crystal-runtime holdCrystal): the crystal host draws it, this
-//     show drives it — first fall: fades in SOLID, holds, one quick 3D flash, the
-//     soul shows; later fall: pops in (white frame, shake, no shards).
+//     show drives it — first fall: comes in SOLID in 12 NES-style steps (crystal-stepfade.js;
+//     the old hatch: a smooth fade), one quick 3D flash, the soul shows; later fall: pops in
+//     (white frame, shake, no shards).
 //   - the VOID layer (fall-painter "void"): the blips / pulses / rings round his
 //     soul, just above the crystal.
 //   - first fall only: the party + summons hidden in the dark and faded back,
-//     the camera moves to centre the crystal (unseen, in the black) and back,
-//     the HUD hidden through it (shared/hud-curtain.js).
+//     the HUD hidden through it (shared/hud-curtain.js); the OLD first fall
+//     (hatch { style: "off" }, nidhogg-fall.js firstFallTrial) also moves the
+//     camera to centre the crystal (unseen, in the black) and back.
 //   - the sounds (FALL_SFX one-shots + the engulf BED), on this show's clock.
 //
 // The GM starts it everywhere with presentNidhoggFall(), which returns a GM
@@ -38,7 +40,7 @@ import { playSfx, playBed, preloadSfx } from "../battle-director/director-sfx.js
 import { hideHud, showHud, setHudLevel } from "../shared/hud-curtain.js";
 import { holdArenaVoid } from "./arena-void.js";
 import { holdCrystal, crystalPlace } from "./crystal-runtime.js";
-import { fallState, fallEnd, FALL_SFX, FALL_BED, bedVolume, SHOW, FALL, BEATS } from "./nidhogg-fall.js";
+import { fallState, fallEnd, fallSfx, fallBeats, firstFallTrial, FALL_SFX, FALL_BED, bedVolume, SHOW, FALL } from "./nidhogg-fall.js";
 import { registerBossCycleTransition } from "../battle-director/boss-rules/boss-cycle-styles.js";
 import { VOID_FRAME, smokeBands } from "./fall-painter.js";
 import { restViewFor, resolveIntent, panTo } from "../battle-director/director-camera.js";
@@ -53,7 +55,7 @@ const pxNow = () => 2 * ((canvas.grid?.size || 110) / 110);
 const SMOKE_MAX_PX = 1.1e6;
 const PAD_SCENE = 40;
 
-export const FALL_SFX_URLS = cueUrls(FALL_SFX.first, FALL_SFX.repeat, [FALL_BED.first, FALL_BED.repeat]);
+export const FALL_SFX_URLS = cueUrls(FALL_SFX.firstLong, FALL_SFX.first, FALL_SFX.repeat, [FALL_BED.first, FALL_BED.repeat]);
 
 let _uid = 0;
 const _shows = new Set();
@@ -233,21 +235,24 @@ export class NidhoggFallShow {
   /**
    * kind: "first" | "repeat"; dragon: his token; crystalTokenId: the crystal's token (drawn by crystal-runtime);
    * clock: () => ms (performance.now by default; rigs step it); startAt: s already gone when this client starts
-   * (a late broadcast), so every client is on the GM's beats.
+   * (a late broadcast), so every client is on the GM's beats. trial: the first fall's variant (nidhogg-fall.js
+   * firstFallTrial; undefined = this client's own switch (default: stepped, luma), null = the OLD 20.6 s first fall,
+   * { style } = stepped in that style); ignored for a later fall.
    */
-  constructor({ kind, dragon, crystalTokenId, clock = null, startAt = 0 }) {
+  constructor({ kind, dragon, crystalTokenId, clock = null, startAt = 0, trial = undefined }) {
     this.kind = kind === "first" ? "first" : "repeat";
+    this.trial = this.kind === "first" ? firstFallTrial(trial) : null;
     this.dragon = dragon; this.dragonId = dragon?.id ?? null; this.crystalTokenId = crystalTokenId ?? null;
     this.clock = clock ?? (() => performance.now());
     this.t0 = this.clock() - Math.max(0, Number(startAt) || 0) * 1000;
-    this.end = fallEnd(this.kind);
+    this.end = fallEnd(this.kind, this.trial);
     this.fxHz = Number(getClientOption("fxFrameRate")) === 30 ? 30 : 60;
     this.touched = new Map();
     this.finished = false; this.camIn = false; this.camOut = false;
     this.done = new Promise((r) => { this.resolveDone = r; });
-    this.cues = makeCueTrack(FALL_SFX[this.kind]);
+    this.cues = makeCueTrack(fallSfx(this.kind, this.trial));
     this.bed = null;
-    this.state = fallState(this.kind, 0);
+    this.state = fallState(this.kind, 0, this.trial);
 
     // his turn is over: no turn glow through the show (its red floor pool otherwise shows on the black void before
     // the crystal; the round bar re-asks for it on every snapshot, so it is HELD off, not just cleared)
@@ -264,7 +269,7 @@ export class NidhoggFallShow {
     // the smoke: the frame over the whole visible window, his body where he is drawn
     try { this.#makeSmoke(); } catch (e) { warn("nidhogg-fall: the smoke could not start (the rest plays)", e); this.smoke = null; }
     // the void's layer round his soul
-    try { this.void = new Layer("void", VOID_FRAME.W, VOID_FRAME.H, { layer: "void", kind: this.kind }); }
+    try { this.void = new Layer("void", VOID_FRAME.W, VOID_FRAME.H, { layer: "void", kind: this.kind, trial: this.trial?.style ?? null }); }
     catch (e) { warn("nidhogg-fall: the void layer could not start", e); this.void = null; }
     // the layers' clock for a late frame's next ask (Layer: asked as soon as it is in)
     const timeNow = () => { const now = this.clock(); return { now, T: Math.max(0, (now - this.t0) / 1000) }; };
@@ -281,7 +286,7 @@ export class NidhoggFallShow {
 
     // real-time guard: a stalled ticker (hidden window) must not strand it
     if (!clock) this.timer = setTimeout(() => this.finish(), (this.end - Math.max(0, Number(startAt) || 0) + 3) * 1000);
-    log(`nidhogg-fall: ${this.kind} fall begins (${dragon?.name ?? "no dragon"})`);
+    log(`nidhogg-fall: ${this.kind} fall begins (${dragon?.name ?? "no dragon"}) [${this.kind !== "first" ? "" : this.trial ? `${this.trial.style} steps, ` : "OLD first fall (hatch), "}${this.end} s]`);
   }
 
   #makeSmoke() {
@@ -312,7 +317,7 @@ export class NidhoggFallShow {
   /** Every display frame. */
   step() {
     if (this.finished) return;
-    const now = this.clock(), D = Math.max(0, (now - this.t0) / 1000), s = (this.state = fallState(this.kind, D));
+    const now = this.clock(), D = Math.max(0, (now - this.t0) / 1000), s = (this.state = fallState(this.kind, D, this.trial));
 
     // ── sound ──
     this.cues.step(D, (c, url) => playSfx(url, c.vol));
@@ -355,7 +360,7 @@ export class NidhoggFallShow {
     // ── first fall: the party in the dark, the camera, the HUD ──
     this.#party(s.party);
     if (this.hud) setHudLevel(this.hud, s.hud);
-    if (this.kind === "first") this.#camera(D, place);
+    if (this.kind === "first" && !this.trial) this.#camera(D, place);   // only the OLD first fall (hatch) moves the camera
 
     // ── the blip's screen flash (later fall) ──
     this.flash.style.opacity = s.screenFlash > 0 ? s.screenFlash.toFixed(3) : "0";
@@ -427,7 +432,7 @@ export class NidhoggFallShow {
 
   status() {
     const D = this.D();
-    return { kind: this.kind, D: +D.toFixed(2), end: this.end, smoke: this.smoke ? { W: this.smoke.W, H: this.smoke.H, frames: this.smoke.frames, body: this.hasBody, ...this.smoke.lanes() } : null,
+    return { kind: this.kind, trial: this.trial?.style ?? null, D: +D.toFixed(2), end: this.end, smoke: this.smoke ? { W: this.smoke.W, H: this.smoke.H, frames: this.smoke.frames, body: this.hasBody, ...this.smoke.lanes() } : null,
       void: this.void ? { frames: this.void.frames } : null, hud: +this.state.hud.toFixed(3), party: +this.state.party.toFixed(3), cam: +this.state.cam.toFixed(3), finished: this.finished };
   }
 }
@@ -454,7 +459,7 @@ export function playNidhoggFallLocal(spec, opts = {}) {
     if (!spec || !canvas?.ready || typeof PIXI === "undefined" || !shouldRender()) return Promise.resolve();
     if (spec.sceneId && canvas.scene?.id !== spec.sceneId) return Promise.resolve();
     const dragon = canvas.tokens.get(spec.dragonTokenId) ?? null;
-    const show = new NidhoggFallShow({ kind: spec.kind, dragon, crystalTokenId: spec.crystalTokenId, clock: opts.clock ?? null, startAt: opts.startAt ?? 0 });
+    const show = new NidhoggFallShow({ kind: spec.kind, dragon, crystalTokenId: spec.crystalTokenId, clock: opts.clock ?? null, startAt: opts.startAt ?? 0, trial: spec.trial });
     _shows.add(show);
     startTicker();
     return show.done;
@@ -470,12 +475,14 @@ export function playNidhoggFallLocal(spec, opts = {}) {
  * show, if it draws, has finished).
  */
 export function presentNidhoggFall(spec) {
+  // the first fall's variant is the GM's: it travels in the broadcast ({ style } = stepped, null = the OLD first fall everywhere)
+  const kind = spec?.kind === "first" ? "first" : "repeat", trial = kind === "first" ? firstFallTrial() : null;
+  try { Hooks.callAll("fu.bossShowStart", { show: "nidhogg-fall", kind, startedAt: game.time.serverTime, sceneId: spec?.sceneId ?? null, coreTokenId: spec?.crystalTokenId ?? null, beats: fallBeats(kind, trial) ?? null }); } catch { /* music only (adaptive-bgm/nidhogg-music-director.js) */ }
   try { if (!shouldRender() && !hasOtherViewers()) return null; } catch { return null; }
-  const kind = spec?.kind === "first" ? "first" : "repeat";
-  const full = { ...spec, kind };
+  const full = { ...spec, kind, trial };
   try { game.socket?.emit?.(`module.${MODULE_ID}`, { type: MSG, spec: full }); } catch (e) { warn("nidhogg-fall: broadcast failed", e); }
   const local = playNidhoggFallLocal(full);
-  const t0 = performance.now(), end = fallEnd(kind);
+  const t0 = performance.now(), end = fallEnd(kind, trial);
   const until = (s) => new Promise((r) => setTimeout(r, Math.max(0, t0 + s * 1000 - performance.now())));
   return { kind, at: (s) => until(s), done: Promise.all([until(end), local]).then(() => {}) };
 }
@@ -489,8 +496,10 @@ for (const kind of ["first", "repeat"]) {
     present: (spec) => presentNidhoggFall({ kind, sceneId: spec.sceneId, dragonTokenId: spec.bossTokenId, crystalTokenId: spec.coreTokenId }),
     // while his battle is on the canvas: warm the smoke painters (one rehearsal per battle, both names share it)
     prepare: (spec) => prepareNidhoggFall(spec),
-    // his hold on the souls breaks on the white flash; he is gone at the black; the crystal is in play as it comes in
-    beats: () => ({ down: FALL[kind].flash, hidden: BEATS[kind].black, reveal: BEATS[kind].crystal }),
+    // his hold on the souls breaks on the white flash; he is gone at the black; the crystal is in play as it comes in.
+    // The first fall's beats are the variant's the GM just presented (boss-cycle.js calls present, then beats): the
+    // stepped show's crystal is at 18.419, the old one's at 13.2
+    beats: () => { const B = fallBeats(kind, kind === "first" ? firstFallTrial() : null); return { down: FALL[kind].flash, hidden: B.black, reveal: B.crystal }; },
   });
 }
 

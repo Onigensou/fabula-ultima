@@ -43,7 +43,7 @@ export const smokeBands = (H, n = 2) => {
 /**
  * makeFallPainter(o):
  *   o.layer "smoke": { W, H, kind, img: { width, height, data }, x0, y0, k, mirror, seed, seedStep?, band? [y0, y1) }
- *   o.layer "void":  { W, H, kind, heart: { x, y } (default the frame's middle), seed }
+ *   o.layer "void":  { W, H, kind, heart: { x, y } (default the frame's middle), seed, trial? (the first fall's style; absent = the default stepped plan, null / "off" = the old one) }
  * -> { W, H, band, draw({ T, t, color, light }) -> { color, light, cRect, lRect, band, ms } }
  * With a band, the buffers are W x (y1 - y0) (the band's rows) and cRect / lRect are in the WHOLE frame's rows.
  */
@@ -60,7 +60,9 @@ export function makeFallPainter(o = {}) {
     const birth = makeVoidBirth({ seed: o.seed ?? 9 }), heart = o.heart ?? { x: W / 2, y: H / 2 };
     paint = (p, T, t) => {
       if (kind === "first") {
-        const C = COMBO.first, K = comboAt(T, C);
+        // o.trial (the first fall's variant, nidhogg-fall.js firstFallTrial, as its style): absent or a style = the long,
+        // stepped plan (the default; its light steps out with the crystal); null / "off" = the OLD first fall's plan
+        const C = o.trial === null || o.trial === "off" ? COMBO.first : COMBO.firstLong, K = comboAt(T, C);
         birth.draw(p, T, C.birth, heart, t, "together", 1 - K.fade);
         // the soft swell as the soul shows
         if (K.swell > 0) { p.glow(heart.x, heart.y, 150, RED_SWELL, 0.22 * K.swell); p.glow(heart.x, heart.y, 60, GREEN_SWELL, 0.28 * K.swell); }

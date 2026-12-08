@@ -1,7 +1,7 @@
 // Node checks for Nidhogg's fall (pure parts): the ruled timeline (docs/nidhogg-boss-design.md §8b), the user's sound
 // picks, the two painters, and the crystal renderer's new params.
 //   node modules/fabula-ultima-companion/scripts/sealing-crystal/nidhogg-fall.test.mjs
-import { fallState, fallEnd, FALL_SFX, FALL_BED, bedVolume, SOUL_UP_FX, SHOW, BEATS } from "./nidhogg-fall.js";
+import { fallState, fallEnd, fallBeats, fallSfx, firstFallTrial, FALL_SFX, FALL_BED, bedVolume, SOUL_UP_FX, SHOW, BEATS } from "./nidhogg-fall.js";
 import { makeFallPainter, VOID_FRAME } from "./fall-painter.js";
 import { makeCrystal, crystalMesh } from "./crystal-render.js";
 import { LOOK } from "./crystal-painter.js";
@@ -12,11 +12,22 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL", m); } };
 const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 
-// ── the first fall's beats (§8b table) ──
+// ── the first fall = the stepped show (default since 2026-12-08; details in crystal-stepfade.test.mjs) ──
 {
-  ok(near(fallEnd("first"), 20.6), "first fall is 20.6 s");
-  ok(near(fallEnd("repeat"), 5.8), "later fall is 5.8 s");
+  delete globalThis.__fuFirstFallTrial;
+  ok(near(fallEnd("first"), 30.488) && fallBeats("first") === BEATS.firstLong && fallSfx("first") === FALL_SFX.firstLong, "first fall is 30.488 s (the long, stepped tables)");
+  ok(firstFallTrial()?.style === "luma" && firstFallTrial({ style: "off" }) === null, "default variant luma; { style: off } = the old first fall");
   const at = (T) => fallState("first", T);
+  ok(at(19.4).trial === "luma" && at(19.4).crystal.stepFade.step === 2 && at(18.418).crystal === null, "the crystal in steps from 18.419 (luma)");
+  ok([0, 8, 13, 20, 29].every((T) => at(T).cam === 0), "no camera move");
+  ok(near(BEATS.firstLong.crystal, 18.419) && near(BEATS.firstLong.soul, 29.15) && BEATS.firstLong.black === 7.4 && near(BEATS.firstLong.end, 30.488), "beats a rule waits on (crystal 18.419, soul 29.15, end 30.488)");
+  ok(!at(30.48).done && at(30.488).done && near(SHOW.firstLong.hudIn[0], 29.688), "done at 30.488, HUD back from 29.688");
+}
+// ── the OLD first fall's beats (§8b table), behind the hatch (trial null) ──
+{
+  ok(near(fallEnd("first", null), 20.6), "old first fall is 20.6 s");
+  ok(near(fallEnd("repeat"), 5.8) && near(fallEnd("repeat", null), 5.8), "later fall is 5.8 s");
+  const at = (T) => fallState("first", T, null);
   ok(at(0.1).hud === 1 && at(0.6).hud === 0, "HUD fades out 0.15-0.6");
   ok(at(7.3).smoke && !at(7.4).smoke && at(7.4).arenaBlack, "black at 7.4 (smoke and arena go together)");
   ok(at(5).smokeOver, "first fall: the smoke covers the party");
@@ -48,7 +59,8 @@ const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
   ok(f("first", "Soundboard/Magic3.ogg")[0]?.beat === 1.0 && f("first", "Soundboard/Magic3.ogg")[0]?.vol === 0.5, "first: Magic3 on the flash");
   ok(f("first", "Flash.mp3")[0]?.vol === 0.55 && near(cueStart(f("first", "Flash.mp3")[0]), 0.5), "first: Flash.mp3 .55 starts 0.5 s early");
   ok(f("first", "Soundboard/Blind.ogg").map((c) => c.beat).join() === "10.4,11.9,12.8", "first: a Blind per blip");
-  ok(near(f("first", "Soundboard/Wind1.ogg")[0]?.beat, 17.35) && near(f("first", "Soundboard/Fire1.ogg")[0]?.beat, 17.7), "first: Wind1 17.35, Fire1 17.7");
+  ok(near(f("first", "Soundboard/Wind1.ogg")[0]?.beat, 17.35) && near(f("first", "Soundboard/Fire1.ogg")[0]?.beat, 17.7), "old first: Wind1 17.35, Fire1 17.7");
+  ok(near(f("firstLong", "Soundboard/Wind1.ogg")[0]?.beat, 28.85) && near(f("firstLong", "Soundboard/Fire1.ogg")[0]?.beat, 29.2) && f("firstLong", "Soundboard/Blind.ogg").map((c) => c.beat).join() === "10.4,12.9,14.4", "first (stepped): Wind1 28.85, Fire1 29.2 (on its sweep), blips 10.4 / 12.9 / 14.4");
   ok(f("repeat", "Soundboard/Magic2.ogg")[0]?.beat === 3.95 && f("repeat", "Soundboard/Ice2.ogg")[0]?.beat === 4.3, "later: Magic2 3.95, Ice2 4.3");
   ok(f("repeat", "Soundboard/Blind.ogg").length === 0, "later: no blip sound");
   const B = FALL_BED.first;
@@ -72,8 +84,10 @@ const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
   ok(r.cRect && r.cRect[0] === 0 && r.cRect[2] === 399 && (c[0] >>> 24) === 255, "smoke: the engulf covers the whole frame");
   r = sp.draw({ T: 7.5 });
   ok(r.cRect === null, "smoke: nothing after the settle (the arena's black plate takes over)");
-  const vp = makeFallPainter({ layer: "void", kind: "first", ...VOID_FRAME });
-  ok(vp.draw({ T: 10.3 }).cRect === null && vp.draw({ T: 10.45 }).cRect, "void: nothing before the first blip, light at it");
+  for (const tv of [undefined, null]) {
+    const vp = makeFallPainter({ layer: "void", kind: "first", trial: tv, ...VOID_FRAME });
+    ok(vp.draw({ T: 10.3 }).cRect === null && vp.draw({ T: 10.45 }).cRect, `void (${tv === null ? "old" : "default"} first fall): nothing before the first blip, light at it`);
+  }
   const rp = makeFallPainter({ layer: "void", kind: "repeat", ...VOID_FRAME });
   const rr = rp.draw({ T: 4.45 });
   ok(rr.cRect && rr.cRect[0] < VOID_FRAME.W / 2 - 100, "void: the blip's shock ring spreads");
