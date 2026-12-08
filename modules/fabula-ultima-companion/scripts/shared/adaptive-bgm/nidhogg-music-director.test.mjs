@@ -4,7 +4,7 @@
 const listeners = new Map();
 globalThis.Hooks = {
   on(name, fn) { if (!listeners.has(name)) listeners.set(name, []); listeners.get(name).push(fn); },
-  once() {}, off() {},
+  once() {}, off(name, fn) { const l = listeners.get(name); const i = l ? l.indexOf(fn) : -1; if (i >= 0) l.splice(i, 1); },
   callAll(name, ...args) { for (const fn of listeners.get(name) ?? []) fn(...args); return true; },
 };
 globalThis.game = { user: { isGM: true }, playlists: [], scenes: { get: () => null }, modules: { get: () => null }, paused: false, time: { serverTime: 1000000 } };
@@ -350,7 +350,11 @@ for (const sec of ["loopB", "climax", "crystalLoop", "crystal"]) {
   // the game-side lines (source checks: the show file cannot be imported under node)
   const fs = await import("node:fs");
   const aw = fs.readFileSync(new URL("../../sealing-crystal/nidhogg-awakening-show.js", import.meta.url), "utf8");
-  ok("awakening show: the crack-out is wrapped by ONE hook (nidhogg-opening / start, startedAt server time, roar beat)", /const nidhoggCrackOut = \(ctx\) => \{ try \{ Hooks\.callAll\("fu\.bossShowStart", \{ show: "nidhogg-opening", kind: "start", startedAt: game\.time\.serverTime, speed: [^\n]*beats: \{ roar: CRACK_OUT_MS \/ 1000 \+ awakeningPlan\(\)\.pierce \} \}\); \} catch \{[^\n]*\} return crackOutBare\(ctx\); \};/.test(aw) && /crackOut: nidhoggCrackOut,/.test(aw) && (aw.match(/nidhogg-opening/g) || []).length === 1);
+  ok("awakening show: the crack-out is wrapped by ONE start hook (nidhogg-opening / start, startedAt server time, roar beat)", /const nidhoggCrackOut = \(ctx\) => \{ try \{ Hooks\.callAll\("fu\.bossShowStart", \{ show: "nidhogg-opening", kind: "start", startedAt: game\.time\.serverTime, speed: [^\n]*beats: \{ roar: CRACK_OUT_MS \/ 1000 \+ awakeningPlan\(\)\.pierce \} \}\); \} catch \{[^\n]*\} return crackOutBare\(ctx\); \};/.test(aw) && /crackOut: nidhoggCrackOut,/.test(aw) && (aw.match(/kind: "start"/g) || []).length === 1);
+  // step 4b: the re-anchor hook, fired once when the awakening show really starts (its t0 - crackOutMs, the show's own pierce)
+  ok("awakening show: ONE re-anchor hook on the show's real start (kind reanchor, startedAt = its t0 - CRACK_OUT_MS, roar = CRACK_OUT_MS / 1000 + its pierce), wrapped around play",
+    /const reanchorMusic = \(r\) => \{ try \{ Hooks\.callAll\("fu\.bossShowStart", \{ show: "nidhogg-opening", kind: "reanchor", startedAt: game\.time\.serverTime \+ \(r\.show\.t0 - performance\.now\(\)\) - CRACK_OUT_MS, beats: \{ roar: CRACK_OUT_MS \/ 1000 \+ r\.show\.P\.pierce \} \}\); \} catch \{[^\n]*\} return r; \};/.test(aw)
+    && /play: \(ctx\) => reanchorMusic\(playNidhoggAwakening\(ctx\)\),/.test(aw) && (aw.match(/nidhogg-opening/g) || []).length === 2 && (aw.match(/kind: "reanchor"/g) || []).length === 1);
   const AW = await import("../../sealing-crystal/nidhogg-awakening.js"), CO = 8300;
   near("the hook's roar beat = crackOutMs + awakeningPlan().pierce = the score's roar", CO / 1000 + AW.awakeningPlan().pierce, land.at, 1e-9);
   const ms = fs.readFileSync(new URL("./music-state.js", import.meta.url), "utf8");
@@ -448,6 +452,216 @@ for (const sec of ["loopB", "climax", "crystalLoop", "crystal"]) {
     eq("battle-end fade out of the choir-alone round: frozen, no mix for a joiner", [MS.turnMixFrozen(score, recE), MS.mixModeAt(score, recE, NOW + 1000)], [true, null]);
   }
   ok("setMix refuses a transition that is not a mix-only show", /tr\.mixOnly/.test(msSrc) && !score.transitions.fall_later.mixOnly && !score.transitions[VICTORY].mixOnly);
+}
+
+// ======================= step 4b: timing fixes from the first in-game run (tools/handoffs/bgm-step4a-staging-run.md) =======================
+const AWK = await import("../../sealing-crystal/nidhogg-awakening.js");
+const CRACK_OUT_S = 8.3, PIERCE = AWK.awakeningPlan().pierce;
+// -- defect 1: the battle start re-anchors on the awakening show's real start --
+{
+  const cfg = score.director.opening, tr = score.transitions[cfg.transition], land = tr.steps.find((x) => x.op === "land");
+  eq("opening re-anchor config: tolerance 30 ms, crossfade 0.25 s", cfg.reanchor, { tolMs: 30, xfadeS: 0.25 });
+  ok("the track's lead before its swell hit (17.403 s) is LONGER than the awakening show's start -> roar (13.4 s): the first hook cannot move, a re-anchor is needed",
+    land.land - land.from > PIERCE, `${land.land - land.from} vs ${PIERCE}`);
+  const T0 = 7_000_000, startEv = { show: "nidhogg-opening", kind: "start", startedAt: T0, speed: 1, beats: { roar: CRACK_OUT_S + PIERCE } };
+  const adaptiveDoc = { id: "op4b", playing: true, flags: { [MID]: { adaptive: { score: "nidhogg", baseUrl: "x" } } } };
+  // the awakening show really starts CRACK_OUT + late ms after the crack-out hook; the hook reports startedAt = that start - crackOutMs
+  const reEv = (showStartMs) => ({ show: "nidhogg-opening", kind: "reanchor", startedAt: showStartMs - CRACK_OUT_S * 1000, beats: { roar: CRACK_OUT_S + PIERCE } });
+  const runLate = async (lateMs) => {
+    D._resetOpening();
+    const clk = { t: T0 + 40 }, calls = [];
+    const env = { isGM: true, now: () => clk.t, sleep: async (ms) => { clk.t += ms; }, getDoc: () => adaptiveDoc, score,
+      run: async () => ({ ok: true, local: { how: "show" } }),
+      retime: async (d, c, at, fromAt, o) => { calls.push({ section: c.section, transition: c.transition, at, fromAt, ...o }); return { ok: true, how: "retime" }; } };
+    await D.openingStart(startEv, env);
+    const showStart = T0 + CRACK_OUT_S * 1000 + lateMs;
+    clk.t = showStart + 3;   // the hook reaches the director a few ms after the show's t0
+    const r = await D.openingReanchor(reEv(showStart), env);
+    const musicT0 = calls.length ? calls[calls.length - 1].at : T0;   // the start show's t=0 the music runs on after the hook
+    return { r, calls, offsetMs: (musicT0 + land.at * 1000) - (showStart + PIERCE * 1000) };   // music swell hit - picture roar
+  };
+  for (const late of [175, 164, 600, 2500]) {
+    const { r, calls, offsetMs } = await runLate(late);
+    eq(`crack-out ${late} ms late: one re-anchor (retimeShow intro / start_top) from the first hook's t0 onto the true one, crossfade 0.25 s`,
+      calls.map((c) => [c.section, c.transition, c.at - T0, c.fromAt - T0, c.tolMs, c.xfadeS]), [["intro", "start_top", late, 0, 0, 0.25]]);
+    ok(`crack-out ${late} ms late: |music - picture| at the roar < 30 ms after the re-anchor (got ${offsetMs.toFixed(1)} ms; was ${-late})`, Math.abs(offsetMs) < 30 && r.ok === true && Math.abs(r.errMs - late) < 1e-9, JSON.stringify(r));
+  }
+  for (const late of [0, 20, -25]) {
+    const { r, calls, offsetMs } = await runLate(late);
+    ok(`crack-out ${late} ms off: inside the 30 ms tolerance -> no crossfade at all (residual ${offsetMs} ms by design)`, calls.length === 0 && r.how === "within tolerance" && Math.abs(offsetMs) < 30, JSON.stringify(r));
+  }
+  { const { calls } = await runLate(175);
+    ok("after a re-anchor the director's start run is on the true clock", D._openingTest.run()?.startedAt === T0 + 175 && D._openingTest.run()?.firstAt === T0 && calls.length === 1);
+    const clk = { t: T0 + 50 }, runs = [];
+    const r2 = await D.openingStart(startEv, { isGM: true, now: () => clk.t, sleep: async () => {}, getDoc: () => adaptiveDoc, score, run: async () => { runs.push(1); return { ok: true }; } });
+    ok("a repeat START hook after a re-anchor does not restart the track", runs.length === 0 && /already started/.test(r2.skipped), JSON.stringify(r2)); }
+  { D._resetOpening();
+    const r = await D.openingReanchor(reEv(T0 + 8475), { isGM: true, now: () => T0 + 8480, getDoc: () => adaptiveDoc, score, retime: async () => { throw new Error("must not run"); } });
+    eq("re-anchor with no start run (the first hook skipped / no adaptive track then): nothing", r.skipped, "no opening start to re-anchor"); }
+  { const late = await runLate(0); void late;   // start run exists (t0 = T0)
+    const r = await D.openingReanchor(reEv(T0 + 8475), { isGM: true, now: () => T0 + 23000, getDoc: () => adaptiveDoc, score, retime: async () => { throw new Error("must not run"); } });
+    ok("re-anchor after the roar: nothing", /roar already passed/.test(r.skipped ?? ""), JSON.stringify(r));
+    const r2 = await D.openingReanchor(reEv(T0 + 8475), { isGM: true, now: () => T0 + 8480, getDoc: () => ({ ...adaptiveDoc, id: "other" }), score, retime: async () => { throw new Error("must not run"); } });
+    eq("re-anchor when another track plays: nothing", r2.skipped, "the started track is not playing");
+    eq("re-anchor on a player client: nothing", await D.openingReanchor(reEv(T0 + 8475), { isGM: false }), null);
+    const r3 = await D.openingReanchor({ ...reEv(T0 + 8475), beats: { roar: 18 } }, { isGM: true, now: () => T0 + 8480, getDoc: () => adaptiveDoc, score, retime: async () => { throw new Error("must not run"); } });
+    ok("re-anchor with a roar beat that differs from the score: nothing", /roar beat differs/.test(r3.skipped ?? ""), JSON.stringify(r3)); }
+  // through the hook: kind reanchor goes to openingReanchor, never to openingStart
+  { D._resetOpening(); const mark = { show: "x-mark", kind: "y" }; D.noteShowT0(mark);   // a marker entry: the log keeps the last 20 only
+    Hooks.callAll(D.SHOW_START_HOOK, reEv(T0 + 8475)); await new Promise((r) => setTimeout(r, 10));
+    const L = D.directorLog(), i = L.findIndex((x) => x.event === "x-mark:y:t0"), after = L.slice(i + 1);
+    eq("through Hooks.callAll: a reanchor hook is handled by openingReanchor (one log entry), never as a new start", after.map((x) => [x.event, x.skipped ?? null]), [["opening:reanchor", "no opening start to re-anchor"]]); }
+
+  // retimeShow itself (music-state.js), GM not playing the track locally (the record is the model)
+  const writes = [], rdoc = (rec) => ({ id: "rt1", name: "rt", playing: true, update: async (u) => { writes.push(u[`flags.${MID}.adaptiveState`]); }, flags: { [MID]: { adaptive: { score: "nidhogg", baseUrl: "x" }, adaptiveState: rec } } });
+  const S0 = 9_000_000, startRec = { v: 1, epoch: 1, seq: 3, section: "intro", anchor: { offset: 0, region: "A", then: null, handover: false, bank: "main" }, entry: { kind: "show", name: "start_top", from: "intro", route: null }, showAt: S0, enteredAt: S0 + 4297, switchAt: null, xfadeS: null };
+  const startS = land.at - (land.land - land.from);
+  globalThis.game.time.serverTime = S0 + 8480;   // the awakening show started 8.475 s after the crack-out hook (175 ms late)
+  { writes.length = 0;
+    const r = await MS.retimeShow("intro", { sound: rdoc({ ...startRec }), transition: "start_top", at: S0 + 175, xfadeS: 0.25 });
+    const w = writes[0];
+    eq("retimeShow (voice already sounding): a crossfade record (entry bar / start_top / retime), the true t=0 kept as showAt", [r.ok, r.how, w?.entry?.kind, w?.entry?.name, w?.entry?.route, w?.showAt, w?.seq, w?.section], [true, "retime", "bar", "start_top", "retime", S0 + 175, 4, "intro"]);
+    near("... the landing timeline moved by the error (voice start = true t0 + 4.297 s)", w?.enteredAt, S0 + 175 + startS * 1000, 1e-6);
+    eq("... the same landing anchor (offset 0, loop A), switched showLeadMs ahead on every client, 0.25 s", [w?.anchor?.offset, w?.anchor?.region, w?.switchAt - (S0 + 8480), w?.xfadeS], [0, "A", 350, 0.25]);
+    ok("... isShowEntry: a late joiner keeps the show's clock and turn-mix hold", MS.isShowEntry(w) && !MS.turnMixFrozen(score, w) && MS.battleEndPlan(score, w, S0 + 9000).how === "fade"); }
+  { writes.length = 0;
+    const r = await MS.retimeShow("intro", { sound: rdoc({ ...startRec }), transition: "start_top", at: S0 + 20 });
+    eq("retimeShow within 30 ms: nothing written", [r.ok, r.noop, writes.length], [true, true, 0]); }
+  { writes.length = 0; globalThis.game.time.serverTime = S0 + 1000;   // nothing has sounded yet (voice start 4.297 s after t0)
+    const r = await MS.retimeShow("intro", { sound: rdoc({ ...startRec }), transition: "start_top", at: S0 + 175 });
+    const w = writes[0];
+    eq("retimeShow before the landing voice sounds (fromSilence): the show simply runs again on the true clock (a show record)", [r.ok, r.how, w?.entry?.kind, w?.entry?.name, w?.showAt], [true, "rerun", "show", "start_top", S0 + 175]); }
+  { writes.length = 0; globalThis.game.time.serverTime = S0 + 8480;
+    const r = await MS.retimeShow("loopA", { sound: rdoc({ ...startRec, entry: { kind: "show", name: "return_build" } }), transition: "start_top", at: S0 + 175 });
+    const r2 = await MS.retimeShow("loopA", { sound: rdoc({ ...startRec, entry: { kind: "show", name: "return_build" } }), transition: "start_top", at: S0 + 175, fromAt: S0 });
+    eq("retimeShow when the record runs another show (with or without the director's fromAt): refused, nothing written", [r.ok, r2.ok, writes.length], [false, false, 0]); }
+  globalThis.game.time.serverTime = NOW;
+}
+
+// -- defect 3: the turn mix resumes when the SHOW ends, not right after its landing --
+{
+  const T = score.transitions, A = SC.NIDHOGG_PICTURE.army;
+  near("return_build: the turn mix is held to the return show's end (15.75 s), like choir_alone_out", MS.showEndT(T.return_build, 0), 15.75 + 0.05, 1e-9);
+  near("... = choir_alone_out's hold (the case that worked in game)", MS.showEndT(T.return_build, 0), MS.showEndT(T.choir_alone_out, 0), 1e-9);
+  near("return_climax (pages only): the same hold", MS.showEndT(T.return_climax, 0), 15.8, 1e-9);
+  near("fall_first_long: held to the long fall's end (30.488 s = the Crystal Round), not the word +17.94", MS.showEndT(T.fall_first_long, 0), FIRST_FALL_SHOWS.long.end + 0.05, 1e-9);
+  near("fall_first (old show): held to its end 20.6 s", MS.showEndT(T.fall_first, 0), FIRST_FALL_SHOWS.off.end + 0.05, 1e-9);
+  near("start_top: held until the opening has arrived (party in, 28.07 s), not the roar +21.75", MS.showEndT(T.start_top, 0), SC.NIDHOGG_PICTURE.opening.partyIn + 0.05, 1e-9);
+  ok("fall_later: its own steps already outlast the 5.8 s show (crystal-inst-menu ramp ends 6.4 s): unchanged, no hold field", MS.showEndT(T.fall_later, 0) >= 5.8 && T.fall_later.holdMixS === undefined, String(MS.showEndT(T.fall_later, 0)));
+  ok("victory: the whole ending holds (end step) and the turn mix is frozen by it (unchanged)", MS.showEndT(T[VICTORY], 0) >= victoryTimeline(VICTORY).end && MS.turnMixFrozen(score, { seq: 1, section: "ending", anchor: {}, entry: { kind: "show", name: VICTORY } }));
+  // the Army: its length grows with the fragments (army-of-the-damned.inner.js TOTAL)
+  const rule = score.director.shows["nidhogg-army:army"].then;
+  const len = (n) => Math.max(A.endMinS, A.endBaseS + A.endPerFragmentS * (n - 1));
+  eq("Army show length model = the inner's TOTAL: 1 fragment 3.2 s (roar hold bound), 2 -> 3.25, 4 -> 3.69", [1, 2, 3, 4].map((n) => +D.holdMixSOf(rule, { fragments: n }).toFixed(3)), [3.2, 3.25, 3.47, 3.69]);
+  near("Army: no fragment count -> a party of 4", D.holdMixSOf(rule, {}), len(4), 1e-9);
+  near("Army: a show that reports its own end wins", D.holdMixSOf(rule, { fragments: 4, showEndS: 5.5 }), 5.5, 1e-9);
+  near("showEndT(army_cover_long, 0, the Army's 4-fragment length) = the show's end, not the climax + 0.1", MS.showEndT(T.army_cover_long, 0, D.holdMixSOf(rule, { fragments: 4 })), 3.69 + 0.05, 1e-9);
+  ok("showEndT: a hold shorter than the steps changes nothing", Math.abs(MS.showEndT(T.army_cover_long, 0, 0.5) - MS.showEndT(T.army_cover_long, 0)) < 1e-12);
+  // the director hands the hold to setSection (army with its fragments; returns via the transition; a skipped Army: none)
+  const calls = [], env = (section) => ({ isGM: true, doc: docIn(section), score, now: NOW, setSection: async (n, o) => { calls.push([n, o.transition, o.holdMixS ?? null]); return { ok: true, local: { how: "show" } }; } });
+  await D.onBossShowStart({ ...army(), fragments: 3 }, env("loopA"));
+  await D.onBossShowStart({ ...army(false), fragments: 3 }, env("loopA"));
+  await D.onBossShowStart({ show: "nidhogg-return", kind: "return", startedAt: NOW }, env("crystalLoop"));
+  eq("director -> setSection: Army holdMixS 3.47 s (3 fragments); skipped Army (no show): none; return: none (the transition's own 15.75)", calls.map((c) => [c[0], c[1], c[2] == null ? null : +c[2].toFixed(3)]), [["climax", "army_cover_long", 3.47], ["climax", "army_cover_long", null], ["loopA", "return_build", null]]);
+  // setSection records the hold (GM not playing locally: the model record) and a later record resets it (flag merge)
+  const w = [], d = { id: "hm1", name: "hm", playing: true, update: async (u) => { w.push(u[`flags.${MID}.adaptiveState`]); }, flags: { [MID]: { adaptive: { score: "nidhogg", baseUrl: "x" }, adaptiveState: { v: 1, epoch: 1, seq: 2, section: "loopA", anchor: { offset: 60, region: "A" }, entry: { kind: "show", name: "return_build" } } } } };
+  await MS.setSection("climax", { sound: d, at: NOW + 2273, transition: "army_cover_long", force: true, holdMixS: 3.47 });
+  await MS.setSection("crystalLoop", { sound: d, at: NOW + 9000, transition: "fall_later", force: true });
+  eq("setSection: the Army record carries holdMixS 3.47; the next show record writes holdMixS null (no stale hold after a flag merge)", [w[0]?.entry?.name, w[0]?.holdMixS, w[1]?.entry?.name, "holdMixS" in (w[1] ?? {}), w[1]?.holdMixS], ["army_cover_long", 3.47, "fall_later", true, null]);
+  const msSrc = (await import("node:fs")).readFileSync(new URL("./music-state.js", import.meta.url), "utf8");
+  ok("music-state: every client's show apply, the GM's own show and a late joiner hold the turn mix with the record's holdMixS",
+    /holdMix\(S, showEndT\(tr, showT, rec\.holdMixS\)\)/.test(msSrc) && /holdMix\(S, showEndT\(tr, out\.showT, holdOpt\)\)/.test(msSrc) && /end = showEndT\(tr, showT, rec\.holdMixS\)/.test(msSrc));
+}
+
+// -- defect 2: the Army show is warmed up BEFORE the cue, so its real t0 follows the music's t=0 --
+{
+  globalThis.ui = globalThis.ui ?? { notifications: { warn() {}, info() {}, error() {} } };
+  globalThis.CONFIG = globalThis.CONFIG ?? {};
+  globalThis.foundry = globalThis.foundry ?? { utils: { randomID: () => "r" + Math.random().toString(36).slice(2) } };
+  globalThis.game.settings = globalThis.game.settings ?? { get: () => null, set: () => {} };
+  globalThis.game.items = globalThis.game.items ?? [];
+  const ST = await import("../../conflict-event/events/soul-tithe.js");
+  const realTime = globalThis.game.time;
+  globalThis.game.time = { get serverTime() { return Date.now(); } };   // a moving server clock (the hold and the reports are real time here)
+  const frag = (i) => ({ actorDoc: { flags: { [MID]: { conflictObject: "soul-fragment" } }, system: { props: { current_hp: 10 } } }, tokenDoc: { uuid: `Scene.s.Token.f${i}`, id: `f${i}` } });
+  const world = (casterId, n) => ({ ctx: { dCombat: { combatants: Array.from({ length: n }, (_, i) => frag(i)) }, director: null, warn: (...a) => console.warn(...a) },
+    holder: { showItem: "army", c: { actorDoc: { items: { get: () => ({ uuid: "Item.army" }) } }, tokenDoc: { uuid: `Scene.s.Token.${casterId}`, id: casterId } } } });
+  const RESIDUAL_MS = 6;   // the script's own start (imports, warm-up draw, rig.roar), measured 6 ms in game
+  // A stand-in show: staging costs `warmMs` (on every client, capped); playSkillAnimation stages unless told it is staged (stageJob null)
+  const io = (casterId, warmMs, log) => ({
+    prepare: async () => { await sleepMs(warmMs); log.prepared = Date.now(); return { staged: true }; },
+    play: async (o) => {
+      log.playAt = Date.now(); log.stageJob = o.stageJob;
+      await sleepMs((o.stageJob === null ? 0 : warmMs) + RESIDUAL_MS);
+      log.t0 = Date.now();
+      Hooks.callAll("oni:animationStart", { type: "oni.nidhogg.army-of-the-damned", sourceTokenId: casterId });
+      return { played: true, endPromise: Promise.resolve() };
+    },
+  });
+  const doc = docIn("loopA");
+  globalThis.game.playlists = [{ sounds: [doc] }];
+  const runOne = async (casterId, warmMs, { prepare = true } = {}) => {
+    const w = world(casterId, 4), log = {}, t = io(casterId, warmMs, log);
+    if (!prepare) t.prepare = async () => null;   // control: no warm-up before the cue (the 4a behaviour)
+    ST.setArmyShowIo(t);
+    const t00 = Date.now();
+    await ST.playArmyShow(w.ctx, w.holder);
+    const rep = D.directorLog().filter((x) => x.event === "nidhogg-army:army:t0").slice(-1)[0];
+    return { log, rep, t00 };
+  };
+  const results = [];
+  for (const warm of [0, 900, 2500]) {
+    const { log, rep, t00 } = await runOne(`boss${warm}`, warm);
+    results.push(rep?.errMs);
+    ok(`Army, warm-up ${warm} ms: staged before the cue, the show plays without staging again (stageJob null)`, log.stageJob === null && log.prepared - t00 >= warm - 5, JSON.stringify(log));
+    ok(`Army, warm-up ${warm} ms: the show's real t0 is within 50 ms of the music's t=0 (got ${rep?.errMs} ms; the climax is then within 50 ms of the roar)`, rep && Math.abs(rep.errMs) < 50 && rep.plannedAt != null, JSON.stringify(rep));
+  }
+  { const { rep } = await runOne("bossCtl", 900, { prepare: false });
+    ok(`control (no warm-up before the cue, the 4a code path): the show starts ~0.9 s late (got ${rep?.errMs} ms): the check above can go red`, rep && rep.errMs >= 850, JSON.stringify(rep)); }
+  const army4 = D.directorLog().filter((x) => x.event === "nidhogg-army:army" && x.holdMixS != null).slice(-1)[0];
+  near("the Army cue carries its 4 fragments: the music holds its turn mix to the show's end (3.69 s)", army4?.holdMixS, 3.69, 1e-9);
+  // no adaptive track (or a repeat Army in loop B): no hold, and no delay added (the warm-up only moved before the cue)
+  globalThis.game.playlists = [];
+  for (const warm of [0, 900]) {
+    const w = world(`plain${warm}`, 4), log = {}; ST.setArmyShowIo(io(`plain${warm}`, warm, log));
+    const n0 = D.directorLog().filter((x) => x.event === "nidhogg-army:army:t0").length, t00 = Date.now();
+    await ST.playArmyShow(w.ctx, w.holder);
+    ok(`no adaptive track, warm-up ${warm} ms: the show starts warm-up + its start after the banner, as before (no hold, ${log.t0 - t00} ms), and no t0 report`, log.t0 - t00 < warm + RESIDUAL_MS + 60 && log.t0 - t00 >= warm && D.directorLog().filter((x) => x.event === "nidhogg-army:army:t0").length === n0, JSON.stringify(log));
+  }
+  { const d2 = docIn("climax"); globalThis.game.playlists = [{ sounds: [d2] }];
+    const w = world("rep", 4), log = {}; ST.setArmyShowIo(io("rep", 0, log)); const t00 = Date.now();
+    await ST.playArmyShow(w.ctx, w.holder);
+    ok(`repeat Army in loop B: keep, no hold (${log.t0 - t00} ms)`, log.t0 - t00 < RESIDUAL_MS + 60, JSON.stringify(log)); }
+  ST.setArmyShowIo(null);
+  globalThis.game.playlists = [];
+  globalThis.game.time = realTime;
+  eq("noteShowT0 logs plannedAt / startedAt / errMs", (() => { const r = D.noteShowT0({ show: "x", kind: "y", plannedAt: 100, startedAt: 112 }); return [r.event, r.errMs]; })(), ["x:y:t0", 12]);
+  const dan = (await import("node:fs")).readFileSync(new URL("../../battle-director/director-animation.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  ok("playSkillAnimation: stageJob defaults to undefined (every other caller stages as before) and is handed to executeAnimationScript",
+    /export async function playSkillAnimation\(\{ skillUuid, casterTokenUuid, targetTokenUuids = \[\], variant = null, impactPicks = undefined, stageJob = undefined \} = \{\}\)/.test(dan)
+    && /runId: endWatch\.runId,\n    stageJob,\n  \}\);/.test(dan) && /const staged = await waitStaged\(stageJob !== undefined \? stageJob : stageScript\(script\)\);/.test(dan));
+}
+
+// -- investigate: the battle end never waits on the music longer than the victory's remaining time (+ the bounded write) --
+{
+  const hang = { id: "hang1", playing: true, update: () => new Promise(() => {}), flags: { [MID]: { adaptive: { score: "nidhogg", baseUrl: "x" }, adaptiveState: { v: 1, seq: 3, section: "loopB", anchor: {}, entry: { kind: "start", name: "own-start" } } } } };
+  const t0 = Date.now(), warns = [], w0 = console.warn; console.warn = (...a) => warns.push(a.join(" "));
+  const r = await MS.endAdaptiveTrack(hang);
+  console.warn = w0;
+  const ms = Date.now() - t0;
+  ok(`battle end with a server write that never returns: the stop still comes after the 2.0 s fade (${ms} ms), never later than fade + 1 s`, r.how === "fade" && ms >= 1990 && ms < 2000 + MS.BATTLE_END_WRITE_MAX_MS + 300 && warns.some((x) => /not written within/.test(x)), JSON.stringify({ r, ms, warns }));
+  const tl = victoryTimeline(VICTORY);
+  for (const ago of [0.5, 10, 25, 26.3, 40]) {
+    const p = MS.battleEndPlan(score, { seq: 9, section: "ending", anchor: {}, showAt: NOW - ago * 1000, entry: { kind: "show", name: VICTORY } }, NOW);
+    ok(`battle end ${ago} s after the blow: waits only the victory's remaining time (${p.waitMs} ms <= ${(Math.max(0, tl.end - ago) * 1000).toFixed(0)} ms), capped at 30 s`, p.how === "ending-owns" && p.waitMs <= Math.max(0, tl.end - ago) * 1000 + 1 && p.waitMs <= MS.BATTLE_END_MAX_WAIT_MS);
+  }
+  const fs = await import("node:fs");
+  const be = fs.readFileSync(new URL("../../battle-director/battle-end/battle-end-orchestrator.js", import.meta.url), "utf8");
+  const fx = fs.readFileSync(new URL("../../battle-director/battle-end/battle-end-fx.js", import.meta.url), "utf8");
+  ok("the battle end prompt never awaits the music: the orchestrator has no stopBattleBgm / music call before showBattleEndPrompt, the FX (after the prompt) stops it",
+    !/stopBattleBgm|endAdaptiveTrack|adaptive-bgm/.test(be.slice(0, be.indexOf("showBattleEndPrompt(endCtx)"))) && /export async function runBattleEndFx[\s\S]*?await stopBattleBgm/.test(fx));
+  const dr = fs.readFileSync(new URL("../../battle-director/defeat-reactor.js", import.meta.url), "utf8");
+  ok("the defeat reactor arms the victory without awaiting it (a .then chain, game flow goes on)", /if \(adaptiveBgmPlaying\(\)\) \{\s*\r?\n\s*import\("\.\.\/shared\/adaptive-bgm\/nidhogg-music-director\.js"\)\s*\r?\n\s*\.then\(\(d\) => d\.armVictory/.test(dr) && !/await import\("\.\.\/shared\/adaptive-bgm/.test(dr));
 }
 
 await new Promise((r) => setTimeout(r, 50));   // let the hook path's (failing, stand-in) setSection settle

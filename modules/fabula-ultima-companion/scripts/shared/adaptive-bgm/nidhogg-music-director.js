@@ -26,12 +26,15 @@
  *
  * Nothing happens when no adaptive track plays, its score has no director rules, or the event has no rule (an unflagged
  * battle track is untouched). Victory (step 3b): armVictory below.
- * Battle start (step 3c): openingStart below ("nidhogg-opening" hook from the opening show).
+ * Battle start (step 3c): openingStart below ("nidhogg-opening" hook from the opening show); step 4b: openingReanchor (its second
+ * hook, kind "reanchor", when the awakening show really starts).
+ * Step 4b: a rule's holdMixS (a number, or a length model, holdMixSOf) is the show's turn-mix hold: the turn mix resumes when the
+ * show ends, not right after its landing. A pre-rolled show reports its real start afterwards (ev.t0Report: noteShowT0, logged).
  * Battle end (step 3b): music-state.js endAdaptiveTrack (called by director-vfx.js stopBattleBgm).
  * Named after the first score that uses it; the code is generic (rules are score data).
  */
 import { adaptiveSpecOf, getAdaptiveScore } from "./playlist-adaptive.js";
-import { setSection, setMix, serverNow, MUSIC_STATE_CONFIG } from "./music-state.js";
+import { setSection, setMix, retimeShow, serverNow, musicMsFromFoundry, MUSIC_STATE_CONFIG } from "./music-state.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const TAG = "[FUCompanion][AdaptiveBGM][director]";
@@ -68,7 +71,23 @@ export function musicSectionOf(score, { doc = null, ev = null } = {}) {
   return { section, family, mix };
 }
 /**
- * Resolve a rule to { section, transition, leadS, why } or { keep: true, why } (no section change), or null.
+ * Step 4b: a rule's turn-mix hold (s after the show's t=0) for this event, or null. ev.showEndS (a show that reports its own end)
+ * wins; else rule.holdMixS: a number, or a model { baseS, perS, minS, count, defaultCount } = max(minS, baseS + perS x (n - 1)) with
+ * n = ev[count] (e.g. the Army's fragments; missing = defaultCount).
+ */
+export function holdMixSOf(rule, ev) {
+  const own = Number(ev?.showEndS);
+  if (Number.isFinite(own) && own > 0) return own;
+  const h = rule?.holdMixS;
+  if (typeof h === "number") return h > 0 ? h : null;
+  if (!h || typeof h !== "object") return null;
+  let n = Number(h.count ? ev?.[h.count] : NaN);
+  if (!(Number.isFinite(n) && n >= 1)) n = Number(h.defaultCount) || 1;
+  const v = Math.max(Number(h.minS) || 0, (Number(h.baseS) || 0) + (Number(h.perS) || 0) * (Math.round(n) - 1));
+  return v > 0 ? v : null;
+}
+/**
+ * Resolve a rule to { section, transition, leadS, holdMixS, why } or { keep: true, why } (no section change), or null.
  * env = { section, family } (musicSectionOf) for sectionFamilyIs.
  */
 export function resolveRule(rule, ev, env = {}) {
@@ -95,7 +114,7 @@ export function resolveRule(rule, ev, env = {}) {
   if (rule?.keep) return { keep: true, section: null, transition: null, leadS: 0, why };
   if (!rule?.section) return null;
   const lead = Number(rule.leadS);
-  return { section: rule.section, transition: rule.transition ?? null, leadS: Number.isFinite(lead) && lead > 0 ? lead : 0, why };
+  return { section: rule.section, transition: rule.transition ?? null, leadS: Number.isFinite(lead) && lead > 0 ? lead : 0, holdMixS: holdMixSOf(rule, ev), why };
 }
 
 /**
@@ -139,10 +158,25 @@ async function runPlan(plan, env = {}) {
     if (!res?.ok) console.warn(TAG, `${key} -> mix ${plan.mix} refused: ${res?.reason}`);
     return remember({ at: serverNow(), event: key, startedAt: at, holdS, played, mix: plan.mix, why: r.why, ok: !!res?.ok, how: res?.local?.how ?? null, reason: res?.reason ?? null });
   }
-  try { res = await (env.setSection ?? setSection)(r.section, { sound: doc, at, transition: r.transition ?? undefined, force: true }); }
+  // step 4b: holdMixS only for a show that plays (a skipped show, played: false, has no picture to wait for)
+  const holdMixS = played && r.holdMixS > 0 ? r.holdMixS : undefined;
+  try { res = await (env.setSection ?? setSection)(r.section, { sound: doc, at, transition: r.transition ?? undefined, force: true, holdMixS }); }
   catch (e) { console.warn(TAG, "setSection failed", e); res = { ok: false, reason: String(e) }; }
   if (!res?.ok) console.warn(TAG, `${key} -> ${r.section} refused: ${res?.reason}`);
-  return remember({ at: serverNow(), event: key, startedAt: at, holdS, played, section: r.section, transition: r.transition, why: r.why, ok: !!res?.ok, how: res?.local?.how ?? null, reason: res?.reason ?? null, landT: res?.local?.result?.landT ?? null });
+  return remember({ at: serverNow(), event: key, startedAt: at, holdS, played, section: r.section, transition: r.transition, holdMixS: holdMixS ?? null, why: r.why, ok: !!res?.ok, how: res?.local?.how ?? null, reason: res?.reason ?? null, landT: res?.local?.result?.landT ?? null });
+}
+
+/**
+ * Step 4b: a pre-rolled show reports when it REALLY started (soul-tithe.js playArmyShow: the show's oni:animationStart on the GM),
+ * { show, kind, t0Report: true, plannedAt (the t=0 the music was scheduled on, ev.startedAt of the cue), startedAt }. Logged
+ * (directorLog: event "<show>:<kind>:t0", errMs = startedAt - plannedAt; positive = the picture is late, the music early) for the
+ * in-game measurement; the music is not moved (the show is warmed up before the cue, so the error is small by design).
+ */
+export function noteShowT0(ev) {
+  const plannedAt = Number(ev?.plannedAt), startedAt = Number(ev?.startedAt);
+  const errMs = Number.isFinite(plannedAt) && Number.isFinite(startedAt) ? startedAt - plannedAt : null;
+  if (errMs != null && Math.abs(errMs) > 50) console.warn(TAG, `${ev.show}:${ev.kind} started ${Math.round(errMs)} ms off the music's t=0`);
+  return remember({ at: serverNow(), event: `${ev?.show}:${ev?.kind ?? ""}:t0`, plannedAt: Number.isFinite(plannedAt) ? plannedAt : null, startedAt: Number.isFinite(startedAt) ? startedAt : null, errMs });
 }
 
 export async function onBossShowStart(ev, env = {}) {
@@ -276,15 +310,58 @@ export async function openingStart(ev, env = {}) {
   const score = env.score ?? getAdaptiveScore(adaptiveSpecOf(doc)?.score);
   const now = nowF(), p = planOpening(ev, doc ? doc : null, score, now);
   if (p.skip) return remember(p.skip);
-  if (OPENING_RUN && OPENING_RUN.docId === (doc.id ?? null) && OPENING_RUN.startedAt === p.t0) return remember({ at: now, event: "opening", skipped: "already started for this show" });
-  OPENING_RUN = { docId: doc.id ?? null, startedAt: p.t0 };
+  if (OPENING_RUN && OPENING_RUN.docId === (doc.id ?? null) && (OPENING_RUN.startedAt === p.t0 || OPENING_RUN.firstAt === p.t0)) return remember({ at: now, event: "opening", skipped: "already started for this show" });
+  OPENING_RUN = { docId: doc.id ?? null, startedAt: p.t0, firstAt: p.t0, section: p.cfg.section, transition: p.cfg.transition };
   let res;
   try { res = await (env.run ?? ((d, c, t0) => setSection(c.section, { sound: d, at: t0, transition: c.transition, force: true })))(doc, p.cfg, p.t0); }
   catch (e) { console.warn(TAG, "opening setSection failed", e); res = { ok: false, reason: String(e) }; }
   if (!res?.ok) { OPENING_RUN = null; console.warn(TAG, `opening ${p.cfg.transition} refused: ${res?.reason}`); }
   return remember({ at: nowF(), event: "opening", startedAt: p.t0, roarAt: p.roarAt, joinedLateS: Math.max(0, p.lateS), section: p.cfg.section, transition: p.cfg.transition, ok: !!res?.ok, how: res?.local?.how ?? null, reason: res?.reason ?? null, landT: res?.local?.result?.landT ?? null });
 }
+/**
+ * Step 4b: the opening's second hook { show: "nidhogg-opening", kind: "reanchor", startedAt = the awakening show's real start -
+ * crackOutMs (the crack-out start it SHOULD have had), beats: { roar } }, fired when the awakening show really starts (GM acts).
+ * The first hook timed the start on the crack-out's start + its nominal length; the crack-out ends late by a varying amount (its
+ * painter warm-up, ~0.17 s measured), and the track's lead before the swell hit (17.4 s) is longer than show start -> roar (13.4 s),
+ * so the first hook cannot simply move. Here the running start is moved onto the true clock (music-state.js retimeShow) when it
+ * is off by >= opening.reanchor.tolMs. Nothing without a start run for this track; nothing once the roar has passed.
+ * env (tests / rigs): { isGM, getDoc(), now(), score, retime(doc, cfg, at, fromAt, opts) }.
+ */
+export async function openingReanchor(ev, env = {}) {
+  const isGM = env.isGM ?? !!game.user?.isGM;
+  if (!isGM) return null;
+  const nowF = env.now ?? serverNow, getDoc = env.getDoc ?? playingAdaptiveDoc, now = nowF();
+  const run = OPENING_RUN, doc = getDoc();
+  if (!run) return remember({ at: now, event: "opening:reanchor", skipped: "no opening start to re-anchor" });
+  if (!doc || (doc.id ?? null) !== run.docId) return remember({ at: now, event: "opening:reanchor", skipped: "the started track is not playing" });
+  const score = env.score ?? getAdaptiveScore(adaptiveSpecOf(doc)?.score);
+  const p = planOpening(ev, doc, score, now);
+  if (p.skip) return remember({ ...p.skip, event: "opening:reanchor" });
+  const cfg = p.cfg, R = cfg.reanchor ?? {}, tolMs = Number(R.tolMs ?? 30), errMs = p.t0 - run.startedAt;
+  if (Math.abs(errMs) < tolMs) return remember({ at: now, event: "opening:reanchor", startedAt: run.startedAt, trueAt: p.t0, errMs, how: "within tolerance", ok: true });
+  let res;
+  try { res = await (env.retime ?? ((d, c, at, fromAt, o) => retimeShow(c.section, { sound: d, transition: c.transition, at, fromAt, ...o })))(doc, cfg, p.t0, run.startedAt, { tolMs: 0, xfadeS: R.xfadeS }); }
+  catch (e) { console.warn(TAG, "opening re-anchor failed", e); res = { ok: false, reason: String(e) }; }
+  if (res?.ok) OPENING_RUN = { ...run, startedAt: p.t0 };
+  else console.warn(TAG, `opening re-anchor refused: ${res?.reason}`);
+  return remember({ at: nowF(), event: "opening:reanchor", startedAt: run.startedAt, trueAt: p.t0, roarAt: p.roarAt, errMs, ok: !!res?.ok, how: res?.how ?? null, reason: res?.reason ?? null });
+}
 export function _resetOpening() { OPENING_RUN = null; }
+export const _openingTest = { run: () => (OPENING_RUN ? { ...OPENING_RUN } : null) };
+
+/**
+ * Step 4e: the show code stamps `startedAt` with Foundry's estimate (game.time.serverTime); the music runs on its own server-clock
+ * estimate (music-state.js serverNow / shared-clock.js). Converted once, in place, on arrival (the hook is synchronous, so the
+ * two clocks' difference read now is the one the stamp was taken under). `plannedAt` (a t0Report) is a value this director handed
+ * out (ev.startedAt after planBossShow), already on the music clock. Returns ev.
+ */
+export function toMusicClock(ev, conv = musicMsFromFoundry) {
+  if (!ev || typeof ev !== "object" || ev.musicClock) return ev;
+  const s = Number(ev.startedAt);
+  if (Number.isFinite(s) && s > 0) { const m = conv(s); if (Number.isFinite(m)) ev.startedAt = m; }
+  try { ev.musicClock = true; } catch { /* frozen object */ }
+  return ev;
+}
 
 let _hooked = false;
 export function initNidhoggMusicDirector() {
@@ -292,8 +369,13 @@ export function initNidhoggMusicDirector() {
   _hooked = true;
   // planBossShow runs synchronously inside Hooks.callAll (a pre-rolled show reads ev.holdS right after the call returns)
   Hooks.on(SHOW_START_HOOK, (ev) => {
+    toMusicClock(ev);
     try { if (noteDeathShow(ev)) return; } catch (e) { console.warn(TAG, "death show hook failed", e); return; }   // step 3b: the victory's anchor
-    if (ev?.show === OPENING_SHOW) { openingStart(ev).catch((e) => console.warn(TAG, "opening start failed", e)); return; }   // step 3c: the battle start
+    if (ev?.t0Report) { try { noteShowT0(ev); } catch (e) { console.warn(TAG, "show t0 report failed", e); } return; }   // step 4b: a held show's real start
+    if (ev?.show === OPENING_SHOW) {   // step 3c: the battle start; step 4b: its re-anchor on the awakening show's real start
+      (ev.kind === "reanchor" ? openingReanchor(ev) : openingStart(ev)).catch((e) => console.warn(TAG, "opening start failed", e));
+      return;
+    }
     let plan = null;
     try { plan = planBossShow(ev); } catch (e) { console.warn(TAG, "show start plan failed", e); return; }
     runPlan(plan).catch(e => console.warn(TAG, "show start handler failed", e));
@@ -302,7 +384,7 @@ export function initNidhoggMusicDirector() {
     globalThis.FUCompanion = globalThis.FUCompanion || {};
     globalThis.FUCompanion.api = globalThis.FUCompanion.api || {};
     const api = globalThis.FUCompanion.api.adaptiveBgm = globalThis.FUCompanion.api.adaptiveBgm || {};
-    api.director = { onBossShowStart, planBossShow, resolveRule, musicSectionOf, armVictory, cancelVictory, noteDeathShow, openingStart, planOpening, log: () => LOG.slice(), hook: SHOW_START_HOOK };
+    api.director = { onBossShowStart, planBossShow, resolveRule, holdMixSOf, musicSectionOf, armVictory, cancelVictory, noteDeathShow, noteShowT0, openingStart, openingReanchor, planOpening, log: () => LOG.slice(), hook: SHOW_START_HOOK };
     try { const mod = game.modules?.get?.(MODULE_ID); if (mod?.api?.adaptiveBgm) mod.api.adaptiveBgm.director = api.director; } catch { /* ignore */ }
   });
 }

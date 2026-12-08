@@ -957,7 +957,12 @@ function warnUncuedChain(script, plan, presenter, ar) {
 // hit land at the script's impact moment, exactly like a turn action. Reuses
 // resolveAnimationSpec (spec from the item's props) + executeAnimationScript
 // (script run + selection bridge + gate). Returns { played: bool, reason? }.
-export async function playSkillAnimation({ skillUuid, casterTokenUuid, targetTokenUuids = [], variant = null, impactPicks = undefined } = {}) {
+// stageJob (optional, adaptive BGM step 4b): the caller staged this item's script
+// itself BEFORE the call (soul-tithe.js playArmyShow stages the Army show, then
+// times the music on the call): null = already staged, play without staging
+// again; a stageScript() job = wait for that one. undefined (every other caller)
+// = stage now, as before.
+export async function playSkillAnimation({ skillUuid, casterTokenUuid, targetTokenUuids = [], variant = null, impactPicks = undefined, stageJob = undefined } = {}) {
   if (!skillUuid) return { played: false, reason: "no-skill" };
   let spec = await resolveAnimationSpec({ skillUuid });
   // module-borne moves (attack-takeover-anims.js): a takeover's effect-only play, or a move that plays alone
@@ -995,6 +1000,7 @@ export async function playSkillAnimation({ skillUuid, casterTokenUuid, targetTok
     timeoutMs: 35000,
     variant,
     runId: endWatch.runId,
+    stageJob,
   });
   // Fast-forwarded (hidden window, nobody else watching): the script never ran,
   // so no emit is coming — settle now instead of holding round_end on the

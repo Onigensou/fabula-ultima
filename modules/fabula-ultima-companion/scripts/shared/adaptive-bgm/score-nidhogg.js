@@ -109,7 +109,8 @@ const SHOW = { gone: 7.0, choir: 13.2, choirLong: 17.891 };                     
  * choir alone; in = 2.0 s ending ON the roar (ROAR): a 0.3 s knee, then 1.7 s up to the dragon mix. retS = the return show's
  * length (page SHOW.ret): the normal turn mix resumes after it.
  */
-const CHOIR_ALONE = { outS: 1.8, outKneeS: 1.4, inS: 2.0, inKneeS: 0.3, retS: 15.75 };
+const RETURN_SHOW_S = 15.75;   // the return show's length (nidhogg-return.js returnPlan().end, page SHOW.ret): the turn mix resumes after it
+const CHOIR_ALONE = { outS: 1.8, outKneeS: 1.4, inS: 2.0, inKneeS: 0.3, retS: RETURN_SHOW_S };
 /**
  * The first fall's two show variants (sealing-crystal/nidhogg-fall.js firstFallTrial), as the fall hook reports them in
  * ev.beats (fallBeats): the LONG stepped show (the default since 2026-12-08: end 30.488, crystal step 1 at 18.419, the
@@ -135,9 +136,9 @@ const WORD_IN_B = [
 ];
 const VOX_ALIGN = S(24000);   // analysis/crystal-word-swell-vox2.json wordOffsetSamples
 /**
- * CONFIG: which return lands loop A on the roar when the crystal core is above half HP.
- * 'return_build' = transitions page 'tr-build' (build-up, 40 ms xfade into loop A) | 'return_rise' = 'tr-rise' (loop A's own
- * last 8 beats rise into its start). The user has not judged either yet (2026-12-07); default tr-build.
+ * CONFIG: which return lands loop A on the roar when the crystal core is above half HP: 'return_build' = transitions page
+ * 'tr-build' (build-up, 40 ms xfade into loop A), approved. (The 'tr-rise' alternative was removed from the score in step 4b;
+ * listen/crystal.js keeps its own copy for the page.)
  */
 export const RETURN_TO_LOOP_A = 'return_build';
 /** CONFIG: the battle-start transition (user, 2026-12-08: candidate A approved). start_rise stays in the score, unused. */
@@ -185,9 +186,17 @@ export const NIDHOGG_PICTURE = {
   // Collapse4 + SE_EXPLODE3, the build-up rumble's peak); full white 19.8, held to 24.8, black 26.3 = ENDING_BLACK_AT.
   death: { flash1: 2.0, flash2: 4.0, flash3: 5.0, flash4: 7.0, flashesEnd: 7.75, crack: 10.0, jet1: 10.8, jet2: 12.0, jet3: 13.2, surge: 13.5, whiteFrom: 16.4,
     shatter: 17.0, white: 19.8, toBlack: 24.8, black: 26.3 },
+  // Army of the Damned (tools/anim-studio/lib/nidhogg-shots/army-of-the-damned.inner.js, default cfg; t=0 = the show's t0): the roar
+  // (jaw snap) at 1.10 s; the show ends at TOTAL = max(UNI + holdMs + fadeMs, PEAK + roarHold + 600 ms) with UNI = PEAK + tetherLag +
+  // (n - 1) x stagger + extend + unisonLag: 1.10 + 0.08 + 0.20 + 0.65 + 0.55 + 0.45 = 3.03 s + 0.22 s per fragment after the first,
+  // at least 1.10 + 1.5 + 0.6 = 3.2 s. n = the fragments it targets (the hook reports them; unknown = a party of 4).
+  army: { roar: 1.10, endBaseS: 3.03, endPerFragmentS: 0.22, endMinS: 3.2, defaultFragments: 4 },
 };
 const DE = NIDHOGG_PICTURE.death;
 const OPEN = NIDHOGG_PICTURE.opening;
+const PA = NIDHOGG_PICTURE.army;
+/** The Army show's end (s after its t0) as a director hold model (nidhogg-music-director.js holdMixSOf): base + per x (n - 1), >= min. */
+const ARMY_SHOW_END = { baseS: PA.endBaseS, perS: PA.endPerFragmentS, minS: PA.endMinS, count: 'fragments', defaultCount: PA.defaultFragments };
 /**
  * Where the victory music's ENDING could start (audition row on listen/battle-flow.html, 2026-12-08): the track played from
  * silence at `sample`, full mix (mode dragon), straight through to its own break-off, final hit and tail, no splice. A voice
@@ -368,9 +377,12 @@ export const BATTLE_END_FADE_S = 2.0;
 const VCUT = { hit: 0.1 };                              // victory B: the final hit 0.1 s after the blow
 const DBED = { drop: 0.6, hold: 9.0, fade: 4.0 };       // defeat B: drop, hold under the defeat screen, fade
 
-/** First fall (fall-bedB, bed off): music gone by SHOW.gone, the first word on `choir` s with the breath, choir, handover, loop. */
-function fallFirst(choir) {
-  return { kind: 'show', steps: [
+/**
+ * First fall (fall-bedB, bed off): music gone by SHOW.gone, the first word on `choir` s with the breath, choir, handover, loop.
+ * holdMixS = the fall show's end (step 4b): no turn mix while the show plays (the stale turn status would dip the choir).
+ */
+function fallFirst(choir, endS) {
+  return { kind: 'show', holdMixS: endS, steps: [
     { op: 'busFade', at: 0, durS: SHOW.gone },
     { op: 'stopVoices', at: SHOW.gone + G128 },
     { op: 'mode', at: (SHOW.gone + choir) / 2, name: 'dragon', rampS: 0.01 },   // crystal.js runFall mixAt (mid-silence)
@@ -492,7 +504,11 @@ export const NIDHOGG_SCORE = {
     // `transition` (BATTLE_START, user-approved "Battle start A") plays the track from its first note so the swell hit lands on
     // the roar (its land step's `at`). The director (nidhogg-music-director.js openingStart) joins it at the position it
     // would have had when the track starts late; a roar already past = nothing (the track plays from the top, as before).
-    opening: { show: 'nidhogg-opening', kind: 'start', section: 'intro', transition: BATTLE_START },
+    // Step 4b: the crack-out's real length varies by client (its painter warm-up), so the awakening show fires a second hook
+    // (kind 'reanchor') when it really starts; the director then moves the timeline by the error when it is >= reanchor.tolMs,
+    // with an equal-power crossfade of reanchor.xfadeS into the same track 'error' seconds earlier / later (it lands in the
+    // intro's sustained stretch, track ~4.2-6.5 s: drums decayed below -55 dB, pads and choir held).
+    opening: { show: 'nidhogg-opening', kind: 'start', section: 'intro', transition: BATTLE_START, reanchor: { tolMs: 30, xfadeS: 0.25 } },
     // Step 3b: the victory. A defeat style with stopsBgm (the Sealing Crystal) does NOT cut an adaptive track: the defeat
     // reactor arms it (nidhogg-music-director.js armVictory) and the director runs `transition` (setSection into `section`)
     // with t=0 = the death show's own start (the "fu.bossShowStart" hook of show `show`, crystal-death-show.js), or the
@@ -532,7 +548,9 @@ export const NIDHOGG_SCORE = {
       // the same transition with no show (the climax 3.023 s after the turn).
       'nidhogg-army:army': {
         when: { sectionFamilyIs: 'A' },
-        then: { section: 'climax', transition: ARMY_TO_LOOP_B, leadS: ARMY.lead[ARMY_TO_LOOP_B] },
+        // holdMixS (step 4b): the turn mix resumes when the Army show ends (its length grows with the fragments it targets), not
+        // 0.1 s after the climax downbeat. A hook that reports the show's own end (ev.showEndS) wins over the model.
+        then: { section: 'climax', transition: ARMY_TO_LOOP_B, leadS: ARMY.lead[ARMY_TO_LOOP_B], holdMixS: ARMY_SHOW_END },
         else: { keep: true },
       },
     },
@@ -545,8 +563,8 @@ export const NIDHOGG_SCORE = {
     // fall_first = the OLD first-fall show (the { style: "off" } hatch, word +13.2 s). fall_first_long = the REAL first fall
     // since 2026-12-08 (the long stepped show, 30.488 s): the same steps with the word on +17.891 s (breath from 17.391, mode +
     // bus at 12.4455), so the choir leaves (handover, music time) at 17.891 + 12.597 = 30.488 = the Crystal Round.
-    fall_first: fallFirst(SHOW.choir),
-    fall_first_long: fallFirst(SHOW.choirLong),
+    fall_first: fallFirst(SHOW.choir, FIRST_FALL_SHOWS.off.end),
+    fall_first_long: fallFirst(SHOW.choirLong, FIRST_FALL_SHOWS.long.end),
     // The step-1a first fall (crystal.js 'fall-word' baseline: choirStart on +13.2 s, no breath). Kept for A/B; not used by the director.
     fall_first_choirstart: { kind: 'show', steps: [
       { op: 'busFade', at: 0, durS: SHOW.gone },
@@ -578,22 +596,16 @@ export const NIDHOGG_SCORE = {
       { op: 'mode', at: LATER.round, name: 'crystal-inst-menu', rampS: 0.6 },
     ] },
     // Return, crystal > 50 % (crystal.js runTrLoopA 'build'): build-up, 40 ms equal-power xfade ENDING on the roar into loop A.
-    return_build: { kind: 'show', steps: [
+    // holdMixS (step 4b): the turn mix resumes when the return show ends (15.75 s), as after choir_alone_out, not 0.55 s after the roar.
+    return_build: { kind: 'show', holdMixS: RETURN_SHOW_S, steps: [
       { op: 'busFade', at: 0, durS: CORE }, { op: 'stopVoices', at: CORE + G128 },
       { op: 'mode', at: 5.0, name: 'dragon', rampS: 0.01 }, { op: 'bus', at: 5.5, value: 1 },
       { op: 'land', from: S(N.build), land: S(N.climax), at: ROAR, fadeInS: 0.5, fadeOutAt: ROAR - XF, fadeOutS: XF, stopAt: ROAR + G128, primary: false },
       { op: 'land', from: S(N.loopA[0]) - XF, land: S(N.loopA[0]), at: ROAR, region: 'A', fadeInS: XF },
     ] },
-    // Return, crystal > 50 % (runTrLoopA 'rise'): loop A's last 8 beats, far mix opening to full; the native wrap lands on the roar.
-    return_rise: { kind: 'show', steps: [
-      { op: 'busFade', at: 0, durS: CORE }, { op: 'stopVoices', at: CORE + G128 },
-      { op: 'mode', at: 5.0, name: 'return-far', rampS: 0.01 }, { op: 'bus', at: 5.5, value: 1 },
-      { op: 'land', from: S(N.riseFrom), land: S(N.loopA[1]), at: ROAR, region: 'A', fadeInS: 0.5 },
-      { op: 'mode', atLand: true, name: 'dragon', endAt: ROAR - 0.15 },
-    ] },
     // Return, crystal <= 50 % (runTrReturn 'climax'): the climax downbeat lands on the roar, runs on into loop B.
     // NOT selected by the director since step 3a (2026-12-08: loop B starts on the Army roar); kept for the pages / engine check T2.
-    return_climax: { kind: 'show', steps: [
+    return_climax: { kind: 'show', holdMixS: RETURN_SHOW_S, steps: [
       { op: 'busFade', at: 0, durS: CORE }, { op: 'stopVoices', at: CORE + G128 },
       { op: 'mode', at: 5.0, name: 'dragon', rampS: 0.01 }, { op: 'bus', at: 5.5, value: 1 },
       { op: 'land', from: S(N.build), land: S(N.climax), at: ROAR, region: 'B', fadeInS: 0.5 },
@@ -613,13 +625,15 @@ export const NIDHOGG_SCORE = {
     // ---- Battle start / victory / defeat candidates (2026-12-08, not judged, not wired to game events) ----
     // Battle start A: from the track's very top, held 4.30 s so the swell's hit (17.403 s) lands on the roar (opening
     // +21.7 s); the first hit (0.252 s) then falls 0.2 s before the eyes (+4.75 s). t=0 = the crack-out's break.
-    start_top: { kind: 'show', fromSilence: true, steps: [
+    // holdMixS (step 4b): no turn mix until the opening has arrived (the party faded in, 28.07 s): a turn status left over from an
+    // earlier battle must not dip the music right after the roar.
+    start_top: { kind: 'show', fromSilence: true, holdMixS: OPEN.partyIn, steps: [
       { op: 'mode', at: 0, name: 'dragon', rampS: 0.01 },
       { op: 'land', from: 0, land: S(N.introSwellHit), at: OPEN.roar, region: 'A' },
     ] },
     // Battle start B: silent through the crack-out and the close-ups; the strings' return (25.98 s, entered 0.5 s early
     // under a 0.5 s fade) rises 3.2 s into the bass + orchestra entrance (29.148 s) on the roar, then runs on into loop A.
-    start_rise: { kind: 'show', fromSilence: true, steps: [
+    start_rise: { kind: 'show', fromSilence: true, holdMixS: OPEN.partyIn, steps: [
       { op: 'mode', at: 0, name: 'dragon', rampS: 0.01 },
       { op: 'land', from: S(N.introStrings - 24000), land: S(N.introEntrance), at: OPEN.roar, region: 'A', fadeInS: 0.5 },
     ] },

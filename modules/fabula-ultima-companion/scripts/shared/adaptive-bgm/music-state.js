@@ -5,8 +5,8 @@
  *      flags["fabula-ultima-companion"].adaptiveState = { v, epoch, seq, section, entry, enteredAt, anchor, showAt, switchAt, xfadeS, by, writtenAt }
  *    Why a flag on the PlaylistSound: Foundry already replicates it to every client (updatePlaylistSound), persists it
  *    (a reload / late join reads it from the doc at once, no socket ask), it is scoped to the track that plays it, and
- *    only a GM can write it. The record describes the music as a TIMELINE: at server time `enteredAt` (ms,
- *    game.time.serverTime) the music is at track position `anchor.offset` and then plays on by the voice rules
+ *    only a GM can write it. The record describes the music as a TIMELINE: at server time `enteredAt` (ms, serverNow():
+ *    since step 4e the music's own server-clock estimate, shared-clock.js; NOT game.time.serverTime) the music is at track position `anchor.offset` and then plays on by the voice rules
  *    (native loop `anchor.region`, crystal splice `anchor.then`, choir handover). Any client can compute where the
  *    music is at any moment from it (MusicEngine#specPosAt), so the record never needs a heartbeat.
  *      entry.kind: "start" (track start), "route" (score route, e.g. A_to_B natural), "show" (score show transition,
@@ -32,6 +32,7 @@
  *    animation), battle start / victory (setSection("ending")) / defeat (engine.defeat on every client: not a section).
  */
 import { adaptiveSpecOf, getAdaptiveScore, setAdaptiveStartResolver, adaptiveSoundClassOrNull } from "./playlist-adaptive.js";
+import { SharedClock, CLOCK_CONFIG } from "./shared-clock.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const TAG = "[FUCompanion][AdaptiveBGM][state]";
@@ -57,11 +58,65 @@ export const MUSIC_STATE_CONFIG = {
 };
 
 // ---------------------------------------------------------------------------------------------------------------
-// Clock
-export function serverNow() {
+// Clock. Step 4e: the music's own estimate of the server clock (shared-clock.js: min-round-trip "time" pings, slewed, frozen
+// around landings / show holds), not Foundry's single-ping game.time.serverTime (kept as the fallback until the first sample).
+/** Foundry's own estimate (game.time.serverTime), or NaN. Show code outside this folder stamps its hooks with it. */
+export function foundryServerNow() {
   try { const t = game?.time?.serverTime; if (Number.isFinite(t) && t > 0) return t; } catch { /* none */ }
+  return NaN;
+}
+function socketTimeRequest() {
+  const sock = typeof game !== "undefined" ? game?.socket : null;
+  if (!sock?.emit || sock.connected === false) return Promise.resolve(null);
+  // the same server answer Foundry's GameTime.sync uses ({ serverTime, worldTime }); t1 taken inside the ack itself
+  return new Promise((resolve) => { try { sock.emit("time", (r) => resolve({ serverTime: r?.serverTime, t1: performance.now() })); } catch { resolve(null); } });
+}
+/** Step 4e: no clock correction while a show hold runs or a record's landing is within freezeLeadMs (see shared-clock.js). */
+function clockFrozen() {
+  let now;
+  try { now = CLOCK.now(); } catch { return false; }
+  for (const doc of adaptiveDocs()) {
+    if (!doc.playing) continue;
+    const L = LOCAL.get(doc.id), S = liveSound(doc);
+    if (S && L?.holdUntil && S.engine.clock.now() < L.holdUntil) return "show hold";
+    const rec = recordOf(doc);
+    if (rec) for (const t of [rec.showAt, rec.switchAt, rec.enteredAt, rec.mix?.at]) {
+      if (Number.isFinite(t) && t > now - 250 && t < now + CLOCK_CONFIG.freezeLeadMs) return "landing within 1 s";
+    }
+  }
+  return false;
+}
+function onClockEvent(ev) {
+  // the rig compares clients through each engine's log: every clock event goes into the live engines' history too
+  for (const s of liveSounds()) { try { s.engine.history.push({ t: "clock", at: s.engine.clock.now(), ...ev }); } catch { /* none */ } }
+  if (ev.kind === "lock" && ev.playing && Math.abs(ev.vsFoundryMs) > 5) {
+    // the first estimate arrived while the music already played on Foundry's: check every live track against its record (crossfade if > resyncTolMs)
+    for (const s of liveSounds()) { const rec = recordOf(s._doc); if (rec) { try { scheduleVerify(s, rec, s.engine.clock.now()); } catch { /* none */ } } }
+  }
+  if (ev.kind !== "burst") console.debug?.(TAG, `clock ${ev.kind}`, ev);
+}
+export const CLOCK = new SharedClock({
+  perfNow: () => performance.now(), request: socketTimeRequest, foundryNow: foundryServerNow,
+  isPlaying: () => liveSounds().length > 0, isFrozen: clockFrozen, onEvent: onClockEvent,
+});
+export function serverNow() {
+  try { const t = CLOCK.now(); if (Number.isFinite(t) && t > 0) return t; } catch { /* none */ }
   return Date.now();
 }
+/**
+ * Step 4e: a server-ms stamp taken with Foundry's estimate (a show hook's startedAt: game.time.serverTime) on THIS client, as
+ * the music clock. Both clocks run at the same rate between Foundry's re-syncs, so the difference read now converts a stamp
+ * taken in the same tick (hooks are synchronous) exactly. Unchanged until the music clock has locked.
+ */
+export function musicMsFromFoundry(ms) {
+  const v = Number(ms);
+  if (!Number.isFinite(v) || !CLOCK.locked) return v;
+  const f = foundryServerNow();
+  if (!Number.isFinite(f)) return v;
+  return v + (serverNow() - f);
+}
+/** Debug: the music clock's offset, source and sample quality (getState().clock, api.clock()). */
+export function clockState() { return CLOCK.state(); }
 /** A (context time, server ms) pair taken together. With getOutputTimestamp: context time -> when it is HEARD. */
 function clockPair(ctx) {
   const server = serverNow(), perf = performance.now();
@@ -148,7 +203,7 @@ function makeRecord(base) {
   return {
     v: 1, epoch: null, seq: 0, section: null,
     entry: { kind: "start", name: null, from: null, route: null },
-    enteredAt: 0, anchor: anchorOf(), showAt: null, switchAt: null, xfadeS: null,
+    enteredAt: 0, anchor: anchorOf(), showAt: null, switchAt: null, xfadeS: null, holdMixS: null,
     by: game.user?.id ?? null, writtenAt: serverNow(), ...base,
   };
 }
@@ -269,8 +324,12 @@ async function onGamePause(paused) {
   }
 }
 
-/** Context time at which a show's last step (mode ramps, bus / voice fades, landings) is over (a late join replays the show until then). */
-export function showEndT(spec, showT) {
+/**
+ * Context time at which a show's last step (mode ramps, bus / voice fades, landings) is over (a late join replays the show until then),
+ * or, later, the end of its turn-mix hold: spec.holdMixS (the score's show length) or holdS (step 4b: a per-event length the record
+ * carries, e.g. the Army show, whose length grows with its fragments). The turn mix waits for it.
+ */
+export function showEndT(spec, showT, holdS = null) {
   let end = showT;
   for (const st of spec.steps || []) {
     let t = st.at ?? 0;
@@ -280,7 +339,8 @@ export function showEndT(spec, showT) {
     else if (st.op === "land") t += (st.fadeInS || 0);
     end = Math.max(end, showT + t);
   }
-  if (spec.holdMixS) end = Math.max(end, showT + spec.holdMixS);   // step 3d: a mix-only show holds the turn mix after its last step
+  const hold = Math.max(Number(spec.holdMixS) || 0, Number(holdS) || 0);   // step 3d / 4b: the turn mix waits for the show's end
+  if (hold > 0) end = Math.max(end, showT + hold);
   return end + 0.05;
 }
 /** Step 3b: a show transition that ends the music by itself (an `end` step: the victory, the battle-end fade). */
@@ -298,6 +358,8 @@ export function turnMixFrozen(score, rec) {
   const tr = score?.transitions?.[rec.entry.name];
   return !!tr && (endsMusic(tr) || !!tr.holdTurnMix);
 }
+/** Step 4b: the record's entry is a show, or a show moved onto its true clock by retimeShow (a crossfade record that keeps the show's clock). */
+export function isShowEntry(rec) { return rec?.entry?.kind === "show" || (rec?.entry?.kind === "bar" && rec.entry.route === RETIME_ROUTE); }
 /** Step 3d: the record's newest change is a mix-only show (music-state.js setMix): clients run that show only, not the record's entry. */
 export function isMixOnlyRecord(rec) { return !!rec?.mix && rec.mix.seq === rec.seq; }
 /**
@@ -333,7 +395,7 @@ function holdMix(sound, untilT) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Turn-driven mix
-const TURN = { status: null, key: null, choice: null, enemyActs: 0, received: 0 };
+const TURN = { status: null, key: null, choice: null, enemyActs: 0, received: 0, adopted: null, heardAt: null };
 function classify(st) {
   if (!st || typeof st !== "object") return "none";
   const enemy = st.side === "enemy";
@@ -381,14 +443,29 @@ function applyTurnMix(sound, { immediate = false } = {}) {
   try { Hooks.callAll(MIX_HOOK, { doc, status: TURN.status, ...L.lastMix }); } catch { /* ignore */ }
   return L.lastMix;
 }
+export function turnKeyOf(status) {
+  return status ? JSON.stringify([status.phase, status.side, status.actorId ?? null, (status.eligibleActorIds || []).join(",")]) : "null";
+}
 function onTurnStatus(st) {
   const status = st && typeof st === "object" ? st : null;
-  const key = status ? JSON.stringify([status.phase, status.side, status.actorId ?? null, (status.eligibleActorIds || []).join(",")]) : "null";
+  const key = turnKeyOf(status);
   if (key === TURN.key) return;   // the same status again (a re-publish) changes nothing, nor the dragon / calm-choir alternation
-  TURN.key = key; TURN.status = status; TURN.received++;
+  const prevAt = TURN.heardAt;
+  TURN.key = key; TURN.status = status; TURN.received++; TURN.adopted = null; TURN.heardAt = serverNow();
   const kind = classify(status);
-  TURN.choice = { kind, alt: kind === "enemyActing" ? TURN.enemyActs++ : 0 };
-  if (kind === "enemyActing") writeTurnCounter(TURN.choice.alt, key);
+  let alt = 0;
+  if (kind === "enemyActing") {
+    // Step 4e: a status the active GM has ALREADY numbered (its current status, flag `cur`, same key, written after the previous
+    // status this client heard) keeps the GM's number. A reloaded client hears the running enemy action late (HUD
+    // fetchTurnStatus) and would otherwise count it as a new one (bgm-4d row 5a: P played dragon while G was on calm-choir); a
+    // live client whose flag update came before the HUD socket did the same. A `cur` older than the previous status is the
+    // previous action of the same actor (same key): a new number. The active GM numbers; it never reads this back.
+    const c = isActiveGM() ? null : liveTurnCur(findPlayingDoc());
+    if (c && c.key === key && c.kind === "enemyActing" && Number.isFinite(c.alt) && !(prevAt != null && Number(c.at) < prevAt)) { alt = c.alt; TURN.enemyActs = Math.max(TURN.enemyActs, c.alt + 1); }
+    else alt = TURN.enemyActs++;
+  }
+  TURN.choice = { kind, alt };
+  writeTurnState(kind === "enemyActing" ? alt : null);
   for (const s of liveSounds()) { try { applyTurnMix(s); } catch (e) { console.warn(TAG, "turn mix failed", e); } }
 }
 /**
@@ -396,25 +473,65 @@ function onTurnStatus(st) {
  * writes { n, key } on the playing adaptive track (replicated, persisted). Every client takes n + 1 as the next number,
  * and when the flag names the status it is applying now (same key) with another n, it corrects that mix. A reloaded
  * client reads the flag at start, so it continues the count the others are on. The turn status itself carries no counter.
+ * Step 4e: the flag also carries the GM's CURRENT turn status, `cur` { key, kind, alt, status, epoch, at } (written at every
+ * status change), so a client that loads mid-battle has the right turn mix from its first note (adoptTurnFromFlag), and a
+ * late-heard status keeps the GM's number (onTurnStatus). `cur.epoch` = the section record's epoch it was written under: a
+ * `cur` left from an earlier track start / battle is ignored.
  */
 function turnFlagOf(doc) { const f = doc?.flags?.[MODULE_ID]?.[TURN_FLAG]; return f && Number.isFinite(f.n) ? f : null; }
-function writeTurnCounter(n, key) {
-  if (!isActiveGM()) return;
-  const doc = findPlayingDoc(); if (!doc) return;
-  const sc = scoreOfDoc(doc), alts = sc?.turnMix?.main?.enemyActing?.[0];
-  if (!Array.isArray(alts)) return;   // this score does not alternate
-  const L = local(doc);
-  L.writes = L.writes.then(() => doc.update({ [`flags.${MODULE_ID}.${TURN_FLAG}`]: { n, key, at: serverNow() } })).catch(e => console.warn(TAG, "turn counter write failed", e));
+/** The flag's `cur` if it belongs to the track's running timeline (record epoch), else null. */
+function liveTurnCur(doc) {
+  const c = doc?.flags?.[MODULE_ID]?.[TURN_FLAG]?.cur, rec = recordOf(doc);
+  if (!c || typeof c !== "object" || !c.key || !c.kind || !rec || doc.playing === false || c.epoch !== rec.epoch) return null;
+  return c;
 }
-function syncTurnCounter(doc, { correct = true } = {}) {
-  const f = turnFlagOf(doc); if (!f) return null;
-  TURN.enemyActs = f.n + 1;
-  if (correct && TURN.choice?.kind === "enemyActing" && TURN.key === f.key && TURN.choice.alt !== f.n) {
-    TURN.choice = { ...TURN.choice, alt: f.n };
-    for (const s of liveSounds()) { try { applyTurnMix(s); } catch (e) { console.warn(TAG, "turn mix failed", e); } }
-    return { corrected: true, n: f.n };
+/** Sanitized status (every key present: a flag update MERGES objects). */
+function statusForFlag(st) {
+  if (!st) return null;
+  return { phase: st.phase ?? null, side: st.side ?? null, actorId: st.actorId ?? null, eligibleActorIds: Array.isArray(st.eligibleActorIds) ? [...st.eligibleActorIds] : [] };
+}
+/** Active GM: write the current turn status (+ the enemy-action number n when this score alternates and n is given). */
+function writeTurnState(n = null, doc = findPlayingDoc()) {
+  if (!isActiveGM() || !doc) return;
+  const sc = scoreOfDoc(doc); if (!sc?.turnMix) return;
+  const at = serverNow(), cur = { key: TURN.key ?? "null", kind: TURN.choice?.kind ?? "none", alt: TURN.choice?.alt ?? 0, status: statusForFlag(TURN.status), epoch: recordOf(doc)?.epoch ?? null, at };
+  const val = { cur };
+  if (n != null && Array.isArray(sc.turnMix.main?.enemyActing?.[0])) Object.assign(val, { n, key: TURN.key, at });   // this score alternates
+  const L = local(doc);
+  L.writes = L.writes.then(() => doc.update({ [`flags.${MODULE_ID}.${TURN_FLAG}`]: val })).catch(e => console.warn(TAG, "turn state write failed", e));
+}
+/**
+ * Step 4e: a client with no turn status of its own yet (fresh page: the HUD status is not replayed to it, or not yet) takes the
+ * GM's current one from the flag. A status this client heard itself (HUD) always wins. Returns { adopted, kind, alt } or null.
+ */
+function adoptTurnFromFlag(doc) {
+  if (TURN.received > 0) return null;
+  const c = liveTurnCur(doc);
+  if (!c || TURN.key === c.key) return null;
+  TURN.key = c.key; TURN.status = c.status ?? null;
+  TURN.choice = { kind: c.kind, alt: Number.isFinite(c.alt) ? c.alt : 0 };
+  if (c.kind === "enemyActing") TURN.enemyActs = Math.max(TURN.enemyActs, TURN.choice.alt + 1);
+  TURN.adopted = { key: c.key, at: c.at ?? null }; TURN.heardAt = Number.isFinite(Number(c.at)) ? Number(c.at) : null;
+  return { adopted: true, kind: c.kind, alt: TURN.choice.alt };
+}
+function syncTurnCounter(doc, { correct = true, apply = true } = {}) {
+  const f = turnFlagOf(doc);
+  // the active GM numbers: an echo of its own earlier write (a cur-only status write queued before the newest n) never lowers it
+  if (f) TURN.enemyActs = isActiveGM() ? Math.max(TURN.enemyActs, f.n + 1) : f.n + 1;
+  const ad = adoptTurnFromFlag(doc);
+  const c = liveTurnCur(doc);
+  // the GM's number for the enemy action this client is applying now: `cur` (same key) first, else the step-2b { n, key }
+  // (bgm-4f defect D: the { n, key } pair is used ONLY when there is no live `cur`. A cur-only write (e.g. "picking") merges
+  // into the flag and leaves the previous action's n / key behind; the key has no per-action identity, so it matched the
+  // next action of the same actor and flicked the player to the other mix for 10-30 ms.)
+  const gmN = c ? (c.kind === "enemyActing" && c.key === TURN.key && Number.isFinite(c.alt) ? c.alt : null) : (f && TURN.key === f.key ? f.n : null);
+  let corrected = false;
+  if (!ad && correct && !isActiveGM() && TURN.choice?.kind === "enemyActing" && gmN != null && TURN.choice.alt !== gmN) {
+    TURN.choice = { ...TURN.choice, alt: gmN }; corrected = true;
   }
-  return { corrected: false, n: f.n };
+  if ((ad || corrected) && apply) for (const s of liveSounds()) { try { applyTurnMix(s); } catch (e) { console.warn(TAG, "turn mix failed", e); } }
+  if (!f && !ad) return c ? { corrected, adopted: false, n: null } : null;
+  return { corrected, adopted: !!ad, n: f?.n ?? null, ...(ad ? { kind: ad.kind, alt: ad.alt } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -428,7 +545,7 @@ function resolveStart(sound) {
   // A record wins over an explicit offset: Playlist#playSound keeps the doc's pausedTime while it plays after a resume, so a
   // reloading client would otherwise restart at the pause point. A pause (= stop) deletes the record, so the resume
   // itself (no record yet) still starts at pausedTime, and the GM's start stamp then anchors there.
-  syncTurnCounter(doc, { correct: false });   // a reloaded client continues the shared enemy-action count
+  syncTurnCounter(doc, { correct: false, apply: false });   // a reloaded client continues the shared enemy-action count; step 4e: and takes the GM's current turn status
   const rec = recordOf(doc);
   if (!rec) return null;
   const E = sound.engine, ctx = sound.context, L = local(doc);
@@ -443,10 +560,10 @@ function resolveStart(sound) {
   const cs = { crystal: !!C && C.sections.includes(rec.section), choirGone: !!C && (pos.bank !== "main" || pos.music >= C.choirOutAt) };
   const m = turnModeFor(E.score, TURN.choice ?? { kind: "none", alt: 0 }, cs);
   let show = null;
-  if (rec.entry?.kind === "show" && rec.showAt != null) {   // joined before the show is over: the turn mix waits for its end
+  if (isShowEntry(rec) && rec.showAt != null) {   // joined before the show is over: the turn mix waits for its end
     const tr = E.score.transitions?.[rec.entry.name];
     if (tr) {
-      const showT = ctxOf(ctx, rec.showAt, P), end = showEndT(tr, showT);
+      const showT = ctxOf(ctx, rec.showAt, P), end = showEndT(tr, showT, rec.holdMixS);
       // step 3b: a show that ends the music (victory, battle-end fade) is replayed even after its end (its end step then stops
       // everything at once), so a late join never restarts the old timeline under a finished ending
       if (end > E.clock.now() || endsMusic(tr)) { L.holdUntil = end; show = { name: rec.entry.name, showT }; }   // step 2b: replay the show itself (stem fades, one-shots, both landings)
@@ -532,7 +649,7 @@ function applyRecord(S, rec) {
   if (kind === "show") {
     const showT = ctxOf(ctx, rec.showAt, P), tr = score.transitions[rec.entry.name];
     const res = E.runTransition(rec.entry.name, { at: showT, allowPast: true });
-    holdMix(S, showEndT(tr, showT));
+    holdMix(S, showEndT(tr, showT, rec.holdMixS));
     scheduleVerify(S, rec, Math.max(ctxOf(ctx, rec.enteredAt, P) + 0.6, now));
     return { how: "show", late: showT < now, result: res && { showT: res.showT, landT: res.landT } };
   }
@@ -548,6 +665,7 @@ function applyRecord(S, rec) {
   }
   // "bar": crossfade at the GM's switch time into the timeline
   const res = E.crossTo(specFromAnchor(score, rec.anchor), { anchorT: ctxOf(ctx, rec.enteredAt, P), at: ctxOf(ctx, rec.switchAt ?? rec.enteredAt, P), xfadeS: rec.xfadeS ?? 0.3, label: rec.section });
+  if (isShowEntry(rec) && rec.showAt != null && score.transitions?.[rec.entry.name]) holdMix(S, showEndT(score.transitions[rec.entry.name], ctxOf(ctx, rec.showAt, P), rec.holdMixS));   // step 4b: a re-timed show keeps its hold
   applyTurnMix(S);
   scheduleVerify(S, rec, res.switchT + res.xfadeS);
   return { how: "bar", late: ctxOf(ctx, rec.switchAt ?? rec.enteredAt, P) < now, result: res };
@@ -564,7 +682,8 @@ function pickMove(score, from, to) {
  * GM only. Move the playing adaptive track to section `name` through the musical transition for that pair of sections
  * (score.moves; else a crossfade on the next bar line), then replicate it.
  * opts: { transition (force a score transition name, or "bar"), at (server ms of a show's t=0: sync a landing to an
- *         animation; default now + showLeadMs), xfadeS ("bar" crossfade length; default one bar), sound (doc / uuid / name), force }.
+ *         animation; default now + showLeadMs), xfadeS ("bar" crossfade length; default one bar), sound (doc / uuid / name), force,
+ *         holdMixS (step 4b: a show's turn-mix hold, s after its t=0, carried by the record: the turn mix resumes at the show's end) }.
  * Resolves { ok, state, local } or { ok:false, reason }.
  */
 export async function setSection(name, opts = {}) {
@@ -587,6 +706,7 @@ export async function setSection(name, opts = {}) {
   const from = cur?.section ?? (S ? sectionNameAt(score, S.engine.position().music ?? 0) : score.opening?.section ?? null);
   if (from === name && !opts.force) return { ok: true, noop: true, state: cur };
   let trName = opts.transition || pickMove(score, from, name);
+  const holdOpt = Number(opts.holdMixS) > 0 ? Number(opts.holdMixS) : null;   // step 4b: this show's own turn-mix hold (s after its t=0)
   const rec = makeRecord({ epoch: cur?.epoch ?? serverNow(), seq: (cur?.seq ?? 0) + 1, section: name });
   rec.entry = { kind: "bar", name: trName, from, route: null };
   let localRes = null;
@@ -594,7 +714,7 @@ export async function setSection(name, opts = {}) {
   const trM = score.transitions?.[trName], plM = !S && trM?.kind === "show" ? primaryLand(trM) : null;
   if (plM) {   // step 3b: a show (e.g. the victory) on a GM that does not play the track: recorded from the score, on the show's clock
     const showMs = opts.at != null ? Number(opts.at) : serverNow() + MUSIC_STATE_CONFIG.showLeadMs, st = plM.step;
-    Object.assign(rec, showRecordFields(st, showMs));
+    Object.assign(rec, showRecordFields(st, showMs), { holdMixS: holdOpt });
     rec.entry = { kind: "show", name: trName, from, route: null };
     localRes = { how: "model-show" };
   } else if (!S) {   // this GM does not play it (failed / still loading): a crossfade a little ahead, from the model
@@ -647,9 +767,9 @@ export async function setSection(name, opts = {}) {
       if (!out || !pl || !out.voices[pl.idx]) localRes = doBar(`show ${trName} refused: ${E.lastRefusal}`);
       else {
         const pv = out.voices[pl.idx], st = pl.step;
-        Object.assign(rec, { anchor: anchorOf({ offset: pv.offset, region: st.region ?? null, then: st.then, handover: !!st.handover, bank: st.bank }), enteredAt: serverOf(ctx, pv.startT, P), showAt: serverOf(ctx, out.showT, P) });
+        Object.assign(rec, { anchor: anchorOf({ offset: pv.offset, region: st.region ?? null, then: st.then, handover: !!st.handover, bank: st.bank }), enteredAt: serverOf(ctx, pv.startT, P), showAt: serverOf(ctx, out.showT, P), holdMixS: holdOpt });
         rec.entry = { kind: "show", name: trName, from, route: null };
-        holdMix(S, showEndT(tr, out.showT));
+        holdMix(S, showEndT(tr, out.showT, holdOpt));
         localRes = { how: "show", result: { showT: out.showT, landT: out.landT } };
       }
     } else if (tr.kind === "victory") {
@@ -703,6 +823,64 @@ export async function setMix(name, opts = {}) {
   return { ok: true, state: rec, local: localRes };
 }
 
+/**
+ * Step 4b, GM only. Move the show the record's entry is running (`transition`, t=0 at `fromAt` server ms, default the record's
+ * showAt) onto its TRUE t=0 `at` (server ms), e.g. the battle start once the awakening show really starts (the crack-out it was
+ * announced from ends late by a varying amount). Section name = `name` (the record keeps its section).
+ *   - |at - fromAt| < tolMs: nothing ({ ok, noop }).
+ *   - a fromSilence show whose landing voice has not sounded yet (both the old and the new voice start are more than
+ *     silentMarginMs ahead): the show is simply run again on the true clock (setSection; inaudible).
+ *   - otherwise: an equal-power crossfade of xfadeS into the same landing timeline anchored on the true clock (the track seeks by
+ *     the error), switched showLeadMs from now so every client switches at the same moment. Replicated as a crossfade record
+ *     (entry { kind: "bar", name: <transition>, route: "retime" }, showAt = the true t=0, isShowEntry): live clients crossfade the
+ *     same way, a late joiner lands on the corrected timeline and keeps the show's turn-mix hold.
+ * opts: { sound, transition, at, fromAt, tolMs, xfadeS, holdMixS }. Resolves { ok, errMs, how, state } or { ok: false, reason }.
+ */
+export const RETIME_ROUTE = "retime";
+export const RETIME_CONFIG = { tolMs: 30, xfadeS: 0.25, silentMarginMs: 150 };
+export async function retimeShow(name, opts = {}) {
+  if (!isGM()) return { ok: false, reason: "GM only" };
+  const doc = resolveDoc(opts.sound);
+  if (!doc || !adaptiveSpecOf(doc)) return { ok: false, reason: "no adaptive track" };
+  if (!doc.playing) return { ok: false, reason: "the adaptive track is not playing" };
+  if (game.paused) return { ok: false, reason: "the game is paused" };
+  const score = scoreOfDoc(doc), trName = opts.transition, tr = score?.transitions?.[trName];
+  const pl = tr?.kind === "show" ? primaryLand(tr) : null;
+  if (!pl) return { ok: false, reason: `transition "${trName}" is not a show with a landing` };
+  const at = Number(opts.at);
+  if (!Number.isFinite(at)) return { ok: false, reason: "no true t=0" };
+  const cur = recordOf(doc);
+  if (isShowEntry(cur) && cur.entry.name !== trName) return { ok: false, reason: `the record runs another show (${cur.entry.name})` };
+  const recAt = isShowEntry(cur) && cur.entry.name === trName ? cur.showAt : null;
+  const fromAt = Number.isFinite(Number(opts.fromAt)) && opts.fromAt != null ? Number(opts.fromAt) : recAt;
+  if (fromAt == null) return { ok: false, reason: "the record is not running this show" };
+  const errMs = at - fromAt, tolMs = opts.tolMs ?? RETIME_CONFIG.tolMs;
+  if (Math.abs(errMs) < tolMs) return { ok: true, noop: true, errMs, how: "noop" };
+  const st = pl.step, f = showRecordFields(st, at), now = serverNow();
+  const holdMixS = Number(opts.holdMixS) > 0 ? Number(opts.holdMixS) : (cur?.holdMixS ?? null);
+  const oldEnter = fromAt + (st.at - (st.land - st.from)) * 1000;
+  if (tr.fromSilence && Math.min(oldEnter, f.enteredAt) > now + RETIME_CONFIG.silentMarginMs) {
+    const r = await setSection(name, { sound: doc, at, transition: trName, force: true, holdMixS: holdMixS ?? undefined });
+    return { ...r, errMs, how: "rerun" };
+  }
+  const S = liveSound(doc), xfadeS = opts.xfadeS ?? RETIME_CONFIG.xfadeS, switchMs = now + MUSIC_STATE_CONFIG.showLeadMs;
+  let localRes = { how: "model-retime" }, sw = switchMs, xf = xfadeS;
+  if (S) {
+    const E = S.engine, ctx = S.context, P = clockPair(ctx);
+    const r = E.crossTo(specFromAnchor(score, f.anchor), { anchorT: ctxOf(ctx, f.enteredAt, P), at: ctxOf(ctx, switchMs, P), xfadeS, label: RETIME_ROUTE });
+    sw = serverOf(ctx, r.switchT, P); xf = r.xfadeS;
+    holdMix(S, showEndT(tr, ctxOf(ctx, at, P), holdMixS));
+    localRes = { how: RETIME_ROUTE, result: { switchT: r.switchT, anchorT: r.anchorT, xfadeS: r.xfadeS } };
+  }
+  const rec = makeRecord({ epoch: cur?.epoch ?? now, seq: (cur?.seq ?? 0) + 1, section: cur?.section ?? name, anchor: f.anchor, enteredAt: f.enteredAt,
+    showAt: at, switchAt: sw, xfadeS: xf, holdMixS });
+  rec.entry = { kind: "bar", name: trName, from: cur?.section ?? null, route: RETIME_ROUTE };
+  rec.writtenAt = serverNow();
+  await writeRecord(doc, rec);
+  try { Hooks.callAll(SECTION_HOOK, { doc, record: rec, how: "local", result: localRes }); } catch { /* ignore */ }
+  return { ok: true, errMs, how: RETIME_ROUTE, state: rec, local: localRes };
+}
+
 /** Record fields of a show's primary landing from the score alone (no engine): voice start = t0 + at - (land - from). */
 export function showRecordFields(st, showMs) {
   return { anchor: anchorOf({ offset: st.from, region: st.region ?? null, then: st.then, handover: !!st.handover, bank: st.bank }), enteredAt: showMs + (st.at - (st.land - st.from)) * 1000, showAt: showMs };
@@ -712,6 +890,8 @@ export function showRecordFields(st, showMs) {
 // GM: battle end (step 3b)
 export const BATTLE_END_TRANSITION = "battle_end_fade";
 export const BATTLE_END_MAX_WAIT_MS = 30000;
+/** Step 4b: the battle end never waits longer than this for the fade record's write (a hung server round trip must not hold the stop). */
+export const BATTLE_END_WRITE_MAX_MS = 1000;
 /**
  * What the battle end does to a playing adaptive track, from its record (pure):
  *   { how: "ending-owns" | "fade-running", waitMs }  the record's entry is a show that ends the music (the victory, or a
@@ -750,7 +930,7 @@ async function endAdaptiveTrackOnce(doc) {
     if (!doc || !adaptiveSpecOf(doc) || !doc.playing) return { how: "not playing", waitMs: 0 };
     const score = scoreOfDoc(doc);
     if (!score) return { how: "no score", waitMs: 0 };
-    const cur = recordOf(doc), now = serverNow(), plan = battleEndPlan(score, cur, now);
+    const cur = recordOf(doc), now = serverNow(), plan = battleEndPlan(score, cur, now), began = Date.now();
     if (plan.how === "fade") {
       const S = liveSound(doc), tr = score.transitions[plan.transition];
       if (S) {
@@ -759,10 +939,13 @@ async function endAdaptiveTrackOnce(doc) {
       }
       const op = score.opening?.section ?? "intro";
       const base = cur ?? makeRecord({ epoch: now, seq: 0, section: op, anchor: sectionAnchor(score, op), enteredAt: now });
-      const rec = { ...base, seq: (cur?.seq ?? 0) + 1, entry: { kind: "show", name: plan.transition, from: cur?.section ?? null, route: null }, showAt: now, switchAt: null, xfadeS: null, by: game.user?.id ?? null, writtenAt: serverNow() };
-      await writeRecord(doc, rec);
+      const rec = { ...base, seq: (cur?.seq ?? 0) + 1, entry: { kind: "show", name: plan.transition, from: cur?.section ?? null, route: null }, showAt: now, switchAt: null, xfadeS: null, holdMixS: null, by: game.user?.id ?? null, writtenAt: serverNow() };
+      const w = await Promise.race([writeRecord(doc, rec).then(() => "written"), sleep(BATTLE_END_WRITE_MAX_MS).then(() => "timeout")]);
+      if (w === "timeout") console.warn(TAG, `battle end: the fade record was not written within ${BATTLE_END_WRITE_MAX_MS} ms (the track stops on time anyway)`);
     }
-    if (plan.waitMs > 0) await sleep(plan.waitMs + 50);
+    // step 4b: the wait is counted from the call (the write above is inside it), so the stop comes at the fade's / victory's end
+    const left = plan.waitMs - (Date.now() - began);
+    if (plan.waitMs > 0 && left > 0) await sleep(left + 50);
     return plan;
   } catch (e) {
     console.warn(TAG, "battle end failed (the track stops now)", e);
@@ -806,6 +989,7 @@ function onDocPlaying(doc, playing) {
     const rec = makeRecord({ epoch: serverNow(), seq: 1, section, enteredAt, anchor });
     rec.entry = { kind: "start", name: how, from: null, route: null };
     await writeRecord(doc, rec);
+    if (TURN.key != null) writeTurnState(null, doc);   // step 4e: the current turn status under the new epoch (a joiner reads it)
   })().catch(e => console.warn(TAG, "start stamp failed", e));
 }
 
@@ -813,7 +997,7 @@ function onDocPlaying(doc, playing) {
 // API
 export function getState(sound = null) {
   const doc = resolveDoc(sound);
-  if (!doc) return { record: null, live: null, turn: { status: TURN.status, choice: TURN.choice } };
+  if (!doc) return { record: null, live: null, turn: { status: TURN.status, choice: TURN.choice, adopted: TURN.adopted }, clock: clockState() };
   const L = local(doc), S = liveSound(doc), rec = recordOf(doc);
   let live = null;
   if (S) {
@@ -824,13 +1008,21 @@ export function getState(sound = null) {
     doc: { id: doc.id, name: doc.name, uuid: doc.uuid, playing: doc.playing }, record: rec,
     applied: { epoch: L.appliedEpoch, seq: L.appliedSeq, ignored: L.ignored, applied: L.applied, resyncs: L.resyncs, holdUntil: L.holdUntil },
     live, lastAlign: L.lastAlign, lastMix: L.lastMix,
-    turn: { status: TURN.status, choice: TURN.choice, received: TURN.received },
+    turn: { status: TURN.status, choice: TURN.choice, received: TURN.received, adopted: TURN.adopted },
+    clock: clockState(),
   };
 }
 export function alignment(sound = null) {
   const doc = resolveDoc(sound), S = doc && liveSound(doc), rec = doc && recordOf(doc);
   return S && rec ? measureAlignment(S, rec) : null;
 }
+
+/** Step 4e test seam (music-clock-turn.test.mjs): the turn-status internals and the start resolver, no Foundry needed. */
+export const _turnTest = {
+  onTurnStatus, syncTurnCounter, adoptTurnFromFlag, liveTurnCur, writeTurnState, resolveStart, clockFrozen,
+  turn: () => ({ ...TURN }), local: (doc) => local(doc),
+  reset() { Object.assign(TURN, { status: null, key: null, choice: null, enemyActs: 0, received: 0, adopted: null, heardAt: null }); LOCAL.clear(); },
+};
 
 let _hooked = false;
 export function initMusicState() {
@@ -862,9 +1054,11 @@ export function initMusicState() {
     if (game.paused && GAMEPAUSE.startAt == null) GAMEPAUSE.startAt = serverNow();   // joined mid-pause: the pause length is under-estimated (clients re-align)
     // A record left on a track that is not playing (the GM was gone when it stopped) would place the next start wrongly.
     if (isActiveGM()) for (const d of adaptiveDocs()) if (!d.playing && recordOf(d)) clearRecord(d);
-    { const d = findPlayingDoc(); if (d) syncTurnCounter(d, { correct: false }); }
+    { const d = findPlayingDoc(); if (d) syncTurnCounter(d, { correct: false }); }   // step 4e: also adopts the GM's current turn status
+    CLOCK.start();   // step 4e: the music clock's boot burst (the music itself starts later, after the audio unlock)
     const api = {
-      setSection, setMix, getState, alignment, turnModeFor, serverNow, stateConfig: MUSIC_STATE_CONFIG, endAdaptiveTrack, battleEndPlan, turnMixFrozen,
+      setSection, setMix, retimeShow, getState, alignment, turnModeFor, serverNow, stateConfig: MUSIC_STATE_CONFIG, endAdaptiveTrack, battleEndPlan, turnMixFrozen,
+      clock: clockState, clockConfig: CLOCK_CONFIG, musicMsFromFoundry, foundryServerNow,
       resync: (sound = null) => { const doc = resolveDoc(sound), S = doc && liveSound(doc), rec = doc && recordOf(doc); return S && rec ? resync(S, rec, "api") : null; },
       _stateTest: { onRecordChange: (s) => onRecordChange(resolveDoc(s)), onTurnStatus, turnFlag: (s) => turnFlagOf(resolveDoc(s)), clockPair, local: (s) => { const d = resolveDoc(s); return d ? LOCAL.get(d.id) ?? null : null; }, turn: () => ({ ...TURN }), liveSounds: () => liveSounds().map(s => s._doc?.name) },
     };
