@@ -28,6 +28,7 @@ const SUB_DOC_TYPES = {
   Item: { subKey: "items", parentField: "items" },
   ActiveEffect: { subKey: "effects", parentField: "effects" },
   Combatant: { subKey: "combatants", parentField: "combatants" },
+  PlaylistSound: { subKey: "sounds", parentField: "sounds" },   // under Playlist (added 2026-12-08, bgm-step5b)
 };
 
 function parseUuid(uuid) {
