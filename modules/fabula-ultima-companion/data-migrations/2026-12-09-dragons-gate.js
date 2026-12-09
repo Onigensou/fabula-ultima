@@ -332,26 +332,82 @@ const fxRow = (effect, o = {}) => ({ type: "screenEffect", effect, color: "#0000
 const sound = (n, volume = 0.7) => ({ type: "playSound", src: SFX(n), volume, wait: false, id: rid() });
 const pan = (o) => ({ type: "cameraPan", dx: 0, dy: 0, name: "", zoom: 0, seconds: 1.4, motion: "smooth", wait: true, id: rid(), ...o });
 
-function encounterRows(battleSceneId) {
+// The rush (user brief 12-09): the Gate charges in from beyond the doors and rams the party.
+// Before it hits, every hero rolls DEX + INS vs DL 13; a miss takes 20 + 10 per point missed
+// (cap 80, a fumble = 80) Physical. On impact two random heroes are thrown past the Gate (they
+// start Behind) and two are knocked back (Front); that split is handed to the fight through
+// the Gate's world actor (flag dragonsGateSplit, read once by the conflict event's setUp).
+const DOORS = { x: 740, y: 360 };                         // where the path leads: the Gate comes from beyond
+const RUSH_SETUP = `
+const NS = "fabula-ultima-companion", g = ctx.scene.grid.size;
+const gate = ctx.scene.tokens.find((t) => t.getFlag(NS, "dragonsGate") === "gate-token");
+const heroes = ctx.scene.tokens.filter((t) => t.getFlag(NS, "spreadParty")?.party);
+if (!gate || !heroes.length) throw new Error("Dragon's Gate rush: no Gate token or no spread party.");
+const c = (t) => ({ x: t.x + (t.width * g) / 2, y: t.y + (t.height * g) / 2 });
+const mid = heroes.map(c).reduce((a, p) => ({ x: a.x + p.x / heroes.length, y: a.y + p.y / heroes.length }), { x: 0, y: 0 });
+const dx = ${DOORS.x} - mid.x, dy = ${DOORS.y} - mid.y, len = Math.hypot(dx, dy) || 1;
+const d = { x: dx / len, y: dy / len };              // toward the doors
+const gw = gate.width * g, gh = gate.height * g;
+const at = (k) => ({ x: mid.x + d.x * k, y: mid.y + d.y * k });
+const place = (p) => ({ x: p.x - gw / 2, y: p.y - gh / 2 });
+const slide = async (p, ms) => {
+  await ctx.scene.updateEmbeddedDocuments("Token", [{ _id: gate.id, ...place(p) }], { animation: { duration: ms } });
+  await ctx.wait(ms);
+};
+`;
+const RUSH_IN = RUSH_SETUP + `
+// Beyond the doors, off screen, then most of the way in: it stops for the check.
+await ctx.scene.updateEmbeddedDocuments("Token", [{ _id: gate.id, ...place(at(1500)), hidden: false, alpha: 1 }], { animate: false });
+await slide(at(gh / 2 + 4.5 * g), 1300);
+`;
+const RUSH_HIT = RUSH_SETUP + `
+// The last stretch, fast: it ends where the party stood.
+await slide(at(gh / 2 - 0.2 * g), 180);
+`;
+const RUSH_SPLIT = RUSH_SETUP + `
+const a = [...heroes];
+for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+const thrown = a.slice(0, Math.floor(a.length / 2)), back = a.slice(thrown.length);
+const across = { x: -d.y, y: d.x };                    // across the bridge
+const spot = (base, i, n) => ({ x: base.x + across.x * (i - (n - 1) / 2) * 1.3 * g, y: base.y + across.y * (i - (n - 1) / 2) * 1.3 * g });
+const past = at(gh - 0.2 * g + 1.1 * g), behind = at(-2.4 * g);
+await Promise.all([
+  ...thrown.map((t, i) => ctx.jump(t, spot(past, i, thrown.length), { arcPct: 220, hopMs: 760, face: false, dust: "landing" })),
+  ...back.map((t, i) => ctx.jump(t, spot(behind, i, back.length), { arcPct: 40, hopMs: 420, face: false, dust: "landing" })),
+]);
+const world = game.actors.get(gate.actorId);
+await world?.setFlag(NS, "dragonsGateSplit", { behind: thrown.map((t) => t.actor?.uuid).filter(Boolean), at: Date.now() });
+`;
+const code = (src) => ({ type: "runCode", code: src.trim(), id: rid() });
+
+export function encounterRows(battleSceneId) {
   const wake = [
     { type: "setFacing", target: "party", name: "", direction: "up", id: rid() },
     fxRow("letterboxIn", { strength: 0.11 }),
     sound("Stare.ogg", 0.6),
     { type: "showEmote", target: "party", name: "", emote: "Exc", side: "auto", seconds: 1.2, wait: true, id: rid() },
+    { type: "spreadParty", mode: "spread", gapPx: 64, fadeMs: 300, id: rid() },
     fxRow("dim", { strength: 0.35, seconds: 0.4 }),
     { type: "floatingText", text: "Something's Coming..!", place: "auto", name: "", nudgeX: 0, nudgeY: 0, startFresh: true, autoSeconds: 1.8, id: rid() },
     fxRow("untint", { seconds: 0.4 }),
-    pan({ mode: "token", name: GATE_NAME, seconds: 1.2 }),
     sound("Earth5.ogg", 0.8),
-    fxRow("shake", { strength: 10, seconds: 1.6, wait: false }),
-    { type: "wait", seconds: 0.8, id: rid() },
-    fxRow("flash", { color: "#ffd27a", seconds: 0.4, wait: false }),
-    sound("Crash.ogg", 0.8),
-    { type: "setToken", name: GATE_NAME, visibility: "show", tint: "keep", color: "#ffffff", direction: "up", smoke: false, wait: true,
-      fadeMs: 900, risePx: 60, crouch: false, tintFadeMs: 0, picture: "keep", pictureSrc: "", id: rid() },
-    fxRow("shake", { strength: 14, seconds: 0.6, wait: false }),
+    fxRow("shake", { strength: 6, seconds: 2.2, wait: false }),
+    code(RUSH_IN),
+    { type: "runCheck", label: "Brace yourselves!", attrA: "DEX", attrB: "INS", dl: 13, hiddenDl: false,
+      targets: [{ kind: "party", slot: 1, name: "" }], combine: "all", useSpecial: false, storeVar: "",
+      successRows: [], failureRows: [], critRows: [], fumbleRows: [], id: rid() },
+    code(RUSH_HIT),
+    fxRow("flash", { color: "#ffffff", seconds: 0.35, wait: false }),
+    sound("Crash.ogg", 0.9),
+    sound("SE_BTL_HitBlowL.ogg", 0.8),
+    fxRow("shake", { strength: 16, seconds: 0.7, wait: false }),
+    code(RUSH_SPLIT),
+    { type: "dealDamage", targets: [{ kind: "lastFailed", slot: 1, name: "" }], amount: 20, perMiss: 10, cap: 80,
+      element: "physical", source: GATE_NAME, quiet: false, id: rid() },
+    { type: "wait", seconds: 0.4, id: rid() },
     { type: "creatureMotion", target: "token", name: GATE_NAME, motion: "roar", hold: "", wait: true, id: rid() },
     fxRow("letterboxOut", { strength: 0.11 }),
+    { type: "spreadParty", mode: "gather", gapPx: 64, fadeMs: 0, id: rid() },
     { type: "startBattle", enemies: GATE_NAME, battleMap: battleSceneId, bgm: "", isBoss: true, engagement: "normal",
       storyLoss: false, recoverOnDefeat: false, returnScene: "", returnAt: "", quietReturn: false, id: rid(),
       victoryRows: [

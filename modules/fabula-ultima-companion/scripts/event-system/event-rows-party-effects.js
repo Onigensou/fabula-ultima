@@ -97,6 +97,17 @@
     row.amount = Math.max(0, Math.round(Logic.toNumber(row.amount, 10)));
     row.element = ELEMENTS.some(([k]) => k === row.element) ? row.element : "physical";
     row.source = String(row.source ?? "");
+    // "+ N per point missed": a target that failed the last check takes amount + N x (points it
+    // missed by; a fumble = the cap). Cap 0 = no cap.
+    row.perMiss = Math.max(0, Math.round(Logic.toNumber(row.perMiss, 0)));
+    row.cap = Math.max(0, Math.round(Logic.toNumber(row.cap, 0)));
+  }
+
+  function amountFor(row, actor, miss) {
+    let v = row.amount;
+    const m = Number(miss?.[actor?.uuid]);
+    if (row.perMiss > 0 && Number.isFinite(m) && m > 0) v += row.perMiss * m;
+    return row.cap > 0 ? Math.min(row.cap, v) : v;
   }
 
   async function executeDamage(row, context) {
@@ -109,12 +120,13 @@
     if (!actors.length && Check.onlyLastCheck?.(row)) return { ok: true, type: "dealDamage", hit: [] };
     if (!actors.length) return { ok: false, reason: "noTargets" };
     const hit = [];
+    const miss = Check.lastCheck?.(context)?.miss ?? {};
     // One row = one batch: one flash, one sound, one Resource Panel for everyone hit.
     const asOneBatch = globalThis.FU?.Feedback?.group ?? ((f) => f());
     await asOneBatch(async () => { for (const actor of actors) {
       try {
         await dmg({
-          baseDamage: row.amount,
+          baseDamage: amountFor(row, actor, miss),
           elementType: row.element,
           valueType: "hp",
           isRecovery: false,
@@ -141,7 +153,7 @@
     type: "dealDamage",
     label: "Deal Damage",
     category: "Party",
-    defaultData: { type: "dealDamage", targets: [{ kind: "party", slot: 1, name: "" }], amount: 10, element: "physical", source: "", quiet: false },
+    defaultData: { type: "dealDamage", targets: [{ kind: "party", slot: 1, name: "" }], amount: 10, element: "physical", perMiss: 0, cap: 0, source: "", quiet: false },
     prepare: prepareDamage,
     summary: (row) => `${row?.amount ?? 0} ${row?.element ?? ""} → ${Check.describeTargets(row ?? {})}`.slice(0, 60),
     execute: executeDamage,
@@ -152,6 +164,10 @@
             ${kit.numberInput("oni-dmg-amount", row.amount, { min: 0, max: 999, step: 1 })}
             <select class="oni-dmg-element">${kit.options(ELEMENTS, row.element)}</select>
           </div>`, "Affinities, resistances and damage modifiers apply, as for a trap."),
+        kit.field("Worse miss, more damage", `<div class="oni-event-inline-row">
+            + ${kit.numberInput("oni-dmg-permiss", row.perMiss, { min: 0, max: 999, step: 1 })} per point missed, at most
+            ${kit.numberInput("oni-dmg-cap", row.cap, { min: 0, max: 9999, step: 1 })}
+          </div>`, "For whoever failed the last Run Check: each point they missed the DL by adds this much (a fumble hits the cap). 0 = off; cap 0 = no cap."),
         kit.field("Source", `<input type="text" class="oni-dmg-source oni-grow" value="${kit.escapeHTML(row.source)}" placeholder="Shown as the attacker, e.g. Rolling Boulder" />`),
         kit.field("Feedback", `<label><input type="checkbox" class="oni-dmg-quiet" ${row.quiet === true ? "checked" : ""} /> show no damage card or numbers</label>`,
           "For a cutscene where the picture tells it. HP still goes down.")
@@ -163,6 +179,8 @@
       targets: readTargets(rowEl, kit, "party"),
       amount: Math.max(0, Math.round(kit.readNumber(rowEl, ".oni-dmg-amount", 10))),
       element: kit.readText(rowEl, ".oni-dmg-element", "physical"),
+      perMiss: Math.max(0, Math.round(kit.readNumber(rowEl, ".oni-dmg-permiss", 0))),
+      cap: Math.max(0, Math.round(kit.readNumber(rowEl, ".oni-dmg-cap", 0))),
       source: kit.readText(rowEl, ".oni-dmg-source", "").trim(),
       quiet: !!rowEl.querySelector(".oni-dmg-quiet")?.checked
     })

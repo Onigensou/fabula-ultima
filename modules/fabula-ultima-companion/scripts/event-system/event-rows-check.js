@@ -114,17 +114,19 @@
   const lastChecks = new WeakMap();
   const runKey = (context) => (typeof context?.runRows === "function" ? context.runRows : null);
 
-  function rememberCheck(context, { passed = [], failed = [] } = {}) {
+  function rememberCheck(context, { passed = [], failed = [], miss = {} } = {}) {
     const key = runKey(context);
-    if (key) lastChecks.set(key, { passed: [...passed], failed: [...failed] });
+    if (key) lastChecks.set(key, { passed: [...passed], failed: [...failed], miss: { ...miss } });
   }
 
-  // -> { passed: [actor uuid], failed: [actor uuid] }; both empty before any check.
+  // -> { passed: [actor uuid], failed: [actor uuid], miss: { uuid: points missed by } };
+  // all empty before any check. A fumble counts as missing by MISS_FUMBLE.
   function lastCheck(context) {
     const key = runKey(context);
     const found = key ? lastChecks.get(key) : null;
-    return { passed: [...(found?.passed ?? [])], failed: [...(found?.failed ?? [])] };
+    return { passed: [...(found?.passed ?? [])], failed: [...(found?.failed ?? [])], miss: { ...(found?.miss ?? {}) } };
   }
+  const MISS_FUMBLE = 99;
 
   // A row whose every target reads the last check: nobody to act on is then a
   // normal outcome (everyone passed), not a broken event.
@@ -279,12 +281,18 @@
   //   Each roller on their own: their own roll (a critical passes, a fumble fails).
   //   Group Check: the group passes or fails together, so everyone who took
   //   part (leader and helpers) counts as the group's result.
-  function splitIndividual(results) {
-    const out = { passed: [], failed: [] };
+  // dl: the check's Difficulty Level, so a failure also records by how much it missed
+  // (a Deal Damage row can scale with it). No total read = missed by 1.
+  function splitIndividual(results, dl = null) {
+    const out = { passed: [], failed: [], miss: {} };
     for (const r of Array.isArray(results) ? results : []) {
       const uuid = String(r?.actorUuid ?? "");
       if (!uuid || out.passed.includes(uuid) || out.failed.includes(uuid)) continue;
-      (passed(r) ? out.passed : out.failed).push(uuid);
+      if (passed(r)) { out.passed.push(uuid); continue; }
+      out.failed.push(uuid);
+      const total = Number(r?.total);
+      out.miss[uuid] = r?.isFumble ? MISS_FUMBLE
+        : (Number.isFinite(total) && Number.isFinite(Number(dl)) ? Math.max(1, Number(dl) - total) : 1);
     }
     return out;
   }
@@ -418,7 +426,7 @@
         const results = await requester.request(actors, { ...shared, dl: row.dl, mode: "interactive" });
         if (!results?.length) { rememberCheck(context, split); return { ok: true, type: "runCheck", ran: false }; }
         outcome = readIndividual(results, row.combine === "any" ? "any" : "all");
-        split = splitIndividual(results);
+        split = splitIndividual(results, row.dl);
       }
     } finally {
       if (oppHook != null) globalThis.Hooks?.off?.("oniOpportunityCheckOffer", oppHook);

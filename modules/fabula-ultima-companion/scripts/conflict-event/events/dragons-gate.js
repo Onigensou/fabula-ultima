@@ -12,6 +12,9 @@
 //   - Front / Behind. The Gate's AE carries `gate_front` (left | right): the side its face points
 //     at. A hero's AE is NAMED Front or Behind from that, so the chip players see is always right.
 //   - Start: the party splits 2/2 at random. The Gate's face points right (the party side).
+//     The bridge cutscene can choose the split instead: its ram throws two heroes past the Gate
+//     and writes their actor uuids to the Gate's world actor (flag dragonsGateSplit). setUp uses
+//     that once and clears it; a stale or unmatched preset falls back to random.
 //   - Cross the Hall (Objective, costs the action): swap sides, run to the other side.
 //   - About-Face: at the start of round 4, then every 3 rounds, the Gate turns around:
 //     `gate_front` flips, every Front/Behind chip swaps names, nobody moves.
@@ -38,6 +41,8 @@ const EVENT_ID = "dragons-gate";
 const SIDE_FLAG = "dragonsGateSide";       // on a hero's Front/Behind AE: { home, left }
 const FACING_FLAG = "dragonsGateFacing";   // on the Gate's facing AE: { round, turns }
 const MARK_FLAG = "dragonsGateMove";       // on the Gate's per-turn move marker AE
+const SPLIT_FLAG = "dragonsGateSplit";     // on the Gate's world actor: { behind: [actor uuids], at } set by the bridge cutscene
+const SPLIT_FRESH_MS = 30 * 60 * 1000;     // an older preset is ignored (a cutscene that never reached its battle)
 const SOURCE_LABEL = "Dragon's Gate";
 const REF_W = 1682;                        // the director's reference stage width
 const GATE_REF_X = 640;                    // where the Gate stands (reference x of its centre)
@@ -305,6 +310,24 @@ async function clearStale(ctx, list) {
   }
 }
 
+/** The split the bridge cutscene chose, read once: the Behind heroes' uuids, or null for random. */
+export function presetBehind(flag, heroUuids, now = Date.now()) {
+  if (!flag || !Array.isArray(flag.behind)) return null;
+  if (!(now - Number(flag.at ?? 0) <= SPLIT_FRESH_MS)) return null;
+  const behind = flag.behind.filter((u) => heroUuids.includes(u));
+  return behind.length ? behind : null;
+}
+
+async function takePresetSplit(ctx, gate, heroes) {
+  const world = game.actors?.get(gate.actor?.id) ?? null;
+  const flag = world?.getFlag?.(NS, SPLIT_FLAG) ?? null;
+  if (!flag) return null;
+  try { await world.unsetFlag(NS, SPLIT_FLAG); } catch (err) { ctx.warn("could not clear the preset split", err); }
+  const behind = presetBehind(flag, heroes.map((e) => e.actor.uuid));
+  ctx.log(behind ? `split from the cutscene: ${behind.length} Behind` : "cutscene split stale or unmatched; random split");
+  return behind;
+}
+
 async function setUp(ctx) {
   await clearStale(ctx, await all(ctx));
   const list = await all(ctx);
@@ -338,7 +361,7 @@ async function setUp(ctx) {
   if (!heroes.length) return;
   const homes = heroes.map((e) => centreX(docOf(e.token), grid));
   const innermost = Math.min(...homes);   // the hero nearest the Gate keeps nearest on the left too
-  const leftStarters = new Set(pickLeftStarters(heroes.map((e) => e.actor.uuid)));
+  const leftStarters = new Set(await takePresetSplit(ctx, gate, heroes) ?? pickLeftStarters(heroes.map((e) => e.actor.uuid)));
   const front = changeOf(gate.actor, "gate_front") || "right";
   for (let i = 0; i < heroes.length; i++) {
     const e = heroes[i];

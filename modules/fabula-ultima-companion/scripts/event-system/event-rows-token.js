@@ -956,6 +956,136 @@
     })
   });
 
+  // ------------------------------------------------------------
+  // Spread Party
+  // ------------------------------------------------------------
+  // On a map the party is one token. Spread puts each member out as their own
+  // token, side by side across the party token's spot, and fades the party
+  // token out; Gather deletes them again and fades the party token back. The
+  // member tokens are named after their actors, so later rows (Jump To, Move
+  // Token, Run Code) find them by name. Spread clears any left from an event
+  // that ended before its Gather. Author a Gather before the event ends, or
+  // before a Start Battle, so the map isn't left with copies on it.
+  const SPREAD_FLAG = "spreadParty";          // on each member copy: { party: party token id }
+  const SPREAD_HOME_FLAG = "spreadPartyHome"; // on the party token while spread: { alpha } to restore
+  const SPREAD_MODES = [
+    ["spread", "Spread out"],
+    ["gather", "Gather back"]
+  ];
+  const pickSpreadMode = (value) => (SPREAD_MODES.some(([key]) => key === value) ? value : "spread");
+  const spreadFadeOf = (value) => Math.max(0, Math.min(3000, Logic.toNumber(value, 300)));
+
+  /** Centres for n tokens side by side, `gap` px apart, centred on cx. */
+  function spreadSlots(n, cx, cy, gap) {
+    return Array.from({ length: n }, (_, i) => ({ x: cx + (i - (n - 1) / 2) * gap, y: cy }));
+  }
+
+  const spreadCopies = (scene) => (scene?.tokens?.contents ?? []).filter(t => t.getFlag?.(MODULE_ID, SPREAD_FLAG)?.party);
+
+  async function fadeAlpha(scene, updates, ms) {
+    if (!updates.length) return;
+    await scene.updateEmbeddedDocuments("Token", updates, ms > 0 ? { animation: { duration: ms } } : { animate: false });
+    if (ms > 0) await new Promise(r => setTimeout(r, ms));
+  }
+
+  async function gatherParty(scene, party, ms) {
+    const copies = spreadCopies(scene);
+    await fadeAlpha(scene, copies.map(t => ({ _id: t.id, alpha: 0 })), ms);
+    if (copies.length) await scene.deleteEmbeddedDocuments("Token", copies.map(t => t.id));
+    const keep = party?.getFlag?.(MODULE_ID, SPREAD_HOME_FLAG);
+    if (party && keep) {
+      await fadeAlpha(scene, [{ _id: party.id, alpha: Logic.toNumber(keep.alpha, 1) }], ms);
+      await party.unsetFlag(MODULE_ID, SPREAD_HOME_FLAG);
+    }
+    return copies.length;
+  }
+
+  async function spreadParty(scene, party, row) {
+    const ms = spreadFadeOf(row?.fadeMs);
+    await gatherParty(scene, party, 0);
+    const members = window.oni.EventSystem.GameState?.partyMembers?.() ?? [];
+    if (!members.length) return 0;
+    const grid = scene.grid.size;
+    const cx = party.x + (party.width * grid) / 2;
+    const cy = party.y + (party.height * grid) / 2;
+    const gap = Math.max(16, Logic.toNumber(row?.gapPx, grid));
+    const slots = spreadSlots(members.length, cx, cy, gap);
+    const facing = {
+      facingDir: party.getFlag(MODULE_ID, "facingDir"),
+      facing: party.getFlag(MODULE_ID, "facing")
+    };
+    const data = [];
+    for (let i = 0; i < members.length; i += 1) {
+      const actor = members[i];
+      const doc = await actor.getTokenDocument({ hidden: false, alpha: 0 });
+      const t = doc.toObject();
+      t.x = slots[i].x - (t.width * grid) / 2;
+      t.y = slots[i].y - (t.height * grid) / 2;
+      t.alpha = 0;
+      t.name = actor.name;
+      t.flags = foundry.utils.mergeObject(t.flags ?? {}, {
+        [MODULE_ID]: { [SPREAD_FLAG]: { party: party.id }, ...Object.fromEntries(Object.entries(facing).filter(([, v]) => v != null)) }
+      });
+      data.push(t);
+    }
+    const made = await scene.createEmbeddedDocuments("Token", data);
+    await party.setFlag(MODULE_ID, SPREAD_HOME_FLAG, { alpha: party.alpha ?? 1 });
+    await Promise.all([
+      fadeAlpha(scene, [{ _id: party.id, alpha: 0 }], ms),
+      fadeAlpha(scene, made.map(t => ({ _id: t.id, alpha: 1 })), ms)
+    ]);
+    return made.length;
+  }
+
+  EventRegistry.register({
+    type: "spreadParty",
+    label: "Spread Party",
+    category: "Token",
+    defaultData: { type: "spreadParty", mode: "spread", gapPx: 64, fadeMs: 300 },
+    summary: (row) => pickSpreadMode(row?.mode) === "gather"
+      ? "gather back into the party token"
+      : `spread out, ${Logic.toNumber(row?.gapPx, 64)} px apart`,
+    execute: async (row, context) => {
+      const scene = game.scenes?.get(context?.sceneId) ?? canvas?.scene ?? null;
+      const party = scene?.tokens?.get(context?.tokenId) ?? null;
+      const mode = pickSpreadMode(row?.mode);
+      if (mode === "gather") {
+        const n = await gatherParty(scene, party, spreadFadeOf(row?.fadeMs));
+        return { ok: true, type: "spreadParty", gathered: n };
+      }
+      if (!party) {
+        console.warn(INSTALL_TAG, "Spread Party: no party token on this scene; passed over.", row);
+        return { ok: false, type: "spreadParty", reason: "notFound" };
+      }
+      const n = await spreadParty(scene, party, row);
+      return { ok: n > 0, type: "spreadParty", spread: n };
+    },
+    buildFields: (row, kit) => {
+      const body = kit.fields(
+        kit.field(
+          "Do",
+          `<select class="oni-event-row-spread-mode">${kit.options(SPREAD_MODES, pickSpreadMode(row.mode))}</select>`,
+          "Spread out: each party member appears as their own token, named after them, side by side where the party stands, and the party token fades out. Gather back: those tokens go and the party token returns. Gather before the event ends or a battle starts."
+        ),
+        `<div class="oni-event-row-spread-gap-wrap">${kit.field(
+          "Space between (px)",
+          kit.numberInput("oni-event-row-spread-gap", Logic.toNumber(row.gapPx, 64))
+        )}</div>`,
+        kit.field("Fade (ms)", kit.numberInput("oni-event-row-spread-fade", spreadFadeOf(row.fadeMs)))
+      );
+      const modeEl = body.querySelector(".oni-event-row-spread-mode");
+      const sync = () => { body.querySelector(".oni-event-row-spread-gap-wrap").hidden = modeEl.value === "gather"; };
+      modeEl.addEventListener("change", sync);
+      sync();
+      return body;
+    },
+    collectFields: (rowEl, kit) => ({
+      mode: pickSpreadMode(kit.readText(rowEl, ".oni-event-row-spread-mode", "spread")),
+      gapPx: kit.readNumber(rowEl, ".oni-event-row-spread-gap", 64),
+      fadeMs: spreadFadeOf(kit.readNumber(rowEl, ".oni-event-row-spread-fade", 300))
+    })
+  });
+
   // Shared with Jump To (event-rows-jump.js) and the tests.
   window.oni.EventSystem.RowsToken = {
     installed: true,

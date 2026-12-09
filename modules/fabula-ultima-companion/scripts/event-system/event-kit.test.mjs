@@ -833,6 +833,16 @@ check("confirm: a new row has a question, Yes and No lists",
     && R.readIndividual([PASS, FUMBLE], "any").special === null && R.readIndividual([PASS, FUMBLE], "any").success === true
     && R.readIndividual([], "all").success === false);
 
+  const miss = R.splitIndividual([
+    { actorUuid: "A", pass: true, total: 14 },
+    { actorUuid: "B", pass: false, total: 10 },
+    { actorUuid: "C", pass: false, total: 12 },
+    { actorUuid: "D", pass: false, isFumble: true, total: 2 },
+    { actorUuid: "E", pass: false }
+  ], 13).miss;
+  verify("Run Check: a failure records how far it missed (fumble = 99, no total = 1)",
+    miss.A === undefined && miss.B === 3 && miss.C === 1 && miss.D === 99 && miss.E === 1, JSON.stringify(miss));
+
   const row = EventRegistry.normalizeRows([{ type: "runCheck", attrA: "nonsense", targets: [{ kind: "nonsense" }], dl: "x" }])[0];
   verify("Run Check: a damaged row is repaired to a usable default",
     row.attrA === "DEX" && row.dl === 10 && row.targets.length === 1 && row.targets[0].kind === "controller"
