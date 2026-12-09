@@ -427,7 +427,9 @@
         el.classList.toggle("is-mine", uid === me);
         el.title = displayName(table, uid);
       }
-      host.classList.toggle("is-crowded", want.length >= TAGS_CROWDED_AT);
+      // The Yes / No buttons are narrow (112px): two name tags would spill onto the
+      // other button there, so that box folds to portraits from two votes.
+      host.classList.toggle("is-crowded", want.length >= (view.confirm ? 2 : TAGS_CROWDED_AT));
     });
   }
 
@@ -1083,8 +1085,15 @@
 
   // A member holding a passed choice drops out: it goes back to the main controller.
   // One who leaned drops out: their tag goes.
+  // A member back from a dropped connection still has the menu up, but missed
+  // what changed meanwhile (seen live: "You are choosing" after the choice went
+  // back): send the table again so their screen catches up.
   Hooks.on("userConnected", (user, connected) => {
-    if (connected || !user?.id) return;
+    if (!user?.id) return;
+    if (connected) {
+      for (const [sourceId, wait] of pending) if (!wait.roleplaying) sendTable(sourceId, wait);
+      return;
+    }
     for (const [sourceId, wait] of pending) {
       let changed = dropVote(wait, user.id);
       if (wait.chooserId === user.id) {
