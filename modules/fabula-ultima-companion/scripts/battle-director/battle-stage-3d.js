@@ -27,7 +27,7 @@
 // ============================================================================
 
 import { log, warn } from "./logger.js";
-import { stageOf, restViewFor } from "./director-camera.js";
+import { stageOf, stageRestViewFor } from "./director-camera.js";
 import {
   resolvePreset, buildCamera, battlerScaleAt, parallaxUniforms,
   floorToWorld, worldToCanvas, pxPerMetreAt, floorDisparityAt, buildProjector, stageModeFor, STAGE_LABEL,
@@ -408,7 +408,7 @@ function restView(scene) {
   const now = performance.now();
   const key = `${window.innerWidth}x${window.innerHeight}`;
   if (state.rest && now - state.restAt < REST_TTL_MS && key === state.restKey) return state.rest;
-  state.rest = restViewFor(scene);
+  state.rest = stageRestViewFor(scene);   // fixed: travel is measured from the stage rest, not a client's home view
   state.restAt = now;
   state.restKey = key;
   return state.rest;

@@ -37,7 +37,13 @@ const FLAG = "dragonsGate";
 const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
 const IMG = FORGE + "Campaign/The%20Legend%20of%20Dragonslayer/Image/";
 const SPRITE = FORGE + "Beastiary/DragonsGate_Placeholder.webp";
-const BATTLE_ART = IMG + "Battlemap/FafnirCastle_Battlemap003.webp";
+const BATTLE_ART = IMG + "Battlemap/FafnirCastle_Battlemap003.webp";   // the first build's arena (kept for reference)
+// Version C (mockup r23): a hall wider than the stage, so the fight can spread to both sides of the Gate.
+// HALL = stage-local {x:-1480, y:-300, w:4000, h:1333}; the stage keeps the director's 1682 x 788.
+// Placeholder art (the mockup's), stretched to the hall.
+const HALL_ART = "modules/fabula-ultima-companion/assets/battle-backdrops/DragonsGate_Hall.webp";
+export const HALL_SCENE = { width: 4000, height: 1333,
+  conflict: { version: 2, stage: { x: 1480, y: 300, w: 1682, h: 788 }, view: { x: 0, y: 0, w: 4000, h: 1333 } } };
 const BRIDGE_ART = IMG + "Map/Game%20Map/Fafnir_Castle_Bridge.webp";
 const SFX = (n) => FORGE + "Sound/Soundboard/" + n;
 
@@ -303,8 +309,9 @@ async function authorBattleScene(out) {
   const general = { ...(base.flags?.[M]?.oniFabula?.general ?? {}), sceneMode: "conflict", conflictEvent: "dragons-gate", navigationName: "Dragon's Gate Bridge" };
   const data = foundry.utils.mergeObject(base, {
     name: "FafnirCastle_Battlemap003", navName: "Dragon's Gate Bridge", navigation: false, active: false,
-    background: { src: BATTLE_ART },
-    flags: { [M]: { [FLAG]: "battle", oniFabula: { ...(base.flags?.[M]?.oniFabula ?? {}), general } } },
+    width: HALL_SCENE.width, height: HALL_SCENE.height, padding: 0,
+    background: { src: HALL_ART },
+    flags: { [M]: { [FLAG]: "battle", conflict: HALL_SCENE.conflict, oniFabula: { ...(base.flags?.[M]?.oniFabula ?? {}), general } } },
   }, { inplace: false });
   if (tpl?.folder) data.folder = tpl.folder.id;
   const scene = await Scene.create(data);

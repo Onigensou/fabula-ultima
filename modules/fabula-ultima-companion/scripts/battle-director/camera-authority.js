@@ -48,7 +48,7 @@
 
 import { log, warn } from "./logger.js";
 import {
-  stageOf, hasStageRect, restViewFor, viewportOf, pivotShift, panTo,
+  stageOf, hasStageRect, restViewFor, viewportOf, pivotShift, panTo, viewRectOf,
 } from "./director-camera.js";
 import {
   constrainDungeonZoom, installDungeonZoomHooks, DungeonZoomApi,
@@ -156,6 +156,7 @@ function clampNum(v, lo, hi) {
 export function clampToPlayArea(view, scene = null) {
   const sc = scene ?? canvas?.scene ?? null;
   const stage = stageOf(sc);
+  const area = viewRectOf(sc);   // where the pivot may travel: the stage, or a wider hall
   const vp = viewportOf();
   const ins = vp.insets ?? { top: 0, right: 0, bottom: 0, left: 0 };
   const visW = Math.max(200, vp.w - ins.left - ins.right);
@@ -181,8 +182,8 @@ export function clampToPlayArea(view, scene = null) {
     return cLo + cLen / 2;
   };
 
-  const cx = axis((Number(view?.x) || 0) - shift.x, halfW, stage.x, stage.w, canvasRect.x, canvasRect.w);
-  const cy = axis((Number(view?.y) || 0) - shift.y, halfH, stage.y, stage.h, canvasRect.y, canvasRect.h);
+  const cx = axis((Number(view?.x) || 0) - shift.x, halfW, area.x, area.w, canvasRect.x, canvasRect.w);
+  const cy = axis((Number(view?.y) || 0) - shift.y, halfH, area.y, area.h, canvasRect.y, canvasRect.h);
 
   return { x: cx + shift.x, y: cy + shift.y, scale };
 }

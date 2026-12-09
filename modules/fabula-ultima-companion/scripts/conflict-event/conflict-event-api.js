@@ -43,6 +43,7 @@ import "./events/soul-tithe.js";
 import "./events/updraft.js";
 import "./events/sylphid-blaze.js";
 import "./events/dragons-gate.js";
+import "./events/dragons-gate-view.js";   // every client: the one-side view
 
 const TAG = "[FU][ConflictEvent]";
 

@@ -265,10 +265,45 @@ function canvasRectOf(scene = null) {
   return { x: 0, y: 0, width: scene?.width ?? 1682, height: scene?.height ?? 788 };
 }
 
-/** Rest framing for a scene on THIS client. */
-export function restViewFor(scene) {
+/**
+ * The play area a player may pan around in, canvas coordinates: the stage, or
+ * a wider rect when the scene sets one (flags.conflict.view {x, y, w, h}).
+ * A hall wider than the stage (Dragon's Gate: the fight spans two sides of a
+ * wall) keeps the stage for placement and framing scale, and lets the camera
+ * travel the whole hall.
+ */
+export function viewRectOf(scene) {
+  const v = scene?.flags?.[FLAG_NS]?.[STAGE_FLAG]?.view ?? null;
+  const n = (x) => (Number.isFinite(Number(x)) ? Number(x) : null);
+  if (v && n(v.x) !== null && n(v.y) !== null && n(v.w) > 0 && n(v.h) > 0) return { x: n(v.x), y: n(v.y), w: n(v.w), h: n(v.h) };
+  return stageOf(scene);
+}
+
+/**
+ * The fixed rest framing: the whole stage, centred. The 3D camera rig measures
+ * camera travel from here, so it must not follow a client's home view.
+ */
+export function stageRestViewFor(scene) {
   const view = computeRestView(stageOf(scene), viewportOf());
   return clampView(view, canvasRectOf(scene), viewportOf());
+}
+
+// A conflict event can give THIS client a different home (Dragon's Gate: the
+// side your hero stands on). Every "back to rest" (battle start, sidebar
+// reframe, the end of a cinematic) lands there. fn(scene) -> a view, an
+// intent {point, zoom}, or null for the stage rest.
+let _homeView = null;
+export function setHomeView(fn) { _homeView = typeof fn === "function" ? fn : null; }
+
+/** Rest framing for a scene on THIS client: its home view, else the stage rest. */
+export function restViewFor(scene) {
+  if (_homeView) {
+    try {
+      const v = _homeView(scene);
+      if (v) return clampToCanvas(asView(v, scene), scene);
+    } catch (e) { console.warn("[Director:Camera] home view failed", e); }
+  }
+  return stageRestViewFor(scene);
 }
 
 /** Clamp an absolute view against the current canvas. */
@@ -370,7 +405,7 @@ export function panSnap(view, { scene = null } = {}) {
 // finds no API silently falls back to unclamped panning.
 
 export const CameraApi = {
-  stageOf, hasStageRect, restViewFor, settleRestFraming, clampToCanvas, resolveIntent, asView,
+  stageOf, hasStageRect, restViewFor, stageRestViewFor, viewRectOf, setHomeView, settleRestFraming, clampToCanvas, resolveIntent, asView,
   reservedInsets, pivotShift,
   panTo, panSnap, viewportOf,
   resolveStage, computeRestView, clampView, focusView,

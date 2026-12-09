@@ -45,9 +45,12 @@ const SPLIT_FLAG = "dragonsGateSplit";     // on the Gate's world actor: { behin
 const SPLIT_FRESH_MS = 30 * 60 * 1000;     // an older preset is ignored (a cutscene that never reached its battle)
 const SOURCE_LABEL = "Dragon's Gate";
 const REF_W = 1682;                        // the director's reference stage width
-const GATE_REF_X = 640;                    // where the Gate stands (reference x of its centre)
-const LEFT_GAP = 70;                       // reference px between the Gate's left edge and the nearest Behind hero
-const LEFT_MIN = 40;                       // nobody stands closer than this to the stage's left edge
+// Version C layout (mockup r23, WALL / SLOT): the Gate stands near the stage's left edge and the left
+// side is out in the hall, past the stage (the scene's canvas is the 4000-wide hall).
+const GATE_REF_X = 430;                    // where the Gate stands (reference x of its centre) = WALL.x
+const SLOT_R = [670, 690, 706, 722];       // reference px right of the Gate, by row (top row first)
+const SLOT_L = [640, 680, 725, 772];       // reference px left of the Gate, by row
+const LEFT_MIN = -1440;                    // nobody stands past this (the hall's left edge is -1480)
 const FRONT_IMG = "icons/svg/sword.svg";
 const BEHIND_IMG = "icons/svg/shield.svg";
 
@@ -237,16 +240,21 @@ async function placeFollowers(ctx, list, gate, front) {
     const guest = !summonOwnerOf(e);
     if (!ae) {
       stands = stands ?? await standsFor(ctx, gate);
-      const homeCx = centreX(doc, grid);
+      const orig = centreX(doc, grid);
       const side = leaderSide === "left" || leaderSide === "right" ? leaderSide : "right";
-      // Left stand: the leader's, pushed away from the Gate by the gap it keeps to the leader on the right
-      // (a summon standing ahead of its owner would otherwise land inside the Gate's sprite).
+      // Both stands keep the follower's offset to its leader from the director's formation. On the left
+      // it always steps AWAY from the Gate (a summon standing ahead of its owner would otherwise land
+      // inside the Gate's sprite).
       const lf = leader ? sideAeOf(leader.actor)?.flags?.[NS]?.[SIDE_FLAG] : null;
-      const leftCx = lf && Number.isFinite(lf.left) && Number.isFinite(lf.home)
-        ? Math.max(stands.minX, lf.left - Math.max(Math.abs(lf.home - homeCx), boxW(doc, grid) * 0.6))
-        : stands.leftOf(homeCx);
-      await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { guest })]);
+      let homeCx = orig, leftCx = stands.leftOf(orig);
+      if (lf && Number.isFinite(lf.left) && Number.isFinite(lf.home)) {
+        const dx = orig - (Number.isFinite(lf.orig) ? lf.orig : lf.home);
+        homeCx = lf.home + dx;
+        leftCx = Math.max(stands.minX, lf.left - Math.max(Math.abs(dx), boxW(doc, grid) * 0.6));
+      }
+      await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { guest, orig })]);
       ae = sideAeOf(e.actor);
+      await moveToken(doc, (side === "left" ? leftCx : homeCx) - boxW(doc, grid) / 2, side === "left", { duration: 0 });
       ctx.log(`${e.actor.name} stands with ${leader?.actor?.name ?? "the party"} (${side})`);
     }
     if (!ae) continue;
@@ -278,18 +286,20 @@ async function standsFor(ctx, gate) {
   const stage = await stageOfScene(scene);
   const k = stage.w / REF_W;
   const gateDoc = docOf(gate.token);
-  const nearest = (stage.x + GATE_REF_X * k) - boxW(gateDoc, grid) / 2 - LEFT_GAP * k;
+  const wall = stage.x + GATE_REF_X * k;
   const minX = stage.x + LEFT_MIN * k;
-  return { minX, leftOf: (homeCx) => Math.max(minX, Math.min(nearest, nearest - (homeCx - (stage.x + 1202 * k)))) };
+  const clear = boxW(gateDoc, grid) / 2 + 60 * k;
+  return { minX, leftOf: (homeCx) => Math.max(minX, Math.min(wall - clear, wall - (homeCx - wall))) };
 }
 
-function sideAeData(side, front, homeCx, leftCx, { guest = false } = {}) {
+function sideAeData(side, front, homeCx, leftCx, { guest = false, orig = null } = {}) {
   const label = sideLabel(side, front);
   return {
     name: label,
     img: label === "Front" ? FRONT_IMG : BEHIND_IMG,
     changes: [{ key: "battle_side", mode: 0, value: guest ? "both" : side, priority: 20 }],
-    flags: { [NS]: { [SIDE_FLAG]: { home: homeCx, left: leftCx, stand: side } } },
+    // home / left: the two stands (canvas x of the centre); orig: where the director put it (a follower's offset).
+    flags: { [NS]: { [SIDE_FLAG]: { home: homeCx, left: leftCx, stand: side, orig: Number.isFinite(orig) ? orig : homeCx } } },
     description: guest
       ? "<p>Where you stand in the hall of the Dragon's Gate. You stay with the party's leader and can still reach both sides.</p>"
       : "<p>Where you stand in the hall of the Dragon's Gate. You can only target your own side and the Gate.</p>",
@@ -328,6 +338,19 @@ async function takePresetSplit(ctx, gate, heroes) {
   return behind;
 }
 
+/** Row index per hero (top row first), from where the director placed them. */
+function slotRows(heroes) {
+  const ys = heroes.map((e) => ({ e, y: Number(docOf(e.token)?.y ?? 0) })).sort((a, b) => a.y - b.y);
+  return new Map(ys.map((r, i) => [r.e, i]));
+}
+
+/** A hero's two stands (canvas x of its centre) for row i, mockup SLOT. */
+export function slotStands(stage, k, i) {
+  const r = Math.max(0, Math.min(SLOT_R.length - 1, Number(i) || 0));
+  const wall = stage.x + GATE_REF_X * k;
+  return { homeCx: wall + SLOT_R[r] * k, leftCx: Math.max(stage.x + LEFT_MIN * k, wall - SLOT_L[r] * k) };
+}
+
 async function setUp(ctx) {
   await clearStale(ctx, await all(ctx));
   const list = await all(ctx);
@@ -355,20 +378,19 @@ async function setUp(ctx) {
   await moveToken(gateDoc, gateCx - boxW(gateDoc, grid) / 2, true, { duration: 0, clearStep: false });
 
   // 2) Heroes: each keeps its party stand (home) and gets a mirrored stand left of the Gate.
-  const gateLeft = gateCx - boxW(gateDoc, grid) / 2;
-  const nearest = gateLeft - LEFT_GAP * k;
   const heroes = heroesOf(list).filter((e) => !sideAeOf(e.actor));
   if (!heroes.length) return;
   const homes = heroes.map((e) => centreX(docOf(e.token), grid));
-  const innermost = Math.min(...homes);   // the hero nearest the Gate keeps nearest on the left too
+  const rows = slotRows(heroes);
   const leftStarters = new Set(await takePresetSplit(ctx, gate, heroes) ?? pickLeftStarters(heroes.map((e) => e.actor.uuid)));
   const front = changeOf(gate.actor, "gate_front") || "right";
   for (let i = 0; i < heroes.length; i++) {
     const e = heroes[i];
-    const homeCx = homes[i];
-    const leftCx = Math.max(stage.x + LEFT_MIN * k, nearest - (homeCx - innermost));
+    const { homeCx, leftCx } = slotStands(stage, k, rows.get(e));
     const side = leftStarters.has(e.actor.uuid) ? "left" : "right";
-    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx)]);
+    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { orig: homes[i] })]);
+    const doc = docOf(e.token);
+    await moveToken(doc, (side === "left" ? leftCx : homeCx) - boxW(doc, grid) / 2, side === "left", { duration: 0 });
   }
   await reconcile(ctx);
   ctx.log(`sides set: ${heroes.map((e) => `${e.actor.name} ${leftStarters.has(e.actor.uuid) ? "left" : "right"}`).join(", ")}`);
@@ -381,14 +403,15 @@ async function adoptNewcomers(ctx, list) {
   const scene = ctx.scene, grid = scene?.grid?.size ?? 100;
   const stage = await stageOfScene(scene);
   const k = stage.w / REF_W;
-  const gateDoc = docOf(gate.token);
-  const nearest = (stage.x + GATE_REF_X * k) - boxW(gateDoc, grid) / 2 - LEFT_GAP * k;
   const front = changeOf(gate.actor, "gate_front") || "right";
+  const rows = slotRows(heroesOf(list));
   for (const e of heroesOf(list)) {
     if (sideAeOf(e.actor)) continue;
-    const homeCx = centreX(docOf(e.token), grid);
-    const leftCx = Math.max(stage.x + LEFT_MIN * k, Math.min(nearest, nearest - (homeCx - (stage.x + 1202 * k))));
-    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData("right", front, homeCx, leftCx)]);
+    const orig = centreX(docOf(e.token), grid);
+    const { homeCx, leftCx } = slotStands(stage, k, rows.get(e));
+    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData("right", front, homeCx, leftCx, { orig })]);
+    const doc = docOf(e.token);
+    await moveToken(doc, homeCx - boxW(doc, grid) / 2, false, { duration: 0 });
     ctx.log(`${e.actor.name} joins on the right`);
   }
 }

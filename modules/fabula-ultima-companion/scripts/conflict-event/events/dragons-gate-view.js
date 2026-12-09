@@ -1,0 +1,318 @@
+// ============================================================================
+// Conflict Event — Dragon's Gate: the one-side view (mockup r23, version C).
+//
+// Runs on EVERY client (dragons-gate.js only runs the rules on the GM). During
+// a Dragon's Gate fight the hall is wider than the screen; each client looks
+// at one side of the Gate:
+//   - a player: the side their own hero stands on (follows them when they
+//     cross). Look left / Look right peek at the other side until their hero
+//     moves or they look back.
+//   - the GM / a spectator: the side of whoever is acting (mockup "camera
+//     follows whose turn it is"); the Gate's face moves show the Front, its
+//     tail moves Behind, Gate Crash the Front.
+// Heroes off screen are listed as edge chips (name, HP, Confused / Grappled /
+// Stunned). Corner labels name each half Front / Behind.
+//
+// The view is this client's HOME view (director-camera setHomeView), so every
+// "back to rest" (battle start, sidebar reframe, the end of a cinematic) lands
+// on the side, not the stage centre. The 3D rig still measures travel from the
+// stage centre, so a slide between sides reads as real camera travel.
+//
+// Numbers: mockup r23 CAMD + camTarget (one side, mode "turn").
+// ============================================================================
+
+import { isCameraSuspended } from "../../battle-director/camera-authority.js";
+
+const NS = "fabula-ultima-companion";
+const EVENT_ID = "dragons-gate";
+const SIDE_FLAG = "dragonsGateSide";
+const MARK_PREFIX = "Gate Move: ";
+
+export const VIEW = Object.freeze({
+  wallX: 430,          // WALL.x, stage-local reference px
+  screenWall: { right: 490, left: 1262 },   // where the wall sits on a 1682-wide screen, per side looked at
+  restX: 841, restY: 394,                   // REST (stage centre)
+  refW: 1682,
+  slideMs: 650,        // CAMD.slide: a plain side change
+  panMs: 1100,         // CAMD.pan: the wall turned
+  shakePx: 8,          // CAMD.shake, over 420 ms, on a turn
+  shakeMs: 420,
+  chipEdge: 8,         // a hero drawn closer than this to an edge is off screen
+});
+
+/** Stage-local camera target for one side (mockup camTarget, mode "turn"). */
+export function sideTarget(side) {
+  const sx = side === "left" ? VIEW.screenWall.left : VIEW.screenWall.right;
+  return { x: VIEW.wallX - sx + VIEW.restX, y: VIEW.restY };
+}
+
+/** Which side the Gate's move this turn hits: face moves the Front, tail moves Behind. */
+export function sideOfGateMove(markName, front) {
+  const back = front === "left" ? "right" : "left";
+  const m = String(markName ?? "").replace(MARK_PREFIX, "");
+  if (m === "Kiln Breath" || m === "Gate Fang") return front;
+  if (m === "Hinge Lash" || m === "Rubble Spit" || m === "Settle") return back;
+  return null;
+}
+
+// ── Live state (this client only; nothing is written) ───────────────────────
+const S = {
+  on: false, sceneId: null,
+  focus: null,          // "left" | "right": what this client looks at
+  peek: null,           // a Look left/right override (players)
+  front: null,          // the Gate's face side last seen
+  actingId: null,       // GM: the actor whose turn it is
+  ui: null, chipsKey: "",
+  raf: 0, timer: 0,
+};
+
+const camApi = () => globalThis.FUCompanion?.api?.camera ?? null;
+const isSpectator = () => !!globalThis.FUCompanion?.api?.Spectator?.isSpectator?.(game.user);
+const watcher = () => game.user?.isGM || isSpectator();
+
+function changeOf(actor, key) {
+  for (const ae of actor?.effects ?? []) {
+    if (!ae || ae.disabled) continue;
+    for (const ch of (ae.changes ?? [])) if (ch?.key === key) return String(ch.value ?? "").trim().toLowerCase();
+  }
+  return "";
+}
+
+function sceneEventId(scene) {
+  return scene?.flags?.[NS]?.oniFabula?.general?.conflictEvent ?? null;
+}
+
+function gateToken() {
+  return (canvas?.tokens?.placeables ?? []).find((t) => changeOf(t.actor, "gate_front")) ?? null;
+}
+
+const heroTokens = () => (canvas?.tokens?.placeables ?? []).filter((t) => t.actor?.effects?.some((ae) => ae?.flags?.[NS]?.[SIDE_FLAG]) && !t.document?.flags?.[NS]?.isSummon);
+
+function stage() {
+  return camApi()?.stageOf?.(canvas.scene) ?? { x: 0, y: 0, w: VIEW.refW, h: 788 };
+}
+
+function intentFor(side) {
+  const st = stage(), k = st.w / VIEW.refW, t = sideTarget(side);
+  return { point: { x: st.x + t.x * k, y: st.y + t.y * k }, zoom: 1 };
+}
+
+/** The side this client should look at now. */
+function wantedSide() {
+  const g = gateToken();
+  const front = changeOf(g?.actor, "gate_front") || "right";
+  if (S.peek) return S.peek;
+  if (!watcher()) {
+    const me = game.user?.character;
+    const tok = me ? (canvas.tokens.placeables.find((t) => t.actor?.id === me.id || t.document.actorId === me.id)) : null;
+    const side = changeOf(tok?.actor, "battle_side");
+    return side === "left" || side === "right" ? side : front;
+  }
+  // GM / spectator: whose turn it is.
+  const acting = S.actingId ? canvas.tokens.placeables.find((t) => t.actor?.id === S.actingId || t.document.actorId === S.actingId) : null;
+  if (acting && acting === g) {
+    const mark = (g.actor?.effects ?? []).find((ae) => String(ae.name ?? "").startsWith(MARK_PREFIX));
+    return sideOfGateMove(mark?.name, front) ?? S.focus ?? front;
+  }
+  const side = changeOf(acting?.actor, "battle_side");
+  if (side === "left" || side === "right") return side;
+  return S.focus ?? front;
+}
+
+/** Is the camera away from where this client's side view would put it? */
+function awayFrom(side) {
+  const api = camApi();
+  const v = api?.resolveIntent?.(intentFor(side), canvas.scene);
+  if (!v) return false;
+  return Math.abs(canvas.stage.pivot.x - v.x) > 40 || Math.abs(canvas.stage.pivot.y - v.y) > 40
+    || Math.abs(canvas.stage.scale.x - v.scale) > 0.02;
+}
+
+async function look(side, { turned = false, instant = false, reassert = false } = {}) {
+  const api = camApi();
+  if (!api || !side) return;
+  const changed = side !== S.focus;
+  S.focus = side;
+  paintUi();
+  // Re-assert only when nothing else holds the camera (a cinematic, the battle entrance).
+  if (!changed && !instant && !(reassert && !isCameraSuspended() && awayFrom(side))) return;
+  const ms = instant || matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : (turned ? VIEW.panMs : VIEW.slideMs);
+  try { await api.panTo(intentFor(side), { duration: ms, scene: canvas.scene }); } catch (e) { console.warn("[DragonsGate:view] pan failed", e); }
+}
+
+function shake() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const t0 = performance.now();
+  const base = { x: canvas.stage.pivot.x, y: canvas.stage.pivot.y };
+  const step = (now) => {
+    const s = Math.min(1, (now - t0) / VIEW.shakeMs);
+    if (!S.on || s >= 1) return;
+    const sh = VIEW.shakePx * (1 - s) * Math.sin(s * 46);
+    canvas.stage.pivot.set(base.x, base.y + sh);
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function refresh({ instant = false, reassert = false } = {}) {
+  if (!S.on) return;
+  const g = gateToken();
+  const front = changeOf(g?.actor, "gate_front") || null;
+  const turned = !!(S.front && front && front !== S.front);
+  S.front = front;
+  // A player's peek ends when their own hero changes side.
+  look(wantedSide(), { turned, instant, reassert });
+  if (turned) shake();
+  paintUi();
+}
+
+// ── HUD: corner labels, edge chips, Look buttons ────────────────────────────
+const CSS = `
+#fu-dg-view{position:fixed;inset:0;pointer-events:none;z-index:60;font-family:var(--font-primary,sans-serif)}
+#fu-dg-view .zone{position:absolute;top:12px;padding:2px 10px;background:rgba(23,20,31,.85);color:#f2e9d8;font:700 17px var(--font-primary,serif);border-radius:3px}
+#fu-dg-view .zone.f{color:#ff8a6a}#fu-dg-view .zone.b{color:#7fe6da}
+#fu-dg-view .chips{position:absolute;top:34%;display:grid;gap:4px}
+#fu-dg-view .chip{background:rgba(23,20,31,.88);border:1px solid rgba(200,180,140,.35);padding:2px 9px;font:500 14px var(--font-primary,sans-serif);color:#f2e9d8}
+#fu-dg-view .chip.ko{color:#ff6a4a}
+#fu-dg-view .look{position:absolute;top:calc(34% - 34px);pointer-events:auto;background:rgba(23,20,31,.88);color:#f2e9d8;border:1px solid rgba(200,180,140,.45);font:600 13px var(--font-primary,sans-serif);padding:3px 9px;cursor:pointer;width:auto;line-height:1.4}
+#fu-dg-view .look:hover{border-color:#e8c98a}
+#fu-dg-view .look[aria-pressed=true]{opacity:.45}
+`;
+
+function insets() {
+  const ins = { ...(camApi()?.reservedInsets?.() ?? { left: 0, right: 0, top: 0, bottom: 0 }) };
+  // The GM desk's rail docks on the left edge.
+  const rail = document.querySelector("#fud-gm-desk .gmd-bar");
+  const r = rail?.offsetParent ? rail.getBoundingClientRect() : null;
+  if (r && r.left < 40 && r.width < 200) ins.left = Math.max(ins.left, r.right + 4);
+  return ins;
+}
+
+function buildUi() {
+  if (S.ui) return;
+  if (!document.getElementById("fu-dg-view-css")) {
+    const st = document.createElement("style"); st.id = "fu-dg-view-css"; st.textContent = CSS; document.head.append(st);
+  }
+  const root = document.createElement("div");
+  root.id = "fu-dg-view";
+  root.innerHTML = `<div class="zone" data-z="left"></div><div class="zone" data-z="right"></div>
+    <div class="chips" data-c="left"></div><div class="chips" data-c="right"></div>
+    <button type="button" class="look" data-l="left">◀ Look left</button><button type="button" class="look" data-l="right">Look right ▶</button>`;
+  root.querySelectorAll(".look").forEach((b) => b.addEventListener("click", () => {
+    const side = b.dataset.l;
+    // Looking at the side you'd see anyway clears the peek.
+    S.peek = null;
+    S.peek = side === wantedSide() ? null : side;
+    look(side);
+  }));
+  document.body.append(root);
+  S.ui = root;
+}
+
+function paintUi() {
+  if (!S.ui) return;
+  const ins = insets();
+  const front = S.front || "right";
+  for (const z of S.ui.querySelectorAll(".zone")) {
+    const isFront = z.dataset.z === front;
+    z.textContent = isFront ? "Front" : "Behind";
+    z.className = "zone " + (isFront ? "f" : "b");
+    // Each label sits on its half of the screen; the half you're not looking at is mostly off screen.
+    z.style.left = z.dataset.z === "left" ? `${ins.left + 120}px` : "";
+    z.style.right = z.dataset.z === "right" ? `${ins.right + 16}px` : "";
+  }
+  for (const c of S.ui.querySelectorAll(".chips")) {
+    c.style.left = c.dataset.c === "left" ? `${ins.left}px` : "";
+    c.style.right = c.dataset.c === "right" ? `${ins.right}px` : "";
+  }
+  for (const b of S.ui.querySelectorAll(".look")) {
+    b.style.left = b.dataset.l === "left" ? `${ins.left + 4}px` : "";
+    b.style.right = b.dataset.l === "right" ? `${ins.right + 4}px` : "";
+    b.setAttribute("aria-pressed", String(b.dataset.l === S.focus));
+  }
+}
+
+function statusWord(actor) {
+  const has = (n) => (actor?.effects ?? []).some((ae) => !ae.disabled && String(ae.name ?? "").toLowerCase() === n);
+  return has("confused") ? " Confused" : has("grappled") ? " Grappled" : has("stunned") ? " Stunned" : "";
+}
+
+function paintChips() {
+  if (!S.ui || !canvas?.ready) return;
+  const ins = insets();
+  const W = window.innerWidth;
+  const lo = ins.left + VIEW.chipEdge, hi = W - ins.right - VIEW.chipEdge;
+  let hl = "", hr = "";
+  for (const t of heroTokens()) {
+    const p = t.center, sp = canvas.stage.worldTransform.apply({ x: p.x, y: p.y });
+    const a = t.actor, hp = Number(a?.system?.props?.current_hp ?? 0), max = Number(a?.system?.props?.max_hp ?? 0);
+    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+    const chip = `<span class="chip${hp <= 0 ? " ko" : ""}">${esc(a?.name)} <b>${Math.max(0, hp)}</b>/${max}${statusWord(a)}</span>`;
+    if (sp.x < lo) hl += chip; else if (sp.x > hi) hr += chip;
+  }
+  const key = hl + "|" + hr;
+  if (key === S.chipsKey) return;
+  S.chipsKey = key;
+  S.ui.querySelector('[data-c="left"]').innerHTML = hl;
+  S.ui.querySelector('[data-c="right"]').innerHTML = hr;
+}
+
+function tick() {
+  if (!S.on) return;
+  paintChips();
+  S.raf = requestAnimationFrame(tick);
+}
+
+// ── Lifecycle ───────────────────────────────────────────────────────────────
+function shouldRun() {
+  return !!canvas?.ready && sceneEventId(canvas.scene) === EVENT_ID && !!gateToken();
+}
+
+function start() {
+  if (S.on) return;
+  S.on = true; S.sceneId = canvas.scene.id; S.focus = null; S.peek = null; S.front = null; S.chipsKey = "";
+  camApi()?.setHomeView?.((scene) => (S.on && scene?.id === S.sceneId && S.focus ? intentFor(S.focus) : null));
+  buildUi();
+  refresh({ instant: true });
+  S.raf = requestAnimationFrame(tick);
+}
+
+function stop() {
+  if (!S.on) return;
+  S.on = false;
+  cancelAnimationFrame(S.raf);
+  camApi()?.setHomeView?.(null);
+  S.ui?.remove(); S.ui = null;
+}
+
+let pending = 0;
+function sync() {
+  clearTimeout(pending);
+  pending = setTimeout(() => {
+    if (shouldRun()) { if (!S.on) start(); else refresh(); }
+    else stop();
+  }, 60);
+}
+
+globalThis.Hooks?.once?.("ready", () => {
+  Hooks.on("canvasReady", sync);
+  Hooks.on("canvasTearDown", stop);
+  for (const h of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) {
+    Hooks.on(h, (ae) => {
+      if (!S.on && !ae?.changes?.some?.((c) => c.key === "gate_front")) return;
+      // A player's own crossing ends their peek.
+      const me = game.user?.character;
+      if (S.peek && me && ae?.parent?.id === me.id && ae?.flags?.[NS]?.[SIDE_FLAG]) S.peek = null;
+      sync();
+    });
+  }
+  // Every turn status: the GM follows the acting side; everyone re-takes their view if something
+  // (the battle entrance, a close-up that restored an old view) left the camera elsewhere.
+  Hooks.on("fu-hud-turn-status", (status) => {
+    S.actingId = status?.phase === "acting" ? (status.actorId ?? null) : (status?.actorId ?? S.actingId);
+    if (S.on) refresh({ reassert: true }); else sync();
+  });
+  Hooks.on("fu-battle-start-closed", () => { if (S.on) refresh({ reassert: true }); });
+  Hooks.on("collapseSidebar", () => setTimeout(paintUi, 50));
+  sync();
+});
