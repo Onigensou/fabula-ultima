@@ -1266,9 +1266,9 @@
   core.readEventData = readEventData;
   // GM only: play a stored event on demand (Skill Check presets). See the
   // `opts` note on gmExecuteEventTile.
-  core.runPreset = ({ sceneId, tileId, requesterId = null, onRowResult = null } = {}) => {
+  core.runPreset = ({ sceneId, tileId, requesterId = null, onRowResult = null, playSceneId = null } = {}) => {
     if (!game.user?.isGM) return Promise.resolve({ ok: false, reason: "notGM" });
-    return gmExecuteEventTile({ sceneId, tileId, requesterId: requesterId ?? game.user.id }, { preset: true, onRowResult });
+    return gmExecuteEventTile({ sceneId, tileId, requesterId: requesterId ?? game.user.id }, { preset: true, onRowResult, playSceneId });
   };
   window.oni.EventSystem.Core = core;
 
