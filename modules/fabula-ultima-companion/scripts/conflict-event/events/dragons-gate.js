@@ -131,12 +131,39 @@ async function all(ctx) {
 
 function findGate(list) { return list.find((e) => isGate(e.actor)) ?? null; }
 
-/** Heroes the sides apply to: party side, not a guest, not the Gate. */
+/** The actor uuid a summon belongs to (token flag `summonedBy`), or "". */
+function summonOwnerOf(e) {
+  const f = docOf(e.token)?.flags?.[NS] ?? {};
+  return f.isSummon || f.summonedBy ? String(f.summonedBy ?? "") : "";
+}
+
+const onPartySide = (e) => { const d = docOf(e.token); return !!d && Number(d.disposition) === 1 && !isGate(e.actor); };
+const isFollower = (e) => !!summonOwnerOf(e) || isGuest(e.actor);
+
+/** Heroes the 2/2 split applies to: party side, not a summon, not a guest, not the Gate. */
 function heroesOf(list) {
-  return list.filter((e) => {
-    const d = docOf(e.token);
-    return d && Number(d.disposition) === 1 && !isGuest(e.actor) && !isGate(e.actor);
-  });
+  return list.filter((e) => onPartySide(e) && !isFollower(e));
+}
+
+/** Summons and guests: they stand with a leader instead of being split (mockup round 10). */
+function followersOf(list) {
+  return list.filter((e) => onPartySide(e) && isFollower(e));
+}
+
+/**
+ * Whom a follower stands with. A summon: its owner. A guest: the first hero in party order.
+ * null when the owner is not in this conflict (the follower then keeps its stand).
+ */
+function leaderOf(e, heroes) {
+  const owner = summonOwnerOf(e);
+  if (owner) return heroes.find((h) => h.actor?.uuid === owner || docOf(h.token)?.actor?.uuid === owner || `Actor.${docOf(h.token)?.actorId}` === owner) ?? null;
+  return heroes[0] ?? null;
+}
+
+/** A follower's stand: left / right. A summon's is its battle_side; a guest keeps "both" and stores the stand. */
+function standOf(e) {
+  const ae = sideAeOf(e.actor);
+  return ae?.flags?.[NS]?.[SIDE_FLAG]?.stand ?? changeOf(e.actor, "battle_side");
 }
 
 async function moveToken(doc, x, faceRight, { duration = 650, clearStep = true } = {}) {
@@ -181,22 +208,105 @@ async function reconcile(ctx, list = null) {
     const label = sideLabel(side, front);
     if (ae.name !== label) await ae.update({ name: label, img: label === "Front" ? FRONT_IMG : BEHIND_IMG });
   }
+  await placeFollowers(ctx, list, gate, front);
 }
 
-function sideAeData(side, front, homeCx, leftCx) {
+/**
+ * Summons stand on their owner's side (and are bound to it); guests stand with the first hero but act on
+ * both sides (they cannot be targeted, so a side would only limit what they reach). An owner that is KO'd
+ * leaves its summon where it is. Runs from reconcile, so it also covers setup, newcomers, crossing and F5.
+ */
+async function placeFollowers(ctx, list, gate, front) {
+  const followers = followersOf(list);
+  if (!followers.length) return;
+  const heroes = heroesOf(list);
+  const grid = ctx.scene?.grid?.size ?? 100;
+  let stands = null;
+  for (const e of followers) {
+    const doc = docOf(e.token);
+    if (!doc) continue;
+    const leader = leaderOf(e, heroes);
+    const leaderUp = leader && Number(leader.actor?.system?.props?.current_hp ?? 1) > 0;
+    const leaderSide = leader ? changeOf(leader.actor, "battle_side") : "";
+    let ae = sideAeOf(e.actor);
+    const guest = !summonOwnerOf(e);
+    if (!ae) {
+      stands = stands ?? await standsFor(ctx, gate);
+      const homeCx = centreX(doc, grid);
+      const side = leaderSide === "left" || leaderSide === "right" ? leaderSide : "right";
+      // Left stand: the leader's, pushed away from the Gate by the gap it keeps to the leader on the right
+      // (a summon standing ahead of its owner would otherwise land inside the Gate's sprite).
+      const lf = leader ? sideAeOf(leader.actor)?.flags?.[NS]?.[SIDE_FLAG] : null;
+      const leftCx = lf && Number.isFinite(lf.left) && Number.isFinite(lf.home)
+        ? Math.max(stands.minX, lf.left - Math.max(Math.abs(lf.home - homeCx), boxW(doc, grid) * 0.6))
+        : stands.leftOf(homeCx);
+      await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { guest })]);
+      ae = sideAeOf(e.actor);
+      ctx.log(`${e.actor.name} stands with ${leader?.actor?.name ?? "the party"} (${side})`);
+    }
+    if (!ae) continue;
+    const f = ae.flags[NS][SIDE_FLAG] ?? {};
+    let side = standOf(e);
+    if (leaderUp && (leaderSide === "left" || leaderSide === "right") && leaderSide !== side) {
+      side = leaderSide;
+      const label = sideLabel(side, front);
+      await ae.update({
+        name: label, img: label === "Front" ? FRONT_IMG : BEHIND_IMG,
+        changes: [{ key: "battle_side", mode: 0, value: guest ? "both" : side, priority: 20 }],
+        [`flags.${NS}.${SIDE_FLAG}.stand`]: side,
+      });
+      ctx.log(`${e.actor.name} follows ${leader.actor.name}: now ${label} (${side})`);
+    }
+    if (!Number.isFinite(f.home) || !Number.isFinite(f.left)) continue;
+    const cx = centreX(doc, grid), onLeft = cx < (f.home + f.left) / 2;
+    if ((side === "left") !== onLeft) {
+      await moveToken(doc, (side === "left" ? f.left : f.home) - boxW(doc, grid) / 2, side === "left", { duration: 900 });
+    }
+    const label = sideLabel(side, front);
+    if (ae.name !== label) await ae.update({ name: label, img: label === "Front" ? FRONT_IMG : BEHIND_IMG });
+  }
+}
+
+/** Where a creature standing at party x `homeCx` stands on the left of the Gate. */
+async function standsFor(ctx, gate) {
+  const scene = ctx.scene, grid = scene?.grid?.size ?? 100;
+  const stage = await stageOfScene(scene);
+  const k = stage.w / REF_W;
+  const gateDoc = docOf(gate.token);
+  const nearest = (stage.x + GATE_REF_X * k) - boxW(gateDoc, grid) / 2 - LEFT_GAP * k;
+  const minX = stage.x + LEFT_MIN * k;
+  return { minX, leftOf: (homeCx) => Math.max(minX, Math.min(nearest, nearest - (homeCx - (stage.x + 1202 * k)))) };
+}
+
+function sideAeData(side, front, homeCx, leftCx, { guest = false } = {}) {
   const label = sideLabel(side, front);
   return {
     name: label,
     img: label === "Front" ? FRONT_IMG : BEHIND_IMG,
-    changes: [{ key: "battle_side", mode: 0, value: side, priority: 20 }],
-    flags: { [NS]: { [SIDE_FLAG]: { home: homeCx, left: leftCx } } },
-    description: "<p>Where you stand in the hall of the Dragon's Gate. You can only target your own side and the Gate.</p>",
+    changes: [{ key: "battle_side", mode: 0, value: guest ? "both" : side, priority: 20 }],
+    flags: { [NS]: { [SIDE_FLAG]: { home: homeCx, left: leftCx, stand: side } } },
+    description: guest
+      ? "<p>Where you stand in the hall of the Dragon's Gate. You stay with the party's leader and can still reach both sides.</p>"
+      : "<p>Where you stand in the hall of the Dragon's Gate. You can only target your own side and the Gate.</p>",
   };
 }
 
 // ── Setup ───────────────────────────────────────────────────────────────────
 
+/** Leftovers from an earlier fight (a battle stopped without its end sweep): nothing of them is valid now. */
+async function clearStale(ctx, list) {
+  for (const e of list) {
+    const ids = (e.actor?.effects ?? [])
+      .filter((ae) => ae?.flags?.[NS]?.[SIDE_FLAG] || ae?.flags?.[NS]?.[FACING_FLAG] || ae?.flags?.[NS]?.[MARK_FLAG])
+      .map((ae) => ae.id);
+    if (!ids.length) continue;
+    try { await e.actor.deleteEmbeddedDocuments("ActiveEffect", ids); ctx.log(`${e.actor.name}: cleared ${ids.length} stale hall effect(s)`); }
+    catch (err) { ctx.warn("stale sweep failed", err); }
+  }
+}
+
 async function setUp(ctx) {
+  await clearStale(ctx, await all(ctx));
   const list = await all(ctx);
   const gate = findGate(list);
   if (!gate) { ctx.warn("no Dragon's Gate in this conflict (no back_plating AE): sides not set"); return; }
@@ -254,7 +364,7 @@ async function adoptNewcomers(ctx, list) {
   for (const e of heroesOf(list)) {
     if (sideAeOf(e.actor)) continue;
     const homeCx = centreX(docOf(e.token), grid);
-    const leftCx = Math.max(stage.x + LEFT_MIN * k, nearest - (homeCx - (stage.x + 1202 * k)));
+    const leftCx = Math.max(stage.x + LEFT_MIN * k, Math.min(nearest, nearest - (homeCx - (stage.x + 1202 * k))));
     await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData("right", front, homeCx, leftCx)]);
     ctx.log(`${e.actor.name} joins on the right`);
   }
@@ -309,12 +419,15 @@ async function crossHall(ctx, request) {
     await ae.update({
       name: label, img: label === "Front" ? FRONT_IMG : BEHIND_IMG,
       changes: [{ key: "battle_side", mode: 0, value: next, priority: 20 }],
+      [`flags.${NS}.${SIDE_FLAG}.stand`]: next,
     });
     const d = docOf(entry?.token) ?? doc;
     await moveToken(d, (next === "left" ? f.left : f.home) - boxW(d, grid) / 2, next === "left", { duration: 900 });
     ctx.log(`${actor.name} crosses the hall: now ${label} (${next})`);
     done = true;
   }
+  // Their summons cross with them.
+  if (done) await placeFollowers(ctx, await all(ctx), gate, front);
   return done;
 }
 
