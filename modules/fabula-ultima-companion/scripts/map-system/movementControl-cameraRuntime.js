@@ -1202,6 +1202,11 @@
     const token = getFollowToken();
     const doc = token?.document;
     if (!doc?.isOwner) return;
+    // A locked token is never walked, so there is no walk to stop. A Skill
+    // Check Event map's party copy is locked and brand new: on a player whose
+    // window is in the background it is not drawn yet (at 0,0), and "stop
+    // where it is drawn" threw it into the map's corner (sandbox, 12-09).
+    if (doc.getFlag?.(WORLD_LOCK_SCOPE, WORLD_LOCK_KEY)) return;
 
     // Stop where the token will be drawn when the update comes back, not
     // where it is now: stopping "here" pulled it back about 12 px (measured).
