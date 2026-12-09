@@ -355,14 +355,10 @@ const slide = async (p, ms) => {
   await ctx.wait(ms);
 };
 `;
-const RUSH_IN = RUSH_SETUP + `
-// Beyond the doors, off screen, then most of the way in: it stops for the check.
-await ctx.scene.updateEmbeddedDocuments("Token", [{ _id: gate.id, ...place(at(1500)), hidden: false, alpha: 1 }], { animate: false });
-await slide(at(gh / 2 + 4.5 * g), 1300);
-`;
 const RUSH_HIT = RUSH_SETUP + `
-// The last stretch, fast: it ends where the party stood.
-await slide(at(gh / 2 - 0.2 * g), 180);
+// From beyond the doors, off screen, at a charge: it ends where the party stood.
+await ctx.scene.updateEmbeddedDocuments("Token", [{ _id: gate.id, ...place(at(1500)), hidden: false, alpha: 1 }], { animate: false });
+await slide(at(gh / 2 - 0.2 * g), 650);
 `;
 const RUSH_SPLIT = RUSH_SETUP + `
 const a = [...heroes];
@@ -386,13 +382,18 @@ export function encounterRows(battleSceneId) {
     fxRow("letterboxIn", { strength: 0.11 }),
     sound("Stare.ogg", 0.6),
     { type: "showEmote", target: "party", name: "", emote: "Exc", side: "auto", seconds: 1.2, wait: true, id: rid() },
-    { type: "spreadParty", mode: "spread", gapPx: 64, fadeMs: 300, id: rid() },
+    // JRPG step-out: the members walk slowly out of the party sprite.
+    { type: "spreadParty", mode: "spread", gapPx: 64, fadeMs: 300, walkSpeed: 70, facing: "up", id: rid() },
+    pan({ mode: "offset", dx: 60, dy: -180, seconds: 1.0 }),
+    sound("Monster5.ogg", 0.85),
+    fxRow("shake", { strength: 4, seconds: 1.2, wait: false }),
+    { type: "wait", seconds: 1.4, id: rid() },
+    pan({ mode: "party", seconds: 0.9 }),
     fxRow("dim", { strength: 0.35, seconds: 0.4 }),
     { type: "floatingText", text: "Something's Coming..!", place: "auto", name: "", nudgeX: 0, nudgeY: 0, startFresh: true, autoSeconds: 1.8, id: rid() },
     fxRow("untint", { seconds: 0.4 }),
     sound("Earth5.ogg", 0.8),
-    fxRow("shake", { strength: 6, seconds: 2.2, wait: false }),
-    code(RUSH_IN),
+    fxRow("shake", { strength: 6, seconds: 1.6, wait: false }),
     { type: "runCheck", label: "Brace yourselves!", attrA: "DEX", attrB: "INS", dl: 13, hiddenDl: false,
       targets: [{ kind: "party", slot: 1, name: "" }], combine: "all", useSpecial: false, storeVar: "",
       successRows: [], failureRows: [], critRows: [], fumbleRows: [], id: rid() },
@@ -407,7 +408,7 @@ export function encounterRows(battleSceneId) {
     { type: "wait", seconds: 0.4, id: rid() },
     { type: "creatureMotion", target: "token", name: GATE_NAME, motion: "roar", hold: "", wait: true, id: rid() },
     fxRow("letterboxOut", { strength: 0.11 }),
-    { type: "spreadParty", mode: "gather", gapPx: 64, fadeMs: 0, id: rid() },
+    { type: "spreadParty", mode: "gather", gapPx: 64, fadeMs: 0, walkSpeed: 0, facing: "up", id: rid() },
     { type: "startBattle", enemies: GATE_NAME, battleMap: battleSceneId, bgm: "", isBoss: true, engagement: "normal",
       storyLoss: false, recoverOnDefeat: false, returnScene: "", returnAt: "", quietReturn: false, id: rid(),
       victoryRows: [
@@ -462,6 +463,8 @@ async function authorBridge(battle, gate, out) {
 
   const t = (await gate.getTokenDocument({ x: GATE_AT.x, y: GATE_AT.y, name: GATE_NAME, hidden: true })).toObject();
   t.width = GATE_AT.size; t.height = GATE_AT.size;
+  t.displayName = CONST.TOKEN_DISPLAY_MODES.NONE;      // a creature in the scene: no name plate or bars on the map
+  t.displayBars = CONST.TOKEN_DISPLAY_MODES.NONE;
   t.texture = { ...(t.texture ?? {}), src: SPRITE, scaleX: 1, scaleY: 1 };
   t.flags = foundry.utils.mergeObject(t.flags ?? {}, { [M]: { [FLAG]: "gate-token" } });
   await scene.createEmbeddedDocuments("Token", [t]);

@@ -973,6 +973,7 @@
     ["gather", "Gather back"]
   ];
   const pickSpreadMode = (value) => (SPREAD_MODES.some(([key]) => key === value) ? value : "spread");
+  const NAMED_FACINGS = ["up", "upRight", "right", "downRight", "down", "downLeft", "left", "upLeft"];
   const spreadFadeOf = (value) => Math.max(0, Math.min(3000, Logic.toNumber(value, 300)));
 
   /** Centres for n tokens side by side, `gap` px apart, centred on cx. */
@@ -1000,8 +1001,27 @@
     return copies.length;
   }
 
-  async function spreadParty(scene, party, row) {
+  const spreadWalkOf = (value) => Math.max(0, Math.min(600, Logic.toNumber(value, 0)));
+  const NO_HUD = () => CONST.TOKEN_DISPLAY_MODES?.NONE ?? 0;
+
+  // Turn tokens on every client (they become walkers there, so a walk plays
+  // their walk art), then save the direction like Set Facing does.
+  async function faceAll(scene, docs, direction, sourceId) {
+    if (!docs.length) return;
+    Client.run(sourceId, KIND_FACING, { turns: docs.map(d => ({ tokenId: d.id, direction, side: null })) });
+    const named = facingApi()?.NAMED_DIRECTIONS?.[direction];
+    if (!named) return;
+    await scene.updateEmbeddedDocuments("Token", docs.map(d => {
+      const u = { _id: d.id, [`flags.${MODULE_ID}.facingDir`]: named.dir };
+      if (named.side) u[`flags.${MODULE_ID}.facing`] = named.side;
+      return u;
+    }));
+  }
+
+  async function spreadParty(scene, party, row, sourceId) {
     const ms = spreadFadeOf(row?.fadeMs);
+    const speed = spreadWalkOf(row?.walkSpeed);
+    const direction = NAMED_FACINGS.includes(row?.facing) ? row.facing : "up";
     await gatherParty(scene, party, 0);
     const members = window.oni.EventSystem.GameState?.partyMembers?.() ?? [];
     if (!members.length) return 0;
@@ -1010,30 +1030,51 @@
     const cy = party.y + (party.height * grid) / 2;
     const gap = Math.max(16, Logic.toNumber(row?.gapPx, grid));
     const slots = spreadSlots(members.length, cx, cy, gap);
-    const facing = {
-      facingDir: party.getFlag(MODULE_ID, "facingDir"),
-      facing: party.getFlag(MODULE_ID, "facing")
-    };
+    const walk = speed > 0;
     const data = [];
     for (let i = 0; i < members.length; i += 1) {
       const actor = members[i];
-      const doc = await actor.getTokenDocument({ hidden: false, alpha: 0 });
-      const t = doc.toObject();
-      t.x = slots[i].x - (t.width * grid) / 2;
-      t.y = slots[i].y - (t.height * grid) / 2;
-      t.alpha = 0;
+      const t = (await actor.getTokenDocument({ hidden: false })).toObject();
+      // Walking out: every copy starts on the party sprite. Fading in: at its place.
+      const at = walk ? { x: cx, y: cy } : slots[i];
+      t.x = Math.round(at.x - (t.width * grid) / 2);
+      t.y = Math.round(at.y - (t.height * grid) / 2);
+      t.alpha = walk ? 1 : 0;
       t.name = actor.name;
-      t.flags = foundry.utils.mergeObject(t.flags ?? {}, {
-        [MODULE_ID]: { [SPREAD_FLAG]: { party: party.id }, ...Object.fromEntries(Object.entries(facing).filter(([, v]) => v != null)) }
-      });
+      // No name plate, bars or other token HUD on a map: they are sprites in a scene.
+      t.displayName = NO_HUD();
+      t.displayBars = NO_HUD();
+      t.flags = foundry.utils.mergeObject(t.flags ?? {}, { [MODULE_ID]: { [SPREAD_FLAG]: { party: party.id } } });
       data.push(t);
     }
-    const made = await scene.createEmbeddedDocuments("Token", data);
     await party.setFlag(MODULE_ID, SPREAD_HOME_FLAG, { alpha: party.alpha ?? 1 });
-    await Promise.all([
-      fadeAlpha(scene, [{ _id: party.id, alpha: 0 }], ms),
-      fadeAlpha(scene, made.map(t => ({ _id: t.id, alpha: 1 })), ms)
-    ]);
+    const made = await scene.createEmbeddedDocuments("Token", data);
+    if (!walk) {
+      await Promise.all([
+        fadeAlpha(scene, [{ _id: party.id, alpha: 0 }], ms),
+        fadeAlpha(scene, made.map(t => ({ _id: t.id, alpha: 1 })), ms)
+      ]);
+      await faceAll(scene, made, direction, sourceId);
+      return made.length;
+    }
+    // JRPG step-out: the party sprite becomes the members, who walk slowly to their places.
+    await fadeAlpha(scene, [{ _id: party.id, alpha: 0 }], 0);
+    await new Promise(r => setTimeout(r, 350));            // every client has drawn the copies
+    await faceAll(scene, made, direction, sourceId);
+    let longest = 0;
+    await Promise.all(made.map(async (doc, i) => {
+      const to = slots[i];
+      const w = doc.width * grid, h = doc.height * grid;
+      const dist = Math.hypot(to.x - cx, to.y - cy);
+      if (dist < 2) return;
+      const duration = Math.max(200, Math.round(dist / speed * 1000));
+      longest = Math.max(longest, duration);
+      await doc.update({ x: Math.round(to.x - w / 2), y: Math.round(to.y - h / 2) },
+        { animate: true, animation: { duration }, dungeonPathing: true, teleporter: true, oniEventMove: true, pan: false });
+      await new Promise(r => setTimeout(r, duration + 60));
+    }));
+    await new Promise(r => setTimeout(r, 200));            // the walk has ended on every client
+    await faceAll(scene, made, direction, sourceId);
     return made.length;
   }
 
@@ -1041,7 +1082,7 @@
     type: "spreadParty",
     label: "Spread Party",
     category: "Token",
-    defaultData: { type: "spreadParty", mode: "spread", gapPx: 64, fadeMs: 300 },
+    defaultData: { type: "spreadParty", mode: "spread", gapPx: 64, fadeMs: 300, walkSpeed: 0, facing: "up" },
     summary: (row) => pickSpreadMode(row?.mode) === "gather"
       ? "gather back into the party token"
       : `spread out, ${Logic.toNumber(row?.gapPx, 64)} px apart`,
@@ -1057,7 +1098,7 @@
         console.warn(INSTALL_TAG, "Spread Party: no party token on this scene; passed over.", row);
         return { ok: false, type: "spreadParty", reason: "notFound" };
       }
-      const n = await spreadParty(scene, party, row);
+      const n = await spreadParty(scene, party, row, context?.tileId);
       return { ok: n > 0, type: "spreadParty", spread: n };
     },
     buildFields: (row, kit) => {
@@ -1070,6 +1111,13 @@
         `<div class="oni-event-row-spread-gap-wrap">${kit.field(
           "Space between (px)",
           kit.numberInput("oni-event-row-spread-gap", Logic.toNumber(row.gapPx, 64))
+        )}${kit.field(
+          "Walk out (px a second)",
+          kit.numberInput("oni-event-row-spread-walk", spreadWalkOf(row.walkSpeed)),
+          "Above 0: they all start on the party sprite and walk to their places in their walk art, JRPG style (80 is a slow walk). 0: each fades in at its place."
+        )}${kit.field(
+          "Then face",
+          `<select class="oni-event-row-spread-facing">${kit.options(FACINGS.filter(([k]) => NAMED_FACINGS.includes(k)), NAMED_FACINGS.includes(row.facing) ? row.facing : "up")}</select>`
         )}</div>`,
         kit.field("Fade (ms)", kit.numberInput("oni-event-row-spread-fade", spreadFadeOf(row.fadeMs)))
       );
@@ -1082,7 +1130,9 @@
     collectFields: (rowEl, kit) => ({
       mode: pickSpreadMode(kit.readText(rowEl, ".oni-event-row-spread-mode", "spread")),
       gapPx: kit.readNumber(rowEl, ".oni-event-row-spread-gap", 64),
-      fadeMs: spreadFadeOf(kit.readNumber(rowEl, ".oni-event-row-spread-fade", 300))
+      fadeMs: spreadFadeOf(kit.readNumber(rowEl, ".oni-event-row-spread-fade", 300)),
+      walkSpeed: spreadWalkOf(kit.readNumber(rowEl, ".oni-event-row-spread-walk", 0)),
+      facing: kit.readText(rowEl, ".oni-event-row-spread-facing", "up")
     })
   });
 

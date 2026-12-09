@@ -4,6 +4,10 @@
 // Hides native Foundry token UI (HP bars, status effect icons) while in a
 // camp scene so the canvas feels intimate and roleplay-focused. Data is
 // untouched — visibility is toggled on the PIXI display objects only.
+//
+// Exploration maps (sceneMode "exploration") get the same rule, always: the
+// tokens there are sprites in a scene (a cutscene's party members walking out,
+// a monster waiting on a bridge), never units with bars and status icons.
 // ============================================================================
 (() => {
   const CAMP   = globalThis.CampSystem ??= {};
@@ -76,6 +80,17 @@
   // Export
   // ---------------------------------------------------------------------------
   CAMP.UIHider = { activate, deactivate };
+
+  // ---------------------------------------------------------------------------
+  // Exploration maps: on the scene's own flag, independent of the camp toggle.
+  // ---------------------------------------------------------------------------
+  const isExplorationScene = (scene) =>
+    scene?.flags?.["fabula-ultima-companion"]?.oniFabula?.general?.sceneMode === "exploration";
+  const _onExploration = (token) => { if (isExplorationScene(token?.document?.parent)) _hideToken(token); };
+  Hooks.on("drawToken", _onExploration);
+  Hooks.on("refreshToken", _onExploration);
+  Hooks.on("canvasReady", () => _applyAll(_onExploration));
+  CAMP.UIHider.isExplorationScene = isExplorationScene;
 
   console.debug(TAG, "Installed.");
 })();
