@@ -653,6 +653,154 @@ await quiet(async () => {
     ended.aborted === true && said.length === 0 && sent.some(m => m.kind === "choice.close"));
 });
 
+// --- Party votes and passing the choice ----------------------------------------
+// The party: p1 (main controller, Hina), p2 (Keren), p3 (Blanche); p9 is online but
+// outside the party; s1 is a spectator. Read from CampSystem.Party as the game does.
+{
+  for (const id of ["p1", "p2"]) users.get(id).active = true;
+  users.set("p3", { id: "p3", isGM: false, active: true });
+  users.set("p9", { id: "p9", isGM: false, active: true });
+  users.set("s1", { id: "s1", isGM: false, active: true, spectator: true });
+  globalThis.FUCompanion.api.Spectator = { isSpectator: (u = game.user) => !!u?.spectator };
+  globalThis.CampSystem = {
+    Party: {
+      resolve: async () => [
+        { actor: { name: "Hina", img: "hina.webp" }, actorId: "m1", userId: "p1" },
+        { actor: { name: "Keren", img: "keren.webp" }, actorId: "m2", userId: "p2" },
+        { actor: { name: "Blanche", img: "blanche.webp" }, actorId: "m3", userId: "p3" },
+        { actor: { name: "Zarg", img: "zarg.webp" }, actorId: "m4", userId: "s1" }
+      ]
+    }
+  };
+  for (const kind of ["choice.votes", "choice.chooser"]) {
+    Client.register(kind, (data, info) => { sent.push({ kind, data, sourceId: info.sourceId }); });
+  }
+  const lastOf = (kind) => sent.filter(m => m.kind === kind).at(-1)?.data;
+
+  await quiet(async () => {
+    said.length = 0; sent.length = 0;
+    const out = await runEvent([choice(), text("after")], {
+      during: async (sourceId) => {
+        await sleep(10);
+        const open = sent.find(m => m.kind === "choice.open")?.data;
+        check("votes: the menu opens with the party's players, names and portraits, and the controller",
+          open?.controllerId === "p1" && open.roster.map(r => `${r.userId}:${r.name}:${r.img}`).join(",") === "p1:Hina:hina.webp,p2:Keren:keren.webp,p3:Blanche:blanche.webp,s1:Zarg:zarg.webp"
+          && open.chooserId === null && Object.keys(open.votes).length === 0);
+
+        await ask("p2", { sourceId, op: "vote", index: 1 });
+        await ask("p3", { sourceId, op: "vote", index: 1 });
+        check("votes: party members who are not choosing lean, in the order they pressed",
+          JSON.stringify(lastOf("choice.votes")) === JSON.stringify({ votes: { p2: 1, p3: 1 }, order: ["p2", "p3"] }));
+        await ask("p2", { sourceId, op: "vote", index: 0 });
+        check("votes: leaning again moves the vote and puts it last",
+          lastOf("choice.votes")?.votes?.p2 === 0 && lastOf("choice.votes").votes.p3 === 1 && lastOf("choice.votes").order.join(",") === "p3,p2");
+        await ask("p3", { sourceId, op: "vote", index: null });
+        check("votes: a vote can be taken back", JSON.stringify(lastOf("choice.votes")?.votes) === JSON.stringify({ p2: 0 }));
+
+        await ask("p9", { sourceId, op: "vote", index: 1 });
+        await ask("s1", { sourceId, op: "vote", index: 1 });
+        await ask("gm1", { sourceId, op: "vote", index: 1 });
+        await ask("p1", { sourceId, op: "vote", index: 1 });
+        await ask("p2", { sourceId, op: "vote", index: 7 });
+        check("votes: outsiders, spectators, the GM and the one choosing never lean; a bad answer is refused",
+          JSON.stringify(lastOf("choice.votes")?.votes) === JSON.stringify({ p2: 0 }));
+
+        await ask("p2", { sourceId, op: "pick", index: 0 });
+        await sleep(10);
+        check("votes: a voter's press never picks", said.length === 0);
+
+        await ask("p2", { sourceId, op: "pass", userId: "p3" });
+        check("pass: only the one choosing (or the GM) can pass", !sent.some(m => m.kind === "choice.chooser"));
+        await ask("p1", { sourceId, op: "pass", userId: "p9" });
+        await ask("p1", { sourceId, op: "pass", userId: "s1" });
+        check("pass: never to someone outside the party or a spectator", !sent.some(m => m.kind === "choice.chooser"));
+
+        await ask("p1", { sourceId, op: "pass", userId: "p2" });
+        const passed = lastOf("choice.chooser");
+        check("pass: the choice goes to the member, marked who passed it, and their own vote is dropped",
+          passed?.chooserId === "p2" && passed.passedBy === "p1" && !("p2" in passed.votes) && passed.controllerId === "p1");
+
+        await ask("p1", { sourceId, op: "move", index: 1 });
+        await ask("p1", { sourceId, op: "pick", index: 1 });
+        await sleep(10);
+        check("pass: the controller no longer picks; they can lean instead",
+          said.length === 0 && !sent.some(m => m.kind === "choice.highlight" && m.data.index === 1));
+        await ask("p1", { sourceId, op: "vote", index: 1 });
+        check("pass: the controller's vote counts while the choice is passed", lastOf("choice.votes")?.votes?.p1 === 1);
+
+        await ask("p2", { sourceId, op: "pass", userId: "p3" });
+        check("pass: the new chooser can pass it on", lastOf("choice.chooser")?.chooserId === "p3" && lastOf("choice.chooser").passedBy === "p2");
+
+        Hooks.callAll("userConnected", users.get("p3"), false);
+        check("pass: the member holding it drops out, it goes back to the controller",
+          lastOf("choice.chooser")?.chooserId === null && lastOf("choice.chooser").passedBy === null);
+        await ask("p1", { sourceId, op: "vote", index: 1 });
+        check("pass: back with the controller, their vote is gone and they cannot lean",
+          !("p1" in (lastOf("choice.chooser")?.votes ?? {})) && !("p1" in (lastOf("choice.votes")?.votes ?? {})));
+
+        await ask("gm1", { sourceId, op: "pass", userId: "p2" });
+        check("pass: the GM can hand it to a member", lastOf("choice.chooser")?.chooserId === "p2" && lastOf("choice.chooser").passedBy === "gm1");
+        await ask("p2", { sourceId, op: "pick", index: 0 });
+      }
+    });
+    check("pass: the member it was passed to picks, and that answer runs", out.ok && said.join(",") === "opened,after", said.join(","));
+  });
+
+  // A roleplay ends the pass and clears the votes.
+  await quiet(async () => {
+    said.length = 0; sent.length = 0;
+    await runEvent([choice()], {
+      during: async (sourceId) => {
+        await sleep(10);
+        await ask("p2", { sourceId, op: "vote", index: 0 });
+        await ask("p1", { sourceId, op: "pass", userId: "p3" });
+        await ask("p3", { sourceId, op: "pick", index: 2 });
+        await ask("p2", { sourceId, op: "vote", index: 1 });
+        await ask("p3", { sourceId, op: "pass", userId: "p2" });
+        check("roleplay: no more votes or passes once the table is roleplaying",
+          sent.some(m => m.kind === "choice.roleplay") && lastOf("choice.votes")?.votes?.p2 === 0 && lastOf("choice.chooser")?.chooserId === "p3"
+          && sent.filter(m => m.kind === "choice.votes").length === 1 && sent.filter(m => m.kind === "choice.chooser").length === 1);
+        await ask("gm1", { sourceId, op: "resolve", how: "none" });
+      }
+    });
+  });
+
+  // Confirm (Yes / No) gets votes too.
+  await quiet(async () => {
+    said.length = 0; sent.length = 0;
+    await runEvent([{ type: "confirm", text: "Go?", yesRows: [text("went")], noRows: [text("stayed")] }], {
+      during: async (sourceId) => {
+        await sleep(10);
+        await ask("p2", { sourceId, op: "vote", index: 1 });
+        check("confirm: party members lean on Yes / No too", lastOf("choice.votes")?.votes?.p2 === 1);
+        await ask("p1", { sourceId, op: "pick", index: 0 });
+      }
+    });
+    check("confirm: the controller still answers", said.join(",") === "went", said.join(","));
+  });
+
+  // No party read (no CampSystem): nobody votes; the menu works as before.
+  const camp = globalThis.CampSystem;
+  delete globalThis.CampSystem;
+  await quiet(async () => {
+    said.length = 0; sent.length = 0;
+    await runEvent([choice()], {
+      during: async (sourceId) => {
+        await sleep(10);
+        await ask("p2", { sourceId, op: "vote", index: 0 });
+        check("votes: with no party to read, nobody leans", Object.keys(lastOf("choice.votes")?.votes ?? {}).length === 0);
+        await ask("p1", { sourceId, op: "pick", index: 0 });
+      }
+    });
+    check("votes: with no party to read, the controller still picks", said.join(",") === "opened", said.join(","));
+  });
+  globalThis.CampSystem = camp;
+
+  delete globalThis.CampSystem;
+  delete globalThis.FUCompanion.api.Spectator;
+  for (const id of ["p3", "p9", "s1"]) users.delete(id);
+}
+
 // --- Confirm (Yes / No in the teleporter's box) ---------------------------------
 const confirm = () => ({ type: "confirm", text: "Go to <b>Fafnir Castle - Entrance</b>?", yesRows: [text("went")], noRows: [text("stayed")] });
 await quiet(async () => {
