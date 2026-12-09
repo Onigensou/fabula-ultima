@@ -35,6 +35,7 @@
 // ============================================================================
 
 import { registerConflictEvent } from "../conflict-event-registry.js";
+import { isGrappled, grapplerOf, breakFree } from "../../battle-director/grappled.js";
 
 const NS = "fabula-ultima-companion";
 const EVENT_ID = "dragons-gate";
@@ -60,6 +61,7 @@ export const MOVE_MARKS = {
   fang: "Gate Move: Gate Fang",
   lash: "Gate Move: Hinge Lash",
   spit: "Gate Move: Rubble Spit",
+  grab: "Gate Move: Iron Grasp",
   idle: "Gate Move: Settle",
 };
 
@@ -71,16 +73,30 @@ export function isAboutFaceRound(r, first = 4, every = 3) {
   return Number.isFinite(n) && n >= first && (n - first) % every === 0;
 }
 
+/** Is `actor` held by the Gate (Grappled, with the Gate as its grappler)? */
+function heldByGate(actor, gate) {
+  if (!isGrappled(actor)) return false;
+  const by = grapplerOf(actor);
+  return !!by && (by.actorUuid === gate?.actor?.uuid || by.tokenUuid === docOf(gate?.token)?.uuid);
+}
+
 /** Name of a hero's side chip, given where it stands and where the face points. */
 export function sideLabel(side, front) {
   return side === front ? "Front" : "Behind";
 }
 
-/** The move for the Gate's turn. `turnNo` counts its turns this round from 1. */
-export function pickGateMove({ turnNo, frontCount, backCount, roll = Math.random() }) {
+/** Chance the face turn is Iron Grasp, while the Gate holds nobody (review round 4, user 12-09). */
+export const GRAB_CHANCE = 0.35;
+
+/**
+ * The move for the Gate's turn. `turnNo` counts its turns this round from 1. Its arm is on the face side:
+ * Iron Grasp grabs one creature in Front, one at a time (`holding` = it already holds someone).
+ */
+export function pickGateMove({ turnNo, frontCount, backCount, holding = false, roll = Math.random(), grabRoll = Math.random() }) {
   const face = turnNo % 2 === 1;
   if (face) {
     if (frontCount <= 0) return "idle";
+    if (!holding && grabRoll < GRAB_CHANCE) return "grab";
     return frontCount >= 2 ? "breath" : "fang";
   }
   if (backCount <= 0) return "idle";
@@ -207,10 +223,11 @@ async function reconcile(ctx, list = null) {
     const doc = docOf(e.token);
     if (!doc || !Number.isFinite(f.home) || !Number.isFinite(f.left)) continue;
     // Mid-turn the hero may be stepped out toward the Gate; only fix the wrong HALF, keep the step.
+    // A Grappled hero stands in its grappler's space (grapple-hold.js places it): never move it.
     const grid = ctx.scene?.grid?.size ?? 100;
     const cx = centreX(doc, grid), mid = (f.home + f.left) / 2;
     const onLeft = cx < mid;
-    if ((side === "left") !== onLeft) {
+    if ((side === "left") !== onLeft && !isGrappled(e.actor)) {
       const target = (side === "left" ? f.left : f.home) - boxW(doc, grid) / 2;
       await moveToken(doc, target, side === "left", { duration: 0 });
     }
@@ -255,7 +272,7 @@ async function placeFollowers(ctx, list, gate, front) {
       }
       await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { guest, orig })]);
       ae = sideAeOf(e.actor);
-      await moveToken(doc, (side === "left" ? leftCx : homeCx) - boxW(doc, grid) / 2, side === "left", { duration: 0 });
+      if (!isGrappled(e.actor)) await moveToken(doc, (side === "left" ? leftCx : homeCx) - boxW(doc, grid) / 2, side === "left", { duration: 0 });
       ctx.log(`${e.actor.name} stands with ${leader?.actor?.name ?? "the party"} (${side})`);
     }
     if (!ae) continue;
@@ -273,7 +290,7 @@ async function placeFollowers(ctx, list, gate, front) {
     }
     if (!Number.isFinite(f.home) || !Number.isFinite(f.left)) continue;
     const cx = centreX(doc, grid), onLeft = cx < (f.home + f.left) / 2;
-    if ((side === "left") !== onLeft) {
+    if ((side === "left") !== onLeft && !isGrappled(e.actor)) {
       await moveToken(doc, (side === "left" ? f.left : f.home) - boxW(doc, grid) / 2, side === "left", { duration: 900 });
     }
     const label = sideLabel(side, front);
@@ -433,7 +450,8 @@ async function markGateTurn(ctx, gate, list) {
   const living = heroesOf(list).filter((e) => Number(e.actor?.system?.props?.current_hp ?? 1) > 0);
   const frontCount = living.filter((e) => changeOf(e.actor, "battle_side") === front).length;
   const backCount = living.filter((e) => { const s = changeOf(e.actor, "battle_side"); return s && s !== front; }).length;
-  const move = pickGateMove({ turnNo: turns, frontCount, backCount });
+  const holding = heroesOf(list).some((e) => heldByGate(e.actor, gate));
+  const move = pickGateMove({ turnNo: turns, frontCount, backCount, holding });
 
   const old = markAesOf(gate.actor).map((e) => e.id);
   if (old.length) await gate.actor.deleteEmbeddedDocuments("ActiveEffect", old);
@@ -461,6 +479,8 @@ async function crossHall(ctx, request) {
     const actor = entry?.actor ?? doc?.actor;
     const ae = sideAeOf(actor);
     if (!ae) continue;
+    // Held in the Gate's space: no crossing until it breaks free (the Objective row is greyed too; this is the backstop).
+    if (isGrappled(actor)) { ctx.log(`${actor.name} is Grappled: cannot cross`); continue; }
     const f = ae.flags[NS][SIDE_FLAG] ?? {};
     const now = changeOf(actor, "battle_side");
     const next = now === "left" ? "right" : "left";
@@ -498,6 +518,7 @@ registerConflictEvent({
       { text: "**Front and Behind.** You stand in **Front** of the Gate or **Behind** it. You can only target creatures on your own side, and the Gate. **Cross the Hall** (Objective) moves you to the other side." },
       { text: "**Gate Crash.** Watch the Gate's Overdrive bar. When it fills, it crashes into everyone in Front." },
       { text: "**The turn.** Every few rounds the Gate turns around. Front and Behind swap." },
+      { text: "**Iron Grasp.** The Gate's arm grabs someone in Front. While Grappled you can't Cross the Hall. Break Free, or wait: the Gate lets go when it turns around." },
     ],
   },
 
@@ -552,6 +573,10 @@ registerConflictEvent({
         });
       }
       ctx.log(`About-Face (round ${round}): the face now points ${next}`);
+      // The arm turns away with the face: whoever it holds is let go (user 12-09). The grip snaps, the hero walks home.
+      for (const e of heroesOf(await all(ctx))) {
+        if (heldByGate(e.actor, gate)) { await breakFree(e.actor, { reason: "About-Face" }); ctx.log(`About-Face: ${e.actor.name} is let go`); }
+      }
       try { ui.notifications?.info?.("The Dragon's Gate turns around! Front and Behind swap."); } catch { /* no UI */ }
     }
     await reconcile(ctx);

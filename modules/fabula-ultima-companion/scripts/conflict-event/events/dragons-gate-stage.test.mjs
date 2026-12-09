@@ -6,6 +6,7 @@
 // Bare Node: the stage file imports the 3D camera only inside Foundry.
 // ============================================================================
 
+import { pickGateMove, GRAB_CHANCE, MOVE_MARKS } from "./dragons-gate.js";
 import { looksAt, moteAt, crashRound, cssGrade, STAGE } from "./dragons-gate-stage.js";
 
 let fails = 0;
@@ -54,6 +55,15 @@ check("action: a tie goes to the user's side", sideOfAction(["right", "left"], "
 check("action: the Gate (both) as target is ignored", sideOfAction([null, "right"], null) === "right");
 check("action: no targets = the user's side", sideOfAction([], "left") === "left");
 check("action: nothing to go on = stay", sideOfAction([null], null) === null);
+
+// Iron Grasp: the face turn, one hold at a time (review round 4).
+check("grab: face turn, nobody held, low roll", pickGateMove({ turnNo: 1, frontCount: 3, backCount: 2, grabRoll: 0 }) === "grab");
+check("grab: high roll keeps breath / fang", pickGateMove({ turnNo: 1, frontCount: 3, backCount: 2, grabRoll: GRAB_CHANCE }) === "breath"
+  && pickGateMove({ turnNo: 1, frontCount: 1, backCount: 2, grabRoll: 0.99 }) === "fang");
+check("grab: never while holding", pickGateMove({ turnNo: 1, frontCount: 3, backCount: 2, holding: true, grabRoll: 0 }) === "breath");
+check("grab: nobody in Front = Settle", pickGateMove({ turnNo: 1, frontCount: 0, backCount: 2, grabRoll: 0 }) === "idle");
+check("grab: never on the tail turn", ["lash", "spit"].includes(pickGateMove({ turnNo: 2, frontCount: 3, backCount: 2, grabRoll: 0 })));
+check("grab: has a marker", MOVE_MARKS.grab === "Gate Move: Iron Grasp");
 
 if (fails) { console.log(`\n${fails} failed`); process.exit(1); }
 console.log("\nall passed");

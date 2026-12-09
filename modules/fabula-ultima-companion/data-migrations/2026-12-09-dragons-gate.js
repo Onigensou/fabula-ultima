@@ -9,7 +9,7 @@
  *     withholds Custom; the skill asks the event to run its crossHall action.
  *  2. Actor "Dragon's Gate": elite, 2 activations, Back Plating AE
  *     (back_plating 0.5 + can_target_flying_with). Moves: Gate Fang, Kiln Breath,
- *     Hinge Lash, Rubble Spit, Gate Crash (the Overdrive, released by the event's
+ *     Hinge Lash, Rubble Spit, Iron Grasp (Grappled, iron chain), Gate Crash (the Overdrive, released by the event's
  *     gauge), Settle (a held turn). Each turn the event puts a "Gate Move: X"
  *     marker on the Gate; the action pattern reads it with self_has_status.
  *  3. Battle scene "FafnirCastle_Battlemap003" (Dragon's Gate Bridge): copy of
@@ -58,6 +58,7 @@ const STORY_TEMPLATE_TILE = "xZO7bh6UmJKpMmPk";   // FafnirCastle_Map003: a work
 const CAMP_TEMPLATE_TILE = "MZqztb5SvbKSYP3L";    // FafnirCastle_Map006: a working Camp tile
 const BATTLE_TEMPLATE = "FafnirCastle_Battlemap001";
 const GATE_NAME = "Dragon's Gate";
+const GRAPPLE_SKIN = "iron";   // grapple-rules.js SKINS: grey links, like the chains on the Gate's art
 
 // ── Donors (as the Nox Legion migration) ────────────────────────────────────
 const SHELL_ACTOR = "fCxslZazJKtQWsKP";
@@ -73,7 +74,7 @@ const MONSTER_FOLDER_PARENT = "Nd8LnosrPid1eX1r";
 const J = (id, label) => `<a class="content-link" data-uuid="JournalEntry.${id}" data-id="${id}" data-type="JournalEntry" data-tooltip="Journal Entry"><strong>${label}</strong></a>`;
 const DT = (id, label) => `<a class="content-link" data-uuid="Item.${id}" data-id="${id}" data-type="Item" data-tooltip="Item"><strong>${label}</strong></a>`;
 const EL = { physical: DT("XpKZuGo3VmT0TlTu", "Physical"), fire: DT("0sFCVCoM6FRrQP2f", "Fire"), earth: DT("ZyOMe6IkUTlBzfjw", "Earth") };
-const ST = { confused: J("e9wABGGGFg7b9OMD", "Confused"), stunned: J("StunnedKeyword01", "Stunned") };
+const ST = { confused: J("e9wABGGGFg7b9OMD", "Confused"), stunned: J("StunnedKeyword01", "Stunned"), grappled: J("FV8JefaHsehzgXR7", "Grappled") };
 const KW = { multi: (n) => `${J("Gm3upxgpUVoLSK5u", "Multi")}<strong>&nbsp;${n}</strong>`, crush: J("U76k25jMlkIFIVB9", "Crush") };
 const P = (...ps) => ps.map((p) => `<p>${p}</p>`).join("");
 const bullets = (...items) => `<ul>${items.map((i) => `<li><p>${i}</p></li>`).join("")}</ul>`;
@@ -117,6 +118,15 @@ const SKILLS = [
       reaction_config_table: table([onOwnHit("Hinge Lash", "hl_conf")]),
       effect_table: table([fx({ effect_label: "hl_conf", effect_kind: "apply_ae", ae_template_ref: "Confused", ae_chance_percent: "50", ae_duplicate_mode: "skip", target_ref: "trigger_subject" })]),
     } },
+  // The Gate's arm is on its face side: it grabs one creature in Front (review round 4, user 12-09). The hold draws
+  // the iron chain (actor flag grappleSkin) and ends when the Gate turns around (dragons-gate.js About-Face).
+  { donor: "melee", list: "attack", props: {
+      name: "Iron Grasp", skill_type: "Attack", action_command: "attack", skill_range: "Melee", skill_target: "One Creature",
+      ...CHECK, damage_bonus: "30", type_damage: "Physical", defense_target_type: "def", target_eligibility: FRONT,
+      description: P(`Deals ${HR(30)} ${EL.physical}&nbsp;damage to one creature in Front. On a hit, inflicts ${ST.grappled}.`),
+      reaction_config_table: table([onOwnHit("Iron Grasp", "ig_grab")]),
+      effect_table: table([fx({ effect_label: "ig_grab", effect_kind: "apply_ae", ae_template_ref: "Grappled", ae_duplicate_mode: "skip", target_ref: "trigger_subject" })]),
+    } },
   { donor: "active", list: "active", props: {
       name: "Rubble Spit", skill_type: "Active", action_command: "skill", skill_range: "Range", skill_target: "One Creature",
       ...CHECK, damage_bonus: "48", type_damage: "earth", defense_target_type: "mdef",
@@ -147,6 +157,7 @@ const AI = [
   onMark("Gate Fang", "Gate Fang"),
   onMark("Hinge Lash", "Hinge Lash"),
   onMark("Rubble Spit", "Rubble Spit"),
+  onMark("Iron Grasp", "Iron Grasp"),
   onMark("Settle", "Settle"),
   ap("Gate Fang", "always", 1),       // no marker (no conflict event): plain fallback
 ];
@@ -206,7 +217,7 @@ function buildActor(folderId) {
   const fu = d.flags?.[M] ?? {};
   d.flags = {
     "custom-system-builder": { version: d.flags?.["custom-system-builder"]?.version ?? "4.8.5" },
-    [M]: { layoutRef: fu.layoutRef, spriteShadow: true, [FLAG]: "actor" },
+    [M]: { layoutRef: fu.layoutRef, spriteShadow: true, [FLAG]: "actor", grappleSkin: GRAPPLE_SKIN },
   };
   const p = d.system.props;
   delete p.uuid; delete p.id;
@@ -261,7 +272,8 @@ const CROSS_HALL = {
   coreAction: "objective:cross_hall",
   name: "Cross the Hall",
   img: "icons/svg/door-exit.svg",
-  flags: { objectiveScope: "none" },
+  // A Grappled creature is held in the Gate's space: it cannot run to the other side (user 12-09). Break Free first.
+  flags: { objectiveScope: "none", objectiveGate: "HAS_STATUS_GRAPPLED == 0", objectiveGateReason: "You're Grappled" },
   props: {
     skill_type: "Active", isCheck: false, isReaction: false, skill_target: "Self", cost: "", max_level: "1",
     on_activate_effect_ref: "cross_hall_root",
@@ -274,7 +286,7 @@ const CROSS_HALL = {
 // ── 2. The actor ─────────────────────────────────────────────────────────────
 async function authorGate(out, log) {
   const existing = byFlag(game.actors, "actor") ?? game.actors.find((a) => a.name === GATE_NAME && a.type !== "_template");
-  if (existing) { out.push(`${GATE_NAME}: already ${existing.id}`); return existing; }
+  if (existing) { out.push(`${GATE_NAME}: already ${existing.id}`); await upgradeGate(existing, out); return existing; }
   // Beside the other Fafnir Castle monsters.
   const near = game.actors.getName("Iron Colossus");
   const folderId = (near?.folder?.id ?? near?.folder) || (game.folders.get(MONSTER_FOLDER_PARENT) ? MONSTER_FOLDER_PARENT : null);
@@ -299,6 +311,28 @@ async function authorGate(out, log) {
   await actor.update(upd);
   out.push(`${GATE_NAME}: created ${actor.id} (${made.length} items)`);
   return actor;
+}
+
+/** A Gate authored by an earlier build of this migration gets the moves and flags added since (idempotent). */
+async function upgradeGate(actor, out) {
+  if (actor.getFlag(M, "grappleSkin") !== GRAPPLE_SKIN) { await actor.setFlag(M, "grappleSkin", GRAPPLE_SKIN); out.push(`${GATE_NAME}: grappleSkin ${GRAPPLE_SKIN}`); }
+  const missing = SKILLS.filter((spec) => !actor.items.some((i) => i.name === spec.props.name));
+  if (missing.length) {
+    const made = await actor.createEmbeddedDocuments("Item", missing.map(buildItem));
+    const upd = {};
+    for (const spec of missing) {
+      const it = made.find((i) => i.name === spec.props.name);
+      if (it) upd[`system.props.${LIST_OF[spec.list]}.${it.id}`] = mirrorRow(spec.list, it);
+    }
+    await actor.update(upd);
+    out.push(`${GATE_NAME}: added ${missing.map((m) => m.props.name).join(", ")}`);
+  }
+  const rows = Object.values(actor.system.props.action_pattern_table ?? {}).filter((r) => r && !r.$deleted);
+  if (AI.some((w) => !rows.some((r) => r.action_pattern_name === w.action_pattern_name && r.action_pattern_string === w.action_pattern_string))) {
+    await actor.update({ "system.props.-=action_pattern_table": null });
+    await actor.update({ "system.props.action_pattern_table": table(AI) });
+    out.push(`${GATE_NAME}: action patterns rewritten`);
+  }
 }
 
 // ── 3. Battle scene ──────────────────────────────────────────────────────────
