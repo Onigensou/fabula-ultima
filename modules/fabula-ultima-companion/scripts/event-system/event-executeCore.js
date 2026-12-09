@@ -377,6 +377,13 @@
   //                availability, party-token and range gates; does not mark the
   //                event as run (presets replay; the tile keeps its own log).
   //   onRowResult  (row, result) after every row, nested rows included.
+  //   playSceneId  (presets only) the scene the table is on while the rows play,
+  //                when it is not the slate's own scene: a preset played on the
+  //                dungeon map, on an Event map, or a library slate played in a
+  //                dungeon's theatre. The tile is still read from its own scene;
+  //                the start / done messages and the flow carry this scene, so
+  //                clients viewing it accept them. Rows already stamp the scene
+  //                the GM is viewing.
   // The asking player's own character token on the scene the GM is viewing
   // (their linked character first, else a party member they own). Null when
   // the GM is looking at another scene: then there is nothing to measure.
@@ -396,6 +403,7 @@
     const onRowResult = typeof opts?.onRowResult === "function" ? opts.onRowResult : null;
     const safeTileId = String(tileId || "");
     const safeSceneId = String(sceneId || "");
+    const playSceneId = preset && opts?.playSceneId ? String(opts.playSceneId) : safeSceneId;
 
     const grouped = !!DBG.group?.(DEBUG_SCOPE, `GM Execute Tile [${safeTileId}]`, true);
     // Only a run this call started may be cleaned up on the way out. A refusal
@@ -485,16 +493,16 @@
       // take this event's "!" off this GM's screen here, as other clients do.
       window.oni.EventSystem.Core?.hideRunningCandidate?.(safeTileId);
       // Stepped in on arrival: the other players may still be drawing the map.
-      if (stepIn) await waitForPlayersOnScene(safeSceneId);
-      window.oni.EventSystem.Flow?.begin(safeTileId, safeSceneId, tileDoc);
+      if (stepIn) await waitForPlayersOnScene(playSceneId);
+      window.oni.EventSystem.Flow?.begin(safeTileId, playSceneId, tileDoc);
 
       emitSocketMessage(MSG_EXECUTE_START, {
-        sceneId: safeSceneId,
+        sceneId: playSceneId,
         tileId: safeTileId,
         requesterId,
         gmUserId: game.user?.id ?? null
       });
-      announceExecution("start", safeSceneId, safeTileId, game.user?.id ?? null);
+      announceExecution("start", playSceneId, safeTileId, game.user?.id ?? null);
 
       const context = buildRuntimeContext({
         tileDoc,
@@ -575,13 +583,13 @@
         });
 
         emitSocketMessage(MSG_EXECUTE_ERROR, {
-          sceneId: safeSceneId,
+          sceneId: playSceneId,
           tileId: safeTileId,
           requesterId,
           rowIndex: outcome?.rowIndex ?? null,
           rowId: outcome?.rowId ?? null
         });
-        announceExecution("done", safeSceneId, safeTileId);
+        announceExecution("done", playSceneId, safeTileId);
 
         return {
           ok: false,
@@ -607,28 +615,28 @@
       });
 
       emitSocketMessage(MSG_EXECUTE_DONE, {
-        sceneId: safeSceneId,
+        sceneId: playSceneId,
         tileId: safeTileId,
         requesterId
       });
-      announceExecution("done", safeSceneId, safeTileId);
+      announceExecution("done", playSceneId, safeTileId);
 
       return {
         ok: true,
         tileId: safeTileId,
-        sceneId: safeSceneId,
+        sceneId: playSceneId,
         endedEarly: !!outcome.aborted
       };
     } catch (e) {
       DBG.error(DEBUG_SCOPE, "GM execution failed.", e);
 
       emitSocketMessage(MSG_EXECUTE_ERROR, {
-        sceneId: safeSceneId,
+        sceneId: playSceneId,
         tileId: safeTileId,
         requesterId,
         error: String(e?.message || e)
       });
-      announceExecution("done", safeSceneId, safeTileId);
+      announceExecution("done", playSceneId, safeTileId);
 
       return {
         ok: false,
