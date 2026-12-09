@@ -503,6 +503,14 @@ function tween(entry, {
         resolve();
         return;
       }
+      // The scene changed under the emote (a trip back from an Event map):
+      // its token is gone, so the emote goes with it.
+      if (casterToken?.destroyed) {
+        removeTicker?.();
+        disposeEntry(entry);
+        resolve();
+        return;
+      }
 
       const raw = (performance.now() - start) / Math.max(1, durationMs);
       const t = Math.min(Math.max(raw, 0), 1);
