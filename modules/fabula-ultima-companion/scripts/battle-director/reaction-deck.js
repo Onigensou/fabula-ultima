@@ -39,7 +39,9 @@ const MIRROR_ROOT_ID = "fud-bf-mirror-root";
 // Piles, in plate px (the unit's padding box), left of the portrait.
 const CARD_W = 164, CARD_H = 236;
 const PILE_W = 72, PILE_H = 104;
-const READY_LEFT = -193, SPENT_LEFT = -285, PILE_TOP = -8;
+// PILE_TOP: the piles stand ABOVE the plate's top edge, beside the portrait, so they clear the party cards on the left
+// (at -8 they sat level with the plate and covered the third party card on a 4-player table).
+const READY_LEFT = -193, SPENT_LEFT = -285, PILE_TOP = -(PILE_H + 10);
 const INSP_W = 878;
 
 // Motion (approved spec, 1x).

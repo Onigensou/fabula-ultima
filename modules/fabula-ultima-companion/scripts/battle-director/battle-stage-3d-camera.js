@@ -522,7 +522,13 @@ export class Stage3dCamera {
     const win = { x: view.x - W / (2 * view.scale), y: view.y - H / (2 * view.scale), w: W / view.scale, h: H / view.scale };
     const r = this.renderer;
     const el = r.domElement;
-    if (el.width !== W || el.height !== H) r.setSize(W, H, false);
+    if (el.width !== W || el.height !== H) {
+      r.setSize(W, H, false);
+      // Tell PIXI the canvas changed size: it uploads with texSubImage2D while the size it knows matches, and a
+      // bigger canvas into the old texture fails silently (window maximised mid-battle: the backdrop froze while
+      // the battlers kept panning). A new size makes the next upload a full texImage2D.
+      this.pixiTex.baseTexture.setRealSize(W, H);
+    }
 
     const cam = this.camera;
     cam.position.set(rig.C[0], rig.C[1], rig.C[2]);

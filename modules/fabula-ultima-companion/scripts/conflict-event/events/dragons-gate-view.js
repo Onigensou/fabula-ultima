@@ -10,8 +10,10 @@
 //   - the GM / a spectator: the side of whoever is acting (mockup "camera
 //     follows whose turn it is"); the Gate's face moves show the Front, its
 //     tail moves Behind, Gate Crash the Front.
-// Heroes off screen are listed as edge chips (name, HP, Confused / Grappled /
-// Stunned). Corner labels name each half Front / Behind.
+// When an action plays (its animation), every client slides to the side it
+// lands on (where most targets stand), then back to its own side once the turn
+// has moved on. The hosting GM sends both moments to everyone.
+// Corner labels name each half Front / Behind.
 //
 // The view is this client's HOME view (director-camera setHomeView), so every
 // "back to rest" (battle start, sidebar reframe, the end of a cinematic) lands
@@ -40,7 +42,8 @@ export const VIEW = Object.freeze({
   panMs: 1100,         // CAMD.pan: the wall turned
   shakePx: 8,          // CAMD.shake, over 420 ms, on a turn
   shakeMs: 420,
-  chipEdge: 8,         // a hero drawn closer than this to an edge is off screen
+  calmMs: 900,         // after an action's animation ends, wait this long before sliding back
+  actionMaxMs: 15000,  // failsafe: an action view never outlives this
 });
 
 /** Stage-local camera target for one side (mockup camTarget, mode "turn"). */
@@ -65,8 +68,9 @@ const S = {
   peek: null,           // a Look left/right override (players)
   front: null,          // the Gate's face side last seen
   actingId: null,       // GM: the actor whose turn it is
-  ui: null, chipsKey: "",
-  raf: 0, timer: 0,
+  ui: null,
+  action: null,         // the side an action is playing on (overrides everything while it plays)
+  actionAt: 0, calm: 0,
 };
 
 const camApi = () => globalThis.FUCompanion?.api?.camera ?? null;
@@ -104,6 +108,7 @@ function intentFor(side) {
 function wantedSide() {
   const g = gateToken();
   const front = changeOf(g?.actor, "gate_front") || "right";
+  if (S.action) return S.action;
   if (S.peek) return S.peek;
   if (!watcher()) {
     const me = game.user?.character;
@@ -182,14 +187,11 @@ function refresh({ instant = false, reassert = false } = {}) {
   paintUi();
 }
 
-// ── HUD: corner labels, edge chips, Look buttons ────────────────────────────
+// ── HUD: corner labels, Look buttons ────────────────────────────────────────────────────────────────────
 const CSS = `
 #fu-dg-view{position:fixed;inset:0;pointer-events:none;z-index:60;font-family:var(--font-primary,sans-serif)}
 #fu-dg-view .zone{position:absolute;top:12px;padding:2px 10px;background:rgba(23,20,31,.85);color:#f2e9d8;font:700 17px var(--font-primary,serif);border-radius:3px}
 #fu-dg-view .zone.f{color:#ff8a6a}#fu-dg-view .zone.b{color:#7fe6da}
-#fu-dg-view .chips{position:absolute;top:34%;display:grid;gap:4px}
-#fu-dg-view .chip{background:rgba(23,20,31,.88);border:1px solid rgba(200,180,140,.35);padding:2px 9px;font:500 14px var(--font-primary,sans-serif);color:#f2e9d8}
-#fu-dg-view .chip.ko{color:#ff6a4a}
 #fu-dg-view .look{position:absolute;top:calc(34% - 34px);pointer-events:auto;background:rgba(23,20,31,.88);color:#f2e9d8;border:1px solid rgba(200,180,140,.45);font:600 13px var(--font-primary,sans-serif);padding:3px 9px;cursor:pointer;width:auto;line-height:1.4}
 #fu-dg-view .look:hover{border-color:#e8c98a}
 #fu-dg-view .look[aria-pressed=true]{opacity:.45}
@@ -212,7 +214,6 @@ function buildUi() {
   const root = document.createElement("div");
   root.id = "fu-dg-view";
   root.innerHTML = `<div class="zone" data-z="left"></div><div class="zone" data-z="right"></div>
-    <div class="chips" data-c="left"></div><div class="chips" data-c="right"></div>
     <button type="button" class="look" data-l="left">◀ Look left</button><button type="button" class="look" data-l="right">Look right ▶</button>`;
   root.querySelectorAll(".look").forEach((b) => b.addEventListener("click", () => {
     const side = b.dataset.l;
@@ -237,10 +238,6 @@ function paintUi() {
     z.style.left = z.dataset.z === "left" ? `${ins.left + 120}px` : "";
     z.style.right = z.dataset.z === "right" ? `${ins.right + 16}px` : "";
   }
-  for (const c of S.ui.querySelectorAll(".chips")) {
-    c.style.left = c.dataset.c === "left" ? `${ins.left}px` : "";
-    c.style.right = c.dataset.c === "right" ? `${ins.right}px` : "";
-  }
   for (const b of S.ui.querySelectorAll(".look")) {
     b.style.left = b.dataset.l === "left" ? `${ins.left + 4}px` : "";
     b.style.right = b.dataset.l === "right" ? `${ins.right + 4}px` : "";
@@ -248,35 +245,92 @@ function paintUi() {
   }
 }
 
-function statusWord(actor) {
-  const has = (n) => (actor?.effects ?? []).some((ae) => !ae.disabled && String(ae.name ?? "").toLowerCase() === n);
-  return has("confused") ? " Confused" : has("grappled") ? " Grappled" : has("stunned") ? " Stunned" : "";
-}
+// ── Camera to the action ────────────────────────────────────────────────────
+const sideOf = (tok) => {
+  const a = tok?.actor ?? tok?.document?.actor ?? (tok?.effects && tok?.system ? tok : null) ?? (tok?.actorId ? game.actors.get(tok.actorId) : null);
+  const v = changeOf(a, "battle_side");
+  return v === "left" || v === "right" ? v : null;
+};
 
-function paintChips() {
-  if (!S.ui || !canvas?.ready) return;
-  const ins = insets();
-  const W = window.innerWidth;
-  const lo = ins.left + VIEW.chipEdge, hi = W - ins.right - VIEW.chipEdge;
-  let hl = "", hr = "";
-  for (const t of heroTokens()) {
-    const p = t.center, sp = canvas.stage.worldTransform.apply({ x: p.x, y: p.y });
-    const a = t.actor, hp = Number(a?.system?.props?.current_hp ?? 0), max = Number(a?.system?.props?.max_hp ?? 0);
-    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
-    const chip = `<span class="chip${hp <= 0 ? " ko" : ""}">${esc(a?.name)} <b>${Math.max(0, hp)}</b>/${max}${statusWord(a)}</span>`;
-    if (sp.x < lo) hl += chip; else if (sp.x > hi) hr += chip;
+async function tokenOf(ref) {
+  if (!ref) return null;
+  if (ref.document || ref.actor) return ref;
+  if (typeof ref === "string") {
+    const byId = canvas.tokens.get(ref);
+    if (byId) return byId;
+    try { const d = await fromUuid(ref); return d?.object ?? d ?? null; } catch { return null; }
   }
-  const key = hl + "|" + hr;
-  if (key === S.chipsKey) return;
-  S.chipsKey = key;
-  S.ui.querySelector('[data-c="left"]').innerHTML = hl;
-  S.ui.querySelector('[data-c="right"]').innerHTML = hr;
+  return null;
 }
 
-function tick() {
+/** The side an action lands on: where most of its targets stand, else where its user stands. */
+export function sideOfAction(targetSides, sourceSide) {
+  const n = { left: 0, right: 0 };
+  for (const s of targetSides) if (s === "left" || s === "right") n[s]++;
+  if (n.left || n.right) return n.left > n.right ? "left" : n.right > n.left ? "right" : (sourceSide ?? null);
+  return sourceSide ?? null;
+}
+
+async function onActionStart(p) {
   if (!S.on) return;
-  paintChips();
-  S.raf = requestAnimationFrame(tick);
+  const targets = [];
+  for (const t of (Array.isArray(p?.targets) ? p.targets : [])) targets.push(await tokenOf(t));
+  const src = await tokenOf(p?.actorUuid ?? null);
+  const side = sideOfAction(targets.map(sideOf), sideOf(src));
+  if (!side) return;
+  clearTimeout(S.calm);
+  S.action = side; S.actionAt = performance.now();
+  look(side);
+  S.calm = setTimeout(endAction, VIEW.actionMaxMs);
+}
+
+function endAction() {
+  if (!S.action) return;
+  S.action = null;
+  if (S.on) look(wantedSide());
+}
+
+// The director runs on the hosting GM only, so that GM tells every client when an action starts playing (its
+// animation) and when the turn has moved on. The final targets come from "fu-director-action" (CONFIRM).
+const SOCKET = `module.${NS}`;
+const MSG = "fu-dragons-gate-action";
+const END_STATES = new Set(["TURN_END", "ROUND_END", "TURN_START", "DECLARE", "IDLE"]);
+const isHost = () => !!game.user?.isGM && (game.users?.activeGM?.id ?? game.user.id) === game.user.id;
+const host = { pending: null, playing: false };
+
+function sendAction(m) {
+  const msg = { type: MSG, sceneId: canvas.scene?.id ?? null, ...m };
+  try { game.socket.emit(SOCKET, msg); } catch (e) { console.warn("[DragonsGate:view] action broadcast failed", e); }
+  onActionMsg(msg);
+}
+
+function onActionMsg(d) {
+  if (d?.type !== MSG || !S.on || d.sceneId !== S.sceneId) return;
+  if (d.phase === "start") onActionStart(d).catch((e) => console.warn("[DragonsGate:view] action pan failed", e));
+  else if (d.phase === "end") onActionEnd();
+}
+
+function onDirectorAction(a) {
+  if (!S.on || !isHost()) return;
+  host.pending = { actorUuid: a?.actorUuid ?? null, targets: [...(a?.targetTokenUuids ?? [])] };
+}
+
+function onDirectorState(st) {
+  if (!S.on || !isHost()) return;
+  const state = st?.state;
+  if (state === "ANIMATION" && host.pending) {
+    sendAction({ phase: "start", ...host.pending });
+    host.pending = null; host.playing = true;
+  } else if (host.playing && END_STATES.has(state)) {
+    host.playing = false;
+    sendAction({ phase: "end" });
+  }
+}
+
+function onActionEnd() {
+  if (!S.on || !S.action) return;
+  clearTimeout(S.calm);
+  S.calm = setTimeout(endAction, VIEW.calmMs);
 }
 
 // ── Lifecycle ───────────────────────────────────────────────────────────────
@@ -286,20 +340,19 @@ function shouldRun() {
 
 function start() {
   if (S.on) return;
-  S.on = true; S.sceneId = canvas.scene.id; S.focus = null; S.peek = null; S.front = null; S.chipsKey = "";
+  S.on = true; S.sceneId = canvas.scene.id; S.focus = null; S.peek = null; S.front = null; S.action = null;
   camApi()?.setHomeView?.((scene) => (S.on && scene?.id === S.sceneId && S.focus ? intentFor(S.focus) : null));
   buildUi();
   LOOK.gate = gateToken; LOOK.stage = stage;
   updateLook(gateToken());
   startStage();
   refresh({ instant: true });
-  S.raf = requestAnimationFrame(tick);
 }
 
 function stop() {
   if (!S.on) return;
   S.on = false;
-  cancelAnimationFrame(S.raf);
+  clearTimeout(S.calm); S.action = null;
   camApi()?.setHomeView?.(null);
   stopStage();
   S.ui?.remove(); S.ui = null;
@@ -334,5 +387,9 @@ globalThis.Hooks?.once?.("ready", () => {
   });
   Hooks.on("fu-battle-start-closed", () => { if (S.on) refresh({ reassert: true }); });
   Hooks.on("collapseSidebar", () => setTimeout(paintUi, 50));
+  // An action playing: look where it lands, back home when it is over (sent by the hosting GM).
+  Hooks.on("fu-director-action", onDirectorAction);
+  Hooks.on("fu-director-state", onDirectorState);
+  game.socket?.on?.(SOCKET, onActionMsg);
   sync();
 });

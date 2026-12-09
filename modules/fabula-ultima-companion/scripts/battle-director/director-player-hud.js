@@ -1030,7 +1030,6 @@ function injectStyles() {
 .dhud-shb.at-head { left: 100%; top: 50%; transform: translateY(-50%); margin-left: 4px; }
 .dhud-shb.at-head .fu-shb { width: calc(22px * var(--shb-k, 1.4)); height: calc(26px * var(--shb-k, 1.4)); }
 .dhud-shb.at-head .fu-shb b { font-size: calc(12px * var(--shb-k, 1.4)); line-height: calc(14px * var(--shb-k, 1.4)); }
-.dhud-pcard { position: relative; }
 .dhud-shb.at-portrait { right: calc(-8px * var(--shb-k, 1.4)); bottom: -4px; }
 .dhud-shb.at-portrait .fu-shb { width: calc(16px * var(--shb-k, 1.4)); height: calc(19px * var(--shb-k, 1.4)); }
 .dhud-shb.at-portrait .fu-shb b { font-size: calc(9px * var(--shb-k, 1.4)); line-height: calc(12px * var(--shb-k, 1.4)); }

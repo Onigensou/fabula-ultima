@@ -6,7 +6,7 @@
 // Bare Node: the stage file imports the 3D camera only inside Foundry.
 // ============================================================================
 
-import { leanOf, looksAt, moteAt, crashRound, cssGrade, STAGE } from "./dragons-gate-stage.js";
+import { looksAt, moteAt, crashRound, cssGrade, STAGE } from "./dragons-gate-stage.js";
 
 let fails = 0;
 const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
@@ -14,12 +14,6 @@ function check(name, ok, info = "") {
   if (ok) console.log("  ok  " + name);
   else { fails++; console.log("FAIL  " + name + (info ? "  " + info : "")); }
 }
-
-// Lean: the mockup's (.5 - wx) * (3.9 left of centre, 2.4 right), clamped -1..1.5, times lean 150%.
-check("lean: wall centred = 0", near(leanOf(0.5), 0));
-check("lean: wall on the left third (right side seen)", near(leanOf(0.29), Math.min(1.5, 0.21 * 3.9) * 1.5));
-check("lean: clamps at 1.5 x 150%", near(leanOf(0), 1.5 * 1.5));
-check("lean: clamps at -1 x 150%", near(leanOf(1), -1 * 1.5));
 
 // Looks: face from the Front, back from Behind, nothing shown edge-on mid-turn.
 check("looks: face right, see right = face", JSON.stringify(looksAt(38, "right")) === JSON.stringify({ face: 1, back: 0 }));
@@ -51,6 +45,15 @@ const b = cssGrade({ bright: 0.5 });
 check("grade: brightness scales", near(b[0], 0.5, 1e-3) && near(b[6], 0.5, 1e-3));
 const h = cssGrade({ hue: 360 });
 check("grade: hue 360 = identity", near(h[0], 1, 1e-3) && near(h[1], 0, 1e-3));
+
+// Camera to the action (dragons-gate-view.js): where most targets stand, else the user's side.
+const { sideOfAction } = await import("./dragons-gate-view.js");
+check("action: one target on the left", sideOfAction(["left"], "both") === "left");
+check("action: most targets win", sideOfAction(["right", "left", "right"], "left") === "right");
+check("action: a tie goes to the user's side", sideOfAction(["right", "left"], "left") === "left");
+check("action: the Gate (both) as target is ignored", sideOfAction([null, "right"], null) === "right");
+check("action: no targets = the user's side", sideOfAction([], "left") === "left");
+check("action: nothing to go on = stay", sideOfAction([null], null) === null);
 
 if (fails) { console.log(`\n${fails} failed`); process.exit(1); }
 console.log("\nall passed");
