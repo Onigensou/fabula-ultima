@@ -1,0 +1,56 @@
+// ============================================================================
+// Dragon's Gate stage dressing — pure helpers (mockup r23 numbers).
+//
+//     node scripts/conflict-event/events/dragons-gate-stage.test.mjs
+//
+// Bare Node: the stage file imports the 3D camera only inside Foundry.
+// ============================================================================
+
+import { leanOf, looksAt, moteAt, crashRound, cssGrade, STAGE } from "./dragons-gate-stage.js";
+
+let fails = 0;
+const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
+function check(name, ok, info = "") {
+  if (ok) console.log("  ok  " + name);
+  else { fails++; console.log("FAIL  " + name + (info ? "  " + info : "")); }
+}
+
+// Lean: the mockup's (.5 - wx) * (3.9 left of centre, 2.4 right), clamped -1..1.5, times lean 150%.
+check("lean: wall centred = 0", near(leanOf(0.5), 0));
+check("lean: wall on the left third (right side seen)", near(leanOf(0.29), Math.min(1.5, 0.21 * 3.9) * 1.5));
+check("lean: clamps at 1.5 x 150%", near(leanOf(0), 1.5 * 1.5));
+check("lean: clamps at -1 x 150%", near(leanOf(1), -1 * 1.5));
+
+// Looks: face from the Front, back from Behind, nothing shown edge-on mid-turn.
+check("looks: face right, see right = face", JSON.stringify(looksAt(38, "right")) === JSON.stringify({ face: 1, back: 0 }));
+check("looks: face right, see left = back", JSON.stringify(looksAt(38, "left")) === JSON.stringify({ face: 0, back: 1 }));
+check("looks: face left, see left = face", looksAt(218, "left").face === 1);
+check("looks: mid-turn both edge-on", looksAt(128, "right").face === 0 && looksAt(128, "right").back === 0);
+check("looks: a quarter in, back squeezing out", near(looksAt(83, "right").back, 0) && near(looksAt(173, "right").back, 0.5));
+
+// Motes: start out on the Front floor, end in the breach.
+const m0 = moteAt(0, 0, 1), m1 = moteAt(0, 0.9999, 1);
+check("motes: start 620 px out on the Front side", near(m0.x, STAGE.breach.x + 620) && near(m0.y, STAGE.breach.y - 110));
+check("motes: end at the breach", near(m1.x, STAGE.breach.x, 0.2) && near(m1.y, STAGE.breach.y, 0.1));
+check("motes: Front left mirrors", near(moteAt(5, 0.3, -1).x - STAGE.breach.x, -(moteAt(5, 0.3, 1).x - STAGE.breach.x)));
+check("motes: fade in and out", near(moteAt(2, 0, 1).alpha, 0) && near(moteAt(2, 0.5, 1).alpha, 1));
+
+// Gate Crash round: the bar's last third (30 points fill 10 a round; the round it reaches 20 is the one it goes off).
+check("crash: 0 / 10 points = calm", !crashRound({ x: 30, points: 0 }) && !crashRound({ x: 30, points: 10 }));
+check("crash: 20 points = this round", crashRound({ x: 30, points: 20 }));
+check("crash: 19.6 (time share rounding) still counts", crashRound({ x: 30, points: 19.6 }));
+check("crash: firing = over", !crashRound({ x: 30, points: 30, firing: true }));
+check("crash: no bar = calm", !crashRound(null));
+
+// Colour grade: identity, grey, brightness.
+const id = cssGrade();
+check("grade: identity", [0, 6, 12].every((i) => near(id[i], 1, 1e-3)) && [1, 2, 5, 7, 10, 11].every((i) => near(id[i], 0, 1e-3)) && id[18] === 1);
+const grey = cssGrade({ sat: 0 });
+check("grade: saturate(0) = luminance rows", near(grey[0], 0.213) && near(grey[1], 0.715) && near(grey[2], 0.072) && near(grey[10], 0.213));
+const b = cssGrade({ bright: 0.5 });
+check("grade: brightness scales", near(b[0], 0.5, 1e-3) && near(b[6], 0.5, 1e-3));
+const h = cssGrade({ hue: 360 });
+check("grade: hue 360 = identity", near(h[0], 1, 1e-3) && near(h[1], 0, 1e-3));
+
+if (fails) { console.log(`\n${fails} failed`); process.exit(1); }
+console.log("\nall passed");

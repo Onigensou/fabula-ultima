@@ -154,6 +154,18 @@ const NEAR_CAMERA_M = 1.5;
 // back to plain 2D), so DOM overlays placed from drawnBox() can follow them.
 export const DRAWN_HOOK = "fu-stage3d-drawn";
 
+// Extras: a fight that dresses the 3D stage (the Dragon's Gate wall + floor glow). A provider is called on each
+// camera start with { THREE, scene, cfg, P } and returns null (not this scene) or any of:
+//   uniforms {name: {value}}  merged into the backdrop material
+//   patchFrag(src) -> src      edits the backdrop fragment shader before it compiles
+//   attach({THREE, scene3, mat, renderer, P, cfg})            once, after the backdrop is built
+//   frame({now, rig, view, win, mat, P, cfg})                 every 3D frame, before the render
+//   afterBattlers({now, rig, view, win, P, cfg, camera})      every 3D frame, after battlers are placed
+//                                                            (mesh moves here are undone after the render)
+//   dispose()
+const EXTRAS = new Set();
+export function addStage3dExtra(provider) { EXTRAS.add(provider); return () => EXTRAS.delete(provider); }
+
 export const SHOTS = Object.freeze({
   painted: { yaw: 0, tilt: 0, push: 1 },
   left: { yaw: 18, tilt: 3, push: 0.9 },
@@ -230,15 +242,23 @@ export class Stage3dCamera {
     const avg = (!P.floorAvg || !P.wallAvg) ? paintingAverages(src) : null;
     const floorAvg = P.floorAvg ?? avg?.floor ?? [0.3, 0.25, 0.2];
     const wallAvg = P.wallAvg ?? avg?.wall ?? [0.25, 0.22, 0.2];
+    this.extras = [];
+    for (const provide of EXTRAS) {
+      try { const x = provide({ THREE, scene: canvas.scene, cfg: this.cfg, P }); if (x) this.extras.push(x); }
+      catch (e) { warn("battle-stage-3d: stage extra failed to start", e); }
+    }
+    let frag = BG_FRAG;
+    for (const x of this.extras) if (x.patchFrag) frag = x.patchFrag(frag);
     const mat = new THREE.ShaderMaterial({
       uniforms: {
         map: { value: tex }, f: { value: P.f }, hz: { value: P.hz }, Hp: { value: P.Hp }, cx: { value: P.cx },
         flipV: { value: isBitmap ? 0 : 1 },
         sceneRect: { value: new THREE.Vector4(d.sceneX, d.sceneY, d.sceneWidth, d.sceneHeight) },
         floorAvg: { value: new THREE.Vector3(...floorAvg) }, wallAvg: { value: new THREE.Vector3(...wallAvg) },
+        ...Object.assign({}, ...this.extras.map((x) => x.uniforms ?? {})),
       },
       vertexShader: BG_VERT,
-      fragmentShader: BG_FRAG,
+      fragmentShader: frag,
       side: THREE.DoubleSide,
     });
     this.mat = mat;
@@ -246,6 +266,10 @@ export class Stage3dCamera {
       const rect = { x: d.sceneX, y: d.sceneY, w: d.sceneWidth, h: d.sceneHeight };
       this.scene3.add(new THREE.Mesh(buildReliefGeometry(THREE, P, rect, depthAt), mat));
     } else this.#addFloorAndWall(THREE, P, d, mat);
+    for (const x of this.extras) {
+      try { x.attach?.({ THREE, scene3: this.scene3, mat, renderer: r, P, cfg: this.cfg }); }
+      catch (e) { warn("battle-stage-3d: stage extra failed to attach", e); }
+    }
 
     this.pixiTex = PIXI.Texture.from(el);
     const spr = new PIXI.Sprite(this.pixiTex);
@@ -306,6 +330,8 @@ export class Stage3dCamera {
     try { const bg = canvas.primary?.background; if (bg && !bg.destroyed) bg.renderable = true; } catch {}
     if (this.sprite) { try { this.sprite.parent?.removeChild(this.sprite); this.sprite.destroy(); } catch {} this.sprite = null; }
     if (this.pixiTex) { try { this.pixiTex.destroy(true); } catch {} this.pixiTex = null; }
+    for (const x of this.extras ?? []) { try { x.dispose?.(); } catch (e) { warn("battle-stage-3d: stage extra dispose failed", e); } }
+    this.extras = [];
     try { this.mat?.dispose(); this.tex3?.dispose(); this.scene3?.traverse((o) => o.geometry?.dispose?.()); } catch {}
     // Our own forceContextLoss below must not read as a GPU reset.
     try { this.glCanvas?.removeEventListener("webglcontextlost", this._lostCtx, false); } catch {}
@@ -510,6 +536,7 @@ export class Stage3dCamera {
     cam.aspect = halfW / halfH;
     cam.setViewOffset(halfW * 2, halfH * 2, win.x - (rig.c0.x - halfW), win.y - (rig.c0.y - halfH), win.w, win.h);
     cam.updateProjectionMatrix();
+    for (const x of this.extras) x.frame?.({ now, rig, view, win, mat: this.mat, P: this.P, cfg: this.cfg });
     r.render(this.scene3, cam);
     this.pixiTex.baseTexture.update();
 
@@ -558,6 +585,7 @@ export class Stage3dCamera {
       }
     }
     for (const [token] of this.tokens) if (token.destroyed) this.tokens.delete(token);
+    for (const x of this.extras) x.afterBattlers?.({ now, rig, view, win, P: this.P, cfg: this.cfg, camera: this });
     this.meshLive = true;
     this.frames++;
     this.#announce();

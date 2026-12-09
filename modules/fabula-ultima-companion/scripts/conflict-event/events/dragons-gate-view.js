@@ -22,11 +22,14 @@
 // ============================================================================
 
 import { isCameraSuspended } from "../../battle-director/camera-authority.js";
+import { LOOK, startStage, stopStage, crashRound } from "./dragons-gate-stage.js";
+import { isAboutFaceRound } from "./dragons-gate.js";
 
 const NS = "fabula-ultima-companion";
 const EVENT_ID = "dragons-gate";
 const SIDE_FLAG = "dragonsGateSide";
 const MARK_PREFIX = "Gate Move: ";
+const FACING_FLAG = "dragonsGateFacing";
 
 export const VIEW = Object.freeze({
   wallX: 430,          // WALL.x, stage-local reference px
@@ -142,26 +145,39 @@ async function look(side, { turned = false, instant = false, reassert = false } 
 
 function shake() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // A relative nudge on y only, so it rides on top of the pan that a turn also starts.
   const t0 = performance.now();
-  const base = { x: canvas.stage.pivot.x, y: canvas.stage.pivot.y };
+  let was = 0;
   const step = (now) => {
     const s = Math.min(1, (now - t0) / VIEW.shakeMs);
-    if (!S.on || s >= 1) return;
-    const sh = VIEW.shakePx * (1 - s) * Math.sin(s * 46);
-    canvas.stage.pivot.set(base.x, base.y + sh);
-    requestAnimationFrame(step);
+    const sh = !S.on || s >= 1 ? 0 : VIEW.shakePx * (1 - s) * Math.sin(s * 46);
+    canvas.stage.pivot.y += sh - was;
+    was = sh;
+    if (S.on && s < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+}
+
+/** Tell the stage dressing what the Gate is doing (face side, Gate Crash round, turning next round). */
+function updateLook(g) {
+  LOOK.front = changeOf(g?.actor, "gate_front") || "right";
+  const gauge = (g?.actor?.effects ?? []).map((ae) => ae?.flags?.[NS]?.gauge).find((x) => x && x.id === "overdrive") ?? null;
+  LOOK.danger = crashRound(gauge);
+  const facing = (g?.actor?.effects ?? []).find((ae) => ae?.flags?.[NS]?.[FACING_FLAG]);
+  const round = Number(facing?.flags?.[NS]?.[FACING_FLAG]?.nowRound) || 0;
+  LOOK.tell = round > 0 && isAboutFaceRound(round + 1);
 }
 
 function refresh({ instant = false, reassert = false } = {}) {
   if (!S.on) return;
   const g = gateToken();
+  updateLook(g);
   const front = changeOf(g?.actor, "gate_front") || null;
   const turned = !!(S.front && front && front !== S.front);
   S.front = front;
   // A player's peek ends when their own hero changes side.
-  look(wantedSide(), { turned, instant, reassert });
+  // A turn re-takes the side view too (something else may have the camera elsewhere).
+  look(wantedSide(), { turned, instant, reassert: reassert || turned });
   if (turned) shake();
   paintUi();
 }
@@ -273,6 +289,9 @@ function start() {
   S.on = true; S.sceneId = canvas.scene.id; S.focus = null; S.peek = null; S.front = null; S.chipsKey = "";
   camApi()?.setHomeView?.((scene) => (S.on && scene?.id === S.sceneId && S.focus ? intentFor(S.focus) : null));
   buildUi();
+  LOOK.gate = gateToken; LOOK.stage = stage;
+  updateLook(gateToken());
+  startStage();
   refresh({ instant: true });
   S.raf = requestAnimationFrame(tick);
 }
@@ -282,6 +301,7 @@ function stop() {
   S.on = false;
   cancelAnimationFrame(S.raf);
   camApi()?.setHomeView?.(null);
+  stopStage();
   S.ui?.remove(); S.ui = null;
 }
 

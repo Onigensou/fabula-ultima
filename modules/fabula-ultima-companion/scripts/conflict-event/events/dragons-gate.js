@@ -48,6 +48,7 @@ const REF_W = 1682;                        // the director's reference stage wid
 // Version C layout (mockup r23, WALL / SLOT): the Gate stands near the stage's left edge and the left
 // side is out in the hall, past the stage (the scene's canvas is the 4000-wide hall).
 const GATE_REF_X = 430;                    // where the Gate stands (reference x of its centre) = WALL.x
+const GATE_REF_Y = 430;                    // ...and the row its feet stand on = WALL.y
 const SLOT_R = [670, 690, 706, 722];       // reference px right of the Gate, by row (top row first)
 const SLOT_L = [640, 680, 725, 772];       // reference px left of the Gate, by row
 const LEFT_MIN = -1440;                    // nobody stands past this (the hall's left edge is -1480)
@@ -376,6 +377,8 @@ async function setUp(ctx) {
     }]);
   }
   await moveToken(gateDoc, gateCx - boxW(gateDoc, grid) / 2, true, { duration: 0, clearStep: false });
+  const gateY = Math.round(stage.y + GATE_REF_Y * k - (Number(gateDoc.height) || 1) * grid);
+  if (Math.round(Number(gateDoc.y)) !== gateY) await gateDoc.update({ y: gateY }, { oniBypassGate: true, animation: { duration: 0 } });
 
   // 2) Heroes: each keeps its party stand (home) and gets a mirrored stand left of the Gate.
   const heroes = heroesOf(list).filter((e) => !sideAeOf(e.actor));
@@ -424,7 +427,7 @@ async function markGateTurn(ctx, gate, list) {
   const round = Number(ctx.dCombat?.round ?? 0);
   const f = facing.flags[NS][FACING_FLAG] ?? {};
   const turns = (Number(f.round) === round ? Number(f.turns) || 0 : 0) + 1;
-  await facing.update({ [`flags.${NS}.${FACING_FLAG}`]: { round, turns } });
+  await facing.update({ [`flags.${NS}.${FACING_FLAG}`]: { ...f, round, turns } });
 
   const front = changeOf(gate.actor, "gate_front") || "right";
   const living = heroesOf(list).filter((e) => Number(e.actor?.system?.props?.current_hp ?? 1) > 0);
@@ -536,6 +539,9 @@ registerConflictEvent({
     if (!gate) return;
     await adoptNewcomers(ctx, list);
     const round = Number(ctx.dCombat?.round ?? 0);
+    // Every client reads the round from here (the shiver the round before an About-Face).
+    const facingNow = facingAeOf(gate.actor);
+    if (facingNow) await facingNow.update({ [`flags.${NS}.${FACING_FLAG}.nowRound`]: round });
     if (isAboutFaceRound(round)) {
       const facing = facingAeOf(gate.actor);
       const front = changeOf(gate.actor, "gate_front") || "right";

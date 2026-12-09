@@ -37,6 +37,10 @@ const FLAG = "dragonsGate";
 const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
 const IMG = FORGE + "Campaign/The%20Legend%20of%20Dragonslayer/Image/";
 const SPRITE = FORGE + "Beastiary/DragonsGate_Placeholder.webp";
+// In the fight: the mockup's face look (its back look swaps in per client, dragons-gate-stage.js). 405 px tall at the
+// wall row (2x2 box 220 x 1.841), its wall foot (40.9 %, 98.1 % of the art) on the token's feet.
+const GATE_FACE = "modules/fabula-ultima-companion/assets/dragons-gate/Gate_Face.webp";
+export const GATE_LOOK = Object.freeze({ src: GATE_FACE, scaleX: -1.841, scaleY: 1.841, anchorX: 0.409, anchorY: 0.7094, fit: "contain" });
 const BATTLE_ART = IMG + "Battlemap/FafnirCastle_Battlemap003.webp";   // the first build's arena (kept for reference)
 // Version C (mockup r23): a hall wider than the stage, so the fight can spread to both sides of the Gate.
 // HALL = stage-local {x:-1480, y:-300, w:4000, h:1333}; the stage keeps the director's 1682 x 788.
@@ -230,7 +234,7 @@ function buildActor(folderId) {
     heavy_ef: "150", dagger_ef: "75",
     study_text: "<p>A gatehouse that woke up. It guards the bridge with two faces and turns on whoever stands at its back. Its back is plated thick, and it hits hardest at what stands in front of it.</p>",
     tactic_notes: "",
-    img: SPRITE, sprite_standard: SPRITE, sprite_battle: SPRITE,
+    img: SPRITE, sprite_standard: GATE_FACE, sprite_battle: GATE_FACE,
     cut_in_critical: SPRITE, cut_in_fumble: SPRITE, cut_in_zero_power: SPRITE,
     battle_facing_direction: "left", default_facing_direction: "right",
     override_all_damage_type: "None", override_attack_damage_type: "None", override_damage_type: "None", override_spell_damage_type: "None",
@@ -239,7 +243,7 @@ function buildActor(folderId) {
   d.img = SPRITE;
   const tok = d.prototypeToken;
   tok.name = GATE_NAME; tok.width = 2; tok.height = 2; tok.actorLink = false; tok.disposition = -1;
-  tok.texture = { ...(tok.texture ?? {}), src: SPRITE, scaleX: -1.4, scaleY: 1.4 };
+  tok.texture = { ...(tok.texture ?? {}), ...GATE_LOOK };
   return { data: d, keepId };
 }
 
