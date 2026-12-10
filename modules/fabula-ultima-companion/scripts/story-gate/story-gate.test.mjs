@@ -97,6 +97,47 @@ check("letter tile hidden once read", p.tiles.length === 1 && p.tiles[0].hidden 
 p = SG.planScene({ tiles: [{ id: "plain", hidden: false, flags: {} }, npc("both", { openedBy: "S", shownWhen: "X" }, false)] }, only("X"));
 check("ungated tile untouched; openedBy wins over shownWhen", p.tiles.length === 0);
 
+// ── switch references ────────────────────────────────────────────────────────
+check("switchName: string trimmed", SG.switchName("  A ") === "A");
+check("switchName: { scope: story, name }", SG.switchName({ scope: "story", name: " A " }) === "A");
+check("switchName: scope omitted = story", SG.switchName({ name: "A" }) === "A");
+check("switchName: other scope is no gate", SG.switchName({ scope: "self", name: "A" }) === "");
+check("switchName: junk is no gate", SG.switchName(null) === "" && SG.switchName(5) === "" && SG.switchName({}) === "");
+check("token hiddenWhen accepts { scope, name }", SG.tokenHidden(npc("g", { hiddenWhen: { scope: "story", name: "B" } }), only("B")) === true);
+
+// ── the Great Seal arch: hidden + disabled once "Nidhogg Battle Done" is ON ──
+const DONE = "Nidhogg Battle Done";
+const arch = (flags = {}, hidden = false) => ({ id: "WMExuzmV2SGf5q1k", hidden, flags: { [MOD]: { teleporter: { enabled: true, requiresSwitch: "Great Seal Open", ...(flags.teleporter ?? {}) }, ...(flags.storyGate ? { storyGate: flags.storyGate } : {}) } } });
+const nether = (rules, tiles) => ({ id: "sEaLbRiDgEvM0250", flags: rules ? { [MOD]: { storyGate: { tiles: rules } } } : {}, tiles });
+
+// on the tile itself
+let t = arch({ teleporter: { disabledWhen: DONE }, storyGate: { hiddenWhen: DONE } });
+check("tile flags: teleporter works while the switch is OFF", SG.teleporterDisabled(t, only("Great Seal Open"), null) === false);
+check("tile flags: teleporter disabled once ON", SG.teleporterDisabled(t, only("Great Seal Open", DONE), null) === true);
+p = SG.planScene(nether(null, [t]), only("Great Seal Open", DONE));
+check("tile flags: hidden once ON", p.tiles.length === 1 && p.tiles[0]._id === "WMExuzmV2SGf5q1k" && p.tiles[0].hidden === true);
+p = SG.planScene(nether(null, [arch({ teleporter: { disabledWhen: DONE }, storyGate: { hiddenWhen: DONE } }, true)]), only("Great Seal Open"));
+check("tile flags: an older save (switch OFF) shows it again", p.tiles.length === 1 && p.tiles[0].hidden === false);
+
+// on the scene (survives a save load that restores the tile without the flags)
+const rules = { WMExuzmV2SGf5q1k: { hiddenWhen: DONE, disabledWhen: { scope: "story", name: DONE } } };
+const bare = arch();
+const sc = nether(rules, [bare]);
+check("scene rule: teleporter disabled once ON (tile has no flag)", SG.teleporterDisabled(bare, only(DONE), sc) === true);
+check("scene rule: works while OFF", SG.teleporterDisabled(bare, only(), sc) === false);
+check("scene rule: tile.parent is the default scene", SG.teleporterDisabled({ ...bare, parent: sc }, only(DONE)) === true);
+p = SG.planScene(sc, only(DONE));
+check("scene rule: hidden once ON", p.tiles.length === 1 && p.tiles[0].hidden === true);
+p = SG.planScene(sc, only());
+check("scene rule: OFF and shown: no write", p.tiles.length === 0);
+check("scene rule for another tile does not leak", SG.teleporterDisabled({ id: "other", flags: {} }, only(DONE), sc) === false
+  && SG.planScene(nether(rules, [{ id: "other", hidden: false, flags: {} }]), only(DONE)).tiles.length === 0);
+check("tile's own rule wins over the scene's", SG.tileRules(arch({ storyGate: { hiddenWhen: "X" } }), nether({ WMExuzmV2SGf5q1k: { hiddenWhen: "Y" } }, [])).hiddenWhen === "X");
+check("no rule anywhere: not disabled", SG.teleporterDisabled(bare, () => true, nether(null, [])) === false);
+check("disabledWhen alone does not hide (hide is its own rule)", SG.planScene(nether(null, [arch({ teleporter: { disabledWhen: DONE } })]), only(DONE)).tiles.length === 0);
+check("scene rules malformed: ignored", SG.teleporterDisabled(bare, only(DONE), { flags: { [MOD]: { storyGate: { tiles: "junk" } } } }) === false);
+check("scene rule changes trigger a reconcile", !!hooks.updateScene?.length);
+
 // ── reconcile ────────────────────────────────────────────────────────────────
 const writes = [];
 const live = {

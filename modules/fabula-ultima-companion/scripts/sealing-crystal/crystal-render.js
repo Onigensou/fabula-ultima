@@ -293,6 +293,9 @@ export function makeCrystal(W, H, band = null) {
   function paint(t, st) {
     const C = frame.color, Lb = frame.light, p = bp;
     const M = st.mesh, K = (i) => RED[clamp(i, 0, 7)];
+    // st.edgeMask (the first-fall trial's "edges" steps, crystal-stepfade.js): a W x H Uint8Array the caller clears;
+    // the silhouette line is marked 1, the front facets' edge lines 2. Absent (the default): nothing marked, same pixels.
+    const EM = st.edgeMask ?? null;
     const since = (t0) => (t0 == null ? 99 : t - t0);
     const hitA = since(st.hitT);
     const shake = hitA < 0.26 ? Math.round(Math.sin(hitA * 90) * (1 - hitA / 0.26) * 2.2) * (st.hitSide ?? 1) : 0;
@@ -560,12 +563,12 @@ export function makeCrystal(W, H, band = null) {
         if (facetK(f.fi) < 0.5) break;
         const [x0, y0] = f.pts[k], [x1, y1] = f.pts[(k + 1) % 3];
         const c = f.lit > 0.75 ? K(7) : f.lit > 0.5 ? K(6) : f.lit > 0.28 ? K(5) : K(2);
-        line(x0, y0, x1, y1, (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) C[y * W + x] = c; });
+        line(x0, y0, x1, y1, (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) { C[y * W + x] = c; if (EM) EM[y * W + x] = 2; } });
       }
     // the outer silhouette stays dark (the rim), so redraw the hull edge
     for (let k = 0; k < hull.length; k++) {
       const [x0, y0] = hull[k], [x1, y1] = hull[(k + 1) % hull.length];
-      line(x0, y0, x1, y1, (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) C[y * W + x] = K(1); });
+      line(x0, y0, x1, y1, (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) { C[y * W + x] = K(1); if (EM) EM[y * W + x] = 1; } });
     }
     // 7b. the sweep, facet by facet (see SWD above): stepped white core / pale red / red, scaled by how much the facet
     // faces the light; the facet flushes as a line nears it; then its edges flare where a line crosses them

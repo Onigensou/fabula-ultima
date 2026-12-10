@@ -30,7 +30,11 @@ import { makeCloseupSmoke, OPENING_SMOKE, OPENING_SMOKE_LIT, CLOSE_SMOKE } from 
 import { cloudFast } from "./smoke-cloud.js";
 import { createFrame, clearFrame, painterFor } from "../battle-director/pixel-entrance/pixelfx/core/index.js";
 import { playSfx, preloadSfx } from "../battle-director/director-sfx.js";
-import { nidhoggCrackOut, CRACK_OUT_MS } from "./nidhogg-crack-out.js";
+import { nidhoggCrackOut as crackOutBare, CRACK_OUT_MS } from "./nidhogg-crack-out.js";
+// BGM battle start: the opening's own clock (t0 = the crack-out's start; the roar = t0 + crackOutMs + awakeningPlan().pierce) for adaptive-bgm/nidhogg-music-director.js
+const nidhoggCrackOut = (ctx) => { try { Hooks.callAll("fu.bossShowStart", { show: "nidhogg-opening", kind: "start", startedAt: game.time.serverTime, speed: Number(ctx?.speed) || 1, beats: { roar: CRACK_OUT_MS / 1000 + awakeningPlan().pierce } }); } catch { /* music only */ } return crackOutBare(ctx); };
+// BGM battle start, step 4b: the same hook again when the awakening show REALLY starts (the crack-out ends late by a varying amount): startedAt = its t0 - crackOutMs (the crack-out start it should have had), so the director re-anchors the start on the true roar
+const reanchorMusic = (r) => { try { Hooks.callAll("fu.bossShowStart", { show: "nidhogg-opening", kind: "reanchor", startedAt: game.time.serverTime + (r.show.t0 - performance.now()) - CRACK_OUT_MS, beats: { roar: CRACK_OUT_MS / 1000 + r.show.P.pierce } }); } catch { /* music only */ } return r; };
 import { playNidhoggReturnLocal } from "./nidhogg-return-show.js";
 import { returnPlan } from "./nidhogg-return.js";
 import { holdArenaVoid } from "./arena-void.js";
@@ -371,7 +375,7 @@ registerBattleOpening(NAME, {
   crackOut: nidhoggCrackOut,
   crackOutMs: CRACK_OUT_MS,
   spanMs: () => Math.round(awakeningPlan().fadeEnd * 1000),
-  play: (ctx) => playNidhoggAwakening(ctx),
+  play: (ctx) => reanchorMusic(playNidhoggAwakening(ctx)),
 });
 
 export function initNidhoggAwakening() {

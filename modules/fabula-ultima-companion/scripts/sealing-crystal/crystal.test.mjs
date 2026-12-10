@@ -132,6 +132,43 @@ for (let s = 1; s <= 3; s++) ok(light[s] > light[s - 1] * 1.1, `stage ${s} gives
   ok(at(ENDING_BLACK_AT).black === 1 && at(ENDING_BLACK_AT + 300).black === 1, "black from ENDING_BLACK_AT on, and it stays");
 }
 
+// 11. the killing blow as bullet time (tools/handoffs/crystal-death-bullet-time-design.md): the spin, the punch, the
+//     afterimages, the flash and the vignette inside the first 2 s; every beat from 2 s on unchanged
+{
+  const { BLOW, deathSpin, deathTimeline, blowPunch, blowFlash, blowVignette, blowGhosts, BLOW_GHOSTS_END } = await import("./crystal-death.js");
+  const turn = 12, w0 = (2 * Math.PI) / turn, hs = BLOW.hitStop, e = 1e-6;
+  const vel = (D) => (deathSpin(D + e, turn) - deathSpin(D - e, turn)) / (2 * e);
+  ok(deathSpin(0, turn) === 0 && Math.abs(deathSpin(1e-4, turn)) < 1e-9, "spin: continuous at D 0 (frozen in the hit-stop)");
+  ok(deathSpin(hs, turn) === 0 && Math.abs(deathSpin(hs + 1e-5, turn)) < 1e-5, "spin: continuous at the hit-stop's end");
+  ok(Math.abs(vel(hs + 1e-4) - w0) < 1e-3 * w0, `spin: slow motion starts at the spin's own speed (${vel(hs + 1e-4).toFixed(4)} vs ${w0.toFixed(4)})`);
+  ok(Math.abs(vel(DEATH.spin - 1e-4)) < 1e-6, "spin: velocity 0 at D 2.0");
+  ok(deathSpin(DEATH.spin, turn) === deathSpin(99, turn) && [2.5, 5, 10, 17, 28].every((D) => deathSpin(D, turn) === deathSpin(99, turn)), "spin: constant from D 2.0 on, = deathSpin(99) (the resting yaw)");
+  let mono = true; for (let D = 0; D < 2.2; D += 0.01) if (deathSpin(D + 0.01, turn) < deathSpin(D, turn) - 1e-12) mono = false;
+  ok(mono, "spin: never turns back");
+  ok(Math.abs(deathSpin(99, turn) - (w0 * (DEATH.spin - hs)) / (BLOW.slowPow + 1)) < 1e-12, `spin: resting yaw ${deathSpin(99, turn).toFixed(4)} rad`);
+  // the punch: 1.08 at 0.03, back to 1 by 0.9, continuous
+  ok(blowPunch(0) === 1 && Math.abs(blowPunch(BLOW.punchIn) - BLOW.punch) < 1e-9 && blowPunch(BLOW.punchBack) === 1 && blowPunch(5) === 1, "punch: 1 -> 1.08 at 0.03 -> 1 by 0.9");
+  let jump = 0; for (let D = 0; D < 1; D += 0.001) jump = Math.max(jump, Math.abs(blowPunch(D + 0.001) - blowPunch(D)));
+  ok(jump < 0.01, `punch: continuous, no step (the punch-in 0.08 over 30 ms) (${jump.toFixed(4)} per ms)`);
+  // the flash, the vignette
+  ok(blowFlash(0) === BLOW.flash && blowFlash(BLOW.flashOut) === 0 && blowFlash(0.06) > 0.17 && blowFlash(0.06) < 0.18, "flash: 0.35 -> 0 by 0.12");
+  ok(blowVignette(0) === 0 && blowVignette(0.4) === BLOW.vignette && blowVignette(1.2) === BLOW.vignette && blowVignette(2.0) === 0 && blowVignette(1.6) > 0.2 && blowVignette(1.6) < 0.25, "vignette: 0 -> 0.45 over 0.4, out across 1.2-2.0");
+  // the afterimages: one per echo, at its time, all gone by 1.7
+  const g = (D) => blowGhosts(D);
+  ok(BLOW.echo.every((ec, i) => Math.abs(g(ec.dt)[i].a - BLOW.ghostAlpha[i]) < 1e-9 && g(ec.dt - 0.001)[i].a === 0 && g(ec.dt)[i].s === 1), "ghosts: each starts at its echo's time, at its alpha, at scale 1");
+  ok(BLOW.echo.every((ec, i) => Math.abs(g(ec.dt + BLOW.ghostLife - 1e-6)[i].s - 1.1) < 1e-3), "ghosts: grow to 1.10 over 0.35 s");
+  ok(BLOW_GHOSTS_END <= 1.7 && g(1.7).every((q) => q.a === 0) && g(BLOW_GHOSTS_END + 1e-9).every((q) => q.a === 0), `ghosts: all gone by 1.7 (${BLOW_GHOSTS_END.toFixed(2)})`);
+  // snapshot: every beat from 2.0 s on, hashed (the HEAD before the bullet time hashed 958180b4)
+  const rows = [JSON.stringify(DEATH)];
+  for (let i = 0; i <= 2800; i++) { const t = deathTimeline(2 + i * 0.01); rows.push(Object.entries(t).map(([k, v]) => k + "=" + (typeof v === "number" ? v.toFixed(6) : v)).join(",")); }
+  let h = 2166136261; for (const ch of rows.join("|")) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  ok(h.toString(16) === "958180b4", `the death's beats from 2.0 s on are unchanged (hash ${h.toString(16)})`);
+  // the show: a pure function of D, nothing global slowed
+  const showSrc = await import("node:fs").then((fs) => fs.readFileSync(new URL("./crystal-death-show.js", import.meta.url), "utf8"));
+  ok(!/ticker\.(speed|maxFPS)\s*=/.test(showSrc), "the show never sets the ticker's speed or maxFPS");
+  ok(/g\.destroy\(\{ children: false, texture: false, baseTexture: false \}\)/.test(showSrc), "finish() destroys the afterimage sprites without their shared texture");
+}
+
 if (process.argv.includes("--perf")) {
   for (let stage = 0; stage <= 3; stage++) {
     for (let k = 0; k < 20; k++) paint(k / 30, { ...base, stage });

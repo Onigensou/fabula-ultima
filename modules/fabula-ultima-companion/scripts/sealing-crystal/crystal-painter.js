@@ -6,7 +6,8 @@
 
 import { makeCrystal, crystalMesh } from "./crystal-render.js";
 import { closeTables, closeIn } from "./return-close.js";
-import { DstTrack } from "./box-frame.js";
+import { DstTrack, clearBox } from "./box-frame.js";
+import { stepFade, stepFadeOn } from "./crystal-stepfade.js";
 
 /**
  * The effect frame every crystal is painted into, in effect px. The crystal's
@@ -28,6 +29,7 @@ export function makeCrystalPainter({ W = FRAME.W, H = FRAME.H, CX = FRAME.CX, FL
   band = Array.isArray(band) ? [Math.max(0, band[0] | 0), Math.min(H, band[1] | 0)] : null;
   const cr = makeCrystal(W, H, band), mesh = crystalMesh(seed), n = W * H;
   let tab = null;   // Nidhogg's return: the close-in's per-pixel tables, built the first time it is asked for
+  let edgeMask = null, edgeBox = null;   // the first fall's "edges" steps (rejected style, still reachable): crystal-render's edge mask, made when first asked for
   // (crystal death 60 fps pass, 2026-11-17, pixel-identical) premultiplied only over the box the frame was drawn in
   // (makeCrystal box()) and the handed-back buffer's last rect: box-frame.js DstTrack, as the fall's painters
   const out = { c: new DstTrack(W, H), l: new DstTrack(W, H) };
@@ -38,13 +40,19 @@ export function makeCrystalPainter({ W = FRAME.W, H = FRAME.H, CX = FRAME.CX, FL
      * buffers when given (else new ones). Returns the two buffers + the cost.
      * st.close = { front } (Nidhogg's return, phase 1: return-close.js): the
      * dark closes in on what was painted, front in crystal heights from the heart.
+     * st.stepFade = { step 1..STEP_FADE.steps (12), pop, style } (the first fall's stepped fade, crystal-stepfade.js):
+     * the NES-style steps, a pass over what was painted; absent (or the last step without its pop) = the frame as painted.
      */
     draw({ t, st, color, light }) {
       const t0 = (globalThis.performance ?? Date).now();
-      const f = cr.draw(t, { cx: CX, floorY: FLOOR, ...LOOK, ...st, mesh });
+      const sf = stepFadeOn(st?.stepFade) ? st.stepFade : null, edges = sf?.style === "edges";
+      if (edges) { if (edgeMask) clearBox(edgeMask, W, edgeBox); else edgeMask = new Uint8Array(n); edgeBox = "full"; }
+      const f = cr.draw(t, edges ? { cx: CX, floorY: FLOOR, ...LOOK, ...st, mesh, edgeMask } : { cx: CX, floorY: FLOOR, ...LOOK, ...st, mesh });
       const front = Number(st?.close?.front);
       const box = cr.box();
+      if (edges) edgeBox = box;   // every mark lies in the drawn box
       if (Number.isFinite(front)) closeIn(f.color, f.light, (tab ??= closeTables({ W, H, CX, FLOOR, mesh })), front, box);
+      if (sf) stepFade(f.color, f.light, W, H, box, sf, edges ? edgeMask : null);
       let c, l;
       try { c = out.c.out(color, f.color, box); l = out.l.out(light, f.light, box); }
       catch (e) { out.c.lost(); out.l.lost(); throw e; }

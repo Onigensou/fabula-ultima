@@ -972,8 +972,14 @@
     } else {
       if (state.active) deactivate();
       DP.TerrariumUI?.hideButton?.();
+      // A Skill Check's Event map while the table is there: a cutscene stage,
+      // nothing to dock (the trip flag is set before the scene is activated).
+      if (mode === DP.SCENE_MODE.EXPLORATION && DP.SkillCheck?.isStageScene?.(effectiveScene?.id)) {
+        DP.ScanMode?.hideTravelBtn?.();
+        DP.ScanMode?.hideHealBtn?.();
+        DP.ScanMode?.hideRitualBtn?.();
       // Exploration mode: show travel button if FT is enabled; hide otherwise
-      if (mode === DP.SCENE_MODE.EXPLORATION) {
+      } else if (mode === DP.SCENE_MODE.EXPLORATION) {
         const ftRaw = effectiveScene?.flags?.[MOD]?.[DP.FABULA_ROOT_KEY]?.[DP.GENERAL_KEY]?.fastTravelEnabled;
         const ftEnabled = ftRaw !== false && ftRaw !== "false" && ftRaw !== 0;
         if (ftEnabled) {

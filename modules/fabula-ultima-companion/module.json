@@ -2,7 +2,7 @@
   "id": "fabula-ultima-companion",
   "title": "FabulaUltimaCompanion",
   "description": "Adds custom hooks and cool functionality.",
-  "version": "1.0.761",
+  "version": "1.0.766",
   "compatibility": {
     "minimum": "12",
     "verified": "12"
@@ -40,6 +40,7 @@
     "scripts/scene-texture-repair.js",
     "scripts/reload-broadcast.js",
     "scripts/reload-button.js",
+    "scripts/gm-event-button.js",
     "scripts/session-end/session-end.js",
     "scripts/fabula-ledger/fl-logic.js",
     "scripts/fabula-ledger/fl-ledger.js",
@@ -484,6 +485,10 @@
     "scripts/shared/stat-rules.js",
     "scripts/csb-extensions/csb-pattern-condition-guard.js",
     "scripts/shared/playlist-loop-points.js",
+    "scripts/shared/adaptive-bgm/playlist-adaptive.js",
+    "scripts/shared/adaptive-bgm/ready-gate.js",
+    "scripts/shared/adaptive-bgm/music-state.js",
+    "scripts/shared/adaptive-bgm/nidhogg-music-director.js",
     "scripts/shared/exp-core.js",
     "scripts/shared/code-backed-content.js",
     "scripts/shared/identifier-registry.js",

@@ -48,6 +48,19 @@ function ensureAboveBlackStyle() {
   document.head.appendChild(st);
 }
 
+// The line under the Return Scene select. A battle with its own return point
+// says plainly when the GM's pick means the party will NOT be moved there.
+export function returnLabel(sceneId, sceneName, returnTo) {
+  if (!sceneId) return "Selected: (None)";
+  const name = sceneName ?? sceneId;
+  if (returnTo?.point && returnTo.sceneId) {
+    return sceneId === returnTo.sceneId
+      ? `Selected: ${name} — this battle's return point; the party is moved there.`
+      : `Selected: ${name} — NOT this battle's return scene: the party will not be moved to its return point.`;
+  }
+  return `Selected: ${name}`;
+}
+
 export async function showBattleEndPrompt(endCtx) {
   const { outcome: detectedOutcome, sourceSceneId, partyActorIds, defaultRewards } = endCtx;
   // A quiet ending (the defeat style asked for it): the music and the camera pan
@@ -290,9 +303,7 @@ export async function showBattleEndPrompt(endCtx) {
       function applyPreview(sceneId) {
         const sc = game.scenes?.get?.(sceneId);
         const src = getScenePreviewSrc(sc);
-        if (label) label.textContent = sceneId
-          ? `Selected: ${sc?.name ?? sceneId}`
-          : "Selected: (None)";
+        if (label) label.textContent = returnLabel(sceneId, sc?.name, returnTo);
         if (img && empty) {
           if (src) {
             img.src = src; img.style.display = "";

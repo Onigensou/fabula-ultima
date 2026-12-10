@@ -309,19 +309,43 @@ function directorPayload(director) {
 function stopBgmForDefeat(director, style, tokenUuid) {
   if (!DEFEAT_STYLES[style]?.stopsBgm || !game.user?.isGM) return;
   const payload = directorPayload(director);
-  _bgmStoppedBy = { tokenUuid, payload };
+  const stopped = _bgmStoppedBy = { tokenUuid, payload };
+  // BGM step 3b: an ADAPTIVE battle track is not cut: it plays its own victory on the death show's clock
+  // (adaptive-bgm/nidhogg-music-director.js armVictory). Any other track is cut exactly as before.
+  if (adaptiveBgmPlaying()) {
+    import("../shared/adaptive-bgm/nidhogg-music-director.js")
+      .then((d) => d.armVictory?.({ tokenUuid }) ?? { armed: false, reason: "no armVictory" })
+      .catch((e) => { warn("defeat-reactor: arming the adaptive victory threw (cutting the music)", e); return { armed: false }; })
+      .then((v) => {
+        if (v?.armed) { stopped.adaptive = true; log(`defeat-reactor: adaptive battle music plays its victory ("${style}"${v.already ? ", already armed" : ""})`); }
+        else cutBgmForDefeat(payload, style);
+      });
+    return;
+  }
+  cutBgmForDefeat(payload, style);
+}
+function cutBgmForDefeat(payload, style) {
   import("./director-vfx.js")
     .then((m) => m.stopBattleBgm?.(payload?.battleConfig?.bgm))
     .then(() => log(`defeat-reactor: battle music stopped on the defeat ("${style}")`))
     .catch((e) => warn("defeat-reactor: stopping the battle music threw", e));
 }
+// A playing battle track flagged adaptive (flags["fabula-ultima-companion"].adaptive, adaptive-bgm/playlist-adaptive.js).
+function adaptiveBgmPlaying() {
+  try { for (const pl of (game.playlists ?? [])) for (const s of (pl.sounds ?? [])) if (s?.playing && s.flags?.["fabula-ultima-companion"]?.adaptive) return true; }
+  catch { /* none */ }
+  return false;
+}
 function resumeBgmAfterUndoneDefeat(tokenUuid) {
   if (!_bgmStoppedBy || _bgmStoppedBy.tokenUuid !== tokenUuid) return;
-  const { payload } = _bgmStoppedBy;
+  const { payload, adaptive } = _bgmStoppedBy;
   _bgmStoppedBy = null;
+  if (adaptive) import("../shared/adaptive-bgm/nidhogg-music-director.js").then((d) => d.cancelVictory?.()).catch(() => {});
   if (!payload) return;
+  // step 3b: an adaptive track that began its victory is still "playing" (silent once the victory ends): stop it at once,
+  // so the restart plays it again instead of carrying the silent track on
   import("./director-vfx.js")
-    .then((m) => m.playBattleBgm?.(payload))
+    .then((m) => (adaptive ? Promise.resolve(m.stopBattleBgm?.(payload?.battleConfig?.bgm, { immediate: true })) : null).then(() => m.playBattleBgm?.(payload)))
     .catch((e) => warn("defeat-reactor: restarting the battle music threw", e));
 }
 

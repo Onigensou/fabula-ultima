@@ -1326,6 +1326,7 @@ export function playNidhoggReturnLocal(spec, opts = {}) {
  * if it draws, has finished).
  */
 export function presentNidhoggReturn(spec) {
+  try { Hooks.callAll("fu.bossShowStart", { show: "nidhogg-return", kind: "return", startedAt: serverNow(), sceneId: spec?.sceneId ?? null, coreTokenId: spec?.crystalTokenId ?? null, plan: planOf(spec?.plan) }); } catch { /* music only (adaptive-bgm/nidhogg-music-director.js) */ }
   try { if (!shouldRender() && !hasOtherViewers()) return null; } catch { return null; }
   // (WP7) stamped with an id and the GM's start (server ms): a client that gets it late, or asks for it after joining /
   // reloading / redrawing its canvas, starts at the right second

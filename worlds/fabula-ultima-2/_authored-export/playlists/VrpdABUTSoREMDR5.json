@@ -203,6 +203,31 @@
       "volume": 0.09
     },
     {
+      "_id": "lAo3lrE78wf8ZTG1",
+      "_stats": {
+        "createdTime": 1796720748400
+      },
+      "channel": "music",
+      "description": "Nidhogg battle: adaptive score (stems in ost/nidhogg-battle/). This path is only the fallback (DRG_Boss) for a client that cannot load the stems.",
+      "fade": null,
+      "flags": {
+        "fabula-ultima-companion": {
+          "adaptive": {
+            "baseUrl": "ost/nidhogg-battle/assets/stems/",
+            "score": "nidhogg"
+          }
+        },
+        "monks-sound-enhancements": {
+          "hide-name": true
+        }
+      },
+      "name": "DRG_Nidhogg",
+      "path": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/OST/DRG_Boss.mp3",
+      "repeat": true,
+      "sort": 0,
+      "volume": 0.25
+    },
+    {
       "_id": "mhjFx9J1oegXYHdt",
       "channel": "music",
       "description": "",

@@ -24,10 +24,37 @@
 //      Ending early: no EXP, no log, the tile stays.
 //   No theatre scene for this map: the same thing runs in place on the map.
 //
+// Stages (12-09, mockup "Skill Check presets · stages" r2): each preset says
+// where it plays.
+//   Theatre (nothing set)  the trip above, as before. A library preset uses the
+//                          VISITING dungeon's theatre.
+//   On the board           no trip: the rows play over the dungeon map the
+//                          party stands on. Only for rows that need no map
+//                          (Floating Text, checks, damage, sounds…). A preset
+//                          with map rows (Camera Pan, Move Token, Show Emote,
+//                          Jump To…) falls back to the theatre; the slate's
+//                          Fabula tab warns about it.
+//   Event map              a scene picked for this preset (exploration mode,
+//                          no tokens of its own). The table travels there and
+//                          the runner puts a copy of the party token at the
+//                          Entry point, movement-locked (players only roll and
+//                          choose; the rows walk it). The copy is deleted once
+//                          the table is back. So a map costs a few KB, not a
+//                          token-laden scene.
+// Event Library: a slate with Library tags is shared. It shows in every
+// dungeon whose Scene Config lists one of its tags (or the tag "any"), from
+// whichever theatre scene holds it (a hidden "Event Library" theatre is the
+// tidy place). Its played log counts once across every dungeon.
+//
 // Data:
 //   theatre slate tile   flags.<MOD>.dungeonPathing.skillCheckSlate  (Boolean)
 //                        flags.<MOD>.dungeonPathing.skillCheckExp    (Number, 1)
 //                        flags.<MOD>.dungeonPathing.skillCheckPassOnly (Boolean)
+//                        flags.<MOD>.dungeonPathing.skillCheckStage  ("" | "board" | "eventMap")
+//                        flags.<MOD>.dungeonPathing.skillCheckStageScene (scene id, Event map)
+//                        flags.<MOD>.dungeonPathing.skillCheckEntryX / EntryY (canvas px, Event map)
+//                        flags.<MOD>.dungeonPathing.skillCheckLibraryTags ("castle, ruins")
+//   dungeon scene        flags.<MOD>.oniFabula.general.skillCheckLibraryTags ("castle")
 //   dungeon tile pin     flags.<MOD>.dungeonPathing.skillCheckPreset (slate tile id)
 //   played log           party DB actor flags.<MOD>.skillCheckLog [ … ]
 //   spark lists          theatre scene flags.<MOD>.skillCheckSparks
@@ -46,6 +73,12 @@
   const CLEAR_SETTLE_MS = 900;   // players' canvases draw after viewedScene flips
   const CUSTOM_ID = "__custom";
   const TRIP_FLAG = "skillCheckTrip";   // on the dungeon map while the table is in the theatre
+  const STAGE_TOKEN_FLAG = "skillCheckStageToken";   // the party copy on an Event map (deleted after)
+  // movementControl-cameraRuntime.js: a follow token carrying this world flag
+  // cannot be walked by anyone; only the event rows move it.
+  const WORLD_MOVE_LOCK = "oniMovementControlCameraLocked";
+  // Rows that need a place on a map (tokens, the camera). Not for On the board.
+  const MAP_ROWS = new Set(["moveToken", "setToken", "setTokenPosition", "setFacing", "cameraPan", "showEmote", "jumpTo", "setTile", "changeScene"]);
   // The manual "Clear Tile" macro's feedback (Macro pfssndYCmaliG6Wn).
   const CLEAR_FX  = "modules/JB2A_DnD5e/Library/Generic/Smoke/SmokePuffRing01_02_Regular_White_400x400.webm";
   const CLEAR_SFX = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/Door1.ogg";
@@ -88,25 +121,101 @@
     return `${who} · ${row.attrA} + ${row.attrB} · DL ${row.dl}`;
   }
 
+  // "castle, Ruins ," -> ["castle", "ruins"]
+  function parseTags(raw) {
+    return String(raw ?? "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  }
+  function libraryTagsOf(scene) {
+    return parseTags(scene?.flags?.[MOD]?.oniFabula?.general?.skillCheckLibraryTags);
+  }
+
+  // The row types in `rows` (branches included) that need a map.
+  function mapRowKinds(rows) {
+    const reg = window.oni?.EventSystem?.EventRegistry;
+    const kinds = new Set();
+    const visit = (row) => {
+      const t = String(row?.type ?? "");
+      if (MAP_ROWS.has(t) || (t === "playAnimation" && row?.where && row.where !== "screen")) kinds.add(t);
+    };
+    if (reg?.walkRows) reg.walkRows(rows, visit);
+    else (function walk(list) { for (const r of list ?? []) { visit(r); for (const k of ["successRows", "failureRows", "critRows", "fumbleRows", "rows", "thenRows", "elseRows"]) walk(r?.[k]); for (const o of r?.options ?? r?.choices ?? []) walk(o?.rows); } })(rows);
+    return [...kinds];
+  }
+  function rowLabel(type) {
+    return window.oni?.EventSystem?.EventRegistry?.peek?.(type)?.label ?? type;
+  }
+
+  function readSlate(t, home) {
+    const core = window.oni?.EventSystem?.Core;
+    const f = t.flags?.[MOD]?.[KEY()] ?? {};
+    const data = core?.readEventData?.(t);
+    const rows = Array.isArray(data?.eventRows) ? data.eventRows : [];
+    const num = (v) => (v === "" || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+    const stage = ["board", "eventMap"].includes(f.skillCheckStage) ? f.skillCheckStage : "";
+    return {
+      id: t.id,
+      homeId: home.id,
+      homeName: home.name,
+      title: String(t.flags?.["monks-active-tiles"]?.name ?? "").trim() || `Preset ${t.id.slice(0, 4)}`,
+      exp: Number.isFinite(Number(f.skillCheckExp)) && f.skillCheckExp !== "" ? Math.max(0, Number(f.skillCheckExp)) : 1,
+      passOnly: f.skillCheckPassOnly === true || f.skillCheckPassOnly === "true",
+      summary: checkSummary(firstCheck(rows)),
+      hasRows: rows.length > 0,
+      stage,
+      stageSceneId: String(f.skillCheckStageScene ?? ""),
+      entry: num(f.skillCheckEntryX) != null && num(f.skillCheckEntryY) != null ? { x: num(f.skillCheckEntryX), y: num(f.skillCheckEntryY) } : null,
+      libraryTags: parseTags(f.skillCheckLibraryTags),
+      mapRows: mapRowKinds(rows),
+      library: false,
+    };
+  }
+  const isSlate = (t) => { const v = t.flags?.[MOD]?.[KEY()]?.skillCheckSlate; return v === true || v === "true"; };
+
+  // This theatre's own presets.
   function presetsOn(theatre) {
     if (!theatre) return [];
-    const core = window.oni?.EventSystem?.Core;
     const out = [];
-    for (const t of theatre.tiles ?? []) {
-      const f = t.flags?.[MOD]?.[KEY()] ?? {};
-      if (!(f.skillCheckSlate === true || f.skillCheckSlate === "true")) continue;
-      const data = core?.readEventData?.(t);
-      const rows = Array.isArray(data?.eventRows) ? data.eventRows : [];
-      out.push({
-        id: t.id,
-        title: String(t.flags?.["monks-active-tiles"]?.name ?? "").trim() || `Preset ${t.id.slice(0, 4)}`,
-        exp: Number.isFinite(Number(f.skillCheckExp)) && f.skillCheckExp !== "" ? Math.max(0, Number(f.skillCheckExp)) : 1,
-        passOnly: f.skillCheckPassOnly === true || f.skillCheckPassOnly === "true",
-        summary: checkSummary(firstCheck(rows)),
-        hasRows: rows.length > 0,
-      });
+    for (const t of theatre.tiles ?? []) if (isSlate(t)) out.push(readSlate(t, theatre));
+    return out.sort((a, b) => a.title.localeCompare(b.title));
+  }
+
+  // Shared presets for this dungeon map: slates with Library tags, on any
+  // theatre scene but this map's own, matching the map's Event Library tags.
+  function libraryPresetsFor(scene, theatre = theatreFor(scene)) {
+    const want = libraryTagsOf(scene);
+    if (!want.length) return [];
+    const out = [];
+    for (const s of game.scenes ?? []) {
+      if (s.id === theatre?.id || sceneMode(s) !== "theatre") continue;
+      for (const t of s.tiles ?? []) {
+        if (!isSlate(t)) continue;
+        const p = readSlate(t, s);
+        if (!p.libraryTags.length) continue;
+        if (!p.libraryTags.some(tag => tag === "any" || want.includes(tag)) && !want.includes("any")) continue;
+        p.library = true;
+        out.push(p);
+      }
     }
     return out.sort((a, b) => a.title.localeCompare(b.title));
+  }
+
+  // Where a preset plays from this map. { kind, scene, fallback, note }
+  //   kind: "theatre" | "board" | "eventMap" | "inPlace" (no theatre to go to)
+  //   fallback: the preset asked for another stage and could not have it.
+  function stageOf(preset, theatre) {
+    const toTheatre = (why) => theatre
+      ? { kind: "theatre", scene: theatre, fallback: !!why, note: why }
+      : { kind: "inPlace", scene: null, fallback: !!why, note: why };
+    if (preset.stage === "eventMap") {
+      const s = game.scenes?.get(preset.stageSceneId);
+      if (s) return { kind: "eventMap", scene: s, fallback: false, note: "" };
+      return toTheatre("its Event map scene is missing");
+    }
+    if (preset.stage === "board") {
+      if (preset.mapRows.length) return toTheatre(`${preset.mapRows.map(rowLabel).join(", ")} needs a map`);
+      return { kind: "board", scene: null, fallback: false, note: "" };
+    }
+    return toTheatre("");
   }
 
   // ── played log (party database actor) ──────────────────────────────────────
@@ -124,8 +233,11 @@
     const log = [...(Array.isArray(db.flags?.[MOD]?.[LOG_FLAG]) ? db.flags[MOD][LOG_FLAG] : []), entry].slice(-LOG_CAP);
     await db.update({ [`flags.${MOD}.${LOG_FLAG}`]: log });
   }
-  function playsOf(log, theatreId, presetId) {
-    return log.filter(r => r.presetId === presetId && r.theatreId === theatreId);
+  // A theatre preset counts per theatre; a library preset counts once,
+  // wherever it was played (it is the same event in every dungeon).
+  function playsOf(log, theatreId, preset) {
+    if (preset?.library) return log.filter(r => r.presetId === preset.id && r.library === true);
+    return log.filter(r => r.presetId === preset?.id && r.theatreId === theatreId && r.library !== true);
   }
 
   // ── sparks ─────────────────────────────────────────────────────────────────
@@ -173,6 +285,10 @@
 #${PANEL_ID} .row:hover{background:rgba(201,164,74,.12)}
 #${PANEL_ID} .row.sel{border-color:#c9a44a;background:rgba(201,164,74,.22)}
 #${PANEL_ID} .row.played{opacity:.6}
+#${PANEL_ID} .row .st{display:block;font-size:11.5px;color:#6b4a26;margin-top:1px}
+#${PANEL_ID} .row .st.warn{color:#9b2a1f}
+#${PANEL_ID} .grp{font-size:11.5px;color:#7a4e20;font-weight:600;padding:6px 8px 1px;border-top:1px solid rgba(122,82,48,.25)}
+#${PANEL_ID} .grp:first-child{border-top:0;padding-top:0}
 #${PANEL_ID} .row .att{color:#6b4a26;font-size:12.5px;font-variant-numeric:tabular-nums}
 #${PANEL_ID} .tag{font-size:11.5px;border-radius:999px;padding:0 8px;white-space:nowrap;border:1px solid}
 #${PANEL_ID} .tag.new{background:#e5d6a3;color:#5a3a12;border-color:#c9a44a}
@@ -235,30 +351,47 @@
   // Picker → { action: "play", preset } | { action: "freeform", form } | { action: "skip" }
   // Every list ends with the Custom Event row (CUSTOM_ID); Play on it opens the
   // custom setup panel.
+  // The line under a preset's title in the picker: where it plays.
+  function stageLine(p, theatre) {
+    const st = stageOf(p, theatre);
+    if (st.fallback) return `<span class="st warn">⚠ ${esc(st.note)} · plays ${st.kind === "theatre" ? "in the theatre" : "here on the map"}</span>`;
+    const txt = st.kind === "board" ? "On the board · no trip"
+      : st.kind === "eventMap" ? `Event map · ${esc(st.scene.navName || st.scene.name)}`
+      : st.kind === "inPlace" ? "Here on the map (no theatre scene)"
+      : `Theatre · ${p.library ? "this dungeon's" : esc(theatre.name)}${p.stage === "" ? " (default)" : ""}`;
+    return `<span class="st">${txt}</span>`;
+  }
+
   function pick({ scene, tileDoc, theatre, presets, pinId, log }) {
     return new Promise((resolve) => {
-      const plays = (p) => playsOf(log, theatre?.id, p.id);
-      const ordered = [...presets].sort((a, b) => (plays(a).length > 0) - (plays(b).length > 0));
+      const plays = (p) => playsOf(log, theatre?.id, p);
+      const ord = (xs) => [...xs].sort((a, b) => (plays(a).length > 0) - (plays(b).length > 0) || a.title.localeCompare(b.title));
+      const home = ord(presets.filter(p => !p.library)), lib = ord(presets.filter(p => p.library));
+      const ordered = [...home, ...lib];
       let selId = presets.some(p => p.id === pinId) ? pinId : (ordered.find(p => !plays(p).length)?.id ?? ordered[0]?.id ?? CUSTOM_ID);
       let confirmReplay = false;
       const area = scene.navName || scene.name;
       const unplayed = presets.filter(p => !plays(p).length).length;
+      const tags = libraryTagsOf(scene);
+      const where = [theatre && home.length ? `${home.length} on <b>${esc(theatre.name)}</b>` : "", lib.length ? `${lib.length} from the <b>Event Library</b>` : ""].filter(Boolean).join(", ");
 
       const renderList = (el) => {
         const sel = presets.find(p => p.id === selId);
         const ps = sel ? plays(sel) : [];
         const last = ps[ps.length - 1];
-        el.innerHTML = `<span class="gm">GM</span>
-          <h3>Skill Check · <b>${esc(area)}</b></h3>
-          <div class="sub">${theatre ? `${presets.length} preset${presets.length === 1 ? "" : "s"} on <b>${esc(theatre.name)}</b> · ${unplayed} not played on this save` : "This map has no theatre scene: the event runs here on the map."}</div>
-          <div class="list">${ordered.map(p => {
-            const n = plays(p).length;
-            return `<div class="row ${n ? "played" : ""} ${p.id === selId ? "sel" : ""}" data-id="${p.id}">
-              <span>${esc(p.title)}${p.id === pinId ? `<span class="tag pin">Pinned to this tile</span>` : ""}</span>
+        const rowHtml = (p) => {
+          const n = plays(p).length;
+          return `<div class="row ${n ? "played" : ""} ${p.id === selId ? "sel" : ""}" data-id="${p.id}">
+              <span>${esc(p.title)}${p.id === pinId ? `<span class="tag pin">Pinned to this tile</span>` : ""}${stageLine(p, theatre)}</span>
               <span class="att">${esc(p.summary)}${p.exp !== 1 ? ` · ${p.exp} EXP` : ""}</span>
               <span class="tag ${n ? "pl" : "new"}">${n ? `Played ${n}×` : "New"}</span></div>`;
-          }).join("")}
-            <div class="row ${selId === CUSTOM_ID ? "sel" : ""}" data-id="${CUSTOM_ID}">
+        };
+        el.innerHTML = `<span class="gm">GM</span>
+          <h3>Skill Check · <b>${esc(area)}</b></h3>
+          <div class="sub">${presets.length ? `${presets.length} preset${presets.length === 1 ? "" : "s"}: ${where} · ${unplayed} not played on this save` : theatre ? `No presets on <b>${esc(theatre.name)}</b> yet.` : "This map has no theatre scene: the event runs here on the map."}</div>
+          <div class="list">${home.length ? `${lib.length ? `<div class="grp">${esc(theatre?.name ?? "This dungeon")}</div>` : ""}${home.map(rowHtml).join("")}` : ""}
+            ${lib.length ? `<div class="grp">Event Library · tagged ${esc(tags.join(", "))}</div>${lib.map(rowHtml).join("")}` : ""}
+            ${presets.length ? `<div class="grp"></div>` : ""}<div class="row ${selId === CUSTOM_ID ? "sel" : ""}" data-id="${CUSTOM_ID}">
               <span>Custom Event</span><span class="att">you run it, with your own check</span><span></span></div></div>
           ${confirmReplay && last ? `<div class="warn">Already played on this save${last.mapName ? ` (${esc(last.mapName)}` : " ("}${last.result ? `, ${esc(last.result === "success" ? "Pass" : last.result === "failure" ? "Fail" : last.result)}` : ""}). Play it again?</div>` : ""}
           <div class="foot">
@@ -449,13 +582,48 @@
     });
   }
 
+  // ── Event map: the party copy ──────────────────────────────────────────────
+  // A copy of the dungeon's party token (same actor and art, so the walk art,
+  // the follow camera and Move Token "the party" all find it), standing at the
+  // Entry point, movement-locked for everyone. Entry is in canvas px (padding
+  // included), as Move Token reads its path; no Entry = the scene's middle.
+  async function placeStageToken(dungeon, partyTokenId, dest, entry) {
+    await removeStageTokens(dest);   // a leftover from an interrupted trip
+    const src = dungeon.tokens?.get(partyTokenId) ?? null;
+    if (!src) { console.warn(TAG, "no party token on the dungeon map to copy"); return null; }
+    const d = dest.dimensions ?? {};
+    const grid = dest.grid?.size ?? d.size ?? 100;
+    const at = entry ?? { x: (d.sceneX ?? 0) + (d.sceneWidth ?? 0) / 2, y: (d.sceneY ?? 0) + (d.sceneHeight ?? 0) / 2 };
+    const data = src.toObject();
+    delete data._id;
+    Object.assign(data, {
+      x: Math.round(at.x - (data.width ?? 1) * grid / 2),
+      y: Math.round(at.y - (data.height ?? 1) * grid / 2),
+      hidden: false,
+    });
+    foundry.utils.setProperty(data, `flags.world.${WORLD_MOVE_LOCK}`, true);
+    foundry.utils.setProperty(data, `flags.${MOD}.${STAGE_TOKEN_FLAG}`, true);
+    const [doc] = await dest.createEmbeddedDocuments("Token", [data]).catch(e => { console.error(TAG, "could not place the party on the Event map", e); return []; });
+    return doc ?? null;
+  }
+  async function removeStageTokens(dest) {
+    const ids = (dest?.tokens ?? []).filter(t => t.flags?.[MOD]?.[STAGE_TOKEN_FLAG]).map(t => t.id);
+    if (ids.length) await dest.deleteEmbeddedDocuments("Token", ids).catch(e => console.warn(TAG, "could not remove the party copy", e));
+  }
+  // An Event map the table is on right now (dp-bootstrap docks no Travel/Heal there).
+  function isStageScene(sceneId) {
+    return !!game.scenes?.some(s => s.flags?.[MOD]?.[TRIP_FLAG]?.stage === "eventMap" && s.flags[MOD][TRIP_FLAG].theatreId === sceneId);
+  }
+
   // ── preset ─────────────────────────────────────────────────────────────────
-  async function runPresetEvent(theatre, preset, requesterId) {
+  // The rows are read from the slate's own scene (preset.homeId); they play on
+  // `playSceneId`, the scene the table is on.
+  async function runPresetEvent(preset, requesterId, playSceneId) {
     const core = window.oni?.EventSystem?.Core;
     if (!core?.runPreset) return { finished: false, outcome: null, error: "Event System not loaded" };
     let outcome = null;
     const res = await core.runPreset({
-      sceneId: theatre.id, tileId: preset.id, requesterId,
+      sceneId: preset.homeId, tileId: preset.id, requesterId, playSceneId,
       onRowResult: (row, result) => { if (row?.type === "runCheck" && result?.outcome) outcome = result.outcome; },
     });
     if (!res?.ok) return { finished: false, outcome, error: res?.reason ?? "event failed" };
@@ -480,16 +648,21 @@
     (async () => {
       let travelled = false;
       let clearIt = false;
+      let stageToken = null;   // the party copy on an Event map
       try {
         const theatre = theatreFor(scene);
-        const presets = presetsOn(theatre);
+        const presets = [...presetsOn(theatre), ...libraryPresetsFor(scene, theatre)];
         const pinId = String(tileDoc.flags?.[MOD]?.[KEY()]?.skillCheckPreset ?? "");
         const log = await readLog();
         const choice = await pick({ scene, tileDoc, theatre, presets, pinId, log });
         if (choice.action === "skip") { reply({ ok: true, skipped: true }); return; }
 
         const actors = await partyActors();
-        if (theatre) {
+        // Where it plays. A Custom Event goes to the theatre, as before.
+        const st = choice.action === "play" ? stageOf(choice.preset, theatre)
+          : (theatre ? { kind: "theatre", scene: theatre } : { kind: "inPlace", scene: null });
+        if (st.kind === "theatre" || st.kind === "eventMap") {
+          const dest = st.scene;
           // Tell the walking client first: it must skip its closing rebuild
           // before the canvas tears down under it.
           reply({ ok: true, travelling: true });
@@ -497,19 +670,23 @@
           // Remember the trip on the map: if this GM page reloads mid-event, the
           // runner is gone and nobody would bring the table back (user stuck in
           // the theatre, 11-14). recoverTrip() offers the way back on load.
-          await scene.setFlag(MOD, TRIP_FLAG, { theatreId: theatre.id, tileId, at: Date.now() }).catch(() => {});
-          await theatre.activate();
+          await scene.setFlag(MOD, TRIP_FLAG, { theatreId: dest.id, stage: st.kind, tileId, at: Date.now() }).catch(() => {});
+          // Event map: the party is there before anyone draws it, so the follow
+          // camera starts on it.
+          if (st.kind === "eventMap") stageToken = await placeStageToken(scene, tokenId, dest, choice.preset.entry);
+          await dest.activate();
           travelled = true;
-          await waitForCanvas(theatre.id);
-          await waitForPlayers(theatre.id);
+          await waitForCanvas(dest.id);
+          await waitForPlayers(dest.id);
         }
+        const playSceneId = st.scene?.id ?? scene.id;
 
         let result;
         let title, exp, passOnly, presetId = null;
         if (choice.action === "play") {
           ({ title, exp, passOnly } = choice.preset);
           presetId = choice.preset.id;
-          result = await runPresetEvent(theatre, choice.preset, userId);
+          result = await runPresetEvent(choice.preset, userId, playSceneId);
           if (result.error) ui.notifications?.warn?.(`Skill Check: the preset "${title}" did not run (${result.error}).`);
         } else {
           ({ title, exp, passOnly } = choice.form);
@@ -527,7 +704,9 @@
           }
           clearIt = true;
           await appendLog({
-            presetId, theatreId: theatre?.id ?? null, title, freeform: choice.action !== "play",
+            presetId, theatreId: choice.action === "play" ? choice.preset.homeId : (theatre?.id ?? null),
+            library: choice.action === "play" && choice.preset.library === true,
+            stage: st.kind, title, freeform: choice.action !== "play",
             result: result.outcome ?? null, exp: exp > 0 && (!passOnly || pass) ? exp : 0,
             mapId: scene.id, mapName: scene.navName || scene.name, tileId,
             at: new Date().toISOString(),
@@ -550,6 +729,12 @@
             await sleep(CLEAR_SETTLE_MS);
           }
           await clearWithFx(scene, tileId);
+        }
+        // The party copy goes once everyone has left the Event map, so nobody
+        // sees the party vanish.
+        if (stageToken) {
+          await waitForPlayers(scene.id);
+          await removeStageTokens(stageToken.parent);
         }
         _active = null;
         reply({ ok: true, travelling: travelled });
@@ -576,14 +761,20 @@
       <h3>Skill Check · <b>interrupted</b></h3>
       <div class="sub">This page reloaded during a Skill Check on <b>${esc(area)}</b>${theatre ? `; the table is still in <b>${esc(theatre.name)}</b>` : ""}. The tile stays on the map and no EXP was given.</div>
       <div class="foot"><button data-a="stay">Stay here</button><button data-a="back" class="hot">Return to ${esc(area)}</button></div>`;
+    // An Event map keeps its party copy while the table stays there (the GM may
+    // finish the scene by hand); it goes once the table is taken back.
     el.querySelector('[data-a="stay"]').onclick = async () => { closePanel(); await scene.unsetFlag(MOD, TRIP_FLAG).catch(() => {}); };
     el.querySelector('[data-a="back"]').onclick = async () => {
       closePanel();
       await scene.activate().catch(e => console.error(TAG, "could not return to the map", e));
       await scene.unsetFlag(MOD, TRIP_FLAG).catch(() => {});
+      if (trip.stage === "eventMap" && theatre) { await waitForPlayers(scene.id); await removeStageTokens(theatre); }
     };
   }
   Hooks.once("ready", () => setTimeout(() => { try { recoverTrip(); } catch (e) { console.warn(TAG, "trip recovery failed", e); } }, 1500));
 
-  DP.SkillCheck = { run, theatreFor, presetsOn, readLog, recoverTrip, isRunning: () => !!_active };
+  DP.SkillCheck = {
+    run, theatreFor, presetsOn, libraryPresetsFor, stageOf, mapRowKinds, libraryTagsOf, parseTags,
+    playsOf, readLog, recoverTrip, isStageScene, removeStageTokens, isRunning: () => !!_active,
+  };
 })();

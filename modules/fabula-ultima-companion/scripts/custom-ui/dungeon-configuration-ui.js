@@ -51,6 +51,7 @@
   const SCAN_TILES_KEY     = "dungeonScanTiles";
   const SCAN_PAN_TILES_KEY = "dungeonScanPanTiles";
   const FT_ENABLED_KEY     = "fastTravelEnabled";   // boolean: allow fast travel in dungeon mode
+  const SCX_LIBRARY_TAGS_KEY = "skillCheckLibraryTags"; // "castle, ruins": Event Library presets this map offers (dp-skill-check.js)
   const IS_OVERWORLD_KEY   = "isOverworld";         // boolean: scene is an overworld map
   const IS_TOWN_KEY        = "isTown";              // boolean: scene is a town map
   const IS_DUNGEON_KEY     = "isDungeon";           // boolean: scene is a dungeon map
@@ -758,6 +759,14 @@
           </div>
 
           <div class="form-group">
+            <label>Event Library tags</label>
+            <div class="form-fields">
+              <input type="text" name="flags.${MODULE_ID}.${FABULA_ROOT_KEY}.${GENERAL_KEY}.${SCX_LIBRARY_TAGS_KEY}" data-dtype="String" placeholder="e.g. castle" />
+            </div>
+            <p class="notes">Dungeon maps: which shared Skill Check presets (Event Library) this map's Skill Check tiles can draw from, on top of its theatre's own. Blank = none.</p>
+          </div>
+
+          <div class="form-group">
             <label>Disable Transition</label>
             <div class="form-fields">
               <input type="checkbox" name="flags.${MODULE_ID}.${FABULA_ROOT_KEY}.${GENERAL_KEY}.${DISABLE_TRANSITION_KEY}" data-dtype="Boolean" />
@@ -1370,6 +1379,10 @@
         const ftRaw = safeGet(fabulaData, `${GENERAL_KEY}.${FT_ENABLED_KEY}`, null);
         ftCheckbox.checked = (ftRaw === null) ? true : normalizeBoolean(ftRaw, true);
       }
+
+      // Event Library tags prefill
+      const scxTags = generalPanel?.querySelector(`input[name="flags.${MODULE_ID}.${FABULA_ROOT_KEY}.${GENERAL_KEY}.${SCX_LIBRARY_TAGS_KEY}"]`);
+      if (scxTags) scxTags.value = String(safeGet(fabulaData, `${GENERAL_KEY}.${SCX_LIBRARY_TAGS_KEY}`, "") ?? "");
 
       // Disable Transition prefill
       const disableTransCb = generalPanel?.querySelector(`input[name="flags.${MODULE_ID}.${FABULA_ROOT_KEY}.${GENERAL_KEY}.${DISABLE_TRANSITION_KEY}"]`);

@@ -725,13 +725,80 @@
             <label style="flex:2"><input type="checkbox" name="flags.${MODULE_ID}.${pathingKey}.skillCheckPassOnly" data-dtype="Boolean" ${passOnly ? "checked" : ""} /> only on a pass</label>
           </div>
           <p class="notes">Given to the whole party when the event finishes. Default: 1, pass or fail.</p>
+        </div>
+        ${(() => {
+          // Stage (where it plays) + Event map + Library tags (dp-skill-check.js header).
+          const flag = (k) => tileDoc?.getFlag(MODULE_ID, `${pathingKey}.${k}`);
+          const stage = ["board", "eventMap"].includes(flag("skillCheckStage")) ? flag("skillCheckStage") : "";
+          const stageScene = String(flag("skillCheckStageScene") ?? "");
+          const ex = flag("skillCheckEntryX"), ey = flag("skillCheckEntryY");
+          const tags = String(flag("skillCheckLibraryTags") ?? "");
+          const rows = window.oni?.EventSystem?.Core?.readEventData?.(tileDoc)?.eventRows ?? [];
+          const kinds = (SC?.mapRowKinds?.(rows) ?? []).map(t => window.oni?.EventSystem?.EventRegistry?.peek?.(t)?.label ?? t);
+          const mode = (s) => s.flags?.[MODULE_ID]?.oniFabula?.general?.sceneMode ?? "";
+          const maps = (game.scenes?.contents ?? [])
+            .filter(s => s.id !== scene?.id && !["theatre", "dungeon", "conflict", "title", "gacha"].includes(mode(s)))
+            .sort((a, b) => (mode(b) === "exploration") - (mode(a) === "exploration") || a.name.localeCompare(b.name));
+          const opt = (v, l, cur) => `<option value="${v}" ${v === cur ? "selected" : ""}>${l}</option>`;
+          const em = stage === "eventMap" ? "" : `style="display:none"`;
+          return `
+        <div class="form-group">
+          <label>Stage</label>
+          <div class="form-fields">
+            <select name="flags.${MODULE_ID}.${pathingKey}.skillCheckStage" data-dtype="String" data-oni-scx-stage="1">
+              ${opt("", "Theatre (default)", stage)}${opt("board", "On the board", stage)}${opt("eventMap", "Event map", stage)}
+            </select>
+          </div>
+          <p class="notes">
+            Where the event plays. <b>Theatre</b>: this theatre scene (the default when nothing is set).
+            <b>On the board</b>: no trip, it plays over the dungeon map the party is on; only for events with no map rows.
+            <b>Event map</b>: the table travels to the scene below and the party walks on it, the camera following; players
+            only roll and choose. Nothing is added to the world: the party is put there for the event and taken away after.
+          </p>
+          <p class="notes" data-oni-scx-lint="1" style="color:#8a2416;${stage === "board" && kinds.length ? "" : "display:none"}">
+            ⚠ This event uses <b>${esc(kinds.join(", "))}</b>, which needs a map. On the board it would have nowhere to
+            point, so it plays in the theatre instead.
+          </p>
+        </div>
+        <div class="form-group" data-oni-scx-em="1" ${em}>
+          <label>Event map</label>
+          <div class="form-fields">
+            <select name="flags.${MODULE_ID}.${pathingKey}.skillCheckStageScene" data-dtype="String">
+              ${opt("", "— pick a scene —", stageScene)}${maps.map(s => opt(s.id, esc(s.name) + (mode(s) === "exploration" ? "" : ` (${esc(mode(s) || "no mode")})`), stageScene)).join("")}
+              ${stageScene && !maps.some(s => s.id === stageScene) ? opt(esc(stageScene), "(missing scene)", stageScene) : ""}
+            </select>
+          </div>
+          <p class="notes">
+            Any map art, set up as an <b>Exploration</b> scene (camera follow, walk art) with Fast Travel off and no tokens of
+            its own. The rows' map positions (Camera Pan, Move Token, Jump To…) are read on this scene.
+          </p>
+        </div>
+        <div class="form-group" data-oni-scx-em="1" ${em}>
+          <label>Entry point</label>
+          <div class="form-fields">
+            <input type="number" name="flags.${MODULE_ID}.${pathingKey}.skillCheckEntryX" data-dtype="Number" step="1" placeholder="x" value="${ex ?? ""}" />
+            <input type="number" name="flags.${MODULE_ID}.${pathingKey}.skillCheckEntryY" data-dtype="Number" step="1" placeholder="y" value="${ey ?? ""}" />
+          </div>
+          <p class="notes">Where the party stands when the scene fades in, in canvas pixels as Move Token uses them. Blank = the middle of the map.</p>
+        </div>
+        <div class="form-group">
+          <label>Library tags</label>
+          <div class="form-fields">
+            <input type="text" name="flags.${MODULE_ID}.${pathingKey}.skillCheckLibraryTags" data-dtype="String" value="${esc(tags)}" placeholder="e.g. castle, ruins" />
+          </div>
+          <p class="notes">
+            Fill in to share this preset through the <b>Event Library</b>: it shows in every dungeon whose Scene Config lists one
+            of these tags (<b>any</b> = every dungeon). Blank = only for dungeons that use this theatre. A library preset set to
+            Theatre plays in the visiting dungeon's own theatre, so keep its rows off the map.
+          </p>
         </div>`;
+        })()}`;
           }
           const pin = String(tileDoc?.getFlag(MODULE_ID, `${pathingKey}.skillCheckPreset`) ?? "");
           const theatre = SC?.theatreFor?.(scene) ?? null;
-          const presets = SC?.presetsOn?.(theatre) ?? [];
+          const presets = [...(SC?.presetsOn?.(theatre) ?? []), ...(SC?.libraryPresetsFor?.(scene, theatre) ?? [])];
           const options = [`<option value="" ${!pin ? "selected" : ""}>— none: the GM picks from the list —</option>`]
-            .concat(presets.map(p => `<option value="${p.id}" ${p.id === pin ? "selected" : ""}>${esc(p.title)} (${esc(p.summary)})</option>`));
+            .concat(presets.map(p => `<option value="${p.id}" ${p.id === pin ? "selected" : ""}>${esc(p.title)} (${esc(p.summary)})${p.library ? " · Event Library" : ""}</option>`));
           if (pin && !presets.some(p => p.id === pin)) options.push(`<option value="${esc(pin)}" selected>(missing preset ${esc(pin)})</option>`);
           return `
         <div class="form-group">
@@ -741,7 +808,7 @@
           </div>
           <p class="notes">
             Skill Check tiles only. Pins one preset from ${theatre ? `<b>${esc(theatre.name)}</b>` : "this map's theatre scene (none found in its Scene Network)"}
-            so it comes preselected when the party lands here; the GM can still pick another.
+            or the Event Library (by this map's tags) so it comes preselected when the party lands here; the GM can still pick another.
           </p>
         </div>`;
         })()}
@@ -947,6 +1014,19 @@
           </p>
         </div>
       `;
+
+      // Skill Check slate: the Event map fields show for that stage only; the
+      // map-rows warning shows for On the board.
+      const scxStage = dungeonSubPanel.querySelector("[data-oni-scx-stage]");
+      if (scxStage) {
+        const sync = () => {
+          dungeonSubPanel.querySelectorAll("[data-oni-scx-em]").forEach(e => { e.style.display = scxStage.value === "eventMap" ? "" : "none"; });
+          const lint = dungeonSubPanel.querySelector("[data-oni-scx-lint]");
+          if (lint) lint.style.display = scxStage.value === "board" && lint.querySelector("b")?.textContent ? "" : "none";
+        };
+        scxStage.addEventListener("change", sync);
+        sync();
+      }
 
       // GM-only: wire visited toggle to TileState directly (not a Foundry tile flag)
       if (game.user?.isGM && scene && tileId) {

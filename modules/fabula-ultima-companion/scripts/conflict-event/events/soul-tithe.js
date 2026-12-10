@@ -1186,27 +1186,102 @@ let armyShowOverride = null;
 export function setArmyShowPlayer(fn) { armyShowOverride = typeof fn === "function" ? fn : null; }
 
 /**
- * The Army show: the tagged boss's item animation, once, with the standing fragments as
- * targets. Waits for the round banner (not nulled: TURN_START consumes it). A failed show
- * never blocks the round.
+ * The Army show's music cue (adaptive BGM, shared/adaptive-bgm/nidhogg-music-director.js), GM side, fired BEFORE the
+ * show starts: Hooks "fu.bossShowStart" { show: "nidhogg-army", kind: "army", preRoll: true, played }. The director
+ * decides synchronously inside the call: when it runs a transition whose music turn starts before the show (the first
+ * Army of the fight, music still in loop A) it writes ev.holdS (= the music's lead + a small margin) and the show's
+ * t=0 into ev.startedAt; otherwise ev.holdS stays 0. Returns the seconds to hold the show (0 = start it at once, as
+ * before). played: false = the show was due but will not play: the music still turns (no show, nothing to hold).
+ * fragments (step 4b): how many fragments the show targets (its length grows with them: the music holds its turn mix to the
+ * show's end). out (optional): out.ev = the event after the call (ev.startedAt = the t=0 the music is scheduled on).
  */
-async function playArmyShow(ctx, holder) {
+export function announceArmyMusic(ctx, holder, { played = true, fragments = null, out = null } = {}) {
+  const ev = { show: "nidhogg-army", kind: "army", preRoll: true, played: played !== false, holdS: 0, startedAt: serverTime(),
+    sceneId: ctx?.scene?.id ?? null, casterTokenId: holder?.c?.tokenDoc?.id ?? null, ...(Number(fragments) > 0 ? { fragments: Number(fragments) } : {}) };
+  if (out && typeof out === "object") out.ev = ev;
+  try { Hooks.callAll("fu.bossShowStart", ev); } catch { /* music only */ }
+  const h = Number(ev.holdS);
+  return ev.played && Number.isFinite(h) && h > 0 ? Math.min(h, 6) : 0;
+}
+
+/**
+ * The Army show's engine calls (adaptive BGM step 4b). prepare(skillUuid): stage the show's script on every client NOW
+ * (director-animation resolveAnimationSpec + animation-stage stageScript / waitStaged, capped there at 900 ms) and resolve
+ * { staged } when done; play(opts) = director-animation playSkillAnimation. Test seam: setArmyShowIo({ prepare, play }); null
+ * restores the real ones.
+ */
+let armyIoOverride = null;
+export function setArmyShowIo(io) { armyIoOverride = io && typeof io === "object" ? io : null; }
+async function armyShowIo() {
+  if (armyIoOverride) return armyIoOverride;
+  const A = await import("../../battle-director/director-animation.js");
+  const St = await import("../../action-animation/animation-stage.js");
+  return {
+    prepare: async (skillUuid) => {
+      const spec = await A.resolveAnimationSpec({ skillUuid });
+      if (!spec?.hasScript) return { staged: false };
+      const r = await St.waitStaged(St.stageScript(spec.script));
+      return { staged: true, timedOut: !!r?.timedOut };
+    },
+    play: (opts) => A.playSkillAnimation(opts),
+  };
+}
+/** The show's warm-up never holds the round longer than this before the cue (ms); past it the show stages itself, as before. */
+export const ARMY_PREPARE_CAP_MS = 3000;
+
+/**
+ * The Army show: the tagged boss's item animation, once, with the standing fragments as
+ * targets. Waits for the round banner (not nulled: TURN_START consumes it), then warms the
+ * show up (stages its assets on every client: the variable start latency, ~0.9 s measured),
+ * THEN fires the music's cue and waits its pre-roll (announceArmyMusic: held on the GM before
+ * the show is started, so every client sees the same delay), then starts the show without
+ * staging it again: the show's real t0 follows the planned one within the script's own
+ * start-up. The total delay without adaptive music is unchanged (the staging only moved
+ * before the cue). A failed show never blocks the round.
+ */
+export async function playArmyShow(ctx, holder) {
+  let stopT0Watch = null;
   try {
     const banner = ctx.director?.ctx?.initiativeBannerDone;
     if (banner?.then) await Promise.race([Promise.resolve(banner).catch(() => {}), wait(8000)]);
     const item = holder.c.actorDoc?.items?.get?.(holder.showItem);
     const targets = fragmentCombatants(ctx)
       .filter((c) => propNum(c.actorDoc, "current_hp") > 0).map((c) => c.tokenDoc?.uuid).filter(Boolean);
-    if (!item?.uuid || !holder.c.tokenDoc?.uuid || !targets.length) return;
-    const { playSkillAnimation } = await import("../../battle-director/director-animation.js");
+    if (!item?.uuid || !holder.c.tokenDoc?.uuid || !targets.length) { announceArmyMusic(ctx, holder, { played: false }); return; }
+    const io = await armyShowIo();
+    let prepared = null;
+    try { prepared = await Promise.race([Promise.resolve(io.prepare(item.uuid)), wait(ARMY_PREPARE_CAP_MS).then(() => null)]); }
+    catch (e) { ctx.warn("the Army show's warm-up threw — it stages itself", e); prepared = null; }
+    const cue = {};
+    const holdS = announceArmyMusic(ctx, holder, { fragments: targets.length, out: cue });
+    if (holdS > 0) stopT0Watch = watchArmyT0(holder.c.tokenDoc.id, cue.ev?.startedAt);
+    if (holdS > 0) await wait(holdS * 1000);
     const res = await Promise.race([
-      playSkillAnimation({ skillUuid: item.uuid, casterTokenUuid: holder.c.tokenDoc.uuid, targetTokenUuids: targets }),
+      Promise.resolve(io.play({ skillUuid: item.uuid, casterTokenUuid: holder.c.tokenDoc.uuid, targetTokenUuids: targets, ...(prepared?.staged ? { stageJob: null } : {}) })),
       wait(8000).then(() => null),
     ]);
     if (res?.endPromise) await Promise.race([res.endPromise, wait(6000)]);
   } catch (e) {
     ctx.warn("the Army show threw — the round goes on without it", e);
+  } finally {
+    try { stopT0Watch?.(); } catch { /* gone */ }
   }
+}
+/**
+ * Step 4b: report the held show's REAL start to the music director (logged there: plannedAt vs startedAt) — the show's
+ * oni:animationStart on this GM (fired by its outer script on the inner's ready). -> a stop function.
+ */
+function watchArmyT0(casterTokenId, plannedAt) {
+  if (!Number.isFinite(Number(plannedAt))) return null;
+  let done = false;
+  const h = (e) => {
+    if (done || (e?.sourceTokenId && e.sourceTokenId !== casterTokenId)) return;
+    done = true; stop();
+    try { Hooks.callAll("fu.bossShowStart", { show: "nidhogg-army", kind: "army", t0Report: true, plannedAt: Number(plannedAt), startedAt: serverTime(), casterTokenId }); } catch { /* music only */ }
+  };
+  const stop = () => { try { Hooks.off("oni:animationStart", h); } catch { /* none */ } };
+  try { Hooks.on("oni:animationStart", h); } catch { return null; }
+  return stop;
 }
 
 /**
@@ -1763,7 +1838,7 @@ registerConflictEvent({
         try { await holder.c.actorDoc?.update?.({ [`flags.${FLAG_NS}.${ARMY_SHOWN_FLAG}`]: armyShowKey(combatId, holder.phaseRound) }); }
         catch (e) { ctx.warn("could not record the Army show — it may replay after an F5", e); }
         await play(ctx, holder);
-      }
+      } else announceArmyMusic(ctx, holder, { played: false });   // due, nobody watching: the music still turns (no show)
     }
   },
 

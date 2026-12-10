@@ -37,9 +37,9 @@ import { warn, log } from "../battle-director/logger.js";
 import { getClientOption } from "../shared/client-options.js";
 import { DEATH_FRAME } from "./crystal-painter.js";
 import { takeRows, resetTake } from "./box-frame.js";
-import { DEATH, deathTimeline, ENDING_BLACK_AT, endingScreen } from "./crystal-death.js";
+import { DEATH, deathTimeline, ENDING_BLACK_AT, endingScreen, blowPunch, blowFlash, blowVignette, blowGhosts, BLOW_GHOSTS_END } from "./crystal-death.js";
 import { channel, channelMode, holdLane, placeAfter, holdShadow, bufferSprite, takeFrame, laneCount } from "./crystal-host-lib.js";
-import { DEATH_SFX } from "./crystal-death-sfx.js";
+import { DEATH_SFX, cueOpts } from "./crystal-death-sfx.js";
 import { makeCueTrack } from "../shared/sfx-cues.js";
 import { playSfx } from "../battle-director/director-sfx.js";
 import { isOutOfPlay } from "../battle-director/out-of-play.js";
@@ -151,6 +151,7 @@ export class CrystalDeathShow {
     this.clock = clock ?? (() => performance.now());
     this.t0 = this.clock();
     this.deathT = this.t0 / 1000;
+    try { if (!clock) Hooks.callAll("fu.bossShowStart", { show: "crystal-death", kind: ending === "black" ? "black" : "clear", startedAt: game.time.serverTime, tokenId: token.id, sceneId: token.document?.parent?.id ?? null, beats: { flashes: DEATH.flashes, crack: DEATH.crack, shatter: DEATH.shatter } }); } catch { /* music only (adaptive-bgm/nidhogg-music-director.js noteDeathShow) */ }
     this.ready = false; this.inflight = false; this.seq = 0; this.nextDue = -Infinity; this.missed = false; this.frames = 0; this.shown = false;
     this.parts = []; this.lastSt = null;
     this.touched = new Map();       // tokenId -> token whose mesh this show has hidden
@@ -160,6 +161,7 @@ export class CrystalDeathShow {
     this.ending = ending === "black" ? "black" : "clear";
     this.resolveAt = this.ending === "black" ? ENDING_BLACK_AT : DEATH.whiteGone;
     this.blackA = 0; this.releasedAt = null;
+    this.sounds = [];   // handles of what is playing, faded out if the show ends early or is torn down
     this.cues = makeCueTrack(DEATH_SFX);   // its sounds, on this show's clock (crystal-death-sfx.js)
     this.fxHz = Number(getClientOption("fxFrameRate")) === 30 ? 30 : 60;
 
@@ -190,6 +192,14 @@ export class CrystalDeathShow {
     this.color = bufferSprite(W, H); this.light = bufferSprite(W, H);
     this.light.sp.blendMode = PIXI.BLEND_MODES.ADD;
     for (const s of [this.color.sp, this.light.sp]) { s.position.set(-DEATH_FRAME.CX, -DEATH_FRAME.FLOOR); this.root.addChild(s); }
+    // the killing blow's afterimages (crystal-death.js BLOW): ghosts of the colour frame over it, ADD, sharing its
+    // texture (never destroyed with them: finish() destroys the sprites only); hidden outside their pulses
+    this.ghosts = blowGhosts(0).map(() => {
+      const g = new PIXI.Sprite(this.color.sp.texture);
+      g.blendMode = PIXI.BLEND_MODES.ADD; g.visible = false; g.eventMode = "none";
+      this.root.addChild(g);
+      return g;
+    });
     canvas.primary.addChild(this.root);
     if (token.mesh) placeAfter(this.root, token.mesh);
     this.dark = new PIXI.Sprite(PIXI.Texture.WHITE);
@@ -298,7 +308,7 @@ export class CrystalDeathShow {
     if (this.finished) return;
     const now = this.clock(), D = Math.max(0, (now - this.t0) / 1000), tl = deathTimeline(D);
     const S = stage3d();
-    if (this.releasedAt == null) this.cues.step(D, (c, url) => playSfx(url, c.vol));
+    if (this.releasedAt == null) this.cues.step(D, (c, url) => { this.sounds.push(playSfx(url, c.vol, cueOpts(c))); });
 
     // ── the ending: the white held, then the black over it; let go → all of it fades away ──
     let gone = 1;
@@ -324,9 +334,12 @@ export class CrystalDeathShow {
     let place, turn = { yaw: 0, pitch: 0 };
     if (rig) { place = crystalPlacement(this.plan, rig); turn = turnOf(rig, this.plan); }
     else place = { x: this.flat.x, y: this.flat.y, k: this.flat.m, heart: { x: this.flat.x, y: this.flat.y - CRYSTAL_UP_FX * this.px * this.flat.m } };
-    this.root.position.set(place.x, place.y);
-    this.root.scale.set(this.px * place.k);
+    // the blow's punch: the crystal scaled about its heart (the root's origin is its feet)
+    const m = blowPunch(D), hp = place.heart;
+    this.root.position.set(hp.x + m * (place.x - hp.x), hp.y + m * (place.y - hp.y));
+    this.root.scale.set(this.px * place.k * m);
     this.root.visible = this.shown;
+    this.#ghosts(D);
     const u = rig?.stand || 0;
 
     // ── the rest of the field while the camera stands ──
@@ -396,6 +409,21 @@ export class CrystalDeathShow {
     try { t.renderFlags?.set?.({ refreshState: true }); } catch { /* older core */ }
   }
 
+  /** The blow's afterimages at D: each a ghost of the frame scaled about the crystal's heart (root-local (0, -UP)). */
+  #ghosts(D) {
+    const gs = this.ghosts;
+    if (!gs?.length) return;
+    if (D >= BLOW_GHOSTS_END || !this.shown) { for (const g of gs) if (g.visible) g.visible = false; return; }
+    const env = blowGhosts(D), hy = -CRYSTAL_UP_FX, x0 = -DEATH_FRAME.CX, y0 = -DEATH_FRAME.FLOOR;
+    gs.forEach((g, i) => {
+      const e = env[i];
+      g.visible = e.a > 0.002;
+      if (!g.visible) return;
+      g.alpha = e.a; g.scale.set(e.s);
+      g.position.set(e.s * x0, hy + e.s * (y0 - hy));
+    });
+  }
+
   #dark(a) {
     const d = this.dark;
     d.alpha = a;
@@ -456,12 +484,22 @@ export class CrystalDeathShow {
     const green = f0 >= 0.035 && f0 < 0.9 ? Math.pow(1 - (f0 - 0.035) / 0.865, 2) : -1;    //   the arena lit soul green
     const whiteR = tl.white > 0 ? (160 * vs) / 2 + Math.pow(tl.whiteR, 1.3) * 2.4 * Math.max(W, H) : -1;
     const black = this.blackA > 0 ? Math.min(1, this.blackA) : 0;
-    const key = `${W} ${H} ${flash} ${dip} ${hero} ${green} ${whiteR} ${tl.white} ${black} ${green >= 0 || whiteR >= 0 ? `${hx} ${hy}` : ""}`;
+    // the killing blow (crystal-death.js BLOW): the white impact flash and the vignette (in 1/256 steps: redrawn only
+    // while it moves, D 0-0.4 and 1.2-2.0)
+    const blow = blowFlash(D), vig = Math.round(blowVignette(D) * 256) / 256;
+    const key = `${W} ${H} ${flash} ${dip} ${hero} ${green} ${whiteR} ${tl.white} ${black} ${blow} ${vig} ${green >= 0 || whiteR >= 0 ? `${hx} ${hy}` : ""}`;
     if (key === this.scrKey) return;
     this.scrKey = key;
     for (const c of [this.cv, this.cvAdd]) if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     const ctx = this.cv.getContext("2d"), add = this.cvAdd.getContext("2d");
     ctx.clearRect(0, 0, W, H); add.clearRect(0, 0, W, H);
+    if (vig > 0) {
+      const g = ctx.createRadialGradient(W / 2, H / 2, 0.32 * Math.max(W, H), W / 2, H / 2, 0.5 * Math.hypot(W, H));
+      g.addColorStop(0, "rgba(0,0,0,0)");
+      g.addColorStop(1, `rgba(0,0,0,${vig})`);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+    if (blow > 0) { ctx.fillStyle = `rgba(255,255,255,${blow})`; ctx.fillRect(0, 0, W, H); }
     if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, W, H); }
     if (dip > 0) { ctx.fillStyle = `rgba(0,0,0,${dip})`; ctx.fillRect(0, 0, W, H); }
     if (hero) { ctx.fillStyle = hero === 1 ? "rgba(255,255,255,0.92)" : "rgba(214,255,210,0.7)"; ctx.fillRect(0, 0, W, H); }
@@ -484,7 +522,7 @@ export class CrystalDeathShow {
     // the ending: black over everything (the battle end's own screens sit above this overlay)
     if (black > 0) { ctx.fillStyle = `rgba(0,0,0,${black})`; ctx.fillRect(0, 0, W, H); }
     const show = (c, on) => { const v = on ? "" : "hidden"; if (c.style.visibility !== v) c.style.visibility = v; };
-    show(this.cv, flash > 0 || dip > 0 || hero > 0 || whiteR >= 0 || black > 0);
+    show(this.cv, flash > 0 || dip > 0 || hero > 0 || whiteR >= 0 || black > 0 || vig > 0 || blow > 0);
     show(this.cvAdd, green >= 0);
   }
 
@@ -500,6 +538,8 @@ export class CrystalDeathShow {
     this.finished = true;
     this.#resolve();
     for (const t of this.timers) clearTimeout(t);
+    for (const h of this.sounds) { try { h.fadeOut(0.15); } catch { /* gone */ } }
+    this.sounds.length = 0;
     this.#releaseCamera();
     for (const t of this.touched.values()) this.#showToken(t);
     this.touched.clear();
@@ -507,6 +547,9 @@ export class CrystalDeathShow {
     if (this.board) this.board.style.transform = "";
     try { this.fx.remove(); } catch { /* gone */ }
     for (const p of this.parts) { try { p.ch.drop(p.id); } catch { /* gone */ } }
+    // the afterimages first, sprites only: their texture is the colour sprite's, destroyed with the root below
+    for (const g of this.ghosts ?? []) { try { g.parent?.removeChild(g); g.destroy({ children: false, texture: false, baseTexture: false }); } catch { /* gone */ } }
+    this.ghosts = null;
     for (const o of [this.root, this.dark]) { try { o.parent?.removeChild(o); o.destroy({ children: true, texture: o === this.root, baseTexture: o === this.root }); } catch { /* gone */ } }
     this.resolveEnded();
   }

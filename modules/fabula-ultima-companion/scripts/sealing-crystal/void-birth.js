@@ -14,7 +14,8 @@
 //   BLIP       — (later fall) the crystal is there at once (the crystal host
 //                draws it, popped 1.14 -> 1, white frame, no shards): here a
 //                white-red shock ring, a slower green ring, red glitter
-// First fall (COMBO.first): three heartbeats, then the crystal fades in SOLID,
+// First fall (COMBO.firstLong since 2026-12-08: the crystal comes in in steps; COMBO.first = the old
+// first fall, kept as a hatch). The old one: three heartbeats, then the crystal fades in SOLID,
 // holds, and ONE quick thick flash crosses it in 3D (crystal-render st.sweep),
 // after which the glass is clear and the soul shows: comboAt() drives the
 // crystal's reveal / opaque / sweep and the light here.
@@ -37,13 +38,45 @@ const comboBirth = (beats) => Object.freeze({ sparkAt: beats[0], beats, motesFro
 export const COMBO = Object.freeze({
   first: Object.freeze({ blackAt: 7.4, beats: Object.freeze([10.4, 11.9, 12.8]), fadeFrom: 13.2, fadeTo: 14.6, sweepAt: 17.2, sweepDur: 0.45,
     lines: Object.freeze([Object.freeze({ o: 0, w: 2.6, k: 1 })]), end: 20.6, birth: comboBirth(Object.freeze([10.4, 11.9, 12.8])), clearAt: 17.2 + 0.45 }),
+  // THE FIRST FALL (2026-12-08; a trial until the user approved it, now the default; `first` above = the old one, kept as
+  // the { style: "off" } hatch, nidhogg-fall.js firstFallTrial): the long first fall, fitted to the music (the
+  // choir's breath as the crystal starts to appear, the Crystal Round as the choir leaves). The crystal comes in in
+  // NES-style steps (12 since v4) (crystal-stepfade.js), the same flash crosses it once it is whole. Black as above.
+  // Re-timed 2026-12-08 (user: more room for the three sparks, choir 2 s later, crystal starts 1 s after the choir,
+  // solid on the same beat as before): blips 10.4 / 12.9 / 14.4; choir breath 15.2, first word 15.691; steps on the
+  // music (s after the kill; word + n): 16.219 bar line (+0.528), 18.001 bar line (+2.310), 20.068 beat (+4.377),
+  // 22.216 beat (+6.525), 23.986 beat (+8.295), 26.111 beat (+10.420); flash 26.5; Crystal Round 28.288.
+  // v3 2026-12-08 (user: "a bit more time before the choir start ... a few seconds after the end of the last blink"):
+  // the third blink's last ring is gone at ~15.40 (code 15.34, ring + 0.94 s; on screen 15.37-15.40), so the choir
+  // starts 2.0 s later at 17.4: everything from the choir on moved by D = 2.2 s (same musical landmarks, word 17.891).
+  // Blips, black and the party's fade-in stay. The heart's steady glow is not the blink: it steps out with the crystal.
+  // v4 2026-12-08 (user: "each step to be faster ... probably twice as much"): 12 steps over the same span, the six above
+  // kept and one or two put between each pair on the choir's beat grid (word + n; h = half-beat, the midpoint of two
+  // cue-sheet beats, where a whole beat would leave a gap over ~1.1 s): 0.528 / 1.411 / 2.31 / 3.297h / 4.377 / 5.085h /
+  // 5.718 (bar) / 6.525 / 7.419 / 8.295 / 9.404h / 10.42. Gaps 0.63 - 1.11 s.
+  firstLong: Object.freeze({ blackAt: 7.4, beats: Object.freeze([10.4, 12.9, 14.4]),
+    steps: Object.freeze([18.419, 19.302, 20.201, 21.188, 22.268, 22.976, 23.609, 24.416, 25.310, 26.186, 27.295, 28.311]),
+    fadeFrom: 18.419, fadeTo: 28.311, sweepAt: 28.7, sweepDur: 0.45, lines: Object.freeze([Object.freeze({ o: 0, w: 2.6, k: 1 })]), end: 30.488,
+    birth: comboBirth(Object.freeze([10.4, 12.9, 14.4])), clearAt: 28.7 + 0.45 }),
 });
+
+/** A stepped plan (C.steps): how many steps are in at T (0 = none yet .. steps.length) and the age of the last one (s). */
+export function stepAt(T, steps) {
+  let n = 0;
+  while (n < steps.length && T >= steps[n]) n++;
+  return { step: n, age: n ? T - steps[n - 1] : 0 };
+}
 
 /**
  * comboAt(T, C) -> { fade (the crystal's reveal, eased), opaque, sweep (crystal-render st.sweep), flare (the soul as
  * the line crosses it), swell (a soft light as the soul shows), done, on }
+ * A stepped plan (C.steps, COMBO.firstLong) adds { step, age } and its fade is step / steps.length (no ramp between steps).
  */
 export function comboAt(T, C) {
+  if (C.steps) {
+    const S = stepAt(T, C.steps), K = comboAt(T, { ...C, steps: null, fadeFrom: C.steps[0], fadeTo: C.steps[0] + 1 });
+    return { ...K, fade: S.step / C.steps.length, step: S.step, age: S.age };
+  }
   const u = clamp((T - C.fadeFrom) / (C.fadeTo - C.fadeFrom)), fade = u * u * (3 - 2 * u);
   const v = (T - C.sweepAt) / C.sweepDur, last = C.lines[C.lines.length - 1].o;
   let sweep = null, flare = 0;

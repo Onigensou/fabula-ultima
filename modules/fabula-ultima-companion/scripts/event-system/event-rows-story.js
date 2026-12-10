@@ -63,7 +63,14 @@
   // ------------------------------------------------------------
   // Plain helpers (node-testable through RowsStory)
   // ------------------------------------------------------------
-  // "Ape, Wolf x2, Voidog ×3" -> [{ name, quantity }]
+  // An actor reference by id: "Actor.<id>" (the UUID of a world actor) or a
+  // compendium UUID "Compendium.<pack>.Actor.<id>". Lets a row name an actor
+  // whose name holds a comma (e.g. "Nidhogg, Dragon King").
+  const ACTOR_REF = /^(?:Actor\.[A-Za-z0-9]{16}|Compendium\.\S+?\.Actor\.[A-Za-z0-9]{16})$/;
+
+  // "Ape, Wolf x2, Voidog ×3, Actor.<id> x2" -> [{ name, quantity }], and for an
+  // id entry { name: <the ref>, id: <the ref>, quantity }. Names are split on
+  // commas as ever; an id entry has no comma, so it mixes freely.
   function parseEnemyList(text) {
     const out = [];
     for (const part of String(text ?? "").split(/[,\n]/)) {
@@ -73,8 +80,9 @@
       const name = (m ? m[1] : raw).trim();
       const quantity = m ? Math.max(1, Math.min(9, Number(m[2]))) : 1;
       if (!name) continue;
-      const same = out.find(e => e.name.toLowerCase() === name.toLowerCase());
-      if (same) same.quantity += quantity; else out.push({ name, quantity });
+      const isRef = ACTOR_REF.test(name);
+      const same = out.find(e => e.name.toLowerCase() === name.toLowerCase() && !!e.id === isRef);
+      if (same) same.quantity += quantity; else out.push(isRef ? { name, id: name, quantity } : { name, quantity });
     }
     return out;
   }
@@ -155,6 +163,15 @@
     return game.actors?.find(a => plain(a) === want) ?? null;
   }
 
+  // An entry from parseEnemyList -> an actor. An id entry resolves by id only
+  // (never by name); a name entry by name as before.
+  function resolveEnemyActor(entry) {
+    if (!entry?.id) return worldActorByName(entry?.name);
+    if (entry.id.startsWith("Actor.")) return game.actors?.get(entry.id.slice(6)) ?? null;
+    try { const doc = globalThis.fromUuidSync?.(entry.id); return doc?.documentName === "Actor" ? doc : null; }
+    catch { return null; }
+  }
+
   async function partyMembers() {
     const fromDp = globalThis.DungeonPathing?.RandomBattle?._internals?.resolvePartyMembers;
     if (fromDp) return fromDp();
@@ -208,8 +225,8 @@
     const list = parseEnemyList(row.enemies);
     const picks = [];
     for (const e of list) {
-      const actor = worldActorByName(e.name);
-      if (!actor) { console.warn(INSTALL_TAG, `Start Battle: no actor named "${e.name}".`); continue; }
+      const actor = resolveEnemyActor(e);
+      if (!actor) { console.warn(INSTALL_TAG, e.id ? `Start Battle: no actor with id "${e.id}".` : `Start Battle: no actor named "${e.name}".`); continue; }
       picks.push({ actorUuid: actor.uuid, name: actor.name, quantity: e.quantity, isNew: false });
     }
     if (!picks.length) return { ok: false, reason: "noEnemies" };
@@ -314,7 +331,7 @@
     buildFields: (row, kit) => {
       const body = kit.fields(
         kit.field("Enemies", `<input type="text" class="oni-sb-enemies oni-grow" value="${kit.escapeHTML(row.enemies)}" placeholder="Ape, Wolf x2" />`,
-          "World actors by name, comma separated; \"x2\" for several of one."),
+          "World actors by name, comma separated; \"x2\" for several of one. An actor by id works too: Actor.<id> (needed when its name has a comma), mixed freely with names."),
         kit.field("Battle map", `<input type="text" class="oni-sb-map oni-grow" value="${kit.escapeHTML(row.battleMap)}" placeholder="Scene name or id, e.g. Eisendrache_Battlemap001" />`),
         kit.field("BGM", `<input type="text" class="oni-sb-bgm oni-grow" value="${kit.escapeHTML(row.bgm)}" placeholder="Battle BGM name (blank = the map's default)" />`),
         kit.field("Fight", `<div class="oni-event-inline-row">
@@ -744,6 +761,6 @@
     collectFields: () => ({})
   });
 
-  window.oni.EventSystem.RowsStory = { installed: true, parseEnemyList, parseWaypoints, battleBranch, loopStep, returnPoint };
+  window.oni.EventSystem.RowsStory = { installed: true, parseEnemyList, resolveEnemyActor, parseWaypoints, battleBranch, loopStep, returnPoint };
   console.debug(INSTALL_TAG, "Installed.");
 })();

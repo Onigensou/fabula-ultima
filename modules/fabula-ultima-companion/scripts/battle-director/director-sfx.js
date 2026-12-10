@@ -74,27 +74,70 @@ export async function preloadSfx(urls = []) {
 // Play a cue. Instant if preloaded; otherwise decodes on demand (only that
 // first uncached play pays the cost). Fire-and-forget, never throws.
 // Returns a handle whose stop() cuts the cue (also before it has started, if
-// it was still decoding) — for a cut that has to silence what is ringing.
-export function playSfx(url, vol = 0.6) {
-  const handle = { stopped: false, src: null, stop() { this.stopped = true; try { this.src?.stop(); } catch { /* not started / ended */ } } };
+// it was still decoding) — for a cut that has to silence what is ringing — and
+// whose fadeOut(seconds) fades it out and then stops it.
+// Optional `opts` (none = the plain graph, no filter node, as always):
+//   rate     playbackRate (pitch and speed together)
+//   lowpass  { from, to, over }  a lowpass (Q 0.7) at `from` Hz, sweeping to `to` over `over` s
+//   fade     { at, until }  seconds after the source's REAL start: full level until `at`, then to silence at `until`
+//            (scheduled inside the start callback, so a late decode still fades at the right point of the sound)
+export function playSfx(url, vol = 0.6, opts = {}) {
+  const handle = {
+    stopped: false, src: null, gain: null,
+    stop() { this.stopped = true; try { this.src?.stop(); } catch { /* not started / ended */ } },
+    fadeOut(seconds = 0.15) {
+      if (this.stopped) return;
+      this.stopped = true;
+      try {
+        const g = this.gain, c = _audio.ctx;
+        if (!this.src || !g || !c) return;
+        const s = Math.max(0.01, Number(seconds) || 0.15), now = c.currentTime;
+        g.gain.cancelScheduledValues(now);
+        g.gain.setValueAtTime(g.gain.value, now);
+        g.gain.linearRampToValueAtTime(0, now + s);
+        this.src.stop(now + s + 0.02);
+      } catch { /* not started / ended */ }
+    },
+  };
   try {
     if (!url) return handle;
     const c = ctx();
     if (c.state === "suspended") { c.resume().catch(() => {}); }
+    const o = opts ?? {};
     const start = (buf) => {
       if (handle.stopped) return;
       const src = c.createBufferSource();
       handle.src = src;
       const gain = c.createGain();
+      handle.gain = gain;
       gain.gain.value = vol;
       src.buffer = buf;
-      src.connect(gain).connect(c.destination);
+      let filter = null;
+      if (o.rate > 0) src.playbackRate.value = o.rate;
+      if (o.lowpass) {
+        filter = c.createBiquadFilter();
+        filter.type = "lowpass"; filter.Q.value = 0.7;
+        filter.frequency.value = Number(o.lowpass.from) || 20000;
+      }
+      if (filter) src.connect(filter).connect(gain).connect(c.destination);
+      else src.connect(gain).connect(c.destination);
       // Release the graph edge once the cue finishes. Without this every play
       // leaves a GainNode wired to destination until GC, and a rapid-fire UI
       // (the level-up window's cursor cue on every hover) piles up enough of
       // them to trigger GC pauses mid-interaction. Purely a cleanup — it runs
       // after playback ends and changes nothing audible.
-      src.onended = () => { try { src.disconnect(); gain.disconnect(); } catch { /* already gone */ } };
+      src.onended = () => { try { src.disconnect(); filter?.disconnect(); gain.disconnect(); } catch { /* already gone */ } };
+      const t0 = c.currentTime;
+      if (filter && o.lowpass.to != null && o.lowpass.over > 0) {
+        filter.frequency.setValueAtTime(Number(o.lowpass.from) || 20000, t0);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(10, Number(o.lowpass.to)), t0 + o.lowpass.over);
+      }
+      if (o.fade && o.fade.until > (o.fade.at ?? 0)) {
+        const at = Math.max(0, Number(o.fade.at) || 0), until = Number(o.fade.until);
+        gain.gain.setValueAtTime(vol, t0 + at);
+        gain.gain.exponentialRampToValueAtTime(Math.max(1e-5, vol * 1e-4), t0 + until);   // -80 dB, as the listening page
+        gain.gain.setValueAtTime(0, t0 + until);
+      }
       src.start(0);
     };
     const cached = _audio.buffers.get(url);

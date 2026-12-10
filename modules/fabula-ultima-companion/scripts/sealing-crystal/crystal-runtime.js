@@ -87,7 +87,7 @@ class CrystalHost {
     this.stage = null; this.stageT = -1e9; this.hitT = null; this.hitSide = 1; this.lastHp = null;
     this.override = null;       // rigs: { stage }
     this.floorAt = -1; this.floorActor = null; this.floorVal = 0;   // #floor's cache (the Oath's stage floor)
-    this.showFn = null;         // a show's hold (holdCrystal): (nowMs) -> null (hidden) | { alpha, reveal, opaque, sweep, flameK, scale, hitAge, debris, close, flameSee }
+    this.showFn = null;         // a show's hold (holdCrystal): (nowMs) -> null (hidden) | { alpha, reveal, opaque, sweep, flameK, scale, hitAge, debris, close, flameSee, stepFade }
     this.cost = new Float32Array(240); this.costAt = 0; this.costN = 0;
     this.recv = new Float32Array(240); this.recvAt = 0; this.recvN = 0;   // main thread: taking a frame in (copy + flag)
     this.deathT = null;
@@ -149,6 +149,8 @@ class CrystalHost {
       if (show.close) st.close = { front: show.close.front };
       if (show.flameSee != null) st.flameSee = show.flameSee;
       if (show.debris === false) st.debris = false;
+      // the first-fall TRIAL's NES-style steps (crystal-painter st.stepFade -> crystal-stepfade.js); absent = as before
+      if (show.stepFade) st.stepFade = { step: show.stepFade.step, pop: show.stepFade.pop, style: show.stepFade.style };
       if (show.hitAge != null) { st.hitT = tick / hz - show.hitAge; st.hitSide = 1; }
     }
     this.lastSt = st;
