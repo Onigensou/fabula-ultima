@@ -24,7 +24,7 @@ function gpt(g, k) { const o = DG_PT[k], f = FOOT[g.id] || { x: OX(g), y: OY(g) 
   return { x: px + ux * Math.cos(r) - uy * Math.sin(r), y: py + ux * Math.sin(r) + uy * Math.cos(r) }; }
 // the point as it will be at lean deg (aim ahead of a lean that is still running)
 function gptAt(g, k, deg) { const r0 = g.rot; g.rot = deg; const p = gpt(g, k); g.rot = r0; return p; }
-const STONE_GLOW = "205,185,140", GRIT = "190,172,138", RED_HOT = "255,86,40", EMBER = "255,150,60", STONE = "150,120,110", DUSTC = "170,150,135", IRON = "190,196,210";
+const SMOG_GLOW = "170,215,90", SMOG = "120,165,70", STONE_GLOW = "205,185,140", GRIT = "190,172,138", RED_HOT = "255,86,40", EMBER = "255,150,60", STONE = "150,120,110", DUSTC = "170,150,135", IRON = "190,196,210";
 // targets: Front heroes / Behind heroes on the page (the game: the action's targets)
 const frontHeroes = () => (IN_GAME ? TARGETS : PARTY.filter((p) => p.side === "front"));
 const behindHeroes = () => (IN_GAME ? TARGETS : PARTY.filter((p) => p.side === "behind"));
@@ -33,10 +33,10 @@ const landed = (t, p = 1) => { if (IN_GAME) { const m = moveResult(t); if (m) re
 
 // ───────── pieces
 // a pixelfx clip with flip / rotation (shared pxfx() has neither). len = drawn length from the anchor along the clip's +x.
-function gfx(key, pt, { h = 0, len = 0, flip = false, rot = 0, rate = 1, loop = false } = {}) {
+function gfx(key, pt, { h = 0, len = 0, flip = false, rot = 0, rate = 1, loop = false, sy = 1 } = {}) {
   const c = M.clips["px_" + key + "_front"]; if (!c) return { stop: () => Promise.resolve() };
   const k = len ? len / ((1 - c.ax) * c.w * .55) : h / (c.h * .55);
-  const o = { scale: k, rate, flip, rot, loop };
+  const o = { scale: k, rate, flip, rot, loop, sy };
   const L = []; if (M.clips["px_" + key + "_back"]) L.push(clip("px_" + key + "_back", pt, { ...o, parent: $("fground") }));
   L.push(clip("px_" + key + "_front", pt, { ...o, z: 3990 }));
   if (M.clips["px_" + key + "_light"]) L.push(clip("px_" + key + "_light", pt, { ...o, z: 3991, blend: "plus-lighter" }));

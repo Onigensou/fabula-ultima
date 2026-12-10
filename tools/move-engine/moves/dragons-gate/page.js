@@ -51,7 +51,7 @@ const SFX = { growl: SB + "Growl.ogg", swingb: SB + "SE_SWINGB.wav", swingf: SB 
   earth3: SB + "Earth3.ogg", earth5: SB + "Earth5.ogg", spit: SB + "Blow2.ogg", machine: SB + "Machine.ogg", quake: SB + "Earth4.ogg", collapse1: SB + "Collapse1.ogg", collapse3: SB + "Collapse3.ogg",
   crack: SB + "Break.ogg", charge: SB + "Earth2.ogg", crash: SB + "Crash.ogg", blowL: SB + "SE_BTL_HitBlowL.ogg", evade: SB + "Evasion1.ogg" };
 const MVCLIPS = ["001_hit_physical", "003_hit_fire", "057_bind", "063_confusion", "064_paralyze"];
-const PX = ["dg_stonebreath", "dg_slam", "dg_dirt", "dg_lash", "dg_celdust"];
+const PX = ["dg_smogbreath", "dg_crit", "dg_thud", "dg_slam", "dg_dirt", "dg_lash", "dg_celdust"];
 const ICON = { i_turn: "about1", i_fang: "fang1", i_breath: "breath1", i_grasp: "faces2", i_lash: "lash1", i_spit: "spit1", i_settle: "plate1", i_crash: "slam1" };
 
 function assetFiles() {
