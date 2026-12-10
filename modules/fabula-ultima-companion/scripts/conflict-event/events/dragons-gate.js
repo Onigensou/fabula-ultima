@@ -69,21 +69,27 @@ export const STANDS = {
   right: { right: [[874, 429], [966, 572]], left: [[-936, 375], [-973, 454]] },
   left: { right: [[796, 409], [828, 552]], left: [[-926, 390], [-1011, 471]] },
 };
-// Guests and summons, pinned next to their leader EXACTLY as on the page (user 12-10), not where they spawned:
-// [front][side][kind] = offset of the follower's stand from its leader's (reference px, x then foot y). The page had
-// Kalina (guest) and King Gorger (Blanche's) on the right, the Fairy (Hina's) on the left; a kind the page never showed
-// on a side mirrors the other side's; a leader's second summon steps one more SUMMON_STEP away from the Gate.
+// Guests, pinned next to their leader EXACTLY as on the page (user 12-10), not where they spawned: [front][side] = offset
+// of the guest's stand from its leader's (reference px, x then foot y). The page had Kalina on the right; the left mirrors.
 export const FOLLOW = {
-  right: { right: { guest: [94, -72], summon: [178, -80] }, left: { summon: [-181, 176] } },
-  left: { right: { guest: [96, -70], summon: [182, -77] }, left: { summon: [-177, 179] } },
+  right: { right: { guest: [94, -72] } },
+  left: { right: { guest: [96, -70] } },
 };
-const SUMMON_STEP = 90;
-/** A follower's offset from its leader (reference px): [dx, dfoot]. n = how many of that kind already stand with the leader. */
+// Summons stand right BEHIND their owner (user 12-10: "the Fairy not behind Hina, her summon"): the owner's row, a body
+// further from the Gate (SUMMON_GAP of the two boxes' half widths), a touch up so the owner draws over it; a second
+// summon one SUMMON_STEP further out.
+const SUMMON_GAP = 0.85, SUMMON_UP = -10, SUMMON_STEP = 90;
+/** A guest's offset from its leader (reference px): [dx, dfoot]; n = guests already with that leader. */
 export function followOffset(front, side, kind, n = 0) {
   const other = side === "left" ? "right" : "left";
-  let o = FOLLOW[front]?.[side]?.[kind];
-  if (!o) { const m = FOLLOW[front]?.[other]?.[kind] ?? FOLLOW[front]?.[other]?.summon ?? [90, 0]; o = [-m[0], m[1]]; }
+  let o = FOLLOW[front]?.[side]?.guest;
+  if (!o) { const m = FOLLOW[front]?.[other]?.guest ?? [90, -70]; o = [-m[0], m[1]]; }
   return [o[0] + (side === "right" ? 1 : -1) * SUMMON_STEP * n, o[1]];
+}
+/** A summon's offset from its owner (canvas px): [dx, dfoot]; bwOwner / bwSummon = token box widths. */
+export function summonOffset(side, bwOwner, bwSummon, n = 0, k = 1) {
+  const away = side === "right" ? 1 : -1;
+  return [away * (SUMMON_GAP * (bwOwner + bwSummon) / 2 + SUMMON_STEP * k * n), SUMMON_UP * k];
 }
 /** The first n stands on a side: [{ cx, foot }] in canvas px. */
 export function heroStands(front, side, n, stage, k) {
@@ -341,9 +347,12 @@ async function applyLayout(ctx, list, front, { ms = 0 } = {}) {
     if (!ls || ls.side !== side) continue;          // a KO'd owner on the other side: the follower keeps its spot
     const kind = summonOwnerOf(e) ? "summon" : "guest";
     const c = count.get(leader) ?? { guest: 0, summon: 0 };
-    const [dx, dy] = followOffset(front, side, kind, c[kind]);
+    const ld = docOf(leader.token);
+    const [dx, dy] = kind === "summon"
+      ? summonOffset(side, boxW(ld, grid), boxW(doc, grid), c[kind], k)
+      : followOffset(front, side, kind, c[kind]).map((v) => v * k);
     c[kind] += 1; count.set(leader, c);
-    spot.set(e, { side, cx: ls.cx + dx * k, foot: Math.min(ls.foot + dy * k, floor) });
+    spot.set(e, { side, cx: ls.cx + dx, foot: Math.min(ls.foot + dy, floor) });
   }
   for (const [e, s] of spot) {
     const doc = docOf(e.token);
