@@ -677,8 +677,9 @@ globalThis.Hooks?.on?.("fu-director-roster-changed", (info) => {
 // into the stands. The side flips as it passes the wall, so the crosser's own camera slides over with it.
 const CROSS = { laneRef: 150, edgeRef: 14, pxPerMs: 1.25, minMs: 260, sfx: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/DashA.wav" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// every client from its own warm cache (the director's broadcast cue; AudioHelper.play stalls on a cold fetch)
 function dashSfx() {
-  try { (foundry.audio?.AudioHelper ?? AudioHelper).play({ src: CROSS.sfx, volume: 0.7, autoplay: true, loop: false }, true); } catch { /* no sound */ }
+  import("../../battle-director/director-sfx.js").then((m) => m.broadcastSfx(CROSS.sfx, 0.7)).catch(() => { /* no sound */ });
 }
 /** Run these docs to (x centre, foot y) at the same pace, facing the way they go; resolves when they arrive. */
 async function runTo(docs, cx, foot, grid, faceRight) {

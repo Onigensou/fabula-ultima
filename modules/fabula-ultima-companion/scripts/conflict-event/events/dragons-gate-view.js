@@ -71,7 +71,8 @@ const S = {
   focus: null,          // "left" | "right": what this client looks at
   peek: null,           // a Look left/right override (players)
   front: null,          // the Gate's face side last seen
-  actingId: null,       // GM: the actor whose turn it is
+  actingId: null,       // the actor whose turn it is
+  partyActing: false,   // ...and it is a party member's turn (everyone looks at their side)
   ui: null,
   action: null,         // the side an action is playing on (overrides everything while it plays)
   actionAt: 0, calm: 0,
@@ -114,6 +115,12 @@ function wantedSide() {
   const front = changeOf(g?.actor, "gate_front") || "right";
   if (S.action) return S.action;
   if (S.peek) return S.peek;
+  // A party member's turn: every client looks at that member's side (user 12-10), whoever this client plays.
+  if (S.partyActing) {
+    const t = canvas.tokens.placeables.find((x) => x.actor?.id === S.actingId || x.document.actorId === S.actingId);
+    const side = changeOf(t?.actor, "battle_side");
+    if (side === "left" || side === "right") return side;
+  }
   if (!watcher()) {
     const me = game.user?.character;
     const tok = me ? (canvas.tokens.placeables.find((t) => t.actor?.id === me.id || t.document.actorId === me.id)) : null;
@@ -407,6 +414,7 @@ globalThis.Hooks?.once?.("ready", () => {
   // (the battle entrance, a close-up that restored an old view) left the camera elsewhere.
   Hooks.on("fu-hud-turn-status", (status) => {
     S.actingId = status?.phase === "acting" ? (status.actorId ?? null) : (status?.actorId ?? S.actingId);
+    S.partyActing = status?.phase === "acting" && status?.side === "party" && !!status?.actorId;
     if (S.on) refresh({ reassert: true }); else sync();
   });
   // Downed or back up: the arrows follow the hero's HP.
