@@ -285,6 +285,12 @@ async function moveToken(doc, x, faceRight, { duration = 650, clearStep = true, 
   const same = Math.round(Number(doc.x)) === upd.x && Number(doc.texture?.scaleX) === upd["texture.scaleX"]
     && (!("y" in upd) || Math.round(Number(doc.y)) === upd.y);
   if (same && !doc.flags?.[NS]?.turnStepHome) return;
+  // Turn round with a snap, never Foundry's animated scaleX "paper" flip (user 12-10): the facing lands first, unanimated,
+  // then the move animates on its own.
+  if (Number(doc.texture?.scaleX) !== upd["texture.scaleX"]) {
+    await doc.update({ "texture.scaleX": upd["texture.scaleX"] }, { oniBypassGate: true, animate: false });
+  }
+  delete upd["texture.scaleX"];
   await doc.update(upd, { oniBypassGate: true, animation: { duration } });
 }
 
