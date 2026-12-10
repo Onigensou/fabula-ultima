@@ -672,6 +672,28 @@ globalThis.Hooks?.on?.("fu-director-roster-changed", (info) => {
 });
 
 /** Cross the Bridge: the acting hero swaps sides and runs to its stand on the other side. */
+// Cross the Bridge (user 12-10): a basic run, not a teleport. The crosser (and its summons) turns the way it goes, runs
+// down to the bridge's near edge, round the front of the slab to the other side's lane (DashA), then everyone settles
+// into the stands. The side flips as it passes the wall, so the crosser's own camera slides over with it.
+const CROSS = { laneRef: 150, edgeRef: 14, pxPerMs: 1.25, minMs: 260, sfx: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/DashA.wav" };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function dashSfx() {
+  try { (foundry.audio?.AudioHelper ?? AudioHelper).play({ src: CROSS.sfx, volume: 0.7, autoplay: true, loop: false }, true); } catch { /* no sound */ }
+}
+/** Run these docs to (x centre, foot y) at the same pace, facing the way they go; resolves when they arrive. */
+async function runTo(docs, cx, foot, grid, faceRight) {
+  let ms = CROSS.minMs;
+  const moves = docs.map((d) => {
+    const w = boxW(d, grid), hgt = (Number(d.height) || 1) * grid;
+    const x = cx - w / 2, y = foot - hgt;
+    ms = Math.max(ms, Math.hypot(x - Number(d.x), y - Number(d.y)) / CROSS.pxPerMs);
+    return [d, x, y];
+  });
+  ms = Math.round(ms);
+  await Promise.all(moves.map(([d, x, y]) => moveToken(d, x, faceRight, { duration: ms, y })));
+  await sleep(ms);
+}
+
 async function crossHall(ctx, request) {
   const list = await all(ctx);
   const gate = findGate(list);
@@ -691,7 +713,27 @@ async function crossHall(ctx, request) {
     const now = changeOf(actor, "battle_side");
     const next = now === "left" ? "right" : "left";
     const label = sideLabel(next, front);
-    await ae.update({
+    // The run: down to the near edge on this side, then round the front of the slab to the other side's lane.
+    try {
+      const grid = ctx.scene?.grid?.size ?? 100;
+      const stage = await stageOfScene(ctx.scene), k = stage.w / REF_W;
+      const wallX = stage.x + GATE_REF_X * k, edge = stage.y + stage.h - (FLOOR_MARGIN + CROSS.edgeRef) * k;
+      const dir = next === "right" ? 1 : -1;
+      const owner = actor?.uuid ?? "";
+      const party = [doc, ...list.filter((e) => owner && summonOwnerOf(e) === owner).map((e) => docOf(e.token))].filter(Boolean);
+      dashSfx();
+      await runTo(party, wallX - dir * CROSS.laneRef * k, edge, grid, dir > 0);
+      dashSfx();
+      const across = runTo(party, wallX + dir * CROSS.laneRef * k, edge, grid, dir > 0);
+      await sleep(Math.max(120, (2 * CROSS.laneRef * k / CROSS.pxPerMs) * 0.5));   // past the wall: flip the side now
+      await ae.update({
+        name: label, img: label === "Front" ? FRONT_IMG : BEHIND_IMG,
+        changes: [{ key: "battle_side", mode: 0, value: next, priority: 20 }],
+        [`flags.${NS}.${SIDE_FLAG}.stand`]: next,
+      });
+      await across;
+    } catch (e) { console.warn("[DragonsGate] cross run failed; placing directly", e); }
+    if (changeOf(actor, "battle_side") !== next) await ae.update({
       name: label, img: label === "Front" ? FRONT_IMG : BEHIND_IMG,
       changes: [{ key: "battle_side", mode: 0, value: next, priority: 20 }],
       [`flags.${NS}.${SIDE_FLAG}.stand`]: next,
