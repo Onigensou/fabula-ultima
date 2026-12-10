@@ -11,7 +11,7 @@
 import { readOrbment, itemKindOf } from "./orbment-const.js";
 import { upgradeAugments, resolveAugment, topValue, paramPickCount } from "./augment-registry.js";
 import { rarityKey } from "./orbment-roll-tables.js";
-import { injectAttuneStyles, spriteSrc, spriteHTML } from "./alchemist-window.js";
+import { injectAttuneStyles, spriteSrc, spriteHTML, hydrateSprites, releaseSprites } from "./alchemist-window.js";
 import { hasUpgradeHeroic, queuedUpgrade, upgradeOpen, planUpgrade, upgradeFailText, requestUpgrade } from "./orbment-upgrade.js";
 
 const TAG = "[Orbment][UpgradeUI]";
@@ -137,6 +137,7 @@ export class UpgradeWindow {
       </div>
       <div class="fu-up-body"><div class="fu-up-left"></div><div class="fu-up-center"></div><div class="fu-up-right"></div></div>`;
     document.body.appendChild(el);
+    hydrateSprites(el.querySelector(".fu-up-titlebar"));
     this.el = el;
     el.querySelector(".fu-up-close").addEventListener("click", () => { sfx("back"); this.close(); });
     this._onDoc = (doc) => {
@@ -330,9 +331,9 @@ export class UpgradeWindow {
     this.el = null;
     if (UpgradeWindow._cur === this) UpgradeWindow._cur = null;
     if (!el) return;
-    if (instant) { el.remove(); return; }
+    if (instant) { releaseSprites(el); el.remove(); return; }
     el.classList.remove("is-open");
-    setTimeout(() => el.remove(), 260);
+    setTimeout(() => { releaseSprites(el); el.remove(); }, 260);
   }
 }
 

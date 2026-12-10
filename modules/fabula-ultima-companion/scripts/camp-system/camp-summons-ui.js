@@ -17,6 +17,7 @@
 import {
   MOD, campSummonsOf, flagOf, isCampScene, ownerFor, request, summonTokensOf, summonsOpen,
 } from "./camp-summons-core.js";
+import { hydrateVideoCanvases, releaseVideoCanvasesIn } from "../battle-director/video-canvas.js";
 
 const TAG = "[CampSummons][UI]";
 const BTN_ID = "fu-summon-campbtn";
@@ -115,11 +116,14 @@ async function refreshButton() {
   if (out.length) {
     const names = out.map((t) => t.actor?.name ?? t.name).join(" & ");
     const face = out[0].texture?.src ?? "";
+    releaseVideoCanvasesIn(btn);
     btn.innerHTML = `<span class="fu-summon-face">${spriteHtml(face)}</span><span class="fu-summon-lbl">Dismiss</span>`
       + `<span class="fu-summon-key" aria-hidden="true">Q</span>`;
+    hydrateVideoCanvases(btn, ".fu-summon-face video");
     btn.dataset.tooltip = `Dismiss ${names}. Q swaps who you walk.`;
     closePicker(false);
   } else {
+    releaseVideoCanvasesIn(btn);
     btn.innerHTML = `<span class="fu-summon-em" aria-hidden="true">🔮</span><span class="fu-summon-lbl">Summon</span>`;
     btn.dataset.tooltip = "Call a summon to camp";
   }
@@ -167,6 +171,7 @@ function openPicker() {
       <span class="fu-summon-name">${esc(g.name)}</span>
     </button>`).join("");
   document.body.appendChild(el);
+  hydrateVideoCanvases(el, ".fu-summon-orb video");
   _pick = { el, focus };
   el.querySelectorAll(".fu-summon-item").forEach((b) => {
     b.addEventListener("pointerenter", () => setFocus(+b.dataset.i));
@@ -196,9 +201,9 @@ function closePicker(animated = true) {
   document.removeEventListener("pointerdown", onOutside, true);
   window.removeEventListener("keydown", onPickKey, true);
   runtime()?.unlockMovement?.(LOCK_ID);
-  if (!animated) { el.remove(); return; }
+  if (!animated) { releaseVideoCanvasesIn(el); el.remove(); return; }
   el.classList.add("is-out");
-  setTimeout(() => el.remove(), 200);
+  setTimeout(() => { releaseVideoCanvasesIn(el); el.remove(); }, 200);
 }
 
 function confirmPicker() {
@@ -271,7 +276,7 @@ function injectStyles() {
 #${BTN_ID}.is-on { border-color: rgba(244,212,136,.95); box-shadow: 0 0 18px rgba(244,212,136,.45), 0 2px 6px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.12); }
 #${BTN_ID}.is-on .fu-summon-lbl { color: #f4d488; opacity: .95; }
 #${BTN_ID} .fu-summon-face { width: 46px; height: 34px; border-radius: 50% 50% 40% 40%; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; }
-#${BTN_ID} .fu-summon-face img, #${BTN_ID} .fu-summon-face video { width: auto; max-width: none; border: 0; }
+#${BTN_ID} .fu-summon-face img, #${BTN_ID} .fu-summon-face video, #${BTN_ID} .fu-summon-face canvas { width: auto; max-width: none; border: 0; }
 #${BTN_ID} .fu-summon-face .is-tall { height: 74px; margin-top: 2px; }
 #${BTN_ID} .fu-summon-face .is-squat { height: 34px; }
 #${BTN_ID} .fu-summon-key { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 5px;
@@ -293,10 +298,10 @@ function injectStyles() {
   background: radial-gradient(circle at 40% 35%, rgba(90,65,30,0.92) 0%, rgba(45,32,14,0.96) 100%);
   box-shadow: 0 0 14px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.12);
   transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
-.${PICK_CLASS} .fu-summon-orb img, .${PICK_CLASS} .fu-summon-orb video { width: auto; max-width: none; border: 0; flex-shrink: 0; }
+.${PICK_CLASS} .fu-summon-orb img, .${PICK_CLASS} .fu-summon-orb video, .${PICK_CLASS} .fu-summon-orb canvas { width: auto; max-width: none; border: 0; flex-shrink: 0; }
 .${PICK_CLASS} .fu-summon-orb .is-tall { height: 118px; margin-top: 4px; }
 .${PICK_CLASS} .fu-summon-orb .is-squat { height: 54px; margin-top: 5px; }
-.${PICK_CLASS} .fu-summon-orb.is-group img, .${PICK_CLASS} .fu-summon-orb.is-group video { margin-left: -14px; margin-right: -14px; }
+.${PICK_CLASS} .fu-summon-orb.is-group img, .${PICK_CLASS} .fu-summon-orb.is-group video, .${PICK_CLASS} .fu-summon-orb.is-group canvas { margin-left: -14px; margin-right: -14px; }
 .${PICK_CLASS} .fu-summon-orb.is-group .is-tall { height: 104px; margin-top: 6px; }
 .${PICK_CLASS} .fu-summon-name { font-size: 11px; font-weight: 700; letter-spacing: .3px; white-space: nowrap; padding: 2px 9px; border-radius: 999px;
   background: #f6ebd3; color: #3b2a19; border: 1px solid #8d5f38; box-shadow: 0 2px 6px rgba(0,0,0,.45); transition: background .15s ease; }

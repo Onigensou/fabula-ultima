@@ -24,6 +24,7 @@ import { requestApply, broadcastHealFeedback } from "./healing-socket.js";
 import { actorDebuffs } from "./healing-cleanse.js";
 import { getPotionRain, potionRainHalves } from "./potion-rain.js";
 import { HealingFeedback } from "./healing-feedback.js";
+import { hydrateVideoCanvases, releaseVideoCanvasesIn } from "../battle-director/video-canvas.js";
 
 const CATEGORY_ORDER = [HEAL_CATEGORY.SKILL, HEAL_CATEGORY.SPELL, HEAL_CATEGORY.ITEM, HEAL_CATEGORY.CREATE];
 
@@ -75,6 +76,7 @@ const HealingHUD = {
       this._clearExtraCursors();
       this._cursorEl?.remove(); this._cursorEl = null; this._cursorReady = false;
       this._aeTooltipEl?.remove(); this._aeTooltipEl = null;
+      releaseVideoCanvasesIn(this._root);
       this._root.remove(); this._root = null; this._armed = null;
     }
     injectHealingStyles();
@@ -148,7 +150,7 @@ const HealingHUD = {
     playHealSfx("EXIT");
     root.classList.remove("visible");
     root.classList.add("closing");
-    setTimeout(() => root.remove(), 520);
+    setTimeout(() => { releaseVideoCanvasesIn(root); root.remove(); }, 520);
   },
 
   async _resolveParty() {
@@ -325,6 +327,7 @@ const HealingHUD = {
 
   _renderParty(intro = false) {
     const gridEl = this._root.querySelector(".oni-heal-grid");
+    releaseVideoCanvasesIn(gridEl);
     gridEl.innerHTML = "";
     for (let i = 0; i < 4; i++) {
       const entry = this._members[i] ?? null;
@@ -358,6 +361,7 @@ const HealingHUD = {
       });
       gridEl.appendChild(cell);
     }
+    hydrateVideoCanvases(gridEl, "video.oni-heal-sprite");
     this._updateCursor();
   },
 

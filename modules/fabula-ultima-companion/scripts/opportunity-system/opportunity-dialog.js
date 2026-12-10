@@ -26,6 +26,13 @@
   const TAG      = "[ONI][OpportunitySystem:Dialog]";
   const STYLE_ID = "oni-opp-styles";
 
+  // Portrait video -> video canvas (a visible <video> drops the page to 30 Hz). Classic script, so the
+  // shared module is loaded lazily; until it arrives (or if it fails) the plain <video> keeps playing.
+  let _vcMod = null;
+  const _vcLoad = import("/modules/fabula-ultima-companion/scripts/battle-director/video-canvas.js").then((m) => (_vcMod = m)).catch(() => null);
+  const hydrateVideos = (root, sel) => { const go = () => { if (root?.isConnected) _vcMod.hydrateVideoCanvases(root, sel); }; if (_vcMod) go(); else _vcLoad.then((m) => { if (m) go(); }); };
+  const releaseVideos = (root) => { try { _vcMod?.releaseVideoCanvasesIn(root); } catch (_) {} };
+
   // `let` so the tuner can override them live at showPicker() time
   let RING_NORMAL   = 245;  // px — radius for all non-selected slots
   let RING_SELECTED = 280;  // px — radius for the selected slot (pushed further out)
@@ -143,7 +150,7 @@
         z-index: 6; pointer-events: none;
       }
       /* Full sprite: contain (no crop), fully transparent, no borders of any kind */
-      .oni-opp-center img, .oni-opp-center video {
+      .oni-opp-center img, .oni-opp-center video, .oni-opp-center canvas {
         position: absolute; left: 50%; top: 50%;
         transform: translate(-50%, -50%);
         width: ${PORTRAIT_IMG}px; height: ${PORTRAIT_IMG}px;
@@ -363,6 +370,7 @@
     _spectator = null;
     clearTimeout(spec.timer);
     document.removeEventListener("keydown", spec.onKey);
+    releaseVideos(spec.backdrop);
     spec.backdrop.remove();
   }
 
@@ -372,7 +380,7 @@
   // visually. The caller fills the returned (empty) footer.
   function buildWheel({ actorName, actorPortrait, options, title = null, spectating = false }) {
     clearSpectator();                                    // never leave a stale mirror behind
-    document.getElementById("oni-opp-backdrop")?.remove();
+    { const old = document.getElementById("oni-opp-backdrop"); releaseVideos(old); old?.remove(); }
 
     const backdrop = document.createElement("div");
     backdrop.className = `oni-opp-backdrop${spectating ? " is-spectating" : ""}`;
@@ -488,6 +496,7 @@
       }
 
       document.body.appendChild(backdrop);
+      hydrateVideos(backdrop, ".oni-opp-center video");
       playSound(SFX_OPEN, 0.75);
 
       refreshDesc(descEl, options[sel]);
@@ -584,6 +593,7 @@
 
       function cleanup() {
         document.removeEventListener("keydown", onKey);
+        releaseVideos(backdrop);
         backdrop.remove();
       }
     });
@@ -632,6 +642,7 @@
     }
 
     document.body.appendChild(backdrop);
+    hydrateVideos(backdrop, ".oni-opp-center video");
     playSound(SFX_OPEN, 0.75);
 
     refreshDesc(descEl, options[s0]);
@@ -683,6 +694,7 @@
     // teardown. (showFlash guards itself too; this just skips the busywork.)
     if (silent || cancelled || document.hidden) {
       if (!silent) playSound(cancelled ? SFX_CANCEL : SFX_CONFIRM, 0.65);
+      releaseVideos(spec.backdrop);
       spec.backdrop.remove();
       return;
     }
@@ -701,6 +713,7 @@
       playSound(opt?.hasPrePhase ? SFX_LESSER_CONFIRM : SFX_CONFIRM, 0.8);
       await showFlash();
     } finally {
+      releaseVideos(spec.backdrop);
       spec.backdrop.remove();
     }
   }

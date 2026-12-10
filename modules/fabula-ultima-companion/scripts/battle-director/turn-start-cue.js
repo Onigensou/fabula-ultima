@@ -36,6 +36,7 @@
 // the round-bar iconFocus.
 
 import { log, warn } from "./logger.js";
+import { createVideoCanvas, releaseVideoCanvasesIn } from "./video-canvas.js";
 import { playSfx, preloadSfx } from "./director-sfx.js";
 import { registerAnimation } from "./director-surfaces.js";
 import { pWait, interval, isDwellSuppressed, shouldRender, hasOtherViewers } from "./presentation-clock.js";
@@ -194,9 +195,11 @@ export function applyBannerFocusStyle(media, focus, { skew = 0, flip = false } =
 function buildMedia(src, cls) {
   let media;
   if (isVideoSrc(src)) {
-    media = document.createElement("video");
-    media.autoplay = true; media.loop = true; media.muted = true;
-    media.playsInline = true; media.setAttribute("playsinline", "");
+    // A <video> on the page drops it to 30 Hz: draw the looping, muted clip into a canvas instead
+    // (video-canvas.js). Released with the banner (clearLive / done), or by its detached sweep.
+    media = createVideoCanvas(src);
+    media.className = cls;
+    return media;
   } else {
     media = document.createElement("img");
     media.draggable = false;
@@ -430,6 +433,7 @@ function clearLive() {
   unbindSkip();
   const live = _live;
   _live = null;
+  try { releaseVideoCanvasesIn(live?.card); } catch { /* none */ }
   try { live?.card?.remove(); } catch { /* gone */ }
 }
 
@@ -486,7 +490,7 @@ export function playTurnBannerLocal(payload = {}) {
       if (finished) return;
       finished = true;
       if (_live?.card === stage) clearLive();
-      else { try { stage.remove(); } catch { /* gone */ } }
+      else { try { releaseVideoCanvasesIn(stage); stage.remove(); } catch { /* gone */ } }
     };
     _live = { card: stage, mover, moverAnim, dir, far, outStreaks, done };
     moverAnim.finished.then(() => setTimeout(done, 300)).catch(() => {});

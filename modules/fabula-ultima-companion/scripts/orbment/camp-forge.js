@@ -37,7 +37,7 @@ import { readOrbment, itemKindOf } from "./orbment-const.js";
 import { resolveAugment } from "./augment-registry.js";
 import { rarityKey } from "./orbment-roll-tables.js";
 import { executeAttune, attuneFailText } from "./orbment-attune.js";
-import { injectAttuneStyles, burstAtSocket, spriteSrc, spriteHTML } from "./alchemist-window.js";
+import { injectAttuneStyles, burstAtSocket, spriteSrc, spriteHTML, hydrateSprites, releaseSprites } from "./alchemist-window.js";
 import { CraftPanel } from "../crafting-system/crafting-window.js";
 import { executeCraft, craftFailText } from "../crafting-system/crafting-craft.js";
 import { readConfig } from "../crafting-system/crafting-data.js";
@@ -399,6 +399,7 @@ class CampForgeWindow {
       : lead === "worse" ? `<span class="fu-aw-gloom g1"></span><span class="fu-aw-gloom g2"></span><span class="fu-aw-gloom g3"></span>`
       : lead === "new" ? `<span class="fu-aw-twinkle">✦</span>` : "";
     const line = this.phase === "rolling" ? SPIN_LINE : this.line;
+    releaseSprites(root);
     root.innerHTML = `
       <span class="fu-aw-label">Choose one</span>
       ${opts}
@@ -407,6 +408,7 @@ class CampForgeWindow {
         <span class="fu-aw-npc-fig">${spriteHTML(this.sprite(), `fu-aw-npc-img ${pose}`, this.op.actorName)}<span class="fu-aw-emote" aria-hidden="true">${emote}</span></span>
         <p class="fu-aw-line${lead === "jackpot" ? " is-jack" : ""}">“${esc(line)}”</p>
       </div>`;
+    hydrateSprites(root);
     if (!canPick) return;
     root.querySelectorAll(".fu-cf-opt.is-pick").forEach((b) => b.addEventListener("click", () => {
       if (b.dataset.opt === this.option || this.phase !== "pick" || this.sent) return;
@@ -632,9 +634,9 @@ class CampForgeWindow {
     const el = this.el;
     this.el = null;
     if (!el) return;
-    if (instant) { el.remove(); return; }
+    if (instant) { releaseSprites(el); el.remove(); return; }
     el.classList.remove("is-open");
-    setTimeout(() => el.remove(), 280);
+    setTimeout(() => { releaseSprites(el); el.remove(); }, 280);
   }
 }
 

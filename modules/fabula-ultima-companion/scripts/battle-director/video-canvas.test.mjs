@@ -27,6 +27,7 @@ class FakeCanvas {
   constructor() { this.tagName = "CANVAS"; this.width = 300; this.height = 150; this.dataset = {}; this.isConnected = true; this.draws = 0; this.clears = 0; }
   getContext() { const c = this; return { clearRect() { c.clears++; }, drawImage(v, x, y, w, h) { c.draws++; c.lastDraw = [w, h]; } }; }
   querySelectorAll() { return []; }
+  setAttribute(k, v) { (this.attrs ??= {})[k] = v; }
 }
 globalThis.document = { createElement: (tag) => (tag === "video" ? new FakeVideo() : new FakeCanvas()) };
 globalThis.performance ??= { now: () => Date.now() };
@@ -94,6 +95,19 @@ await t("releaseVideoCanvasesIn finds canvases under a root", () => {
   const root = { querySelectorAll: () => [c1, c2, new FakeCanvas()] };
   VC.releaseVideoCanvasesIn(root);
   assert.equal(VC.isVideoCanvas(c1) || VC.isVideoCanvas(c2), false);
+  VC.releaseAllVideoCanvases();
+});
+
+await t("hydrateVideoCanvases swaps matching <video> for a canvas, keeping class/style/title/data-*", () => {
+  const attrs = [{ name: "src", value: "g.webm" }, { name: "title", value: "T" }, { name: "data-x", value: "1" }, { name: "autoplay", value: "" }];
+  const el = { tagName: "VIDEO", className: "pic big", getAttribute: (k) => (k === "src" ? "g.webm" : k === "style" ? "width:5px" : null), attributes: attrs,
+    replaced: null, replaceWith(n) { this.replaced = n; } };
+  const img = { tagName: "IMG", replaceWith() { throw new Error("must not touch"); } };
+  const root = { querySelectorAll: () => [el, img] };
+  assert.equal(VC.hydrateVideoCanvases(root, "video"), 1);
+  const c = el.replaced;
+  assert.ok(VC.isVideoCanvas(c)); assert.equal(c.className, "pic big");
+  assert.equal(c.attrs.style, "width:5px"); assert.equal(c.attrs.title, "T"); assert.equal(c.attrs["data-x"], "1"); assert.equal(c.attrs.autoplay, undefined);
   VC.releaseAllVideoCanvases();
 });
 

@@ -45,6 +45,7 @@
 //   - resolves when the cinematic has fully played out.
 
 import { log, warn } from "../../logger.js";
+import { createVideoCanvas, releaseVideoCanvas } from "../../video-canvas.js";
 import { stopBattleBgm, playBattleBgm } from "../../director-vfx.js";
 import { setCrestsHiddenLocal } from "../../domination-crest.js";
 import { pWait, interval, shouldRender } from "../../presentation-clock.js";
@@ -957,14 +958,10 @@ function playAuraExplosion(token, durMs) {
     if (!src) return;
     const r = tokenScreenRect(token);
     const isVideo = /\.(webm|mp4|m4v|ogv)(\?|$)/i.test(src);
-    const el = isVideo ? document.createElement("video") : document.createElement("img");
-    if (isVideo) {
-      el.muted = true; el.autoplay = true; el.loop = true; el.playsInline = true;
-      el.src = src;
-      el.play?.().catch(() => {});
-    } else {
-      el.src = src;
-    }
+    // A video battler is drawn through a video canvas (a visible <video> holds the page at 30 Hz);
+    // freed with the clone below.
+    const el = isVideo ? createVideoCanvas(src) : document.createElement("img");
+    if (!isVideo) el.src = src;
     // Match the rendered mesh's facing (mesh sign folds in mirror + facing).
     const flip = Math.sign(token?.mesh?.scale?.x ?? 1) || 1;
     Object.assign(el.style, {
@@ -988,8 +985,9 @@ function playAuraExplosion(token, durMs) {
       ],
       { duration: durMs, easing: "cubic-bezier(0.33, 1, 0.68, 1)", fill: "forwards" } // easeOutCubic
     );
-    anim.onfinish = () => { try { el.remove(); } catch (_) {} };
-    setTimeout(() => { try { el.remove(); } catch (_) {} }, durMs + 400); // failsafe
+    const dropClone = () => { try { if (isVideo) releaseVideoCanvas(el); el.remove(); } catch (_) {} };
+    anim.onfinish = dropClone;
+    setTimeout(dropClone, durMs + 400); // failsafe
   } catch (e) { warn("[BlackestNight] aura explosion failed", e); }
 }
 

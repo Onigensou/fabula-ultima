@@ -32,6 +32,13 @@
   const MODULE_ID = "fabula-ultima-companion";
   const SOCKET_CH = `module.${MODULE_ID}`;
   const GUARD     = "__ONI_CHECK_REQUESTER__";
+  // Portrait videos -> video canvas (a visible <video> drops the page to 30 Hz). Classic script, so the
+  // shared module is loaded lazily; until it arrives (or if it fails) the plain <video> keeps playing.
+  let _vcMod = null;
+  const _vcLoad = import("/modules/fabula-ultima-companion/scripts/battle-director/video-canvas.js").then((m) => (_vcMod = m)).catch(() => null);
+  const hydrateVideos = (root, sel) => { const go = () => { if (root?.isConnected) _vcMod.hydrateVideoCanvases(root, sel); }; if (_vcMod) go(); else _vcLoad.then((m) => { if (m) go(); }); };
+  const releaseVideos = (root) => { try { _vcMod?.releaseVideoCanvasesIn(root); } catch (_) {} };
+
 
   if (window[GUARD]) { console.debug(TAG, "Already installed."); return; }
   window[GUARD] = true;
@@ -450,7 +457,7 @@
         background: transparent !important;
         border: none !important; box-shadow: none !important;
       }
-      .oni-cr-portrait img, .oni-cr-portrait video {
+      .oni-cr-portrait img, .oni-cr-portrait video, .oni-cr-portrait canvas {
         width: 100%; height: 100%; display: block; object-fit: contain;
         background: transparent !important; border: none !important;
         outline: none !important; box-shadow: none !important; filter: none !important;
@@ -1236,6 +1243,7 @@
     row.innerHTML = panels.map(buildPanelHtml).join("");
     backdrop.appendChild(row);
     document.body.appendChild(backdrop);
+    hydrateVideos(row, ".oni-cr-portrait video");
     globalThis.ONI?.CheckRequester?.Sound?.playCheckStart();
 
     // Stagger panel entrance — each spawns 90ms after the previous
@@ -1328,6 +1336,7 @@
   // superseded session never reports a result.
   function closeOverlay(resolution = null) {
     const ses = _session;
+    releaseVideos(ses?.backdropEl);
     ses?.backdropEl?.remove();
     _session = null;
     if (ses && resolution?.resolved) emitCheckResolved(ses, resolution.results ?? null);
@@ -2194,7 +2203,7 @@
   }
 
   function closeCostOverlay() {
-    if (_costBackdrop) { try { _costBackdrop.remove(); } catch (_) {} _costBackdrop = null; }
+    if (_costBackdrop) { releaseVideos(_costBackdrop); try { _costBackdrop.remove(); } catch (_) {} _costBackdrop = null; }
   }
 
   // Owner reveal → tell the GM (or resolve locally if THIS client is the GM,
@@ -2221,6 +2230,7 @@
     bd.dataset.crc = d.sessionId;
     bd.innerHTML = buildCostOverlayHtml(d);
     document.body.appendChild(bd);
+    hydrateVideos(bd, ".oni-cr-portrait video");
     _costBackdrop = bd;
 
     const isOwner = canOwnerAct(d.actorUuid);

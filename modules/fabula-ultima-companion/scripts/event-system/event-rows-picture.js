@@ -557,6 +557,16 @@
   const views = new Map();        // slot -> view { frame, box, media, vignette, grain }
   const leaving = new Set();      // frames fading out (dissolved or erased)
 
+  // A looping webm picture is drawn through a video canvas (a visible <video> holds the whole page at
+  // 30 Hz). Classic script, so the shared module loads lazily at install; a picture shown before it
+  // arrives (or if it fails) uses a plain <video> as before.
+  let _vcMod = null;
+  import("/modules/fabula-ultima-companion/scripts/battle-director/video-canvas.js").then((m) => { _vcMod = m; }).catch(() => {});
+  function removeFrame(frame) {
+    try { _vcMod?.releaseVideoCanvasesIn(frame); } catch (_) {}
+    frame.remove();
+  }
+
   function announce() {
     try { Hooks.callAll("oniEventPicturesChanged", publicState()); } catch (_) {}
   }
@@ -608,9 +618,12 @@
     const box = document.createElement("div");
     box.className = "oni-event-picture-box";
 
-    const media = document.createElement(p.video ? "video" : "img");
+    const asCanvas = !!(p.video && _vcMod);
+    const media = asCanvas ? _vcMod.createVideoCanvas(p.src) : document.createElement(p.video ? "video" : "img");
     media.className = "oni-event-picture-media";
-    if (p.video) {
+    if (asCanvas) {
+      // nothing to set: the canvas loops muted by itself
+    } else if (p.video) {
       media.muted = true;
       media.loop = true;
       media.autoplay = true;
@@ -619,8 +632,10 @@
       media.decoding = "async";
       media.alt = "";
     }
-    media.addEventListener("error", () => warnOnce(`load:${p.src}`, () => console.warn(INSTALL_TAG, `Picture could not load "${p.src}".`)), { once: true });
-    media.src = p.src;
+    if (!asCanvas) {
+      media.addEventListener("error", () => warnOnce(`load:${p.src}`, () => console.warn(INSTALL_TAG, `Picture could not load "${p.src}".`)), { once: true });
+      media.src = p.src;
+    }
     if (p.fit !== "native") media.style.objectFit = p.fit;
 
     const vignette = document.createElement("div");
@@ -659,7 +674,7 @@
   function dropFrame(frame, ms) {
     if (!frame) return;
     leaving.add(frame);
-    const gone = () => { leaving.delete(frame); frame.remove(); stopFollowIfIdle(); };
+    const gone = () => { leaving.delete(frame); removeFrame(frame); stopFollowIfIdle(); };
     if (ms <= 0 || hiddenTab()) { gone(); return; }
     animateTo(frame, { opacity: "0" }, ms, "ease-in-out").then(gone);
   }
@@ -673,7 +688,7 @@
 
   function dropAll(ms) {
     for (const slot of [...views.keys()]) dropSlot(slot, ms);
-    if (ms <= 0) for (const frame of [...leaving]) { leaving.delete(frame); frame.remove(); }
+    if (ms <= 0) for (const frame of [...leaving]) { leaving.delete(frame); removeFrame(frame); }
   }
 
   function drawShow(p, ms) {
@@ -688,7 +703,7 @@
     const fadeMs = hiddenTab() ? 0 : ms;
     if (old) leaving.add(old.frame);
     animateTo(view.frame, { opacity: String(p.opacity / 100) }, fadeMs, "ease-in-out").then(() => {
-      if (old) { leaving.delete(old.frame); old.frame.remove(); stopFollowIfIdle(); }
+      if (old) { leaving.delete(old.frame); removeFrame(old.frame); stopFollowIfIdle(); }
     });
   }
 

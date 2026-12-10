@@ -21,6 +21,7 @@
 // column shows only what this user may open — see party-menu-access.js.
 // Main + Ability live in this file; the others are VIEWS modules.
 
+import { hydrateVideoCanvases, releaseVideoCanvasesIn } from "../battle-director/video-canvas.js";
 import {
   getPartyRoster, vitalsOf, skillsOf, skillSummary, resolvedSlotsOf, summonSkillIds,
   candidateActors, setFixedBinding, setPersistentBinding, canBindSummons, folderPath,
@@ -305,6 +306,7 @@ export function closePartyMenu() {
   window.removeEventListener("keydown", onKey, true);
   attachScrollbars(null);
   removeLinkTip();
+  releaseVideoCanvasesIn(_root);
   _root.remove();
   _root = null;
   S.open = false;
@@ -341,9 +343,10 @@ function render() {
   const searchHadFocus = document.activeElement?.classList?.contains("pm-search");
   // Any other pane that should keep its scroll across a re-render while it shows the same thing.
   const kept = [..._root.querySelectorAll("[data-keep-scroll]")].map((el) => [el.dataset.keepScroll, el.scrollTop]);
-  // A companion's video sprite rebuilt by innerHTML starts empty and blinks while
-  // it reloads (every hover re-renders), so the playing elements are carried over.
-  const videos = new Map([..._root.querySelectorAll(".pm-comp video")].map((v) => [v.getAttribute("src"), v]));
+  // A companion's video sprite is a video canvas (a visible <video> drops the page to 30 Hz). The old
+  // canvases are released before the rebuild and fresh ones hydrated after it; the shared source lingers
+  // in between, so the new canvas shows the running frame at once (no blink on the hover re-render).
+  releaseVideoCanvasesIn(_root);
 
   _root.innerHTML = `
     <div class="pm-backdrop"></div>
@@ -353,11 +356,7 @@ function render() {
       ${S.toast ? `<div class="pm-toast pm-pill">${esc(S.toast)}</div>` : ""}
     </div>`;
 
-  // Swapped back in the same task, so the moved element is never paused.
-  for (const fresh of _root.querySelectorAll(".pm-comp video")) {
-    const old = videos.get(fresh.getAttribute("src"));
-    if (old) { fresh.replaceWith(old); videos.delete(fresh.getAttribute("src")); }
-  }
+  hydrateVideoCanvases(_root, ".pm-comp video");
 
   applyTransition(_root.querySelector(".pm-stage"));
 
@@ -1363,11 +1362,11 @@ export function menuCss(rootId = ROOT_ID) {
 #${ROOT_ID} .pm-comp-list { display: flex; gap: 38px; overflow-x: auto; overflow-y: hidden; padding: 2px 4px 4px 38px; scrollbar-width: thin; }
 #${ROOT_ID} .pm-comps .pm-empty { padding: 8px 0 10px; }
 #${ROOT_ID} .pm-comp { flex: 0 0 auto; width: 92px; height: 92px; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; }
-#${ROOT_ID} .pm-comp :is(img, video) { max-width: 100%; max-height: 100%; object-fit: contain; border: 0; display: block;
+#${ROOT_ID} .pm-comp :is(img, video, canvas) { max-width: 100%; max-height: 100%; object-fit: contain; border: 0; display: block;
   filter: drop-shadow(0 3px 3px rgba(59,42,25,.35)); transition: transform .12s ease, filter .12s ease; }
-#${ROOT_ID} .pm-comp.is-cursor :is(img, video) { transform: translateY(-3px); filter: drop-shadow(0 0 8px var(--glow)) drop-shadow(0 3px 3px rgba(59,42,25,.35)); }
+#${ROOT_ID} .pm-comp.is-cursor :is(img, video, canvas) { transform: translateY(-3px); filter: drop-shadow(0 0 8px var(--glow)) drop-shadow(0 3px 3px rgba(59,42,25,.35)); }
 #${ROOT_ID} .pm-comp.is-off { opacity: .45; filter: saturate(.6); cursor: default; }
-@media (prefers-reduced-motion: reduce) { #${ROOT_ID} .pm-comp :is(img, video) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #${ROOT_ID} .pm-comp :is(img, video, canvas) { transition: none; } }
 #${ROOT_ID} .pm-zenit { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 4px; color: var(--ink-soft); }
 
 /* ability view */

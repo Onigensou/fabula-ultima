@@ -32,6 +32,13 @@
   const MODULE_ID = "fabula-ultima-companion";
   const SOCKET_CH = `module.${MODULE_ID}`;
   const GUARD     = "__ONI_GROUP_CHECK__";
+  // Portrait videos -> video canvas (a visible <video> drops the page to 30 Hz). Classic script, so the
+  // shared module is loaded lazily; until it arrives (or if it fails) the plain <video> keeps playing.
+  let _vcMod = null;
+  const _vcLoad = import("/modules/fabula-ultima-companion/scripts/battle-director/video-canvas.js").then((m) => (_vcMod = m)).catch(() => null);
+  const hydrateVideos = (root, sel) => { const go = () => { if (root?.isConnected) _vcMod.hydrateVideoCanvases(root, sel); }; if (_vcMod) go(); else _vcLoad.then((m) => { if (m) go(); }); };
+  const releaseVideos = (root) => { try { _vcMod?.releaseVideoCanvasesIn(root); } catch (_) {} };
+
 
   if (window[GUARD]) { console.debug(TAG, "Already installed."); return; }
   window[GUARD] = true;
@@ -150,7 +157,7 @@
         background: transparent !important;
         border: none !important; box-shadow: none !important;
       }
-      .oni-gc-portrait img, .oni-gc-portrait video {
+      .oni-gc-portrait img, .oni-gc-portrait video, .oni-gc-portrait canvas {
         width: 100%; height: 100%; display: block; object-fit: contain;
         background: transparent !important; border: none !important;
         outline: none !important; box-shadow: none !important; filter: none !important;
@@ -316,6 +323,7 @@
     }
     backdrop.appendChild(controls);
     document.body.appendChild(backdrop);
+    hydrateVideos(panelRow, ".oni-gc-portrait video");
     globalThis.ONI?.CheckRequester?.Sound?.playCheckStart();
 
     _lobbySession = {
@@ -548,6 +556,7 @@
   // Close lobby
   // =========================================================================
   function closeLobby() {
+    releaseVideos(_lobbySession?.backdropEl);
     _lobbySession?.backdropEl?.remove();
     _lobbySession = null;
   }

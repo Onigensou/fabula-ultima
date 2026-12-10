@@ -26,6 +26,7 @@
 // action-card identity flags, chat-log persistence.
 
 import { log, warn } from "./logger.js";
+import { createVideoCanvas, releaseVideoCanvas, releaseVideoCanvasesIn, isVideoCanvas } from "./video-canvas.js";
 import { isGone, noteGmWaiting, watchGone, trackWait } from "./player-presence.js";
 import { INTENTS } from "./intents.js";
 import { gatherEquipmentSlots } from "./equipment-swap.js";
@@ -216,6 +217,32 @@ function safeImgUrl(raw) {
 // <img>/background-image, which silently fail on video files.
 function isVideoUrl(url) {
   return /\.(webm|mp4|m4v|ogv|ogg)(\?|#|$)/i.test(String(url ?? ""));
+}
+
+// A <video> on the page drops the whole page to 30 Hz (turn-bar-video-60hz.md), so the card's
+// animated portraits are drawn into a <canvas> instead (video-canvas.js). The builders still emit
+// <video> markup (the broadcast / local-render path ships and rebuilds HTML); this swaps those, and any
+// unhydrated <canvas data-video-src> that arrived as serialized HTML, for live video canvases once the
+// card is in the DOM. The canvas keeps the class / title / aria-label / data-fud-target-actor-uuid, so the
+// existing class rules and the redirect patcher still match it.
+function swapForVideoCanvas(el, src) {
+  if (!el || !src) return null;
+  const cv = createVideoCanvas(src);
+  cv.className = el.className;
+  for (const a of ["title", "aria-label", "role", "data-fud-target-actor-uuid"]) {
+    if (el.hasAttribute?.(a)) cv.setAttribute(a, el.getAttribute(a));
+  }
+  el.replaceWith(cv);
+  return cv;
+}
+function hydratePortraitVideos(root) {
+  if (!root?.querySelectorAll) return;
+  for (const v of root.querySelectorAll("video.fud-bf-portrait-sprite, .fud-bf-portrait-cell video")) {
+    swapForVideoCanvas(v, v.getAttribute("src"));
+  }
+  for (const c of root.querySelectorAll("canvas[data-video-src]")) {
+    if (!isVideoCanvas(c)) swapForVideoCanvas(c, c.dataset.videoSrc);
+  }
 }
 
 // Defensive builder wrapper: any section that throws falls back to ""
@@ -428,7 +455,8 @@ export function ensureStyles() {
       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.40);
     }
     .fud-bf-card .fud-bf-portrait-cell img,
-    .fud-bf-card .fud-bf-portrait-cell video {
+    .fud-bf-card .fud-bf-portrait-cell video,
+    .fud-bf-card .fud-bf-portrait-cell canvas {
       width: 100%; height: 100%;
       object-fit: cover;
       object-position: center 22%;  /* bias toward the head */
@@ -437,7 +465,8 @@ export function ensureStyles() {
     /* Left-side grid cells mirror to face the centre (same as full sprites;
        cells are authored left-facing). */
     .fud-bf-card .fud-bf-portrait-slot.left .fud-bf-portrait-cell img,
-    .fud-bf-card .fud-bf-portrait-slot.left .fud-bf-portrait-cell video {
+    .fud-bf-card .fud-bf-portrait-slot.left .fud-bf-portrait-cell video,
+    .fud-bf-card .fud-bf-portrait-slot.left .fud-bf-portrait-cell canvas {
       transform: scaleX(-1);
     }
 
@@ -3769,8 +3798,8 @@ export function rerenderCardTargetSurfaces(rootEl, { attacker, targets, perTarge
       const portraits = buildPortraitsHTML({ attacker, perTargetResults });
       const leftSlot = rootEl.querySelector(".fud-bf-portrait-slot.left");
       const rightSlot = rootEl.querySelector(".fud-bf-portrait-slot.right");
-      if (leftSlot) leftSlot.innerHTML = portraits.left ?? "";
-      if (rightSlot) rightSlot.innerHTML = portraits.right ?? "";
+      if (leftSlot) { releaseVideoCanvasesIn(leftSlot); leftSlot.innerHTML = portraits.left ?? ""; hydratePortraitVideos(leftSlot); }
+      if (rightSlot) { releaseVideoCanvasesIn(rightSlot); rightSlot.innerHTML = portraits.right ?? ""; hydratePortraitVideos(rightSlot); }
     }
   } catch (e) { warn("rerenderCardTargetSurfaces: portraits threw", e); }
   // 3. Per-target Result list.
@@ -4019,11 +4048,22 @@ export function applyCardTargetMutationDelta(rootEl, delta) {
     // 2. Portrait sprites + cells — replace src + title with the
     //    redirected target's data.
     const safeNewImg = r.newImg ? escapeHtml(safeImgUrl(r.newImg) ?? r.newImg) : null;
-    for (const sprite of rootEl.querySelectorAll(
+    for (let sprite of rootEl.querySelectorAll(
       `[data-fud-target-actor-uuid="${safeOrig}"].fud-bf-portrait-sprite,` +
       `[data-fud-target-actor-uuid="${safeOrig}"] img,` +
-      `[data-fud-target-actor-uuid="${safeOrig}"] video`
+      `[data-fud-target-actor-uuid="${safeOrig}"] video,` +
+      `[data-fud-target-actor-uuid="${safeOrig}"] canvas`
     )) {
+      if (sprite.tagName === "CANVAS") {
+        // A video canvas has no src to set: draw the new portrait's file in a fresh canvas.
+        if (!isVideoCanvas(sprite)) continue;
+        const rawNew = r.newImg ? (safeImgUrl(r.newImg) ?? r.newImg) : null;
+        const next = rawNew && isVideoUrl(rawNew) ? swapForVideoCanvas(sprite, rawNew) : null;
+        if (next) { releaseVideoCanvas(sprite); sprite = next; }
+        if (sprite.hasAttribute("title")) sprite.setAttribute("title", newName);
+        if (sprite.hasAttribute("aria-label")) sprite.setAttribute("aria-label", newName);
+        continue;
+      }
       if (safeNewImg && (sprite.tagName === "IMG" || sprite.tagName === "VIDEO")) {
         sprite.setAttribute("src", safeNewImg);
       }
@@ -8500,6 +8540,7 @@ export async function postActionCard({ director, kind, payload }) {
   // the card's data-fud-reactions-pending attribute (see assembleActionCardRoot).
   const { root, initialPending } = assembleActionCardRoot({ card, cardReactions, rootId: ROOT_ID, payload: effectivePayload, kind });
   document.body.appendChild(root);
+  hydratePortraitVideos(root);
   requestAnimationFrame(() => {
     root.classList.add("is-visible");
     // Cap the growing regions before the card is shown, not after — fitting a
@@ -8693,6 +8734,7 @@ export async function postActionCard({ director, kind, payload }) {
         root.classList.add("is-resolving");
         const fadeMs = outcome === "confirm" ? 480 : 240;
         despawnTid = setTimeout(() => {
+          try { releaseVideoCanvasesIn(root); } catch {}
           try { root.remove(); } catch {}
           try { descTip?.remove(); } catch {}
           descTip = null;
@@ -11739,6 +11781,7 @@ export async function postActionCard({ director, kind, payload }) {
       try { descTip?.remove(); } catch {}
       try { dismissKeywordTooltip(); } catch {}
       dismissInvokeHudForCard();
+      try { releaseVideoCanvasesIn(root); } catch {}
       try { root.remove(); } catch {}
       _overlays.delete(director.combatId);
       if (!resolved) {
@@ -12164,7 +12207,7 @@ function cleanupMirror() {
   // Stand down any pending Confirm/Cancel no-response timer so a card close/replace
   // can't fire a stray "tap again" toast after the mirror is gone.
   if (existing?._fudConfirmTimer) { try { clearTimeout(existing._fudConfirmTimer); } catch {} existing._fudConfirmTimer = null; }
-  if (existing) try { existing.remove(); } catch {}
+  if (existing) { try { releaseVideoCanvasesIn(existing); } catch {} try { existing.remove(); } catch {} }
 }
 
 export function registerPlayerActionCardHandler(channel, isActiveDirector = () => false) {
@@ -12539,6 +12582,7 @@ export function registerPlayerActionCardHandler(channel, isActiveDirector = () =
     wrapper.id = MIRROR_ROOT_ID;
     wrapper.innerHTML = cardHtml;
     document.body.appendChild(wrapper);
+    hydratePortraitVideos(wrapper);
 
     // Permission gate. Two layers:
     //  • Card-level (action-taker) — `isInteractive` gates the acting actor's

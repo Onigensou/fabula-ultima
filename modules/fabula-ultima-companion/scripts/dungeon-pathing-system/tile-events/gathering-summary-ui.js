@@ -23,6 +23,12 @@
 // ============================================================================
 (() => {
   const ONI    = globalThis.ONI ??= {};
+  // Portrait videos -> video canvas (a visible <video> drops the page to 30 Hz). Classic script, so the
+  // shared module is loaded lazily; until it arrives (or if it fails) the plain <video> keeps playing.
+  let _vcMod = null;
+  const _vcLoad = import("/modules/fabula-ultima-companion/scripts/battle-director/video-canvas.js").then((m) => (_vcMod = m)).catch(() => null);
+  const hydrateVideos = (root, sel) => { const go = () => { if (root?.isConnected) _vcMod.hydrateVideoCanvases(root, sel); }; if (_vcMod) go(); else _vcLoad.then((m) => { if (m) go(); }); };
+  const releaseVideos = (root) => { try { _vcMod?.releaseVideoCanvasesIn(root); } catch (_) {} };
   const TAG    = "[DungeonPathing][GatheringSummaryUI]";
   const OVL_ID = "oni-gathering-summary-overlay";
 
@@ -146,7 +152,8 @@
   // ── Overlay ─────────────────────────────────────────────────────────────────
   function _buildOverlay(summary) {
     ensureStyles();
-    document.getElementById(OVL_ID)?.remove();
+    const stale = document.getElementById(OVL_ID);
+    if (stale) { releaseVideos(stale); stale.remove(); }
 
     const groupsHTML = (summary ?? []).length
       ? summary.map(_groupHTML).join("")
@@ -172,6 +179,7 @@
       </div>
     `;
     document.body.appendChild(overlay);
+    hydrateVideos(overlay, "video");
     return overlay;
   }
 
@@ -198,7 +206,7 @@
       const el = document.getElementById(OVL_ID);
       if (!el) return;
       el.classList.add("out");
-      setTimeout(() => el.remove(), 280);
+      setTimeout(() => { releaseVideos(el); el.remove(); }, 280);
     },
   };
 

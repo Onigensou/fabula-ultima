@@ -18,7 +18,7 @@
 
 import { createFrame, clearFrame, painterFor, composite } from "../battle-director/pixel-entrance/pixelfx/core/fx.js";
 import { create as createAura, meta as AURA } from "./wellspring-aura.js";
-import { spriteSrc, spriteHTML } from "../orbment/alchemist-window.js";
+import { spriteSrc, spriteHTML, hydrateSprites, releaseSprites } from "../orbment/alchemist-window.js";
 import { interpolateMenuText } from "../battle-director/skill-effects.js";
 import { buildSkillResolver, evaluateFormula } from "../battle-director/skill-formulas.js";
 import {
@@ -168,6 +168,7 @@ export class WellspringWindow {
         <button type="button" class="iw-btn iw-primary iw-go"></button>
       </div>`;
     document.body.appendChild(el);
+    hydrateSprites(el);
     this.el = el;
     this.stage = el.querySelector(".iw-stage");
 
@@ -452,9 +453,9 @@ export class WellspringWindow {
     this.el = null;
     if (WellspringWindow._cur === this) WellspringWindow._cur = null;
     if (!el) return;
-    if (instant) { el.remove(); return; }
+    if (instant) { releaseSprites(el); el.remove(); return; }
     el.classList.remove("is-open");
-    setTimeout(() => el.remove(), 260);
+    setTimeout(() => { releaseSprites(el); el.remove(); }, 260);
   }
 }
 
@@ -545,7 +546,7 @@ ${W} { --parchment-top: #efe3c6; --parchment-bot: #e4d3ac; --ink: #3a1e06; --ink
   font-family: "Signika", "Noto Sans", system-ui, sans-serif; box-sizing: border-box; }
 ${W} *, ${W} *::before, ${W} *::after { box-sizing: border-box; }
 ${W}.is-open { opacity: 1; transform: translate(-50%, -50%); }
-${W} img, ${W} video { border: none !important; box-shadow: none; background: transparent; max-width: none; }
+${W} img, ${W} video, ${W} canvas.iw-sprite, ${W} canvas.iw-tb-sprite { border: none !important; box-shadow: none; background: transparent; max-width: none; }
 ${W} h3 { margin: 0; padding: 0; border: none; font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.2; color: var(--ink); text-wrap: balance; }
 ${W} p { margin: 0; }
 ${W} button { font: inherit; margin: 0; line-height: normal; width: auto; height: auto; }

@@ -21,6 +21,13 @@
   const ONI = globalThis.ONI ??= {};
   const TAG = "[ONI][ContestHUD]";
   if (ONI.ContestHUD) return;
+  // Portrait videos -> video canvas (a visible <video> drops the page to 30 Hz). Classic script, so the
+  // shared module is loaded lazily; until it arrives (or if it fails) the plain <video> keeps playing.
+  let _vcMod = null;
+  const _vcLoad = import("/modules/fabula-ultima-companion/scripts/battle-director/video-canvas.js").then((m) => (_vcMod = m)).catch(() => null);
+  const hydrateVideos = (root, sel) => { const go = () => { if (root?.isConnected) _vcMod.hydrateVideoCanvases(root, sel); }; if (_vcMod) go(); else _vcLoad.then((m) => { if (m) go(); }); };
+  const releaseVideos = (root) => { try { _vcMod?.releaseVideoCanvasesIn(root); } catch (_) {} };
+
 
   const L = () => ONI.ContestLogic;
   const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb";
@@ -143,7 +150,7 @@
 #oni-ct-root .cp .place.show{opacity:1}
 #oni-ct-root .portrait{width:104px;height:104px;display:flex;align-items:flex-end;justify-content:center}
 #oni-ct-root .cp.n4 .portrait{width:92px;height:92px}
-#oni-ct-root .portrait img,#oni-ct-root .portrait video{max-width:100%;max-height:100%;object-fit:contain}
+#oni-ct-root .portrait img,#oni-ct-root .portrait video,#oni-ct-root .portrait canvas{max-width:100%;max-height:100%;object-fit:contain}
 #oni-ct-root .nm{font-size:15px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #oni-ct-root .team{font-size:10.5px;opacity:.7;margin-top:-5px;text-align:center}
 #oni-ct-root .attrs{display:flex;align-items:center;justify-content:center;gap:6px;width:100%}
@@ -342,6 +349,7 @@
     $q(".ct-panels").innerHTML = snap.sides.map((s, i) => `<div class="cp${n > 2 ? " n4" : ""}" data-i="${i}" style="left:${cs[i] - w / 2}px"></div>`).join("");
     $q(".ct-toasts").innerHTML = snap.sides.map((s, i) => `<div class="toast" data-t="${i}" style="left:${cs[i]}px"></div>`).join("");
     snap.sides.forEach((s, i) => { P(i).innerHTML = panelHtml(i); });
+    hydrateVideos(root, ".portrait video");
     root.addEventListener("click", onClick);
     if (snap.clock && n === 2) drawClock(snap.clock);
   }
@@ -351,6 +359,7 @@
     try { cancelAnimationFrame(H.raf); } catch (_) {}
     try { clearTimeout(H.turnTimer); } catch (_) {}
     window.removeEventListener("resize", onResize);
+    releaseVideos(H.root);
     H.root?.remove();
     H = null;
   }
@@ -705,7 +714,9 @@
         const el = P(i); if (!el) continue;
         const keep = el.className.replace(/\b(fumbled|answering|fumshake)\b/g, "").replace(/\s+/g, " ").trim();
         el.getAnimations().filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition)).forEach((a) => a.cancel());
+        releaseVideos(el);
         el.innerHTML = panelHtml(i); el.className = keep;
+        hydrateVideos(el, ".portrait video");
       }
       applyState(ev.state);
       sfx("ready");

@@ -24,6 +24,7 @@ import { readOrbment, slotCountOf, itemKindOf } from "./orbment-const.js";
 import { resolveAugment, rollableAugments } from "./augment-registry.js";
 import { STONES, TIERS, attunePrice } from "./orbment-roll-tables.js";
 import { attuneFailText } from "./orbment-attune.js";
+import { hydrateVideoCanvases, releaseVideoCanvasesIn } from "../battle-director/video-canvas.js";
 
 const WIN_ID = "fu-alchemist-window";
 const STYLE_ID = "fu-alchemist-window-style";
@@ -103,6 +104,12 @@ export function spriteHTML(src, cls = "", alt = "") {
     ? `<video class="${cls}" src="${esc(src)}" autoplay loop muted playsinline aria-label="${esc(alt)}"></video>`
     : `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}">`;
 }
+
+// Sprite videos are drawn into canvases (a <video> in the DOM holds the page at 30 Hz). Callers run
+// hydrateSprites(root) after putting spriteHTML into the DOM, and releaseSprites(root) before the root's
+// markup is rebuilt or removed (a detached-canvas sweep is the backstop).
+export function hydrateSprites(root) { return hydrateVideoCanvases(root, "video"); }
+export function releaseSprites(root) { releaseVideoCanvasesIn(root); }
 
 // A ring flash + a burst of stars from one socket (`wrap` = .fu-aw-sock-wrap);
 // `jack` = this socket hit a Jackpot (bigger, multicolour shower).
@@ -262,6 +269,7 @@ export class AlchemistWindow {
       : lead === "sidegrade" ? `<span class="fu-aw-dots">…</span>`
       : lead === "worse" ? `<span class="fu-aw-gloom g1"></span><span class="fu-aw-gloom g2"></span><span class="fu-aw-gloom g3"></span>`
       : lead === "new" ? `<span class="fu-aw-twinkle">✦</span>` : "";
+    releaseSprites(root);
     root.innerHTML = `
       <div class="fu-aw-label">${esc(actor?.name ?? "")}${actor ? "'s gear" : ""}</div>
       <div class="fu-aw-tabs">${tabs}</div>
@@ -271,6 +279,7 @@ export class AlchemistWindow {
         <span class="fu-aw-npc-fig">${spriteHTML(this._npcImg(), `fu-aw-npc-img ${pose}`, this._npcName())}<span class="fu-aw-emote" aria-hidden="true">${emote}</span></span>
         <p class="fu-aw-line${lead === "jackpot" ? " is-jack" : ""}">“${esc(this._busy ? SPIN_LINE : this._line)}”</p>
       </div>`;
+    hydrateSprites(root);
     root.querySelectorAll(".fu-aw-tab").forEach((b) => b.addEventListener("click", () => {
       if (this._busy || b.dataset.cat === this._cat) return;
       this._cat = b.dataset.cat;
@@ -501,7 +510,7 @@ export class AlchemistWindow {
   _destroy() {
     if (this._onActorUpdate) Hooks.off("updateActor", this._onActorUpdate);
     const el = this._el;
-    if (el) { el.classList.remove("is-open"); setTimeout(() => el.remove(), 240); }
+    if (el) { el.classList.remove("is-open"); setTimeout(() => { releaseSprites(el); el.remove(); }, 240); }
     _instance = null;
   }
 

@@ -35,6 +35,13 @@ Hooks.once("ready", () => {
   const SOCKET_CHANNEL = `module.${MODULE_ID}`;
   const MSG_TYPE = "ONI_BATTLEEND_SUMMARY_UI";
 
+  // Sprite videos -> video canvas (a visible <video> drops the page to 30 Hz). Classic script, so the
+  // shared module is loaded lazily; until it arrives (or if it fails) the plain <video> keeps playing.
+  let _vcMod = null;
+  const _vcLoad = import(`/modules/${MODULE_ID}/scripts/battle-director/video-canvas.js`).then((m) => (_vcMod = m)).catch(() => null);
+  const hydrateVideos = (root, sel) => { if (_vcMod) _vcMod.hydrateVideoCanvases(root, sel); else _vcLoad.then((m) => { m?.hydrateVideoCanvases(root, sel); }); };
+  const releaseVideos = (root) => { try { _vcMod?.releaseVideoCanvasesIn(root); } catch {} };
+
   // ---------------------------------------------------------------------------
   // CONFIG (match your SummaryUI_Designer / Tuner)
   // ---------------------------------------------------------------------------
@@ -706,7 +713,8 @@ Hooks.once("ready", () => {
       }
 
       .oni-sum-sprite img,
-      .oni-sum-sprite video {
+      .oni-sum-sprite video,
+      .oni-sum-sprite canvas {
         width: 100%;
         height: 100%;
         display: block;
@@ -1007,7 +1015,7 @@ Hooks.once("ready", () => {
   function buildRoot({ runId, lockInteractions }) {
     // clean older
     const old = document.querySelector(".oni-sum-root");
-    if (old) old.remove();
+    if (old) { releaseVideos(old); old.remove(); }
 
     const root = document.createElement("div");
     root.className = "oni-sum-root";
@@ -1076,6 +1084,7 @@ Hooks.once("ready", () => {
         if (p?.catch) p.catch(() => {});
       });
       wrap.appendChild(v);
+      hydrateVideos(wrap, "video");
     } else {
       const img = document.createElement("img");
       img.src = src;
@@ -1678,6 +1687,7 @@ Hooks.once("ready", () => {
     root.querySelector(".oni-sum-strip")?.classList.add("is-out");
 
     await sleep(Math.max(TITLE_OUT_MS, 360));
+    releaseVideos(root);
     try { root.remove(); } catch {}
     document.body.classList.remove("oni-sum-focus");
   }

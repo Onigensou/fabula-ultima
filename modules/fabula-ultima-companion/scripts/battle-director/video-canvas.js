@@ -182,3 +182,27 @@ export async function freezeVideoCanvasesAt(t) {
   })));
 }
 export function resumeVideoCanvases() { for (const s of SOURCES.values()) s.video.play()?.catch?.(() => {}); }
+
+/**
+ * For HTML built as a string and put in the DOM: swap each <video> matching `selector` inside `root`
+ * for a video canvas of the same src, keeping class, inline style, title, id and aria/data attributes.
+ * Returns the number swapped. Release with releaseVideoCanvasesIn(root) (or the detached sweep).
+ */
+export function hydrateVideoCanvases(root, selector = "video") {
+  let n = 0;
+  for (const v of [...(root?.querySelectorAll?.(selector) ?? [])]) {
+    if (v.tagName !== "VIDEO") continue;
+    const src = v.getAttribute("src") || v.currentSrc;
+    if (!src) continue;
+    const c = createVideoCanvas(src);
+    if (v.className) c.className = v.className;
+    const st = v.getAttribute("style"); if (st) c.setAttribute("style", st);
+    for (const a of v.attributes) {
+      if (a.name === "title" || a.name === "id" || a.name === "role" || a.name.startsWith("aria-") || a.name.startsWith("data-")) c.setAttribute(a.name, a.value);
+    }
+    c.dataset.videoSrc = src;
+    v.replaceWith(c);
+    n++;
+  }
+  return n;
+}

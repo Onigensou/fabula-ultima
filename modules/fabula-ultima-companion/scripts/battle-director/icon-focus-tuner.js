@@ -19,6 +19,7 @@
 // the banner, framed by the icon value, so there is nothing separate to tune.
 
 import { log, warn } from "./logger.js";
+import { createVideoCanvas, releaseVideoCanvasesIn } from "./video-canvas.js";
 import { isVideoSrc, applyIconFocusStyle, normalizeIconFocus, ICON_FOCUS_DEFAULT } from "./director-round-banner.js";
 import { registerDevTool, devToolsAnchorBottom, devToolsAnchorLeft } from "./dev-tools-menu.js";
 import {
@@ -123,15 +124,14 @@ function resolveToken() {
 function buildMedia(src) {
   let media;
   if (isVideoSrc(src)) {
-    media = document.createElement("video");
-    media.autoplay = true; media.loop = true; media.muted = true;
-    media.playsInline = true; media.setAttribute("playsinline", "");
+    // A video canvas, not a <video> (a visible <video> holds the page at 30 Hz). Released by closePanel.
+    media = createVideoCanvas(src);
   } else {
     media = document.createElement("img");
     media.draggable = false;
   }
   media.className = "ifc-media";
-  if (src) media.src = src;
+  if (src && media.tagName !== "CANVAS") media.src = src;
   return media;
 }
 
@@ -149,8 +149,15 @@ function buildBannerStrip(opts, width = 336) {
   return { strip, media: parts.media };
 }
 
+// Free the video canvases of the open panel (big/small previews and the banner strip), then drop it.
+function closePanel(panel) {
+  if (!panel) return;
+  releaseVideoCanvasesIn(panel);
+  panel.remove();
+}
+
 function openPanel(mode = "icon") {
-  document.getElementById(PANEL_ID)?.remove();
+  closePanel(document.getElementById(PANEL_ID));
 
   const tok = resolveToken();
   if (!tok) { ui.notifications?.warn("Focal tuner: select (or target) a token first."); return; }
@@ -186,7 +193,7 @@ function openPanel(mode = "icon") {
   const title = document.createElement("div"); title.className = "ifc-title";
   title.textContent = `🎯 Focal — ${baseActor.name ?? "Token"}`;
   const close = document.createElement("div"); close.className = "ifc-close"; close.textContent = "✕";
-  close.addEventListener("click", () => panel.remove());
+  close.addEventListener("click", () => closePanel(panel));
   head.append(title, close);
 
   const modes = document.createElement("div"); modes.className = "ifc-modes";
