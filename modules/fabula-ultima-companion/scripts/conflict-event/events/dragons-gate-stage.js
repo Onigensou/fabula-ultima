@@ -519,7 +519,7 @@ function gradeGate(m, useFace, now, heat = null) {
 const HALO_FRAG = `
 varying vec2 vTextureCoord;
 uniform sampler2D uSampler;
-uniform vec4 inputSize;
+uniform highp vec4 inputSize;   // highp: PIXI's vertex shader declares it highp, a mismatch fails the link and the Gate vanishes
 uniform vec3 uColor;
 uniform float uAlpha;
 uniform float uRadius;
