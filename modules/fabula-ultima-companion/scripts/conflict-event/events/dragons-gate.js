@@ -40,6 +40,7 @@
 import { registerConflictEvent } from "../conflict-event-registry.js";
 import { isGrappled, grapplerOf, breakFree } from "../../battle-director/grappled.js";
 import { crashRound } from "./dragons-gate-stage.js";
+import { SIDE_LINES, planSide } from "./dragons-gate-formation.js";
 
 const NS = "fabula-ultima-companion";
 const EVENT_ID = "dragons-gate";
@@ -60,52 +61,7 @@ const LEFT_MIN = -1440;                    // nobody stands past this (the bridg
 // Each side's formation spot, moved as a whole (placement page r2-r4, user 12-10: tune the formation, not the members).
 // Reference px added to every stand on that side; y moves the side's rows toward the camera (+) or away (-).
 export const FORMATION = { left: { x: -286, y: -2 }, right: { x: 116, y: 175 } };
-// The heroes' stands, EXACTLY as on the placement page r7 (user 12-10: "get it exactly like in the mockup"), whoever
-// is in the fight: per [front][side], top to bottom, the stand's centre x and foot y in reference px from the wall's
-// foot (stage.x + 430, stage.y). The page's fight had two heroes a side (Blanche + Zarg, Hina + Keren); a side's heroes
-// fill these in party order (the director's rows), a third one carries on at that side's spacing, kept on the floor.
-// Guests and summons stand with their leader as before (offset from the director's formation, stepping away from the Gate).
-export const STANDS = {
-  right: { right: [[874, 429], [966, 572]], left: [[-936, 375], [-973, 454]] },
-  left: { right: [[796, 409], [828, 552]], left: [[-926, 390], [-1011, 471]] },
-};
-// Guests, pinned next to their leader EXACTLY as on the page (user 12-10), not where they spawned: [front][side] = offset
-// of the guest's stand from its leader's (reference px, x then foot y). The page had Kalina on the right; the left mirrors.
-export const FOLLOW = {
-  right: { right: { guest: [94, -72] } },
-  left: { right: { guest: [96, -70] } },
-};
-// Summons stand right BEHIND their owner (user 12-10: "the Fairy not behind Hina, her summon"): the owner's row, a body
-// further from the Gate (SUMMON_GAP of the two boxes' half widths), a touch up so the owner draws over it; a second
-// summon one SUMMON_STEP further out.
-const SUMMON_GAP = 0.85, SUMMON_UP = -10, SUMMON_STEP = 90;
-/** A guest's offset from its leader (reference px): [dx, dfoot]; n = guests already with that leader. */
-export function followOffset(front, side, kind, n = 0) {
-  const other = side === "left" ? "right" : "left";
-  let o = FOLLOW[front]?.[side]?.guest;
-  if (!o) { const m = FOLLOW[front]?.[other]?.guest ?? [90, -70]; o = [-m[0], m[1]]; }
-  return [o[0] + (side === "right" ? 1 : -1) * SUMMON_STEP * n, o[1]];
-}
-/** A summon's offset from its owner (canvas px): [dx, dfoot]; bwOwner / bwSummon = token box widths. */
-export function summonOffset(side, bwOwner, bwSummon, n = 0, k = 1) {
-  const away = side === "right" ? 1 : -1;
-  return [away * (SUMMON_GAP * (bwOwner + bwSummon) / 2 + SUMMON_STEP * k * n), SUMMON_UP * k];
-}
-/** The first n stands on a side: [{ cx, foot }] in canvas px. */
-export function heroStands(front, side, n, stage, k) {
-  const base = STANDS[front]?.[side] ?? STANDS.right.right;
-  const wallX = stage.x + GATE_REF_X * k, floor = stage.y + stage.h - FLOOR_MARGIN * k;
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    let p = base[i];
-    if (!p) {
-      const a = base[base.length - 2] ?? base[0], b = base[base.length - 1], j = i - base.length + 1;
-      p = [b[0] + (b[0] - a[0]) * j, b[1] + (b[1] - a[1]) * j];
-    }
-    out.push({ cx: wallX + p[0] * k, foot: Math.min(stage.y + p[1] * k, floor) });
-  }
-  return out;
-}
+// The heroes' and followers' places come from dragons-gate-formation.js (placement page r8-r12, user 12-10).
 // The bridge's floor ends at the stage's bottom edge: a stand's feet stay this far above it (reference px). The
 // right side's rows (+175) on top of the director's lowest row put a hero's feet past the edge (user 12-10).
 const FLOOR_MARGIN = 20;
@@ -327,38 +283,53 @@ function rowOf(e, k) {
   return Number(docOf(e.token)?.y ?? 0);
 }
 
+// A battler for the side planner (dragons-gate-formation.js), in reference px: its box (w, h) and its sprite on the
+// player's side camera (sw x sh when its bottom sits at screen y 580). The 12-10 in-game measures give a sprite
+// 1.10x its token's height there (seven battlers, 1.05-1.13), as wide as the art's own aspect.
+const SPRITE_AT_580 = 1.10;
+function planUnit(e, grid, k, { label = false } = {}) {
+  const doc = docOf(e.token), tex = doc?.object?.texture;
+  const H = (Number(doc?.height) || 1) * grid * Math.abs(Number(doc?.texture?.scaleY) || 1) / k;
+  const aspect = tex?.width && tex?.height ? tex.width / tex.height : 1;
+  const name = String(doc?.name ?? e.actor?.name ?? "");
+  return {
+    key: doc?.id ?? e.actor?.id, w: H * Math.min(1, aspect), h: H,
+    sw: SPRITE_AT_580 * H * aspect, sh: SPRITE_AT_580 * H, y0: 580,
+    label: label && name ? 8 * name.length + 20 : 0,
+  };
+}
+
 /**
- * Everyone to their stand (STANDS): heroes fill their side's stands in party order, followers stand by their leader.
+ * Everyone to their place, the approved placement page r12 (user 12-10): per side, the heroes spread evenly along
+ * that side's line in party order (more heroes = closer together), summons right behind their owner, the guest
+ * behind the line in the gap nearest its middle, nobody hidden behind another on the player's screen. Runs on every
+ * change (setup, crossing, newcomers, KO, Turn), so the side closes up or spreads out as people come and go.
  * Skips a Grappled one (it stands in its grappler's space) and a hero stepped out toward the Gate on its own half
  * (the director walks it home). moveToken does nothing for a token already there.
  */
 async function applyLayout(ctx, list, front, { ms = 0 } = {}) {
   const scene = ctx.scene, grid = scene?.grid?.size ?? 100;
   const stage = await stageOfScene(scene), k = stage.w / REF_W;
-  const wallX = stage.x + GATE_REF_X * k, floor = stage.y + stage.h - FLOOR_MARGIN * k;
+  const wallX = stage.x + GATE_REF_X * k;
   const heroes = heroesOf(list);
   const spot = new Map();
   for (const side of ["left", "right"]) {
     const on = heroes.filter((e) => sideAeOf(e.actor) && changeOf(e.actor, "battle_side") === side)
       .sort((a, b) => rowOf(a, k) - rowOf(b, k) || String(a.actor?.name).localeCompare(String(b.actor?.name)));
-    const st = heroStands(front, side, on.length, stage, k);
-    on.forEach((e, i) => spot.set(e, { side, cx: st[i].cx, foot: st[i].foot }));
-  }
-  const count = new Map();   // leader -> { guest, summon } already placed
-  const followers = followersOf(list).sort((a, b) => Number(!!summonOwnerOf(a)) - Number(!!summonOwnerOf(b)) || String(a.actor?.name).localeCompare(String(b.actor?.name)));
-  for (const e of followers) {
-    const f = sideAeOf(e.actor)?.flags?.[NS]?.[SIDE_FLAG], doc = docOf(e.token);
-    if (!f || !doc) continue;
-    const side = standOf(e), leader = leaderOf(e, heroes, front), ls = leader ? spot.get(leader) : null;
-    if (!ls || ls.side !== side) continue;          // a KO'd owner on the other side: the follower keeps its spot
-    const kind = summonOwnerOf(e) ? "summon" : "guest";
-    const c = count.get(leader) ?? { guest: 0, summon: 0 };
-    const ld = docOf(leader.token);
-    const [dx, dy] = kind === "summon"
-      ? summonOffset(side, boxW(ld, grid), boxW(doc, grid), c[kind], k)
-      : followOffset(front, side, kind, c[kind]).map((v) => v * k);
-    c[kind] += 1; count.set(leader, c);
-    spot.set(e, { side, cx: ls.cx + dx, foot: Math.min(ls.foot + dy, floor) });
+    const fol = [];
+    for (const e of followersOf(list)) {
+      if (!sideAeOf(e.actor) || !docOf(e.token) || standOf(e) !== side) continue;
+      const leader = leaderOf(e, heroes, front);
+      if (!leader || !on.includes(leader)) continue;   // a KO'd owner on the other side: the follower keeps its spot
+      fol.push({ e, unit: planUnit(e, grid, k, { label: true }), kind: summonOwnerOf(e) ? "summon" : "guest", leader: docOf(leader.token)?.id });
+    }
+    fol.sort((a, b) => String(a.e.actor?.name).localeCompare(String(b.e.actor?.name)));
+    const L = SIDE_LINES[front]?.[side] ?? SIDE_LINES.right[side];
+    const plan = planSide(L, side, on.map((e) => planUnit(e, grid, k)), fol.map(({ unit, kind, leader }) => ({ unit, kind, leader })));
+    for (const e of [...on, ...fol.map((f) => f.e)]) {
+      const p = plan.get(docOf(e.token)?.id);
+      if (p) spot.set(e, { side, cx: wallX + p[0] * k, foot: stage.y + p[1] * k });
+    }
   }
   for (const [e, s] of spot) {
     const doc = docOf(e.token);
