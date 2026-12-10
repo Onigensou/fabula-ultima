@@ -69,6 +69,22 @@ export const STANDS = {
   right: { right: [[874, 429], [966, 572]], left: [[-936, 375], [-973, 454]] },
   left: { right: [[796, 409], [828, 552]], left: [[-926, 390], [-1011, 471]] },
 };
+// Guests and summons, pinned next to their leader EXACTLY as on the page (user 12-10), not where they spawned:
+// [front][side][kind] = offset of the follower's stand from its leader's (reference px, x then foot y). The page had
+// Kalina (guest) and King Gorger (Blanche's) on the right, the Fairy (Hina's) on the left; a kind the page never showed
+// on a side mirrors the other side's; a leader's second summon steps one more SUMMON_STEP away from the Gate.
+export const FOLLOW = {
+  right: { right: { guest: [94, -72], summon: [178, -80] }, left: { summon: [-181, 176] } },
+  left: { right: { guest: [96, -70], summon: [182, -77] }, left: { summon: [-177, 179] } },
+};
+const SUMMON_STEP = 90;
+/** A follower's offset from its leader (reference px): [dx, dfoot]. n = how many of that kind already stand with the leader. */
+export function followOffset(front, side, kind, n = 0) {
+  const other = side === "left" ? "right" : "left";
+  let o = FOLLOW[front]?.[side]?.[kind];
+  if (!o) { const m = FOLLOW[front]?.[other]?.[kind] ?? FOLLOW[front]?.[other]?.summon ?? [90, 0]; o = [-m[0], m[1]]; }
+  return [o[0] + (side === "right" ? 1 : -1) * SUMMON_STEP * n, o[1]];
+}
 /** The first n stands on a side: [{ cx, foot }] in canvas px. */
 export function heroStands(front, side, n, stage, k) {
   const base = STANDS[front]?.[side] ?? STANDS.right.right;
@@ -234,10 +250,19 @@ function followersOf(list) {
  * Whom a follower stands with. A summon: its owner. A guest: the first hero in party order.
  * null when the owner is not in this conflict (the follower then keeps its stand).
  */
-function leaderOf(e, heroes) {
+function leaderOf(e, heroes, front = null) {
   const owner = summonOwnerOf(e);
   if (owner) return heroes.find((h) => h.actor?.uuid === owner || docOf(h.token)?.actor?.uuid === owner || `Actor.${docOf(h.token)?.actorId}` === owner) ?? null;
-  return heroes[0] ?? null;
+  // A guest stands with the first living hero on the Front (party order) when the bridge sets it up, and stays with
+  // that hero through turns, as on the placement page (user 12-10); a new one is picked only when that hero is KO'd.
+  const up = (h) => Number(h.actor?.system?.props?.current_hp ?? 1) > 0;
+  const kept = sideAeOf(e.actor)?.flags?.[NS]?.[SIDE_FLAG]?.leader;
+  const was = kept ? heroes.find((h) => h.actor?.uuid === kept) : null;
+  if (was && up(was)) return was;
+  // Only heroes the bridge has placed count (a summon joining before the split must not pick for the guest).
+  const byRow = heroes.filter((h) => sideAeOf(h.actor)).sort((a, b) => rowOf(a, 1) - rowOf(b, 1));
+  if (!byRow.length) return null;
+  return (front && byRow.find((h) => up(h) && changeOf(h.actor, "battle_side") === front)) ?? byRow.find(up) ?? byRow[0];
 }
 
 /** A follower's stand: left / right. A summon's is its battle_side; a guest keeps "both" and stores the stand. */
@@ -299,7 +324,6 @@ async function applyLayout(ctx, list, front, { ms = 0 } = {}) {
   const scene = ctx.scene, grid = scene?.grid?.size ?? 100;
   const stage = await stageOfScene(scene), k = stage.w / REF_W;
   const wallX = stage.x + GATE_REF_X * k, floor = stage.y + stage.h - FLOOR_MARGIN * k;
-  const footOf = (e) => rowOf(e, k) + (Number(docOf(e.token)?.height) || 1) * grid;
   const heroes = heroesOf(list);
   const spot = new Map();
   for (const side of ["left", "right"]) {
@@ -308,18 +332,18 @@ async function applyLayout(ctx, list, front, { ms = 0 } = {}) {
     const st = heroStands(front, side, on.length, stage, k);
     on.forEach((e, i) => spot.set(e, { side, cx: st[i].cx, foot: st[i].foot }));
   }
-  for (const e of followersOf(list)) {
+  const count = new Map();   // leader -> { guest, summon } already placed
+  const followers = followersOf(list).sort((a, b) => Number(!!summonOwnerOf(a)) - Number(!!summonOwnerOf(b)) || String(a.actor?.name).localeCompare(String(b.actor?.name)));
+  for (const e of followers) {
     const f = sideAeOf(e.actor)?.flags?.[NS]?.[SIDE_FLAG], doc = docOf(e.token);
     if (!f || !doc) continue;
-    const side = standOf(e), leader = leaderOf(e, heroes), ls = leader ? spot.get(leader) : null;
+    const side = standOf(e), leader = leaderOf(e, heroes, front), ls = leader ? spot.get(leader) : null;
     if (!ls || ls.side !== side) continue;          // a KO'd owner on the other side: the follower keeps its spot
-    const lf = sideAeOf(leader.actor)?.flags?.[NS]?.[SIDE_FLAG] ?? {};
-    // A step from its leader: the director's offset, at least 0.6 of its width, at most that + 1 square, away from the Gate.
-    const bw = boxW(doc, grid), near = bw * 0.6, far = near + grid;
-    const raw = (Number.isFinite(f.orig) ? f.orig : 0) - (Number.isFinite(lf.orig) ? lf.orig : 0);
-    const off = Math.max(Math.min(Math.abs(raw), far), near);
-    const dy = footOf(e) - footOf(leader);
-    spot.set(e, { side, cx: ls.cx + (side === "right" ? off : -off), foot: Math.min(ls.foot + dy, floor) });
+    const kind = summonOwnerOf(e) ? "summon" : "guest";
+    const c = count.get(leader) ?? { guest: 0, summon: 0 };
+    const [dx, dy] = followOffset(front, side, kind, c[kind]);
+    c[kind] += 1; count.set(leader, c);
+    spot.set(e, { side, cx: ls.cx + dx * k, foot: Math.min(ls.foot + dy * k, floor) });
   }
   for (const [e, s] of spot) {
     const doc = docOf(e.token);
@@ -343,7 +367,7 @@ async function placeFollowers(ctx, list, gate, front) {
   for (const e of followers) {
     const doc = docOf(e.token);
     if (!doc) continue;
-    const leader = leaderOf(e, heroes);
+    const leader = leaderOf(e, heroes, front);
     const leaderUp = leader && Number(leader.actor?.system?.props?.current_hp ?? 1) > 0;
     const leaderSide = leader ? changeOf(leader.actor, "battle_side") : "";
     let ae = sideAeOf(e.actor);
@@ -371,12 +395,13 @@ async function placeFollowers(ctx, list, gate, front) {
         faceHome = lf.home + off;
       }
       const maxY = floorMaxY(stands.stage, stands.k, doc, grid);
-      await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { guest, orig, homeY, leftY, room, faceHome, maxY, y0 })]);
+      await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { guest, orig, homeY, leftY, room, faceHome, maxY, y0, leader: guest && leaderSide === front ? leader?.actor?.uuid : null })]);
       ae = sideAeOf(e.actor);
       ctx.log(`${e.actor.name} stands with ${leader?.actor?.name ?? "the party"} (${side})`);
     }
     if (!ae) continue;
     const f = ae.flags[NS][SIDE_FLAG] ?? {};
+    if (guest && !f.leader && leader && leaderSide === front) await ae.update({ [`flags.${NS}.${SIDE_FLAG}.leader`]: leader.actor.uuid });
     let side = standOf(e);
     if (leaderUp && (leaderSide === "left" || leaderSide === "right") && leaderSide !== side) {
       side = leaderSide;
@@ -407,7 +432,7 @@ async function standsFor(ctx, gate) {
   return { k, minX, stage, leftOf: (homeCx) => Math.max(minX, Math.min(wall - clear, wall - (homeCx - fr - wall) + fl)) };
 }
 
-function sideAeData(side, front, homeCx, leftCx, { guest = false, orig = null, homeY = null, leftY = null, room = null, faceHome = null, maxY = null, y0 = null } = {}) {
+function sideAeData(side, front, homeCx, leftCx, { guest = false, orig = null, homeY = null, leftY = null, room = null, faceHome = null, maxY = null, y0 = null, leader = null } = {}) {
   const label = sideLabel(side, front);
   return {
     name: label,
@@ -420,6 +445,7 @@ function sideAeData(side, front, homeCx, leftCx, { guest = false, orig = null, h
       ...(Number.isFinite(faceHome) ? { faceHome } : {}),
       ...(Number.isFinite(maxY) ? { maxY } : {}),
       ...(Number.isFinite(y0) ? { y0 } : {}),
+      ...(leader ? { leader } : {}),
       ...(Number.isFinite(homeY) && Number.isFinite(leftY) ? { homeY, leftY } : {}) } } },
     description: guest
       ? "<p>Where you stand on the bridge of the Dragon's Gate. You stay with the party's leader and can still reach both sides.</p>"
