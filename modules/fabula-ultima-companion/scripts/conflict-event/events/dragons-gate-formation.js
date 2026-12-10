@@ -2,52 +2,50 @@
 // Pure geometry, no Foundry: the event's applyLayout and the placement page run this same file.
 //
 // Coordinates are the director's reference stage (1682 x 788), x measured from the wall (GATE_REF_X), y from the
-// stage top; a point is a battler's feet (centre x, foot y). Each side of the bridge, per facing, has one line:
-//   a, b       the two stands tuned on the placement page (2 heroes stand exactly there)
-//   top, bot   how far the line may run each way (the rail and the bridge's near edge)
-// Heroes keep party order down the line, a stand apart (|a-b|), starting at `a`; a crowd that would run past `bot`
-// slides back toward `top`, and only when the whole line is too short does the spacing shrink (never below MIN_GAP).
+// stage top; a point is a battler's feet (centre x, foot y). Each side of the bridge, per facing, has one line with two
+// ends (top = toward the rail, bot = toward the near edge). Like the normal party line (formation.js partyLine), the
+// heroes spread evenly from end to end in party order: few heroes use the whole line, a crowd closes up (user 12-10,
+// placement r8: "more space = spread out, more actors = closer together"). One hero stands mid-line.
 // Summons and guests then take the first clean spot near their caster / leader (no body piled on another body, no
-// name label under someone's feet), the same rule the shared party planner (formation.js) uses on normal battles.
+// name label under someone's feet), the same rule the shared party planner uses on normal battles.
 
 export const REF_W = 1682, REF_H = 788;
-export const MIN_GAP = 110;          // the normal party line's spacing with four members, rounded (formation.js P0..P1 / 3)
 export const FLOOR_Y = REF_H - 20;   // feet stay this far above the bridge's near edge
 export const RAIL_Y = 330;           // ...and below the back rail
+export const TOP_Y = RAIL_Y + 20;
 export const WALL_CLEAR = 120;       // nobody stands closer to the wall than this
+export const LINE_LEN = 370;         // a default line: the normal party line's length (formation.js P0..P1)
 
-// [front][side] = { a, b } (+ optional top, bot). a/b = today's tuned stands (placement page r7). Without top/bot the
-// line runs from the rail (TOP_Y) to the near edge (FLOOR_Y) along a->b.
+// [front][side] = { a, b } (today's two tuned stands, placement page r7) and optional { top, bot } (the tuned line
+// ends). Without ends the line is LINE_LEN long, centred on a..b, along a->b, kept between TOP_Y and FLOOR_Y.
 export const SIDE_LINES = {
   right: { right: { a: [874, 429], b: [966, 572] }, left: { a: [-936, 375], b: [-973, 454] } },
   left: { right: { a: [796, 409], b: [828, 552] }, left: { a: [-926, 390], b: [-1011, 471] } },
 };
-export const TOP_Y = RAIL_Y + 20;
-/** The line's two ends ({ top, bot }), the tuned ones or the a->b line cut at TOP_Y and FLOOR_Y. */
-export function lineEnds(L) {
-  const d = sub(L.b, L.a);
-  const at = (y) => (Math.abs(d[1]) < 1e-6 ? null : [L.a[0] + d[0] * (y - L.a[1]) / d[1], y]);
-  return { top: L.top ?? at(Math.min(TOP_Y, L.a[1])) ?? L.a, bot: L.bot ?? at(FLOOR_Y) ?? L.b };
-}
 
 const sub = (p, q) => [p[0] - q[0], p[1] - q[1]];
 const len = (v) => Math.hypot(v[0], v[1]);
 
-/** Hero feet for n heroes on one side (top to bottom = party order). */
+/** The line's two ends: the tuned ones, else LINE_LEN centred on a..b and slid back onto the floor. */
+export function lineEnds(L) {
+  if (L.top && L.bot) return { top: L.top, bot: L.bot };
+  const d = sub(L.b, L.a), n = Math.max(1e-6, len(d)), u = [d[0] / n, d[1] / n];
+  const m = [(L.a[0] + L.b[0]) / 2, (L.a[1] + L.b[1]) / 2], h = LINE_LEN / 2;
+  let top = [m[0] - u[0] * h, m[1] - u[1] * h], bot = [m[0] + u[0] * h, m[1] + u[1] * h];
+  const slide = (dy) => { const k = u[1] ? dy / u[1] : 0; top = [top[0] + u[0] * k, top[1] + u[1] * k]; bot = [bot[0] + u[0] * k, bot[1] + u[1] * k]; };
+  if (bot[1] > FLOOR_Y) slide(FLOOR_Y - bot[1]);
+  if (top[1] < TOP_Y) slide(TOP_Y - top[1]);
+  if (bot[1] > FLOOR_Y && u[1]) { const k = (FLOOR_Y - top[1]) / u[1]; bot = [top[0] + u[0] * k, FLOOR_Y]; }   // too long for the floor
+  return { top: L.top ?? top, bot: L.bot ?? bot };
+}
+
+/** Hero feet for n heroes on one side (top to bottom = party order), spread evenly end to end. */
 export function heroLine(L, n) {
   if (!L || n <= 0) return [];
-  const d = sub(L.b, L.a), gap0 = Math.max(1, len(d)), u = [d[0] / gap0, d[1] / gap0];
-  const along = (p) => (p[0] - L.a[0]) * u[0] + (p[1] - L.a[1]) * u[1];   // distance from a, along the line
-  const E = lineEnds(L), uTop = Math.min(0, along(E.top)), uBot = Math.max(gap0, along(E.bot));
-  // two heroes stand exactly on the tuned stands; a crowd keeps at least the normal party spacing
-  let gap = n <= 2 ? gap0 : Math.max(gap0, MIN_GAP), start = 0;
-  if (n > 1 && start + (n - 1) * gap > uBot) {
-    start = Math.max(uTop, uBot - (n - 1) * gap);
-    if (start + (n - 1) * gap > uBot) { gap = Math.max(MIN_GAP, (uBot - uTop) / (n - 1)); start = uTop; }
-  }
-  const out = [];
-  for (let i = 0; i < n; i++) { const t = start + i * gap; out.push([L.a[0] + u[0] * t, L.a[1] + u[1] * t]); }
-  return out;
+  const { top, bot } = lineEnds(L);
+  const at = (t) => [top[0] + (bot[0] - top[0]) * t, top[1] + (bot[1] - top[1]) * t];
+  if (n === 1) return [at(0.5)];
+  return Array.from({ length: n }, (_, i) => at(i / (n - 1)));
 }
 
 // A unit: { key, w (body width), h (body height), label (name label width, 0 = none), feet: [x, y] once placed }.
@@ -102,7 +100,9 @@ export function followerSpot(side, kind, lead, lf, u, placed, { guestOff = null 
 export function planSide(L, side, heroes, followers = [], { guestOff = null } = {}) {
   const out = new Map(), placed = [];
   heroLine(L, heroes.length).forEach((p, i) => { out.set(heroes[i].key, p); placed.push({ ...heroes[i], feet: p }); });
-  for (const f of followers) {
+  // summons first (their spot is right behind the owner), then guests round them
+  const order = [...followers].sort((x, y) => (x.kind === "summon" ? 0 : 1) - (y.kind === "summon" ? 0 : 1));
+  for (const f of order) {
     const lead = placed.find((v) => v.key === f.leader);
     if (!lead) continue;
     const p = followerSpot(side, f.kind, lead, lead.feet, f.unit, placed, { guestOff });
