@@ -16,6 +16,10 @@
 //     back plating from Behind; when it turns, one look squeezes out through
 //     the wall line and the other squeezes in. A shiver the round before it
 //     turns.
+//   - Real art (user's parts, 12-10): looping idle videos per look, each with its own spot and size
+//     (TUNE.looks, from the placement page r4), no colour grade by default.
+//   - Crossing arrows: faint chevrons on the floor past the wall's near end, pointing to the other
+//     side, only for a player whose own hero can cross right now (LOOK.cross, set by the view).
 //   - Motes: in the Gate Crash round, 14 teal sparks drift from the Front
 //     floor into the breach (the way out).
 //
@@ -41,7 +45,7 @@ export const STAGE = Object.freeze({
   line: { halfM: 0.06, glowM: 0.5, color: [1, 0.94, 0.82], alpha: 0.38, glowAlpha: 0.12 },
   // Face / back looks (the look's wall foot (40.9 %, 98.1 %) sits on the token's feet: migration GATE_LOOK)
   rotEaseMs: 180, spriteH: 405,
-  tellPx: 1.6, tellPeriodMs: 34, puff: 0.006, puffPeriodMs: 700,
+  tellPx: 1.6, tellPeriodMs: 34, puff: 0, puffPeriodMs: 700,   // puff off: the idle video breathes
   // Colour grading (the mockup's CSS filters on each look) and the Gate Crash glow
   gradeFace: { sat: 0.68, hue: -8, bright: 0.97 },
   gradeBack: { sat: 0.55, hue: -12, bright: 0.9 },
@@ -49,6 +53,28 @@ export const STAGE = Object.freeze({
   // Motes
   motes: 14, motePeriodMs: 2300,
 });
+
+/**
+ * The real art (placement page r4, 12-10). Live-editable (the sandbox tuning panel writes here); the numbers are the
+ * shipped values. Per look: the idle video + its still (first frame), the wall's floor point in the art (anchor),
+ * the draw scale (canvas px per art px at k = 1) and the offset from the token's feet in canvas px (x is mirrored
+ * with the art: + = the way the unmirrored art faces).
+ * Arrows: stage-local reference spot of the chevrons' centre, length (ref px) and direction (+1 = toward the
+ * right side), one per viewer side.
+ */
+export const TUNE = {
+  looks: {
+    face: { idle: "Gate_Face_Idle.webm", still: "Gate_Face.webp", anchor: [0.3737, 0.9915], scale: 1.906, x: -50, y: 252 },
+    back: { idle: "Gate_Back_Idle.webm", still: "Gate_Back.webp", anchor: [0.6281, 0.9915], scale: 1.906, x: 199, y: 215 },
+  },
+  grade: false,                 // the placeholder's colour grade (gradeFace / gradeBack); off for the real art
+  arrows: {
+    left: { x: 409, y: 709, len: 272, dir: 1 },
+    right: { x: 137, y: 719, len: 350, dir: -1 },
+    alpha: 1, periodMs: 1100, easeMs: 400,
+    force: null,                // tuning only: "left" | "right" shows that arrow whatever the hero can do
+  },
+};
 
 /** CSS "saturate(sat) hue-rotate(hue deg) brightness(bright)" as a PIXI ColorMatrixFilter matrix (5x4). */
 export function cssGrade({ sat = 1, hue = 0, bright = 1 } = {}) {
@@ -106,6 +132,7 @@ export const LOOK = {
   front: "right",       // the Gate's face side
   danger: false,        // Gate Crash round
   tell: false,          // it turns next round
+  cross: null,          // "left" | "right": this client's hero stands there and can cross now (else null)
   gate: null,           // () => Token
   stage: null,          // () => {x, y, w, h}
 };
@@ -124,7 +151,8 @@ const R = {
   rot: 38, init: false, dz: 0, pulse: 0, last: 0,
   vis: "right",
   cam: null, camAt: -1e9,   // last 3D frame's {rig, P}
-  tex: null,                // PIXI textures {face, back}
+  tex: null,                // PIXI textures {face, back} (stills), vid {face, back}: {v, tex}
+  vid: null, ar: 0,
   applied: null,            // what we last wrote to the Gate mesh
   motesEl: null,
 };
@@ -132,11 +160,17 @@ const R = {
 // ── The backdrop extra (floor glow, danger, boundary line) ──────────────────
 const f1 = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));   // a GLSL float literal
 const L = STAGE.line;
-const FRAG_UNIFORMS = "uniform float grid,fallSh,gk,wallX,zN,zF,danger,dangerSide,lineOn; uniform vec3 cL,cR;\nvoid main(){";
+const FRAG_UNIFORMS = "uniform float grid,fallSh,gk,wallX,zN,zF,danger,dangerSide,lineOn,arOn,arT; uniform vec3 cL,cR; uniform vec4 arP;\nvoid main(){";
+// Crossing arrows: 3 chevrons on the floor (arP = centre X, centre Z, half length, direction in floor X), a pulse
+// running the way they point (the placement page's drawArrows, in floor metres).
+const FRAG_ARROWS = "if(arOn>0.001){float H=arP.z;float ch=2.0*H/3.0;float hw=ch*0.32;float hh=ch*0.55;float u=(vW.x-arP.x)*arP.w;float v=abs(vW.z-arP.y);float acc=0.0;"
+  + "for(int i=0;i<3;i++){float fi=float(i);float up=u-(-H+ch*(fi+0.5));float d=abs(up-(hw-2.0*hw*min(v,hh)/hh))*0.7+max(0.0,v-hh);"
+  + "float a=0.18+0.55*max(0.0,sin(3.14159*fract(arT-fi/3.0)));acc=max(acc,a*(0.9*(1.0-smoothstep(ch*0.03,ch*0.06,d))+0.35*(1.0-smoothstep(ch*0.05,ch*0.16,d))));}"
+  + "c=mix(c,vec3(0.82,0.97,1.0),arOn*min(1.0,acc)*low);}";
 const FRAG_GLOW = "{float low=1.0-smoothstep(0.02,0.5,vW.y);float dx=vW.x-wallX;float e=smoothstep(0.6,2.2,abs(dx))*(1.0-smoothstep(9.0,17.0,abs(dx)));float zz=smoothstep(zF-1.0,zF+2.0,vW.z)*(1.0-smoothstep(zN-3.0,zN+1.0,vW.z));vec3 gl=dx<0.0?cL:cR;c=mix(c,c*0.75+gl*0.45,0.6*gk*e*zz*low);float gx=step(0.72,fract(dx*0.55))+step(0.78,fract(vW.z*0.16));c*=1.0-0.75*grid*min(1.0,gx+0.25)*smoothstep(1.5,3.0,dx*dangerSide)*(1.0-smoothstep(17.0,19.0,dx*dangerSide))*zz*low;c*=1.0-0.8*fallSh*(1.0-smoothstep(0.4,2.6,abs(dx)))*low;float ds=smoothstep(0.3,1.2,dx*dangerSide)*(1.0-smoothstep(16.0,26.0,dx*dangerSide));float band=0.6+0.4*step(0.5,fract((dx+vW.z)*0.22));c=mix(c,vec3(1.0,0.16,0.08),0.62*danger*ds*zz*low*band);"
   // The boundary: a thin light line on the wall line, with a soft glow either side.
   + `float bl=1.0-smoothstep(${f1(L.halfM)},${f1(L.halfM * 2.2)},abs(dx));float bg=1.0-smoothstep(${f1(L.halfM)},${f1(L.glowM)},abs(dx));`
-  + `c=mix(c,vec3(${L.color.map(f1).join(",")}),lineOn*(${f1(L.alpha)}*bl+${f1(L.glowAlpha)}*bg)*zz*low);}\n  gl_FragColor = vec4(c, 1.0);`;
+  + `c=mix(c,vec3(${L.color.map(f1).join(",")}),lineOn*(${f1(L.alpha)}*bl+${f1(L.glowAlpha)}*bg)*zz*low);${FRAG_ARROWS}}\n  gl_FragColor = vec4(c, 1.0);`;
 
 function sceneIsGate(scene) {
   return scene?.flags?.[NS]?.oniFabula?.general?.conflictEvent === EVENT_ID;
@@ -150,6 +184,14 @@ function stageExtra({ THREE, scene, P }) {
     grid: { value: 0 }, fallSh: { value: 0 }, gk: { value: 1 }, danger: { value: 0 }, dangerSide: { value: 1 }, lineOn: { value: 1 },
     wallX: { value: wall.X }, zN: { value: Z(STAGE.glowRows.near) }, zF: { value: Z(STAGE.glowRows.far) },
     cL: { value: new THREE.Vector3() }, cR: { value: new THREE.Vector3() },
+    arOn: { value: 0 }, arT: { value: 0 }, arP: { value: new THREE.Vector4() },
+  };
+  // An arrow's centre, half length and direction in floor metres (re-read each frame: the tuning panel edits TUNE).
+  const arrowFloor = (a) => {
+    const k = (LOOK.stage?.()?.w ?? 1682) / 1682;
+    const c = floorPoint3(toCanvas({ x: a.x, y: a.y }), P);
+    const l = floorPoint3(toCanvas({ x: a.x - a.len / 2, y: a.y }), P), r = floorPoint3(toCanvas({ x: a.x + a.len / 2, y: a.y }), P);
+    return [c.X, c.Z, Math.abs(r.X - l.X) / 2 || 0.01 * k, Math.sign(r.X - l.X || 1) * (a.dir < 0 ? -1 : 1)];
   };
   return {
     uniforms,
@@ -173,6 +215,16 @@ function stageExtra({ THREE, scene, P }) {
       R.dz += ((LOOK.danger ? 1 : 0) - R.dz) * Math.min(1, dt / STAGE.dangerEaseMs);
       bgMat.uniforms.danger.value = R.dz * (0.55 + 0.45 * Math.sin(now / STAGE.dangerPeriodMs));
       bgMat.uniforms.dangerSide.value = faceL ? -1 : 1;
+      // Crossing arrows: this client's side, only while its hero can cross (or forced while tuning).
+      const want = TUNE.arrows.force ?? LOOK.cross;
+      if (want) R.arSide = want;
+      R.ar += ((want && LOOK.gate?.() ? 1 : 0) - R.ar) * Math.min(1, dt / TUNE.arrows.easeMs);
+      const a = TUNE.arrows[R.arSide ?? "left"];
+      bgMat.uniforms.arOn.value = R.ar < 0.002 ? 0 : R.ar * TUNE.arrows.alpha;
+      if (a && R.ar >= 0.002) {
+        bgMat.uniforms.arP.value.set(...arrowFloor(a));
+        bgMat.uniforms.arT.value = reduced() ? 0.5 : (now / TUNE.arrows.periodMs) % 1000;
+      }
     },
     afterBattlers({ now, rig, P: PP, win }) {
       R.cam = { rig, P: PP, win }; R.camAt = now;
@@ -186,14 +238,37 @@ function stageExtra({ THREE, scene, P }) {
 // ── The Gate's looks ────────────────────────────────────────────────────────
 function loadLooks() {
   if (R.tex) return R.tex;
-  R.tex = {};
-  for (const [key, file] of [["face", "Gate_Face.webp"], ["back", "Gate_Back.webp"]]) {
+  R.tex = {}; R.vid = {};
+  for (const key of ["face", "back"]) {
+    const L = TUNE.looks[key];
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => { R.tex[key] = PIXI.Texture.from(img); };
-    img.src = foundry.utils.getRoute(ART + file);
+    img.src = foundry.utils.getRoute(ART + L.still);
+    // The idle: a muted looping video, played only while its look is on screen.
+    try {
+      const v = document.createElement("video");
+      Object.assign(v, { muted: true, loop: true, playsInline: true, preload: "auto", crossOrigin: "anonymous" });
+      v.src = foundry.utils.getRoute(ART + L.idle);
+      R.vid[key] = { v, tex: PIXI.Texture.from(v, { resourceOptions: { autoPlay: false } }) };
+    } catch (e) { console.warn("[DragonsGate:stage] idle video failed", e); }
   }
   return R.tex;
+}
+
+/** The texture to show for a look: its idle once the video has a frame, else the still. Plays it, pauses the other. */
+function lookTexture(key) {
+  const rm = reduced();
+  let out = R.tex?.[key] ?? null;
+  for (const k of ["face", "back"]) {
+    const h = R.vid?.[k];
+    if (!h) continue;
+    const play = LOOK.on && k === key && !rm;
+    if (play && h.v.paused) h.v.play().catch(() => {});
+    else if (!play && !h.v.paused) h.v.pause();
+    if (k === key && !rm && h.tex.baseTexture.valid && h.v.readyState >= 2) out = h.tex;
+  }
+  return out;
 }
 
 const depthLive = () => performance.now() - R.camAt < 120;
@@ -219,29 +294,38 @@ function dressGate(now, dt) {
   const f = looksAt(R.rot, R.vis);
   const useFace = f.face > 0.02 || !(f.back > 0.02);
   const amt = useFace ? f.face : f.back;
-  const want = tex[useFace ? "face" : "back"];
+  const key = useFace ? "face" : "back";
+  const L = TUNE.looks[key];
+  const want = lookTexture(key) ?? tex[key];
 
   const A = R.applied;
   const fresh = !A || A.mesh !== m;
-  const base = fresh ? { sx: m.scale.x, sy: m.scale.y, x: m.position.x, alpha: m.alpha, tex: m.texture } : A.base;
+  const base = fresh ? { sx: m.scale.x, sy: m.scale.y, x: m.position.x, y: m.position.y, ax: m.anchor.x, ay: m.anchor.y, alpha: m.alpha, tex: m.texture } : A.base;
   if (!fresh) {
     if (m.scale.x !== A.sx) base.sx = m.scale.x;
     if (m.scale.y !== A.sy) base.sy = m.scale.y;
     if (m.position.x !== A.x) base.x = m.position.x;
+    if (m.position.y !== A.y) base.y = m.position.y;
+    if (m.anchor.x !== A.ax || m.anchor.y !== A.ay) { base.ax = m.anchor.x; base.ay = m.anchor.y; }
     if (m.alpha !== A.alpha) base.alpha = m.alpha;
     if (m.texture !== A.tex) base.tex = m.texture;
   }
   const rm = reduced();
-  const mir = R.vis === "right" ? 1 : -1;
+  // The art is drawn for the face on the right: mirrored while the face points left (flips edge-on, mid-turn).
+  const mir = R.rot > 128 ? -1 : 1;
+  const k = (LOOK.stage?.()?.w ?? 1682) / 1682;
   const puff = rm ? 1 : 1 + STAGE.puff * Math.sin(now / STAGE.puffPeriodMs);
   const jit = !rm && LOOK.tell ? Math.sin(now / STAGE.tellPeriodMs) * STAGE.tellPx : 0;
   if (want && m.texture !== want) m.texture = want;
   gradeGate(m, useFace, now);
-  m.scale.x = Math.abs(base.sx) * mir * Math.max(0.12, amt);
-  m.scale.y = base.sy * puff;
-  m.position.x = base.x + jit;
+  // Foundry puts the mesh at the token's centre: the look's floor point goes on the token's feet + its offset.
+  m.anchor.set(L.anchor[0], L.anchor[1]);
+  m.scale.x = L.scale * k * mir * Math.max(0.12, amt);
+  m.scale.y = L.scale * k * puff;
+  m.position.x = base.x + L.x * k * mir + jit;
+  m.position.y = base.y + t.h / 2 + L.y * k;
   m.alpha = amt <= 0.02 ? 0 : base.alpha * Math.min(1, amt * 2);
-  R.applied = { mesh: m, base, sx: m.scale.x, sy: m.scale.y, x: m.position.x, alpha: m.alpha, tex: m.texture };
+  R.applied = { mesh: m, base, sx: m.scale.x, sy: m.scale.y, x: m.position.x, y: m.position.y, ax: m.anchor.x, ay: m.anchor.y, alpha: m.alpha, tex: m.texture };
 }
 
 // Our two filters ride at the end of the mesh's own list (other systems' filters stay as they are).
@@ -257,14 +341,14 @@ function gradeGate(m, useFace, now) {
     } catch { R.glow = null; }
   }
   const danger = LOOK.danger && useFace;
-  const g = useFace ? STAGE.gradeFace : STAGE.gradeBack;
-  const key = (useFace ? "f" : "b") + (danger ? "!" : "");
+  const g = TUNE.grade ? (useFace ? STAGE.gradeFace : STAGE.gradeBack) : { sat: 1, hue: 0, bright: 1 };
+  const key = (useFace ? "f" : "b") + (danger ? "!" : "") + (TUNE.grade ? "g" : "");
   if (R.gradeKey !== key) {
     R.grade.matrix = cssGrade({ ...g, bright: g.bright * (danger ? STAGE.crashBright : 1) });
     R.gradeKey = key;
   }
   const list = (m.filters ?? []).filter((x) => x !== R.grade && x !== R.glow);
-  list.push(R.grade);
+  if (TUNE.grade || danger) list.push(R.grade);   // no full-screen-size filter pass for an identity grade
   if (danger && R.glow) {
     R.glow.uniforms.alpha = 0.7 + 0.3 * Math.sin(now / STAGE.crashGlowPeriodMs);
     list.push(R.glow);
@@ -343,12 +427,19 @@ export function stopStage() {
   // Hand the mesh back the way Foundry had it.
   const A = R.applied, m = A?.mesh;
   if (m && !m.destroyed) {
-    try { m.texture = A.base.tex; m.scale.x = A.base.sx; m.scale.y = A.base.sy; m.position.x = A.base.x; m.alpha = A.base.alpha; } catch { /* gone */ }
+    try {
+      m.texture = A.base.tex; m.scale.x = A.base.sx; m.scale.y = A.base.sy; m.position.x = A.base.x; m.position.y = A.base.y;
+      m.anchor.set(A.base.ax, A.base.ay); m.alpha = A.base.alpha;
+    } catch { /* gone */ }
   }
   R.applied = null;
+  for (const h of Object.values(R.vid ?? {})) try { h.v.pause(); } catch { /* gone */ }
   ungradeGate();
   R.motesEl?.remove(); R.motesEl = null;
 }
+
+// Tuning handle (sandbox panel, console): the live numbers and what the view tells us.
+if (globalThis.Hooks && globalThis.game) globalThis.__ONI_DG_STAGE__ = { TUNE, LOOK };
 
 // The camera module needs Foundry, so it is imported only in Foundry (the pure helpers above test in bare Node).
 // At load, not on "ready": the battle camera can start with the first canvas, before "ready".

@@ -26,6 +26,7 @@
 import { isCameraSuspended } from "../../battle-director/camera-authority.js";
 import { LOOK, startStage, stopStage, crashRound } from "./dragons-gate-stage.js";
 import { isAboutFaceRound } from "./dragons-gate.js";
+import { isGrappled } from "../../battle-director/grappled.js";
 
 const NS = "fabula-ultima-companion";
 const EVENT_ID = "dragons-gate";
@@ -171,6 +172,24 @@ function updateLook(g) {
   const facing = (g?.actor?.effects ?? []).find((ae) => ae?.flags?.[NS]?.[FACING_FLAG]);
   const round = Number(facing?.flags?.[NS]?.[FACING_FLAG]?.nowRound) || 0;
   LOOK.tell = round > 0 && isAboutFaceRound(round + 1);
+  updateCross();
+}
+
+/**
+ * The floor arrows (conflict-event rule, user 12-10): drawn only when crossing is possible locally, i.e. this
+ * player's own hero is in the fight on a side, standing (HP > 0) and not Grappled. GM / spectators: none.
+ */
+function updateCross() {
+  LOOK.cross = null;
+  if (watcher()) return;
+  const me = game.user?.character;
+  const tok = me ? canvas.tokens.placeables.find((t) => t.actor?.id === me.id || t.document.actorId === me.id) : null;
+  const a = tok?.actor;
+  if (!a || !a.effects?.some((ae) => ae?.flags?.[NS]?.[SIDE_FLAG])) return;
+  const side = changeOf(a, "battle_side");
+  if (side !== "left" && side !== "right") return;
+  if (!(Number(a.system?.props?.current_hp ?? 1) > 0) || isGrappled(a)) return;
+  LOOK.cross = side;
 }
 
 function refresh({ instant = false, reassert = false } = {}) {
@@ -385,6 +404,8 @@ globalThis.Hooks?.once?.("ready", () => {
     S.actingId = status?.phase === "acting" ? (status.actorId ?? null) : (status?.actorId ?? S.actingId);
     if (S.on) refresh({ reassert: true }); else sync();
   });
+  // Downed or back up: the arrows follow the hero's HP.
+  Hooks.on("updateActor", (actor) => { if (S.on && actor?.id === game.user?.character?.id) updateCross(); });
   Hooks.on("fu-battle-start-closed", () => { if (S.on) refresh({ reassert: true }); });
   Hooks.on("collapseSidebar", () => setTimeout(paintUi, 50));
   // An action playing: look where it lands, back home when it is over (sent by the hosting GM).

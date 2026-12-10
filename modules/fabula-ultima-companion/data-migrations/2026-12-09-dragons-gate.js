@@ -37,10 +37,12 @@ const FLAG = "dragonsGate";
 const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
 const IMG = FORGE + "Campaign/The%20Legend%20of%20Dragonslayer/Image/";
 const SPRITE = FORGE + "Beastiary/DragonsGate_Placeholder.webp";
-// In the fight: the mockup's face look (its back look swaps in per client, dragons-gate-stage.js). 405 px tall at the
-// wall row (2x2 box 220 x 1.841), its wall foot (40.9 %, 98.1 % of the art) on the token's feet.
+// In the fight: the face look's still (the user's art, 12-10). dragons-gate-stage.js draws the looks itself (idle
+// videos, per-look spot and size from the placement page, TUNE): these numbers only size the token for the rules that
+// read it (the Grappled hold's slots, 405 px tall in the 2x2 box as before) and for a frame before the stage starts.
+// Anchor = the wall's floor point in the art (37.37 %, 99.15 %).
 const GATE_FACE = "modules/fabula-ultima-companion/assets/dragons-gate/Gate_Face.webp";
-export const GATE_LOOK = Object.freeze({ src: GATE_FACE, scaleX: -1.841, scaleY: 1.841, anchorX: 0.409, anchorY: 0.7094, fit: "contain" });
+export const GATE_LOOK = Object.freeze({ src: GATE_FACE, scaleX: -1.841, scaleY: 1.841, anchorX: 0.3737, anchorY: 0.9915, fit: "contain" });
 const BATTLE_ART = IMG + "Battlemap/FafnirCastle_Battlemap003.webp";   // the first build's arena (kept for reference)
 // Version C (mockup r23): a hall wider than the stage, so the fight can spread to both sides of the Gate.
 // HALL = stage-local {x:-1480, y:-300, w:4000, h:1333}; the stage keeps the director's 1682 x 788.
@@ -510,7 +512,7 @@ async function authorBridge(battle, gate, out) {
   t.width = GATE_AT.size; t.height = GATE_AT.size;
   t.displayName = CONST.TOKEN_DISPLAY_MODES.NONE;      // a creature in the scene: no name plate or bars on the map
   t.displayBars = CONST.TOKEN_DISPLAY_MODES.NONE;
-  t.texture = { ...(t.texture ?? {}), src: SPRITE, scaleX: 1, scaleY: 1 };
+  t.texture = { ...(t.texture ?? {}), src: GATE_FACE, scaleX: 1, scaleY: 1 };   // the face still (user's art, 12-10)
   t.flags = foundry.utils.mergeObject(t.flags ?? {}, { [M]: { [FLAG]: "gate-token" } });
   await scene.createEmbeddedDocuments("Token", [t]);
   out.push(`bridge: created ${scene.name} (${scene.id})${back ? "" : " (no Leave: Map005 story tile missing)"}`);

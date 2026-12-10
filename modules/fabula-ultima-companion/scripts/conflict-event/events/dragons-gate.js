@@ -53,6 +53,9 @@ const GATE_REF_Y = 430;                    // ...and the row its feet stand on =
 const SLOT_R = [670, 690, 706, 722];       // reference px right of the Gate, by row (top row first)
 const SLOT_L = [640, 680, 725, 772];       // reference px left of the Gate, by row
 const LEFT_MIN = -1440;                    // nobody stands past this (the hall's left edge is -1480)
+// Each side's formation spot, moved as a whole (placement page r2-r4, user 12-10: tune the formation, not the members).
+// Reference px added to every stand on that side; y moves the side's rows toward the camera (+) or away (-).
+export const FORMATION = { left: { x: -157, y: 0 }, right: { x: 116, y: 175 } };
 const FRONT_IMG = "icons/svg/sword.svg";
 const BEHIND_IMG = "icons/svg/shield.svg";
 
@@ -191,13 +194,21 @@ function standOf(e) {
   return ae?.flags?.[NS]?.[SIDE_FLAG]?.stand ?? changeOf(e.actor, "battle_side");
 }
 
-async function moveToken(doc, x, faceRight, { duration = 650, clearStep = true } = {}) {
+async function moveToken(doc, x, faceRight, { duration = 650, clearStep = true, y = null } = {}) {
   const sx = Math.abs(Number(doc.texture?.scaleX) || 1) || 1;
   const upd = { x: Math.round(x), "texture.scaleX": faceRight ? -sx : sx };
+  if (Number.isFinite(y)) upd.y = Math.round(y);
   if (clearStep) upd[`flags.${NS}.-=turnStepHome`] = null;
-  const same = Math.round(Number(doc.x)) === upd.x && Number(doc.texture?.scaleX) === upd["texture.scaleX"];
+  const same = Math.round(Number(doc.x)) === upd.x && Number(doc.texture?.scaleX) === upd["texture.scaleX"]
+    && (!("y" in upd) || Math.round(Number(doc.y)) === upd.y);
   if (same && !doc.flags?.[NS]?.turnStepHome) return;
   await doc.update(upd, { oniBypassGate: true, animation: { duration } });
+}
+
+/** A stand's row (token y) on `side`, from the side AE flags; null for an AE from before the formation rows. */
+function standY(f, side) {
+  const y = side === "left" ? f?.leftY : f?.homeY;
+  return Number.isFinite(y) ? y : null;
 }
 
 /** The Gate faces its front: front right = mirrored (sprites are authored facing left). */
@@ -229,7 +240,7 @@ async function reconcile(ctx, list = null) {
     const onLeft = cx < mid;
     if ((side === "left") !== onLeft && !isGrappled(e.actor)) {
       const target = (side === "left" ? f.left : f.home) - boxW(doc, grid) / 2;
-      await moveToken(doc, target, side === "left", { duration: 0 });
+      await moveToken(doc, target, side === "left", { duration: 0, y: standY(f, side) });
     }
     const label = sideLabel(side, front);
     if (ae.name !== label) await ae.update({ name: label, img: label === "Front" ? FRONT_IMG : BEHIND_IMG });
@@ -264,15 +275,16 @@ async function placeFollowers(ctx, list, gate, front) {
       // it always steps AWAY from the Gate (a summon standing ahead of its owner would otherwise land
       // inside the Gate's sprite).
       const lf = leader ? sideAeOf(leader.actor)?.flags?.[NS]?.[SIDE_FLAG] : null;
-      let homeCx = orig, leftCx = stands.leftOf(orig);
+      let homeCx = orig + FORMATION.right.x * stands.k, leftCx = stands.leftOf(homeCx);
+      const y0 = Number(doc.y), homeY = y0 + FORMATION.right.y * stands.k, leftY = y0 + FORMATION.left.y * stands.k;
       if (lf && Number.isFinite(lf.left) && Number.isFinite(lf.home)) {
         const dx = orig - (Number.isFinite(lf.orig) ? lf.orig : lf.home);
         homeCx = lf.home + dx;
         leftCx = Math.max(stands.minX, lf.left - Math.max(Math.abs(dx), boxW(doc, grid) * 0.6));
       }
-      await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { guest, orig })]);
+      await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { guest, orig, homeY, leftY })]);
       ae = sideAeOf(e.actor);
-      if (!isGrappled(e.actor)) await moveToken(doc, (side === "left" ? leftCx : homeCx) - boxW(doc, grid) / 2, side === "left", { duration: 0 });
+      if (!isGrappled(e.actor)) await moveToken(doc, (side === "left" ? leftCx : homeCx) - boxW(doc, grid) / 2, side === "left", { duration: 0, y: side === "left" ? leftY : homeY });
       ctx.log(`${e.actor.name} stands with ${leader?.actor?.name ?? "the party"} (${side})`);
     }
     if (!ae) continue;
@@ -291,7 +303,7 @@ async function placeFollowers(ctx, list, gate, front) {
     if (!Number.isFinite(f.home) || !Number.isFinite(f.left)) continue;
     const cx = centreX(doc, grid), onLeft = cx < (f.home + f.left) / 2;
     if ((side === "left") !== onLeft && !isGrappled(e.actor)) {
-      await moveToken(doc, (side === "left" ? f.left : f.home) - boxW(doc, grid) / 2, side === "left", { duration: 900 });
+      await moveToken(doc, (side === "left" ? f.left : f.home) - boxW(doc, grid) / 2, side === "left", { duration: 900, y: standY(f, side) });
     }
     const label = sideLabel(side, front);
     if (ae.name !== label) await ae.update({ name: label, img: label === "Front" ? FRONT_IMG : BEHIND_IMG });
@@ -307,17 +319,21 @@ async function standsFor(ctx, gate) {
   const wall = stage.x + GATE_REF_X * k;
   const minX = stage.x + LEFT_MIN * k;
   const clear = boxW(gateDoc, grid) / 2 + 60 * k;
-  return { minX, leftOf: (homeCx) => Math.max(minX, Math.min(wall - clear, wall - (homeCx - wall))) };
+  // Mirror the party stand (less its formation shift) across the wall, then shift by the left formation.
+  const fr = FORMATION.right.x * k, fl = FORMATION.left.x * k;
+  return { k, minX, leftOf: (homeCx) => Math.max(minX, Math.min(wall - clear, wall - (homeCx - fr - wall) + fl)) };
 }
 
-function sideAeData(side, front, homeCx, leftCx, { guest = false, orig = null } = {}) {
+function sideAeData(side, front, homeCx, leftCx, { guest = false, orig = null, homeY = null, leftY = null } = {}) {
   const label = sideLabel(side, front);
   return {
     name: label,
     img: label === "Front" ? FRONT_IMG : BEHIND_IMG,
     changes: [{ key: "battle_side", mode: 0, value: guest ? "both" : side, priority: 20 }],
-    // home / left: the two stands (canvas x of the centre); orig: where the director put it (a follower's offset).
-    flags: { [NS]: { [SIDE_FLAG]: { home: homeCx, left: leftCx, stand: side, orig: Number.isFinite(orig) ? orig : homeCx } } },
+    // home / left: the two stands (canvas x of the centre); homeY / leftY: their rows (token y, with each side's
+    // formation shift); orig: where the director put it (a follower's offset).
+    flags: { [NS]: { [SIDE_FLAG]: { home: homeCx, left: leftCx, stand: side, orig: Number.isFinite(orig) ? orig : homeCx,
+      ...(Number.isFinite(homeY) && Number.isFinite(leftY) ? { homeY, leftY } : {}) } } },
     description: guest
       ? "<p>Where you stand in the hall of the Dragon's Gate. You stay with the party's leader and can still reach both sides.</p>"
       : "<p>Where you stand in the hall of the Dragon's Gate. You can only target your own side and the Gate.</p>",
@@ -366,7 +382,7 @@ function slotRows(heroes) {
 export function slotStands(stage, k, i) {
   const r = Math.max(0, Math.min(SLOT_R.length - 1, Number(i) || 0));
   const wall = stage.x + GATE_REF_X * k;
-  return { homeCx: wall + SLOT_R[r] * k, leftCx: Math.max(stage.x + LEFT_MIN * k, wall - SLOT_L[r] * k) };
+  return { homeCx: wall + (SLOT_R[r] + FORMATION.right.x) * k, leftCx: Math.max(stage.x + LEFT_MIN * k, wall - (SLOT_L[r] - FORMATION.left.x) * k) };
 }
 
 async function setUp(ctx) {
@@ -408,9 +424,10 @@ async function setUp(ctx) {
     const e = heroes[i];
     const { homeCx, leftCx } = slotStands(stage, k, rows.get(e));
     const side = leftStarters.has(e.actor.uuid) ? "left" : "right";
-    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { orig: homes[i] })]);
     const doc = docOf(e.token);
-    await moveToken(doc, (side === "left" ? leftCx : homeCx) - boxW(doc, grid) / 2, side === "left", { duration: 0 });
+    const y0 = Number(doc.y), homeY = y0 + FORMATION.right.y * k, leftY = y0 + FORMATION.left.y * k;
+    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { orig: homes[i], homeY, leftY })]);
+    await moveToken(doc, (side === "left" ? leftCx : homeCx) - boxW(doc, grid) / 2, side === "left", { duration: 0, y: side === "left" ? leftY : homeY });
   }
   await reconcile(ctx);
   ctx.log(`sides set: ${heroes.map((e) => `${e.actor.name} ${leftStarters.has(e.actor.uuid) ? "left" : "right"}`).join(", ")}`);
@@ -429,9 +446,10 @@ async function adoptNewcomers(ctx, list) {
     if (sideAeOf(e.actor)) continue;
     const orig = centreX(docOf(e.token), grid);
     const { homeCx, leftCx } = slotStands(stage, k, rows.get(e));
-    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData("right", front, homeCx, leftCx, { orig })]);
     const doc = docOf(e.token);
-    await moveToken(doc, homeCx - boxW(doc, grid) / 2, false, { duration: 0 });
+    const y0 = Number(doc.y), homeY = y0 + FORMATION.right.y * k, leftY = y0 + FORMATION.left.y * k;
+    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData("right", front, homeCx, leftCx, { orig, homeY, leftY })]);
+    await moveToken(doc, homeCx - boxW(doc, grid) / 2, false, { duration: 0, y: homeY });
     ctx.log(`${e.actor.name} joins on the right`);
   }
 }
@@ -491,7 +509,7 @@ async function crossHall(ctx, request) {
       [`flags.${NS}.${SIDE_FLAG}.stand`]: next,
     });
     const d = docOf(entry?.token) ?? doc;
-    await moveToken(d, (next === "left" ? f.left : f.home) - boxW(d, grid) / 2, next === "left", { duration: 900 });
+    await moveToken(d, (next === "left" ? f.left : f.home) - boxW(d, grid) / 2, next === "left", { duration: 900, y: standY(f, next) });
     ctx.log(`${actor.name} crosses the hall: now ${label} (${next})`);
     done = true;
   }
