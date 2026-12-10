@@ -14,7 +14,9 @@ for (const p of PARTY) { const m = p.media; m.addEventListener("loadedmetadata",
 placeParty();
 // the view: which side the camera shows, and which look of the Gate stands there
 function sideFor(k) { const s = SK[k]; if (!s) return "front"; if (s.view) return s.view({ cfg: Object.fromEntries(s.tune.map((t) => [t.k, t.v])) }); return s.side === "behind" ? "behind" : "front"; }
-function showView(v) { DG.view = v; ACT.gateF.el.style.display = v === "front" ? "" : "none"; ACT.gateB.el.style.display = v === "behind" ? "" : "none";
+for (const k of ["gateBT", "gateFT"]) { ACT[k].flip = ACT[k].baseFlip = 1; setPos(ACT[k], 0, 0); }
+function showView(v) { DG.view = v; const T = !!DG.turned; ACT.gateF.el.style.display = v === "front" && !T ? "" : "none"; ACT.gateB.el.style.display = v === "behind" && !T ? "" : "none";
+  ACT.gateBT.el.style.display = v === "front" && T ? "" : "none"; ACT.gateFT.el.style.display = v === "behind" && T ? "" : "none";
   const c = DG_VIEW[v]; FCAM.set({ x: c.x, y: c.y, z: 1, r: 0 }); $("sidetag").textContent = v === "front" ? "Front · the Gate's face" : "Behind · the Gate's back"; $("sidetag").dataset.side = v; }
 function resetStage() {
   if (DIM2.parentElement !== $("shake")) $("shake").insertBefore(DIM2, $("screen"));
@@ -27,7 +29,7 @@ function resetStage() {
   DIM2.hidden = true;
   for (const k of Object.keys(PARTS)) PARTS[k].length = 0;
   TIMERS.forEach(clearInterval); TIMERS.length = 0; hcReset(); [...DNL.children].forEach((c) => { if (c.id !== "hc") c.remove(); }); DN_SLOT.clear();
-  crashPose(false); DG.glow = 0; document.querySelectorAll(".dgpar").forEach((b) => b.remove()); if ($("fieldgl")) $("fieldgl").style.filter = "";
+  crashPose(false); turnFrame(null); DG.glow = 0; DG.turned = false; document.querySelectorAll(".dgpar").forEach((b) => b.remove()); if ($("fieldgl")) $("fieldgl").style.filter = "";
   for (const a of Object.values(ACT)) { if (a.media._fl) a.media._fl.stop(); clearTimeout(a.hurtT); a.hurtHold = false;
     if (a.media.getAttribute("src") !== a.src) { a.media.src = a.src; a.media.loop = true; if (a.media.play) a.media.play().catch(() => {}); }
     a.el.style.clipPath = ""; a.media.style.transform = ""; a.faded = false; a.rot = 0; a.flip = a.baseFlip; a.lift = 0; a.kx = 1; a.ky = 1; a.stone = false; a.flat = false;

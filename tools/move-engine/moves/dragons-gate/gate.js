@@ -1,7 +1,38 @@
-// ═════════ Dragon's Gate — the moves (round 3: r2 notes applied — Petrifying Breath replaces Kiln Breath). Budget: Gate Crash HIGH (new sprite pose), Kiln Breath MEDIUM, the rest LOW.
+// ═════════ Dragon's Gate — the moves (round 4: Turn added; r3 = Petrifying Breath replaces Kiln Breath). Budget: Gate Crash HIGH (new sprite pose), Kiln Breath MEDIUM, the rest LOW.
 // Every move: one side, one look. Numbers on the page are stand-ins for Battle Director's own.
 const growl = (C, v = .3) => { if (tv(C, "growl")) sfx("growl", v); };
 const nTargets = (C, list) => list.slice(0, Math.max(1, tv(C, "count") || list.length));
+
+// ── Turn · self, uses the Gate's turn (standard). r4, user 12-10: replaces the round-4/every-3 About-Face clock.
+// The slab swings 180° on its hinge like a revolving door. In-between art: three ChatGPT frames (approved workflow) from
+// the face and back looks: face 60° away, edge-on, back turning in. Each client sees it from its own side.
+const TURN_FRAMES = ["gate_turn1", "gate_turn2", "gate_turn3"];
+def("turn", { name: "Turn", boss: "both", tag: "Self · uses its turn · Front and Behind swap", icon: "i_turn", side: "pick",
+  intro: "The Gate braces in its frame, then the whole slab swings round on its hinge like a revolving door and slams back into place facing the other way. Front and Behind swap; nobody moves. Anyone held by Iron Grasp is let go.",
+  rules: "AI (not in the game yet): only on its face turn, never in rounds 1-2, never the round Gate Crash goes off. Chance since the last turn: 0% the round after, then 35%, 65%, 100% from the 4th round. If nobody is in Front it turns instead of Settling. From 65% on the shiver plays at round start (restless).",
+  tune: [TO("where", "Seen from", ["Front (the face leaves)", "Behind (the back leaves)"], 0), T("brace", "Brace (ms)", 650, 300, 1200, 10), T("frame", "Each in-between (ms)", 120, 60, 260, 10),
+    T("smear", "Smear blur (px)", 2.5, 0, 6, .25), T("shake", "Slam shake (px)", 12, 0, 30, 1), TO("held", "Someone in Iron Grasp", ["no", "yes: the chain snaps"], 0)],
+  view: (C) => (tv(C, "where") === 0 ? "front" : "behind"),
+  beats: [
+    { name: "Braces", note: "grinding, grit from the top, it leans back on the hinge", run: async (C) => { const g = gateOn(), ms = tv(C, "brace");
+      sfx("quake", .4); sfx("earth1", .3); rumble(true, 2.5); sift(g, 20, { k: DG.view === "front" ? "top" : "btop" });
+      if (tv(C, "held") === 1 && DG.view === "front") { const t = frontHeroes()[0]; if (t) { C.held = t; C.chain = chain(gpt(gateF(), "claw"), () => center(t), { ms: 1, life: 99999 }); } }   // Grasp holds a Front hero: off screen from Behind
+      await lean(g, DG.view === "front" ? 2.4 : -2.4, ms, EASE.sine); await wait(80); } },
+    { name: "Swings round", gate: true, note: "three in-between frames, smeared, dust off the base", run: async (C) => { const front = DG.view === "front", g = front ? gateF() : gateB(), fms = tv(C, "frame"), sm = tv(C, "smear");
+      markGate(); sfx("swingb", .55); sfx("wind7", .45); sfx("earth5", .35); speedLines(true, { angle: front ? 0 : 180, alpha: .35, n: 22 });
+      if (C.chain) { C.chain.stop(); sfx("crack", .4); shards("hit", center(C.held), IRON, 14, .7); } else if (tv(C, "held") === 1) sfx("crack", .3);
+      const dust = dustStream(g, front ? 1 : -1, 16, { s: 1.15 });
+      await squash(g, .7, 1, 110, EASE.in); g.media.style.filter = sm ? `blur(${sm}px)` : "";
+      const seq = front ? TURN_FRAMES : [...TURN_FRAMES].reverse();
+      for (const k of seq) { turnFrame(g, k, sm); squash(g, 1, 1, fms * .6, EASE.out).catch(() => {}); camNudge((front ? 1 : -1) * 18, 1, fms, EASE.sine).catch(() => {}); await wait(fms); }
+      // the other look arrives: hide this one, show the other on this side, squeezed in from the swing
+      turnFrame(null); g.media.style.filter = ""; DG.turned = true; showView(DG.view); const n = front ? ACT.gateBT : ACT.gateFT;
+      n.kx = .72; setPos(n, 0, 0); dust.stop(); speedLines(false);
+      await squash(n, 1.06, 1, 120, EASE.out); } },
+    { name: "Slams into place", note: "the new look locks in; shake, dust ring", run: async (C) => { const n = DG.view === "front" ? ACT.gateBT : ACT.gateFT;
+      sfx("crash", .5); sfx("earth3", .45); shake(tv(C, "shake"), 380); rumble(false); celDust(n, 1, { n: 2, s: 1.3, span: [-200, 200] }); celDust(n, -1, { n: 2, s: 1.3, span: [-200, 200] });
+      await squash(n, 1, 1, 260, EASE.outBack); camNudge(0, 1, 500, EASE.sine).catch(() => {}); await lean(gateF(), 0, 1); await lean(gateB(), 0, 1); await wait(600); } },
+  ] });
 
 // ── Gate Fang · Front, one creature, Physical (low)
 def("fang", { name: "Gate Fang", boss: "face", tag: "Front · one · Physical", icon: "i_fang", side: "front",

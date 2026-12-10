@@ -17,7 +17,7 @@ const gateOn = () => (DG.view === "front" ? gateF() : gateB());
 // points on a look, as offsets (in drawn px) from the look's wall foot. Measured on the in-game 1080p proof (r5).
 // face: the maw (r2: re-measured on the jaw opening), the lower claw tips, the breach; back: the tail tip, the hole the tail comes out of, the top edge.
 const DG_PT = { maw: [-556, -392], claw: [-410, -70], breach: [-120, -300], top: [-60, -1250], tail: [500, -195], hole: [60, -520], btop: [40, -1250] };
-const FOOT = { gateF: { x: 532.1, y: 661.3 }, gateB: { x: 243.9, y: 647.2 } };
+const FOOT = { gateF: { x: 532.1, y: 661.3 }, gateB: { x: 243.9, y: 647.2 }, gateBT: { x: 836.4, y: 622.8 }, gateFT: { x: 591.0, y: 679.3 } };
 // the point follows the look's lean too (rotate about the actor's bottom-centre pivot, as setPos does)
 function gpt(g, k) { const o = DG_PT[k], f = FOOT[g.id] || { x: OX(g), y: OY(g) }; const x = f.x + g.dx + o[0], y = f.y + g.dy + o[1] - (g.lift || 0);
   const r = (g.rot || 0) * Math.PI / 180; if (!r) return { x, y }; const px = OX(g), py = OY(g) - (g.lift || 0), ux = x - px, uy = y - py;
@@ -140,3 +140,16 @@ function dgParallax(op, speed, dir, ms) { if (IN_GAME || FAST || op <= 0) return
     for (const l of L) { l.d.style.backgroundSize = `auto ${h}px`; l.d.style.backgroundPosition = `${(off * l.sp).toFixed(1)}px 0`; }
     box.style.opacity = op * Math.min(1, tm / 120, (ms + 260 - tm) / 260); }).catch(() => {}).then(() => box.remove());
   return box; }
+
+// a Turn in-between frame laid over the look's idle video (900 x 938 canvas, same density / foot row as the idle, hinge at x 356)
+function turnFrame(g, key, blur = 0) { for (const a of [ACT.gateF, ACT.gateB]) { const im = a && a.body.querySelector("img.dgturn"); if (im && (!g || a !== g)) { im.remove(); a.media.style.opacity = ""; } }
+  if (!g || !key || IN_GAME || !M.sprites[key]) return; let im = g.body.querySelector("img.dgturn");
+  if (!im) { im = document.createElement("img"); im.className = "dgturn"; g.body.style.position = "relative"; g.body.appendChild(im); }
+  // frames are drawn face-side, hinge (slab foot centre) at x 302 of the 900 canvas = the face slab; over the back look they are
+  // mirrored. Shifts (canvas units, body is flipped so negative = screen right) measured against the idle slabs in both views
+  const k = g.pxK, w = 900 * k, h2 = 938 * k, back = g === ACT.gateB; im.src = M.sprites[key];
+  Object.assign(im.style, { position: "absolute", left: ((g.wb - w) / 2 + (back ? -140 : -60) * k) + "px", transform: back ? "scaleX(-1)" : "", top: (g.hb - h2) + "px", width: w + "px", height: h2 + "px", pointerEvents: "none", filter: blur ? `blur(${blur}px)` : "" });
+  // keep the current look until the frame has decoded, so a cold first frame never blanks the Gate
+  if (im.complete && im.naturalWidth) g.media.style.opacity = 0; else im.onload = () => { if (im.isConnected) g.media.style.opacity = 0; }; }
+// warm the in-between frames once so the swing never waits on a decode
+setTimeout(() => { for (const k of ["gate_turn1", "gate_turn2", "gate_turn3"]) if (M.sprites[k]) { const i = new Image(); i.src = M.sprites[k]; i.decode().catch(() => {}); } }, 0);

@@ -26,10 +26,17 @@ const tokenScaleAt = (y) => Math.min(1.12, Math.max(.6, Math.pow(Math.max(y + 1.
 // Measured on the in-game 1080p player views (r5 proof): wall foot on the stage + drawn px per art px.
 function gateActor(foot, k, art) { const bottom = foot.y + (938 - 930) * k, cx = foot.x - ((art.w - art.fx) - art.w / 2) * k;
   return { cx, cy: bottom - 938 * (k / tokenScaleAt(bottom)) / 2, sc: 1, pxK: k / tokenScaleAt(bottom), kind: "enemy" }; }
+// After a Turn the other look stands on each side, unmirrored (game: foot + look.x with the other mirror). Placed from the
+// 1080p sandbox run with the face pointing right: back look on the left view foot (1904.5, 801.2) 2.1509 px/art px; face on
+// the right view (743.1, 865.9) 2.1807. Page frame = screen / 1.1415 (y about 394 + (gy - 540) / 1.1415), minus the view offset.
+function gateActorR(foot, k, art) { const bottom = foot.y + (938 - 930) * k, cx = foot.x - (art.fx - art.w / 2) * k;
+  return { cx, cy: bottom - 938 * (k / tokenScaleAt(bottom)) / 2, sc: 1, pxK: k / tokenScaleAt(bottom), kind: "enemy" }; }
 const ACTORS = {
   ...ME.PARTY_LINE,
   gateF: gateActor({ x: 532.1, y: 661.3 }, 1.902, { w: 744, fx: 278 }),
   gateB: gateActor({ x: 243.9, y: 647.2 }, 1.914, { w: 658, fx: 413.3 }),
+  gateBT: gateActorR({ x: 836.4, y: 622.8 }, 1.884, { w: 658, fx: 413.3 }),
+  gateFT: gateActorR({ x: 591.0, y: 679.3 }, 1.910, { w: 744, fx: 278 }),
 };
 // where the heroes stand (feet, stage px). Front = left of the wall (x 430), Behind = right.
 // Party foot spots, solved so each hero lands where the game draws them at 1920x1080 (sandbox, 12-10, after the
@@ -45,7 +52,7 @@ const SFX = { growl: SB + "Growl.ogg", swingb: SB + "SE_SWINGB.wav", swingf: SB 
   crack: SB + "Break.ogg", charge: SB + "Earth2.ogg", crash: SB + "Crash.ogg", blowL: SB + "SE_BTL_HitBlowL.ogg", evade: SB + "Evasion1.ogg" };
 const MVCLIPS = ["001_hit_physical", "003_hit_fire", "057_bind", "063_confusion", "064_paralyze"];
 const PX = ["dg_stonebreath", "dg_slam", "dg_dirt", "dg_lash", "dg_celdust"];
-const ICON = { i_fang: "fang1", i_breath: "breath1", i_grasp: "faces2", i_lash: "lash1", i_spit: "spit1", i_settle: "plate1", i_crash: "slam1" };
+const ICON = { i_turn: "about1", i_fang: "fang1", i_breath: "breath1", i_grasp: "faces2", i_lash: "lash1", i_spit: "spit1", i_settle: "plate1", i_crash: "slam1" };
 
 function assetFiles() {
   const f = {}, m = { sprites: {}, clips: {}, sfx: {}, sfxSrc: {} };
@@ -54,6 +61,8 @@ function assetFiles() {
   m.sprites.tg_depth = add("dragonsgate_hall_depth.webp", path.join(MOD, "battle-depth", "DragonsGate_Hall.webp"));
   m.sprites.gateF = add("gate_face_idle.webm", path.join(MOD, "dragons-gate", "Gate_Face_Idle.webm"));
   m.sprites.gateB = add("gate_back_idle.webm", path.join(MOD, "dragons-gate", "Gate_Back_Idle.webm"));
+  m.sprites.gateBT = m.sprites.gateB; m.sprites.gateFT = m.sprites.gateF;
+  for (const n of [1, 2, 3]) { const p = path.join(path.dirname(POSE), "DragonsGate_Turn" + n + ".webp"); if (fs.existsSync(p)) m.sprites["gate_turn" + n] = add("gate_turn" + n + ".webp", p); }
   if (fs.existsSync(POSE)) m.sprites.gate_ram = add("gate_ram.webp", POSE);
   for (const id of ["hina", "zarg", "keren", "blanche"]) { m.sprites[id] = add("spr_" + id + ".webm", path.join(PARTY_SRC, "spr_" + id + ".webm"));
     m.sprites["pose_" + id + "_hurt"] = add(`spr_pose_${id}_hurt.webm`, path.join(PARTY_SRC, `spr_pose_${id}_hurt.webm`)); }
