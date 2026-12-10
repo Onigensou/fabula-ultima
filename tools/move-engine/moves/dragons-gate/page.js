@@ -42,9 +42,9 @@ const SFX = { growl: SB + "Growl.ogg", swingb: SB + "SE_SWINGB.wav", swingf: SB 
   fire1: SB + "Fire1.ogg", fire2: SB + "Fire2.ogg", fire3: SB + "Fire3.ogg", wind4: SB + "Wind4.ogg", wind7: SB + "Wind7.ogg", hitfire: SB + "SE_BTL_HitFire.ogg", equip: SB + "Equip1.ogg",
   key: SB + "Key.ogg", close: SB + "Close1.ogg", dash: "Sound/DashA.wav", miss: SB + "Miss.ogg", confuse: SB + "Wind1.ogg", stun: SB + "Paralyze1.ogg", earth1: SB + "Earth1.ogg",
   earth3: SB + "Earth3.ogg", earth5: SB + "Earth5.ogg", spit: SB + "Blow2.ogg", machine: SB + "Machine.ogg", quake: SB + "Earth4.ogg", collapse1: SB + "Collapse1.ogg", collapse3: SB + "Collapse3.ogg",
-  crack: SB + "Break.ogg", charge: SB + "Earth2.ogg", crash: SB + "Crash.ogg", blowL: SB + "SE_BTL_HitBlowL.ogg", evade: SB + "Evasion1.ogg" };
+  crack: SB + "Break.ogg", charge: SB + "Earth2.ogg", crash: SB + "Crash.ogg", blowL: SB + "SE_BTL_HitBlowL.ogg", evade: SB + "Evasion1.ogg", boing: SB + "Jump2.ogg" };
 const MVCLIPS = ["001_hit_physical", "003_hit_fire", "057_bind", "063_confusion", "064_paralyze"];
-const PX = ["dg_breath", "dg_slam", "dg_dirt", "dg_lash"];
+const PX = ["dg_breath", "dg_slam", "dg_dirt", "dg_lash", "dg_celdust"];
 const ICON = { i_fang: "fang1", i_breath: "breath1", i_grasp: "faces2", i_lash: "lash1", i_spit: "spit1", i_settle: "plate1", i_crash: "slam1" };
 
 function assetFiles() {

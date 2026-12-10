@@ -15,10 +15,15 @@ const gateF = () => (IN_GAME ? CASTER : ACT.gateF);
 const gateB = () => (IN_GAME ? CASTER : ACT.gateB);
 const gateOn = () => (DG.view === "front" ? gateF() : gateB());
 // points on a look, as offsets (in drawn px) from the look's wall foot. Measured on the in-game 1080p proof (r5).
-// face: the maw, the lower claw tips, the breach; back: the tail tip, the hole the tail comes out of, the top edge.
-const DG_PT = { maw: [-560, -455], claw: [-410, -70], breach: [-120, -300], top: [-60, -1250], tail: [500, -195], hole: [60, -520], btop: [40, -1250] };
+// face: the maw (r2: re-measured on the jaw opening), the lower claw tips, the breach; back: the tail tip, the hole the tail comes out of, the top edge.
+const DG_PT = { maw: [-556, -392], claw: [-410, -70], breach: [-120, -300], top: [-60, -1250], tail: [500, -195], hole: [60, -520], btop: [40, -1250] };
 const FOOT = { gateF: { x: 532.1, y: 661.3 }, gateB: { x: 243.9, y: 647.2 } };
-function gpt(g, k) { const o = DG_PT[k], f = FOOT[g.id] || { x: OX(g), y: OY(g) }; return { x: f.x + g.dx + o[0], y: f.y + g.dy + o[1] - (g.lift || 0) }; }
+// the point follows the look's lean too (rotate about the actor's bottom-centre pivot, as setPos does)
+function gpt(g, k) { const o = DG_PT[k], f = FOOT[g.id] || { x: OX(g), y: OY(g) }; const x = f.x + g.dx + o[0], y = f.y + g.dy + o[1] - (g.lift || 0);
+  const r = (g.rot || 0) * Math.PI / 180; if (!r) return { x, y }; const px = OX(g), py = OY(g) - (g.lift || 0), ux = x - px, uy = y - py;
+  return { x: px + ux * Math.cos(r) - uy * Math.sin(r), y: py + ux * Math.sin(r) + uy * Math.cos(r) }; }
+// the point as it will be at lean deg (aim ahead of a lean that is still running)
+function gptAt(g, k, deg) { const r0 = g.rot; g.rot = deg; const p = gpt(g, k); g.rot = r0; return p; }
 const RED_HOT = "255,86,40", EMBER = "255,150,60", STONE = "150,120,110", DUSTC = "170,150,135", IRON = "190,196,210";
 // targets: Front heroes / Behind heroes on the page (the game: the action's targets)
 const frontHeroes = () => (IN_GAME ? TARGETS : PARTY.filter((p) => p.side === "front"));
@@ -50,11 +55,11 @@ function floorDust(pt, { n = 16, s = 1, rgb = DUSTC, dir = 0 } = {}) { for (let 
   addP("field", { x: pt.x + rnd(-20, 20) * s, y: pt.y + rnd(-6, 6) * s, vx: sx * rnd(.08, .32) * s, vy: rnd(-.05, -.01), drag: .985, life: rnd(700, 1400), r: rnd(10, 26) * s,
     draw: (c, q, u) => glow(c, q.x, q.y, q.r * (1 + u), rgb, .32 * (1 - u)) }); } }
 // a hurled lump of rubble (a few stones), from p to q on an arc
-function rubble(p, q, { ms = 520, arc = 140, n = 4 } = {}) { const stones = Array.from({ length: n }, (_, i) => ({ ox: rnd(-16, 16), oy: rnd(-12, 12), r: i ? rnd(7, 12) : rnd(16, 22), sp: rnd(-.02, .02), pts: Array.from({ length: 6 }, () => rnd(.7, 1.15)) }));
-  return fly(p, q, { ms, arc, ease: EASE.lin, layer: "hit", trail: (c, x, y) => { if (Math.random() < .7) addP("field", { x: x + rnd(-8, 8), y: y + rnd(-8, 8), life: 500, r: rnd(6, 14), draw: (c2, o, u) => glow(c2, o.x, o.y, o.r * (1 + u), DUSTC, .35 * (1 - u)) }); },
+function rubble(p, q, { ms = 520, arc = 140, n = 4, s = 1 } = {}) { const stones = Array.from({ length: n }, (_, i) => ({ ox: rnd(-16, 16) * s, oy: rnd(-12, 12) * s, r: (i ? rnd(7, 12) : rnd(16, 22)) * s, sp: rnd(-.02, .02), pts: Array.from({ length: 6 }, () => rnd(.7, 1.15)) }));
+  return fly(p, q, { ms, arc, ease: EASE.lin, layer: "hit", trail: (c, x, y) => { if (Math.random() < .7) addP("field", { x: x + rnd(-8, 8) * s, y: y + rnd(-8, 8) * s, life: 500, r: rnd(6, 14) * s, draw: (c2, o, u) => glow(c2, o.x, o.y, o.r * (1 + u), DUSTC, .35 * (1 - u)) }); },
     draw: (c, pp) => { for (const s of stones) { c.save(); c.translate(s.ox, s.oy); c.rotate((pp.t || 0) * 0 + s.sp * performance.now()); c.beginPath();
       s.pts.forEach((k, i) => { const an = i / 6 * Math.PI * 2; c[i ? "lineTo" : "moveTo"](Math.cos(an) * s.r * k, Math.sin(an) * s.r * k); }); c.closePath();
-      c.fillStyle = "rgb(92,72,66)"; c.fill(); c.strokeStyle = "rgb(40,28,30)"; c.lineWidth = 2; c.stroke(); c.fillStyle = "rgba(190,160,140,.55)"; c.fillRect(-s.r * .4, -s.r * .5, s.r * .5, s.r * .3); c.restore(); } } }); }
+      c.fillStyle = "rgb(92,72,66)"; c.fill(); c.strokeStyle = "rgb(40,28,30)"; c.lineWidth = 2 * Math.sqrt(s); c.stroke(); c.fillStyle = "rgba(190,160,140,.55)"; c.fillRect(-s.r * .4, -s.r * .5, s.r * .5, s.r * .3); c.restore(); } } }); }
 // an iron chain drawn from p to the point fn() returns (links along the line); returns { stop }
 function chain(p, toFn, { ms = 260, life = 1600 } = {}) { const o = { on: true }; addP("hit", { x: p.x, y: p.y, life, draw: (c, q, u) => { if (!o.on) return; const k = Math.min(1, u * life / ms), e = toFn(), ex = lerp(q.x, e.x, k), ey = lerp(q.y, e.y, k) + Math.sin(k * Math.PI) * 30;
   const L = Math.hypot(ex - q.x, ey - q.y), n = Math.max(2, Math.floor(L / 24)), an = Math.atan2(ey - q.y, ex - q.x);
@@ -79,3 +84,13 @@ function hitHero(t, dmg, el, { key = "001_hit_physical", scale = 1, at = null, p
 // the camera on a side (page: the side view; the game: dragons-gate-view already put it there)
 const viewAt = (v) => DG_VIEW[v];
 async function camNudge(dx, dz, ms, ease = EASE.sine) { if (IN_GAME) return; const v = viewAt(DG.view); await FCAM.to({ x: v.x + dx, y: v.y, z: dz }, ms, ease); }
+
+// a burst of the cel-shaded dust clip (pixelfx fu/cel-dust) along the Gate's base; dir = the way it rolls (+1 right)
+function celDust(g, dir, { n = 1, s = 1.2, span = [-560, 140] } = {}) { if (FAST) return; const f = FOOT[g.id] || { x: OX(g), y: OY(g) };
+  for (let i = 0; i < n; i++) clip("px_dg_celdust_front", { x: f.x + g.dx + rnd(span[0], span[1]), y: f.y + g.dy + rnd(-6, 10) }, { scale: s * rnd(.8, 1.15), flip: dir < 0, z: 3990 }); }
+// a steady stream of it while the Gate moves; returns { stop }
+function dustStream(g, dir, perSec, o = {}) { const st = { on: perSec > 0 }; (async () => { while (st.on && !FAST) { celDust(g, dir, o); await wait(1000 / perSec); } })(); return { stop: () => { st.on = false; } }; }
+// a flattened hero peels up off the floor: stretch up, overshoot, wobble, settle, little shake
+async function peelUp(t) { t.flat = false; sfx("boing", .45);
+  await squash(t, .8, 1.3, 140, EASE.out); await squash(t, 1.14, .86, 110, EASE.sine); await squash(t, .95, 1.06, 100, EASE.sine); await squash(t, 1, 1, 160, EASE.outBack);
+  const x0 = t.dx; for (const d of [5, -4, 3, 0]) await slide(t, x0 + d, 45, t.dy); if (t.el) t.el.style.zIndex = Math.round(t.y); }
