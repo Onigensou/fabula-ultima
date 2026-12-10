@@ -1,4 +1,4 @@
-// ═════════ Dragon's Gate — the moves (round 5: smog breath, Crash impact without freeze; r4 = Turn added; r3 = Petrifying Breath replaces Kiln Breath). Budget: Gate Crash HIGH (new sprite pose), Kiln Breath MEDIUM, the rest LOW.
+// ═════════ Dragon's Gate — the moves (round 6: r5 notes; r5 = smog breath, Crash impact without freeze; r4 = Turn added; r3 = Petrifying Breath replaces Kiln Breath). Budget: Gate Crash HIGH (new sprite pose), Kiln Breath MEDIUM, the rest LOW.
 // Every move: one side, one look. Numbers on the page are stand-ins for Battle Director's own.
 const growl = (C, v = .3) => { if (tv(C, "growl")) sfx("growl", v); };
 const nTargets = (C, list) => list.slice(0, Math.max(1, tv(C, "count") || list.length));
@@ -11,7 +11,7 @@ def("turn", { name: "Turn", boss: "both", tag: "Self · uses its turn · Front a
   intro: "The Gate braces in its frame, then the whole slab swings round on its hinge like a revolving door and slams back into place facing the other way. Front and Behind swap; nobody moves. Anyone held by Iron Grasp is let go.",
   rules: "AI (not in the game yet): only on its face turn, never in rounds 1-2, never the round Gate Crash goes off. Chance since the last turn: 0% the round after, then 35%, 65%, 100% from the 4th round. If nobody is in Front it turns instead of Settling. From 65% on the shiver plays at round start (restless).",
   tune: [TO("where", "Seen from", ["Front (the face leaves)", "Behind (the back leaves)"], 0), T("brace", "Brace (ms)", 650, 300, 1200, 10), T("frame", "Each in-between (ms)", 120, 60, 260, 10),
-    T("smear", "Smear blur (px)", 2.5, 0, 6, .25), T("shake", "Slam shake (px)", 12, 0, 30, 1), TO("held", "Someone in Iron Grasp", ["no", "yes: the chain snaps"], 0)],
+    T("smear", "Smear blur (px)", 2.5, 0, 6, .25), T("shake", "Slam shake (px)", 22, 0, 40, 1), TO("held", "Someone in Iron Grasp", ["no", "yes: the chain snaps"], 0)],
   view: (C) => (tv(C, "where") === 0 ? "front" : "behind"),
   beats: [
     { name: "Braces", note: "grinding, grit from the top, it leans back on the hinge", run: async (C) => { const g = gateOn(), ms = tv(C, "brace");
@@ -30,7 +30,7 @@ def("turn", { name: "Turn", boss: "both", tag: "Self · uses its turn · Front a
       n.kx = .72; setPos(n, 0, 0); dust.stop(); speedLines(false);
       await squash(n, 1.06, 1, 120, EASE.out); } },
     { name: "Slams into place", note: "the new look locks in; shake, dust ring", run: async (C) => { const n = DG.view === "front" ? ACT.gateBT : ACT.gateFT;
-      sfx("crash", .5); sfx("earth3", .45); shake(tv(C, "shake"), 380); rumble(false); celDust(n, 1, { n: 2, s: 1.3, span: [-200, 200] }); celDust(n, -1, { n: 2, s: 1.3, span: [-200, 200] });
+      sfx("earth3", .55); shake(tv(C, "shake"), 420); rumble(false); celDust(n, 1, { n: 2, s: 1.3, span: [-200, 200] }); celDust(n, -1, { n: 2, s: 1.3, span: [-200, 200] });
       await squash(n, 1, 1, 260, EASE.outBack); camNudge(0, 1, 500, EASE.sine).catch(() => {}); await lean(gateF(), 0, 1); await lean(gateB(), 0, 1); await wait(600); } },
   ] });
 
@@ -51,7 +51,7 @@ def("fang", { name: "Gate Fang", boss: "face", tag: "Front · one · Physical", 
 // ── Petrifying Breath · Front, up to three, Earth, Petrify on a hit (medium). r3: replaces Kiln Breath (fire).
 def("breath", { name: "Petrifying Breath", boss: "face", tag: "Front · up to 3 · Earth · Petrify", icon: "i_breath", side: "front",
   intro: "Grit pours out of the wall's cracks, the dragon draws breath, then a heavy cloud of green smog rolls across the whole Front formation and on past it, reaching up to three heroes one after another. Everyone it hits turns to stone (Petrify).",
-  tune: [T("count", "Targets", 3, 1, 3, 1), T("charge", "Draw breath (ms)", 1100, 500, 2000), T("pour", "Smog pour (ms)", 1400, 800, 2400), T("sweep", "Gap between targets (ms)", 220, 80, 500), T("blen", "Breath length %", 140, 80, 220, 5), T("bwid", "Breath width %", 130, 60, 220, 5),
+  tune: [T("count", "Targets", 3, 1, 3, 1), T("charge", "Draw breath (ms)", 1100, 500, 2000), T("pour", "Smog pour (ms)", 1400, 800, 2400), T("sweep", "Gap between targets (ms)", 220, 80, 500), T("blen", "Breath length %", 185, 80, 300, 5), T("bwid", "Breath width %", 130, 60, 220, 5),
     T("glow", "Crack glow %", 70, 0, 100, 5), T("dim", "Screen dim %", 30, 0, 60, 5), T("push", "Camera push-in %", 5, 0, 12, 1), TO("growl", "Growl on the inhale", ["off", "on"], 1), TO("res", "Result", ["all hit", "first one misses"], 0)],
   beats: [
     { name: "Draws breath", note: "green haze seeps from the cracks and is drawn into the jaws", run: async (C) => { const g = gateF(), ms = tv(C, "charge");
@@ -68,7 +68,7 @@ def("breath", { name: "Petrifying Breath", boss: "face", tag: "Front · up to 3 
       const len = Math.hypot(center(far).x - m.x, center(far).y - m.y) + 120;   // reach the far hero...
       const L2 = len * tv(C, "blen") / 100, SY = tv(C, "bwid") / 100;   // ...then on past the formation
       const a0 = aim(list[0]), a1 = aim(list[list.length - 1]);
-      const fire = gfx("dg_smogbreath", m, { len: L2, flip: true, rot: a0, loop: true, sy: SY });
+      const fire = gfx("dg_smogbreath", m, { len: L2, flip: true, rot: a0, loop: true, sy: SY, z: 300 });   // r6: under the party (heroes sit at z = their y, 335+)
       // the cone sweeps from the first target to the last
       const els = fire.els || [];
       const sweepMs = tv(C, "sweep") * Math.max(1, list.length - 1);
@@ -101,8 +101,8 @@ def("grasp", { name: "Iron Grasp", boss: "face", tag: "Front · one · Grappled"
     { name: "Settle", run: async () => { await lean(gateF(), 0, 420, EASE.sine); await wait(200); } },
   ] });
 
-// ── Hinge Lash · Behind, one, Physical, 50% Confused (low)
-def("lash", { name: "Hinge Lash", boss: "back", tag: "Behind · one · Physical · Confused 50%", icon: "i_lash", side: "behind",
+// ── Tail Lash (was Hinge Lash) · Behind, one, Physical, 50% Confused (low)
+def("lash", { name: "Tail Lash", boss: "back", tag: "Behind · one · Physical · Confused 50%", icon: "i_lash", side: "behind",
   intro: "The tail coils against the back plating, then whips out at one hero Behind like a door swinging on its hinge.",
   tune: [T("coil", "Coil (ms)", 380, 200, 800), T("shake", "Hit shake (px)", 6, 0, 18, 1), TO("conf", "Confused lands", ["yes", "no"], 0), TO("res", "Result", ["hit", "miss"], 0)],
   beats: [
@@ -119,7 +119,7 @@ def("lash", { name: "Hinge Lash", boss: "back", tag: "Behind · one · Physical 
 // ── Rubble Spit · either side, one, Earth, 30% Stunned (low)
 def("spit", { name: "Rubble Spit", boss: "both", tag: "Either side · one · Earth · Stunned 30%", icon: "i_spit", side: "pick",
   intro: "The Gate spits a lump of rubble at one hero. Behind, it bursts out of the hole in the back plating; in Front, the dragon coughs it out of its maw.",
-  tune: [TO("where", "Target stands", ["Behind (back look)", "Front (face look)"], 0), T("flight", "Rubble flight (ms)", 460, 300, 900), T("arc", "Arc height (px)", 150, 0, 300, 10), T("big", "Rubble size %", 300, 60, 400, 10), TO("stun", "Stunned lands", ["yes", "no"], 0)],
+  tune: [TO("where", "Target stands", ["Behind (back look)", "Front (face look)"], 0), T("flight", "Rubble flight (ms)", 460, 300, 900), T("arc", "Arc height (px)", 150, 0, 300, 10), T("big", "Rubble size %", 400, 60, 600, 10), TO("stun", "Stunned lands", ["yes", "no"], 0)],
   view: (C) => (tv(C, "where") === 0 ? "behind" : "front"),
   beats: [
     { name: "Gathers rubble", run: async (C) => { const back = tv(C, "where") === 0, g = back ? gateB() : gateF(), m = gpt(g, back ? "hole" : "maw");
@@ -161,7 +161,7 @@ def("crash", { name: "Gate Crash", boss: "over", tag: "Overdrive · everyone in 
   intro: "The bar is full. The whole Gate tears loose from its frame, rears back, then rams across the Front side and flattens everyone standing there, before it drags itself back into place.",
   rules: "Free action; fires when the Overdrive bar fills. Everyone Behind is untouched: the camera stays on the Front.",
   tune: [T("tell", "Tremor tell (ms)", 1100, 500, 2000), T("rear", "Pull back (px)", 70, 0, 160, 5), T("rush", "Rush (ms)", 560, 200, 900, 10), T("reach", "How far it rams (px past the last hero)", 60, -100, 200, 10),
-    T("flat", "Pancake % (height left)", 22, 5, 60, 1), T("peel", "Peel-up delay (ms)", 1600, 0, 3200, 20), T("debris", "Impact debris %", 100, 0, 200, 10), T("dust", "Dust puffs per second", 14, 0, 30, 1), T("shake", "Impact shake (px)", 20, 0, 40, 1), T("back", "Drag back (ms)", 1300, 700, 2400, 50),
+    T("flat", "Pancake % (height left)", 22, 5, 60, 1), T("peel", "Peel-up delay (ms)", 2600, 0, 4000, 20), T("kb", "Knockback (px)", 75, 0, 200, 5), T("debris", "Impact debris %", 100, 0, 200, 10), T("dust", "Dust puffs per second", 14, 0, 30, 1), T("shake", "Impact shake (px)", 20, 0, 40, 1), T("back", "Drag back (ms)", 1300, 700, 2400, 50),
     T("rdim", "Rush dim %", 55, 0, 85, 5), T("blur", "Background blur (px)", 3.5, 0, 10, .25), T("par", "Parallax background strength (0 to 1)", .85, 0, 1, .05), T("parSpeed", "Parallax speed (px per ms)", 1.4, .1, 3, .05),
     TO("pose", "Charge art", ["new charge pose", "idle look, leaning"], 0), TO("res", "Result", ["all hit", "one dodges"], 0), TO("stone", "Targets Petrified (Construct)", ["no", "yes: 200% damage, the stone shatters"], 0)],
   beats: [
@@ -190,7 +190,7 @@ def("crash", { name: "Gate Crash", boss: "over", tag: "Overdrive · everyone in 
       for (const t of list) { if (t === dodge) { sfx("evade", .45); statusTag(t, "Dodged", "220,220,220"); moveActor(t, OX(t) - 140, OY(t) + 40, 380, EASE.out, { hop: 30 }).catch(() => {}); continue; }
         t.flat = true; if (t.el) t.el.style.zIndex = 4100; squash(t, 1 + (1 - fl) * .95, fl, 60, EASE.out).catch(() => {}); gfx("dg_slam", feet(t), { h: hgt(t) * 1.9 }); }
       // r5: no hit-stop. The slab follows through a little and rocks back while the impact bursts play
-      slide(g, g.dx - FRONT_DIR * 26, 140, g.dy, EASE.out).then(() => slide(g, g.dx + FRONT_DIR * 12, 320, g.dy, EASE.sine)).catch(() => {});
+      const follow = slide(g, g.dx + FRONT_DIR * 26, 140, g.dy, EASE.out).catch(() => {});
       const db = tv(C, "debris") / 100, hitL = list.filter((t) => t !== dodge);
       if (hitL.length) { const f = hitL.reduce((a, b) => (OX(b) < OX(a) ? b : a)); gfx("dg_thud", { x: OX(f) - 40 * FRONT_DIR, y: OY(f) - hgt(f) * .35 }, { h: hgt(f) * 2.6 }); }
       for (const t of hitL) { const c = center(t);
@@ -199,13 +199,17 @@ def("crash", { name: "Gate Crash", boss: "over", tag: "Overdrive · everyone in 
         gfx("dg_celdust", feet(t), { h: hgt(t) * 1.1 }); gfx("dg_celdust", feet(t), { h: hgt(t) * 1.1, flip: true }); }
       for (const t of list) { if (t === dodge) continue; clip("001_hit_physical", center(t), { scale: t.s * 1.6, z: 4000 });
         if (stone && t.stone) shatter(t);   // Construct: 200% and the stone look breaks off
-        dmgNum(t.id, numAt(t), stone ? 462 : 231, { element: "physical" }); hitReact(t, "heavy"); }
-      await wait(520); rumble(false); } },
+        dmgNum(t.id, numAt(t), stone ? 462 : 231, { element: "physical" }); hitReact(t, "heavy");
+        // knockback: the pancake skids away from the slab along the floor, still flat
+        const kb = tv(C, "kb") * rnd(.85, 1.15); if (kb) { slide(t, t.dx + FRONT_DIR * kb, 300, t.dy, EASE.outCubic).catch(() => {}); gfx("dg_celdust", feet(t), { h: hgt(t) * .9, flip: true }); } }
+      await follow; rumble(false); } },   // r6: no pause, straight into the drag home
     { name: "Drags itself back", run: async (C) => { const g = gateF(), ms = tv(C, "back"); crashPose(false); sfx("earth5", .35); rumble(true, 1.5);
       // the pancakes stay flat while the slab is still on them, then peel up and boing back (each a beat apart)
       (async () => { await wait(tv(C, "peel")); let i = 0; for (const t of frontHeroes()) if (t.flat) { peelUp(t).catch(() => {}); await wait(110 + 40 * i++); } })();
       const dust = dustStream(g, FRONT_DIR, tv(C, "dust") * .6, { s: 1 }); let on = true;
       heat(g, 0, ms).catch(() => {}); fdim(0, ms).catch(() => {}); camNudge(0, 1, ms, EASE.sine).catch(() => {});
-      await Promise.all([slide(g, 0, ms, 0, EASE.quad), lean(g, 0, ms * .6, EASE.sine)]); on = false; dust.stop(); rumble(false); sfx("crash", .3); shake(4, 200); await wait(400);
-      for (const t of frontHeroes()) if (OX(t) !== t.x) goHome(t, 420).catch(() => {}); await wait(300); } },
+      await Promise.all([slide(g, 0, ms, 0, EASE.quad), lean(g, 0, ms * .6, EASE.sine)]); on = false; dust.stop(); rumble(false); sfx("crash", .3); shake(4, 200);
+      // the pancakes peel up first, then walk back to their spots
+      const n = frontHeroes().filter((t) => t.flat).length; await wait(Math.max(300, tv(C, "peel") - ms + n * 150 + 500));
+      for (const t of frontHeroes()) if (t.dx || OX(t) !== t.x) goHome(t, 420).catch(() => {}); await wait(450); } },
   ] });
