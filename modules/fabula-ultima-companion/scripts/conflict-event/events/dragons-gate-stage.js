@@ -69,10 +69,18 @@ export const TUNE = {
     face: { idle: "Gate_Face_Idle.webm", still: "Gate_Face.webp", anchor: [0.3737, 0.9915], scale: 1.906, x: 133.7, y: 248.9 },
     back: { idle: "Gate_Back_Idle.webm", still: "Gate_Back.webp", anchor: [0.6281, 0.9915], scale: 1.906, x: 204, y: 217.6 },
   },
+  // Where each look stands and how big, per facing (placement page r7, user 12-10, tuned on the real side cameras):
+  // spots[front][look] replaces the look's x / y / scale above. Face left was the old tuning, nudged; face right is new.
+  spots: {
+    right: { face: { x: -216.8, y: 252.9, scale: 1.9009 }, back: { x: -91.7, y: 236.8, scale: 1.8914 } },
+    left: { face: { x: 142.1, y: 257.4, scale: 1.9059 }, back: { x: 205.5, y: 231.9, scale: 1.9057 } },
+  },
   grade: false,                 // the placeholder's colour grade (gradeFace / gradeBack); off for the real art
   arrows: {
     left: { x: 409, y: 709, len: 272, dir: 1 },
     right: { x: 137, y: 719, len: 350, dir: -1 },
+    // Per facing on top of the side's arrow (placement page r7): face right, right side = shorter.
+    byFront: { right: { right: { len: 310.4 } } },
     alpha: 1, periodMs: 1100, easeMs: 400,
     force: null,                // tuning only: "left" | "right" shows that arrow whatever the hero can do
   },
@@ -228,7 +236,8 @@ function stageExtra({ THREE, scene, P }) {
       const want = TUNE.arrows.force ?? LOOK.cross;
       if (want) R.arSide = want;
       R.ar += ((want && LOOK.gate?.() ? 1 : 0) - R.ar) * Math.min(1, dt / TUNE.arrows.easeMs);
-      const a = TUNE.arrows[R.arSide ?? "left"];
+      const arS = R.arSide ?? "left", a0 = TUNE.arrows[arS];
+      const a = a0 ? { ...a0, ...(TUNE.arrows.byFront?.[LOOK.front]?.[arS] ?? {}) } : a0;
       bgMat.uniforms.arOn.value = R.ar < 0.002 ? 0 : R.ar * TUNE.arrows.alpha;
       if (a && R.ar >= 0.002) {
         bgMat.uniforms.arP.value.set(...arrowFloor(a));
@@ -322,6 +331,12 @@ function animTexture(url) {
 }
 export const preloadAnimTexture = (url) => { animTexture(url); };
 
+/** A look's spot (x, y, scale) while the face points `front`: the per-facing tuning, else the look's own. */
+export function spotOf(key, front) {
+  const L = TUNE.looks[key] ?? TUNE.looks.face, s = TUNE.spots?.[front]?.[key];
+  return s ? { ...L, ...s } : L;
+}
+
 /**
  * Where a look stands (for a move's effects): its rest foot on the canvas, where the 3D camera draws that foot this frame
  * (x, y, m: its size factor), the art's mirror (-1 while the face points left) and its scale (canvas px per art px at rest).
@@ -329,7 +344,7 @@ export const preloadAnimTexture = (url) => { animTexture(url); };
 export function lookGeom(key) {
   const t = LOOK.gate?.(), m = t?.mesh;
   if (!t || !m) return null;
-  const L = TUNE.looks[key] ?? TUNE.looks.face, k = (LOOK.stage?.()?.w ?? 1682) / 1682;
+  const L = spotOf(key, LOOK.front), k = (LOOK.stage?.()?.w ?? 1682) / 1682;
   const base = R.applied?.mesh === m ? R.applied.base : { x: t.center.x, y: t.center.y };
   const mir = LOOK.front === "left" ? -1 : 1;
   const foot = { x: base.x + L.x * k * mir, y: base.y + t.h / 2 + L.y * k };
@@ -346,7 +361,7 @@ export function lookGeom(key) {
 export function lookBox(key) {
   const g = lookGeom(key);
   loadLooks();
-  const L = TUNE.looks[key] ?? TUNE.looks.face, sp = R.opaque?.[key];
+  const L = spotOf(key, LOOK.front), sp = R.opaque?.[key];
   if (!g || !sp) return null;
   const w = sp.px * g.scale * g.drawn.m, ax = L.anchor[0], x = g.drawn.x;
   // mirrored art (face left): the drawn image is flipped around its anchor
@@ -397,7 +412,10 @@ function dressGate(now, dt) {
   const useFace = f.face > 0.02 || !(f.back > 0.02);
   const amt = useFace ? f.face : f.back;
   const key = useFace ? "face" : "back";
-  const L = TUNE.looks[key];
+  // The spot of the facing this look belongs to on this screen (mid-turn the outgoing look keeps its own spot):
+  // the face shows where the face points, the back plating on the other side.
+  const shownFront = useFace ? R.vis : (R.vis === "left" ? "right" : "left");
+  const L = spotOf(key, shownFront === "left" || shownFront === "right" ? shownFront : (faceL ? "left" : "right"));
   let want = lookTexture(key) ?? tex[key];
   let anchor = L.anchor, tflip = 1;
   const at = AN?.tex ? animTexture(AN.tex.url) : null;

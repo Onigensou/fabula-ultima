@@ -36,8 +36,9 @@ const FACING_FLAG = "dragonsGateFacing";
 
 export const VIEW = Object.freeze({
   wallX: 430,          // WALL.x, stage-local reference px
-  screenWall: { right: 490, left: 1262 },   // where the wall sits on a 1682-wide screen, per side looked at (start point)
-  edgeBleed: 16,       // the slab's far edge sits this far past the screen edge (CSS px), so the other side never shows
+  // Where the wall sits on a 1682-wide screen, per side looked at. Fixed: the placement page r7 (user 12-10) was shot
+  // and tuned at exactly these cameras, so the Gate and formation spots only hold here.
+  screenWall: { right: 490, left: 1262 },
   restX: 841, restY: 394,                   // REST (stage centre)
   refW: 1682,
   slideMs: 650,        // CAMD.slide: a plain side change
@@ -48,23 +49,10 @@ export const VIEW = Object.freeze({
   actionMaxMs: 15000,  // failsafe: an action view never outlives this
 });
 
-/** Stage-local camera target for one side (mockup camTarget, mode "turn"): the start point, before edgeFit. */
+/** Stage-local camera target for one side (mockup camTarget, mode "turn"). */
 export function sideTarget(side) {
   const sx = side === "left" ? VIEW.screenWall.left : VIEW.screenWall.right;
   return { x: VIEW.wallX - sx + VIEW.restX, y: VIEW.restY };
-}
-
-/**
- * Canvas x shift that puts the slab's far edge just past the screen edge (looking right: the left edge; looking
- * left: the right edge), so only the side looked at shows, whatever this client's zoom (a player's HUD changes it).
- * view = the resolved camera ({ x, scale }), box = the look's drawn box (stage lookBox), w = viewport width.
- */
-export function edgeFit(side, view, box, { w, left = 0, right = 0, bleed = VIEW.edgeBleed } = {}) {
-  if (!view || !box || !(view.scale > 0)) return 0;
-  const want = side === "right" ? left - bleed : w - right + bleed;   // screen x the far edge should sit at
-  const edge = side === "right" ? box.left : box.right;
-  const pivot = edge - (want - w / 2) / view.scale;
-  return pivot - view.x;
 }
 
 /** Which side the Gate's move this turn hits: face moves the Front, tail moves Behind. */
@@ -117,16 +105,7 @@ function stage() {
 
 function intentFor(side) {
   const st = stage(), k = st.w / VIEW.refW, t = sideTarget(side);
-  const intent = { point: { x: st.x + t.x * k, y: st.y + t.y * k }, zoom: 1 };
-  // The look on screen for that side: the face where it points, else the back plating.
-  try {
-    const front = changeOf(gateToken()?.actor, "gate_front") || "right";
-    const box = globalThis.__ONI_DG_STAGE__?.lookBox?.(side === front ? "face" : "back");
-    const view = camApi()?.resolveIntent?.(intent, canvas.scene);
-    const ins = camApi()?.reservedInsets?.() ?? {};
-    intent.point.x += edgeFit(side, view, box, { w: window.innerWidth, left: ins.left ?? 0, right: ins.right ?? 0 });
-  } catch (e) { console.warn("[DragonsGate:view] edge fit failed", e); }
-  return intent;
+  return { point: { x: st.x + t.x * k, y: st.y + t.y * k }, zoom: 1 };
 }
 
 /** The side this client should look at now. */
@@ -171,13 +150,6 @@ async function look(side, { turned = false, instant = false, reassert = false } 
   if (!changed && !instant && !(reassert && !isCameraSuspended() && awayFrom(side))) return;
   const ms = instant || matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : (turned ? VIEW.panMs : VIEW.slideMs);
   try { await api.panTo(intentFor(side), { duration: ms, scene: canvas.scene }); } catch (e) { console.warn("[DragonsGate:view] pan failed", e); }
-  // The 3D camera draws the slab a little differently once it has moved: measure again and settle the edge.
-  try {
-    await new Promise((r) => setTimeout(r, 60));
-    if (S.focus !== side) return;
-    const again = intentFor(side), v = api.resolveIntent?.(again, canvas.scene);
-    if (v && Math.abs(canvas.stage.pivot.x - v.x) * canvas.stage.scale.x > 3) await api.panTo(again, { duration: Math.min(200, ms), scene: canvas.scene });
-  } catch { /* the first pan stands */ }
 }
 
 function shake() {
