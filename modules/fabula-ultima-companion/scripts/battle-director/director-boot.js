@@ -1615,7 +1615,7 @@ Hooks.once("ready", () => {
       if (!game.user?.isGM) return { ok: false, error: "GM only" };
       const d = _instance;
       if (!d?.dCombat?.started || d.dCombat.ended) return { ok: false, error: "no active battle" };
-      const busy = forceSkipRefusal(d.state);
+      const busy = forceSkipRefusal(d.state, { entryInFlight: (d._entriesInFlight ?? 0) > 0 });
       if (busy) return { ok: false, error: busy };
       try { await d.transitionTo(STATES.TURN_END); return { ok: true, round: d.dCombat.round }; }
       catch (e) { warn("forceNextTurn threw", e); return { ok: false, error: String(e?.message ?? e) }; }
@@ -1627,7 +1627,7 @@ Hooks.once("ready", () => {
       if (!game.user?.isGM) return { ok: false, error: "GM only" };
       const d = _instance;
       if (!d?.dCombat?.started || d.dCombat.ended) return { ok: false, error: "no active battle" };
-      const busy = forceSkipRefusal(d.state);
+      const busy = forceSkipRefusal(d.state, { entryInFlight: (d._entriesInFlight ?? 0) > 0 });
       if (busy) return { ok: false, error: busy };
       for (const c of d.dCombat.combatants) c.turnsRemaining = 0;
       try { await d.transitionTo(STATES.TURN_END); return { ok: true, round: d.dCombat.round }; }

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 const { STATES } = await import("./states.js");
 const { INTENTS } = await import("./intents.js");
 const { BattleDirector } = await import("./director.js");
-const { forceSkipRefusal, stillInEntry, REACTION_WINDOW_BUSY } = await import("./force-skip-guard.js");
+const { forceSkipRefusal, stillInEntry, REACTION_WINDOW_BUSY, CONFIRM_BUSY } = await import("./force-skip-guard.js");
 
 // 1. Refusal map: SRW + FAW + TURN_START refuse; ordinary states do not.
 assert.ok(forceSkipRefusal(STATES.STANDALONE_REACTION_WINDOW) === REACTION_WINDOW_BUSY);
@@ -62,5 +62,31 @@ const fixed = await scenario(true);
 assert.equal(old.armed, true, "old logic opens the compose after leaving DECLARE (the wedge)");
 assert.equal(fixed.armed, false, "guarded DECLARE must not arm compose after a forced skip");
 assert.equal(fixed.reachedSrw, true, "TURN_END INTERNAL_DONE must flow on");
+// 4. A step that still holds the lock (CONFIRM's open action card): the skip is refused
+//    instead of parking TURN_END behind it. Without the refusal the FSM wedges.
+{
+  const handlers = {
+    [STATES.CONFIRM]: { async onEnter() { await new Promise(() => {}); } }, // card never answered
+    [STATES.TURN_END]: { async onEnter(d) { d.enqueue({ type: INTENTS.INTERNAL_DONE }); } },
+  };
+  const d = mk(handlers);
+  assert.equal(d._entriesInFlight, 0);
+  d.dispatch({ type: INTENTS.START_COMBAT }); // IDLE -> PREP under the lock (no PREP handler)
+  await new Promise((r) => setTimeout(r, 5));
+  d._lock = d._lock.then(() => d._transition(STATES.CONFIRM)); // CONFIRM entered under the lock
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(d.state, STATES.CONFIRM);
+  assert.equal(d._entriesInFlight, 1);
+  const inFlight = { entryInFlight: d._entriesInFlight > 0 };
+  assert.equal(forceSkipRefusal(d.state, inFlight), CONFIRM_BUSY);
+  assert.ok(forceSkipRefusal(STATES.TARGET, inFlight));
+  assert.equal(forceSkipRefusal(STATES.DECLARE, inFlight), null, "DECLARE stays skippable");
+  assert.equal(forceSkipRefusal(STATES.CONFIRM), null, "no entry in flight: not refused");
+  // The wedge the refusal prevents: force anyway and TURN_END never moves on.
+  await d.transitionTo(STATES.TURN_END);
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(d.state, STATES.TURN_END, "TURN_END's INTERNAL_DONE waits behind CONFIRM's lock");
+  assert.equal(d._entriesInFlight, 1, "the finished TURN_END entry is counted out; CONFIRM's is not");
+}
 console.log("force-skip-guard ok");
 process.exit(0);

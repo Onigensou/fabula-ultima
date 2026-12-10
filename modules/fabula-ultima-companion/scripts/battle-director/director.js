@@ -76,6 +76,10 @@ export class BattleDirector {
     // Bumped on every state ENTRY: lets a long onEnter tell "still my entry"
     // from "forced on while I awaited" (force-skip-guard.stillInEntry).
     this._stateEpoch = 0;
+    // How many onEnter calls are still running. Above 0 the dispatch lock is (or
+    // may be) held by a step that has not finished: a lock-free forced transition
+    // would then queue its follow-up behind that step (force-skip-guard.js).
+    this._entriesInFlight = 0;
     this.hooks = new HookRegistry();
     this.timers = new TimerRegistry();
     this.intentChannel = null;  // set by entry point if needed
@@ -384,6 +388,7 @@ export class BattleDirector {
     // onEnter on the new state
     const nextHandler = this._stateHandlers[nextState];
     if (nextHandler?.onEnter) {
+      this._entriesInFlight++;
       try { await nextHandler.onEnter(this, { prevState, triggerIntent }); }
       catch (e) {
         err("onEnter threw", nextState, e);
@@ -392,7 +397,7 @@ export class BattleDirector {
         if (nextState !== STATES.ABORTED && nextState !== STATES.STOPPED) {
           await this._transition(STATES.ABORTED);
         }
-      }
+      } finally { this._entriesInFlight--; }
     }
   }
 
