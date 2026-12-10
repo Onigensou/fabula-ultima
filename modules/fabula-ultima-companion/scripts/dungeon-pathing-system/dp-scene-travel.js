@@ -139,7 +139,16 @@
 
   function isEnabledTeleporter(tile) {
     const f = tile?.flags?.[MODULE_ID]?.teleporter;
-    return (f?.enabled === true || f?.enabled === "true") && !!f?.destination;
+    if (!((f?.enabled === true || f?.enabled === "true") && !!f?.destination)) return false;
+    // Story Gate: a door whose requiresSwitch is still closed, or whose
+    // disabledWhen switch is ON (own flag or the scene's storyGate rule, any
+    // scene), is no landing. Story Gate absent = old behaviour.
+    const SG = globalThis.oni?.StoryGate;
+    if (!SG) return true;
+    const req = String(f.requiresSwitch ?? "").trim();
+    if (req && SG.isClosed?.(req) === true) return false;
+    try { if (SG.teleporterDisabled?.(tile) === true) return false; } catch { /* keep old behaviour */ }
+    return true;
   }
 
   function resolveDest(dest) {

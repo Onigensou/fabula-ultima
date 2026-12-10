@@ -412,7 +412,12 @@
   // A tile with a working teleporter: a door / exit / warp that leads somewhere.
   function isLocationNode(tileDoc) {
     const f = tileDoc?.getFlag?.(MODULE_ID, "teleporter");
-    return (f?.enabled === true || f?.enabled === "true") && !!f?.destination;
+    if (!((f?.enabled === true || f?.enabled === "true") && !!f?.destination)) return false;
+    // A door Story Gate has switched off (disabledWhen on the tile or in the
+    // scene's storyGate rule) leads nowhere, so it is no landmark either.
+    // A door still locked by requiresSwitch stays a place you can stand at.
+    try { if (globalThis.oni?.StoryGate?.teleporterDisabled?.(tileDoc) === true) return false; } catch { /* old behaviour */ }
+    return true;
   }
 
   // ── Landmark rules (shared with Tile Config) ─────────────────────────────────
@@ -453,6 +458,9 @@
     const mode = fastTravelMode(tileDoc);
     if (mode === "never")  return false;
     if (mode === "always") return true;
+    // A tile whose door Story Gate has switched off is no auto landmark, whatever
+    // its type (an Event tile that is also a closed door led into a closed area).
+    try { if (globalThis.oni?.StoryGate?.teleporterDisabled?.(tileDoc) === true) return false; } catch { /* old behaviour */ }
     return isAutoLandmark(scene, tileDoc);
   }
 
