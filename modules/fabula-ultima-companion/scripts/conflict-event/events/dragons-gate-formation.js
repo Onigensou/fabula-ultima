@@ -89,18 +89,22 @@ export function clash(u, p, v, q, share = 0.3, side = "right") {
   if (hits(labelRect(u, a), b) || hits(labelRect(v, b), a)) return true;
   return false;
 }
-// What each side camera shows (player screen, 1920x1080): a follower's feet stay this far from the wall at most (its
-// sprite inside the screen edge), and above the party HUD bar along the bottom (measured on the 12-10 side cameras).
-export const MAX_AWAY = { right: 1060, left: 1240 };
+// Followers stay above the party HUD bar along the bottom of the screen (measured on the 12-10 side cameras).
 export const FOLLOW_MAX_Y = 700;
-// the whole sprite (and its name label) must be on the player's screen, not only the feet (r10: Kalina cut at the edge)
-const SCREEN_W = 1920, EDGE = 24;
+// Followers always stand BEHIND (away from the Gate), never between the line and the Gate (user 12-10, placement
+// r11). Past the screen edge is fine (the bridge has bleed space, and the camera follows whoever acts) as long as
+// most of the sprite still shows, so players know they are there.
+const SCREEN_W = 1920, MIN_SHOWN = 2 / 3, AWAY_CAP = 1600;
 function inside(p, side, u = null) {
   const away = side === "right" ? p[0] : -p[0];
-  if (!(away >= WALL_CLEAR && away <= MAX_AWAY[side] && p[1] <= FOLLOW_MAX_Y && p[1] >= RAIL_Y)) return false;
+  if (!(away >= WALL_CLEAR && away <= AWAY_CAP && p[1] <= FOLLOW_MAX_Y && p[1] >= RAIL_Y)) return false;
   if (!u) return true;
-  const r = spriteRect(side, u, p), half = Math.max((r.x1 - r.x0) / 2, (u.label ?? 0) / 2);
-  return r.cx - half >= EDGE && r.cx + half <= SCREEN_W - EDGE;
+  return shownShare(side, u, p) >= MIN_SHOWN;
+}
+/** How much of u's sprite width at p is on the player's screen (0..1). */
+export function shownShare(side, u, p) {
+  const r = spriteRect(side, u, p), w = r.x1 - r.x0;
+  return w > 0 ? Math.max(0, Math.min(r.x1, SCREEN_W) - Math.max(r.x0, 0)) / w : 0;
 }
 
 /**
@@ -114,8 +118,7 @@ export function followerSpot(side, kind, lead, lf, u, placed, { guestOff = null 
   const base = kind === "summon"
     ? [[gap, -10], [gap * 0.8, -75], [gap * 0.8, 70], [gap * 1.9, -10], [gap * 1.7, -80], [gap * 1.7, 75], [gap * 2.8, -10]]
     : [[go[0], go[1]], [go[0], -go[1]], [go[0] * 1.8, go[1]], [go[0] * 1.8, -go[1]], [go[0] * 2.6, 0]];
-  // ...and when the back is full (a short camera), round the front of the owner, toward the Gate
-  const all = [...base.map(([dx, dy]) => [lf[0] + away * dx, lf[1] + dy]), ...base.map(([dx, dy]) => [lf[0] - away * dx, lf[1] + dy])];
+  const all = base.map(([dx, dy]) => [lf[0] + away * dx, lf[1] + dy]);   // behind only, never toward the Gate
   const cands = all.filter((c) => inside(c, side, u));
   const p = pickSpot(side, u, cands, placed, 0.3) ?? all[0];
   return [p[0], Math.min(FOLLOW_MAX_Y, Math.max(RAIL_Y, p[1]))];
@@ -145,9 +148,9 @@ export function guestSpot(side, heroFeet, u, placed) {
   const mid = (F.length - 1) / 2;
   gaps.sort((x, y) => Math.abs(x.k - mid) - Math.abs(y.k - mid) || x.k - y.k);
   const step = 0.6 * (u.w ?? 110), cands = [];
-  // behind the line first (lanes further back), then between the line and the Gate (no room behind on a short camera)
-  for (const dir of [1, -1]) for (let lane = 1; lane <= 6; lane++) for (const g of gaps) for (const dy of [0, -45, 45]) {
-    const p = [g.p[0] + away * dir * step * lane, g.p[1] + dy];
+  // behind the line only, lane by lane further back
+  for (let lane = 1; lane <= 6; lane++) for (const g of gaps) for (const dy of [0, -45, 45]) {
+    const p = [g.p[0] + away * step * lane, g.p[1] + dy];
     if (inside(p, side, u)) cands.push(p);
   }
   return pickSpot(side, u, cands, placed, GUEST_SHARE);
