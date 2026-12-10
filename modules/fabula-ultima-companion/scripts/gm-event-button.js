@@ -81,6 +81,8 @@
     if (!isGM || !scene) return false;
     const config = readConfig(scene);
     if (!config) return false;
+    // The run needs the party on this scene (the active one): no button where it would only refuse.
+    if (scene.active === false) return false;
     if (config.hideWhen && typeof isOn === "function" && isOn(config.hideWhen) === true) return false;
     return true;
   }
@@ -203,7 +205,7 @@
     if (!game.user?.isGM) return;
     const scene = canvas?.scene;
     const show = shouldShow({ isGM: true, scene, isOn });
-    const key = show ? `${scene.id}|${JSON.stringify(scene.flags?.[MOD]?.[FLAG] ?? null)}` : "";
+    const key = show ? `${scene.id}|${scene.active}|${JSON.stringify(scene.flags?.[MOD]?.[FLAG] ?? null)}` : "";
     if (key === shownKey) return;
     shownKey = key;
     try { ui.controls?.initialize?.(); } catch (e) { console.warn(TAG, "toolbar refresh failed", e); }
@@ -212,6 +214,8 @@
   Hooks.on("canvasReady", refresh);
   Hooks.on("oniGameStateChanged", refresh);
   Hooks.on("updateScene", (scene, changes) => {
+    // Another scene became (or stopped being) the active one: the viewed scene's button follows.
+    if (changes && "active" in changes) { refresh(); return; }
     if (scene?.id !== canvas?.scene?.id) return;
     const f = changes?.flags?.[MOD];
     if (f && (FLAG in f || `-=${FLAG}` in f)) refresh();

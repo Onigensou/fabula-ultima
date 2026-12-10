@@ -53,6 +53,8 @@ const seal = sceneWith({ tileId: "t1", label: "Awaken Nidhogg", hideWhenSwitch: 
 const other = { id: "other", flags: {} };
 const on = (...names) => (n) => names.includes(n);
 check("GM viewing the seal scene, switch off: shown", B.shouldShow({ isGM: true, scene: seal, isOn: on() }) === true);
+check("GM viewing the seal scene but it is not the active scene: hidden", B.shouldShow({ isGM: true, scene: { ...seal, active: false }, isOn: on() }) === false);
+check("GM viewing the active seal scene: shown", B.shouldShow({ isGM: true, scene: { ...seal, active: true }, isOn: on() }) === true);
 check("player viewing the seal scene: hidden", B.shouldShow({ isGM: false, scene: seal, isOn: on() }) === false);
 check("GM viewing another scene: hidden", B.shouldShow({ isGM: true, scene: other, isOn: on() }) === false);
 check("GM with no scene (no canvas): hidden", B.shouldShow({ isGM: true, scene: null, isOn: on() }) === false);
