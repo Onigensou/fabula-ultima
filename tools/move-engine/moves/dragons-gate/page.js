@@ -31,10 +31,11 @@ const ACTORS = {
   gateF: gateActor({ x: 532.1, y: 661.3 }, 1.902, { w: 744, fx: 278 }),
   gateB: gateActor({ x: 243.9, y: 647.2 }, 1.914, { w: 658, fx: 413.3 }),
 };
-// where the heroes stand (feet, stage px). Front = left of the wall (x 430), Behind = right. Blanche + Zarg + Hina = the
-// measured in-game spots; Keren's Front spot is a guess for a third hero (the game's formation places them).
-const SPOTS = { "3-1": { blanche: ["front", -458, 446], zarg: ["front", -222, 584], keren: ["front", -575, 612], hina: ["behind", 1215, 430] },
-  "2-2": { blanche: ["front", -458, 446], zarg: ["front", -222, 584], hina: ["behind", 1215, 430], keren: ["behind", 1262, 520] } };
+// where the heroes stand (feet, stage px). Front = left of the wall (x 430), Behind = right.
+// Party foot spots, solved so each hero lands where the game draws them at 1920x1080 (sandbox, 12-10, after the
+// formation fix 48bfd133): Front = left formation, Behind = right formation.
+const SPOTS = { "3-1": { keren: ["front", -638, 335], blanche: ["front", -595, 380], zarg: ["front", -521, 590], hina: ["behind", 1215, 419] },
+  "2-2": { blanche: ["front", -595, 380], zarg: ["front", -521, 590], hina: ["behind", 1215, 419], keren: ["behind", 1268, 605] } };
 
 const SB = "Sound/Soundboard/";
 const SFX = { growl: SB + "Growl.ogg", swingb: SB + "SE_SWINGB.wav", swingf: SB + "SE_SWINGF.wav", bite: SB + "SE_BTL_HitSlashM.wav", blow3: SB + "Blow3.ogg", blow1: SB + "Blow1.ogg",
