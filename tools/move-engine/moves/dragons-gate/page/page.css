@@ -1,0 +1,9 @@
+/* ── Dragon's Gate page ── */
+.stchip { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 1px 8px; border-radius: 3px; border: 1px solid currentColor; }
+.stchip.ok { color: var(--ok); } .stchip.new { color: var(--risk); } .stchip.bud { color: var(--info); }
+#sidetag { position: absolute; bottom: 12px; left: 14px; z-index: 40; font: 700 15px Signika, sans-serif; padding: 2px 10px; border-radius: 4px; background: rgba(10,10,14,.72); pointer-events: none; }
+#sidetag[data-side="front"] { color: #ff9a7a; } #sidetag[data-side="behind"] { color: #7fe6d6; }
+.splitrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.splitrow .lbl { font-size: 12px; color: var(--muted, #999); margin-right: 2px; }
+.splitrow .chip { font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 12px; border: 1px solid #555; background: transparent; color: inherit; cursor: pointer; }
+.splitrow .chip[aria-pressed="true"] { border-color: var(--info, #6af); background: rgba(100,170,255,.15); }
