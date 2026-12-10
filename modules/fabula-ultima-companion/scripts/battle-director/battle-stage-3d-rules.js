@@ -230,7 +230,20 @@ export const PRESETS = Object.freeze({
   // Dragon's Gate bridge (12-10): the 4000x1333 battle area around the usual stage; same camera as
   // FafnirCastle_Battlemap001. The painting keeps the hall placeholder's floor line (0.345), so the depth map is the
   // hall's floor unchanged, with railing + far castle as one plane above the line.
-  DragonsGate_Bridge: { horizon: -1.9, strength: 0.468, stage3d: { relief: true, backRow: 222, frontRow: 547 } },
+  // Decoration (12-10, "Suspended Bridge battle map decoration" mockup r2, approved): canvas px on the 4000 x 1333
+  // painting (scene padding 0). The side views cut through the lantern flames at the top and end at the bridge lip,
+  // so everything sits on the lanterns, the rail, the floor and the air in front of the party.
+  DragonsGate_Bridge: { horizon: -1.9, strength: 0.468, stage3d: { relief: true, backRow: 222, frontRow: 547 },
+    ambient: { size: [4000, 1333], fx: [
+      {k:"cloudsea",n:1,ox:2000,oy:120,cx:2000,cy:300,rx:2700,ry:300,floor0:330,floor1:440,rgb:[150,118,214],speed:0.8,alpha:0.65,size:1},
+      {k:"torch",n:10,at:[[250,222,1.07],[1130,222,1.07],[2000,222,1.07],[2880,222,1.07],[3756,222,1.07]],color:"#ffa64a"},
+      {k:"haze",n:12,area:[0,390,4000,100],color:"#9b7ad6",alpha:0.2,rise:-1.2},
+      {k:"haze",n:6,area:[-100,960,4200,180],color:"#7a58c0",alpha:0.14,rise:-7,low:true},
+      {k:"gust",n:5,y0:480,y1:1000,speed:340,alpha:0.1},
+      {k:"motes",n:12,area:[0,330,4000,420],color:"#cdb6ff"},
+      {k:"embers",n:6,from:[[250,225,18],[1130,225,18],[2000,225,18],[2880,225,18],[3756,225,18]],color:"#ffc070"},
+      {k:"flash",n:1,every:10,color:"#c8b2ff",alpha:0.12},
+    ] } },
   // The mockup's hall placeholder (Version C). Kept only so a save slot that still points at it renders right.
   DragonsGate_Hall: { horizon: -1.9, strength: 0.468, stage3d: { relief: true, backRow: 222, frontRow: 547 } },
   // Valley of the Dragon - Underground Area (Battle). `ambient` = the scene effects

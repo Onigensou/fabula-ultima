@@ -396,6 +396,17 @@ function floorPointNearer(f, dzPx, P, ppm) {
     const fx = PRESETS.Valley_Battlemap004.ambient.fx;
     ok("Sealed Cavern: churning gas cloud sea first, slime drips gone (rev 2)", fx[0]?.k === "cloudsea" && !fx.some((f) => f.k === "slime"), JSON.stringify(fx.map((f) => f.k)));
   }
+  {
+    // Suspended Bridge (mockup r2): 4000 x 1333 painting, backdrop cloud mist first, glints dropped,
+    // the five lanterns each with a floor pool; older maps carry no size (gust / cloudsea keep 2560 x 1270).
+    const a = PRESETS.DragonsGate_Bridge.ambient, kinds = a.fx.map((f) => f.k);
+    ok("Suspended Bridge: ambient knows the 4000 x 1333 painting", a.size?.[0] === 4000 && a.size?.[1] === 1333, JSON.stringify(a.size));
+    ok("Suspended Bridge: cloud mist first, no glints", kinds[0] === "cloudsea" && !kinds.includes("glint"), JSON.stringify(kinds));
+    const torch = a.fx.find((f) => f.k === "torch");
+    ok("Suspended Bridge: 5 lanterns, each with its floor pool", torch?.at.length === 5 && torch.n === 10);
+    ok("Suspended Bridge: every effect inside the painting's width", a.fx.every((f) => !f.at || f.at.every((p) => p[0] >= 0 && p[0] <= 4000)));
+    ok("other maps keep the default size", Object.entries(PRESETS).every(([k, p]) => k === "DragonsGate_Bridge" || !p.ambient?.size));
+  }
 }
 
 // ── Past the painting's edge (2026-11-19: the battle opening's 35-degree reveal saw streaks, a flat wedge, the void) ──

@@ -29,6 +29,11 @@
 //        right, so the gas over the top rolls outward (the painted plume).
 //        Masked to an ellipse { cx, cy, rx, ry } faded out between floor0 and
 //        floor1; speed / alpha / size scale the Castle Entrance layer set.
+// Map size (2026-12-10, Suspended Bridge): `ambient.size: [w, h]` in the preset
+// tells gust and cloudsea how big the painting is (the bridge is 4000 x 1333).
+// Without it they keep the 2560 x 1270 of the extended battlemaps, so older
+// maps are unchanged. Other kinds that assume 2560 (mist, fogbank, cloud, rain,
+// leaves) still do.
 // ============================================================================
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -75,8 +80,8 @@ function seaNoise(rgb) {
 const SEA_LAYERS = [{ s: 4.4, spin: 0.012, dx: 20, dy: -6, a: 0.6 }, { s: 2.8, spin: -0.018, dx: -24, dy: -2, a: 0.45 }, { s: 1.8, spin: 0.026, dx: 32, dy: -10, a: 0.3 }];
 const SEA_H = 0.5;   // drawn at half the canvas size, like the altar mockup, then scaled ×2
 // Half-size grey mask (RGB = coverage, alpha 255, the way map-ambience feeds sprite masks).
-function seaMask(f, side) {
-  const W = 2560 * SEA_H, H = 1270 * SEA_H, c = document.createElement("canvas"); c.width = W; c.height = H;
+function seaMask(f, side, size) {
+  const W = size.w * SEA_H, H = size.h * SEA_H, c = document.createElement("canvas"); c.width = W; c.height = H;
   const x = c.getContext("2d");
   x.save(); x.translate(f.cx * SEA_H, f.cy * SEA_H); x.scale(1, f.ry / f.rx);
   const rg = x.createRadialGradient(0, 0, 0, 0, 0, f.rx * SEA_H);
@@ -96,9 +101,10 @@ function seaMask(f, side) {
 
 /**
  * @param {object[]} list   ambient.fx from the preset
- * @param {object} o        { back, front: PIXI.Container, pin(x, y) -> {x, y, s} }
+ * @param {object} o        { back, front: PIXI.Container, pin(x, y) -> {x, y, s}, size?: [w, h] painting px }
  */
-export function createAmbientFx(list, { back, front, pin }) {
+export function createAmbientFx(list, { back, front, pin, size }) {
+  const MAP = Array.isArray(size) && size[0] > 0 && size[1] > 0 ? { w: size[0], h: size[1] } : { w: 2560, h: 1270 };
   const tex = {
     glow: radial(0, 128), core: radial(0.15, 64), mist: radial(0, 256),
     leaf: canvasTex(32, 16, (g) => { g.fillStyle = "#fff"; g.beginPath(); g.ellipse(16, 8, 15, 7, 0, 0, Math.PI * 2); g.fill(); }),
@@ -183,12 +189,12 @@ export function createAmbientFx(list, { back, front, pin }) {
         case "cloudsea": {
           // One container in half-size canvas px, pivoted on the mask centre so it pins as one plane.
           const noise = seaNoise(Array.isArray(f.rgb) ? f.rgb : [92, 168, 52]); extraTex.push(noise);
-          const W = 2560 * SEA_H, H = 1270 * SEA_H, box = new PIXI.Container();
+          const W = MAP.w * SEA_H, H = MAP.h * SEA_H, box = new PIXI.Container();
           box.pivot.set(f.cx * SEA_H, f.cy * SEA_H); box.eventMode = "none"; box.visible = false;
           p.halves = [-1, 1].map((side) => {
             const half = new PIXI.Container();
             const sheets = SEA_LAYERS.map((L) => { const t = new PIXI.TilingSprite(noise, W, H); half.addChild(t); return { t, L }; });
-            const mt = seaMask(f, side); extraTex.push(mt);
+            const mt = seaMask(f, side, MAP); extraTex.push(mt);
             const m = new PIXI.Sprite(mt); half.addChild(m); half.mask = m;
             box.addChild(half);
             return { side, sheets };
@@ -216,7 +222,7 @@ export function createAmbientFx(list, { back, front, pin }) {
     for (const p of parts) {
       const f = p.f;
       switch (f.k) {
-        case "gust": if (!p.on) { p.wait -= dt; if (p.wait <= 0) p.on = true; } else { p.x += p.v * dt; p.y += Math.sin(t * 0.8 + p.seed) * 8 * dt; if (p.x > 2700) spawn(p, false); } break;
+        case "gust": if (!p.on) { p.wait -= dt; if (p.wait <= 0) p.on = true; } else { p.x += p.v * dt; p.y += Math.sin(t * 0.8 + p.seed) * 8 * dt; if (p.x > MAP.w + 140) spawn(p, false); } break;
         case "puff": p.age += dt; if (p.age > p.life) spawn(p, false); break;
         case "mist": p.x += p.v * dt; if (p.v > 0 && p.x > 2900) p.x = -500; if (p.v < 0 && p.x < -500) p.x = 2900; break;
         case "ripple": case "glint": {
@@ -253,7 +259,7 @@ export function createAmbientFx(list, { back, front, pin }) {
       switch (f.k) {
         case "gust": {
           if (!p.on) { s[0].visible = s[1].visible = false; break; }
-          const u = clamp((p.x + p.w) / (2560 + p.w * 2), 0, 1), a = f.alpha * Math.sin(Math.PI * u) * k, cx = p.x + p.w / 2;
+          const u = clamp((p.x + p.w) / (MAP.w + p.w * 2), 0, 1), a = f.alpha * Math.sin(Math.PI * u) * k, cx = p.x + p.w / 2;
           place(s[0], cx, p.y, p.w, p.h, a); place(s[1], cx + p.w * 0.075, p.y + p.h * 0.07, p.w * 0.75, p.h * 0.5, a * 0.6); break;
         }
         case "puff": { const u = p.age / p.life, r = p.r * (0.6 + u); place(s[0], p.bx, p.by - u * 70, r * 2, r * 1.4, Math.sin(Math.PI * u) * 0.32 * k); break; }

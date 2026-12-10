@@ -137,7 +137,7 @@ async function start(scene) {
     front.sort = SORT_FRONT;
     front.eventMode = "none";
     state.front = front;
-    state.fx = createAmbientFx(a.fx, { back: root, front, pin });
+    state.fx = createAmbientFx(a.fx, { back: root, front, pin, size: a.size });
     canvas.primary.addChild(front);
   }
 
