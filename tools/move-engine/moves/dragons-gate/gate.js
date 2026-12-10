@@ -104,7 +104,7 @@ def("grasp", { status: "approved", name: "Iron Grasp", boss: "face", tag: "Front
     { name: "Claw flexes", run: async () => { const g = gateF(); sfx("equip", .4); await lean(g, 1.4, 300, EASE.sine); await wait(60); } },
     { name: "Chain lashes out", gate: true, run: async (C) => { const g = gateF(), t = frontHeroes()[0], hit = tv(C, "res") === 0, ms = tv(C, "throw");
       lean(g, -1.2, 140).catch(() => {}); sfx("swingf", .4); sfx("key", .35);
-      const ch = chain(gpt(g, "claw"), () => hit ? center(t) : { x: center(t).x - 90, y: center(t).y + 40 }, { ms, life: hit ? 1400 : ms + 250 });
+      const ch = chain(gpt(g, "claw"), () => hit ? center(t) : { x: center(t).x - 90, y: center(t).y + 40 }, { ms, life: hit ? ms + 260 + 220 + 500 : ms + 260 });   // = when it is stopped below (game: its whole life)
       await wait(ms); markGate();
       if (!hit) { missFx(t); sfx("close", .3); await wait(260); ch.stop(); return; }
       sfx("close", .5); sfx("blow1", .45); clip("057_bind", feet(t), { scale: t.s * .8 }); dmgNum(t.id, numAt(t), 34, { element: "physical" }); hitReact(t, "normal");

@@ -88,7 +88,10 @@ function chain(p, toFn, { ms = 260, life = 1600 } = {}) { const o = { on: true }
   for (let i = 0; i < n; i++) { const t = i / n, x = lerp(q.x, ex, t), y = lerp(q.y, ey, t) - Math.sin(t * Math.PI) * 18 * (1 - k * .7);
     c.save(); c.translate(x, y); c.rotate(an + (i % 2 ? Math.PI / 2 : 0) * 0); c.strokeStyle = "rgb(60,58,66)"; c.lineWidth = 9; c.beginPath(); c.ellipse(0, 0, 15, i % 2 ? 4 : 9, 0, 0, Math.PI * 2); c.stroke();
     c.strokeStyle = `rgb(${IRON})`; c.lineWidth = 4; c.stroke(); c.restore(); } } });
-  return { stop: () => { o.on = false; } }; }
+  // In the game the move is recorded in a dry run and played back afterwards: a flag flipped at the end of the run
+  // would already be off when playback draws (the Grasp chain never showed, 12-10). There the chain lives exactly
+  // its `life` (callers pass the moment they stop it); stop() only acts on the live page.
+  return { stop: () => { if (!IN_GAME) o.on = false; } }; }
 // fangs closing on a point (two white crescents snap together)
 function fangSnap(pt, s = 1) { for (const sgn of [-1, 1]) addP("hit", { x: pt.x, y: pt.y, life: 260, draw: (c, q, u) => { const k = EASE.outCubic(Math.min(1, u * 1.6)), y = q.y + sgn * lerp(70, 6, k) * s;
   c.fillStyle = `rgba(255,255,255,${u < .7 ? 1 : (1 - u) / .3})`; for (let i = -2; i <= 2; i++) { const x = q.x + i * 22 * s; c.beginPath(); c.moveTo(x - 9 * s, y); c.lineTo(x + 9 * s, y); c.lineTo(x, y - sgn * 30 * s); c.closePath(); c.fill(); } } }); }
