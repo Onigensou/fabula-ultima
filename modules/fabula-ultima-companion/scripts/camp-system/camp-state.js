@@ -11,9 +11,12 @@
   const TAG  = "[CampSystem][State]";
 
   // ---------------------------------------------------------------------------
-  // Registration (called once on ready)
+  // Registration (called once, on init)
   // ---------------------------------------------------------------------------
+  let _registered = false;
   function registerSettings() {
+    if (_registered) return;
+    _registered = true;
     const defs = [
       { key: CAMP.SETTING.PHASE,               type: String,  default: CAMP.PHASE.FREE_ROAM },
       { key: CAMP.SETTING.READY,               type: String,  default: "{}" },
@@ -273,7 +276,10 @@
     },
   };
 
-  // Register settings once the game is ready
+  // Register in init (settings belong there): canvasReady can fire before ready
+  // on a reload, and camp-walk's onScene reads the phase then. ready stays as a
+  // no-op fallback (guarded).
+  Hooks.once("init", () => registerSettings());
   Hooks.once("ready", () => registerSettings());
 
   console.debug(TAG, "State module loaded.");
