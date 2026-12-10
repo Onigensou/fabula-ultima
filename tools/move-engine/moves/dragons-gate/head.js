@@ -24,7 +24,7 @@ function gpt(g, k) { const o = DG_PT[k], f = FOOT[g.id] || { x: OX(g), y: OY(g) 
   return { x: px + ux * Math.cos(r) - uy * Math.sin(r), y: py + ux * Math.sin(r) + uy * Math.cos(r) }; }
 // the point as it will be at lean deg (aim ahead of a lean that is still running)
 function gptAt(g, k, deg) { const r0 = g.rot; g.rot = deg; const p = gpt(g, k); g.rot = r0; return p; }
-const RED_HOT = "255,86,40", EMBER = "255,150,60", STONE = "150,120,110", DUSTC = "170,150,135", IRON = "190,196,210";
+const STONE_GLOW = "205,185,140", GRIT = "190,172,138", RED_HOT = "255,86,40", EMBER = "255,150,60", STONE = "150,120,110", DUSTC = "170,150,135", IRON = "190,196,210";
 // targets: Front heroes / Behind heroes on the page (the game: the action's targets)
 const frontHeroes = () => (IN_GAME ? TARGETS : PARTY.filter((p) => p.side === "front"));
 const behindHeroes = () => (IN_GAME ? TARGETS : PARTY.filter((p) => p.side === "behind"));
@@ -91,6 +91,52 @@ function celDust(g, dir, { n = 1, s = 1.2, span = [-560, 140] } = {}) { if (FAST
 // a steady stream of it while the Gate moves; returns { stop }
 function dustStream(g, dir, perSec, o = {}) { const st = { on: perSec > 0 }; (async () => { while (st.on && !FAST) { celDust(g, dir, o); await wait(1000 / perSec); } })(); return { stop: () => { st.on = false; } }; }
 // a flattened hero peels up off the floor: stretch up, overshoot, wobble, settle, little shake
-async function peelUp(t) { t.flat = false; sfx("boing", .45);
+async function peelUp(t) { t.flat = false;
   await squash(t, .8, 1.3, 140, EASE.out); await squash(t, 1.14, .86, 110, EASE.sine); await squash(t, .95, 1.06, 100, EASE.sine); await squash(t, 1, 1, 160, EASE.outBack);
   const x0 = t.dx; for (const d of [5, -4, 3, 0]) await slide(t, x0 + d, 45, t.dy); if (t.el) t.el.style.zIndex = Math.round(t.y); }
+
+// ───────── Petrify (page look; the game shows its own status). The hero greys into stone a beat after the hit (after the
+// flinch, which restores the filter it found), a crack climbs it and chips fall.
+const STONE_FILTER = "grayscale(1) sepia(.3) brightness(.82) contrast(1.15)";
+function petrify(t, delay = 520, { quiet = false } = {}) { if (IN_GAME || !t || !t.media) return; t.stone = true;
+  if (quiet) { t.media.style.filter = STONE_FILTER; return; }
+  wait(delay).then(() => { if (!t.stone) return; sfx("crack", .4);
+    tween(380, EASE.out, (u) => { t.media.style.filter = `grayscale(${u}) sepia(${.3 * u}) brightness(${1 - .18 * u}) contrast(${1 + .15 * u})`; }).catch(() => {});
+    const h = hgt(t), x0 = OX(t), y0 = OY(t), pts = [[0, 0]]; for (let i = 1; i <= 7; i++) pts.push([rnd(-.16, .16) * wid(t), -i / 7 * h * .95]);
+    addP("hit", { x: x0, y: y0, life: 900, draw: (c, q, u) => { const k = Math.min(1, u * 2.4); c.strokeStyle = `rgba(60,52,46,${u < .7 ? .9 : (1 - u) / .3 * .9})`; c.lineWidth = 2.5; c.beginPath();
+      const n = Math.max(1, Math.round(k * 7)); for (let i = 0; i <= n; i++) c[i ? "lineTo" : "moveTo"](q.x + pts[i][0], q.y + pts[i][1]); c.stroke(); } });
+    shards("hit", center(t), STONE, 8, .45); statusTag(t, "Petrify", "205,195,175"); }); }
+// the stone breaks off (Gate Crash on a Petrified hero): chips burst, the hero is flesh again
+function shatter(t) { if (IN_GAME || !t) return; t.stone = false; sfx("crack", .6); shards("hit", center(t), "170,160,150", 26, 1.1); shards("hit", head(t), "120,112,104", 12, .8);
+  const f0 = t.media.style.filter; tween(200, EASE.out, (u) => { t.media.style.filter = u < 1 ? f0 : ""; }).catch(() => {}); }
+// ───────── the rush's world blur + fake parallax (same three strips as Deva's Fists of Fury: the hall floor blurred and
+// mirrored into a seamless tile, dust smears, bright streaks), streaming against the Gate's charge
+const dgBlur = (px, ms) => { const f = $("fieldgl"); if (!f || IN_GAME) return Promise.resolve(); const m = /blur\(([\d.]+)px\)/.exec(f.style.filter || ""), b0 = m ? +m[1] : 0;
+  return tween(ms, EASE.sine, (u) => { const b = lerp(b0, px, u); f.style.filter = b > .05 ? `blur(${b.toFixed(2)}px)` : ""; }); };
+let DG_TEX = null;
+async function dgTextures() { if (DG_TEX) return DG_TEX;
+  const img = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = M.sprites.tg_bg; });
+  const TW = 1024, TH = 512, mk = () => { const c = document.createElement("canvas"); c.width = TW * 2; c.height = TH; return c; };
+  const far = mk(), fx = far.getContext("2d");
+  if (img) { const sy = img.height * .42, sh = img.height * .38; fx.filter = "blur(5px) brightness(.62) saturate(.9)";
+    fx.drawImage(img, 0, sy, img.width, sh, 0, 0, TW, TH); fx.save(); fx.translate(TW * 2, 0); fx.scale(-1, 1); fx.drawImage(img, 0, sy, img.width, sh, 0, 0, TW, TH); fx.restore(); fx.filter = "none"; }
+  else { fx.fillStyle = "#2a2238"; fx.fillRect(0, 0, TW * 2, TH); }
+  const streaks = (c, n, rgb, a0, a1, w0, w1, l0, l1) => { const x = c.getContext("2d"), R = MOVE_RNG;
+    for (let i = 0; i < n; i++) { const y = R() * TH, len = l0 + R() * (l1 - l0), w = w0 + R() * (w1 - w0), x0 = R() * TW * 2, a = a0 + R() * (a1 - a0);
+      for (const ox of [0, -TW * 2, TW * 2]) { const g = x.createLinearGradient(x0 + ox, 0, x0 + ox + len, 0); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(.5, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+        x.fillStyle = g; x.fillRect(x0 + ox, y - w / 2, len, w); } } return c; };
+  DG_TEX = { far: far.toDataURL("image/jpeg", .85), mid: streaks(mk(), 70, "205,180,165", .12, .32, 6, 26, 220, 700).toDataURL(), near: streaks(mk(), 46, "255,235,220", .25, .6, 1.5, 4, 260, 900).toDataURL() };
+  return DG_TEX; }
+// fades in over the field, streams for ms, fades out and removes itself
+function dgParallax(op, speed, dir, ms) { if (IN_GAME || FAST || op <= 0) return null;
+  const box = document.createElement("div"); box.className = "dgpar"; Object.assign(box.style, { position: "absolute", overflow: "hidden", pointerEvents: "none", opacity: 0 });
+  $("field").insertBefore(box, $("fground"));
+  const L = [["far", .55, 1], ["mid", 1.25, .9], ["near", 2.6, .8]].map(([k, sp, o]) => { const d = document.createElement("div");
+    Object.assign(d.style, { position: "absolute", inset: 0, backgroundRepeat: "repeat-x", opacity: o, mixBlendMode: k === "far" ? "normal" : "screen" }); box.appendChild(d); return { k, sp, d }; });
+  dgTextures().then((T) => L.forEach((l) => { l.d.style.backgroundImage = `url(${T[l.k]})`; }));
+  let off = 0, last = performance.now();
+  tween(ms + 260, EASE.lin, (u) => { const now = performance.now(); off += dir * speed * (now - last); last = now; const tm = u * (ms + 260);
+    const w = W * 1.6 / FCAM.z, h = H * 1.6 / FCAM.z; Object.assign(box.style, { left: (FCAM.x - w / 2) + "px", top: (FCAM.y - h / 2) + "px", width: w + "px", height: h + "px" });
+    for (const l of L) { l.d.style.backgroundSize = `auto ${h}px`; l.d.style.backgroundPosition = `${(off * l.sp).toFixed(1)}px 0`; }
+    box.style.opacity = op * Math.min(1, tm / 120, (ms + 260 - tm) / 260); }).catch(() => {}).then(() => box.remove());
+  return box; }

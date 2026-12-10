@@ -27,10 +27,10 @@ function resetStage() {
   DIM2.hidden = true;
   for (const k of Object.keys(PARTS)) PARTS[k].length = 0;
   TIMERS.forEach(clearInterval); TIMERS.length = 0; hcReset(); [...DNL.children].forEach((c) => { if (c.id !== "hc") c.remove(); }); DN_SLOT.clear();
-  crashPose(false); DG.glow = 0;
+  crashPose(false); DG.glow = 0; document.querySelectorAll(".dgpar").forEach((b) => b.remove()); if ($("fieldgl")) $("fieldgl").style.filter = "";
   for (const a of Object.values(ACT)) { if (a.media._fl) a.media._fl.stop(); clearTimeout(a.hurtT); a.hurtHold = false;
     if (a.media.getAttribute("src") !== a.src) { a.media.src = a.src; a.media.loop = true; if (a.media.play) a.media.play().catch(() => {}); }
-    a.el.style.clipPath = ""; a.media.style.transform = ""; a.faded = false; a.rot = 0; a.flip = a.baseFlip; a.lift = 0; a.kx = 1; a.ky = 1;
+    a.el.style.clipPath = ""; a.media.style.transform = ""; a.faded = false; a.rot = 0; a.flip = a.baseFlip; a.lift = 0; a.kx = 1; a.ky = 1; a.stone = false; a.flat = false;
     a.el.style.opacity = 1; a.media.style.filter = ""; a.s = tokenScaleAt(a.y); a.el.style.zIndex = Math.round(a.y); setPos(a, 0, 0); }
   $("flash").style.opacity = 0; $("black").style.opacity = 0; $("vig").style.opacity = 0; $("fdim").style.opacity = 0; $("fdim").style.background = "#000";
   $("shake").style.transform = "";

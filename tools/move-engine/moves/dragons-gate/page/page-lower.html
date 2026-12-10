@@ -1,17 +1,15 @@
   <div class="lower">
     <section class="card">
-      <h2>New in r2 (your r1 notes)</h2>
+      <h2>New in r3 (your r2 notes)</h2>
       <ul class="plan">
-        <li><b>Gate Fang</b><span>No growl on the rear-back.</span></li>
-        <li><b>Iron Grasp</b><span>No dash sound on the yank.</span></li>
-        <li><b>Kiln Breath</b><span>The fire leaves from the jaws now: the mouth point was re-measured on the face art, and it follows the head's lean.</span></li>
-        <li><b>Rubble Spit</b><span>The rubble is 1.8× bigger (a new "Rubble size %" slider), with a bigger trail, dust and impact.</span></li>
-        <li><b>Gate Crash</b><span>No Machine sound. An inked, cel-shaded dust cloud (a new pixelfx effect) rolls off the slab's base as it pulls back, rams and drags home. Every hero it hits is squashed flat as a pancake, stays flat until the slab has pulled away, then peels up with a boing, wobbles and shakes it off (new "Pancake %", "Peel-up delay" and "Dust puffs per second" sliders).</span></li>
+        <li><b>Petrifying Breath</b><span>Replaces Kiln Breath. The same cone and sweep, now a gust of stone dust (pixelfx fire-breath recoloured to stone and sand, low glow); grit pours from the cracks and is drawn into the jaws. Each hero it hits greys into stone a beat later, a crack climbs them, chips fall, and the Petrify status shows. New select: "first one misses". Rules (not in the game yet): Earth damage, Petrify on a hit, 3 rounds.</span></li>
+        <li><b>Gate Crash</b><span>No Jump2 boing. The rush is longer (560 ms) under a black dim, with denser speed lines, the field blurred and the Fists of Fury fake-parallax background streaming past, plus a thick afterimage trail. Impact: a two-frame white strobe. New select "Targets Petrified": they start as stone, take 200% (462) and the stone shatters off them. Rule (not in the game yet): Construct targets take 200% damage.</span></li>
+        <li><b>Rubble Spit</b><span>Your r2 values are the defaults now: flight 460 ms, size 300%.</span></li>
       </ul>
       <h2>The plan, move by move</h2>
       <ol class="plan">
         <li><b>Gate Crash · high budget</b><span>The bar fills: a tremor, grit falls off the top, the cracks flare red. The Gate tears loose, rears back, then rams across the whole Front side in a new charge pose, with speed lines and afterimages. Everyone in Front is flattened (squash, slam dust, a freeze on contact), then the Gate drags itself back into its frame. The "One dodges" result shows a hero who dodged.</span></li>
-        <li><b>Kiln Breath · medium</b><span>The wall's cracks glow like a kiln, embers rise, the dragon draws breath, the camera pushes in a little. A cone of fire (pixelfx fire-breath) sweeps from the first target to the last, one hit each.</span></li>
+        <li><b>Petrifying Breath · medium</b><span>Grit pours from the wall's cracks, the dragon draws breath, the camera pushes in a little. A gust of stone dust sweeps from the first target to the last (up to three); each hero hit turns to stone (Petrify).</span></li>
         <li><b>Gate Fang · low</b><span>Rear back, then the head lunges and the jaws snap shut on one hero.</span></li>
         <li><b>Iron Grasp · low</b><span>An iron chain lashes out of the claw and coils round one hero, then yanks them a step closer. After the move the game's own grapple chain takes over.</span></li>
         <li><b>Hinge Lash · low</b><span>Behind: the tail coils on the back plating and whips out. Confused (50%) shows its status beat.</span></li>
@@ -32,9 +30,9 @@
       <ol class="plan">
         <li><b>The charge pose</b><span>Made with ChatGPT from your face art (approved image workflow). It keeps the design but its lines are smoother than your pixel style; it is a still, not an animation. Original + keyed copy: Sprite/Monster/Dragons Gate/_poses. Not on Forge.</span></li>
         <li><b>Porting</b><span>In game the look is drawn by dragons-gate-stage.js, which places the mesh every frame, so moving or leaning the Gate needs a hook there. New art not on Forge yet: 4 pixelfx clips (pxfx_dg_*) and the pose. Nothing in the game has changed.</span></li>
-        <li><b>Sounds</b><span>All from your Soundboard (list in each move). The growls can be switched off on Gate Fang and Kiln Breath.</span></li>
+        <li><b>Sounds</b><span>All from your Soundboard (list in each move). The growls can be switched off on Petrifying Breath.</span></li>
       </ol>
     </section>
   </div>
-  <footer>Dragon's Gate animation mockup {{VERSION}} · 2026-12-10 · built on move-engine (tools/move-engine/moves/dragons-gate) in the Dragon's Gate hall. Effects: RPG Maker MV clips and pixelfx fire-breath, ground-slam, dirt-explosion, whip-crack and a new cel-dust; sounds from your Soundboard.</footer>
+  <footer>Dragon's Gate animation mockup {{VERSION}} · 2026-12-10 · built on move-engine (tools/move-engine/moves/dragons-gate) in the Dragon's Gate hall. Effects: RPG Maker MV clips and pixelfx fire-breath (recoloured to stone), ground-slam, dirt-explosion, whip-crack and a new cel-dust; sounds from your Soundboard.</footer>
 </div>

@@ -1,4 +1,4 @@
-// ═════════ Dragon's Gate — the moves (round 2: r1 notes applied). Budget: Gate Crash HIGH (new sprite pose), Kiln Breath MEDIUM, the rest LOW.
+// ═════════ Dragon's Gate — the moves (round 3: r2 notes applied — Petrifying Breath replaces Kiln Breath). Budget: Gate Crash HIGH (new sprite pose), Kiln Breath MEDIUM, the rest LOW.
 // Every move: one side, one look. Numbers on the page are stand-ins for Battle Director's own.
 const growl = (C, v = .3) => { if (tv(C, "growl")) sfx("growl", v); };
 const nTargets = (C, list) => list.slice(0, Math.max(1, tv(C, "count") || list.length));
@@ -17,35 +17,36 @@ def("fang", { name: "Gate Fang", boss: "face", tag: "Front · one · Physical", 
     { name: "Settle back", run: async () => { const g = gateF(); await Promise.all([lean(g, 0, 520, EASE.sine), slide(g, 0, 520, 0, EASE.sine)]); await wait(200); } },
   ] });
 
-// ── Kiln Breath · Front, up to three, Fire (medium)
-def("breath", { name: "Kiln Breath", boss: "face", tag: "Front · up to 3 · Fire", icon: "i_breath", side: "front",
-  intro: "The wall's cracks glow like a kiln, the dragon draws breath, then a cone of fire sweeps across up to three heroes in Front, one after another.",
+// ── Petrifying Breath · Front, up to three, Earth, Petrify on a hit (medium). r3: replaces Kiln Breath (fire).
+def("breath", { name: "Petrifying Breath", boss: "face", tag: "Front · up to 3 · Earth · Petrify", icon: "i_breath", side: "front",
+  intro: "Grit pours out of the wall's cracks, the dragon draws breath, then a gust of stone dust sweeps across up to three heroes in Front, one after another. Everyone it hits turns to stone (Petrify).",
   tune: [T("count", "Targets", 3, 1, 3, 1), T("charge", "Heat up (ms)", 1100, 500, 2000), T("pour", "Fire pour (ms)", 1400, 800, 2400), T("sweep", "Gap between targets (ms)", 220, 80, 500),
-    T("glow", "Crack glow %", 90, 0, 100, 5), T("dim", "Screen dim %", 30, 0, 60, 5), T("push", "Camera push-in %", 5, 0, 12, 1), TO("growl", "Growl on the inhale", ["off", "on"], 1)],
+    T("glow", "Crack glow %", 70, 0, 100, 5), T("dim", "Screen dim %", 30, 0, 60, 5), T("push", "Camera push-in %", 5, 0, 12, 1), TO("growl", "Growl on the inhale", ["off", "on"], 1), TO("res", "Result", ["all hit", "first one misses"], 0)],
   beats: [
-    { name: "Kiln heats up", note: "cracks glow, embers rise, the dragon draws breath", run: async (C) => { const g = gateF(), ms = tv(C, "charge");
-      fdim(tv(C, "dim") / 100, ms * .6).catch(() => {}); sfx("fire1", .3); sfx("wind4", .35); growl(C, .22);
-      heat(g, tv(C, "glow") / 100, ms * .8).catch(() => {}); lean(g, 2.6, ms * .8, EASE.sine).catch(() => {}); camNudge(-40, 1 + tv(C, "push") / 100, ms).catch(() => {});
-      const m = gptAt(g, "maw", 2.6);   // where the mouth ends up after the inhale lean const iv = setInterval(() => { if (FAST) return; const b = gpt(g, "breach"); ember("field", b.x + rndFx(-300, 260), b.y + rndFx(-200, 380), EMBER, { life: 1400 }); }, 40); TIMERS.push(iv);
-      for (let k = 0; k < 6; k++) { homing("hit", { x: m.x + rndFx(-160, 160), y: m.y + rndFx(-120, 120) }, m, EMBER, { ms: ms * .6, arc: 40, r: 3 }); }
-      addP("hit", { x: m.x, y: m.y, life: ms + 200, draw: (c, p, u) => { const q = gpt(g, "maw"); glow(c, q.x, q.y, 30 + 70 * u, RED_HOT, .2 + .6 * u); } });
+    { name: "Draws breath", note: "grit pours from the cracks, a dusty glow, the dragon draws breath", run: async (C) => { const g = gateF(), ms = tv(C, "charge");
+      fdim(tv(C, "dim") / 100, ms * .6).catch(() => {}); sfx("earth1", .3); sfx("wind4", .35); growl(C, .22); sift(g, 24, { k: "breach", spread: 300 });
+      heat(g, tv(C, "glow") / 100, ms * .8, STONE_GLOW).catch(() => {}); lean(g, 2.6, ms * .8, EASE.sine).catch(() => {}); camNudge(-40, 1 + tv(C, "push") / 100, ms).catch(() => {});
+      const m = gptAt(g, "maw", 2.6);   // where the mouth ends up after the inhale lean const iv = setInterval(() => { if (FAST) return; const b = gpt(g, "breach"); ember("field", b.x + rndFx(-300, 260), b.y + rndFx(-200, 380), GRIT, { life: 1400 }); }, 40); TIMERS.push(iv);
+      for (let k = 0; k < 10; k++) { homing("hit", { x: m.x + rndFx(-160, 160), y: m.y + rndFx(-120, 120) }, m, GRIT, { ms: ms * .6, arc: 40, r: 3 }); }
+      addP("hit", { x: m.x, y: m.y, life: ms + 200, draw: (c, p, u) => { const q = gpt(g, "maw"); glow(c, q.x, q.y, 30 + 70 * u, STONE_GLOW, .2 + .5 * u); } });
       await wait(ms); } },
     { name: "Fire pours out", gate: true, run: async (C) => { const g = gateF(), list = nTargets(C, frontHeroes()); await lean(g, -1.6, 160, EASE.out); const m = gpt(g, "maw");
       const far = list.reduce((a, b) => (Math.hypot(center(b).x - m.x, center(b).y - m.y) > Math.hypot(center(a).x - m.x, center(a).y - m.y) ? b : a));
       const aim = (t) => Math.atan2(center(t).y - m.y, m.x - center(t).x) * 180 / Math.PI;   // flipped clip: angle measured toward the left
-      sfx("fire2", .55); sfx("wind7", .4); rumble(true, 2.5);
+      sfx("wind7", .55); sfx("earth5", .4); rumble(true, 2.5);
       const len = Math.hypot(center(far).x - m.x, center(far).y - m.y) + 120;
       const a0 = aim(list[0]), a1 = aim(list[list.length - 1]);
-      const fire = gfx("dg_breath", m, { len, flip: true, rot: a0, loop: true });
+      const fire = gfx("dg_stonebreath", m, { len, flip: true, rot: a0, loop: true });
       // the cone sweeps from the first target to the last
       const els = fire.els || [];
       const sweepMs = tv(C, "sweep") * Math.max(1, list.length - 1);
       tween(sweepMs + 200, EASE.sine, (u) => { const a = lerp(a0, a1, u); for (const v of els) v.style.transform = `scaleX(-1) rotate(${a}deg)`; }).catch(() => {});
       await wait(160); markGate();
-      for (const t of list) { sfx("hitfire", .45); hitHero(t, 96, "fire", { key: "003_hit_fire", scale: 1.1, tier: "heavy" }); for (let k = 0; k < 8; k++) ember("hit", OX(t) + rndFx(-40, 40), OY(t) - rndFx(10, 120), EMBER, { life: 900 });
+      for (const [i, t] of list.entries()) { sfx("earth3", .45); const p = tv(C, "res") === 1 && i === 0 ? 0 : 1;
+        if (hitHero(t, 96, "earth", { key: "001_hit_physical", scale: 1.1, tier: "heavy", p })) { for (let k = 0; k < 8; k++) ember("hit", OX(t) + rndFx(-40, 40), OY(t) - rndFx(10, 120), GRIT, { life: 900 }); petrify(t, 520); }
         await wait(tv(C, "sweep")); }
-      await wait(Math.max(200, tv(C, "pour") - 160 - sweepMs)); sfx("fire3", .35); await fire.stop(380); rumble(false); } },
-    { name: "Cools down", run: async () => { const g = gateF(), m = gpt(g, "maw");
+      await wait(Math.max(200, tv(C, "pour") - 160 - sweepMs)); sfx("wind4", .3); await fire.stop(380); rumble(false); await wait(700); } },
+    { name: "Dust settles", run: async () => { const g = gateF(), m = gpt(g, "maw");
       for (let k = 0; k < 10; k++) addP("field", { x: m.x + rnd(-30, 30), y: m.y + rnd(-20, 20), vx: rnd(-.04, .02), vy: rnd(-.09, -.04), life: rnd(900, 1500), r: rnd(12, 26), comp: "source-over", draw: (c, p, u) => glow(c, p.x, p.y, p.r * (1 + u), "60,50,52", .5 * (1 - u)) });
       fdim(0, 600).catch(() => {}); heat(g, 0, 700).catch(() => {}); camNudge(0, 1, 700).catch(() => {}); await lean(g, 0, 600, EASE.sine); await wait(150); } },
   ] });
@@ -86,7 +87,7 @@ def("lash", { name: "Hinge Lash", boss: "back", tag: "Behind · one · Physical 
 // ── Rubble Spit · either side, one, Earth, 30% Stunned (low)
 def("spit", { name: "Rubble Spit", boss: "both", tag: "Either side · one · Earth · Stunned 30%", icon: "i_spit", side: "pick",
   intro: "The Gate spits a lump of rubble at one hero. Behind, it bursts out of the hole in the back plating; in Front, the dragon coughs it out of its maw.",
-  tune: [TO("where", "Target stands", ["Behind (back look)", "Front (face look)"], 0), T("flight", "Rubble flight (ms)", 520, 300, 900), T("arc", "Arc height (px)", 150, 0, 300, 10), T("big", "Rubble size %", 180, 60, 300, 10), TO("stun", "Stunned lands", ["yes", "no"], 0)],
+  tune: [TO("where", "Target stands", ["Behind (back look)", "Front (face look)"], 0), T("flight", "Rubble flight (ms)", 460, 300, 900), T("arc", "Arc height (px)", 150, 0, 300, 10), T("big", "Rubble size %", 300, 60, 400, 10), TO("stun", "Stunned lands", ["yes", "no"], 0)],
   view: (C) => (tv(C, "where") === 0 ? "behind" : "front"),
   beats: [
     { name: "Gathers rubble", run: async (C) => { const back = tv(C, "where") === 0, g = back ? gateB() : gateF(), m = gpt(g, back ? "hole" : "maw");
@@ -127,12 +128,14 @@ function crashPose(on) { const g = gateF(); if (IN_GAME || !g || FAST) return; l
 def("crash", { name: "Gate Crash", boss: "over", tag: "Overdrive · everyone in Front · Physical · Crush", icon: "i_crash", side: "front",
   intro: "The bar is full. The whole Gate tears loose from its frame, rears back, then rams across the Front side and flattens everyone standing there, before it drags itself back into place.",
   rules: "Free action; fires when the Overdrive bar fills. Everyone Behind is untouched: the camera stays on the Front.",
-  tune: [T("tell", "Tremor tell (ms)", 1100, 500, 2000), T("rear", "Pull back (px)", 70, 0, 160, 5), T("rush", "Rush (ms)", 380, 200, 700, 10), T("reach", "How far it rams (px past the last hero)", 60, -100, 200, 10),
+  tune: [T("tell", "Tremor tell (ms)", 1100, 500, 2000), T("rear", "Pull back (px)", 70, 0, 160, 5), T("rush", "Rush (ms)", 560, 200, 900, 10), T("reach", "How far it rams (px past the last hero)", 60, -100, 200, 10),
     T("hold", "Freeze on impact (ms)", 130, 0, 300, 10), T("flat", "Pancake % (height left)", 22, 5, 60, 1), T("peel", "Peel-up delay (ms)", 800, 0, 1600, 20), T("dust", "Dust puffs per second", 14, 0, 30, 1), T("shake", "Impact shake (px)", 20, 0, 40, 1), T("back", "Drag back (ms)", 1300, 700, 2400, 50),
-    TO("pose", "Charge art", ["new charge pose", "idle look, leaning"], 0), TO("res", "Result", ["all hit", "one dodges"], 0)],
+    T("rdim", "Rush dim %", 55, 0, 85, 5), T("blur", "Background blur (px)", 3.5, 0, 10, .25), T("par", "Parallax background strength (0 to 1)", .85, 0, 1, .05), T("parSpeed", "Parallax speed (px per ms)", 1.4, .1, 3, .05),
+    TO("pose", "Charge art", ["new charge pose", "idle look, leaning"], 0), TO("res", "Result", ["all hit", "one dodges"], 0), TO("stone", "Targets Petrified (Construct)", ["no", "yes: 200% damage, the stone shatters"], 0)],
   beats: [
     { name: "The bar is full", note: "tremor, dust from the top, the cracks flare red", run: async (C) => { const g = gateF(), ms = tv(C, "tell");
-      sfx("quake", .45); growl(C, .3); rumble(true, 2); fdim(.32, ms * .5).catch(() => {}); heat(g, 1, ms * .7, "255,40,30").catch(() => {});
+      if (tv(C, "stone") === 1) for (const t of frontHeroes()) petrify(t, 0, { quiet: true });   // page set-up: they were Petrified earlier
+      sfx("quake", .45); growl(C, .3); rumble(true, 2); fdim(.32, ms * .5, "#000").catch(() => {}); heat(g, 1, ms * .7, "255,40,30").catch(() => {});
       const iv = setInterval(() => sift(g, 4, { spread: 420 }), 120); TIMERS.push(iv); camNudge(60, .9, ms, EASE.sine).catch(() => {});
       await wait(ms); clearInterval(iv); } },
     { name: "Tears loose and pulls back", run: async (C) => { const g = gateF(); rumble(true, 3.5); sfx("collapse1", .5); sfx("crack", .4);
@@ -141,19 +144,24 @@ def("crash", { name: "Gate Crash", boss: "over", tag: "Overdrive · everyone in 
       await Promise.all([slide(g, -FRONT_DIR * tv(C, "rear"), 520, g.dy, EASE.out), lean(g, 3, 520, EASE.out)]); dust.stop(); rumble(false); await wait(140); } },
     { name: "Rams forward", run: async (C) => { const g = gateF(), list = frontHeroes(); if (tv(C, "pose") === 0) crashPose(true);
       const lastX = Math.min(...list.map((t) => OX(t))); const to = (lastX - tv(C, "reach")) - FOOT.gateF.x;   // where the wall's foot ends up (dx)
-      sfx("dash", .7); sfx("wind7", .5); sfx("charge", .45); speedLines(true, { angle: 180, alpha: .45 });
-      const ms = tv(C, "rush"); let on = true; (async () => { while (on && !FAST) { afterimage(g, { opacity: .3, ms: 220, filter: "brightness(.7) sepia(1) hue-rotate(-30deg) saturate(3)" }); await wait(45); } })();
+      sfx("dash", .7); sfx("wind7", .5); sfx("charge", .45); speedLines(true, { angle: 180, alpha: .6, n: 34 });
+      const ms = tv(C, "rush"); fdim(tv(C, "rdim") / 100, 160, "#000").catch(() => {}); dgBlur(tv(C, "blur"), 200).catch(() => {});
+      const par = dgParallax(tv(C, "par"), tv(C, "parSpeed"), -FRONT_DIR, ms + 160);
+      let on = true; (async () => { while (on && !FAST) { afterimage(g, { opacity: .5, ms: 340, filter: "brightness(.75) sepia(1) hue-rotate(-30deg) saturate(3.5)" }); await wait(28); } })();
       const dust = dustStream(g, -FRONT_DIR, tv(C, "dust") * 1.6, { s: 1.35 });
       { const ax = list.reduce((s, t) => s + OX(t), 0) / list.length; camNudge(ax + 260 - viewAt("front").x, .9, ms + 120, EASE.in).catch(() => {}); }
       await Promise.all([slide(g, to, ms, g.dy, EASE.inCubic), lean(g, tv(C, "pose") === 0 ? 0 : -4, ms, EASE.in)]); on = false; dust.stop(); } },
-    { name: "Impact", gate: true, run: async (C) => { const g = gateF(), list = frontHeroes(), dodge = tv(C, "res") === 1 ? list[0] : null; speedLines(false); markGate();
-      flash("#fff", .85, 30, 220).catch(() => {}); sfx("crash", .8); sfx("collapse3", .55); sfx("blowL", .6); shake(tv(C, "shake"), 520); rumble(true, 4);
+    { name: "Impact", gate: true, run: async (C) => { const g = gateF(), list = frontHeroes(), dodge = tv(C, "res") === 1 ? list[0] : null, stone = tv(C, "stone") === 1; speedLines(false); markGate();
+      dgBlur(0, 260).catch(() => {}); fdim(.25, 260, "#000").catch(() => {});
+      flash("#fff", 1, 20, 70).then(() => wait(50)).then(() => flash("#fff", .9, 20, 260)).catch(() => {});   // white strobe: two frames sfx("crash", .8); sfx("collapse3", .55); sfx("blowL", .6); shake(tv(C, "shake"), 520); rumble(true, 4);
       const fl = tv(C, "flat") / 100; celDust(g, -FRONT_DIR, { n: 3, s: 1.5, span: [-100, 140] }); celDust(g, FRONT_DIR, { n: 2, s: 1.3, span: [-100, 140] });
       for (const t of list) { if (t === dodge) { sfx("evade", .45); statusTag(t, "Dodged", "220,220,220"); moveActor(t, OX(t) - 140, OY(t) + 40, 380, EASE.out, { hop: 30 }).catch(() => {}); continue; }
         t.flat = true; if (t.el) t.el.style.zIndex = 4100; squash(t, 1 + (1 - fl) * .95, fl, 60, EASE.out).catch(() => {}); gfx("dg_slam", feet(t), { h: hgt(t) * 1.9 }); }
       for (const t of list) shards("hit", center(t), STONE, 14, .8);
       await wait(tv(C, "hold"));
-      for (const t of list) { if (t === dodge) continue; clip("001_hit_physical", center(t), { scale: t.s * 1.6, z: 4000 }); dmgNum(t.id, numAt(t), 231, { element: "physical" }); hitReact(t, "heavy"); }
+      for (const t of list) { if (t === dodge) continue; clip("001_hit_physical", center(t), { scale: t.s * 1.6, z: 4000 });
+        if (stone && t.stone) shatter(t);   // Construct: 200% and the stone look breaks off
+        dmgNum(t.id, numAt(t), stone ? 462 : 231, { element: "physical" }); hitReact(t, "heavy"); }
       await wait(520); rumble(false); } },
     { name: "Drags itself back", run: async (C) => { const g = gateF(), ms = tv(C, "back"); crashPose(false); sfx("earth5", .35); rumble(true, 1.5);
       // the pancakes stay flat while the slab is still on them, then peel up and boing back (each a beat apart)
