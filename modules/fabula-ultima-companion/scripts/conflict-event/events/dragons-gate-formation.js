@@ -59,16 +59,22 @@ function overlapShare(a, b) {
   return (w * h) / Math.min((a.x1 - a.x0) * (a.y1 - a.y0), (b.x1 - b.x0) * (b.y1 - b.y0));
 }
 /** Does unit u at p clash with placed unit v at q? Bodies may touch (a party reads as a group), not pile up. */
-export function clash(u, p, v, q) {
+export function clash(u, p, v, q, share = 0.33) {
   const bu = bodyRect(u, p), bv = bodyRect(v, q);
-  // feet within a row of each other and bodies overlapping by more than a third = standing on top of one another
-  if (Math.abs(p[1] - q[1]) < 45 && overlapShare(bu, bv) > 0.33) return true;
+  // feet within a row of each other and bodies overlapping by more than `share` = standing on top of one another
+  if (Math.abs(p[1] - q[1]) < 45 && overlapShare(bu, bv) > share) return true;
+  // a body drawn over another one's head (feet a little lower, bodies mostly overlapping)
+  if (overlapShare(bu, bv) > Math.max(share, 0.5)) return true;
   if (hits(labelRect(u, p), bv) || hits(labelRect(v, q), bu)) return true;
   return false;
 }
+// What each side camera shows (player screen, 1920x1080): a follower's feet stay this far from the wall at most (its
+// sprite inside the screen edge), and above the party HUD bar along the bottom (measured on the 12-10 side cameras).
+export const MAX_AWAY = { right: 1060, left: 1240 };
+export const FOLLOW_MAX_Y = 700;
 function inside(p, side) {
   const away = side === "right" ? p[0] : -p[0];
-  return away >= WALL_CLEAR && p[1] <= FLOOR_Y && p[1] >= RAIL_Y && Math.abs(p[0]) <= REF_W;
+  return away >= WALL_CLEAR && away <= MAX_AWAY[side] && p[1] <= FOLLOW_MAX_Y && p[1] >= RAIL_Y;
 }
 
 /**
@@ -97,6 +103,36 @@ export function followerSpot(side, kind, lead, lf, u, placed, { guestOff = null 
  * One side, everyone: heroes (party order) on the line, then followers by their leaders.
  * followers = [{ unit, kind: "summon"|"guest", leader: hero key }]. Returns Map key -> feet.
  */
+/**
+ * A guest's spot (user 12-10, placement r9: "the guest must move with the formation too"): behind the hero line, in a
+ * gap between two heroes (or past an end), nearest the middle of the line, at the first depth where it is clean of
+ * everyone already standing (heroes and summons). Same idea as the normal party's support row (formation.js).
+ */
+export function guestSpot(side, heroFeet, u, placed) {
+  const away = side === "right" ? 1 : -1;
+  const F = heroFeet.slice().sort((p, q) => p[1] - q[1]);
+  if (!F.length) return null;
+  const gaps = [];
+  if (F.length === 1) gaps.push({ p: [F[0][0], F[0][1] - 60], k: 0 }, { p: [F[0][0], F[0][1] + 60], k: 0 });
+  for (let i = 0; i + 1 < F.length; i++) gaps.push({ p: [(F[i][0] + F[i + 1][0]) / 2, (F[i][1] + F[i + 1][1]) / 2], k: i + 0.5 });
+  if (F.length >= 2) {
+    const a = F[0], b = F[1], c = F[F.length - 1], d = F[F.length - 2];
+    gaps.push({ p: [a[0] - (b[0] - a[0]) / 2, a[1] - (b[1] - a[1]) / 2], k: -0.5 }, { p: [c[0] + (c[0] - d[0]) / 2, c[1] + (c[1] - d[1]) / 2], k: F.length - 0.5 });
+  }
+  const mid = (F.length - 1) / 2;
+  gaps.sort((x, y) => Math.abs(x.k - mid) - Math.abs(y.k - mid) || x.k - y.k);
+  const step = 0.75 * u.w;
+  for (let lane = 1; lane <= 4; lane++) {
+    for (const g of gaps) {
+      const p = [g.p[0] + away * step * lane, g.p[1]];
+      if (!inside(p, side)) continue;
+      if (placed.some((v) => clash(u, p, v, v.feet, 0.15))) continue;
+      return p;
+    }
+  }
+  return null;
+}
+
 export function planSide(L, side, heroes, followers = [], { guestOff = null } = {}) {
   const out = new Map(), placed = [];
   heroLine(L, heroes.length).forEach((p, i) => { out.set(heroes[i].key, p); placed.push({ ...heroes[i], feet: p }); });
@@ -105,7 +141,9 @@ export function planSide(L, side, heroes, followers = [], { guestOff = null } = 
   for (const f of order) {
     const lead = placed.find((v) => v.key === f.leader);
     if (!lead) continue;
-    const p = followerSpot(side, f.kind, lead, lead.feet, f.unit, placed, { guestOff });
+    const heroFeet = heroes.map((x) => out.get(x.key)).filter(Boolean);
+    const p = (f.kind === "guest" ? guestSpot(side, heroFeet, f.unit, placed) : null)
+      ?? followerSpot(side, f.kind, lead, lead.feet, f.unit, placed, { guestOff });
     out.set(f.unit.key, p); placed.push({ ...f.unit, feet: p });
   }
   return out;
