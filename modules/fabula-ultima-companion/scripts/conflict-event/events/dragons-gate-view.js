@@ -2,7 +2,7 @@
 // Conflict Event — Dragon's Gate: the one-side view (mockup r23, version C).
 //
 // Runs on EVERY client (dragons-gate.js only runs the rules on the GM). During
-// a Dragon's Gate fight the hall is wider than the screen; each client looks
+// a Dragon's Gate fight the bridge is wider than the screen; each client looks
 // at one side of the Gate:
 //   - a player: the side their own hero stands on (follows them when they
 //     cross). Look left / Look right peek at the other side until their hero

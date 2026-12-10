@@ -15,7 +15,7 @@
 //     The bridge cutscene can choose the split instead: its ram throws two heroes past the Gate
 //     and writes their actor uuids to the Gate's world actor (flag dragonsGateSplit). setUp uses
 //     that once and clears it; a stale or unmatched preset falls back to random.
-//   - Cross the Hall (Objective, costs the action): swap sides, run to the other side.
+//   - Cross the Bridge (Objective, costs the action): swap sides, run to the other side.
 //   - About-Face: at the start of round 4, then every 3 rounds, the Gate turns around:
 //     `gate_front` flips, every Front/Behind chip swaps names, nobody moves.
 //   - The Gate's turns: odd turn of a round = its FACE (acts on the Front), even = its TAIL
@@ -47,12 +47,12 @@ const SPLIT_FRESH_MS = 30 * 60 * 1000;     // an older preset is ignored (a cuts
 const SOURCE_LABEL = "Dragon's Gate";
 const REF_W = 1682;                        // the director's reference stage width
 // Version C layout (mockup r23, WALL / SLOT): the Gate stands near the stage's left edge and the left
-// side is out in the hall, past the stage (the scene's canvas is the 4000-wide hall).
+// side is out on the bridge, past the stage (the scene's canvas is the 4000-wide bridge).
 const GATE_REF_X = 430;                    // where the Gate stands (reference x of its centre) = WALL.x
 const GATE_REF_Y = 430;                    // ...and the row its feet stand on = WALL.y
 const SLOT_R = [670, 690, 706, 722];       // reference px right of the Gate, by row (top row first)
 const SLOT_L = [640, 680, 725, 772];       // reference px left of the Gate, by row
-const LEFT_MIN = -1440;                    // nobody stands past this (the hall's left edge is -1480)
+const LEFT_MIN = -1440;                    // nobody stands past this (the bridge's left edge is -1480)
 // Each side's formation spot, moved as a whole (placement page r2-r4, user 12-10: tune the formation, not the members).
 // Reference px added to every stand on that side; y moves the side's rows toward the camera (+) or away (-).
 export const FORMATION = { left: { x: -286, y: -2 }, right: { x: 116, y: 175 } };
@@ -335,8 +335,8 @@ function sideAeData(side, front, homeCx, leftCx, { guest = false, orig = null, h
     flags: { [NS]: { [SIDE_FLAG]: { home: homeCx, left: leftCx, stand: side, orig: Number.isFinite(orig) ? orig : homeCx,
       ...(Number.isFinite(homeY) && Number.isFinite(leftY) ? { homeY, leftY } : {}) } } },
     description: guest
-      ? "<p>Where you stand in the hall of the Dragon's Gate. You stay with the party's leader and can still reach both sides.</p>"
-      : "<p>Where you stand in the hall of the Dragon's Gate. You can only target your own side and the Gate.</p>",
+      ? "<p>Where you stand on the bridge of the Dragon's Gate. You stay with the party's leader and can still reach both sides.</p>"
+      : "<p>Where you stand on the bridge of the Dragon's Gate. You can only target your own side and the Gate.</p>",
   };
 }
 
@@ -349,7 +349,7 @@ async function clearStale(ctx, list) {
       .filter((ae) => ae?.flags?.[NS]?.[SIDE_FLAG] || ae?.flags?.[NS]?.[FACING_FLAG] || ae?.flags?.[NS]?.[MARK_FLAG])
       .map((ae) => ae.id);
     if (!ids.length) continue;
-    try { await e.actor.deleteEmbeddedDocuments("ActiveEffect", ids); ctx.log(`${e.actor.name}: cleared ${ids.length} stale hall effect(s)`); }
+    try { await e.actor.deleteEmbeddedDocuments("ActiveEffect", ids); ctx.log(`${e.actor.name}: cleared ${ids.length} stale side effect(s)`); }
     catch (err) { ctx.warn("stale sweep failed", err); }
   }
 }
@@ -396,7 +396,7 @@ async function setUp(ctx) {
   const k = stage.w / REF_W;
   const gateDoc = docOf(gate.token);
 
-  // 1) The Gate: centre of the hall, face right, on both sides.
+  // 1) The Gate: centre of the bridge, face right, on both sides.
   const gateCx = stage.x + GATE_REF_X * k;
   if (!facingAeOf(gate.actor)) {
     await gate.actor.createEmbeddedDocuments("ActiveEffect", [{
@@ -483,7 +483,7 @@ async function markGateTurn(ctx, gate, list) {
 
 // ── Actions ─────────────────────────────────────────────────────────────────
 
-/** Cross the Hall: the acting hero swaps sides and runs to its stand on the other side. */
+/** Cross the Bridge: the acting hero swaps sides and runs to its stand on the other side. */
 async function crossHall(ctx, request) {
   const list = await all(ctx);
   const gate = findGate(list);
@@ -510,7 +510,7 @@ async function crossHall(ctx, request) {
     });
     const d = docOf(entry?.token) ?? doc;
     await moveToken(d, (next === "left" ? f.left : f.home) - boxW(d, grid) / 2, next === "left", { duration: 900, y: standY(f, next) });
-    ctx.log(`${actor.name} crosses the hall: now ${label} (${next})`);
+    ctx.log(`${actor.name} crosses the bridge: now ${label} (${next})`);
     done = true;
   }
   // Their summons cross with them.
@@ -524,19 +524,19 @@ registerConflictEvent({
   id: EVENT_ID,
   label: "Dragon's Gate",
   description:
-    "The Gate splits the hall. Creatures can only target their own side and the Gate. " +
-    "Cross the Hall moves you to the other side; the Gate turns around every few rounds.",
+    "The Gate splits the bridge. Creatures can only target their own side and the Gate. " +
+    "Cross the Bridge moves you to the other side; the Gate turns around every few rounds.",
 
   objectives: { grant: ["cross_hall"], deny: ["custom"] },
 
   ruling: {
     color: "#c0583a",
-    line: "The Gate splits the hall. You can only reach your own side.",
+    line: "The Gate splits the bridge. You can only reach your own side.",
     pages: [
-      { text: "**Front and Behind.** You stand in **Front** of the Gate or **Behind** it. You can only target creatures on your own side, and the Gate. **Cross the Hall** (Objective) moves you to the other side." },
+      { text: "**Front and Behind.** You stand in **Front** of the Gate or **Behind** it. You can only target creatures on your own side, and the Gate. **Cross the Bridge** (Objective) moves you to the other side." },
       { text: "**Gate Crash.** Watch the Gate's Overdrive bar. When it fills, it crashes into everyone in Front." },
       { text: "**The turn.** Every few rounds the Gate turns around. Front and Behind swap." },
-      { text: "**Iron Grasp.** The Gate's arm grabs someone in Front. While Grappled you can't Cross the Hall. Break Free, or wait: the Gate lets go when it turns around." },
+      { text: "**Iron Grasp.** The Gate's arm grabs someone in Front. While Grappled you can't Cross the Bridge. Break Free, or wait: the Gate lets go when it turns around." },
     ],
   },
 
@@ -610,7 +610,7 @@ registerConflictEvent({
     if (acting && acting === gate.actor.uuid) await markGateTurn(ctx, gate, list);
   },
 
-  // Nothing of the hall follows anyone out: side chips, the Gate's facing and its move marker.
+  // Nothing of the bridge follows anyone out: side chips, the Gate's facing and its move marker.
   async onConflictEnd(ctx) {
     for (const e of await all(ctx)) {
       const ids = (e.actor?.effects ?? [])

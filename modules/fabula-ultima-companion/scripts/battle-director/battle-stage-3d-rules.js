@@ -227,9 +227,11 @@ export const PRESETS = Object.freeze({
   // Fafnir Castle arenas were already v2 size; depth map + preset only.
   FafnirCastle_Battlemap001: { horizon: -1.9, strength: 0.468, stage3d: { relief: true, backRow: 222, frontRow: 547 } },
   FafnirCastle_Battlemap002: { horizon: -43.2, strength: 0.531, stage3d: { relief: true, backRow: 222, frontRow: 547 } },
-  // Dragon's Gate hall (placeholder, mockup r23 version C). The 4000x1333 hall around the usual stage; same camera as
-  // FafnirCastle_Battlemap001 (the mockup's). Depth map is the mockup's hallDepth: a flat floor, one back wall above
-  // the 0.345 line, the painting's violet windows pushed a little further.
+  // Dragon's Gate bridge (12-10): the 4000x1333 battle area around the usual stage; same camera as
+  // FafnirCastle_Battlemap001. The painting keeps the hall placeholder's floor line (0.345), so the depth map is the
+  // hall's floor unchanged, with railing + far castle as one plane above the line.
+  DragonsGate_Bridge: { horizon: -1.9, strength: 0.468, stage3d: { relief: true, backRow: 222, frontRow: 547 } },
+  // The mockup's hall placeholder (Version C). Kept only so a save slot that still points at it renders right.
   DragonsGate_Hall: { horizon: -1.9, strength: 0.468, stage3d: { relief: true, backRow: 222, frontRow: 547 } },
   // Valley of the Dragon - Underground Area (Battle). `ambient` = the scene effects
   // pinned to the painting (battle-stage-ambient.js), in canvas px on this image.

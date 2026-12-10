@@ -10,7 +10,7 @@
 //   - Danger pulse: in the Gate Crash round (the Overdrive bar's last third)
 //     the Front floor pulses red with stripes.
 //   - The boundary: a faint light line on the floor through the Gate, along
-//     the hall's depth, where Front meets Behind. (The mockup's masonry wall
+//     the bridge's depth, where Front meets Behind. (The mockup's masonry wall
 //     plane was cut on review: the Gate sprite carries that look.)
 //   - Face / back looks: the Gate token shows its face from the Front and its
 //     back plating from Behind; when it turns, one look squeezes out through

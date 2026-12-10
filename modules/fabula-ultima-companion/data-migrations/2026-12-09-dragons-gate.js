@@ -4,7 +4,7 @@
  * Seeds the Dragon's Gate encounter (spec: reports/2026-12-09-dragons-gate-spec.md).
  * Numbers are rough and the art is a placeholder: playtest + real art later (user, 12-09).
  *
- *  1. Objective "Cross the Hall" (Battle Director / Common, grant-only
+ *  1. Objective "Cross the Bridge" (Battle Director / Common, grant-only
  *     objective:cross_hall). The dragons-gate conflict event grants it and
  *     withholds Custom; the skill asks the event to run its crossHall action.
  *  2. Actor "Dragon's Gate": elite, 2 activations, Back Plating AE
@@ -29,7 +29,7 @@
 import { ensureCoreActionSkill } from "./_action-skill-author.js";
 
 export const key = "2026-12-09-dragons-gate";
-export const description = "Dragon's Gate: boss actor, Cross the Hall Objective, bridge exploration + battle scenes, Map005 story + camp tiles.";
+export const description = "Dragon's Gate: boss actor, Cross the Bridge Objective, bridge exploration + battle scenes, Map005 story + camp tiles.";
 
 const M = "fabula-ultima-companion";
 const EV = "oni-event-system";
@@ -47,8 +47,8 @@ export const GATE_LOOK = Object.freeze({ src: GATE_FACE, scaleX: -1.841, scaleY:
 const BATTLE_ART = IMG + "Battlemap/FafnirCastle_Battlemap003.webp";   // the first build's arena (kept for reference)
 // Version C (mockup r23): a hall wider than the stage, so the fight can spread to both sides of the Gate.
 // HALL = stage-local {x:-1480, y:-300, w:4000, h:1333}; the stage keeps the director's 1682 x 788.
-// Placeholder art (the mockup's), stretched to the hall.
-const HALL_ART = "modules/fabula-ultima-companion/assets/battle-backdrops/DragonsGate_Hall.webp";
+// The bridge, painted wide (12-10; was the mockup's hall placeholder). Same floor line (34.5% down) as the hall.
+export const HALL_ART = "modules/fabula-ultima-companion/assets/battle-backdrops/DragonsGate_Bridge.webp";
 export const HALL_SCENE = { width: 4000, height: 1333,
   conflict: { version: 2, stage: { x: 1480, y: 300, w: 1682, h: 788 }, view: { x: 0, y: 0, w: 4000, h: 1333 } } };
 const BRIDGE_ART = IMG + "Map/Game%20Map/Fafnir_Castle_Bridge.webp";
@@ -271,16 +271,16 @@ function mirrorRow(list, item) {
 }
 
 // ── 1. Objective ─────────────────────────────────────────────────────────────
-const CROSS_HALL = {
+export const CROSS_HALL = {
   coreAction: "objective:cross_hall",
-  name: "Cross the Hall",
+  name: "Cross the Bridge",
   img: "icons/svg/door-exit.svg",
   // A Grappled creature is held in the Gate's space: it cannot run to the other side (user 12-09). Break Free first.
   flags: { objectiveScope: "none", objectiveGate: "HAS_STATUS_GRAPPLED == 0", objectiveGateReason: "You're Grappled" },
   props: {
     skill_type: "Active", isCheck: false, isReaction: false, skill_target: "Self", cost: "", max_level: "1",
     on_activate_effect_ref: "cross_hall_root",
-    description: "<p>Run past the Gate to the other side of the hall.</p>",
+    description: "<p>Run past the Gate to the other side of the bridge.</p>",
     effect_table: { "0": { effect_label: "cross_hall_root", effect_kind: "conflict_event_action", conflict_action: "crossHall", target_ref: "self" } },
   },
   activeEffects: [],
@@ -555,7 +555,7 @@ async function convertMap005(bridge, out) {
 export async function migrate(game, log) {
   const out = [];
   const { item, created } = await ensureCoreActionSkill(game, CROSS_HALL, log);
-  out.push(`Cross the Hall ${created ? "created" : "already there"} (${item?.id ?? "?"})`);
+  out.push(`Cross the Bridge ${created ? "created" : "already there"} (${item?.id ?? "?"})`);
   const gate = await authorGate(out, log);
   const battle = await authorBattleScene(out);
   const bridge = await authorBridge(battle, gate, out);
