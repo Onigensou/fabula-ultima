@@ -36,12 +36,13 @@ const EV = "oni-event-system";
 const FLAG = "dragonsGate";
 const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
 const IMG = FORGE + "Campaign/The%20Legend%20of%20Dragonslayer/Image/";
-const SPRITE = FORGE + "Beastiary/DragonsGate_Placeholder.webp";
 // In the fight: the face look's still (the user's art, 12-10). dragons-gate-stage.js draws the looks itself (idle
 // videos, per-look spot and size from the placement page, TUNE): these numbers only size the token for the rules that
 // read it (the Grappled hold's slots, 405 px tall in the 2x2 box as before) and for a frame before the stage starts.
 // Anchor = the wall's floor point in the art (37.37 %, 99.15 %).
 const GATE_FACE = "modules/fabula-ultima-companion/assets/dragons-gate/Gate_Face.webp";
+// Portrait and cut-ins: the face still too (user 12-10; was the Forge placeholder).
+const SPRITE = GATE_FACE;
 export const GATE_LOOK = Object.freeze({ src: GATE_FACE, scaleX: -1.841, scaleY: 1.841, anchorX: 0.3737, anchorY: 0.9915, fit: "contain" });
 const BATTLE_ART = IMG + "Battlemap/FafnirCastle_Battlemap003.webp";   // the first build's arena (kept for reference)
 // Version C (mockup r23): a hall wider than the stage, so the fight can spread to both sides of the Gate.
