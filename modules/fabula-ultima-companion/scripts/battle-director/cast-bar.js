@@ -40,6 +40,8 @@ const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
 /** The approved numbers. */
 export const CB = {
   grid: 110,
+  topPad: 46,               // client px above a bar pinned to the screen's top edge (clears corner tags, e.g. Front / Behind)
+  sidePad: 18,              // client px beside a bar kept inside the screen's left / right edge
   w: 165, scale: 0.85, gap: -6, txt: 17, icon: 36, fillMs: SLIDE_MS, finMs: FINISH_MS, nearAt: 0.75,
   near: "#00ffff", nearFoe: "#ff0000",
   circleUrl: FORGE + "Animation/Ragnarok%20Online/efst_magiccircle__mc.webm",
@@ -477,9 +479,16 @@ function drawUnit(unit, now) {
   // The top of the head: up from the feet by the eased height, in client px.
   const px = R.b.height / R.h;
   const u = zoom * ((canvas.grid?.size || CB.grid) / CB.grid);
-  unit.el.style.left = `${view.left + R.b.x + R.b.width / 2}px`;
+  // ...and sideways, a bar over a caster wider than the screen stays whole inside it.
+  const half = (unit.el.offsetWidth || CB.w) * CB.scale * u / 2, cx = view.left + R.b.x + R.b.width / 2;
+  const lo = view.left + CB.sidePad + half, hi = view.right - CB.sidePad - half;
+  unit.el.style.left = `${lo < hi ? Math.min(hi, Math.max(lo, cx)) : cx}px`;
   const lift = unit.kind === "gauge" && U.has(t.id) ? 54 * CB.scale * u : 0;   // the Overdrive bar is taller (16px track, padlock line)
-  unit.el.style.top = `${view.top + R.b.y + R.b.height - unit.h * px - CB.gap * u - lift}px`;
+  // A caster taller than the screen (the Dragon's Gate's slab, user 12-10: "the Gate Crash bar is gone") has its head
+  // off the top: the bar then rests just inside the top edge, still over the caster, instead of out of sight.
+  const bottom = view.top + R.b.y + R.b.height - unit.h * px - CB.gap * u - lift;
+  const tall = (unit.el.offsetHeight || 0) * CB.scale * u;
+  unit.el.style.top = `${Math.max(bottom, view.top + CB.topPad + tall)}px`;
   unit.el.style.setProperty("--s", String(CB.scale * u));
   unit.el.style.zIndex = String(Math.round(R.feet / 20));
 
