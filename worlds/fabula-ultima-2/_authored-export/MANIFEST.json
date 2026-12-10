@@ -4949,6 +4949,12 @@
         "effects": 0
       },
       {
+        "id": "0dwLmmSPXBq8dRJP",
+        "name": "Cross the Hall",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "yG7ujzMR25OgfqcL",
         "name": "Crossbow",
         "type": "equippableItem",
@@ -18890,6 +18896,50 @@
           }
         ],
         "effects": 0
+      },
+      {
+        "id": "3BUD2GgVPKPPOSQ2",
+        "name": "Dragon's Gate",
+        "type": "character",
+        "items": [
+          {
+            "id": "a6iyIGtxwi0iVUPa",
+            "name": "(Empty)"
+          },
+          {
+            "id": "tpKdevusqajRaIa3",
+            "name": "Back Plating"
+          },
+          {
+            "id": "CCgEL01fPSYW5JIN",
+            "name": "Gate Crash"
+          },
+          {
+            "id": "Gz5Hc8Mnog5hjCiO",
+            "name": "Gate Fang"
+          },
+          {
+            "id": "DZmLBou0nyO4JO8u",
+            "name": "Hinge Lash"
+          },
+          {
+            "id": "gyC75tLdCiH9s9y9",
+            "name": "Iron Grasp"
+          },
+          {
+            "id": "W3Vh3FFeCcgic8so",
+            "name": "Kiln Breath"
+          },
+          {
+            "id": "mAcjsjevUwH1GQ9q",
+            "name": "Rubble Spit"
+          },
+          {
+            "id": "VrRpniu9tmD61tLS",
+            "name": "Settle"
+          }
+        ],
+        "effects": 1
       },
       {
         "id": "p6FjXtbyYL9bTQiW",

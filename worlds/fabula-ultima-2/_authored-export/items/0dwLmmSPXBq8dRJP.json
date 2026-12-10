@@ -1,0 +1,60 @@
+{
+  "_id": "0dwLmmSPXBq8dRJP",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1796884510709,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "coreAction": "objective:cross_hall",
+      "objectiveGate": "HAS_STATUS_GRAPPLED == 0",
+      "objectiveGateReason": "You're Grappled",
+      "objectiveScope": "none"
+    }
+  },
+  "folder": null,
+  "img": "icons/svg/door-exit.svg",
+  "name": "Cross the Hall",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "cost": "",
+      "description": "<p>Run past the Gate to the other side of the hall.</p>",
+      "details_roller": "Show",
+      "effect_table": {
+        "0": {
+          "conflict_action": "crossHall",
+          "effect_kind": "conflict_event_action",
+          "effect_label": "cross_hall_root",
+          "target_ref": "self"
+        }
+      },
+      "id": "0dwLmmSPXBq8dRJP",
+      "img": "icons/svg/door-exit.svg",
+      "isCheck": false,
+      "isReaction": false,
+      "max_level": "1",
+      "name": "Cross the Hall",
+      "on_activate_effect_ref": "cross_hall_root",
+      "skill_target": "Self",
+      "skill_type": "Active",
+      "uuid": "Item.0dwLmmSPXBq8dRJP"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": true,
+    "uniqueId": "0dwLmmSPXBq8dRJP"
+  },
+  "type": "equippableItem"
+}

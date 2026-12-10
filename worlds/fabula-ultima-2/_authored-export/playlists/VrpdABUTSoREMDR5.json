@@ -204,9 +204,6 @@
     },
     {
       "_id": "lAo3lrE78wf8ZTG1",
-      "_stats": {
-        "createdTime": 1796720748400
-      },
       "channel": "music",
       "description": "Nidhogg battle: adaptive score (stems in ost/nidhogg-battle/). This path is only the fallback (DRG_Boss) for a client that cannot load the stems.",
       "fade": null,
