@@ -55,7 +55,7 @@ const SLOT_L = [640, 680, 725, 772];       // reference px left of the Gate, by 
 const LEFT_MIN = -1440;                    // nobody stands past this (the hall's left edge is -1480)
 // Each side's formation spot, moved as a whole (placement page r2-r4, user 12-10: tune the formation, not the members).
 // Reference px added to every stand on that side; y moves the side's rows toward the camera (+) or away (-).
-export const FORMATION = { left: { x: -157, y: 0 }, right: { x: 116, y: 175 } };
+export const FORMATION = { left: { x: -286, y: -2 }, right: { x: 116, y: 175 } };
 const FRONT_IMG = "icons/svg/sword.svg";
 const BEHIND_IMG = "icons/svg/shield.svg";
 
