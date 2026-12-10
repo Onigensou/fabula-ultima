@@ -218,8 +218,7 @@ function stageExtra({ THREE, scene, P }) {
       }
       R.init = true;
       // The side on screen: the wall line left of centre means we look at the right side.
-      const wc = toCanvas(STAGE.wall);
-      R.vis = (wc.x - win.x) / win.w < 0.5 ? "right" : "left";
+      R.vis = sideOnScreen();
       bgMat.uniforms.lineOn.value = LOOK.gate?.() ? 1 : 0;
       // Danger pulse on the Front floor.
       R.dz += ((LOOK.danger ? 1 : 0) - R.dz) * Math.min(1, dt / STAGE.dangerEaseMs);
@@ -256,12 +255,12 @@ function stageExtra({ THREE, scene, P }) {
 // ── The Gate's looks ────────────────────────────────────────────────────────
 function loadLooks() {
   if (R.tex) return R.tex;
-  R.tex = {}; R.vid = {};
+  R.tex = {}; R.vid = {}; R.opaque = {};
   for (const key of ["face", "back"]) {
     const L = TUNE.looks[key];
     const img = new Image();
     img.crossOrigin = "anonymous";
-    img.onload = () => { R.tex[key] = PIXI.Texture.from(img); };
+    img.onload = () => { R.tex[key] = PIXI.Texture.from(img); R.opaque[key] = opaqueSpan(img); };
     img.src = foundry.utils.getRoute(ART + L.still);
     // The idle: a muted looping video, played only while its look is on screen.
     try {
@@ -272,6 +271,23 @@ function loadLooks() {
     } catch (e) { console.warn("[DragonsGate:stage] idle video failed", e); }
   }
   return R.tex;
+}
+
+/** The art's solid columns as fractions of its width (the slab's edge, not the file's transparent margin). */
+function opaqueSpan(img) {
+  try {
+    const w = Math.max(1, Math.round(img.naturalWidth / 4)), h = Math.max(1, Math.round(img.naturalHeight / 4));
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data;
+    let x0 = w, x1 = -1;
+    for (let x = 0; x < w; x++) {
+      let n = 0;
+      for (let y = 0; y < h; y++) if (d[(y * w + x) * 4 + 3] > 40) n++;
+      if (n > h * 0.04) { if (x < x0) x0 = x; x1 = x; }
+    }
+    return x1 >= x0 ? { x0: x0 / w, x1: (x1 + 1) / w, px: img.naturalWidth } : null;
+  } catch { return null; }
 }
 
 /** The texture to show for a look: its idle once the video has a frame, else the still. Plays it, pauses the other. */
@@ -323,6 +339,41 @@ export function lookGeom(key) {
   return { foot, drawn: p ? { x: p.x, y: p.y, m: p.m } : { x: foot.x, y: foot.y, m: 1 }, mir, scale: L.scale * k, view: R.vis === LOOK.front ? "front" : "behind" };
 }
 
+/**
+ * Where a look is drawn on the canvas this frame (the solid art, left and right edge), or null before its art loads.
+ * The side views put the slab's far edge at the screen edge with this (dragons-gate-view).
+ */
+export function lookBox(key) {
+  const g = lookGeom(key);
+  loadLooks();
+  const L = TUNE.looks[key] ?? TUNE.looks.face, sp = R.opaque?.[key];
+  if (!g || !sp) return null;
+  const w = sp.px * g.scale * g.drawn.m, ax = L.anchor[0], x = g.drawn.x;
+  // mirrored art (face left): the drawn image is flipped around its anchor
+  const a = g.mir > 0 ? x + (sp.x0 - ax) * w : x - (sp.x1 - ax) * w;
+  const b = g.mir > 0 ? x + (sp.x1 - ax) * w : x - (sp.x0 - ax) * w;
+  return { left: Math.min(a, b), right: Math.max(a, b) };
+}
+
+/**
+ * The side on screen: the wall line left of the centre of what this client can SEE means we look at the right side.
+ * The centre leaves out the chrome on top of the canvas (an open sidebar), else a player with the chat open
+ * looking left got the face drawn (user 12-10).
+ */
+function sideOnScreen() {
+  const st = canvas.stage, sw = canvas.app.renderer.screen.width;
+  // The insets are a layout read: refreshed twice a second, not every frame.
+  const now = performance.now();
+  if (!R.insAt || now - R.insAt > 500) {
+    R.insAt = now;
+    try { R.ins = globalThis.FUCompanion?.api?.camera?.reservedInsets?.() ?? null; } catch { R.ins = null; }
+  }
+  const ins = R.ins ?? { left: 0, right: 0 };
+  const midScreen = ((ins.left ?? 0) + sw - (ins.right ?? 0)) / 2;
+  const wallScreen = (toCanvas(STAGE.wall).x - st.pivot.x) * st.scale.x + sw / 2;
+  return wallScreen < midScreen ? "right" : "left";
+}
+
 const depthLive = () => performance.now() - R.camAt < 120;
 
 /**
@@ -337,9 +388,7 @@ function dressGate(now, dt) {
   const depth = depthLive();
   if (!depth) {
     // Flat view: the side on screen from where the wall sits.
-    const st = canvas.stage, half = canvas.app.renderer.screen.width / (2 * st.scale.x);
-    const wc = toCanvas(STAGE.wall);
-    R.vis = (wc.x - (st.pivot.x - half)) / (2 * half) < 0.5 ? "right" : "left";
+    R.vis = sideOnScreen();
   }
   const AN = ANIM.on ? ANIM : null;
   const faceL = (AN?.forceFront ?? LOOK.front) === "left";
@@ -552,7 +601,7 @@ export function stopStage() {
 }
 
 // Tuning handle (sandbox panel, console): the live numbers and what the view tells us.
-if (globalThis.Hooks && globalThis.game) globalThis.__ONI_DG_STAGE__ = { TUNE, LOOK, ANIM, resetAnim, lookGeom, preloadAnimTexture };
+if (globalThis.Hooks && globalThis.game) globalThis.__ONI_DG_STAGE__ = { TUNE, LOOK, ANIM, resetAnim, lookGeom, lookBox, preloadAnimTexture };
 
 // The camera module needs Foundry, so it is imported only in Foundry (the pure helpers above test in bare Node).
 // At load, not on "ready": the battle camera can start with the first canvas, before "ready".

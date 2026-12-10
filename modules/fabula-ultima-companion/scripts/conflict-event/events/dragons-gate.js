@@ -65,6 +65,11 @@ export const FORMATION = { left: { x: -286, y: -2 }, right: { x: 116, y: 175 } }
 // with the face pointing right, both sides shift right by the row's difference (Front out, Behind in), the rows
 // (y) swap sides, and a summon on the right steps AWAY from the Gate like it does on the left.
 const TUNED_FRONT = "left";
+// The bridge's floor ends at the stage's bottom edge: a stand's feet stay this far above it (reference px). The
+// right side's rows (+175) on top of the director's lowest row put a hero's feet past the edge (user 12-10).
+const FLOOR_MARGIN = 20;
+/** Lowest token y on the floor for a token of this size. */
+function floorMaxY(stage, k, doc, grid) { return stage.y + stage.h - FLOOR_MARGIN * k - (Number(doc?.height) || 1) * grid; }
 /** Front room minus Behind room for row i (reference px). */
 export function faceRoom(i) {
   const r = Math.max(0, Math.min(SLOT_R.length - 1, Number(i) || 0));
@@ -244,7 +249,8 @@ async function moveToken(doc, x, faceRight, { duration = 650, clearStep = true, 
 /** A stand's row (token y) on `side`, from the side AE flags; null for an AE from before the formation rows. */
 function standY(f, side, front = TUNED_FRONT) {
   const flip = front !== TUNED_FRONT;
-  const y = (side === "left") !== flip ? f?.leftY : f?.homeY;
+  const y0 = (side === "left") !== flip ? f?.leftY : f?.homeY;
+  const y = Number.isFinite(y0) && Number.isFinite(f?.maxY) ? Math.min(y0, f.maxY) : y0;
   return Number.isFinite(y) ? y : null;
 }
 
@@ -315,15 +321,21 @@ async function placeFollowers(ctx, list, gate, front) {
       let homeCx = orig + FORMATION.right.x * stands.k, leftCx = stands.leftOf(homeCx), room = null, faceHome = null;
       const y0 = Number(doc.y), homeY = y0 + FORMATION.right.y * stands.k, leftY = y0 + FORMATION.left.y * stands.k;
       if (lf && Number.isFinite(lf.left) && Number.isFinite(lf.home)) {
-        const dx = orig - (Number.isFinite(lf.orig) ? lf.orig : lf.home);
+        // A summon spawned far from its leader (behind the slab, user 12-10) stays within reach of it: at least
+        // 0.6 of its own width, at most that + 1 grid square (a big summon would otherwise leave the screen).
+        const bw = boxW(doc, grid), near = bw * 0.6, far = near + grid;
+        const raw = orig - (Number.isFinite(lf.orig) ? lf.orig : lf.home);
+        const dx = Math.max(-far, Math.min(far, raw));
+        const off = Math.max(Math.abs(dx), near);
         homeCx = lf.home + dx;
-        leftCx = Math.max(stands.minX, lf.left - Math.max(Math.abs(dx), boxW(doc, grid) * 0.6));
+        leftCx = Math.max(stands.minX, lf.left - off);
         room = Number.isFinite(lf.room) ? lf.room : null;
-        faceHome = lf.home + Math.max(Math.abs(dx), boxW(doc, grid) * 0.6);
+        faceHome = lf.home + off;
       }
-      await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { guest, orig, homeY, leftY, room, faceHome })]);
+      const maxY = floorMaxY(stands.stage, stands.k, doc, grid);
+      await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { guest, orig, homeY, leftY, room, faceHome, maxY })]);
       ae = sideAeOf(e.actor);
-      if (!isGrappled(e.actor)) await moveToken(doc, standX({ home: homeCx, left: leftCx, room, faceHome }, side, front) - boxW(doc, grid) / 2, side === "left", { duration: 0, y: standY({ homeY, leftY }, side, front) });
+      if (!isGrappled(e.actor)) await moveToken(doc, standX({ home: homeCx, left: leftCx, room, faceHome }, side, front) - boxW(doc, grid) / 2, side === "left", { duration: 0, y: standY({ homeY, leftY, maxY }, side, front) });
       ctx.log(`${e.actor.name} stands with ${leader?.actor?.name ?? "the party"} (${side})`);
     }
     if (!ae) continue;
@@ -360,10 +372,10 @@ async function standsFor(ctx, gate) {
   const clear = boxW(gateDoc, grid) / 2 + 60 * k;
   // Mirror the party stand (less its formation shift) across the wall, then shift by the left formation.
   const fr = FORMATION.right.x * k, fl = FORMATION.left.x * k;
-  return { k, minX, leftOf: (homeCx) => Math.max(minX, Math.min(wall - clear, wall - (homeCx - fr - wall) + fl)) };
+  return { k, minX, stage, leftOf: (homeCx) => Math.max(minX, Math.min(wall - clear, wall - (homeCx - fr - wall) + fl)) };
 }
 
-function sideAeData(side, front, homeCx, leftCx, { guest = false, orig = null, homeY = null, leftY = null, room = null, faceHome = null } = {}) {
+function sideAeData(side, front, homeCx, leftCx, { guest = false, orig = null, homeY = null, leftY = null, room = null, faceHome = null, maxY = null } = {}) {
   const label = sideLabel(side, front);
   return {
     name: label,
@@ -374,6 +386,7 @@ function sideAeData(side, front, homeCx, leftCx, { guest = false, orig = null, h
     flags: { [NS]: { [SIDE_FLAG]: { home: homeCx, left: leftCx, stand: side, orig: Number.isFinite(orig) ? orig : homeCx,
       ...(Number.isFinite(room) ? { room } : {}),
       ...(Number.isFinite(faceHome) ? { faceHome } : {}),
+      ...(Number.isFinite(maxY) ? { maxY } : {}),
       ...(Number.isFinite(homeY) && Number.isFinite(leftY) ? { homeY, leftY } : {}) } } },
     description: guest
       ? "<p>Where you stand on the bridge of the Dragon's Gate. You stay with the party's leader and can still reach both sides.</p>"
@@ -467,9 +480,10 @@ async function setUp(ctx) {
     const side = leftStarters.has(e.actor.uuid) ? "left" : "right";
     const doc = docOf(e.token);
     const y0 = Number(doc.y), homeY = y0 + FORMATION.right.y * k, leftY = y0 + FORMATION.left.y * k;
-    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { orig: homes[i], homeY, leftY, room })]);
+    const maxY = floorMaxY(stage, k, doc, grid);
+    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { orig: homes[i], homeY, leftY, room, maxY })]);
     const x = standX({ home: homeCx, left: leftCx, room }, side, front);
-    await moveToken(doc, x - boxW(doc, grid) / 2, side === "left", { duration: 0, y: standY({ homeY, leftY }, side, front) });
+    await moveToken(doc, x - boxW(doc, grid) / 2, side === "left", { duration: 0, y: standY({ homeY, leftY, maxY }, side, front) });
   }
   await reconcile(ctx);
   ctx.log(`sides set: ${heroes.map((e) => `${e.actor.name} ${leftStarters.has(e.actor.uuid) ? "left" : "right"}`).join(", ")}`);
@@ -490,8 +504,9 @@ async function adoptNewcomers(ctx, list) {
     const { homeCx, leftCx, room } = slotStands(stage, k, rows.get(e));
     const doc = docOf(e.token);
     const y0 = Number(doc.y), homeY = y0 + FORMATION.right.y * k, leftY = y0 + FORMATION.left.y * k;
-    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData("right", front, homeCx, leftCx, { orig, homeY, leftY, room })]);
-    await moveToken(doc, standX({ home: homeCx, left: leftCx, room }, "right", front) - boxW(doc, grid) / 2, false, { duration: 0, y: standY({ homeY, leftY }, "right", front) });
+    const maxY = floorMaxY(stage, k, doc, grid);
+    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData("right", front, homeCx, leftCx, { orig, homeY, leftY, room, maxY })]);
+    await moveToken(doc, standX({ home: homeCx, left: leftCx, room }, "right", front) - boxW(doc, grid) / 2, false, { duration: 0, y: standY({ homeY, leftY, maxY }, "right", front) });
     ctx.log(`${e.actor.name} joins on the right`);
   }
 }
@@ -578,6 +593,29 @@ async function slideToStands(ctx, list, front, ms = 900) {
 
 // ── Actions ─────────────────────────────────────────────────────────────────
 
+/** A summon that appeared mid-window (a start-of-conflict reaction spawns it after the setup): stand it with its leader. */
+async function placeSummons(ctx) {
+  await reconcile(ctx);
+  return true;
+}
+
+// A summon joins the fight (the director announces it): the director host places it now instead of at the next
+// round start (the Fairy spawned by a conflict_start reaction stood behind the slab until then; user 12-10).
+globalThis.Hooks?.on?.("fu-director-roster-changed", (info) => {
+  if (info?.change !== "add") return;
+  setTimeout(async () => {
+    try {
+      const { amHost } = await import("../../battle-director/director-host.js");
+      if (!amHost()) return;
+      const director = globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.() ?? null;
+      if (!director) return;
+      const { runConflictEventAction, conflictEventOffersAction } = await import("../conflict-event-runtime.js");
+      if (!conflictEventOffersAction(director, "placeSummons")) return;
+      await runConflictEventAction(director, "placeSummons", { tokens: [] });
+    } catch (e) { console.warn("[DragonsGate] placing a new summon failed", e); }
+  }, 300);
+});
+
 /** Cross the Bridge: the acting hero swaps sides and runs to its stand on the other side. */
 async function crossHall(ctx, request) {
   const list = await all(ctx);
@@ -635,7 +673,7 @@ registerConflictEvent({
     ],
   },
 
-  actions: { crossHall, turnGate },
+  actions: { crossHall, turnGate, placeSummons },
 
   async onConflictStart(ctx) {
     await setUp(ctx);
