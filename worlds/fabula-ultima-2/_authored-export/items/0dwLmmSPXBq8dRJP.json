@@ -21,7 +21,7 @@
   },
   "folder": null,
   "img": "icons/svg/door-exit.svg",
-  "name": "Cross the Hall",
+  "name": "Cross the Bridge",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
     "default": 0
@@ -30,7 +30,7 @@
   "system": {
     "props": {
       "cost": "",
-      "description": "<p>Run past the Gate to the other side of the hall.</p>",
+      "description": "<p>Run past the Gate to the other side of the bridge.</p>",
       "details_roller": "Show",
       "effect_table": {
         "0": {
@@ -45,7 +45,7 @@
       "isCheck": false,
       "isReaction": false,
       "max_level": "1",
-      "name": "Cross the Hall",
+      "name": "Cross the Bridge",
       "on_activate_effect_ref": "cross_hall_root",
       "skill_target": "Self",
       "skill_type": "Active",
