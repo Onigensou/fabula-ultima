@@ -1,6 +1,9 @@
 // ═════════ Dragon's Gate — the moves (round 7: approvals carried, breath grow-in, no Crash sfx in Gate Crash; r6 = r5 notes; r5 = smog breath, Crash impact without freeze; r4 = Turn added; r3 = Petrifying Breath replaces Kiln Breath). Budget: Gate Crash HIGH (new sprite pose), Kiln Breath MEDIUM, the rest LOW.
 // Every move: one side, one look. Numbers on the page are stand-ins for Battle Director's own.
 const growl = (C, v = .3) => { if (tv(C, "growl")) sfx("growl", v); };
+// How far out a move aims when nobody stands in Front (a Breath or a Crash fired after everyone crossed): about the
+// middle of a Front line, in board px from the Gate.
+const EMPTY_REACH = 420;
 const nTargets = (C, list) => list.slice(0, Math.max(1, tv(C, "count") || list.length));
 
 // ── Turn · self, uses the Gate's turn (standard). r4, user 12-10: replaces the round-4/every-3 About-Face clock.
@@ -66,12 +69,15 @@ def("breath", { name: "Petrifying Breath", boss: "face", tag: "Front · up to 3 
       addP("hit", { x: m.x, y: m.y, life: ms + 200, draw: (c, p, u) => { const q = gpt(g, "maw"); glow(c, q.x, q.y, 30 + 70 * u, SMOG_GLOW, .2 + .5 * u); } });
       await wait(ms); } },
     { name: "Smog pours out", gate: true, run: async (C) => { const g = gateF(), list = nTargets(C, frontHeroes()); await lean(g, -1.6, 160, EASE.out); const m = gpt(g, "maw");
-      const far = list.reduce((a, b) => (Math.hypot(center(b).x - m.x, center(b).y - m.y) > Math.hypot(center(a).x - m.x, center(a).y - m.y) ? b : a));
-      const aim = (t) => Math.atan2(center(t).y - m.y, (m.x - center(t).x) * MIR()) * 180 / Math.PI;   // flipped clip: angle measured toward the Front (page: left)
+      // the points the cone sweeps over; nobody in Front (everyone crossed): it still pours out over the empty Front
+      const pts = list.length ? list.map((t) => center(t)) : [{ x: m.x + FRONT_DIR * EMPTY_REACH, y: m.y + 240 }];
+      const dist = (p) => Math.hypot(p.x - m.x, p.y - m.y);
+      const far = pts.reduce((a, b) => (dist(b) > dist(a) ? b : a));
+      const aim = (p) => Math.atan2(p.y - m.y, (m.x - p.x) * MIR()) * 180 / Math.PI;   // flipped clip: angle measured toward the Front (page: left)
       sfx("wind7", .55); sfx("earth5", .4); rumble(true, 2.5);
-      const len = Math.hypot(center(far).x - m.x, center(far).y - m.y) + 120;   // reach the far hero...
+      const len = dist(far) + 120;   // reach the far hero...
       const L2 = len * tv(C, "blen") / 100, SY = tv(C, "bwid") / 100;   // ...then on past the formation
-      const a0 = aim(list[0]), a1 = aim(list[list.length - 1]);
+      const a0 = aim(pts[0]), a1 = aim(pts[pts.length - 1]);
       const gms = tv(C, "grow"), B = { a: a0, gr: gms ? .3 : 1, op: gms ? 0 : 1 };   // r7: the cloud grows out of the jaws instead of snapping in (game: steers the clip)
       const fire = gfx("dg_smogbreath", m, { len: L2, flip: MIR() > 0, rot: a0, loop: true, sy: SY, z: 300, steer: B });   // r6: under the party (heroes sit at z = their y, 335+)
       // the cone sweeps from the first target to the last
@@ -186,13 +192,14 @@ def("crash", { status: "approved", name: "Gate Crash", boss: "over", tag: "Overd
       const dust = dustStream(g, FRONT_DIR, tv(C, "dust") * .7);
       await Promise.all([slide(g, -FRONT_DIR * tv(C, "rear"), 520, g.dy, EASE.out), lean(g, 3, 520, EASE.out)]); dust.stop(); rumble(false); await wait(140); } },
     { name: "Rams forward", run: async (C) => { const g = gateF(), list = frontHeroes(); if (tv(C, "pose") === 0) crashPose(true);
-      const lastX = FRONT_DIR < 0 ? Math.min(...list.map((t) => OX(t))) : Math.max(...list.map((t) => OX(t))); const to = (lastX + FRONT_DIR * tv(C, "reach")) - FOOT.gateF.x;   // where the wall's foot ends up (dx)
+      // nobody in Front: it rams the empty bridge a fixed way out
+      const xs = list.map((t) => OX(t)), lastX = !xs.length ? FOOT.gateF.x + FRONT_DIR * EMPTY_REACH : FRONT_DIR < 0 ? Math.min(...xs) : Math.max(...xs); const to = (lastX + FRONT_DIR * tv(C, "reach")) - FOOT.gateF.x;   // where the wall's foot ends up (dx)
       sfx("dash", .7); sfx("wind7", .5); sfx("charge", .45); speedLines(true, { angle: FRONT_DIR < 0 ? 180 : 0, alpha: .6, n: 34 });
       const ms = tv(C, "rush"); fdim(tv(C, "rdim") / 100, 160, "#000").catch(() => {}); dgBlur(tv(C, "blur"), 200).catch(() => {});
       const par = dgParallax(tv(C, "par"), tv(C, "parSpeed"), -FRONT_DIR, ms + 160);
       let on = true; (async () => { while (on && !FAST) { afterimage(g, { opacity: .5, ms: 340, filter: "brightness(.75) sepia(1) hue-rotate(-30deg) saturate(3.5)" }); await wait(28); } })();
       const dust = dustStream(g, -FRONT_DIR, tv(C, "dust") * 1.6, { s: 1.35 });
-      { const ax = list.reduce((s, t) => s + OX(t), 0) / list.length; camNudge(ax + 260 - viewAt("front").x, .9, ms + 120, EASE.in).catch(() => {}); }
+      { const ax = xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : lastX; camNudge(ax + 260 - viewAt("front").x, .9, ms + 120, EASE.in).catch(() => {}); }
       await Promise.all([slide(g, to, ms, g.dy, EASE.inCubic), lean(g, tv(C, "pose") === 0 ? 0 : -4, ms, EASE.in)]); on = false; dust.stop(); } },
     { name: "Impact", gate: true, run: async (C) => { const g = gateF(), list = frontHeroes(), dodge = tv(C, "res") === 1 ? list[0] : null, stone = tv(C, "stone") === 1; speedLines(false); markGate();
       dgBlur(0, 260).catch(() => {}); fdim(.25, 260, "#000").catch(() => {});
