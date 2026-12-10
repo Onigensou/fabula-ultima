@@ -1094,6 +1094,10 @@
     {
       "key": "2026-12-10-dragons-gate-bridge",
       "path": "data-migrations/2026-12-10-dragons-gate-bridge.js"
+    },
+    {
+      "key": "2026-12-10-dragons-gate-anims",
+      "path": "data-migrations/2026-12-10-dragons-gate-anims.js"
     }
   ]
 }

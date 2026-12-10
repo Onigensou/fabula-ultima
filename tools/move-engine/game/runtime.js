@@ -202,7 +202,7 @@ function clip(key, pt, { scale = 1, filter = "", blend = "", rate = 1, flip = fa
   const o = { x: wp.x, y: wp.y, w: c.w * k * KP, rate, flip, rot: rot * Math.PI / 180, filter: filter || undefined, add: (c.add || /plus-lighter/.test(blend || "")) ? "plus" : /screen|lighter/.test(blend || ""), depth: false,
     z: under ? 3 : 26 + clamp((z || 0) / 10000, 0, 2.9), sy: sy !== 1 ? sy : undefined, loop, hold: loop ? 1e9 : undefined, alpha: fadeIn > 0 ? (u) => opacity * Math.min(1, u * (loop ? 1e9 : dur) / fadeIn) : opacity !== 1 ? () => opacity : undefined };
   TM.clip(key, at, o); const tr = TRK[TRK.length - 1];
-  return { done: loop ? new Promise(() => {}) : wait(dur), impact: wait((c.impact != null ? c.impact : (c.dur || 1000) * .4) / (rate || 1)), el: null,
+  return { done: loop ? new Promise(() => {}) : wait(dur), impact: wait((c.impact != null ? c.impact : (c.dur || 1000) * .4) / (rate || 1)), el: null, game: o,
     stop: (ms = 300) => { const ts = VT, span = loop ? 1e9 : dur; o.alpha = (u) => { const t = at + u * span; return t < ts ? opacity : opacity * Math.max(0, 1 - (t - ts) / ms); }; tr.t1 = Math.min(tr.t1, ts + ms); return wait(ms); } };
 }
 // screen effects (the mockup's DOM layers -> the timeline state)

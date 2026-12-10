@@ -25,7 +25,7 @@
 
 import { isCameraSuspended } from "../../battle-director/camera-authority.js";
 import { LOOK, startStage, stopStage, crashRound } from "./dragons-gate-stage.js";
-import { isAboutFaceRound } from "./dragons-gate.js";
+import { turnChanceFor, RESTLESS_AT } from "./dragons-gate.js";
 import { isGrappled } from "../../battle-director/grappled.js";
 
 const NS = "fabula-ultima-companion";
@@ -36,7 +36,7 @@ const FACING_FLAG = "dragonsGateFacing";
 
 export const VIEW = Object.freeze({
   wallX: 430,          // WALL.x, stage-local reference px
-  screenWall: { right: 490, left: 1262 },   // where the wall sits on a 1682-wide screen, per side looked at
+  screenWall: { right: 490, left: 1262 },   // where the wall sits on a 1682-wide screen, per side looked at (face LEFT)
   restX: 841, restY: 394,                   // REST (stage centre)
   refW: 1682,
   slideMs: 650,        // CAMD.slide: a plain side change
@@ -47,9 +47,14 @@ export const VIEW = Object.freeze({
   actionMaxMs: 15000,  // failsafe: an action view never outlives this
 });
 
-/** Stage-local camera target for one side (mockup camTarget, mode "turn"). */
-export function sideTarget(side) {
-  const sx = side === "left" ? VIEW.screenWall.left : VIEW.screenWall.right;
+/**
+ * Stage-local camera target for one side (mockup camTarget, mode "turn"). screenWall was framed with the face
+ * pointing LEFT (the Front room on the left); the framing follows the face, so with the face pointing right
+ * each side's view is the mirror of the other side's.
+ */
+export function sideTarget(side, front = "left") {
+  let sx = side === "left" ? VIEW.screenWall.left : VIEW.screenWall.right;
+  if (front === "right") sx = VIEW.refW - (side === "left" ? VIEW.screenWall.right : VIEW.screenWall.left);
   return { x: VIEW.wallX - sx + VIEW.restX, y: VIEW.restY };
 }
 
@@ -57,8 +62,9 @@ export function sideTarget(side) {
 export function sideOfGateMove(markName, front) {
   const back = front === "left" ? "right" : "left";
   const m = String(markName ?? "").replace(MARK_PREFIX, "");
-  if (m === "Kiln Breath" || m === "Gate Fang") return front;
-  if (m === "Hinge Lash" || m === "Rubble Spit" || m === "Settle") return back;
+  // (Kiln Breath / Hinge Lash: the old names, for a marker made before the rename)
+  if (m === "Petrifying Breath" || m === "Kiln Breath" || m === "Gate Fang") return front;
+  if (m === "Tail Lash" || m === "Hinge Lash" || m === "Rubble Spit" || m === "Settle") return back;
   return null;
 }
 
@@ -101,7 +107,7 @@ function stage() {
 }
 
 function intentFor(side) {
-  const st = stage(), k = st.w / VIEW.refW, t = sideTarget(side);
+  const st = stage(), k = st.w / VIEW.refW, t = sideTarget(side, changeOf(gateToken()?.actor, "gate_front") || "right");
   return { point: { x: st.x + t.x * k, y: st.y + t.y * k }, zoom: 1 };
 }
 
@@ -170,8 +176,9 @@ function updateLook(g) {
   const gauge = (g?.actor?.effects ?? []).map((ae) => ae?.flags?.[NS]?.gauge).find((x) => x && x.id === "overdrive") ?? null;
   LOOK.danger = crashRound(gauge);
   const facing = (g?.actor?.effects ?? []).find((ae) => ae?.flags?.[NS]?.[FACING_FLAG]);
-  const round = Number(facing?.flags?.[NS]?.[FACING_FLAG]?.nowRound) || 0;
-  LOOK.tell = round > 0 && isAboutFaceRound(round + 1);
+  const ff = facing?.flags?.[NS]?.[FACING_FLAG] ?? {};
+  const round = Number(ff.nowRound) || 0;
+  LOOK.tell = round > 0 && turnChanceFor({ round, lastTurnRound: ff.lastTurnRound, crash: LOOK.danger }) >= RESTLESS_AT;
   updateCross();
 }
 

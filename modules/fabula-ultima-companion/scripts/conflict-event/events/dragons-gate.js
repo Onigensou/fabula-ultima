@@ -16,14 +16,17 @@
 //     and writes their actor uuids to the Gate's world actor (flag dragonsGateSplit). setUp uses
 //     that once and clears it; a stale or unmatched preset falls back to random.
 //   - Cross the Bridge (Objective, costs the action): swap sides, run to the other side.
-//   - About-Face: at the start of round 4, then every 3 rounds, the Gate turns around:
-//     `gate_front` flips, every Front/Behind chip swaps names, nobody moves.
+//   - Turn (its own move, uses its turn; replaced the round-4 About-Face clock, user 12-10): on a face turn, from
+//     round 3, never in the Gate Crash round. Chance by rounds since its last turn: 0 / 35% / 65% / 100% (turnChance).
+//     Nobody in Front: it turns instead of Settling. `gate_front` flips (event action turnGate, after the animation's
+//     gate), every Front/Behind chip swaps names, nobody moves, whoever Iron Grasp holds is let go. From 65% the
+//     Gate shivers at round start (restless).
 //   - The Gate's turns: odd turn of a round = its FACE (acts on the Front), even = its TAIL
 //     (acts Behind). The event picks the move and marks the Gate with a hidden marker AE; the
 //     Gate's action pattern rows read the marker (self_has_status). Each move's
 //     `target_eligibility` (IN_FRONT_OF_SOURCE / BEHIND_SOURCE) keeps it on its side.
-//       face: Kiln Breath if 2+ heroes in Front, else Gate Fang; nobody in Front = Settle.
-//       tail: Hinge Lash or Rubble Spit 50/50 (Spit reaches either side); nobody Behind = Settle.
+//       face: Turn (above), else Petrifying Breath if 2+ heroes in Front, else Gate Fang; nobody in Front = Settle.
+//       tail: Tail Lash or Rubble Spit 50/50 (Spit reaches either side); nobody Behind = Settle.
 //   - Gate Crash: the Overdrive bar (30 points = 3 rounds, fills by time, goes off when full,
 //     locked, repeats), started here at conflict start.
 //
@@ -36,6 +39,7 @@
 
 import { registerConflictEvent } from "../conflict-event-registry.js";
 import { isGrappled, grapplerOf, breakFree } from "../../battle-director/grappled.js";
+import { crashRound } from "./dragons-gate-stage.js";
 
 const NS = "fabula-ultima-companion";
 const EVENT_ID = "dragons-gate";
@@ -56,13 +60,32 @@ const LEFT_MIN = -1440;                    // nobody stands past this (the bridg
 // Each side's formation spot, moved as a whole (placement page r2-r4, user 12-10: tune the formation, not the members).
 // Reference px added to every stand on that side; y moves the side's rows toward the camera (+) or away (-).
 export const FORMATION = { left: { x: -286, y: -2 }, right: { x: 116, y: 175 } };
+// The room above was tuned with the face pointing LEFT (round-4 frame, user 12-10): the left side got the Front
+// room (the head and claws reach far out), the right side the Behind room. The room follows the face, not the side:
+// with the face pointing right, both sides shift right by the row's difference (Front out, Behind in), the rows
+// (y) swap sides, and a summon on the right steps AWAY from the Gate like it does on the left.
+const TUNED_FRONT = "left";
+/** Front room minus Behind room for row i (reference px). */
+export function faceRoom(i) {
+  const r = Math.max(0, Math.min(SLOT_R.length - 1, Number(i) || 0));
+  return (SLOT_L[r] - FORMATION.left.x) - (SLOT_R[r] + FORMATION.right.x);
+}
+/** A stand's x (canvas x of the centre) on `side` while the face points `front`. */
+export function standX(f, side, front) {
+  if (front === TUNED_FRONT) return side === "left" ? f?.left : f?.home;
+  const base = side === "left" ? f?.left : (Number.isFinite(f?.faceHome) ? f.faceHome : f?.home);
+  if (!Number.isFinite(base)) return base;
+  const room = Number.isFinite(f?.room) ? f.room : 0.1 * ((f?.home ?? 0) - (f?.left ?? 0));
+  return base + room;
+}
 const FRONT_IMG = "icons/svg/sword.svg";
 const BEHIND_IMG = "icons/svg/shield.svg";
 
 export const MOVE_MARKS = {
-  breath: "Gate Move: Kiln Breath",
+  breath: "Gate Move: Petrifying Breath",
   fang: "Gate Move: Gate Fang",
-  lash: "Gate Move: Hinge Lash",
+  lash: "Gate Move: Tail Lash",
+  turn: "Gate Move: Turn",
   spit: "Gate Move: Rubble Spit",
   grab: "Gate Move: Iron Grasp",
   idle: "Gate Move: Settle",
@@ -70,11 +93,22 @@ export const MOVE_MARKS = {
 
 // ── Pure rules (exported for the bare-Node harness) ─────────────────────────
 
-/** Does the Gate turn around at the start of round `r`? Round 4, then every 3. */
-export function isAboutFaceRound(r, first = 4, every = 3) {
-  const n = Number(r);
-  return Number.isFinite(n) && n >= first && (n - first) % every === 0;
+/** Chance the Gate turns, by rounds since its last turn (1 = the round after): 0, 35%, 65%, then 100%. */
+export function turnChance(since) {
+  const n = Number(since);
+  if (!Number.isFinite(n) || n <= 1) return 0;
+  return n === 2 ? 0.35 : n === 3 ? 0.65 : 1;
 }
+
+/** Its Turn chance this round: never in rounds 1-2, never the round Gate Crash goes off. lastTurnRound 0 = never turned. */
+export function turnChanceFor({ round, lastTurnRound = 0, crash = false }) {
+  const r = Number(round);
+  if (!Number.isFinite(r) || r < 3 || crash) return 0;
+  return turnChance(r - (Number(lastTurnRound) || 0));
+}
+
+/** The shiver at round start: the Gate is restless (its Turn chance is 65% or more). */
+export const RESTLESS_AT = 0.65;
 
 /** Is `actor` held by the Gate (Grappled, with the Gate as its grappler)? */
 function heldByGate(actor, gate) {
@@ -95,9 +129,11 @@ export const GRAB_CHANCE = 0.35;
  * The move for the Gate's turn. `turnNo` counts its turns this round from 1. Its arm is on the face side:
  * Iron Grasp grabs one creature in Front, one at a time (`holding` = it already holds someone).
  */
-export function pickGateMove({ turnNo, frontCount, backCount, holding = false, roll = Math.random(), grabRoll = Math.random() }) {
+export function pickGateMove({ turnNo, frontCount, backCount, holding = false, turnP = 0, roll = Math.random(), grabRoll = Math.random(), turnRoll = Math.random() }) {
   const face = turnNo % 2 === 1;
   if (face) {
+    // Turn: its chance, or nobody in Front to hit (whenever it may turn at all)
+    if (turnP > 0 && (turnRoll < turnP || frontCount <= 0)) return "turn";
     if (frontCount <= 0) return "idle";
     if (!holding && grabRoll < GRAB_CHANCE) return "grab";
     return frontCount >= 2 ? "breath" : "fang";
@@ -206,8 +242,9 @@ async function moveToken(doc, x, faceRight, { duration = 650, clearStep = true, 
 }
 
 /** A stand's row (token y) on `side`, from the side AE flags; null for an AE from before the formation rows. */
-function standY(f, side) {
-  const y = side === "left" ? f?.leftY : f?.homeY;
+function standY(f, side, front = TUNED_FRONT) {
+  const flip = front !== TUNED_FRONT;
+  const y = (side === "left") !== flip ? f?.leftY : f?.homeY;
   return Number.isFinite(y) ? y : null;
 }
 
@@ -236,11 +273,11 @@ async function reconcile(ctx, list = null) {
     // Mid-turn the hero may be stepped out toward the Gate; only fix the wrong HALF, keep the step.
     // A Grappled hero stands in its grappler's space (grapple-hold.js places it): never move it.
     const grid = ctx.scene?.grid?.size ?? 100;
-    const cx = centreX(doc, grid), mid = (f.home + f.left) / 2;
+    const cx = centreX(doc, grid), mid = (standX(f, "right", front) + standX(f, "left", front)) / 2;
     const onLeft = cx < mid;
     if ((side === "left") !== onLeft && !isGrappled(e.actor)) {
-      const target = (side === "left" ? f.left : f.home) - boxW(doc, grid) / 2;
-      await moveToken(doc, target, side === "left", { duration: 0, y: standY(f, side) });
+      const target = standX(f, side, front) - boxW(doc, grid) / 2;
+      await moveToken(doc, target, side === "left", { duration: 0, y: standY(f, side, front) });
     }
     const label = sideLabel(side, front);
     if (ae.name !== label) await ae.update({ name: label, img: label === "Front" ? FRONT_IMG : BEHIND_IMG });
@@ -275,16 +312,18 @@ async function placeFollowers(ctx, list, gate, front) {
       // it always steps AWAY from the Gate (a summon standing ahead of its owner would otherwise land
       // inside the Gate's sprite).
       const lf = leader ? sideAeOf(leader.actor)?.flags?.[NS]?.[SIDE_FLAG] : null;
-      let homeCx = orig + FORMATION.right.x * stands.k, leftCx = stands.leftOf(homeCx);
+      let homeCx = orig + FORMATION.right.x * stands.k, leftCx = stands.leftOf(homeCx), room = null, faceHome = null;
       const y0 = Number(doc.y), homeY = y0 + FORMATION.right.y * stands.k, leftY = y0 + FORMATION.left.y * stands.k;
       if (lf && Number.isFinite(lf.left) && Number.isFinite(lf.home)) {
         const dx = orig - (Number.isFinite(lf.orig) ? lf.orig : lf.home);
         homeCx = lf.home + dx;
         leftCx = Math.max(stands.minX, lf.left - Math.max(Math.abs(dx), boxW(doc, grid) * 0.6));
+        room = Number.isFinite(lf.room) ? lf.room : null;
+        faceHome = lf.home + Math.max(Math.abs(dx), boxW(doc, grid) * 0.6);
       }
-      await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { guest, orig, homeY, leftY })]);
+      await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { guest, orig, homeY, leftY, room, faceHome })]);
       ae = sideAeOf(e.actor);
-      if (!isGrappled(e.actor)) await moveToken(doc, (side === "left" ? leftCx : homeCx) - boxW(doc, grid) / 2, side === "left", { duration: 0, y: side === "left" ? leftY : homeY });
+      if (!isGrappled(e.actor)) await moveToken(doc, standX({ home: homeCx, left: leftCx, room, faceHome }, side, front) - boxW(doc, grid) / 2, side === "left", { duration: 0, y: standY({ homeY, leftY }, side, front) });
       ctx.log(`${e.actor.name} stands with ${leader?.actor?.name ?? "the party"} (${side})`);
     }
     if (!ae) continue;
@@ -301,9 +340,9 @@ async function placeFollowers(ctx, list, gate, front) {
       ctx.log(`${e.actor.name} follows ${leader.actor.name}: now ${label} (${side})`);
     }
     if (!Number.isFinite(f.home) || !Number.isFinite(f.left)) continue;
-    const cx = centreX(doc, grid), onLeft = cx < (f.home + f.left) / 2;
+    const cx = centreX(doc, grid), onLeft = cx < (standX(f, "right", front) + standX(f, "left", front)) / 2;
     if ((side === "left") !== onLeft && !isGrappled(e.actor)) {
-      await moveToken(doc, (side === "left" ? f.left : f.home) - boxW(doc, grid) / 2, side === "left", { duration: 900, y: standY(f, side) });
+      await moveToken(doc, standX(f, side, front) - boxW(doc, grid) / 2, side === "left", { duration: 900, y: standY(f, side, front) });
     }
     const label = sideLabel(side, front);
     if (ae.name !== label) await ae.update({ name: label, img: label === "Front" ? FRONT_IMG : BEHIND_IMG });
@@ -324,7 +363,7 @@ async function standsFor(ctx, gate) {
   return { k, minX, leftOf: (homeCx) => Math.max(minX, Math.min(wall - clear, wall - (homeCx - fr - wall) + fl)) };
 }
 
-function sideAeData(side, front, homeCx, leftCx, { guest = false, orig = null, homeY = null, leftY = null } = {}) {
+function sideAeData(side, front, homeCx, leftCx, { guest = false, orig = null, homeY = null, leftY = null, room = null, faceHome = null } = {}) {
   const label = sideLabel(side, front);
   return {
     name: label,
@@ -333,6 +372,8 @@ function sideAeData(side, front, homeCx, leftCx, { guest = false, orig = null, h
     // home / left: the two stands (canvas x of the centre); homeY / leftY: their rows (token y, with each side's
     // formation shift); orig: where the director put it (a follower's offset).
     flags: { [NS]: { [SIDE_FLAG]: { home: homeCx, left: leftCx, stand: side, orig: Number.isFinite(orig) ? orig : homeCx,
+      ...(Number.isFinite(room) ? { room } : {}),
+      ...(Number.isFinite(faceHome) ? { faceHome } : {}),
       ...(Number.isFinite(homeY) && Number.isFinite(leftY) ? { homeY, leftY } : {}) } } },
     description: guest
       ? "<p>Where you stand on the bridge of the Dragon's Gate. You stay with the party's leader and can still reach both sides.</p>"
@@ -382,7 +423,7 @@ function slotRows(heroes) {
 export function slotStands(stage, k, i) {
   const r = Math.max(0, Math.min(SLOT_R.length - 1, Number(i) || 0));
   const wall = stage.x + GATE_REF_X * k;
-  return { homeCx: wall + (SLOT_R[r] + FORMATION.right.x) * k, leftCx: Math.max(stage.x + LEFT_MIN * k, wall - (SLOT_L[r] - FORMATION.left.x) * k) };
+  return { homeCx: wall + (SLOT_R[r] + FORMATION.right.x) * k, leftCx: Math.max(stage.x + LEFT_MIN * k, wall - (SLOT_L[r] - FORMATION.left.x) * k), room: faceRoom(r) * k };
 }
 
 async function setUp(ctx) {
@@ -422,12 +463,13 @@ async function setUp(ctx) {
   const front = changeOf(gate.actor, "gate_front") || "right";
   for (let i = 0; i < heroes.length; i++) {
     const e = heroes[i];
-    const { homeCx, leftCx } = slotStands(stage, k, rows.get(e));
+    const { homeCx, leftCx, room } = slotStands(stage, k, rows.get(e));
     const side = leftStarters.has(e.actor.uuid) ? "left" : "right";
     const doc = docOf(e.token);
     const y0 = Number(doc.y), homeY = y0 + FORMATION.right.y * k, leftY = y0 + FORMATION.left.y * k;
-    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { orig: homes[i], homeY, leftY })]);
-    await moveToken(doc, (side === "left" ? leftCx : homeCx) - boxW(doc, grid) / 2, side === "left", { duration: 0, y: side === "left" ? leftY : homeY });
+    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData(side, front, homeCx, leftCx, { orig: homes[i], homeY, leftY, room })]);
+    const x = standX({ home: homeCx, left: leftCx, room }, side, front);
+    await moveToken(doc, x - boxW(doc, grid) / 2, side === "left", { duration: 0, y: standY({ homeY, leftY }, side, front) });
   }
   await reconcile(ctx);
   ctx.log(`sides set: ${heroes.map((e) => `${e.actor.name} ${leftStarters.has(e.actor.uuid) ? "left" : "right"}`).join(", ")}`);
@@ -445,11 +487,11 @@ async function adoptNewcomers(ctx, list) {
   for (const e of heroesOf(list)) {
     if (sideAeOf(e.actor)) continue;
     const orig = centreX(docOf(e.token), grid);
-    const { homeCx, leftCx } = slotStands(stage, k, rows.get(e));
+    const { homeCx, leftCx, room } = slotStands(stage, k, rows.get(e));
     const doc = docOf(e.token);
     const y0 = Number(doc.y), homeY = y0 + FORMATION.right.y * k, leftY = y0 + FORMATION.left.y * k;
-    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData("right", front, homeCx, leftCx, { orig, homeY, leftY })]);
-    await moveToken(doc, homeCx - boxW(doc, grid) / 2, false, { duration: 0, y: homeY });
+    await e.actor.createEmbeddedDocuments("ActiveEffect", [sideAeData("right", front, homeCx, leftCx, { orig, homeY, leftY, room })]);
+    await moveToken(doc, standX({ home: homeCx, left: leftCx, room }, "right", front) - boxW(doc, grid) / 2, false, { duration: 0, y: standY({ homeY, leftY }, "right", front) });
     ctx.log(`${e.actor.name} joins on the right`);
   }
 }
@@ -469,7 +511,8 @@ async function markGateTurn(ctx, gate, list) {
   const frontCount = living.filter((e) => changeOf(e.actor, "battle_side") === front).length;
   const backCount = living.filter((e) => { const s = changeOf(e.actor, "battle_side"); return s && s !== front; }).length;
   const holding = heroesOf(list).some((e) => heldByGate(e.actor, gate));
-  const move = pickGateMove({ turnNo: turns, frontCount, backCount, holding });
+  const turnP = turnChanceFor({ round, lastTurnRound: f.lastTurnRound, crash: crashRound(gaugeOf(gate.actor)) });
+  const move = pickGateMove({ turnNo: turns, frontCount, backCount, holding, turnP });
 
   const old = markAesOf(gate.actor).map((e) => e.id);
   if (old.length) await gate.actor.deleteEmbeddedDocuments("ActiveEffect", old);
@@ -478,7 +521,59 @@ async function markGateTurn(ctx, gate, list) {
     img: "icons/svg/eye.svg",
     flags: { [NS]: { [MARK_FLAG]: move } },
   }]);
-  ctx.log(`turn ${turns} (${turns % 2 ? "face" : "tail"}): ${MOVE_MARKS[move]} — Front ${frontCount}, Behind ${backCount}`);
+  ctx.log(`turn ${turns} (${turns % 2 ? "face" : "tail"}): ${MOVE_MARKS[move]} — Front ${frontCount}, Behind ${backCount}, turn chance ${Math.round(turnP * 100)}%`);
+}
+
+/** The Overdrive bar on the Gate (Gate Crash), or null. */
+function gaugeOf(actor) {
+  return (actor?.effects ?? []).map((ae) => ae?.flags?.[NS]?.gauge).find((x) => x && x.id === "overdrive") ?? null;
+}
+
+/**
+ * The Gate's Turn (its skill asks for this through a conflict_event_action row, at RESOLVE, after the animation's gate):
+ * the face flips to the other side, every chip swaps names, nobody moves; whoever its arm holds is let go.
+ */
+async function turnGate(ctx) {
+  const list = await all(ctx);
+  const gate = findGate(list);
+  if (!gate) return false;
+  const facing = facingAeOf(gate.actor);
+  const front = changeOf(gate.actor, "gate_front") || "right";
+  const next = front === "right" ? "left" : "right";
+  const round = Number(ctx.dCombat?.round ?? 0);
+  if (facing) {
+    await facing.update({
+      changes: (facing.changes ?? []).map((c) => (c.key === "gate_front" ? { ...c, value: next } : c)),
+      [`flags.${NS}.${FACING_FLAG}.lastTurnRound`]: round,
+    });
+  }
+  ctx.log(`Turn (round ${round}): the face now points ${next}`);
+  // The arm turns away with the face: whoever it holds is let go (user 12-09). The grip snaps, the hero walks home.
+  for (const e of heroesOf(await all(ctx))) {
+    if (heldByGate(e.actor, gate)) { await breakFree(e.actor, { reason: "Turn" }); ctx.log(`Turn: ${e.actor.name} is let go`); }
+  }
+  try { ui.notifications?.info?.("The Dragon's Gate turns around! Front and Behind swap."); } catch { /* no UI */ }
+  await slideToStands(ctx, await all(ctx), next);
+  await reconcile(ctx);
+  return true;
+}
+
+/**
+ * After a turn: the Front room moved to the other side, so everyone walks to their stand for the new facing
+ * (heroes and followers; a Grappled one stays in its grappler's space).
+ */
+async function slideToStands(ctx, list, front, ms = 900) {
+  const grid = ctx.scene?.grid?.size ?? 100;
+  for (const e of [...heroesOf(list), ...followersOf(list)]) {
+    const ae = sideAeOf(e.actor), doc = docOf(e.token);
+    if (!ae || !doc || isGrappled(e.actor)) continue;
+    const f = ae.flags?.[NS]?.[SIDE_FLAG] ?? {};
+    const side = isFollower(e) ? standOf(e) : changeOf(e.actor, "battle_side");
+    if (side !== "left" && side !== "right") continue;
+    const x = standX(f, side, front);
+    if (!Number.isFinite(x)) continue;
+    await moveToken(doc, x - boxW(doc, grid) / 2, side === "left", { duration: ms, y: standY(f, side, front) });
+  }
 }
 
 // ── Actions ─────────────────────────────────────────────────────────────────
@@ -509,7 +604,7 @@ async function crossHall(ctx, request) {
       [`flags.${NS}.${SIDE_FLAG}.stand`]: next,
     });
     const d = docOf(entry?.token) ?? doc;
-    await moveToken(d, (next === "left" ? f.left : f.home) - boxW(d, grid) / 2, next === "left", { duration: 900, y: standY(f, next) });
+    await moveToken(d, standX(f, next, front) - boxW(d, grid) / 2, next === "left", { duration: 900, y: standY(f, next, front) });
     ctx.log(`${actor.name} crosses the bridge: now ${label} (${next})`);
     done = true;
   }
@@ -525,7 +620,7 @@ registerConflictEvent({
   label: "Dragon's Gate",
   description:
     "The Gate splits the bridge. Creatures can only target their own side and the Gate. " +
-    "Cross the Bridge moves you to the other side; the Gate turns around every few rounds.",
+    "Cross the Bridge moves you to the other side; the Gate turns around now and then.",
 
   objectives: { grant: ["cross_hall"], deny: ["custom"] },
 
@@ -535,12 +630,12 @@ registerConflictEvent({
     pages: [
       { text: "**Front and Behind.** You stand in **Front** of the Gate or **Behind** it. You can only target creatures on your own side, and the Gate. **Cross the Bridge** (Objective) moves you to the other side." },
       { text: "**Gate Crash.** Watch the Gate's Overdrive bar. When it fills, it crashes into everyone in Front." },
-      { text: "**The turn.** Every few rounds the Gate turns around. Front and Behind swap." },
+      { text: "**The turn.** Now and then the Gate turns around. Front and Behind swap. It shivers when it's restless." },
       { text: "**Iron Grasp.** The Gate's arm grabs someone in Front. While Grappled you can't Cross the Bridge. Break Free, or wait: the Gate lets go when it turns around." },
     ],
   },
 
-  actions: { crossHall },
+  actions: { crossHall, turnGate },
 
   async onConflictStart(ctx) {
     await setUp(ctx);
@@ -578,25 +673,9 @@ registerConflictEvent({
     if (!gate) return;
     await adoptNewcomers(ctx, list);
     const round = Number(ctx.dCombat?.round ?? 0);
-    // Every client reads the round from here (the shiver the round before an About-Face).
+    // Every client reads the round from here (the shiver while the Gate is restless: dragons-gate-view).
     const facingNow = facingAeOf(gate.actor);
     if (facingNow) await facingNow.update({ [`flags.${NS}.${FACING_FLAG}.nowRound`]: round });
-    if (isAboutFaceRound(round)) {
-      const facing = facingAeOf(gate.actor);
-      const front = changeOf(gate.actor, "gate_front") || "right";
-      const next = front === "right" ? "left" : "right";
-      if (facing) {
-        await facing.update({
-          changes: (facing.changes ?? []).map((c) => (c.key === "gate_front" ? { ...c, value: next } : c)),
-        });
-      }
-      ctx.log(`About-Face (round ${round}): the face now points ${next}`);
-      // The arm turns away with the face: whoever it holds is let go (user 12-09). The grip snaps, the hero walks home.
-      for (const e of heroesOf(await all(ctx))) {
-        if (heldByGate(e.actor, gate)) { await breakFree(e.actor, { reason: "About-Face" }); ctx.log(`About-Face: ${e.actor.name} is let go`); }
-      }
-      try { ui.notifications?.info?.("The Dragon's Gate turns around! Front and Behind swap."); } catch { /* no UI */ }
-    }
     await reconcile(ctx);
   },
 

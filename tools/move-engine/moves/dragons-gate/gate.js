@@ -16,6 +16,7 @@ def("turn", { status: "approved", name: "Turn", boss: "both", tag: "Self · uses
   beats: [
     { name: "Braces", note: "grinding, grit from the top, it leans back on the hinge", run: async (C) => { const g = gateOn(), ms = tv(C, "brace");
       sfx("quake", .4); sfx("earth1", .3); rumble(true, 2.5); sift(g, 20, { k: DG.view === "front" ? "top" : "btop" });
+      if (IN_GAME) { C.from = FRONT_DIR < 0 ? "left" : "right"; DG.forceFront = C.from; }   // game: hold the facing while it swings (the rules flip it after the gate)
       if (tv(C, "held") === 1 && DG.view === "front") { const t = frontHeroes()[0]; if (t) { C.held = t; C.chain = chain(gpt(gateF(), "claw"), () => center(t), { ms: 1, life: 99999 }); } }   // Grasp holds a Front hero: off screen from Behind
       await lean(g, DG.view === "front" ? 2.4 : -2.4, ms, EASE.sine); await wait(80); } },
     { name: "Swings round", gate: true, note: "three in-between frames, smeared, dust off the base", run: async (C) => { const front = DG.view === "front", g = front ? gateF() : gateB(), fms = tv(C, "frame"), sm = tv(C, "smear");
@@ -26,10 +27,13 @@ def("turn", { status: "approved", name: "Turn", boss: "both", tag: "Self · uses
       const seq = front ? TURN_FRAMES : [...TURN_FRAMES].reverse();
       for (const k of seq) { turnFrame(g, k, sm); squash(g, 1, 1, fms * .6, EASE.out).catch(() => {}); camNudge((front ? 1 : -1) * 18, 1, fms, EASE.sine).catch(() => {}); await wait(fms); }
       // the other look arrives: hide this one, show the other on this side, squeezed in from the swing
-      turnFrame(null); g.media.style.filter = ""; DG.turned = true; showView(DG.view); const n = front ? ACT.gateBT : ACT.gateFT;
+      turnFrame(null); g.media.style.filter = ""; DG.turned = true;
+      // the game: the stage shows the other look once the facing flips (same stand-in); the page swaps in the turned actor
+      if (IN_GAME) DG.forceFront = C.from === "left" ? "right" : "left"; else showView(DG.view);
+      const n = IN_GAME ? g : front ? ACT.gateBT : ACT.gateFT;
       n.kx = .72; setPos(n, 0, 0); dust.stop(); speedLines(false);
       await squash(n, 1.06, 1, 120, EASE.out); } },
-    { name: "Slams into place", note: "the new look locks in; shake, dust ring", run: async (C) => { const n = DG.view === "front" ? ACT.gateBT : ACT.gateFT;
+    { name: "Slams into place", note: "the new look locks in; shake, dust ring", run: async (C) => { const n = IN_GAME ? gateOn() : DG.view === "front" ? ACT.gateBT : ACT.gateFT;
       sfx("earth3", .55); shake(tv(C, "shake"), 420); rumble(false); celDust(n, 1, { n: 2, s: 1.3, span: [-200, 200] }); celDust(n, -1, { n: 2, s: 1.3, span: [-200, 200] });
       await squash(n, 1, 1, 260, EASE.outBack); camNudge(0, 1, 500, EASE.sine).catch(() => {}); await lean(gateF(), 0, 1); await lean(gateB(), 0, 1); await wait(600); } },
   ] });
@@ -63,16 +67,17 @@ def("breath", { name: "Petrifying Breath", boss: "face", tag: "Front · up to 3 
       await wait(ms); } },
     { name: "Smog pours out", gate: true, run: async (C) => { const g = gateF(), list = nTargets(C, frontHeroes()); await lean(g, -1.6, 160, EASE.out); const m = gpt(g, "maw");
       const far = list.reduce((a, b) => (Math.hypot(center(b).x - m.x, center(b).y - m.y) > Math.hypot(center(a).x - m.x, center(a).y - m.y) ? b : a));
-      const aim = (t) => Math.atan2(center(t).y - m.y, m.x - center(t).x) * 180 / Math.PI;   // flipped clip: angle measured toward the left
+      const aim = (t) => Math.atan2(center(t).y - m.y, (m.x - center(t).x) * MIR()) * 180 / Math.PI;   // flipped clip: angle measured toward the Front (page: left)
       sfx("wind7", .55); sfx("earth5", .4); rumble(true, 2.5);
       const len = Math.hypot(center(far).x - m.x, center(far).y - m.y) + 120;   // reach the far hero...
       const L2 = len * tv(C, "blen") / 100, SY = tv(C, "bwid") / 100;   // ...then on past the formation
       const a0 = aim(list[0]), a1 = aim(list[list.length - 1]);
-      const fire = gfx("dg_smogbreath", m, { len: L2, flip: true, rot: a0, loop: true, sy: SY, z: 300 });   // r6: under the party (heroes sit at z = their y, 335+)
+      const gms = tv(C, "grow"), B = { a: a0, gr: gms ? .3 : 1, op: gms ? 0 : 1 };   // r7: the cloud grows out of the jaws instead of snapping in (game: steers the clip)
+      const fire = gfx("dg_smogbreath", m, { len: L2, flip: MIR() > 0, rot: a0, loop: true, sy: SY, z: 300, steer: B });   // r6: under the party (heroes sit at z = their y, 335+)
       // the cone sweeps from the first target to the last
-      const els = fire.els || []; const B = { a: a0, gr: .3 };   // r7: the cloud grows out of the jaws instead of snapping in
+      const els = fire.els || [];
       const put = () => { for (const v of els) v.style.transform = `scaleX(-1) rotate(${B.a}deg) scale(${B.gr}) scaleY(${SY})`; };
-      const gms = tv(C, "grow"); if (gms) { for (const v of els) v.style.opacity = 0; put(); tween(gms, EASE.outCubic, (u) => { B.gr = .3 + .7 * u; for (const v of els) v.style.opacity = Math.min(1, u * 1.6); put(); }).catch(() => {}); } else B.gr = 1;
+      if (gms) { for (const v of els) v.style.opacity = 0; put(); tween(gms, EASE.outCubic, (u) => { B.gr = .3 + .7 * u; B.op = Math.min(1, u * 1.6); for (const v of els) v.style.opacity = B.op; put(); }).catch(() => {}); }
       const sweepMs = tv(C, "sweep") * Math.max(1, list.length - 1);
       tween(sweepMs + 200, EASE.sine, (u) => { B.a = lerp(a0, a1, u); put(); }).catch(() => {});
       await wait(160); markGate();
@@ -110,7 +115,7 @@ def("lash", { status: "approved", name: "Tail Lash", boss: "back", tag: "Behind 
   beats: [
     { name: "Tail coils", run: async (C) => { const g = gateB(); sfx("swingb", .3); sfx("dash", .25); await lean(g, -1.8, tv(C, "coil"), EASE.sine); } },
     { name: "Lash", gate: true, run: async (C) => { const g = gateB(), t = behindHeroes()[0], tip = gpt(g, "tail");
-      lean(g, 1.6, 120, EASE.in).catch(() => {}); sfx("swingf", .5); gfx("dg_lash", { x: tip.x - 60, y: tip.y + 40 }, { len: Math.max(120, OX(t) - tip.x + 80) });
+      lean(g, 1.6, 120, EASE.in).catch(() => {}); sfx("swingf", .5); gfx("dg_lash", { x: tip.x - 60 * MIR(), y: tip.y + 40 }, { len: Math.max(120, (OX(t) - tip.x) * MIR() + 80), flip: MIR() < 0 });
       await wait(200); markGate(); sfx("blow3", .55); crescent(center(t), { ang: -.35, len: 190 * t.s, w: 30 * t.s, rgb: "235,225,255", ms: 240 });
       if (hitHero(t, 64, "physical", { p: tv(C, "res") === 0 ? 1 : 0 })) { shake(tv(C, "shake"), 240);
         if (tv(C, "conf") === 0) { await wait(380); sfx("confuse", .4); clip("063_confusion", center(t), { scale: t.s * .6 }); statusTag(t, "Confused", "230,190,255"); } }
@@ -119,15 +124,17 @@ def("lash", { status: "approved", name: "Tail Lash", boss: "back", tag: "Behind 
   ] });
 
 // ── Rubble Spit · either side, one, Earth, 30% Stunned (low)
+// the game: Behind when the target stands on the back side of the wall (the page: the "Target stands" select)
+const spitBack = (C) => (IN_GAME ? !!TARGET && (OX(TARGET) - FOOT.gateF.x) * FRONT_DIR < 0 : tv(C, "where") === 0);
 def("spit", { status: "approved", name: "Rubble Spit", boss: "both", tag: "Either side · one · Earth · Stunned 30%", icon: "i_spit", side: "pick",
   intro: "The Gate spits a lump of rubble at one hero. Behind, it bursts out of the hole in the back plating; in Front, the dragon coughs it out of its maw.",
   tune: [TO("where", "Target stands", ["Behind (back look)", "Front (face look)"], 0), T("flight", "Rubble flight (ms)", 460, 300, 900), T("arc", "Arc height (px)", 150, 0, 300, 10), T("big", "Rubble size %", 400, 60, 600, 10), TO("stun", "Stunned lands", ["yes", "no"], 0)],
   view: (C) => (tv(C, "where") === 0 ? "behind" : "front"),
   beats: [
-    { name: "Gathers rubble", run: async (C) => { const back = tv(C, "where") === 0, g = back ? gateB() : gateF(), m = gpt(g, back ? "hole" : "maw");
+    { name: "Gathers rubble", run: async (C) => { const back = spitBack(C), g = back ? gateB() : gateF(), m = gpt(g, back ? "hole" : "maw");
       sfx("earth1", .35); rumble(true, 1.5); sift(g, 10); await lean(g, (back ? -1 : 1) * 1.6, 360, EASE.sine);
       for (let k = 0; k < 8; k++) homing("hit", { x: m.x + rndFx(-90, 90), y: m.y + rndFx(-60, 60) }, m, DUSTC, { ms: 300, arc: 20, r: 3 }); await wait(160); rumble(false); } },
-    { name: "Spit", gate: true, run: async (C) => { const back = tv(C, "where") === 0, g = back ? gateB() : gateF(), m = gpt(g, back ? "hole" : "maw");
+    { name: "Spit", gate: true, run: async (C) => { const back = spitBack(C), g = back ? gateB() : gateF(), m = gpt(g, back ? "hole" : "maw");
       const t = back ? behindHeroes()[0] : frontHeroes()[0];
       lean(g, (back ? 1 : -1) * 1.4, 120, EASE.in).catch(() => {}); sfx("spit", .5); const big = tv(C, "big") / 100; dustBurst(m, { n: 10, s: 1.2 * big, rgb: DUSTC });
       await rubble(m, center(t), { ms: tv(C, "flight"), arc: tv(C, "arc"), s: big }); markGate();
@@ -135,7 +142,7 @@ def("spit", { status: "approved", name: "Rubble Spit", boss: "both", tag: "Eithe
       if (hitHero(t, 58, "earth", { key: "001_hit_physical", scale: .9 })) { shards("hit", center(t), "140,110,96", 18, .6 * big);
         if (tv(C, "stun") === 0) { await wait(360); clip("064_paralyze", center(t), { scale: t.s * .5 }); statusTag(t, "Stunned", "255,230,120"); } }
       await wait(300); } },
-    { name: "Settle", run: async (C) => { const g = tv(C, "where") === 0 ? gateB() : gateF(); await lean(g, 0, 460, EASE.sine); await wait(400); } },
+    { name: "Settle", run: async (C) => { const g = spitBack(C) ? gateB() : gateF(); await lean(g, 0, 460, EASE.sine); await wait(400); } },
   ] });
 
 // ── Settle · the AI's "do nothing" turn (low)
@@ -153,7 +160,9 @@ def("settle", { status: "approved", name: "Settle", boss: "both", tag: "Self · 
 // look leans into the charge.
 // The pose is a still on a 900 x 938 canvas (same art density and foot row as the idle's 744 x 938), laid over the idle video
 // inside the Gate's body, so it takes every move / lean / flip of the look.
-function crashPose(on) { const g = gateF(); if (IN_GAME || !g || FAST) return; let im = g.body.querySelector("img.dgpose");
+// game: the pose replaces the face look on the stage (900 x 938, idle's foot 278 of 744 centred: 356 of 900)
+function crashPose(on) { if (IN_GAME) { DG.tex = on && M.sprites.gate_ram ? { url: M.sprites.gate_ram, anchor: [.3956, .9915], flip: 1 } : null; return; }
+  const g = gateF(); if (!g || FAST) return; let im = g.body.querySelector("img.dgpose");
   if (!on || !M.sprites.gate_ram) { if (im) im.remove(); g.media.style.opacity = ""; return; }
   if (!im) { im = document.createElement("img"); im.className = "dgpose"; im.src = M.sprites.gate_ram; g.body.style.position = "relative"; g.body.appendChild(im); }
   const k = g.pxK, w = 900 * k, h = 938 * k;
@@ -177,8 +186,8 @@ def("crash", { status: "approved", name: "Gate Crash", boss: "over", tag: "Overd
       const dust = dustStream(g, FRONT_DIR, tv(C, "dust") * .7);
       await Promise.all([slide(g, -FRONT_DIR * tv(C, "rear"), 520, g.dy, EASE.out), lean(g, 3, 520, EASE.out)]); dust.stop(); rumble(false); await wait(140); } },
     { name: "Rams forward", run: async (C) => { const g = gateF(), list = frontHeroes(); if (tv(C, "pose") === 0) crashPose(true);
-      const lastX = Math.min(...list.map((t) => OX(t))); const to = (lastX - tv(C, "reach")) - FOOT.gateF.x;   // where the wall's foot ends up (dx)
-      sfx("dash", .7); sfx("wind7", .5); sfx("charge", .45); speedLines(true, { angle: 180, alpha: .6, n: 34 });
+      const lastX = FRONT_DIR < 0 ? Math.min(...list.map((t) => OX(t))) : Math.max(...list.map((t) => OX(t))); const to = (lastX + FRONT_DIR * tv(C, "reach")) - FOOT.gateF.x;   // where the wall's foot ends up (dx)
+      sfx("dash", .7); sfx("wind7", .5); sfx("charge", .45); speedLines(true, { angle: FRONT_DIR < 0 ? 180 : 0, alpha: .6, n: 34 });
       const ms = tv(C, "rush"); fdim(tv(C, "rdim") / 100, 160, "#000").catch(() => {}); dgBlur(tv(C, "blur"), 200).catch(() => {});
       const par = dgParallax(tv(C, "par"), tv(C, "parSpeed"), -FRONT_DIR, ms + 160);
       let on = true; (async () => { while (on && !FAST) { afterimage(g, { opacity: .5, ms: 340, filter: "brightness(.75) sepia(1) hue-rotate(-30deg) saturate(3.5)" }); await wait(28); } })();
@@ -189,12 +198,12 @@ def("crash", { status: "approved", name: "Gate Crash", boss: "over", tag: "Overd
       dgBlur(0, 260).catch(() => {}); fdim(.25, 260, "#000").catch(() => {});
       flash("#fff", 1, 20, 70).then(() => wait(50)).then(() => flash("#fff", .9, 20, 260)).catch(() => {});   // white strobe: two frames sfx("collapse3", .55); sfx("blowL", .6); shake(tv(C, "shake"), 520); rumble(true, 4);
       const fl = tv(C, "flat") / 100; celDust(g, -FRONT_DIR, { n: 3, s: 1.5, span: [-100, 140] }); celDust(g, FRONT_DIR, { n: 2, s: 1.3, span: [-100, 140] });
-      for (const t of list) { if (t === dodge) { sfx("evade", .45); statusTag(t, "Dodged", "220,220,220"); moveActor(t, OX(t) - 140, OY(t) + 40, 380, EASE.out, { hop: 30 }).catch(() => {}); continue; }
+      for (const t of list) { if (t === dodge) { sfx("evade", .45); statusTag(t, "Dodged", "220,220,220"); moveActor(t, OX(t) + FRONT_DIR * 140, OY(t) + 40, 380, EASE.out, { hop: 30 }).catch(() => {}); continue; }
         t.flat = true; if (t.el) t.el.style.zIndex = 4100; squash(t, 1 + (1 - fl) * .95, fl, 60, EASE.out).catch(() => {}); gfx("dg_slam", feet(t), { h: hgt(t) * 1.9 }); }
       // r5: no hit-stop. The slab follows through a little and rocks back while the impact bursts play
       const follow = slide(g, g.dx + FRONT_DIR * 26, 140, g.dy, EASE.out).catch(() => {});
       const db = tv(C, "debris") / 100, hitL = list.filter((t) => t !== dodge);
-      if (hitL.length) { const f = hitL.reduce((a, b) => (OX(b) < OX(a) ? b : a)); gfx("dg_thud", { x: OX(f) - 40 * FRONT_DIR, y: OY(f) - hgt(f) * .35 }, { h: hgt(f) * 2.6 }); }
+      if (hitL.length) { const f = hitL.reduce((a, b) => ((OX(b) - OX(a)) * FRONT_DIR > 0 ? b : a)); gfx("dg_thud", { x: OX(f) - 40 * FRONT_DIR, y: OY(f) - hgt(f) * .35 }, { h: hgt(f) * 2.6 }); }
       for (const t of hitL) { const c = center(t);
         gfx("dg_crit", c, { h: hgt(t) * 2.4 }); sparks(c, Math.round(16 * db), "255,236,200", 1);
         shards("hit", c, STONE, Math.round(26 * db), 1.15); shards("hit", feet(t), "120,100,92", Math.round(14 * db), .9);

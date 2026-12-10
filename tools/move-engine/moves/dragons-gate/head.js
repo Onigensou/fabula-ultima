@@ -7,20 +7,36 @@
 // Stage-local reference px (1682 x 788 stage of the 4000 x 1333 hall). Front = LEFT in this fight (FRONT_DIR -1).
 const GROUPS = { face: "Face · moves in Front", back: "Back · moves Behind", both: "Either side", over: "Overdrive" };
 const IN_GAME = typeof TARGETS !== "undefined";
-const FRONT_DIR = -1;
+// the game: the Gate's stage (dragons-gate-stage.js) draws the look; the move steers it through ANIM (see dgSync below)
+const DGS = IN_GAME ? globalThis.__ONI_DG_STAGE__ || null : null;
+// Front = the side the face looks to (page: left). Every x on the page is drawn for Front = left; MIR() mirrors it in the game.
+let FRONT_DIR = -1;
+if (DGS) FRONT_DIR = DGS.LOOK.front === "right" ? 1 : -1;
+const MIR = () => -FRONT_DIR;
 // the camera on each side (dragons-gate-view VIEW.screenWall: the wall at x 1262 / 490 of a 1682 screen)
 const DG_VIEW = { front: { x: 9, y: 394 }, behind: { x: 781, y: 394 } };
-const DG = { view: "front", glow: 0 };
-const gateF = () => (IN_GAME ? CASTER : ACT.gateF);
-const gateB = () => (IN_GAME ? CASTER : ACT.gateB);
+// tex / heatRgb / forceFront: what the game's stage is told (page: unused). Recorded in the game, so a beat's writes replay.
+const DG = (IN_GAME ? meRec : (o) => o)({ view: "front", glow: 0, heatRgb: null, tex: null, forceFront: null });
+// the game: the Gate is ONE token the stage dresses. The moves lean / slide / squash a stand-in per look (never the token
+// itself: the timeline would paint a flat copy of the token's own art); dgSync hands the stand-ins to the stage each frame.
+function dgStandIn(id, key) { const G = DGS && DGS.lookGeom(key), f = G ? toM(G.drawn) : { x: OX(CASTER), y: OY(CASTER) };
+  const st = meRec({ opacity: "", zIndex: 0, filter: "", transform: "" }), ms = meRec({ filter: "", transform: "", transformOrigin: "" });
+  const raw = Object.assign({}, meRaw(CASTER), { id, key: "dg_" + id, x: f.x, y: f.y, cx: f.x, cy: f.y - 600, dx: 0, dy: 0, rot: 0, kx: 1, ky: 1, lift: 0, bob: 0, s: 1, hb: 1250, wb: 800, pxK: 1.9,
+    geo: G, el: { style: st }, body: { style: ms }, media: { style: ms, tagName: "IMG", getAttribute: () => null, play: () => Promise.resolve(), pause() {} } });
+  const a = meRec(raw); ME_ACTORS.push(a); return a; }
+const GSF = IN_GAME ? dgStandIn("gateF", "face") : null, GSB = IN_GAME ? dgStandIn("gateB", "back") : null;
+if (IN_GAME) { const G = DGS && DGS.lookGeom("face"); DG.view = G && G.view === "behind" ? "behind" : "front"; }   // this client's side (a Turn plays from it)
+const gateF = () => (IN_GAME ? GSF : ACT.gateF);
+const gateB = () => (IN_GAME ? GSB : ACT.gateB);
 const gateOn = () => (DG.view === "front" ? gateF() : gateB());
 // points on a look, as offsets (in drawn px) from the look's wall foot. Measured on the in-game 1080p proof (r5).
 // face: the maw (r2: re-measured on the jaw opening), the lower claw tips, the breach; back: the tail tip, the hole the tail comes out of, the top edge.
 const DG_PT = { maw: [-556, -392], claw: [-410, -70], breach: [-120, -300], top: [-60, -1250], tail: [500, -195], hole: [60, -520], btop: [40, -1250] };
 const FOOT = { gateF: { x: 532.1, y: 661.3 }, gateB: { x: 243.9, y: 647.2 }, gateBT: { x: 836.4, y: 622.8 }, gateFT: { x: 591.0, y: 679.3 } };
+if (IN_GAME) { FOOT.gateF = { x: GSF.x, y: GSF.y }; FOOT.gateB = { x: GSB.x, y: GSB.y }; }
 // the point follows the look's lean too (rotate about the actor's bottom-centre pivot, as setPos does)
-function gpt(g, k) { const o = DG_PT[k], f = FOOT[g.id] || { x: OX(g), y: OY(g) }; const x = f.x + g.dx + o[0], y = f.y + g.dy + o[1] - (g.lift || 0);
-  const r = (g.rot || 0) * Math.PI / 180; if (!r) return { x, y }; const px = OX(g), py = OY(g) - (g.lift || 0), ux = x - px, uy = y - py;
+function gpt(g, k) { const o = DG_PT[k], f = FOOT[g.id] || { x: OX(g), y: OY(g) }; const x = f.x + g.dx + o[0] * MIR(), y = f.y + g.dy + o[1] - (g.lift || 0);
+  const r = (g.rot || 0) * MIR() * Math.PI / 180; if (!r) return { x, y }; const px = OX(g), py = OY(g) - (g.lift || 0), ux = x - px, uy = y - py;
   return { x: px + ux * Math.cos(r) - uy * Math.sin(r), y: py + ux * Math.sin(r) + uy * Math.cos(r) }; }
 // the point as it will be at lean deg (aim ahead of a lean that is still running)
 function gptAt(g, k, deg) { const r0 = g.rot; g.rot = deg; const p = gpt(g, k); g.rot = r0; return p; }
@@ -33,18 +49,24 @@ const landed = (t, p = 1) => { if (IN_GAME) { const m = moveResult(t); if (m) re
 
 // ───────── pieces
 // a pixelfx clip with flip / rotation (shared pxfx() has neither). len = drawn length from the anchor along the clip's +x.
-function gfx(key, pt, { h = 0, len = 0, flip = false, rot = 0, rate = 1, loop = false, sy = 1, z = 3990 } = {}) {
+// steer (game): { a, gr, op } read every frame: a = rotation (deg), gr = size factor, op = opacity factor (the page steers its CSS)
+function gfx(key, pt, { h = 0, len = 0, flip = false, rot = 0, rate = 1, loop = false, sy = 1, z = 3990, steer = null } = {}) {
   const c = M.clips["px_" + key + "_front"]; if (!c) return { stop: () => Promise.resolve() };
   const k = len ? len / ((1 - c.ax) * c.w * .55) : h / (c.h * .55);
   const o = { scale: k, rate, flip, rot, loop, sy };
   const L = []; if (M.clips["px_" + key + "_back"]) L.push(clip("px_" + key + "_back", pt, { ...o, parent: $("fground") }));
-  L.push(clip("px_" + key + "_front", pt, { ...o, z }));
+  // the page's z 300 = under the party (heroes stand at z = their y): the game's under layer
+  L.push(clip("px_" + key + "_front", pt, IN_GAME && z < 335 ? { ...o, parent: $("fground") } : { ...o, z }));
   if (M.clips["px_" + key + "_light"]) L.push(clip("px_" + key + "_light", pt, { ...o, z: z + 1, blend: "plus-lighter" }));
-  return { els: L.map((l) => l.el).filter(Boolean), stop: (ms = 300) => Promise.all(L.map((l) => l.stop(ms))) };
+  const G = IN_GAME && steer ? L.map((l) => l.game).filter(Boolean) : [];
+  const wrapA = () => { for (const q of G) { const a0 = q.alpha; q.alpha = (u) => (a0 ? a0(u) : 1) * Math.max(0, Math.min(1, steer.op == null ? 1 : steer.op)); } };
+  for (const q of G) { const w0 = q.w; q.live = () => ({ x: q.x, y: q.y, w: w0 * (steer.gr == null ? 1 : steer.gr), rot: (steer.a == null ? rot : steer.a) * Math.PI / 180 }); }
+  wrapA();
+  return { els: L.map((l) => l.el).filter(Boolean), stop: (ms = 300) => { const r = Promise.all(L.map((l) => l.stop(ms))); wrapA(); return r; } };
 }
 // the cracks in the wall heat up: a red-orange rim + brightness on the look (game: a filter on the look's mesh)
 function heat(g, to, ms = 500, rgb = RED_HOT) { const a0 = DG.glow; return tween(ms, EASE.sine, (t) => { DG.glow = lerp(a0, to, t); applyHeat(g, rgb); }); }
-function applyHeat(g, rgb = RED_HOT) { if (!g || !g.media || IN_GAME) return; const v = DG.glow;
+function applyHeat(g, rgb = RED_HOT) { if (IN_GAME) { DG.heatRgb = rgb; return; } if (!g || !g.media) return; const v = DG.glow;
   g.media.style.filter = v <= .01 ? "" : `drop-shadow(0 0 ${Math.round(18 * v)}px rgba(${rgb},${.9 * v})) brightness(${1 + .22 * v}) saturate(${1 + .3 * v})`; }
 // grit and pebbles sifting off the top of the wall
 function sift(g, n = 18, { k = "top", spread = 260, rgb = DUSTC } = {}) { const p = gpt(g, k);
@@ -87,7 +109,7 @@ async function camNudge(dx, dz, ms, ease = EASE.sine) { if (IN_GAME) return; con
 
 // a burst of the cel-shaded dust clip (pixelfx fu/cel-dust) along the Gate's base; dir = the way it rolls (+1 right)
 function celDust(g, dir, { n = 1, s = 1.2, span = [-560, 140] } = {}) { if (FAST) return; const f = FOOT[g.id] || { x: OX(g), y: OY(g) };
-  for (let i = 0; i < n; i++) clip("px_dg_celdust_front", { x: f.x + g.dx + rnd(span[0], span[1]), y: f.y + g.dy + rnd(-6, 10) }, { scale: s * rnd(.8, 1.15), flip: dir < 0, z: 3990 }); }
+  for (let i = 0; i < n; i++) clip("px_dg_celdust_front", { x: f.x + g.dx + rnd(span[0], span[1]) * MIR(), y: f.y + g.dy + rnd(-6, 10) }, { scale: s * rnd(.8, 1.15), flip: dir < 0, z: 3990 }); }
 // a steady stream of it while the Gate moves; returns { stop }
 function dustStream(g, dir, perSec, o = {}) { const st = { on: perSec > 0 }; (async () => { while (st.on && !FAST) { celDust(g, dir, o); await wait(1000 / perSec); } })(); return { stop: () => { st.on = false; } }; }
 // a flattened hero peels up off the floor: stretch up, overshoot, wobble, settle, little shake
@@ -111,6 +133,7 @@ function shatter(t) { if (IN_GAME || !t) return; t.stone = false; sfx("crack", .
   const f0 = t.media.style.filter; tween(200, EASE.out, (u) => { t.media.style.filter = u < 1 ? f0 : ""; }).catch(() => {}); }
 // ───────── the rush's world blur + fake parallax (same three strips as Deva's Fists of Fury: the hall floor blurred and
 // mirrored into a seamless tile, dust smears, bright streaks), streaming against the Gate's charge
+// game: not drawn (the board blur would blur the battlers too; the parallax strip covers the floor during the rush)
 const dgBlur = (px, ms) => { const f = $("fieldgl"); if (!f || IN_GAME) return Promise.resolve(); const m = /blur\(([\d.]+)px\)/.exec(f.style.filter || ""), b0 = m ? +m[1] : 0;
   return tween(ms, EASE.sine, (u) => { const b = lerp(b0, px, u); f.style.filter = b > .05 ? `blur(${b.toFixed(2)}px)` : ""; }); };
 let DG_TEX = null;
@@ -128,7 +151,8 @@ async function dgTextures() { if (DG_TEX) return DG_TEX;
   DG_TEX = { far: far.toDataURL("image/jpeg", .85), mid: streaks(mk(), 70, "205,180,165", .12, .32, 6, 26, 220, 700).toDataURL(), near: streaks(mk(), 46, "255,235,220", .25, .6, 1.5, 4, 260, 900).toDataURL() };
   return DG_TEX; }
 // fades in over the field, streams for ms, fades out and removes itself
-function dgParallax(op, speed, dir, ms) { if (IN_GAME || FAST || op <= 0) return null;
+function dgParallax(op, speed, dir, ms) { if (IN_GAME) { if (op > 0 && typeof meParallaxOn === "function") meParallaxOn({ op, speed, dir, dur: ms + 260 }); return null; }
+  if (FAST || op <= 0) return null;
   const box = document.createElement("div"); box.className = "dgpar"; Object.assign(box.style, { position: "absolute", overflow: "hidden", pointerEvents: "none", opacity: 0 });
   $("field").insertBefore(box, $("fground"));
   const L = [["far", .55, 1], ["mid", 1.25, .9], ["near", 2.6, .8]].map(([k, sp, o]) => { const d = document.createElement("div");
@@ -142,7 +166,10 @@ function dgParallax(op, speed, dir, ms) { if (IN_GAME || FAST || op <= 0) return
   return box; }
 
 // a Turn in-between frame laid over the look's idle video (900 x 938 canvas, same density / foot row as the idle, hinge at x 356)
-function turnFrame(g, key, blur = 0) { for (const a of [ACT.gateF, ACT.gateB]) { const im = a && a.body.querySelector("img.dgturn"); if (im && (!g || a !== g)) { im.remove(); a.media.style.opacity = ""; } }
+// game: the frame replaces the look on the stage (anchors from the page's offsets: face frame foot at 416 of 900, the back's mirrored at 225.7)
+const DG_FRAME_ANCHOR = { face: [.4623, .9915], back: [.2508, .9915] };
+function turnFrame(g, key, blur = 0) { if (IN_GAME) { const back = g === GSB; DG.tex = g && key && M.sprites[key] ? { url: M.sprites[key], anchor: DG_FRAME_ANCHOR[back ? "back" : "face"], flip: back ? -1 : 1 } : null; return; }
+  for (const a of [ACT.gateF, ACT.gateB]) { const im = a && a.body.querySelector("img.dgturn"); if (im && (!g || a !== g)) { im.remove(); a.media.style.opacity = ""; } }
   if (!g || !key || IN_GAME || !M.sprites[key]) return; let im = g.body.querySelector("img.dgturn");
   if (!im) { im = document.createElement("img"); im.className = "dgturn"; g.body.style.position = "relative"; g.body.appendChild(im); }
   // frames are drawn face-side, hinge (slab foot centre) at x 302 of the 900 canvas = the face slab; over the back look they are
@@ -152,4 +179,32 @@ function turnFrame(g, key, blur = 0) { for (const a of [ACT.gateF, ACT.gateB]) {
   // keep the current look until the frame has decoded, so a cold first frame never blanks the Gate
   if (im.complete && im.naturalWidth) g.media.style.opacity = 0; else im.onload = () => { if (im.isConnected) g.media.style.opacity = 0; }; }
 // warm the in-between frames once so the swing never waits on a decode
-setTimeout(() => { for (const k of ["gate_turn1", "gate_turn2", "gate_turn3"]) if (M.sprites[k]) { const i = new Image(); i.src = M.sprites[k]; i.decode().catch(() => {}); } }, 0);
+if (IN_GAME && DGS) for (const k of ["gate_turn1", "gate_turn2", "gate_turn3", "gate_ram"]) if (M.sprites[k]) DGS.preloadAnimTexture(M.sprites[k]);
+if (!IN_GAME) setTimeout(() => { for (const k of ["gate_turn1", "gate_turn2", "gate_turn3"]) if (M.sprites[k]) { const i = new Image(); i.src = M.sprites[k]; i.decode().catch(() => {}); } }, 0);
+
+// ───────── the game: hand the stand-ins to the stage every frame, draw the Gate's afterimages
+if (IN_GAME && DGS) {
+  const DG0 = Object.assign({}, meRaw(DG)); let first = true;
+  const op = (a) => { const o = parseFloat(a.el.style.opacity); return Number.isFinite(o) ? o : 1; };
+  const rgb = (s) => (s ? String(s).split(",").map((v) => Math.max(0, Math.min(1, Number(v) / 255))) : null);
+  TRK.push({ t0: 0, t1: 1e12, fn: () => { if (PHASE !== "play") return;
+    if (first) { first = false; Object.assign(meRaw(DG), DG0); }   // the dry run left its end state; steps replay from here
+    const A = DGS.ANIM, F = meRaw(GSF), B = meRaw(GSB);
+    A.on = true; A.dx = (F.dx + B.dx) * KP; A.dy = (F.dy + B.dy) * KP; A.air = ((F.lift || 0) - (F.bob || 0) + (B.lift || 0) - (B.bob || 0)) * KP;
+    A.rot = ((F.rot || 0) + (B.rot || 0)) * MIR(); A.kx = (F.kx ?? 1) * (B.kx ?? 1); A.ky = (F.ky ?? 1) * (B.ky ?? 1); A.alpha = op(F) * op(B);
+    A.tex = DG.tex || null; A.heat = DG.glow > .01 ? { v: DG.glow, rgb: rgb(DG.heatRgb) } : null; A.forceFront = DG.forceFront || null; } });
+  ME_CLEANUP.push(() => { try { DGS.resetAnim(); } catch (e) {} });
+  // afterimages of the Gate: the look's current picture (idle frame or the charge pose), tinted once per picture, on the floor layer
+  const BAKE = new Map();
+  const tinted = (src, filter) => { let m = BAKE.get(src); if (!m) BAKE.set(src, m = new Map()); let c = m.get(filter); if (c) return c;
+    const w = src.videoWidth || src.naturalWidth || src.width, h = src.videoHeight || src.naturalHeight || src.height; if (!w || !h) return null;
+    c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.filter = filter || "none"; x.drawImage(src, 0, 0, w, h); m.set(filter, c); return c; };
+  const ghost = (a, { opacity = .5, ms = 380, filter = "brightness(1.6) saturate(.4)" } = {}) => { if (PHASE !== "dry") return; const r = meRaw(a), f = FOOT[r.id];
+    const s = { dx: r.dx, dy: r.dy, air: (r.lift || 0) - (r.bob || 0), rot: (r.rot || 0) * MIR(), kx: r.kx ?? 1, ky: r.ky ?? 1 };
+    addP("field", { x: f.x + s.dx, y: f.y + s.dy - s.air, life: ms, comp: "source-over", draw: (c, q, u) => { const t = DGS.LOOK.gate && DGS.LOOK.gate(), m = t && t.mesh; if (!m || m.destroyed) return;
+      const src = m.texture && m.texture.baseTexture && m.texture.baseTexture.resource && m.texture.baseTexture.resource.source; const img = src && tinted(src, filter); if (!img) return;
+      const sc = (r.geo ? r.geo.scale * r.geo.drawn.m : 1.9 * KP) / KP;   // mockup px per art px (the look at rest, where the camera draws it)
+      const w = img.width * sc, h = img.height * sc; c.save(); c.globalAlpha = opacity * (1 - EASE.sine(u)); c.translate(q.x, q.y); if (s.rot) c.rotate(s.rot * Math.PI / 180);
+      c.scale(Math.sign(m.scale.x) * s.kx, s.ky); c.drawImage(img, -m.anchor.x * w, -m.anchor.y * h, w, h); c.restore(); } }); };
+  const base = afterimage; afterimage = (a, o) => (a === GSF || a === GSB ? ghost(a, o) : base(a, o));
+}

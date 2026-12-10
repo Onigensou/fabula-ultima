@@ -139,6 +139,14 @@ export const LOOK = {
   stage: null,          // () => {x, y, w, h}
 };
 
+// ── What a Gate move's animation asks for (move-engine family dragons-gate, written every frame while it plays) ──
+// Offsets on top of the look's rest placement. dx / dy: canvas px on the floor (projected with the look); air: canvas px
+// straight up on screen; rot: degrees on screen; kx / ky: scale; alpha: fade. tex: { url, anchor: [x, y], flip } a picture in
+// place of the idle (the charge pose, the Turn in-betweens: same art density as the look). heat: { v 0..1, rgb [r, g, b] 0..1 }
+// the cracks heating up. forceFront: "left" | "right" holds the facing (a Turn swings before the rules flip it).
+export const ANIM = { on: false, dx: 0, dy: 0, air: 0, rot: 0, kx: 1, ky: 1, alpha: 1, tex: null, heat: null, forceFront: null };
+export function resetAnim() { Object.assign(ANIM, { on: false, dx: 0, dy: 0, air: 0, rot: 0, kx: 1, ky: 1, alpha: 1, tex: null, heat: null, forceFront: null }); }
+
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Stage-local -> canvas.
@@ -236,7 +244,7 @@ function stageExtra({ THREE, scene, P }) {
       if (!m || m.destroyed || !LOOK.on || m !== LOOK.gate?.()?.mesh) return;
       const p = camera?.projectFoot?.(pl.foot);
       if (!p) return;
-      m.position.set(p.x + pl.jit * p.m, p.y);
+      m.position.set(p.x + pl.jit * p.m, p.y - (pl.air ?? 0) * p.m);
       m.scale.set(pl.sx * p.m, pl.sy * p.m);
     },
     dispose() {
@@ -281,6 +289,40 @@ function lookTexture(key) {
   return out;
 }
 
+// A move's picture (charge pose, Turn frames): loaded on first ask, shown once it has decoded (the look stays until then).
+const ANIM_TEX = new Map();
+function animTexture(url) {
+  if (!url) return null;
+  let e = ANIM_TEX.get(url);
+  if (!e) {
+    e = { tex: null };
+    ANIM_TEX.set(url, e);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => { e.tex = PIXI.Texture.from(img); };
+    img.src = /^https?:|^data:/.test(url) ? url : foundry.utils.getRoute(url);
+  }
+  return e.tex;
+}
+export const preloadAnimTexture = (url) => { animTexture(url); };
+
+/**
+ * Where a look stands (for a move's effects): its rest foot on the canvas, where the 3D camera draws that foot this frame
+ * (x, y, m: its size factor), the art's mirror (-1 while the face points left) and its scale (canvas px per art px at rest).
+ */
+export function lookGeom(key) {
+  const t = LOOK.gate?.(), m = t?.mesh;
+  if (!t || !m) return null;
+  const L = TUNE.looks[key] ?? TUNE.looks.face, k = (LOOK.stage?.()?.w ?? 1682) / 1682;
+  const base = R.applied?.mesh === m ? R.applied.base : { x: t.center.x, y: t.center.y };
+  const mir = LOOK.front === "left" ? -1 : 1;
+  const foot = { x: base.x + L.x * k * mir, y: base.y + t.h / 2 + L.y * k };
+  let p = null;
+  try { p = globalThis.__ONI_BATTLE_STAGE_3D__?.projectFoot?.(foot) ?? null; } catch { p = null; }
+  // view: the side this client sees now ("front" = the face side)
+  return { foot, drawn: p ? { x: p.x, y: p.y, m: p.m } : { x: foot.x, y: foot.y, m: 1 }, mir, scale: L.scale * k, view: R.vis === LOOK.front ? "front" : "behind" };
+}
+
 const depthLive = () => performance.now() - R.camAt < 120;
 
 /**
@@ -299,18 +341,22 @@ function dressGate(now, dt) {
     const wc = toCanvas(STAGE.wall);
     R.vis = (wc.x - (st.pivot.x - half)) / (2 * half) < 0.5 ? "right" : "left";
   }
-  const faceL = LOOK.front === "left";
+  const AN = ANIM.on ? ANIM : null;
+  const faceL = (AN?.forceFront ?? LOOK.front) === "left";
   R.rot += ((38 + 180 * (faceL ? 1 : 0)) - R.rot) * Math.min(1, dt / STAGE.rotEaseMs);
   const f = looksAt(R.rot, R.vis);
   const useFace = f.face > 0.02 || !(f.back > 0.02);
   const amt = useFace ? f.face : f.back;
   const key = useFace ? "face" : "back";
   const L = TUNE.looks[key];
-  const want = lookTexture(key) ?? tex[key];
+  let want = lookTexture(key) ?? tex[key];
+  let anchor = L.anchor, tflip = 1;
+  const at = AN?.tex ? animTexture(AN.tex.url) : null;
+  if (at) { want = at; anchor = AN.tex.anchor ?? anchor; tflip = AN.tex.flip ?? 1; }
 
   const A = R.applied;
   const fresh = !A || A.mesh !== m;
-  const base = fresh ? { sx: m.scale.x, sy: m.scale.y, x: m.position.x, y: m.position.y, ax: m.anchor.x, ay: m.anchor.y, alpha: m.alpha, tex: m.texture } : A.base;
+  const base = fresh ? { sx: m.scale.x, sy: m.scale.y, x: m.position.x, y: m.position.y, ax: m.anchor.x, ay: m.anchor.y, alpha: m.alpha, tex: m.texture, rot: m.rotation } : A.base;
   if (!fresh) {
     if (m.scale.x !== A.sx) base.sx = m.scale.x;
     if (m.scale.y !== A.sy) base.sy = m.scale.y;
@@ -319,6 +365,7 @@ function dressGate(now, dt) {
     if (m.anchor.x !== A.ax || m.anchor.y !== A.ay) { base.ax = m.anchor.x; base.ay = m.anchor.y; }
     if (m.alpha !== A.alpha) base.alpha = m.alpha;
     if (m.texture !== A.tex) base.tex = m.texture;
+    if (m.rotation !== A.rot) base.rot = m.rotation;
   }
   const rm = reduced();
   // The art is drawn for the face on the right: mirrored while the face points left (flips edge-on, mid-turn).
@@ -327,23 +374,25 @@ function dressGate(now, dt) {
   const puff = rm ? 1 : 1 + STAGE.puff * Math.sin(now / STAGE.puffPeriodMs);
   const jit = !rm && LOOK.tell ? Math.sin(now / STAGE.tellPeriodMs) * STAGE.tellPx : 0;
   if (want && m.texture !== want) m.texture = want;
-  gradeGate(m, useFace, now);
+  gradeGate(m, useFace, now, AN?.heat);
   // Foundry puts the mesh at the token's centre (base). The look stands on its floor point (token feet + offset):
   // flat, drawn right there at rest scale; under the 3D camera, afterBattlers re-projects it this frame.
-  const foot = { x: base.x + L.x * k * mir, y: base.y + t.h / 2 + L.y * k };
-  const sx = L.scale * k * mir * Math.max(0.12, amt), sy = L.scale * k * puff;
-  R.place = { mesh: m, foot, sx, sy, jit };
-  m.anchor.set(L.anchor[0], L.anchor[1]);
+  const foot = { x: base.x + L.x * k * mir + (AN?.dx ?? 0), y: base.y + t.h / 2 + L.y * k + (AN?.dy ?? 0) };
+  const sx = L.scale * k * mir * tflip * Math.max(0.12, amt) * (AN?.kx ?? 1), sy = L.scale * k * puff * (AN?.ky ?? 1);
+  const air = AN?.air ?? 0;
+  R.place = { mesh: m, foot, sx, sy, jit, air };
+  m.anchor.set(anchor[0], anchor[1]);
+  m.rotation = AN ? (AN.rot * Math.PI) / 180 : base.rot;
   m.scale.x = sx;
   m.scale.y = sy;
   m.position.x = foot.x + jit;
-  m.position.y = foot.y;
-  m.alpha = amt <= 0.02 ? 0 : base.alpha * Math.min(1, amt * 2);
-  R.applied = { mesh: m, base, sx: m.scale.x, sy: m.scale.y, x: m.position.x, y: m.position.y, ax: m.anchor.x, ay: m.anchor.y, alpha: m.alpha, tex: m.texture };
+  m.position.y = foot.y - air;
+  m.alpha = amt <= 0.02 ? 0 : base.alpha * Math.min(1, amt * 2) * (AN?.alpha ?? 1);
+  R.applied = { mesh: m, base, sx: m.scale.x, sy: m.scale.y, x: m.position.x, y: m.position.y, ax: m.anchor.x, ay: m.anchor.y, alpha: m.alpha, tex: m.texture, rot: m.rotation };
 }
 
 // Our two filters ride at the end of the mesh's own list (other systems' filters stay as they are).
-function gradeGate(m, useFace, now) {
+function gradeGate(m, useFace, now, heat = null) {
   if (!R.grade) {
     R.grade = new PIXI.ColorMatrixFilter();
     try {
@@ -361,7 +410,25 @@ function gradeGate(m, useFace, now) {
     R.grade.matrix = cssGrade({ ...g, bright: g.bright * (danger ? STAGE.crashBright : 1) });
     R.gradeKey = key;
   }
-  const list = (m.filters ?? []).filter((x) => x !== R.grade && x !== R.glow);
+  const list = (m.filters ?? []).filter((x) => x !== R.grade && x !== R.glow && x !== R.heatF && x !== R.heatGlow);
+  // a move's heat (the mockup's CSS drop-shadow(18 v px, rgb) + brightness(1 + .22 v) + saturate(1 + .3 v)): the brightness and
+  // the mockup's CSS "drop-shadow(0 0 18px rgba(rgb, .9v)) brightness(1+.22v) saturate(1+.3v)":
+  // a soft coloured halo behind the sprite (our own filter; Foundry's glow overlay is a hard pulsing band),
+  // then brightness and saturation as a colour matrix
+  const hv = heat?.v ?? 0;
+  if (hv > 0.01) {
+    R.heatGlow ??= makeHalo();
+    if (R.heatGlow) {
+      const c = heat.rgb ?? [1, 0.34, 0.16];
+      R.heatGlow.uniforms.uColor = [c[0], c[1], c[2]];
+      R.heatGlow.uniforms.uAlpha = 0.9 * hv;
+      R.heatGlow.uniforms.uRadius = 18;
+      list.push(R.heatGlow);
+    }
+    R.heatF ??= new PIXI.ColorMatrixFilter();
+    R.heatF.matrix = cssGrade({ sat: 1 + 0.3 * hv, bright: 1 + 0.22 * hv });
+    list.push(R.heatF);
+  }
   if (TUNE.grade || danger) list.push(R.grade);   // no full-screen-size filter pass for an identity grade
   if (danger && R.glow) {
     R.glow.uniforms.alpha = 0.7 + 0.3 * Math.sin(now / STAGE.crashGlowPeriodMs);
@@ -372,10 +439,42 @@ function gradeGate(m, useFace, now) {
   R.gradeMesh = m;
 }
 
+// a CSS-style drop-shadow halo: the sprite's alpha blurred over a disc, tinted, drawn behind the sprite
+const HALO_FRAG = `
+varying vec2 vTextureCoord;
+uniform sampler2D uSampler;
+uniform vec4 inputSize;
+uniform vec3 uColor;
+uniform float uAlpha;
+uniform float uRadius;
+void main(void) {
+  vec4 src = texture2D(uSampler, vTextureCoord);
+  float sum = 0.0, wsum = 0.0;
+  for (int r = 1; r <= 4; r++) {
+    float rr = float(r) / 4.0;
+    float w = exp(-rr * rr * 2.0);
+    for (int i = 0; i < 16; i++) {
+      float an = (float(i) + float(r) * 0.5) * 0.3926991;
+      vec2 o = vec2(cos(an), sin(an)) * rr * uRadius * inputSize.zw;
+      sum += texture2D(uSampler, vTextureCoord + o).a * w;
+      wsum += w;
+    }
+  }
+  float halo = clamp(sum / wsum * 1.6, 0.0, 1.0) * uAlpha;
+  gl_FragColor = src + vec4(uColor * halo, halo) * (1.0 - src.a);
+}`;
+function makeHalo() {
+  try {
+    const f = new PIXI.Filter(undefined, HALO_FRAG, { uColor: [1, 0.34, 0.16], uAlpha: 0, uRadius: 18 });
+    f.padding = 30;
+    return f;
+  } catch { return null; }
+}
+
 function ungradeGate() {
   const m = R.gradeMesh;
   if (m && !m.destroyed && m.filters) {
-    const rest = m.filters.filter((x) => x !== R.grade && x !== R.glow);
+    const rest = m.filters.filter((x) => x !== R.grade && x !== R.glow && x !== R.heatF && x !== R.heatGlow);
     m.filters = rest.length ? rest : null;
   }
   R.gradeMesh = null; R.gradeKey = null;
@@ -443,7 +542,7 @@ export function stopStage() {
   if (m && !m.destroyed) {
     try {
       m.texture = A.base.tex; m.scale.x = A.base.sx; m.scale.y = A.base.sy; m.position.x = A.base.x; m.position.y = A.base.y;
-      m.anchor.set(A.base.ax, A.base.ay); m.alpha = A.base.alpha;
+      m.anchor.set(A.base.ax, A.base.ay); m.alpha = A.base.alpha; m.rotation = A.base.rot ?? 0;
     } catch { /* gone */ }
   }
   R.applied = null; R.place = null;
@@ -453,7 +552,7 @@ export function stopStage() {
 }
 
 // Tuning handle (sandbox panel, console): the live numbers and what the view tells us.
-if (globalThis.Hooks && globalThis.game) globalThis.__ONI_DG_STAGE__ = { TUNE, LOOK };
+if (globalThis.Hooks && globalThis.game) globalThis.__ONI_DG_STAGE__ = { TUNE, LOOK, ANIM, resetAnim, lookGeom, preloadAnimTexture };
 
 // The camera module needs Foundry, so it is imported only in Foundry (the pure helpers above test in bare Node).
 // At load, not on "ready": the battle camera can start with the first canvas, before "ready".
