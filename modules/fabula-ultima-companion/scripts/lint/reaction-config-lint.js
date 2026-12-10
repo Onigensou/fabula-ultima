@@ -168,10 +168,22 @@
   const SOURCE_VALUES           = new Set(["", "all", "self", "ally", "enemy", "neutral", "party", "hostile"]);
   const DAMAGE_SOURCE_VALUES    = SOURCE_VALUES;
   const ACTION_INTENT_VALUES    = new Set(["", "harmful", "aid", "neutral"]);
+  // Mirror of buildCandidatePoolRaw (battle-director/skill-targeting.js): every
+  // `case` arm there, plus the two PREFIX families it resolves with startsWith.
+  // candidate-source-sync.test.mjs parses the engine and fails if this drifts.
   const CANDIDATE_SOURCE_VALUES = new Set([
-    "self", "combat", "trigger_subject", "trigger_actor", "action_targets", "field",
-    "own_summons", "own_phantasms", "own_numen",
+    "self", "combat", "self_or_my_focus", "own_summons", "own_phantasms",
+    "own_persistent_summons", "own_minions", "field", "own_numen", "last_summoned",
+    "action_targets", "action_target_owners", "hit_action_targets",
+    "trigger_actor", "trigger_attacker", "trigger_subject", "cause_actor",
+    "ae_applier", "cover_target", "grappled_by_self", "save_failed_targets",
+    "contest_lost_targets", "contest_won_targets",
+    "save_tier_1", "save_tier_2", "save_tier_3", "save_tier_4",
+    "save_tier_5", "save_tier_6", "save_tier_7", "save_tier_8",
   ]);
+  const CANDIDATE_SOURCE_PREFIXES = ["own_persistent_summons_", "own_summon_tokens_"];
+  const isCandidateSource = (v) =>
+    CANDIDATE_SOURCE_VALUES.has(v) || CANDIDATE_SOURCE_PREFIXES.some((p) => v.startsWith(p) && v.length > p.length);
   // "random" picks `count` tokens from the pool with no prompt — implemented in
   // skill-targeting.js (chain-level random targeting, the twin of skill_target
   // "One Random ..."). It was missing here, so the first content to use it
@@ -466,11 +478,11 @@
 
       if (kind === "targeting") {
         const cs = String(row?.candidate_source ?? "").trim().toLowerCase();
-        if (cs && !CANDIDATE_SOURCE_VALUES.has(cs)) {
+        if (cs && !isCandidateSource(cs)) {
           issues.push(mkIssue({
             code: "TARGETING_CANDIDATE_SOURCE_INVALID",
             location: `${loc}.candidate_source`,
-            message: `candidate_source "${cs}" not in {${[...CANDIDATE_SOURCE_VALUES].join(", ")}}`
+            message: `candidate_source "${cs}" not in {${[...CANDIDATE_SOURCE_VALUES].join(", ")}} or ${CANDIDATE_SOURCE_PREFIXES.join("* / ")}*`
           }));
         }
         const mode = String(row?.mode ?? "").trim().toLowerCase();
