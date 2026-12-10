@@ -20,8 +20,6 @@
 //     (TUNE.looks, from the placement page r4), no colour grade by default.
 //   - Crossing arrows: faint chevrons on the floor past the wall's near end, pointing to the other
 //     side, only for a player whose own hero can cross right now (LOOK.cross, set by the view).
-//   - Action card nudge: while the face is on screen the battle's action card slides a little toward the
-//     wall, so it covers less of the dragon's head (not while the reaction hand has stepped it aside).
 //   - Motes: in the Gate Crash round, 14 teal sparks drift from the Front
 //     floor into the breach (the way out).
 //
@@ -54,9 +52,6 @@ export const STAGE = Object.freeze({
   crashBright: 1.18, crashGlow: [1, 0.353, 0.118], crashGlowPeriodMs: 160,
   // Motes
   motes: 14, motePeriodMs: 2300,
-  // The action card steps aside from the dragon's head while the face is on screen (user 12-10): px at a
-  // 1920-wide screen, toward the wall (away from where the head reaches), eased.
-  cardNudgePx: 120, cardNudgeEaseMs: 200,
 });
 
 /**
@@ -295,7 +290,7 @@ const depthLive = () => performance.now() - R.camAt < 120;
 function dressGate(now, dt) {
   const t = LOOK.on ? LOOK.gate?.() : null;
   const m = t?.mesh;
-  if (!m || m.destroyed) { R.applied = null; R.faceOn = 0; return; }
+  if (!m || m.destroyed) { R.applied = null; return; }
   const tex = loadLooks();
   const depth = depthLive();
   if (!depth) {
@@ -344,7 +339,6 @@ function dressGate(now, dt) {
   m.position.x = foot.x + jit;
   m.position.y = foot.y;
   m.alpha = amt <= 0.02 ? 0 : base.alpha * Math.min(1, amt * 2);
-  R.faceOn = useFace && amt > 0.5 ? -mir : 0;   // card nudge direction: away from the head
   R.applied = { mesh: m, base, sx: m.scale.x, sy: m.scale.y, x: m.position.x, y: m.position.y, ax: m.anchor.x, ay: m.anchor.y, alpha: m.alpha, tex: m.texture };
 }
 
@@ -423,28 +417,13 @@ function paintMotes(now) {
   }
 }
 
-// ── Action card nudge ──────────────────────────────────────────────────────
-// The action card is centred on screen (action-card.js); its `left` belongs to the reaction hand, so the nudge
-// rides on the separate CSS `translate` and stands down while the hand has stepped the card aside.
-const CARD_ROOT = "fud-battlefield-card-root";
-function nudgeCard(dt) {
-  const el = document.getElementById(CARD_ROOT);
-  if (!el) { R.nudge = 0; return; }
-  const want = LOOK.on && R.faceOn && !el.style.left ? R.faceOn * STAGE.cardNudgePx * (window.innerWidth / 1920) : 0;
-  const cur = R.nudge ?? 0;
-  const next = reduced() ? want : cur + (want - cur) * Math.min(1, dt / STAGE.cardNudgeEaseMs * 2.5);
-  R.nudge = Math.abs(next - want) < 0.5 ? want : next;
-  const css = Math.abs(R.nudge) < 0.5 ? "" : `${Math.round(R.nudge)}px 0`;
-  if (el.style.translate !== css) el.style.translate = css;
-}
-
 // ── Ticker ──────────────────────────────────────────────────────────────────
 let lastTick = 0;
 function onTick() {
   const now = performance.now();
   const dt = Math.max(0, Math.min(60, now - (lastTick || now)));
   lastTick = now;
-  try { dressGate(now, dt); paintMotes(now); nudgeCard(dt); } catch (e) { console.warn("[DragonsGate:stage] frame failed", e); }
+  try { dressGate(now, dt); paintMotes(now); } catch (e) { console.warn("[DragonsGate:stage] frame failed", e); }
 }
 
 export function startStage() {
@@ -467,10 +446,7 @@ export function stopStage() {
       m.anchor.set(A.base.ax, A.base.ay); m.alpha = A.base.alpha;
     } catch { /* gone */ }
   }
-  R.applied = null; R.place = null; R.faceOn = 0;
-  const card = document.getElementById(CARD_ROOT);
-  if (card) card.style.translate = "";
-  R.nudge = 0;
+  R.applied = null; R.place = null;
   for (const h of Object.values(R.vid ?? {})) try { h.v.pause(); } catch { /* gone */ }
   ungradeGate();
   R.motesEl?.remove(); R.motesEl = null;
