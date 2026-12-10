@@ -57,15 +57,17 @@ export const STAGE = Object.freeze({
 /**
  * The real art (placement page r4, 12-10). Live-editable (the sandbox tuning panel writes here); the numbers are the
  * shipped values. Per look: the idle video + its still (first frame), the wall's floor point in the art (anchor),
- * the draw scale (canvas px per art px at k = 1) and the offset from the token's feet in canvas px (x is mirrored
- * with the art: + = the way the unmirrored art faces).
+ * the rest scale (canvas px per art px at k = 1, before the camera's depth scale) and the floor point the look
+ * stands on, as an offset from the token's feet in canvas px (x is mirrored with the art: + = the way the
+ * unmirrored art faces). The 3D camera projects that floor point like a battler's feet every frame, so the look
+ * stays planted under every camera (side views, close-ups, the sway).
  * Arrows: stage-local reference spot of the chevrons' centre, length (ref px) and direction (+1 = toward the
  * right side), one per viewer side.
  */
 export const TUNE = {
   looks: {
-    face: { idle: "Gate_Face_Idle.webm", still: "Gate_Face.webp", anchor: [0.3737, 0.9915], scale: 1.906, x: -50, y: 252 },
-    back: { idle: "Gate_Back_Idle.webm", still: "Gate_Back.webp", anchor: [0.6281, 0.9915], scale: 1.906, x: 199, y: 215 },
+    face: { idle: "Gate_Face_Idle.webm", still: "Gate_Face.webp", anchor: [0.3737, 0.9915], scale: 1.906, x: 133.7, y: 248.9 },
+    back: { idle: "Gate_Back_Idle.webm", still: "Gate_Back.webp", anchor: [0.6281, 0.9915], scale: 1.906, x: 204, y: 217.6 },
   },
   grade: false,                 // the placeholder's colour grade (gradeFace / gradeBack); off for the real art
   arrows: {
@@ -226,8 +228,16 @@ function stageExtra({ THREE, scene, P }) {
         bgMat.uniforms.arT.value = reduced() ? 0.5 : (now / TUNE.arrows.periodMs) % 1000;
       }
     },
-    afterBattlers({ now, rig, P: PP, win }) {
+    afterBattlers({ now, rig, P: PP, win, camera }) {
       R.cam = { rig, P: PP, win }; R.camAt = now;
+      // The Gate's look as a battler standing on its own floor point (the camera placed the token's mesh against
+      // the token's feet; the camera puts the 2D values back after the draw).
+      const pl = R.place, m = pl?.mesh;
+      if (!m || m.destroyed || !LOOK.on || m !== LOOK.gate?.()?.mesh) return;
+      const p = camera?.projectFoot?.(pl.foot);
+      if (!p) return;
+      m.position.set(p.x + pl.jit * p.m, p.y);
+      m.scale.set(pl.sx * p.m, pl.sy * p.m);
     },
     dispose() {
       R.init = false; R.cam = null;
@@ -318,12 +328,16 @@ function dressGate(now, dt) {
   const jit = !rm && LOOK.tell ? Math.sin(now / STAGE.tellPeriodMs) * STAGE.tellPx : 0;
   if (want && m.texture !== want) m.texture = want;
   gradeGate(m, useFace, now);
-  // Foundry puts the mesh at the token's centre: the look's floor point goes on the token's feet + its offset.
+  // Foundry puts the mesh at the token's centre (base). The look stands on its floor point (token feet + offset):
+  // flat, drawn right there at rest scale; under the 3D camera, afterBattlers re-projects it this frame.
+  const foot = { x: base.x + L.x * k * mir, y: base.y + t.h / 2 + L.y * k };
+  const sx = L.scale * k * mir * Math.max(0.12, amt), sy = L.scale * k * puff;
+  R.place = { mesh: m, foot, sx, sy, jit };
   m.anchor.set(L.anchor[0], L.anchor[1]);
-  m.scale.x = L.scale * k * mir * Math.max(0.12, amt);
-  m.scale.y = L.scale * k * puff;
-  m.position.x = base.x + L.x * k * mir + jit;
-  m.position.y = base.y + t.h / 2 + L.y * k;
+  m.scale.x = sx;
+  m.scale.y = sy;
+  m.position.x = foot.x + jit;
+  m.position.y = foot.y;
   m.alpha = amt <= 0.02 ? 0 : base.alpha * Math.min(1, amt * 2);
   R.applied = { mesh: m, base, sx: m.scale.x, sy: m.scale.y, x: m.position.x, y: m.position.y, ax: m.anchor.x, ay: m.anchor.y, alpha: m.alpha, tex: m.texture };
 }
@@ -432,7 +446,7 @@ export function stopStage() {
       m.anchor.set(A.base.ax, A.base.ay); m.alpha = A.base.alpha;
     } catch { /* gone */ }
   }
-  R.applied = null;
+  R.applied = null; R.place = null;
   for (const h of Object.values(R.vid ?? {})) try { h.v.pause(); } catch { /* gone */ }
   ungradeGate();
   R.motesEl?.remove(); R.motesEl = null;
