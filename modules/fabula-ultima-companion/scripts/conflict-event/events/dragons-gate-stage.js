@@ -45,6 +45,7 @@ export const STAGE = Object.freeze({
   line: { halfM: 0.06, glowM: 0.5, color: [1, 0.94, 0.82], alpha: 0.38, glowAlpha: 0.12 },
   // Face / back looks (the look's wall foot (40.9 %, 98.1 %) sits on the token's feet: migration GATE_LOOK)
   rotEaseMs: 180, spriteH: 405,
+  holdTurnMs: 6000,   // after a Turn animation: how long the shown facing waits for the rules to catch up
   tellPx: 1.6, tellPeriodMs: 34, puff: 0, puffPeriodMs: 700,   // puff off: the idle video breathes
   // Colour grading (the mockup's CSS filters on each look) and the Gate Crash glow
   gradeFace: { sat: 0.68, hue: -8, bright: 0.97 },
@@ -406,8 +407,16 @@ function dressGate(now, dt) {
     R.vis = sideOnScreen();
   }
   const AN = ANIM.on ? ANIM : null;
-  const faceL = (AN?.forceFront ?? LOOK.front) === "left";
-  R.rot += ((38 + 180 * (faceL ? 1 : 0)) - R.rot) * Math.min(1, dt / STAGE.rotEaseMs);
+  // A Turn animation draws the swing itself (its in-between frames) and tells the stage the facing to show: take it at
+  // once, and keep it after the animation until the rules flip LOOK.front to it (or a few seconds pass), so the stage
+  // never adds its own squeeze-flip on top (user 12-10: "you just use the default flip"). Without an animation (a GM
+  // tool, an old save) the facing still eases over as before.
+  if (AN?.forceFront) R.hold = { front: AN.forceFront, until: now + STAGE.holdTurnMs };
+  if (R.hold && (LOOK.front === R.hold.front || now > R.hold.until) && !AN?.forceFront) R.hold = null;
+  const shownFacing = AN?.forceFront ?? R.hold?.front ?? LOOK.front;
+  const faceL = shownFacing === "left", target = 38 + 180 * (faceL ? 1 : 0);
+  if (AN?.forceFront || R.hold) R.rot = target;
+  else R.rot += (target - R.rot) * Math.min(1, dt / STAGE.rotEaseMs);
   const f = looksAt(R.rot, R.vis);
   const useFace = f.face > 0.02 || !(f.back > 0.02);
   const amt = useFace ? f.face : f.back;
