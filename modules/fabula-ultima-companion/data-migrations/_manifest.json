@@ -1098,6 +1098,10 @@
     {
       "key": "2026-12-10-dragons-gate-anims",
       "path": "data-migrations/2026-12-10-dragons-gate-anims.js"
+    },
+    {
+      "key": "2026-12-11-bridge-walk-decor",
+      "path": "data-migrations/2026-12-11-bridge-walk-decor.js"
     }
   ]
 }
