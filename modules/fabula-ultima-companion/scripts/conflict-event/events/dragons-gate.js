@@ -17,7 +17,7 @@
 //     that once and clears it; a stale or unmatched preset falls back to random.
 //   - Cross the Bridge (Objective, costs the action): swap sides, run to the other side.
 //   - Turn (its own move, uses its turn): a hidden rhythm by Gate Crash cycle, No Turn / Turn / No Turn / Turn...
-//     (user 12-11, shouldTurn), charging or not, always at least a round before the next Gate Crash. No tell is shown.
+//     (user 12-11, shouldTurn), charging or not, always at least 0.75 round before the next Gate Crash. No tell is shown.
 //     `gate_front` flips (event action turnGate, after the animation's gate), every Front/Behind chip swaps names,
 //     nobody moves, whoever Iron Grasp holds is let go.
 //   - The Gate's turns: odd turn of a round = its FACE (acts on the Front), even = its TAIL
@@ -88,9 +88,9 @@ export const MOVE_MARKS = {
 // The Turn (user 12-11): a fixed, hidden rhythm by Gate Crash cycle (cycle = Gate Crashes so far): No Turn, Turn,
 // No Turn, Turn... So the party sees the first Gate Crash, learns it, and the Gate turns on them in the next cycle.
 // It turns whether or not the bar is charging, but never at the last second: at least TURN_WARN_ROUNDS of fill must
-// be left before the next Gate Crash, so every hero gets a turn to answer it. Inside that, as late as it can: on its
+// be left before the next Gate Crash (0.75 = about 3 hero turns, user 12-11: fair, not generous). Inside that, as late as it can: on its
 // first face turn of the cycle only if waiting for the next face turn (about half a round) would be too late.
-export const TURN_WARN_ROUNDS = 1;
+export const TURN_WARN_ROUNDS = 0.75;
 
 /** Turn cycles: the 2nd, 4th, 6th... (Gate Crashes so far = 1, 3, 5...). */
 export function isTurnCycle(fires) {

@@ -65,15 +65,16 @@ check("grab: nobody in Front = Settle", pickGateMove({ turnNo: 1, frontCount: 0,
 check("grab: never on the tail turn", ["lash", "spit"].includes(pickGateMove({ turnNo: 2, frontCount: 3, backCount: 2, grabRoll: 0 })));
 check("grab: has a marker", MOVE_MARKS.grab === "Gate Move: Iron Grasp");
 
-// Turn rhythm (user 12-11): No Turn / Turn / No Turn / Turn by Gate Crash cycle, charging or not, never in the last round.
+// Turn rhythm (user 12-11): No Turn / Turn / No Turn / Turn by Gate Crash cycle, charging or not, >= 0.75 round of warning.
 check("turn: cycle 0 (before the first crash) never", !shouldTurn({ fires: 0, faceNo: 3, points: 2, x: 20 }));
 check("turn: cycle 2 never, cycle 1 and 3 may", !shouldTurn({ fires: 2, faceNo: 2, points: 2, x: 20 })
   && shouldTurn({ fires: 1, faceNo: 2, points: 5, x: 20 }) && shouldTurn({ fires: 3, faceNo: 2, points: 5, x: 20 }));
 check("turn: once per cycle", !shouldTurn({ fires: 1, faceNo: 2, turnedCycle: 1, points: 5, x: 20 }));
 check("turn: x 20, first face with 18 left waits", !shouldTurn({ fires: 1, faceNo: 1, points: 2, x: 20 }));
-check("turn: x 15, first face with 13 left turns now", shouldTurn({ fires: 1, faceNo: 1, points: 2, x: 15 }));
-check("turn: under a round left = too late, skips", !shouldTurn({ fires: 1, faceNo: 2, points: 11, x: 20 }));
-check("turn: exactly a round left still turns", shouldTurn({ fires: 1, faceNo: 2, points: 10, x: 20 }));
+check("turn: x 15, first face with 13 left waits (8 left at the next face)", !shouldTurn({ fires: 1, faceNo: 1, points: 2, x: 15 }));
+check("turn: x 15, first face with 12 left turns now", shouldTurn({ fires: 1, faceNo: 1, points: 3, x: 15 }));
+check("turn: under 0.75 round left = too late, skips", !shouldTurn({ fires: 1, faceNo: 2, points: 13, x: 20 }));
+check("turn: exactly 0.75 round left still turns", shouldTurn({ fires: 1, faceNo: 2, points: 12.5, x: 20 }));
 check("turn: picked move is turn; empty Front without the rhythm = Settle",
   pickGateMove({ turnNo: 1, frontCount: 2, backCount: 2, turn: true }) === "turn"
   && pickGateMove({ turnNo: 1, frontCount: 0, backCount: 2, turn: false }) === "idle");
