@@ -9,8 +9,8 @@
  *    Iron Colossus Siege Fist 34 -> 44, Grinding Quake 20 -> 26, Seismic Stomp 16 -> 22
  *  AI / kit:
  *    Succubus   Charm priority 9 -> 6, cooldown 2 -> 0 (shares the pick with Draining Kiss, ~60/40)
- *    Dire Orc   War Howl now deals light Air damage to all (vs MDEF, HR+20) + Shaken; used only
- *               while some enemy is not Shaken (was: MP >= 50%, so it howled twice in a row)
+ *    Dire Orc   War Howl now deals light Air damage to all (vs MDEF, HR+20) + Shaken; MP gate 50 -> 51%
+ *               so it howls once per fight (40 MP, cost 20: at 50% it howled twice in a row)
  *    Dragon Guard  Suppressing Sweep (placeholder) -> Halberd Sweep: free, up to two, HR+36 + Slow,
  *               mixed in with Saber, aims at creatures not yet Slow
  *  Iron Colossus rework:
@@ -87,8 +87,8 @@ const ITEM_EDITS = [
 // ── 2. AI rows (by action name) ──────────────────────────────────────────────
 const AI_EDITS = [
   { actor: ID.succubus, name: "Charm", set: { action_pattern_priority: "6", action_pattern_cooldown: "0" } },
-  { actor: ID.orc, name: "War Howl", set: { action_pattern_condition: "enemy_lacks_status", action_pattern_string: "Shaken",
-      action_pattern_value_1: "0", action_pattern_value_2: "100", action_pattern_cooldown: "0" } },
+  { actor: ID.orc, name: "War Howl", set: { action_pattern_condition: "mp", action_pattern_string: "",
+      action_pattern_value_1: "51", action_pattern_value_2: "100" } },
   { actor: ID.guard, name: "Suppressing Sweep", set: { action_pattern_name: "Halberd Sweep", action_pattern_condition: "enemy_lacks_status",
       action_pattern_string: "Slow", action_pattern_value_1: "0", action_pattern_value_2: "100", action_pattern_priority: "4",
       action_pattern_target_focus: "status_avoid", action_pattern_focus_status: "Slow" } },
@@ -120,7 +120,7 @@ const COLOSSUS_SKILLS = [
         reaction_action_intent: "harmful", reaction_effect_ref: "ap_root",
         condition_formula: "ACTION_TARGET_TEXT_IS_ALL == 0 && ACTION_TARGET_TEXT_IS_RANDOM == 0" })]),
       effect_table: table([
-        fx({ effect_label: "ap_root", effect_kind: "redirect_target", target_ref: "ap_incoming", destination_ref: "ap_self", rebuild_card: true, on_empty: "abort" }),
+        fx({ effect_label: "ap_root", effect_kind: "redirect_target", target_ref: "ap_incoming", destination_ref: "ap_self", rebuild_card: true, on_empty: "abort", redirect_merge: true }),
         fx({ effect_label: "ap_self", effect_kind: "targeting", candidate_source: "self", count: "1", mode: "exact", auto_confirm_when_obvious: true, skip_when_passive: true, iteration_mode: "together" }),
         fx({ effect_label: "ap_incoming", effect_kind: "targeting", candidate_source: "action_targets", mode: "all", exclude_self: true, auto_confirm_when_obvious: true, skip_when_passive: true, iteration_mode: "together" }),
       ]),

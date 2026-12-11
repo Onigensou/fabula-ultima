@@ -554,6 +554,11 @@ async function applyRedirectTargetMutation(ctx, cand, row) {
   const destSnap = snapshotTargetForToken(destTokDoc);
   const destRowBase = (destSnap && await rederiveTargetRow(ctx.ar, destSnap)) ?? null;
 
+  // redirect_merge (Iron Colossus Auto Protect, 2026-12-12): the destination is hit ONCE per action.
+  // A slot that would make it a second (third…) target is dropped instead of swapped, so a
+  // multi-target attack on its allies does not land every hit on it (smoke run: 3x Glacies/bow).
+  const merge = row?.redirect_merge === true || String(row?.redirect_merge ?? "").toLowerCase() === "true";
+  const destHeld = () => ctx.targets.some((t) => t?.actorUuid === destActor.uuid);
   let touchedSlots = 0;
   for (const srcUuid of sourceActorUuids) {
     const idx = ctx.targets.findIndex((t) => t?.actorUuid === srcUuid);
@@ -562,6 +567,14 @@ async function applyRedirectTargetMutation(ctx, cand, row) {
       continue;
     }
     const originalName = ctx.targets[idx]?.name ?? "?";
+    if (merge && destHeld()) {
+      // targets / perTargets are index-aligned (the swap below writes both at idx): splice both at idx.
+      ctx.targets.splice(idx, 1);
+      if (idx < ctx.perTargets.length) ctx.perTargets.splice(idx, 1);
+      touchedSlots += 1;
+      log(`redirect: slot ${originalName} folded into ${destActor.name} (via ${cand.carrierName}, merge)`);
+      continue;
+    }
     const per = destRowBase
       ? { ...destRowBase }
       : recomputePerTargetForRedirect({ ar: ctx.ar, reactor: destActor, reactorTok: destTokDoc, applyAffinityToDamage });
