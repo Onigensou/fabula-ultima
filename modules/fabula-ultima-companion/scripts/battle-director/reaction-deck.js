@@ -42,6 +42,20 @@ const PILE_W = 72, PILE_H = 104;
 // PILE_TOP: the piles stand ABOVE the plate's top edge, beside the portrait, so they clear the party cards on the left
 // (at -8 they sat level with the plate and covered the third party card on a 4-player table).
 const READY_LEFT = -193, SPENT_LEFT = -285, PILE_TOP = -(PILE_H + 10);
+// The plate grows UP when your turn opens the drawer (Turn Action menu), and the portrait stays on its bottom
+// edge. Piles hung off the plate's TOP rode up with it and floated mid-screen (Dragon's Gate playtest
+// 2026-12-11). They now hang off the plate's BOTTOM, as high as they stand on the CLOSED plate
+// (PILE_TOP above its top edge), so they keep their spot beside the portrait while the drawer is open.
+// --rxd-base-h = the closed plate's height (watchPlate); PILE_BASE_H is its first-paint fallback.
+// Pile top, from the plate's top edge = plate height - closed height + PILE_TOP (= PILE_TOP when closed).
+const PILE_BASE_H = 130;
+function baseHeightOf(unit) {
+  const v = parseFloat(unit?.style?.getPropertyValue("--rxd-base-h"));
+  return Number.isFinite(v) && v > 0 ? v : PILE_BASE_H;
+}
+function pileTopIn(unit) {
+  return (unit?.clientHeight ?? PILE_BASE_H) - baseHeightOf(unit) + PILE_TOP;
+}
 const INSP_W = 878;
 
 // Motion (approved spec, 1x).
@@ -339,6 +353,23 @@ function makePile(kind) {
   return p;
 }
 
+// Keep --rxd-base-h = the plate's height while its drawer is closed, so the piles (hung off the bottom
+// edge, see pileTopIn) stand where they always did on a closed plate and stay put while it is open.
+let _plateObs = null;
+function watchPlate(unit) {
+  const note = () => {
+    if (!unit.isConnected || unit.classList.contains("is-open")) return;
+    const h = unit.clientHeight;
+    if (h > 0 && baseHeightOf(unit) !== h) unit.style.setProperty("--rxd-base-h", `${h}px`);
+  };
+  note();
+  try {
+    _plateObs?.disconnect();
+    _plateObs = typeof ResizeObserver === "function" ? new ResizeObserver(note) : null;
+    _plateObs?.observe(unit);
+  } catch { _plateObs = null; }
+}
+
 function ensureUi() {
   const unit = myUnit();
   if (!unit) return null;
@@ -349,6 +380,7 @@ function ensureUi() {
   const fly = document.createElement("div");
   fly.className = "rxd-fly";
   unit.append(spent, ready);
+  watchPlate(unit);
   // Flights paint over the hand (it's prepended to the unit) but under the plate.
   const clip = unit.querySelector(":scope > .rxh-clip");
   if (clip) clip.after(fly); else unit.prepend(fly);
@@ -654,7 +686,7 @@ function toViewport(lr) {
   return { x: o.left + lr.x * k, y: o.top + lr.y * k, w: lr.w * k, h: lr.h * k };
 }
 const vpRect = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
-const pileLocal = (kind) => ({ x: kind === "spent" ? SPENT_LEFT : READY_LEFT, y: PILE_TOP, w: PILE_W, h: PILE_H });
+const pileLocal = (kind) => ({ x: kind === "spent" ? SPENT_LEFT : READY_LEFT, y: pileTopIn(D.ui?.unit), w: PILE_W, h: PILE_H });
 
 function cleanFace(el) {
   const f = el.cloneNode(true);
@@ -1052,7 +1084,7 @@ const CSS_TEXT = `
 .rxd-back::after { content: ""; position: absolute; inset: 13px; border: 1px solid rgba(226,194,126,.25); border-radius: 6px; }
 .rxd-back svg { position: absolute; left: 50%; top: 50%; width: 86px; height: 86px; transform: translate(-50%, -50%); }
 
-.rxd-pile { position: absolute; top: ${PILE_TOP}px; width: ${PILE_W}px; height: ${PILE_H}px; z-index: -2; cursor: pointer; pointer-events: auto;
+.rxd-pile { position: absolute; top: calc(100% - var(--rxd-base-h, ${PILE_BASE_H}px) + ${PILE_TOP}px); width: ${PILE_W}px; height: ${PILE_H}px; z-index: -2; cursor: pointer; pointer-events: auto;
   font-family: "Inter", "Signika", "Segoe UI", system-ui, sans-serif; }
 .rxd-pile.is-ready { left: ${READY_LEFT}px; }
 .rxd-pile.is-spent { left: ${SPENT_LEFT}px; }
