@@ -27,6 +27,8 @@ const BRIDGE_SCALE = 2;
 export const PROPS = Object.freeze({
   activation: "4",
   affinity_1: "RS",   // physical
+  max_hp: "720",      // was 1000: 5-6 rounds at 75% play efficiency (runner 12-11)
+  current_hp: "720",
   affinity_2: "RS",   // air (was VU)
   affinity_5: "VU",   // earth (was RS)
   affinity_7: "VU",   // ice
