@@ -17,6 +17,7 @@
  *     ctx.wait(ms)                  a pause the GM chip can end
  *     ctx.sound(src, volume)        a sound on every client
  *     ctx.event                     { sceneId, tileId, tokenId }
+ *     ctx.lastCheck()               the last Run Check of this run: { passed, failed } actor uuids
  *   `who` is a TokenDocument or a list of them (ctx.party is the usual one).
  *
  * Rules:
@@ -89,7 +90,8 @@
         const ok = flow?.wait ? await flow.wait(sourceId, ms) : await new Promise(r => setTimeout(() => r(true), ms));
         if (ok === false) throw new EventEnded();
       },
-      sound: (src, volume = 0.6) => Client.run(sourceId, "sound.play", { src: String(src ?? ""), volume })
+      sound: (src, volume = 0.6) => Client.run(sourceId, "sound.play", { src: String(src ?? ""), volume }),
+      lastCheck: () => window.oni.EventSystem.RowsCheck?.lastCheck?.(context) ?? { passed: [], failed: [], miss: {} }
     };
   }
 
@@ -140,7 +142,7 @@
         kit.field(
           "Code",
           `<textarea class="oni-event-textarea oni-event-row-code-src" rows="10" spellcheck="false" style="font-family: monospace; tab-size: 2;" placeholder="await ctx.jumpPath(ctx.party, [&quot;Stone 01&quot;, &quot;Stone 02&quot;]);">${kit.escapeHTML(row.code ?? "")}</textarea>`,
-          "Runs on the GM running the event, awaited like any row. ctx: scene, party, marker(name), jump(who, to, opts), jumpPath(who, lines, opts), wait(ms), sound(src, volume), event. A throw ends the event."
+          "Runs on the GM running the event, awaited like any row. ctx: scene, party, marker(name), jump(who, to, opts), jumpPath(who, lines, opts), wait(ms), sound(src, volume), lastCheck(), event. A throw ends the event."
         ),
         `<div class="oni-event-row-notes oni-event-row-code-status"></div>`
       );

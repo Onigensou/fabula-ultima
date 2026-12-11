@@ -77,8 +77,9 @@
     if (/^(Actor|Item|Compendium|Scene)\./.test(raw)) {
       try { return await fromUuid(raw); } catch (_) { return null; }
     }
-    const items = casterDoc?.actor?.items?.contents ?? [];
-    return items.find(i => norm(i.name) === norm(raw)) ?? null;
+    const items = (casterDoc?.actor?.items?.contents ?? []).filter(i => norm(i.name) === norm(raw));
+    // A weapon and its skill can share a name (Roo's Chef's Knife): the one with an animation wins.
+    return items.find(i => String(i.system?.props?.animation_script ?? "").trim()) ?? items[0] ?? null;
   }
 
   // Who it is aimed at, as token documents.

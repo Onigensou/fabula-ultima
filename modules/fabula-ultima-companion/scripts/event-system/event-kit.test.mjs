@@ -1167,6 +1167,12 @@ check("confirm: a new row has a question, Yes and No lists",
   check("Run Code: a script that does not parse ends the event without running", broken.ok === false && broken.stop === true && broken.reason === "syntax");
   await code.execute({ code: "await ctx.jumpPath(ctx.party, ['Stone 01'], { hopMs: 150 });" }, { sceneId: scene.id, tokenId: "party", tileId: null });
   check("Run Code: ctx.jumpPath jumps the same way as the Jump To row", party.x === 200 && party.y === 100 && hops.length === 3);
+  let seenCheck = null;
+  globalThis.__runCodeProbe = (v) => { seenCheck = v; };
+  const runRows = async () => ({ ok: true });
+  ES.RowsCheck?.rememberCheck?.({ runRows }, { passed: ["Actor.a"], failed: ["Actor.b"] });
+  await code.execute({ code: "globalThis.__runCodeProbe(ctx.lastCheck());" }, { sceneId: scene.id, tokenId: "party", tileId: null, runRows });
+  check("Run Code: ctx.lastCheck() reads this run's last Run Check", ES.RowsCheck ? (seenCheck?.failed?.[0] === "Actor.b" && seenCheck?.passed?.[0] === "Actor.a") : Array.isArray(seenCheck?.failed));
   game.scenes = oldScenes;
 }
 
