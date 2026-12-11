@@ -25,7 +25,6 @@
 
 import { isCameraSuspended } from "../../battle-director/camera-authority.js";
 import { LOOK, startStage, stopStage, crashRound } from "./dragons-gate-stage.js";
-import { turnChanceFor, RESTLESS_AT } from "./dragons-gate.js";
 import { isGrappled } from "../../battle-director/grappled.js";
 
 const NS = "fabula-ultima-companion";
@@ -179,10 +178,8 @@ function updateLook(g) {
   LOOK.front = changeOf(g?.actor, "gate_front") || "right";
   const gauge = (g?.actor?.effects ?? []).map((ae) => ae?.flags?.[NS]?.gauge).find((x) => x && x.id === "overdrive") ?? null;
   LOOK.danger = crashRound(gauge);
-  const facing = (g?.actor?.effects ?? []).find((ae) => ae?.flags?.[NS]?.[FACING_FLAG]);
-  const ff = facing?.flags?.[NS]?.[FACING_FLAG] ?? {};
-  const round = Number(ff.nowRound) || 0;
-  LOOK.tell = round > 0 && turnChanceFor({ round, lastTurnRound: ff.lastTurnRound, crash: LOOK.danger }) >= RESTLESS_AT;
+  // No turn tell (user 12-11): the Turn rhythm is hidden in the Gate's AI, so the stage never shivers ahead of it.
+  LOOK.tell = false;
   updateCross();
 }
 

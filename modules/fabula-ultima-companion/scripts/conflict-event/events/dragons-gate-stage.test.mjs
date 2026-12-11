@@ -6,7 +6,7 @@
 // Bare Node: the stage file imports the 3D camera only inside Foundry.
 // ============================================================================
 
-import { pickGateMove, GRAB_CHANCE, MOVE_MARKS } from "./dragons-gate.js";
+import { pickGateMove, GRAB_CHANCE, MOVE_MARKS, shouldTurn, isTurnCycle } from "./dragons-gate.js";
 import { looksAt, moteAt, crashRound, cssGrade, STAGE } from "./dragons-gate-stage.js";
 
 let fails = 0;
@@ -64,6 +64,20 @@ check("grab: never while holding", pickGateMove({ turnNo: 1, frontCount: 3, back
 check("grab: nobody in Front = Settle", pickGateMove({ turnNo: 1, frontCount: 0, backCount: 2, grabRoll: 0 }) === "idle");
 check("grab: never on the tail turn", ["lash", "spit"].includes(pickGateMove({ turnNo: 2, frontCount: 3, backCount: 2, grabRoll: 0 })));
 check("grab: has a marker", MOVE_MARKS.grab === "Gate Move: Iron Grasp");
+
+// Turn rhythm (user 12-11): No Turn / Turn / No Turn / Turn by Gate Crash cycle, charging or not, never in the last round.
+check("turn: cycle 0 (before the first crash) never", !shouldTurn({ fires: 0, faceNo: 3, points: 2, x: 20 }));
+check("turn: cycle 2 never, cycle 1 and 3 may", !shouldTurn({ fires: 2, faceNo: 2, points: 2, x: 20 })
+  && shouldTurn({ fires: 1, faceNo: 2, points: 5, x: 20 }) && shouldTurn({ fires: 3, faceNo: 2, points: 5, x: 20 }));
+check("turn: once per cycle", !shouldTurn({ fires: 1, faceNo: 2, turnedCycle: 1, points: 5, x: 20 }));
+check("turn: x 20, first face with 18 left waits", !shouldTurn({ fires: 1, faceNo: 1, points: 2, x: 20 }));
+check("turn: x 15, first face with 13 left turns now", shouldTurn({ fires: 1, faceNo: 1, points: 2, x: 15 }));
+check("turn: under a round left = too late, skips", !shouldTurn({ fires: 1, faceNo: 2, points: 11, x: 20 }));
+check("turn: exactly a round left still turns", shouldTurn({ fires: 1, faceNo: 2, points: 10, x: 20 }));
+check("turn: picked move is turn; empty Front without the rhythm = Settle",
+  pickGateMove({ turnNo: 1, frontCount: 2, backCount: 2, turn: true }) === "turn"
+  && pickGateMove({ turnNo: 1, frontCount: 0, backCount: 2, turn: false }) === "idle");
+check("turn: pattern over cycles 0-5", [0, 1, 2, 3, 4, 5].map((c) => isTurnCycle(c)).join() === "false,true,false,true,false,true");
 
 // Hurt flinch (in-mesh, user 12-11): shakes, squashes and flashes red, then ends.
 {

@@ -16,11 +16,10 @@
 //     and writes their actor uuids to the Gate's world actor (flag dragonsGateSplit). setUp uses
 //     that once and clears it; a stale or unmatched preset falls back to random.
 //   - Cross the Bridge (Objective, costs the action): swap sides, run to the other side.
-//   - Turn (its own move, uses its turn; replaced the round-4 About-Face clock, user 12-10): on a face turn, from
-//     round 3, never in the Gate Crash round. Chance by rounds since its last turn: 0 / 35% / 65% / 100% (turnChance).
-//     Nobody in Front: it turns instead of Settling. `gate_front` flips (event action turnGate, after the animation's
-//     gate), every Front/Behind chip swaps names, nobody moves, whoever Iron Grasp holds is let go. From 65% the
-//     Gate shivers at round start (restless).
+//   - Turn (its own move, uses its turn): a hidden rhythm by Gate Crash cycle, No Turn / Turn / No Turn / Turn...
+//     (user 12-11, shouldTurn), charging or not, always at least a round before the next Gate Crash. No tell is shown.
+//     `gate_front` flips (event action turnGate, after the animation's gate), every Front/Behind chip swaps names,
+//     nobody moves, whoever Iron Grasp holds is let go.
 //   - The Gate's turns: odd turn of a round = its FACE (acts on the Front), even = its TAIL
 //     (acts Behind). The event picks the move and marks the Gate with a hidden marker AE; the
 //     Gate's action pattern rows read the marker (self_has_status). Each move's
@@ -39,7 +38,6 @@
 
 import { registerConflictEvent } from "../conflict-event-registry.js";
 import { isGrappled, grapplerOf, breakFree } from "../../battle-director/grappled.js";
-import { crashRound } from "./dragons-gate-stage.js";
 import { SIDE_LINES, planSide } from "./dragons-gate-formation.js";
 
 const NS = "fabula-ultima-companion";
@@ -87,22 +85,34 @@ export const MOVE_MARKS = {
 
 // ── Pure rules (exported for the bare-Node harness) ─────────────────────────
 
-/** Chance the Gate turns, by rounds since its last turn (1 = the round after): 0, 35%, 65%, then 100%. */
-export function turnChance(since) {
-  const n = Number(since);
-  if (!Number.isFinite(n) || n <= 1) return 0;
-  return n === 2 ? 0.35 : n === 3 ? 0.65 : 1;
+// The Turn (user 12-11): a fixed, hidden rhythm by Gate Crash cycle (cycle = Gate Crashes so far): No Turn, Turn,
+// No Turn, Turn... So the party sees the first Gate Crash, learns it, and the Gate turns on them in the next cycle.
+// It turns whether or not the bar is charging, but never at the last second: at least TURN_WARN_ROUNDS of fill must
+// be left before the next Gate Crash, so every hero gets a turn to answer it. Inside that, as late as it can: on its
+// first face turn of the cycle only if waiting for the next face turn (about half a round) would be too late.
+export const TURN_WARN_ROUNDS = 1;
+
+/** Turn cycles: the 2nd, 4th, 6th... (Gate Crashes so far = 1, 3, 5...). */
+export function isTurnCycle(fires) {
+  const n = Number(fires);
+  return Number.isFinite(n) && n >= 0 && n % 2 === 1;
 }
 
-/** Its Turn chance this round: never in rounds 1-2, never the round Gate Crash goes off. lastTurnRound 0 = never turned. */
-export function turnChanceFor({ round, lastTurnRound = 0, crash = false }) {
-  const r = Number(round);
-  if (!Number.isFinite(r) || r < 3 || crash) return 0;
-  return turnChance(r - (Number(lastTurnRound) || 0));
+/**
+ * Does the Gate turn on this face turn? `fires` = Gate Crashes so far, `faceNo` = its face turns this cycle (this one
+ * included, from 1), `turnedCycle` = the cycle it last turned in, `points`/`x` = the Gate Crash bar, `perRound` = the
+ * bar's fill per round (10 at speed 1).
+ */
+export function shouldTurn({ fires, faceNo = 1, turnedCycle = -1, points = 0, x = 0, perRound = 10 }) {
+  if (!isTurnCycle(fires) || Number(turnedCycle) === Number(fires)) return false;
+  const X = Number(x) || 0, per = Math.max(0.1, Number(perRound) || 10);
+  if (X <= 0) return false;
+  const left = X - (Number(points) || 0);
+  const warn = per * TURN_WARN_ROUNDS;
+  if (left < warn) return false;                      // too late this cycle: it skips rather than turn unfairly
+  if (Number(faceNo) >= 2) return true;
+  return left - per / 2 < warn;                       // the next face turn would come too late: turn now
 }
-
-/** The shiver at round start: the Gate is restless (its Turn chance is 65% or more). */
-export const RESTLESS_AT = 0.65;
 
 /** Is `actor` held by the Gate (Grappled, with the Gate as its grappler)? */
 function heldByGate(actor, gate) {
@@ -123,11 +133,11 @@ export const GRAB_CHANCE = 0.35;
  * The move for the Gate's turn. `turnNo` counts its turns this round from 1. Its arm is on the face side:
  * Iron Grasp grabs one creature in Front, one at a time (`holding` = it already holds someone).
  */
-export function pickGateMove({ turnNo, frontCount, backCount, holding = false, turnP = 0, roll = Math.random(), grabRoll = Math.random(), turnRoll = Math.random() }) {
+export function pickGateMove({ turnNo, frontCount, backCount, holding = false, turn = false, roll = Math.random(), grabRoll = Math.random() }) {
   const face = turnNo % 2 === 1;
   if (face) {
-    // Turn: its chance, or nobody in Front to hit (whenever it may turn at all)
-    if (turnP > 0 && (turnRoll < turnP || frontCount <= 0)) return "turn";
+    // Turn: only on its hidden rhythm (shouldTurn), never just because the Front is empty (user 12-11)
+    if (turn) return "turn";
     if (frontCount <= 0) return "idle";
     if (!holding && grabRoll < GRAB_CHANCE) return "grab";
     return frontCount >= 2 ? "breath" : "fang";
@@ -576,8 +586,18 @@ async function markGateTurn(ctx, gate, list) {
   const frontCount = living.filter((e) => changeOf(e.actor, "battle_side") === front).length;
   const backCount = living.filter((e) => { const s = changeOf(e.actor, "battle_side"); return s && s !== front; }).length;
   const holding = heroesOf(list).some((e) => heldByGate(e.actor, gate));
-  const turnP = turnChanceFor({ round, lastTurnRound: f.lastTurnRound, crash: crashRound(gaugeOf(gate.actor)) });
-  const move = pickGateMove({ turnNo: turns, frontCount, backCount, holding, turnP });
+  // The hidden Turn rhythm: count face turns per Gate Crash cycle.
+  const gauge = gaugeOf(gate.actor);
+  const fires = Number(gauge?.fires) || 0;
+  const face = turns % 2 === 1;
+  let faceNo = 0, turn = false;
+  if (face && gauge) {
+    faceNo = (Number(f.cycleFace?.cycle) === fires ? Number(f.cycleFace?.n) || 0 : 0) + 1;
+    const perRound = 10 * (Number(gauge.fill?.time) || 1) * (Number(gauge.fillScale) || 1);
+    turn = shouldTurn({ fires, faceNo, turnedCycle: f.turnedCycle ?? -1, points: gauge.points, x: gauge.x, perRound });
+    await facing.update({ [`flags.${NS}.${FACING_FLAG}.cycleFace`]: { cycle: fires, n: faceNo } });
+  }
+  const move = pickGateMove({ turnNo: turns, frontCount, backCount, holding, turn });
 
   const old = markAesOf(gate.actor).map((e) => e.id);
   if (old.length) await gate.actor.deleteEmbeddedDocuments("ActiveEffect", old);
@@ -586,7 +606,7 @@ async function markGateTurn(ctx, gate, list) {
     img: "icons/svg/eye.svg",
     flags: { [NS]: { [MARK_FLAG]: move } },
   }]);
-  ctx.log(`turn ${turns} (${turns % 2 ? "face" : "tail"}): ${MOVE_MARKS[move]} — Front ${frontCount}, Behind ${backCount}, turn chance ${Math.round(turnP * 100)}%`);
+  ctx.log(`turn ${turns} (${face ? "face" : "tail"}): ${MOVE_MARKS[move]} — Front ${frontCount}, Behind ${backCount}, crash cycle ${fires}${face ? `, face #${faceNo}` : ""}, bar ${gauge?.points ?? "-"}/${gauge?.x ?? "-"}`);
 }
 
 /** The Overdrive bar on the Gate (Gate Crash), or null. */
@@ -610,6 +630,8 @@ async function turnGate(ctx) {
     await facing.update({
       changes: (facing.changes ?? []).map((c) => (c.key === "gate_front" ? { ...c, value: next } : c)),
       [`flags.${NS}.${FACING_FLAG}.lastTurnRound`]: round,
+      // once per Turn cycle (shouldTurn)
+      [`flags.${NS}.${FACING_FLAG}.turnedCycle`]: Number(gaugeOf(gate.actor)?.fires) || 0,
     });
   }
   ctx.log(`Turn (round ${round}): the face now points ${next}`);
@@ -750,7 +772,7 @@ registerConflictEvent({
     pages: [
       { text: "**Front and Behind.** You stand in **Front** of the Gate or **Behind** it. You can only target creatures on your own side, and the Gate. **Cross the Bridge** (Objective) moves you to the other side." },
       { text: "**Gate Crash.** Watch the Gate's Overdrive bar. When it fills, it crashes into everyone in Front." },
-      { text: "**The turn.** Now and then the Gate turns around. Front and Behind swap. It shivers when it's restless." },
+      { text: "**The turn.** Now and then the Gate turns around. Front and Behind swap." },
       { text: "**Iron Grasp.** The Gate's arm grabs someone in Front. While Grappled you can't Cross the Bridge. Break Free, or wait: the Gate lets go when it turns around." },
     ],
   },
@@ -803,7 +825,7 @@ registerConflictEvent({
     if (!gate) return;
     await adoptNewcomers(ctx, list);
     const round = Number(ctx.dCombat?.round ?? 0);
-    // Every client reads the round from here (the shiver while the Gate is restless: dragons-gate-view).
+    // Every client reads the round from here (dragons-gate-view).
     const facingNow = facingAeOf(gate.actor);
     if (facingNow) await facingNow.update({ [`flags.${NS}.${FACING_FLAG}.nowRound`]: round });
     await reconcile(ctx);

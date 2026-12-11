@@ -103,14 +103,15 @@ function describe(g) {
  * Put a gauge on `actor` (replacing one with the same id). `spec` is a raw or
  * normalised spec (gauge-rules.js normalizeSpec). Returns the gauge data, or null.
  */
-export async function startGauge(actor, spec, { tokenUuid = null, round = null, clock = null } = {}) {
+export async function startGauge(actor, spec, { tokenUuid = null, round = null, clock = null, fires = 0 } = {}) {
   if (!actor) return null;
   const s = normalizeSpec(spec);
   const item = findSkill(actor, s.skill);
   if (!item) { warn(`gauge: ${actor.name} has no skill "${s.skill}" for gauge ${s.id}; nothing started`); return null; }
   const g = {
     ...s,
-    points: 0, round, firing: false, endured: 0,
+    // `fires`: how many times this repeating gauge has gone off so far (AI pacing reads it, e.g. the Dragon's Gate Turn).
+    points: 0, round, firing: false, endured: 0, fires: Math.max(0, Number(fires) || 0),
     skillUuid: item.uuid, skillName: item.name, skillImg: item.img ?? null, command: commandOf(item),
     tokenUuid: tokenUuid ?? actor.getActiveTokens?.(true)?.[0]?.document?.uuid ?? null,
   };
@@ -262,7 +263,7 @@ export async function gaugeReleaseDone(release) {
   if (g.firing) {
     if (g.repeat) {
       await removeGauge(actor, ae.id, "fired");
-      await startGauge(actor, g, { tokenUuid: g.tokenUuid, round: g.round });
+      await startGauge(actor, g, { tokenUuid: g.tokenUuid, round: g.round, fires: (Number(g.fires) || 0) + 1 });
     } else await removeGauge(actor, ae.id, "fired");
     return;
   }
