@@ -20,7 +20,7 @@
         "systemVersion": "4.8.5"
       },
       "changes": [],
-      "description": "<p>Dense, salt-crusted bread pressed by hand and toasted over embers — it keeps you standing. Grants <strong>10 Shield</strong> immediately.</p>",
+      "description": "<p>Dense, salt-crusted bread pressed by hand and toasted over embers — it keeps you standing. Grants <strong>30 Shield</strong> immediately.</p>",
       "disabled": false,
       "duration": {
         "combat": null,
@@ -62,7 +62,7 @@
       "cookingDish": {
         "family": "salty",
         "instant": {
-          "shield": 10
+          "shield": 30
         },
         "tier": 1
       }
@@ -91,7 +91,7 @@
       "damage_bonus": "0",
       "demiHuman_ef": "100",
       "demon_ef": "100",
-      "description": "<p>Dense, salt-crusted bread pressed by hand and toasted over embers — it keeps you standing. Grants <strong>10 Shield</strong> immediately.</p>",
+      "description": "<p>Dense, salt-crusted bread pressed by hand and toasted over embers — it keeps you standing. Grants <strong>30 Shield</strong> immediately.</p>",
       "dragon_ef": "100",
       "effect_table": {},
       "elemental_ef": "100",

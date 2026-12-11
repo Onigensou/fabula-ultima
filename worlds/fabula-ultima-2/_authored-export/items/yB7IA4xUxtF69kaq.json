@@ -62,7 +62,7 @@
       "cookingDish": {
         "family": "salty",
         "instant": {
-          "shield": 20
+          "shield": 60
         },
         "tier": 2
       }
@@ -91,7 +91,7 @@
       "damage_bonus": "0",
       "demiHuman_ef": "100",
       "demon_ef": "100",
-      "description": "<p>A thick cut of beast-meat smoked low and slow over ironwood charcoal — protective as armour. Grants <strong>20 Shield</strong> immediately.</p>",
+      "description": "<p>A thick cut of beast-meat smoked low and slow over ironwood charcoal — protective as armour. Grants <strong>60 Shield</strong> immediately.</p>",
       "dragon_ef": "100",
       "effect_table": {},
       "elemental_ef": "100",

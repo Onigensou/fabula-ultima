@@ -20,7 +20,7 @@
         "systemVersion": "4.8.5"
       },
       "changes": [],
-      "description": "<p>Grants <strong>40 Shield</strong> immediately.</p>",
+      "description": "<p>Grants <strong>120 Shield</strong> immediately.</p>",
       "disabled": false,
       "duration": {
         "combat": null,
@@ -63,7 +63,7 @@
         "family": "salty",
         "group": "dark",
         "instant": {
-          "shield": 40
+          "shield": 120
         },
         "tier": 4
       }
@@ -80,7 +80,7 @@
   "system": {
     "props": {
       "active_effect_config_table": {},
-      "description": "<ul><li><p>Grants <strong>40 Shield</strong> immediately.</p></li></ul>",
+      "description": "<ul><li><p>Grants <strong>120 Shield</strong> immediately.</p></li></ul>",
       "effect_table": {},
       "flavor_text": "<p><em>Something with a shell crawled out of the dark pot fully roasted. It eats like armour.</em></p>",
       "id": "CkV2DarkSalty000",
