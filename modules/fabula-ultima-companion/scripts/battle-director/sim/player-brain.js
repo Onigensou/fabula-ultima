@@ -37,6 +37,7 @@ import { protectExhausted } from "./reaction-brain.js";
 import { resolveAttackerWeapon, resolveUnarmedStrike, resolveVirtualAttacks, resolvePrimaryAttackWeapon, getTargetSideBlocks, escapeDlFacing } from "../snapshot.js";
 import { heldAllies, makeGrappleGuard, breakFreeChoice, holdFireSupport, noteBreakFreeDeclared, noteRedirect, installGrappleTracker, BREAK_FREE_NAME } from "./grapple-brain.js";
 import { isHealHarmedDc, guardHeal, noteAvoided } from "./undead-heal-brain.js";
+import { bridgeChoice, readBridge, CROSS_OBJECTIVE } from "./bridge-brain.js";
 import { isLockedUuidBlockedInCombat, targetableRows } from "../free-action-lock-gate.js";
 import { isNoxServant } from "../nox-servant.js";
 import { evaluateSkillAvailability } from "../skill-formulas.js";
@@ -1190,6 +1191,25 @@ async function decideTurn(director, snap, blocked, grant, out) {
       }
     } catch (e) {
       warn(`[SIM] player-brain: Break Free check threw`, e);
+    }
+  }
+
+  // Dragon's Gate: Cross the Bridge (bridge-brain.js). Front for full damage, Behind on the last turn before
+  // Gate Crash. An Objective like Break Free, so it stamps the validated row the same way.
+  if (permits("Objective") && !(snap?.blockedActions ?? []).some((b) => b?.label === "Objective")) {
+    try {
+      const board = readBridge(actorDoc);
+      if (board && bridgeChoice(board) === "cross") {
+        const { validateObjectivePick } = await import("../objectives.js");
+        const row = validateObjectivePick({ actor: actorDoc, director, id: CROSS_OBJECTIVE }) ?? null;
+        if (row && !isBlocked(row.name ?? "Cross the Bridge")) {
+          if (director?.ctx) director.ctx.objectiveRow = row;
+          SimMode.note("bridge", `${snap?.name}: crosses (${board.side === board.front ? "Front -> Behind, Gate Crash next" : "Behind -> Front"}, bar ${board.points}/${board.x})`);
+          return { command: "Objective", objectiveId: CROSS_OBJECTIVE, _name: row.name ?? "Cross the Bridge" };
+        }
+      }
+    } catch (e) {
+      warn(`[SIM] player-brain: Cross the Bridge check threw`, e);
     }
   }
 
