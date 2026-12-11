@@ -1323,6 +1323,14 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       }
       // 1 only for the printed target "One creature" (any case): Mathemagic's "a spell with a target of One creature".
       // Narrower than ACTION_TARGET_TEXT_IS_ONE ("One Enemy", "One ally", "One KO Creature" stay out).
+      // 1 when the printed target hits a whole side ("All Enemies", "All creatures", "Every enemy"), else 0.
+      // 1 when the printed target is drawn at random ("One Random Creature", "Random Enemy"), else 0.
+      // Together they mark the moves that ignore a bodyguard the way they ignore Provoke (user rule 2026-11-28):
+      // Iron Colossus Auto Protect (2026-12-12) redirects only declared targets.
+      case "ACTION_TARGET_TEXT_IS_ALL":
+        return /^(all|every)\b/i.test(String(payload?.skillTarget ?? "").trim()) ? 1 : 0;
+      case "ACTION_TARGET_TEXT_IS_RANDOM":
+        return /\brandom\b/i.test(String(payload?.skillTarget ?? "")) ? 1 : 0;
       case "ACTION_TARGET_TEXT_IS_ONE_CREATURE":
         return /^one creature$/i.test(String(payload?.skillTarget ?? "").trim()) ? 1 : 0;
       case "ACTION_TARGET_COUNT": {

@@ -1110,6 +1110,10 @@
     {
       "key": "2026-12-11-dragons-gate-tuning",
       "path": "data-migrations/2026-12-11-dragons-gate-tuning.js"
+    },
+    {
+      "key": "2026-12-12-fafnir-roster-tune",
+      "path": "data-migrations/2026-12-12-fafnir-roster-tune.js"
     }
   ]
 }

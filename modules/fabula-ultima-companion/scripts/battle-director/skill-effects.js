@@ -4849,6 +4849,65 @@ async function applyConfirmEffect(row, ctx) {
   return { ok: true, kind: "confirm", confirmed: false, abort: true };
 }
 
+// ── transform_into — become another creature on the same spot ─────────────
+// The bearer (target_ref, default self) is swapped for a fresh token of
+// `transform_actor` (world actor name or uuid) on the exact same spot, same side.
+// HP keeps its PERCENTAGE (Iron Scrap Pile -> Iron Colossus, user 2026-12-12):
+// new current = max(1, round(old% x new max)). MP starts full. The new creature
+// is a normal combatant (own kit, AI, affinities; NOT a summon) and acts from its
+// next turn: it inherits the old one's turns left this round, capped at its own.
+// The new token goes in FIRST so removing the old one never trips the side-wipe
+// check (Lightning Crystal impostor precedent). Rewards were counted at battle
+// start, so the bearer must carry the reward/loot of what it becomes.
+async function applyTransformIntoEffect(row, ctx) {
+  if (ctx?.mode === "preview" || ctx?.captureMode) return { ok: true, kind: "transform_into", applied: [] };
+  const tr = await resolveTargetRef(row.target_ref || "self", ctx);
+  if (!tr.ok || !tr.tokens.length) return { ok: false, kind: "transform_into", reason: tr.reason ?? "no-targets" };
+  const ref = String(row.transform_actor ?? "").trim();
+  let into = null;
+  try { into = ref.includes(".") ? await fromUuid(ref) : (game.actors?.getName?.(ref) ?? game.actors?.find?.((a) => a.name === ref) ?? null); } catch (_e) { into = null; }
+  if (!into || into.documentName !== "Actor") { warn(`skill-effects.transform_into: actor "${ref}" not found`); return { ok: false, kind: "transform_into", reason: "actor-not-found" }; }
+  const bd = globalThis.FUCompanion?.api?.experimental?.battleDirector;
+  const director = ctx?.director ?? bd?.getActiveDirector?.() ?? null;
+  const dc = director?.dCombat;
+  if (!dc?.started || dc.ended) return { ok: false, kind: "transform_into", reason: "no-battle" };
+  const { spawnLiveDirectorTokens } = await import("./director-init.js");
+  const applied = [];
+  for (const token of tr.tokens) {
+    const td = token.document ?? token;
+    const oldActor = td.actor ?? token.actor;
+    const scene = td.parent ?? dc.scene;
+    const oldC = (dc.combatants ?? []).find((c) => c.tokenUuid === td.uuid) ?? null;
+    if (!oldActor || !scene || !oldC) continue;
+    const cur = readPropNum(oldActor, ["current_hp", "hp"]);
+    const max = readPropNum(oldActor, ["max_hp"]);
+    const pct = max > 0 ? Math.max(0, Math.min(1, cur / max)) : 1;
+    if (!(cur > 0)) continue; // a KO'd bearer stays down
+    const grid = scene.grid?.size ?? 100;
+    const exactCenter = { x: td.x + ((td.width ?? 1) * grid) / 2, y: td.y + ((td.height ?? 1) * grid) / 2 };
+    try {
+      const [tokenDoc] = await spawnLiveDirectorTokens({ scene, actorUuids: [into.uuid], disposition: td.disposition ?? -1, exactCenter });
+      if (!tokenDoc) { warn("skill-effects.transform_into: spawn produced no token"); continue; }
+      const newMax = readPropNum(tokenDoc.actor, ["max_hp"]) || readPropNum(into, ["max_hp"]);
+      const newMpMax = readPropNum(tokenDoc.actor, ["max_mp"]);
+      const upd = { "system.props.current_hp": Math.max(1, Math.round(pct * newMax)) };
+      if (newMpMax > 0) upd["system.props.current_mp"] = newMpMax;
+      await tokenDoc.actor.update(upd);
+      const c = dc.addCombatant({ tokenDoc, actorDoc: tokenDoc.actor, side: oldC.side, disposition: td.disposition ?? -1 });
+      const own = Number(c.turnsPerRound ?? 1);
+      c.turnsRemaining = Math.max(0, Math.min(own, Number(oldC.turnsRemaining ?? 0)));
+      try { const { refreshTurnActions } = await import("./director-round-banner.js"); refreshTurnActions?.(dc); } catch (_e) { /* banner only */ }
+      try { Hooks.callAll("fu-director-roster-changed", { dCombat: dc, change: "add", combatantId: c.id }); } catch (_e) { /* observers only */ }
+      const res = await bd?.removeCombatant?.({ tokenUuid: td.uuid });
+      if (!res?.ok) warn(`skill-effects.transform_into: removing the old creature failed — ${res?.error}`);
+      try { const { saveDirectorState } = await import("./persistence.js"); await saveDirectorState(director, { skipHistory: true }); } catch (e) { warn("skill-effects.transform_into: save failed", e); }
+      log(`transform_into: ${oldActor.name} -> ${tokenDoc.name} at ${Math.round(pct * 100)}% HP`);
+      applied.push(tokenDoc.uuid);
+    } catch (e) { warn("skill-effects.transform_into threw", e); }
+  }
+  return { ok: applied.length > 0, kind: "transform_into", applied };
+}
+
 // ── leave_combat — remove the target from the active conflict ─────────────
 // Drops the target's combatant from the director's turn order (dCombat) AND
 // removes its token from the scene (RAW "vanish from the scene"). Re-entry is
@@ -6170,6 +6229,7 @@ const EFFECT_KIND_DISPATCH = {
   consume_resource:    consumeResourceRun,   // UNIFIED (see consumeResourceRun)
   confirm:             applyConfirmEffect,
   leave_combat:        applyLeaveCombatEffect,
+  transform_into:      applyTransformIntoEffect,
   set_battle_outcome:  applySetBattleOutcomeEffect,
   clock_advance:       applyClockAdvanceEffect,
   conflict_event_action: applyConflictEventActionEffect,
@@ -6335,6 +6395,7 @@ export const EFFECT_KIND_LABELS = {
   consume_resource:    "Consume Resource",
   confirm:             "Confirm (decision dialog — gate / multi-button)",
   leave_combat:        "Leave Combat (remove self from the conflict)",
+  transform_into:      "Transform Into (become another creature on the same spot, keep HP %)",
   set_battle_outcome:  "Set Battle Outcome (escaped / victory / defeat — author BEFORE the leave_combat that empties a side)",
   clock_advance:       "Clock Advance (move a Clock System clock — roll mode commits this action's own check)",
   conflict_event_action: "Conflict Event Action (ask the active conflict event to act — adjust a Crystal's countdown, reveal an impostor)",
