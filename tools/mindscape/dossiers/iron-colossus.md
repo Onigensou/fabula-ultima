@@ -12,7 +12,7 @@
 
 ## Concept
 
-**Countdown tank** (user, 2026-12-12). It enters as the **Iron Scrap Pile**: huge HP, weak to everything, does nothing, while a locked Reassemble bar fills (1.2 rounds) and the pile regrows 15 HP every creature turn. Full bar → it becomes the **Iron Colossus** at the same HP %. Damage poured into the pile carries over; ignore it and the Colossus stands up whole and is very hard to bring down.
+**Countdown tank** (user, 2026-12-12). It enters as the **Iron Scrap Pile**: huge HP, weak to everything, does nothing, while a locked Reassemble bar fills (1.2 rounds) and the pile, starting at 25% HP, heals in step with the bar so it is at 100% when the bar fills if nobody touches it. Full bar → it becomes the **Iron Colossus** at the same HP %. Damage poured into the pile carries over; ignore it and the Colossus stands up whole and is very hard to bring down.
 
 ## The gimmick
 
