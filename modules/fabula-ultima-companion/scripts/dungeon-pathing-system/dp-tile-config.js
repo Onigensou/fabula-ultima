@@ -703,6 +703,8 @@
             const expRaw = tileDoc?.getFlag(MODULE_ID, `${pathingKey}.skillCheckExp`);
             const exp = Number.isFinite(Number(expRaw)) && expRaw !== "" && expRaw != null ? Number(expRaw) : 1;
             const passOnly = (v => v === true || v === "true")(tileDoc?.getFlag(MODULE_ID, `${pathingKey}.skillCheckPassOnly`));
+            const expPassRaw = tileDoc?.getFlag(MODULE_ID, `${pathingKey}.skillCheckExpPass`);
+            const expPass = Number.isFinite(Number(expPassRaw)) && expPassRaw !== "" && expPassRaw != null ? Number(expPassRaw) : "";
             return `
         <hr class="oni-fabula-section-divider" />
         <h3 style="margin: 10px 0 6px;"><i class="fas fa-dice"></i> Skill Check preset</h3>
@@ -723,8 +725,9 @@
           <div class="form-fields">
             <input type="number" name="flags.${MODULE_ID}.${pathingKey}.skillCheckExp" data-dtype="Number" min="0" max="9" value="${exp}" />
             <label style="flex:2"><input type="checkbox" name="flags.${MODULE_ID}.${pathingKey}.skillCheckPassOnly" data-dtype="Boolean" ${passOnly ? "checked" : ""} /> only on a pass</label>
+            <label style="flex:2">on a pass <input type="number" name="flags.${MODULE_ID}.${pathingKey}.skillCheckExpPass" min="0" max="9" placeholder="same" value="${expPass}" style="width:4em" /></label>
           </div>
-          <p class="notes">Given to the whole party when the event finishes. Default: 1, pass or fail.</p>
+          <p class="notes">Given to the whole party when the event finishes. Default: 1, pass or fail. "On a pass" gives a different amount when the last check passed (leave it empty for the same).</p>
         </div>
         ${(() => {
           // Stage (where it plays) + Event map + Library tags (dp-skill-check.js header).

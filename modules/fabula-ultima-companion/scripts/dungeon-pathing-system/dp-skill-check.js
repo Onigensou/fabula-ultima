@@ -59,6 +59,7 @@
 //   theatre slate tile   flags.<MOD>.dungeonPathing.skillCheckSlate  (Boolean)
 //                        flags.<MOD>.dungeonPathing.skillCheckExp    (Number, 1)
 //                        flags.<MOD>.dungeonPathing.skillCheckPassOnly (Boolean)
+//                        flags.<MOD>.dungeonPathing.skillCheckExpPass (Number | "": EXP on a pass, when it differs)
 //                        flags.<MOD>.dungeonPathing.skillCheckStage  ("" | "board" | "eventMap")
 //                        flags.<MOD>.dungeonPathing.skillCheckStageScene (scene id, Event map)
 //                        flags.<MOD>.dungeonPathing.skillCheckEntryX / EntryY (canvas px, Event map)
@@ -172,6 +173,7 @@
       title: String(t.flags?.["monks-active-tiles"]?.name ?? "").trim() || `Preset ${t.id.slice(0, 4)}`,
       exp: Number.isFinite(Number(f.skillCheckExp)) && f.skillCheckExp !== "" ? Math.max(0, Number(f.skillCheckExp)) : 1,
       passOnly: f.skillCheckPassOnly === true || f.skillCheckPassOnly === "true",
+      expPass: num(f.skillCheckExpPass) != null ? Math.max(0, num(f.skillCheckExpPass)) : null,
       summary: checkSummary(firstCheck(rows)),
       hasRows: rows.length > 0,
       stage,
@@ -757,9 +759,10 @@
         const playSceneId = st.scene?.id ?? scene.id;
 
         let result;
-        let title, exp, passOnly, presetId = null;
+        let title, exp, passOnly, expPass = null, presetId = null;
         if (choice.action === "play") {
           ({ title, exp, passOnly } = choice.preset);
+          expPass = choice.preset.expPass ?? null;
           presetId = choice.preset.id;
           result = await runPresetEvent(choice.preset, userId, playSceneId);
           if (result.error) ui.notifications?.warn?.(`Skill Check: the preset "${title}" did not run (${result.error}).`);
@@ -771,6 +774,7 @@
 
         if (result.finished) {
           const pass = result.outcome === "success" || result.outcome === "crit";
+          if (pass && expPass != null) exp = expPass;   // the preset's "on a pass" EXP
           if (exp > 0 && (!passOnly || pass)) {
             await globalThis.FUCompanion?.api?.expAwarder?.awardExp?.({
               targets: actors.map(a => a.uuid), amount: exp, source: `Skill Check · ${title}`, playUi: true,
