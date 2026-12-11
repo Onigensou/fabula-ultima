@@ -690,17 +690,60 @@
     return !!game.scenes?.some(s => s.flags?.[MOD]?.[TRIP_FLAG]?.stage === "eventMap" && s.flags[MOD][TRIP_FLAG].theatreId === sceneId);
   }
 
+  // ── the outcome ────────────────────────────────────────────────────────────
+  // Which check decides the event. Rows report when they FINISH, and a Run
+  // Check finishes after the rows in its branches, so a check nested in another
+  // check's branch reports first and its parent last. "Last report wins" then
+  // logged the parent: on The Snapping Span a failed "Run for it" followed by a
+  // critical "Haul them up" was logged a failure, and on the Wyrm Kings a failed
+  // mural read hid a passed plate crossing (live test 12-11), so a pass paid the
+  // fail EXP. The rule: a check whose branches hold a check that already
+  // reported does not overwrite it; checks one after another still go "last
+  // one wins". walk(rows, fn) visits every nested row.
+  function outcomeTracker(walk) {
+    const seen = new Set();   // row ids (the row itself if it has none)
+    const idOf = (r) => r?.id ?? r;
+    let outcome = null;
+    const holdsReported = (row) => {
+      let hit = false;
+      for (const key of ["successRows", "failureRows", "critRows", "fumbleRows"]) {
+        walk(row?.[key] ?? [], (r) => { if (r?.type === "runCheck" && seen.has(idOf(r))) hit = true; });
+      }
+      return hit;
+    };
+    return {
+      add(row, result) {
+        if (row?.type !== "runCheck" || !result?.outcome) return;
+        if (!holdsReported(row)) outcome = result.outcome;
+        seen.add(idOf(row));
+      },
+      get outcome() { return outcome; },
+    };
+  }
+  function walkAll(rows, fn) {
+    for (const r of rows ?? []) {
+      if (!r || typeof r !== "object") continue;
+      fn(r);
+      for (const [k, v] of Object.entries(r)) {
+        if (!Array.isArray(v) || k === "targets" || k === "moreConditions") continue;
+        if (k === "options" || k === "presets") v.forEach(o => walkAll(o?.rows, fn));
+        else walkAll(v, fn);
+      }
+    }
+  }
+
   // ── preset ─────────────────────────────────────────────────────────────────
   // The rows are read from the slate's own scene (preset.homeId); they play on
   // `playSceneId`, the scene the table is on.
   async function runPresetEvent(preset, requesterId, playSceneId) {
     const core = window.oni?.EventSystem?.Core;
     if (!core?.runPreset) return { finished: false, outcome: null, error: "Event System not loaded" };
-    let outcome = null;
+    const track = outcomeTracker(walkAll);
     const res = await core.runPreset({
       sceneId: preset.homeId, tileId: preset.id, requesterId, playSceneId,
-      onRowResult: (row, result) => { if (row?.type === "runCheck" && result?.outcome) outcome = result.outcome; },
+      onRowResult: (row, result) => track.add(row, result),
     });
+    const outcome = track.outcome;
     if (!res?.ok) return { finished: false, outcome, error: res?.reason ?? "event failed" };
     return { finished: !res.endedEarly, outcome };
   }
@@ -856,6 +899,6 @@
 
   DP.SkillCheck = {
     run, theatreFor, presetsOn, libraryPresetsFor, stageOf, mapRowKinds, libraryTagsOf, parseTags,
-    playsOf, readLog, recoverTrip, seriesLock, seriesProblems, previousPart, readSlate, isStageScene, removeStageTokens, isRunning: () => !!_active,
+    playsOf, readLog, recoverTrip, outcomeTracker, walkAll, seriesLock, seriesProblems, previousPart, readSlate, isStageScene, removeStageTokens, isRunning: () => !!_active,
   };
 })();

@@ -92,5 +92,26 @@ check("lint: clean series", SC.seriesProblems(P("coin2"), all).length === 0 && S
 const libPart = { ...P("coin2"), libraryTags: ["castle"] };
 check("lint: library presets can't join", SC.seriesProblems(libPart, all).some(s => s.includes("Event Library")));
 
+// --- the deciding check (rows report post-order: a nested check before its parent) ---
+const run = (rows, reports) => { const t = SC.outcomeTracker(SC.walkAll); for (const [r, o] of reports) t.add(r, { outcome: o }); return t.outcome; };
+{
+  const haul = { id: "haul", type: "runCheck" };
+  const runFor = { id: "run", type: "runCheck", failureRows: [{ type: "floatingText" }, haul] };
+  const span = [{ type: "showChoices", options: [{ rows: [runFor] }] }];
+  check("nested check decides (Span: fail, then haul crit)", run(span, [[haul, "crit"], [runFor, "failure"]]) === "crit");
+  const plates = { id: "plates", type: "runCheck" };
+  const mural = { id: "mural", type: "runCheck", failureRows: [{ type: "floatingText" }, plates] };
+  check("nested check decides (Kings: mural fail, plates pass)", run([mural], [[plates, "success"], [mural, "failure"]]) === "success");
+  const deep = { id: "deep", type: "runCheck" };
+  const outer = { id: "outer", type: "runCheck", successRows: [{ type: "condition", thenRows: [deep], elseRows: [] }] };
+  check("nested deeper (inside a condition)", run([outer], [[deep, "fumble"], [outer, "success"]]) === "fumble");
+  const a = { id: "a", type: "runCheck" }, b = { id: "b", type: "runCheck" };
+  check("checks one after another: last wins", run([a, b], [[a, "success"], [b, "failure"]]) === "failure");
+  const lone = { id: "lone", type: "runCheck", successRows: [{ id: "x", type: "runCheck" }] };
+  check("parent counts when its nested check never ran", run([lone], [[lone, "failure"]]) === "failure");
+  check("no check: null", run([{ type: "floatingText" }], []) === null);
+  check("other rows are ignored", run([], [[{ type: "dealDamage" }, "success"]]) === null);
+}
+
 console.log(fail ? `\n${fail} FAILED` : "\nall passed");
 process.exit(fail ? 1 : 0);
