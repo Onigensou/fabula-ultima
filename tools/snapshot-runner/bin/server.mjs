@@ -10,7 +10,7 @@
 import http from "node:http";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, join, extname, normalize, sep } from "node:path";
-import { existsSync, readFileSync, statSync, createReadStream, readdirSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, statSync, createReadStream, readdirSync, mkdirSync, writeFileSync, rmSync, utimesSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { foundryApp } from "../lib/foundry-app.mjs";
 
@@ -41,13 +41,33 @@ const MOD = "modules/fabula-ultima-companion";
 const ci = process.argv.indexOf("--code");
 const CODE_REF = ci > 0 ? process.argv[ci + 1] : (process.env.RUNNER_CODE || null);
 let CODE = null;          // { ref, sha, dir }
+// Each extracted copy is ~80 MB and they used to pile up forever (363 copies filled C: on 2026-12-11).
+// Keep the newest CODE_KEEP by last use; never touch the current one or any used in the last day
+// (another runner may be serving it). A pruned commit is simply re-extracted on its next run.
+const CODE_KEEP = 20;
+function pruneCodeCache(current) {
+  try {
+    const root = resolve(TOOL, "code");
+    const dayAgo = Date.now() - 24 * 3600 * 1000;
+    const dirs = readdirSync(root, { withFileTypes: true }).filter(d => d.isDirectory())
+      .map(d => { const p = join(root, d.name); return { p, t: statSync(p).mtimeMs }; })
+      .sort((a, b) => b.t - a.t);
+    for (const d of dirs.slice(CODE_KEEP)) {
+      if (d.p === current || d.t > dayAgo) continue;
+      rmSync(d.p, { recursive: true, force: true });
+    }
+  } catch (e) { console.warn(`[runner-server] code cache prune skipped: ${e.message}`); }
+}
 if (CODE_REF) {
   const sha = execSync(`git rev-parse --verify "${CODE_REF}^{commit}"`, { cwd: DATA }).toString().trim();
   const dir = resolve(TOOL, "code", sha.slice(0, 12));
   if (!existsSync(join(dir, MOD, "module.json"))) {
     rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
     execSync(`git archive ${sha} ${MOD} | tar -x -C "${dir.replace(/\\/g, "/")}"`, { cwd: DATA, stdio: ["ignore", "ignore", "inherit"], shell: "bash" });
+  } else {
+    try { const now = new Date(); utimesSync(dir, now, now); } catch {}   // reuse counts as recent for pruning
   }
+  pruneCodeCache(dir);
   CODE = { ref: CODE_REF, sha, dir };
   console.log(`[runner-server] our module from ${CODE_REF} (${sha.slice(0, 12)})`);
 }
