@@ -8009,6 +8009,12 @@
         "effects": 0
       },
       {
+        "id": "f1TC1D6FKHxzgIRr",
+        "name": "Humming Coin",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "duaQp4cjNOboR9Gk",
         "name": "Hunter Boots",
         "type": "equippableItem",
@@ -29912,7 +29918,7 @@
       {
         "id": "POV9fioQ0Kkj7hKC",
         "name": "Generic Playlist",
-        "sounds": 62
+        "sounds": 63
       },
       {
         "id": "2IOBBlG7FfsPz0fA",
