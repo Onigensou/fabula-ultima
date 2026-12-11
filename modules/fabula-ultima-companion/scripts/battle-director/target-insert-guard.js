@@ -10,7 +10,7 @@
 // The action's own performer may always be put back on its own action (Mirror
 // reflecting a Guest's spell onto the Guest = "self").
 
-import { hasUnconditionalTargetBlock, unconditionalTargetBlockReason, isTargetBlockedFor } from "./snapshot.js";
+import { hasUnconditionalTargetBlock, unconditionalTargetBlockReason, isTargetBlockedFor, getBattleSide } from "./snapshot.js";
 import { isNoxServant } from "./nox-servant.js";
 import { classifyActionIntent } from "./skill-intent.js";
 import { log, warn } from "./logger.js";
@@ -80,7 +80,31 @@ export function canInsertTarget(targetActor, ar, opts = {}) {
   }
   const opp = insertionOpponentRule(targetActor, ar, opts);
   if (opp) return { ok: false, reason: String(opp) };
+  const across = insertionSideRule(targetActor, ar);
+  if (across) return { ok: false, reason: across };
   return { ok: true, reason: null };
+}
+
+// ── Dragon's Gate sides (user 2026-12-11) ─────────────────────────────────────
+// The performer side check (isSideBlockedFor) lets everyone reach the Gate ("both"), so it never stopped a
+// hero on the far side from Protecting someone the Gate attacks. A creature put onto an action must stand on
+// the side of a creature the action already aims at: Blanche Behind can't step in front of a Front attack.
+// Fail OPEN (no side rule) when the inserted creature or every current target has no side or stands on "both".
+export function insertionSideRule(targetActor, ar, sideOf = null) {
+  const read = sideOf ?? getBattleSide;
+  const mine = read(targetActor);
+  if (!mine || mine === "both") return null;
+  const sides = [];
+  for (const t of (Array.isArray(ar?.targets) ? ar.targets : [])) {
+    const uuid = t?.actorUuid ?? null;
+    if (!uuid || uuid === targetActor?.uuid) continue;
+    let a = null;
+    try { a = globalThis.fromUuidSync?.(uuid) ?? null; } catch (_) { a = null; }
+    const s = a ? read(a) : "";
+    if (s && s !== "both") sides.push(s);
+  }
+  if (!sides.length || sides.includes(mine)) return null;
+  return `${targetActor?.name ?? "Target"} is on the other side of the Gate`;
 }
 
 // ── Offer filter ───────────────────────────────────────────────────────────────

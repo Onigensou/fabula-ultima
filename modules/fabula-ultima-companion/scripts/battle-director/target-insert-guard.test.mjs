@@ -99,4 +99,20 @@ await (async () => {
   delete globalThis.fromUuidSync;
   assert.deepEqual(await run({ kind: "Skill", actionIntent: "aid" }), ["HinaProtect", "SvTorment"]); n++; console.log("  ok unknown performer: Servant offers dropped");
 })();
+// ── Dragon's Gate sides (user 2026-12-11): no Protect across the Gate ──
+{
+  const { insertionSideRule } = await import("./target-insert-guard.js");
+  const sided = (uuid, name, side) => ({ uuid, name, appliedEffects: [{ name: "Front", disabled: false, changes: [{ key: "battle_side", mode: 5, value: side }] }] });
+  const W = { "Actor.fairy": sided("Actor.fairy", "Fairy", "left"), "Actor.free": { uuid: "Actor.free", name: "Free", appliedEffects: [] } };
+  const prevSync = globalThis.fromUuidSync;
+  globalThis.fromUuidSync = (u) => W[u] ?? null;
+  const gateAr = { attackerActorRef: "Actor.gate", attacker: { tokenUuid: "Tok.gate" }, targets: [{ actorUuid: "Actor.fairy" }] };
+  t("Gate: far-side Protect refused", () => { const r = canInsertTarget(sided("Actor.bl", "Blanche", "right"), gateAr); assert.equal(r.ok, false); assert.match(r.reason, /other side/); });
+  t("Gate: same-side Protect ok", () => assert.equal(canInsertTarget(sided("Actor.hi", "Hina", "left"), gateAr).ok, true));
+  t("Gate: no side on the protector = no rule", () => assert.equal(insertionSideRule({ uuid: "Actor.x", name: "X", appliedEffects: [] }, gateAr), null));
+  t("Gate: targets without a side = no rule", () => assert.equal(insertionSideRule(sided("Actor.bl", "Blanche", "right"), { targets: [{ actorUuid: "Actor.free" }] }), null));
+  t("Gate: 'both' protector = no rule", () => assert.equal(insertionSideRule(sided("Actor.g", "Gate", "both"), gateAr), null));
+  globalThis.fromUuidSync = prevSync;
+}
+
 console.log(`${n} passed`);
