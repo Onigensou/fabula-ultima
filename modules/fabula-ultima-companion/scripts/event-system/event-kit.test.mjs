@@ -894,6 +894,20 @@ check("confirm: a new row has a question, Yes and No lists",
     verify("Run Check: the check asked for is the one written",
       asked[0].opts.attrA === "MIG" && asked[0].opts.dl === 12 && asked[0].opts.label === "Force the door" && asked[0].opts.hiddenDl === true);
     verify("Run Check: a pass runs Success", said.join() === "success");
+    verify("Run Check: no action tag by default, so no gear bonus is looked up",
+      Array.isArray(asked[0].opts.checkBuffActions) && asked[0].opts.checkBuffActions.length === 0);
+
+    asked.length = 0; nextResults = [PASS];
+    await runAs("p2", [check({ action: "stealth" })]);
+    verify("Run Check: 'Counts as' Stealth is sent to the roller like Request Check's tag",
+      asked[0]?.opts.checkBuffActions?.join() === "stealth", JSON.stringify(asked[0]?.opts.checkBuffActions));
+    asked.length = 0; nextResults = [PASS];
+    await runAs("p2", [check({ action: "flying" })]);
+    verify("Run Check: an unknown action tag is dropped", asked[0]?.opts.checkBuffActions?.length === 0);
+    asked.length = 0; nextGroup = { leaderPass: true, helpers: [] };
+    await runAs("p1", [check({ action: "stealth", combine: "group", targets: [{ kind: "party" }] })]);
+    verify("Run Check: a Group Check passes the tag too", asked[0]?.kind === "group" && asked[0]?.opts.checkBuffActions?.join() === "stealth", asked[0]?.kind);
+    nextGroup = null;
 
     asked.length = 0; said.length = 0; nextResults = [FAIL];
     await runAs("gm1", [check()]);

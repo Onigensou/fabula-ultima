@@ -377,6 +377,7 @@
     "scripts/event-system/event-rows-banner.js",
     "scripts/event-system/event-rows-title.js",
     "scripts/event-system/event-rows-creature.js",
+    "scripts/event-system/event-rows-skill-anim.js",
     "scripts/event-system/event-rows-fabula.js",
     "scripts/event-system/event-rows-party-effects.js",
     "scripts/event-system/event-rows-offer.js",

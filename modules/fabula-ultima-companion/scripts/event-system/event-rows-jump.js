@@ -32,6 +32,12 @@
  *   used). Drop in: the token is put on the path's last point while hidden, then
  *   falls into place from high above and squashes on landing. Leap out, a
  *   Camera Pan, then Drop in reads as one jump across the map.
+ * - Slip: the token loses its footing where it stands (a wobble), tumbles
+ *   sideways onto the path's last point and comes upright there — a fall off a
+ *   rolling stone into water, where the map's wading takes over. Timings from
+ *   the approved Sealed Cavern mockup (Bile Mire, round 6). "self:dx,dy" lines
+ *   are worked out per jumper, so several can slip each to their own spot.
+ *   Take-off sound plays as it starts to wobble, landing sound as it hits.
  * - Guilty Gear dust at take-off, landing or both, sized by the jumper's drawn
  *   height; the clips and colour are Set Token's (event-rows-token.js ggDust).
  *
@@ -110,6 +116,18 @@
   const LEAP_MS = LEAP.crouchMs + LEAP.launchMs;
   const DROP_MS = DROP.fallMs + DROP.squashMs + DROP.standMs;
 
+  // Slip, from the Sealed Cavern mockup (Bile Mire, round 6): a 420 ms wobble
+  // (three swings of 9°, easing to 60%), a 380 ms tumble to the point (a 28°
+  // lean with a 6° wiggle, a small 11 px rise on the way), then 320 ms upright.
+  const KIND_SLIP = "jump.slip";
+  const SLIP = {
+    wobMs: 420, fallMs: 380, backMs: 320,
+    wobDeg: 9, wobSwings: 3, wobEase: 0.4,
+    tiltDeg: 28, wiggleDeg: 6, wiggles: 4,
+    arcPx: 11
+  };
+  const SLIP_MS = SLIP.wobMs + SLIP.fallMs + SLIP.backMs;
+
   const KIND_TELEPORT = "jump.teleport";
   const KIND_LEVITATE = "jump.levitate";
 
@@ -176,7 +194,8 @@
     ["teleport", "Teleport along the path (squeeze into light)"],
     ["leapOut", "Leap out of view, then hide"],
     ["levitate", "Levitate up out of view, camera follows, then hide"],
-    ["dropIn", "Drop in from above, at the last point"]
+    ["dropIn", "Drop in from above, at the last point"],
+    ["slip", "Slip and tumble to the last point (off a rolling stone)"]
   ];
   const DUSTS = [
     ["none", "None"],
@@ -931,6 +950,81 @@
     Client.addCleanup(info?.sourceId, `jump.levitate.${data.tokenId}`, () => { if (!done) finish(); });
   }
 
+  // ------------------------------------------------------------
+  // Slip, on this client
+  // ------------------------------------------------------------
+  // The angle of the copy at t ms into a slip (degrees, + leans right).
+  function slipAngle(t, dir) {
+    if (t < SLIP.wobMs) {
+      const k = t / SLIP.wobMs;
+      return Math.sin(k * Math.PI * SLIP.wobSwings) * SLIP.wobDeg * (1 - k * SLIP.wobEase);
+    }
+    if (t < SLIP.wobMs + SLIP.fallMs) {
+      const u = (t - SLIP.wobMs) / SLIP.fallMs;
+      return dir * SLIP.tiltDeg * u + Math.sin(u * Math.PI * SLIP.wiggles) * SLIP.wiggleDeg;
+    }
+    const u = Math.min(1, (t - SLIP.wobMs - SLIP.fallMs) / SLIP.backMs);
+    return dir * SLIP.tiltDeg * (1 - u);
+  }
+
+  function playSlip(data, info) {
+    if (globalThis.FUCompanion?.api?.vfxSuppressed?.() === true) return;
+    const token = canvas?.tokens?.get(data.tokenId);
+    const mesh = token?.mesh;
+    const host = canvas?.primary;
+    if (!token || !mesh?.texture?.valid || !host) return;
+    rowsToken()?.takeHeld?.(data.tokenId);
+
+    const foot = footOffset(token, mesh);
+    const from = { x: data.from.x + foot.x, y: data.from.y + foot.y };
+    const to = { x: data.to.x + foot.x, y: data.to.y + foot.y };
+    const dir = (data.to.x - data.from.x) >= 0 ? 1 : -1;
+    const f0 = Number(depthApi()?.factorAtY?.(from.y)) || 1;
+    const f1 = Number(depthApi()?.factorAtY?.(to.y)) || 1;
+    const depthEnd = f1 / f0;
+    const baseX = mesh.scale.x, baseY = mesh.scale.y;
+
+    const sprite = copyOf(mesh, mesh.texture, "oniEventJumpSlip");
+    sprite.position.set(from.x, from.y);
+    host.addChild(sprite);
+    mesh.renderable = false;
+    if (data.takeoffSrc) window.oni.EventSystem.RowsMedia?.playSound?.(data.takeoffSrc, data.takeoffVolume ?? 0.6);
+
+    const ticker = canvas.app.ticker;
+    const startedAt = performance.now();
+    let landed = false;
+    const finish = () => {
+      ticker.remove(tick);
+      if (!sprite.destroyed) sprite.destroy();
+      revealWhen(mesh, () => Math.hypot(token.center.x - data.to.x, token.center.y - data.to.y) < 2);
+    };
+    const tick = () => {
+      try {
+        if (sprite.destroyed || !sprite.parent) return finish();
+        const t = performance.now() - startedAt;
+        if (t >= SLIP_MS) return finish();
+        sprite.angle = slipAngle(t, dir);
+        if (t < SLIP.wobMs) return;
+        const u = Math.min(1, (t - SLIP.wobMs) / SLIP.fallMs);
+        const k = mix(1, depthEnd, u);
+        sprite.scale.set(baseX * k, baseY * k);
+        sprite.x = mix(from.x, to.x, u);
+        sprite.y = mix(from.y, to.y, u) - SLIP.arcPx * 4 * u * (1 - u);
+        if (u >= 1 && !landed) {
+          landed = true;
+          if (data.landSrc) window.oni.EventSystem.RowsMedia?.playSound?.(data.landSrc, data.takeoffVolume ?? 0.6);
+          if (dustAtLanding(data.dust)) dust(to.x, to.y, Math.abs(mesh.height) * depthEnd, true, info?.sourceId);
+        }
+      } catch (e) {
+        console.warn(INSTALL_TAG, "Slip frame failed; dropping the effect.", e);
+        finish();
+      }
+    };
+    ticker.add(tick);
+    Client.addCleanup(info?.sourceId, `jump.slip.${data.tokenId}`, () => { if (!sprite.destroyed) finish(); });
+  }
+
+  Client.register(KIND_SLIP, (data, info) => playSlip(data, info));
   Client.register(KIND_TELEPORT, (data, info) => playTeleport(data, info));
   Client.register(KIND_LEVITATE, (data, info) => playLevitate(data, info));
 
@@ -1110,6 +1204,36 @@
   }
 
   /**
+   * Slip: each token in docs wobbles where it stands, then tumbles to its own
+   * point (tos[i], or tos[0] for all) and stands up there. The real token is
+   * moved at the end of the tumble, so wading (water regions) takes over from
+   * there. Returns false if the event was ended mid-slip.
+   */
+  async function slip(docs, tos, opts = {}, sourceId = null) {
+    const list = (Array.isArray(docs) ? docs : [docs]).filter(Boolean);
+    const points = Array.isArray(tos) ? tos : [tos];
+    if (!list.length || !points[0]) return true;
+    const scene = list[0].parent;
+    const grid = scene.grid.size;
+    const moves = list.map((doc, i) => ({ doc, to: points[i] ?? points[0] }));
+    for (const { doc, to } of moves) {
+      Client.run(sourceId, KIND_SLIP, {
+        tokenId: doc.id,
+        from: centerOf(doc), to: { x: to.x, y: to.y },
+        takeoffSrc: String(opts.takeoffSrc ?? ""),
+        takeoffVolume: clamp(opts.takeoffVolume, 0, 1, 0.6),
+        landSrc: String(opts.landSrc ?? ""),
+        dust: pickDust(opts.dust)
+      });
+    }
+    if (await pace(sourceId, SLIP.wobMs + SLIP.fallMs) === false) return false;
+    await scene.updateEmbeddedDocuments("Token", moves.map(({ doc, to }) => ({
+      _id: doc.id, x: to.x - (doc.width * grid) / 2, y: to.y - (doc.height * grid) / 2
+    })), { animate: false, pan: false, oniJump: true });
+    return (await pace(sourceId, SLIP.backMs)) !== false;
+  }
+
+  /**
    * Hops along a whole path. lines: marker names, "x, y", "party:dx,dy" or
    * "self:dx,dy". opts.party: the party token's document, for "party:" lines;
    * "self:" lines use the first jumper. All are worked out from where they
@@ -1146,8 +1270,8 @@
   }
 
   window.oni.EventSystem.Jump = {
-    hop, teleport, levitate, path: jumpPath, leapOut, dropIn, resolvePoint, resolvePath, parsePartyOffset, clampToScene,
-    HOP, LEAP, DROP, TELE, LEVITATE, LEAP_MS, DROP_MS
+    hop, teleport, levitate, slip, path: jumpPath, leapOut, dropIn, resolvePoint, resolvePath, parsePartyOffset, clampToScene,
+    slipAngle, HOP, LEAP, DROP, TELE, LEVITATE, SLIP, LEAP_MS, DROP_MS, SLIP_MS
   };
 
   // ------------------------------------------------------------
@@ -1194,6 +1318,7 @@
       }
       else if (style === "teleport") text = lines.length ? `${who} teleports → ${lines.join(" → ")}${row?.fadeOut === true ? ", vanishing" : ""}` : `${who} (no path)`;
       else if (style === "dropIn") text = lines.length ? `${who} drops in at ${lines[lines.length - 1]}` : `${who} drops in (no point)`;
+      else if (style === "slip") text = lines.length ? `${who} slips and tumbles to ${lines[lines.length - 1]}` : `${who} slips (no point)`;
       else text = lines.length ? `${who} → ${lines.join(" → ")}${row?.fadeOut === true ? ", fading out" : ""}` : `${who} (no path)`;
       return dustKind === "none" ? text : `${text}, dust ${dustKind === "both" ? "at take-off and landing" : `at ${dustKind === "takeoff" ? "take-off" : "landing"}`}`;
     },
@@ -1219,7 +1344,21 @@
       }
 
       let result;
-      if (style === "dropIn") {
+      if (style === "slip") {
+        // The last line, worked out per jumper (so "self:" lines differ per token).
+        const tos = [];
+        const missing = [];
+        for (const doc of docs) {
+          const points = resolvePath(scene, row?.path, opts.party, doc);
+          const last = points[points.length - 1];
+          if (!last) { missing.push("(no point)"); break; }
+          if (!last.at) { missing.push(last.line); break; }
+          tos.push(last.at);
+        }
+        if (missing.length) result = { ok: false, reason: missing[0] === "(no point)" ? "noPoint" : "missingMarker", missing };
+        else result = (await slip(docs, tos, opts, sourceId)) ? { ok: true } : { ok: false, reason: "ended" };
+        if (result.reason === "noPoint") ui.notifications?.warn?.("Event: Jump To (slip) has no point to fall to. The slip was skipped.");
+      } else if (style === "dropIn") {
         const points = resolvePath(scene, row?.path, opts.party, docs[0]);
         const last = points[points.length - 1];
         if (!last) result = { ok: false, reason: "noPoint" };

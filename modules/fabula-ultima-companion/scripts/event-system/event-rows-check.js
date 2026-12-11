@@ -317,6 +317,15 @@
   // ------------------------------------------------------------
   // The action
   // ------------------------------------------------------------
+  // The action tags of Request Check (check-requester/cr-sidebar-button.js
+  // CHECK_BUFF_OPTIONS), matched by string to gear's check_buff_action.
+  const CHECK_ACTIONS = [
+    ["", "(nothing)"], ["any", "Any"], ["study", "Study"], ["stealth", "Stealth"], ["strength", "Strength"],
+    ["mobility", "Mobility"], ["intimidation", "Intimidation"], ["tracking", "Tracking"], ["lockpick", "Lockpicking"],
+    ["dancing", "Dancing"], ["stealing", "Stealing"], ["cooking", "Cooking"], ["repair", "Repairing"],
+    ["digging", "Digging"], ["persuade", "Persuading"]
+  ];
+
   function prepare(row) {
     row.label = String(row.label ?? "");
     row.attrA = isAttribute(row.attrA) ? row.attrA : "DEX";
@@ -327,6 +336,7 @@
     row.groupLeader = row.groupLeader === "controller" ? "controller" : "choose";
     row.useSpecial = row.useSpecial === true;
     row.storeVar = String(row.storeVar ?? "").trim();
+    row.action = CHECK_ACTIONS.some(([key]) => key === row.action) ? row.action : "";
 
     const targets = (Array.isArray(row.targets) ? row.targets : [])
       .filter(t => isKind(t?.kind))
@@ -375,7 +385,9 @@
       label: row.label || "Check",
       allowInvokes: true,
       postChat: true,
-      hiddenDl: row.hiddenDl
+      hiddenDl: row.hiddenDl,
+      // Gear that boosts this kind of check (check_buff_action) adds its bonus.
+      checkBuffActions: row.action ? [row.action] : []
     };
 
     f?.hold?.(sourceId);
@@ -487,6 +499,7 @@
       combine: "all",
       useSpecial: false,
       storeVar: "",
+      action: "",
       successRows: [],
       failureRows: [],
       critRows: [],
@@ -517,6 +530,12 @@
              ${kit.numberInput("oni-check-dl", row.dl, { min: 0, max: 40, step: 1 })}
              <label><input type="checkbox" class="oni-check-hidden-dl" ${row.hiddenDl !== false ? "checked" : ""} /> hide the difficulty</label>
            </div>`
+        ),
+        kit.field(
+          "Counts as",
+          `<select class="oni-check-action">${kit.options(CHECK_ACTIONS, row.action ?? "")}</select>`,
+          `Optional. Gear that boosts this kind of check (Stealth, Study...) adds its bonus,
+           the same as the action tag on Request Check.`
         ),
         kit.field(
           "Who rolls",
@@ -606,6 +625,7 @@
       groupLeader: kit.readText(rowEl, ".oni-check-group-leader", "choose"),
       useSpecial: !!kit.own(rowEl, ".oni-check-special")?.checked,
       storeVar: kit.readText(rowEl, ".oni-check-store", "").trim(),
+      action: kit.readText(rowEl, ".oni-check-action", ""),
       successRows: kit.readSubList(rowEl, "success"),
       failureRows: kit.readSubList(rowEl, "failure"),
       // Kept even while hidden, so turning the checkbox off and on loses nothing.

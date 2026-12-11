@@ -11,6 +11,13 @@
  *   Deal Damage   amount + element to the chosen characters, through the same
  *                 damage pipeline as the Dirt tile's explosion (affinities,
  *                 resistances and damage mods all apply).
+ *                 Options: "never below 1 HP" (the trap's floor, apply-damage-core
+ *                 hpFloor), and "Look: hurt sprite" — the trap's outcome instead
+ *                 of the damage card: the GM previews every hit (dryRun), sends
+ *                 it to every client (DP_TRAP_FX, dp-trap-fx.js: hurt pose, face
+ *                 + −N over the token, HUD pulse), then writes the HP quietly.
+ *                 Members spread out on the map (Spread Party) each show their
+ *                 own hit over their own sprite.
  *   Apply Status  one status, either
  *                   now        an ordinary status that counts down N dungeon
  *                              steps (the way a dungeon tile lands one), or
@@ -101,6 +108,97 @@
     // missed by; a fumble = the cap). Cap 0 = no cap.
     row.perMiss = Math.max(0, Math.round(Logic.toNumber(row.perMiss, 0)));
     row.cap = Math.max(0, Math.round(Logic.toNumber(row.cap, 0)));
+    row.floor = row.floor === true;
+    row.look = DAMAGE_LOOKS.some(([k]) => k === row.look) ? row.look : "card";
+    row.sfx = String(row.sfx ?? "");
+  }
+
+  const DAMAGE_LOOKS = [["card", "Damage card"], ["hurt", "Hurt sprite (the trap look)"]];
+  const MOD_ID = "fabula-ultima-companion";
+  const MSG_TRAP_FX = "DP_TRAP_FX";   // dp-tile-effect-engine.js plays it on every client
+
+  // The trap's row for one member: before / after / shown / resisted ... (dp-trap-rules.js).
+  function describeHit(rec, max) {
+    const rules = globalThis.DungeonPathing?.TrapRules;
+    if (rules?.describeHit) return rules.describeHit(rec, max);
+    const before = Math.max(0, Number(rec?.hp?.from) || 0);
+    const after = Math.max(0, Number(rec?.hp?.to) || 0);
+    return { before, after, max: Math.max(1, Number(max) || 1), shown: before - after, dr: 0, resisted: false, immune: false, held: false };
+  }
+
+  // Which token shows each member's hit: their own sprite when the party is
+  // spread out on the map, else the party token. Returns [{ tokenId, actors }].
+  function hurtGroups(actors, scene, partyTokenId) {
+    const copies = (scene?.tokens?.contents ?? []).filter(t => t.getFlag?.(MOD_ID, "spreadParty")?.party);
+    const groups = new Map();
+    for (const actor of actors) {
+      const own = copies.find(t => t.actorId === actor.id && !t.hidden);
+      const tokenId = own?.id ?? partyTokenId ?? null;
+      if (!groups.has(tokenId)) groups.set(tokenId, []);
+      groups.get(tokenId).push(actor);
+    }
+    return [...groups].map(([tokenId, list]) => ({ tokenId, actors: list }));
+  }
+
+  // Ask each member's camp reaction once, so the preview and the write agree
+  // (the trap does the same, dp-tile-effect-engine.js campDecisions).
+  async function campDecisions(dmg, actors, optsFor) {
+    const CB = globalThis.FUCompanion?.api?.campBuffs;
+    const out = new Map();
+    for (const actor of actors) {
+      let decision = null;
+      const opts = { ...optsFor(actor), targetActor: actor };
+      try { if (CB?.mayReact?.(actor, opts)) decision = await CB.decideField(actor, await dmg({ ...opts, dryRun: true })); }
+      catch (e) { console.warn(INSTALL_TAG, `camp reaction question failed for ${actor.name}`, e); }
+      out.set(actor.id, decision);
+    }
+    return out;
+  }
+
+  async function executeHurtLook(row, context, actors, miss, dmg) {
+    const optsFor = (actor) => ({
+      baseDamage: amountFor(row, actor, miss),
+      elementType: row.element,
+      valueType: "hp",
+      isRecovery: false,
+      isHazard: true,
+      attackerName: row.source || "Event",
+      sourceType: "Tile",
+      verbosity: "silent",
+      ...(row.floor ? { hpFloor: 1 } : {})
+    });
+    const camp = await campDecisions(dmg, actors, optsFor);
+    // 1. Preview (no writes): what every client shows.
+    const rowsOf = new Map();
+    for (const actor of actors) {
+      try {
+        const rec = await dmg({ ...optsFor(actor), targetActor: actor, dryRun: true, campDecision: camp.get(actor.id) });
+        const max = Number(actor.system?.props?.max_hp ?? 0);
+        rowsOf.set(actor.id, { actorId: actor.id, name: actor.name, face: actor.img ?? "", ...describeHit(rec, max) });
+      } catch (e) {
+        console.warn(INSTALL_TAG, `Deal Damage preview failed on ${actor.name}`, e);
+      }
+    }
+    // 2. Show it everywhere: one trap outcome per token (the sound once).
+    const scene = canvas?.scene;
+    const groups = hurtGroups(actors, scene, context?.tokenId);
+    groups.forEach((g, i) => {
+      const payload = { sceneId: scene?.id ?? context?.sceneId ?? null, tokenId: g.tokenId, sfxUrl: i === 0 ? row.sfx : "",
+        rows: g.actors.map(a => rowsOf.get(a.id)).filter(Boolean) };
+      try { game.socket?.emit?.(`module.${MOD_ID}`, { type: MSG_TRAP_FX, payload }); } catch (e) { console.warn(INSTALL_TAG, "hurt look emit failed", e); }
+      try { globalThis.DungeonPathing?.TrapFx?.play?.(payload); } catch (e) { console.warn(INSTALL_TAG, "hurt look failed", e); }
+    });
+    // 3. Write, quietly: the look above already told it.
+    const hit = [];
+    for (const actor of actors) {
+      try {
+        await dmg({ ...optsFor(actor), targetActor: actor, campDecision: camp.get(actor.id), feedback: "none" });
+        hit.push(actor.name);
+      } catch (e) {
+        console.warn(INSTALL_TAG, `Deal Damage failed on ${actor.name}`, e);
+      }
+    }
+    return { ok: true, type: "dealDamage", hit, look: "hurt", shown: [...rowsOf.values()] };
   }
 
   function amountFor(row, actor, miss) {
@@ -121,6 +219,7 @@
     if (!actors.length) return { ok: false, reason: "noTargets" };
     const hit = [];
     const miss = Check.lastCheck?.(context)?.miss ?? {};
+    if (row.look === "hurt" && row.quiet !== true) return executeHurtLook(row, context, actors, miss, dmg);
     // One row = one batch: one flash, one sound, one Resource Panel for everyone hit.
     const asOneBatch = globalThis.FU?.Feedback?.group ?? ((f) => f());
     await asOneBatch(async () => { for (const actor of actors) {
@@ -140,6 +239,7 @@
           // "Show no damage card": the hit lands with no numbers or panel (a
           // cutscene that lets the picture tell it).
           feedback: row.quiet === true ? "none" : "show",
+          ...(row.floor ? { hpFloor: 1 } : {}),
         });
         hit.push(actor.name);
       } catch (e) {
@@ -153,8 +253,9 @@
     type: "dealDamage",
     label: "Deal Damage",
     category: "Party",
-    defaultData: { type: "dealDamage", targets: [{ kind: "party", slot: 1, name: "" }], amount: 10, element: "physical", perMiss: 0, cap: 0, source: "", quiet: false },
+    defaultData: { type: "dealDamage", targets: [{ kind: "party", slot: 1, name: "" }], amount: 10, element: "physical", perMiss: 0, cap: 0, source: "", quiet: false, floor: false, look: "card", sfx: "" },
     prepare: prepareDamage,
+    mediaOf: (row) => (row?.look === "hurt" && row?.sfx ? [row.sfx] : []),
     summary: (row) => `${row?.amount ?? 0} ${row?.element ?? ""} → ${Check.describeTargets(row ?? {})}`.slice(0, 60),
     execute: executeDamage,
     buildFields: (row, kit) => {
@@ -170,7 +271,13 @@
           </div>`, "For whoever failed the last Run Check: each point they missed the DL by adds this much (a fumble hits the cap). 0 = off; cap 0 = no cap."),
         kit.field("Source", `<input type="text" class="oni-dmg-source oni-grow" value="${kit.escapeHTML(row.source)}" placeholder="Shown as the attacker, e.g. Rolling Boulder" />`),
         kit.field("Feedback", `<label><input type="checkbox" class="oni-dmg-quiet" ${row.quiet === true ? "checked" : ""} /> show no damage card or numbers</label>`,
-          "For a cutscene where the picture tells it. HP still goes down.")
+          "For a cutscene where the picture tells it. HP still goes down."),
+        kit.field("Never below 1 HP", `<label><input type="checkbox" class="oni-dmg-floor" ${row.floor === true ? "checked" : ""} /> leave them at 1 HP at worst</label>`,
+          "Like a trap: the hit can bring someone down to 1 HP, never knock them out. A huge amount with this on = drop to 1 HP."),
+        kit.field("Look", `<div class="oni-event-inline-row">
+            <select class="oni-dmg-look">${kit.options(DAMAGE_LOOKS, row.look)}</select>
+            <input type="text" class="oni-dmg-sfx oni-grow" value="${kit.escapeHTML(row.sfx ?? "")}" placeholder="Hit sound (hurt sprite only)" />
+          </div>`, "Hurt sprite: the trap's hurt pose, faces and −N over the token (each member's own sprite when the party is spread out), no damage card.")
       );
       wireTargets(body, kit, row, "oni-dmg-targets");
       return body;
@@ -182,7 +289,10 @@
       perMiss: Math.max(0, Math.round(kit.readNumber(rowEl, ".oni-dmg-permiss", 0))),
       cap: Math.max(0, Math.round(kit.readNumber(rowEl, ".oni-dmg-cap", 0))),
       source: kit.readText(rowEl, ".oni-dmg-source", "").trim(),
-      quiet: !!rowEl.querySelector(".oni-dmg-quiet")?.checked
+      quiet: !!rowEl.querySelector(".oni-dmg-quiet")?.checked,
+      floor: !!rowEl.querySelector(".oni-dmg-floor")?.checked,
+      look: kit.readText(rowEl, ".oni-dmg-look", "card"),
+      sfx: kit.readText(rowEl, ".oni-dmg-sfx", "").trim()
     })
   });
 

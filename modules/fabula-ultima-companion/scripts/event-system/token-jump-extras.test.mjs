@@ -221,6 +221,32 @@ check("tint: ends exact and clamps", RT.mixColor(0x07060c, 0xffffff, 1) === 0xff
   r = await jumpTo.execute({ target: "token", name: "Rakshasa", path: "", style: "dropIn" }, ctx());
   check("drop in: no point is skipped", r.ok === false && r.reason === "noPoint" && !updates.length);
 
+  // Slip: off a rolling stone into the water, each to its own spot.
+  reset();
+  scene.tokens.get("rak").hidden = false;
+  r = await jumpTo.execute({ target: "token", name: "Rakshasa, Party", path: "self:+40,+30", style: "slip",
+    takeoffSrc: "Liquid.ogg", landSrc: "Splash.ogg" }, ctx());
+  const slips = runs.filter(x => x.kind === "jump.slip").map(x => x.data);
+  check("slip: every client is sent one slip per token, each from where it stands",
+    r.ok && slips.length === 2 && slips[0].from.x === 550 && slips[0].to.x === 590 && slips[0].to.y === 680
+    && slips[1].from.x === 1050 && slips[1].to.x === 1090, JSON.stringify(slips.map(s => [s.from, s.to])));
+  check("slip: the sounds go with it (wobble, then the splash)", slips[0].takeoffSrc === "Liquid.ogg" && slips[0].landSrc === "Splash.ogg");
+  check("slip: each token is moved once, at the end of the tumble, with no slide or pan",
+    updates.length === 1 && updates[0].changes.length === 2 && scene.tokens.get("rak").x === 540 && scene.tokens.get("rak").y === 630
+    && scene.tokens.get("party").x === 1040 && updates[0].options?.animate === false && updates[0].options?.pan === false,
+    JSON.stringify(updates.map(u => u.changes)));
+  check("slip: the tumble's angles match the mockup (wobble, 28° lean, upright again)",
+    Math.abs(Jump.slipAngle(0, 1)) < 1e-9
+    && Math.abs(Jump.slipAngle(Jump.SLIP.wobMs + Jump.SLIP.fallMs - 1e-6, 1) - 28) < 0.1
+    && Math.abs(Jump.slipAngle(Jump.SLIP.wobMs + Jump.SLIP.fallMs - 1e-6, -1) + 28) < 0.1
+    && Math.abs(Jump.slipAngle(Jump.SLIP_MS, 1)) < 1e-9
+    && Jump.SLIP_MS === 1120);
+  check("slip: the summary says it", jumpTo.summary({ target: "party", style: "slip", path: "self:+40,+30" }) === "the party slips and tumbles to self:+40,+30");
+
+  reset();
+  r = await jumpTo.execute({ target: "party", path: "", style: "slip" }, ctx());
+  check("slip: no point is skipped", r.ok === false && r.reason === "noPoint" && !updates.length);
+
   reset();
   scene.tokens.get("rak").hidden = false;
   r = await jumpTo.execute({ target: "token", name: "Rakshasa", style: "leapOut", dust: "takeoff" }, ctx());

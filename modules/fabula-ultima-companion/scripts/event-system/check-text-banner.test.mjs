@@ -81,7 +81,12 @@ globalThis.FUCompanion = {
   api: {
     getCurrentGameDb: async () => ({ db: party }),
     MovementControl: { getCurrentControllerUser: async () => ({ userId: "p1" }) },
-    applyDamage: { applyToActor: async (o) => { damaged.push({ name: o.targetActor.name, amount: o.baseDamage, element: o.elementType }); } },
+    // Every member stands at 30 HP; hpFloor and dryRun behave like apply-damage-core.
+    applyDamage: { applyToActor: async (o) => {
+      damaged.push({ name: o.targetActor.name, amount: o.baseDamage, element: o.elementType, floor: o.hpFloor, dryRun: o.dryRun === true, feedback: o.feedback });
+      const to = Math.max(o.hpFloor ?? 0, 30 - o.baseDamage);
+      return { hp: { from: 30, to }, finalValue: o.baseDamage, affinity: "" };
+    } },
     heldStatus: { applyNow: async ({ actors }) => ({ applied: actors }), statusNames: () => [] }
   }
 };
@@ -395,6 +400,64 @@ async function runEvent(rawRows) {
     const t2 = Date.now();
     await runEvent([{ type: "locationTitle", text: "  ", hold: 5 }]);
     check("Location Title: no text = skipped, no wait", Date.now() - t2 < 200);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Deal Damage: never below 1 HP, and the hurt-sprite look (the trap's outcome)
+// ---------------------------------------------------------------------------
+{
+  const emitted = [];
+  const played = [];
+  game.socket.emit = (ch, msg) => emitted.push({ ch, msg });
+  globalThis.DungeonPathing = { TrapFx: { play: (p) => played.push(p) } };
+  const all = [{ kind: "party" }];
+
+  await quiet(async () => {
+    damaged.length = 0;
+    await runEvent([{ type: "dealDamage", targets: all, amount: 9999, element: "physical", floor: true }]);
+    check("Deal Damage: 'never below 1 HP' sends the trap's floor (hpFloor 1) on every hit",
+      damaged.length === 4 && damaged.every(d => d.floor === 1 && d.amount === 9999), JSON.stringify(damaged[0]));
+    damaged.length = 0;
+    await runEvent([{ type: "dealDamage", targets: all, amount: 10 }]);
+    check("Deal Damage: off by default (no floor, the damage card)", damaged.every(d => d.floor === undefined && d.feedback === "show"));
+  });
+
+  // Party token only (no spread copies): one outcome over the party token.
+  await quiet(async () => {
+    damaged.length = 0; emitted.length = 0; played.length = 0;
+    const out = await runEvent([{ type: "dealDamage", targets: all, amount: 9999, element: "physical", floor: true, look: "hurt", sfx: "Sound/Slash.ogg" }]);
+    const writes = damaged.filter(d => !d.dryRun);
+    check("Hurt look: every member is previewed first, then written with no damage card",
+      damaged.filter(d => d.dryRun).length === 4 && writes.length === 4 && writes.every(d => d.feedback === "none" && d.floor === 1));
+    check("Hurt look: one trap outcome, sent to every client and played here",
+      emitted.length === 1 && emitted[0].ch === "module.fabula-ultima-companion" && emitted[0].msg.type === "DP_TRAP_FX" && played.length === 1);
+    const p = played[0];
+    check("Hurt look: the outcome rows are the floored hits (30 → 1, shown 29) with the hit sound",
+      p?.rows?.length === 4 && p.rows.every(r => r.before === 30 && r.after === 1 && r.shown === 29) && p.sfxUrl === "Sound/Slash.ogg", JSON.stringify(p?.rows?.[0]));
+    check("Hurt look: the result lists who was hit", out.ok);
+  });
+
+  // Spread out: each member's hit over their own sprite; the sound once.
+  await quiet(async () => {
+    damaged.length = 0; emitted.length = 0; played.length = 0;
+    const copies = members.map((m, i) => ({ id: "copy" + i, actorId: m.id, hidden: false,
+      getFlag: (mod, key) => (key === "spreadParty" ? { party: "partyTok" } : null) }));
+    const keep = canvas.scene;
+    canvas.scene = { ...keep, tokens: { get: () => null, contents: copies } };
+    try {
+      await runEvent([{ type: "dealDamage", targets: [{ kind: "member", slot: 1 }, { kind: "member", slot: 3 }], amount: 12, look: "hurt", sfx: "Sound/Hit.ogg" }]);
+    } finally { canvas.scene = keep; }
+    check("Hurt look, party spread out: one outcome per member token",
+      played.length === 2 && played[0].tokenId === "copy0" && played[1].tokenId === "copy2" && played.every(p => p.rows.length === 1), JSON.stringify(played.map(p => p.tokenId)));
+    check("Hurt look, party spread out: the hit sound plays once, not per member",
+      played[0].sfxUrl === "Sound/Hit.ogg" && played[1].sfxUrl === "");
+  });
+
+  await quiet(async () => {
+    damaged.length = 0; played.length = 0;
+    await runEvent([{ type: "dealDamage", targets: all, amount: 5, look: "hurt", quiet: true }]);
+    check("Hurt look with 'show no damage card': nothing shown at all", played.length === 0 && damaged.every(d => d.feedback === "none" && !d.dryRun));
   });
 }
 
