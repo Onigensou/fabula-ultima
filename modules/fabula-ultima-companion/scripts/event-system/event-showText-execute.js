@@ -27,8 +27,11 @@
  *   portrait  ""      the speaker's picture (actor, then token unless video)
  *             "none"  no portrait column
  *             a path  that picture (a video path falls back to the default)
- *   boxLook   "auto" | "parchment" | "overPicture"; auto = overPicture while
- *             a Show Picture is up (window.oni.EventSystem.Pictures.anyShown)
+ *   boxLook   "auto" | "parchment" | "overPicture" | "stage"; auto = stage
+ *             while a standee is on this event's Theatre stage
+ *             (event-rows-stage.js), else overPicture while a Show Picture is
+ *             up (window.oni.EventSystem.Pictures.anyShown)
+ *   A standee whose name is the speaker's hops as the line starts.
  *   row.bubbleMode still applies: shout = jagged box, think = italic text.
  *
  * Developer font option (no editor field): row.font = "default" |
@@ -121,7 +124,7 @@
   // Pure rules: how a line is shown, and the message box's portrait
   // ------------------------------------------------------------
   const SHOW_AS = ["auto", "bubble", "box"];
-  const BOX_LOOKS = ["auto", "parchment", "overPicture"];
+  const BOX_LOOKS = ["auto", "parchment", "overPicture", "stage"];
   const isVideoSrc = (src) => /\.(webm|mp4|m4v|ogv)(\?.*)?$/i.test(String(src || ""));
 
   // A row with no showAs was saved before it existed: it stays a bubble.
@@ -577,6 +580,14 @@
           ? buildBoxTarget(safeSpeakerResult)
           : buildAnchorTarget(safeSpeakerResult, context);
         const payload = buildDialogPayload(row, safeSpeakerResult, context, anchor, presentation);
+
+        // Theatre stage: Auto turns into the Stage look while a standee is up,
+        // and the speaker's own standee hops as their line starts.
+        const stage = window.oni?.EventSystem?.Stage;
+        if (presentation === "box" && stage?.isOn?.(context.tileId)) {
+          if (payload.boxLook === "auto") payload.boxLook = "stage";
+          stage.onSpeak?.(context.tileId, payload.speakerName, row.bubbleMode);
+        }
 
         DBG.log(DEBUG_SCOPE, "Final Show Text payload:", {
           rowId: payload.rowId,

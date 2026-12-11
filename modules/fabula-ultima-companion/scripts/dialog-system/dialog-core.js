@@ -13,7 +13,7 @@
 //              at the bottom of the screen. No token is needed or looked for
 //              (no "selected token" guess); tokenId / actorId only supply
 //              the default name and portrait.
-//   boxLook    with box: "auto" (default) | "parchment" | "overPicture".
+//   boxLook    with box: "auto" (default) | "parchment" | "overPicture" | "stage".
 //              auto = overPicture while a Show Picture is up on this client.
 //   portraitSrc  null = the default (actor picture, then the token's unless
 //              it is a video); with box, "none" = no portrait column.
@@ -168,7 +168,7 @@ async function renderLocal(payload) {
       const ui = globalThis.FU?.DialogUI;
       const look = ui?.resolveBoxLook
         ? ui.resolveBoxLook(boxLook, ui.picturesShown?.() ?? false)
-        : (boxLook === "overPicture" ? "overPicture" : "parchment");
+        : (["overPicture", "stage"].includes(boxLook) ? boxLook : "parchment");
       const payload = {
         bubbleId: `fu-bubble-${randomID(12)}`,
         sceneId,

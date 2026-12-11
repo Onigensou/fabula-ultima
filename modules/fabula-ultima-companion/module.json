@@ -2,7 +2,7 @@
   "id": "fabula-ultima-companion",
   "title": "FabulaUltimaCompanion",
   "description": "Adds custom hooks and cool functionality.",
-  "version": "1.0.776",
+  "version": "1.0.777",
   "compatibility": {
     "minimum": "12",
     "verified": "12"
@@ -359,6 +359,7 @@
     "scripts/event-system/event-rows-camera.js",
     "scripts/event-system/event-rows-media.js",
     "scripts/event-system/event-rows-picture.js",
+    "scripts/event-system/event-rows-stage.js",
     "scripts/event-system/event-rows-choices.js",
     "scripts/event-system/event-rows-check.js",
     "scripts/event-system/event-rows-contest.js",
