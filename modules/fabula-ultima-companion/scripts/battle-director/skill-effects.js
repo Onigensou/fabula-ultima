@@ -5938,6 +5938,20 @@ async function applyPlayPoseEffect(row, ctx) {
   }
 }
 
+// ── gauge fill heal ────────────────────────────────────────────────────────
+// gauge.js regenPct: the bearer recovers `amount` HP through the grant path (heal numbers,
+// NPC HP bar, recovery ledger). Self-grant: the bearer is its own source.
+export async function gaugeFillHeal(tokenUuid, amount, label = "Gauge") {
+  if (!tokenUuid || !(amount > 0)) return null;
+  const tokenDoc = await fromUuid(tokenUuid).catch(() => null);
+  if (!tokenDoc?.actor) return null;
+  const director = getActiveBdDirector() ?? null;
+  const ctx = { mode: "apply", reactorToken: tokenDoc, reactorActor: tokenDoc.actor, director,
+    dCombat: director?.dCombat ?? null, sourceLabel: label };
+  return grantApply({ effect_label: `${label} (fill heal)`, target_ref: "self" }, ctx,
+    { resource: "hp", targetRef: "self", amount: Math.round(amount) });
+}
+
 // ── start_gauge ────────────────────────────────────────────────────────────
 //
 // Put a gauge (gauge.js) on the target_ref creatures (self when blank): a bar they

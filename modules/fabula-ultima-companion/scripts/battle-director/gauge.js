@@ -157,8 +157,31 @@ async function addPointsTo(entry, add) {
   const points = addTo(g.points, g.x, add);
   if (points === g.points) return g;
   _movedAt.set(ae.id, performance.now());
+  const before = g.points;
   await ae.update({ [`flags.${FLAG_NS}.${GAUGE_KEY}.points`]: points });
+  if (Number(g.regenPct) > 0) {
+    try { await regenWithFill(entry, before, points); } catch (e) { warn("gauge: fill heal threw", e); }
+  }
   return ae.flags[FLAG_NS][GAUGE_KEY];
+}
+
+/**
+ * The heal a regenPct gauge gives as it fills: the slice of (regenPct% of max HP) this fill step covers.
+ * Cumulative rounding (share at the new fill minus share at the old), so the slices add up to the whole amount.
+ * Not when the bearer is down: a defeated pile stays defeated.
+ */
+async function regenWithFill(entry, before, after) {
+  const { actor, g } = entry;
+  const props = actor?.system?.props ?? {};
+  const maxHp = Number(props.max_hp) || 0;
+  if (!(maxHp > 0) || !((Number(props.current_hp) || 0) > 0)) return;
+  const total = maxHp * (Number(g.regenPct) || 0) / 100;
+  const x = Math.max(1, Number(g.x) || 1);
+  const share = (p) => Math.round(total * Math.min(Number(p) || 0, x) / x);
+  const amount = share(after) - share(before);
+  if (!(amount > 0)) return;
+  const { gaugeFillHeal } = await import("./skill-effects.js");
+  await gaugeFillHeal(entry.c?.tokenUuid ?? g.tokenUuid, amount, g.skillName || g.name);
 }
 
 const onStack = (ctx, aeId) => (getStack(ctx) ?? []).some((f) => f?.extra?.request?.gaugeRelease?.aeId === aeId);

@@ -76,6 +76,10 @@ export function normalizeSpec(raw = {}) {
     // Goes off even with no legal target (Dragon's Gate, user 12-11: Gate Crash on an empty bridge): the move's
     // animation plays with no targets, nobody is hit, and it counts as fired (resets / repeats).
     emptyFire: bool(raw.emptyFire ?? raw.gauge_empty_fire),
+    // Heals as it fills (Iron Scrap Pile, user 2026-12-12): over the whole bar the bearer recovers this % of its
+    // max HP, a slice on every fill step, so an untouched bearer that started at (100 - regenPct)% is exactly full
+    // the moment the bar is. 0 = no heal.
+    regenPct: Math.max(0, num(raw.regenPct ?? raw.gauge_regen_pct, 0)),
   };
 }
 

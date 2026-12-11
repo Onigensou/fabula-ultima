@@ -14,9 +14,10 @@
  *    Dragon Guard  Suppressing Sweep (placeholder) -> Halberd Sweep: free, up to two, HR+36 + Slow,
  *               mixed in with Saber, aims at creatures not yet Slow
  *  Iron Colossus rework:
- *    New actor Iron Scrap Pile (spawns in its encounter rows): 1000 HP, DEF 6 / MDEF 6, VU to all
- *    nine elements, does nothing. At the start of the conflict a locked Reassemble bar starts
- *    (12 points = 1.2 rounds); at the start of every creature's turn the pile recovers 15 HP.
+ *    New actor Iron Scrap Pile (spawns in its encounter rows): 1500 max HP, starts at 375 (25%),
+ *    DEF 6 / MDEF 6, VU to all nine elements, does nothing. At the start of the conflict a locked
+ *    Reassemble bar starts (12 points = 1.2 rounds) that heals the pile 75% of its max HP in step
+ *    with the fill (gauge_regen_pct): untouched, it is exactly full when the bar is (user 12-12).
  *    Full bar -> Reassemble: transform_into Iron Colossus on the same spot, same HP %.
  *    Iron Colossus: 900 HP, DEF 16 / MDEF 8, VU Bolt + Earth (Physical / Earth RS dropped),
  *    Arcane EF 150, + Auto Protect (declared attacks on its allies land on it; hit-all and
@@ -147,18 +148,17 @@ const SCRAP_SKILLS = [
     } },
   { donor: "passive", list: "passive", props: {
       name: "Rebuilding", skill_type: "Passive",
-      description: trig("the conflict starts") + P("The Reassemble bar starts. It fills over 1.2 rounds and cannot be broken.")
-        + trig("any creature's turn starts") + P("The pile recovers <strong>15</strong> HP."),
+      description: trig("the conflict starts") + P("The pile is at <strong>25%</strong> HP, and the Reassemble bar starts. It fills over 1.2 rounds and cannot be broken.")
+        + P("As the bar fills, the pile recovers HP, <strong>75%</strong> of its max HP in total. Left alone, it is at full HP when the bar is full."),
       reaction_config_table: table([
         rx({ reaction_trigger: "conflict_start", reaction_effect_ref: "rb_gauge" }),
-        rx({ reaction_trigger: "turn_start", reaction_effect_ref: "rb_regen" }),
       ]),
       effect_table: table([
         fx({ effect_label: "rb_gauge", effect_kind: "start_gauge", action_ref: "Reassemble", target_ref: "self",
           gauge_id: "reassemble", gauge_name: "Reassemble", gauge_x: "12",
           gauge_fill_time: "1", gauge_fill_turn: "0", gauge_fill_hit: "0", gauge_fill_damage: "0",
-          gauge_release: "on_full", gauge_lock: true, gauge_repeat: false, gauge_target_focus: "auto" }),
-        fx({ effect_label: "rb_regen", effect_kind: "grant", grant_resource: "hp", grant_amount: "15", target_ref: "self" }),
+          gauge_release: "on_full", gauge_lock: true, gauge_repeat: false, gauge_target_focus: "auto",
+          gauge_regen_pct: "75" }),
       ]),
     } },
 ];
@@ -169,7 +169,7 @@ const SCRAP_AI = [{
   action_pattern_cooldown: "0", action_pattern_hp_reserve: "0", action_pattern_hp_ceiling: "0", action_pattern_chance: "",
 }];
 const SCRAP_PROPS = {
-  name: SCRAP_NAME, max_hp: "1000", current_hp: "1000", max_mp: "0", current_mp: "0",
+  name: SCRAP_NAME, max_hp: "1500", current_hp: "375", max_mp: "0", current_mp: "0",
   def_mod: "+0", mdef_mod: "+0", defense: 6, magic_defense: 6, traits: "Construct, Scrap",
   arcane_ef: "100",
   affinity_1: "VU", affinity_2: "VU", affinity_3: "VU", affinity_4: "VU", affinity_5: "VU",
