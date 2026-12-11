@@ -539,6 +539,9 @@ async function MOVE_PLAY(key, opts = {}) {
   if (ME_CFG.dryOnly) { oni.fireDone(); return report; }
   // the glows this move uses, rendered now (before frame 0) so playback never renders one
   await meLoadProps();
+  // the props' filters, baked now too (a big image baked mid-move stalls a frame): each prop's first filter + any it is set to later
+  for (const e of ME_PROPS) if (!e.raw.actor && e.init.src) { const fl0 = new Set([e.init.filter]); for (const st of STEPS) if (st.o === e.raw && st.k === "filter") fl0.add(st.v);
+    for (const fl of fl0) if (fl) mePropBaked(ME_PIMG.get(e.init.src), e.init.src, fl, e.init.h); }
   for (const id of ME_GLOWS) { const i = id.indexOf("|"); meGlow(id.slice(0, i), id.slice(i + 1)); }
   const nTrk0 = TRK.length;
   TM.hold(0, ME_HOLD ? 1e12 : total, (t, S) => { meHoldCheck(t); meFrame(t, S); });
