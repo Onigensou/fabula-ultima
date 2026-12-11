@@ -755,7 +755,7 @@
             <b>Event map</b>: the table travels to the scene below and the party walks on it, the camera following; players
             only roll and choose. Nothing is added to the world: the party is put there for the event and taken away after.
           </p>
-          <p class="notes" data-oni-scx-lint="1" style="color:#8a2416;${stage === "board" && kinds.length ? "" : "display:none"}">
+          <p class="notes" data-oni-scx-lint="1" style="color:#8a2416;${stage === "board" && kinds.length && !(v => v === true || v === "true")(flag("skillCheckPinnedOnly")) ? "" : "display:none"}">
             ⚠ This event uses <b>${esc(kinds.join(", "))}</b>, which needs a map. On the board it would have nowhere to
             point, so it plays in the theatre instead.
           </p>

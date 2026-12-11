@@ -229,7 +229,10 @@
       return toTheatre("its Event map scene is missing");
     }
     if (preset.stage === "board") {
-      if (preset.mapRows.length) return toTheatre(`${preset.mapRows.map(rowLabel).join(", ")} needs a map`);
+      // Map rows point at places on one map. A "Pinned tiles only" preset only
+      // ever plays on the map of the tile pinned to it, so its rows may use
+      // that map (the Grand Hall guards walking down the carpet).
+      if (preset.mapRows.length && !preset.pinnedOnly) return toTheatre(`${preset.mapRows.map(rowLabel).join(", ")} needs a map`);
       return { kind: "board", scene: null, fallback: false, note: "" };
     }
     return toTheatre("");

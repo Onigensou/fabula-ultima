@@ -28,6 +28,8 @@ const T = scene("T1", "Fafnir Castle - Interior", "theatre", { tiles: [
   tile("gap3", "Orphan Part", { skillCheckSeries: "Gappy", skillCheckPart: 3 }, [check1]),
   tile("dup", "Double Part", { skillCheckSeries: "Trial", skillCheckPart: 1 }, [check1]),
   tile("wind", "Breach Wind", {}, [check1]),
+  tile("guard", "Changing of the Guard", { skillCheckStage: "board", skillCheckPinnedOnly: true }, [{ type: "setToken" }, { type: "moveToken" }, check1]),
+  tile("walker", "Walks Anywhere", { skillCheckStage: "board" }, [{ type: "moveToken" }, check1]),
 ] });
 
 globalThis.window = globalThis;
@@ -78,6 +80,10 @@ check("missing part before does not lock (lint warns instead)", SC.seriesLock(P(
 const atRoyalApproach = all.filter(p => !p.pinnedOnly || p.id === "coin2");
 check("pinned-only: part 1 hidden on part 2's tile", !atRoyalApproach.some(p => p.id === "coin1"));
 check("...but part 2 still locks against it", !!SC.seriesLock(P("coin2"), all, none) && SC.seriesLock(P("coin2"), atRoyalApproach, none) === null);
+
+// --- board + map rows ----------------------------------------------------------
+check("pinned-only board preset may move tokens on its own map", SC.stageOf(P("guard"), T).kind === "board");
+check("a floating board preset with map rows still goes to the theatre", SC.stageOf(P("walker"), T).kind === "theatre" && SC.stageOf(P("walker"), T).fallback === true);
 
 // --- lint ---------------------------------------------------------------------
 check("lint: gap", SC.seriesProblems(P("gap3"), all).some(s => s.includes("no part 2")));
