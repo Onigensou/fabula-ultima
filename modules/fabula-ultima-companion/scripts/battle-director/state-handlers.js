@@ -85,7 +85,7 @@ import { rollCheck, checkVsThreshold } from "./check.js";
 // Standalone-reaction dispatcher — runs at FSM transitions for triggers
 // that aren't tied to an action card (conflict_start, turn_start, etc.).
 // Spawns the token-anchored reaction menu via [[reaction-menu-on-token]].
-import { dispatchStandaloneTrigger, dispatchNextUnleash, clearAllStandaloneMenus } from "./standalone-reactions.js";
+import { dispatchStandaloneTrigger, dispatchNextUnleash, clearAllStandaloneMenus, resetWindowDeclines } from "./standalone-reactions.js";
 import { STANDALONE_TRIGGERS, phaseOf } from "./director-triggers.js";
 import { pushFrame, popFrame, peekTop, topIsFreeAction, topIsSrwDetour, topIsResolveDetour, stackDepth, rewindPhaseLabel } from "./continuation-stack.js";
 // Grappled (Advanced Debuff) — turn-start break-free helpers.
@@ -9533,6 +9533,10 @@ const StandaloneReactionWindow = {
     if (wasReentry) {
       popFrame(director);
     }
+    // A fresh window forgets the last one's declines (standalone-reactions.js
+    // resetWindowDeclines); a detour re-entry keeps them, so a reaction declined
+    // before a free action is not offered again in the same window.
+    if (!wasReentry) resetWindowDeclines();
 
     const trigger = ctx.standaloneTrigger ?? null;
     const finalTarget = ctx.standaloneAfter ?? null;

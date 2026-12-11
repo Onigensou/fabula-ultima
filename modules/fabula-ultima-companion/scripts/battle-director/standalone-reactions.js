@@ -157,6 +157,25 @@ function entryKey(reactorUuid, rowKey, carrierUuid) {
   return `${reactorUuid}::${rowKey}::${carrierUuid}`;
 }
 
+// ── Declines inside ONE reaction window (Dragon's Gate playtest 2026-12-11) ──
+// Pass is window-scoped (processPass): it never writes standaloneFired, so a
+// declined reaction comes back next round. But a window that detours through
+// FREE_ACTION_WINDOW (someone used High Speed) re-runs the ask pass on its
+// re-entry, and that used to offer a reaction the player had JUST declined a
+// second time in the same window. Remember those declines until the window
+// starts fresh (StandaloneReactionWindow calls resetWindowDeclines on a first
+// entry, not on a detour re-entry). A reaction that was only set aside because
+// a peer was acting ("After Keren") is NOT a decline: it is asked once more.
+// In memory only: an F5 mid-detour forgets them, which only re-asks.
+const _windowDeclined = new Map();   // scope → Set(entryKey)
+export function resetWindowDeclines() { _windowDeclined.clear(); }
+function isWindowDeclined(scope, key) { return !!scope && !!_windowDeclined.get(scope)?.has(key); }
+function noteWindowDecline(scope, key) {
+  if (!scope) return;
+  if (!_windowDeclined.has(scope)) _windowDeclined.set(scope, new Set());
+  _windowDeclined.get(scope).add(key);
+}
+
 // Read the set of entry-keys whose decision is "fired" or "auto" — i.e.
 // the reaction actually ran. These become "Used" stamps on SRW re-entry.
 //
@@ -555,6 +574,8 @@ export async function dispatchReactionMenu({
     //     still show dimmed with a badge ("Low MP") so the player knows why.
     if (c.mode === "off" || c.mode === "force" || wasUsed) continue;
     if (c.unavailableKind === "condition") continue;
+    // Declined earlier in this same window (before a free-action detour).
+    if (isWindowDeclined(scope, entryKey(reactor.uuid, c.rowKey, c.carrierUuid))) continue;
     if (isAutoMode && !c.available) continue;
 
     // Harness override — auto-resolve without spawning the menu when the
@@ -919,8 +940,19 @@ export async function dispatchReactionMenu({
     return remaining.length > 0;
   }
 
-  async function processPass() {
-    log(`reaction[${trigger}]: passed for ${reactor.name}`);
+  async function processPass({ deferred = false } = {}) {
+    log(`reaction[${trigger}]: ${deferred ? "deferred (a peer is acting)" : "passed"} for ${reactor.name}`);
+    // A real Pass declines what the reactor could still have used, for the rest
+    // of this window (see resetWindowDeclines). Rows that were stamped (Low MP,
+    // Used, a peer acting) were not a choice, so they stay offerable; a
+    // deferral declines nothing.
+    if (!deferred) {
+      const stamped = mergedDisabledLabels();
+      for (const c of remaining) {
+        if (stamped[`${c.carrierUuid}::${c.rowKey}`]) continue;
+        noteWindowDecline(scope, entryKey(reactor.uuid, c.rowKey, c.carrierUuid));
+      }
+    }
     // Pass is WINDOW-SCOPED — don't write standaloneFired entries.
     // On SRW re-entry the reactor's menu re-spawns with the same
     // candidates (any that fired in this scope show stamped "Used"
@@ -1084,12 +1116,11 @@ export async function dispatchReactionMenu({
 
   // Cross-reactor stop signal — another reactor committed an
   // action-creating reaction. Stamp action-creating blades on MY menu
-  // with "{Actor} Acting"; state-only blades + Pass stay clickable.
-  // The menu NEVER auto-closes here — even if every blade ends up
-  // stamped, the player chooses to Pass manually so the model is
-  // legible ("I see what's happening; I'm explicitly bowing out").
-  // Pass is window-scoped (see processPass) so passing now doesn't
-  // prevent the reactor from getting a fresh menu on SRW re-entry.
+  // with "After {Actor}"; state-only blades + Pass stay clickable.
+  // If every blade ends up stamped, the menu steps aside on its own
+  // (deferForPeer, 2026-12-11: waiting for a manual Pass stalled the
+  // window with nothing to answer). That is not a decline, so the
+  // reactor gets a fresh menu on SRW re-entry after the action.
   //
   // Update path: in-place DOM mutation via ReactionMenu.updateDisabledLabels
   // (GM-side) + broadcastMenuPatch (player-side). NO despawn+respawn —
@@ -1101,7 +1132,9 @@ export async function dispatchReactionMenu({
     const sourceUuid = ev?.detail?.sourceReactorUuid ?? null;
     if (sourceUuid && sourceUuid === reactor.uuid) return;
     const actorName = ev?.detail?.actorName ?? "Someone";
-    const blockLabel = `${actorName} Acting`;
+    // "After Keren": the reaction is not gone, it is asked again once their
+    // action has played (SRW re-entry re-offers it; it is not a decline).
+    const blockLabel = `After ${actorName}`;
     let blockedCount = 0;
     for (const cand of remaining) {
       const key = `${cand.carrierUuid}::${cand.rowKey}`;
@@ -1155,8 +1188,31 @@ export async function dispatchReactionMenu({
         });
       } catch (e) { warn(`reaction[${trigger}]: broadcastMenuPatch threw`, e); }
     }
+    // Nothing left this reactor could answer right now, and a peer's action is
+    // what blocked it: step aside on its own. The window would otherwise wait
+    // on a menu of dead rows (the GM desk said "0 to answer", the acting
+    // player saw "Waiting on Zarg") and the queued free action never started
+    // until someone found the Pass (Dragon's Gate playtest 2026-12-11). Not a
+    // decline: the blocked reaction is offered again after the action.
+    // A reactor that still has a usable row keeps its menu open.
+    if (blockedCount > 0) {
+      const stamped = mergedDisabledLabels();
+      const open = remaining.filter((c) => !stamped[`${c.carrierUuid}::${c.rowKey}`]);
+      if (!open.length) await deferForPeer(actorName);
+    }
   };
   _dispatchCoordinator.addEventListener("stop-others", stopHandler);
+  // Step aside for a peer's action (see the end of stopHandler).
+  const deferForPeer = async (actorName) => {
+    const r = liveRender;
+    if (!r || r.picked) return;
+    r.picked = true;
+    try { r.remoteAwait?.abort?.("local-won"); } catch {}
+    log(`reaction[${trigger}]: ${reactor.name} waits for ${actorName}'s action (asked again after it)`);
+    await processPass({ deferred: true });
+    closeMenusEverywhere();
+    resolveClose();
+  };
 
   // A GM who joins (or first loads) while this menu is open was not online when
   // it opened: it was never sent to them and no answer from them is awaited.

@@ -1502,6 +1502,16 @@ function toggleLock() {
   playUiClickSfx();
   paintRows();
   if (D.take) paintTake();
+  // The start-of-conflict / round / turn reaction view draws "X decides" +
+  // "Waiting" from D.locked: repaint it, or ACT keeps showing rows with no
+  // Skip / Apply (Dragon's Gate playtest 2026-12-11). Then the safety net the
+  // spawn runs: a creature the GM now answers with nothing left to answer passes.
+  if (srxEntries().length) {
+    paintSrxView();
+    for (const e of srxEntries()) {
+      if (srxNeedsAutoPass(e, { theirs: !!liveOwnerOf(e.actor) && D.locked })) srxPass(e);
+    }
+  }
   render();
 }
 const lockHTML = () => `<span class="gmd-lock" data-lock title="Watch: the player decides. Act: answer for them."><span class="w${D.locked ? " on" : ""}">${SVG.lock}Watch</span><span class="a${D.locked ? "" : " on"}">${SVG.unlock}Act</span></span>`;
