@@ -65,5 +65,16 @@ check("grab: nobody in Front = Settle", pickGateMove({ turnNo: 1, frontCount: 0,
 check("grab: never on the tail turn", ["lash", "spit"].includes(pickGateMove({ turnNo: 2, frontCount: 3, backCount: 2, grabRoll: 0 })));
 check("grab: has a marker", MOVE_MARKS.grab === "Gate Move: Iron Grasp");
 
+// Hurt flinch (in-mesh, user 12-11): shakes, squashes and flashes red, then ends.
+{
+  const { hurtAt, HURT } = await import("./dragons-gate-stage.js");
+  check("hurt: before the hit = none", hurtAt(-1) === null);
+  check("hurt: over after its time", hurtAt(HURT.normal.ms) === null && !!hurtAt(HURT.normal.ms - 1));
+  check("hurt: strong lasts longer", !!hurtAt(300, true) && hurtAt(300) === null);
+  const mid = hurtAt(HURT.normal.ms * 0.25);
+  check("hurt: red + squash at its peak", mid.red > 0.4 && mid.kx < 1 && mid.ky > 1);
+  check("hurt: shake dies out", Math.abs(hurtAt(HURT.normal.ms * 0.999).dx) < 0.1);
+}
+
 if (fails) { console.log(`\n${fails} failed`); process.exit(1); }
 console.log("\nall passed");

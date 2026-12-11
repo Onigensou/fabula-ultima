@@ -194,6 +194,9 @@ export async function playHurtReactionLocal({ tokenUuid, intensity = "normal" } 
     // token with its own shake, and this image-copy flinch stands down. No
     // hurt art (or not loaded yet) = the flinch below, as before.
     if (playHurtPoseLocal(tokenUuid, intensity)) return;
+    // A token whose look a stage draws in code (Dragon's Gate: per-side art, mirrored mesh, floor spot, 3D projection)
+    // flinches in its own mesh; a copy of its document art would show the wrong art, facing and spot.
+    try { if (globalThis.__ONI_DG_STAGE__?.hurt?.(token, intensity)) return; } catch { /* stage gone: copy below */ }
     ensureStyle();
 
     // Geometry — project the token center onto THIS client's screen; size to the
@@ -212,7 +215,9 @@ export async function playHurtReactionLocal({ tokenUuid, intensity = "normal" } 
     const w = Math.abs(mesh?.width || (token.w ?? 100)) * zoom * k;
     const h = Math.abs(mesh?.height || (token.h ?? 100)) * zoom * k;
     const rot = Number(token.document?.rotation ?? 0) || 0;
-    const mir = (Number(token.document?.texture?.scaleX ?? 1) < 0) ? -1 : 1;
+    // Mirror as DRAWN: a mesh flipped at runtime (sprite facing, a stage) flinches facing the same way.
+    const meshSx = Number(mesh?.scale?.x);
+    const mir = (Number.isFinite(meshSx) && meshSx !== 0 ? meshSx : Number(token.document?.texture?.scaleX ?? 1)) < 0 ? -1 : 1;
     const isVideo = /\.(webm|mp4|m4v|ogv)$/i.test(String(src));
 
     // Clone image source: webm/animated tokens snapshot the live PIXI frame to a

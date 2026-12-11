@@ -132,6 +132,23 @@ export function moteAt(n, u, dir) {
 }
 
 /** The Gate Crash round: the Overdrive bar is in its last third. */
+/**
+ * The Gate's hurt flinch (user 2026-12-11: the generic flinch drew a flat copy of the token art, unmirrored, so the
+ * Gate turned around in its damaged frame). It flinches in its own mesh instead: a shake, a squash and a red flash,
+ * so facing, look, spot and the 3D projection stay the stage's. t = ms since the hit; returns null when over.
+ */
+export const HURT = Object.freeze({ normal: { ms: 260, px: 9, sq: 0.035, red: 0.45 }, strong: { ms: 420, px: 15, sq: 0.06, red: 0.6 } });
+export function hurtAt(t, strong = false) {
+  const s = strong ? HURT.strong : HURT.normal;
+  if (!(t >= 0) || t >= s.ms) return null;
+  const u = t / s.ms, fade = 1 - u;
+  return {
+    dx: Math.sin(u * Math.PI * 6) * s.px * fade,          // three shakes, dying out (reference px)
+    kx: 1 - s.sq * fade, ky: 1 + s.sq * 0.6 * fade,       // a quick squash
+    red: s.red * (u < 0.25 ? u / 0.25 : fade / 0.75),     // flash up fast, fade with the shake
+  };
+}
+
 export function crashRound(gauge) {
   const x = Number(gauge?.x) || 0, p = Number(gauge?.points) || 0;
   return x > 0 && p >= (x * 2) / 3 - 0.5 && !gauge?.firing;
@@ -450,17 +467,19 @@ function dressGate(now, dt) {
   const puff = rm ? 1 : 1 + STAGE.puff * Math.sin(now / STAGE.puffPeriodMs);
   const jit = !rm && LOOK.tell ? Math.sin(now / STAGE.tellPeriodMs) * STAGE.tellPx : 0;
   if (want && m.texture !== want) m.texture = want;
-  gradeGate(m, useFace, now, AN?.heat);
+  const H = R.hurt ? hurtAt(now - R.hurt.t0, R.hurt.strong) : null;
+  if (!H) R.hurt = null;
+  gradeGate(m, useFace, now, AN?.heat, H?.red ?? 0);
   // Foundry puts the mesh at the token's centre (base). The look stands on its floor point (token feet + offset):
   // flat, drawn right there at rest scale; under the 3D camera, afterBattlers re-projects it this frame.
-  const foot = { x: base.x + L.x * k * mir + (AN?.dx ?? 0), y: base.y + t.h / 2 + L.y * k + (AN?.dy ?? 0) };
+  const foot = { x: base.x + L.x * k * mir + (AN?.dx ?? 0) + (H?.dx ?? 0) * k, y: base.y + t.h / 2 + L.y * k + (AN?.dy ?? 0) };
   const sx = L.scale * k * mir * tflip * Math.max(0.12, amt) * (AN?.kx ?? 1), sy = L.scale * k * puff * (AN?.ky ?? 1);
   const air = AN?.air ?? 0;
   R.place = { mesh: m, foot, sx, sy, jit, air };
   m.anchor.set(anchor[0], anchor[1]);
   m.rotation = AN ? (AN.rot * Math.PI) / 180 : base.rot;
-  m.scale.x = sx;
-  m.scale.y = sy;
+  m.scale.x = sx * (H?.kx ?? 1);
+  m.scale.y = sy * (H?.ky ?? 1);
   m.position.x = foot.x + jit;
   m.position.y = foot.y - air;
   m.alpha = amt <= 0.02 ? 0 : base.alpha * Math.min(1, amt * 2) * (AN?.alpha ?? 1);
@@ -468,7 +487,7 @@ function dressGate(now, dt) {
 }
 
 // Our two filters ride at the end of the mesh's own list (other systems' filters stay as they are).
-function gradeGate(m, useFace, now, heat = null) {
+function gradeGate(m, useFace, now, heat = null, red = 0) {
   if (!R.grade) {
     R.grade = new PIXI.ColorMatrixFilter();
     try {
@@ -486,7 +505,7 @@ function gradeGate(m, useFace, now, heat = null) {
     R.grade.matrix = cssGrade({ ...g, bright: g.bright * (danger ? STAGE.crashBright : 1) });
     R.gradeKey = key;
   }
-  const list = (m.filters ?? []).filter((x) => x !== R.grade && x !== R.glow && x !== R.heatF && x !== R.heatGlow);
+  const list = (m.filters ?? []).filter((x) => x !== R.grade && x !== R.glow && x !== R.heatF && x !== R.heatGlow && x !== R.hurtF);
   // a move's heat (the mockup's CSS drop-shadow(18 v px, rgb) + brightness(1 + .22 v) + saturate(1 + .3 v)): the brightness and
   // the mockup's CSS "drop-shadow(0 0 18px rgba(rgb, .9v)) brightness(1+.22v) saturate(1+.3v)":
   // a soft coloured halo behind the sprite (our own filter; Foundry's glow overlay is a hard pulsing band),
@@ -505,7 +524,14 @@ function gradeGate(m, useFace, now, heat = null) {
     R.heatF.matrix = cssGrade({ sat: 1 + 0.3 * hv, bright: 1 + 0.22 * hv });
     list.push(R.heatF);
   }
-  if (TUNE.grade || danger) list.push(R.grade);   // no full-screen-size filter pass for an identity grade
+  if (TUNE.grade || danger) list.push(R.grade);
+  if (red > 0.01) {
+    // the battler flinch's red silhouette blend (battler-pose.js startFullFlinch), alpha untouched
+    R.hurtF ??= new PIXI.ColorMatrixFilter();
+    const kk = 1 - red;
+    R.hurtF.matrix = [kk, 0, 0, 0, red, 0, kk, 0, 0, red * 0.17, 0, 0, kk, 0, red * 0.17, 0, 0, 0, 1, 0];
+    list.push(R.hurtF);
+  }   // no full-screen-size filter pass for an identity grade
   if (danger && R.glow) {
     R.glow.uniforms.alpha = 0.7 + 0.3 * Math.sin(now / STAGE.crashGlowPeriodMs);
     list.push(R.glow);
@@ -601,6 +627,16 @@ function onTick() {
   try { dressGate(now, dt); paintMotes(now); } catch (e) { console.warn("[DragonsGate:stage] frame failed", e); }
 }
 
+/** The hurt reaction asks first: is this token the Gate the stage draws? Then it flinches here and says so (true). */
+export function hurtGate(token, intensity = "normal") {
+  if (!LOOK.on) return false;
+  const g = LOOK.gate?.();
+  const uuid = token?.document?.uuid ?? token?.uuid ?? null;
+  if (!g || !token || (g !== token && (!uuid || g.document?.uuid !== uuid))) return false;
+  R.hurt = { t0: performance.now(), strong: intensity === "strong" };
+  return true;
+}
+
 export function startStage() {
   if (LOOK.on) return;
   LOOK.on = true;
@@ -628,7 +664,7 @@ export function stopStage() {
 }
 
 // Tuning handle (sandbox panel, console): the live numbers and what the view tells us.
-if (globalThis.Hooks && globalThis.game) globalThis.__ONI_DG_STAGE__ = { TUNE, LOOK, ANIM, resetAnim, lookGeom, lookBox, preloadAnimTexture };
+if (globalThis.Hooks && globalThis.game) globalThis.__ONI_DG_STAGE__ = { TUNE, LOOK, ANIM, resetAnim, lookGeom, lookBox, preloadAnimTexture, hurt: hurtGate };
 
 // The camera module needs Foundry, so it is imported only in Foundry (the pure helpers above test in bare Node).
 // At load, not on "ready": the battle camera can start with the first canvas, before "ready".
