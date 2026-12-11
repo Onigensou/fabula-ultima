@@ -18919,16 +18919,12 @@
             "name": "Gate Fang"
           },
           {
-            "id": "DZmLBou0nyO4JO8u",
-            "name": "Hinge Lash"
-          },
-          {
             "id": "gyC75tLdCiH9s9y9",
             "name": "Iron Grasp"
           },
           {
             "id": "W3Vh3FFeCcgic8so",
-            "name": "Kiln Breath"
+            "name": "Petrifying Breath"
           },
           {
             "id": "mAcjsjevUwH1GQ9q",
@@ -18937,6 +18933,14 @@
           {
             "id": "VrRpniu9tmD61tLS",
             "name": "Settle"
+          },
+          {
+            "id": "DZmLBou0nyO4JO8u",
+            "name": "Tail Lash"
+          },
+          {
+            "id": "X3MsxHR5nmvaKOAs",
+            "name": "Turn"
           }
         ],
         "effects": 1
