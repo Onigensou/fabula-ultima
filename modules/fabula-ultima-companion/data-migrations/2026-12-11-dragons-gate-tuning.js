@@ -9,7 +9,7 @@
  *     Heavy 150 and dagger 75 unchanged.
  *  4. Bridge map (FafnirCastle_Map014): the Gate token's sprite twice as big
  *     for the rush event (was too small next to the party).
- *  5. Gate Crash text: the bar now fills over 1.5 to 2 rounds (gauge 15-20).
+ *  5. Gate Crash text: the bar fills over 2.5 to 3 rounds the first time (gauge 25-30), then 1.5 to 2 (15-20).
  *
  * World actor + every token copy on any scene (unlinked deltas carry their own props).
  * Idempotent. Foundry V12.
@@ -37,7 +37,7 @@ export const PROPS = Object.freeze({
 });
 
 const OLD_BAR = "The bar fills over 3 rounds";
-const NEW_BAR = "The bar fills over 1.5 to 2 rounds";
+const NEW_BAR = "The bar fills over 2.5 to 3 rounds the first time, then 1.5 to 2 rounds";
 
 function isGateActor(a) {
   return a?.id === GATE_ID || a?.flags?.[M]?.[FLAG] === "actor";

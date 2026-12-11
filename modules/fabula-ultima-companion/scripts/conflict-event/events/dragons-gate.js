@@ -26,8 +26,9 @@
 //     `target_eligibility` (IN_FRONT_OF_SOURCE / BEHIND_SOURCE) keeps it on its side.
 //       face: Turn (above), else Petrifying Breath if 2+ heroes in Front, else Gate Fang; nobody in Front = Settle.
 //       tail: Tail Lash or Rubble Spit 50/50 (Spit reaches either side); nobody Behind = Settle.
-//   - Gate Crash: the Overdrive bar (15-20 points rolled per fill = 1.5-2 rounds, fills by time, goes off when full,
-//     locked, repeats), started here at conflict start.
+//   - Gate Crash: the Overdrive bar (first fill 25-30 points = 2.5-3 rounds, then 15-20 = 1.5-2 rounds, rolled per
+//     fill; fills by time, goes off when full, locked, repeats; with nobody in Front it still goes off at nobody and
+//     resets), started here at conflict start.
 //
 // ── State ───────────────────────────────────────────────────────────────────
 // None in this module (conflict-event-design.md rule 2). Sides live on each hero's side AE (with
@@ -791,7 +792,7 @@ registerConflictEvent({
     await setUp(ctx, { keepPrepared: true });
     await reconcile(ctx);
     // Gate Crash: the Overdrive bar. Fills by time (10 points a round), goes off when full, locked, repeats.
-    // Size 15-20, rolled again at every restart: it comes 1.5 to 2 rounds after each reset (user 2026-12-11).
+    // Size 25-30 the first time, then 15-20, rolled again at every restart (user 2026-12-11).
     const list = await all(ctx);
     const gate = findGate(list);
     if (!gate) return;
@@ -808,7 +809,10 @@ registerConflictEvent({
         target_ref: "self",
         gauge_id: "overdrive",
         gauge_name: "Overdrive",
-        gauge_x: "20", gauge_x_min: "15", gauge_x_max: "20",
+        // first Gate Crash 2.5-3 rounds in, then 1.5-2 rounds after each one (user 12-11)
+        gauge_x: "25", gauge_x_min: "25", gauge_x_max: "30", gauge_repeat_x_min: "15", gauge_repeat_x_max: "20",
+        // an empty Front: it still crashes (animation, nobody hit) and resets, so the Turn rhythm goes on (user 12-11)
+        gauge_empty_fire: true,
         gauge_fill_time: "1", gauge_fill_turn: "0", gauge_fill_hit: "0", gauge_fill_damage: "0",
         gauge_release: "on_full",
         gauge_lock: true,

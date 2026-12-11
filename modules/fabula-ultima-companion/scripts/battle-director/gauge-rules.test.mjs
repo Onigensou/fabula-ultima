@@ -127,3 +127,16 @@ test("random size: gauge_x_min..gauge_x_max rolls on every start and stays on th
   const fixed = R.normalizeSpec({ action_ref: "X", gauge_x: "30", gauge_x_min: "20", gauge_x_max: "10" });
   assert.equal(fixed.x, 30); assert.equal(fixed.xMin, undefined);
 });
+
+test("normalizeSpec: repeat size range kept for restarts, empty fire flag (Dragon's Gate 12-11)", () => {
+  const s = R.normalizeSpec({ gauge_x_min: "25", gauge_x_max: "30", gauge_repeat_x_min: "15", gauge_repeat_x_max: "20", gauge_empty_fire: true, rand: () => 0 });
+  assert.equal(s.x, 25);
+  assert.equal(s.repeatXMin, 15);
+  assert.equal(s.repeatXMax, 20);
+  assert.equal(s.emptyFire, true);
+  const again = R.normalizeSpec({ ...s, xMin: s.repeatXMin, xMax: s.repeatXMax, rand: () => 0.999 });
+  assert.equal(again.x, 20);
+  assert.equal(again.repeatXMin, 15);
+  assert.equal(R.normalizeSpec({}).emptyFire, false);
+  assert.equal(R.normalizeSpec({}).repeatXMin, undefined);
+});

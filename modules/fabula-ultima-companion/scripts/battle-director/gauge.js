@@ -105,7 +105,9 @@ function describe(g) {
  */
 export async function startGauge(actor, spec, { tokenUuid = null, round = null, clock = null, fires = 0 } = {}) {
   if (!actor) return null;
-  const s = normalizeSpec(spec);
+  // after it has gone off: the repeat size range, if it has one
+  const again = Number(fires) > 0 && spec?.repeatXMin != null && spec?.repeatXMax != null;
+  const s = normalizeSpec(again ? { ...spec, xMin: spec.repeatXMin, xMax: spec.repeatXMax } : spec);
   const item = findSkill(actor, s.skill);
   if (!item) { warn(`gauge: ${actor.name} has no skill "${s.skill}" for gauge ${s.id}; nothing started`); return null; }
   const g = {
@@ -265,6 +267,21 @@ export async function gaugeReleaseDone(release) {
       await removeGauge(actor, ae.id, "fired");
       await startGauge(actor, g, { tokenUuid: g.tokenUuid, round: g.round, fires: (Number(g.fires) || 0) + 1 });
     } else await removeGauge(actor, ae.id, "fired");
+    return;
+  }
+  if (g.emptyFire) {
+    // No legal target, and it goes off anyway (Gate Crash on an empty bridge): the move plays at nobody, then it
+    // counts as fired. Cosmetic only; capped so a stuck animation never holds the battle.
+    log(`gauge: ${actor.name}'s ${g.name} goes off at nobody`);
+    if (!SimMode.active && g.skillUuid) {
+      try {
+        const { playSkillAnimation } = await import("./director-animation.js");
+        const r = await playSkillAnimation({ skillUuid: g.skillUuid, casterTokenUuid: g.tokenUuid, targetTokenUuids: [] });
+        if (r?.endPromise) await Promise.race([r.endPromise, new Promise((res) => setTimeout(res, 20000))]);
+      } catch (e) { warn(`gauge: ${g.name} empty animation threw`, e); }
+    }
+    await removeGauge(actor, ae.id, "fired");
+    if (g.repeat) await startGauge(actor, g, { tokenUuid: g.tokenUuid, round: g.round, fires: (Number(g.fires) || 0) + 1 });
     return;
   }
   if (g.lock) { log(`gauge: ${actor.name}'s ${g.name} found no target; it holds`); return; }

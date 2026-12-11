@@ -60,14 +60,22 @@ export function normalizeSpec(raw = {}) {
   const xMin = num(raw.xMin ?? raw.gauge_x_min, NaN), xMax = num(raw.xMax ?? raw.gauge_x_max, NaN);
   const ranged = Number.isFinite(xMin) && Number.isFinite(xMax) && xMax > xMin;
   const x = ranged ? rollX(clampX(xMin), clampX(xMax), raw.rand) : clampX(num(raw.x ?? raw.gauge_x, DEFAULT_X));
+  // A different size after it has gone off once (Dragon's Gate, user 12-11: first Gate Crash 2.5-3 rounds, then
+  // 1.5-2): repeatXMin..repeatXMax, rolled on every restart (gauge.js startGauge, fires > 0).
+  const rMin = num(raw.repeatXMin ?? raw.gauge_repeat_x_min, NaN), rMax = num(raw.repeatXMax ?? raw.gauge_repeat_x_max, NaN);
+  const rRanged = Number.isFinite(rMin) && Number.isFinite(rMax) && rMax >= rMin;
   return {
     id: String(raw.id ?? raw.gauge_id ?? "").trim() || "overdrive",
     name: String(raw.name ?? raw.gauge_name ?? "").trim() || GAUGE_AE_NAME,
     skill: String(raw.skill ?? raw.action_ref ?? "").trim(),
-    x, ...(ranged ? { xMin: clampX(xMin), xMax: clampX(xMax) } : {}), fill, release, atRoundEnd: atEnd,
+    x, ...(ranged ? { xMin: clampX(xMin), xMax: clampX(xMax) } : {}),
+    ...(rRanged ? { repeatXMin: clampX(rMin), repeatXMax: clampX(rMax) } : {}), fill, release, atRoundEnd: atEnd,
     lock: raw.lock === undefined && raw.gauge_lock === undefined ? true : bool(raw.lock ?? raw.gauge_lock),
     repeat: bool(raw.repeat ?? raw.gauge_repeat),
     targetFocus: String(raw.targetFocus ?? raw.gauge_target_focus ?? "").trim(),
+    // Goes off even with no legal target (Dragon's Gate, user 12-11: Gate Crash on an empty bridge): the move's
+    // animation plays with no targets, nobody is hit, and it counts as fired (resets / repeats).
+    emptyFire: bool(raw.emptyFire ?? raw.gauge_empty_fire),
   };
 }
 
