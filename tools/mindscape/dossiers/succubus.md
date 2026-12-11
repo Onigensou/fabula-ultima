@@ -22,18 +22,19 @@
 | 2026-08-29 | Built (placeholder); Charm + Deadly Temptation rider | debuffer | user (spec) | rider resolution live-verified |
 | 2026-10-20 | Draining Kiss 32→48, Rake 18→34 | too-weak pass | user | Rake text still says "light" |
 | 2026-10-21 | Charm repeating every turn its condition holds: accepted | "already in the design when the monster is created" | user | audit pattern lint → intended |
+| 2026-12-12 | Draining Kiss 48→62, Rake 34→44 (text: no longer 'light'); Charm priority 9→6, cooldown 2→0 (~60% Charm / 40% Kiss) | damage raise; Kiss/Rake never fired (Charm exclusive); 'used a lot, not always' | user | runner batch b1 |
 
 ```json dossier
 {
   "monster": "Succubus",
   "actorId": "bnem1vdA6Bv3mBVx",
   "status": "draft",
-  "updated": "2026-10-21",
+  "updated": "2026-12-12",
   "role": "Fafnir Castle debuffer (5 Encounter rows)",
   "exceptions": [
     {
       "rule": "pattern",
-      "why": "Charm firing every turn its condition holds (the cooldown never applies) is part of the design from when the monster was created.",
+      "why": "Charm firing every turn its condition holds (the cooldown never applies) is part of the design from when the monster was created. Superseded 2026-12-12: Charm now shares the pick with Draining Kiss (priority 6, cooldown 0).",
       "decided_by": "user",
       "date": "2026-10-21"
     }
@@ -71,8 +72,6 @@
     "The Charm save leg dispatches to players' clients — never exercised solo-GM.",
     "Mindscape does not simulate Deadly Temptation (Board card marks it)."
   ],
-  "open_questions": [
-    "Rake's description still says 'light' after the 18→34 raise — retext?"
-  ]
+  "open_questions": []
 }
 ```

@@ -22,13 +22,14 @@
 |---|---|---|---|---|
 | 2026-08-29 | Built (placeholder); Brutish Fury gate live-verified at exactly half HP | midrange bruiser | user (spec) | — |
 | 2026-10-21 | War Howl repeating every turn its condition holds: accepted | "already in the design when the monster is created" | user | audit pattern lint → intended |
+| 2026-12-12 | Skull Splitter 58→72, Cleaver 38→52; War Howl now deals light Air damage to all (HR+20 vs MDEF) + Shaken; War Howl MP gate 50→51% (howls once) | party L49 (mean HP 158): Valley pressure ratio + a bit; howl fired twice in a row; mixed DEF/MDEF rule | user | runner batch b1 (fc-agg) |
 
 ```json dossier
 {
   "monster": "Dire Orc",
   "actorId": "rftRuHZwWx5SiNpH",
   "status": "draft",
-  "updated": "2026-10-21",
+  "updated": "2026-12-12",
   "role": "Fafnir Castle midrange bruiser (6 Encounter rows)",
   "exceptions": [
     {

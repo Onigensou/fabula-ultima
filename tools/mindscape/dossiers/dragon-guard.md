@@ -24,23 +24,35 @@
 |---|---|---|---|---|
 | 2026-08-31 | Built; breath gated enemy_count 3+, MP = one breath | line soldier | user (spec) | live: breath to all 3 |
 | 2026-10-20 | Saber 25→44, Flame Breath 20→30, Sweep 15→25 | too-weak pass | user | — |
+| 2026-12-12 | Saber 44→58, Flame Breath 30→40; Suppressing Sweep → Halberd Sweep (official): free, up to two, HR+36 + Slow, AI p4 with Saber, aims at non-Slow | damage raise; placeholder made official (they do not chase: they slow you) | user | runner batch b1 |
 
 ```json dossier
 {
   "monster": "Dragon Guard",
   "actorId": "tJCXrTtfLkrN9E57",
   "status": "draft",
-  "updated": "2026-10-21",
+  "updated": "2026-12-12",
   "role": "Fafnir Castle line soldier (5 Encounter rows)",
   "exceptions": [],
   "invariants": [
-    { "id": "breath-vs-groups", "table": "action_pattern_table", "where": { "action_pattern_name": "Flame Breath" }, "field": "action_pattern_value_1", "equals": "3",
-      "why": "Breath only against 3+ enemies." },
-    { "id": "ice-vulnerable", "affinity": "ice", "equals": "VU", "why": "Its one weakness." }
+    {
+      "id": "breath-vs-groups",
+      "table": "action_pattern_table",
+      "where": {
+        "action_pattern_name": "Flame Breath"
+      },
+      "field": "action_pattern_value_1",
+      "equals": "3",
+      "why": "Breath only against 3+ enemies."
+    },
+    {
+      "id": "ice-vulnerable",
+      "affinity": "ice",
+      "equals": "VU",
+      "why": "Its one weakness."
+    }
   ],
   "blind_spots": [],
-  "open_questions": [
-    "Suppressing Sweep is still a placeholder — what is its real design?"
-  ]
+  "open_questions": []
 }
 ```

@@ -12,13 +12,13 @@
 
 ## Concept
 
-**Super tank** (user, 2026-10-20): takes ~4 actions to kill at 100% efficiency, VU bolt +
-heavy EF as the answer, high DEF / moderate MDEF. Cheap damage, paid in denial (Gigas precedent).
+**Countdown tank** (user, 2026-12-12). It enters as the **Iron Scrap Pile**: huge HP, weak to everything, does nothing, while a locked Reassemble bar fills (1.2 rounds) and the pile regrows 15 HP every creature turn. Full bar → it becomes the **Iron Colossus** at the same HP %. Damage poured into the pile carries over; ignore it and the Colossus stands up whole and is very hard to bring down.
 
 ## The gimmick
 
-- Golem Fragment shields allies; Grinding Quake (Earth to all) and Seismic Stomp (Multi 3)
-  spread chip damage while the escort does the killing.
+- **Auto Protect:** declared attacks on its allies hit the Colossus instead (once per action, `redirect_merge`); hit-all and random-target moves are not redirected (Provoke rule).
+- **Riveted Plating:** 25% less damage. DEF 16 / MDEF 8, VU Bolt + Earth, Arcane EF 150: the casters are the answer.
+- The choice: kill escorts while they can still be targeted, or pour damage into the pile.
 
 ## Decision log
 
@@ -28,6 +28,7 @@ heavy EF as the answer, high DEF / moderate MDEF. Cheap damage, paid in denial (
 | 2026-10-20 | Concept restated: 4 actions at 100% efficiency; measured HP 480 proposed | rows stall (party has no heavy weapon) | user | options b/c NOT applied |
 | 2026-10-21 | Grinding Quake repeating every turn its condition holds: accepted | "already in the design when the monster is created" | user | audit pattern lint → intended |
 | 2026-10-31 | Golem Fist 6% added to steal, (Empty) 42 → 36 | Galvanize Golem was its only source and became a cave beast | user | — |
+| 2026-12-12 | REWORK: spawns as Iron Scrap Pile (1000 HP, DEF/MDEF 6, VU all; Reassemble bar 1.2 rounds, +15 HP every creature turn) → transform_into Colossus at the same HP %. Colossus 900 HP, DEF 16 / MDEF 8, VU Bolt + Earth, Physical/Earth RS dropped, Arcane EF 150, Auto Protect (declared attacks on allies hit it once; hit-all/random not), Riveted Plating 25% DR; Siege Fist 34→44, Quake 20→26, Stomp 16→22; row 15 cut to Gazer/Scrap/Succubus | user's rework: DPS the scrap before it stands up, the damage % carries over | user | runner batch b1 |
 
 ```json dossier
 {
@@ -37,8 +38,8 @@ heavy EF as the answer, high DEF / moderate MDEF. Cheap damage, paid in denial (
   "aliases": [
     "Colossus"
   ],
-  "updated": "2026-10-21",
-  "role": "Fafnir Castle tank, always escorted (5 Encounter rows)",
+  "updated": "2026-12-12",
+  "role": "Fafnir Castle tank: arrives as the Iron Scrap Pile, then guards its escorts (5 Encounter rows)",
   "exceptions": [
     {
       "rule": "basic-attack-min",
@@ -66,14 +67,27 @@ heavy EF as the answer, high DEF / moderate MDEF. Cheap damage, paid in denial (
       "id": "bolt-vulnerable",
       "affinity": "bolt",
       "equals": "VU",
-      "why": "The answer to the tank (user concept 2026-10-20)."
+      "why": "Kept by the user in the 12-12 rework."
+    },
+    {
+      "id": "earth-vulnerable",
+      "affinity": "earth",
+      "equals": "VU",
+      "why": "Rework 2026-12-12: weak to Earth (and Arcane EF 150)."
+    },
+    {
+      "id": "auto-protect-merge",
+      "item": "Auto Protect",
+      "table": "effect_table",
+      "row": "ap_root",
+      "field": "redirect_merge",
+      "equals": true,
+      "why": "Without merge a multi-target attack on two escorts lands every hit on the Colossus (smoke run 12-12)."
     }
   ],
   "blind_spots": [
-    "The party has no heavy weapon today, so the heavy-EF answer is not available in sims — rows stall."
+    "Mindscape models neither the Scrap Pile's Reassemble bar nor transform_into nor Auto Protect: use the snapshot runner (fc-fight.tpl.js)."
   ],
-  "open_questions": [
-    "Awaiting your choice from 2026-10-20: (b) 1 escort or (c) 320 HP — both ~6 rounds; or keep the sheet as is?"
-  ]
+  "open_questions": []
 }
 ```
