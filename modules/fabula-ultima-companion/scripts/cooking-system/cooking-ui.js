@@ -65,7 +65,7 @@
     bitter: { label: "Bitter", color: "#3a7a3a", angle: 90,   tip: "Wit: +1 to checks, then Max IP at higher tiers" },
     sweet:  { label: "Sweet",  color: "#b03060", angle: 18,   tip: "Spirit: Max MP (+10 / +20 / +30)" },
     sour:   { label: "Sour",   color: "#c07020", angle: -54,  tip: "Offense: bonus damage (+1 / +3 / +5)" },
-    salty:  { label: "Salty",  color: "#2a5fa8", angle: -126, tip: "Guard: Shield when you eat (10 / 20 / 30)" },
+    salty:  { label: "Salty",  color: "#2a5fa8", angle: -126, tip: "Guard: Shield when you eat (30 / 60 / 90)" },
     umami:  { label: "Umami",  color: "#7040b0", angle: 162,  tip: "Vitality: Max HP (+10 / +20 / +30)" },
   };
   const STYLE_LABEL = { sea: "Sea", meat: "Meat", monster: "Monster", garden: "Garden", pantry: "Pantry", arcane: "Arcane" };

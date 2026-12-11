@@ -374,10 +374,12 @@
         } },
       }]);
 
+      // Keep-highest, the RAW Shield rule: eating raises Shield to the dish's
+      // value; it never stacks on top of a Shield already held.
       const shield = Number(meta.instant?.shield ?? 0);
       if (shield > 0) {
         const cur = parseInt(actor.system?.props?.shield_value) || 0;
-        await actor.update({ "system.props.shield_value": cur + shield });
+        if (shield > cur) await actor.update({ "system.props.shield_value": shield });
       }
     }
 
