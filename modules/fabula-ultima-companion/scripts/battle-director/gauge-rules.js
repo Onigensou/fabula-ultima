@@ -31,6 +31,12 @@ const bool = (v) => v === true || ["true", "1", "yes", "on"].includes(String(v ?
 export const RELEASES = ["on_full", "round_end"];
 export const AT_ROUND_END = ["full", "always"];
 
+/** A whole size from lo..hi (both included). `rand` = () => [0, 1), for tests; Math.random by default. */
+export function rollX(lo, hi, rand) {
+  const r = typeof rand === "function" ? rand() : Math.random();
+  return Math.min(hi, lo + Math.floor(Math.max(0, Math.min(0.999999, r)) * (hi - lo + 1)));
+}
+
 /**
  * Normalise a gauge spec (from an effect row or a script). Unknown keys are kept
  * out; every number is clamped. `fill` may be given as an object or as the row's
@@ -48,12 +54,17 @@ export function normalizeSpec(raw = {}) {
     ? String(raw.release ?? raw.gauge_release).trim() : "round_end";
   const atEnd = AT_ROUND_END.includes(String(raw.atRoundEnd ?? raw.gauge_at_round_end ?? "").trim())
     ? String(raw.atRoundEnd ?? raw.gauge_at_round_end).trim() : "full";
-  const x = Math.min(GAUGE_MAX, Math.max(1, Math.floor(num(raw.x ?? raw.gauge_x, DEFAULT_X))));
+  const clampX = (v) => Math.min(GAUGE_MAX, Math.max(1, Math.floor(v)));
+  // A random size (Dragon's Gate, user 2026-12-11: Gate Crash comes 1.5 to 2 rounds after each reset): xMin..xMax,
+  // rolled every time the gauge starts, so a repeating gauge rolls again on each restart. Kept on the spec for that.
+  const xMin = num(raw.xMin ?? raw.gauge_x_min, NaN), xMax = num(raw.xMax ?? raw.gauge_x_max, NaN);
+  const ranged = Number.isFinite(xMin) && Number.isFinite(xMax) && xMax > xMin;
+  const x = ranged ? rollX(clampX(xMin), clampX(xMax), raw.rand) : clampX(num(raw.x ?? raw.gauge_x, DEFAULT_X));
   return {
     id: String(raw.id ?? raw.gauge_id ?? "").trim() || "overdrive",
     name: String(raw.name ?? raw.gauge_name ?? "").trim() || GAUGE_AE_NAME,
     skill: String(raw.skill ?? raw.action_ref ?? "").trim(),
-    x, fill, release, atRoundEnd: atEnd,
+    x, ...(ranged ? { xMin: clampX(xMin), xMax: clampX(xMax) } : {}), fill, release, atRoundEnd: atEnd,
     lock: raw.lock === undefined && raw.gauge_lock === undefined ? true : bool(raw.lock ?? raw.gauge_lock),
     repeat: bool(raw.repeat ?? raw.gauge_repeat),
     targetFocus: String(raw.targetFocus ?? raw.gauge_target_focus ?? "").trim(),

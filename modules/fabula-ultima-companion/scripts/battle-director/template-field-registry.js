@@ -266,6 +266,8 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
   textCol("gauge_id", "Gauge Id", { tooltip: "start_gauge: the gauge's id (a new gauge with the same id replaces the old one). Blank = overdrive.", vis: GAUGE_VIS }),
   textCol("gauge_name", "Gauge Name", { tooltip: "start_gauge: the name on the bar and the status. Blank = Overdrive.", vis: GAUGE_VIS }),
   textCol("gauge_x", "Gauge Size", { tooltip: "start_gauge: points to fill. A round is worth 10 time points (10 = one round). Default 10.", vis: GAUGE_VIS }),
+  textCol("gauge_x_min", "Gauge Size Min", { tooltip: "start_gauge: with Gauge Size Max, a random size from min to max, rolled each time it starts (a repeating gauge rolls again after it goes off). Blank = use Gauge Size.", vis: GAUGE_VIS }),
+  textCol("gauge_x_max", "Gauge Size Max", { tooltip: "start_gauge: see Gauge Size Min.", vis: GAUGE_VIS }),
   textCol("gauge_fill_time", "Fill: Time", { tooltip: "start_gauge: how fast the round clock fills it (1 = 10 points a round, 0 = time does not fill it). Default 1.", vis: GAUGE_VIS }),
   textCol("gauge_fill_turn", "Fill: Own Turn", { tooltip: "start_gauge: flat points each time the bearer takes a turn. Default 0.", vis: GAUGE_VIS }),
   textCol("gauge_fill_hit", "Fill: Per Hit", { tooltip: "start_gauge: flat points each time the bearer takes damage (one per damage instance). Default 0.", vis: GAUGE_VIS }),

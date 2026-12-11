@@ -115,3 +115,15 @@ test("late start: the time fill is scaled so a gauge started mid-round is full a
   assert.equal(R.timePoints({ time: 1 }, 1.5, false, s) + R.timePoints({ time: 1 }, 1, false, s), 10);
   assert.equal(R.timePoints({ time: 1 }, 1.5), 1.5);         // unscaled default unchanged
 });
+
+test("random size: gauge_x_min..gauge_x_max rolls on every start and stays on the spec", () => {
+  const lo = R.normalizeSpec({ action_ref: "X", gauge_x_min: "15", gauge_x_max: "20", rand: () => 0 });
+  const hi = R.normalizeSpec({ action_ref: "X", gauge_x_min: "15", gauge_x_max: "20", rand: () => 0.9999999 });
+  assert.equal(lo.x, 15); assert.equal(hi.x, 20);
+  assert.equal(lo.xMin, 15); assert.equal(lo.xMax, 20);
+  // a restart re-normalises the stored gauge: it rolls again
+  assert.equal(R.normalizeSpec({ ...lo, rand: () => 0.5 }).x, 18);
+  // no range (or a bad one) = the fixed size, no xMin/xMax kept
+  const fixed = R.normalizeSpec({ action_ref: "X", gauge_x: "30", gauge_x_min: "20", gauge_x_max: "10" });
+  assert.equal(fixed.x, 30); assert.equal(fixed.xMin, undefined);
+});
