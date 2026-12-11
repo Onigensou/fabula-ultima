@@ -46,14 +46,28 @@
 // whichever theatre scene holds it (a hidden "Event Library" theatre is the
 // tidy place). Its played log counts once across every dungeon.
 //
+// Linked series (2026-12-11, Fafnir "Hoard Coin"): presets with the same
+// Series name are parts 1, 2, … of one story. Part N is locked (shown with a
+// lock, not pickable, skipped by Random) until part N-1 has been played on
+// this save, or played with a Pass when its Unlock says so. An unlocked next
+// part that hasn't played is tagged "Continues" and comes preselected. The
+// lock reads the played log, so every save slot keeps its own progress.
+// "Pinned tiles only" hides a preset everywhere but the tiles pinned to it
+// (events that move tokens to set points on one map).
+//
 // Data:
 //   theatre slate tile   flags.<MOD>.dungeonPathing.skillCheckSlate  (Boolean)
 //                        flags.<MOD>.dungeonPathing.skillCheckExp    (Number, 1)
 //                        flags.<MOD>.dungeonPathing.skillCheckPassOnly (Boolean)
+//                        flags.<MOD>.dungeonPathing.skillCheckExpPass (Number | "": EXP on a pass, when it differs)
 //                        flags.<MOD>.dungeonPathing.skillCheckStage  ("" | "board" | "eventMap")
 //                        flags.<MOD>.dungeonPathing.skillCheckStageScene (scene id, Event map)
 //                        flags.<MOD>.dungeonPathing.skillCheckEntryX / EntryY (canvas px, Event map)
 //                        flags.<MOD>.dungeonPathing.skillCheckLibraryTags ("castle, ruins")
+//                        flags.<MOD>.dungeonPathing.skillCheckSeries ("Hoard Coin": a linked series)
+//                        flags.<MOD>.dungeonPathing.skillCheckPart   (Number 1-9, part in the series)
+//                        flags.<MOD>.dungeonPathing.skillCheckUnlock ("played" | "pass": what part N-1 needs)
+//                        flags.<MOD>.dungeonPathing.skillCheckPinnedOnly (Boolean: offered only on tiles pinned to it)
 //   dungeon scene        flags.<MOD>.oniFabula.general.skillCheckLibraryTags ("castle")
 //   dungeon tile pin     flags.<MOD>.dungeonPathing.skillCheckPreset (slate tile id)
 //   played log           party DB actor flags.<MOD>.skillCheckLog [ … ]
@@ -159,12 +173,17 @@
       title: String(t.flags?.["monks-active-tiles"]?.name ?? "").trim() || `Preset ${t.id.slice(0, 4)}`,
       exp: Number.isFinite(Number(f.skillCheckExp)) && f.skillCheckExp !== "" ? Math.max(0, Number(f.skillCheckExp)) : 1,
       passOnly: f.skillCheckPassOnly === true || f.skillCheckPassOnly === "true",
+      expPass: num(f.skillCheckExpPass) != null ? Math.max(0, num(f.skillCheckExpPass)) : null,
       summary: checkSummary(firstCheck(rows)),
       hasRows: rows.length > 0,
       stage,
       stageSceneId: String(f.skillCheckStageScene ?? ""),
       entry: num(f.skillCheckEntryX) != null && num(f.skillCheckEntryY) != null ? { x: num(f.skillCheckEntryX), y: num(f.skillCheckEntryY) } : null,
       libraryTags: parseTags(f.skillCheckLibraryTags),
+      series: String(f.skillCheckSeries ?? "").trim(),
+      part: Math.min(9, Math.max(1, Math.round(Number(f.skillCheckPart) || 1))),
+      unlock: f.skillCheckUnlock === "pass" ? "pass" : "played",
+      pinnedOnly: f.skillCheckPinnedOnly === true || f.skillCheckPinnedOnly === "true",
       mapRows: mapRowKinds(rows),
       library: false,
     };
@@ -212,7 +231,10 @@
       return toTheatre("its Event map scene is missing");
     }
     if (preset.stage === "board") {
-      if (preset.mapRows.length) return toTheatre(`${preset.mapRows.map(rowLabel).join(", ")} needs a map`);
+      // Map rows point at places on one map. A "Pinned tiles only" preset only
+      // ever plays on the map of the tile pinned to it, so its rows may use
+      // that map (the Grand Hall guards walking down the carpet).
+      if (preset.mapRows.length && !preset.pinnedOnly) return toTheatre(`${preset.mapRows.map(rowLabel).join(", ")} needs a map`);
       return { kind: "board", scene: null, fallback: false, note: "" };
     }
     return toTheatre("");
@@ -238,6 +260,38 @@
   function playsOf(log, theatreId, preset) {
     if (preset?.library) return log.filter(r => r.presetId === preset.id && r.library === true);
     return log.filter(r => r.presetId === preset?.id && r.theatreId === theatreId && r.library !== true);
+  }
+
+  // ── linked series ──────────────────────────────────────────────────────────
+  const PASS_RESULTS = new Set(["success", "crit"]);
+  const sameSeries = (a, b) => !!a.series && a.series.toLowerCase() === String(b.series ?? "").toLowerCase();
+  // The part before this one, from every preset this map knows (pinned-only
+  // ones included: part 1 may live on another tile).
+  function previousPart(preset, all) {
+    if (!preset?.series || preset.part <= 1) return null;
+    return all.find(q => q.id !== preset.id && sameSeries(q, preset) && q.part === preset.part - 1) ?? null;
+  }
+  // null = free to play; else { reason, prev } (locked).
+  // A missing part N-1 does not lock (the slate form warns about the gap).
+  // Two presets set as the same part N-1 (the form warns): either one unlocks.
+  function seriesLock(preset, all, playsFn) {
+    const prev = previousPart(preset, all);
+    if (!prev) return null;
+    const before = all.filter(q => q.id !== preset.id && sameSeries(q, preset) && q.part === preset.part - 1);
+    const done = (q) => { const ps = playsFn(q); return preset.unlock === "pass" ? ps.some(r => PASS_RESULTS.has(r.result)) : ps.length > 0; };
+    if (before.some(done)) return null;
+    return { prev, reason: preset.unlock === "pass" ? `after a Pass on "${prev.title}"` : `after "${prev.title}"` };
+  }
+  // Lint for the slate form: gaps, doubles, parts on different theatres.
+  function seriesProblems(preset, all) {
+    if (!preset?.series) return [];
+    const same = all.filter(q => sameSeries(q, preset));
+    const out = [];
+    if (preset.part > 1 && !same.some(q => q.part === preset.part - 1)) out.push(`no part ${preset.part - 1} of "${preset.series}" found`);
+    if (same.some(q => q.id !== preset.id && q.part === preset.part)) out.push(`another preset is also part ${preset.part}`);
+    if (same.some(q => q.homeId !== preset.homeId)) out.push("its parts are on different theatre scenes");
+    if (preset.library || (preset.libraryTags ?? []).length) out.push("Event Library presets can't join a series yet");
+    return out;
   }
 
   // ── sparks ─────────────────────────────────────────────────────────────────
@@ -294,6 +348,10 @@
 #${PANEL_ID} .tag.new{background:#e5d6a3;color:#5a3a12;border-color:#c9a44a}
 #${PANEL_ID} .tag.pl{background:#d8d0c0;color:#6c6355;border-color:#b5ab98}
 #${PANEL_ID} .tag.pin{background:#cfe0ef;color:#24425a;border-color:#7d9fbb;margin-left:6px}
+#${PANEL_ID} .tag.ser{background:#efe3c4;color:#6a4a1c;border-color:#c9a44a;margin-left:6px}
+#${PANEL_ID} .tag.nx{background:#c9e6c4;color:#24502a;border-color:#7dae7a;font-weight:700}
+#${PANEL_ID} .tag.lk{background:#e2ddd4;color:#6c6355;border-color:#b5ab98}
+#${PANEL_ID} .row.locked{opacity:.55;cursor:not-allowed}
 #${PANEL_ID} .foot{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 #${PANEL_ID} button{font-family:inherit;font-size:13px;background:linear-gradient(180deg,#7a5230 0%,#5c3818 100%);color:#f3e6c4;
   border:1px solid #3d2410;border-radius:6px;padding:4px 12px;cursor:pointer;width:auto;line-height:1.5}
@@ -362,16 +420,25 @@
     return `<span class="st">${txt}</span>`;
   }
 
-  function pick({ scene, tileDoc, theatre, presets, pinId, log }) {
+  function pick({ scene, tileDoc, theatre, presets, allPresets = presets, pinId, log }) {
     return new Promise((resolve) => {
       const plays = (p) => playsOf(log, theatre?.id, p);
+      const lockOf = (p) => seriesLock(p, allPresets, plays);
+      const locked = (p) => !!lockOf(p);
+      const continues = (p) => !!p.series && p.part > 1 && !locked(p) && !plays(p).length;
       const ord = (xs) => [...xs].sort((a, b) => (plays(a).length > 0) - (plays(b).length > 0) || a.title.localeCompare(b.title));
       const home = ord(presets.filter(p => !p.library)), lib = ord(presets.filter(p => p.library));
       const ordered = [...home, ...lib];
-      let selId = presets.some(p => p.id === pinId) ? pinId : (ordered.find(p => !plays(p).length)?.id ?? ordered[0]?.id ?? CUSTOM_ID);
+      // A pin wins unless its part is locked; then a next part in a series;
+      // then the first new one.
+      const pinned = presets.find(p => p.id === pinId && !locked(p));
+      let selId = pinned?.id
+        ?? ordered.find(continues)?.id
+        ?? ordered.find(p => !plays(p).length && !locked(p))?.id
+        ?? ordered.find(p => !locked(p))?.id ?? CUSTOM_ID;
       let confirmReplay = false;
       const area = scene.navName || scene.name;
-      const unplayed = presets.filter(p => !plays(p).length).length;
+      const unplayed = presets.filter(p => !plays(p).length && !locked(p)).length;
       const tags = libraryTagsOf(scene);
       const where = [theatre && home.length ? `${home.length} on <b>${esc(theatre.name)}</b>` : "", lib.length ? `${lib.length} from the <b>Event Library</b>` : ""].filter(Boolean).join(", ");
 
@@ -381,10 +448,15 @@
         const last = ps[ps.length - 1];
         const rowHtml = (p) => {
           const n = plays(p).length;
-          return `<div class="row ${n ? "played" : ""} ${p.id === selId ? "sel" : ""}" data-id="${p.id}">
-              <span>${esc(p.title)}${p.id === pinId ? `<span class="tag pin">Pinned to this tile</span>` : ""}${stageLine(p, theatre)}</span>
-              <span class="att">${esc(p.summary)}${p.exp !== 1 ? ` · ${p.exp} EXP` : ""}</span>
-              <span class="tag ${n ? "pl" : "new"}">${n ? `Played ${n}×` : "New"}</span></div>`;
+          const lock = lockOf(p);
+          const part = p.series ? `<span class="tag ser">${esc(p.series)} · part ${p.part}</span>` : "";
+          const tag = lock ? `<span class="tag lk">🔒 Locked</span>`
+            : continues(p) ? `<span class="tag nx">Continues</span>`
+            : `<span class="tag ${n ? "pl" : "new"}">${n ? `Played ${n}×` : "New"}</span>`;
+          return `<div class="row ${n ? "played" : ""} ${lock ? "locked" : ""} ${p.id === selId ? "sel" : ""}" data-id="${p.id}" ${lock ? 'aria-disabled="true"' : ""}>
+              <span>${esc(p.title)}${part}${p.id === pinId ? `<span class="tag pin">Pinned to this tile</span>` : ""}${stageLine(p, theatre)}</span>
+              <span class="att">${lock ? `Unlocks ${esc(lock.reason)}` : `${esc(p.summary)}${p.exp !== 1 ? ` · ${p.exp} EXP` : ""}`}</span>
+              ${tag}</div>`;
         };
         el.innerHTML = `<span class="gm">GM</span>
           <h3>Skill Check · <b>${esc(area)}</b></h3>
@@ -399,7 +471,10 @@
             <button data-a="skip" class="red">Skip tile</button>
             ${confirmReplay ? `<button data-a="back">No</button><button data-a="play" class="hot">Play again</button>` : `<button data-a="play" class="hot" ${sel || selId === CUSTOM_ID ? "" : "disabled"}>Play</button>`}
           </div>`;
-        el.querySelectorAll(".row").forEach(r => r.addEventListener("click", () => { selId = r.dataset.id; confirmReplay = false; renderList(el); }));
+        el.querySelectorAll(".row").forEach(r => r.addEventListener("click", () => {
+          if (r.classList.contains("locked")) return;
+          selId = r.dataset.id; confirmReplay = false; renderList(el);
+        }));
         el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => act(b.dataset.a, el)));
       };
 
@@ -439,14 +514,14 @@
         if (a === "skip") return finish({ action: "skip" });
         if (a === "back") { confirmReplay = false; return renderList(el); }
         if (a === "random") {
-          const pool = presets.filter(p => !plays(p).length);
+          const pool = presets.filter(p => !plays(p).length && !locked(p));
           if (!pool.length) return;
           return finish({ action: "play", preset: pool[Math.floor(Math.random() * pool.length)] });
         }
         if (a === "play") {
           if (selId === CUSTOM_ID) { mode = "free"; return renderFree(el, freeForm); }
           const sel = presets.find(p => p.id === selId);
-          if (!sel) return;
+          if (!sel || locked(sel)) return;
           if (plays(sel).length && !confirmReplay) { confirmReplay = true; return renderList(el); }
           return finish({ action: "play", preset: sel });
         }
@@ -615,17 +690,60 @@
     return !!game.scenes?.some(s => s.flags?.[MOD]?.[TRIP_FLAG]?.stage === "eventMap" && s.flags[MOD][TRIP_FLAG].theatreId === sceneId);
   }
 
+  // ── the outcome ────────────────────────────────────────────────────────────
+  // Which check decides the event. Rows report when they FINISH, and a Run
+  // Check finishes after the rows in its branches, so a check nested in another
+  // check's branch reports first and its parent last. "Last report wins" then
+  // logged the parent: on The Snapping Span a failed "Run for it" followed by a
+  // critical "Haul them up" was logged a failure, and on the Wyrm Kings a failed
+  // mural read hid a passed plate crossing (live test 12-11), so a pass paid the
+  // fail EXP. The rule: a check whose branches hold a check that already
+  // reported does not overwrite it; checks one after another still go "last
+  // one wins". walk(rows, fn) visits every nested row.
+  function outcomeTracker(walk) {
+    const seen = new Set();   // row ids (the row itself if it has none)
+    const idOf = (r) => r?.id ?? r;
+    let outcome = null;
+    const holdsReported = (row) => {
+      let hit = false;
+      for (const key of ["successRows", "failureRows", "critRows", "fumbleRows"]) {
+        walk(row?.[key] ?? [], (r) => { if (r?.type === "runCheck" && seen.has(idOf(r))) hit = true; });
+      }
+      return hit;
+    };
+    return {
+      add(row, result) {
+        if (row?.type !== "runCheck" || !result?.outcome) return;
+        if (!holdsReported(row)) outcome = result.outcome;
+        seen.add(idOf(row));
+      },
+      get outcome() { return outcome; },
+    };
+  }
+  function walkAll(rows, fn) {
+    for (const r of rows ?? []) {
+      if (!r || typeof r !== "object") continue;
+      fn(r);
+      for (const [k, v] of Object.entries(r)) {
+        if (!Array.isArray(v) || k === "targets" || k === "moreConditions") continue;
+        if (k === "options" || k === "presets") v.forEach(o => walkAll(o?.rows, fn));
+        else walkAll(v, fn);
+      }
+    }
+  }
+
   // ── preset ─────────────────────────────────────────────────────────────────
   // The rows are read from the slate's own scene (preset.homeId); they play on
   // `playSceneId`, the scene the table is on.
   async function runPresetEvent(preset, requesterId, playSceneId) {
     const core = window.oni?.EventSystem?.Core;
     if (!core?.runPreset) return { finished: false, outcome: null, error: "Event System not loaded" };
-    let outcome = null;
+    const track = outcomeTracker(walkAll);
     const res = await core.runPreset({
       sceneId: preset.homeId, tileId: preset.id, requesterId, playSceneId,
-      onRowResult: (row, result) => { if (row?.type === "runCheck" && result?.outcome) outcome = result.outcome; },
+      onRowResult: (row, result) => track.add(row, result),
     });
+    const outcome = track.outcome;
     if (!res?.ok) return { finished: false, outcome, error: res?.reason ?? "event failed" };
     return { finished: !res.endedEarly, outcome };
   }
@@ -651,10 +769,12 @@
       let stageToken = null;   // the party copy on an Event map
       try {
         const theatre = theatreFor(scene);
-        const presets = [...presetsOn(theatre), ...libraryPresetsFor(scene, theatre)];
+        const allPresets = [...presetsOn(theatre), ...libraryPresetsFor(scene, theatre)];
         const pinId = String(tileDoc.flags?.[MOD]?.[KEY()]?.skillCheckPreset ?? "");
+        // "Pinned tiles only" presets show only on a tile pinned to them.
+        const presets = allPresets.filter(p => !p.pinnedOnly || p.id === pinId);
         const log = await readLog();
-        const choice = await pick({ scene, tileDoc, theatre, presets, pinId, log });
+        const choice = await pick({ scene, tileDoc, theatre, presets, allPresets, pinId, log });
         if (choice.action === "skip") { reply({ ok: true, skipped: true }); return; }
 
         const actors = await partyActors();
@@ -682,9 +802,10 @@
         const playSceneId = st.scene?.id ?? scene.id;
 
         let result;
-        let title, exp, passOnly, presetId = null;
+        let title, exp, passOnly, expPass = null, presetId = null;
         if (choice.action === "play") {
           ({ title, exp, passOnly } = choice.preset);
+          expPass = choice.preset.expPass ?? null;
           presetId = choice.preset.id;
           result = await runPresetEvent(choice.preset, userId, playSceneId);
           if (result.error) ui.notifications?.warn?.(`Skill Check: the preset "${title}" did not run (${result.error}).`);
@@ -696,6 +817,7 @@
 
         if (result.finished) {
           const pass = result.outcome === "success" || result.outcome === "crit";
+          if (pass && expPass != null) exp = expPass;   // the preset's "on a pass" EXP
           if (exp > 0 && (!passOnly || pass)) {
             await globalThis.FUCompanion?.api?.expAwarder?.awardExp?.({
               targets: actors.map(a => a.uuid), amount: exp, source: `Skill Check · ${title}`, playUi: true,
@@ -707,6 +829,8 @@
             presetId, theatreId: choice.action === "play" ? choice.preset.homeId : (theatre?.id ?? null),
             library: choice.action === "play" && choice.preset.library === true,
             stage: st.kind, title, freeform: choice.action !== "play",
+            series: choice.action === "play" ? (choice.preset.series || null) : null,
+            part: choice.action === "play" && choice.preset.series ? choice.preset.part : null,
             result: result.outcome ?? null, exp: exp > 0 && (!passOnly || pass) ? exp : 0,
             mapId: scene.id, mapName: scene.navName || scene.name, tileId,
             at: new Date().toISOString(),
@@ -775,6 +899,6 @@
 
   DP.SkillCheck = {
     run, theatreFor, presetsOn, libraryPresetsFor, stageOf, mapRowKinds, libraryTagsOf, parseTags,
-    playsOf, readLog, recoverTrip, isStageScene, removeStageTokens, isRunning: () => !!_active,
+    playsOf, readLog, recoverTrip, outcomeTracker, walkAll, seriesLock, seriesProblems, previousPart, readSlate, isStageScene, removeStageTokens, isRunning: () => !!_active,
   };
 })();

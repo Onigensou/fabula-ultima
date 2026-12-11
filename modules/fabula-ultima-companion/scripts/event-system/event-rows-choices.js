@@ -149,6 +149,22 @@
               transform 280ms cubic-bezier(.55,.085,.68,.53);
   pointer-events: none;
 }
+/* Menu window (Theatre stage): a small window at the right, beside the
+   speaker standing on stage. Enters from the right, leaves to the right. */
+#${MENU_ID}.is-side {
+  left: auto;
+  right: 5vw;
+  top: 36%;
+  min-width: 240px;
+  max-width: min(340px, 40vw);
+  padding: 14px 16px 16px;
+  transform: translate(32px, -50%);
+}
+#${MENU_ID}.is-side.is-visible { transform: translate(0, -50%); }
+#${MENU_ID}.is-side.is-leaving { transform: translate(32px, -50%); }
+#${MENU_ID}.is-side .oni-choice-msg { font-size: 16px; margin-bottom: 10px; }
+#${MENU_ID}.is-side .oni-choice-list { gap: 6px; }
+#${MENU_ID}.is-side .oni-choice-btn { min-height: 36px; padding: 6px 16px; text-align: left; }
 #${MENU_ID} .oni-choice-msg {
   position: relative;
   margin: 0 0 18px;
@@ -723,6 +739,7 @@
 
     const el = document.createElement("div");
     el.id = MENU_ID;
+    if (menu.place === "side") el.classList.add("is-side");
     el.setAttribute("role", "dialog");
     el.innerHTML = `<div class="oni-choice-chooser"></div><p class="oni-choice-msg"></p><div class="oni-choice-list"></div><p class="oni-choice-hint"></p>`;
     el.querySelector(".oni-choice-msg").textContent = menu.prompt || "";
@@ -1199,6 +1216,9 @@
     row.prompt = String(row.prompt ?? "");
     row.roleplay = row.roleplay !== false;
     row.roleplayLabel = String(row.roleplayLabel ?? "").trim() || DEFAULT_ROLEPLAY_LABEL;
+    // Where the menu stands: "centre" (default) or "side" (the Theatre stage's
+    // menu window beside the speaker).
+    row.place = row.place === "side" ? "side" : "centre";
   }
 
   // Show a menu on every screen and wait for its answer. For the GM running an
@@ -1255,7 +1275,8 @@
       prompt: withVariables(row.prompt),
       options: row.options.map(o => ({ id: o.id, label: withVariables(o.label) || "…", cancel: !!o.cancel })),
       roleplay: row.roleplay !== false,
-      roleplayLabel: withVariables(row.roleplayLabel) || DEFAULT_ROLEPLAY_LABEL
+      roleplayLabel: withVariables(row.roleplayLabel) || DEFAULT_ROLEPLAY_LABEL,
+      place: row.place === "side" ? "side" : "centre"
     });
 
     if (answer.kind === "abort") return { ok: true, type: "showChoices", aborted: true };
@@ -1313,7 +1334,8 @@
         { label: "No", cancel: true, rows: [] }
       ],
       roleplay: true,
-      roleplayLabel: DEFAULT_ROLEPLAY_LABEL
+      roleplayLabel: DEFAULT_ROLEPLAY_LABEL,
+      place: "centre"
     },
     prepare,
     childLists: (row) => (row.options ?? []).map(o => ({ label: o.label, rows: o.rows })),
@@ -1341,6 +1363,11 @@
            </div>`,
           `One more answer, for a table that would rather play it out. It picks no branch:
            the GM resolves it from the event's status chip.`
+        ),
+        kit.field(
+          "Place",
+          `<select class="oni-choice-place">${kit.options([["centre", "Centre of the screen"], ["side", "Menu window (beside a speaker on stage)"]], row.place === "side" ? "side" : "centre")}</select>`,
+          "Menu window: a small window at the right, for the Theatre stage."
         )
       );
 
@@ -1375,7 +1402,8 @@
         };
       }),
       roleplay: !!kit.own(rowEl, ".oni-choice-roleplay")?.checked,
-      roleplayLabel: kit.readText(rowEl, ".oni-choice-roleplay-label", DEFAULT_ROLEPLAY_LABEL).trim() || DEFAULT_ROLEPLAY_LABEL
+      roleplayLabel: kit.readText(rowEl, ".oni-choice-roleplay-label", DEFAULT_ROLEPLAY_LABEL).trim() || DEFAULT_ROLEPLAY_LABEL,
+      place: kit.readText(rowEl, ".oni-choice-place", "centre") === "side" ? "side" : "centre"
     })
   });
 

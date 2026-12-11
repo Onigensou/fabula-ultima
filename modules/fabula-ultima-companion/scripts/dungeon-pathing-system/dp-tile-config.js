@@ -703,6 +703,8 @@
             const expRaw = tileDoc?.getFlag(MODULE_ID, `${pathingKey}.skillCheckExp`);
             const exp = Number.isFinite(Number(expRaw)) && expRaw !== "" && expRaw != null ? Number(expRaw) : 1;
             const passOnly = (v => v === true || v === "true")(tileDoc?.getFlag(MODULE_ID, `${pathingKey}.skillCheckPassOnly`));
+            const expPassRaw = tileDoc?.getFlag(MODULE_ID, `${pathingKey}.skillCheckExpPass`);
+            const expPass = Number.isFinite(Number(expPassRaw)) && expPassRaw !== "" && expPassRaw != null ? Number(expPassRaw) : "";
             return `
         <hr class="oni-fabula-section-divider" />
         <h3 style="margin: 10px 0 6px;"><i class="fas fa-dice"></i> Skill Check preset</h3>
@@ -723,8 +725,9 @@
           <div class="form-fields">
             <input type="number" name="flags.${MODULE_ID}.${pathingKey}.skillCheckExp" data-dtype="Number" min="0" max="9" value="${exp}" />
             <label style="flex:2"><input type="checkbox" name="flags.${MODULE_ID}.${pathingKey}.skillCheckPassOnly" data-dtype="Boolean" ${passOnly ? "checked" : ""} /> only on a pass</label>
+            <label style="flex:2">on a pass <input type="number" name="flags.${MODULE_ID}.${pathingKey}.skillCheckExpPass" min="0" max="9" placeholder="same" value="${expPass}" style="width:4em" /></label>
           </div>
-          <p class="notes">Given to the whole party when the event finishes. Default: 1, pass or fail.</p>
+          <p class="notes">Given to the whole party when the event finishes. Default: 1, pass or fail. "On a pass" gives a different amount when the last check passed (leave it empty for the same).</p>
         </div>
         ${(() => {
           // Stage (where it plays) + Event map + Library tags (dp-skill-check.js header).
@@ -755,7 +758,7 @@
             <b>Event map</b>: the table travels to the scene below and the party walks on it, the camera following; players
             only roll and choose. Nothing is added to the world: the party is put there for the event and taken away after.
           </p>
-          <p class="notes" data-oni-scx-lint="1" style="color:#8a2416;${stage === "board" && kinds.length ? "" : "display:none"}">
+          <p class="notes" data-oni-scx-lint="1" style="color:#8a2416;${stage === "board" && kinds.length && !(v => v === true || v === "true")(flag("skillCheckPinnedOnly")) ? "" : "display:none"}">
             ⚠ This event uses <b>${esc(kinds.join(", "))}</b>, which needs a map. On the board it would have nowhere to
             point, so it plays in the theatre instead.
           </p>
@@ -781,6 +784,52 @@
           </div>
           <p class="notes">Where the party stands when the scene fades in, in canvas pixels as Move Token uses them. Blank = the middle of the map.</p>
         </div>
+        ${(() => {
+          // Linked series (dp-skill-check.js header): Series + Part + Unlock, Pinned tiles only.
+          const series = String(flag("skillCheckSeries") ?? "");
+          const part = Math.min(9, Math.max(1, Math.round(Number(flag("skillCheckPart")) || 1)));
+          const unlock = flag("skillCheckUnlock") === "pass" ? "pass" : "played";
+          const pinnedOnly = (v => v === true || v === "true")(flag("skillCheckPinnedOnly"));
+          let problems = [];
+          try {
+            const me = SC?.readSlate?.(tileDoc, scene);
+            const all = SC?.presetsOn?.(scene) ?? [];
+            if (me) problems = SC.seriesProblems(me, all);
+            if (pinnedOnly && !(game.scenes?.contents ?? []).some(s => (s.tiles ?? []).some(t => t.getFlag?.(MODULE_ID, `${pathingKey}.skillCheckPreset`) === tileDoc?.id))) {
+              problems.push("no dungeon tile is pinned to it yet, so it shows nowhere");
+            }
+          } catch (_) {}
+          return `
+        <div class="form-group">
+          <label>Series</label>
+          <div class="form-fields">
+            <input type="text" name="flags.${MODULE_ID}.${pathingKey}.skillCheckSeries" data-dtype="String" value="${esc(series)}" placeholder="e.g. Hoard Coin (blank = a one-off)" style="flex:3" />
+            <label style="flex:0 0 auto">part</label>
+            <input type="number" name="flags.${MODULE_ID}.${pathingKey}.skillCheckPart" data-dtype="Number" min="1" max="9" step="1" value="${part}" style="flex:0 0 52px" />
+          </div>
+          <p class="notes">
+            Presets with the same Series name are parts of one story. A part stays <b>locked</b> in the GM's list until the
+            part before it has been played on this save; the next part then comes preselected, tagged <b>Continues</b>.
+            Each save slot keeps its own progress.
+          </p>
+        </div>
+        <div class="form-group">
+          <label>Unlocks when part before</label>
+          <div class="form-fields">
+            <select name="flags.${MODULE_ID}.${pathingKey}.skillCheckUnlock" data-dtype="String">
+              ${opt("played", "has played (pass or fail)", unlock)}${opt("pass", "has played with a Pass", unlock)}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Pinned tiles only</label>
+          <div class="form-fields">
+            <input type="checkbox" name="flags.${MODULE_ID}.${pathingKey}.skillCheckPinnedOnly" data-dtype="Boolean" ${pinnedOnly ? "checked" : ""} />
+          </div>
+          <p class="notes">On: offered only on dungeon tiles whose <b>Skill Check preset</b> pins it, nowhere else. For events that move tokens to set points on one map.</p>
+          ${problems.length ? `<p class="notes" style="color:#8a2416">⚠ ${problems.map(esc).join("; ")}.</p>` : ""}
+        </div>`;
+        })()}
         <div class="form-group">
           <label>Library tags</label>
           <div class="form-fields">

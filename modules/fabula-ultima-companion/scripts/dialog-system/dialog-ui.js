@@ -113,9 +113,12 @@
     return safe || null;
   }
 
-  // The message box's look. "parchment" and "overPicture" are kept; anything
-  // else ("auto") is overPicture while a picture is up, parchment otherwise.
-  const BOX_LOOKS = ["parchment", "overPicture"];
+  // The message box's look. "parchment", "overPicture" and "stage" are kept;
+  // anything else ("auto") is overPicture while a picture is up, parchment
+  // otherwise. "stage" (Theatre stage, 2026-12-11): the parchment box with the
+  // speaker's name on a tab above it and no portrait column, because the
+  // speaker stands on screen above the box (event-rows-stage.js).
+  const BOX_LOOKS = ["parchment", "overPicture", "stage"];
   function resolveBoxLook(look, pictureShown = false) {
     if (BOX_LOOKS.includes(look)) return look;
     return pictureShown ? "overPicture" : "parchment";
@@ -388,6 +391,17 @@
 .fu-mbox.look-over .fu-mbox-portrait { background:rgba(0,0,0,.35); border-color:rgba(220,200,160,.5); }
 .fu-mbox.look-over .fu-mbox-next { color:#e8d7a8; }
 .fu-mbox.look-over .fu-hint { color:#ffd76a; }
+
+/* Stage (Theatre stage): the parchment box, the name on a tab above it, no
+   portrait column (the speaker stands on screen as a standee). Approved
+   look: Fafnir skill check events review, rounds 3-8 (2026-12-11). */
+.fu-mbox.look-stage { grid-template-columns:1fr; margin-top:1.6em; padding-top:1.4%; }
+.fu-mbox.look-stage .fu-mbox-portrait { display:none; }
+.fu-mbox.look-stage .fu-mbox-name { position:absolute; left:16px; top:0; transform:translateY(calc(-100% - 3px));
+  margin:0; padding:.12em .9em .08em; background:#ece2c6; color:#7a2e18; border:3px solid #6a4a26; border-bottom:0;
+  border-radius:6px 6px 0 0; box-shadow:-2px -2px 0 0 #2a1a0a, 2px -2px 0 0 #2a1a0a; line-height:1.3; }
+.fu-mbox.look-stage.mode-think .fu-mbox-name { background:rgba(251,243,222,.78); border-style:dashed; box-shadow:none; }
+.fu-mbox.look-stage.mode-think .fu-mbox-text { color:#5b4f40; }
 
 /* Shout: a jagged bright box that shakes as it appears. */
 .fu-mbox.mode-shout { background:#fff6dc; border-color:#8a1e10; padding:2.2% 3%;
@@ -782,7 +796,7 @@
     const name = String(payload.name || "").trim();
 
     const box = document.createElement("div");
-    box.className = `fu-mbox fu-mbox-enter ${look === "overPicture" ? "look-over" : "look-parchment"}`;
+    box.className = `fu-mbox fu-mbox-enter ${look === "overPicture" ? "look-over" : look === "stage" ? "look-stage" : "look-parchment"}`;
     if (mode === "shout") box.classList.add("mode-shout");
     if (mode === "think") box.classList.add("mode-think");
     if (!portraitSrc) box.classList.add("no-portrait");

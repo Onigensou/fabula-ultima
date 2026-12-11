@@ -1100,6 +1100,14 @@
       "path": "data-migrations/2026-12-10-dragons-gate-anims.js"
     },
     {
+      "key": "2026-12-11-bridge-walk-decor",
+      "path": "data-migrations/2026-12-11-bridge-walk-decor.js"
+    },
+    {
+      "key": "2026-12-11-aegis-field-anim",
+      "path": "data-migrations/2026-12-11-aegis-field-anim.js"
+    },
+    {
       "key": "2026-12-11-dragons-gate-tuning",
       "path": "data-migrations/2026-12-11-dragons-gate-tuning.js"
     }

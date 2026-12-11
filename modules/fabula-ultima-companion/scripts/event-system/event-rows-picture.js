@@ -199,6 +199,9 @@
       tint: normTint(row),
       vignette: row?.vignette === true,
       grain: row?.grain === true,
+      // Pixel art scaled up with sharp edges (nearest-neighbour), e.g. a
+      // monster's standard sprite stood on the Theatre stage.
+      crisp: row?.crisp === true,
       keep: row?.keep === true,
       wait: row?.wait !== false
     };
@@ -258,6 +261,7 @@
       tint: { ...show.tint },
       vignette: !!show.vignette,
       grain: !!show.grain,
+      crisp: !!show.crisp,
       owner: String(owner ?? ""),
       keep: !!show.keep,
       rev: toNum(rev, 0)
@@ -637,6 +641,7 @@
       media.src = p.src;
     }
     if (p.fit !== "native") media.style.objectFit = p.fit;
+    if (p.crisp) media.style.imageRendering = "pixelated";
 
     const vignette = document.createElement("div");
     vignette.className = "oni-event-picture-vignette";
@@ -999,6 +1004,7 @@
       saturate: 1,
       vignette: false,
       grain: false,
+      crisp: false,
       keep: false,
       wait: true
     },
@@ -1057,6 +1063,11 @@
         ),
         kit.field(
           "",
+          `<label><input type="checkbox" class="oni-event-row-pic-crisp" ${s.crisp ? "checked" : ""} /> crisp pixels</label>`,
+          "On: pixel art scales up with sharp edges instead of blurring (sprites)."
+        ),
+        kit.field(
+          "",
           `<label><input type="checkbox" class="oni-event-row-pic-keep" ${s.keep ? "checked" : ""} /> keep after the event</label>`,
           "Off: the picture goes when this event ends. On: it stays on this scene until an Erase Picture row takes it off."
         ),
@@ -1079,6 +1090,7 @@
         blend: pick(BLENDS, kit.readText(rowEl, ".oni-event-row-pic-blend", "normal"), "normal"),
         fadeSeconds: clamp(kit.readNumber(rowEl, ".oni-event-row-pic-fade", 0), 0, MAX_SECONDS, 0),
         ...t,
+        crisp: !!kit.own(rowEl, ".oni-event-row-pic-crisp")?.checked,
         keep: !!kit.own(rowEl, ".oni-event-row-pic-keep")?.checked,
         wait: kit.readWait(rowEl, true)
       };
@@ -1259,6 +1271,11 @@
     state: publicState,
     // For the console and tests.
     authorityOf: (sceneId) => authority.get(String(sceneId || "")) ?? null,
+    // One picture change for every client, as the rows send it (GM only;
+    // the Theatre stage's standees go through here).
+    run: (sourceId, action, ms = 0, easing = "easeInOut") => commit(String(sourceId ?? ""), action, ms, easing),
+    // For the Theatre stage: what a row would show.
+    pictureFrom: (show, owner, rev) => pictureFrom(normShow(show), owner, rev),
     clearLocal: resetLocal
   };
 

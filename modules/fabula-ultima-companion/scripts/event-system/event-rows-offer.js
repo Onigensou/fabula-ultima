@@ -303,10 +303,13 @@
     // own tab; a box from an older build (no owners) shows one plain list.
     const owners = Array.isArray(box.owners) && box.owners.length ? box.owners : null;
     if (owners && !owners.some(o => o.id === view.tab)) view.tab = owners[0].id;
-    const tabItems = owners ? bag.filter(i => i.owner === view.tab) : bag;
+    // "Show only what the rule allows": items the rule refuses are left out
+    // instead of greyed (the Imp asks for armor: only armor is listed).
+    const shownBag = box.onlyAllowed ? bag.filter(i => Logic.offerAllows(box.rule, i)) : bag;
+    const tabItems = owners ? shownBag.filter(i => i.owner === view.tab) : shownBag;
     const tabs = owners
       ? `<div class="ofr-tabs" role="tablist">${owners.map((o) => {
-          const n = bag.filter(i => i.owner === o.id).length;
+          const n = shownBag.filter(i => i.owner === o.id).length;
           return `<button type="button" class="ofr-tab ${o.id === view.tab ? "is-on" : ""}" role="tab" data-tab="${esc(o.id)}" aria-selected="${o.id === view.tab}">${esc(o.name)}<span class="c">${n}</span></button>`;
         }).join("")}</div>`
       : `<span class="ofr-lbl">Party bag</span>`;
@@ -635,6 +638,7 @@
     row.names = Logic.nameList(row.names).join(", ");
     row.itemType = Logic.ITEM_TYPES[row.itemType] ? row.itemType : "key";
     row.judge = row.judge === "auto" ? "auto" : "gm";
+    row.onlyAllowed = row.onlyAllowed === true;
     row.title = String(row.title ?? "").trim();
     row.ask = String(row.ask ?? "").trim();
     row.gmNote = String(row.gmNote ?? "");
@@ -680,6 +684,7 @@
       slotLabel: "Offering",
       count: row.count,
       rule,
+      onlyAllowed: row.onlyAllowed === true && row.mode !== "specific",
       owners: ownersForBox(),
       who: await controllerName(context),
       gmNote: row.judge === "gm" ? withVars(row.gmNote) : "",
@@ -800,6 +805,8 @@
              <select class="oni-offer-type">${kit.options(Object.entries(Logic.ITEM_TYPES), row.itemType)}</select>
            </div>`,
           "Specific: the offering must be exactly these names (players don't see the list). One type: only that type can be dragged in."),
+        kit.field("", `<label><input type="checkbox" class="oni-offer-only" ${row.onlyAllowed ? "checked" : ""} /> show only what the rule allows</label>`,
+          "On: items the rule refuses are not listed at all (otherwise they show greyed out). Not used with Specific items, which stays a secret."),
         kit.field("Who judges",
           `<select class="oni-offer-judge">${kit.options([["gm", "GM Prompt (the main GM picks a verdict)"], ["auto", "Automatic (check the rule above)"]], row.judge)}</select>`,
           "The items are never taken here. Use Change Items with 'the offered items' to consume them."),
@@ -855,6 +862,7 @@
       names: kit.readText(rowEl, ".oni-offer-names", "").trim(),
       itemType: kit.readText(rowEl, ".oni-offer-type", "key"),
       judge: kit.readText(rowEl, ".oni-offer-judge", "gm"),
+      onlyAllowed: !!kit.own(rowEl, ".oni-offer-only")?.checked,
       title: kit.readText(rowEl, ".oni-offer-title", "").trim(),
       ask: kit.readText(rowEl, ".oni-offer-ask", "").trim(),
       gmNote: kit.readText(rowEl, ".oni-offer-note", ""),

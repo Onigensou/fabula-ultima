@@ -8009,6 +8009,12 @@
         "effects": 0
       },
       {
+        "id": "f1TC1D6FKHxzgIRr",
+        "name": "Humming Coin",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "duaQp4cjNOboR9Gk",
         "name": "Hunter Boots",
         "type": "equippableItem",
@@ -18919,16 +18925,12 @@
             "name": "Gate Fang"
           },
           {
-            "id": "DZmLBou0nyO4JO8u",
-            "name": "Hinge Lash"
-          },
-          {
             "id": "gyC75tLdCiH9s9y9",
             "name": "Iron Grasp"
           },
           {
             "id": "W3Vh3FFeCcgic8so",
-            "name": "Kiln Breath"
+            "name": "Petrifying Breath"
           },
           {
             "id": "mAcjsjevUwH1GQ9q",
@@ -18937,6 +18939,14 @@
           {
             "id": "VrRpniu9tmD61tLS",
             "name": "Settle"
+          },
+          {
+            "id": "DZmLBou0nyO4JO8u",
+            "name": "Tail Lash"
+          },
+          {
+            "id": "X3MsxHR5nmvaKOAs",
+            "name": "Turn"
           }
         ],
         "effects": 1
@@ -29908,7 +29918,7 @@
       {
         "id": "POV9fioQ0Kkj7hKC",
         "name": "Generic Playlist",
-        "sounds": 62
+        "sounds": 63
       },
       {
         "id": "2IOBBlG7FfsPz0fA",

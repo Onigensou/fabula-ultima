@@ -334,9 +334,10 @@
     ["box", "Message box"]
   ];
   const BOX_LOOKS = [
-    ["auto", "Auto (over a picture when one is up)"],
+    ["auto", "Auto (stage when a standee is up, else over a picture when one is up)"],
     ["parchment", "Parchment"],
-    ["overPicture", "Over a picture (dark, see-through)"]
+    ["overPicture", "Over a picture (dark, see-through)"],
+    ["stage", "Stage (name on a tab, no portrait)"]
   ];
   const pickShowAs = (value) => (SHOW_AS.some(([key]) => key === value) ? value : "bubble");
   const pickBoxLook = (value) => (BOX_LOOKS.some(([key]) => key === value) ? value : "auto");
