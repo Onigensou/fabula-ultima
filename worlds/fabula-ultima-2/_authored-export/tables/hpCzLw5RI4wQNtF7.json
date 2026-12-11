@@ -59,7 +59,7 @@
         12,
         12
       ],
-      "text": "Dire Orc, Death Gazer, Iron Colossus, Succubus",
+      "text": "Dire Orc, Death Gazer, Iron Scrap Pile, Succubus",
       "type": "text",
       "weight": 1
     },
@@ -101,7 +101,7 @@
         14,
         14
       ],
-      "text": "Imp, Dragon Guard, Iron Colossus, Dragon Guard, Imp",
+      "text": "Imp, Dragon Guard, Iron Scrap Pile, Dragon Guard, Imp",
       "type": "text",
       "weight": 1
     },
@@ -129,7 +129,7 @@
         9,
         9
       ],
-      "text": "Dire Orc, Iron Colossus, Dire Orc",
+      "text": "Dire Orc, Iron Scrap Pile, Dire Orc",
       "type": "text",
       "weight": 1
     },
@@ -171,7 +171,7 @@
         15,
         15
       ],
-      "text": "Death Gazer, Succubus, Iron Colossus, Succubus, Death Gazer",
+      "text": "Death Gazer, Iron Scrap Pile, Succubus",
       "type": "text",
       "weight": 1
     },
@@ -227,7 +227,7 @@
         10,
         10
       ],
-      "text": "Succubus, Iron Colossus, Succubus",
+      "text": "Succubus, Iron Scrap Pile, Succubus",
       "type": "text",
       "weight": 1
     },

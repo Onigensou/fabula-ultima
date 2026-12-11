@@ -18889,12 +18889,12 @@
             "name": "Halberd"
           },
           {
-            "id": "5sJ5sMpp003FLyBG",
-            "name": "Saber"
+            "id": "HuoudKM5TQjFuBKI",
+            "name": "Halberd Sweep"
           },
           {
-            "id": "HuoudKM5TQjFuBKI",
-            "name": "Suppressing Sweep"
+            "id": "5sJ5sMpp003FLyBG",
+            "name": "Saber"
           },
           {
             "id": "fZYepzUpUVgzh5yZ",
@@ -22887,6 +22887,10 @@
             "name": "(Empty)"
           },
           {
+            "id": "2Em5EyDHJj1p6jaf",
+            "name": "Auto Protect"
+          },
+          {
             "id": "WmNJjB4GEn9hYbgq",
             "name": "Berserker Sword"
           },
@@ -22907,6 +22911,10 @@
             "name": "Grinding Quake"
           },
           {
+            "id": "sfjXrFoGquuwjl5x",
+            "name": "Riveted Plating"
+          },
+          {
             "id": "tSuz5uZWJb65eZ4E",
             "name": "Seismic Stomp"
           },
@@ -22919,7 +22927,51 @@
             "name": "Steel"
           }
         ],
-        "effects": 0
+        "effects": 1
+      },
+      {
+        "id": "4xMbDdESWetXP5fo",
+        "name": "Iron Scrap Pile",
+        "type": "character",
+        "items": [
+          {
+            "id": "JMts2hx49koS7qCz",
+            "name": "(Empty)"
+          },
+          {
+            "id": "WmNJjB4GEn9hYbgq",
+            "name": "Berserker Sword"
+          },
+          {
+            "id": "IcLootGolemFist1",
+            "name": "Golem Fist"
+          },
+          {
+            "id": "rvoScI8fqwuMAfo4",
+            "name": "Golem Fragment"
+          },
+          {
+            "id": "eIX6VRkH9l9ZRFTY",
+            "name": "Golem Heart"
+          },
+          {
+            "id": "PL6SAmZgzRAo8Dcp",
+            "name": "Lie Dormant"
+          },
+          {
+            "id": "2QhM5LIfzFBuXSWM",
+            "name": "Reassemble"
+          },
+          {
+            "id": "HN5mjatP12JxFHEO",
+            "name": "Rebuilding"
+          },
+          {
+            "id": "UBtVBbNForBYgqxi",
+            "name": "Steel"
+          }
+        ],
+        "effects": 1
       },
       {
         "id": "OjtngxWTQN9MMTcx",

@@ -1012,9 +1012,9 @@
           "check_bonus": "9",
           "class": "NPC",
           "cost": "-",
-          "damage_bonus": "43",
+          "damage_bonus": "52",
           "defense_target_type": "def",
-          "description": "<p>Deal <strong>light</strong> <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a>&nbsp;damage to one creature.</p>",
+          "description": "<p>Deal <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\" data-tooltip=\"Item\">Physical</a>&nbsp;damage to one creature.</p>",
           "details_roller": "Show",
           "duration": "Instantaneous",
           "effect_table": {},
@@ -1316,7 +1316,7 @@
       "attack_list": {
         "ygUBr1y0wj6muUyv": {
           "active_target": "One Creature",
-          "attack_description": "<p>Deal <strong>light</strong> <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Physical</strong></a>&nbsp;damage to one creature.</p>",
+          "attack_description": "<p>Deal <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\" data-tooltip=\"Item\">Physical</a>&nbsp;damage to one creature.</p>",
           "attribute_die1": "DEX",
           "attribute_die2": "MIG",
           "id": "${item.id}",

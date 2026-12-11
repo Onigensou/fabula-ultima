@@ -8,6 +8,66 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "BnDbMfFVeacjTNhH",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797011021884,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "damage_receiving_percentage_all",
+          "mode": 2,
+          "priority": 20,
+          "value": "25"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": 298800,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "BnDbMfFVeacjTNhH",
+          "originalParentId": "FLy3XRr40wNRmYxV",
+          "originalUuid": "Actor.FLy3XRr40wNRmYxV.ActiveEffect.BnDbMfFVeacjTNhH"
+        },
+        "fabula-ultima-companion": {
+          "fafnirRoster": "riveted"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "icons/svg/shield.svg",
+      "name": "Riveted Plating",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.8.5"
@@ -20,6 +80,136 @@
   "folder": "334KROpobXWVeG1Z",
   "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/IronColossus_Standard.png",
   "items": [
+    {
+      "_id": "2Em5EyDHJj1p6jaf",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797011021918,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "fafnirRoster": "Auto Protect"
+        }
+      },
+      "folder": null,
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Epic%207/show%20-%202025-07-20T213702.523.png",
+      "name": "Auto Protect",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "action_command": "",
+          "action_keywords": "",
+          "active_effect_config_table": {},
+          "ae_chance_percent": "",
+          "ae_template_ref": "",
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "animation_preload_urls": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/pixelfx/pxfx_bolt_volt_counter_back.webm\nhttps://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/pixelfx/pxfx_bolt_volt_counter_front.webm\nhttps://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/pixelfx/pxfx_bolt_volt_counter_light.webm",
+          "animation_script": "",
+          "check_bonus": "0",
+          "class": "NPC",
+          "cost": "-",
+          "damage_bonus": "0",
+          "defense_target_type": "def",
+          "description": "<p>Attacks aimed at the Iron Colossus's allies hit the Iron Colossus instead.</p><p>Moves that hit everyone, or pick their targets at random, are not redirected.</p>",
+          "details_roller": "Show",
+          "duration": "-",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "",
+              "destination_ref": "ap_self",
+              "effect_kind": "redirect_target",
+              "effect_label": "ap_root",
+              "on_empty": "abort",
+              "rebuild_card": true,
+              "redirect_merge": true,
+              "target_ref": "ap_incoming"
+            },
+            "1": {
+              "$deleted": false,
+              "auto_confirm_when_obvious": true,
+              "candidate_source": "self",
+              "condition_formula": "",
+              "count": "1",
+              "effect_kind": "targeting",
+              "effect_label": "ap_self",
+              "iteration_mode": "together",
+              "mode": "exact",
+              "skip_when_passive": true
+            },
+            "2": {
+              "$deleted": false,
+              "auto_confirm_when_obvious": true,
+              "candidate_source": "action_targets",
+              "condition_formula": "",
+              "effect_kind": "targeting",
+              "effect_label": "ap_incoming",
+              "exclude_self": true,
+              "iteration_mode": "together",
+              "mode": "all",
+              "skip_when_passive": true
+            }
+          },
+          "heroic_requirement": "",
+          "ignore_hr": false,
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Epic%207/show%20-%202025-07-20T213702.523.png",
+          "isCheck": false,
+          "isFacet": false,
+          "isHeroic": false,
+          "isOffensiveSpell": false,
+          "isReaction": true,
+          "isZeroPower": false,
+          "level": "1",
+          "max_level": "1",
+          "name": "Auto Protect",
+          "no_polymorph": false,
+          "on_activate_effect_ref": "",
+          "optional_params": {},
+          "post_damage_effect_ref": "",
+          "pre_activate_effect_ref": "",
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "ACTION_TARGET_TEXT_IS_ALL == 0 && ACTION_TARGET_TEXT_IS_RANDOM == 0",
+              "reaction_action_intent": "harmful",
+              "reaction_effect_ref": "ap_root",
+              "reaction_passive_mode": "force",
+              "reaction_source": "ally",
+              "reaction_source_skill": "",
+              "reaction_trigger": "creature_targeted_by_action"
+            }
+          },
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_default": "",
+          "skill_animation_mode": "default",
+          "skill_information": "",
+          "skill_range": "-",
+          "skill_target": "-",
+          "skill_type": "Passive",
+          "target_eligibility": "",
+          "type_damage": "",
+          "use_optional_params": false
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "vdEX0eAROfOYjHED"
+      },
+      "type": "equippableItem"
+    },
     {
       "_id": "eIX6VRkH9l9ZRFTY",
       "_stats": {
@@ -176,7 +366,7 @@
           "check_bonus": "4",
           "class": "NPC",
           "cost": "30 MP",
-          "damage_bonus": "20",
+          "damage_bonus": "26",
           "defense_target_type": "mdef",
           "description": "<p>Deal <strong>light</strong> <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a>&nbsp;damage to all enemies.</p>",
           "details_roller": "Show",
@@ -501,7 +691,7 @@
           "check_bonus": "5",
           "class": "NPC",
           "cost": "-",
-          "damage_bonus": "34",
+          "damage_bonus": "44",
           "defense_target_type": "def",
           "description": "<p>Deal <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a>&nbsp;damage to one creature.</p>",
           "details_roller": "Show",
@@ -690,6 +880,89 @@
       "type": "equippableItem"
     },
     {
+      "_id": "sfjXrFoGquuwjl5x",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797011021918,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.4"
+        },
+        "fabula-ultima-companion": {
+          "fafnirRoster": "Riveted Plating"
+        }
+      },
+      "folder": null,
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Epic%207/show%20-%202025-07-20T213702.523.png",
+      "name": "Riveted Plating",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "action_command": "",
+          "action_keywords": "",
+          "active_effect_config_table": {},
+          "ae_chance_percent": "",
+          "ae_template_ref": "",
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "animation_preload_urls": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/pixelfx/pxfx_bolt_volt_counter_back.webm\nhttps://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/pixelfx/pxfx_bolt_volt_counter_front.webm\nhttps://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/pixelfx/pxfx_bolt_volt_counter_light.webm",
+          "animation_script": "",
+          "check_bonus": "0",
+          "class": "NPC",
+          "cost": "-",
+          "damage_bonus": "0",
+          "defense_target_type": "def",
+          "description": "<p>The Iron Colossus takes 25% less damage.</p>",
+          "details_roller": "Show",
+          "duration": "-",
+          "effect_table": {},
+          "heroic_requirement": "",
+          "ignore_hr": false,
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Epic%207/show%20-%202025-07-20T213702.523.png",
+          "isCheck": false,
+          "isFacet": false,
+          "isHeroic": false,
+          "isOffensiveSpell": false,
+          "isReaction": false,
+          "isZeroPower": false,
+          "level": "1",
+          "max_level": "1",
+          "name": "Riveted Plating",
+          "no_polymorph": false,
+          "on_activate_effect_ref": "",
+          "optional_params": {},
+          "post_damage_effect_ref": "",
+          "pre_activate_effect_ref": "",
+          "reaction_config_table": {},
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_default": "",
+          "skill_animation_mode": "default",
+          "skill_information": "",
+          "skill_range": "-",
+          "skill_target": "-",
+          "skill_type": "Passive",
+          "target_eligibility": "",
+          "type_damage": "",
+          "use_optional_params": false
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "vdEX0eAROfOYjHED"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "tSuz5uZWJb65eZ4E",
       "_stats": {
         "compendiumSource": null,
@@ -724,7 +997,7 @@
           "check_bonus": "3",
           "class": "NPC",
           "cost": "-",
-          "damage_bonus": "16",
+          "damage_bonus": "22",
           "defense_target_type": "def",
           "description": "<ul><li><p><a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a><strong>&nbsp;3</strong></p></li></ul><p>The Iron Colossus stamps the ground. Deal <strong>light</strong> <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a>&nbsp;damage.</p>",
           "details_roller": "Show",
@@ -1260,21 +1533,21 @@
         }
       },
       "activation": "1",
-      "affinity_1": "RS",
+      "affinity_1": "NA",
       "affinity_2": "NA",
       "affinity_3": "VU",
       "affinity_4": "NA",
-      "affinity_5": "RS",
+      "affinity_5": "VU",
       "affinity_6": "NA",
       "affinity_7": "NA",
       "affinity_8": "NA",
       "affinity_9": "IM",
       "animation_table": {},
-      "arcane_ef": "100",
+      "arcane_ef": "150",
       "attack_list": {
         "kv2ZeGq61arj5dtG": {
           "active_target": "One Creature",
-          "attack_description": "<p>Deal <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Physical</strong></a>&nbsp;damage to one creature.</p>",
+          "attack_description": "<p>Deal <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a>&nbsp;damage to one creature.</p>",
           "attribute_die1": "MIG",
           "attribute_die2": "MIG",
           "id": "${item.id}",
@@ -1284,7 +1557,7 @@
         },
         "tSuz5uZWJb65eZ4E": {
           "active_target": "Up to three creatures",
-          "attack_description": "<ul><li><p><a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\"><strong>Multi</strong></a><strong>&nbsp;3</strong></p></li></ul><p>The Iron Colossus stamps the ground. Deal <strong>light</strong> <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Earth</strong></a>&nbsp;damage.</p>",
+          "attack_description": "<ul><li><p><a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a><strong>&nbsp;3</strong></p></li></ul><p>The Iron Colossus stamps the ground. Deal <strong>light</strong> <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a>&nbsp;damage.</p>",
           "attribute_die1": "MIG",
           "attribute_die2": "DEX",
           "id": "${item.id}",
@@ -1343,7 +1616,7 @@
       "critical_damage_bonus": 0,
       "critical_damage_multiplier": 1,
       "critical_dice_range": 0,
-      "current_hp": "700",
+      "current_hp": "900",
       "current_ip": "0",
       "current_mp": "60",
       "cut_in_critical": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/IronColossus_Standard.png",
@@ -1363,9 +1636,9 @@
       "damage_receiving_mod_physical": 0,
       "damage_receiving_mod_poison": 0,
       "damage_receiving_mod_range": 0,
-      "def_mod": "+8",
+      "def_mod": "+10",
       "default_facing_direction": "right",
-      "defense": 14,
+      "defense": 16,
       "dex_base": "6",
       "dex_current": 6,
       "enmity": 100,
@@ -1435,7 +1708,7 @@
       "magic_defense": 8,
       "manadrain_percentage": 0,
       "manadrain_value": 0,
-      "max_hp": "700",
+      "max_hp": "900",
       "max_ip": "0",
       "max_mp": "60",
       "max_zero": "6",
@@ -1452,7 +1725,7 @@
           "id": "${item.id}",
           "name": "Grinding Quake",
           "roll": "",
-          "spell_description": "<p>Deal <strong>light</strong> <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\" data-tooltip=\"Item\"><strong>Earth</strong></a>&nbsp;damage to all enemies.</p>",
+          "spell_description": "<p>Deal <strong>light</strong> <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a>&nbsp;damage to all enemies.</p>",
           "spell_target": "All Enemies",
           "uuid": "Actor.FLy3XRr40wNRmYxV.Item.gAfogT3m3BAMPabJ"
         }
@@ -1475,7 +1748,22 @@
       "shield_value": "0",
       "showMacro": false,
       "skill_active_list": {},
-      "skill_passive_list": {},
+      "skill_passive_list": {
+        "2Em5EyDHJj1p6jaf": {
+          "id": "${item.id}",
+          "name": "Auto Protect",
+          "passive_description": "<p>Attacks aimed at the Iron Colossus's allies hit the Iron Colossus instead.</p><p>Moves that hit everyone, or pick their targets at random, are not redirected.</p>",
+          "roll": "",
+          "uuid": "Actor.FLy3XRr40wNRmYxV.Item.2Em5EyDHJj1p6jaf"
+        },
+        "sfjXrFoGquuwjl5x": {
+          "id": "${item.id}",
+          "name": "Riveted Plating",
+          "passive_description": "<p>The Iron Colossus takes 25% less damage.</p>",
+          "roll": "",
+          "uuid": "Actor.FLy3XRr40wNRmYxV.Item.sfjXrFoGquuwjl5x"
+        }
+      },
       "spear_ef": "100",
       "species": "CONSTRUCT",
       "sprite_battle": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/IronColossus_Battle_Idle.webm",

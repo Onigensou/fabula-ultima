@@ -21,7 +21,7 @@ A countdown, not a fighter: it does nothing while the Reassemble bar fills. See 
 ```json dossier
 {
   "monster": "Iron Scrap Pile",
-  "actorId": "",
+  "actorId": "4xMbDdESWetXP5fo",
   "status": "draft",
   "aliases": [
     "Scrap Pile"
