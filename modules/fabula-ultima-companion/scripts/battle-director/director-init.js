@@ -1812,6 +1812,13 @@ async function runDirectorInitInner(payload) {
   const partyTokens = await spawnTokensHidden({ scene: battleScene, layout: partyLayout, disposition: 1 });
   const enemyTokens = await spawnTokensHidden({ scene: battleScene, layout: enemyLayout, disposition: -1 });
 
+  // ── 7b. A conflict event with its own opening shape lays the field out now, still behind the curtain
+  // (Dragon's Gate: the sides of the wall), so the reveal never shows the standard layout first (user 2026-12-11).
+  try {
+    const { dispatchConflictEventPrepare } = await import("../conflict-event/conflict-event-runtime.js");
+    await dispatchConflictEventPrepare({ scene: battleScene, payload, tokenDocs: [...partyTokens, ...enemyTokens] });
+  } catch (e) { warn("PREP: conflict event prepareLayout threw", e); }
+
   // ── 8. Build preload URL list (STATIC_BATTLE_URLS + per-token textures
   // and sounds + BGM URL) and preload across all clients. We AWAIT this —
   // the curtain stays up until the preload has either ACKed from clients or

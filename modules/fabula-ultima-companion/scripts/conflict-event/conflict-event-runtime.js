@@ -212,6 +212,44 @@ async function buildEventCtx(director, eventId) {
 }
 
 /**
+ * Opening layout — called by director-init after the tokens spawn (invisible) and BEFORE the curtain drops,
+ * so a field with its own shape (Dragon's Gate: two sides of a wall) is revealed already in it. No combat
+ * exists yet: the ctx lists the spawned tokens, director/dCombat are null. Never throws; capped so a stuck
+ * handler can't hold the curtain forever.
+ */
+export async function dispatchConflictEventPrepare({ scene = null, payload = null, tokenDocs = [] } = {}) {
+  let id = null;
+  try {
+    ({ id } = resolveConflictEventId({ scene, payload }));
+    const event = getConflictEvent(id);
+    if (typeof event?.prepareLayout !== "function") return false;
+    const list = () => {
+      const out = [];
+      for (const d of tokenDocs) {
+        const token = d?.object ?? canvas?.tokens?.get?.(d?.id) ?? null;
+        const actor = token?.actor ?? d?.actor ?? null;
+        if (token && actor) out.push({ actor, token, combatantId: null });
+      }
+      return out;
+    };
+    const { applyEffectRow, applyEffectByLabel } = await import("../battle-director/skill-effects.js");
+    const ctx = {
+      director: null, dCombat: null, eventId: id, scene, payload, prepare: true,
+      combatants: async () => list(), allCombatants: async () => list(),
+      applyEffectRow, applyEffectByLabel,
+      log: (...a) => log(`(${id})`, ...a),
+      warn: (...a) => warn(`(${id})`, ...a),
+    };
+    const CAP_MS = 8000;
+    await Promise.race([event.prepareLayout(ctx), new Promise((r) => setTimeout(r, CAP_MS))]);
+    return true;
+  } catch (e) {
+    warn(`conflict event ${id ?? "?"}: prepareLayout threw; the conflict starts in the standard layout`, e);
+    return false;
+  }
+}
+
+/**
  * Lifecycle dispatch — called from STANDALONE_REACTION_WINDOW's forced phase,
  * alongside the crisis / derived-status / defeat sweeps.
  *

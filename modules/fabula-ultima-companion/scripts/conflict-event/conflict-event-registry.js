@@ -61,6 +61,12 @@ export const NONE_ID = "none";
  * Lifecycle handlers an event may implement. Every one is optional; an event
  * implements only the beats it cares about.
  *
+ *   prepareLayout(evtCtx)          — battle start, BEFORE the curtain drops: the tokens are spawned
+ *                                    (still invisible) and there is NO combat yet (director / dCombat
+ *                                    null). Put the field in its opening shape here so nobody ever sees
+ *                                    the standard layout first (Dragon's Gate, user 2026-12-11).
+ *                                    combatants()/allCombatants() list the spawned tokens. Keep it to
+ *                                    layout: rules state belongs in onConflictStart.
  *   onConflictStart(evtCtx)        — the conflict has begun (round 0). Seed here.
  *   onRoundStart(evtCtx)           — a new round has begun. Re-seed / upkeep here.
  *   onTurnStart(evtCtx)            — a creature's turn is beginning. Dispatched
@@ -103,6 +109,7 @@ export const NONE_ID = "none";
  * means editing both, plus LIFECYCLE_HANDLERS in conflict-event-runtime.js.
  */
 export const EVENT_HANDLERS = Object.freeze([
+  "prepareLayout",
   "onConflictStart",
   "onRoundStart",
   "onTurnStart",
@@ -296,6 +303,7 @@ export function registerConflictEvent(event, { warn = console.warn } = {}) {
     id,
     label: String(event.label ?? id),
     description: String(event.description ?? ""),
+    prepareLayout: event.prepareLayout ?? null,
     onConflictStart: event.onConflictStart ?? null,
     onRoundStart: event.onRoundStart ?? null,
     onTurnStart: event.onTurnStart ?? null,

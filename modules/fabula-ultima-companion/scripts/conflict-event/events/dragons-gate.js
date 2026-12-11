@@ -484,8 +484,9 @@ export function slotStands(stage, k, i) {
   return { homeCx: wall + (SLOT_R[r] + FORMATION.right.x) * k, leftCx: Math.max(stage.x + LEFT_MIN * k, wall - (SLOT_L[r] - FORMATION.left.x) * k), room: faceRoom(r) * k };
 }
 
-async function setUp(ctx) {
-  await clearStale(ctx, await all(ctx));
+async function setUp(ctx, { keepPrepared = false } = {}) {
+  // A layout made behind the curtain (prepareLayout) is this battle's: keep it. Anything else is stale.
+  if (!(keepPrepared && preparedFresh(findGate(await all(ctx))))) await clearStale(ctx, await all(ctx));
   const list = await all(ctx);
   const gate = findGate(list);
   if (!gate) { ctx.warn("no Dragon's Gate in this conflict (no back_plating AE): sides not set"); return; }
@@ -530,6 +531,13 @@ async function setUp(ctx) {
   }
   await reconcile(ctx);
   ctx.log(`sides set: ${heroes.map((e) => `${e.actor.name} ${leftStarters.has(e.actor.uuid) ? "left" : "right"}`).join(", ")}`);
+}
+
+/** Was the Gate's layout made behind this battle's curtain (prepareLayout, minutes ago)? */
+const PREPARED_FRESH_MS = 10 * 60 * 1000;
+function preparedFresh(gate) {
+  const at = Number(facingAeOf(gate?.actor)?.flags?.[NS]?.[FACING_FLAG]?.preparedAt ?? 0);
+  return at > 0 && Date.now() - at <= PREPARED_FRESH_MS;
 }
 
 /** A hero that joined late (summon, revived guest...) stands on the party side until it crosses. */
@@ -749,8 +757,17 @@ registerConflictEvent({
 
   actions: { crossHall, turnGate, placeSummons },
 
-  async onConflictStart(ctx) {
+  // Behind the curtain (user 12-11: the reveal showed the standard layout, then snapped to the sides).
+  async prepareLayout(ctx) {
     await setUp(ctx);
+    const gate = findGate(await all(ctx));
+    const ae = gate ? facingAeOf(gate.actor) : null;
+    if (ae) await ae.update({ [`flags.${NS}.${FACING_FLAG}.preparedAt`]: Date.now() });
+  },
+
+  async onConflictStart(ctx) {
+    await setUp(ctx, { keepPrepared: true });
+    await reconcile(ctx);
     // Gate Crash: the Overdrive bar. Fills by time (10 points a round), goes off when full, locked, repeats.
     // Size 15-20, rolled again at every restart: it comes 1.5 to 2 rounds after each reset (user 2026-12-11).
     const list = await all(ctx);
