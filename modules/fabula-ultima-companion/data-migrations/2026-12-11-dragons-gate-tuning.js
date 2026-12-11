@@ -10,7 +10,7 @@
  *  4. Bridge map (FafnirCastle_Map014): the Gate token's sprite twice as big
  *     for the rush event (was too small next to the party).
  *  5. Gate Crash text: the bar fills over 2.5 to 3 rounds the first time (gauge 25-30), then 1.5 to 2 (15-20).
- *  6. HP 1000 -> 720 (5-6 rounds at 75% play efficiency, runner 12-11).
+ *  6. HP 1000 -> 850 (720 = 5-6 rounds at 75% play efficiency in the runner; +18% for the players X factor).
  *
  * World actor + every token copy on any scene (unlinked deltas carry their own props).
  * Idempotent. Foundry V12.
@@ -28,8 +28,8 @@ const BRIDGE_SCALE = 2;
 export const PROPS = Object.freeze({
   activation: "4",
   affinity_1: "RS",   // physical
-  max_hp: "720",      // was 1000: 5-6 rounds at 75% play efficiency (runner 12-11)
-  current_hp: "720",
+  max_hp: "850",      // was 1000: 720 = 5-6 rounds at 75% play efficiency (runner 12-11), +18% for the players X factor
+  current_hp: "850",
   affinity_2: "RS",   // air (was VU)
   affinity_5: "VU",   // earth (was RS)
   affinity_7: "VU",   // ice
