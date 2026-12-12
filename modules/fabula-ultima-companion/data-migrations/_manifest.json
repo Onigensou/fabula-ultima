@@ -1130,6 +1130,10 @@
     {
       "key": "2026-12-12-fafnir-castle-anims",
       "path": "data-migrations/2026-12-12-fafnir-castle-anims.js"
+    },
+    {
+      "key": "2026-12-12-draconic-presence",
+      "path": "data-migrations/2026-12-12-draconic-presence.js"
     }
   ]
 }

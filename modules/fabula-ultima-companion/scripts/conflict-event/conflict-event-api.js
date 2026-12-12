@@ -44,6 +44,7 @@ import "./events/updraft.js";
 import "./events/sylphid-blaze.js";
 import "./events/dragons-gate.js";
 import "./events/dragons-gate-view.js";   // every client: the one-side view
+import "./events/draconic-presence.js";
 
 const TAG = "[FU][ConflictEvent]";
 
