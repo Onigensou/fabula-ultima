@@ -119,9 +119,28 @@ async function applyOption(actor, opt, combatId) {
   }
 }
 
-async function askHero(ctx, actor, pair) {
+/** Is this conflict still the live one? A stopped / replaced battle must not keep asking. */
+function stillLive(director, combatId) {
+  const bd = globalThis.FUCompanion?.api?.experimental?.battleDirector;
+  if (bd?.isRunning && !bd.isRunning()) return false;
+  // The battle now running must be THIS director (a stopped one keeps its own combatId).
+  const active = bd?.getActiveDirector?.() ?? null;
+  if (active && director && active !== director) return false;
+  const cur = (active ?? director)?.combatId ?? null;
+  return !cur || cur === combatId;
+}
+
+/** Resolves when the conflict stops being live (closes an open picker). */
+function whenDead(director, combatId) {
+  let tid = null;
+  const p = new Promise((res) => { tid = setInterval(() => { if (!stillLive(director, combatId)) { clearInterval(tid); res(); } }, 1000); });
+  p.stop = () => clearInterval(tid);
+  return p;
+}
+
+async function askHero(ctx, actor, pair, combatId) {
   const spec = {
-    title: "Draconic Presence",
+    title: `Draconic Presence: ${actor.name}`,
     subtitle: `${actor.name}: the dragon's presence weighs on you. Choose your burden for this battle.`,
     cancelLabel: "Back",
     options: pair.map((id) => {
@@ -136,22 +155,33 @@ async function askHero(ctx, actor, pair) {
     ownerId = ownerUserIdForActor(actor);
   } catch {}
   for (let tries = 0; tries < 6; tries++) {
+    if (!stillLive(director, combatId) || dpEffectsOf(actor).length) return null;
+    const dead = whenDead(director, combatId);
     let v = null;
-    if (ownerId && ownerId !== game.user?.id && director?.intentChannel) {
-      const { remotePick, REMOTE_PICK_KINDS } = await import("../../battle-director/remote-pick.js");
-      v = await remotePick({ channel: director.intentChannel, targetUserId: ownerId, combatId: director.combatId ?? null,
-        kind: REMOTE_PICK_KINDS.LIST, spec, onTimeoutValue: null });
-    } else {
-      const { pickFromList } = await import("../../battle-director/list-picker.js");
-      v = await pickFromList({ ...spec, zIndex: 97 });
-    }
+    try {
+      if (ownerId && ownerId !== game.user?.id && director?.intentChannel) {
+        const { remotePick, REMOTE_PICK_KINDS } = await import("../../battle-director/remote-pick.js");
+        v = await remotePick({ channel: director.intentChannel, targetUserId: ownerId, combatId: director.combatId ?? null,
+          kind: REMOTE_PICK_KINDS.LIST, spec, onTimeoutValue: null, externalCancel: dead });
+      } else {
+        const { pickFromList } = await import("../../battle-director/list-picker.js");
+        v = await pickFromList({ ...spec, zIndex: 97, externalCancel: dead });
+      }
+    } finally { dead.stop(); }
     if (pair.includes(v)) return v;
   }
   // A pick is required; after repeated cancels the first option stands.
-  return pair[0];
+  return stillLive(director, combatId) ? pair[0] : null;
 }
 
-async function readPair(scene, combatId) {
+// ctx.scene can be a plain snapshot (no setFlag): resolve the Scene document.
+function sceneDoc(scene) {
+  const id = scene?.id ?? scene?._id ?? null;
+  return (id && game.scenes?.get?.(id)) || (typeof scene?.setFlag === "function" ? scene : null) || canvas?.scene || null;
+}
+
+async function readPair(sceneRaw, combatId) {
+  const scene = sceneDoc(sceneRaw);
   const saved = scene?.getFlag?.(M, PAIR_FLAG);
   if (saved?.combatId === combatId && Array.isArray(saved.pair) && saved.pair.every(byId)) return saved.pair;
   const pair = drawPair();
@@ -191,8 +221,10 @@ registerConflictEvent({
     for (const h of todo) {
       // Sims: no prompts; random pick.
       const sim = !!SimMode.active;
-      const id = sim ? pair[Math.floor(Math.random() * 2)] : await askHero(ctx, h.actor, pair);
-      if (dpEffectsOf(h.actor).length) continue; // answered twice (reload race)
+      if (!stillLive(director, combatId)) return;   // battle stopped mid-pick: ask nobody else
+      if (dpEffectsOf(h.actor).length) continue;    // already picked (reload / twin loop)
+      const id = sim ? pair[Math.floor(Math.random() * 2)] : await askHero(ctx, h.actor, pair, combatId);
+      if (!id || dpEffectsOf(h.actor).length) continue;
       await applyOption(h.actor, byId(id), combatId);
       picks.push(`${h.actor.name}: ${byId(id).name.replace(/^Draconic Presence: /, "")}`);
     }
@@ -206,6 +238,6 @@ registerConflictEvent({
   async onConflictEnd(ctx) {
     const all = typeof ctx.allCombatants === "function" ? await ctx.allCombatants() : await ctx.combatants();
     for (const e of all) if (e?.actor) await stripAndRestore(e.actor);
-    try { await ctx.scene?.unsetFlag?.(M, PAIR_FLAG); } catch {}
+    try { await sceneDoc(ctx.scene)?.unsetFlag?.(M, PAIR_FLAG); } catch {}
   },
 });
