@@ -18917,6 +18917,10 @@
             "name": "Back Plating"
           },
           {
+            "id": "iTFx5FhH1xP6OD8c",
+            "name": "Exposed Face"
+          },
+          {
             "id": "CCgEL01fPSYW5JIN",
             "name": "Gate Crash"
           },
@@ -18949,7 +18953,7 @@
             "name": "Turn"
           }
         ],
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "p6FjXtbyYL9bTQiW",
