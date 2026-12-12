@@ -10,7 +10,7 @@ function clawHit(t, dmg, { rgb = EMBERC, tint = "", res = 1 } = {}) { const c = 
   if (hitHero(t, dmg, "physical", { key: "016_claw_physical", p: res })) { sparks(c, 10, rgb, .8); shake(5, 200); } }
 
 // ═════════ Iron Colossus
-def("siege", { who: "colossus", boss: "colossus", name: "Siege Fist", tag: "Attack · one · Physical", icon: "colossus",
+def("siege", { status: "approved", who: "colossus", boss: "colossus", name: "Siege Fist", tag: "Attack · one · Physical", icon: "colossus",
   intro: "The Colossus lumbers two heavy steps toward one hero, winds its free fist back with a grind of plates, then drives it straight through them. Each step thuds and shakes the floor.",
   tune: [TGT_OPT(), T("walk", "Walk in (ms)", 760, 400, 1400), T("wind", "Wind-up (ms)", 380, 150, 800), T("shake", "Impact shake (px)", 12, 0, 30, 1), T("stop", "Hit-stop (ms)", 70, 0, 160, 10), resOpt()],
   beats: [
@@ -26,23 +26,24 @@ def("siege", { who: "colossus", boss: "colossus", name: "Siege Fist", tag: "Atta
   ] });
 
 def("stomp", { who: "colossus", boss: "colossus", name: "Seismic Stomp", tag: "Attack · Multi 3 · light Earth", icon: "colossus",
-  intro: "It stays where it stands and stamps three times. Each stamp sends a crack racing across the floor and a burst of rock and dirt bursts up under a hero.",
-  tune: [TO("spread", "Three stamps hit", ["three heroes", "the same hero"], 0), T("gap", "Gap between stamps (ms)", 520, 300, 900), T("lift", "Foot lift (px)", 18, 0, 40, 1), T("shake", "Stamp shake (px)", 8, 0, 20, 1), resOpt(["all hit", "second one misses"])],
+  intro: "r2 (your note): one stamp. It lifts a foot and brings it down hard with a screen shake; cracks race out to every target at once and rock bursts up under each of them together.",
+  rules: "Game: Multi 3 = up to three targets; the one stamp hits whoever the action targets (the page shows the whole party).",
+  tune: [T("lift", "Foot lift (px)", 24, 0, 50, 1), T("raise", "Raise (ms)", 260, 120, 600, 10), T("shake", "Stamp shake (px)", 14, 0, 30, 1), T("crack", "Cracks reach (ms)", 260, 120, 600, 10), resOpt(["all hit", "one misses"])],
   beats: [
-    { name: "Plants itself", run: async () => { const a = MON(); sfx("machine", .2); await squash(a, 1.03, .97, 260, EASE.sine); await wait(80); } },
-    { name: "Three stamps", gate: true, note: "crack to a hero, rock bursts up", run: async (C) => { const a = MON(), list = HEROES(); let first = true;
-      for (let i = 0; i < 3; i++) { const t = tv(C, "spread") === 1 ? list[1 % list.length] : list[i % list.length];
-        await Promise.all([liftTo(a, tv(C, "lift"), 160, EASE.out), squash(a, .97, 1.04, 160)]);
-        await Promise.all([liftTo(a, 0, 90, EASE.in), squash(a, 1.07, .93, 90)]); if (first) { markGate(); first = false; }
-        thudStep(a, { vol: .55, px: tv(C, "shake") }); sfx("earth1", .45); ring(feetPt(a), { rgb: EARTH, r0: 30, r1: 150 * a.s, ms: 420, sy: .3, w: 6, layer: "ground", s: 1 });
-        floorCrack(feetPt(a), feet(t), { ms: 240 }); squash(a, 1, 1, 160, EASE.outBack).catch(() => {});
-        await wait(240); sfx("earth3", .4); gfx("dg_dirt", feet(t), { h: hgt(t) * .9 }); pebbles(feet(t), { n: 10, s: t.s, up: .6 });
-        hitHero(t, 22, "earth", { key: null, p: tv(C, "res") === 1 && i === 1 ? 0 : 1 });
-        await wait(Math.max(60, tv(C, "gap") - 490)); }
-      await wait(300); } },
+    { name: "Raises a foot", run: async (C) => { const a = MON(); await Promise.all([liftTo(a, tv(C, "lift"), tv(C, "raise"), EASE.out), squash(a, .96, 1.05, tv(C, "raise"))]); await wait(60); } },
+    { name: "Stamps", gate: true, note: "one stamp, screen shake, cracks to every target", run: async (C) => { const a = MON(), list = HEROES();
+      await Promise.all([liftTo(a, 0, 90, EASE.in), squash(a, 1.08, .92, 90)]); markGate();
+      thudStep(a, { vol: .6, px: 0 }); shake(tv(C, "shake"), 480); sfx("earth1", .5); sfx("earth3", .35);
+      ring(feetPt(a), { rgb: EARTH, r0: 30, r1: 200 * a.s, ms: 460, sy: .3, w: 7, layer: "ground", s: 1 }); floorDust(feetPt(a), { n: 14, s: a.s });
+      for (const t of list) floorCrack(feetPt(a), feet(t), { ms: tv(C, "crack") });
+      squash(a, 1, 1, 200, EASE.outBack).catch(() => {});
+      await wait(tv(C, "crack")); sfx("earth5", .45); shake(Math.round(tv(C, "shake") * .5), 260);
+      list.forEach((t, i) => { gfx("dg_dirt", feet(t), { h: hgt(t) * .9 }); pebbles(feet(t), { n: 10, s: t.s, up: .6 });
+        hitHero(t, 22, "earth", { key: null, p: tv(C, "res") === 1 && i === 1 ? 0 : 1 }); });
+      await wait(900); } },
   ] });
 
-def("quake", { who: "colossus", boss: "colossus", name: "Grinding Quake", tag: "Spell · all heroes · light Earth · medium budget", icon: "colossus",
+def("quake", { status: "approved", who: "colossus", boss: "colossus", name: "Grinding Quake", tag: "Spell · all heroes · light Earth · medium budget", icon: "colossus",
   intro: "The core in its chest glows, the Colossus rises onto its toes with both arms up, then crashes down. Cracks race out to every hero, the floor heaves and grinds under all of them, and grit rains from the ceiling.",
   rules: "Fires every turn its condition holds (by design, per the dossier).",
   tune: [T("gather", "Gather (ms)", 900, 400, 1600), T("grind", "Grinding (ms)", 900, 400, 1800), T("shake", "Slam shake (px)", 16, 0, 34, 1), T("dim", "Screen dim %", 30, 0, 60, 5), T("rise", "Rise (px)", 22, 0, 50, 1), resOpt(["all hit", "one misses"])],
@@ -68,7 +69,7 @@ def("quake", { who: "colossus", boss: "colossus", name: "Grinding Quake", tag: "
   ] });
 
 // ═════════ Iron Scrap Pile
-def("reassemble", { who: "scrap", boss: "scrap", name: "Reassemble", tag: "Free action · the bar is full · becomes the Iron Colossus · high budget", icon: "scrap",
+def("reassemble", { status: "approved", who: "scrap", boss: "scrap", name: "Reassemble", tag: "Free action · the bar is full · becomes the Iron Colossus · high budget", icon: "scrap",
   intro: "The bar is full. The pile shudders, its core lights up, and every piece of scrap lifts off the floor and tumbles in the air. Then the pieces fly into place one after another, feet first, each one landing as the matching part of the Colossus. The visor lights, it straightens up and stamps once.",
   rules: "Game: Reassemble is a free action when the Reassemble bar fills; transform_into swaps the token to the Iron Colossus, keeping the pile's HP share. The animation must play before the swap and end on the Colossus art (port note on the page).",
   tune: [T("shudder", "Shudder (ms)", 1100, 400, 2000), T("lift", "Pieces lift (ms)", 520, 200, 1200), T("hover", "Hover (ms)", 280, 0, 900), T("fly", "Assembly (ms)", 1150, 500, 2400),
@@ -102,16 +103,16 @@ def("reassemble", { who: "scrap", boss: "scrap", name: "Reassemble", tag: "Free 
   ] });
 
 def("dormant", { who: "scrap", boss: "scrap", name: "Lie Dormant", tag: "Active · does nothing · the bar keeps filling", icon: "scrap",
-  intro: "The pile does not move. A plate settles with a creak, a few pale lines drift up off it, and that is all. Short on purpose: it is the pile passing its turn.",
+  intro: "The pile does not move. A soft rising sound, a few pale lines drift up off it, and that is all. Short on purpose: it is the pile passing its turn.",
   tune: [T("lines", "Rising lines", 8, 0, 24, 1), T("hold", "Length (ms)", 900, 400, 1800)],
   beats: [
-    { name: "Something shifts", gate: true, run: async (C) => { const p = MON(); markGate(); sfx("machine", .12); sfx("key", .12);
+    { name: "Something shifts", gate: true, run: async (C) => { const p = MON(); markGate(); sfx("up", .35);   // r2 (your note): no Machine, just an up sound
       risingLines(p, { n: tv(C, "lines"), spread: .4, rgb: GOLDEYE, life: 1000 }); pebbles(apt(p, "top"), { n: 3, s: p.s * .6, up: .15 });
       await squash(p, 1.01, .985, 200, EASE.sine); await squash(p, 1, 1, 260, EASE.sine); await wait(tv(C, "hold")); } },
   ] });
 
 // ═════════ Dire Orc
-def("skull", { who: "orc", boss: "orc", name: "Skull Splitter", tag: "Attack · one · heavy Physical · Pierce", icon: "orc",
+def("skull", { status: "approved", who: "orc", boss: "orc", name: "Skull Splitter", tag: "Attack · one · heavy Physical · Pierce", icon: "orc",
   intro: "The orc charges in, leaps with its axe high over its head and comes down in one vertical chop.",
   tune: [TGT_OPT(), T("leap", "Leap height (px)", 90, 30, 160, 5), T("hang", "Hang at the top (ms)", 120, 0, 300, 10), T("shake", "Chop shake (px)", 12, 0, 28, 1), T("stop", "Hit-stop (ms)", 80, 0, 160, 10), resOpt()],
   beats: [
@@ -127,7 +128,7 @@ def("skull", { who: "orc", boss: "orc", name: "Skull Splitter", tag: "Attack · 
     { name: "Back", run: async () => { await dashHome(MON()); await wait(150); } },
   ] });
 
-def("cleaver", { who: "orc", boss: "orc", name: "Cleaver", tag: "Attack · one · Physical", icon: "orc",
+def("cleaver", { status: "approved", who: "orc", boss: "orc", name: "Cleaver", tag: "Attack · one · Physical", icon: "orc",
   intro: "A quick charge and a wide sideways hack with the axe.",
   tune: [TGT_OPT(), T("wind", "Wind-up (ms)", 200, 80, 400), T("shake", "Hit shake (px)", 7, 0, 20, 1), resOpt()],
   beats: [
@@ -147,7 +148,7 @@ def("howl", { who: "orc", boss: "orc", name: "War Howl", tag: "Active · all her
     { name: "Draws breath", run: async (C) => { const a = MON(); sfx("growl", .25); await Promise.all([lean(a, -6, tv(C, "breath"), EASE.sine), squash(a, .96, 1.05, tv(C, "breath"))]); } },
     { name: "Howls", gate: true, note: "air rings roll over the party", run: async (C) => { const a = MON(), m = apt(a, "mouth"); markGate();
       await Promise.all([lean(a, 7, 120, EASE.out), squash(a, 1.04, .97, 120)]);
-      sfx("monster3", .55); sfx("wind7", .4); clip("037_shout", m, { scale: a.s * .35, z: 4000, opacity: .8 }); shake(tv(C, "shake"), 520);
+      sfx("wind7", .5); clip("037_shout", m, { scale: a.s * .35, z: 4000, opacity: .8 }); shake(tv(C, "shake"), 520);
       for (let i = 0; i < tv(C, "rings"); i++) setTimeout(() => { if (!FAST) waveRing(m, { r1: 1000, ms: 700 }); }, i * 140 / SPEED);
       const list = HEROES(); for (const [i, t] of list.entries()) { await wait(i ? 60 : 280);
         if (hitHero(t, 20, "air", { key: "091_wind_one_1", scale: .6, p: tv(C, "res") === 1 && i === 2 ? 0 : 1 })) { statusBeat(t, "054_powerdown_1"); statusTag(t, "Shaken", "255,200,120"); } }
@@ -156,7 +157,7 @@ def("howl", { who: "orc", boss: "orc", name: "War Howl", tag: "Active · all her
   ] });
 
 // ═════════ Dragon Guard
-def("saber", { who: "guard", boss: "guard", name: "Saber", tag: "Attack · one · heavy Physical", icon: "guard",
+def("saber", { status: "approved", who: "guard", boss: "guard", name: "Saber", tag: "Attack · one · heavy Physical", icon: "guard",
   intro: "The guard dashes in, a glint runs along its great saber, and it cuts down diagonally through one hero.",
   tune: [TGT_OPT(), T("wind", "Draw back (ms)", 300, 120, 600), T("shake", "Cut shake (px)", 9, 0, 22, 1), T("stop", "Hit-stop (ms)", 60, 0, 160, 10), resOpt()],
   beats: [
@@ -170,7 +171,7 @@ def("saber", { who: "guard", boss: "guard", name: "Saber", tag: "Attack · one �
     { name: "Back", run: async () => { await dashHome(MON()); await wait(150); } },
   ] });
 
-def("sweep", { who: "guard", boss: "guard", name: "Halberd Sweep", tag: "Active · up to two · Physical · Slow", icon: "guard",
+def("sweep", { status: "approved", who: "guard", boss: "guard", name: "Halberd Sweep", tag: "Active · up to two · Physical · Slow", icon: "guard",
   intro: "The guard steps in between two heroes and spins, its blade sweeping a full circle through both. Each one hit is slowed.",
   rules: "The guard's art holds a great saber, not a halberd: the sweep is drawn with the saber.",
   tune: [T("count", "Targets", 2, 1, 2, 1), T("spin", "Spin (ms)", 420, 250, 800), T("shake", "Hit shake (px)", 7, 0, 20, 1), resOpt(["both hit", "second one misses"])],
@@ -187,7 +188,7 @@ def("sweep", { who: "guard", boss: "guard", name: "Halberd Sweep", tag: "Active 
     { name: "Back", run: async () => { await dashHome(MON()); await wait(150); } },
   ] });
 
-def("fbreath", { who: "guard", boss: "guard", name: "Flame Breath", tag: "Spell · all heroes · heavy Fire", icon: "guard",
+def("fbreath", { status: "approved", who: "guard", boss: "guard", name: "Flame Breath", tag: "Spell · all heroes · heavy Fire", icon: "guard",
   intro: "Embers gather at the guard's jaws as it draws breath, then a cone of fire sweeps across the whole party from the top of the line to the bottom.",
   tune: [T("charge", "Draw breath (ms)", 700, 300, 1400), T("sweep", "Sweep (ms)", 900, 400, 1600), T("blen", "Breath length %", 110, 60, 180, 5), T("bwid", "Breath width %", 110, 60, 200, 5), T("dim", "Screen dim %", 20, 0, 50, 5), resOpt(["all hit", "one misses"])],
   beats: [
@@ -210,7 +211,7 @@ def("fbreath", { who: "guard", boss: "guard", name: "Flame Breath", tag: "Spell 
   ] });
 
 // ═════════ Flame Drake (Fafnir's summon)
-def("fclaw", { who: "flame", boss: "flame", name: "Dragon Claw", tag: "Attack · one · Physical", icon: "flame",
+def("fclaw", { status: "approved", who: "flame", boss: "flame", name: "Dragon Claw", tag: "Attack · one · Physical", icon: "flame",
   intro: "The drake bounds in low and rakes one hero with its claws, trailing embers.",
   tune: [TGT_OPT(), T("dash", "Bound in (ms)", 420, 250, 800), resOpt()],
   beats: [
@@ -221,7 +222,7 @@ def("fclaw", { who: "flame", boss: "flame", name: "Dragon Claw", tag: "Attack ·
     { name: "Back", run: async () => { await dashHome(MON()); await wait(150); } },
   ] });
 
-def("immolate", { who: "flame", boss: "flame", name: "Immolate", tag: "Active · one · Fire · Burn", icon: "flame",
+def("immolate", { status: "approved", who: "flame", boss: "flame", name: "Immolate", tag: "Active · one · Fire · Burn", icon: "flame",
   intro: "The drake rears back with fire building in its jaws, spits a fireball that arcs onto one hero, and a pillar of fire bursts up around them. They are left burning.",
   tune: [TGT_OPT(), T("charge", "Charge (ms)", 520, 200, 1000), T("flight", "Fireball flight (ms)", 420, 200, 800), T("arc", "Arc height (px)", 90, 0, 200, 5), resOpt()],
   beats: [
@@ -248,7 +249,7 @@ def("vclaw", { who: "volt", boss: "volt", name: "Dragon Claw", tag: "Attack · o
     { name: "Back", run: async () => { await dashHome(MON()); await wait(150); } },
   ] });
 
-def("arcvolt", { who: "volt", boss: "volt", name: "Arc Volt", tag: "Spell · one · Bolt · Paralyzed", icon: "volt",
+def("arcvolt", { status: "approved", who: "volt", boss: "volt", name: "Arc Volt", tag: "Spell · one · Bolt · Paralyzed", icon: "volt",
   intro: "A ball of static gathers at the drake's mouth, then a jagged arc of lightning snaps across to one hero in three quick flickers. They are left paralyzed.",
   tune: [TGT_OPT(), T("charge", "Charge (ms)", 700, 300, 1400), T("flick", "Flickers", 3, 1, 6, 1), T("gap", "Flicker gap (ms)", 70, 30, 160, 5), resOpt()],
   beats: [
@@ -265,7 +266,7 @@ def("arcvolt", { who: "volt", boss: "volt", name: "Arc Volt", tag: "Spell · one
   ] });
 
 // ═════════ Roo
-def("stare", { who: "roo", boss: "roo", name: "Empty Stare", tag: "Spell · one · Frightened", icon: "roo",
+def("stare", { status: "approved", who: "roo", boss: "roo", name: "Empty Stare", tag: "Spell · one · Frightened", icon: "roo",
   intro: "The light goes down. The lantern at the tip of Roo's hood turns toward one hero and holds there, a pale wash of light on them, unblinking. They shiver and are Frightened. No damage.",
   tune: [TGT_OPT(), T("turn", "Lantern turns (ms)", 900, 400, 1800), T("hold", "Unblinking hold (ms)", 1100, 400, 2400), T("dim", "Screen dim %", 45, 0, 70, 5), resOpt(["lands", "resisted"])],
   beats: [
@@ -284,7 +285,7 @@ def("stare", { who: "roo", boss: "roo", name: "Empty Stare", tag: "Spell · one 
   ] });
 
 // ═════════ ⭐️ Fafnir
-def("roar", { who: "fafnir", boss: "fafnir", name: "Spellbreaker Roar", tag: "Spell · all heroes · removes magical buffs", icon: "fafnir",
+def("roar", { status: "approved", who: "fafnir", boss: "fafnir", name: "Spellbreaker Roar", tag: "Spell · all heroes · removes magical buffs", icon: "fafnir",
   intro: "Fafnir rears and roars. Shock rings tear out across the party and every hero's magical buff (shown here as a faint violet shell) shatters into shards. No damage.",
   rules: "Her other nine moves already ship with animations; this was the one left.",
   tune: [T("rear", "Rear back (ms)", 600, 300, 1100), T("rings", "Shock rings", 4, 1, 7, 1), T("shake", "Roar shake (px)", 14, 0, 30, 1), T("chroma", "Colour split (px)", 6, 0, 14, 1), TO("buffed", "Heroes with buffs", ["all four", "two of them"], 0)],

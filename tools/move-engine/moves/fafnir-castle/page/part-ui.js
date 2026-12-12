@@ -43,7 +43,7 @@ async function play(from = 0) {
 }
 
 // ───────── UI: monsters → moves
-CUR = "reassemble";
+CUR = "stomp";
 const BUDGET = { reassemble: "High budget", quake: "Medium budget" };
 function pickSkill(k) { CUR = k; resetStage(); GATE_AT = null; TOTAL = null; renderAll(); }
 function renderSkills() { const box = $("skills"); box.innerHTML = "";
@@ -53,7 +53,7 @@ function renderSkills() { const box = $("skills"); box.innerHTML = "";
       btn.innerHTML = `<img src="${M.sprites["icon_" + s.icon]}" alt=""><span><b>${s.name}</b><small>${s.tag}</small></span>`;
       btn.onclick = () => { const top = box.scrollTop; pickSkill(k); $("skills").scrollTop = top; play(0); }; box.appendChild(btn); } } }
 function renderSheet() { const s = SK[CUR];
-  const st = s.status === "approved" ? "approved · frozen" : "round 1 · needs review";
+  const st = s.status === "approved" ? "approved · frozen" : ["stomp", "howl", "dormant"].includes(CUR) ? "r2 change · needs review" : "needs review";
   $("sheet").innerHTML = `<div><div class="title"><b>${s.name}</b> <span class="muted">${GROUPS[s.boss]} · ${s.tag}</span></div>
     <p><span class="stchip ${s.status === "approved" ? "ok" : "new"}">${st}</span> <span class="stchip bud">${BUDGET[CUR] || "Standard budget"}</span></p><p>${s.intro}</p>${s.rules ? `<p class="muted">${s.rules}</p>` : ""}
     <h3 style="margin-top:12px">Beats · jump to any one</h3><ol class="beats" id="beats"></ol><div class="tlmeta" id="tlmeta"></div></div>

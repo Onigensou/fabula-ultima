@@ -40,7 +40,7 @@ const SFX = { dash: "Sound/DashA.wav", stomp: SB + "SE_footstamp2.wav", earth1: 
   fire1: SB + "Fire1.ogg", fire2: SB + "Fire2.ogg", fire3: SB + "Fire3.ogg", hitfire: SB + "SE_BTL_HitFire.ogg", burn: "Sound/Condition_Burn.ogg",
   thunder3: SB + "Thunder3.ogg", thunder7: SB + "Thunder7.ogg", hitbolt: SB + "SE_BTL_HitElectric.ogg", paralyze: SB + "Paralyze1.ogg",
   stare: SB + "Stare.ogg", darkness3: SB + "Darkness3.ogg", down1: SB + "Down1.ogg", down2: SB + "Down2.ogg", dispel: "Sound/Dispel Magic.ogg", brk: SB + "Break.ogg",
-  flash2: SB + "Flash2.ogg", miss: SB + "Miss.ogg" };
+  flash2: SB + "Flash2.ogg", miss: SB + "Miss.ogg", up: SB + "Up1.ogg" };
 const MVCLIPS = ["001_hit_physical", "003_hit_fire", "005_hit_thunder", "006_slash_physical", "016_claw_physical", "037_shout", "054_powerdown_1", "055_powerdown_2", "064_paralyze", "091_wind_one_1"];
 const PX = ["dg_breath", "dg_slam", "dg_dirt", "dg_celdust", "bb_blunt", "bb_slash", "bb_crit", "bb_spin", "bolt_static_ball", "bolt_static_burst", "fire_pillar", "nox_claw"];
 
