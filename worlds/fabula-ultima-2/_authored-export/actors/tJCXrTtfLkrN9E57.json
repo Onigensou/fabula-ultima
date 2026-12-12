@@ -451,7 +451,7 @@
           "check_bonus": "5",
           "class": "NPC",
           "cost": "-",
-          "damage_bonus": "36",
+          "damage_bonus": "43",
           "defense_target_type": "def",
           "description": "<p>Deal <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\" data-tooltip=\"Item\">Physical</a>&nbsp;damage to up to two creatures. Each creature hit suffers <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\">Slow</a>.</p>",
           "details_roller": "Show",

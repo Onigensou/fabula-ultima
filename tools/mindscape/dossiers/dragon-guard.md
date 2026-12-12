@@ -25,6 +25,7 @@
 | 2026-08-31 | Built; breath gated enemy_count 3+, MP = one breath | line soldier | user (spec) | live: breath to all 3 |
 | 2026-10-20 | Saber 25→44, Flame Breath 20→30, Sweep 15→25 | too-weak pass | user | — |
 | 2026-12-12 | Saber 44→58, Flame Breath 30→40; Suppressing Sweep → Halberd Sweep (official): free, up to two, HR+36 + Slow, AI p4 with Saber, aims at non-Slow | damage raise; placeholder made official (they do not chase: they slow you) | user | runner batch b1 |
+| 2026-12-12 | Halberd Sweep damage 36→43 (~50, up to two) | user target ~50 | user | runner (colossus-tune batches) |
 
 ```json dossier
 {
