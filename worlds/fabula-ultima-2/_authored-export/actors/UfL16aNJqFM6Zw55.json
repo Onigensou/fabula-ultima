@@ -230,7 +230,8 @@
             "fabula-ultima-companion": {
               "category": "debuff",
               "endsOnCutRound": true,
-              "lifetimeMode": "round_end"
+              "lifetimeMode": "round_end",
+              "uncleansable": true
             },
             "statuscounter": {
               "config": {
