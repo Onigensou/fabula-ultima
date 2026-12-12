@@ -447,12 +447,17 @@ export async function resolveDamageReactions({ target, curHp, rawDamage, sourceA
     && r?.reaction_trigger === "creature_knocked_out" && String(r?.reaction_passive_mode ?? "").toLowerCase() !== "off"
     && ["self", "", undefined].includes(r?.reaction_source)));
   let _deathSaveFired = false;
-  const _passes = [[false], [true]];   // ordinary rows first, then the last-resort ones
-  for (const [_lastPass] of _passes)
+  // Order: automatic rows (Aegis Field, Mercy-style engine saves) -> "ask" rows (the defender's
+  // optional reducers) -> last-resort rows. An ask row is offered only once the automatic ones have
+  // run, so a hit a ward already zeroed never prompts (Hina's Aegis Field + Mercy, 12-12 playtest).
+  const _isAsk = (r) => String(r?.reaction_passive_mode ?? "").trim().toLowerCase() === "ask";
+  for (const _pass of ["auto", "ask", "last"])
   for (const ae of _allAes) {
     const cfg = ae.flags?.[FLAG_NS]?.reactionConfig;
     if (!cfg || typeof cfg !== "object") continue;
-    const triggerRows = Object.values(cfg.reaction_config_table ?? {}).filter((r) => _isLast(r) === _lastPass);
+    const _lastPass = _pass === "last";
+    const triggerRows = Object.values(cfg.reaction_config_table ?? {})
+      .filter((r) => (_lastPass ? _isLast(r) : !_isLast(r) && _isAsk(r) === (_pass === "ask")));
     const effectTable = cfg.effect_table ?? {};
 
     for (const tRow of triggerRows) {
@@ -529,6 +534,10 @@ export async function resolveDamageReactions({ target, curHp, rawDamage, sourceA
       // own owner and races the GM locally. Headless with no decider = decline
       // (safe default for an OPTIONAL reaction).
       if (dmgReactMode === "ask") {
+        // Nothing left to stop: an earlier reaction already zeroed the hit, or (a death save)
+        // it is no longer lethal. Don't ask, and don't let the player pay for a no-op.
+        if (dmg <= 0) { log(`damage-reaction: ${target.name} "${ae.name}" (ask) not offered — the hit is already 0`); continue; }
+        if (outcome === "would_reduce_to_zero" && (curHp - dmg) > 0) { log(`damage-reaction: ${target.name} "${ae.name}" (ask) not offered — the hit is no longer lethal`); continue; }
         let accept = false;
         try {
           if (_damageReactionAskDecider) {
@@ -559,7 +568,11 @@ export async function resolveDamageReactions({ target, curHp, rawDamage, sourceA
       if (dmg !== before) {
         if (outcome === "would_reduce_to_zero") _deathSaveFired = true;
         log(`damage-reaction: ${target.name} ${op} ${amount} → damage ${before} → ${dmg} via AE "${ae.name}"`);
-        result.fired.push({ aeId: ae.id, aeName: ae.name, op, amount, from: before, to: dmg });
+        // wornCarrier: the AE lives on an item the target wears (Ninja Log's transfer AE), so that
+        // item is the block's carrier and its own animation may play with the BLOCK float. A copy
+        // applied by someone's spell (Aegis Field) is not: its spell animation is the CAST, and
+        // replaying it on every block was the 12-12 playtest bug.
+        result.fired.push({ aeId: ae.id, aeName: ae.name, op, amount, from: before, to: dmg, wornCarrier: ae.parent?.documentName === "Item" });
         if (effRow.consume_self && !result.consumedAeIds.includes(ae.id)) {
           result.consumedAeIds.push(ae.id);
         }
@@ -998,7 +1011,10 @@ export async function applyDamageToTarget({
     // can run for seconds, and the block is what sets them off.
     const blockedByReaction = dealtDamage <= 0
       && fired.some((f) => Number(f.to) <= 0 && Number(f.from) > 0);
-    if (blockedByReaction && !fired.some((f) => f.sacrifice)) vfx?.block({ tokenUuid, via: fired.find((f) => Number(f.to) <= 0 && Number(f.from) > 0)?.aeName ?? null });
+    if (blockedByReaction && !fired.some((f) => f.sacrifice)) {
+      const blocker = fired.find((f) => Number(f.to) <= 0 && Number(f.from) > 0);
+      vfx?.block({ tokenUuid, via: blocker?.wornCarrier ? blocker.aeName : null });
+    }
     const reactionNote = fired.length ? ` (reactions: ${fired.map((f) => f.aeName).join(", ")})` : "";
     const shieldNote = absorbed > 0 ? ` [shield −${absorbed}]` : "";
     log(`${prefix}applied ${toHp} dmg to ${targetName} [${affinity}]: ${curHp} → ${newHp}${shieldNote}${reactionNote}${logSuffix}`);
