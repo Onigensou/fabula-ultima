@@ -2,7 +2,7 @@
  * 2026-12-12 Iron Colossus tune (user playtest + runner sims, scratchpad fc-* batches).
  *
  *  Iron Scrap Pile  HP 1500 -> 1250, starts at 21% (263), Reassemble bar heals the other 79% as it fills.
- *                   DEF 6 -> 18, MDEF 6 -> 18, every weapon efficiency 200% (keeps its nine weaknesses).
+ *                   DEF 6 -> 18, MDEF 6 -> 18, every weapon efficiency 200% (weak to eight elements, immune to Poison + body/mind statuses).
  *                   Full focus + a lucky opener can destroy it before it stands up; otherwise it stands up hurt.
  *  Iron Colossus    HP 900 -> 1350, DEF 16 -> 18, MDEF 8 -> 12, Arcane EF 150 -> 200, 2 turns per round.
  *                   Siege Fist +9 / 115, Grinding Quake +7 / 90, Seismic Stomp +7 / 66 + Slow.
@@ -36,6 +36,9 @@ const ACTOR_PROPS = {
   [ID.scrap]: {
     max_hp: String(SCRAP_MAX_HP), current_hp: String(Math.round(SCRAP_MAX_HP * SCRAP_START_PCT / 100)),
     def_mod: "+12", mdef_mod: "+12", ...Object.fromEntries(WEAPON_EF.map((w) => [`${w}_ef`, "200"])),
+    // A pile of iron: no blood, mind, breath or flesh. Poison damage does nothing.
+    affinity_9: "IM",
+    ...Object.fromEntries(["bleed", "blind", "dazed", "despair", "panic", "berserk", "fatigue", "hypothermia", "paralyzed", "petrify", "silence", "wither"].map((s) => [`condition_${s}`, "IM"])),
   },
   [ID.colossus]: { max_hp: "1350", current_hp: "1350", def_mod: "+12", mdef_mod: "+6", arcane_ef: "200", activation: "2" },
 };
