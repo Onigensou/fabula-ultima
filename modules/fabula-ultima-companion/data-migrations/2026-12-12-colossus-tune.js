@@ -1,7 +1,7 @@
 /**
  * 2026-12-12 Iron Colossus tune (user playtest + runner sims, scratchpad fc-* batches).
  *
- *  Iron Scrap Pile  HP 1500 -> 1250, starts at 268 HP (playtest: the High Speed opener killed it at 263 by 3 HP), the Reassemble bar heals the other 982 as it fills.
+ *  Iron Scrap Pile  HP 1500 -> 1250, starts at 273 HP (playtest: the High Speed opener kept killing it at 263-268), the Reassemble bar heals the other 977 as it fills.
  *                   DEF 6 -> 18, MDEF 6 -> 18, every weapon efficiency 200% (weak to eight elements, immune to Poison + body/mind statuses).
  *                   Full focus + a lucky opener can destroy it before it stands up; otherwise it stands up hurt.
  *  Iron Colossus    HP 900 -> 1350, DEF 16 -> 18, MDEF 8 -> 12, Arcane EF 150 -> 200, 2 turns per round.
@@ -14,7 +14,7 @@
  */
 
 export const key = "2026-12-12-colossus-tune";
-export const description = "Iron Colossus tune: Scrap Pile 1250 HP / 268 start / DEF 18 MDEF 18 / weapon EF 200; Colossus 1350 HP, 2 turns, DEF 18 MDEF 12, Arcane 200, heavier moves + Stomp Slow; War Howl, Halberd Sweep; Imp row trimmed.";
+export const description = "Iron Colossus tune: Scrap Pile 1250 HP / 273 start / DEF 20 MDEF 20 / weapon EF 200; Colossus 1350 HP, 2 turns, DEF 18 MDEF 12, Arcane 200, heavier moves + Stomp Slow; War Howl, Halberd Sweep; Imp row trimmed.";
 
 const ID = { orc: "rftRuHZwWx5SiNpH", guard: "tJCXrTtfLkrN9E57", colossus: "FLy3XRr40wNRmYxV", scrap: "4xMbDdESWetXP5fo" };
 const ENCOUNTER_TABLE = "hpCzLw5RI4wQNtF7";
@@ -29,13 +29,13 @@ const MULTI = J("Gm3upxgpUVoLSK5u", "Multi");
 const SLOW = J("HHmYmj7xffQMqtzT", "Slow");
 
 const WEAPON_EF = ["arcane", "bow", "brawling", "dagger", "firearm", "flail", "heavy", "spear", "sword", "thrown"];
-const SCRAP_START_HP = 268;
+const SCRAP_START_HP = 273;
 const SCRAP_MAX_HP = 1250;
 
 const ACTOR_PROPS = {
   [ID.scrap]: {
     max_hp: String(SCRAP_MAX_HP), current_hp: String(SCRAP_START_HP),
-    def_mod: "+14", mdef_mod: "+12", ...Object.fromEntries(WEAPON_EF.map((w) => [`${w}_ef`, "200"])),
+    def_mod: "+14", mdef_mod: "+14", ...Object.fromEntries(WEAPON_EF.map((w) => [`${w}_ef`, "200"])),
     // A pile of iron: no blood, mind, breath or flesh. Poison damage does nothing.
     affinity_9: "IM",
     ...Object.fromEntries(["bleed", "blind", "dazed", "despair", "panic", "berserk", "fatigue", "hypothermia", "paralyzed", "petrify", "silence", "wither"].map((s) => [`condition_${s}`, "IM"])),
