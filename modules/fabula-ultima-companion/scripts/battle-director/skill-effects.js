@@ -14513,6 +14513,14 @@ async function applyModifyTurnsEffect(row, ctx) {
     if (!Number.isFinite(delta) || delta === 0) {
       applied.push({ id: c.id, delta: 0, turnsRemaining: c.turnsRemaining }); continue;
     }
+    // Turn-loss immunity (actor flag immuneTurnLoss, e.g. Iron Colossus): a
+    // one-turn monster hit by Stop would lose its whole round. Gains still land.
+    const tActor = c.actorDoc ?? token.actor;
+    if (delta < 0 && tActor?.flags?.["fabula-ultima-companion"]?.immuneTurnLoss === true) {
+      log(`modify_turns: ${c.name} is immune to losing turns (${delta} ignored)`);
+      fireStatusImmuneVfx({ tokenUuid: token.document?.uuid ?? token.uuid, statusName: (ctx.skill ? shortSkillName(ctx.skill) : "") || "Stop" });
+      applied.push({ id: c.id, delta: 0, immune: true, turnsRemaining: c.turnsRemaining }); continue;
+    }
     const cur = Number(c.turnsRemaining ?? 0);
     const newRem = Math.max(floor, cur + delta);
     const absorbed = newRem - cur;       // signed amount that landed this round
