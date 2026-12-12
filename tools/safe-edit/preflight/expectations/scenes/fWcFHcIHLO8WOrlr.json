@@ -4,7 +4,7 @@
   "tokens": [],
   "tokensFull": [],
   "notes": [],
-  "tileCount": 2,
+  "tileCount": 3,
   "full": {
     "name": "Valley_Map016",
     "navName": "Abandoned Monastery",
@@ -47,8 +47,7 @@
       "battle-transitions": {
         "version": "1.1.6",
         "autoTrigger": false,
-        "sequence": [],
-        "isTriggered": false
+        "sequence": []
       },
       "LockView": {
         "editViewbox": false,
@@ -89,7 +88,7 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "Abandoned Monastery",
-            "sceneVisited": false,
+            "sceneVisited": true,
             "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
@@ -227,7 +226,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359043716,
-      "modifiedTime": 1791828461344,
+      "modifiedTime": 1796490293454,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "regions": [

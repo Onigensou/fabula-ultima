@@ -157,6 +157,9 @@
       "flags": {
         "fabula-ultima-companion": {
           "plasmaField": "cradle-mark"
+        },
+        "hex-size-support": {
+          "hideBorder": true
         }
       },
       "_id": "qEyRJA1oXosmXSiL",

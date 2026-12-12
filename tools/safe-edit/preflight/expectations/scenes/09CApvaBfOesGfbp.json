@@ -1033,6 +1033,14 @@
             "lf3aBVZiOOyVHyig": true,
             "ijcMYe73GMlF7jN9": true
           }
+        },
+        "storyGate": {
+          "tiles": {
+            "pS0b6DNaLc7WBw7S": {
+              "hiddenWhen": "Nidhogg Battle Done",
+              "disabledWhen": "Nidhogg Battle Done"
+            }
+          }
         }
       },
       "world": {
@@ -1273,7 +1281,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359018436,
-      "modifiedTime": 1795269940104,
+      "modifiedTime": 1796931420101,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

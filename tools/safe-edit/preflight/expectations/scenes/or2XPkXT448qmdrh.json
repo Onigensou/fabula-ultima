@@ -173,8 +173,7 @@
       "battle-transitions": {
         "version": "1.1.6",
         "autoTrigger": false,
-        "sequence": [],
-        "isTriggered": false
+        "sequence": []
       },
       "LockView": {
         "editViewbox": false,
@@ -215,7 +214,7 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "Sacrificial Altar",
-            "sceneVisited": false,
+            "sceneVisited": true,
             "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
@@ -574,7 +573,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359066298,
-      "modifiedTime": 1795087334980,
+      "modifiedTime": 1796498427609,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "regions": [

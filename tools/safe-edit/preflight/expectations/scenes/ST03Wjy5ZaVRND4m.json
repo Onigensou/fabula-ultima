@@ -251,6 +251,9 @@
             "drawings": 12,
             "kept": []
           },
+          "fogRevealed": {
+            "gYbmlwUuezKN33Aq": true
+          },
           "tileStates": {
             "XR5OY2A6KKoSGZqe": {
               "initialType": "door",
@@ -333,9 +336,6 @@
             "w6JVBLK5S3lcLyWE": true,
             "rxK4L9bv02HI1L2E": true,
             "uIfufi9iQR9uBhOR": true
-          },
-          "fogRevealed": {
-            "gYbmlwUuezKN33Aq": true
           }
         }
       },
@@ -442,7 +442,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359055288,
-      "modifiedTime": 1796004530923,
+      "modifiedTime": 1796481352254,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

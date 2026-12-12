@@ -1,8 +1,622 @@
 {
   "sceneId": "ob5P49Qh7Q0arM4h",
   "name": "FafnirCastle_Map002",
-  "tokens": [],
-  "tokensFull": [],
+  "tokens": [
+    {
+      "name": "Rolling Coin",
+      "actorId": null,
+      "actorLink": false
+    },
+    {
+      "name": "Hina",
+      "actorId": "t6E3CQ0pGxwLgXrn",
+      "actorLink": true
+    },
+    {
+      "name": "Older Guard",
+      "actorId": "tJCXrTtfLkrN9E57",
+      "actorLink": false
+    },
+    {
+      "name": "Dragon Guard",
+      "actorId": "tJCXrTtfLkrN9E57",
+      "actorLink": false
+    }
+  ],
+  "tokensFull": [
+    {
+      "actorLink": false,
+      "alpha": 1,
+      "appendNumber": false,
+      "bar1": {
+        "attribute": "attributeBar.current_hp"
+      },
+      "bar2": {
+        "attribute": "attributeBar.current_mp"
+      },
+      "detectionModes": [],
+      "displayBars": 0,
+      "displayName": 0,
+      "disposition": -1,
+      "flags": {
+        "barbrawl": {
+          "resourceBars": {
+            "bar1": {
+              "attribute": "attributeBar.current_hp",
+              "bgImage": "",
+              "fgImage": "",
+              "gmVisibility": -1,
+              "hideCombat": false,
+              "hideEmpty": false,
+              "hideFull": false,
+              "hideHud": false,
+              "hideNoCombat": false,
+              "id": "bar1",
+              "indentLeft": null,
+              "indentRight": null,
+              "invert": false,
+              "invertDirection": false,
+              "label": "HP",
+              "maxcolor": "#80FF00",
+              "mincolor": "#FF0000",
+              "opacity": null,
+              "order": 1,
+              "otherVisibility": 0,
+              "ownerVisibility": 50,
+              "position": "bottom-inner",
+              "shareHeight": false,
+              "style": "fraction",
+              "subdivisions": null,
+              "subdivisionsOwner": false
+            },
+            "bar2": {
+              "attribute": "attributeBar.current_mp",
+              "bgImage": "",
+              "fgImage": "",
+              "gmVisibility": -1,
+              "hideCombat": false,
+              "hideEmpty": false,
+              "hideFull": false,
+              "hideHud": false,
+              "hideNoCombat": false,
+              "id": "bar2",
+              "indentLeft": null,
+              "indentRight": null,
+              "invert": false,
+              "invertDirection": false,
+              "label": "MP",
+              "maxcolor": "#80B3FF",
+              "mincolor": "#000080",
+              "opacity": null,
+              "order": 0,
+              "otherVisibility": 0,
+              "ownerVisibility": 50,
+              "position": "bottom-inner",
+              "shareHeight": false,
+              "style": "fraction",
+              "subdivisions": null,
+              "subdivisionsOwner": false
+            },
+            "bar3": {
+              "attribute": "attributeBar.shield_value",
+              "bgImage": "",
+              "fgImage": "",
+              "gmVisibility": -1,
+              "hideCombat": false,
+              "hideEmpty": true,
+              "hideFull": false,
+              "hideHud": false,
+              "hideNoCombat": false,
+              "id": "bar3",
+              "indentLeft": null,
+              "indentRight": null,
+              "invert": false,
+              "invertDirection": false,
+              "label": "",
+              "maxcolor": "#FFFFFF",
+              "mincolor": "#000000",
+              "opacity": null,
+              "order": 2,
+              "otherVisibility": 50,
+              "ownerVisibility": 50,
+              "position": "bottom-inner",
+              "shareHeight": false,
+              "style": "fraction",
+              "subdivisions": null,
+              "subdivisionsOwner": false
+            }
+          }
+        },
+        "hex-size-support": {
+          "hideBorder": true,
+          "hideFill": true
+        }
+      },
+      "height": 1,
+      "hexagonalShape": 0,
+      "light": {
+        "alpha": 0.5,
+        "angle": 360,
+        "animation": {
+          "intensity": 5,
+          "reverse": false,
+          "speed": 5,
+          "type": null
+        },
+        "attenuation": 0.5,
+        "bright": 0,
+        "color": null,
+        "coloration": 1,
+        "contrast": 0,
+        "darkness": {
+          "max": 1,
+          "min": 0
+        },
+        "dim": 0,
+        "luminosity": 0.5,
+        "negative": false,
+        "priority": 0,
+        "saturation": 0,
+        "shadows": 0
+      },
+      "lockRotation": false,
+      "name": "Older Guard",
+      "occludable": {
+        "radius": 0
+      },
+      "prependAdjective": false,
+      "ring": {
+        "colors": {
+          "background": null,
+          "ring": null
+        },
+        "effects": 1,
+        "enabled": false,
+        "subject": {
+          "scale": 1,
+          "texture": null
+        }
+      },
+      "rotation": 0,
+      "sight": {
+        "angle": 360,
+        "attenuation": 0.1,
+        "brightness": 0,
+        "color": null,
+        "contrast": 0,
+        "enabled": false,
+        "range": 0,
+        "saturation": 0,
+        "visionMode": "basic"
+      },
+      "texture": {
+        "alphaThreshold": 0.75,
+        "anchorX": 0.5,
+        "anchorY": 0.5,
+        "fit": "contain",
+        "offsetX": 0,
+        "offsetY": 0,
+        "rotation": 0,
+        "scaleX": 1.9,
+        "scaleY": 1.9,
+        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/DragonGuard_Standard.png",
+        "tint": "#ffffff"
+      },
+      "width": 1,
+      "actorId": "tJCXrTtfLkrN9E57",
+      "x": 555,
+      "y": 360,
+      "hidden": true,
+      "_id": "DsdyM4ACq9NSgteh",
+      "elevation": 0,
+      "sort": 1,
+      "locked": false,
+      "_regions": []
+    },
+    {
+      "name": "Rolling Coin",
+      "actorId": null,
+      "actorLink": false,
+      "width": 0.5,
+      "height": 0.5,
+      "x": 614,
+      "y": 112,
+      "hidden": true,
+      "displayName": 0,
+      "displayBars": 0,
+      "texture": {
+        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/674.gif",
+        "anchorX": 0.5,
+        "anchorY": 0.5,
+        "offsetX": 0,
+        "offsetY": 0,
+        "fit": "contain",
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "tint": "#ffffff",
+        "alphaThreshold": 0.75
+      },
+      "sight": {
+        "enabled": false,
+        "range": 0,
+        "angle": 360,
+        "visionMode": "basic",
+        "color": null,
+        "attenuation": 0.1,
+        "brightness": 0,
+        "saturation": 0,
+        "contrast": 0
+      },
+      "_id": "PQHM8bqqVI9fKYef",
+      "appendNumber": false,
+      "prependAdjective": false,
+      "hexagonalShape": 0,
+      "elevation": 0,
+      "sort": 1,
+      "locked": false,
+      "lockRotation": false,
+      "rotation": 0,
+      "alpha": 1,
+      "disposition": -1,
+      "bar1": {
+        "attribute": null
+      },
+      "bar2": {
+        "attribute": null
+      },
+      "light": {
+        "negative": false,
+        "priority": 0,
+        "alpha": 0.5,
+        "angle": 360,
+        "bright": 0,
+        "color": null,
+        "coloration": 1,
+        "dim": 0,
+        "attenuation": 0.5,
+        "luminosity": 0.5,
+        "saturation": 0,
+        "contrast": 0,
+        "shadows": 0,
+        "animation": {
+          "type": null,
+          "speed": 5,
+          "intensity": 5,
+          "reverse": false
+        },
+        "darkness": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "detectionModes": [],
+      "occludable": {
+        "radius": 0
+      },
+      "ring": {
+        "enabled": false,
+        "colors": {
+          "ring": null,
+          "background": null
+        },
+        "effects": 1,
+        "subject": {
+          "scale": 1,
+          "texture": null
+        }
+      },
+      "_regions": [],
+      "flags": {
+        "hex-size-support": {
+          "hideBorder": true
+        }
+      }
+    },
+    {
+      "actorLink": false,
+      "alpha": 1,
+      "appendNumber": false,
+      "bar1": {
+        "attribute": "attributeBar.current_hp"
+      },
+      "bar2": {
+        "attribute": "attributeBar.current_mp"
+      },
+      "detectionModes": [],
+      "displayBars": 0,
+      "displayName": 0,
+      "disposition": -1,
+      "flags": {
+        "barbrawl": {
+          "resourceBars": {
+            "bar1": {
+              "attribute": "attributeBar.current_hp",
+              "bgImage": "",
+              "fgImage": "",
+              "gmVisibility": -1,
+              "hideCombat": false,
+              "hideEmpty": false,
+              "hideFull": false,
+              "hideHud": false,
+              "hideNoCombat": false,
+              "id": "bar1",
+              "indentLeft": null,
+              "indentRight": null,
+              "invert": false,
+              "invertDirection": false,
+              "label": "HP",
+              "maxcolor": "#80FF00",
+              "mincolor": "#FF0000",
+              "opacity": null,
+              "order": 1,
+              "otherVisibility": 0,
+              "ownerVisibility": 50,
+              "position": "bottom-inner",
+              "shareHeight": false,
+              "style": "fraction",
+              "subdivisions": null,
+              "subdivisionsOwner": false
+            },
+            "bar2": {
+              "attribute": "attributeBar.current_mp",
+              "bgImage": "",
+              "fgImage": "",
+              "gmVisibility": -1,
+              "hideCombat": false,
+              "hideEmpty": false,
+              "hideFull": false,
+              "hideHud": false,
+              "hideNoCombat": false,
+              "id": "bar2",
+              "indentLeft": null,
+              "indentRight": null,
+              "invert": false,
+              "invertDirection": false,
+              "label": "MP",
+              "maxcolor": "#80B3FF",
+              "mincolor": "#000080",
+              "opacity": null,
+              "order": 0,
+              "otherVisibility": 0,
+              "ownerVisibility": 50,
+              "position": "bottom-inner",
+              "shareHeight": false,
+              "style": "fraction",
+              "subdivisions": null,
+              "subdivisionsOwner": false
+            },
+            "bar3": {
+              "attribute": "attributeBar.shield_value",
+              "bgImage": "",
+              "fgImage": "",
+              "gmVisibility": -1,
+              "hideCombat": false,
+              "hideEmpty": true,
+              "hideFull": false,
+              "hideHud": false,
+              "hideNoCombat": false,
+              "id": "bar3",
+              "indentLeft": null,
+              "indentRight": null,
+              "invert": false,
+              "invertDirection": false,
+              "label": "",
+              "maxcolor": "#FFFFFF",
+              "mincolor": "#000000",
+              "opacity": null,
+              "order": 2,
+              "otherVisibility": 50,
+              "ownerVisibility": 50,
+              "position": "bottom-inner",
+              "shareHeight": false,
+              "style": "fraction",
+              "subdivisions": null,
+              "subdivisionsOwner": false
+            }
+          }
+        },
+        "hex-size-support": {
+          "hideBorder": true,
+          "hideFill": true
+        }
+      },
+      "height": 1,
+      "hexagonalShape": 0,
+      "light": {
+        "alpha": 0.5,
+        "angle": 360,
+        "animation": {
+          "intensity": 5,
+          "reverse": false,
+          "speed": 5,
+          "type": null
+        },
+        "attenuation": 0.5,
+        "bright": 0,
+        "color": null,
+        "coloration": 1,
+        "contrast": 0,
+        "darkness": {
+          "max": 1,
+          "min": 0
+        },
+        "dim": 0,
+        "luminosity": 0.5,
+        "negative": false,
+        "priority": 0,
+        "saturation": 0,
+        "shadows": 0
+      },
+      "lockRotation": false,
+      "name": "Dragon Guard",
+      "occludable": {
+        "radius": 0
+      },
+      "prependAdjective": false,
+      "ring": {
+        "colors": {
+          "background": null,
+          "ring": null
+        },
+        "effects": 1,
+        "enabled": false,
+        "subject": {
+          "scale": 1,
+          "texture": null
+        }
+      },
+      "rotation": 0,
+      "sight": {
+        "angle": 360,
+        "attenuation": 0.1,
+        "brightness": 0,
+        "color": null,
+        "contrast": 0,
+        "enabled": false,
+        "range": 0,
+        "saturation": 0,
+        "visionMode": "basic"
+      },
+      "texture": {
+        "alphaThreshold": 0.75,
+        "anchorX": 0.5,
+        "anchorY": 0.5,
+        "fit": "contain",
+        "offsetX": 0,
+        "offsetY": 0,
+        "rotation": 0,
+        "scaleX": -1.9,
+        "scaleY": 1.9,
+        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/DragonGuard_Standard.png",
+        "tint": "#ffffff"
+      },
+      "width": 1,
+      "actorId": "tJCXrTtfLkrN9E57",
+      "x": 635,
+      "y": 360,
+      "hidden": true,
+      "_id": "cO5aoMOltQVvJcOS",
+      "elevation": 0,
+      "sort": 1,
+      "locked": false,
+      "_regions": []
+    },
+    {
+      "name": "Hina",
+      "displayName": 0,
+      "actorLink": true,
+      "appendNumber": false,
+      "prependAdjective": false,
+      "width": 1,
+      "height": 1,
+      "texture": {
+        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Hina/Hina_Standard.png",
+        "anchorX": 0.5,
+        "anchorY": 0.5,
+        "offsetX": 0,
+        "offsetY": 0,
+        "fit": "contain",
+        "scaleX": 1.14,
+        "scaleY": 1.14,
+        "rotation": 0,
+        "tint": "#ffffff",
+        "alphaThreshold": 0.75
+      },
+      "hexagonalShape": 0,
+      "lockRotation": false,
+      "rotation": 0,
+      "alpha": 1,
+      "disposition": 1,
+      "displayBars": 50,
+      "bar1": {
+        "attribute": null
+      },
+      "bar2": {
+        "attribute": null
+      },
+      "light": {
+        "negative": false,
+        "priority": 0,
+        "alpha": 0.15,
+        "angle": 360,
+        "bright": 0,
+        "color": "#eea149",
+        "coloration": 1,
+        "dim": 0,
+        "attenuation": 0.5,
+        "luminosity": 0.5,
+        "saturation": 0,
+        "contrast": 0,
+        "shadows": 0,
+        "animation": {
+          "type": "flame",
+          "speed": 2,
+          "intensity": 4,
+          "reverse": false
+        },
+        "darkness": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "sight": {
+        "enabled": false,
+        "range": 5,
+        "angle": 360,
+        "visionMode": "basic",
+        "color": null,
+        "attenuation": 0.1,
+        "brightness": 0,
+        "saturation": 0,
+        "contrast": 0
+      },
+      "detectionModes": [],
+      "occludable": {
+        "radius": 0
+      },
+      "ring": {
+        "enabled": false,
+        "colors": {
+          "ring": null,
+          "background": null
+        },
+        "effects": 0,
+        "subject": {
+          "scale": 1,
+          "texture": null
+        }
+      },
+      "flags": {
+        "barbrawl": {
+          "resourceBars": {}
+        },
+        "wall-height": {
+          "tokenHeight": 0
+        },
+        "token-z": {
+          "zIndex": 0
+        },
+        "token-variants": {
+          "randomImgDefault": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/Image/Overworld%20Tokens/Hina%20Party/Hina_Standard.png",
+          "disableHUDButton": false
+        },
+        "hex-size-support": {
+          "hideBorder": true,
+          "hideFill": true
+        }
+      },
+      "actorId": "t6E3CQ0pGxwLgXrn",
+      "x": 600,
+      "y": 1101,
+      "_id": "pjW4CVxyg8spQbQx",
+      "elevation": 0,
+      "sort": 0,
+      "locked": false,
+      "hidden": false,
+      "_regions": []
+    }
+  ],
   "notes": [],
   "tileCount": 16,
   "full": {
@@ -47,8 +661,7 @@
       "battle-transitions": {
         "version": "1.1.6",
         "autoTrigger": false,
-        "sequence": [],
-        "isTriggered": false
+        "sequence": []
       },
       "LockView": {
         "editViewbox": false,
@@ -89,7 +702,7 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "Fafnir Castle - Grand Hall",
-            "sceneVisited": false,
+            "sceneVisited": true,
             "wellspring_air": false,
             "wellspring_earth": false,
             "wellspring_fire": false,
@@ -98,7 +711,7 @@
             "wellspring_dark": true,
             "wellspring_light": false
           },
-          "sceneNetwork": "[{\"name\":\"Fafnir Castle Theatre Scene\",\"id\":\"Scene.VfitjBBc0KnJi8KM\"},{\"name\":\"Fafnir Castle - Entrance\",\"id\":\"H7A94pOj6BniOQOS\"},{\"name\":\"Fafnir Castle - Chain Bridges\",\"id\":\"KvNYZ6DkF9IK3U6h\"}]"
+          "sceneNetwork": "[{\"name\":\"Fafnir Castle Theatre Scene\",\"id\":\"Scene.VfitjBBc0KnJi8KM\"},{\"name\":\"Fafnir Castle - Entrance\",\"id\":\"H7A94pOj6BniOQOS\"},{\"name\":\"Fafnir Castle - Chain Bridges\",\"id\":\"KvNYZ6DkF9IK3U6h\"},{\"name\":\"Fafnir Castle - The Portrait Hall\",\"id\":\"cch3TQgHB7utdJ9B\"}]"
         },
         "oniDungeon": {
           "threatLevel": "medium",
@@ -313,9 +926,9 @@
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Random_Battle_Tile.png"
             },
             "VnJmQo68myOAFFUQ": {
-              "initialType": "blank",
-              "currentType": "blank",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Blank_Tile.png"
+              "initialType": "story",
+              "currentType": "story",
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Story_Tile.png"
             },
             "Kfrpk7IQkshvdWBI": {
               "initialType": "skill_check",
@@ -333,9 +946,9 @@
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Gathering_Tile.png"
             },
             "AfFcGl0Xb0PJ9quq": {
-              "initialType": "blank",
-              "currentType": "blank",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Blank_Tile.png"
+              "initialType": "skill_check",
+              "currentType": "skill_check",
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/SkillCheck_Tile.png"
             },
             "lDLJuKm3sbcHEmA2": {
               "initialType": "door",
@@ -362,6 +975,10 @@
               "currentType": "item",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Item_Tile.png"
             }
+          },
+          "visitedTiles": {
+            "9nLlU9T1WLpqndSW": true,
+            "lH7AMNWGeL8dUFnx": true
           }
         }
       }
@@ -431,7 +1048,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359073526,
-      "modifiedTime": 1796475762968,
+      "modifiedTime": 1797081344477,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

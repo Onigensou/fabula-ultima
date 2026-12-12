@@ -488,34 +488,7 @@
       },
       "world": {
         "battleInit": {},
-        "battleEnd": {},
-        "oniTradeSessions": {
-          "AkbmQ0uP0STU2zuk": {
-            "requestId": "AkbmQ0uP0STU2zuk",
-            "initiatorUserId": "2vy7wrEUqBy0kzsU",
-            "targetUserId": "yL2PQxh3R9ddt0te",
-            "initiatorName": "Blumairwen",
-            "targetName": "Rinri",
-            "initiatorActorUuid": "Actor.gdJZ1L1kv5mjTTMr",
-            "targetActorUuid": "Actor.dafTLBUscCDNgq8H",
-            "confirmInitiator": true,
-            "confirmTarget": true,
-            "cancelled": false,
-            "cancelledBySide": null,
-            "settled": true,
-            "offerInitiator": [
-              {
-                "itemUuid": "Actor.gdJZ1L1kv5mjTTMr.Item.82zJe0pUqUhn0Q6Y",
-                "name": "Behemoth Horn",
-                "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/beast.png",
-                "quantity": 1
-              }
-            ],
-            "offerTarget": [],
-            "zenitOfferInitiator": 0,
-            "zenitOfferTarget": 0
-          }
-        }
+        "battleEnd": {}
       }
     },
     "_stats": {
@@ -525,7 +498,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.4",
       "createdTime": 1765672966590,
-      "modifiedTime": 1795269939057,
+      "modifiedTime": 1796620560143,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "drawings": [

@@ -246,6 +246,17 @@
           },
           "puffs": true,
           "draft": "claude-2026-11-06-underground-decor"
+        },
+        "storyGate": {
+          "tiles": {
+            "WMExuzmV2SGf5q1k": {
+              "hiddenWhen": "Nidhogg Battle Done",
+              "disabledWhen": "Nidhogg Battle Done"
+            },
+            "bm0FzO3DZibxAnKc": {
+              "disabledWhen": "Nidhogg Battle Done"
+            }
+          }
         }
       }
     },
@@ -265,7 +276,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1793445672214,
-      "modifiedTime": 1794065679159,
+      "modifiedTime": 1796931420967,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "regions": [

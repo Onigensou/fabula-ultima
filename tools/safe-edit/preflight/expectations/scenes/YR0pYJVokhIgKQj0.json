@@ -401,6 +401,10 @@
             "drawings": 26,
             "kept": []
           },
+          "fogRevealed": {
+            "9je77RlO22gEoxd8": true,
+            "QyMKnEfcgWZVF6lY": true
+          },
           "tileStates": {
             "v3Jlc9vrGvqw9RyD": {
               "initialType": "door",
@@ -560,10 +564,6 @@
             "EtusfLszOHx4AnrD": true,
             "YwGx2mGVNCUSXZnT": true,
             "uRf3ZarCdHcwMtqo": true
-          },
-          "fogRevealed": {
-            "9je77RlO22gEoxd8": true,
-            "QyMKnEfcgWZVF6lY": true
           }
         }
       },
@@ -682,7 +682,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359011161,
-      "modifiedTime": 1795285644095,
+      "modifiedTime": 1796481351987,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

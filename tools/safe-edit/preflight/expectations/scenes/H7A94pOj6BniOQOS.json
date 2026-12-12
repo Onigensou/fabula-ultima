@@ -297,8 +297,7 @@
       "battle-transitions": {
         "version": "1.1.6",
         "autoTrigger": false,
-        "sequence": [],
-        "isTriggered": false
+        "sequence": []
       },
       "LockView": {
         "editViewbox": false,
@@ -339,7 +338,7 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "Fafnir Castle - Entrance",
-            "sceneVisited": false,
+            "sceneVisited": true,
             "wellspring_air": false,
             "wellspring_earth": false,
             "wellspring_fire": false,
@@ -713,7 +712,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359069589,
-      "modifiedTime": 1796475740922,
+      "modifiedTime": 1796499529081,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "regions": [

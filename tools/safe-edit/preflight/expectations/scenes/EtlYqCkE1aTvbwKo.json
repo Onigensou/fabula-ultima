@@ -47,8 +47,7 @@
       "battle-transitions": {
         "version": "1.1.6",
         "autoTrigger": false,
-        "sequence": [],
-        "isTriggered": false
+        "sequence": []
       },
       "LockView": {
         "editViewbox": false,
@@ -89,7 +88,7 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "Valley of the Dragon - Summit Trail",
-            "sceneVisited": false,
+            "sceneVisited": true,
             "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
@@ -220,7 +219,7 @@
             },
             "pT7H1PnLZd2hR76t": {
               "initialType": "gathering",
-              "currentType": "gathering",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Gathering_Tile.png"
             },
             "D2l66sfpvMVmUTqL": {
@@ -245,7 +244,7 @@
             },
             "UMKcoQ0UyLVItNsS": {
               "initialType": "skill_check",
-              "currentType": "skill_check",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/SkillCheck_Tile.png"
             },
             "3ZNDUwX53q7cCpzJ": {
@@ -256,8 +255,20 @@
             "MZoFirYmBn2KJ66Q": {
               "initialType": "story",
               "currentType": "story",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Story_Tile.png"
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Story_Tile.png",
+              "expired": true
             }
+          },
+          "visitedTiles": {
+            "QzfengSFpL1OCvYj": true,
+            "pT7H1PnLZd2hR76t": true,
+            "D2l66sfpvMVmUTqL": true,
+            "tj6AAzqhhJBEbL1g": true,
+            "aoWtlUmO7843xuKd": true,
+            "Jwkfe2EXHOln5z7B": true,
+            "UMKcoQ0UyLVItNsS": true,
+            "3ZNDUwX53q7cCpzJ": true,
+            "MZoFirYmBn2KJ66Q": true
           }
         }
       },
@@ -295,6 +306,18 @@
               "spark_duration": 1310,
               "brightness": 1.3
             }
+          }
+        }
+      },
+      "world": {
+        "battleInit": {
+          "promptMarker": {
+            "status": "cancelled",
+            "at": "2026-12-05T19:11:56.083Z",
+            "runId": "bi_prompt_1796497914684_co5v6m",
+            "sceneId": "EtlYqCkE1aTvbwKo",
+            "sceneName": "Valley_Map021",
+            "via": "close-x"
           }
         }
       }
@@ -364,7 +387,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359062714,
-      "modifiedTime": 1795270751971,
+      "modifiedTime": 1796500927442,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

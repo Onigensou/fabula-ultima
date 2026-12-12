@@ -1708,7 +1708,7 @@
         "offsetX": 0,
         "offsetY": 0,
         "fit": "contain",
-        "scaleX": -0.99,
+        "scaleX": 0.99,
         "scaleY": 0.99,
         "rotation": 0,
         "tint": "#ffffff",
@@ -3121,7 +3121,8 @@
       },
       "fxmaster": {
         "filters": {}
-      }
+      },
+      "world": {}
     },
     "_id": "9SGgZQFhGQxHpFcs",
     "thumb": "worlds/fabula-ultima-2/assets/scenes/9SGgZQFhGQxHpFcs-thumb.webp",
@@ -3132,7 +3133,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791880065592,
-      "modifiedTime": 1795279765651,
+      "modifiedTime": 1796620560461,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "regions": [

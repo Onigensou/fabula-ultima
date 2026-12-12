@@ -1,8 +1,711 @@
 {
   "sceneId": "52LLgHZIyAXBrbMq",
   "name": "Valley_Map010",
-  "tokens": [],
-  "tokensFull": [],
+  "tokens": [
+    {
+      "name": "Lantern Ghoul 1",
+      "actorId": "HiIGOwMq8q57TeUh",
+      "actorLink": false
+    },
+    {
+      "name": "Lantern Ghoul 2",
+      "actorId": "HiIGOwMq8q57TeUh",
+      "actorLink": false
+    },
+    {
+      "name": "Roo Lantern",
+      "actorId": null,
+      "actorLink": false
+    },
+    {
+      "name": "Roo",
+      "actorId": "VwClo606KbQSK6aQ",
+      "actorLink": false
+    }
+  ],
+  "tokensFull": [
+    {
+      "actorLink": false,
+      "alpha": 1,
+      "appendNumber": false,
+      "bar1": {
+        "attribute": "attributeBar.current_hp"
+      },
+      "bar2": {
+        "attribute": "attributeBar.current_mp"
+      },
+      "detectionModes": [],
+      "displayBars": 0,
+      "displayName": 0,
+      "disposition": -1,
+      "flags": {
+        "barbrawl": {
+          "resourceBars": {
+            "bar1": {
+              "attribute": "attributeBar.current_hp",
+              "bgImage": "",
+              "fgImage": "",
+              "gmVisibility": -1,
+              "hideCombat": false,
+              "hideEmpty": false,
+              "hideFull": false,
+              "hideHud": false,
+              "hideNoCombat": false,
+              "id": "bar1",
+              "indentLeft": null,
+              "indentRight": null,
+              "invert": false,
+              "invertDirection": false,
+              "label": "HP",
+              "maxcolor": "#80FF00",
+              "mincolor": "#FF0000",
+              "opacity": null,
+              "order": 1,
+              "otherVisibility": 0,
+              "ownerVisibility": 50,
+              "position": "bottom-inner",
+              "shareHeight": false,
+              "style": "fraction",
+              "subdivisions": null,
+              "subdivisionsOwner": false
+            },
+            "bar2": {
+              "attribute": "attributeBar.current_mp",
+              "bgImage": "",
+              "fgImage": "",
+              "gmVisibility": -1,
+              "hideCombat": false,
+              "hideEmpty": false,
+              "hideFull": false,
+              "hideHud": false,
+              "hideNoCombat": false,
+              "id": "bar2",
+              "indentLeft": null,
+              "indentRight": null,
+              "invert": false,
+              "invertDirection": false,
+              "label": "MP",
+              "maxcolor": "#80B3FF",
+              "mincolor": "#000080",
+              "opacity": null,
+              "order": 0,
+              "otherVisibility": 0,
+              "ownerVisibility": 50,
+              "position": "bottom-inner",
+              "shareHeight": false,
+              "style": "fraction",
+              "subdivisions": null,
+              "subdivisionsOwner": false
+            },
+            "bar3": {
+              "attribute": "attributeBar.shield_value",
+              "bgImage": "",
+              "fgImage": "",
+              "gmVisibility": -1,
+              "hideCombat": false,
+              "hideEmpty": true,
+              "hideFull": false,
+              "hideHud": false,
+              "hideNoCombat": false,
+              "id": "bar3",
+              "indentLeft": null,
+              "indentRight": null,
+              "invert": false,
+              "invertDirection": false,
+              "label": "",
+              "maxcolor": "#FFFFFF",
+              "mincolor": "#000000",
+              "opacity": null,
+              "order": 2,
+              "otherVisibility": 50,
+              "ownerVisibility": 50,
+              "position": "bottom-inner",
+              "shareHeight": false,
+              "style": "fraction",
+              "subdivisions": null,
+              "subdivisionsOwner": false
+            }
+          }
+        },
+        "hex-size-support": {
+          "hideBorder": true,
+          "hideFill": true
+        },
+        "fabula-ultima-companion": {
+          "sealedCavernBuild": true,
+          "scName": "Roo"
+        }
+      },
+      "height": 1,
+      "hexagonalShape": 0,
+      "light": {
+        "alpha": 0.45,
+        "angle": 360,
+        "animation": {
+          "type": "torch",
+          "speed": 3,
+          "intensity": 3,
+          "reverse": false
+        },
+        "attenuation": 0.5,
+        "bright": 0.6,
+        "color": "#ffb860",
+        "coloration": 1,
+        "contrast": 0,
+        "darkness": {
+          "max": 1,
+          "min": 0
+        },
+        "dim": 2,
+        "luminosity": 0.5,
+        "negative": false,
+        "priority": 0,
+        "saturation": 0,
+        "shadows": 0
+      },
+      "lockRotation": false,
+      "name": "Roo",
+      "occludable": {
+        "radius": 0
+      },
+      "prependAdjective": false,
+      "ring": {
+        "colors": {
+          "background": null,
+          "ring": null
+        },
+        "effects": 1,
+        "enabled": false,
+        "subject": {
+          "scale": 1,
+          "texture": null
+        }
+      },
+      "rotation": 0,
+      "sight": {
+        "angle": 360,
+        "attenuation": 0.1,
+        "brightness": 0,
+        "color": null,
+        "contrast": 0,
+        "enabled": false,
+        "range": 0,
+        "saturation": 0,
+        "visionMode": "basic"
+      },
+      "texture": {
+        "alphaThreshold": 0.75,
+        "anchorX": 0.5,
+        "anchorY": 0.5,
+        "fit": "contain",
+        "offsetX": 0,
+        "offsetY": 0,
+        "rotation": 0,
+        "scaleX": 1.5,
+        "scaleY": 1.5,
+        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Roo_Battle_Idle.webm",
+        "tint": "#ffffff"
+      },
+      "width": 1,
+      "actorId": "VwClo606KbQSK6aQ",
+      "hidden": true,
+      "_id": "BSjVqL1SwPrpjZhH",
+      "x": 679,
+      "y": 957,
+      "elevation": 0,
+      "sort": 0,
+      "locked": true,
+      "_regions": []
+    },
+    {
+      "actorLink": false,
+      "alpha": 1,
+      "appendNumber": false,
+      "bar1": {
+        "attribute": "attributeBar.current_hp"
+      },
+      "bar2": {
+        "attribute": "attributeBar.current_mp"
+      },
+      "detectionModes": [],
+      "displayBars": 0,
+      "displayName": 0,
+      "disposition": -1,
+      "flags": {
+        "barbrawl": {
+          "resourceBars": {
+            "bar2": {
+              "order": 0,
+              "id": "bar2",
+              "attribute": "attributeBar.current_mp",
+              "mincolor": "#000080",
+              "maxcolor": "#80B3FF",
+              "position": "bottom-inner",
+              "otherVisibility": 0,
+              "ownerVisibility": 50,
+              "gmVisibility": -1,
+              "hideFull": false,
+              "hideEmpty": false,
+              "hideCombat": false,
+              "hideNoCombat": false,
+              "hideHud": false,
+              "indentLeft": null,
+              "indentRight": null,
+              "shareHeight": false,
+              "style": "fraction",
+              "label": "MP",
+              "invert": false,
+              "invertDirection": false,
+              "subdivisions": null,
+              "subdivisionsOwner": false,
+              "fgImage": "",
+              "bgImage": "",
+              "opacity": null
+            },
+            "bar1": {
+              "order": 1,
+              "id": "bar1",
+              "attribute": "attributeBar.current_hp",
+              "mincolor": "#FF0000",
+              "maxcolor": "#80FF00",
+              "position": "bottom-inner",
+              "otherVisibility": 0,
+              "ownerVisibility": 50,
+              "gmVisibility": -1,
+              "hideFull": false,
+              "hideEmpty": false,
+              "hideCombat": false,
+              "hideNoCombat": false,
+              "hideHud": false,
+              "indentLeft": null,
+              "indentRight": null,
+              "shareHeight": false,
+              "style": "fraction",
+              "label": "HP",
+              "invert": false,
+              "invertDirection": false,
+              "subdivisions": null,
+              "subdivisionsOwner": false,
+              "fgImage": "",
+              "bgImage": "",
+              "opacity": null
+            },
+            "bar3": {
+              "order": 2,
+              "id": "bar3",
+              "attribute": "attributeBar.shield_value",
+              "mincolor": "#000000",
+              "maxcolor": "#FFFFFF",
+              "position": "bottom-inner",
+              "otherVisibility": 50,
+              "ownerVisibility": 50,
+              "gmVisibility": -1,
+              "hideFull": false,
+              "hideEmpty": true,
+              "hideCombat": false,
+              "hideNoCombat": false,
+              "hideHud": false,
+              "indentLeft": null,
+              "indentRight": null,
+              "shareHeight": false,
+              "style": "fraction",
+              "label": "",
+              "invert": false,
+              "invertDirection": false,
+              "subdivisions": null,
+              "subdivisionsOwner": false,
+              "fgImage": "",
+              "bgImage": "",
+              "opacity": null
+            }
+          }
+        },
+        "hex-size-support": {
+          "hideBorder": true
+        },
+        "fabula-ultima-companion": {
+          "sealedCavernBuild": true,
+          "scName": "Lantern Ghoul 1"
+        }
+      },
+      "height": 1,
+      "hexagonalShape": 0,
+      "light": {
+        "alpha": 0.5,
+        "angle": 360,
+        "animation": {
+          "intensity": 5,
+          "reverse": false,
+          "speed": 5,
+          "type": null
+        },
+        "attenuation": 0.5,
+        "bright": 0,
+        "color": null,
+        "coloration": 1,
+        "contrast": 0,
+        "darkness": {
+          "max": 1,
+          "min": 0
+        },
+        "dim": 0,
+        "luminosity": 0.5,
+        "negative": false,
+        "priority": 0,
+        "saturation": 0,
+        "shadows": 0
+      },
+      "lockRotation": false,
+      "name": "Lantern Ghoul 1",
+      "occludable": {
+        "radius": 0
+      },
+      "prependAdjective": false,
+      "ring": {
+        "colors": {
+          "background": null,
+          "ring": null
+        },
+        "effects": 1,
+        "enabled": false,
+        "subject": {
+          "scale": 1,
+          "texture": null
+        }
+      },
+      "rotation": 0,
+      "sight": {
+        "angle": 360,
+        "attenuation": 0.1,
+        "brightness": 0,
+        "color": null,
+        "contrast": 0,
+        "enabled": false,
+        "range": 0,
+        "saturation": 0,
+        "visionMode": "basic"
+      },
+      "texture": {
+        "alphaThreshold": 0.75,
+        "anchorX": 0.5,
+        "anchorY": 0.5,
+        "fit": "contain",
+        "offsetX": 0,
+        "offsetY": 0,
+        "rotation": 0,
+        "scaleX": -1.42,
+        "scaleY": 1.42,
+        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/NoxGhoul_Standard.png",
+        "tint": "#ffffff"
+      },
+      "width": 1,
+      "actorId": "HiIGOwMq8q57TeUh",
+      "hidden": true,
+      "_id": "G2gtQif2j5RciYZb",
+      "x": 521,
+      "y": 943,
+      "elevation": 0,
+      "sort": 0,
+      "locked": true,
+      "_regions": []
+    },
+    {
+      "actorLink": false,
+      "alpha": 1,
+      "appendNumber": false,
+      "bar1": {
+        "attribute": "attributeBar.current_hp"
+      },
+      "bar2": {
+        "attribute": "attributeBar.current_mp"
+      },
+      "detectionModes": [],
+      "displayBars": 0,
+      "displayName": 0,
+      "disposition": -1,
+      "flags": {
+        "barbrawl": {
+          "resourceBars": {
+            "bar2": {
+              "order": 0,
+              "id": "bar2",
+              "attribute": "attributeBar.current_mp",
+              "mincolor": "#000080",
+              "maxcolor": "#80B3FF",
+              "position": "bottom-inner",
+              "otherVisibility": 0,
+              "ownerVisibility": 50,
+              "gmVisibility": -1,
+              "hideFull": false,
+              "hideEmpty": false,
+              "hideCombat": false,
+              "hideNoCombat": false,
+              "hideHud": false,
+              "indentLeft": null,
+              "indentRight": null,
+              "shareHeight": false,
+              "style": "fraction",
+              "label": "MP",
+              "invert": false,
+              "invertDirection": false,
+              "subdivisions": null,
+              "subdivisionsOwner": false,
+              "fgImage": "",
+              "bgImage": "",
+              "opacity": null
+            },
+            "bar1": {
+              "order": 1,
+              "id": "bar1",
+              "attribute": "attributeBar.current_hp",
+              "mincolor": "#FF0000",
+              "maxcolor": "#80FF00",
+              "position": "bottom-inner",
+              "otherVisibility": 0,
+              "ownerVisibility": 50,
+              "gmVisibility": -1,
+              "hideFull": false,
+              "hideEmpty": false,
+              "hideCombat": false,
+              "hideNoCombat": false,
+              "hideHud": false,
+              "indentLeft": null,
+              "indentRight": null,
+              "shareHeight": false,
+              "style": "fraction",
+              "label": "HP",
+              "invert": false,
+              "invertDirection": false,
+              "subdivisions": null,
+              "subdivisionsOwner": false,
+              "fgImage": "",
+              "bgImage": "",
+              "opacity": null
+            },
+            "bar3": {
+              "order": 2,
+              "id": "bar3",
+              "attribute": "attributeBar.shield_value",
+              "mincolor": "#000000",
+              "maxcolor": "#FFFFFF",
+              "position": "bottom-inner",
+              "otherVisibility": 50,
+              "ownerVisibility": 50,
+              "gmVisibility": -1,
+              "hideFull": false,
+              "hideEmpty": true,
+              "hideCombat": false,
+              "hideNoCombat": false,
+              "hideHud": false,
+              "indentLeft": null,
+              "indentRight": null,
+              "shareHeight": false,
+              "style": "fraction",
+              "label": "",
+              "invert": false,
+              "invertDirection": false,
+              "subdivisions": null,
+              "subdivisionsOwner": false,
+              "fgImage": "",
+              "bgImage": "",
+              "opacity": null
+            }
+          }
+        },
+        "hex-size-support": {
+          "hideBorder": true
+        },
+        "fabula-ultima-companion": {
+          "sealedCavernBuild": true,
+          "scName": "Lantern Ghoul 2"
+        }
+      },
+      "height": 1,
+      "hexagonalShape": 0,
+      "light": {
+        "alpha": 0.5,
+        "angle": 360,
+        "animation": {
+          "intensity": 5,
+          "reverse": false,
+          "speed": 5,
+          "type": null
+        },
+        "attenuation": 0.5,
+        "bright": 0,
+        "color": null,
+        "coloration": 1,
+        "contrast": 0,
+        "darkness": {
+          "max": 1,
+          "min": 0
+        },
+        "dim": 0,
+        "luminosity": 0.5,
+        "negative": false,
+        "priority": 0,
+        "saturation": 0,
+        "shadows": 0
+      },
+      "lockRotation": false,
+      "name": "Lantern Ghoul 2",
+      "occludable": {
+        "radius": 0
+      },
+      "prependAdjective": false,
+      "ring": {
+        "colors": {
+          "background": null,
+          "ring": null
+        },
+        "effects": 1,
+        "enabled": false,
+        "subject": {
+          "scale": 1,
+          "texture": null
+        }
+      },
+      "rotation": 0,
+      "sight": {
+        "angle": 360,
+        "attenuation": 0.1,
+        "brightness": 0,
+        "color": null,
+        "contrast": 0,
+        "enabled": false,
+        "range": 0,
+        "saturation": 0,
+        "visionMode": "basic"
+      },
+      "texture": {
+        "alphaThreshold": 0.75,
+        "anchorX": 0.5,
+        "anchorY": 0.5,
+        "fit": "contain",
+        "offsetX": 0,
+        "offsetY": 0,
+        "rotation": 0,
+        "scaleX": -1.42,
+        "scaleY": 1.42,
+        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/NoxGhoul_Standard.png",
+        "tint": "#ffffff"
+      },
+      "width": 1,
+      "actorId": "HiIGOwMq8q57TeUh",
+      "hidden": true,
+      "_id": "GSlRUbOkiRwrZ5Zx",
+      "x": 429,
+      "y": 566,
+      "elevation": 0,
+      "sort": 0,
+      "locked": true,
+      "_regions": []
+    },
+    {
+      "name": "Roo Lantern",
+      "texture": {
+        "src": "icons/svg/light.svg",
+        "anchorX": 0.5,
+        "anchorY": 0.5,
+        "offsetX": 0,
+        "offsetY": 0,
+        "fit": "contain",
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "tint": "#ffffff",
+        "alphaThreshold": 0.75
+      },
+      "width": 0.5,
+      "height": 0.5,
+      "x": 694,
+      "y": 960,
+      "hidden": false,
+      "alpha": 0,
+      "locked": true,
+      "displayName": 0,
+      "displayBars": 0,
+      "actorLink": false,
+      "flags": {
+        "fabula-ultima-companion": {
+          "sealedCavernBuild": true,
+          "scName": "Roo Lantern"
+        },
+        "hex-size-support": {
+          "hideBorder": true
+        }
+      },
+      "_id": "UBaXiXmQdhq5JntX",
+      "actorId": null,
+      "appendNumber": false,
+      "prependAdjective": false,
+      "hexagonalShape": 0,
+      "elevation": 0,
+      "sort": 0,
+      "lockRotation": false,
+      "rotation": 0,
+      "disposition": -1,
+      "bar1": {
+        "attribute": null
+      },
+      "bar2": {
+        "attribute": null
+      },
+      "light": {
+        "negative": false,
+        "priority": 0,
+        "alpha": 0.5,
+        "angle": 360,
+        "bright": 0,
+        "color": null,
+        "coloration": 1,
+        "dim": 0,
+        "attenuation": 0.5,
+        "luminosity": 0.5,
+        "saturation": 0,
+        "contrast": 0,
+        "shadows": 0,
+        "animation": {
+          "type": null,
+          "speed": 5,
+          "intensity": 5,
+          "reverse": false
+        },
+        "darkness": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "sight": {
+        "enabled": false,
+        "range": 0,
+        "angle": 360,
+        "visionMode": "basic",
+        "color": null,
+        "attenuation": 0.1,
+        "brightness": 0,
+        "saturation": 0,
+        "contrast": 0
+      },
+      "detectionModes": [],
+      "occludable": {
+        "radius": 0
+      },
+      "ring": {
+        "enabled": false,
+        "colors": {
+          "ring": null,
+          "background": null
+        },
+        "effects": 1,
+        "subject": {
+          "scale": 1,
+          "texture": null
+        }
+      },
+      "_regions": []
+    }
+  ],
   "notes": [],
   "tileCount": 26,
   "full": {
@@ -77,7 +780,7 @@
         "forceInitialView": true
       },
       "fabula-ultima-companion": {
-        "campSceneUuid": "Scene.MlM1tFJD6YIeOh1L",
+        "campSceneUuid": "Scene.akkTl3NMp5dL4yM8",
         "oniFabula": {
           "general": {
             "sceneMode": "dungeon",
@@ -97,7 +800,7 @@
             "wellspring_dark": false,
             "wellspring_light": false
           },
-          "sceneNetwork": "[{\"name\":\"Valley of the Dragon Theatre Scene\",\"id\":\"Scene.W5aPNI1FbnYEMESZ\"},{\"name\":\"Valley of the Dragon - Cavern\",\"id\":\"Scene.Uas0vCUZJOjrpgB0\"},{\"name\":\"???\",\"id\":\"Scene.q5y2KZtTg7k9CCi8\"},{\"name\":\"Valley of the Dragon - Underground Area\",\"id\":\"09CApvaBfOesGfbp\"},{\"name\":\"The Great Seal\",\"id\":\"MWQBX1ZnbjcFkvq2\"},{\"name\":\"Nether Bridge\",\"id\":\"sEaLbRiDgEvM0250\"}]"
+          "sceneNetwork": "[{\"name\":\"Valley of the Dragon - Sealed Cavern\",\"id\":\"Scene.kbNF2oevKXFBRgpk\"},{\"name\":\"Valley of the Dragon Theatre Scene\",\"id\":\"Scene.W5aPNI1FbnYEMESZ\"},{\"name\":\"Valley of the Dragon - Cavern\",\"id\":\"Scene.Uas0vCUZJOjrpgB0\"},{\"name\":\"???\",\"id\":\"Scene.q5y2KZtTg7k9CCi8\"},{\"name\":\"Valley of the Dragon - Underground Area\",\"id\":\"09CApvaBfOesGfbp\"},{\"name\":\"The Great Seal\",\"id\":\"MWQBX1ZnbjcFkvq2\"},{\"name\":\"Nether Bridge\",\"id\":\"sEaLbRiDgEvM0250\"}]"
         },
         "oniDungeon": {
           "threatLevel": "medium",
@@ -408,9 +1111,9 @@
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Item_Tile.png"
             },
             "khppK6A6X6CekZmg": {
-              "initialType": "blank",
-              "currentType": "blank",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Blank_Tile.png"
+              "initialType": "camp",
+              "currentType": "camp",
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Camp_Tile.png"
             },
             "iLEyp64LZgeBxYvP": {
               "initialType": "random_battle",
@@ -458,9 +1161,9 @@
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Consumeable_Tile.png"
             },
             "YTq6M8FkAJINDIHn": {
-              "initialType": "blank",
-              "currentType": "blank",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Blank_Tile.png"
+              "initialType": "skill_check",
+              "currentType": "skill_check",
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/SkillCheck_Tile.png"
             },
             "GeZn8dfjxx3lmxPH": {
               "initialType": "random_battle",
@@ -488,9 +1191,9 @@
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Trap_Tile.png"
             },
             "TiEkjtdkjskqmnX6": {
-              "initialType": "blank",
-              "currentType": "blank",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Blank_Tile.png"
+              "initialType": "skill_check",
+              "currentType": "skill_check",
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/SkillCheck_Tile.png"
             },
             "vszF8DC8U2oQlADQ": {
               "initialType": "random_battle",
@@ -511,6 +1214,16 @@
               "initialType": "healing",
               "currentType": "healing",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Healing_Tile.png"
+            }
+          }
+        },
+        "storyGate": {
+          "tiles": {
+            "cfJKWaLaIe2DddtM": {
+              "disabledWhen": "Nidhogg Battle Done"
+            },
+            "7Votn2FymkL4dw9l": {
+              "disabledWhen": "Nidhogg Battle Done"
             }
           }
         }
@@ -581,7 +1294,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359022361,
-      "modifiedTime": 1795269940200,
+      "modifiedTime": 1797056787988,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

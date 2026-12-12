@@ -138,7 +138,7 @@
           "general": {
             "cameraFollowToken": false,
             "sceneMode": "conflict",
-            "conflictEvent": "",
+            "conflictEvent": "draconic-presence",
             "sceneVisited": false,
             "scanRadius": null,
             "fastTravelEnabled": true,
@@ -166,7 +166,14 @@
             "h": 788
           }
         },
-        "campSceneUuid": ""
+        "campSceneUuid": "",
+        "draconicPresencePair": {
+          "combatId": "LEySkWH0TvKLjxMz",
+          "pair": [
+            "guard",
+            "mp"
+          ]
+        }
       },
       "custom-system-builder": {},
       "1000-fish": {},
@@ -240,7 +247,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791438127459,
-      "modifiedTime": 1791438127459,
+      "modifiedTime": 1797083383479,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

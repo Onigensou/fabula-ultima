@@ -4,7 +4,7 @@
   "tokens": [],
   "tokensFull": [],
   "notes": [],
-  "tileCount": 0,
+  "tileCount": 8,
   "full": {
     "folder": "7YQ4ZWxpYvijJPmb",
     "name": "Fafnir Castle - Interior",
@@ -136,7 +136,7 @@
           }
         },
         "oniFabula": {
-          "sceneNetwork": "[{\"name\":\"Fafnir Castle - Entrance\",\"id\":\"H7A94pOj6BniOQOS\"},{\"name\":\"Fafnir Castle - Grand Hall\",\"id\":\"ob5P49Qh7Q0arM4h\"},{\"name\":\"Fafnir Castle - Chain Bridges\",\"id\":\"KvNYZ6DkF9IK3U6h\"},{\"name\":\"Hatchery\",\"id\":\"EeSqDyDP1Vsr54d5\"},{\"name\":\"Fafnir Castle - Royal Approach\",\"id\":\"vpQjEwSupTUWK6fV\"},{\"name\":\"Fafnir Castle - Treasury\",\"id\":\"iQ026ac7nbWz8Mnr\"},{\"name\":\"Treasure Hoard\",\"id\":\"M1rQfQANgPeHmMjB\"}]",
+          "sceneNetwork": "[{\"name\":\"Fafnir Castle - Entrance\",\"id\":\"H7A94pOj6BniOQOS\"},{\"name\":\"Fafnir Castle - Grand Hall\",\"id\":\"ob5P49Qh7Q0arM4h\"},{\"name\":\"Fafnir Castle - Chain Bridges\",\"id\":\"KvNYZ6DkF9IK3U6h\"},{\"name\":\"Hatchery\",\"id\":\"EeSqDyDP1Vsr54d5\"},{\"name\":\"Fafnir Castle - Royal Approach\",\"id\":\"vpQjEwSupTUWK6fV\"},{\"name\":\"Fafnir Castle - Treasury\",\"id\":\"iQ026ac7nbWz8Mnr\"},{\"name\":\"Treasure Hoard\",\"id\":\"M1rQfQANgPeHmMjB\"},{\"name\":\"Fafnir Castle - The Portrait Hall\",\"id\":\"cch3TQgHB7utdJ9B\"},{\"name\":\"Fafnir Castle - Cage Corridor\",\"id\":\"HpsvzpcFyFjEk3E8\"},{\"name\":\"Fafnir Castle - Artifact Vault\",\"id\":\"7E8xeZIg9br4BbHe\"}]",
           "general": {
             "sceneMode": "theatre",
             "scanRadius": null,
@@ -146,7 +146,7 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "Fafnir Castle - Interior",
-            "sceneVisited": false,
+            "sceneVisited": true,
             "wellspring_air": false,
             "wellspring_earth": false,
             "wellspring_fire": false,
@@ -212,7 +212,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791552431810,
-      "modifiedTime": 1791552456218,
+      "modifiedTime": 1797081344469,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     }
   }

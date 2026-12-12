@@ -4,7 +4,7 @@
   "tokens": [],
   "tokensFull": [],
   "notes": [],
-  "tileCount": 1,
+  "tileCount": 3,
   "full": {
     "name": "Valley_Map011",
     "navName": "The Great Seal",
@@ -122,6 +122,59 @@
             "material": "RollTable.QailcoOmaoZW0v6b",
             "fish": "RollTable.pEHm2gU70pTHQM6v"
           }
+        },
+        "gmEventButton": {
+          "label": "Start Nidhogg Battle",
+          "icon": "fas fa-dragon",
+          "confirmTitle": "Start the Nidhogg battle?",
+          "confirmText": "The battle with Nidhogg, Dragon King begins. After it ends the party returns to the Underground Area and the way to the Nether Bridge closes.",
+          "tileId": "qcPxy9gWURGhvF5I",
+          "eventSceneId": "q5y2KZtTg7k9CCi8",
+          "hideWhenSwitch": {
+            "scope": "story",
+            "name": "Nidhogg Battle Done"
+          }
+        },
+        "storyGate": {
+          "tiles": {
+            "tQxRoT3vP0uywd5F": {
+              "disabledWhen": "Nidhogg Battle Done"
+            }
+          }
+        }
+      },
+      "fxmaster": {
+        "effects": {
+          "greatseal_fog": {
+            "type": "fog",
+            "options": {
+              "belowTokens": false,
+              "tint": {
+                "apply": true,
+                "value": "#5ac882"
+              },
+              "scale": 1.2,
+              "speed": 0.6,
+              "lifetime": 1,
+              "density": 0.07,
+              "alpha": 0.35
+            }
+          },
+          "greatseal_motes": {
+            "type": "embers",
+            "options": {
+              "belowTokens": false,
+              "tint": {
+                "apply": true,
+                "value": "#b9ffcf"
+              },
+              "scale": 0.8,
+              "speed": 0.4,
+              "lifetime": 2.5,
+              "density": 0.05,
+              "alpha": 0.3
+            }
+          }
         }
       }
     },
@@ -142,7 +195,7 @@
       }
     },
     "environment": {
-      "darknessLevel": 0,
+      "darknessLevel": 0.35,
       "darknessLock": false,
       "globalLight": {
         "enabled": false,
@@ -190,9 +243,511 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359025817,
-      "modifiedTime": 1793445672577,
+      "modifiedTime": 1796954930132,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
+    "lights": [
+      {
+        "x": 815,
+        "y": 100,
+        "vision": false,
+        "hidden": false,
+        "config": {
+          "dim": 3.4,
+          "bright": 1.7,
+          "color": "#c8ffb8",
+          "alpha": 0.35,
+          "coloration": 1,
+          "luminosity": 0.5,
+          "attenuation": 0.5,
+          "contrast": 0,
+          "saturation": 0,
+          "shadows": 0,
+          "animation": {
+            "type": "pulse",
+            "speed": 4,
+            "intensity": 8,
+            "reverse": false
+          },
+          "darkness": {
+            "min": 0,
+            "max": 1
+          },
+          "negative": false,
+          "priority": 0,
+          "angle": 360
+        },
+        "flags": {
+          "core": {
+            "animationSeed": 0.628
+          },
+          "fabula-ultima-companion": {
+            "decorTag": "claude-2026-12-11-greatseal",
+            "draftLights": "claude-2026-12-11-greatseal",
+            "draftName": "Star seal top",
+            "draftKind": "seal",
+            "nidhoggSealLight": "seal-top"
+          }
+        },
+        "_id": "0bgR0eSeO7r22ls7",
+        "elevation": 0,
+        "rotation": 0
+      },
+      {
+        "x": 1224,
+        "y": 452,
+        "vision": false,
+        "hidden": false,
+        "config": {
+          "dim": 3.4,
+          "bright": 1.7,
+          "color": "#c8ffb8",
+          "alpha": 0.35,
+          "coloration": 1,
+          "luminosity": 0.5,
+          "attenuation": 0.5,
+          "contrast": 0,
+          "saturation": 0,
+          "shadows": 0,
+          "animation": {
+            "type": "pulse",
+            "speed": 4,
+            "intensity": 8,
+            "reverse": false
+          },
+          "darkness": {
+            "min": 0,
+            "max": 1
+          },
+          "negative": false,
+          "priority": 0,
+          "angle": 360
+        },
+        "flags": {
+          "core": {
+            "animationSeed": 1.257
+          },
+          "fabula-ultima-companion": {
+            "decorTag": "claude-2026-12-11-greatseal",
+            "draftLights": "claude-2026-12-11-greatseal",
+            "draftName": "Star seal right",
+            "draftKind": "seal",
+            "nidhoggSealLight": "seal-right"
+          }
+        },
+        "_id": "2Dj2TYUpaDKNcRcV",
+        "elevation": 0,
+        "rotation": 0
+      },
+      {
+        "x": 1218,
+        "y": 75,
+        "vision": false,
+        "hidden": false,
+        "config": {
+          "dim": 1.2,
+          "bright": 0.6,
+          "color": "#4fe3a0",
+          "alpha": 0.35,
+          "coloration": 1,
+          "luminosity": 0.5,
+          "attenuation": 0.5,
+          "contrast": 0,
+          "saturation": 0,
+          "shadows": 0,
+          "animation": {
+            "type": "torch",
+            "speed": 2,
+            "intensity": 2,
+            "reverse": false
+          },
+          "darkness": {
+            "min": 0,
+            "max": 1
+          },
+          "negative": false,
+          "priority": 0,
+          "angle": 360
+        },
+        "flags": {
+          "core": {
+            "animationSeed": 1548
+          },
+          "fabula-ultima-companion": {
+            "decorTag": "claude-2026-12-11-greatseal",
+            "draftLights": "claude-2026-12-11-greatseal",
+            "draftName": "Crystal 5",
+            "draftKind": "crystal"
+          }
+        },
+        "_id": "7UJe1vVNBVXOpnOn",
+        "elevation": 0,
+        "rotation": 0
+      },
+      {
+        "x": 1365,
+        "y": 195,
+        "vision": false,
+        "hidden": false,
+        "config": {
+          "dim": 1.2,
+          "bright": 0.6,
+          "color": "#4fe3a0",
+          "alpha": 0.35,
+          "coloration": 1,
+          "luminosity": 0.5,
+          "attenuation": 0.5,
+          "contrast": 0,
+          "saturation": 0,
+          "shadows": 0,
+          "animation": {
+            "type": "torch",
+            "speed": 2,
+            "intensity": 2,
+            "reverse": false
+          },
+          "darkness": {
+            "min": 0,
+            "max": 1
+          },
+          "negative": false,
+          "priority": 0,
+          "angle": 360
+        },
+        "flags": {
+          "core": {
+            "animationSeed": 1685
+          },
+          "fabula-ultima-companion": {
+            "decorTag": "claude-2026-12-11-greatseal",
+            "draftLights": "claude-2026-12-11-greatseal",
+            "draftName": "Crystal 6",
+            "draftKind": "crystal"
+          }
+        },
+        "_id": "8N3z6J4yTTwPNuVN",
+        "elevation": 0,
+        "rotation": 0
+      },
+      {
+        "x": 752,
+        "y": 462,
+        "vision": false,
+        "hidden": false,
+        "config": {
+          "dim": 12,
+          "bright": 6,
+          "color": "#2fbf6a",
+          "alpha": 0.35,
+          "coloration": 1,
+          "luminosity": 0.5,
+          "attenuation": 0.5,
+          "contrast": 0,
+          "saturation": 0,
+          "shadows": 0,
+          "animation": {
+            "type": "pulse",
+            "speed": 2,
+            "intensity": 8,
+            "reverse": false
+          },
+          "darkness": {
+            "min": 0,
+            "max": 1
+          },
+          "negative": false,
+          "priority": 0,
+          "angle": 360
+        },
+        "flags": {
+          "core": {
+            "animationSeed": 0
+          },
+          "fabula-ultima-companion": {
+            "decorTag": "claude-2026-12-11-greatseal",
+            "draftLights": "claude-2026-12-11-greatseal",
+            "draftName": "Abyss pulse",
+            "draftKind": "abyss",
+            "nidhoggSealLight": "abyss"
+          }
+        },
+        "_id": "8uDJ7qgOEAEIb7PA",
+        "elevation": 0,
+        "rotation": 0
+      },
+      {
+        "x": 302,
+        "y": 310,
+        "vision": false,
+        "hidden": false,
+        "config": {
+          "dim": 3.4,
+          "bright": 1.7,
+          "color": "#c8ffb8",
+          "alpha": 0.35,
+          "coloration": 1,
+          "luminosity": 0.5,
+          "attenuation": 0.5,
+          "contrast": 0,
+          "saturation": 0,
+          "shadows": 0,
+          "animation": {
+            "type": "pulse",
+            "speed": 4,
+            "intensity": 8,
+            "reverse": false
+          },
+          "darkness": {
+            "min": 0,
+            "max": 1
+          },
+          "negative": false,
+          "priority": 0,
+          "angle": 360
+        },
+        "flags": {
+          "core": {
+            "animationSeed": 0
+          },
+          "fabula-ultima-companion": {
+            "decorTag": "claude-2026-12-11-greatseal",
+            "draftLights": "claude-2026-12-11-greatseal",
+            "draftName": "Star seal left",
+            "draftKind": "seal",
+            "nidhoggSealLight": "seal-left"
+          }
+        },
+        "_id": "B3Zhx6jNuLIk1ijU",
+        "elevation": 0,
+        "rotation": 0
+      },
+      {
+        "x": 527,
+        "y": 712,
+        "vision": false,
+        "hidden": false,
+        "config": {
+          "dim": 3.4,
+          "bright": 1.7,
+          "color": "#c8ffb8",
+          "alpha": 0.35,
+          "coloration": 1,
+          "luminosity": 0.5,
+          "attenuation": 0.5,
+          "contrast": 0,
+          "saturation": 0,
+          "shadows": 0,
+          "animation": {
+            "type": "pulse",
+            "speed": 4,
+            "intensity": 8,
+            "reverse": false
+          },
+          "darkness": {
+            "min": 0,
+            "max": 1
+          },
+          "negative": false,
+          "priority": 0,
+          "angle": 360
+        },
+        "flags": {
+          "core": {
+            "animationSeed": 1.885
+          },
+          "fabula-ultima-companion": {
+            "decorTag": "claude-2026-12-11-greatseal",
+            "draftLights": "claude-2026-12-11-greatseal",
+            "draftName": "Star seal front",
+            "draftKind": "seal",
+            "nidhoggSealLight": "seal-front"
+          }
+        },
+        "_id": "BJz6rUcRPFqhGWyj",
+        "elevation": 0,
+        "rotation": 0
+      },
+      {
+        "x": 180,
+        "y": 150,
+        "vision": false,
+        "hidden": false,
+        "config": {
+          "dim": 1.2,
+          "bright": 0.6,
+          "color": "#4fe3a0",
+          "alpha": 0.35,
+          "coloration": 1,
+          "luminosity": 0.5,
+          "attenuation": 0.5,
+          "contrast": 0,
+          "saturation": 0,
+          "shadows": 0,
+          "animation": {
+            "type": "torch",
+            "speed": 2,
+            "intensity": 2,
+            "reverse": false
+          },
+          "darkness": {
+            "min": 0,
+            "max": 1
+          },
+          "negative": false,
+          "priority": 0,
+          "angle": 360
+        },
+        "flags": {
+          "core": {
+            "animationSeed": 1274
+          },
+          "fabula-ultima-companion": {
+            "decorTag": "claude-2026-12-11-greatseal",
+            "draftLights": "claude-2026-12-11-greatseal",
+            "draftName": "Crystal 3",
+            "draftKind": "crystal"
+          }
+        },
+        "_id": "CttvAIkWyQrPxbna",
+        "elevation": 0,
+        "rotation": 0
+      },
+      {
+        "x": 378,
+        "y": 832,
+        "vision": false,
+        "hidden": false,
+        "config": {
+          "dim": 1.2,
+          "bright": 0.6,
+          "color": "#4fe3a0",
+          "alpha": 0.35,
+          "coloration": 1,
+          "luminosity": 0.5,
+          "attenuation": 0.5,
+          "contrast": 0,
+          "saturation": 0,
+          "shadows": 0,
+          "animation": {
+            "type": "torch",
+            "speed": 2,
+            "intensity": 2,
+            "reverse": false
+          },
+          "darkness": {
+            "min": 0,
+            "max": 1
+          },
+          "negative": false,
+          "priority": 0,
+          "angle": 360
+        },
+        "flags": {
+          "core": {
+            "animationSeed": 1000
+          },
+          "fabula-ultima-companion": {
+            "decorTag": "claude-2026-12-11-greatseal",
+            "draftLights": "claude-2026-12-11-greatseal",
+            "draftName": "Crystal 1",
+            "draftKind": "crystal"
+          }
+        },
+        "_id": "RGDAVEZ1lmy8Y8ff",
+        "elevation": 0,
+        "rotation": 0
+      },
+      {
+        "x": 1055,
+        "y": 45,
+        "vision": false,
+        "hidden": false,
+        "config": {
+          "dim": 1.2,
+          "bright": 0.6,
+          "color": "#4fe3a0",
+          "alpha": 0.35,
+          "coloration": 1,
+          "luminosity": 0.5,
+          "attenuation": 0.5,
+          "contrast": 0,
+          "saturation": 0,
+          "shadows": 0,
+          "animation": {
+            "type": "torch",
+            "speed": 2,
+            "intensity": 2,
+            "reverse": false
+          },
+          "darkness": {
+            "min": 0,
+            "max": 1
+          },
+          "negative": false,
+          "priority": 0,
+          "angle": 360
+        },
+        "flags": {
+          "core": {
+            "animationSeed": 1411
+          },
+          "fabula-ultima-companion": {
+            "decorTag": "claude-2026-12-11-greatseal",
+            "draftLights": "claude-2026-12-11-greatseal",
+            "draftName": "Crystal 4",
+            "draftKind": "crystal"
+          }
+        },
+        "_id": "rx8mI9mAZdQgePAN",
+        "elevation": 0,
+        "rotation": 0
+      },
+      {
+        "x": 512,
+        "y": 872,
+        "vision": false,
+        "hidden": false,
+        "config": {
+          "dim": 1.2,
+          "bright": 0.6,
+          "color": "#4fe3a0",
+          "alpha": 0.35,
+          "coloration": 1,
+          "luminosity": 0.5,
+          "attenuation": 0.5,
+          "contrast": 0,
+          "saturation": 0,
+          "shadows": 0,
+          "animation": {
+            "type": "torch",
+            "speed": 2,
+            "intensity": 2,
+            "reverse": false
+          },
+          "darkness": {
+            "min": 0,
+            "max": 1
+          },
+          "negative": false,
+          "priority": 0,
+          "angle": 360
+        },
+        "flags": {
+          "core": {
+            "animationSeed": 1137
+          },
+          "fabula-ultima-companion": {
+            "decorTag": "claude-2026-12-11-greatseal",
+            "draftLights": "claude-2026-12-11-greatseal",
+            "draftName": "Crystal 2",
+            "draftKind": "crystal"
+          }
+        },
+        "_id": "vBmELUAGVYSavlKD",
+        "elevation": 0,
+        "rotation": 0
+      }
+    ],
     "regions": [
       {
         "name": "Ground",
@@ -248,6 +803,31 @@
             }
           }
         ]
+      }
+    ],
+    "sounds": [
+      {
+        "x": 752,
+        "y": 462,
+        "radius": 32,
+        "volume": 0.1,
+        "easing": true,
+        "repeat": true,
+        "hidden": false,
+        "path": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/OST/Great_Seal_Abyss_Drone.ogg",
+        "flags": {
+          "fabula-ultima-companion": {
+            "decorTag": "claude-2026-12-11-greatseal",
+            "draftName": "Abyss drone",
+            "draftKind": "drone"
+          }
+        },
+        "_id": "q9vjefv3Cs487tpw",
+        "elevation": 0,
+        "darkness": {
+          "min": 0,
+          "max": 1
+        }
       }
     ],
     "walls": [

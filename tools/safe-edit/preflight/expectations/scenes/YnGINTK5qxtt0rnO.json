@@ -1398,11 +1398,13 @@
       "hidden": true,
       "_id": "UurYH7OjxklS1H7k",
       "x": 848,
-      "y": 210,
+      "y": 465,
       "elevation": 0,
       "sort": 0,
       "locked": false,
-      "_regions": []
+      "_regions": [
+        "w7ZhPmFxBxmCGWG4"
+      ]
     },
     {
       "name": "Asura Landing",
@@ -1525,7 +1527,7 @@
     }
   ],
   "notes": [],
-  "tileCount": 2,
+  "tileCount": 4,
   "full": {
     "name": "Valley_Map017",
     "navName": "Abandoned Monastery Interior",
@@ -1568,8 +1570,7 @@
       "battle-transitions": {
         "version": "1.1.6",
         "autoTrigger": false,
-        "sequence": [],
-        "isTriggered": false
+        "sequence": []
       },
       "LockView": {
         "editViewbox": false,
@@ -1610,7 +1611,7 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "Abandoned Monastery Interior",
-            "sceneVisited": false,
+            "sceneVisited": true,
             "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
@@ -1755,7 +1756,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359047543,
-      "modifiedTime": 1795136088386,
+      "modifiedTime": 1796489328983,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "regions": [

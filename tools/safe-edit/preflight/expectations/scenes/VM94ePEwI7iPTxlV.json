@@ -2464,28 +2464,7 @@
           }
         }
       },
-      "world": {
-        "oniTradeSessions": {
-          "6BThhklaDbv63qio": {
-            "requestId": "6BThhklaDbv63qio",
-            "initiatorUserId": "2vy7wrEUqBy0kzsU",
-            "targetUserId": "yL2PQxh3R9ddt0te",
-            "initiatorName": "Blumairwen",
-            "targetName": "Rinri",
-            "initiatorActorUuid": "Actor.gdJZ1L1kv5mjTTMr",
-            "targetActorUuid": "Actor.dafTLBUscCDNgq8H",
-            "confirmInitiator": true,
-            "confirmTarget": true,
-            "cancelled": false,
-            "cancelledBySide": null,
-            "settled": true,
-            "offerInitiator": [],
-            "offerTarget": [],
-            "zenitOfferInitiator": 200,
-            "zenitOfferTarget": 0
-          }
-        }
-      }
+      "world": {}
     },
     "_stats": {
       "compendiumSource": null,
@@ -2494,7 +2473,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1770832633959,
-      "modifiedTime": 1781425605543,
+      "modifiedTime": 1796620560580,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "_id": "VM94ePEwI7iPTxlV",

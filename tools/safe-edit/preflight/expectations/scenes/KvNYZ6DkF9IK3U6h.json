@@ -47,8 +47,7 @@
       "battle-transitions": {
         "version": "1.1.6",
         "autoTrigger": false,
-        "sequence": [],
-        "isTriggered": false
+        "sequence": []
       },
       "LockView": {
         "editViewbox": false,
@@ -89,7 +88,7 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "Fafnir Castle - Chain Bridges",
-            "sceneVisited": false,
+            "sceneVisited": true,
             "wellspring_air": false,
             "wellspring_earth": false,
             "wellspring_fire": false,
@@ -98,7 +97,7 @@
             "wellspring_dark": true,
             "wellspring_light": false
           },
-          "sceneNetwork": "[{\"name\":\"Fafnir Castle Theatre Scene\",\"id\":\"Scene.VfitjBBc0KnJi8KM\"},{\"name\":\"Fafnir Castle - Grand Hall\",\"id\":\"ob5P49Qh7Q0arM4h\"},{\"name\":\"Fafnir Castle - Royal Approach\",\"id\":\"vpQjEwSupTUWK6fV\"},{\"name\":\"Hatchery\",\"id\":\"EeSqDyDP1Vsr54d5\"}]"
+          "sceneNetwork": "[{\"name\":\"Fafnir Castle Theatre Scene\",\"id\":\"Scene.VfitjBBc0KnJi8KM\"},{\"name\":\"Fafnir Castle - Grand Hall\",\"id\":\"ob5P49Qh7Q0arM4h\"},{\"name\":\"Fafnir Castle - Royal Approach\",\"id\":\"vpQjEwSupTUWK6fV\"},{\"name\":\"Hatchery\",\"id\":\"EeSqDyDP1Vsr54d5\"},{\"name\":\"Fafnir Castle - Cage Corridor\",\"id\":\"HpsvzpcFyFjEk3E8\"},{\"name\":\"Fafnir Castle - Artifact Vault\",\"id\":\"7E8xeZIg9br4BbHe\"}]"
         },
         "oniDungeon": {
           "threatLevel": "medium",
@@ -308,9 +307,9 @@
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Door_Tile.png"
             },
             "LixQZmGS3f4XG1q3": {
-              "initialType": "blank",
-              "currentType": "blank",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Blank_Tile.png"
+              "initialType": "story",
+              "currentType": "story",
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Story_Tile.png"
             },
             "sJFAsJbfPBqQr7Ao": {
               "initialType": "vertigo",
@@ -348,9 +347,9 @@
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/SkillCheck_Tile.png"
             },
             "jimkjVwMSKyl00fq": {
-              "initialType": "weapon",
-              "currentType": "weapon",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Weapon_Tile.png"
+              "initialType": "event",
+              "currentType": "event",
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Event_Tile.png"
             },
             "OYtVRyjV94h1jkn1": {
               "initialType": "blank",
@@ -461,7 +460,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359077000,
-      "modifiedTime": 1796475740940,
+      "modifiedTime": 1797081344492,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

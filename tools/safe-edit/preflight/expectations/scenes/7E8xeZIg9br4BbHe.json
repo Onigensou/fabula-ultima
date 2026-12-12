@@ -1,0 +1,828 @@
+{
+  "sceneId": "7E8xeZIg9br4BbHe",
+  "name": "FafnirCastle_Map011",
+  "tokens": [],
+  "tokensFull": [],
+  "notes": [],
+  "tileCount": 8,
+  "full": {
+    "name": "FafnirCastle_Map011",
+    "navName": "Artifact Vault",
+    "folder": "fXu6HGk4WO95bxkf",
+    "navigation": false,
+    "background": {
+      "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/Image/Map/Game%20Map/Fafnir_Castle015.webp",
+      "anchorX": 0,
+      "anchorY": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "fit": "fill",
+      "scaleX": 1,
+      "scaleY": 1,
+      "rotation": 0,
+      "tint": "#ffffff",
+      "alphaThreshold": 0
+    },
+    "width": 1536,
+    "height": 1024,
+    "padding": 0,
+    "backgroundColor": "#000000",
+    "grid": {
+      "type": 0,
+      "size": 184,
+      "style": "solidLines",
+      "thickness": 1,
+      "color": "#000000",
+      "alpha": 0,
+      "distance": 2,
+      "units": "m"
+    },
+    "initial": {
+      "x": 768,
+      "y": 881,
+      "scale": 1.09
+    },
+    "tokenVision": false,
+    "fog": {
+      "exploration": false,
+      "overlay": null,
+      "colors": {
+        "explored": null,
+        "unexplored": null
+      }
+    },
+    "environment": {
+      "darknessLevel": 0,
+      "globalLight": {
+        "enabled": false,
+        "alpha": 0.5,
+        "bright": false,
+        "color": null,
+        "coloration": 1,
+        "luminosity": 0,
+        "saturation": 0,
+        "contrast": 0,
+        "shadows": 0,
+        "darkness": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "darknessLock": false,
+      "cycle": true,
+      "base": {
+        "hue": 0,
+        "intensity": 0,
+        "luminosity": 0,
+        "saturation": 0,
+        "shadows": 0
+      },
+      "dark": {
+        "hue": 0.7138888888888889,
+        "intensity": 0,
+        "luminosity": -0.25,
+        "saturation": 0,
+        "shadows": 0
+      }
+    },
+    "playlist": "POV9fioQ0Kkj7hKC",
+    "playlistSound": "Fh37Q2QFqeNpocs9",
+    "flags": {
+      "LockView": {
+        "lockPan": false,
+        "lockPanInit": false,
+        "lockZoom": false,
+        "lockZoomInit": false,
+        "boundingBox": false,
+        "boundingBoxInit": false,
+        "autoScale": 0,
+        "rotation": 0,
+        "sidebar": "noChange",
+        "blackenSidebar": false,
+        "excludeSidebar": false,
+        "hideUI": false,
+        "forceInit": false,
+        "hideUIelements": {
+          "controls": true,
+          "hotbar": true,
+          "logo": true,
+          "navigation": true,
+          "players": true,
+          "sidebar": false
+        }
+      },
+      "fabula-ultima-companion": {
+        "oniFabula": {
+          "general": {
+            "sceneMode": "exploration",
+            "scanRadius": null,
+            "fastTravelEnabled": true,
+            "disableTransition": false,
+            "isOverworld": false,
+            "isTown": false,
+            "isDungeon": false,
+            "navigationName": "Artifact Vault",
+            "sceneVisited": false,
+            "wellspring_air": false,
+            "wellspring_earth": false,
+            "wellspring_fire": false,
+            "wellspring_bolt": true,
+            "wellspring_ice": false,
+            "wellspring_dark": true,
+            "wellspring_light": false,
+            "spawnPoint": {
+              "x": 768,
+              "y": 881
+            },
+            "depthEnabled": true,
+            "depthSort": true,
+            "depthNearY": 942,
+            "depthNearScale": 1,
+            "depthHorizonY": -1174,
+            "depthStrength": 1,
+            "depthFarScale": 0.7,
+            "parallaxEnabled": false,
+            "parallaxFar": 0.15,
+            "parallaxNear": 0.09
+          },
+          "sceneNetwork": "[{\"name\":\"Fafnir Castle Theatre Scene\",\"id\":\"Scene.VfitjBBc0KnJi8KM\"},{\"name\":\"Fafnir Castle - Chain Bridges\",\"id\":\"KvNYZ6DkF9IK3U6h\"}]"
+        },
+        "campSceneUuid": "Scene.RHHxaTLKlG3zPp39",
+        "oniDungeon": {
+          "threatLevel": "medium",
+          "encounterTable": "RollTable.hpCzLw5RI4wQNtF7",
+          "enemiesTable": "RollTable.oVJkUYCxsiHW6guM",
+          "battleMap": "Scene.C1CQ1fsRXzObL0q6",
+          "battleBGM": "DRG_Battle",
+          "bossBGM": "DRG_Boss",
+          "event": {
+            "skillCheckEvent": "RollTable.XoRNxlbL74vXicu5",
+            "clockEvent": "RollTable.nryfcFqjRmhc5Xp0"
+          },
+          "loot": {
+            "weapon": "RollTable.Uzf4acZaV3JhTuY9",
+            "armor": "RollTable.xyoBbBh1C3nASU73",
+            "accessory": "RollTable.h2UugZ9iirGWux94",
+            "consumable": "RollTable.U3Q8XFLBcOdqdy8o",
+            "item": "RollTable.MAaTfqZCgSN9zOXg",
+            "zenit": "RollTable.s9l5WNWplrNJIG0V",
+            "treasure": "RollTable.aK4ojp7R73e7cKzj",
+            "material": "RollTable.1rLmUBY4E7xxrOlA"
+          }
+        },
+        "mapDark": {
+          "a": 0.45,
+          "lights": [
+            {
+              "x": 36.8,
+              "y": 16,
+              "r": 9,
+              "a": 0.8
+            },
+            {
+              "x": 75.5,
+              "y": 34.5,
+              "r": 8,
+              "a": 0.8
+            },
+            {
+              "x": 81.4,
+              "y": 80,
+              "r": 9,
+              "a": 0.8
+            },
+            {
+              "x": 20,
+              "y": 78.5,
+              "r": 8,
+              "a": 0.8
+            },
+            {
+              "x": 81.7,
+              "y": 10,
+              "r": 8,
+              "ry": 12,
+              "a": 0.7
+            },
+            {
+              "x": 50,
+              "y": 58,
+              "r": 28,
+              "ry": 16,
+              "a": 0.35
+            },
+            {
+              "x": 20,
+              "y": 32,
+              "r": 6,
+              "a": 0.6
+            }
+          ],
+          "glows": [
+            {
+              "x": 36.8,
+              "y": 15,
+              "r": 2.2,
+              "c": "rgba(255,175,95,.75)"
+            },
+            {
+              "x": 35.8,
+              "y": 16,
+              "r": 2.2,
+              "c": "rgba(255,175,95,.75)"
+            },
+            {
+              "x": 74.7,
+              "y": 34.7,
+              "r": 2.2,
+              "c": "rgba(255,175,95,.75)"
+            },
+            {
+              "x": 76.8,
+              "y": 33.7,
+              "r": 2.2,
+              "c": "rgba(255,175,95,.75)"
+            },
+            {
+              "x": 81.4,
+              "y": 79.6,
+              "r": 2.2,
+              "c": "rgba(255,175,95,.75)"
+            },
+            {
+              "x": 80.1,
+              "y": 81,
+              "r": 2.2,
+              "c": "rgba(255,175,95,.75)"
+            },
+            {
+              "x": 83,
+              "y": 80.6,
+              "r": 2.2,
+              "c": "rgba(255,175,95,.75)"
+            },
+            {
+              "x": 19.2,
+              "y": 77,
+              "r": 2.2,
+              "c": "rgba(255,175,95,.75)"
+            },
+            {
+              "x": 21,
+              "y": 79.6,
+              "r": 2.2,
+              "c": "rgba(255,175,95,.75)"
+            },
+            {
+              "x": 13.7,
+              "y": 23.4,
+              "r": 1.8,
+              "c": "rgba(255,225,140,.9)",
+              "anim": "glint"
+            },
+            {
+              "x": 37.8,
+              "y": 32,
+              "r": 1.8,
+              "c": "rgba(255,225,140,.9)",
+              "anim": "glint"
+            },
+            {
+              "x": 60,
+              "y": 36,
+              "r": 1.8,
+              "c": "rgba(255,225,140,.9)",
+              "anim": "glint"
+            },
+            {
+              "x": 30.6,
+              "y": 58.6,
+              "r": 1.8,
+              "c": "rgba(255,225,140,.9)",
+              "anim": "glint"
+            },
+            {
+              "x": 66,
+              "y": 62.5,
+              "r": 1.8,
+              "c": "rgba(255,225,140,.9)",
+              "anim": "glint"
+            },
+            {
+              "x": 17.6,
+              "y": 80,
+              "r": 1.8,
+              "c": "rgba(255,225,140,.9)",
+              "anim": "glint"
+            },
+            {
+              "x": 78,
+              "y": 61.5,
+              "r": 1.8,
+              "c": "rgba(255,225,140,.9)",
+              "anim": "glint"
+            },
+            {
+              "x": 84.6,
+              "y": 50.8,
+              "r": 1.8,
+              "c": "rgba(255,225,140,.9)",
+              "anim": "glint"
+            },
+            {
+              "x": 20,
+              "y": 32,
+              "r": 2.6,
+              "c": "rgba(255,215,120,.9)",
+              "anim": "glint"
+            }
+          ],
+          "motes": [
+            {
+              "n": 30,
+              "x1": 15,
+              "x2": 85,
+              "y1": 20,
+              "y2": 85,
+              "c": "#f4e6c8"
+            }
+          ],
+          "storm": {
+            "wins": [
+              {
+                "x": 81.7,
+                "y": 10,
+                "r": 8
+              }
+            ],
+            "every": [
+              12,
+              22
+            ],
+            "first": 5000,
+            "thunder": 0.18
+          }
+        },
+        "silentBgm": false,
+        "fafnirStory": "vault"
+      }
+    },
+    "_id": "7E8xeZIg9br4BbHe",
+    "active": false,
+    "navOrder": 0,
+    "foreground": null,
+    "foregroundElevation": null,
+    "thumb": "worlds/fabula-ultima-2/assets/scenes/7E8xeZIg9br4BbHe-thumb.webp",
+    "journal": null,
+    "journalEntryPage": null,
+    "weather": "",
+    "sort": 0,
+    "ownership": {
+      "default": 0,
+      "JQGNzKpDPHJmcUIW": 3
+    },
+    "_stats": {
+      "compendiumSource": null,
+      "duplicateSource": null,
+      "coreVersion": "12.343",
+      "systemId": "custom-system-builder",
+      "systemVersion": "4.8.5",
+      "createdTime": 1797081185009,
+      "modifiedTime": 1797081344496,
+      "lastModifiedBy": "JQGNzKpDPHJmcUIW"
+    },
+    "regions": [
+      {
+        "name": "Ground",
+        "color": "#ee5311",
+        "shapes": [
+          {
+            "type": "rectangle",
+            "x": -20,
+            "y": -20,
+            "width": 1576,
+            "height": 1064,
+            "rotation": 0,
+            "hole": false
+          }
+        ],
+        "visibility": 0,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true,
+            "footstepSurface": "ground",
+            "footstepMuted": false
+          }
+        },
+        "_id": "0auBhouPvIRSMgu5",
+        "elevation": {
+          "bottom": null,
+          "top": null
+        },
+        "locked": false,
+        "behaviors": [
+          {
+            "name": "FootstepGround",
+            "type": "executeMacro",
+            "system": {
+              "events": [
+                "tokenPreMove"
+              ],
+              "uuid": "Macro.v6CQ0x21Egd7LmcG",
+              "everyone": false
+            },
+            "disabled": true,
+            "_id": "PfVFHQQEpyI3lejI",
+            "flags": {},
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "12.343",
+              "systemId": "custom-system-builder",
+              "systemVersion": "4.8.5",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null
+            }
+          }
+        ]
+      }
+    ],
+    "sounds": [
+      {
+        "x": 768,
+        "y": 512,
+        "radius": 400,
+        "path": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/BGS/Chime_Ambient.wav",
+        "repeat": true,
+        "volume": 0.15,
+        "easing": false,
+        "hidden": false,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true
+          }
+        },
+        "_id": "SWsvFrannb50hxPM",
+        "elevation": 0,
+        "darkness": {
+          "min": 0,
+          "max": 1
+        }
+      }
+    ],
+    "walls": [
+      {
+        "c": [
+          1229,
+          573,
+          1137,
+          410
+        ],
+        "move": 20,
+        "sight": 0,
+        "light": 0,
+        "sound": 0,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true
+          }
+        },
+        "_id": "1htEf9r2VGzV3llD",
+        "dir": 0,
+        "door": 0,
+        "ds": 0,
+        "threshold": {
+          "light": null,
+          "sight": null,
+          "sound": null,
+          "attenuation": false
+        }
+      },
+      {
+        "c": [
+          952,
+          963,
+          983,
+          799
+        ],
+        "move": 20,
+        "sight": 0,
+        "light": 0,
+        "sound": 0,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true
+          }
+        },
+        "_id": "1pB47df4go2xZKKT",
+        "dir": 0,
+        "door": 0,
+        "ds": 0,
+        "threshold": {
+          "light": null,
+          "sight": null,
+          "sound": null,
+          "attenuation": false
+        }
+      },
+      {
+        "c": [
+          338,
+          655,
+          553,
+          778
+        ],
+        "move": 20,
+        "sight": 0,
+        "light": 0,
+        "sound": 0,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true
+          }
+        },
+        "_id": "4omAe9tzUgtpkqwe",
+        "dir": 0,
+        "door": 0,
+        "ds": 0,
+        "threshold": {
+          "light": null,
+          "sight": null,
+          "sound": null,
+          "attenuation": false
+        }
+      },
+      {
+        "c": [
+          584,
+          963,
+          952,
+          963
+        ],
+        "move": 20,
+        "sight": 0,
+        "light": 0,
+        "sound": 0,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true
+          }
+        },
+        "_id": "64HFBSgiHsu4QHOt",
+        "dir": 0,
+        "door": 0,
+        "ds": 0,
+        "threshold": {
+          "light": null,
+          "sight": null,
+          "sound": null,
+          "attenuation": false
+        }
+      },
+      {
+        "c": [
+          1137,
+          410,
+          952,
+          369
+        ],
+        "move": 20,
+        "sight": 0,
+        "light": 0,
+        "sound": 0,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true
+          }
+        },
+        "_id": "G7PUAtZ5BdyT58L7",
+        "dir": 0,
+        "door": 0,
+        "ds": 0,
+        "threshold": {
+          "light": null,
+          "sight": null,
+          "sound": null,
+          "attenuation": false
+        }
+      },
+      {
+        "c": [
+          1167,
+          717,
+          1229,
+          573
+        ],
+        "move": 20,
+        "sight": 0,
+        "light": 0,
+        "sound": 0,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true
+          }
+        },
+        "_id": "MY3pEjVlTRTiUZh9",
+        "dir": 0,
+        "door": 0,
+        "ds": 0,
+        "threshold": {
+          "light": null,
+          "sight": null,
+          "sound": null,
+          "attenuation": false
+        }
+      },
+      {
+        "c": [
+          553,
+          778,
+          584,
+          963
+        ],
+        "move": 20,
+        "sight": 0,
+        "light": 0,
+        "sound": 0,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true
+          }
+        },
+        "_id": "MYyE2sqITxZ3LTvR",
+        "dir": 0,
+        "door": 0,
+        "ds": 0,
+        "threshold": {
+          "light": null,
+          "sight": null,
+          "sound": null,
+          "attenuation": false
+        }
+      },
+      {
+        "c": [
+          276,
+          410,
+          338,
+          655
+        ],
+        "move": 20,
+        "sight": 0,
+        "light": 0,
+        "sound": 0,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true
+          }
+        },
+        "_id": "fQ7JytOeuHFrGGMS",
+        "dir": 0,
+        "door": 0,
+        "ds": 0,
+        "threshold": {
+          "light": null,
+          "sight": null,
+          "sound": null,
+          "attenuation": false
+        }
+      },
+      {
+        "c": [
+          952,
+          369,
+          614,
+          369
+        ],
+        "move": 20,
+        "sight": 0,
+        "light": 0,
+        "sound": 0,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true
+          }
+        },
+        "_id": "gsJcQjsSohBOcd09",
+        "dir": 0,
+        "door": 0,
+        "ds": 0,
+        "threshold": {
+          "light": null,
+          "sight": null,
+          "sound": null,
+          "attenuation": false
+        }
+      },
+      {
+        "c": [
+          983,
+          799,
+          1167,
+          717
+        ],
+        "move": 20,
+        "sight": 0,
+        "light": 0,
+        "sound": 0,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true
+          }
+        },
+        "_id": "k1qQt5ojFYbvIzlB",
+        "dir": 0,
+        "door": 0,
+        "ds": 0,
+        "threshold": {
+          "light": null,
+          "sight": null,
+          "sound": null,
+          "attenuation": false
+        }
+      },
+      {
+        "c": [
+          614,
+          369,
+          461,
+          307
+        ],
+        "move": 20,
+        "sight": 0,
+        "light": 0,
+        "sound": 0,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true
+          }
+        },
+        "_id": "kzJz8Jhg3cuHX1HT",
+        "dir": 0,
+        "door": 0,
+        "ds": 0,
+        "threshold": {
+          "light": null,
+          "sight": null,
+          "sound": null,
+          "attenuation": false
+        }
+      },
+      {
+        "c": [
+          461,
+          307,
+          338,
+          307
+        ],
+        "move": 20,
+        "sight": 0,
+        "light": 0,
+        "sound": 0,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true
+          }
+        },
+        "_id": "r6AnQWNzRq8dZCNL",
+        "dir": 0,
+        "door": 0,
+        "ds": 0,
+        "threshold": {
+          "light": null,
+          "sight": null,
+          "sound": null,
+          "attenuation": false
+        }
+      },
+      {
+        "c": [
+          338,
+          307,
+          276,
+          410
+        ],
+        "move": 20,
+        "sight": 0,
+        "light": 0,
+        "sound": 0,
+        "flags": {
+          "fabula-ultima-companion": {
+            "fafnirStoryBuild": true
+          }
+        },
+        "_id": "tgZm8aKU9zRipM2f",
+        "dir": 0,
+        "door": 0,
+        "ds": 0,
+        "threshold": {
+          "light": null,
+          "sight": null,
+          "sound": null,
+          "attenuation": false
+        }
+      }
+    ]
+  }
+}

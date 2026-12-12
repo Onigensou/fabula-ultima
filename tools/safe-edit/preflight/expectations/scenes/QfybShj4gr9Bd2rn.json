@@ -199,7 +199,7 @@
             },
             "6r8hm2KIidYlkWY6": {
               "initialType": "armor",
-              "currentType": "armor",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Armor_Tile.png"
             },
             "CkjKK8vuvhukHPw6": {
@@ -215,7 +215,11 @@
           },
           "visitedTiles": {
             "8jnU4FQ8cnvnFQpv": true,
-            "GXRRyXKM5Yh1O1ut": true
+            "GXRRyXKM5Yh1O1ut": true,
+            "jdhxOna6HEz7Cfdt": true,
+            "CkjKK8vuvhukHPw6": true,
+            "6r8hm2KIidYlkWY6": true,
+            "fP04TdK6AZA162n6": true
           }
         }
       },
@@ -253,6 +257,17 @@
               "spark_duration": 1310,
               "brightness": 1.3
             }
+          }
+        }
+      },
+      "world": {
+        "battleInit": {
+          "promptMarker": {
+            "status": "cancelled",
+            "at": "2026-12-05T17:06:57.629Z",
+            "runId": "bi_prompt_1796490414054_gjltjo",
+            "sceneId": "QfybShj4gr9Bd2rn",
+            "sceneName": "Valley_Map014"
           }
         }
       }
@@ -322,7 +337,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359036680,
-      "modifiedTime": 1795284187229,
+      "modifiedTime": 1796491004297,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

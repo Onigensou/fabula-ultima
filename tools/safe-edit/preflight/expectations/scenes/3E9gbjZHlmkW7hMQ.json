@@ -138,7 +138,7 @@
           "general": {
             "cameraFollowToken": false,
             "sceneMode": "conflict",
-            "conflictEvent": "",
+            "conflictEvent": "draconic-presence",
             "sceneVisited": false,
             "scanRadius": null,
             "fastTravelEnabled": true,
@@ -240,7 +240,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791438130665,
-      "modifiedTime": 1791438130665,
+      "modifiedTime": 1797083312732,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [
