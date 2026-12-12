@@ -51,8 +51,8 @@ def("quake", { status: "approved", who: "colossus", boss: "colossus", name: "Gri
     { name: "Gathers", note: "core glows, arms up, the hall rumbles", run: async (C) => { const a = MON(), ms = tv(C, "gather");
       fdim(tv(C, "dim") / 100, ms * .6).catch(() => {}); sfx("machine", .35); sfx("earth1", .3); rumble(true, 1.5); ceilingGrit(10);
       C.core = holdGlow(() => apt(a, "core"), { rgb: GOLDEYE, r: 46, a: .75, pulse: 120 });
-      const iv = setInterval(() => { if (!FAST) risingLines(a, { n: 2, rgb: GOLDEYE, life: 700 }); }, 90); TIMERS.push(iv);
-      await Promise.all([lean(a, -4, ms, EASE.sine), liftTo(a, tv(C, "rise"), ms, EASE.sine), squash(a, .96, 1.06, ms, EASE.sine)]); clearInterval(iv); } },
+      const iv = every(90, () => { if (!FAST) risingLines(a, { n: 2, rgb: GOLDEYE, life: 700 }); });
+      await Promise.all([lean(a, -4, ms, EASE.sine), liftTo(a, tv(C, "rise"), ms, EASE.sine), squash(a, .96, 1.06, ms, EASE.sine)]); iv.stop(); } },
     { name: "Slams the floor", gate: true, note: "huge slam, cracks race to every hero", run: async (C) => { const a = MON();
       await Promise.all([liftTo(a, 0, 120, EASE.in), lean(a, 3, 120, EASE.in), squash(a, 1.12, .86, 120, EASE.in)]); markGate();
       sfx("earth3", .6); sfx("crash", .35); sfx("collapse1", .35); rumble(false); shake(tv(C, "shake"), 620); flash("#fff", .22, 30, 200);
@@ -78,20 +78,22 @@ def("reassemble", { status: "approved", who: "scrap", boss: "scrap", name: "Reas
   beats: [
     { name: "The bar fills", note: "the pile shudders, its core lights", run: async (C) => { const p = MON(), ms = tv(C, "shudder"); const prep = raPrep(tv(C, "tile"));
       sfx("machine", .3); sfx("earth1", .25); C.core = holdGlow(() => apt(p, "core"), { rgb: GOLDEYE, r: 30, a: .45, pulse: 110 });
-      const iv = setInterval(() => { if (!FAST) risingLines(p, { n: 2, spread: .4, rgb: GOLDEYE, life: 800 }); }, 80); TIMERS.push(iv);
-      await tween(ms, EASE.lin, (u) => { const k = 1 + u * 2.5; setPos(p, rndFx(-k, k), rndFx(-k * .4, k * .4)); }); setPos(p, 0, 0); clearInterval(iv);
+      const iv = every(80, () => { if (!FAST) risingLines(p, { n: 2, spread: .4, rgb: GOLDEYE, life: 800 }); });
+      await tween(ms, EASE.lin, (u) => { const k = 1 + u * 2.5; setPos(p, rndFx(-k, k), rndFx(-k * .4, k * .4)); }); setPos(p, 0, 0); iv.stop();
       pebbles(feetPt(p), { n: 8, s: p.s }); sfx("collapse3", .25); await prep; } },
     { name: "Pieces lift", note: "every piece rises and tumbles", run: async (C) => { const p = MON(), col = ACT_COL();
+      if (IN_GAME) col.fc = "colossus";   // the game: one token (the pile) ends posed as the Colossus, so read the Colossus points
       if (C.core) C.core.stop(); C.core = holdGlow(() => apt(col, "core"), { rgb: GOLDEYE, r: 40, a: .7, pulse: 80 });
       C.ra = raPieces(p, col, { lift: tv(C, "lift"), hover: tv(C, "hover"), fly: tv(C, "fly"), each: tv(C, "each"), order: tv(C, "order"), rise: tv(C, "rise") });
       p.el.style.opacity = 0; sfx("wind4", .35); sfx("equip", .3); sfx("machine", .25);
       await wait(tv(C, "lift") + tv(C, "hover")); } },
-    { name: "Locks together", gate: true, note: "pieces fly home feet first, clinking", run: async (C) => { const col = ACT_COL(), ms = tv(C, "fly"); markGate();
+    { name: "Locks together", gate: true, note: "pieces fly home feet first, clinking", run: async (C) => { const col = ACT_COL(), ms = tv(C, "fly"); if (!IN_GAME) markGate();   // the game: the gate is the end (below)
       const pairs = (C.ra && C.ra.pairs) || [], snd = ["equip", "hammer", "key"]; let k = 0; const t0 = tv(C, "lift") + tv(C, "hover"), each = tv(C, "each");
-      const iv = setInterval(() => { if (FAST) return; sfx(snd[k++ % 3], .18 + rndFx(0, .1)); const q = pairs[Math.floor(rndFx(0, pairs.length))];
-        if (q) { const B = artPt(col, q.d.tx + RA.T / 2, q.d.ty + RA.T / 2); sparks(B, 3, "255,230,170", .4); } }, 110); TIMERS.push(iv);
-      sfx("machine", .3); await wait(ms + 40); clearInterval(iv); } },
+      const iv = every(110, () => { if (FAST) return; sfx(snd[k++ % 3], .18 + rndFx(0, .1)); const q = pairs[Math.floor(rndFx(0, pairs.length))];
+        if (q) { const B = artPt(col, q.d.tx + RA.T / 2, q.d.ty + RA.T / 2); sparks(B, 3, "255,230,170", .4); } });
+      sfx("machine", .3); await wait(ms + 40); iv.stop(); } },
     { name: "The visor lights", note: "it stands, stamps once", run: async (C) => { const col = ACT_COL();
+      if (IN_GAME) col.pose = "colossus";   // the pile token shows the Colossus art (cfg.poses) until the real swap
       col.el.style.opacity = 1; col.kx = .94; col.ky = 1.06; setPos(col, 0, 0); if (C.core) C.core.stop();
       flash("#fff", .3, 30, 220); glint(apt(col, "eye"), { rgb: GOLDEYE, r: 22, ms: 700 }); sfx("flash2", .35);
       await squash(col, .97, 1.04, 220, EASE.out);
@@ -99,7 +101,11 @@ def("reassemble", { status: "approved", who: "scrap", boss: "scrap", name: "Reas
       sfx("earth3", .55); sfx("crash", .25); if (tv(C, "roar")) sfx("monster5", .4); shake(tv(C, "shake"), 520);
       floorDust(feetPt(col), { n: 22, s: col.s * 1.2 }); ring(feetPt(col), { rgb: EARTH, r0: 40, r1: 220 * col.s, ms: 480, sy: .3, w: 7, layer: "ground" });
       clip("px_dg_celdust_front", feetPt(col), { scale: 1.1, z: 3990 }); clip("px_dg_celdust_front", feetPt(col), { scale: 1.1, flip: true, z: 3990 });
-      await squash(col, 1, 1, 320, EASE.outBack); await wait(700); } },
+      await squash(col, 1, 1, 320, EASE.outBack); await wait(700);
+      // the game: transform_into runs at the gate (it swaps the pile token for a new Colossus token on the same spot). Gate
+      // here, at the end, so the swap never shows mid-assembly; hold the posed Colossus until the new token is on the board
+      // (createToken, every client), then let the pile go invisible while it is removed.
+      if (IN_GAME) { markGate(); await moveHold("createToken", { maxMs: 5000 }); col.el.style.opacity = 0; await wait(900); } } },
   ] });
 
 def("dormant", { who: "scrap", boss: "scrap", name: "Lie Dormant", tag: "Active · does nothing · the bar keeps filling", icon: "scrap",
@@ -149,7 +155,7 @@ def("howl", { who: "orc", boss: "orc", name: "War Howl", tag: "Active · all her
     { name: "Howls", gate: true, note: "air rings roll over the party", run: async (C) => { const a = MON(), m = apt(a, "mouth"); markGate();
       await Promise.all([lean(a, 7, 120, EASE.out), squash(a, 1.04, .97, 120)]);
       sfx("wind7", .5); clip("037_shout", m, { scale: a.s * .35, z: 4000, opacity: .8 }); shake(tv(C, "shake"), 520);
-      for (let i = 0; i < tv(C, "rings"); i++) setTimeout(() => { if (!FAST) waveRing(m, { r1: 1000, ms: 700 }); }, i * 140 / SPEED);
+      for (let i = 0; i < tv(C, "rings"); i++) wait(i * 140).then(() => { if (!FAST) waveRing(m, { r1: 1000, ms: 700 }); }).catch(() => {});
       const list = HEROES(); for (const [i, t] of list.entries()) { await wait(i ? 60 : 280);
         if (hitHero(t, 20, "air", { key: "091_wind_one_1", scale: .6, p: tv(C, "res") === 1 && i === 2 ? 0 : 1 })) { statusBeat(t, "054_powerdown_1"); statusTag(t, "Shaken", "255,200,120"); } }
       sfx("down2", .3); await wait(600); } },
@@ -196,12 +202,12 @@ def("fbreath", { status: "approved", who: "guard", boss: "guard", name: "Flame B
       sfx("fire1", .3); sfx("wind4", .3); await lean(a, -6, 120); const m = apt(a, "mouth");
       for (let k = 0; k < 12; k++) homing("hit", { x: m.x + rndFx(-120, 60), y: m.y + rndFx(-90, 90) }, m, EMBERC, { ms: ms * .7, arc: 40, r: 3 });
       C.mg = holdGlow(() => apt(a, "mouth"), { rgb: FIREC, r: 26, a: .7, pulse: 70 }); await wait(ms - 120); } },
-    { name: "Breathes fire", gate: true, note: "the cone sweeps the party", run: async (C) => { const a = MON(); await lean(a, 4, 140, EASE.out); const m = apt(a, "mouth"), list = HEROES();
+    { name: "Breathes fire", gate: true, note: "the cone sweeps the party", run: async (C) => { const a = MON(); await lean(a, 4, 140, EASE.out); const m = apt(a, "mouth"), list = HEROES().slice().sort((p, q) => feet(p).y - feet(q).y);   // top of the line to the bottom (the game hands targets in its own order)
       const pts = list.map((t) => center(t)), far = pts.reduce((x, y) => (Math.hypot(y.x - m.x, y.y - m.y) > Math.hypot(x.x - m.x, x.y - m.y) ? y : x));
       const len = (Math.hypot(far.x - m.x, far.y - m.y) + 120) * tv(C, "blen") / 100, SY = tv(C, "bwid") / 100;
       const ang = (p) => Math.atan2(p.y - m.y, p.x - m.x) * 180 / Math.PI, a0 = ang(pts[0]) - 6, a1 = ang(pts[pts.length - 1]) + 6;
       sfx("fire2", .55); sfx("wind7", .4); rumble(true, 1.5); markGate();
-      const f = gfx("dg_breath", m, { len, rot: a0, loop: true, sy: SY }); const B = { a: a0 };
+      const B = { a: a0 }, f = gfx("dg_breath", m, { len, rot: a0, loop: true, sy: SY, steer: B });
       const put = () => { for (const v of f.els) v.style.transform = `rotate(${B.a}deg) scaleY(${SY})`; };
       const sw = tween(tv(C, "sweep"), EASE.sine, (u) => { B.a = lerp(a0, a1, u); put(); }).catch(() => {});
       for (const [i, t] of list.entries()) { await wait(i ? tv(C, "sweep") / list.length : 140); sfx("hitfire", .4);
@@ -277,9 +283,9 @@ def("stare", { status: "approved", who: "roo", boss: "roo", name: "Empty Stare",
       addP("hit", { x: L.x, y: L.y, life: ms, draw: (c, q, u) => { const al = Math.min(1, u * 4, (1 - u) * 3) * .22, h = head(t), f = feet(t);
         const g = c.createLinearGradient(q.x, q.y, h.x, h.y); g.addColorStop(0, `rgba(${PALE},${al * 1.6})`); g.addColorStop(1, `rgba(${PALE},${al * .5})`);
         c.fillStyle = g; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(h.x - 10, h.y - 20); c.lineTo(f.x - 22, f.y); c.lineTo(f.x + 22, f.y); c.closePath(); c.fill(); } });
-      if (landed(t, hitP(C))) { const f0 = t.media.style.filter; if (!IN_GAME) t.media.style.filter = "saturate(.4) brightness(1.15) hue-rotate(190deg)";
+      if (landed(t, hitP(C))) { const f0 = t.media.style.filter; t.media.style.filter = "saturate(.4) brightness(1.15) hue-rotate(190deg)";
         await tween(ms * .7, EASE.lin, (u) => setPos(t, rndFx(-2.5, 2.5) * (1 - u * .5), t.dy)).catch(() => {}); setPos(t, 0, 0);
-        statusBeat(t, "055_powerdown_2"); sfx("down2", .35); statusTag(t, "Frightened", "190,170,255"); if (!IN_GAME) t.media.style.filter = f0; await wait(ms * .3); }
+        statusBeat(t, "055_powerdown_2"); sfx("down2", .35); statusTag(t, "Frightened", "190,170,255"); t.media.style.filter = f0; await wait(ms * .3); }
       else { await wait(ms * .6); statusTag(t, "Resisted", "220,220,220"); await wait(ms * .4); } } },
     { name: "Looks away", run: async (C) => { if (C.lamp) C.lamp.stop(); fdim(0, 600).catch(() => {}); vignette(0, 600).catch(() => {}); await lean(MON(), 0, 500, EASE.sine); await wait(200); } },
   ] });
@@ -295,7 +301,7 @@ def("roar", { status: "approved", who: "fafnir", boss: "fafnir", name: "Spellbre
       sfx("growl", .35); await Promise.all([lean(a, -5, tv(C, "rear"), EASE.sine), squash(a, .97, 1.04, tv(C, "rear"))]); } },
     { name: "Roars", gate: true, note: "rings tear the buffs apart", run: async (C) => { const a = MON(), m = apt(a, "mouth"); await Promise.all([lean(a, 4, 140), squash(a, 1.04, .97, 140)]); markGate();
       sfx("monster5", .6); sfx("wind7", .45); clip("037_shout", m, { scale: a.s * .55, z: 4000, opacity: .8 }); shake(tv(C, "shake"), 800); chroma(tv(C, "chroma"), 500).catch(() => {});
-      for (let i = 0; i < tv(C, "rings"); i++) setTimeout(() => { if (!FAST) waveRing(m, { rgb: "230,215,255", r1: 1300, ms: 760, w: 7 }); }, i * 130 / SPEED);
+      for (let i = 0; i < tv(C, "rings"); i++) wait(i * 130).then(() => { if (!FAST) waveRing(m, { rgb: "230,215,255", r1: 1300, ms: 760, w: 7 }); }).catch(() => {});
       await wait(320); sfx("dispel", .5);
       for (const s of C.shells || []) { const c = center(s.t); s.g.stop(); shards("hit", c, ARCANE, 22, 1); glint(c, { rgb: ARCANE, r: 30, ms: 360 }); sfx("brk", .25); statusTag(s.t, "Dispelled", "200,180,255"); await wait(90); }
       await wait(700); } },

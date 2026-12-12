@@ -7,7 +7,8 @@ const GROUPS = { colossus: "Iron Colossus", scrap: "Iron Scrap Pile", orc: "Dire
   volt: "Lightning Drake · Fafnir's summon", roo: "Roo", fafnir: "⭐️ Fafnir" };
 const IN_GAME = typeof TARGETS !== "undefined";
 // who acts: the move's monster (page: the actor with that id; the game: the action's caster)
-const whoOf = () => (SK[CUR] && SK[CUR].who) || "colossus";
+// (the game: the build passes the move's monster as cfg.who; CUR is the page's chosen move)
+const whoOf = () => (IN_GAME ? ME_CFG.who : SK[CUR] && SK[CUR].who) || "colossus";
 const MON = () => moveCaster();
 // Reassemble's end look: the page's Colossus actor at the pile's spot (the game: the same token once transform_into swaps it)
 const ACT_COL = () => (IN_GAME ? CASTER : ACT.colossus);
@@ -30,7 +31,8 @@ const FC_PT = {
   roo: { lantern: [.43, .05], face: [.36, .42], foot: [.5, .97] },
   fafnir: { mouth: [.05, .62], chest: [.3, .55], wing: [.55, .15], foot: [.4, .95] },
 };
-function apt(a, k) { const p = (FC_PT[a.id] || FC_PT[whoOf()] || {})[k] || [.5, .5], fl = a.flip < 0 ? -1 : 1;
+// a.fc: whose points to use when one token shows another monster's art (the game's Reassemble: the pile token, posed as the Colossus)
+function apt(a, k) { const p = (FC_PT[a.fc] || FC_PT[a.id] || FC_PT[whoOf()] || {})[k] || [.5, .5], fl = a.flip < 0 ? -1 : 1;
   return { x: OX(a) + (p[0] - .5) * wid(a) * fl * (a.kx ?? 1), y: OY(a) - (1 - p[1]) * hgt(a) * (a.ky ?? 1) - (a.lift || 0) }; }
 // colours
 const IRON = "190,196,210", RUST = "170,120,90", DUSTC = "170,150,135", GRIT = "190,172,138", GOLDEYE = "255,214,90", EARTH = "196,150,96",
@@ -52,13 +54,16 @@ const resOpt = (opts = ["hit", "miss"]) => TO("res", "Result", opts, 0);
 const hitP = (C) => (tv(C, "res") === 1 ? 0 : 1);
 
 // a pixelfx clip with flip / rotation / length (from the Dragon's Gate head). len = drawn length from the anchor along +x.
-function gfx(key, pt, { h = 0, len = 0, flip = false, rot = 0, rate = 1, loop = false, sy = 1, z = 3990, filter = "" } = {}) {
+// steer (from the Dragon's Gate head): { a } = the clip's angle, moved by a tween; the page turns its <video> elements, the game
+// reads steer.a every frame (the tween replays during playback), so a sweeping cone turns in the game too.
+function gfx(key, pt, { h = 0, len = 0, flip = false, rot = 0, rate = 1, loop = false, sy = 1, z = 3990, filter = "", steer = null } = {}) {
   const c = M.clips["px_" + key + "_front"]; if (!c) return { els: [], stop: () => Promise.resolve() };
   const k = len ? len / ((1 - c.ax) * c.w * .55) : h / (c.h * .55);
   const o = { scale: k, rate, flip, rot, loop, sy, filter };
   const L = []; if (M.clips["px_" + key + "_back"]) L.push(clip("px_" + key + "_back", pt, { ...o, parent: $("fground") }));
   L.push(clip("px_" + key + "_front", pt, IN_GAME && z < 335 ? { ...o, parent: $("fground") } : { ...o, z }));
   if (M.clips["px_" + key + "_light"]) L.push(clip("px_" + key + "_light", pt, { ...o, z: z + 1, blend: "plus-lighter" }));
+  if (IN_GAME && steer) for (const q of L.map((l) => l.game).filter(Boolean)) q.live = () => ({ x: q.x, y: q.y, w: q.w, rot: (steer.a == null ? rot : steer.a) * Math.PI / 180 });
   return { els: L.map((l) => l.el).filter(Boolean), stop: (ms = 300) => Promise.all(L.map((l) => l.stop(ms))) }; }
 
 // ───────── floor + body pieces
@@ -102,11 +107,18 @@ async function trudgeHome(a, { steps = 2, ms = 700 } = {}) { await trudge(a, a.x
 function glint(pt, { rgb = GOLDEYE, r = 26, ms = 520, rays = 4 } = {}) { addP("hit", { x: pt.x, y: pt.y, life: ms, draw: (c, q, u) => { const k = Math.sin(u * Math.PI);
   glow(c, q.x, q.y, r * (1 + u), rgb, .9 * k); c.strokeStyle = `rgba(255,255,240,${k})`; c.lineWidth = 2;
   for (let i = 0; i < rays; i++) { const an = i * Math.PI / rays * 2 + u * .6, L = r * 1.8 * k; c.beginPath(); c.moveTo(q.x - Math.cos(an) * L, q.y - Math.sin(an) * L); c.lineTo(q.x + Math.cos(an) * L, q.y + Math.sin(an) * L); c.stroke(); } } }); }
-// a soft pulsing glow held on a point; returns { stop }
-function holdGlow(ptFn, { rgb = GOLDEYE, r = 40, a = .6, pulse = 260 } = {}) { const o = { on: true, k: 0 };
-  addP("hit", { x: 0, y: 0, life: 99999, update: (p) => { if (!o.on) { o.k -= .06; if (o.k <= 0) p.dead = true; } else o.k = Math.min(1, o.k + .05); },
-    draw: (c, p) => { const q = ptFn(), s = 1 + .18 * Math.sin(p.t / pulse); glow(c, q.x, q.y, r * s, rgb, a * o.k); } });
+// a repeating beat on the move's clock, the page's setInterval (the game's dry run runs on a virtual clock: real timers never
+// fire in it). First call after ms, then every ms, until stop().
+function every(ms, fn) { const o = { on: true }; (async () => { try { while (o.on) { await wait(ms); if (o.on) fn(); } } catch (e) {} })();
   return { stop: () => { o.on = false; } }; }
+// a soft pulsing glow held on a point; returns { stop }
+// Time-based (game port 12-12): fades in over 330 ms, out over 280 ms from stop(), by the particle's own age, so the game's
+// recorded playback draws it the same as the page (the page's old per-frame .05 / .06 steps = the same at 60 fps).
+function holdGlow(ptFn, { rgb = GOLDEYE, r = 40, a = .6, pulse = 260 } = {}) { const o = { stopAge: null, vt0: IN_GAME ? VT : 0, age: 0 };
+  const IN = 330, OUT = 280, kOf = (t) => Math.min(1, t / IN) * (o.stopAge == null ? 1 : Math.max(0, 1 - (t - o.stopAge) / OUT));
+  addP("hit", { x: 0, y: 0, life: 1e9, update: (p) => { o.age = IN_GAME ? VT - o.vt0 : p.t; if (o.stopAge != null && o.age >= o.stopAge + OUT) p.dead = true; },
+    draw: (c, p) => { const q = ptFn(), s = 1 + .18 * Math.sin(p.t / pulse); glow(c, q.x, q.y, r * s, rgb, a * kOf(p.t)); } });
+  return { stop: () => { if (o.stopAge == null) o.stopAge = IN_GAME ? VT - o.vt0 : o.age; } }; }
 // a sound wave ring travelling out from a point toward the party
 function waveRing(pt, { rgb = AIRC, r1 = 520, ms = 620, w = 5, sy = .55 } = {}) { addP("hit", { x: pt.x, y: pt.y, life: ms, draw: (c, q, u) => { const r = 20 + (r1 - 20) * EASE.outCubic(u);
   c.strokeStyle = `rgba(${rgb},${.85 * (1 - u)})`; c.lineWidth = w * (1 - u * .6); c.beginPath(); c.ellipse(q.x, q.y, r, r * sy, 0, -Math.PI * .42, Math.PI * .42); c.stroke(); } }); }
@@ -151,3 +163,5 @@ function raPieces(pile, col, { lift = 520, hover = 280, fly = 900, each = 420, o
       c.restore(); } } });
   return { life, pairs, lift, hover, fly, each };
 }
+// the game: Reassemble's two arts are read (cut into pieces) before the dry run, which cannot wait for an image load
+if (IN_GAME && ME_CFG.who === "scrap" && ME_CFG.reassemble) ME_PRELOAD.push(raPrep(ME_CFG.reassemble));
