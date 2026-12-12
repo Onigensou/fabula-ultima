@@ -183,6 +183,7 @@
     "scripts/map-system/depth-index.js",
     "scripts/map-system/tile-bob.js",
     "scripts/map-system/map-ambience.js",
+    "scripts/map-system/map-darkness.js",
     "scripts/map-system/foreground-occluder.js",
     "scripts/check-requester/cr-api.js",
     "scripts/check-requester/cr-sound-manager.js",

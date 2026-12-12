@@ -58,7 +58,8 @@ const MAP005 = "vpQjEwSupTUWK6fV";
 const STORY_TILE = "uYecclVLpU9yPdXI";
 const CAMP_TILE = "PWdan5DTUkQOrXaS";
 const STORY_TEMPLATE_TILE = "xZO7bh6UmJKpMmPk";   // FafnirCastle_Map003: a working Story tile
-const CAMP_TEMPLATE_TILE = "MZqztb5SvbKSYP3L";    // FafnirCastle_Map006: a working Camp tile
+const CAMP_TEMPLATE_TILE = "lH7AMNWGeL8dUFnx";    // FafnirCastle_Map002 (Grand Hall): a working Camp tile
+                                                   // (12-12: was Map006's, which is now a Blank tile)
 const BATTLE_TEMPLATE = "FafnirCastle_Battlemap001";
 const GATE_NAME = "Dragon's Gate";
 const GRAPPLE_SKIN = "iron";   // grapple-rules.js SKINS: grey links, like the chains on the Gate's art
@@ -550,6 +551,17 @@ async function convertMap005(bridge, out) {
   if (!camp || !campTpl) out.push("Map005 camp tile: tile or template missing, skipped");
   else if (camp.getFlag(M, FLAG) === "camp") out.push("Map005 camp tile: already set");
   else { await transformTile(camp, campTpl, { [M]: { [FLAG]: "camp" } }); out.push("Map005: camp tile set"); }
+  // The dungeon reads a tile's kind from tileStates, not its art (12-12 checkup: both
+  // tiles were still recorded as blank, so the camp never opened).
+  const states = foundry.utils.deepClone(map.getFlag(M, "dungeonPathing.tileStates") ?? {});
+  let changed = false;
+  for (const [id, type] of [[STORY_TILE, "story"], [CAMP_TILE, "camp"]]) {
+    const t = map.tiles.get(id);
+    if (!t || states[id]?.currentType === type) continue;
+    states[id] = { initialType: type, currentType: type, initialTexture: t.texture.src };
+    changed = true;
+  }
+  if (changed) { await map.setFlag(M, "dungeonPathing.tileStates", states); out.push("Map005: tile kinds recorded (story, camp)"); }
 }
 
 export async function migrate(game, log) {
