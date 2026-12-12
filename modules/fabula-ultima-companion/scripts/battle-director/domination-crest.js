@@ -31,6 +31,7 @@
 import { log, warn } from "./logger.js";
 import { findDominancePointAe, actorIsBoss, DOMINANCE_POINT_CAP } from "./domination.js";
 import { playSfx } from "./director-sfx.js";
+import { viewOrigin } from "./unit-anchors.js";
 
 const FLAG_NS = "fabula-ultima-companion";
 const STYLE_ID = "fud-dominance-crest-style";
@@ -141,8 +142,10 @@ function ensureStyles() {
 // the canvas element's own client rect maps it to the page. Accounts for
 // scale / anchor / fit-mode / mirroring — everything Token Config can change.
 // Falls back to the nominal grid bounds when the mesh isn't available.
+// The canvas element's own offset is cached (unit-anchors.js viewOrigin): reading it here every frame, after the
+// other HUD tickers' style writes, forced a full layout each time (oath-perf-b2.md).
 function spriteClientBounds(token) {
-  const rect = canvas.app.view.getBoundingClientRect();
+  const rect = viewOrigin(canvas.app.view) ?? canvas.app.view.getBoundingClientRect();
   try {
     // Under the battle 3D camera: where the body is drawn, not its 2D spot.
     const b = globalThis.__ONI_BATTLE_STAGE_3D__?.drawnMeshBounds?.(token) ?? token.mesh?.getBounds?.();

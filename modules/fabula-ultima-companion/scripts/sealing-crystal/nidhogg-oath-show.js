@@ -833,9 +833,17 @@ export function prepareNidhoggOath(spec = {}) {
     if (_shows.size || (globalThis.__FU_NIDHOGG_FALL__?.shows?.() ?? []).some((sh) => !sh.finished)) { job.timer = setTimeout(() => { job.timer = null; idle(run); }, 1000); return; }
     if (!canvas?.ready || !canvas.app?.renderer) { job.timer = setTimeout(() => { job.timer = null; idle(run); }, 1000); return; }
     const [name, fn] = tasks.shift(), t0 = performance.now();
-    try { fn(); } catch (e) { warn(`nidhogg-oath: "${name}" could not be made ahead (made on the show's frame)`, e); }
+    let ret = null;
+    try { ret = fn(); } catch (e) { warn(`nidhogg-oath: "${name}" could not be made ahead (made on the show's frame)`, e); }
     const ms = performance.now() - t0;
     job.done.push([name, +ms.toFixed(1)]); job.ms += ms; job.worst = Math.max(job.worst, ms);
+    // a task that works off this thread (the dizzy program made off-thread, oath-fx.js makeDizzyAhead) returns a promise:
+    // the next task waits for it, so the render that follows finds the program linked
+    if (ret && typeof ret.then === "function") { ret.then(next, next); return; }
+    next();
+  };
+  const next = () => {
+    if (job.stop) return;
     if (tasks.length) { idle(run); return; }
     job.finished = true;
     log(`nidhogg-oath: the show's first-frame work made ahead (${job.done.map(([n, m]) => `${n} ${m} ms`).join(", ")})`);

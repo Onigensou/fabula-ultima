@@ -164,9 +164,25 @@ function wants(token) {
   return !!(battleActive() && token?.actor && !token.destroyed && isNpcActor(token.actor));
 }
 
+// A block's own size (offsetWidth / offsetHeight: untransformed, like the scale the layout applies on top) is kept
+// up to date by a ResizeObserver, which reports after the browser's own layout. layout() runs every frame after other
+// HUD tickers have written styles, so reading offsetWidth there forced a full layout each frame (oath-perf-b2.md).
+// null = not known yet (new, its content just changed, or shown again after display:none): read once then.
+let _sizeRO = null;
+function sizeRO() {
+  if (_sizeRO || typeof ResizeObserver !== "function") return _sizeRO;
+  _sizeRO = new ResizeObserver((entries) => {
+    for (const e of entries) { const el = e.target; el._fuNstSize = el.isConnected && el.style.display !== "none" ? { w: el.offsetWidth, h: el.offsetHeight } : null; }
+  });
+  return _sizeRO;
+}
+function blockSize(s) {
+  return (s.el._fuNstSize ??= { w: s.el.offsetWidth, h: s.el.offsetHeight });
+}
+
 function drop(tokenId) {
   const s = S.blocks.get(tokenId);
-  if (s) { s.el.remove(); S.blocks.delete(tokenId); }
+  if (s) { try { _sizeRO?.unobserve(s.el); } catch { /* gone */ } s.el.remove(); S.blocks.delete(tokenId); }
 }
 
 /** (Re)build one token's label block. */
@@ -191,9 +207,11 @@ export function renderStrip(token) {
     ensureRoot().appendChild(el);
     s = { el, sig: "", keys: null };
     S.blocks.set(token.id, s);
+    try { sizeRO()?.observe(el); } catch { /* no observer: blockSize reads it */ }
   }
   if (s.sig !== html) {
     s.el.innerHTML = html; s.sig = html;
+    s.el._fuNstSize = null;   // new content: measured once by this render's layout()
     // New since the last render → flash once (not on the first render).
     const keys = new Set(rows.map((r) => `${r.key}:${rowSpent(r)}`));
     if (s.keys) rows.forEach((r) => { if (!s.keys.has(`${r.key}:${rowSpent(r)}`)) s.el.querySelectorAll(`[data-st="${stKey(r)}"]`).forEach(flashEl); });
@@ -241,10 +259,10 @@ function layout() {
     const t = canvas?.tokens?.get(id);
     if (!t) { drop(id); continue; }
     if (!shown(t)) { if (s.el.style.display !== "none") s.el.style.display = "none"; continue; }
-    if (s.el.style.display === "none") s.el.style.display = "";
+    if (s.el.style.display === "none") { s.el.style.display = ""; s.el._fuNstSize = null; }
     const f = feetPoint(t);
     if (!f) continue;
-    const w = s.el.offsetWidth * zoom, h = s.el.offsetHeight * zoom;
+    const z = blockSize(s), w = z.w * zoom, h = z.h * zoom;
     items.push({ id, t, s, fx: f.x, fy: f.y, w, h });
   }
   items.sort((a, b) => b.fy - a.fy);

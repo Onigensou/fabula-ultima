@@ -37,7 +37,8 @@ import { liftMatrix, FRAGMENT_LOOK, fieldSil, fragmentFireLoop } from "../confli
 import { placeSil, makeSoulFlame, FLAME_LOOP } from "../conflict-event/soul-fx/soul-fx-lib.js";
 import { makeSoulBallFire } from "./soul-ball-fire.js";
 import { createFrame, clearFrame, painterFor, composite } from "../battle-director/pixel-entrance/pixelfx/core/index.js";
-import { DizzyFilter, dizzyParams } from "./oath-dizzy-filter.js";
+import { DizzyFilter, dizzyParams, dizzyProgram } from "./oath-dizzy-filter.js";
+import { makeProgramAhead } from "../shared/gpu-warm.js";
 import { OathDash, DASH_SHOW, cardWarmStage } from "./oath-dash.js";
 import { OathFireView, oathFireLoop, oathFireWhy, oathWantsParticle } from "./oath-fragment-fire.js";
 const DZ_T = { blurFrom: OATH_T.blurFrom, dizzy: OATH_T.dizzy, split: OATH_T.colorSplitFrom, eyes: [OATH_T.lidsOpen[0][0], OATH_T.leanDecay[1]] };
@@ -258,7 +259,24 @@ export function warmMaskProgram() {
  * was 7.07). Each is idempotent; a show that starts before they are done makes the rest itself, as before.
  */
 export function oathFxPrepTasks() {
-  return [["canvases", () => { texCanvases(); }], ["mask", () => warmMaskProgram()], ["card", () => warmCardProgram()], ["dizzy", () => warmDizzyProgram()]];
+  return [["canvases", () => { texCanvases(); }], ["mask", () => warmMaskProgram()], ["card", () => warmCardProgram()], ["dizzy-gpu", () => makeDizzyAhead()], ["dizzy", () => warmDizzyProgram()]];
+}
+/**
+ * (oath-perf-b2) The dizzy program made OFF this thread (shared/gpu-warm.js makeProgramAhead: compile + link polled
+ * with KHR_parallel_shader_compile, then handed to PIXI's own generateProgram, so its first use makes nothing). As a
+ * render task it was one 83-97 ms frame during the battle (Staging r2/r3), however idle the moment. The "dizzy" task
+ * after it then only renders (~2 ms on a bare page). No extension or any failure: nothing installed, the "dizzy" task
+ * makes it as before. -> Promise (the prepare waits for it before the next task) | null; recorded as "dizzyGpu".
+ */
+export function makeDizzyAhead() {
+  const r = canvas?.app?.renderer;
+  if (!r) return null;
+  let m = _warm.get(r);
+  if (!m) _warm.set(r, (m = {}));
+  if (m.dizzyGpu || m.dizzy) return null;
+  let prog = null;
+  try { prog = dizzyProgram(); } catch (e) { m.dizzyGpu = { ok: false, why: String(e?.message ?? e) }; return null; }
+  return makeProgramAhead(prog, { renderer: r }).then((w) => { m.dizzyGpu = w; return w; });
 }
 /** Rigs: what is warm on this renderer ({ kind: record }) and whether the canvases are drawn. */
 export function oathFxWarmStatus() {

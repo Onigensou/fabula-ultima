@@ -360,7 +360,7 @@ export function presentZeroTick(spec) {
 /** LIVE SWITCH (2026-12-12): false = the real round boundary plays NO tick show (the seam gets null and writes at once,
  *  as before the show existed); the rig (__FU_ZERO_TICK__.present) still plays it. Shipped OFF in the 15:00 push while
  *  the user reviews the show; flip to true once approved. */
-export const ZERO_TICK_LIVE = false;
+export const ZERO_TICK_LIVE = true;   // user approved run4 2026-12-12 ("The Zero Trigger is fine. We can use that.")
 
 registerBossCycleTransition(NIDHOGG_ZERO_TICK_TRANSITION, {
   present: (spec) => !ZERO_TICK_LIVE ? null : presentZeroTick({ sceneId: spec.sceneId, crystalTokenId: spec.coreTokenId, heroTokenIds: spec.heroTokenIds ?? null, fromZp: spec.fromZp, toZp: spec.toZp, armed: !!spec.armed }),

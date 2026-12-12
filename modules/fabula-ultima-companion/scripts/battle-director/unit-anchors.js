@@ -11,12 +11,61 @@
 // Screen (client) px, re-measured on every call, so pan / zoom / token scale /
 // anchor / mirroring / pose swaps track for free. Falls back to the grid box
 // when the mesh has no usable bounds.
+//
+// The canvas element's own page offset comes from viewOrigin() (cached), not
+// from view.getBoundingClientRect() per call: these anchors run on every frame
+// from several tickers that each WRITE styles (status pops, NPC strip, Soul
+// Fragment badge, Dominance Crest), so every read after another ticker's write
+// forced a full style + layout pass. Measured on the Oath start in a real fight
+// (final-e2e run2 profile, 2.4 s): 296 ms of getBoundingClientRect, ~20 % of
+// the main thread (oath-perf-b2.md).
+
+let _origin = null;            // { left, top } of the view in client px, or null = measure on next use
+let _originView = null;        // the element the cache belongs to
+let _originRO = null;
+let _originWinHooked = false;
+let _originRefresh = 0;
+const ORIGIN_REFRESH_MS = 2000;
+
+function dropOrigin() { _origin = null; }
+
+function watchOrigin(view) {
+  try { _originRO?.disconnect(); } catch { /* gone */ }
+  _originRO = null; _originView = view; _origin = null;
+  try { if (typeof ResizeObserver === "function") { _originRO = new ResizeObserver(dropOrigin); _originRO.observe(view); } } catch { /* no observer: the idle refresh still runs */ }
+  if (!_originWinHooked && typeof window !== "undefined") {
+    _originWinHooked = true;
+    window.addEventListener("resize", dropOrigin, { passive: true });
+    window.addEventListener("scroll", dropOrigin, { passive: true });
+  }
+  // Belt and braces for a move that changes no size (none known: #board is fixed at 0,0): every 2 s re-read it in an
+  // idle moment, after the frame's own layout, where the read forces nothing.
+  if (!_originRefresh && typeof setInterval === "function") {
+    _originRefresh = setInterval(() => {
+      const v = _originView;
+      if (!v || !_origin) return;
+      const read = () => { try { if (v === _originView && _origin) { const r = v.getBoundingClientRect(); _origin = { left: r.left, top: r.top }; } } catch { /* gone */ } };
+      if (typeof requestIdleCallback === "function") requestIdleCallback(read, { timeout: 1000 }); else read();
+    }, ORIGIN_REFRESH_MS);
+  }
+}
+
+/**
+ * The canvas view's top-left in client px ({ left, top }), cached; re-measured after a resize (of the view or the
+ * window) or a scroll, and refreshed in idle time. Use it instead of view.getBoundingClientRect() in per-frame code.
+ */
+export function viewOrigin(view = globalThis.canvas?.app?.view) {
+  if (!view) return null;
+  if (view !== _originView) watchOrigin(view);
+  if (!_origin) { const r = view.getBoundingClientRect(); _origin = { left: r.left, top: r.top }; }
+  return _origin;
+}
 
 /** Rendered sprite rect in client px, or null. */
 export function spriteRect(token) {
   const view = globalThis.canvas?.app?.view;
   if (!view || !token || token.destroyed) return null;
-  const rect = view.getBoundingClientRect();
+  const rect = viewOrigin(view);
   let b = null;
   try {
     const m = token.mesh;

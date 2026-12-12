@@ -7,6 +7,8 @@
 // socket: the same contract and positioning as lightning-crystal-countdown.js.
 // ============================================================================
 
+import { viewOrigin } from "../battle-director/unit-anchors.js";
+
 const FLAG_NS = "fabula-ultima-companion";
 const STYLE_ID = "fud-soul-fragment-style";
 const TAG = "[FU][SoulFragmentBadge]";
@@ -59,8 +61,10 @@ function ensureStyles() {
   document.head.appendChild(style);
 }
 
+// The view's page offset is cached (unit-anchors.js viewOrigin): a getBoundingClientRect() here every frame, after
+// the other HUD tickers' style writes, forced a full layout each time (oath-perf-b2.md).
 function spriteClientBounds(token) {
-  const rect = canvas.app.view.getBoundingClientRect();
+  const rect = viewOrigin(canvas.app.view) ?? canvas.app.view.getBoundingClientRect();
   try {
     const b = token.mesh?.getBounds?.();
     if (b && b.width > 0 && b.height > 0) return { left: rect.left + b.x, top: rect.top + b.y, width: b.width };
