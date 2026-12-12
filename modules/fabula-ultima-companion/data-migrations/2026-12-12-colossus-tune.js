@@ -35,7 +35,7 @@ const SCRAP_MAX_HP = 1250;
 const ACTOR_PROPS = {
   [ID.scrap]: {
     max_hp: String(SCRAP_MAX_HP), current_hp: String(SCRAP_START_HP),
-    def_mod: "+13", mdef_mod: "+12", ...Object.fromEntries(WEAPON_EF.map((w) => [`${w}_ef`, "200"])),
+    def_mod: "+14", mdef_mod: "+12", ...Object.fromEntries(WEAPON_EF.map((w) => [`${w}_ef`, "200"])),
     // A pile of iron: no blood, mind, breath or flesh. Poison damage does nothing.
     affinity_9: "IM",
     ...Object.fromEntries(["bleed", "blind", "dazed", "despair", "panic", "berserk", "fatigue", "hypothermia", "paralyzed", "petrify", "silence", "wither"].map((s) => [`condition_${s}`, "IM"])),
