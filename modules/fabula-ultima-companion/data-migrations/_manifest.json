@@ -1118,6 +1118,10 @@
     {
       "key": "2026-12-12-dragons-gate-round2",
       "path": "data-migrations/2026-12-12-dragons-gate-round2.js"
+    },
+    {
+      "key": "2026-12-12-colossus-tune",
+      "path": "data-migrations/2026-12-12-colossus-tune.js"
     }
   ]
 }

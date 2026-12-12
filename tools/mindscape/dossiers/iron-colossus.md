@@ -29,6 +29,7 @@
 | 2026-10-21 | Grinding Quake repeating every turn its condition holds: accepted | "already in the design when the monster is created" | user | audit pattern lint → intended |
 | 2026-10-31 | Golem Fist 6% added to steal, (Empty) 42 → 36 | Galvanize Golem was its only source and became a cave beast | user | — |
 | 2026-12-12 | REWORK: spawns as Iron Scrap Pile (1000 HP, DEF/MDEF 6, VU all; Reassemble bar 1.2 rounds, +15 HP every creature turn) → transform_into Colossus at the same HP %. Colossus 900 HP, DEF 16 / MDEF 8, VU Bolt + Earth, Physical/Earth RS dropped, Arcane EF 150, Auto Protect (declared attacks on allies hit it once; hit-all/random not), Riveted Plating 25% DR; Siege Fist 34→44, Quake 20→26, Stomp 16→22; row 15 cut to Gazer/Scrap/Succubus | user's rework: DPS the scrap before it stands up, the damage % carries over | user | runner batch b1 |
+| 2026-12-12 | TUNE (playtest + runner): HP 900→1350, DEF 18 / MDEF 12, Arcane EF 200, 2 turns/round; Siege Fist +9/115 (~123), Grinding Quake +7/90 (~98 all), Seismic Stomp +7/66 (~74, up to 3) + Slow. Stop immunity built in code (flag immuneTurnLoss) but NOT used here: 2 turns instead | user: overtuned because it arrives 1.2 rounds late; ignore-the-pile case may be hard; pressure via DPS + accuracy (it whiffed on Blanche) | user | worst case (stands at 100%): 5,5,5,7,11 rounds, 1 KO, lows 50-68% |
 
 ```json dossier
 {
