@@ -389,7 +389,7 @@
           "check_bonus": "5",
           "class": "NPC",
           "cost": "20 MP",
-          "damage_bonus": "20",
+          "damage_bonus": "33",
           "defense_target_type": "mdef",
           "description": "<p>The Dire Orc bellows. Deal <strong>light</strong> <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\" data-tooltip=\"Item\">Air</a>&nbsp;damage to all enemies and inflict <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\">Shaken</a>.</p>",
           "details_roller": "Show",

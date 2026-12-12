@@ -3293,6 +3293,12 @@
         "effects": 0
       },
       {
+        "id": "Ct3kweRoGlZhb1TQ",
+        "name": "Auto Protect",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "P6Ibj1vtT7tikM1y",
         "name": "Automatic Portable Turret",
         "type": "equippableItem",
@@ -22891,10 +22897,6 @@
             "name": "(Empty)"
           },
           {
-            "id": "2Em5EyDHJj1p6jaf",
-            "name": "Auto Protect"
-          },
-          {
             "id": "WmNJjB4GEn9hYbgq",
             "name": "Berserker Sword"
           },
@@ -22915,8 +22917,8 @@
             "name": "Grinding Quake"
           },
           {
-            "id": "sfjXrFoGquuwjl5x",
-            "name": "Riveted Plating"
+            "id": "9AVUxt7XhO4zpHl3",
+            "name": "Protect"
           },
           {
             "id": "tSuz5uZWJb65eZ4E",
@@ -22931,7 +22933,7 @@
             "name": "Steel"
           }
         ],
-        "effects": 1
+        "effects": 0
       },
       {
         "id": "4xMbDdESWetXP5fo",
