@@ -178,9 +178,11 @@
     if (!fab) return null;
 
     const mode = safeGet(fab, `${GENERAL_KEY}.${SCENE_MODE_KEY}`, null);
-    // A camp: every member walks, so they are drawn by their feet too.
-    if (mode === "camp") return { sortOnly: true, sort: true };
-    if (mode !== "exploration") return null;
+    // A camp: every member walks, so they are drawn by their feet too. A camp
+    // with depthEnabled (Sealed Cavern Camp, 12-12) also scales them, exactly
+    // as a walk map does.
+    if (mode === "camp" && !bool(safeGet(fab, `${GENERAL_KEY}.${DEPTH_ENABLED_KEY}`, false), false)) return { sortOnly: true, sort: true };
+    if (mode !== "exploration" && mode !== "camp") return null;
 
     // Without depth scaling, an exploration map still draws tokens by their
     // feet (nearer in front). Characters are solid only at their feet, so the

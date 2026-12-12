@@ -22,7 +22,7 @@
 // weight x its offset from the centre, so it stays under a fraction of half a
 // screen wherever the camera is. At the centre, where the party walks, it is 0.
 //
-// Which scenes: exploration mode, Scene Config "Walk Parallax" on, a weight
+// Which scenes: exploration (or camp) mode, Scene Config "Walk Parallax" on, a weight
 // map named after the background image in assets/walk-depth/, and no
 // foreground occluders (they are cut from the unwarped painting and would
 // drift off it). Client-local; writes nothing. Per-user switch: Party Menu ->
@@ -40,6 +40,12 @@
 // Lightning: map-ambience.js's storm calls walkParallax.setFlash(k) each frame
 // of a strike; uFlash adds a violet light to mist pixels only (Sacrificial Altar,
 // Fafnir Castle - Entrance).
+//
+// Mist look (flags general.mistLook, all optional; Sealed Cavern Camp mockup r1, green gas):
+//   { tint: [r,g,b], tintA: 0.18, lo: 0.88, amp: 0.26,   churn colour + light-shade range (default violet .2, .86, .3)
+//     gate: true,                                         only GREEN gas pixels flow and mix (rock, the seal stay put)
+//     self: true,                                         no clean plate: the mist reads the painting itself
+//     breath: [period s, amp, r, g, b] }                  the mist breathes a colour (the seal's 4 s pulse)
 //
 // Live tuning: FUCompanion.api.walkParallax.tune({ far: 0.4, near: 0.25, dof: 0.5, churn: 46, speed: 0.14 })
 // (session only; copy the numbers into the scene's flags to keep them).
@@ -89,6 +95,13 @@ uniform float uChurn;
 uniform float uSpeed;
 uniform vec2 uSize;
 uniform float uFlash;
+uniform vec3 uTint;
+uniform float uTintA;
+uniform float uLo;
+uniform float uAmp;
+uniform float uGate;
+uniform vec3 uBreathCol;
+uniform float uBreath;
 float signedW(vec2 uv) { return texture2D(uWeight, clamp(uv, 0.0, 1.0)).r * 2.0 - 1.0; }
 float hash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 q) { vec2 i = floor(q), f = fract(q); vec2 u = f * f * (3.0 - 2.0 * f);
@@ -114,16 +127,20 @@ void main() {
     float m = texture2D(uWeight, vUV).g;
     if (m > 0.002) {
       vec2 pp = p * uSize;
-      float luma = dot(mistAt(p), vec3(0.3, 0.5, 0.2));
-      vec2 f = flowAt(pp, uTime) * uChurn * smoothstep(0.08, 0.32, luma);   // dark spires and trees barely move
+      vec3 c0 = mistAt(p);
+      float luma = dot(c0, vec3(0.3, 0.5, 0.2));
+      // gate: only green gas flows and mixes; 1 everywhere when off
+      float gas = uGate > 0.5 ? smoothstep(0.03, 0.16, c0.g - max(c0.r, c0.b)) : 1.0;
+      vec2 f = flowAt(pp, uTime) * uChurn * smoothstep(0.08, 0.32, luma) * gas;   // dark spires and trees barely move
       float ph0 = fract(uTime * uSpeed), ph1 = fract(uTime * uSpeed + 0.5), w0 = 1.0 - abs(1.0 - 2.0 * ph0);
       vec3 mist = mistAt((pp - f * (ph0 - 0.5)) / uSize) * w0 + mistAt((pp - f * (ph1 - 0.5)) / uSize) * (1.0 - w0);
       if (uChurn > 0.5) {
         float n = fbm(pp * 0.0024 + vec2(uTime * 0.021, -uTime * 0.013));
-        mist *= 0.86 + 0.3 * n;
-        mist += vec3(0.42, 0.15, 0.58) * smoothstep(0.56, 0.86, n) * 0.2;
+        mist *= uLo + uAmp * n;
+        mist += uTint * smoothstep(0.56, 0.86, n) * uTintA;
       }
-      col.rgb = mix(col.rgb, mist, m);
+      col.rgb = mix(col.rgb, mist, m * gas);
+      col.rgb += uBreathCol * uBreath * m * 0.5;
       // a lightning strike (map-ambience storm) lights the mist only, brightest where it is pale
       col.rgb += vec3(0.62, 0.52, 1.0) * uFlash * m * (0.25 + luma);
     }
@@ -166,7 +183,8 @@ function reducedMotion() {
 function configFor(scene) {
   if (!scene || getClientOption("walkParallax") === "off" || reducedMotion()) return null;
   const g = scene.getFlag?.(MODULE_ID, "oniFabula")?.general ?? {};
-  if (g.sceneMode !== "exploration" || g[KEYS.enabled] !== true) return null;
+  // Camps too, when they ask (Sealed Cavern Camp: churning gas only, far/near 0).
+  if ((g.sceneMode !== "exploration" && g.sceneMode !== "camp") || g[KEYS.enabled] !== true) return null;
   if (g.occludersEnabled === true) return null;
   const key = backdropKey(scene.background?.src);
   if (!key) return null;
@@ -181,6 +199,18 @@ function configFor(scene) {
     mistMap: `${WEIGHT_DIR}/${key}.mist.webp`,
     churn: clamp(num(o.churn ?? g[KEYS.churn], DEFAULTS.churn), 0, 120),
     speed: clamp(num(o.speed ?? g[KEYS.speed], DEFAULTS.speed), 0, 1),
+    look: mistLook(g.mistLook),
+  };
+}
+
+const vec3 = (v, d) => (Array.isArray(v) && v.length === 3 && v.every((x) => Number.isFinite(Number(x))) ? v.map(Number) : d);
+function mistLook(raw) {
+  const L = raw && typeof raw === "object" ? raw : {};
+  const b = Array.isArray(L.breath) && L.breath.length === 5 && L.breath.every((x) => Number.isFinite(Number(x))) ? L.breath.map(Number) : null;
+  return {
+    tint: vec3(L.tint, [0.42, 0.15, 0.58]), tintA: num(L.tintA, 0.2), lo: num(L.lo, 0.86), amp: num(L.amp, 0.3),
+    gate: L.gate === true, self: L.self === true,
+    breath: b ? { period: Math.max(0.5, b[0]), amp: b[1], color: b.slice(2) } : null,
   };
 }
 
@@ -223,7 +253,8 @@ async function buildMesh() {
   if (canvas?.scene?.id !== sceneId || canvas.primary?.background?.texture !== bgTex) return;
   if (!weightTex?.valid) { warn(`no weight map at ${cfg.weightMap}; parallax off for this scene`); state.cfg = null; return; }
   let mistTex = null;
-  if (cfg.mist) {
+  if (cfg.mist && cfg.look.self) mistTex = bgTex;
+  else if (cfg.mist) {
     try { mistTex = await loadTexture(cfg.mistMap); } catch { mistTex = null; }
     if (canvas?.scene?.id !== sceneId || canvas.primary?.background?.texture !== bgTex) return;
     if (!mistTex?.valid) { warn(`no clean plate at ${cfg.mistMap}; mist stays still`); mistTex = null; }
@@ -241,6 +272,8 @@ async function buildMesh() {
     uCenter: [0.5, 0.5], uFar: cfg.far, uNear: cfg.near, uDof: cfg.dof,
     uMist: mistTex ?? bgTex, uMistOn: mistTex ? 1 : 0, uTime: 0, uChurn: cfg.churn, uSpeed: cfg.speed,
     uSize: [rect.w, rect.h], uFlash: 0,
+    uTint: cfg.look.tint, uTintA: cfg.look.tintA, uLo: cfg.look.lo, uAmp: cfg.look.amp, uGate: cfg.look.gate ? 1 : 0,
+    uBreathCol: cfg.look.breath?.color ?? [0, 0, 0], uBreath: 0,
   });
   const mesh = new PIXI.Mesh(geom, shader);
   mesh.name = "walkParallax";
@@ -284,6 +317,8 @@ function onTick() {
       un.uChurn = state.cfg.churn;
       un.uSpeed = state.cfg.speed;
       un.uFlash = state.flash;
+      const br = state.cfg.look.breath;
+      if (br) un.uBreath = br.amp * (0.5 + 0.5 * Math.sin(un.uTime * 2 * Math.PI / br.period));
     }
   } catch (e) {
     warn("tick failed; parallax off until the scene is redrawn", e);

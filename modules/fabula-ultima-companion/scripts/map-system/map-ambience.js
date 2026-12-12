@@ -30,10 +30,21 @@
  *                                                    a = alpha; drawn only where the walk-depth
  *                                                    weight map's green says mist; a lightning
  *                                                    strike (map-storm.js) lifts them additively
+ *       glows:  { …, wave: [w, phase, min, power] }   a timed pulse instead: alpha = peak x
+ *                                                    (min + (1 - min) x (0.5 + 0.5 sin(w t - phase))^power)
+ *                                                    (Sealed Cavern Camp: seal stars in turn, ward runes)
  *       motes:  { count: 60, fromMist: true, ember: 0.2 }
  *                                                    fromMist: the specks rise out of the
  *                                                    walk-parallax mist (the weight map's
  *                                                    green), a share of them warm embers
+ *       motes:  { …, fromMist: true, color, color2, share2, rise: [min, max], life: [min, max],
+ *                 size: [min, max], alpha }          mist motes in other colours / pace (px, s)
+ *       held:   { edge: [[x, y]…], dir: [dx, dy], count: 26, color: 0x5fcf7a, alpha: 0.2,
+ *                 shimmer: { color: 0xd8ffd6, alpha: 0.05, width: 7 } }
+ *                                                    gas held at a ward line (Sealed Cavern Camp
+ *                                                    mockup): puffs drift from the dir side up to
+ *                                                    the edge polyline and thin out there, behind
+ *                                                    tokens; a faint pale line breathes on the edge
  *       spores: { preset: "gas" | "crystal" | "ember" | "dust", points: [[x, y]] }
  *                                                    rising specks (Underground Decor mockup):
  *                                                    "gas" rise out of the surface mask,
@@ -119,7 +130,8 @@ void main() {
   // A glow entry, array or object, as one shape.
   function glowEntry(e) {
     if (Array.isArray(e)) return { x: +e[0], y: +e[1], r: +e[2] };
-    if (e && typeof e === "object") return { x: +e.x, y: +e.y, r: +e.r, color: Number.isFinite(+e.color) ? +e.color : null, flicker: e.flicker === true, alpha: Number.isFinite(+e.alpha) ? +e.alpha : null };
+    if (e && typeof e === "object") return { x: +e.x, y: +e.y, r: +e.r, color: Number.isFinite(+e.color) ? +e.color : null, flicker: e.flicker === true, alpha: Number.isFinite(+e.alpha) ? +e.alpha : null,
+      wave: Array.isArray(e.wave) && e.wave.length >= 1 && e.wave.every((v) => Number.isFinite(+v)) ? e.wave.map(Number) : null };
     return null;
   }
 
@@ -351,7 +363,7 @@ void main() {
     if (state.tick) { try { canvas.app.ticker.remove(state.tick); } catch (_) {} state.tick = null; }
     for (const c of [state.glowLayer, state.frontLayer, state.wisp, state.clouds?.normal?.box, state.clouds?.lit?.box]) { try { c?.parent?.removeChild(c); c?.destroy({ children: true }); } catch (_) {} }
     try { state.clouds?.maskTex?.destroy(true); } catch (_) {}
-    state.clouds = null; state.flash = 0;
+    state.clouds = null; state.flash = 0; state.held = null;
     state.glowLayer = state.frontLayer = state.wisp = null;
     for (const v of state.clipVideos) { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (_) {} }
     for (const t of state.clipTextures) { try { t.destroy(true); } catch (_) {} }
@@ -375,14 +387,18 @@ void main() {
     if (mc?.length) for (let i = 0; i < 12 && !mp; i++) { const p = mc[(Math.random() * mc.length) | 0]; if (inView(v, p[0], p[1], 120)) mp = p; }
     if (mp) {
       // rising out of the cloud: faster, a share of them warm embers (Fafnir Castle - Entrance)
-      m.x = mp[0]; m.y = mp[1]; m.sig = false; m.vy = 45 + Math.random() * 40; m.life = 3 + Math.random() * 2.5;
-      m.max = m.life; m.sz = 0.8 + Math.random() * 1.3; m.sw = 1 + Math.random(); m.ph = Math.random() * Math.PI * 2;
-      m.ember = Math.random() < (Number(state.cfg.motes.ember) || 0);
-      m.sprite.tint = m.ember ? EMBER : MOTE.color;
+      const mo = state.cfg.motes, rng = (r, a, b) => (Array.isArray(r) && r.length === 2 ? +r[0] + Math.random() * (r[1] - r[0]) : a + Math.random() * (b - a));
+      m.x = mp[0]; m.y = mp[1]; m.sig = false; m.vy = rng(mo.rise, 45, 85); m.life = rng(mo.life, 3, 5.5);
+      m.max = m.life; m.sz = Array.isArray(mo.size) ? rng(mo.size) / 2 : 0.8 + Math.random() * 1.3;
+      m.sw = Array.isArray(mo.size) ? rng(null, 0.6, 1.4) : 1 + Math.random(); m.ph = Math.random() * Math.PI * 2;
+      m.ember = Math.random() < (Number(mo.ember) || 0);
+      m.alpha = Number.isFinite(+mo.alpha) ? +mo.alpha : null;
+      const second = Number.isFinite(+mo.color2) && Math.random() < (Number(mo.share2) || 0);
+      m.sprite.tint = m.ember ? EMBER : second ? +mo.color2 : Number.isFinite(+mo.color) ? +mo.color : MOTE.color;
       m.sprite.width = m.sprite.height = 2 * m.sz;
       return;
     }
-    m.ember = false;
+    m.ember = false; m.alpha = null;
     if (sig) {
       const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
       m.x = sig.x + Math.cos(a) * sig.rx * 0.8 * r; m.y = sig.y + Math.sin(a) * sig.ry * 0.8 * r;
@@ -396,6 +412,50 @@ void main() {
     m.sprite.tint = m.sig ? MOTE.sigilColor : MOTE.color;
     const d = 2 * m.sz * (m.sig ? 1.2 : 1);
     m.sprite.width = m.sprite.height = d;
+  }
+
+  // ── Gas held at a ward line (Sealed Cavern Camp mockup r1, ported line for line) ──
+  // Puffs start up to 160 px out along dir from a random point of the edge polyline,
+  // drift in at 10-22 px/s, and thin out as they reach it; a soft line breathes on it.
+  let heldTex = null;
+  function buildHeld(h) {
+    if (!heldTex) {
+      const c = document.createElement("canvas"); c.width = c.height = 128;
+      const g = c.getContext("2d"), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, "rgba(255,255,255,0.9)"); gr.addColorStop(0.5, "rgba(255,255,255,0.35)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128); heldTex = PIXI.Texture.from(c);
+    }
+    const edge = h.edge.map(([x, y]) => [+x, +y]), dir = Array.isArray(h.dir) ? h.dir.map(Number) : [0, -1];
+    const color = Number.isFinite(+h.color) ? +h.color : 0x5fcf7a, alpha = Number.isFinite(+h.alpha) ? +h.alpha : 0.2;
+    const box = new PIXI.Container(); state.glowLayer.addChild(box);
+    const puffs = [];
+    for (let i = 0; i < (Number(h.count) || 26); i++) { const s = new PIXI.Sprite(heldTex); s.anchor.set(0.5); s.tint = color; box.addChild(s); const m = { s }; seedHeld(m, edge, true); puffs.push(m); }
+    let line = null;
+    if (h.shimmer !== false) {
+      line = new PIXI.Graphics(); line.blendMode = PIXI.BLEND_MODES.ADD; line.filters = [new PIXI.BlurFilter(6)]; state.glowLayer.addChild(line);
+    }
+    const sh = h.shimmer && typeof h.shimmer === "object" ? h.shimmer : {};
+    state.held = { edge, dir, alpha, puffs, line, shColor: Number.isFinite(+sh.color) ? +sh.color : 0xd8ffd6, shAlpha: Number.isFinite(+sh.alpha) ? +sh.alpha : 0.05, shWidth: Number(sh.width) || 7 };
+  }
+  function seedHeld(m, E, first) {
+    const i = (Math.random() * (E.length - 1)) | 0, u = Math.random();
+    m.bx = E[i][0] + (E[i + 1][0] - E[i][0]) * u; m.by = E[i][1] + (E[i + 1][1] - E[i][1]) * u - 6;
+    m.d = first ? Math.random() * 160 : 110 + Math.random() * 70; m.v = 10 + Math.random() * 12; m.r = 70 + Math.random() * 70; m.ph = Math.random() * Math.PI * 2; m.life = 0;
+  }
+  function stepHeld(dt, t) {
+    const H = state.held, [fx, fy] = H.dir;
+    for (const m of H.puffs) {
+      if (m.s.destroyed) continue;
+      m.d -= m.v * dt; m.life += dt; if (m.d <= 0) seedHeld(m, H.edge, false);
+      const near = Math.max(0, Math.min(1, m.d / 70)), fadeIn = Math.max(0, Math.min(1, m.life / 1.5));
+      m.s.position.set(m.bx + fx * m.d + Math.sin(m.life * 0.7 + m.ph) * 10, m.by + fy * m.d);
+      m.s.width = m.s.height = m.r * (1.25 - 0.35 * near);
+      m.s.alpha = H.alpha * fadeIn * Math.pow(near, 0.6);
+    }
+    if (H.line && !H.line.destroyed) {
+      const g = H.line; g.clear(); g.lineStyle(H.shWidth, H.shColor, H.shAlpha + H.shAlpha * Math.sin(t * 1.7));
+      H.edge.forEach(([x, y], i) => (i ? g.lineTo(x, y + 4) : g.moveTo(x, y + 4)));
+    }
   }
 
   // A glow inside a bobbing tile rides it.
@@ -426,8 +486,11 @@ void main() {
       s.blendMode = PIXI.BLEND_MODES.ADD;
       if (e.color !== null && e.color !== undefined) s.tint = e.color;
       state.glowLayer.addChild(s);
-      state.glows.push({ s, x, y, i, tile: bobOffset(x, y), flicker: e.flicker === true, peak: e.alpha });
+      state.glows.push({ s, x, y, i, tile: bobOffset(x, y), flicker: e.flicker === true, peak: e.alpha, wave: e.wave });
     });
+
+    // gas held at a ward line (Sealed Cavern Camp mockup), behind the tokens
+    if (!still && cfg.held && Array.isArray(cfg.held.edge) && cfg.held.edge.length >= 2) buildHeld(cfg.held);
 
     // the cloud sea (Sacrificial Altar mockup), still for reduced motion
     if (cfg.clouds && Array.isArray(cfg.clouds.layers) && cfg.clouds.layers.length) buildClouds(scene, cfg.clouds, state.buildId);
@@ -629,7 +692,11 @@ void main() {
       const still = reduceMotion();
 
       for (const g of state.glows) {
-        if (g.flicker) {
+        if (g.wave) {
+          const [w, ph = 0, min = 0, pw = 1] = g.wave;
+          const k = still ? 0.5 : Math.pow(0.5 + 0.5 * Math.sin(t * w - ph), pw);
+          g.s.alpha = (g.peak ?? 0.42) * (min + (1 - min) * k);
+        } else if (g.flicker) {
           g.s.alpha = (g.peak ?? 0.42) * (still ? 0.85 : flick(t, g.i));
         } else {
           const a = still ? 0.16 : 0.16 + 0.12 * Math.sin(t * (1.1 + (g.i % 5) * 0.17) + g.i * 1.9);
@@ -647,7 +714,7 @@ void main() {
         if (m.life <= 0) seedMote(m, false);
         const u = m.life / m.max, fade = Math.min(1, u * 3) * Math.min(1, (1 - u) * 4), tw = 0.6 + 0.4 * Math.sin(t * 5 + m.ph * 3);
         m.sprite.position.set(m.x, m.y);
-        m.sprite.alpha = (m.ember ? 0.8 : m.sig ? MOTE.sigilAlpha : MOTE.alpha) * fade * tw;
+        m.sprite.alpha = (m.ember ? 0.8 : m.sig ? MOTE.sigilAlpha : m.alpha ?? MOTE.alpha) * fade * tw;
       }
 
       placeClouds(t);
@@ -663,6 +730,7 @@ void main() {
       }
 
       if (!still && state.glowLayer && state.frontLayer) stepUnderground(dt, view());
+      if (state.held) stepHeld(dt, t);
 
       if (state.wisp && !state.wisp.destroyed) {
         const un = state.wisp.shader.uniforms;
