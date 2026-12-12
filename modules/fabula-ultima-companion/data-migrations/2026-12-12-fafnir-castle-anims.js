@@ -15,12 +15,15 @@
  *   Lightning Drake    Dragon Claw, Arc Volt
  *   Roo                Empty Stare
  *   ⭐️ Fafnir          Spellbreaker Roar
+ *   ⭐️ Hilde-Fafnir    Spellbreaker Roar (user 12-12; her own art points)
+ * Size (user 12-12): Iron Colossus +20%, token texture scale 3.0335 → 3.6402, and the Iron Scrap Pile the same, so the
+ * Reassemble swap stays seamless (both arts share one canvas). Prototype token + unlinked placed tokens.
  * A script field is only written when empty or an older build of these. Idempotent.
  */
 import * as S from "./_fafnir-castle-anims.js";
 
 export const key = "2026-12-12-fafnir-castle-anims";
-export const description = "Fafnir Castle roster: the 17 approved mockup animations (Iron Colossus, Iron Scrap Pile, Dire Orc, Dragon Guard, Flame / Lightning Drake, Roo, Fafnir).";
+export const description = "Fafnir Castle roster: the 17 approved mockup animations (Iron Colossus, Iron Scrap Pile, Dire Orc, Dragon Guard, Flame / Lightning Drake, Roo, Fafnir, + Hilde-Fafnir's roar), Iron Colossus + Scrap Pile 20% bigger.";
 
 const M = "fabula-ultima-companion";
 const ROSTER = {
@@ -32,7 +35,10 @@ const ROSTER = {
   "Lightning Drake": { "Dragon Claw": S.VCLAW_SCRIPT, "Arc Volt": S.ARCVOLT_SCRIPT },
   "Roo": { "Empty Stare": S.STARE_SCRIPT },
   "⭐️ Fafnir": { "Spellbreaker Roar": S.ROAR_SCRIPT },
+  "⭐️ Hilde-Fafnir": { "Spellbreaker Roar": S.HROAR_SCRIPT },
 };
+// user 12-12: the Colossus 20% bigger; the pile matches it (Reassemble ends on the Colossus art at the pile's size)
+const SCALE = { "Iron Colossus": 3.6402, "Iron Scrap Pile": 3.6402 };
 const KEYS = "siege|stomp|quake|reassemble|dormant|skull|cleaver|howl|saber|sweep|fbreath|fclaw|immolate|vclaw|arcvolt|stare|roar";
 // empty, or an older build of these
 const replaceable = (s) => { const t = String(s ?? "").replace(/<[^>]*>/g, "").trim();
@@ -64,9 +70,23 @@ async function patch(actor, out) {
   }
 }
 
+async function rescale(out) {
+  for (const [name, k] of Object.entries(SCALE)) {
+    for (const a of game.actors.filter((x) => x.name === name)) {
+      const t = a.prototypeToken?.texture;
+      if (t && (t.scaleX !== k || t.scaleY !== k)) { await a.update({ "prototypeToken.texture.scaleX": k, "prototypeToken.texture.scaleY": k }); out.push(`~ ${name} (${a.id}): token scale ${t.scaleX} → ${k}`); }
+    }
+    for (const s of game.scenes) {
+      const ups = s.tokens.filter((t) => t.actor?.name === name && (t.texture.scaleX !== k || t.texture.scaleY !== k)).map((t) => ({ _id: t.id, "texture.scaleX": k, "texture.scaleY": k }));
+      if (ups.length) { await s.updateEmbeddedDocuments("Token", ups); out.push(`~ ${s.name}: ${ups.length} ${name} token(s) scale → ${k}`); }
+    }
+  }
+}
+
 export async function migrate(game, log = () => {}) {
   const out = [];
   for (const a of copies()) await patch(a, out);
+  await rescale(out);
   if (!out.length) out.push("= Fafnir Castle roster animations already set (or not in this world)");
   for (const l of out) log(l);
   return { applied: true, summary: out.join(" | ") };

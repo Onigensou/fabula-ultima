@@ -62,6 +62,7 @@ const SCRIPTS = {
   ARCVOLT:    { key: "arcvolt",    who: "volt",     name: "Lightning Drake · Arc Volt" },
   STARE:      { key: "stare",      who: "roo",      name: "Roo · Empty Stare" },
   ROAR:       { key: "roar",       who: "fafnir",   name: "Fafnir · Spellbreaker Roar" },
+  HROAR:      { key: "roar",       who: "hilde",    name: "Hilde-Fafnir · Spellbreaker Roar" },   // user 12-12: Hilde-Fafnir roars too (her own art points)
 };
 
 const out = {};

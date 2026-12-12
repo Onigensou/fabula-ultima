@@ -22,7 +22,7 @@ const rd = (p) => fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 const PRESET = { horizon: -1.9, strength: .468 };
 // the party line + one monster at a time on the enemy side, each at its prototype token texture scale (1x1; Fafnir 1.5x1.5 at 5)
 const ACTORS = { ...ME.PARTY_LINE,
-  colossus: { cx: 420, cy: 300, sc: 3.0335, kind: "enemy" }, scrap: { cx: 420, cy: 300, sc: 3.0335, kind: "enemy" },
+  colossus: { cx: 420, cy: 300, sc: 3.6402, kind: "enemy" }, scrap: { cx: 420, cy: 300, sc: 3.6402, kind: "enemy" },   // 12-12: +20% (user)
   orc: { cx: 440, cy: 330, sc: 1.84, kind: "enemy" }, guard: { cx: 430, cy: 330, sc: 1.9, kind: "enemy" },
   flame: { cx: 430, cy: 330, sc: 1.95, kind: "enemy" }, volt: { cx: 440, cy: 320, sc: 1.8, kind: "enemy" },
   roo: { cx: 450, cy: 330, sc: 1.5, kind: "enemy" }, fafnir: { cx: 360, cy: 300, sc: 7.5, kind: "enemy" } };

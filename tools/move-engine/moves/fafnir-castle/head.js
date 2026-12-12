@@ -30,6 +30,7 @@ const FC_PT = {
   volt: { mouth: [.2, .2], claw: [.34, .55], foot: [.5, .97] },
   roo: { lantern: [.43, .05], face: [.36, .42], foot: [.5, .97] },
   fafnir: { mouth: [.05, .62], chest: [.3, .55], wing: [.55, .15], foot: [.4, .95] },
+  hilde: { mouth: [.47, .52], chest: [.5, .63], wing: [.2, .2], foot: [.5, .95] },   // ⭐️ Hilde-Fafnir (game only: her Spellbreaker Roar)
 };
 // a.fc: whose points to use when one token shows another monster's art (the game's Reassemble: the pile token, posed as the Colossus)
 function apt(a, k) { const p = (FC_PT[a.fc] || FC_PT[a.id] || FC_PT[whoOf()] || {})[k] || [.5, .5], fl = a.flip < 0 ? -1 : 1;
@@ -164,4 +165,9 @@ function raPieces(pile, col, { lift = 520, hover = 280, fly = 900, each = 420, o
   return { life, pairs, lift, hover, fly, each };
 }
 // the game: Reassemble's two arts are read (cut into pieces) before the dry run, which cannot wait for an image load
-if (IN_GAME && ME_CFG.who === "scrap" && ME_CFG.reassemble) ME_PRELOAD.push(raPrep(ME_CFG.reassemble));
+if (IN_GAME && ME_CFG.who === "scrap" && ME_CFG.reassemble) {
+  ME_PRELOAD.push(raPrep(ME_CFG.reassemble));
+  // the Colossus token's own art starts loading now (not awaited): the move lasts ~5 s, so the token transform_into makes
+  // at the end draws at once instead of leaving a gap while its video loads
+  try { const src = game.actors?.getName?.("Iron Colossus")?.prototypeToken?.texture?.src; if (src) Promise.resolve(loadTexture(src)).catch(() => {}); } catch (e) {}
+}

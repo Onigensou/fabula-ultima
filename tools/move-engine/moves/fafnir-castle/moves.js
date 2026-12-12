@@ -104,8 +104,8 @@ def("reassemble", { status: "approved", who: "scrap", boss: "scrap", name: "Reas
       await squash(col, 1, 1, 320, EASE.outBack); await wait(700);
       // the game: transform_into runs at the gate (it swaps the pile token for a new Colossus token on the same spot). Gate
       // here, at the end, so the swap never shows mid-assembly; hold the posed Colossus until the new token is on the board
-      // (createToken, every client), then let the pile go invisible while it is removed.
-      if (IN_GAME) { markGate(); await moveHold("createToken", { maxMs: 5000 }); col.el.style.opacity = 0; await wait(900); } } },
+      // (drawToken: drawn, art loaded, every client), then let the pile go invisible while it is removed.
+      if (IN_GAME) { markGate(); await moveHold("drawToken", { maxMs: 6000 }); col.el.style.opacity = 0; await wait(600); } } },   // drawToken: the new token is on screen (its art loaded), not just created
   ] });
 
 def("dormant", { who: "scrap", boss: "scrap", name: "Lie Dormant", tag: "Active · does nothing · the bar keeps filling", icon: "scrap",
