@@ -16991,6 +16991,14 @@
             "name": "Air Pendant"
           },
           {
+            "id": "K3HI1hc3KED68dED",
+            "name": "Animal Fang"
+          },
+          {
+            "id": "alloslCaIUYjoqTQ",
+            "name": "Ash"
+          },
+          {
             "id": "hwI5Lr40AGrXcPsw",
             "name": "Asura Card"
           },
@@ -17003,8 +17011,16 @@
             "name": "Blanche Card"
           },
           {
+            "id": "c8ZU6iJw3kgXoith",
+            "name": "Bloodied Coin"
+          },
+          {
             "id": "bNQshbn7G8YoDX9p",
             "name": "Capote"
+          },
+          {
+            "id": "UZmX7M4mFVH9nOJ6",
+            "name": "Carlbero Card"
           },
           {
             "id": "rHPTeOLgkOLtgZIy",
@@ -17043,10 +17059,6 @@
             "name": "Doomsayer's Bell"
           },
           {
-            "id": "qEj9modj0Q6OXcrt",
-            "name": "Draconic Essence"
-          },
-          {
             "id": "Hp6wehvESGaMioTo",
             "name": "Dual Shieldbearer"
           },
@@ -17069,6 +17081,14 @@
           {
             "id": "KGCFXR53w9u6ispa",
             "name": "Fortress"
+          },
+          {
+            "id": "ad9QKxVS6XtjnvkU",
+            "name": "Frying Pan"
+          },
+          {
+            "id": "4uwxZLOIPTN1XeSR",
+            "name": "Frying Pan (Passive)"
           },
           {
             "id": "vEo4cizZIusEH80B",
@@ -17247,6 +17267,14 @@
             "name": "Status Immunity"
           },
           {
+            "id": "eCFEUG1IrRZcr8ar",
+            "name": "Steel"
+          },
+          {
+            "id": "FsIGHvKW7f0Leo0R",
+            "name": "Steel"
+          },
+          {
             "id": "cLilicKiRj3eMFPH",
             "name": "Super Tonic"
           },
@@ -17273,6 +17301,14 @@
           {
             "id": "Tvmjzkit2aqNxEtD",
             "name": "Tincture of Endurance"
+          },
+          {
+            "id": "mdLtebLwPuQ5BCCh",
+            "name": "Tincture of Precision"
+          },
+          {
+            "id": "wlvSAR2ZvGSxtOL9",
+            "name": "Tincture of Precision"
           },
           {
             "id": "90h0hk4negRcEVjN",
@@ -17753,6 +17789,42 @@
           }
         ],
         "effects": 0
+      },
+      {
+        "id": "YFuwsoDKFfmJK5Li",
+        "name": "Carlbero (Reanimated)",
+        "type": "character",
+        "items": [
+          {
+            "id": "GVW8stkRBKSipG9U",
+            "name": "(Empty)"
+          },
+          {
+            "id": "DdLfy0SHcR2lMGzd",
+            "name": "Dead Branch"
+          },
+          {
+            "id": "sn3eTbtgsHfEm7Y9",
+            "name": "Mind Sap"
+          },
+          {
+            "id": "YNV6oPSbTyywkT5r",
+            "name": "Stinky Breath"
+          },
+          {
+            "id": "q6RjF0jWrCE36aYJ",
+            "name": "Tentacle"
+          },
+          {
+            "id": "b7Y9eRcNEGOUthwH",
+            "name": "Tentacle Grab"
+          },
+          {
+            "id": "aL8M4ZB1s4i6wgSG",
+            "name": "Tentacle Slap"
+          }
+        ],
+        "effects": 2
       },
       {
         "id": "WJvUVRpKl2vcXnmX",
@@ -19564,32 +19636,8 @@
             "name": "Bandit Archer Card"
           },
           {
-            "id": "Jfx2N3qUvpkonszY",
-            "name": "Beast Tamer"
-          },
-          {
-            "id": "8zVtMPqa02YxnCDk",
-            "name": "Beast Tamer (Passive)"
-          },
-          {
-            "id": "OflZW9T7HLAwH0pR",
-            "name": "Beowulf"
-          },
-          {
-            "id": "BeowulfPassive02",
-            "name": "Beowulf (Passive)"
-          },
-          {
             "id": "NCj1L7FcFxeZsc5k",
             "name": "Black Belt"
-          },
-          {
-            "id": "7CAujrbQFPCpfqDX",
-            "name": "Blazing Impact"
-          },
-          {
-            "id": "w0y1ZM62oTMtAKlE",
-            "name": "Blazing Sword"
           },
           {
             "id": "E9YDulXdaXmUHTLi",
@@ -19608,22 +19656,6 @@
             "name": "Boots of Swiftness"
           },
           {
-            "id": "FRirwTe995pUmtcM",
-            "name": "Broadaxe"
-          },
-          {
-            "id": "uWONxZTrTZErqgaa",
-            "name": "Broadaxe"
-          },
-          {
-            "id": "COHebaVkwhNP7d6b",
-            "name": "Bronze Sword"
-          },
-          {
-            "id": "Vy2hZB4iy2M3kYMH",
-            "name": "Bronze Sword"
-          },
-          {
             "id": "LzSawvHFNBA5CdEa",
             "name": "Café au Lait"
           },
@@ -19632,15 +19664,7 @@
             "name": "Café au Lait"
           },
           {
-            "id": "israOYib19GMbptL",
-            "name": "Chain Whip"
-          },
-          {
-            "id": "NNv3mj7sOuGKF4EY",
-            "name": "Chain Whip"
-          },
-          {
-            "id": "X2yOLVU7WbDObuV1",
+            "id": "QUG3xK8SQmIR2R5J",
             "name": "Chain Whip"
           },
           {
@@ -19652,20 +19676,16 @@
             "name": "Combat Tunic"
           },
           {
-            "id": "Aai0WzHXyX8l933t",
-            "name": "Crossbow"
-          },
-          {
-            "id": "QTUxCvbnWHRccpzN",
-            "name": "Crossbow"
-          },
-          {
-            "id": "W3yWvH4OgG818ekE",
-            "name": "Crossbow"
-          },
-          {
             "id": "vJWs8recTv3mtfVG",
             "name": "Deadly Premonition"
+          },
+          {
+            "id": "1lwTc9ZZpRcGN0Nt",
+            "name": "Decoy Doll"
+          },
+          {
+            "id": "XHq2ioCb6vPR0DVT",
+            "name": "Decoy Doll"
           },
           {
             "id": "wCSJTNqVjW9ZweJk",
@@ -19724,40 +19744,8 @@
             "name": "Enchanted Delayed Blast Remote"
           },
           {
-            "id": "cAjWO6EsUL4jFN27",
-            "name": "Encyclopedia"
-          },
-          {
-            "id": "if8ijYRSPwSlbTxE",
-            "name": "Encyclopedia"
-          },
-          {
-            "id": "RES1Zmt6p5EuSrx0",
-            "name": "Encyclopedia (Passive)"
-          },
-          {
-            "id": "RzKSzt4yAsSGAB7E",
-            "name": "Encyclopedia (Passive)"
-          },
-          {
-            "id": "aHsG6U1AWze5dd1D",
-            "name": "Encyclopedia Strike"
-          },
-          {
-            "id": "pZGvUNZCQAeeAbof",
-            "name": "Encyclopedia Strike"
-          },
-          {
             "id": "aOp7Nzd55sG5qfLR",
             "name": "Fairy Ring"
-          },
-          {
-            "id": "wKnArNnO79Wb0Vbe",
-            "name": "Forest Hatchet"
-          },
-          {
-            "id": "rt3xLYCXfYOaMhND",
-            "name": "Forest Hatchet (Passive)"
           },
           {
             "id": "32rTK4KOeGw5Gm8O",
@@ -19768,11 +19756,11 @@
             "name": "Frozen Envy (gear skill)"
           },
           {
-            "id": "Lk39AzKLm2jONMSB",
+            "id": "WVk2AYbHhgqQB96S",
             "name": "Frying Pan"
           },
           {
-            "id": "snYvhP8M6KBd1EQG",
+            "id": "b12k5j82GhYpEUyF",
             "name": "Frying Pan (Passive)"
           },
           {
@@ -19812,8 +19800,12 @@
             "name": "Golem Soulstone"
           },
           {
-            "id": "My7sHz7oyaJ6zLFG",
-            "name": "Greatsword"
+            "id": "09ZfWGzXVjtARoTF",
+            "name": "Gravedigger Shovel"
+          },
+          {
+            "id": "hZ93VlcZxE5jY4jX",
+            "name": "Gravedigger Shovel (Passive)"
           },
           {
             "id": "r6KwPxJKg4mxMyav",
@@ -19824,7 +19816,7 @@
             "name": "Hako Coupon"
           },
           {
-            "id": "1koIIPKHXtxiWbjX",
+            "id": "wUFzNIdiHzQWVqKB",
             "name": "Handy Knives"
           },
           {
@@ -19844,8 +19836,8 @@
             "name": "Happy Feet (Passive)"
           },
           {
-            "id": "xKB174OGzyfeque1",
-            "name": "Hornet"
+            "id": "gVRLyxo6G0t98xaT",
+            "name": "Heavy Spear"
           },
           {
             "id": "vFG0nZ5rdyBZsGKc",
@@ -19868,55 +19860,27 @@
             "name": "Invisibility Cloak (gear skill)"
           },
           {
-            "id": "hs5RfILsrT2MT4JN",
-            "name": "Iron Hammer"
-          },
-          {
-            "id": "qZekK9wcw68pBZOg",
-            "name": "Iron Hammer"
-          },
-          {
-            "id": "TIVrOD9EZTzFWU9l",
-            "name": "Iron Hammer"
-          },
-          {
-            "id": "vQ83C3OvJf5aLiyA",
-            "name": "Iron Hammer"
-          },
-          {
-            "id": "bw6p8gTXxrjCeyNd",
+            "id": "0lY2M0jmqYYNVkZY",
             "name": "Iron Knuckle"
           },
           {
-            "id": "rCv0FR2vgiR80Ry8",
-            "name": "Iron Knuckle"
+            "id": "1Yy9Cr11QYPMqCKc",
+            "name": "Jetpack"
           },
           {
             "id": "rDZlp96eur6mMHPc",
             "name": "Jetpack"
           },
           {
-            "id": "BDa6lHpKSarrDnwA",
-            "name": "Katana"
-          },
-          {
-            "id": "EsA2OSfRLU7RC66u",
-            "name": "Katana"
-          },
-          {
             "id": "5GYhBHPMpBpsSt7D",
             "name": "Lift off"
           },
           {
-            "id": "89amtd1OzcRywo0J",
-            "name": "Light Spear"
+            "id": "mu0s7eT4k1tacgEM",
+            "name": "Lift off"
           },
           {
-            "id": "D2KGrWIHz96jEVGq",
-            "name": "Light Spear"
-          },
-          {
-            "id": "kvc6PBDIUBW2FwvG",
+            "id": "PBK1aoXW89xCJWx8",
             "name": "Light Spear"
           },
           {
@@ -19932,12 +19896,16 @@
             "name": "Liquid Hope"
           },
           {
-            "id": "32XKV7uiiJs31HgR",
+            "id": "FkKNJZj6TFlsMi2M",
             "name": "Longsword"
           },
           {
-            "id": "l0DIiDnlkv9WIsPQ",
-            "name": "Longsword"
+            "id": "rxmXjonAS807ZwkJ",
+            "name": "Looting Bow"
+          },
+          {
+            "id": "mjp1pT3inu3aKAJc",
+            "name": "Looting Bow (Passive)"
           },
           {
             "id": "DLuleceBlP0QrIRI",
@@ -19952,40 +19920,8 @@
             "name": "Maid Uniform (Passive)"
           },
           {
-            "id": "dZfB8dqaiM6B2Fbx",
-            "name": "Man Catcher"
-          },
-          {
-            "id": "jP5uijb2w3xdznvt",
-            "name": "Man Catcher"
-          },
-          {
-            "id": "oxXWifG5hAUT0SkY",
-            "name": "Man Catcher (Passive)"
-          },
-          {
-            "id": "SKKV5p7Y4DGD71vt",
-            "name": "Man Catcher (Passive)"
-          },
-          {
-            "id": "GhoevrYQUUp1nvzl",
-            "name": "Meteor Star"
-          },
-          {
-            "id": "O1evh8rnRF8xorWc",
-            "name": "Meteor Star"
-          },
-          {
-            "id": "TOMFmbCJmAPQyUfL",
-            "name": "Meteor Star"
-          },
-          {
             "id": "imfXbhb6BX3BI0cT",
             "name": "Moon Dancer Ornament"
-          },
-          {
-            "id": "dFG30qKWMvGgD1ol",
-            "name": "Nekode"
           },
           {
             "id": "Ru86pRjYDJSJtQf9",
@@ -20012,10 +19948,6 @@
             "name": "Pistol"
           },
           {
-            "id": "LzmQIwGuG2hv8FgX",
-            "name": "Rapier"
-          },
-          {
             "id": "0rfvkNwqevviK91i",
             "name": "Razor Plume"
           },
@@ -20036,15 +19968,7 @@
             "name": "Revealing Lens"
           },
           {
-            "id": "jnt91djp3OD967O3",
-            "name": "Revolver"
-          },
-          {
-            "id": "QZv6os4CeinLPpvt",
-            "name": "Revolver"
-          },
-          {
-            "id": "VNNUStpV86UuojEN",
+            "id": "EyL8nRBkQAH4Htmo",
             "name": "Revolver"
           },
           {
@@ -20056,32 +19980,16 @@
             "name": "Ring of the Pupil"
           },
           {
-            "id": "8GIkF0OZkGmdtMy5",
-            "name": "Rocket Punch"
-          },
-          {
-            "id": "RocketPunchPsv02",
-            "name": "Rocket Punch (Passive)"
-          },
-          {
-            "id": "NXQUxlPdkRMpuIK6",
-            "name": "Rune Blade"
-          },
-          {
             "id": "GQo7FnEdaJv0ICsM",
             "name": "Salamander Card"
           },
           {
-            "id": "a5A6VnCYIoBDnwXc",
-            "name": "Shortbow"
-          },
-          {
-            "id": "yrhNQj2FCzBFz5wo",
-            "name": "Shortbow"
-          },
-          {
             "id": "4weWjPC5kpcJBD2D",
             "name": "Shuriken"
+          },
+          {
+            "id": "V9T5bWEHlgBejwQr",
+            "name": "Slayer's Blood"
           },
           {
             "id": "AcZP1b2jntISqoaI",
@@ -20104,28 +20012,12 @@
             "name": "Sonic Katar (Passive)"
           },
           {
-            "id": "HKCOIzuM7uDPS03s",
-            "name": "Steel Dagger"
-          },
-          {
-            "id": "VwcDI5qZU88bgMP4",
-            "name": "Steel Dagger"
-          },
-          {
             "id": "Iu4LG8jvhKjhn9uU",
             "name": "Swordbreaker"
           },
           {
             "id": "poaQrz2Kn2giCHYV",
             "name": "Terrarium: Camp"
-          },
-          {
-            "id": "iWLAwSkmTqf8Zro9",
-            "name": "The Tormentor"
-          },
-          {
-            "id": "MGaEsHxCdiE9FlIa",
-            "name": "The Tormentor (Passive)"
           },
           {
             "id": "ZhaJaDGmIZhKE2Ce",
@@ -20144,19 +20036,7 @@
             "name": "Tincture of Strength"
           },
           {
-            "id": "aTd53oYXWvm8RkOm",
-            "name": "Tome"
-          },
-          {
-            "id": "c10pAV19EOJekUPm",
-            "name": "Tome"
-          },
-          {
             "id": "eSx7oPDboLe2K3Rl",
-            "name": "Tome"
-          },
-          {
-            "id": "MZ5CLk80PttB6cET",
             "name": "Tome"
           },
           {
@@ -20172,16 +20052,8 @@
             "name": "Turbo Tonic"
           },
           {
-            "id": "dcxsKeSOtqwxCZzY",
-            "name": "Venom Claw"
-          },
-          {
-            "id": "MMLQGoC5A0Be9Num",
-            "name": "Viper Bone"
-          },
-          {
-            "id": "lHx3N9PauhQrM0bd",
-            "name": "Viper Bone (Passive)"
+            "id": "r3gIjXAi1OcDUV1Y",
+            "name": "Turbo Tonic"
           },
           {
             "id": "JHpQYYXUNM3BHFmr",
@@ -20194,10 +20066,6 @@
           {
             "id": "Rfdh1akZ5YVDxpZ4",
             "name": "Wind Stone"
-          },
-          {
-            "id": "mf5Cc0hGzVW9yyrT",
-            "name": "Winter Kolossus"
           },
           {
             "id": "GIgfCIaprW96Zvx2",
@@ -21497,76 +21365,140 @@
         "type": "character",
         "items": [
           {
-            "id": "IfjPJzNdXX4uVECo",
-            "name": "Aenigma of Adaptation"
-          },
-          {
             "id": "kT6vzas4ke1DhYDK",
             "name": "Animal Fang"
           },
           {
-            "id": "TsQvz2Y5Uxb4i2k7",
-            "name": "Avalon"
+            "id": "Oah3mWdC08JsiFFt",
+            "name": "Beast Tamer"
           },
           {
-            "id": "c7g4Ka7adHeZNcBY",
-            "name": "Avalon (Passive)"
+            "id": "6BTiZR1MWEmfAZdK",
+            "name": "Beast Tamer (Passive)"
           },
           {
-            "id": "046AbIkKLfapMQKA",
-            "name": "Basta Sword"
+            "id": "BkxWovDRmvWFAprm",
+            "name": "Beowulf"
           },
           {
-            "id": "vewODo5vCdrWeH7a",
-            "name": "Berserker Axe"
+            "id": "lT08XJG2QWgn3zHW",
+            "name": "Beowulf (Passive)"
           },
           {
-            "id": "Jpezl5YXDiTuscAz",
-            "name": "Berserker Axe (Passive)"
+            "id": "X1KhVTw5ZRcAXQkM",
+            "name": "Blazing Impact"
           },
           {
-            "id": "L9pYD2YGhX75qQdr",
-            "name": "Black Mage Wand"
+            "id": "yVBZROIBVno30lQ6",
+            "name": "Blazing Sword"
           },
           {
-            "id": "DvHxWcPuHgjKvxly",
-            "name": "Curse Collector"
+            "id": "wLoVpozVUHbVhA7t",
+            "name": "Blink"
           },
           {
-            "id": "53FW65XQhpAFEz39",
-            "name": "Curse Collector (Passive)"
+            "id": "SUre33w4TSrq1tgB",
+            "name": "Broadaxe"
           },
           {
-            "id": "FDTt0N11gc89f3VC",
+            "id": "UIvR0fx87xs2w9gs",
+            "name": "Broadaxe"
+          },
+          {
+            "id": "gMU64SVCfJTs2uzc",
+            "name": "Bronze Sword"
+          },
+          {
+            "id": "p63PzIqJcNUBcLMc",
+            "name": "Bronze Sword"
+          },
+          {
+            "id": "ZGO6atNYPNJRH2zC",
+            "name": "Bronze Sword"
+          },
+          {
+            "id": "khOxedmcVMf0VlEO",
+            "name": "Chain Whip"
+          },
+          {
+            "id": "LPGdKh3UTBxrqKfi",
+            "name": "Chain Whip"
+          },
+          {
+            "id": "VqSlOjuTebOlfuIS",
+            "name": "Chain Whip"
+          },
+          {
+            "id": "8P4KUHC71emdisFi",
+            "name": "Commander Banner"
+          },
+          {
+            "id": "0XXJyd68mOvMBMpx",
+            "name": "Commander Banner (Passive)"
+          },
+          {
+            "id": "8StXmKjZaM7Pk0d3",
+            "name": "Copycat"
+          },
+          {
+            "id": "qvodlUhdkUxshg5Z",
+            "name": "Copycat (Passive)"
+          },
+          {
+            "id": "6J9JxP9IcBoMlxLf",
+            "name": "Crossbow"
+          },
+          {
+            "id": "FkURb4MM3wJ4q1iC",
+            "name": "Crossbow"
+          },
+          {
+            "id": "OkpjZMMrlGCPE1p6",
+            "name": "Crossbow"
+          },
+          {
+            "id": "4SE0oGUsi8TRXq1X",
             "name": "Cursed Ivory Statue"
           },
           {
-            "id": "x2o2vapwkq8qxrsd",
+            "id": "1ksLqFtjl7HIPbGK",
             "name": "Cursed Ivory Statue (Passive)"
           },
           {
-            "id": "6JcVUmBLOp4gEv1k",
-            "name": "Denki Massager"
+            "id": "2oTOnvcZ7o94dad6",
+            "name": "Encyclopedia"
           },
           {
-            "id": "LhchUaPqPuhkjFtB",
-            "name": "Dominatrix Leotard"
+            "id": "JKh5jNuchlR3XMa8",
+            "name": "Encyclopedia"
           },
           {
-            "id": "UqHTo1WowL8io0Sa",
-            "name": "Dominatrix Leotard (Passive)"
+            "id": "ih61yCVh03Pu6qk2",
+            "name": "Encyclopedia (Passive)"
           },
           {
-            "id": "B7qQwFLrpm7Bu6NV",
+            "id": "VOJ8b6pjClobzlfA",
+            "name": "Encyclopedia (Passive)"
+          },
+          {
+            "id": "9LTYgd37fNWFuJoy",
+            "name": "Encyclopedia Strike"
+          },
+          {
+            "id": "gtKDwu9orUJPIpxm",
+            "name": "Encyclopedia Strike"
+          },
+          {
+            "id": "H80Se5dpyF6OUD1a",
+            "name": "Excalibur"
+          },
+          {
+            "id": "k2UGRpvPPe21Ocs9",
+            "name": "Fairy Cloak"
+          },
+          {
+            "id": "Vzd3Mdx6RTQCLu1R",
             "name": "Fairy Tunic"
-          },
-          {
-            "id": "PxcYS14ZhEQ8onpz",
-            "name": "False Idol"
-          },
-          {
-            "id": "WO9cnSSmLc7ACI1B",
-            "name": "False Idol (Passive)"
           },
           {
             "id": "DVbbPAljhlYPexsC",
@@ -21577,6 +21509,14 @@
             "name": "Fish Fin"
           },
           {
+            "id": "cEjaFFMQ0n2OwWC9",
+            "name": "Forest Hatchet"
+          },
+          {
+            "id": "ekiDZtM4Br4THCgO",
+            "name": "Forest Hatchet (Passive)"
+          },
+          {
             "id": "NcOCVjsOiUoGO3og",
             "name": "Full Phoenix"
           },
@@ -21585,23 +21525,131 @@
             "name": "Full Phoenix"
           },
           {
-            "id": "ihUM5g06ga0BK9fP",
-            "name": "Ghostly Sheet"
+            "id": "2DxqPMW75sY4jevS",
+            "name": "Gothic Lolita Dress"
           },
           {
-            "id": "HyL8qWg03uKY2snW",
-            "name": "Heat HANDS Replica"
+            "id": "NJDAz9OYjAoRjFLW",
+            "name": "Gothic Lolita Dress (Passive)"
           },
           {
-            "id": "xdNe0RqmUkCiQNw5",
+            "id": "C9uKwmi9uM0hbw7W",
+            "name": "Greatsword"
+          },
+          {
+            "id": "oTIEK5wAyEaPAHJM",
+            "name": "Greatsword"
+          },
+          {
+            "id": "is1CW0yfkqW1jJNA",
+            "name": "Heavy Spear"
+          },
+          {
+            "id": "59CZDPmERIwe42ZY",
+            "name": "Hornet"
+          },
+          {
+            "id": "49zo627nNQMUzVFv",
+            "name": "Iron Hammer"
+          },
+          {
+            "id": "ENOY2o3MVGE8gZ28",
+            "name": "Iron Hammer"
+          },
+          {
+            "id": "JLI7KMYvBB8pPHNr",
+            "name": "Iron Hammer"
+          },
+          {
+            "id": "YnrAE7bW2tYHQr9Y",
+            "name": "Iron Hammer"
+          },
+          {
+            "id": "M2afssanOLvL7RRx",
+            "name": "Iron Knuckle"
+          },
+          {
+            "id": "OnYUr4NWfxXcFTvB",
+            "name": "Iron Knuckle"
+          },
+          {
+            "id": "Z2sOZcqxe2nXCYFi",
+            "name": "Iron Knuckle"
+          },
+          {
+            "id": "jCl0A6jCIwQXExr9",
+            "name": "Judgement Sword"
+          },
+          {
+            "id": "3We4i978DqiQTMaT",
+            "name": "Katana"
+          },
+          {
+            "id": "mFkq7nYWonuHx06T",
+            "name": "Katana"
+          },
+          {
+            "id": "uN1t0xqklzNkKoqY",
+            "name": "Katana"
+          },
+          {
+            "id": "yk6zJWHsgOF0jRU3",
+            "name": "Kusarigama"
+          },
+          {
+            "id": "QEyZXweDWTU1DYUY",
+            "name": "Kusarigama (Passive)"
+          },
+          {
+            "id": "0lsDgqV5kaunQCUu",
+            "name": "Light Spear"
+          },
+          {
+            "id": "3osNUcmF1gh0IXQB",
+            "name": "Light Spear"
+          },
+          {
+            "id": "bXSNJwK7sZOSFVdi",
+            "name": "Light Spear"
+          },
+          {
+            "id": "kvJZTBYpd8j897aW",
+            "name": "Light Spear"
+          },
+          {
+            "id": "FRPguKeIHLbxeotE",
+            "name": "Lionheart"
+          },
+          {
+            "id": "thUVNpsVkkXOCbVP",
+            "name": "Lionheart (Passive)"
+          },
+          {
+            "id": "txUnSI7NWVvIu9sA",
             "name": "Little Devil"
           },
           {
-            "id": "vXf4X9MKfMFRZo58",
+            "id": "6RMYIbql0qlaiip1",
             "name": "Little Devil (Passive)"
           },
           {
-            "id": "zgGi0nsADYcuR0oo",
+            "id": "EOHIsyWXrbeChPnm",
+            "name": "Longsword"
+          },
+          {
+            "id": "eytTJdX4z6wucGXE",
+            "name": "Longsword"
+          },
+          {
+            "id": "FdS0kqCdgZSdfrBy",
+            "name": "Longsword"
+          },
+          {
+            "id": "lb01NEgnxbvpgJ9n",
+            "name": "Longsword"
+          },
+          {
+            "id": "aCXeu6Kgdxg2S7ZA",
             "name": "Lucky Egg"
           },
           {
@@ -21613,44 +21661,188 @@
             "name": "Magic Mirror (Passive)"
           },
           {
-            "id": "wR9M1sZ4ev1YXv2s",
-            "name": "Mega-Elixir"
+            "id": "KMh1LE44n3ucUd8s",
+            "name": "Man Catcher"
           },
           {
-            "id": "Y5KsbCnRE1auU03b",
-            "name": "Mega-Elixir"
+            "id": "t8U3beJhqgJp3wJZ",
+            "name": "Man Catcher"
           },
           {
-            "id": "Fld5phKHP68nEjox",
+            "id": "uLH96jfmEGTO6ivL",
+            "name": "Man Catcher"
+          },
+          {
+            "id": "4S3c1O1OoKgyqb2u",
+            "name": "Man Catcher (Passive)"
+          },
+          {
+            "id": "8ABxf287XlTe1A7f",
+            "name": "Man Catcher (Passive)"
+          },
+          {
+            "id": "EqPNdoCbQjE8ELSh",
+            "name": "Man Catcher (Passive)"
+          },
+          {
+            "id": "X5F2kcgPhGJWrIAB",
+            "name": "Mana Robe"
+          },
+          {
+            "id": "3Ni0hzzpRajI61OY",
+            "name": "Meteor Star"
+          },
+          {
+            "id": "JGIFQXVKqhK49Dj2",
+            "name": "Meteor Star"
+          },
+          {
+            "id": "pc5KDnSJDBqbmvDL",
+            "name": "Meteor Star"
+          },
+          {
+            "id": "CoWW1BfYeXbocxYG",
+            "name": "Mirror Shield"
+          },
+          {
+            "id": "Os9XW6vsZptaNMhy",
+            "name": "Mirror Shield (Passive)"
+          },
+          {
+            "id": "GeWN9ZxaANWgZr7S",
             "name": "Muramasa"
           },
           {
-            "id": "F6uS61cTUlQ1z6U9",
+            "id": "DSxcwmiJVmfVTuPI",
             "name": "Muramasa (Passive)"
           },
           {
-            "id": "QveFo40nNOP8LowB",
-            "name": "Rest&Rage"
+            "id": "Ga5DKIYeqEZvOiCq",
+            "name": "Nekode"
           },
           {
-            "id": "wsFpJi0WfNdLJt8v",
-            "name": "Rest&Rage (Passive)"
+            "id": "NvPKQm1yW8MhzPpz",
+            "name": "Nekode"
+          },
+          {
+            "id": "VMJMzsTsrdHKWYwr",
+            "name": "Nekode"
+          },
+          {
+            "id": "HegwlspIN526sbjc",
+            "name": "Raise Dead"
+          },
+          {
+            "id": "siaK2gULnre3h5Ng",
+            "name": "Rapier"
+          },
+          {
+            "id": "MjtnXYZB5OsyiEqz",
+            "name": "Renzokuken"
+          },
+          {
+            "id": "nUwKZomgYLfo6qW9",
+            "name": "Revolver"
+          },
+          {
+            "id": "s9T17YmnsfovC74H",
+            "name": "Revolver"
+          },
+          {
+            "id": "USBNlbxPEZsRQyHy",
+            "name": "Revolver"
+          },
+          {
+            "id": "Wjw61x4UcXI8csuh",
+            "name": "Ribbon"
+          },
+          {
+            "id": "MrDLGdLvc0yobEBw",
+            "name": "Rocket Punch"
+          },
+          {
+            "id": "yM4sawELuIIwjGUf",
+            "name": "Rocket Punch"
+          },
+          {
+            "id": "Yp1gZvd9brGcbGsi",
+            "name": "Rocket Punch"
+          },
+          {
+            "id": "0FDMCxUX0mgDlVbH",
+            "name": "Rocket Punch (Passive)"
+          },
+          {
+            "id": "u2RZoBViLnVHe2GR",
+            "name": "Rocket Punch (Passive)"
+          },
+          {
+            "id": "Y5K0JfNX9ovTnTh5",
+            "name": "Rocket Punch (Passive)"
+          },
+          {
+            "id": "G38sCuyIgLmQsbUf",
+            "name": "Rune Blade"
+          },
+          {
+            "id": "eKkwXB2Ry3sbMAxi",
+            "name": "Seraph Shield"
+          },
+          {
+            "id": "1R3rWsqBafWfFEAb",
+            "name": "Seraph Shield (Passive)"
+          },
+          {
+            "id": "gLjQoSSsauVTJlWR",
+            "name": "Shortbow"
+          },
+          {
+            "id": "zqSukRwmLPxB6hSS",
+            "name": "Shortbow"
           },
           {
             "id": "Wi3OPfCkSYOhsuy4",
             "name": "Skeletal Key"
           },
           {
-            "id": "pAso8ZxI1aUHFTMu",
-            "name": "Straw Doll"
+            "id": "cUb3mIKODEBqQHar",
+            "name": "Staff of Stupidity"
           },
           {
-            "id": "r62x8GUtP2J7YBxe",
-            "name": "Straw Doll (Passive)"
+            "id": "ZLouMUiG9UB6XIyS",
+            "name": "Staff of Stupidity (Passive)"
+          },
+          {
+            "id": "KcP3NoI7ti7s2Yrb",
+            "name": "Staff of the Necromancer"
+          },
+          {
+            "id": "khHypcTYnY249WQY",
+            "name": "Steel Dagger"
+          },
+          {
+            "id": "t5PwW3KKSOdUAnIv",
+            "name": "Steel Dagger"
+          },
+          {
+            "id": "YLp18ihHKTvySTBL",
+            "name": "Steel Dagger"
           },
           {
             "id": "3jLLRKlkIvRY5ULj",
             "name": "Swiftline Rod"
+          },
+          {
+            "id": "TuzPwihA0J4N3xNY",
+            "name": "Sylvan Reaper"
+          },
+          {
+            "id": "g7Mf4PO4PSQqUdp0",
+            "name": "Sylvan Reaper (Passive)"
+          },
+          {
+            "id": "cMIea4yC0TPBaIvW",
+            "name": "Terrarium: Blank"
           },
           {
             "id": "AwKh1dq9EcyI4yfF",
@@ -21665,12 +21857,32 @@
             "name": "Terrarium: Random Battle"
           },
           {
-            "id": "cMU13sHZr80OGOnT",
-            "name": "Trailblaze Strike"
+            "id": "G0sTxf3t9629IdUF",
+            "name": "The Tormentor"
           },
           {
-            "id": "HMTNN6Bo49mIfBfm",
-            "name": "Trailblazer Shield"
+            "id": "CQ1jJOlQkUXDMjOL",
+            "name": "The Tormentor (Passive)"
+          },
+          {
+            "id": "0DVqP1UN21Oryxh0",
+            "name": "Tome"
+          },
+          {
+            "id": "0w9dojKVobcruDVv",
+            "name": "Tome"
+          },
+          {
+            "id": "1zjzQZvZxkadR0JX",
+            "name": "Tome"
+          },
+          {
+            "id": "LAPXNwGhMqzm4hfx",
+            "name": "Tome"
+          },
+          {
+            "id": "rNZhprlGaPK4TPcD",
+            "name": "Tommy Gun"
           },
           {
             "id": "16wzaZ1ujPtCUJOj",
@@ -21679,6 +21891,38 @@
           {
             "id": "G9vPmgpXtXsOzHYv",
             "name": "Vaccine"
+          },
+          {
+            "id": "Xg5MrcUTmgWvwmDB",
+            "name": "Venom Claw"
+          },
+          {
+            "id": "6ip2H1g1g5KNmMOo",
+            "name": "Viper Bone"
+          },
+          {
+            "id": "pDV7zhabOKTOQ8rD",
+            "name": "Viper Bone (Passive)"
+          },
+          {
+            "id": "LJOcM0PQD3ENwIFf",
+            "name": "Waraxe"
+          },
+          {
+            "id": "q9l0WhZ2ifMlEh5c",
+            "name": "Winter Kolossus"
+          },
+          {
+            "id": "FPoPZ8eBqqSKsgN6",
+            "name": "Wit's End"
+          },
+          {
+            "id": "oyY7Yi9RgzAGzZTf",
+            "name": "Wyrmwing"
+          },
+          {
+            "id": "kuYE3BsUGAjJpy8c",
+            "name": "Zweihander"
           }
         ],
         "effects": 0
@@ -21911,11 +22155,23 @@
             "name": "Agony"
           },
           {
+            "id": "bE3GTkhzcDOwzf8w",
+            "name": "Animal Fang"
+          },
+          {
             "id": "0EA2ziqCOEmJWUCK",
             "name": "Apple Juice"
           },
           {
             "id": "6XI1fEBsEfNZdl2y",
+            "name": "Apple Juice"
+          },
+          {
+            "id": "a8JhFjRNZzGh14ba",
+            "name": "Apple Juice"
+          },
+          {
+            "id": "xrU4L0rIrT4X1Mo8",
             "name": "Apple Juice"
           },
           {
@@ -21967,8 +22223,16 @@
             "name": "Brief Respite (Passive)"
           },
           {
+            "id": "oXcBv6oWnraEHFSH",
+            "name": "Carlbero Card"
+          },
+          {
             "id": "52nRuMN0X58BZCm9",
             "name": "Cataclysm"
+          },
+          {
+            "id": "YoqyyNf50pKLkXVi",
+            "name": "Charred Bone"
           },
           {
             "id": "rOdq8hhYJpSutkre",
@@ -22035,6 +22299,10 @@
             "name": "Entropic Magic"
           },
           {
+            "id": "tbUS3McnwXMHghcr",
+            "name": "Fairy's Sacrifice"
+          },
+          {
             "id": "Ecski05jc5t0juxN",
             "name": "Forget me Nut"
           },
@@ -22053,6 +22321,14 @@
           {
             "id": "7vAXk1MSNgYfTjQx",
             "name": "Glacies Finis"
+          },
+          {
+            "id": "J68wAd0zoiFt87BY",
+            "name": "Glimmerwing Earring"
+          },
+          {
+            "id": "eDsfqbFmHc2HqM9h",
+            "name": "Glimmerwing Earring (Passive)"
           },
           {
             "id": "jrcDsj3uHTp4UKZ2",
@@ -22107,6 +22383,10 @@
             "name": "Hellhound Card"
           },
           {
+            "id": "F31DC7OLp8wo6T0y",
+            "name": "Hex Coin"
+          },
+          {
             "id": "BKodvwA6xKNtgAna",
             "name": "Hina Card"
           },
@@ -22157,14 +22437,6 @@
           {
             "id": "4JqgbvxMXJbW1E0F",
             "name": "Lux"
-          },
-          {
-            "id": "rfsH5mZaFXOevBdA",
-            "name": "Magic Mirror"
-          },
-          {
-            "id": "MklCTSsJGuXlEs6W",
-            "name": "Magic Mirror (Passive)"
           },
           {
             "id": "RBdT18zr2DzwwA0E",
@@ -22307,12 +22579,24 @@
             "name": "Support Magic"
           },
           {
+            "id": "IiHCmGw9nNiukTiE",
+            "name": "Tentacle"
+          },
+          {
             "id": "oQ1WWkKHLewzai3B",
             "name": "Tincture of Endurance"
           },
           {
             "id": "PhFhfjEZqpEHFvek",
             "name": "Tincture of Endurance"
+          },
+          {
+            "id": "M2GGtuEbXNoA1rNb",
+            "name": "Tincture of Precision"
+          },
+          {
+            "id": "uaClBHcN53ZQCcb6",
+            "name": "Tincture of Precision"
           },
           {
             "id": "DUi5k97FIKqf0AHk",
@@ -22351,7 +22635,7 @@
             "name": "Zero Trigger: Foresight"
           }
         ],
-        "effects": 4
+        "effects": 5
       },
       {
         "id": "YlQpjVGCJwPVIOU7",
@@ -23184,8 +23468,16 @@
             "name": "+5 Swimsuit"
           },
           {
+            "id": "PQWYkAAu6Aie4XV0",
+            "name": "+7 Handy Knives"
+          },
+          {
             "id": "Ld4P1df4SK5zvtq6",
             "name": "+7 Psychic Dagger"
+          },
+          {
+            "id": "mwzhw9UGBaJoulhq",
+            "name": "Animal Fang"
           },
           {
             "id": "euS0hPF16wfLTNf6",
@@ -23220,6 +23512,10 @@
             "name": "Brainwave Discharge"
           },
           {
+            "id": "l9HmZiYePVehIO6s",
+            "name": "Carlbero Card"
+          },
+          {
             "id": "BMk7ey9etLgHOrnI",
             "name": "Cat Ears"
           },
@@ -23238,6 +23534,10 @@
           {
             "id": "l7hj0bWidYxltnI6",
             "name": "Children of the Grave"
+          },
+          {
+            "id": "5tXrNNrw9DvVgKpX",
+            "name": "Clear Liquid"
           },
           {
             "id": "HuvAVqZwbORQENz9",
@@ -23272,16 +23572,16 @@
             "name": "Diver Goggle"
           },
           {
+            "id": "q43wMMA5Fw8kZG1a",
+            "name": "Draconic Essence"
+          },
+          {
             "id": "JOEi8X46SkQ5tRNG",
             "name": "Fairy Ring"
           },
           {
             "id": "DHHxK3dVRzjui5hw",
             "name": "Fear Is the Key"
-          },
-          {
-            "id": "79VtENNVeKrg3WvP",
-            "name": "Fish Fin"
           },
           {
             "id": "RG6vCMNrKaa8FyZK",
@@ -23336,23 +23636,15 @@
             "name": "Life Transference"
           },
           {
-            "id": "gz7K2qh6iMPSPWT8",
-            "name": "Lightning Essence"
-          },
-          {
-            "id": "vLuVQJIUQVhngFlV",
-            "name": "Lightning Essence"
-          },
-          {
             "id": "luzmSbv6NbViFkG7",
             "name": "Mana Ray Card"
           },
           {
-            "id": "623sSv2r9Ko3Tpm0",
+            "id": "h9ubZGfIfkzngiel",
             "name": "Mana Return"
           },
           {
-            "id": "GMpI3VjhAgUPsOZL",
+            "id": "PcWNtQf7wSlnJtZW",
             "name": "Mana Return"
           },
           {
@@ -23386,6 +23678,10 @@
           {
             "id": "v2fBxEwmWnZkldv0",
             "name": "Rakshasa Card"
+          },
+          {
+            "id": "cwCCg83SCquXIjuX",
+            "name": "Rotten Nail"
           },
           {
             "id": "C2iRL9nans6BjliZ",
@@ -23440,14 +23736,6 @@
             "name": "Thermokinesis"
           },
           {
-            "id": "6df4JwSNMegKtSb1",
-            "name": "Turnip"
-          },
-          {
-            "id": "PyOqoYN7NncJzQAq",
-            "name": "Wandering Shark"
-          },
-          {
             "id": "OoQjrz63C5m8OOoc",
             "name": "Zero Power: Last Den of Cinders"
           },
@@ -23456,7 +23744,7 @@
             "name": "Zero Trigger: Shattered Phantasm"
           }
         ],
-        "effects": 2
+        "effects": 3
       },
       {
         "id": "EHyFlGpLQLriK65C",
@@ -23600,7 +23888,7 @@
             "name": "Flying"
           }
         ],
-        "effects": 3
+        "effects": 2
       },
       {
         "id": "LjS3Wbt3kjtr3peY",
@@ -25475,14 +25763,6 @@
         "name": "Pomme (Ruhig)",
         "type": "character",
         "items": [
-          {
-            "id": "mgv1hi09aTjVyHHo",
-            "name": "Apple Juice"
-          },
-          {
-            "id": "UBEgeObQWBwY8ulC",
-            "name": "Apple Juice"
-          },
           {
             "id": "Ttmw4zro0oDcOmjH",
             "name": "Bread"
@@ -28511,6 +28791,10 @@
             "name": "Ego Mask"
           },
           {
+            "id": "nhnDz1DG4J7DWuWD",
+            "name": "Fish Fin"
+          },
+          {
             "id": "A09bEw1fppILQ9pm",
             "name": "Guardian Seal"
           },
@@ -28521,6 +28805,14 @@
           {
             "id": "kJjLVV3KCLRQGcOr",
             "name": "Lens of Insight (Passive)"
+          },
+          {
+            "id": "5ao7nzzkdiPp2SUf",
+            "name": "Lightning Essence"
+          },
+          {
+            "id": "GQtRAknTmIob2n2d",
+            "name": "Lightning Essence"
           },
           {
             "id": "sX8AEhn7jGWiL4wo",
@@ -28537,6 +28829,14 @@
           {
             "id": "eKyDEq3kSsnHHr3h",
             "name": "The Wasp"
+          },
+          {
+            "id": "ArxtQ9Gu2Se902mZ",
+            "name": "Turnip"
+          },
+          {
+            "id": "npTEW6W7a9hPP5xb",
+            "name": "Wandering Shark"
           }
         ],
         "effects": 0
@@ -28906,6 +29206,10 @@
             "name": "Behemoth Horn"
           },
           {
+            "id": "I99t1jeB4YAIKVfF",
+            "name": "Bloodied Coin"
+          },
+          {
             "id": "N7V1XkfZqFo7gCtM",
             "name": "Café au Lait"
           },
@@ -28920,6 +29224,10 @@
           {
             "id": "PS5zlTZIJ2yXog8S",
             "name": "Cheap Shot"
+          },
+          {
+            "id": "J1B70xa9D3aWpIPB",
+            "name": "Cross Reaping"
           },
           {
             "id": "NmKTPCnnx630dwkj",
@@ -28952,6 +29260,10 @@
           {
             "id": "lTj2VUrRmgp1KoDg",
             "name": "Dodge"
+          },
+          {
+            "id": "IY1aEy6vxRZlTPbm",
+            "name": "Double Arrow"
           },
           {
             "id": "JL2bVLjc7dSDtu5B",
@@ -28992,6 +29304,14 @@
           {
             "id": "mAQopLhkj1OlePlj",
             "name": "Glacial Staff"
+          },
+          {
+            "id": "5xS3VNarzzT2cIf2",
+            "name": "Goddess Tear"
+          },
+          {
+            "id": "ghv6tHK5XHK55xLT",
+            "name": "Goddess Tear"
           },
           {
             "id": "w8lI13Gc2aisTVes",
@@ -29126,10 +29446,6 @@
             "name": "Ouroboros Dance"
           },
           {
-            "id": "Wu0v7HRS4pIHfuOL",
-            "name": "Perfect Aim"
-          },
-          {
             "id": "8wPV7YHkxgJ6Sl5J",
             "name": "Phoenix Feather"
           },
@@ -29202,16 +29518,16 @@
             "name": "Starfruit"
           },
           {
+            "id": "2ZVHNHdSgvHUaJiv",
+            "name": "Succubus Card"
+          },
+          {
             "id": "IFfYocBDnRHXsSgs",
             "name": "Symbol of Forbiddance"
           },
           {
             "id": "8XxB6A0dBVG6EkLR",
             "name": "Symbol of Metamorphosis"
-          },
-          {
-            "id": "Lm60rZXGpfBtbBFH",
-            "name": "Symbol of Protection"
           },
           {
             "id": "ngSymhXgvGVTHlFV",
@@ -29222,16 +29538,16 @@
             "name": "Symbol of Truth"
           },
           {
-            "id": "DXdKZRT5GCrrfK89",
-            "name": "Symbol of Weakness"
-          },
-          {
             "id": "rupusvaUis8aVWqn",
             "name": "Symbolism"
           },
           {
             "id": "VJP2hrigNNHF1M9E",
             "name": "Teddy Bear"
+          },
+          {
+            "id": "kM2ar5VAB6R2Rtyu",
+            "name": "Tentacle"
           },
           {
             "id": "f7sYIe0TCTvWVM0O",
@@ -29294,7 +29610,7 @@
             "name": "Zero Trigger: Strategy"
           }
         ],
-        "effects": 3
+        "effects": 4
       },
       {
         "id": "eovuAdwJdbtn8rOr",

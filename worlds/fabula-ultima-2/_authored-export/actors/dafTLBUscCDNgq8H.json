@@ -10,6 +10,74 @@
   },
   "effects": [
     {
+      "_id": "BLzXWv6WLDlHSaFB",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797087466664,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p><em>Heart of Darkness:</em> armed for this scene.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "TQINaXFTRwWZBJvx",
+          "originalParentId": "EGYilCNAGvl2BldF",
+          "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.EGYilCNAGvl2BldF.ActiveEffect.TQINaXFTRwWZBJvx"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "chargeKey": "hod_ready",
+          "charges": 1,
+          "chargesMax": 1,
+          "directorAppliedBy": {
+            "appliedAtRound": 0,
+            "effectLabel": "hod_refresh",
+            "reactorActorUuid": "Actor.dafTLBUscCDNgq8H",
+            "reactorTokenUuid": "Scene.C1CQ1fsRXzObL0q6.Token.jxtdMKu97QuaZUz0",
+            "skillUuid": "Actor.dafTLBUscCDNgq8H.Item.EGYilCNAGvl2BldF"
+          },
+          "directorPermanent": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "icons/magic/unholy/silhouette-evil-horned-giant.webp",
+      "name": "Heart of Darkness Ready",
+      "origin": "Actor.dafTLBUscCDNgq8H.Item.EGYilCNAGvl2BldF",
+      "sort": 0,
+      "statuses": [
+        "fud-heart-of-darkness-ready"
+      ],
+      "system": {
+        "tags": [
+          "ready"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
       "_id": "Drm9IULS4IrA13Yd",
       "_stats": {
         "compendiumSource": null,
@@ -51,7 +119,7 @@
           "directorPermanent": true,
           "hudResourceColor": "#ff6a00",
           "lifetimeMode": "",
-          "luckySevenUsedScene": "RHHxaTLKlG3zPp39",
+          "luckySevenUsedScene": "EeSqDyDP1Vsr54d5",
           "reactionConfig": {
             "effect_table": {
               "0": {
@@ -190,7 +258,7 @@
         "systemVersion": "4.8.5"
       },
       "changes": [],
-      "description": "Once before the next rest, when you lose HP for any reason, you may choose to reduce that HP loss by 70%.",
+      "description": "Once before the next rest, when you lose HP for any reason, you may choose to reduce that HP loss by 65%.",
       "disabled": false,
       "duration": {
         "combat": null,
@@ -210,7 +278,7 @@
         },
         "fabula-ultima-companion": {
           "campRestCharges": 0,
-          "daydreamReduction": 70
+          "daydreamReduction": 65
         },
         "statuscounter": {
           "config": {
@@ -229,6 +297,72 @@
         "permanent"
       ],
       "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "GUYGDGGigEuo4SK4",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797103255589,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>A hulking bone-in roast crusted with sea salt and rendered fat — practically a wall on a plate. Grants <strong>90 Shield</strong> immediately.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": 298800,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "GUYGDGGigEuo4SK4",
+          "originalParentId": "dafTLBUscCDNgq8H",
+          "originalUuid": "Actor.dafTLBUscCDNgq8H.ActiveEffect.GUYGDGGigEuo4SK4"
+        },
+        "fabula-ultima-companion": {
+          "campRestCharges": 0,
+          "cookingDish": {
+            "dishId": "jAooP1bMhGYfaXJ0",
+            "family": "salty",
+            "instant": {
+              "shield": 90
+            },
+            "tier": 3
+          },
+          "foodBuff": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "icons/consumables/food/shank-meat-bone-glazed-brown.webp",
+      "name": "Grand Brined Golem Heart Skewers",
+      "origin": "Item.jAooP1bMhGYfaXJ0",
+      "sort": 0,
+      "statuses": [
+        "permanent"
+      ],
+      "system": {
+        "tags": [
+          "food"
+        ]
+      },
       "tint": "#ffffff",
       "transfer": false,
       "type": "base"
@@ -361,72 +495,6 @@
       "tint": "#ffffff",
       "transfer": false,
       "type": "base"
-    },
-    {
-      "_id": "Y0i2LAAn9MWVA0UA",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1796500684691,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "changes": [],
-      "description": "<p>A hulking bone-in roast crusted with sea salt and rendered fat — practically a wall on a plate. Grants <strong>30 Shield</strong> immediately.</p>",
-      "disabled": false,
-      "duration": {
-        "combat": null,
-        "rounds": null,
-        "seconds": null,
-        "startRound": null,
-        "startTime": 298800,
-        "startTurn": null,
-        "turns": null
-      },
-      "flags": {
-        "custom-system-builder": {
-          "isFromTemplate": false,
-          "originalId": "Y0i2LAAn9MWVA0UA",
-          "originalParentId": "dafTLBUscCDNgq8H",
-          "originalUuid": "Actor.dafTLBUscCDNgq8H.ActiveEffect.Y0i2LAAn9MWVA0UA"
-        },
-        "fabula-ultima-companion": {
-          "campRestCharges": 0,
-          "cookingDish": {
-            "dishId": "jAooP1bMhGYfaXJ0",
-            "family": "salty",
-            "instant": {
-              "shield": 30
-            },
-            "tier": 3
-          },
-          "foodBuff": true
-        },
-        "statuscounter": {
-          "config": {
-            "multiplyEffect": true,
-            "type": "default"
-          },
-          "value": 1,
-          "visible": false
-        }
-      },
-      "img": "icons/consumables/food/shank-meat-bone-glazed-brown.webp",
-      "name": "Grand Brined Stash Gar Chowder",
-      "origin": "Item.jAooP1bMhGYfaXJ0",
-      "sort": 0,
-      "statuses": [
-        "permanent"
-      ],
-      "system": {
-        "tags": [
-          "food"
-        ]
-      },
-      "tint": "#ffffff",
-      "transfer": false,
-      "type": "base"
     }
   ],
   "flags": {
@@ -465,9 +533,12 @@
       "entranceStyle": "mirror",
       "equipSlots": {
         "acc1": "gMHVtSecAgiriC6S",
-        "acc2": "KNUGkqYU6MfeCNFx",
+        "acc2": "J68wAd0zoiFt87BY",
         "main": "IFCo0t2WRzXWnhvX",
         "off": "bedINxyHei0RA2aY"
+      },
+      "faPity": {
+        "succubus": 1
       },
       "fishCaught": [
         "Blade Angler",
@@ -761,7 +832,7 @@
       "name": "",
       "optalign": "top",
       "settings": {
-        "emote": "happy",
+        "emote": "meh",
         "textcolor": null,
         "textflyin": "typewriter",
         "textfont": null,
@@ -3861,6 +3932,105 @@
       "type": "equippableItem"
     },
     {
+      "_id": "a8JhFjRNZzGh14ba",
+      "_stats": {
+        "compendiumSource": "Item.BuOjiNzcT4CY6iue",
+        "coreVersion": "12.343",
+        "createdTime": 1797093300843,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.6.4"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion/531.gif",
+      "name": "Apple Juice",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 3
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<ul><li><p>Target creature <strong>recovers 30 HP</strong></p></li></ul>",
+          "dragon_ef": "100",
+          "effect_table": {
+            "0": {
+              "effect_kind": "grant",
+              "effect_label": "applejuice_heal",
+              "grant_amount": "30",
+              "grant_resource": "hp",
+              "target_ref": "action_targets"
+            }
+          },
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flavor_text": "<p><em>Bottled apple juice that's easy to digest.</em></p>",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "insect_ef": "100",
+          "isEquipped": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "10",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 10,
+          "item_rarity": "Common",
+          "item_type": "consumable",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Apple Juice",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "",
+          "skill_target": "One Ally",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "",
+          "undead_ef": "100",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "BuOjiNzcT4CY6iue"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "ABALNkOozj1Nr2Nk",
       "_stats": {
         "compendiumSource": null,
@@ -3973,6 +4143,128 @@
       "type": "equippableItem"
     },
     {
+      "_id": "bE3GTkhzcDOwzf8w",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797099550804,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/7172.gif",
+      "name": "Animal Fang",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><em>A sharpened calcium remains of a beast type monster</em></p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "oAP85eeLJCliYm2E",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/7172.gif",
+          "ingredient_taste": "sour",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isIngredient": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "100",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Common",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Animal Fang",
+          "optional_params": {},
+          "plant_ef": "100",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.oAP85eeLJCliYm2E",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "oAP85eeLJCliYm2E"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "bedINxyHei0RA2aY",
       "_stats": {
         "compendiumSource": null,
@@ -4029,21 +4321,21 @@
           "type": "base"
         },
         {
-          "_id": "eIv0oSFAXWS0Tixl",
+          "_id": "DySk6sBZTAo5L1In",
           "_stats": {
             "compendiumSource": null,
             "coreVersion": "12.343",
-            "createdTime": 1796482561468,
+            "createdTime": 1797093436240,
             "duplicateSource": null,
             "systemId": "custom-system-builder",
             "systemVersion": "4.8.5"
           },
           "changes": [
             {
-              "key": "check_mod_init",
+              "key": "system.props.max_mp",
               "mode": 2,
               "priority": null,
-              "value": "${isEquipped ? 1 : 0}$"
+              "value": "15"
             }
           ],
           "description": "",
@@ -4060,9 +4352,9 @@
           "flags": {
             "custom-system-builder": {
               "isFromTemplate": false,
-              "originalId": "eIv0oSFAXWS0Tixl",
+              "originalId": "DySk6sBZTAo5L1In",
               "originalParentId": "bedINxyHei0RA2aY",
-              "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.bedINxyHei0RA2aY.ActiveEffect.eIv0oSFAXWS0Tixl"
+              "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.bedINxyHei0RA2aY.ActiveEffect.DySk6sBZTAo5L1In"
             },
             "fabula-ultima-companion": {
               "orbment": true
@@ -4077,69 +4369,7 @@
             }
           },
           "img": "icons/svg/upgrade.svg",
-          "name": "Initiative Up (Orbment)",
-          "origin": null,
-          "sort": 0,
-          "statuses": [],
-          "system": {
-            "tags": [
-              "orbment"
-            ]
-          },
-          "tint": "#ffffff",
-          "transfer": true,
-          "type": "base"
-        },
-        {
-          "_id": "Is5vg2lghOu09P6i",
-          "_stats": {
-            "compendiumSource": null,
-            "coreVersion": "12.343",
-            "createdTime": 1796482561468,
-            "duplicateSource": null,
-            "systemId": "custom-system-builder",
-            "systemVersion": "4.8.5"
-          },
-          "changes": [
-            {
-              "key": "spell_restore_mod",
-              "mode": 2,
-              "priority": null,
-              "value": "3"
-            }
-          ],
-          "description": "",
-          "disabled": false,
-          "duration": {
-            "combat": null,
-            "rounds": null,
-            "seconds": null,
-            "startRound": null,
-            "startTime": null,
-            "startTurn": null,
-            "turns": null
-          },
-          "flags": {
-            "custom-system-builder": {
-              "isFromTemplate": false,
-              "originalId": "Is5vg2lghOu09P6i",
-              "originalParentId": "bedINxyHei0RA2aY",
-              "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.bedINxyHei0RA2aY.ActiveEffect.Is5vg2lghOu09P6i"
-            },
-            "fabula-ultima-companion": {
-              "orbment": true
-            },
-            "statuscounter": {
-              "config": {
-                "multiplyEffect": true,
-                "type": "default"
-              },
-              "value": 1,
-              "visible": false
-            }
-          },
-          "img": "icons/svg/upgrade.svg",
-          "name": "Healing Up (Orbment)",
+          "name": "Max MP +15 (Orbment)",
           "origin": null,
           "sort": 0,
           "statuses": [],
@@ -4221,6 +4451,130 @@
           "type": "base"
         },
         {
+          "_id": "oNtG03fJK5ASIDG4",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797093436240,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "spell_restore_mod",
+              "mode": 2,
+              "priority": null,
+              "value": "3"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "oNtG03fJK5ASIDG4",
+              "originalParentId": "bedINxyHei0RA2aY",
+              "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.bedINxyHei0RA2aY.ActiveEffect.oNtG03fJK5ASIDG4"
+            },
+            "fabula-ultima-companion": {
+              "orbment": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/svg/upgrade.svg",
+          "name": "Healing Up (Orbment)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "orbment"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "oUyPrXidhVZBWnC9",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797093436240,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "system.props.max_hp",
+              "mode": 2,
+              "priority": null,
+              "value": "15"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "oUyPrXidhVZBWnC9",
+              "originalParentId": "bedINxyHei0RA2aY",
+              "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.bedINxyHei0RA2aY.ActiveEffect.oUyPrXidhVZBWnC9"
+            },
+            "fabula-ultima-companion": {
+              "orbment": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/svg/upgrade.svg",
+          "name": "Max HP +15 (Orbment)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "orbment"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
           "_id": "WqSHpKsuJvqhFSlp",
           "_stats": {
             "compendiumSource": null,
@@ -4283,68 +4637,6 @@
           "statuses": [],
           "system": {
             "tags": []
-          },
-          "tint": "#ffffff",
-          "transfer": true,
-          "type": "base"
-        },
-        {
-          "_id": "X9YTJIeHsPSAH7aZ",
-          "_stats": {
-            "compendiumSource": null,
-            "coreVersion": "12.343",
-            "createdTime": 1796482561468,
-            "duplicateSource": null,
-            "systemId": "custom-system-builder",
-            "systemVersion": "4.8.5"
-          },
-          "changes": [
-            {
-              "key": "system.props.max_mp",
-              "mode": 2,
-              "priority": null,
-              "value": "15"
-            }
-          ],
-          "description": "",
-          "disabled": false,
-          "duration": {
-            "combat": null,
-            "rounds": null,
-            "seconds": null,
-            "startRound": null,
-            "startTime": null,
-            "startTurn": null,
-            "turns": null
-          },
-          "flags": {
-            "custom-system-builder": {
-              "isFromTemplate": false,
-              "originalId": "X9YTJIeHsPSAH7aZ",
-              "originalParentId": "bedINxyHei0RA2aY",
-              "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.bedINxyHei0RA2aY.ActiveEffect.X9YTJIeHsPSAH7aZ"
-            },
-            "fabula-ultima-companion": {
-              "orbment": true
-            },
-            "statuscounter": {
-              "config": {
-                "multiplyEffect": true,
-                "type": "default"
-              },
-              "value": 1,
-              "visible": false
-            }
-          },
-          "img": "icons/svg/upgrade.svg",
-          "name": "Max MP +15 (Orbment)",
-          "origin": null,
-          "sort": 0,
-          "statuses": [],
-          "system": {
-            "tags": [
-              "orbment"
-            ]
           },
           "tint": "#ffffff",
           "transfer": true,
@@ -4465,10 +4757,10 @@
                 "value": 15
               },
               {
-                "id": "initiative_up",
+                "id": "max_hp",
                 "param": null,
                 "source": "roll",
-                "value": 1
+                "value": 15
               },
               {
                 "id": "healing_up",
@@ -5737,6 +6029,166 @@
       "type": "equippableItem"
     },
     {
+      "_id": "eDsfqbFmHc2HqM9h",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797102124419,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "FeyWndRegenAE001",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Recovers <strong>HP</strong> at the start of each turn.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "OlzqcPwkPWtVJyHY",
+              "originalParentId": "OmWE7jRa80TMTc1x",
+              "originalUuid": "Item.OmWE7jRa80TMTc1x.ActiveEffect.OlzqcPwkPWtVJyHY"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "chargeKey": "feyregen",
+              "charges": 2,
+              "chargesMax": 2,
+              "feyWanderer": "ae",
+              "lifetimeMode": "on_activation",
+              "reactionConfig": {
+                "effect_table": {
+                  "0": {
+                    "effect_kind": "grant",
+                    "effect_label": "regen_heal",
+                    "grant_amount": "5 + floor(CHAR_LEVEL / 4)",
+                    "grant_resource": "hp",
+                    "target_ref": "self"
+                  }
+                },
+                "name": "Fey Regen",
+                "reaction_config_table": {
+                  "0": {
+                    "reaction_effect_ref": "regen_heal",
+                    "reaction_passive_mode": "force",
+                    "reaction_passive_target": "self",
+                    "reaction_source": "self",
+                    "reaction_trigger": "turn_start"
+                  }
+                }
+              },
+              "tags": [
+                "buff"
+              ]
+            },
+            "statuscounter": {
+              "config": {
+                "dataSource": "flags.statuscounter.value",
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Fantasy%20Life%20I/Armor/Flutter_Charm.webp",
+          "name": "Fey Regen",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": []
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "feyWanderer": "created"
+        }
+      },
+      "folder": "FeyWndFolder0001",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Fantasy%20Life%20I/Armor/Flutter_Charm.webp",
+      "name": "Glimmerwing Earring (Passive)",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": "J68wAd0zoiFt87BY",
+        "props": {
+          "cost": "",
+          "description": "<ul><li><p>Allies healed by your spells gain <strong>Fey Regen</strong>: recover <strong>【5 + ¼ your level】</strong> HP at the start of their turn for <strong>2</strong> rounds.</p></li></ul>",
+          "effect_table": {
+            "0": {
+              "ae_duplicate_mode": "replace",
+              "ae_initial_charges": "2",
+              "ae_template_ref": "Fey Regen",
+              "effect_kind": "apply_ae",
+              "effect_label": "ge_regen",
+              "target_ref": "ally_action_targets"
+            }
+          },
+          "id": "FeyWndEarPsv0001",
+          "img": "icons/commodities/materials/feather-blue-grey.webp",
+          "isCheck": false,
+          "isReaction": true,
+          "level": "0",
+          "max_level": 1,
+          "name": "Glimmerwing Earring (Passive)",
+          "on_activate_effect_ref": "",
+          "reaction_config_table": {
+            "0": {
+              "condition_formula": "ACTION_IS_SPELL == 1 && SKILL_HAS_TAG_HEAL == 1",
+              "reaction_cause_filter": "",
+              "reaction_effect_ref": "ge_regen",
+              "reaction_max_per_round": "",
+              "reaction_passive_mode": "force",
+              "reaction_requires_weapon_used": false,
+              "reaction_resource_filter": "",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_spell"
+            }
+          },
+          "skill_description": "<ul><li><p>Allies healed by your spells gain <strong>Fey Regen</strong>: recover <strong>【5 + ¼ your level】</strong> HP at the start of their turn for <strong>2</strong> rounds.</p></li></ul>",
+          "skill_target": "Self",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "uuid": "Item.FeyWndEarPsv0001"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "FeyWndEarPsv0001"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "EGYilCNAGvl2BldF",
       "_stats": {
         "compendiumSource": "Item.nkKJD5vo65EM887m",
@@ -6704,6 +7156,154 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "cuogI34amIfQE3D5"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "F31DC7OLp8wo6T0y",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797099884766,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "OppCharmHexCnAE1",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.opp_misfortune",
+              "mode": 5,
+              "priority": 20,
+              "value": "${isEquipped ? 1 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": 298800,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "opportunityCharms": "ae"
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Accessories/Ys/Gambler_Coin.webp",
+          "name": "Misfortune Opportunity",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "3.2.4"
+        },
+        "fabula-ultima-companion": {
+          "opportunityCharms": "created"
+        }
+      },
+      "folder": "6mmwacB3WSm0f9bN",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Accessories/Ys/Gambler_Coin.webp",
+      "name": "Hex Coin",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<ul><li><p>You gain a new <strong>Opportunity</strong>, 【⏳<strong>Misfortune</strong>】</p></li></ul><blockquote><p>Deals <strong>【1d100】</strong> non-elemental damage to one enemy.</p></blockquote>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flavor_text": "<p><em>Both faces show the same grinning skull. Whoever calls it, someone else loses.</em></p>",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "OppCharmHexCoin1",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Accessories/Ys/Gambler_Coin.webp",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_activeEffect": "",
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "1500",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Uncommon",
+          "item_skill_active": {},
+          "item_skill_passive": {},
+          "item_type": "accessory",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Hex Coin",
+          "optional_params": {},
+          "plant_ef": "100",
+          "related_item_list": {},
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_description": "",
+          "set_name": "",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.OppCharmHexCoin1",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "OppCharmHexCoin1"
       },
       "type": "equippableItem"
     },
@@ -8525,7 +9125,7 @@
           "effect_table": {},
           "isCheck": false,
           "isReaction": false,
-          "level": 1,
+          "level": 2,
           "max_level": 4,
           "name": "Fortress",
           "on_activate_effect_ref": "",
@@ -9648,6 +10248,128 @@
       "type": "equippableItem"
     },
     {
+      "_id": "IiHCmGw9nNiukTiE",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797092938671,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Tako.png",
+      "name": "Tentacle",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><em>A tentacle from a monster.</em></p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "WrevyMV4vanMBBx1",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Tako.png",
+          "ingredient_taste": "salty",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isIngredient": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "180",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Common",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Tentacle",
+          "optional_params": {},
+          "plant_ef": "100",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.WrevyMV4vanMBBx1",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "WrevyMV4vanMBBx1"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "IMWxbdIzANjFcFdA",
       "_stats": {
         "compendiumSource": null,
@@ -9932,7 +10654,7 @@
           "item_cost": "15",
           "item_def_bonus": "0",
           "item_mdef_bonus": "0",
-          "item_quantity": 66,
+          "item_quantity": 72,
           "item_rarity": "Common",
           "item_skill_active": {
             "9FXaNplA7UfZ5y98": {
@@ -10002,6 +10724,163 @@
         "templateSystemUniqueVersion": 3202566307,
         "unique": false,
         "uniqueId": "WeoIipMyJ8Iq9jx4"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "J68wAd0zoiFt87BY",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797102124227,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "aF9mOQp462ESULlu",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.skill_level_bonus_glimmerwing_earring_passive",
+              "mode": 2,
+              "priority": null,
+              "value": "${isEquipped ? 1 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": 298800,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "gearSkillGrant": true,
+              "hidden": true
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Fantasy%20Life%20I/Armor/Flutter_Charm.webp",
+          "name": "Glimmerwing Earring (Passive) SL+1",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "feyWanderer": "created"
+        }
+      },
+      "folder": "FeyWndFolder0001",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Fantasy%20Life%20I/Armor/Flutter_Charm.webp",
+      "name": "Glimmerwing Earring",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<ul><li><p>Allies healed by your spells gain <strong>Fey Regen</strong>: recover <strong>【5 + ¼ your level】</strong> HP at the start of their turn for <strong>2</strong> rounds.</p></li></ul>",
+          "dragon_ef": "100",
+          "effect_table": {},
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flavor_text": "<p><em>A charm shaped like a wing. Wear it, and every kindness you cast lingers a little longer.</em></p>",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "FeyWndEarring001",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Accessories/2741.gif",
+          "ingredient_taste": "",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": true,
+          "isIngredient": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": true,
+          "isUnique": false,
+          "item_activeEffect": "",
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "2000",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Rare",
+          "item_type": "accessory",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Glimmerwing Earring",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reaction_config_table": {},
+          "recipe_dish_uuid": "",
+          "recipe_kind": "",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_description": "<p><strong>【Set Bonus】</strong></p><p><strong>2 Piece</strong></p><ul><li><p>At the start of each conflict, gain <strong>2</strong> <strong>Moondew</strong>. When you cast a healing spell, you may spend 1 <strong>Moondew</strong>: it costs no MP.</p></li></ul><p><strong>3 Piece</strong></p><ul><li><p>Once per scene, when a party member would fall to 0 HP, <strong>Fairy</strong> takes the blow instead, even if the same attack fells it. The target is left at 1 HP, and every non-Undead ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
+          "set_name": "Fey Wanderer",
+          "skill_target": "One Enemy",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.FeyWndEarring001",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "FeyWndEarring001"
       },
       "type": "equippableItem"
     },
@@ -11050,7 +11929,7 @@
             }
           ],
           "description": "",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -11169,7 +12048,7 @@
           "img": "icons/equipment/neck/amulet-carved-stone-spiral-blue.webp",
           "insect_ef": "100",
           "ip_cost": "",
-          "isEquipped": true,
+          "isEquipped": false,
           "isKey": false,
           "isMartial": false,
           "isModule": false,
@@ -12030,100 +12909,84 @@
       "type": "equippableItem"
     },
     {
-      "_id": "MklCTSsJGuXlEs6W",
+      "_id": "M2GGtuEbXNoA1rNb",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1795276375662,
+        "createdTime": 1797091537285,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
       "flags": {
         "custom-system-builder": {
-          "version": "4.8.5"
+          "version": "4.8.4"
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/mirror.png",
-      "name": "Magic Mirror (Passive)",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion/Grade_2_Tincture_of_Dexterity_from_Final_Fantasy_XIV_icon%20(1).webp",
+      "name": "Tincture of Precision",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
         "default": 0
       },
-      "sort": 0,
+      "sort": 100000,
       "system": {
-        "container": "rfsH5mZaFXOevBdA",
+        "container": "uaClBHcN53ZQCcb6",
         "props": {
-          "cost": "",
-          "description": "<ul>\n<li>You may use this item immediately when you are targeted by a spell, <strong>Negate</strong> the spell and <strong>Reflect&nbsp;</strong>it back to the caster.</li>\n<li>You may only hold 1 copy of this item in your inventory.</li>\n</ul>",
+          "action_command": "item",
+          "active_effect_config_table": {},
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "animation_script": "",
+          "check_bonus": "0",
+          "class": "",
+          "cost": "-",
+          "damage_bonus": "0",
+          "defense_target_type": "def",
+          "description": "<p>Target creature gains <strong>+3</strong> to Accuracy Checks for three turns.</p>",
+          "duration": "Three turns",
           "effect_table": {
             "0": {
-              "chain_steps": "mirror_redirect, mirror_spend",
-              "effect_kind": "chain",
-              "effect_label": "mirror_reflect"
-            },
-            "1": {
-              "auto_confirm_when_obvious": true,
-              "auto_target": "skip",
-              "candidate_source": "trigger_attacker",
-              "count": "1",
-              "effect_kind": "targeting",
-              "effect_label": "mirror_caster",
-              "iteration_mode": "together",
-              "mode": "exact",
-              "skip_when_passive": true
-            },
-            "2": {
-              "destination_ref": "mirror_caster",
-              "effect_kind": "redirect_target",
-              "effect_label": "mirror_redirect",
-              "rebuild_card": true,
-              "target_ref": "mirror_me"
-            },
-            "3": {
-              "consume_item_name": "Magic Mirror",
-              "effect_kind": "consume_item",
-              "effect_label": "mirror_spend"
-            },
-            "4": {
-              "auto_confirm_when_obvious": true,
-              "auto_target": "skip",
-              "candidate_source": "self",
-              "count": "1",
-              "effect_kind": "targeting",
-              "effect_label": "mirror_me",
-              "iteration_mode": "together",
-              "mode": "exact",
-              "skip_when_passive": true
+              "ae_duplicate_mode": "replace",
+              "ae_initial_charges": "3",
+              "ae_initial_charges_max": "3",
+              "ae_lifetime_mode": "target_turn_end",
+              "ae_template_ref": "Tincture of Precision",
+              "effect_kind": "apply_ae",
+              "effect_label": "tincture_apply",
+              "target_ref": "action_targets"
             }
           },
-          "id": "DzPCCPnqF7PioX20",
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/mirror.png",
+          "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion/Grade_2_Tincture_of_Dexterity_from_Final_Fantasy_XIV_icon%20(1).webp",
           "isCheck": false,
-          "isReaction": true,
-          "name": "Magic Mirror (Passive)",
-          "on_activate_effect_ref": "",
-          "reaction_config_table": {
-            "0": {
-              "condition_formula": "ACTION_IS_SPELL == 1",
-              "reaction_action_intent": "harmful",
-              "reaction_effect_ref": "mirror_reflect",
-              "reaction_passive_mode": "ask",
-              "reaction_source": "self",
-              "reaction_trigger": "creature_targeted_by_action"
-            }
-          },
-          "skill_description": "<ul>\n<li>You may use this item immediately when you are targeted by a spell, <strong>Negate</strong> the spell and <strong>Reflect&nbsp;</strong>it back to the caster.</li>\n<li>You may only hold 1 copy of this item in your inventory.</li>\n</ul>",
-          "skill_target": "Self",
-          "skill_type": "Passive",
+          "isFacet": false,
+          "isHeroic": false,
+          "isOffensiveSpell": false,
+          "isReaction": false,
+          "level": "1",
+          "max_level": "1",
+          "name": "Tincture of Precision",
+          "on_activate_effect_ref": "tincture_apply",
+          "optional_params": {},
+          "reaction_config_table": {},
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_default": "",
+          "skill_animation_mode": "default",
+          "skill_information": "",
+          "skill_range": "Any",
+          "skill_tags": "tincture",
+          "skill_target": "One Creature",
+          "skill_type": "Item",
           "type_damage": "",
-          "uuid": "Item.DzPCCPnqF7PioX20"
+          "use_optional_params": false
         },
         "template": "j0F5Msw5RZ8aIB3j",
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
-        "uniqueId": "DzPCCPnqF7PioX20"
+        "uniqueId": "bt7ctZRxyolouvQ4"
       },
       "type": "equippableItem"
     },
@@ -12908,6 +13771,102 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "AWXRyAmZxX3h6dcT"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "oXcBv6oWnraEHFSH",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797095566055,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "carryLimit": 1,
+          "faCard": {
+            "cid": "carlbero"
+          }
+        }
+      },
+      "folder": null,
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Carlbero_Standard.png",
+      "name": "Carlbero Card",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "",
+          "celestial_ef": "100",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><strong>Carlbero</strong> · Poison · ★★★ · Punisher</p><p>ATK 3 · HP 10 · DEF 1 · SPD 2</p><p><strong>Stinking Breath:</strong> After this unit&#39;s attack deals damage: the target gets −1 ATK, −1 DEF and −1 SPD. Duration (Rounds): 3.</p><p><em>A Fabula Arcana card. Play it in a card duel at camp or against a challenger.</em></p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flavor_text": "",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Carlbero_Standard.png",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": true,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "0",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": "1",
+          "item_rarity": "Rare",
+          "item_type": "card",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Carlbero Card",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": null,
+        "unique": false
       },
       "type": "equippableItem"
     },
@@ -13870,133 +14829,6 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "QBLyfikwHBnhhcGf"
-      },
-      "type": "equippableItem"
-    },
-    {
-      "_id": "rfsH5mZaFXOevBdA",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1795276375119,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "3.2.4"
-        },
-        "fabula-ultima-companion": {
-          "carryLimit": 1
-        }
-      },
-      "folder": "VzpCG9mySsd9sQSL",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/mirror.png",
-      "name": "Magic Mirror",
-      "ownership": {
-        "2vy7wrEUqBy0kzsU": 3,
-        "6DmgigM5jq76r0Gd": 3,
-        "7hKw8KGsimboeDif": 3,
-        "9sFgrDy4MvAgoCmQ": 3,
-        "Am7qxPOavfKeDGPd": 3,
-        "JQGNzKpDPHJmcUIW": 3,
-        "JvF9tXvr7aaiS06m": 3,
-        "KD5d0efqHETPpIux": 3,
-        "LT3Z8EnRdMVk5ncQ": 3,
-        "MwTL6zXFCEpVBTpI": 3,
-        "NozW36XIGEGx7oVH": 3,
-        "NpGkA7uxaarkPiwS": 3,
-        "ULBTZPjtza939Mvy": 3,
-        "WQGFvLStTZeWGpak": 3,
-        "default": 3,
-        "eGu3tuw7HwJd2bpx": 3,
-        "iLeUVmwqnze8ulOI": 3,
-        "mE5aEkDlrQJIYyhG": 3,
-        "nSGZ1sz1rdKao0kz": 3,
-        "nXC7OD7u5Zw5UDDU": 3,
-        "t41knaXNbgCEygM5": 3,
-        "tz9BP9MKfNGf2P3n": 3,
-        "wNzPmItLYCKE1I8t": 3,
-        "yL2PQxh3R9ddt0te": 3,
-        "yUfwoVmEPVdFG3AY": 3
-      },
-      "sort": 4800000,
-      "system": {
-        "container": null,
-        "props": {
-          "active_effect_config_table": {},
-          "aquatic_ef": "100",
-          "automaton_ef": "100",
-          "avian_ef": "100",
-          "beast_ef": "100",
-          "category": "Arcane",
-          "celestial_ef": "100",
-          "check_bonus": "0",
-          "construct_ef": "100",
-          "damage_bonus": "0",
-          "demiHuman_ef": "100",
-          "demon_ef": "100",
-          "description": "<ul>\n<li>You may use this item immediately when you are targeted by a spell, <strong>Negate</strong> the spell and <strong>Reflect&nbsp;</strong>it back to the caster.</li>\n<li>You may only hold 1 copy of this item in your inventory.</li>\n</ul>",
-          "dragon_ef": "100",
-          "elemental_ef": "100",
-          "enforcer_ef": "100",
-          "fey_ef": "100",
-          "flora_ef": "100",
-          "fungus_ef": "100",
-          "golem_ef": "100",
-          "gorger_ef": "100",
-          "hand_slots": "One-handed",
-          "human_ef": "100",
-          "humanoid_ef": "100",
-          "insect_ef": "100",
-          "ip_cost": "",
-          "isEquipped": false,
-          "isKey": false,
-          "isMartial": false,
-          "isModule": false,
-          "isReaction": true,
-          "isRelatedItem": false,
-          "isSet": false,
-          "isUnique": false,
-          "item_baseDef": "0",
-          "item_baseMdef": "0",
-          "item_cost": "1000",
-          "item_def_bonus": "0",
-          "item_mdef_bonus": "0",
-          "item_quantity": 1,
-          "item_rarity": "Rare",
-          "item_skill_passive": {
-            "DzPCCPnqF7PioX20": {
-              "skill_description": "<ul>\n<li>You may use this item immediately when you are targeted by a spell, <strong>Negate</strong> the spell and <strong>Reflect&nbsp;</strong>it back to the caster.</li>\n<li>You may only hold 1 copy of this item in your inventory.</li>\n</ul>"
-            }
-          },
-          "item_type": "consumable",
-          "mimic_ef": "100",
-          "monster_ef": "100",
-          "name": "Magic Mirror",
-          "optional_params": {},
-          "plant_ef": "100",
-          "related_item_list": {
-            "DzPCCPnqF7PioX20": {
-              "related_item_description": "<ul>\n<li>You may use this item immediately when you are targeted by a spell, <strong>Negate</strong> the spell and <strong>Reflect&nbsp;</strong>it back to the caster.</li>\n<li>You may only hold 1 copy of this item in your inventory.</li>\n</ul>"
-            }
-          },
-          "reptilian_ef": "100",
-          "rolled_atr1": "DEX",
-          "rolled_atr2": "DEX",
-          "set_name": "",
-          "soldier_ef": "100",
-          "spirit_ef": "100",
-          "type_damage": "Physical",
-          "undead_ef": "100",
-          "vehicle_ef": "100",
-          "weapon_range": "Melee"
-        },
-        "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": 3202566307,
-        "unique": false,
-        "uniqueId": "1bAmygPgkEEVuGph"
       },
       "type": "equippableItem"
     },
@@ -15288,6 +16120,219 @@
       "type": "equippableItem"
     },
     {
+      "_id": "tbUS3McnwXMHghcr",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797102133277,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "FeyWndGraceAE001",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Once per scene, the Fairy takes a blow that would knock you out.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "category": "Other",
+              "feyWanderer": "ae",
+              "reactionConfig": {
+                "effect_table": {
+                  "0": {
+                    "chain_steps": "fg_cap, fg_card, fg_who, fg_heal, fg_fairy, fg_dismiss, fg_clear",
+                    "effect_kind": "chain",
+                    "effect_label": "fg_save"
+                  },
+                  "1": {
+                    "consume_self": true,
+                    "consume_shared": true,
+                    "damage_amount": "CUR_HP - 1",
+                    "damage_operation": "cap",
+                    "damage_stage": "incoming",
+                    "effect_kind": "adjust_damage",
+                    "effect_label": "fg_cap"
+                  },
+                  "2": {
+                    "effect_kind": "notify",
+                    "effect_label": "fg_card",
+                    "notify_abort": false,
+                    "notify_message": "Fairy's Sacrifice",
+                    "notify_type": "card"
+                  },
+                  "3": {
+                    "effect_kind": "grant",
+                    "effect_label": "fg_heal",
+                    "grant_amount": "20 + CHAR_LEVEL",
+                    "grant_resource": "hp",
+                    "target_ref": "fg_who"
+                  },
+                  "4": {
+                    "allow_empty": true,
+                    "auto_target": "skip",
+                    "candidate_source": "combat",
+                    "category": "ally",
+                    "effect_kind": "targeting",
+                    "effect_label": "fg_fairy",
+                    "mode": "all",
+                    "target_filter": "HAS_SKILL_FEY_LIGHT == 1"
+                  },
+                  "5": {
+                    "effect_kind": "destroy_summon",
+                    "effect_label": "fg_dismiss",
+                    "suppress_defeat": true,
+                    "target_ref": "fg_fairy"
+                  },
+                  "6": {
+                    "ae_template_ref": "Fairy's Grace",
+                    "effect_kind": "remove_ae",
+                    "effect_label": "fg_clear",
+                    "include_persistent": true,
+                    "target_ref": "all_party"
+                  },
+                  "7": {
+                    "allow_empty": true,
+                    "auto_target": "skip",
+                    "candidate_source": "combat",
+                    "category": "party",
+                    "effect_kind": "targeting",
+                    "effect_label": "fg_who",
+                    "exclude_defeated": true,
+                    "mode": "all",
+                    "skip_when_passive": false,
+                    "target_filter": "HEAL_REVERSED == 0"
+                  }
+                },
+                "name": "Fairy's Grace",
+                "reaction_config_table": {
+                  "0": {
+                    "condition_formula": "COMBAT_LIVING_MAX_AE_CHARGES_FAIRY_PRESENCE >= 1 && AE_COUNT_FAIRY_PRESENCE == 0",
+                    "reaction_damage_outcome": "would_reduce_to_zero",
+                    "reaction_effect_ref": "fg_save",
+                    "reaction_passive_mode": "force",
+                    "reaction_source": "self",
+                    "reaction_trigger": "creature_takes_damage"
+                  }
+                }
+              }
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/FF%20Brave%20Exvius/Icon-Siren%2527s_Robe.webp",
+          "name": "Fairy's Grace",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": []
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "feyWanderer": "created",
+          "setBonusSkill": "Fey Wanderer:3:skill",
+          "setBonusSkillSig": "{\"n\":\"Fairy's Sacrifice\",\"t\":\"equippableItem\",\"p\":{\"cost\":\"\",\"description\":\"<ul><li><p>Once per scene, when a party member would fall to 0 HP, <strong>Fairy</strong> takes the blow instead, even if the same attack fells it. The target is left at 1 HP, and every non-Undead ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>\",\"effect_table\":{\"0\":{\"effect_label\":\"fs_aura\",\"effect_kind\":\"apply_ae\",\"ae_template_ref\":\"Fairy's Grace\",\"ae_duplicate_mode\":\"replace\",\"target_ref\":\"fs_who\",\"ae_duration_rounds\":\"scene\"},\"1\":{\"effect_label\":\"fs_who\",\"effect_kind\":\"targeting\",\"candidate_source\":\"combat\",\"category\":\"party\",\"mode\":\"all\",\"auto_target\":\"skip\",\"exclude_defeated\":true,\"allow_empty\":true,\"skip_when_passive\":false,\"target_filter\":\"IS_SUMMON == 0 && IS_GUEST == 0\"},\"2\":{\"effect_label\":\"fs_do\",\"effect_kind\":\"chain\",\"chain_steps\":\"fs_who, fs_aura\"}},\"isCheck\":false,\"name\":\"Fairy's Sacrifice\",\"on_activate_effect_ref\":\"\",\"reaction_config_table\":{\"0\":{\"reaction_trigger\":\"conflict_start\",\"reaction_source\":\"\",\"reaction_passive_mode\":\"force\",\"reaction_effect_ref\":\"fs_do\",\"condition_formula\":\"\",\"reaction_resource_filter\":\"\",\"reaction_cause_filter\":\"\",\"reaction_max_per_round\":\"\",\"reaction_requires_weapon_used\":false}},\"skill_target\":\"Self\",\"skill_type\":\"Passive\",\"type_damage\":\"\",\"skill_description\":\"<ul><li><p>Once per scene, when a party member would fall to 0 HP, <strong>Fairy</strong> takes the blow instead, even if the same attack fells it. The target is left at 1 HP, and every non-Undead ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>\",\"img\":\"icons/commodities/materials/feather-blue-grey.webp\",\"isReaction\":true,\"id\":\"FeyWndSacrifice1\",\"uuid\":\"Item.FeyWndSacrifice1\",\"max_level\":1}}"
+        }
+      },
+      "folder": "FeyWndFolder0001",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/FF%20Brave%20Exvius/Icon-Siren%2527s_Robe.webp",
+      "name": "Fairy's Sacrifice",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": "-",
+        "props": {
+          "cost": "",
+          "description": "<ul><li><p>Once per scene, when a party member would fall to 0 HP, <strong>Fairy</strong> takes the blow instead, even if the same attack fells it. The target is left at 1 HP, and every non-Undead ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
+          "effect_table": {
+            "0": {
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Fairy's Grace",
+              "effect_kind": "apply_ae",
+              "effect_label": "fs_aura",
+              "target_ref": "fs_who"
+            },
+            "1": {
+              "allow_empty": true,
+              "auto_target": "skip",
+              "candidate_source": "combat",
+              "category": "party",
+              "effect_kind": "targeting",
+              "effect_label": "fs_who",
+              "exclude_defeated": true,
+              "mode": "all",
+              "skip_when_passive": false,
+              "target_filter": "IS_SUMMON == 0 && IS_GUEST == 0"
+            },
+            "2": {
+              "chain_steps": "fs_who, fs_aura",
+              "effect_kind": "chain",
+              "effect_label": "fs_do"
+            }
+          },
+          "id": "FeyWndSacrifice1",
+          "img": "icons/commodities/materials/feather-blue-grey.webp",
+          "isCheck": false,
+          "isReaction": true,
+          "max_level": 1,
+          "name": "Fairy's Sacrifice",
+          "on_activate_effect_ref": "",
+          "reaction_config_table": {
+            "0": {
+              "condition_formula": "",
+              "reaction_cause_filter": "",
+              "reaction_effect_ref": "fs_do",
+              "reaction_max_per_round": "",
+              "reaction_passive_mode": "force",
+              "reaction_requires_weapon_used": false,
+              "reaction_resource_filter": "",
+              "reaction_source": "",
+              "reaction_trigger": "conflict_start"
+            }
+          },
+          "skill_description": "<ul><li><p>Once per scene, when a party member would fall to 0 HP, <strong>Fairy</strong> takes the blow instead, even if the same attack fells it. The target is left at 1 HP, and every non-Undead ally recovers <strong>【20 + your level】</strong> HP. <strong>Fairy</strong> leaves until the next scene.</p></li></ul>",
+          "skill_target": "Self",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "uuid": "Item.FeyWndSacrifice1"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "tbUS3McnwXMHghcr"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "TPnGoyaq70WSBzmj",
       "_stats": {
         "compendiumSource": "Item.97wep1as6JfhC3M3",
@@ -15929,6 +16974,152 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "FQBpdrf04xuYhheF"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "uaClBHcN53ZQCcb6",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797091537139,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.6.4"
+        }
+      },
+      "folder": "VzpCG9mySsd9sQSL",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion/Grade_2_Tincture_of_Dexterity_from_Final_Fantasy_XIV_icon%20(1).webp",
+      "name": "Tincture of Precision",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 2500000,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p>Target creature gains <strong>+3</strong> to Accuracy Checks for three turns.</p>",
+          "dragon_ef": "100",
+          "effect_table": {},
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "tF74AQStp193Bpj5",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion/Grade_2_Tincture_of_Dexterity_from_Final_Fantasy_XIV_icon%20(1).webp",
+          "ingredient_taste": "",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "3",
+          "isEquipped": false,
+          "isIngredient": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "50",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Common",
+          "item_skill_active": {
+            "bt7ctZRxyolouvQ4": {
+              "id": "${item.id}",
+              "name": "Tincture of Precision",
+              "skill_cost": "-",
+              "skill_description": "<p>Target creature gains <strong>+3</strong> to Accuracy Checks for three turns.</p>",
+              "skill_maxLevel": 1,
+              "uuid": "Item.bt7ctZRxyolouvQ4"
+            }
+          },
+          "item_type": "consumable",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Tincture of Precision",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reaction_config_table": {},
+          "recipe_dish_uuid": "",
+          "recipe_kind": "",
+          "refine_count": "0",
+          "refine_level": "0",
+          "related_item_list": {
+            "bt7ctZRxyolouvQ4": {
+              "id": "${item.id}",
+              "name": "Tincture of Precision",
+              "related_item_description": "<p>Target creature gains <strong>+3</strong> to Accuracy Checks for three turns.</p>",
+              "uuid": "Item.bt7ctZRxyolouvQ4"
+            }
+          },
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "",
+          "skill_tags": "tincture",
+          "skill_target": "One Enemy",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.tF74AQStp193Bpj5",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "tF74AQStp193Bpj5"
       },
       "type": "equippableItem"
     },
@@ -17732,6 +18923,61 @@
       "type": "equippableItem"
     },
     {
+      "_id": "xrU4L0rIrT4X1Mo8",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797093300979,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion/531.gif",
+      "name": "Apple Juice",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": "a8JhFjRNZzGh14ba",
+        "props": {
+          "action_command": "item",
+          "cost": "-",
+          "description": "<p><em>Apple Juice:</em> target ally recovers 30 HP.</p>",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "grant",
+              "effect_label": "applejuice_heal",
+              "grant_amount": "30",
+              "grant_resource": "hp",
+              "target_ref": "action_targets"
+            }
+          },
+          "isCheck": false,
+          "name": "Apple Juice",
+          "on_activate_effect_ref": "applejuice_heal",
+          "skill_tags": "potion",
+          "skill_target": "One Ally",
+          "skill_type": "Item",
+          "type_damage": ""
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "FgLDNOvQyYbNqlV8"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "xsc0niphgiefvaXL",
       "_stats": {
         "compendiumSource": null,
@@ -18372,6 +19618,133 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "5FJroVCi4rjKmXQO"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "YoqyyNf50pKLkXVi",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797092938857,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/7458.gif",
+      "name": "Charred Bone",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><em>Bone blackened and brittle from searing flame, still faintly warm and carrying the acrid scent of cinders.</em></p>",
+          "dragon_ef": "100",
+          "effect_table": {},
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "4Ew4B2v0hxhzGnpE",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/7458.gif",
+          "ingredient_taste": "bitter",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isIngredient": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "70",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Common",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Charred Bone",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reaction_config_table": {},
+          "recipe_dish_uuid": "",
+          "recipe_kind": "",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "skill_target": "One Enemy",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.4Ew4B2v0hxhzGnpE",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "4Ew4B2v0hxhzGnpE"
       },
       "type": "equippableItem"
     },
@@ -19205,8 +20578,8 @@
   "system": {
     "activeConditionalModifierGroups": [],
     "props": {
-      "accessory2_details": "<ul><li><p>After spending MP on a spell or skill, gain <a class=\"content-link\" data-uuid=\"JournalEntry.wrw2ENSwzCBjztvt\" data-id=\"wrw2ENSwzCBjztvt\" data-type=\"JournalEntry\">Shield</a> equal to <strong>50%</strong> of the MP spent. Once per turn.</p></li><li><p>The Shield lasts until the start of your next turn.</p></li></ul>",
-      "accessory2_name": "Brief Respite",
+      "accessory2_details": "<ul><li><p>Allies healed by your spells gain <strong>Fey Regen</strong>: recover <strong>【5 + ¼ your level】</strong> HP at the start of their turn for <strong>2</strong> rounds.</p></li></ul>",
+      "accessory2_name": "Glimmerwing Earring",
       "accessory_details": "<ul><li>You <strong>Absorb</strong> <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage but have <strong>Vulnerability</strong> to <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> damage.</li></ul>",
       "accessory_name": "Ring of Magma",
       "activation": 1,
@@ -19239,7 +20612,7 @@
       "bond_3": "Zarg",
       "bond_4": "Keren",
       "bond_5": "King Gorger",
-      "bond_6": "Deva",
+      "bond_6": "Money",
       "bond_temp": "Wandering Flame",
       "bonus_defense": 0,
       "bonus_dex": 0,
@@ -19262,7 +20635,7 @@
       "charm_status": 0,
       "check_mod_accuracy": 0,
       "check_mod_all": 0,
-      "check_mod_init": 1,
+      "check_mod_init": 0,
       "check_mod_magic": 6,
       "check_mod_melee": 0,
       "check_mod_ranged": 0,
@@ -19309,7 +20682,7 @@
           "$deleted": false,
           "benefit": "hp",
           "class_name": "Guardian",
-          "level": 5
+          "level": 6
         },
         "8": {
           "$deleted": false,
@@ -19529,6 +20902,14 @@
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.YVfQdW5x6iYoXd8f"
         },
+        "a8JhFjRNZzGh14ba": {
+          "consume_description": "<ul><li><p>Target creature <strong>recovers 30 HP</strong></p></li></ul>",
+          "id": "${item.id}",
+          "name": "Apple Juice",
+          "quantity": 10,
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.a8JhFjRNZzGh14ba"
+        },
         "bNoo3dL0i8NaUYJP": {
           "consume_description": "<ul><li>Reduce the next damage instance on target creature by <strong>15</strong></li></ul>",
           "id": "${item.id}",
@@ -19605,7 +20986,7 @@
           "consume_description": "<ul><li><p>Target creature recovers <strong>20</strong> MP</p></li></ul>",
           "id": "${item.id}",
           "name": "Grape Juice",
-          "quantity": 66,
+          "quantity": 72,
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.irzhS1BV9TsO7xlb"
         },
@@ -19689,6 +21070,14 @@
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.snNmx2IBNqTF9IAO"
         },
+        "uaClBHcN53ZQCcb6": {
+          "consume_description": "<p>Target creature gains <strong>+3</strong> to Accuracy Checks for three turns.</p>",
+          "id": "${item.id}",
+          "name": "Tincture of Precision",
+          "quantity": 1,
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.uaClBHcN53ZQCcb6"
+        },
         "vzUZeaBv35uXZdMo": {
           "consume_description": "<ul><li><p>Give a chance to roll on <strong>Wondrous Gachapon</strong></p></li></ul>",
           "id": "${item.id}",
@@ -19757,9 +21146,9 @@
       "critical_damage_bonus": 0,
       "critical_damage_multiplier": 1,
       "critical_dice_range": 0,
-      "current_hp": 146,
+      "current_hp": 167,
       "current_ip": "6",
-      "current_mp": 134,
+      "current_mp": 135,
       "curse_status": 0,
       "cut_in_critical": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/Image/Cut-in/hina_Cut-in002.png",
       "cut_in_fumble": "",
@@ -19828,8 +21217,8 @@
       "emotion_5_1": "admiration",
       "emotion_5_2": "loyalty",
       "emotion_5_3": "affection",
-      "emotion_6_1": "",
-      "emotion_6_2": "mistrust",
+      "emotion_6_1": "admiration",
+      "emotion_6_2": "",
       "emotion_6_3": "",
       "emotion_temp_1": "",
       "emotion_temp_2": "",
@@ -19838,8 +21227,8 @@
       "enraged_status": 0,
       "entropism": false,
       "envenomed_status": 0,
-      "exp_meter": "3.35",
-      "experience": "3.35",
+      "exp_meter": "1.84",
+      "experience": 1.84,
       "experience_ui": "0",
       "extra_damage_mod_air": 0,
       "extra_damage_mod_all": 0,
@@ -19865,7 +21254,7 @@
       "extra_damage_mod_spell": 0,
       "extra_damage_mod_sword": 0,
       "extra_damage_mod_thrown": 0,
-      "fabula_point": 7,
+      "fabula_point": "8",
       "fatigue_status": 0,
       "firearm_ef": "100",
       "flail_ef": "100",
@@ -20328,6 +21717,13 @@
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.DocjpuhGjb4NQ2yd"
         },
+        "F31DC7OLp8wo6T0y": {
+          "acess_description": "<ul><li><p>You gain a new <strong>Opportunity</strong>, 【⏳<strong>Misfortune</strong>】</p></li></ul><blockquote><p>Deals <strong>【1d100】</strong> non-elemental damage to one enemy.</p></blockquote>",
+          "id": "${item.id}",
+          "name": "Hex Coin",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.F31DC7OLp8wo6T0y"
+        },
         "GS1ZTDAYfeJ7gPiE": {
           "acess_description": "<ul><li><p>+20 <strong>Max HP</strong></p></li><li>You can speak and communicate with creatures belonging to the <strong>Monster </strong>species.</li></ul>",
           "id": "${item.id}",
@@ -20355,6 +21751,13 @@
           "name": "Dragonskull Helm",
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.IwM6788CAIfKwzRp"
+        },
+        "J68wAd0zoiFt87BY": {
+          "acess_description": "<ul><li><p>Allies healed by your spells gain <strong>Fey Regen</strong>: recover <strong>【5 + ¼ your level】</strong> HP at the start of their turn for <strong>2</strong> rounds.</p></li></ul>",
+          "id": "${item.id}",
+          "name": "Glimmerwing Earring",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.J68wAd0zoiFt87BY"
         },
         "KNUGkqYU6MfeCNFx": {
           "acess_description": "<ul><li><p>After spending MP on a spell or skill, gain <a class=\"content-link\" data-uuid=\"JournalEntry.wrw2ENSwzCBjztvt\" data-id=\"wrw2ENSwzCBjztvt\" data-type=\"JournalEntry\">Shield</a> equal to <strong>50%</strong> of the MP spent. Once per turn.</p></li><li><p>The Shield lasts until the start of your next turn.</p></li></ul>",
@@ -20668,7 +22071,7 @@
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.UZnpVGqiERTugSXw"
         }
       },
-      "level": "49",
+      "level": 50,
       "lifesteal_percentage": 0,
       "lifesteal_value": 0,
       "magic_defense": 14,
@@ -20729,6 +22132,13 @@
           "name": "Tempest Manta",
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.H19ZXeoB6oFIkxWr"
+        },
+        "IiHCmGw9nNiukTiE": {
+          "id": "${item.id}",
+          "key_description": "<p><em>A tentacle from a monster.</em></p>",
+          "name": "Tentacle",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.IiHCmGw9nNiukTiE"
         },
         "MTpzXnwi94d0y5aa": {
           "id": "${item.id}",
@@ -20821,12 +22231,26 @@
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.YMakX07TOUl81O1p"
         },
+        "YoqyyNf50pKLkXVi": {
+          "id": "${item.id}",
+          "key_description": "<p><em>Bone blackened and brittle from searing flame, still faintly warm and carrying the acrid scent of cinders.</em></p>",
+          "name": "Charred Bone",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.YoqyyNf50pKLkXVi"
+        },
         "aZqI8oIgflGaXSk3": {
           "id": "${item.id}",
           "key_description": "Honey cultivated from silk-bee hives nested in arcane blossoms. Supernaturally sweet.",
           "name": "Honey",
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.aZqI8oIgflGaXSk3"
+        },
+        "bE3GTkhzcDOwzf8w": {
+          "id": "${item.id}",
+          "key_description": "<p><em>A sharpened calcium remains of a beast type monster</em></p>",
+          "name": "Animal Fang",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.bE3GTkhzcDOwzf8w"
         },
         "boWmRMGRNQxEgTnB": {
           "id": "${item.id}",
@@ -20953,11 +22377,18 @@
           "name": "Magnificent Mahi-mahi",
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.yijRyy3UAPcDknnP"
+        },
+        "z2uXsQXcbUcNBGFI": {
+          "id": "${item.id}",
+          "key_description": "<p>A heart made of stone, a core material in creating a golem</p>",
+          "name": "Golem Heart",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.z2uXsQXcbUcNBGFI"
         }
       },
-      "max_hp": 146,
+      "max_hp": 167,
       "max_ip": 6,
-      "max_mp": 134,
+      "max_mp": 135,
       "memories_list": {
         "0": {
           "$deleted": false,
@@ -20974,6 +22405,14 @@
           "emotion_z": "hatred",
           "memory_x": "Geist",
           "relationship_x": ""
+        },
+        "2": {
+          "$deleted": false,
+          "emotion_x": "",
+          "emotion_y": "mistrust",
+          "emotion_z": "",
+          "memory_x": "Deva",
+          "relationship_x": "My friend want your boy."
         }
       },
       "memory": "Memories",
@@ -21646,7 +23085,7 @@
       "relationship_3": "Know secret",
       "relationship_4": "",
       "relationship_5": "He's somewhat usefull!!",
-      "relationship_6": "My friend want your boy.",
+      "relationship_6": "",
       "resource_value_1": "0",
       "resource_value_2": "7",
       "resource_value_3": "25",
@@ -22263,7 +23702,7 @@
           "active_cost": "",
           "active_description": "<p>Permanently increase your maximum Hit Points by <strong>【SL × 5】</strong>.</p>",
           "active_duration": "",
-          "active_level": 1,
+          "active_level": 2,
           "active_target": "",
           "id": "${item.id}",
           "name": "Fortress",
@@ -23735,7 +25174,7 @@
       "wlp_base": "10",
       "wlp_current": 10,
       "your_class_name": "Night Guidance",
-      "zenit": "3113",
+      "zenit": 6684,
       "zero_label": "Zero Power",
       "zero_power_description": "<p style=\"text-align: center\"><strong>Choose and trigger 3 oppertunity choice.</strong></p>",
       "zero_power_macro": "",

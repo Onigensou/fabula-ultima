@@ -23,7 +23,7 @@
     "JQGNzKpDPHJmcUIW": 3,
     "default": 0
   },
-  "seed": 150,
+  "seed": 54,
   "sort": 0,
   "sorting": "a",
   "sounds": [
@@ -89,7 +89,7 @@
       "path": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/OST/Fafnir_Castle.mp3",
       "repeat": true,
       "sort": 0,
-      "volume": 0.25
+      "volume": 0.13
     },
     {
       "_id": "91qaTZDGY1rU5wUR",

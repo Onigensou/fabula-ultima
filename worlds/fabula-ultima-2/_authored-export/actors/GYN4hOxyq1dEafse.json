@@ -1034,61 +1034,6 @@
       "type": "equippableItem"
     },
     {
-      "_id": "mgv1hi09aTjVyHHo",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": null,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.8.5"
-        }
-      },
-      "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion/531.gif",
-      "name": "Apple Juice",
-      "ownership": {
-        "JQGNzKpDPHJmcUIW": 3,
-        "WQGFvLStTZeWGpak": 3,
-        "default": 0
-      },
-      "sort": 0,
-      "system": {
-        "container": "UBEgeObQWBwY8ulC",
-        "props": {
-          "action_command": "item",
-          "cost": "-",
-          "description": "<p><em>Apple Juice:</em> target ally recovers 30 HP.</p>",
-          "effect_table": {
-            "0": {
-              "$deleted": false,
-              "effect_kind": "grant",
-              "effect_label": "applejuice_heal",
-              "grant_amount": "30",
-              "grant_resource": "hp",
-              "target_ref": "action_targets"
-            }
-          },
-          "isCheck": false,
-          "name": "Apple Juice",
-          "on_activate_effect_ref": "applejuice_heal",
-          "skill_tags": "potion",
-          "skill_target": "One Ally",
-          "skill_type": "Item",
-          "type_damage": ""
-        },
-        "template": "j0F5Msw5RZ8aIB3j",
-        "templateSystemUniqueVersion": 2125250754,
-        "unique": false,
-        "uniqueId": "FgLDNOvQyYbNqlV8"
-      },
-      "type": "equippableItem"
-    },
-    {
       "_id": "NTDT321EMk8r4f0q",
       "_stats": {
         "compendiumSource": null,
@@ -1495,104 +1440,6 @@
       "type": "equippableItem"
     },
     {
-      "_id": "UBEgeObQWBwY8ulC",
-      "_stats": {
-        "compendiumSource": "Item.BuOjiNzcT4CY6iue",
-        "coreVersion": "12.343",
-        "createdTime": null,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.6.4"
-        }
-      },
-      "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion/531.gif",
-      "name": "Apple Juice",
-      "ownership": {
-        "JQGNzKpDPHJmcUIW": 3,
-        "default": 3
-      },
-      "sort": 0,
-      "system": {
-        "props": {
-          "active_effect_config_table": {},
-          "aquatic_ef": "100",
-          "automaton_ef": "100",
-          "avian_ef": "100",
-          "beast_ef": "100",
-          "category": "Arcane",
-          "celestial_ef": "100",
-          "check_bonus": "0",
-          "construct_ef": "100",
-          "damage_bonus": "0",
-          "demiHuman_ef": "100",
-          "demon_ef": "100",
-          "description": "<ul><li><p>Target creature <strong>recovers 30 HP</strong></p></li></ul>",
-          "dragon_ef": "100",
-          "effect_table": {
-            "0": {
-              "effect_kind": "grant",
-              "effect_label": "applejuice_heal",
-              "grant_amount": "30",
-              "grant_resource": "hp",
-              "target_ref": "action_targets"
-            }
-          },
-          "elemental_ef": "100",
-          "enforcer_ef": "100",
-          "fey_ef": "100",
-          "flavor_text": "<p><em>Bottled apple juice that's easy to digest.</em></p>",
-          "flora_ef": "100",
-          "fungus_ef": "100",
-          "golem_ef": "100",
-          "gorger_ef": "100",
-          "hand_slots": "One-handed",
-          "human_ef": "100",
-          "humanoid_ef": "100",
-          "insect_ef": "100",
-          "isEquipped": false,
-          "isKey": false,
-          "isMartial": false,
-          "isModule": false,
-          "isSet": false,
-          "isUnique": false,
-          "item_baseDef": "0",
-          "item_baseMdef": "0",
-          "item_cost": "10",
-          "item_def_bonus": "0",
-          "item_mdef_bonus": "0",
-          "item_quantity": "10",
-          "item_rarity": "Common",
-          "item_type": "consumable",
-          "mimic_ef": "100",
-          "monster_ef": "100",
-          "name": "Apple Juice",
-          "optional_params": {},
-          "plant_ef": "100",
-          "reptilian_ef": "100",
-          "rolled_atr1": "DEX",
-          "rolled_atr2": "DEX",
-          "set_name": "",
-          "skill_target": "One Ally",
-          "soldier_ef": "100",
-          "spirit_ef": "100",
-          "type_damage": "",
-          "undead_ef": "100",
-          "vehicle_ef": "100",
-          "weapon_range": "Melee"
-        },
-        "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": 3202566307,
-        "unique": false,
-        "uniqueId": "BuOjiNzcT4CY6iue"
-      },
-      "type": "equippableItem"
-    },
-    {
       "_id": "uRmOhZlUAH5YsoTM",
       "_stats": {
         "compendiumSource": "Item.aw8gObqyBismsZzi",
@@ -1989,6 +1836,19 @@
       "cut_in_offset_y": "",
       "cut_in_zero_power": "",
       "dagger_ef": "100",
+      "damage_outgoing_percentage_air": 0,
+      "damage_outgoing_percentage_all": 0,
+      "damage_outgoing_percentage_bolt": 0,
+      "damage_outgoing_percentage_dark": 0,
+      "damage_outgoing_percentage_earth": 0,
+      "damage_outgoing_percentage_fire": 0,
+      "damage_outgoing_percentage_ice": 0,
+      "damage_outgoing_percentage_light": 0,
+      "damage_outgoing_percentage_melee": 0,
+      "damage_outgoing_percentage_physical": 0,
+      "damage_outgoing_percentage_poison": 0,
+      "damage_outgoing_percentage_ranged": 0,
+      "damage_outgoing_percentage_spell": 0,
       "damage_receiving_mod_air": 0,
       "damage_receiving_mod_all": 0,
       "damage_receiving_mod_bolt": 0,
@@ -2001,6 +1861,18 @@
       "damage_receiving_mod_physical": 0,
       "damage_receiving_mod_poison": 0,
       "damage_receiving_mod_range": 0,
+      "damage_receiving_percentage_air": 0,
+      "damage_receiving_percentage_all": 0,
+      "damage_receiving_percentage_bolt": 0,
+      "damage_receiving_percentage_dark": 0,
+      "damage_receiving_percentage_earth": 0,
+      "damage_receiving_percentage_fire": 0,
+      "damage_receiving_percentage_ice": 0,
+      "damage_receiving_percentage_light": 0,
+      "damage_receiving_percentage_melee": 0,
+      "damage_receiving_percentage_physical": 0,
+      "damage_receiving_percentage_poison": 0,
+      "damage_receiving_percentage_range": 0,
       "def_mod": "+0",
       "default_facing_direction": "right",
       "defense": 6,
@@ -2038,8 +1910,8 @@
       "icon_offset_x": "",
       "icon_offset_y": "",
       "icon_scale": "",
-      "id": "bCY4VbmO7SXDe7Tb",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/Image/NPCs/Rume/Rume_Standard.png",
+      "id": "GYN4hOxyq1dEafse",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/Image/NPCs/Pomme_Standard_NoShadow.png",
       "init": "6",
       "ins_base": "8",
       "ins_current": 8,
@@ -2082,7 +1954,7 @@
       "mig_current": 6,
       "mimic": false,
       "minimum_critical_dice": 6,
-      "name": "Pomme",
+      "name": "Pomme (Ruhig)",
       "npc_rank": "soldier",
       "override_all_damage_type": "None",
       "override_attack_damage_type": "None",
@@ -2146,7 +2018,7 @@
           "consumable_buy": "",
           "consumable_cost": 50,
           "consumable_descriptions": "<ul><li><p>Reduce a Skill level by one and <strong>Recovers 1 Skill Point </strong><em>(You may still only have 3 unmastered class at a time)</em></p></li></ul>",
-          "consumable_quantity": 89,
+          "consumable_quantity": 84,
           "id": "${item.id}",
           "name": "Forget me Nut",
           "uuid": "Actor.GYN4hOxyq1dEafse.Item.C6kqhHTKsfHFVlhM"
@@ -2227,7 +2099,7 @@
           "consumable_buy": "",
           "consumable_cost": 50,
           "consumable_descriptions": "<p>Target creature deals <strong>25%</strong> more damage with actions that target Magic Defense for three turns.</p>",
-          "consumable_quantity": 5,
+          "consumable_quantity": 4,
           "id": "${item.id}",
           "name": "Tincture of Spirit",
           "uuid": "Actor.GYN4hOxyq1dEafse.Item.m9l6bECurV0SkZmE"
@@ -2261,10 +2133,16 @@
       "sprite_attack": "",
       "sprite_battle": "",
       "sprite_cast": "",
+      "sprite_casting": "",
       "sprite_crisis": "",
+      "sprite_fly": "",
       "sprite_guard": "",
       "sprite_hurt": "",
       "sprite_ko": "",
+      "sprite_leap": "",
+      "sprite_onsen": "",
+      "sprite_sit": "",
+      "sprite_sleep": "",
       "sprite_standard": "",
       "sprite_walk": "",
       "steal_percentage_table": {},
@@ -2274,21 +2152,21 @@
           "loot_description": "<ul><li><p>You gain <strong>+2 </strong>to all <strong>Checks </strong>that involve <strong>Persuasion </strong>for the rest of this scene</p></li></ul>",
           "name": "Perfume",
           "roll": "",
-          "uuid": "Actor.bCY4VbmO7SXDe7Tb.Item.1mFC6xbNOb0QIH51"
+          "uuid": "Actor.GYN4hOxyq1dEafse.Item.1mFC6xbNOb0QIH51"
         },
         "47uHeXSs8KbF99pB": {
           "id": "${item.id}",
-          "loot_description": "<ul><li>Deal <strong>20&nbsp;Fire </strong>damage to&nbsp;<strong>all enemy&nbsp;</strong>on the scene. Enemies hit by this damage have 50% chance to suffers <span style=\"text-decoration: underline;\"><span style=\"font-family: Signika, sans-serif\"><a class=\"content-link\" draggable=\"true\" data-link=\"\" data-uuid=\"JournalEntry.MSRXG4jUMPFpM9sN\" data-id=\"MSRXG4jUMPFpM9sN\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\" aria-describedby=\"tooltip\" style=\"box-sizing: border-box; user-select: text; scrollbar-width: thin; scrollbar-color: rgb(93, 20, 43) rgba(0, 0, 0, 0); cursor: pointer; --content-link-background: rgba(0, 0, 0, 0.1); background-image: none !important; background-position: initial !important; background-size: initial !important; background-repeat: initial !important; background-attachment: initial !important; background-origin: initial !important; background-clip: initial !important; background-color: rgb(102, 102, 102); padding: 0px !important; border: none !important; border-radius: 2px; white-space: nowrap; word-break: break-all; color: rgb(25, 24, 19); font-weight: bold; text-decoration: underline; display: inline-flex; align-items: center; position: relative; top: 2px; font-family: Signika, sans-serif; font-size: 14px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px;\"><strong><span style=\"text-decoration: underline;\">Burn</span></strong></a></span></span></li></ul>",
+          "loot_description": "<ul><li>Deal <strong>20&nbsp;<a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> </strong>damage to&nbsp;<strong>all enemy&nbsp;</strong>on the scene. Enemies hit by this damage have 50% chance to suffers <a class=\"content-link\" data-uuid=\"JournalEntry.MSRXG4jUMPFpM9sN\" data-id=\"MSRXG4jUMPFpM9sN\" data-type=\"JournalEntry\">Burn</a></li></ul>",
           "name": "Spicy Cocktail",
           "roll": "",
-          "uuid": "Actor.bCY4VbmO7SXDe7Tb.Item.47uHeXSs8KbF99pB"
+          "uuid": "Actor.GYN4hOxyq1dEafse.Item.47uHeXSs8KbF99pB"
         },
         "AfUINns1a5KQHMea": {
           "id": "${item.id}",
           "loot_description": "<p>Target creature takes <strong>25%</strong> less damage for three turns.</p>",
           "name": "Tincture of Endurance",
           "roll": "",
-          "uuid": "Actor.bCY4VbmO7SXDe7Tb.Item.AfUINns1a5KQHMea"
+          "uuid": "Actor.GYN4hOxyq1dEafse.Item.AfUINns1a5KQHMea"
         },
         "C3caUQPwKn1VglSq": {
           "id": "${item.id}",
@@ -2302,14 +2180,14 @@
           "loot_description": "<ul><li><p>Reduce a Skill level by one and <strong>Recovers 1 Skill Point </strong><em>(You may still only have 3 unmastered class at a time)</em></p></li></ul>",
           "name": "Forget me Nut",
           "roll": "",
-          "uuid": "Actor.bCY4VbmO7SXDe7Tb.Item.C6kqhHTKsfHFVlhM"
+          "uuid": "Actor.GYN4hOxyq1dEafse.Item.C6kqhHTKsfHFVlhM"
         },
         "NTDT321EMk8r4f0q": {
           "id": "${item.id}",
           "loot_description": "<p>Target creature gains <strong>+3</strong> to Accuracy Checks for three turns.</p>",
           "name": "Tincture of Precision",
           "roll": "",
-          "uuid": "Actor.bCY4VbmO7SXDe7Tb.Item.NTDT321EMk8r4f0q"
+          "uuid": "Actor.GYN4hOxyq1dEafse.Item.NTDT321EMk8r4f0q"
         },
         "Ppa4Yer0XHh7a5fj": {
           "id": "${item.id}",
@@ -2324,6 +2202,13 @@
           "name": "General Goods",
           "roll": "",
           "uuid": "Actor.bCY4VbmO7SXDe7Tb.Item.SM6f3BZeuLZ1owY4"
+        },
+        "UBEgeObQWBwY8ulC": {
+          "id": "${item.id}",
+          "loot_description": "<ul><li><p>Target creature <strong>recovers 30 HP</strong></p></li></ul>",
+          "name": "Apple Juice",
+          "roll": "",
+          "uuid": "Actor.GYN4hOxyq1dEafse.Item.UBEgeObQWBwY8ulC"
         },
         "ceFpfaFIl8WcCnac": {
           "id": "${item.id}",
@@ -2351,28 +2236,28 @@
           "loot_description": "<p>Target creature deals <strong>25%</strong> more damage with actions that target Defense for three turns.</p>",
           "name": "Tincture of Strength",
           "roll": "",
-          "uuid": "Actor.bCY4VbmO7SXDe7Tb.Item.hJ9OvZ0PS64ihhCF"
+          "uuid": "Actor.GYN4hOxyq1dEafse.Item.hJ9OvZ0PS64ihhCF"
         },
         "m9l6bECurV0SkZmE": {
           "id": "${item.id}",
           "loot_description": "<p>Target creature deals <strong>25%</strong> more damage with actions that target Magic Defense for three turns.</p>",
           "name": "Tincture of Spirit",
           "roll": "",
-          "uuid": "Actor.bCY4VbmO7SXDe7Tb.Item.m9l6bECurV0SkZmE"
+          "uuid": "Actor.GYN4hOxyq1dEafse.Item.m9l6bECurV0SkZmE"
         },
         "oTZBj8V64oJGD4nL": {
           "id": "${item.id}",
-          "loot_description": "<ul><li>Inflicts <span style=\"text-decoration: underline;\"><span style=\"font-family: Signika, sans-serif\"><a class=\"content-link\" draggable=\"true\" data-link=\"\" data-uuid=\"JournalEntry.x6ByoJnflDAuVn9r\" data-id=\"x6ByoJnflDAuVn9r\" data-type=\"JournalEntry\" data-tooltip=\"Journal Entry\" aria-describedby=\"tooltip\" style=\"box-sizing: border-box; user-select: text; scrollbar-width: thin; scrollbar-color: var(--color-scrollbar) var(--color-scrollbar-track); cursor: pointer; --content-link-background: rgba(0, 0, 0, 0.1); background-image: none !important; background-position: initial !important; background-size: initial !important; background-repeat: initial !important; background-attachment: initial !important; background-origin: initial !important; background-clip: initial !important; background-color: rgb(102, 102, 102); padding: 0px !important; border: none !important; border-radius: 2px; white-space: nowrap; word-break: break-all; color: rgb(25, 24, 19); font-weight: bold; text-decoration: underline; display: inline-flex; align-items: center; position: relative; top: 2px; font-family: Signika, sans-serif; font-size: 14px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px;\"><strong><span style=\"text-decoration: underline;\">Charm</span></strong></a></span></span> on the target&nbsp;<strong>Humanoid</strong> which last until the end of this round. Have no effect on Champion-Rank creature</li><li>When use outside of <strong>conflict, </strong>the effect last until the end of the <strong>scene </strong>instead</li></ul>",
+          "loot_description": "<ul><li>Inflicts <a class=\"content-link\" data-uuid=\"JournalEntry.x6ByoJnflDAuVn9r\" data-id=\"x6ByoJnflDAuVn9r\" data-type=\"JournalEntry\">Charm</a> on the target&nbsp;<strong>Humanoid</strong> which last until the end of this round. Have no effect on Champion-Rank creature</li><li>When use outside of <strong>conflict, </strong>the effect last until the end of the <strong>scene </strong>instead</li></ul>",
           "name": "Love Potion",
           "roll": "",
-          "uuid": "Actor.bCY4VbmO7SXDe7Tb.Item.oTZBj8V64oJGD4nL"
+          "uuid": "Actor.GYN4hOxyq1dEafse.Item.oTZBj8V64oJGD4nL"
         },
         "uRmOhZlUAH5YsoTM": {
           "id": "${item.id}",
           "loot_description": "<ul><li><p>Target creature <strong>recovers</strong> <strong>10 HP</strong></p></li></ul>",
           "name": "Bread",
           "roll": "",
-          "uuid": "Actor.bCY4VbmO7SXDe7Tb.Item.uRmOhZlUAH5YsoTM"
+          "uuid": "Actor.GYN4hOxyq1dEafse.Item.uRmOhZlUAH5YsoTM"
         }
       },
       "study_text": "",
@@ -2385,10 +2270,10 @@
       "traits": "Item Shopkeeper, Grape Fanatic, Village Chief's Daughter",
       "ultima_point": "0",
       "unique": false,
-      "uuid": "Actor.bCY4VbmO7SXDe7Tb",
+      "uuid": "Actor.GYN4hOxyq1dEafse",
       "wlp_base": "8",
       "wlp_current": 8,
-      "zenit": 875,
+      "zenit": 1135,
       "zenit_reward_max": "100",
       "zenit_reward_min": "50",
       "zero_power_value": ""

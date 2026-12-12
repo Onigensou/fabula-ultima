@@ -40,7 +40,7 @@
         },
         "fabula-ultima-companion": {
           "chargeKey": "bodyguard_fatigue",
-          "charges": 10,
+          "charges": 7,
           "chargesMax": 10,
           "crossScene": true,
           "directorPermanent": true,
@@ -107,17 +107,17 @@
       "type": "base"
     },
     {
-      "_id": "UEKUEvKHs7vGUMhI",
+      "_id": "MifHuVAjDlhibeEy",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1796500685067,
+        "createdTime": 1797103255975,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
       "changes": [],
-      "description": "<p>A hulking bone-in roast crusted with sea salt and rendered fat — practically a wall on a plate. Grants <strong>30 Shield</strong> immediately.</p>",
+      "description": "<p>A hulking bone-in roast crusted with sea salt and rendered fat — practically a wall on a plate. Grants <strong>90 Shield</strong> immediately.</p>",
       "disabled": false,
       "duration": {
         "combat": null,
@@ -131,9 +131,9 @@
       "flags": {
         "custom-system-builder": {
           "isFromTemplate": false,
-          "originalId": "UEKUEvKHs7vGUMhI",
+          "originalId": "MifHuVAjDlhibeEy",
           "originalParentId": "gdJZ1L1kv5mjTTMr",
-          "originalUuid": "Actor.gdJZ1L1kv5mjTTMr.ActiveEffect.UEKUEvKHs7vGUMhI"
+          "originalUuid": "Actor.gdJZ1L1kv5mjTTMr.ActiveEffect.MifHuVAjDlhibeEy"
         },
         "fabula-ultima-companion": {
           "campRestCharges": 0,
@@ -141,7 +141,7 @@
             "dishId": "jAooP1bMhGYfaXJ0",
             "family": "salty",
             "instant": {
-              "shield": 30
+              "shield": 90
             },
             "tier": 3
           },
@@ -157,7 +157,7 @@
         }
       },
       "img": "icons/consumables/food/shank-meat-bone-glazed-brown.webp",
-      "name": "Grand Brined Stash Gar Chowder",
+      "name": "Grand Brined Golem Heart Skewers",
       "origin": "Item.jAooP1bMhGYfaXJ0",
       "sort": 0,
       "statuses": [
@@ -168,6 +168,79 @@
           "food"
         ]
       },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "ZNN29AMIps6IXO0p",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797095553680,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "bonus_hp",
+          "mode": 2,
+          "priority": 20,
+          "value": "-50"
+        },
+        {
+          "key": "bonus_mp",
+          "mode": 2,
+          "priority": 20,
+          "value": "-50"
+        }
+      ],
+      "description": "<p><em>Grave Toll:</em> the price of reanimation — your maximum HP and MP are reduced by the reanimated creature's Level for as long as the Minion endures. Restored when the Minion is destroyed.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": 298800,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "ZNN29AMIps6IXO0p",
+          "originalParentId": "gdJZ1L1kv5mjTTMr",
+          "originalUuid": "Actor.gdJZ1L1kv5mjTTMr.ActiveEffect.ZNN29AMIps6IXO0p"
+        },
+        "fabula-ultima-companion": {
+          "bdGraveToll": true,
+          "directorAppliedBy": {
+            "appliedAtRound": 2,
+            "effectLabel": "botc_toll",
+            "reactorActorUuid": "Actor.gdJZ1L1kv5mjTTMr",
+            "reactorTokenUuid": "Scene.C1CQ1fsRXzObL0q6.Token.MhGSHdlkkLSubtdX",
+            "skillUuid": "Actor.gdJZ1L1kv5mjTTMr.Item.fjrhRNjINs8xk7Lp"
+          },
+          "directorPermanent": true,
+          "tags": []
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "icons/magic/death/skull-humanoid-crown-white.webp",
+      "name": "Grave Toll",
+      "origin": "Actor.gdJZ1L1kv5mjTTMr.Item.fjrhRNjINs8xk7Lp",
+      "sort": 0,
+      "statuses": [],
+      "system": {},
       "tint": "#ffffff",
       "transfer": false,
       "type": "base"
@@ -187,7 +260,7 @@
         "seededAt": "2026-07-22T05:32:59.183Z",
         "seededLevel": 41
       },
-      "check_mod_dex": 1,
+      "check_mod_dex": 0,
       "check_mod_ins": 0,
       "check_mod_mig": 0,
       "check_mod_wlp": 0,
@@ -210,10 +283,11 @@
         "acc1": "kQUxVOAy4sSW4EOi",
         "acc2": "bQ4IUCLTaZr5RCwb",
         "main": "Ld4P1df4SK5zvtq6",
-        "off": "6Pry1DbGlFej0tVP"
+        "off": "PQWYkAAu6Aie4XV0"
       },
       "faPity": {
-        "kirin": 1
+        "kirin": 1,
+        "succubus": 1
       },
       "fishCaught": [
         "Magnificent Mahi-mahi",
@@ -1059,11 +1133,11 @@
       "type": "equippableItem"
     },
     {
-      "_id": "623sSv2r9Ko3Tpm0",
+      "_id": "5tXrNNrw9DvVgKpX",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1795888905445,
+        "createdTime": 1797099551049,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
@@ -1071,67 +1145,112 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
-        },
-        "fabula-ultima-companion": {
-          "sageOfDestruction": "created",
-          "setBonusSkill": "Sage of Destruction:2:skill",
-          "setBonusSkillSig": "{\"n\":\"Mana Return\",\"t\":\"equippableItem\",\"p\":{\"cost\":\"\",\"description\":\"<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>\",\"effect_table\":{\"0\":{\"effect_label\":\"mr_mp\",\"effect_kind\":\"grant\",\"grant_resource\":\"mp\",\"grant_amount\":\"floor(LAST_SPELL_MP * 0.2)\",\"target_ref\":\"self\",\"condition_formula\":\"ACTION_TARGET_COUNT >= 2\"}},\"isCheck\":false,\"name\":\"Mana Return\",\"on_activate_effect_ref\":\"\",\"reaction_config_table\":{\"0\":{\"reaction_trigger\":\"creature_completes_spell\",\"reaction_source\":\"self\",\"reaction_passive_mode\":\"force\",\"reaction_effect_ref\":\"mr_mp\",\"condition_formula\":\"ACTION_IS_OFFENSIVE_SPELL == 1\",\"reaction_resource_filter\":\"\",\"reaction_cause_filter\":\"\",\"reaction_max_per_round\":\"\",\"reaction_requires_weapon_used\":false}},\"skill_target\":\"Self\",\"skill_type\":\"Passive\",\"type_damage\":\"\",\"skill_description\":\"<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>\",\"img\":\"icons/commodities/materials/feather-blue-grey.webp\",\"isReaction\":true,\"id\":\"SageDstManaRtn01\",\"uuid\":\"Item.SageDstManaRtn01\",\"max_level\":1}}"
         }
       },
-      "folder": "SageDstFolder001",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Accessories/Ys/Ys9-Diablo_Ring.webp",
-      "name": "Mana Return",
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Genshin/Item_Spring_of_the_First_Dewdrop.webp",
+      "name": "Clear Liquid",
       "ownership": {
         "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
         "JQGNzKpDPHJmcUIW": 3,
-        "default": 0
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
       },
       "sort": 0,
       "system": {
-        "container": "-",
+        "container": null,
         "props": {
-          "cost": "",
-          "description": "<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>",
-          "effect_table": {
-            "0": {
-              "condition_formula": "ACTION_TARGET_COUNT >= 2",
-              "effect_kind": "grant",
-              "effect_label": "mr_mp",
-              "grant_amount": "floor(LAST_SPELL_MP * 0.2)",
-              "grant_resource": "mp",
-              "target_ref": "self"
-            }
-          },
-          "id": "SageDstManaRtn01",
-          "img": "icons/commodities/materials/feather-blue-grey.webp",
-          "isCheck": false,
-          "isReaction": true,
-          "max_level": 1,
-          "name": "Mana Return",
-          "on_activate_effect_ref": "",
-          "reaction_config_table": {
-            "0": {
-              "condition_formula": "ACTION_IS_OFFENSIVE_SPELL == 1",
-              "reaction_cause_filter": "",
-              "reaction_effect_ref": "mr_mp",
-              "reaction_max_per_round": "",
-              "reaction_passive_mode": "force",
-              "reaction_requires_weapon_used": false,
-              "reaction_resource_filter": "",
-              "reaction_source": "self",
-              "reaction_trigger": "creature_completes_spell"
-            }
-          },
-          "skill_description": "<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>",
-          "skill_target": "Self",
-          "skill_type": "Passive",
-          "type_damage": "",
-          "uuid": "Item.SageDstManaRtn01"
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><em>An unknown liquid from certain types of monsters.</em></p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "NX83y58twFEzmOG1",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Genshin/Item_Spring_of_the_First_Dewdrop.webp",
+          "ingredient_taste": "sweet",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isIngredient": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "80",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Common",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Clear Liquid",
+          "optional_params": {},
+          "plant_ef": "100",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.NX83y58twFEzmOG1",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
         },
-        "template": "j0F5Msw5RZ8aIB3j",
-        "templateSystemUniqueVersion": 2125250754,
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
         "unique": false,
-        "uniqueId": "623sSv2r9Ko3Tpm0"
+        "uniqueId": "NX83y58twFEzmOG1"
       },
       "type": "equippableItem"
     },
@@ -1328,62 +1447,6 @@
       "type": "equippableItem"
     },
     {
-      "_id": "6df4JwSNMegKtSb1",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1796497872271,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.8.5"
-        }
-      },
-      "folder": "36rowiHAcXnIPsKK",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Food/Ingredient/turnip_gph.webp",
-      "name": "Turnip",
-      "ownership": {
-        "JQGNzKpDPHJmcUIW": 3,
-        "default": 0
-      },
-      "sort": 0,
-      "system": {
-        "container": null,
-        "props": {
-          "active_effect_config_table": {},
-          "description": "<p><em>A stout root, peppery and bitter at the skin. Field rations for a hundred generations of soldiers who had nothing better.</em></p>",
-          "effect_table": {},
-          "ingredient_taste": "bitter",
-          "ingredient_taste2": "",
-          "ip_cost": "0",
-          "isEquipped": false,
-          "isIngredient": true,
-          "isKey": false,
-          "isMartial": false,
-          "isModule": false,
-          "isRelatedItem": false,
-          "isSet": false,
-          "isUnique": false,
-          "item_cost": "15",
-          "item_quantity": 1,
-          "item_rarity": "Common",
-          "item_type": "material",
-          "name": "Turnip",
-          "optional_params": {},
-          "recipe_dish_uuid": "",
-          "recipe_kind": ""
-        },
-        "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": 3202566307,
-        "unique": false,
-        "uniqueId": "FoodTurnip000001"
-      },
-      "type": "equippableItem"
-    },
-    {
       "_id": "6Pry1DbGlFej0tVP",
       "_stats": {
         "compendiumSource": null,
@@ -1413,7 +1476,7 @@
             }
           ],
           "description": "Boost Physical damage reduction",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -1471,7 +1534,7 @@
             }
           ],
           "description": "",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -1539,7 +1602,7 @@
             }
           ],
           "description": "",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -1607,7 +1670,7 @@
             }
           ],
           "description": "",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -1665,7 +1728,7 @@
             }
           ],
           "description": "",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -1727,7 +1790,7 @@
             }
           ],
           "description": "",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -1905,7 +1968,7 @@
           "ingredient_taste2": "",
           "insect_ef": "100",
           "ip_cost": "",
-          "isEquipped": true,
+          "isEquipped": false,
           "isIngredient": false,
           "isKey": false,
           "isMartial": false,
@@ -1947,128 +2010,6 @@
         "templateSystemUniqueVersion": 3202566307,
         "unique": false,
         "uniqueId": "ofAKHqi3j6lAruI4"
-      },
-      "type": "equippableItem"
-    },
-    {
-      "_id": "79VtENNVeKrg3WvP",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1796497872474,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.8.5"
-        }
-      },
-      "folder": "36rowiHAcXnIPsKK",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/951.gif",
-      "name": "Fish Fin",
-      "ownership": {
-        "2vy7wrEUqBy0kzsU": 3,
-        "6DmgigM5jq76r0Gd": 3,
-        "7hKw8KGsimboeDif": 3,
-        "9sFgrDy4MvAgoCmQ": 3,
-        "Am7qxPOavfKeDGPd": 3,
-        "JQGNzKpDPHJmcUIW": 3,
-        "JvF9tXvr7aaiS06m": 3,
-        "KD5d0efqHETPpIux": 3,
-        "LT3Z8EnRdMVk5ncQ": 3,
-        "MwTL6zXFCEpVBTpI": 3,
-        "NozW36XIGEGx7oVH": 3,
-        "NpGkA7uxaarkPiwS": 3,
-        "ULBTZPjtza939Mvy": 3,
-        "WQGFvLStTZeWGpak": 3,
-        "default": 3,
-        "eGu3tuw7HwJd2bpx": 3,
-        "iLeUVmwqnze8ulOI": 3,
-        "mE5aEkDlrQJIYyhG": 3,
-        "nSGZ1sz1rdKao0kz": 3,
-        "nXC7OD7u5Zw5UDDU": 3,
-        "t41knaXNbgCEygM5": 3,
-        "tz9BP9MKfNGf2P3n": 3,
-        "wNzPmItLYCKE1I8t": 3,
-        "yL2PQxh3R9ddt0te": 3,
-        "yUfwoVmEPVdFG3AY": 3
-      },
-      "sort": 0,
-      "system": {
-        "container": null,
-        "props": {
-          "active_effect_config_table": {},
-          "aquatic_ef": "100",
-          "automaton_ef": "100",
-          "avian_ef": "100",
-          "beast_ef": "100",
-          "category": "Arcane",
-          "celestial_ef": "100",
-          "check": "Check",
-          "check_bonus": "0",
-          "construct_ef": "100",
-          "damage_bonus": "0",
-          "demiHuman_ef": "100",
-          "demon_ef": "100",
-          "description": "<p><em>A stiff, translucent fin. Still smells faintly of the river.</em></p>",
-          "dragon_ef": "100",
-          "elemental_ef": "100",
-          "enforcer_ef": "100",
-          "fey_ef": "100",
-          "flora_ef": "100",
-          "fungus_ef": "100",
-          "golem_ef": "100",
-          "gorger_ef": "100",
-          "hand_slots": "One-handed",
-          "human_ef": "100",
-          "humanoid_ef": "100",
-          "id": "nP3vrf5FrG7YwG1t",
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/951.gif",
-          "ingredient_taste": "umami",
-          "ingredient_taste2": "",
-          "insect_ef": "100",
-          "ip_cost": "",
-          "isEquipped": false,
-          "isIngredient": true,
-          "isKey": false,
-          "isMartial": false,
-          "isModule": false,
-          "isRelatedItem": false,
-          "isSet": false,
-          "isUnique": false,
-          "item_baseDef": "0",
-          "item_baseMdef": "0",
-          "item_cost": "60",
-          "item_def_bonus": "0",
-          "item_mdef_bonus": "0",
-          "item_quantity": 2,
-          "item_rarity": "Common",
-          "item_type": "material",
-          "mimic_ef": "100",
-          "monster_ef": "100",
-          "name": "Fish Fin",
-          "optional_params": {},
-          "plant_ef": "100",
-          "refine_count": "0",
-          "refine_level": "0",
-          "reptilian_ef": "100",
-          "rolled_atr1": "DEX",
-          "rolled_atr2": "DEX",
-          "set_name": "<Set Name>",
-          "soldier_ef": "100",
-          "spirit_ef": "100",
-          "type_damage": "Physical",
-          "undead_ef": "100",
-          "uuid": "Item.nP3vrf5FrG7YwG1t",
-          "vehicle_ef": "100",
-          "weapon_range": "Melee"
-        },
-        "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": 3202566307,
-        "unique": false,
-        "uniqueId": "nP3vrf5FrG7YwG1t"
       },
       "type": "equippableItem"
     },
@@ -4763,6 +4704,119 @@
       "type": "equippableItem"
     },
     {
+      "_id": "cwCCg83SCquXIjuX",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797099550953,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/957.gif",
+      "name": "Rotten Nail",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><em>A torned nail often found in Undead monsters</em></p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "250",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Common",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Rotten Nail",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "CCURf38oJpHYSifI"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "DHHxK3dVRzjui5hw",
       "_stats": {
         "compendiumSource": "Item.tE8pb6Spf4UoFo55",
@@ -6472,82 +6526,6 @@
       "type": "equippableItem"
     },
     {
-      "_id": "GMpI3VjhAgUPsOZL",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1795888905342,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.8.5"
-        },
-        "fabula-ultima-companion": {
-          "sageOfDestruction": "created",
-          "setBonusSkill": "Sage of Destruction:2:skill",
-          "setBonusSkillSig": "{\"n\":\"Mana Return\",\"t\":\"equippableItem\",\"p\":{\"cost\":\"\",\"description\":\"<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>\",\"effect_table\":{\"0\":{\"effect_label\":\"mr_mp\",\"effect_kind\":\"grant\",\"grant_resource\":\"mp\",\"grant_amount\":\"floor(LAST_SPELL_MP * 0.2)\",\"target_ref\":\"self\",\"condition_formula\":\"ACTION_TARGET_COUNT >= 2\"}},\"isCheck\":false,\"name\":\"Mana Return\",\"on_activate_effect_ref\":\"\",\"reaction_config_table\":{\"0\":{\"reaction_trigger\":\"creature_completes_spell\",\"reaction_source\":\"self\",\"reaction_passive_mode\":\"force\",\"reaction_effect_ref\":\"mr_mp\",\"condition_formula\":\"ACTION_IS_OFFENSIVE_SPELL == 1\",\"reaction_resource_filter\":\"\",\"reaction_cause_filter\":\"\",\"reaction_max_per_round\":\"\",\"reaction_requires_weapon_used\":false}},\"skill_target\":\"Self\",\"skill_type\":\"Passive\",\"type_damage\":\"\",\"skill_description\":\"<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>\",\"img\":\"icons/commodities/materials/feather-blue-grey.webp\",\"isReaction\":true,\"id\":\"SageDstManaRtn01\",\"uuid\":\"Item.SageDstManaRtn01\",\"max_level\":1}}"
-        }
-      },
-      "folder": "SageDstFolder001",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Accessories/Ys/Ys9-Diablo_Ring.webp",
-      "name": "Mana Return",
-      "ownership": {
-        "JQGNzKpDPHJmcUIW": 3,
-        "default": 0
-      },
-      "sort": 0,
-      "system": {
-        "container": "-",
-        "props": {
-          "cost": "",
-          "description": "<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>",
-          "effect_table": {
-            "0": {
-              "condition_formula": "ACTION_TARGET_COUNT >= 2",
-              "effect_kind": "grant",
-              "effect_label": "mr_mp",
-              "grant_amount": "floor(LAST_SPELL_MP * 0.2)",
-              "grant_resource": "mp",
-              "target_ref": "self"
-            }
-          },
-          "id": "SageDstManaRtn01",
-          "img": "icons/commodities/materials/feather-blue-grey.webp",
-          "isCheck": false,
-          "isReaction": true,
-          "max_level": 1,
-          "name": "Mana Return",
-          "on_activate_effect_ref": "",
-          "reaction_config_table": {
-            "0": {
-              "condition_formula": "ACTION_IS_OFFENSIVE_SPELL == 1",
-              "reaction_cause_filter": "",
-              "reaction_effect_ref": "mr_mp",
-              "reaction_max_per_round": "",
-              "reaction_passive_mode": "force",
-              "reaction_requires_weapon_used": false,
-              "reaction_resource_filter": "",
-              "reaction_source": "self",
-              "reaction_trigger": "creature_completes_spell"
-            }
-          },
-          "skill_description": "<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>",
-          "skill_target": "Self",
-          "skill_type": "Passive",
-          "type_damage": "",
-          "uuid": "Item.SageDstManaRtn01"
-        },
-        "template": "j0F5Msw5RZ8aIB3j",
-        "templateSystemUniqueVersion": 2125250754,
-        "unique": false,
-        "uniqueId": "GMpI3VjhAgUPsOZL"
-      },
-      "type": "equippableItem"
-    },
-    {
       "_id": "gTVVty4CEgxlH0J5",
       "_stats": {
         "compendiumSource": null,
@@ -6944,11 +6922,11 @@
       "type": "equippableItem"
     },
     {
-      "_id": "gz7K2qh6iMPSPWT8",
+      "_id": "h9ubZGfIfkzngiel",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1795888066573,
+        "createdTime": 1797099444521,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
@@ -6956,49 +6934,67 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "sageOfDestruction": "created",
+          "setBonusSkill": "Sage of Destruction:2:skill",
+          "setBonusSkillSig": "{\"n\":\"Mana Return\",\"t\":\"equippableItem\",\"p\":{\"cost\":\"\",\"description\":\"<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>\",\"effect_table\":{\"0\":{\"effect_label\":\"mr_mp\",\"effect_kind\":\"grant\",\"grant_resource\":\"mp\",\"grant_amount\":\"floor(LAST_SPELL_MP * 0.2)\",\"target_ref\":\"self\",\"condition_formula\":\"ACTION_TARGET_COUNT >= 2\"}},\"isCheck\":false,\"name\":\"Mana Return\",\"on_activate_effect_ref\":\"\",\"reaction_config_table\":{\"0\":{\"reaction_trigger\":\"creature_completes_spell\",\"reaction_source\":\"self\",\"reaction_passive_mode\":\"force\",\"reaction_effect_ref\":\"mr_mp\",\"condition_formula\":\"ACTION_IS_OFFENSIVE_SPELL == 1\",\"reaction_resource_filter\":\"\",\"reaction_cause_filter\":\"\",\"reaction_max_per_round\":\"\",\"reaction_requires_weapon_used\":false}},\"skill_target\":\"Self\",\"skill_type\":\"Passive\",\"type_damage\":\"\",\"skill_description\":\"<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>\",\"img\":\"icons/commodities/materials/feather-blue-grey.webp\",\"isReaction\":true,\"id\":\"SageDstManaRtn01\",\"uuid\":\"Item.SageDstManaRtn01\",\"max_level\":1}}"
         }
       },
-      "folder": "36rowiHAcXnIPsKK",
-      "img": "icons/commodities/gems/gem-rough-cushion-yellow.webp",
-      "name": "Lightning Essence",
+      "folder": "SageDstFolder001",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Accessories/Ys/Ys9-Diablo_Ring.webp",
+      "name": "Mana Return",
       "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
         "JQGNzKpDPHJmcUIW": 3,
         "default": 0
       },
       "sort": 0,
       "system": {
-        "container": null,
+        "container": "-",
         "props": {
-          "active_effect_config_table": {},
-          "description": "<p><em>Essence that can be obtained from monsters in the storm area in the ecological environment.</em></p>",
-          "effect_table": {},
-          "id": "E1emEssenceB01t0",
-          "img": "icons/commodities/gems/gem-rough-cushion-yellow.webp",
-          "ingredient_taste": "sour",
-          "ingredient_taste2": "",
-          "ip_cost": "0",
-          "isEquipped": false,
-          "isIngredient": true,
-          "isKey": false,
-          "isMartial": false,
-          "isModule": false,
-          "isRelatedItem": false,
-          "isSet": false,
-          "isUnique": false,
-          "item_cost": "60",
-          "item_quantity": 1,
-          "item_rarity": "Common",
-          "item_type": "material",
-          "name": "Lightning Essence",
-          "optional_params": {},
-          "recipe_dish_uuid": "",
-          "recipe_kind": "",
-          "uuid": "Item.E1emEssenceB01t0"
+          "cost": "",
+          "description": "<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>",
+          "effect_table": {
+            "0": {
+              "condition_formula": "ACTION_TARGET_COUNT >= 2",
+              "effect_kind": "grant",
+              "effect_label": "mr_mp",
+              "grant_amount": "floor(LAST_SPELL_MP * 0.2)",
+              "grant_resource": "mp",
+              "target_ref": "self"
+            }
+          },
+          "id": "SageDstManaRtn01",
+          "img": "icons/commodities/materials/feather-blue-grey.webp",
+          "isCheck": false,
+          "isReaction": true,
+          "max_level": 1,
+          "name": "Mana Return",
+          "on_activate_effect_ref": "",
+          "reaction_config_table": {
+            "0": {
+              "condition_formula": "ACTION_IS_OFFENSIVE_SPELL == 1",
+              "reaction_cause_filter": "",
+              "reaction_effect_ref": "mr_mp",
+              "reaction_max_per_round": "",
+              "reaction_passive_mode": "force",
+              "reaction_requires_weapon_used": false,
+              "reaction_resource_filter": "",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_spell"
+            }
+          },
+          "skill_description": "<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>",
+          "skill_target": "Self",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "uuid": "Item.SageDstManaRtn01"
         },
-        "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": 3202566307,
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
         "unique": false,
-        "uniqueId": "E1emEssenceB01t0"
+        "uniqueId": "h9ubZGfIfkzngiel"
       },
       "type": "equippableItem"
     },
@@ -8406,7 +8402,7 @@
           },
           "isCheck": false,
           "isHeroic": false,
-          "level": 1,
+          "level": 2,
           "max_level": "5",
           "name": "Bladework",
           "optional_params": {},
@@ -9540,6 +9536,102 @@
       "type": "equippableItem"
     },
     {
+      "_id": "l9HmZiYePVehIO6s",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797095566344,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "carryLimit": 1,
+          "faCard": {
+            "cid": "carlbero"
+          }
+        }
+      },
+      "folder": null,
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Carlbero_Standard.png",
+      "name": "Carlbero Card",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "",
+          "celestial_ef": "100",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><strong>Carlbero</strong> · Poison · ★★★ · Punisher</p><p>ATK 3 · HP 10 · DEF 1 · SPD 2</p><p><strong>Stinking Breath:</strong> After this unit&#39;s attack deals damage: the target gets −1 ATK, −1 DEF and −1 SPD. Duration (Rounds): 3.</p><p><em>A Fabula Arcana card. Play it in a card duel at camp or against a challenger.</em></p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flavor_text": "",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Carlbero_Standard.png",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": true,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "0",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": "1",
+          "item_rarity": "Rare",
+          "item_type": "card",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Carlbero Card",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": null,
+        "unique": false
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "Ld4P1df4SK5zvtq6",
       "_stats": {
         "compendiumSource": "Item.3PPbTNuD6rPBkICm",
@@ -9551,79 +9643,11 @@
       },
       "effects": [
         {
-          "_id": "6Cr8X8g4TY14TgaT",
+          "_id": "AqfcgxsvDWmepBYo",
           "_stats": {
             "compendiumSource": null,
             "coreVersion": "12.343",
-            "createdTime": 1796482805454,
-            "duplicateSource": null,
-            "systemId": "custom-system-builder",
-            "systemVersion": "4.8.5"
-          },
-          "changes": [
-            {
-              "key": "affinity_2",
-              "mode": 5,
-              "priority": null,
-              "value": "aeAffinityFloor(\"RS\")"
-            },
-            {
-              "key": "affinity_8",
-              "mode": 5,
-              "priority": null,
-              "value": "aeAffinityFloor(\"RS\")"
-            }
-          ],
-          "description": "",
-          "disabled": false,
-          "duration": {
-            "combat": null,
-            "rounds": null,
-            "seconds": null,
-            "startRound": null,
-            "startTime": null,
-            "startTurn": null,
-            "turns": null
-          },
-          "flags": {
-            "custom-system-builder": {
-              "isFromTemplate": false,
-              "originalId": "6Cr8X8g4TY14TgaT",
-              "originalParentId": "Ld4P1df4SK5zvtq6",
-              "originalUuid": "Actor.gdJZ1L1kv5mjTTMr.Item.Ld4P1df4SK5zvtq6.ActiveEffect.6Cr8X8g4TY14TgaT"
-            },
-            "fabula-ultima-companion": {
-              "orbment": true
-            },
-            "statuscounter": {
-              "config": {
-                "multiplyEffect": true,
-                "type": "default"
-              },
-              "value": 1,
-              "visible": false
-            }
-          },
-          "img": "icons/svg/upgrade.svg",
-          "name": "Dual Resistance Air/Light (Orbment)",
-          "origin": null,
-          "sort": 0,
-          "statuses": [],
-          "system": {
-            "tags": [
-              "orbment"
-            ]
-          },
-          "tint": "#ffffff",
-          "transfer": true,
-          "type": "base"
-        },
-        {
-          "_id": "AjnK2p7FqjGePQcz",
-          "_stats": {
-            "compendiumSource": null,
-            "coreVersion": "12.343",
-            "createdTime": 1796482805454,
+            "createdTime": 1797099997483,
             "duplicateSource": null,
             "systemId": "custom-system-builder",
             "systemVersion": "4.8.5"
@@ -9634,6 +9658,12 @@
               "mode": 5,
               "priority": null,
               "value": "aeAffinityFloor(\"RS\")"
+            },
+            {
+              "key": "affinity_4",
+              "mode": 5,
+              "priority": null,
+              "value": "aeAffinityFloor(\"RS\")"
             }
           ],
           "description": "",
@@ -9650,9 +9680,9 @@
           "flags": {
             "custom-system-builder": {
               "isFromTemplate": false,
-              "originalId": "AjnK2p7FqjGePQcz",
+              "originalId": "AqfcgxsvDWmepBYo",
               "originalParentId": "Ld4P1df4SK5zvtq6",
-              "originalUuid": "Actor.gdJZ1L1kv5mjTTMr.Item.Ld4P1df4SK5zvtq6.ActiveEffect.AjnK2p7FqjGePQcz"
+              "originalUuid": "Actor.gdJZ1L1kv5mjTTMr.Item.Ld4P1df4SK5zvtq6.ActiveEffect.AqfcgxsvDWmepBYo"
             },
             "fabula-ultima-companion": {
               "orbment": true
@@ -9667,7 +9697,7 @@
             }
           },
           "img": "icons/svg/upgrade.svg",
-          "name": "Resistance Bolt (Orbment)",
+          "name": "Dual Resistance Bolt/Dark (Orbment)",
           "origin": null,
           "sort": 0,
           "statuses": [],
@@ -9738,14 +9768,14 @@
             ],
             "slots": [
               {
-                "id": "resistance",
-                "param": "bolt",
+                "id": "status_plus",
+                "param": "poisoned",
                 "source": "roll",
                 "value": null
               },
               {
                 "id": "dual_resistance",
-                "param": "air+light",
+                "param": "bolt+dark",
                 "source": "roll",
                 "value": null
               }
@@ -9779,7 +9809,15 @@
           "demon_ef": "100",
           "description": "<ul><li><p>This weapon gain bonus <strong>Accuracy</strong> equal to <strong>【1 x</strong> <strong>the number of filled sections in your Brainwave Clock</strong>】</p></li><li><p>This weapon deals bonus damage equal to <strong>【2 x</strong> <strong>the number of filled sections in your Brainwave Clock</strong>】</p></li></ul>",
           "dragon_ef": "100",
-          "effect_table": {},
+          "effect_table": {
+            "0": {
+              "ae_duplicate_mode": "refresh",
+              "ae_template_ref": "Poisoned",
+              "effect_kind": "apply_ae",
+              "effect_label": "orbment_status_plus_0",
+              "target_ref": "hit_action_targets"
+            }
+          },
           "elemental_ef": "100",
           "enforcer_ef": "100",
           "fey_ef": "100",
@@ -9823,7 +9861,17 @@
           "name": "+6 Psychic Dagger",
           "optional_params": {},
           "plant_ef": "100",
-          "reaction_config_table": {},
+          "reaction_config_table": {
+            "0": {
+              "condition_formula": "",
+              "reaction_damage_outcome": "",
+              "reaction_effect_ref": "orbment_status_plus_0",
+              "reaction_passive_mode": "on",
+              "reaction_requires_weapon_used": true,
+              "reaction_source": "self",
+              "reaction_trigger": "creature_deals_damage"
+            }
+          },
           "refine_count": 23,
           "refine_level": 7,
           "related_item_list": {
@@ -10619,6 +10667,128 @@
       "type": "equippableItem"
     },
     {
+      "_id": "mwzhw9UGBaJoulhq",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797092939007,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/7172.gif",
+      "name": "Animal Fang",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><em>A sharpened calcium remains of a beast type monster</em></p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "oAP85eeLJCliYm2E",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/7172.gif",
+          "ingredient_taste": "sour",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isIngredient": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "100",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Common",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Animal Fang",
+          "optional_params": {},
+          "plant_ef": "100",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.oAP85eeLJCliYm2E",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "oAP85eeLJCliYm2E"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "N9eKFmdC30lHByXQ",
       "_stats": {
         "compendiumSource": null,
@@ -11101,11 +11271,11 @@
       "type": "equippableItem"
     },
     {
-      "_id": "PyOqoYN7NncJzQAq",
+      "_id": "PcWNtQf7wSlnJtZW",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1795889176459,
+        "createdTime": 1797099444566,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
@@ -11115,19 +11285,507 @@
           "version": "4.8.5"
         },
         "fabula-ultima-companion": {
-          "fish": {
-            "likes": "umami",
-            "shape": "std",
-            "size": 1.1
-          }
+          "sageOfDestruction": "created",
+          "setBonusSkill": "Sage of Destruction:2:skill",
+          "setBonusSkillSig": "{\"n\":\"Mana Return\",\"t\":\"equippableItem\",\"p\":{\"cost\":\"\",\"description\":\"<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>\",\"effect_table\":{\"0\":{\"effect_label\":\"mr_mp\",\"effect_kind\":\"grant\",\"grant_resource\":\"mp\",\"grant_amount\":\"floor(LAST_SPELL_MP * 0.2)\",\"target_ref\":\"self\",\"condition_formula\":\"ACTION_TARGET_COUNT >= 2\"}},\"isCheck\":false,\"name\":\"Mana Return\",\"on_activate_effect_ref\":\"\",\"reaction_config_table\":{\"0\":{\"reaction_trigger\":\"creature_completes_spell\",\"reaction_source\":\"self\",\"reaction_passive_mode\":\"force\",\"reaction_effect_ref\":\"mr_mp\",\"condition_formula\":\"ACTION_IS_OFFENSIVE_SPELL == 1\",\"reaction_resource_filter\":\"\",\"reaction_cause_filter\":\"\",\"reaction_max_per_round\":\"\",\"reaction_requires_weapon_used\":false}},\"skill_target\":\"Self\",\"skill_type\":\"Passive\",\"type_damage\":\"\",\"skill_description\":\"<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>\",\"img\":\"icons/commodities/materials/feather-blue-grey.webp\",\"isReaction\":true,\"id\":\"SageDstManaRtn01\",\"uuid\":\"Item.SageDstManaRtn01\",\"max_level\":1}}"
         }
       },
-      "folder": "M5VOqokm97pmFqrA",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Silver_shark_icon1.png",
-      "name": "Wandering Shark",
+      "folder": "SageDstFolder001",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Accessories/Ys/Ys9-Diablo_Ring.webp",
+      "name": "Mana Return",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
         "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": "-",
+        "props": {
+          "cost": "",
+          "description": "<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>",
+          "effect_table": {
+            "0": {
+              "condition_formula": "ACTION_TARGET_COUNT >= 2",
+              "effect_kind": "grant",
+              "effect_label": "mr_mp",
+              "grant_amount": "floor(LAST_SPELL_MP * 0.2)",
+              "grant_resource": "mp",
+              "target_ref": "self"
+            }
+          },
+          "id": "SageDstManaRtn01",
+          "img": "icons/commodities/materials/feather-blue-grey.webp",
+          "isCheck": false,
+          "isReaction": true,
+          "max_level": 1,
+          "name": "Mana Return",
+          "on_activate_effect_ref": "",
+          "reaction_config_table": {
+            "0": {
+              "condition_formula": "ACTION_IS_OFFENSIVE_SPELL == 1",
+              "reaction_cause_filter": "",
+              "reaction_effect_ref": "mr_mp",
+              "reaction_max_per_round": "",
+              "reaction_passive_mode": "force",
+              "reaction_requires_weapon_used": false,
+              "reaction_resource_filter": "",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_spell"
+            }
+          },
+          "skill_description": "<ul><li><p>After an offensive spell that targets more than one creature resolves, recover <strong>20%</strong> of its MP cost.</p></li></ul>",
+          "skill_target": "Self",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "uuid": "Item.SageDstManaRtn01"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "PcWNtQf7wSlnJtZW"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "PQWYkAAu6Aie4XV0",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797101558362,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "EpeTGU7GUu2pCa40",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797104033003,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_7",
+              "mode": 5,
+              "priority": null,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "EpeTGU7GUu2pCa40",
+              "originalParentId": "PQWYkAAu6Aie4XV0",
+              "originalUuid": "Actor.gdJZ1L1kv5mjTTMr.Item.PQWYkAAu6Aie4XV0.ActiveEffect.EpeTGU7GUu2pCa40"
+            },
+            "fabula-ultima-companion": {
+              "orbment": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/svg/upgrade.svg",
+          "name": "Resistance Ice (Orbment)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "orbment"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "EtTrvKnifeAls001",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "weapon_category_alias",
+              "mode": 0,
+              "priority": 20,
+              "value": "dagger: sword, spear, thrown"
+            }
+          ],
+          "description": "<p>Handy Knives also count as a Sword, Spear or Thrown weapon.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": 298800,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "EtTrvKnifeAls001",
+              "originalParentId": "gmnCyBBh5qJNb8HM",
+              "originalUuid": "Item.gmnCyBBh5qJNb8HM.ActiveEffect.EtTrvKnifeAls001"
+            },
+            "fabula-ultima-companion": {
+              "casterFillers": "ae"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Dagger.gif",
+          "name": "Handy Knives — Counts As",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "r7dQ5ze5ZDbYK873",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797104033003,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.damage_dealt_mult_all",
+              "mode": 1,
+              "priority": null,
+              "value": "1.06"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "r7dQ5ze5ZDbYK873",
+              "originalParentId": "PQWYkAAu6Aie4XV0",
+              "originalUuid": "Actor.gdJZ1L1kv5mjTTMr.Item.PQWYkAAu6Aie4XV0.ActiveEffect.r7dQ5ze5ZDbYK873"
+            },
+            "fabula-ultima-companion": {
+              "orbment": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/svg/upgrade.svg",
+          "name": "Fury 6% (Orbment)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": [
+              "orbment"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "SQc7LPTx3XsbXV91",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.check_mod_anyof_dex_ins",
+              "mode": 2,
+              "priority": null,
+              "value": "${isEquipped ? 2 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": 298800,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "SQc7LPTx3XsbXV91",
+              "originalParentId": "gmnCyBBh5qJNb8HM",
+              "originalUuid": "Item.gmnCyBBh5qJNb8HM.ActiveEffect.SQc7LPTx3XsbXV91"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Dagger.gif",
+          "name": "Handy Knives — DEX/INS Checks",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "3.2.4"
+        },
+        "fabula-ultima-companion": {
+          "casterFillers": true,
+          "orbment": {
+            "baseProps": [],
+            "linkGroup": [
+              "PQWYkAAu6Aie4XV0"
+            ],
+            "slots": [
+              {
+                "id": "resistance",
+                "param": "ice",
+                "source": "roll",
+                "value": null
+              },
+              {
+                "id": "fury",
+                "param": null,
+                "source": "roll",
+                "value": 6
+              }
+            ],
+            "version": 3
+          }
+        },
+        "fucompanion": {
+          "itemMigratorBackup": {
+            "detectedType": "weapon",
+            "fromTemplate": "gIRU9XGqYeMBwBN9",
+            "itemId": "gmnCyBBh5qJNb8HM",
+            "itemName": "Handy Knives",
+            "pickedOldProps": {
+              "cost": "900",
+              "martial": false
+            },
+            "ts": 1769647042030
+          }
+        }
+      },
+      "folder": "rZZR58YG96UBjS8x",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Dagger.gif",
+      "name": "+7 Handy Knives",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 150000,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Dagger",
+          "celestial_ef": "100",
+          "check_bonus": "1",
+          "construct_ef": "100",
+          "damage_bonus": 13,
+          "defense_target_type": "mdef",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<ul><li><p><strong>+2</strong> to checks that use 【DEX】 or 【INS】.</p></li><li><p>When you attack, this weapon may count as a Sword, Spear or Thrown weapon.</p></li></ul>",
+          "dragon_ef": "100",
+          "effect_table": {},
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": true,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "1800",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Rare",
+          "item_type": "weapon",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Handy Knives",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reaction_config_table": {},
+          "refine_count": 25,
+          "refine_level": 7,
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "INS",
+          "set_description": "<p><strong>【Set Bonus】</strong></p><p><strong>2 Piece</strong></p><ul><li><p>When you rest, recover <strong>50%</strong> of your max IP, even outside town.</p></li></ul><p><strong>3 Piece</strong></p><ul><li><p>Once per scene, you may perform the Item action as a Free Action.</p></li></ul>",
+          "set_name": "Eternal Traveler",
+          "skill_target": "One Enemy",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "gmnCyBBh5qJNb8HM"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "q43wMMA5Fw8kZG1a",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797096108330,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Genshin/Item_Dracolite.webp",
+      "name": "Draconic Essence",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
       },
       "sort": 0,
       "system": {
@@ -11146,9 +11804,8 @@
           "damage_bonus": "0",
           "demiHuman_ef": "100",
           "demon_ef": "100",
-          "description": "<p><em>Belongs to no water in particular. Landing one is less fishing than an argument, briefly won.</em></p>",
+          "description": "<p><em>An ancient lifeforce essence containing faint power of the dragons.</em></p>",
           "dragon_ef": "100",
-          "effect_table": {},
           "elemental_ef": "100",
           "enforcer_ef": "100",
           "fey_ef": "100",
@@ -11159,12 +11816,12 @@
           "hand_slots": "One-handed",
           "human_ef": "100",
           "humanoid_ef": "100",
-          "id": "bgVJ3tF898fertoZ",
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Silver_shark_icon1.png",
+          "id": "tuT3D0cQOJ6JBaZz",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Genshin/Item_Dracolite.webp",
           "ingredient_taste": "sour",
           "ingredient_taste2": "",
           "insect_ef": "100",
-          "ip_cost": "0",
+          "ip_cost": "",
           "isEquipped": false,
           "isIngredient": true,
           "isKey": false,
@@ -11175,40 +11832,35 @@
           "isUnique": false,
           "item_baseDef": "0",
           "item_baseMdef": "0",
-          "item_cost": "150",
+          "item_cost": "250",
           "item_def_bonus": "0",
           "item_mdef_bonus": "0",
-          "item_quantity": "1",
-          "item_rarity": "Rare",
+          "item_quantity": 1,
+          "item_rarity": "Uncommon",
           "item_type": "material",
           "mimic_ef": "100",
           "monster_ef": "100",
-          "name": "Wandering Shark",
+          "name": "Draconic Essence",
           "optional_params": {},
           "plant_ef": "100",
-          "reaction_config_table": {},
-          "recipe_dish_uuid": "",
-          "recipe_kind": "",
           "refine_count": "0",
           "refine_level": "0",
           "reptilian_ef": "100",
           "rolled_atr1": "DEX",
           "rolled_atr2": "DEX",
           "set_name": "<Set Name>",
-          "skill_tags": "",
-          "skill_target": "One Enemy",
           "soldier_ef": "100",
           "spirit_ef": "100",
           "type_damage": "Physical",
           "undead_ef": "100",
-          "uuid": "Item.bgVJ3tF898fertoZ",
+          "uuid": "Item.tuT3D0cQOJ6JBaZz",
           "vehicle_ef": "100",
           "weapon_range": "Melee"
         },
         "template": "ZoiV53VaLzeRsEps",
         "templateSystemUniqueVersion": 3202566307,
         "unique": false,
-        "uniqueId": "bgVJ3tF898fertoZ"
+        "uniqueId": "tuT3D0cQOJ6JBaZz"
       },
       "type": "equippableItem"
     },
@@ -11929,65 +12581,6 @@
         "template": "ZoiV53VaLzeRsEps",
         "templateSystemUniqueVersion": 3202566307,
         "unique": false
-      },
-      "type": "equippableItem"
-    },
-    {
-      "_id": "vLuVQJIUQVhngFlV",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1795886744052,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.8.5"
-        }
-      },
-      "folder": "36rowiHAcXnIPsKK",
-      "img": "icons/commodities/gems/gem-rough-cushion-yellow.webp",
-      "name": "Lightning Essence",
-      "ownership": {
-        "JQGNzKpDPHJmcUIW": 3,
-        "default": 0
-      },
-      "sort": 0,
-      "system": {
-        "container": null,
-        "props": {
-          "active_effect_config_table": {},
-          "description": "<p><em>Essence that can be obtained from monsters in the storm area in the ecological environment.</em></p>",
-          "effect_table": {},
-          "id": "E1emEssenceB01t0",
-          "img": "icons/commodities/gems/gem-rough-cushion-yellow.webp",
-          "ingredient_taste": "sour",
-          "ingredient_taste2": "",
-          "ip_cost": "0",
-          "isEquipped": false,
-          "isIngredient": true,
-          "isKey": false,
-          "isMartial": false,
-          "isModule": false,
-          "isRelatedItem": false,
-          "isSet": false,
-          "isUnique": false,
-          "item_cost": "60",
-          "item_quantity": 1,
-          "item_rarity": "Common",
-          "item_type": "material",
-          "name": "Lightning Essence",
-          "optional_params": {},
-          "recipe_dish_uuid": "",
-          "recipe_kind": "",
-          "uuid": "Item.E1emEssenceB01t0"
-        },
-        "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": 3202566307,
-        "unique": false,
-        "uniqueId": "E1emEssenceB01t0"
       },
       "type": "equippableItem"
     },
@@ -13379,13 +13972,13 @@
       "accessory_name": "Spell Fencer Hat",
       "activation": 1,
       "affinity_1": "NA",
-      "affinity_2": "RS",
+      "affinity_2": "NA",
       "affinity_3": "RS",
-      "affinity_4": "NA",
+      "affinity_4": "RS",
       "affinity_5": "NA",
       "affinity_6": "RS",
       "affinity_7": "NA",
-      "affinity_8": "RS",
+      "affinity_8": "NA",
       "affinity_9": "NA",
       "animation_table": {},
       "anomaly_status": 0,
@@ -13406,16 +13999,16 @@
       "bond_2": "Hina",
       "bond_3": "Zarg",
       "bond_4": "Crysta",
-      "bond_5": "King Gorger",
+      "bond_5": "Leilan",
       "bond_6": "Kalina",
       "bond_temp": "",
       "bonus_defense": 3,
       "bonus_dex": 0,
-      "bonus_hp": 0,
+      "bonus_hp": -50,
       "bonus_ins": 0,
       "bonus_magic_defense": 1,
       "bonus_mig": 0,
-      "bonus_mp": 0,
+      "bonus_mp": -50,
       "bonus_wlp": 0,
       "bow_ef": "100",
       "brawling_ef": "100",
@@ -13428,7 +14021,7 @@
       "character_exp_multiplier": 1,
       "character_zenit_multiplier": 1,
       "charm_status": 0,
-      "check_mod_accuracy": 1,
+      "check_mod_accuracy": -1,
       "check_mod_all": 0,
       "check_mod_init": 0,
       "check_mod_magic": 0,
@@ -13471,7 +14064,7 @@
           "$deleted": false,
           "benefit": "hp",
           "class_name": "Spell Fencer",
-          "level": 4
+          "level": 5
         }
       },
       "clock_adoration": "0",
@@ -13553,7 +14146,7 @@
           "consume_description": "<ul><li><p>Reduce a Skill level by one and <strong>Recovers 1 Skill Point </strong><em>(You may still only have 3 unmastered class at a time)</em></p></li></ul>",
           "id": "${item.id}",
           "name": "Forget me Nut",
-          "quantity": 100,
+          "quantity": 94,
           "roll": "",
           "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.iSps0k7xep6kkw7W"
         },
@@ -13601,9 +14194,9 @@
       "critical_damage_bonus": 0,
       "critical_damage_multiplier": 1,
       "critical_dice_range": 0,
-      "current_hp": 109,
+      "current_hp": 60,
       "current_ip": 8,
-      "current_mp": 119,
+      "current_mp": 70,
       "curse_status": 0,
       "cut_in_critical": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/Image/Cut-in/Keren_Cut-in002.png",
       "cut_in_fumble": "",
@@ -13669,8 +14262,8 @@
       "emotion_4_1": "admiration",
       "emotion_4_2": "loyalty",
       "emotion_4_3": "affection",
-      "emotion_5_1": "admiration",
-      "emotion_5_2": "loyalty",
+      "emotion_5_1": "",
+      "emotion_5_2": "",
       "emotion_5_3": "affection",
       "emotion_6_1": "admiration",
       "emotion_6_2": "loyalty",
@@ -13682,8 +14275,8 @@
       "enraged_status": 0,
       "entropism": false,
       "envenomed_status": 0,
-      "exp_meter": "3.35",
-      "experience": "3.35",
+      "exp_meter": "1.84",
+      "experience": 1.84,
       "experience_ui": "0",
       "extra_damage_mod_air": 0,
       "extra_damage_mod_all": 0,
@@ -13709,7 +14302,7 @@
       "extra_damage_mod_spell": 5,
       "extra_damage_mod_sword": 0,
       "extra_damage_mod_thrown": 0,
-      "fabula_point": "4",
+      "fabula_point": "1",
       "fatigue_status": 0,
       "firearm_ef": "100",
       "flail_ef": "100",
@@ -13991,7 +14584,7 @@
           "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.rAZyH2u5OctPe4x5"
         }
       },
-      "level": "49",
+      "level": 50,
       "lifesteal_percentage": 0,
       "lifesteal_value": 0,
       "magic_defense": 13,
@@ -14024,6 +14617,13 @@
           "name": "Golem Heart",
           "roll": "",
           "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.5Og29tisnmhrTUjM"
+        },
+        "5tXrNNrw9DvVgKpX": {
+          "id": "${item.id}",
+          "key_description": "<p><em>An unknown liquid from certain types of monsters.</em></p>",
+          "name": "Clear Liquid",
+          "roll": "",
+          "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.5tXrNNrw9DvVgKpX"
         },
         "5zZBwJJrhmnUx79o": {
           "id": "${item.id}",
@@ -14158,6 +14758,13 @@
           "roll": "",
           "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.aSnayON1amOYWqx2"
         },
+        "cwCCg83SCquXIjuX": {
+          "id": "${item.id}",
+          "key_description": "<p><em>A torned nail often found in Undead monsters</em></p>",
+          "name": "Rotten Nail",
+          "roll": "",
+          "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.cwCCg83SCquXIjuX"
+        },
         "eiDBF9ItmrzqciKH": {
           "id": "${item.id}",
           "key_description": "<p><em>Essence that can be obtained from monsters in the flame area in the ecological environment.</em></p>",
@@ -14178,6 +14785,27 @@
           "name": "Lightning Essence",
           "roll": "",
           "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.gz7K2qh6iMPSPWT8"
+        },
+        "lkDJ7sx88qU6cLIs": {
+          "id": "${item.id}",
+          "key_description": "<p><em>A tentacle from a monster.</em></p>",
+          "name": "Tentacle",
+          "roll": "",
+          "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.lkDJ7sx88qU6cLIs"
+        },
+        "mwzhw9UGBaJoulhq": {
+          "id": "${item.id}",
+          "key_description": "<p><em>A sharpened calcium remains of a beast type monster</em></p>",
+          "name": "Animal Fang",
+          "roll": "",
+          "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.mwzhw9UGBaJoulhq"
+        },
+        "q43wMMA5Fw8kZG1a": {
+          "id": "${item.id}",
+          "key_description": "<p><em>An ancient lifeforce essence containing faint power of the dragons.</em></p>",
+          "name": "Draconic Essence",
+          "roll": "",
+          "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.q43wMMA5Fw8kZG1a"
         },
         "sCu9dnBvUe1qsY4v": {
           "id": "${item.id}",
@@ -14229,9 +14857,9 @@
           "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.ySL1PCPzqmDYEaMn"
         }
       },
-      "max_hp": 149,
+      "max_hp": 60,
       "max_ip": 8,
-      "max_mp": 119,
+      "max_mp": 70,
       "memories_list": {
         "0": {
           "$deleted": false,
@@ -14248,6 +14876,14 @@
           "emotion_z": "affection",
           "memory_x": "Freonia",
           "relationship_x": "EntityFriend"
+        },
+        "2": {
+          "$deleted": false,
+          "emotion_x": "admiration",
+          "emotion_y": "loyalty",
+          "emotion_z": "affection",
+          "memory_x": "King Gorger",
+          "relationship_x": "Recycle Bin"
         }
       },
       "memory": "Memories",
@@ -14347,12 +14983,12 @@
       },
       "notes_text": "<p>Exploration Yourself or one ally</p><p>You spend your time looking for useful items; describe how, then roll 1d6.</p><p>w 1. Ouch! You recover half the normal amount of HP and MP during this rest.</p><p>w 2. Not what I was looking for... The target regains 2 Inventory Points.</p><p>w 3-5. Hoho, this can be useful! The target regains 3 Inventory Points.</p><p>w 6. Jackpot! The target regains 3 Inventory Points, and you also find an amount of</p><p>zenit equal to 【your character’s level × 50】.</p><p></p><p></p><p>Training Yourself</p><p>Once before the next rest, if you are about to suffer one or more status effects from</p><p>the same source, you may instead choose not to suffer any of those status effects.</p>",
       "obscure_status": 0,
-      "off_attrib_1": "SHI",
-      "off_attrib_2": "SHI",
-      "off_base_mod_1": "2",
-      "off_base_mod_2": "0",
-      "off_details": "<ul>\n<li>You have Resistance to<a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a>&nbsp;damage.</li>\n</ul>",
-      "off_hand": "+5 Ignis Shield",
+      "off_attrib_1": "DEX",
+      "off_attrib_2": "INS",
+      "off_base_mod_1": "1",
+      "off_base_mod_2": 13,
+      "off_details": "<ul><li><p><strong>+2</strong> to checks that use 【DEX】 or 【INS】.</p></li><li><p>When you attack, this weapon may count as a Sword, Spear or Thrown weapon.</p></li></ul>",
+      "off_hand": "+7 Handy Knives",
       "off_hand_attack": "",
       "off_mod_1": 2,
       "off_mod_2": 0,
@@ -14556,7 +15192,7 @@
       "relationship_2": "ScamerFriend",
       "relationship_3": "Comrade",
       "relationship_4": "Adopted",
-      "relationship_5": "Recycle Bin",
+      "relationship_5": "Pet",
       "relationship_6": "Faithmate",
       "resource_value_1": "0",
       "resource_value_2": "0",
@@ -14569,6 +15205,18 @@
       "shield_value": 90,
       "silence_status": 0,
       "skill_active_list": {
+        "0NtMX0QeI5qLG6AB": {
+          "active_class": "Weaponmaster",
+          "active_cost": "",
+          "active_description": "<p>While you have one or more <strong>melee dagger</strong> weapons equipped, you gain a +1 bonus to <strong>Defense</strong> and <strong>Magic Defense</strong>, and you treat those weapons as also belonging to the <strong>brawling</strong>, <strong>sword</strong>, and <strong>thrown</strong> Categories for the purpose of Skills and effects.</p>\n<p>Additionally, your attacks with weapons that belong to the <strong>dagger</strong> Category may target creatures that cannot normally be targeted by melee attacks.</p>\n",
+          "active_duration": "",
+          "active_level": 1,
+          "active_target": "",
+          "id": "${item.id}",
+          "name": "Blade Adept",
+          "roll": "",
+          "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.0NtMX0QeI5qLG6AB"
+        },
         "2JQjJkiP9OBk2z5o": {
           "active_class": "Illusionist",
           "active_cost": "10 MP",
@@ -14628,6 +15276,18 @@
           "name": "Dodge",
           "roll": "",
           "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.C0jN8sHGMf7H0PDb"
+        },
+        "C2MFTGRQarhyLGWh": {
+          "active_class": "Rogue",
+          "active_cost": "",
+          "active_description": "<p>You may use an action to perform a <strong>【DEX + WLP】</strong> Check against the Magic Defense of a creature you can see. If you succeed and the target is a soldier, you recover <strong>【SL】</strong> Inventory Points.</p><p>Additionally, if they are an <strong>elite</strong> or <strong>champion</strong>, the GM gives you the target's soul treasure, an item worth an amount of zenit <strong>equal to or lower than 【the target's level multiplied by 30, or by 50 if they are a Villain】</strong>. This soul treasure will appear inside your backpack; <em>a creature can be successfully stolen from with this Skill only once.</em></p><p class=\"bonus\">You gain a bonus equal to <strong>【SL】</strong> to your <strong>【DEX + WLP】</strong> Checks for this Skill.</p>",
+          "active_duration": "-",
+          "active_level": 1,
+          "active_target": "Up to (1 + 98 * HAS_SKILL_PILLAGE) enemies",
+          "id": "${item.id}",
+          "name": "Soul Steal",
+          "roll": "",
+          "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.C2MFTGRQarhyLGWh"
         },
         "C2iRL9nans6BjliZ": {
           "active_class": "Rogue",
@@ -14833,6 +15493,18 @@
           "roll": "",
           "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.VRS5DyhXuoBMdBND"
         },
+        "VmHfTKva4atCj2Aa": {
+          "active_class": "Rogue",
+          "active_cost": "10 MP",
+          "active_description": "<p>At the start of a conflict, you may spend 10 Mind Points. If you do, <strong>choose one option</strong> and apply it before the start of the first round:</p><ul><li><p>Perform a <strong>free attack</strong> with a weapon you have equipped</p></li><li><p>Perform a <strong>【🚫Hinder】</strong> or <strong>【❗️Objective】</strong> action. You also gain a bonus equal to <strong>【SL】</strong> to all Checks you perform as part of the chosen option.</p></li></ul>",
+          "active_duration": "",
+          "active_level": 3,
+          "active_target": "-",
+          "id": "${item.id}",
+          "name": "High Speed",
+          "roll": "",
+          "uuid": "Actor.gdJZ1L1kv5mjTTMr.Item.VmHfTKva4atCj2Aa"
+        },
         "a64N4rXGD6k8PJkM": {
           "active_class": "Chimerist",
           "active_cost": "",
@@ -14970,7 +15642,7 @@
           "active_cost": "",
           "active_description": "<ul><li><p>After you cast an 【⚡Offensive Spell】, your next weapon attack deals <strong>【SL】</strong> extra damage.</p></li><li><p>On hit, recover <strong>【SL × 2】</strong> MP.</p></li></ul>",
           "active_duration": "",
-          "active_level": 1,
+          "active_level": 2,
           "active_target": "Self",
           "id": "${item.id}",
           "name": "Bladework",
@@ -15006,7 +15678,7 @@
           "active_cost": "",
           "active_description": "<p>When you hit a creature with an attack, if the attack <strong>only</strong> targeted that creature and they are suffering from <strong>one or more status effects</strong>, you may have it deal extra damage equal to <strong>【SL + the number of status effects on the creature】.</strong></p>",
           "active_duration": "",
-          "active_level": 4,
+          "active_level": 5,
           "active_target": "-",
           "id": "${item.id}",
           "name": "Cheap Shot",
@@ -15179,7 +15851,7 @@
       "weapon1_damage": 12,
       "weapon1_damagetype": "Dark",
       "weapon1_mod": 0,
-      "weapon2_damagetype": "-",
+      "weapon2_damagetype": "Physical",
       "weapon_list": {
         "32CkfoNla6BnoK7S": {
           "id": "${item.id}",
@@ -15451,13 +16123,13 @@
       "wlp_base": "10",
       "wlp_current": 10,
       "your_class_name": "",
-      "zenit": 6206,
+      "zenit": 34,
       "zero_label": "Zero Power",
       "zero_power_description": "<p>Shatter all phantom. Deal damage to all enemy equal to <strong>【(shattered phantom x 20) + 20】</strong> <span style=\"text-decoration: underline;\"><span style=\"font-family: Signika, sans-serif\"><a class=\"content-link\" draggable=\"true\" data-link=\"\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\" data-tooltip=\"Equippable Item Item\" aria-describedby=\"tooltip\" style=\"box-sizing: border-box; user-select: text; scrollbar-width: thin; scrollbar-color: rgb(93, 20, 43) rgba(0, 0, 0, 0); cursor: pointer; --content-link-background: rgba(0, 0, 0, 0.1); background-image: none !important; background-position: initial !important; background-size: initial !important; background-repeat: initial !important; background-attachment: initial !important; background-origin: initial !important; background-clip: initial !important; background-color: rgb(102, 102, 102); padding: 0px !important; border: none !important; border-radius: 2px; white-space: nowrap; word-break: break-all; color: rgb(226, 88, 34) !important; font-weight: bold; text-decoration: underline; display: inline-flex; align-items: center; position: relative; top: 2px; text-shadow: rgb(255, 174, 0) 0px 0px 4px; font-family: Signika, sans-serif; font-size: 14px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px;\"><strong><span style=\"text-decoration: underline;\">Fire</span></strong></a></span></span> damage.</p>",
       "zero_power_macro": "",
       "zero_power_name": "Last Den of Cinders",
       "zero_power_showMacro": false,
-      "zero_power_value": "0",
+      "zero_power_value": "3",
       "zero_trigger_description": "<p>Every time a Phantasm shattered, gain 1 zero trigger</p>",
       "zero_trigger_label": "Trigger",
       "zombie_status": 0

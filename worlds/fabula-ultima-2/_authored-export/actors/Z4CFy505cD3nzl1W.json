@@ -65,50 +65,44 @@
       "type": "base"
     },
     {
-      "_id": "nXzJ93t5nDBOGIsx",
+      "_id": "Cwm8q6LcN8lmTV67",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1796496774190,
+        "createdTime": 1797098735760,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
       "changes": [],
-      "description": "<p>This creature cannot be targeted by Melee attacks</p>",
+      "description": "",
       "disabled": false,
       "duration": {
         "combat": null,
         "rounds": null,
         "seconds": null,
         "startRound": null,
-        "startTime": 298800,
+        "startTime": null,
         "startTurn": null,
         "turns": null
       },
       "flags": {
         "custom-system-builder": {
           "isFromTemplate": false,
-          "isPredefined": true,
-          "originalId": "nXzJ93t5nDBOGIsx",
-          "originalParentId": "Z4CFy505cD3nzl1W",
-          "originalUuid": "Actor.Z4CFy505cD3nzl1W.ActiveEffect.nXzJ93t5nDBOGIsx"
-        },
-        "dfreds-convenient-effects": {
-          "ceEffectId": "ce-flying",
-          "isBackup": false,
-          "isConvenient": true,
-          "isDynamic": false,
-          "isTemporary": false,
-          "isViewable": true
+          "originalId": "bvcEIFX8gLRDL1aq",
+          "originalParentId": "8lF3aCEt5wsYxleL",
+          "originalUuid": "Item.8lF3aCEt5wsYxleL.ActiveEffect.bvcEIFX8gLRDL1aq"
         },
         "fabula-ultima-companion": {
-          "derivedStatus": {
-            "byRules": [
-              "icarus-wing-flight"
-            ],
-            "forStatus": "Flying"
-          }
+          "category": "Other",
+          "directorAppliedBy": {
+            "appliedAtRound": 2,
+            "effectLabel": "dance_apply",
+            "reactorActorUuid": "Actor.Z4CFy505cD3nzl1W",
+            "reactorTokenUuid": "Scene.C1CQ1fsRXzObL0q6.Token.wXsT3T9vhbmtLNIR",
+            "skillUuid": "Actor.Z4CFy505cD3nzl1W.Item.B5EA1iq4j0wYzpo5"
+          },
+          "directorPermanent": true
         },
         "statuscounter": {
           "config": {
@@ -119,32 +113,32 @@
           "visible": false
         }
       },
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/summon_garuda_II.png",
-      "name": "Flying",
-      "origin": "Item.XVOWOq9oUmEECGrU.ActiveEffect.wWX3DvOWaeMB6Uji",
+      "img": "icons/svg/upgrade.svg",
+      "name": "Dance",
+      "origin": "Actor.Z4CFy505cD3nzl1W.Item.B5EA1iq4j0wYzpo5",
       "sort": 0,
-      "statuses": [
-        "CVxHWmDb0gQsob1q"
-      ],
+      "statuses": [],
       "system": {
-        "tags": []
+        "tags": [
+          "dance-token"
+        ]
       },
       "tint": "#ffffff",
       "transfer": false,
       "type": "base"
     },
     {
-      "_id": "WO0l0Y9h9TA9Oebb",
+      "_id": "FxPx2GrkJPVSYq6s",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1796500685696,
+        "createdTime": 1797103256627,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
       "changes": [],
-      "description": "<p>A hulking bone-in roast crusted with sea salt and rendered fat — practically a wall on a plate. Grants <strong>30 Shield</strong> immediately.</p>",
+      "description": "<p>A hulking bone-in roast crusted with sea salt and rendered fat — practically a wall on a plate. Grants <strong>90 Shield</strong> immediately.</p>",
       "disabled": false,
       "duration": {
         "combat": null,
@@ -158,9 +152,9 @@
       "flags": {
         "custom-system-builder": {
           "isFromTemplate": false,
-          "originalId": "WO0l0Y9h9TA9Oebb",
+          "originalId": "FxPx2GrkJPVSYq6s",
           "originalParentId": "Z4CFy505cD3nzl1W",
-          "originalUuid": "Actor.Z4CFy505cD3nzl1W.ActiveEffect.WO0l0Y9h9TA9Oebb"
+          "originalUuid": "Actor.Z4CFy505cD3nzl1W.ActiveEffect.FxPx2GrkJPVSYq6s"
         },
         "fabula-ultima-companion": {
           "campRestCharges": 0,
@@ -168,7 +162,7 @@
             "dishId": "jAooP1bMhGYfaXJ0",
             "family": "salty",
             "instant": {
-              "shield": 30
+              "shield": 90
             },
             "tier": 3
           },
@@ -184,7 +178,7 @@
         }
       },
       "img": "icons/consumables/food/shank-meat-bone-glazed-brown.webp",
-      "name": "Grand Brined Stash Gar Chowder",
+      "name": "Grand Brined Golem Heart Skewers",
       "origin": "Item.jAooP1bMhGYfaXJ0",
       "sort": 0,
       "statuses": [
@@ -193,6 +187,74 @@
       "system": {
         "tags": [
           "food"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "He7O2pJsvijwkUdh",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797095785710,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p><em>Emergency Item:</em> ready — once per conflict.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "KUfkeoHoBkKeHowc",
+          "originalParentId": "HiXFAkSm35bBGHfM",
+          "originalUuid": "Actor.Z4CFy505cD3nzl1W.Item.HiXFAkSm35bBGHfM.ActiveEffect.KUfkeoHoBkKeHowc"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "chargeKey": "emergency_item",
+          "charges": 1,
+          "chargesMax": 1,
+          "directorAppliedBy": {
+            "appliedAtRound": 0,
+            "effectLabel": "em_refresh",
+            "reactorActorUuid": "Actor.Z4CFy505cD3nzl1W",
+            "reactorTokenUuid": "Scene.C1CQ1fsRXzObL0q6.Token.wXsT3T9vhbmtLNIR",
+            "skillUuid": "Actor.Z4CFy505cD3nzl1W.Item.HiXFAkSm35bBGHfM"
+          },
+          "directorPermanent": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/12_MCH/heat_blast.png",
+      "name": "Emergency Item Ready",
+      "origin": "Actor.Z4CFy505cD3nzl1W.Item.HiXFAkSm35bBGHfM",
+      "sort": 0,
+      "statuses": [
+        "fud-emergency-item-ready"
+      ],
+      "system": {
+        "tags": [
+          "ready"
         ]
       },
       "tint": "#ffffff",
@@ -239,11 +301,12 @@
       "damage_taken_mult": 1,
       "entranceStyle": "warningShot",
       "equipSlots": {
-        "acc1": "xW1zICA3EOc0fHit",
+        "acc1": "QfaU0E6iq829nPxO",
         "acc2": "6ef3fWjmWMYTG9Kz",
         "main": "xEHcsYyJhPaTCGcJ"
       },
       "faPity": {
+        "carlbero": 1,
         "kirin": 1
       },
       "iconFocus": {
@@ -526,6 +589,123 @@
           },
           "type": "equippableItem"
         },
+        "perfectaim": {
+          "_id": "Wu0v7HRS4pIHfuOL",
+          "_stats": {
+            "compendiumSource": "Item.uSfpUFshad2WnIiR",
+            "coreVersion": "12.343",
+            "createdTime": 1783717352696,
+            "duplicateSource": null,
+            "lastModifiedBy": "JQGNzKpDPHJmcUIW",
+            "modifiedTime": 1788856190793,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "effects": [],
+          "flags": {
+            "custom-system-builder": {
+              "version": "4.6.4"
+            }
+          },
+          "folder": "ft3358qUh5ZDldYQ",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Rena/GrandArcherSkill8.png",
+          "items": [],
+          "name": "Perfect Aim",
+          "ownership": {
+            "JQGNzKpDPHJmcUIW": 3,
+            "default": 3
+          },
+          "sort": 6700000,
+          "system": {
+            "body": {
+              "align": "",
+              "colSpan": 1,
+              "collapsible": false,
+              "contents": [],
+              "cssClass": null,
+              "defaultCollapsed": true,
+              "editRole": 0,
+              "flow": "vertical",
+              "key": "custom_body",
+              "permission": 0,
+              "role": 0,
+              "rowSpan": 1,
+              "title": "",
+              "titleStyle": "default",
+              "tooltip": null,
+              "type": "panel",
+              "visibilityFormula": ""
+            },
+            "display": {
+              "fix_size": false,
+              "height": "600",
+              "pp_height": "64",
+              "pp_width": "64",
+              "width": "600"
+            },
+            "header": {
+              "align": "",
+              "colSpan": 1,
+              "collapsible": false,
+              "contents": [],
+              "cssClass": null,
+              "defaultCollapsed": true,
+              "editRole": 0,
+              "flow": "vertical",
+              "key": "custom_header",
+              "permission": 0,
+              "role": 0,
+              "rowSpan": 1,
+              "title": "",
+              "titleStyle": "default",
+              "tooltip": null,
+              "type": "panel",
+              "visibilityFormula": ""
+            },
+            "hidden": [],
+            "modifiers": [],
+            "props": {
+              "active_effect_config_table": {},
+              "animation_damage_timing_offset": "0",
+              "animation_damage_timing_options": "default",
+              "check_bonus": "0",
+              "class": "Sharpshooter",
+              "cost": "",
+              "damage_bonus": "0",
+              "defense_target_type": "def",
+              "description": "<p>When you hit one or more creatures with a <strong>ranged</strong> attack and choose to deal no damage in order to gain the benefits of the 【<strong>Warning Shot】</strong> Skill, you may choose <strong>two</strong> options instead of <strong>one</strong> <em>(for instance, you could inflict both shaken and slow on each creature, or inflict a status effect on each creature while also lowering their Mind Points).</em></p>",
+              "duration": "",
+              "heroic_requirement": "You must have mastered the Sharpshooter Class, and must have acquired the Warning Shot Skill.",
+              "ignore_hr": false,
+              "isCheck": false,
+              "isFacet": false,
+              "isHeroic": true,
+              "isOffensiveSpell": true,
+              "isReaction": false,
+              "isZeroPower": false,
+              "level": "1",
+              "max_level": "1",
+              "name": "Perfect Aim",
+              "optional_params": {},
+              "reaction_config_table": {},
+              "rolled_atr1": "-",
+              "rolled_atr2": "-",
+              "skill_animation_default": "",
+              "skill_animation_mode": "default",
+              "skill_information": "",
+              "skill_range": "",
+              "skill_target": "",
+              "skill_type": "Passive",
+              "type_damage": "",
+              "use_optional_params": false
+            },
+            "template": "j0F5Msw5RZ8aIB3j",
+            "templateSystemUniqueVersion": 2125250754,
+            "unique": false,
+            "uniqueId": "YiQpn6s2FCSKUOmo"
+          },
+          "type": "equippableItem"
+        },
         "settrap": {
           "_id": "BIhtvvOe8tu627BB",
           "_stats": {
@@ -802,6 +982,230 @@
             "templateSystemUniqueVersion": 2125250754,
             "unique": false,
             "uniqueId": "fT3T2irBXiSWPcvB"
+          },
+          "type": "equippableItem"
+        },
+        "symbolofprotection": {
+          "_id": "Lm60rZXGpfBtbBFH",
+          "_stats": {
+            "compendiumSource": "Item.6nF1uj5XvM1Hfh9k",
+            "coreVersion": "12.343",
+            "createdTime": 1796500521923,
+            "duplicateSource": "Item.O0eepEPleJLUVdi7",
+            "lastModifiedBy": "JQGNzKpDPHJmcUIW",
+            "modifiedTime": 1796500521923,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "effects": [],
+          "flags": {
+            "custom-system-builder": {
+              "version": "4.6.4"
+            },
+            "fabula-ultima-companion": {
+              "levelupGrant": true
+            }
+          },
+          "folder": "ft3358qUh5ZDldYQ",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_protection.png",
+          "items": [],
+          "name": "Symbol of Protection",
+          "ownership": {
+            "JQGNzKpDPHJmcUIW": 3,
+            "default": 3
+          },
+          "sort": 0,
+          "system": {
+            "body": {
+              "align": "",
+              "colSpan": 1,
+              "collapsible": false,
+              "contents": [],
+              "cssClass": null,
+              "defaultCollapsed": true,
+              "editRole": 0,
+              "flow": "vertical",
+              "key": "custom_body",
+              "permission": 0,
+              "role": 0,
+              "rowSpan": 1,
+              "title": "",
+              "titleStyle": "default",
+              "tooltip": null,
+              "type": "panel",
+              "visibilityFormula": ""
+            },
+            "container": null,
+            "display": {
+              "fix_size": false,
+              "height": "600",
+              "pp_height": "64",
+              "pp_width": "64",
+              "width": "600"
+            },
+            "header": {
+              "align": "",
+              "colSpan": 1,
+              "collapsible": false,
+              "contents": [],
+              "cssClass": null,
+              "defaultCollapsed": true,
+              "editRole": 0,
+              "flow": "vertical",
+              "key": "custom_header",
+              "permission": 0,
+              "role": 0,
+              "rowSpan": 1,
+              "title": "",
+              "titleStyle": "default",
+              "tooltip": null,
+              "type": "panel",
+              "visibilityFormula": ""
+            },
+            "hidden": [],
+            "modifiers": [],
+            "props": {
+              "check_bonus": "0",
+              "class": "Symbolist",
+              "cost": "2 IP",
+              "damage_bonus": "0",
+              "description": "<p>When you create this symbol, <strong>choose a damage type:</strong></p><ul><li><a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a></li><li><a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a></li><li><a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a></li><li><a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a></li><li><a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a></li><li><a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a></li><li><a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a></li><li><a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a></li></ul><p>The creature bearing this symbol gains Resistance to the chosen damage type.</p>",
+              "duration": "Special",
+              "heroic_requirement": "",
+              "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_protection.png",
+              "isCheck": false,
+              "isFacet": true,
+              "isHeroic": false,
+              "isOffensiveSpell": false,
+              "level": 1,
+              "max_level": "1",
+              "name": "Symbol of Protection",
+              "optional_params": {},
+              "rolled_atr1": "-",
+              "rolled_atr2": "-",
+              "skill_range": "Range",
+              "skill_tags": "symbol",
+              "skill_target": "One creature",
+              "skill_type": "Active",
+              "type_damage": "",
+              "use_optional_params": false
+            },
+            "template": "j0F5Msw5RZ8aIB3j",
+            "templateSystemUniqueVersion": 2125250754,
+            "unique": false,
+            "uniqueId": "6nF1uj5XvM1Hfh9k"
+          },
+          "type": "equippableItem"
+        },
+        "symbolofweakness": {
+          "_id": "DXdKZRT5GCrrfK89",
+          "_stats": {
+            "compendiumSource": "Item.gmS3NysUqducnuTe",
+            "coreVersion": "12.343",
+            "createdTime": 1796500521923,
+            "duplicateSource": "Item.QyNjHX9cSR3Jsx3Q",
+            "lastModifiedBy": "JQGNzKpDPHJmcUIW",
+            "modifiedTime": 1796500521923,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "effects": [],
+          "flags": {
+            "custom-system-builder": {
+              "version": "4.6.4"
+            },
+            "fabula-ultima-companion": {
+              "levelupGrant": true
+            }
+          },
+          "folder": "ft3358qUh5ZDldYQ",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_weakness.png",
+          "items": [],
+          "name": "Symbol of Weakness",
+          "ownership": {
+            "JQGNzKpDPHJmcUIW": 3,
+            "default": 3
+          },
+          "sort": 0,
+          "system": {
+            "body": {
+              "align": "",
+              "colSpan": 1,
+              "collapsible": false,
+              "contents": [],
+              "cssClass": null,
+              "defaultCollapsed": true,
+              "editRole": 0,
+              "flow": "vertical",
+              "key": "custom_body",
+              "permission": 0,
+              "role": 0,
+              "rowSpan": 1,
+              "title": "",
+              "titleStyle": "default",
+              "tooltip": null,
+              "type": "panel",
+              "visibilityFormula": ""
+            },
+            "container": null,
+            "display": {
+              "fix_size": false,
+              "height": "600",
+              "pp_height": "64",
+              "pp_width": "64",
+              "width": "600"
+            },
+            "header": {
+              "align": "",
+              "colSpan": 1,
+              "collapsible": false,
+              "contents": [],
+              "cssClass": null,
+              "defaultCollapsed": true,
+              "editRole": 0,
+              "flow": "vertical",
+              "key": "custom_header",
+              "permission": 0,
+              "role": 0,
+              "rowSpan": 1,
+              "title": "",
+              "titleStyle": "default",
+              "tooltip": null,
+              "type": "panel",
+              "visibilityFormula": ""
+            },
+            "hidden": [],
+            "modifiers": [],
+            "props": {
+              "check_bonus": "0",
+              "class": "Symbolist",
+              "cost": "2 IP",
+              "damage_bonus": "0",
+              "description": "<p>When you create this symbol, <strong>choose a damage type:</strong></p><ul><li><a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a></li><li><a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a></li><li><a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a></li><li><a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a></li><li><a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a></li><li><a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a></li><li><a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a></li><li><a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a></li></ul><p>The creature bearing this symbol suffers 5 extra damage from sources dealing damage of the chosen type.</p>",
+              "duration": "Special",
+              "heroic_requirement": "",
+              "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_weakness.png",
+              "isCheck": false,
+              "isFacet": true,
+              "isHeroic": false,
+              "isOffensiveSpell": false,
+              "level": 1,
+              "max_level": "1",
+              "name": "Symbol of Weakness",
+              "optional_params": {},
+              "rolled_atr1": "-",
+              "rolled_atr2": "-",
+              "skill_range": "Range",
+              "skill_tags": "symbol",
+              "skill_target": "One creature",
+              "skill_type": "Active",
+              "type_damage": "",
+              "use_optional_params": false
+            },
+            "template": "j0F5Msw5RZ8aIB3j",
+            "templateSystemUniqueVersion": 2125250754,
+            "unique": false,
+            "uniqueId": "gmS3NysUqducnuTe"
           },
           "type": "equippableItem"
         },
@@ -2477,6 +2881,102 @@
       "type": "equippableItem"
     },
     {
+      "_id": "2ZVHNHdSgvHUaJiv",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797100883219,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "carryLimit": 1,
+          "faCard": {
+            "cid": "succubus"
+          }
+        }
+      },
+      "folder": null,
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Succubus_Standard.png",
+      "name": "Succubus Card",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "",
+          "celestial_ef": "100",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><strong>Succubus</strong> · Dark · ★★ · Pivot</p><p>ATK 4 · HP 10 · DEF 0 · SPD 3</p><p><strong>Charm:</strong> When Switched In: the enemy active card becomes Charmed.</p><p><em>A Fabula Arcana card. Play it in a card duel at camp or against a challenger.</em></p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flavor_text": "",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Succubus_Standard.png",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": true,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "0",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": "1",
+          "item_rarity": "Uncommon",
+          "item_type": "card",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Succubus Card",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": null,
+        "unique": false
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "32rYly1hH9JwHQrH",
       "_stats": {
         "compendiumSource": null,
@@ -3070,6 +3570,100 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "bYfhha6p8FwBG8SD"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "5xS3VNarzzT2cIf2",
+      "_stats": {
+        "compendiumSource": "Item.P2ZlEmmK2DUhao0y",
+        "coreVersion": "12.343",
+        "createdTime": 1797091538470,
+        "duplicateSource": "Item.cneU6dfTzI13k0U2",
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.4"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion/8a55d0840792a95596fa37808f93e478.jpg",
+      "name": "Goddess Tear",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": "ghv6tHK5XHK55xLT",
+        "props": {
+          "action_command": "item",
+          "active_effect_config_table": {},
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "animation_script": "",
+          "check_bonus": "0",
+          "class": "",
+          "cost": "-",
+          "damage_bonus": "0",
+          "defense_target_type": "def",
+          "description": "<ul><li><p>Fully restore the target <strong>HP </strong>and <strong>MP</strong></p></li></ul>",
+          "duration": "Instantaneous",
+          "effect_table": {
+            "0": {
+              "chain_steps": "gtear_hp, gtear_mp",
+              "effect_kind": "chain",
+              "effect_label": "gtear_use"
+            },
+            "1": {
+              "effect_kind": "grant",
+              "effect_label": "gtear_hp",
+              "grant_amount": "9999",
+              "grant_resource": "hp",
+              "target_ref": "action_targets"
+            },
+            "2": {
+              "effect_kind": "grant",
+              "effect_label": "gtear_mp",
+              "grant_amount": "9999",
+              "grant_resource": "mp",
+              "target_ref": "action_targets"
+            }
+          },
+          "heroic_requirement": "",
+          "id": "sIkLqWqs6rtZI2cU",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion/8a55d0840792a95596fa37808f93e478.jpg",
+          "isCheck": false,
+          "isFacet": false,
+          "isHeroic": false,
+          "isOffensiveSpell": false,
+          "isReaction": false,
+          "level": "1",
+          "max_level": "1",
+          "name": "Goddess Tear",
+          "on_activate_effect_ref": "gtear_use",
+          "optional_params": {},
+          "reaction_config_table": {},
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_default": "",
+          "skill_animation_mode": "default",
+          "skill_description": "<ul><li><p>Fully restore the target <strong>HP </strong>and <strong>MP</strong></p></li></ul>",
+          "skill_information": "",
+          "skill_range": "Any",
+          "skill_tags": "",
+          "skill_target": "One Creature",
+          "skill_type": "Item",
+          "type_damage": "",
+          "use_optional_params": false,
+          "uuid": "Item.sIkLqWqs6rtZI2cU"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "sIkLqWqs6rtZI2cU"
       },
       "type": "equippableItem"
     },
@@ -8016,7 +8610,7 @@
           "item_cost": "50",
           "item_def_bonus": "0",
           "item_mdef_bonus": "0",
-          "item_quantity": 8,
+          "item_quantity": 6,
           "item_rarity": "Common",
           "item_type": "consumable",
           "mimic_ef": "100",
@@ -11236,67 +11830,6 @@
       "type": "equippableItem"
     },
     {
-      "_id": "DXdKZRT5GCrrfK89",
-      "_stats": {
-        "compendiumSource": "Item.gmS3NysUqducnuTe",
-        "coreVersion": "12.343",
-        "createdTime": 1796500521923,
-        "duplicateSource": "Item.QyNjHX9cSR3Jsx3Q",
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.6.4"
-        },
-        "fabula-ultima-companion": {
-          "levelupGrant": true
-        }
-      },
-      "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_weakness.png",
-      "name": "Symbol of Weakness",
-      "ownership": {
-        "JQGNzKpDPHJmcUIW": 3,
-        "default": 3
-      },
-      "sort": 0,
-      "system": {
-        "container": null,
-        "props": {
-          "check_bonus": "0",
-          "class": "Symbolist",
-          "cost": "2 IP",
-          "damage_bonus": "0",
-          "description": "<p>When you create this symbol, <strong>choose a damage type:</strong></p><ul><li><a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a></li><li><a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a></li><li><a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a></li><li><a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a></li><li><a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a></li><li><a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a></li><li><a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a></li><li><a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a></li></ul><p>The creature bearing this symbol suffers 5 extra damage from sources dealing damage of the chosen type.</p>",
-          "duration": "Special",
-          "heroic_requirement": "",
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_weakness.png",
-          "isCheck": false,
-          "isFacet": true,
-          "isHeroic": false,
-          "isOffensiveSpell": false,
-          "level": 1,
-          "max_level": "1",
-          "name": "Symbol of Weakness",
-          "optional_params": {},
-          "rolled_atr1": "-",
-          "rolled_atr2": "-",
-          "skill_range": "Range",
-          "skill_tags": "symbol",
-          "skill_target": "One creature",
-          "skill_type": "Active",
-          "type_damage": "",
-          "use_optional_params": false
-        },
-        "template": "j0F5Msw5RZ8aIB3j",
-        "templateSystemUniqueVersion": 2125250754,
-        "unique": false,
-        "uniqueId": "gmS3NysUqducnuTe"
-      },
-      "type": "equippableItem"
-    },
-    {
       "_id": "EdVytW8FsFrySsuV",
       "_stats": {
         "compendiumSource": null,
@@ -11729,6 +12262,120 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "WNWoQrisHlUuxSny"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "ghv6tHK5XHK55xLT",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797091538335,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.6.4"
+        }
+      },
+      "folder": "VzpCG9mySsd9sQSL",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion/8a55d0840792a95596fa37808f93e478.jpg",
+      "name": "Goddess Tear",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 2100000,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<ul><li><p>Fully restore the target <strong>HP </strong>and <strong>MP</strong></p></li></ul>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flavor_text": "<p><em>A very rare liquid that is said to not exist in the world anymore</em></p>",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "1200",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Rare",
+          "item_type": "consumable",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Goddess Tear",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "a7QM5eiDwGGrBPL4"
       },
       "type": "equippableItem"
     },
@@ -14164,6 +14811,125 @@
       "type": "equippableItem"
     },
     {
+      "_id": "I99t1jeB4YAIKVfF",
+      "_stats": {
+        "compendiumSource": "Item.DKJu9Qo5yyiWAAHK",
+        "coreVersion": "12.343",
+        "createdTime": 1797099551408,
+        "duplicateSource": "Item.DKJu9Qo5yyiWAAHK",
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/673.gif",
+      "name": "Bloodied Coin",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p>An ancient coin with traces of dry blood on it</p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "FdaeAMUqgNTLjibv",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/673.gif",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "400",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Uncommon",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Bloodied Coin",
+          "optional_params": {},
+          "plant_ef": "100",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.FdaeAMUqgNTLjibv",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "FdaeAMUqgNTLjibv"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "IFfYocBDnRHXsSgs",
       "_stats": {
         "compendiumSource": null,
@@ -14234,6 +15000,172 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "0Doec27Z57up2Qad"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "IY1aEy6vxRZlTPbm",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797101094570,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "SjLPRxbCfnPBgxaX",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p><em>Double Arrow:</em> attack twice with a lone bow (two-weapon fighting; HR as 0).</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": 298800,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "SjLPRxbCfnPBgxaX",
+              "originalParentId": "yBIG5gXrwvGr8kiN",
+              "originalUuid": "Item.yBIG5gXrwvGr8kiN.ActiveEffect.SjLPRxbCfnPBgxaX"
+            },
+            "fabula-ultima-companion": {
+              "twoWeaponGrant": {
+                "category": "bow",
+                "soloWeapon": true
+              }
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/weapons/ranged/bow-recurve-yellow.webp",
+          "name": "Double Arrow",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": []
+          },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "levelupGrant": true
+        }
+      },
+      "folder": null,
+      "img": "icons/weapons/ranged/bow-recurve-yellow.webp",
+      "name": "Double Arrow",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "cost": "",
+          "description": "<p>When you perform the <strong>Attack</strong> action with a ranged weapon that belongs to the <strong>bow</strong> Category, if you have <strong>no other weapon equipped</strong>, you may perform <strong>two separate attacks</strong> instead of one (against the same target or against different targets).</p><p>If you do, both attacks follow the rules for <strong>two-weapon fighting</strong>: each attack loses the <strong>multi</strong> property and cannot gain it, and you treat the <strong>High Roll (HR)</strong> of each Accuracy Check as 0 when determining damage dealt by it.</p><p><em>This Heroic Skill does not stack with a custom weapon's quick customization.</em></p>",
+          "heroic_requirement": "You must have mastered one or more Classes among Commander and Sharpshooter.",
+          "isCheck": false,
+          "isHeroic": true,
+          "isReaction": false,
+          "level": 1,
+          "max_level": "1",
+          "name": "Double Arrow",
+          "on_activate_effect_ref": "",
+          "skill_range": "-",
+          "skill_target": "-",
+          "skill_type": "Passive"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "yBIG5gXrwvGr8kiN"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "J1B70xa9D3aWpIPB",
+      "_stats": {
+        "compendiumSource": "Item.wrPDxj4nxYTw0qvc",
+        "coreVersion": "12.343",
+        "createdTime": 1797101083171,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "levelupGrant": true
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/RPR/cross_reaping.png",
+      "name": "Cross Reaping",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "check_bonus": "0",
+          "class": "Reaper",
+          "cost": "",
+          "damage_bonus": "0",
+          "description": "<p>When you reduce a creature to 0 HP, you may perform a <strong>Free Attack, </strong>this attack cannot gain <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a>, treat your <strong>High Roll </strong>as 0 when calculating damage dealt by this attack. This effect may trigger up to <strong>【SL】 </strong>times per turn.</p>",
+          "duration": "",
+          "heroic_requirement": "You must have mastered the Reaper Class.",
+          "isCheck": false,
+          "isFacet": false,
+          "isHeroic": false,
+          "level": 2,
+          "max_level": "3",
+          "name": "Cross Reaping",
+          "optional_params": {},
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td data-colwidth=\"79\"><p><strong>Level</strong></p></td><td data-colwidth=\"148\"><p><strong>Trigger</strong></p></td></tr><tr><td data-colwidth=\"79\"><p>1</p></td><td data-colwidth=\"148\"><p>1</p></td></tr><tr><td data-colwidth=\"79\"><p>2</p></td><td data-colwidth=\"148\"><p>2</p></td></tr><tr><td data-colwidth=\"79\"><p>3</p></td><td data-colwidth=\"148\"><p>3</p></td></tr></tbody></table>",
+          "skill_target": "",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "use_optional_params": false
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "wrPDxj4nxYTw0qvc"
       },
       "type": "equippableItem"
     },
@@ -15485,6 +16417,128 @@
       "type": "equippableItem"
     },
     {
+      "_id": "kM2ar5VAB6R2Rtyu",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797099551545,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Tako.png",
+      "name": "Tentacle",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><em>A tentacle from a monster.</em></p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "WrevyMV4vanMBBx1",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Tako.png",
+          "ingredient_taste": "salty",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isIngredient": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "180",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Common",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Tentacle",
+          "optional_params": {},
+          "plant_ef": "100",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.WrevyMV4vanMBBx1",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "WrevyMV4vanMBBx1"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "kTZD5WHGBnT9JJi1",
       "_stats": {
         "compendiumSource": "Item.A68h8dHO8F75awX4",
@@ -15787,67 +16841,6 @@
         "templateSystemUniqueVersion": 3202566307,
         "unique": false,
         "uniqueId": "B1s2K9VLjc4XF4GB"
-      },
-      "type": "equippableItem"
-    },
-    {
-      "_id": "Lm60rZXGpfBtbBFH",
-      "_stats": {
-        "compendiumSource": "Item.6nF1uj5XvM1Hfh9k",
-        "coreVersion": "12.343",
-        "createdTime": 1796500521923,
-        "duplicateSource": "Item.O0eepEPleJLUVdi7",
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.6.4"
-        },
-        "fabula-ultima-companion": {
-          "levelupGrant": true
-        }
-      },
-      "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_protection.png",
-      "name": "Symbol of Protection",
-      "ownership": {
-        "JQGNzKpDPHJmcUIW": 3,
-        "default": 3
-      },
-      "sort": 0,
-      "system": {
-        "container": null,
-        "props": {
-          "check_bonus": "0",
-          "class": "Symbolist",
-          "cost": "2 IP",
-          "damage_bonus": "0",
-          "description": "<p>When you create this symbol, <strong>choose a damage type:</strong></p><ul><li><a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a></li><li><a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a></li><li><a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a></li><li><a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a></li><li><a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a></li><li><a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a></li><li><a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a></li><li><a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a></li></ul><p>The creature bearing this symbol gains Resistance to the chosen damage type.</p>",
-          "duration": "Special",
-          "heroic_requirement": "",
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Symbolist/sym_protection.png",
-          "isCheck": false,
-          "isFacet": true,
-          "isHeroic": false,
-          "isOffensiveSpell": false,
-          "level": 1,
-          "max_level": "1",
-          "name": "Symbol of Protection",
-          "optional_params": {},
-          "rolled_atr1": "-",
-          "rolled_atr2": "-",
-          "skill_range": "Range",
-          "skill_tags": "symbol",
-          "skill_target": "One creature",
-          "skill_type": "Active",
-          "type_damage": "",
-          "use_optional_params": false
-        },
-        "template": "j0F5Msw5RZ8aIB3j",
-        "templateSystemUniqueVersion": 2125250754,
-        "unique": false,
-        "uniqueId": "6nF1uj5XvM1Hfh9k"
       },
       "type": "equippableItem"
     },
@@ -16327,7 +17320,7 @@
           "item_cost": "100",
           "item_def_bonus": "0",
           "item_mdef_bonus": "0",
-          "item_quantity": 1,
+          "item_quantity": 2,
           "item_rarity": "Common",
           "item_skill_active": {
             "30aFFXoVM2lWFe7p": {
@@ -19307,7 +20300,7 @@
           "item_cost": "600",
           "item_def_bonus": "0",
           "item_mdef_bonus": "0",
-          "item_quantity": 1,
+          "item_quantity": 2,
           "item_rarity": "Rare",
           "item_skill_active": {
             "0gi0e6XOfjVr2S0d": {
@@ -19466,7 +20459,7 @@
             }
           ],
           "description": "",
-          "disabled": true,
+          "disabled": false,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -19583,7 +20576,7 @@
           "ingredient_taste2": "",
           "insect_ef": "100",
           "ip_cost": "",
-          "isEquipped": false,
+          "isEquipped": true,
           "isIngredient": false,
           "isKey": false,
           "isMartial": false,
@@ -21193,7 +22186,7 @@
           "isHeroic": false,
           "isOffensiveSpell": false,
           "isReaction": false,
-          "level": 3,
+          "level": 2,
           "max_level": "5",
           "name": "Symbolism",
           "on_activate_effect_ref": "sy_go",
@@ -23176,72 +24169,6 @@
       "type": "equippableItem"
     },
     {
-      "_id": "Wu0v7HRS4pIHfuOL",
-      "_stats": {
-        "compendiumSource": "Item.uSfpUFshad2WnIiR",
-        "coreVersion": "12.343",
-        "createdTime": 1783717352696,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.6.4"
-        }
-      },
-      "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Rena/GrandArcherSkill8.png",
-      "name": "Perfect Aim",
-      "ownership": {
-        "JQGNzKpDPHJmcUIW": 3,
-        "default": 3
-      },
-      "sort": 6700000,
-      "system": {
-        "props": {
-          "active_effect_config_table": {},
-          "animation_damage_timing_offset": "0",
-          "animation_damage_timing_options": "default",
-          "check_bonus": "0",
-          "class": "Sharpshooter",
-          "cost": "",
-          "damage_bonus": "0",
-          "defense_target_type": "def",
-          "description": "<p>When you hit one or more creatures with a <strong>ranged</strong> attack and choose to deal no damage in order to gain the benefits of the 【<strong>Warning Shot】</strong> Skill, you may choose <strong>two</strong> options instead of <strong>one</strong> <em>(for instance, you could inflict both shaken and slow on each creature, or inflict a status effect on each creature while also lowering their Mind Points).</em></p>",
-          "duration": "",
-          "heroic_requirement": "You must have mastered the Sharpshooter Class, and must have acquired the Warning Shot Skill.",
-          "ignore_hr": false,
-          "isCheck": false,
-          "isFacet": false,
-          "isHeroic": true,
-          "isOffensiveSpell": true,
-          "isReaction": false,
-          "isZeroPower": false,
-          "level": "1",
-          "max_level": "1",
-          "name": "Perfect Aim",
-          "optional_params": {},
-          "reaction_config_table": {},
-          "rolled_atr1": "-",
-          "rolled_atr2": "-",
-          "skill_animation_default": "",
-          "skill_animation_mode": "default",
-          "skill_information": "",
-          "skill_range": "",
-          "skill_target": "",
-          "skill_type": "Passive",
-          "type_damage": "",
-          "use_optional_params": false
-        },
-        "template": "j0F5Msw5RZ8aIB3j",
-        "templateSystemUniqueVersion": 2125250754,
-        "unique": false,
-        "uniqueId": "YiQpn6s2FCSKUOmo"
-      },
-      "type": "equippableItem"
-    },
-    {
       "_id": "wx93KT48Ixf3JMCP",
       "_stats": {
         "compendiumSource": null,
@@ -23874,7 +24801,7 @@
             }
           ],
           "description": "",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -23971,7 +24898,7 @@
           },
           "changes": [],
           "description": "",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -24103,7 +25030,7 @@
           "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/wing.png",
           "insect_ef": "100",
           "ip_cost": "",
-          "isEquipped": true,
+          "isEquipped": false,
           "isKey": false,
           "isMartial": false,
           "isModule": false,
@@ -24853,8 +25780,8 @@
     "props": {
       "accessory2_details": "<ul><li><p>Gain +3 to your Accuracy check</p></li><li><p>The first <strong>Range Attack on each round </strong>against your party must target you.</p></li></ul>",
       "accessory2_name": "Apple o' Archer",
-      "accessory_details": "<ul><li><p>Gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>. You lose this <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> for the rest of the scene when you take <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage. While in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you are <strong>Grounded</strong>.</p></li></ul>",
-      "accessory_name": "Icarus Wing",
+      "accessory_details": "<ul><li>Decrease IP usage by 1 when creating a <strong>Potion </strong>or <strong>Magisphere</strong> <em>(to a minimum of 1)</em></li></ul>",
+      "accessory_name": "Maid cap",
       "activation": 1,
       "affinity_1": "NA",
       "affinity_2": "NA",
@@ -24904,7 +25831,7 @@
       "character_exp_multiplier": 1,
       "character_zenit_multiplier": 1,
       "charm_status": 0,
-      "check_mod_accuracy": 3,
+      "check_mod_accuracy": 1,
       "check_mod_all": 0,
       "check_mod_init": 0,
       "check_mod_magic": 0,
@@ -24959,7 +25886,13 @@
           "$deleted": false,
           "benefit": "ip",
           "class_name": "Symbolist",
-          "level": "3"
+          "level": 2
+        },
+        "10": {
+          "$deleted": false,
+          "benefit": "mp",
+          "class_name": "Reaper",
+          "level": 2
         }
       },
       "clock_adoration": "0",
@@ -25073,7 +26006,7 @@
           "consume_description": "<ul><li><p>Reduce a Skill level by one and <strong>Recovers 1 Skill Point </strong><em>(You may still only have 3 unmastered class at a time)</em></p></li></ul>",
           "id": "${item.id}",
           "name": "Forget me Nut",
-          "quantity": 8,
+          "quantity": 6,
           "roll": "",
           "uuid": "Actor.Z4CFy505cD3nzl1W.Item.8Ic27O1AXzjMC1Vc"
         },
@@ -25197,6 +26130,14 @@
           "roll": "",
           "uuid": "Actor.Z4CFy505cD3nzl1W.Item.gB01wl2u3eJWmvfB"
         },
+        "ghv6tHK5XHK55xLT": {
+          "consume_description": "<ul><li><p>Fully restore the target <strong>HP </strong>and <strong>MP</strong></p></li></ul>",
+          "id": "${item.id}",
+          "name": "Goddess Tear",
+          "quantity": 1,
+          "roll": "",
+          "uuid": "Actor.Z4CFy505cD3nzl1W.Item.ghv6tHK5XHK55xLT"
+        },
         "leAYO9ruiIajUdhU": {
           "consume_description": "<ul><li><p>Target creature gain <strong>10 </strong><a class=\"content-link\" data-uuid=\"JournalEntry.wrw2ENSwzCBjztvt\" data-id=\"wrw2ENSwzCBjztvt\" data-type=\"JournalEntry\">Shield</a>, if the target already have a <a class=\"content-link\" data-uuid=\"JournalEntry.wrw2ENSwzCBjztvt\" data-id=\"wrw2ENSwzCBjztvt\" data-type=\"JournalEntry\">Shield</a>, increase that shield value by 10 instead.</p></li></ul>",
           "id": "${item.id}",
@@ -25273,9 +26214,9 @@
       "critical_damage_bonus": 0,
       "critical_damage_multiplier": 1,
       "critical_dice_range": 0,
-      "current_hp": 124,
-      "current_ip": "10",
-      "current_mp": "89",
+      "current_hp": 125,
+      "current_ip": "14",
+      "current_mp": 95,
       "curse_status": 0,
       "cut_in_critical": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/Image/Cut-in/Zarg_Cut-in002.png",
       "cut_in_fumble": "",
@@ -25341,7 +26282,7 @@
       "emotion_4_1": "admiration",
       "emotion_4_2": "loyalty",
       "emotion_4_3": "affection",
-      "emotion_5_1": "",
+      "emotion_5_1": "admiration",
       "emotion_5_2": "loyalty",
       "emotion_5_3": "affection",
       "emotion_6_1": "admiration",
@@ -25354,8 +26295,8 @@
       "enraged_status": 0,
       "entropism": false,
       "envenomed_status": 0,
-      "exp_meter": "3.35",
-      "experience": "3.35",
+      "exp_meter": "1.84",
+      "experience": 1.84,
       "experience_ui": "0",
       "extra_damage_mod_air": 0,
       "extra_damage_mod_all": 0,
@@ -25381,7 +26322,7 @@
       "extra_damage_mod_spell": 0,
       "extra_damage_mod_sword": 0,
       "extra_damage_mod_thrown": 0,
-      "fabula_point": "10",
+      "fabula_point": "4",
       "fatigue_status": 0,
       "firearm_ef": "100",
       "flail_ef": "100",
@@ -25726,7 +26667,7 @@
       },
       "item_restore_mod": 20,
       "key_list": {},
-      "level": "49",
+      "level": 50,
       "lifesteal_percentage": 0,
       "lifesteal_value": 0,
       "magic_defense": 10,
@@ -25823,6 +26764,13 @@
           "roll": "",
           "uuid": "Actor.Z4CFy505cD3nzl1W.Item.GlwcKw5Y4jIzjfq8"
         },
+        "I99t1jeB4YAIKVfF": {
+          "id": "${item.id}",
+          "key_description": "<p>An ancient coin with traces of dry blood on it</p>",
+          "name": "Bloodied Coin",
+          "roll": "",
+          "uuid": "Actor.Z4CFy505cD3nzl1W.Item.I99t1jeB4YAIKVfF"
+        },
         "KbYTEWUK6IyOfjtr": {
           "id": "${item.id}",
           "key_description": "<p><em>Spore harvested from Fungus type monster</em></p>",
@@ -25900,6 +26848,20 @@
           "roll": "",
           "uuid": "Actor.Z4CFy505cD3nzl1W.Item.eQ8sf4Ton4JJum2G"
         },
+        "gmIQlrUjpb5DyoFB": {
+          "id": "${item.id}",
+          "key_description": "<p><em>It does not blink. You are fairly sure it is still looking at you.</em></p>",
+          "name": "Eyeball",
+          "roll": "",
+          "uuid": "Actor.Z4CFy505cD3nzl1W.Item.gmIQlrUjpb5DyoFB"
+        },
+        "kM2ar5VAB6R2Rtyu": {
+          "id": "${item.id}",
+          "key_description": "<p><em>A tentacle from a monster.</em></p>",
+          "name": "Tentacle",
+          "roll": "",
+          "uuid": "Actor.Z4CFy505cD3nzl1W.Item.kM2ar5VAB6R2Rtyu"
+        },
         "oVQKNuMJFyPZjF1T": {
           "id": "${item.id}",
           "key_description": "<p><em>A stiff, translucent fin. Still smells faintly of the river.</em></p>",
@@ -25936,9 +26898,9 @@
           "uuid": "Actor.Z4CFy505cD3nzl1W.Item.ynvsqZxmSc2Eqsld"
         }
       },
-      "max_hp": 144,
+      "max_hp": 125,
       "max_ip": 14,
-      "max_mp": 89,
+      "max_mp": 95,
       "memories_list": {
         "0": {
           "$deleted": false,
@@ -26386,6 +27348,18 @@
           "roll": "",
           "uuid": "Actor.Z4CFy505cD3nzl1W.Item.IFfYocBDnRHXsSgs"
         },
+        "IY1aEy6vxRZlTPbm": {
+          "active_class": "",
+          "active_cost": "",
+          "active_description": "<p>When you perform the <strong>Attack</strong> action with a ranged weapon that belongs to the <strong>bow</strong> Category, if you have <strong>no other weapon equipped</strong>, you may perform <strong>two separate attacks</strong> instead of one (against the same target or against different targets).</p><p>If you do, both attacks follow the rules for <strong>two-weapon fighting</strong>: each attack loses the <strong>multi</strong> property and cannot gain it, and you treat the <strong>High Roll (HR)</strong> of each Accuracy Check as 0 when determining damage dealt by it.</p><p><em>This Heroic Skill does not stack with a custom weapon's quick customization.</em></p>",
+          "active_duration": "",
+          "active_level": 1,
+          "active_target": "-",
+          "id": "${item.id}",
+          "name": "Double Arrow",
+          "roll": "",
+          "uuid": "Actor.Z4CFy505cD3nzl1W.Item.IY1aEy6vxRZlTPbm"
+        },
         "IYCtzB8ExIbY2O3z": {
           "active_class": "Elementalist",
           "active_cost": "",
@@ -26397,6 +27371,18 @@
           "name": "Elemental Magic",
           "roll": "",
           "uuid": "Actor.Z4CFy505cD3nzl1W.Item.IYCtzB8ExIbY2O3z"
+        },
+        "J1B70xa9D3aWpIPB": {
+          "active_class": "Reaper",
+          "active_cost": "",
+          "active_description": "<p>When you reduce a creature to 0 HP, you may perform a <strong>Free Attack, </strong>this attack cannot gain <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a>, treat your <strong>High Roll </strong>as 0 when calculating damage dealt by this attack. This effect may trigger up to <strong>【SL】 </strong>times per turn.</p>",
+          "active_duration": "",
+          "active_level": 2,
+          "active_target": "",
+          "id": "${item.id}",
+          "name": "Cross Reaping",
+          "roll": "",
+          "uuid": "Actor.Z4CFy505cD3nzl1W.Item.J1B70xa9D3aWpIPB"
         },
         "K52kI538A9ItGA1U": {
           "active_class": "Rogue",
@@ -26895,7 +27881,7 @@
           "active_cost": "-",
           "active_description": "<p>Each time you acquire this Skill, you learn two symbols (see Facet).</p><p>You may have up to <strong>【SL + 1】</strong> symbols active at the same time; if you create more while at your limit, you must first choose and destroy some of your previous symbols.</p><p>You may perform the <strong>Inventory</strong> action and spend <strong>2 Inventory Points</strong> to create a symbol you have learned and <strong>choose one option:</strong></p><ul><li>Apply that symbol to yourself</li><li>Apply that symbol to an ally you can see</li><li>Perform a <strong>free attack</strong> with a weapon you have equipped</li></ul><p>This attack deals no damage, but you apply a copy of the chosen symbol to each enemy hit by the attack (each copy counts as a separate symbol towards your limit or <strong>【SL + 1】</strong> active symbols).</p>",
           "active_duration": "",
-          "active_level": 3,
+          "active_level": 2,
           "active_target": "Self",
           "id": "${item.id}",
           "name": "Symbolism",
@@ -27023,9 +28009,9 @@
           "uuid": "Actor.Z4CFy505cD3nzl1W.Item.zu0GeHNBzF1M0xQr"
         }
       },
-      "skill_class_filter": "Symbolist",
+      "skill_class_filter": "",
       "skill_hideEffect": false,
-      "skill_point": "0",
+      "skill_point": 0,
       "skill_point_bonus": "0",
       "skill_type_filter": "All",
       "slow_status": 0,
@@ -27425,13 +28411,13 @@
       "wlp_base": "8",
       "wlp_current": 8,
       "your_class_name": "Tactical Hunter",
-      "zenit": "1532",
+      "zenit": 9052,
       "zero_label": "Zero Power",
       "zero_power_description": "<p><strong>Zero Scourge</strong></p><p>Special rule: when you select this effect for your Zero Power, choose a damage type</p><p>among air, bolt, dark, earth, fire, ice, light, and poison; then, choose two status effects</p><p>among dazed, shaken, slow, and weak.</p><p>Choose any number of creatures you can see: each of them suffers damage of then</p><p>chosen type equal to【30 + half your level】and suffers the chosen status effects.</p>",
       "zero_power_macro": "",
       "zero_power_name": "Meteor Shower",
       "zero_power_showMacro": false,
-      "zero_power_value": "1",
+      "zero_power_value": "4",
       "zero_trigger_description": "<p><strong>Strategy</strong> / 1 per trigger</p><hr><p>This trigger activates at the end of your turn during a conflict, provided one or more</p><p>enemies present on the scene are suffering from a total of two or more different</p><p>status effects (such as one dazed and weak enemy, or one slow enemy and another</p><p>enraged enemy).</p>",
       "zero_trigger_label": "Trigger",
       "zombie_status": 0

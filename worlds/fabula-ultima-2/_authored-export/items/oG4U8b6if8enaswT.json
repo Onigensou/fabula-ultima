@@ -18,7 +18,8 @@
           "dark:sweet",
           "recipe:Manta Sashimi",
           "dark:umami",
-          "dish:salty:sea"
+          "dish:salty:sea",
+          "dish:salty:meat"
         ],
         "darkDishIds": {
           "bitter": "CkV2DarkBitter00",
@@ -35,7 +36,8 @@
           "Herbal Tea",
           "Sage Congee",
           "Dragon Stew",
-          "Pufferfish Sashimi"
+          "Pufferfish Sashimi",
+          "Golem Stew"
         ],
         "ingredientKinds": {
           "Animal Fang": "meat",
@@ -401,7 +403,11 @@
           "Hamachi",
           "Wandering Shark",
           "Moonshroom",
-          "Stash Gar"
+          "Stash Gar",
+          "Golem Heart",
+          "Tentacle",
+          "Draconic Essence",
+          "Eyeball"
         ],
         "yaminabe": {
           "bonus": 2,
