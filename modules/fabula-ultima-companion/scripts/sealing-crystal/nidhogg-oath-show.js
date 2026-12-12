@@ -735,15 +735,17 @@ export class NidhoggOathShow {
  * The four heroes on this canvas (OATH_HEROES order, by actor name; else the party's other player characters): the show's
  * own pick, also used by the prepare to bake their fragment fire ahead. -> { toks (the candidates), used (ids), heroes }.
  */
+/** A Soul Fragment token carries its owner's name and sheet but is never a hero (mirrors the ascension show). */
+const isFragmentTok = (q) => !!q?.document?.flags?.[MODULE_ID]?.soulFragment;
 export function findOathHeroes(dragonId, crystalTokenId) {
   const toks = (canvas.tokens?.placeables ?? []).filter((t) => t.actor && !t.destroyed && t.id !== dragonId && t.id !== crystalTokenId);
   const used = new Set();
   const heroes = OATH_HEROES.map((n) => {
-    const t = toks.find((q) => !used.has(q.id) && String(q.actor?.name ?? q.name ?? "").toLowerCase().startsWith(n));
+    const t = toks.find((q) => !used.has(q.id) && !isFragmentTok(q) && String(q.actor?.name ?? q.name ?? "").toLowerCase().startsWith(n));
     if (t) used.add(t.id);
     return t ?? null;
   });
-  const spare = toks.filter((q) => !used.has(q.id) && q.actor?.type === "character" && q.actor?.hasPlayerOwner);
+  const spare = toks.filter((q) => !used.has(q.id) && q.actor?.type === "character" && q.actor?.hasPlayerOwner && !isFragmentTok(q));
   for (let i = 0; i < 4; i++) if (!heroes[i] && spare.length) { heroes[i] = spare.shift(); used.add(heroes[i].id); }
   return { toks, used, heroes };
 }

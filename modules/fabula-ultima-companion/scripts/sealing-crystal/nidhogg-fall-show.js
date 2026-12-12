@@ -306,7 +306,8 @@ export class NidhoggFallShow {
 
   #crystalState() {
     const c = this.state?.crystal;
-    return c ? { ...c } : null;
+    // particleFlame: the soul that shows after the flash is the flame the Crystal Round goes on with (no swap at the end)
+    return c ? { ...c, particleFlame: true } : null;
   }
 
   /** Seconds since the fall began. */

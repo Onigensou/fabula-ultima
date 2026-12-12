@@ -125,7 +125,7 @@ for (const trial of [LUMA, EDGES]) {
   // the heartbeats' light steps out with the crystal (the void layer's long plan)
   const vp = makeFallPainter({ layer: "void", kind: "first", trial: tag, ...VOID_FRAME }), vn = makeFallPainter({ layer: "void", kind: "first", trial: null, ...VOID_FRAME });
   const sum = (o) => { const u = new Uint32Array(o.color); let s = 0; for (const v of u) s += v >>> 24; return s; };
-  ok(sum(vp.draw({ T: 15 })) > sum(vp.draw({ T: 23 })) && sum(vp.draw({ T: 23 })) > 0 && sum(vn.draw({ T: 15 })) === 0, `${tag}: the void's light steps down with the crystal (the normal fall's is out by 14.6)`);
+  ok(sum(vp.draw({ T: 15 })) > 0 && sum(vp.draw({ T: STEPS[0] - 0.1 })) > 0 && sum(vp.draw({ T: STEPS[0] + 0.1 })) === 0 && sum(vp.draw({ T: 23 })) === 0 && sum(vn.draw({ T: 15 })) === 0, `${tag}: the void's light stays until the crystal's first step, then is out (no stray halo over the crystal; the normal fall's is out by 14.6)`);
 }
 
 // ── the picture: twelve different levels, the last one IS the normal crystal ──

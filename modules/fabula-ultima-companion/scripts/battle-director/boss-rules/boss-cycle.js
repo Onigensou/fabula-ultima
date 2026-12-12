@@ -120,7 +120,23 @@ const clamp01 = (n) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
 /** permanentExpose settings, normalised, or null (absent / no key = the feature is off). */
 function readPermanentExpose(raw) {
   if (!raw || typeof raw !== "object" || !str(raw.whenEveryPcHas)) return null;
-  return { whenEveryPcHas: str(raw.whenEveryPcHas), coreGainFraction: clamp01(Number(raw.coreGainFraction)), transition: str(raw.transition) || null };
+  const aff = str(raw.coreAffinity).toUpperCase();
+  return {
+    whenEveryPcHas: str(raw.whenEveryPcHas), coreGainFraction: clamp01(Number(raw.coreGainFraction)), transition: str(raw.transition) || null,
+    // the core's affinity on all nine elements from the Oath on ("NA" = no weakness); absent / junk = the Oath leaves them alone
+    coreAffinity: OATH_AFFINITIES.includes(aff) ? aff : null,
+  };
+}
+const OATH_AFFINITIES = ["NA", "RS", "VU", "IM", "AB"];
+/**
+ * Pure. The actor update that sets all nine affinity_N props to `value` (only the ones that differ, so a replay writes nothing).
+ * The damage engine reads props.affinity_N per element (apply-damage-core.js Step 9b), so "NA" = ordinary damage, "VU" = double.
+ */
+export function oathAffinityPatch(props, value) {
+  if (!OATH_AFFINITIES.includes(value)) return {};
+  const out = {};
+  for (let i = 1; i <= 9; i++) if (String(props?.[`affinity_${i}`] ?? "").toUpperCase() !== value) out[`system.props.affinity_${i}`] = value;
+  return out;
 }
 
 /* ── Pure: "every player character carries X" (permanentExpose) ─────────── */
@@ -247,6 +263,12 @@ async function writeState(actor, next) {
 const phaseOf = (director) => readState(coreOf(director)?.actorDoc)?.phase ?? null;
 /** The Oath has fired: the core stays exposed for the rest of the battle (B11's Ascension reads this). */
 export const isPermanentExposed = (director) => readState(coreOf(director)?.actorDoc)?.permanent === true;
+/**
+ * Ruling 2026-12-12: Soul Fragments are not created during crystal rounds (falling / down / exposed) or from the Oath on
+ * (permanent / ascended). Pure on a state: no state (no core) = not blocked, so other battles are unaffected.
+ */
+export const fragmentSpawnBlockedBy = (state) => !!state && (state.phase !== "active" || state.permanent === true || state.ascended === true);
+export const fragmentSpawnBlocked = (director) => fragmentSpawnBlockedBy(readState(coreOf(director)?.actorDoc));
 
 async function save(director) {
   try {
@@ -351,7 +373,8 @@ async function playFall(director, where) {
   const onDown = cfg.onDown.conflictEventAction
     ? at(beats.down).then(async () => {
       const { runConflictEventAction } = await import("../../conflict-event/conflict-event-runtime.js");
-      await runConflictEventAction(director, cfg.onDown.conflictEventAction, {});
+      // the Oath's fall (permanent cycle) happens under a black screen: the action skips its destroy show
+      await runConflictEventAction(director, cfg.onDown.conflictEventAction, st.permanent ? { silent: true } : {});
     }).catch((e) => warn("boss-cycle: the onDown action threw", e))
     : Promise.resolve();
 
@@ -403,8 +426,11 @@ async function beginPermanent(director, boss, core, st) {
 // Idempotent: the same absolute values every time (first run and any F5 replay).
 async function settleOath(boss, core, oath) {
   const max = oath.coreMaxBefore + oath.gain, cur = oath.coreHpBefore + oath.gain, cp = core.actorDoc?.system?.props ?? {};
-  if (Number(cp.max_hp) !== max || Number(cp.current_hp) !== cur) {
-    await core.actorDoc.update({ "system.props.max_hp": max, "system.props.current_hp": cur });
+  // the core loses its weaknesses with the Oath (config permanentExpose.coreAffinity); the core is a spawned, unlinked token
+  // actor, so like the HP gain this goes with the token at the next battle, and a replay (F5) re-writes only what differs
+  const patch = oathAffinityPatch(cp, boss.cfg.permanentExpose?.coreAffinity);
+  if (Number(cp.max_hp) !== max || Number(cp.current_hp) !== cur || Object.keys(patch).length) {
+    await core.actorDoc.update({ "system.props.max_hp": max, "system.props.current_hp": cur, ...patch });
   }
   if (hpOf(boss.c.actorDoc) > 0) await boss.c.actorDoc.update({ "system.props.current_hp": 0 }, { fuReactionTriggersHandled: true });
 }
@@ -873,4 +899,4 @@ export function initBossCycle() {
 }
 
 /** Rigs / console. */
-export const bossCycleDebug = { syncPrepares, releasePrepares, stampLoss, bossOf, coreOf, readState, phaseOf, isOutOfPlay, readCycleConfig, isPermanentExposed, permanentDue, everyPcHas, isCyclePc };
+export const bossCycleDebug = { syncPrepares, releasePrepares, stampLoss, bossOf, coreOf, readState, phaseOf, isOutOfPlay, readCycleConfig, isPermanentExposed, fragmentSpawnBlocked, fragmentSpawnBlockedBy, permanentDue, everyPcHas, isCyclePc };

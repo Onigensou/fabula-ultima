@@ -38,6 +38,18 @@ export function makeCrystalPainter({ W = FRAME.W, H = FRAME.H, CX = FRAME.CX, FL
     /** The trial's particle flame instance, or null when this painter never took st.soulFlame (tests). */
     particleFlame: () => cr.particleFlame(),
     /**
+     * Pre-warm the particle flame (first-fall D2, fix-batch-6b): build the flame (its 0.7 s sim pre-warm) and run one
+     * throwaway paint through the whole particle path (splat, field, glows), so the JIT and the instance are ready
+     * BEFORE the first real particle frame. The flame is the real one (kept; a later frame steps it from here and the
+     * module rebases the gap), nothing is shown. No-op when the flame already exists. Returns the ms it cost (0 = no-op).
+     */
+    warmFlame() {
+      if (cr.particleFlame()) return 0;
+      const t0 = (globalThis.performance ?? Date).now();
+      this.draw({ t: 0, st: { stage: 0, stageT: -1e9, hitT: null, hitSide: 1, deathT: null, floorClip: false, reveal: 1, opaque: 0, flameK: 1, soulFlame: "particle" } });
+      return (globalThis.performance ?? Date).now() - t0;
+    },
+    /**
      * Paint the crystal at time t (s) with state st, into the handed-back
      * buffers when given (else new ones). Returns the two buffers + the cost.
      * st.close = { front } (Nidhogg's return, phase 1: return-close.js): the

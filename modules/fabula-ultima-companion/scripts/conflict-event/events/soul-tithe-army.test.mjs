@@ -143,7 +143,9 @@ const holderTag = (w, extra) => (_d, tag) => (tag === "armyOfTheDamned" ? holder
   setPhaseTagResolver(holderTag(w));
   await ev.onRoundStart(w.ctx);
   ok("pre: permanent holds the follow-up turn", perm.turnsRemaining === 1);
+  S.setServantSpawnExempt(true);   // the exemption on: permanent survives the fall (off = removed, soul-tithe-spawn-guard.test.mjs)
   await ev.actions.destroyAllFragments(w.ctx);
+  S.setServantSpawnExempt(null);
   ok("destroyAllFragments: permanent kept, 0 turns, no stamp", w.dc.combatants.includes(perm) && perm.turnsRemaining === 0 && perm.followUp === null);
 }
 { // stale stamp from another round is not revoked, and does not block this round

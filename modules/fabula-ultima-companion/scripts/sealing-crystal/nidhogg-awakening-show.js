@@ -54,6 +54,22 @@ const stage3d = () => globalThis.FUCompanion?.api?.battleStage3d ?? null;
 const S3 = () => globalThis.__ONI_BATTLE_STAGE_3D__ ?? null;
 const _shows = new Set();
 
+/**
+ * His token's saved alpha is 0 until the GM's persist lands (director-init.js, after `arrived` on the HOST's clock),
+ * and Foundry's refreshState draws mesh.alpha = token.alpha * document.alpha. Keep him shown on this client until the
+ * write arrives (bounded), so the hand-back cannot blink him out on a client that finishes before the host.
+ */
+function holdShownUntilPersisted(t, ms = 12000) {
+  const tk = canvas?.app?.ticker ?? PIXI.Ticker.shared, until = performance.now() + ms;
+  const tick = () => {
+    if (!t || t.destroyed || !t.mesh || t.mesh.destroyed || (t.document?.alpha ?? 1) >= 1 || performance.now() > until) { try { tk.remove(tick); } catch { /* gone */ } return; }
+    try { if (t.alpha !== 1) t.alpha = 1; if (t.mesh.alpha !== 1) t.mesh.alpha = 1; } catch { /* gone */ }
+  };
+  // after Foundry's render-flag pass (UPDATE_PRIORITY.OBJECTS), before the render: the show's own step priority
+  tk.add(tick, null, (PIXI.UPDATE_PRIORITY?.LOW ?? -25) + 3);
+}
+
+
 class AwakeningShow {
   /** ctx: battle-opening.js's ({ spec, scene, boss, party, others, cover, fadeIn }); opts.clock: a stepped clock (rigs). */
   constructor(ctx, opts = {}) {
@@ -344,6 +360,8 @@ class AwakeningShow {
       try { b.alpha = 1; if (b.mesh) b.mesh.alpha = 1; } catch { /* gone */ }
       holdShadow(b, 1);
       try { b.renderFlags?.set?.({ refreshState: true, refreshBars: true, refreshNameplate: true, refreshEffects: true }); } catch { /* older core */ }
+      // the refresh above multiplies by his SAVED alpha (0 until the GM's persist): hold him shown until it lands
+      try { if ((b.document?.alpha ?? 1) < 1) holdShownUntilPersisted(b); } catch { /* gone */ }
     }
     if (!this.arrivedFlag) {
       // rescued before the arrival: everyone shown at once

@@ -58,6 +58,8 @@ const pxNow = () => PX_AT_110 * ((canvas.grid?.size || 110) / 110);
 const LOCAL_HZ = 15;
 
 let FX_HZ = 60;
+/** Idle rate (30 Hz look, approved 2026-12-12): no show, no hit or stage change in the last 1-2 s, not dying; back to FX_HZ otherwise. */
+const IDLE_HZ = 30;
 // S3 floor cache: bumped when any Boss Cycle state AE changes; a host re-reads crackFloorOf only then (not per frame)
 let _floorEpoch = 0;
 const bumpFloor = (ae) => { if (ae?.flags?.[MODULE_ID]?.bossCycleState !== undefined) _floorEpoch++; };
@@ -117,8 +119,20 @@ class CrystalHost {
     canvas.primary.addChild(this.root);
     channel().init(this.id, FRAME, undefined, (m) => this.#onMessage(m));
   }
+  /**
+   * First-use cost of the particle flame (building it, JIT of its paint) landed in the first fall's crystal fade-in
+   * (66.7 / 66.7 / 49.9 ms frames, staging-verify-push3 D2). Build it once, early, while nothing is on screen: the painter's
+   * real flame, a moment after the host is ready, in idle time. The look is untouched (same flame, same code).
+   */
+  #warmFlameLater() {
+    if (this.warmQueued || !wantsParticle("crystal", this.token?.id)) return;
+    this.warmQueued = true;
+    const run = () => { try { if (!this.destroyed && this.ready && this.deathT == null && !this.dying) channel().warmFlame(this.id); } catch { /* a cold first frame, as before */ } };
+    setTimeout(() => { if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 2000 }); else run(); }, 1500);
+  }
   #onMessage(m) {
-    if (m.type === "ready") { this.ready = true; this.inflight = false; return; }
+    if (m.type === "ready") { this.ready = true; this.inflight = false; this.#warmFlameLater(); return; }
+    if (m.type === "warmflame") { this.warmMs = m.ms; return; }
     if (m.type === "restart") { this.ready = false; this.inflight = false; channel().init(this.id, FRAME, undefined, (x) => this.#onMessage(x)); return; }
     if (m.type === "error") { this.inflight = false; return; }
     if (m.type !== "frame" || this.destroyed) return;
@@ -133,7 +147,7 @@ class CrystalHost {
     this.shown = true; this.frames++;
     // a tick went by while it was painted: the next frame now, not at the next tick (crystal death 60 fps pass,
     // 2026-11-17; as nidhogg-fall-show.js Layer)
-    if (this.missed && this.lastSt && !_frozen && !this.dying) { this.missed = false; this.#ask(performance.now(), this.lastSt, true); }
+    if (this.missed && this.lastSt && !_frozen && !this.dying) { this.missed = false; this.#ask(performance.now(), this.lastSt, this.hz, true); }
     this.cost[this.costAt] = m.ms ?? 0; this.costAt = (this.costAt + 1) % this.cost.length; if (this.costN < this.cost.length) this.costN++;
   }
   /** Every display frame: hide the mesh, ride the feet, take the state, ask for the next frame on a tick. */
@@ -160,7 +174,8 @@ class CrystalHost {
     this.#pulse(now);
     this.#showBeat(show);
     if (!vis || !this.ready || _frozen || this.dying) { this.lastSt = null; return; }
-    const hz = channelMode() === "local" ? LOCAL_HZ : FX_HZ, tick = Math.floor((now / 1000) * hz);
+    const hz = this.#hz(show, now / 1000), tick = Math.floor((now / 1000) * hz);
+    this.hz = hz;
     const st = { stage: this.stage, stageT: this.stageT, hitT: this.hitT, hitSide: this.hitSide, deathT: this.deathT, floorClip: this.deathT == null && !voidUp() };
     if (show) {
       st.reveal = show.reveal ?? 1; st.opaque = show.opaque ?? 0; st.sweep = show.sweep ?? null; st.flameK = show.flameK ?? 1;
@@ -175,19 +190,29 @@ class CrystalHost {
       if (show.stepFade) st.stepFade = { step: show.stepFade.step, pop: show.stepFade.pop, style: show.stepFade.style };
       if (show.hitAge != null) { st.hitT = tick / hz - show.hitAge; st.hitSide = 1; }
     }
-    // the particle flame trial (shared/particle-flame/trial-switch.js): the IDLE path only: a show's hold (return, fall) and the death keep the current flame
-    if (!show && this.deathT == null && wantsParticle("crystal", token.id)) st.soulFlame = "particle";
+    // the particle flame (shared/particle-flame/trial-switch.js): the idle path, and a show's hold that asks for it
+    // (show.particleFlame: the fall). Other holds (return, Oath, Ascension, Zero tick) and the death keep the current flame
+    if ((!show || show.particleFlame === true) && this.deathT == null && wantsParticle("crystal", token.id)) st.soulFlame = "particle";
     this.lastSt = st;
-    this.#ask(now, st);
+    this.#ask(now, st, hz);
+  }
+  /** The rate this frame wants: LOCAL_HZ on the main-thread fallback; IDLE_HZ (capped by FX_HZ) when idle; else FX_HZ. */
+  #hz(show, s) {
+    if (channelMode() === "local") return LOCAL_HZ;
+    const idle = !show && this.deathT == null && !this.dying && s - this.stageT > 2 && (this.hitT == null || s - this.hitT > 1);
+    return idle ? Math.min(FX_HZ, IDLE_HZ) : FX_HZ;
   }
   /**
    * Ask for the frame at now (one in flight), once every 1 / hz s on a running due time with a few ms of slack (a "new
    * floor(now * hz)" rule skips asks when the display's ticks straddle its lines); a tick that finds one in flight
    * marks it missed, and the next is asked as soon as that one is in (late). Painted at its hz grid's time, as before.
    */
-  #ask(now, st, late = false) {
+  #ask(now, st, hz, late = false) {
     if (!this.ready) return;
-    const hz = channelMode() === "local" ? LOCAL_HZ : FX_HZ, period = 1000 / hz, slack = Math.min(4, period / 4);
+    const period = 1000 / hz, slack = Math.min(4, period / 4);
+    // idle 30 -> 60 (hit / stage / show): do not wait out the rest of the slower period
+    if (hz > (this.askHz ?? hz)) this.nextDue = Math.min(this.nextDue, now);
+    this.askHz = hz;
     if (!late && now + slack < this.nextDue) return;
     if (this.inflight) { this.missed = true; return; }
     this.nextDue = Math.max(this.nextDue + period, now + period - slack);

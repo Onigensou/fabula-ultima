@@ -223,9 +223,23 @@ for (let s = 1; s <= 3; s++) ok(light[s] > light[s - 1] * 1.1, `stage ${s} gives
     ok(Bd.particleFlame() === null, "a band painter never builds it");
     const src = await import("node:fs").then((fs) => ["crystal-death-show.js", "return-painter.js", "fall-painter.js", "crack-out-painter.js"].map((f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8")));
     ok(src.every((x) => !/soulFlame/.test(x)), "no death / return / fall / crack-out file mentions the flag"); }
+  // first-fall D2 (fix-batch-6b): warmFlame builds the real flame early; the first real frame then costs no build
+  { const W = makeCrystalPainter(), st = { ...base, stage: 0, soulFlame: "particle" };
+    ok(W.particleFlame() === null, "warm: a fresh painter has no flame yet");
+    const ms = W.warmFlame();
+    ok(ms > 0 && W.particleFlame() && W.particleFlame().stats().particles > 200, "warm: warmFlame builds the flame and it holds particles");
+    ok(W.warmFlame() === 0, "warm: a second call is a no-op");
+    const t0 = performance.now(), o = W.draw({ t: 30, st }), d = performance.now() - t0;
+    ok(o.cRect && o.cRect[2] > o.cRect[0] && W.particleFlame().stats().rebased >= 1, "warm: the next real frame paints the crystal and rebases the gap");
+    console.log(`warm flame: warmFlame ${ms.toFixed(1)} ms, first real frame after it ${d.toFixed(1)} ms`);
+    const C = makeCrystalPainter(), t1 = performance.now(); C.draw({ t: 30, st }); console.log(`cold first particle frame ${(performance.now() - t1).toFixed(1)} ms`);
+    const rt = await import("node:fs").then((fs) => fs.readFileSync(new URL("./crystal-runtime.js", import.meta.url), "utf8"));
+    ok(/#warmFlameLater\(\)/.test(rt) && /warmFlame\(this\.id\)/.test(rt), "warm: the host asks for it once ready");
+    const wk = await import("node:fs").then((fs) => fs.readFileSync(new URL("./crystal-worker.js", import.meta.url), "utf8"));
+    ok(/m\.type === "warmflame"/.test(wk), "warm: the worker answers it"); }
   // the host + switch
   { const rt = await import("node:fs").then((fs) => fs.readFileSync(new URL("./crystal-runtime.js", import.meta.url), "utf8"));
-    ok(/!show && this\.deathT == null && wantsParticle\("crystal", token\.id\)/.test(rt) && (rt.match(/soulFlame/g) ?? []).length === 1, "the host sets the flag in one place: idle (no show, no death)");
+    ok(/\(!show \|\| show\.particleFlame === true\) && this\.deathT == null && wantsParticle\("crystal", token\.id\)/.test(rt) && (rt.match(/soulFlame/g) ?? []).length === 1, "the host sets the flag in one place: idle (no show, no death)");
     const sw = await import("../shared/particle-flame/trial-switch.js"), G = globalThis.__FU_PARTICLE_FLAME__;
     ok(G && sw.trialMode() === "off" && G.get() === "off" && !sw.wantsParticle("crystal", "a") && !sw.wantsParticle("fragments", "a"), "switch: off by default");
     G.set("crystal"); ok(sw.wantsParticle("crystal", "a") && !sw.wantsParticle("fragments", "a"), "switch: crystal mode");
@@ -255,6 +269,27 @@ for (let s = 1; s <= 3; s++) ok(light[s] > light[s - 1] * 1.1, `stage ${s} gives
   ok(whiteish(pf.C) > whiteish(p0.C) * 2, `the crystal whitens (${whiteish(p0.C)} -> ${whiteish(pf.C)} near-white px)`);
   const rt = await import("node:fs").then((fs) => fs.readFileSync(new URL("./crystal-runtime.js", import.meta.url), "utf8"));
   ok(/if \(show\.ascWhite > 0\) st\.ascWhite = show\.ascWhite;/.test(rt) && (rt.match(/st\.ascWhite =/g) ?? []).length === 1, "the host passes ascWhite only from a show's hold, only when > 0");
+}
+
+// idle 30 Hz / busy 60 Hz (2026-12-12): the rate rule is pinned in the source and its body is run on stand-in hosts
+{
+  const rt = runtimeSrc;
+  ok(/const IDLE_HZ = 30;/.test(rt), "IDLE_HZ is 30");
+  ok(/const hz = this\.#hz\(show, now \/ 1000\)/.test(rt) && /this\.#ask\(now, st, hz\);/.test(rt) && /this\.#ask\(performance\.now\(\), this\.lastSt, this\.hz, true\)/.test(rt), "step and the late re-ask both use #hz");
+  const m = rt.match(/#hz\(show, s\) \{([\s\S]*?)\n  \}/);
+  ok(!!m, "#hz found");
+  if (m) {
+    const mk = (mode) => new Function("channelMode", "LOCAL_HZ", "FX_HZ", "IDLE_HZ", `return function (show, s) {${m[1]}}`)(() => mode, 15, 60, 30);
+    const f = mk("worker"), host = (o) => ({ deathT: null, dying: false, stageT: -1e9, hitT: null, ...o });
+    ok(f.call(host({}), undefined, 100) === 30, "idle -> 30");
+    ok(f.call(host({}), { alpha: 1 }, 100) === 60, "a show -> 60");
+    ok(f.call(host({ hitT: 99.5 }), undefined, 100) === 60, "a recent hit -> 60");
+    ok(f.call(host({ hitT: 98.5 }), undefined, 100) === 30, "an old hit -> 30");
+    ok(f.call(host({ stageT: 99 }), undefined, 100) === 60, "a recent stage change -> 60");
+    ok(f.call(host({ stageT: 97 }), undefined, 100) === 30, "an old stage change -> 30");
+    ok(f.call(host({ deathT: 99 }), undefined, 100) === 60 && f.call(host({ dying: true }), undefined, 100) === 60, "death -> 60");
+    ok(mk("local").call(host({}), undefined, 100) === 15, "local fallback keeps LOCAL_HZ");
+  }
 }
 
 if (process.argv.includes("--perf")) {

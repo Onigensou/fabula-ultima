@@ -91,6 +91,14 @@ class Channel {
     if (this.worker) { this.worker.postMessage({ type: "warm", id, seq, ...job }); return; }
     this.listeners.get(id)?.({ type: "warm", id, seq, ms: 0, skipped: true });
   }
+  /** Build the crystal painter's particle flame early (crystal-painter.js warmFlame). Replies { type: "warmflame", id, ms } (a Worker; the main-thread fallback replies at once). */
+  warmFlame(id) {
+    if (this.worker) { this.worker.postMessage({ type: "warmflame", id }); return; }
+    const p = this.local?.get(id);
+    let ms = 0;
+    try { ms = p?.warmFlame ? p.warmFlame() : 0; } catch { /* a cold first frame, as before */ }
+    this.listeners.get(id)?.({ type: "warmflame", id, ms });
+  }
   /**
    * A rehearsal (crystal-worker.js "rehearse"): a throwaway fall painter run through frames Ts in the Worker, to warm its
    * JIT; fn gets { type: "rehearsed", frames, ms } (or "error"). Only a Worker rehearses: on the main thread it would

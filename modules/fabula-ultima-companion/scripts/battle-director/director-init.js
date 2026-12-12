@@ -64,6 +64,7 @@ import { planEnemies, planEnemyJoin, planParty, placeSupport, REF_W, REF_H, GIAN
 import { isNpcActor } from "./status-classifier.js";
 import { resolvePreset, buildCamera, buildProjector, floorDepth, battlerScaleAt } from "./battle-stage-3d-rules.js";
 import { readBattleStand, applyBattleStand, BASE_SPOT_FLAG } from "./battle-stand.js";
+import { keepNameFor, stampKeepName, applyKeepNamePre, enforceKeptNames } from "./spawn-keep-name.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const FLAG_NS = MODULE_ID;
@@ -891,6 +892,7 @@ async function spawnTokensHidden({ scene, layout, disposition }) {
     td.y = Math.round(pos.y - (height * gridSize) / 2);
     td.actorId = actor.id;
     td.actorLink = shouldLinkSpawnedToken(actor, disposition, proto); // PCs + persistent summons linked, other NPCs unlinked
+    stampKeepName(td, FLAG_NS, keepNameFor(proto, td.actorLink)); // a unique (prototype Link Actor Data) keeps its name: no Token Mold letter
     td.disposition = disposition;
     td.hidden = false;
     td.alpha = 0; // start invisible — entrance animation fades in
@@ -901,6 +903,7 @@ async function spawnTokensHidden({ scene, layout, disposition }) {
   if (!tokensData.length) return [];
   log(`Spawning ${tokensData.length} ${disposition === 1 ? "party" : "enemy"} tokens (hidden)`);
   const created = await scene.createEmbeddedDocuments("Token", tokensData);
+  await enforceKeptNames(created, FLAG_NS);
   return created;
 }
 
@@ -994,6 +997,7 @@ export async function spawnLiveDirectorTokens({ scene, actorUuids, disposition, 
     td.y = Math.round(center.y - (height * grid) / 2);
     td.actorId = actor.id;
     td.actorLink = shouldLinkSpawnedToken(actor, disposition, proto);
+    stampKeepName(td, FLAG_NS, keepNameFor(proto, td.actorLink)); // see spawnTokensHidden
     td.disposition = disposition;
     td.hidden = false;
     // An actor with an entrance style arrives through it (a companion joining,
@@ -1008,6 +1012,7 @@ export async function spawnLiveDirectorTokens({ scene, actorUuids, disposition, 
     hideStockBars(td);
     const [created] = await scene.createEmbeddedDocuments("Token", [td]);
     if (created) {
+      await enforceKeptNames([created], FLAG_NS);
       out.push(created);
       if (joinStyle !== DEFAULT_ENTRANCE_STYLE) {
         joins.push({ tokenId: created.id, style: joinStyle, queued: entranceQueuedFromFlags(actor.flags) });
@@ -1118,6 +1123,9 @@ let _entranceSocket = null;
 // GM-side director tell each client to run the run-in dash + enemy fade on its
 // OWN canvas, so players see the entrance MOTION — not just the end state.
 export function initDirectorEntrance() {
+  // GM side: a unique boss (prototype Link Actor Data) keeps its name on its UNLINKED battle token; Token Mold would letter it.
+  // Registered after Token Mold's own preCreateToken, and enforceKeptNames after the create is the safety net.
+  try { if (game.user?.isGM) Hooks.on("preCreateToken", (doc) => { try { applyKeepNamePre(doc, FLAG_NS); } catch { /* leave the name */ } }); } catch { /* no hooks yet */ }
   try {
     if (typeof socketlib === "undefined" || !game.modules.get("socketlib")?.active) {
       warn("director-entrance: socketlib unavailable — entrance stays GM-local");

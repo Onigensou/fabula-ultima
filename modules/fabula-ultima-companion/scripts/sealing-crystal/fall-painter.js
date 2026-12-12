@@ -63,7 +63,10 @@ export function makeFallPainter(o = {}) {
         // o.trial (the first fall's variant, nidhogg-fall.js firstFallTrial, as its style): absent or a style = the long,
         // stepped plan (the default; its light steps out with the crystal); null / "off" = the OLD first fall's plan
         const C = o.trial === null || o.trial === "off" ? COMBO.first : COMBO.firstLong, K = comboAt(T, C);
-        birth.draw(p, T, C.birth, heart, t, "together", 1 - K.fade);
+        // the stepped plan: the heart's light is out from the crystal's first step on (1 - step / 12 thinned its
+        // dithered halo into stray pixels over the crystal until about step 8); the old plan hands over along its fade
+        const k = C.steps ? (K.step > 0 ? 0 : 1) : 1 - K.fade;
+        birth.draw(p, T, C.birth, heart, t, "together", k);
         // the soft swell as the soul shows
         if (K.swell > 0) { p.glow(heart.x, heart.y, 150, RED_SWELL, 0.22 * K.swell); p.glow(heart.x, heart.y, 60, GREEN_SWELL, 0.28 * K.swell); }
       } else birth.draw(p, T, BIRTH.repeat, heart, t, "together", 1);

@@ -171,5 +171,19 @@ ok("(d) no Worker: failed, no loop, why says so", OF.oathFireLoop(firstId) === n
 refuse = false;
 OF.releaseOathFires();
 
+// ── (g) findOathHeroes never takes a Soul Fragment token for a hero (nor as a spare) ──
+{
+  const NSID = "fabula-ultima-companion";
+  const tk = (id, name, frag, extra = {}) => ({ id, name, destroyed: false, actor: { name, type: "character", hasPlayerOwner: true, ...extra }, document: { flags: frag ? { [NSID]: { soulFragment: true } } : {} } });
+  const real = tk("r", "Hina"), fragHina = tk("f1", "Hina", true), fragSpare = tk("f2", "Somebody", true), spare = tk("s", "Somebody Else");
+  const saved = globalThis.canvas;
+  globalThis.canvas = { tokens: { placeables: [fragHina, real, fragSpare, spare] } };
+  const r = show.findOathHeroes("dragon", "crystal");
+  const ids = r.heroes.filter(Boolean).map((t) => t.id);
+  ok("(g) fragment is not matched as the named hero", !ids.includes("f1") && ids.includes("r"), ids.join());
+  ok("(g) fragment is not a spare hero", !ids.includes("f2") && ids.includes("s"), ids.join());
+  globalThis.canvas = saved;
+}
+
 console.log(`oath-fragment-fire: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

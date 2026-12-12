@@ -81,6 +81,9 @@ const TOKEN_WAIT_MS = 1500;
 let BAKE_SLOTS = Math.round(FLAME_LOOP * BAKE_HZ);
 
 const isFragmentDoc = (doc) => doc?.flags?.[MODULE_ID]?.soulFragment === true;
+/** The fragment's destruction is already recorded on its mark AE (announceDestroyed writes soulDestroyedFired before any refund or delete). */
+const isDoomed = (t) => { try { return !!t?.actor?.effects?.some((e) => e?.flags?.[MODULE_ID]?.soulDestroyedFired === true); } catch { return false; } };
+const DOOM_HIDE_MS = 10000;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const serverNow = () => { try { return game.time.serverTime; } catch { return Date.now(); } };
 
@@ -289,6 +292,14 @@ function placeBy(c, mesh, where) {
   if (!sameDepth(c, mesh)) { copyDepth(c, mesh); prim.sortDirty = true; }
   if (i < 0) { if (j < 0) prim.addChild(c); return; }
   if (where ? j === i + 1 : j === i - 1) return;
+  // a foreign unkeyed layer between the fire and its mesh (a move's back layer) is fine: re-adding here dirties the
+  // primary sort every frame and the two fight (requiem-flicker-diag.md). A token mesh or another fire between still re-places.
+  if (j >= 0 && (where ? j > i : j < i)) {
+    const lo = Math.min(i, j) + 1, hi = Math.max(i, j);
+    let clean = true;
+    for (let n = lo; n < hi; n++) { const nm = prim.children[n]?.name; if (typeof nm === "string" && (nm.startsWith("Token.") || nm.startsWith("fud-soul-fire:"))) { clean = false; break; } }
+    if (clean) return;
+  }
   if (j >= 0) prim.removeChild(c);
   const k = prim.children.indexOf(mesh);
   prim.addChildAt(c, where ? k + 1 : k);
@@ -562,6 +573,7 @@ class FragmentFire {
     this.released = false;         // its arrival has shown it on this client
     this.slot = -1; this.dirty = true; this.baked = new Array(BAKE_SLOTS).fill(null); this.nBaked = 0;
     this.filter = null;
+    this.lz = [false, false];       // [back, front] LIGHT buffer is known all-zero with its sprite hidden (replay skips it)
     // the lingering look an AE asks for (soul-fx-linger.js): re-read when a hook marks it stale, never on a timer
     this.linger = null; this.lingerDirty = true; this.fresh = true;   // fresh: a look found on the first read shows at once (an F5)
     this.lT0 = null; this.lAmt = 0; this.lWind = 0; this.lSign = 0; this.lTarget = null; this.lBox = null;
@@ -699,6 +711,7 @@ class FragmentFire {
     this.flame = makeSoulFlame(S, { gpuGlow: true });
     const e = this.flame.extent, w = e.x1 - e.x0, h = e.y1 - e.y0, ox = S.x + e.x0, oy = S.y + e.y0;
     this.frames = { back: createFrame(w, h, ox, oy), front: createFrame(w, h, ox, oy) };
+    this.lz = [false, false];
     this.back = new PIXI.Container(); this.front = new PIXI.Container();
     for (const c of [this.back, this.front]) { c.eventMode = "none"; c.name = `fud-soul-fire:${this.id}`; }
     this.spBack = frameSprites(this.back, this.frames.back);
@@ -844,7 +857,12 @@ class FragmentFire {
     // the fade in, in 16 steps: the wind (and so the drawn frame) changes at most 16 times, never per display frame
     const L = this.linger, amt = (this.lAmt = L ? Math.floor(lingerAmount(this.lT0, now, L.rampS) * 16) / 16 : 0);
     this.lPulse = L && this.intake && this.intake.target === this.lTarget ? this.intake.brightPulse(now, amt) : 0;   // the intake's slow paleness breathing (applyMesh)
-    const ov = this.override, hide = this.held() || !!ov?.hideMesh;
+    const ov = this.override;
+    // a show hid this fragment and its destruction is already recorded: it stays hidden until its token goes (bounded)
+    if (!this.doomAt && ov?.hideMesh && isDoomed(token)) this.doomAt = now;
+    const doomed = !!this.doomAt && now - this.doomAt < DOOM_HIDE_MS;
+    const hide = this.held() || !!ov?.hideMesh || doomed;
+    this.doomedNow = doomed;
     this.applyMesh(hide);
     // ride the token: where the camera draws its feet, plus its float
     const mesh = token.mesh, f2 = feet2d(this.art, this.D), d = drawn(token, f2), dy = floatDy(token);
@@ -853,7 +871,8 @@ class FragmentFire {
     const vis = mesh.visible !== false && token.visible !== false && shouldRender();
     this.back.visible = this.front.visible = vis;
     if (!vis) { if (this.intake) this.intakeHidden(now); return; }
-    const k = hide && !ov ? 0 : clamp(ov?.k ?? 1, 0, 1), flare = clamp(ov?.flare ?? 0, 0, 2);
+    const mute = doomed && !!ov?.suppressed;   // a show's hold must not draw a reform flame on a doomed token; a destroy show's own override is untouched
+    const k = (hide && !ov) || mute ? 0 : clamp(ov?.k ?? 1, 0, 1), flare = mute ? 0 : clamp(ov?.flare ?? 0, 0, 2);
     // the lingering look: the same fire leaning toward whoever draws on it (its wind), and the tether
     const wind = L ? this.lingerFrame(now, d, dy, k, amt) : 0;
     if (wind !== this.lWind) { this.flame.setWind(wind); this.lWind = wind; }
@@ -911,12 +930,20 @@ class FragmentFire {
       bake[keepSlot] = [rlePack(back.color), rlePack(back.light), rlePack(front.color), rlePack(front.light)];
       if (bake === this.baked && ++this.nBaked === BAKE_SLOTS) log(`soul-fx: ${this.token?.name} idle fire baked (${this.bakedBytes()} bytes)`);
     }
+    this.lz[0] = this.lz[1] = false;   // live() draws real light; show() uploads all four
     this.show();
   }
   replay(entry) {
     const [bc, bl, fc, fl] = entry, { back, front } = this.frames;
-    rleUnpack(bc, back.color); rleUnpack(bl, back.light); rleUnpack(fc, front.color); rleUnpack(fl, front.light);
-    this.show();
+    rleUnpack(bc, back.color); rleUnpack(fc, front.color);
+    for (const s of [this.spBack, this.spFront]) { s.color.visible = true; upload(s.color); }
+    // the light layers are EMPTY with the particle loop (an all-zero pack is [n, 0]): no unpack, no upload, sprite hidden.
+    // Bit-identical: an empty ADD layer draws nothing. A layer with light (the old flame) goes through as before.
+    for (let i = 0; i < 2; i++) {
+      const rle = i ? fl : bl, layer = i ? front.light : back.light, sp = i ? this.spFront.light : this.spBack.light;
+      if (rle.length > 2) { rleUnpack(rle, layer); sp.visible = true; upload(sp); this.lz[i] = false; }
+      else if (!this.lz[i]) { layer.fill(0); upload(sp); sp.visible = false; this.lz[i] = true; }
+    }
   }
   show() {
     for (const s of [this.spBack, this.spFront]) { s.color.visible = true; s.light.visible = true; upload(s.color); upload(s.light); }
@@ -962,7 +989,7 @@ function markLinger(actor) {
 }
 
 /** Node tests only (soul-fx-linger.test.mjs): the fire class, the live map and one frame. Not an API. */
-export const __soulFxTest = Object.freeze({ FragmentFire, DynLayer, fires: _fires, frame: (all = true) => frame(all), markLinger,
+export const __soulFxTest = Object.freeze({ placeBy, FragmentFire, DynLayer, fires: _fires, frame: (all = true) => frame(all), markLinger,
   // the particle trial (soul-fx-particle.test.mjs): swap the bake loader / Worker maker, and see what is pending
   setParticleLoader: (fn) => { _pfLoad = fn; _pfMod = null; _pfModP = null; },
   setBakeWorkerFactory: (fn) => { _pfMakeWorker = fn; },
@@ -1273,7 +1300,7 @@ export function initSoulFx() {
   for (const h of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(h, (eff) => { if (eff?.parent?.documentName === "Actor") markLinger(eff.parent); });
   Hooks.on("updateActor", (actor) => markLinger(actor));
   globalThis.__FU_SOUL_FX__ = {
-    isHeld: (tokenId) => { const f = _fires.get(tokenId); return !!f && (f.held() || !!f.override?.hideMesh); },
+    isHeld: (tokenId) => { const f = _fires.get(tokenId); return !!f && (f.held() || !!f.override?.hideMesh || f.doomedNow); },
     resetCost: () => { _costN = 0; _costAt = 0; _drawn = 0; _dropped = 0; _deferredFrames = 0; },
     /** Rigs: the two update rates (Hz). A new bake rate re-bakes every fire. */
     setRate: ({ fx, bake } = {}) => {

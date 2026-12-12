@@ -201,3 +201,6 @@ export function restoreTokenChrome(t) {
   if (!t || t.destroyed) return;
   try { t.renderFlags?.set?.({ refreshState: true, refreshBars: true, refreshNameplate: true, refreshEffects: true, refreshVisibility: true }); } catch { /* older core */ }
 }
+
+/** Pure. The black hold ends on a canvasReady of ANOTHER scene than the one it began on (a redraw of the same scene, or a missing id, never ends it). */
+export const ascHoldReleases = (heldSceneId, readySceneId) => !!readySceneId && readySceneId !== (heldSceneId ?? null);

@@ -40,7 +40,7 @@ import { suspendCamera } from "../battle-director/camera-authority.js";
 import { suppressFragmentFire } from "../conflict-event/soul-fx/soul-fx-runtime.js";
 import * as NR from "../battle-director/battle-stage-3d-rules.js";
 import { OATH_HEROES } from "./nidhogg-oath.js";
-import { ascState, ascBeats, ascSfx, ASC_END, ASC_T, hideTokenChrome, restoreTokenChrome, SILHOUETTE_FRAG } from "./nidhogg-ascension.js";
+import { ascState, ascBeats, ascSfx, ASC_END, ASC_T, ascHoldReleases, hideTokenChrome, restoreTokenChrome, SILHOUETTE_FRAG } from "./nidhogg-ascension.js";
 import { makeCueTrack, cueUrls } from "../shared/sfx-cues.js";
 import { playSfx, preloadSfx } from "../battle-director/director-sfx.js";
 import { drawEyes } from "./crack-out-eyes.js";
@@ -178,7 +178,7 @@ export class NidhoggAscensionShow {
       document.body.append(this.plate, this.text);
       document.head.append(this.css);
     } catch (e) { warn("nidhogg-ascension: the plate could not be made", e); }
-    if (!clock) this.timer = setTimeout(() => this.finish(), (this.end - Math.max(0, Number(startAt) || 0) + 3) * 1000);
+    if (!clock) this.timer = setTimeout(() => this.finish({ hold: true }), (this.end - Math.max(0, Number(startAt) || 0) + 3) * 1000);
     log(`nidhogg-ascension: begins [${this.end} s, from ${(Number(startAt) || 0).toFixed(2)} s]`);
   }
 
@@ -195,7 +195,7 @@ export class NidhoggAscensionShow {
   step() {
     if (this.finished) return;
     const D = this.D();
-    if (D >= this.end) { this.finish(); return; }
+    if (D >= this.end) { this.finish({ hold: true }); return; }
     const s = (this.state = ascState(D));
     const a = performance.now();
     if (this.hud) setHudLevel(this.hud, s.hud);
@@ -578,7 +578,8 @@ export class NidhoggAscensionShow {
     }
   }
 
-  finish() {
+  /** hold: the show ran to its end, so its black plate STAYS (holdBlack) until the party's new scene is drawn; any other finish (scene torn down, a throw) removes it. */
+  finish({ hold = false } = {}) {
     if (this.finished) return;
     this.finished = true;
     clearTimeout(this.timer);
@@ -609,7 +610,8 @@ export class NidhoggAscensionShow {
       restoreTokenChrome(t);
     }
     this.touched.clear();
-    try { this.plate?.remove(); this.text?.remove(); this.css?.remove(); } catch { /* gone */ }
+    try { this.text?.remove(); this.css?.remove(); } catch { /* gone */ }
+    try { if (hold && this.plate) holdBlack(this.plate, canvas.scene?.id ?? null); else this.plate?.remove(); } catch { try { this.plate?.remove(); } catch { /* gone */ } }
     _shows.delete(this);
     this.resolveDone();
     log("nidhogg-ascension: over");
@@ -690,6 +692,31 @@ export function warmSilhouette() {
   } catch (e) { warn("nidhogg-ascension: silhouette warm-up failed", e); _silOk = false; }
   try { sp?.destroy(); rt?.destroy(true); f?.destroy?.(); } catch { /* gone */ }
   return _silOk;
+}
+
+/* ── The black hold: the Ascension ends on black and the screen STAYS black until the party's new scene is drawn ── */
+
+/** The most the black outlives the show when no new scene is drawn (a failed route never leaves a black screen). */
+export const ASC_BLACK_HOLD_CAP_MS = 30000;
+let _holdOff = null;
+/** Keep the finished show's black plate up on THIS client; it fades out on the canvasReady of ANOTHER scene, or after the cap. A reload drops it (DOM only). */
+function holdBlack(plate, heldSceneId) {
+  try { _holdOff?.(); } catch { /* gone */ }
+  plate.id = "fud-nidhogg-ascension-hold";
+  Object.assign(plate.style, { opacity: "1", background: "#000" });
+  let hook = null, timer = null;
+  const off = () => {
+    if (!_holdOff) return;
+    _holdOff = null;
+    clearTimeout(timer);
+    if (hook != null) { try { Hooks.off("canvasReady", hook); } catch { /* gone */ } }
+    try { plate.style.transition = "opacity 0.5s linear"; plate.style.opacity = "0"; } catch { /* gone */ }
+    setTimeout(() => { try { plate.remove(); } catch { /* gone */ } }, 600);
+  };
+  _holdOff = off;
+  hook = Hooks.on("canvasReady", () => { if (ascHoldReleases(heldSceneId, canvas.scene?.id ?? null)) off(); });
+  timer = setTimeout(off, ASC_BLACK_HOLD_CAP_MS);
+  log(`nidhogg-ascension: holding black until another scene is drawn (cap ${ASC_BLACK_HOLD_CAP_MS / 1000} s)`);
 }
 
 /* ── Every client ──────────────────────────────────────────────────────── */

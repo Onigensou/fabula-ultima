@@ -53,7 +53,7 @@
     }
   },
   "folder": "4gMC1IxdJlF59BSi",
-  "img": "icons/svg/ice-aura.svg",
+  "img": "worlds/fabula-ultima-2/assets/Beastiary/sealing-crystal-portrait.png",
   "name": "Nidhogg",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
@@ -61,7 +61,7 @@
     "default": 0
   },
   "prototypeToken": {
-    "actorLink": false,
+    "actorLink": true,
     "alpha": 1,
     "appendNumber": false,
     "bar1": {
@@ -235,7 +235,7 @@
       "rotation": 0,
       "scaleX": 1,
       "scaleY": 1,
-      "src": "icons/svg/ice-aura.svg",
+      "src": "worlds/fabula-ultima-2/assets/Beastiary/sealing-crystal-sprite.png",
       "tint": "#ffffff"
     },
     "width": 1
@@ -435,7 +435,7 @@
       "spear_ef": "100",
       "species": "MONSTER",
       "sprite_attack": "",
-      "sprite_battle": "icons/svg/ice-aura.svg",
+      "sprite_battle": "worlds/fabula-ultima-2/assets/Beastiary/sealing-crystal-sprite.png",
       "sprite_cast": "",
       "sprite_crisis": "",
       "sprite_fly": "",
@@ -443,7 +443,7 @@
       "sprite_hurt": "",
       "sprite_ko": "",
       "sprite_leap": "",
-      "sprite_standard": "icons/svg/ice-aura.svg",
+      "sprite_standard": "worlds/fabula-ultima-2/assets/Beastiary/sealing-crystal-sprite.png",
       "sprite_walk": "",
       "steal_percentage_table": null,
       "study_text": "<p>The red crystal of dragon slayer blood and bone that holds the king of dragons' soul. Nidhogg's true body. Break it, and he is gone for good.</p>",

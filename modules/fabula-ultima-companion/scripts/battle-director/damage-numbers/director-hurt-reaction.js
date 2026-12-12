@@ -194,6 +194,9 @@ export async function playHurtReactionLocal({ tokenUuid, intensity = "normal" } 
     // token with its own shake, and this image-copy flinch stands down. No
     // hurt art (or not loaded yet) = the flinch below, as before.
     if (playHurtPoseLocal(tokenUuid, intensity)) return;
+    // The Sealing Crystal draws its own hit reaction; a copy of its document art would flash the placeholder.
+    const isCrystal = (d) => d?.flags?.[MODULE_ID]?.sealingCrystal === true;
+    if (isCrystal(token.document) || isCrystal(token.actor)) return;
     // A token whose look a stage draws in code (Dragon's Gate: per-side art, mirrored mesh, floor spot, 3D projection)
     // flinches in its own mesh; a copy of its document art would show the wrong art, facing and spot.
     try { if (globalThis.__ONI_DG_STAGE__?.hurt?.(token, intensity)) return; } catch { /* stage gone: copy below */ }

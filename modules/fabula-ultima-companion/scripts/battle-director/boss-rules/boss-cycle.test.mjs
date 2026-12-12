@@ -243,7 +243,7 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
 
 // ── permanentExpose: the Oath of Servitude (spec 6, docs §4c item 8) ──
 {
-  const { hasFlaggedEffect, isCyclePc, everyPcHas, oathGain, permanentDue, isPermanentExposed, readState, ascensionCheck } = await import("./boss-cycle.js");
+  const { hasFlaggedEffect, isCyclePc, everyPcHas, oathGain, permanentDue, isPermanentExposed, readState, ascensionCheck, fragmentSpawnBlockedBy, fragmentSpawnBlocked } = await import("./boss-cycle.js");
   // 1. settings
   ok("permanentExpose absent → null", readCycleConfig({ flags: { [NS]: { bossCycle: { core: "c" } } } }).permanentExpose === null);
   ok("permanentExpose without a key → null", readCycleConfig({ flags: { [NS]: { bossCycle: { core: "c", permanentExpose: { coreGainFraction: 0.5 } } } } }).permanentExpose === null);
@@ -253,6 +253,26 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
     readCycleConfig({ flags: { [NS]: { bossCycle: { core: "c", permanentExpose: { whenEveryPcHas: "k", coreGainFraction: 3 } } } } }).permanentExpose.coreGainFraction === 1
     && readCycleConfig({ flags: { [NS]: { bossCycle: { core: "c", permanentExpose: { whenEveryPcHas: "k", coreGainFraction: "x" } } } } }).permanentExpose.coreGainFraction === 0);
   ok("permanentExpose.transition is read", readCycleConfig({ flags: { [NS]: { bossCycle: { core: "c", permanentExpose: { whenEveryPcHas: "k", transition: "oath-show" } } } } }).permanentExpose.transition === "oath-show");
+
+  // 1b. coreAffinity: the core loses its weaknesses at the Oath
+  const { oathAffinityPatch } = await import("./boss-cycle.js");
+  const pe = (v) => readCycleConfig({ flags: { [NS]: { bossCycle: { core: "c", permanentExpose: { whenEveryPcHas: "k", ...(v === undefined ? {} : { coreAffinity: v }) } } } } }).permanentExpose.coreAffinity;
+  ok("coreAffinity: absent → null, \" na \" → NA, junk → null", pe() === null && pe(" na ") === "NA" && pe("zz") === null && pe("RS") === "RS", [pe(), pe(" na "), pe("zz")]);
+  const weak = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => [`affinity_${i}`, "VU"]));
+  const patch = oathAffinityPatch(weak, "NA");
+  ok("oathAffinityPatch: all nine VU → nine NA writes", Object.keys(patch).length === 9 && Object.values(patch).every((v) => v === "NA") && patch["system.props.affinity_9"] === "NA", patch);
+  ok("oathAffinityPatch: replay on the already-neutral core writes nothing", Object.keys(oathAffinityPatch(Object.fromEntries(Object.keys(weak).map((k) => [k, "NA"])), "NA")).length === 0);
+  ok("oathAffinityPatch: only the differing ones; off (null / junk) = no writes", Object.keys(oathAffinityPatch({ ...weak, affinity_3: "NA" }, "NA")).length === 8 && Object.keys(oathAffinityPatch(weak, null)).length === 0 && Object.keys(oathAffinityPatch(weak, "x")).length === 0);
+  // before / after the Oath: the damage engine's affinity read (apply-damage-core.js Step 9b) doubles VU and leaves NA; the real engine is an
+  // IIFE on Foundry globals, so assert its source still reads props[affinityKey] with VU x2 and no NA arm, then run the same switch on the patched props
+  {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../../apply-damage-core.js", import.meta.url), "utf8");
+    ok("damage engine: reads props[affinityKey], VU doubles, NA has no arm", /props\[affinityKey\]/.test(src) && /case "VU": finalValue = Math\.ceil\(finalValue \* 2\)/.test(src) && !/case "NA"/.test(src));
+    const mult = (aff, d) => { switch (aff) { case "RS": return Math.ceil(d / 2); case "VU": return Math.ceil(d * 2); case "IM": return 0; default: return d; } };
+    const after = { ...weak }; for (const [k, v] of Object.entries(patch)) after[k.replace("system.props.", "")] = v;
+    ok("core damage 10 fire: before the Oath 20, after 10 (every element)", mult(weak.affinity_6, 10) === 20 && mult(after.affinity_6, 10) === 10 && Object.keys(after).every((k) => mult(after[k], 10) === 10), after);
+  }
 
   // 2. isCyclePc
   const nox = (on = true, disabled = false) => ({ effects: { contents: on ? [{ disabled, flags: { [NS]: { noxServant: true } } }] : [] } });
@@ -302,6 +322,16 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
     ok("readState keeps permanent, oath, ascTickRound, ascended", st.permanent === true && JSON.stringify(st.oath) === JSON.stringify(oath) && st.ascTickRound === 4 && st.ascended === false, st);
     const legacy = readState({ effects: { contents: [{ flags: { [NS]: { bossCycleState: { phase: "down", cycle: 1, exposedLeft: 0 } } } }] } });
     ok("an old state (no new fields) reads permanent false, oath null, ascTickRound null, ascended false", legacy.permanent === false && legacy.oath === null && legacy.ascTickRound === null && legacy.ascended === false, legacy);
+  }
+  // 7b. no Soul Fragment is created in a crystal round or from the Oath on (ruling 2026-12-12)
+  {
+    const b = (o) => fragmentSpawnBlockedBy({ phase: "active", cycle: 0, exposedLeft: 0, permanent: false, ascended: false, ...o });
+    ok("spawn guard: active, ordinary -> allowed", b({}) === false);
+    ok("spawn guard: falling / down / exposed -> blocked", b({ phase: "falling" }) && b({ phase: "down" }) && b({ phase: "exposed" }));
+    ok("spawn guard: permanent (the Oath has fired) -> blocked even while 'active'", b({ permanent: true }) === true);
+    ok("spawn guard: ascended -> blocked", b({ ascended: true }) === true);
+    ok("spawn guard: no state -> allowed", fragmentSpawnBlockedBy(null) === false && fragmentSpawnBlockedBy(undefined) === false);
+    ok("spawn guard: a director with no boss-cycle core -> allowed", fragmentSpawnBlocked({ dCombat: { combatants: [] } }) === false && fragmentSpawnBlocked(null) === false);
   }
   ok("ascensionCheck is a no-op stub (B11)", (await ascensionCheck({}, {})) === null);
 

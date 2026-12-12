@@ -1,7 +1,7 @@
 // node --test nidhogg-ascension.test.mjs — the Ascension show's clock + beat table (pure).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ascState, ascBeats, ascBeatAt, ASC_T, ASC_END } from "./nidhogg-ascension.js";
+import { ascState, ascBeats, ascBeatAt, ASC_T, ASC_END, ascHoldReleases } from "./nidhogg-ascension.js";
 
 test("the table is in order and ends at 20 s", () => {
   const w = [ASC_T.hudOut, ASC_T.move, ASC_T.push, ASC_T.partyCut, ASC_T.toWhite, ASC_T.white, ASC_T.toBlack];
@@ -188,3 +188,10 @@ test("silhouette shader: body-only rim (the painted ground shadow is never rimme
   assert.ok(rim(1, [0.3, 1, 1, 1]) > 0.4, "body over the shadow: rimmed");
 });
 import { readFileSync } from "node:fs";
+
+test("the black hold ends only on another scene's canvasReady", () => {
+  assert.equal(ascHoldReleases("A", "A"), false);
+  assert.equal(ascHoldReleases("A", null), false);
+  assert.equal(ascHoldReleases("A", "B"), true);
+  assert.equal(ascHoldReleases(null, "B"), true);
+});

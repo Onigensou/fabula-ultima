@@ -122,6 +122,10 @@ self.onmessage = (e) => {
       if (m.reserve > 0) reserveCloud(m.reserve);
       const ms = m.job === "draw" && p ? p.draw({ ...m, warm: true }).ms : 0;
       self.postMessage({ type: "warm", id: m.id, seq: m.seq, ms });
+    } else if (m.type === "warmflame") {
+      // the crystal's particle flame, built and painted once early (crystal-painter.js warmFlame; nothing is shown)
+      const p = painters.get(m.id);
+      self.postMessage({ type: "warmflame", id: m.id, ms: p?.warmFlame ? p.warmFlame() : 0 });
     } else if (m.type === "rehearse") {
       rehearse(m);
     } else if (m.type === "drop") {

@@ -924,7 +924,31 @@ export function fragmentDefenseMods({ ownerDef, ownerMdef, fragDex = 6, fragIns 
   return { def_mod: dd < 0 ? String(Math.round(d)) : sgn(dd), mdef_mod: sgn(Math.round(m) - Math.round(i)) };
 }
 
-async function spawnFragment(ctx, owner, slot, amount, round, { hold = false, permanent = false } = {}) {
+/**
+ * Ruling 2026-12-12 (user): no Soul Fragment is created during crystal rounds or from the Oath on (boss-cycle
+ * fragmentSpawnBlocked). OPEN QUESTION for the user: do the Nox Servant's permanent-fragment "tear" / "respawn" steps
+ * (runLock) still spawn in a crystal round? RULED 2026-12-12: no fragment on screen, period (false = blocked too; true = exempt).
+ */
+export const SERVANT_SPAWN_EXEMPT = false;
+let servantExempt = SERVANT_SPAWN_EXEMPT;
+/** Test seam: flip the exemption for one run; null restores the constant. */
+export function setServantSpawnExempt(v) { servantExempt = v == null ? SERVANT_SPAWN_EXEMPT : !!v; }
+let spawnBlockOverride = null;
+/** Test seam: fn(director) -> boolean. Null restores boss-cycle.js fragmentSpawnBlocked. */
+export function setSpawnBlockResolver(fn) { spawnBlockOverride = typeof fn === "function" ? fn : null; }
+async function spawnBlocked(ctx) {
+  if (spawnBlockOverride) return !!spawnBlockOverride(ctx.director);
+  try {
+    const path = "../../battle-director/boss-rules/boss-cycle.js";
+    return !!(await import(path)).fragmentSpawnBlocked(ctx.director);
+  } catch { return false; }
+}
+
+async function spawnFragment(ctx, owner, slot, amount, round, { hold = false, permanent = false, servant = false } = {}) {
+  if (!(servant && servantExempt) && await spawnBlocked(ctx)) {
+    ctx.log(`no Soul Fragment for ${owner.actorDoc?.name}: none are created during crystal rounds or from the Oath on`);
+    return null;
+  }
   const template = findFragmentTemplate();
   if (!template) {
     ctx.warn(`no world actor is flagged conflictObject "${FRAGMENT_OBJECT_ID}" — ${owner.actorDoc?.name} gets no fragment`);
@@ -1166,7 +1190,13 @@ async function saveNow(ctx) {
 // ── Presentation ────────────────────────────────────────────────────────────
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/** One macrotask (a frame when the page draws): lets a long run of writes breathe between steps. */
+const nextFrame = () => new Promise((r) => setTimeout(r, 0));
 const serverTime = () => { try { return game.time.serverTime; } catch { return Date.now(); } };
+
+/** Test seam: replaces present() for the "destroy" show (returns the clock, or null). */
+let destroyShowOverride = null;
+export function setDestroyShowPlayer(fn) { destroyShowOverride = typeof fn === "function" ? fn : null; }
 
 /** Will anyone see the show: this window, or another client's. */
 async function watched() {
@@ -1432,7 +1462,7 @@ async function runLock(ctx, round, { only = null, servant = null, tearDown = fal
     // on the field to be destroyed. Spawns stay one at a time.
     const isNew = !frag;
     if (isNew) {
-      frag = await spawnFragment(ctx, owner, slot, heldFrom(actor) + wound, round, { hold: audience, permanent });
+      frag = await spawnFragment(ctx, owner, slot, heldFrom(actor) + wound, round, { hold: audience, permanent, servant: permanent });
       if (respawned) ctx.log(`${actor.name}'s permanent fragment returns at full (${heldFrom(actor)})`);
       if (!frag) continue;
       spawned = true;
@@ -1650,7 +1680,7 @@ function refundMode(raw) {
  * in full) is not involved; the mark's soulRefundDone stops any other path paying
  * the same fragment twice.
  */
-async function destroyFragments(ctx, frags, { refund = REFUND.FULL, show: playShow = true } = {}) {
+async function destroyFragments(ctx, frags, { refund = REFUND.FULL, show: playShow = true, doomed = false } = {}) {
   if (!frags.length) return;
   const pl = players(ctx);
   const rows = frags.map((c) => ({ c, owner: pl.find((p) => p.actorDoc?.uuid === ownerUuidOf(c)) ?? null }));
@@ -1666,18 +1696,23 @@ async function destroyFragments(ctx, frags, { refund = REFUND.FULL, show: playSh
       continue;
     }
     await announceDestroyed(ctx, r.c.actorDoc, r.c.tokenDoc, { cause: "destroyed" });
+    // Each mark write recomputes the whole fragment actor (CSB, hundreds of ms): give the renderer a frame in between.
+    if (doomed) await nextFrame();
   }
   // show=none: no show is requested (so none is broadcast and no flamelet event exists),
   // `when` below is already resolved, and the refund is paid right here, once, by the GM.
-  const show = playShow && shown.length && (await watched())
-    ? await present(ctx, "destroy", shown.map((r, i) => ({ ownerTokenId: r.owner.tokenDoc.id, fragTokenId: r.c.tokenDoc.id, delay: i * 0.08 })))
+  const show = playShow && shown.length && (destroyShowOverride || await watched())
+    ? await (destroyShowOverride ?? ((cx, k, it) => present(cx, k, it)))(ctx, "destroy", shown.map((r, i) => ({ ownerTokenId: r.owner.tokenDoc.id, fragTokenId: r.c.tokenDoc.id, delay: i * 0.08 })))
     : null;
   // Pay from the LIVE token and actor (an unlinked token's actor is rebuilt on every update).
   const pay = (c) => {
     const td = c.tokenDoc, live = td?.parent?.tokens?.get?.(td.id) ?? null;
     return live?.actor ? returnToOwner(ctx, live.actor, live, null, { refund }) : null;
   };
+  // doomed: a permanent fragment with no refund (permanentRefund = none) is removed below in this same call, so the
+  // "paid nothing" mark write on a token about to be deleted is skipped (it cost one more actor recompute each).
   const paid = rows.map((r) => {
+    if (doomed && permanentRefund({ permanent: isPermanentSoulFragment(r.c.actorDoc), refund }) === "none") return Promise.resolve();
     const i = shown.indexOf(r);
     const when = show && i >= 0 ? show.at(i, show.T.DESTROY.FIRST) : Promise.resolve();
     return when.then(() => pay(r.c)).catch((e) => ctx.warn(`${r.c.actorDoc?.name}: the refund threw`, e));
@@ -1685,7 +1720,7 @@ async function destroyFragments(ctx, frags, { refund = REFUND.FULL, show: playSh
   await Promise.all(paid);
   // Off the field before the fall's black (a slow local draw must not keep them standing in it).
   if (show) await Promise.race([show.done.catch(() => {}), wait((show.T.DESTROY.END + shown.length * 0.08 + 0.3) * 1000)]);
-  for (const r of rows) await removeFragment(ctx, r.c);
+  for (const r of rows) { await removeFragment(ctx, r.c); if (doomed) await nextFrame(); }
   await saveNow(ctx);
 }
 
@@ -2051,16 +2086,22 @@ registerConflictEvent({
      * each owner gets the stolen Max HP back plus the same HP, with the Destroyed show's
      * first flamelet when anyone watches, at once when nobody does. Resolves once every
      * refund is paid and every fragment is off the field (the show is ~2.4 s).
+     * `request.silent` (fix-batch-6c): the Oath's fall (boss-cycle passes it when the cycle is permanent) runs
+     * under a fully black screen, so the ordinary fragments go with NO show (refund paid at once, event kept).
      */
-    async destroyAllFragments(ctx) {
+    async destroyAllFragments(ctx, request) {
       // His hold breaks: Army turns not yet played are lost, permanent fragments' too.
       revokeArmyGrants(ctx);
-      // A Nox Servant's permanent fragment survives the fall (only conflict end removes it).
+      // A Nox Servant's permanent fragment survives the fall only while SERVANT_SPAWN_EXEMPT (spawns allowed in a crystal
+      // round). Ruled 2026-12-12: no fragment on screen in a crystal round or after the Oath, so it goes too: no show, no
+      // refund (permanentRefund = none; the ledger keeps what it held, conflict end settles it).
       const all = fragmentCombatants(ctx);
-      const frags = all.filter((c) => !isPermanentSoulFragment(c.actorDoc));
-      if (all.length > frags.length) ctx.log(`${all.length - frags.length} permanent Soul Fragment(s) kept`);
+      const perm = all.filter((c) => isPermanentSoulFragment(c.actorDoc));
+      const frags = all.filter((c) => !perm.includes(c));
+      if (perm.length && servantExempt) ctx.log(`${perm.length} permanent Soul Fragment(s) kept`);
+      if (perm.length && !servantExempt) { await destroyFragments(ctx, perm, { refund: REFUND.FULL, show: false, doomed: true }); ctx.log(`${perm.length} permanent Soul Fragment(s) removed (crystal round)`); }
       if (!frags.length) return;
-      await destroyFragments(ctx, frags, { refund: REFUND.FULL });
+      await destroyFragments(ctx, frags, request?.silent ? { refund: REFUND.FULL, show: false } : { refund: REFUND.FULL });
       ctx.log(`every Soul Fragment destroyed (${frags.length})`);
     },
 
