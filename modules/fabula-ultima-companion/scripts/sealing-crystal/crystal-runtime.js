@@ -29,11 +29,14 @@
 // in): the show's state wins over out-of-play until the show lets go.
 // THE VOID (arena-void.js, the Crystal Round's black): no floor, so its light is
 // no longer clipped at the floor line.
+// THE HEARTBEAT (crystal-heartbeat.js): in the Ascension rounds, one ghost of the live frame per beat, in front of the
+// crystal (two more sprites on the same textures); the rate from Zero Power + the state AE. Option "crystalHeartbeat".
 // ============================================================================
 
 import { warn, log } from "../battle-director/logger.js";
 import { shouldRender } from "../battle-director/presentation-clock.js";
 import { getClientOption } from "../shared/client-options.js";
+import { wantsParticle } from "../shared/particle-flame/trial-switch.js";
 import { FRAME } from "./crystal-painter.js";
 import { channel, channelMode, placeAfter, holdShadow, bufferSprite, takeFrame } from "./crystal-host-lib.js";
 import { CrystalDeathShow, prepareCrystalDeath } from "./crystal-death-show.js";
@@ -44,6 +47,7 @@ import { isOutOfPlay } from "../battle-director/out-of-play.js";
 import { voidUp, initArenaVoid } from "./arena-void.js";
 import { SOUL_UP_FX } from "./nidhogg-fall.js";
 import { crackStage, crackFloorOf } from "./crack-stage.js";
+import { HEARTBEAT, heartbeatStateOf, bpmFor, ghostAt, makeBeatClock, makeRateTracker } from "./crystal-heartbeat.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 export const CRYSTAL_FLAG = "sealingCrystal";
@@ -61,6 +65,15 @@ let _frozen = false;   // rigs: stop asking for frames (the last one stays)
 function applyRateOption() {
   const v = Number(getClientOption("fxFrameRate"));
   FX_HZ = v === 30 || v === 60 ? v : 60;
+}
+// The heartbeat pulse (crystal-heartbeat.js): the "Crystal heartbeat pulse" client option; rigs may force a round / no blur
+let HB_ON = true, _hbForce = null, _hbBlur = true;
+const applyHeartbeatOption = () => { HB_ON = getClientOption("crystalHeartbeat") !== "off"; };
+/** Another show on this client that the pulse must not beat over (the holds of the Oath / fall / return are showFn). */
+function otherShowPlaying() {
+  for (const sh of _shows.values()) if (!sh.finished) return true;
+  try { if ((globalThis.__FU_NIDHOGG_FALL__?.shows?.() ?? []).some((sh) => !sh.finished)) return true; } catch { /* none */ }
+  return false;
 }
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -91,6 +104,10 @@ class CrystalHost {
     this.cost = new Float32Array(240); this.costAt = 0; this.costN = 0;
     this.recv = new Float32Array(240); this.recvAt = 0; this.recvN = 0;   // main thread: taking a frame in (copy + flag)
     this.deathT = null;
+    // the heartbeat pulse: state cache (per state-AE epoch), the boss actor (Zero Power), rate + beat clocks, the ghost (made at the first beat)
+    this.hb = { at: -1, actor: null, state: null, boss: null, bossAt: -1e9, round: 0, bpm: 0, beats: 0, rate: makeRateTracker(), clock: makeBeatClock() };
+    this.ghost = null;
+    this.sghost = null;         // a show's own beat ghosts (#showBeat: the Oath's strong beat)
     const { W, H } = FRAME;
     this.root = new PIXI.Container();
     this.root.name = `fud-sealing-crystal:${token.id}`; this.root.eventMode = "none"; this.root.visible = false;
@@ -140,6 +157,8 @@ class CrystalHost {
     this.root.visible = vis && this.shown && !this.dying;
     this.root.alpha = show ? Math.min(1, show.alpha) : token.document?.hidden ? 0.5 : 1;
     this.#readState(now);
+    this.#pulse(now);
+    this.#showBeat(show);
     if (!vis || !this.ready || _frozen || this.dying) { this.lastSt = null; return; }
     const hz = channelMode() === "local" ? LOCAL_HZ : FX_HZ, tick = Math.floor((now / 1000) * hz);
     const st = { stage: this.stage, stageT: this.stageT, hitT: this.hitT, hitSide: this.hitSide, deathT: this.deathT, floorClip: this.deathT == null && !voidUp() };
@@ -149,10 +168,15 @@ class CrystalHost {
       if (show.close) st.close = { front: show.close.front };
       if (show.flameSee != null) st.flameSee = show.flameSee;
       if (show.debris === false) st.debris = false;
+      // the Ascension's white in it and its leaking cracks (crystal-render ASC_LOOK); absent = as before
+      if (show.ascWhite > 0) st.ascWhite = show.ascWhite;
+      if (show.ascCracks > 0) st.ascCracks = show.ascCracks;
       // the first-fall TRIAL's NES-style steps (crystal-painter st.stepFade -> crystal-stepfade.js); absent = as before
       if (show.stepFade) st.stepFade = { step: show.stepFade.step, pop: show.stepFade.pop, style: show.stepFade.style };
       if (show.hitAge != null) { st.hitT = tick / hz - show.hitAge; st.hitSide = 1; }
     }
+    // the particle flame trial (shared/particle-flame/trial-switch.js): the IDLE path only: a show's hold (return, fall) and the death keep the current flame
+    if (!show && this.deathT == null && wantsParticle("crystal", token.id)) st.soulFlame = "particle";
     this.lastSt = st;
     this.#ask(now, st);
   }
@@ -192,6 +216,118 @@ class CrystalHost {
     if (this.floorAt !== _floorEpoch || this.floorActor !== actor) { this.floorVal = crackFloorOf(actor); this.floorAt = _floorEpoch; this.floorActor = actor; }
     return this.floorVal;
   }
+  /**
+   * The heartbeat pulse (crystal-heartbeat.js): the rate from the core's state AE + Nidhogg's Zero Power (they change with
+   * the Zero Power tick); one ghost per beat, sharing the live textures. No beat while a show holds the crystal (Oath,
+   * fall, return: showFn), while it dies, while a death / fall show plays, when it is not drawn, or with the option off.
+   */
+  #pulse(now) {
+    const hb = this.hb, actor = this.token?.actor ?? null;
+    if (hb.at !== _floorEpoch || hb.actor !== actor) { hb.state = heartbeatStateOf(actor); hb.at = _floorEpoch; hb.actor = actor; }
+    const zp = hb.state?.permanent ? this.#bossZp(now) : null;
+    const r = hb.rate.step(_hbForce ? { phase: "exposed", permanent: true, ascended: false, ascArmedRound: _hbForce.armed ?? null } : hb.state, _hbForce ? _hbForce.zp : zp, now / 1000);
+    hb.round = r.round; hb.bpm = r.bpm;
+    const on = HB_ON && r.round > 0 && !this.showFn && !this.dying && this.deathT == null && !_frozen && this.root.visible && !otherShowPlaying();
+    const b = hb.clock.step(now / 1000, on ? r.bpm : 0);
+    if (b.beat) hb.beats++;
+    const g = on && b.age != null ? ghostAt(b.age, b.period) : null;
+    if (!g) { if (this.ghost) this.ghost.root.visible = false; return; }
+    const gh = this.ghost ?? this.#ghostMake();
+    if (!gh) return;
+    gh.root.visible = true; gh.root.alpha = g.alpha; gh.root.scale.set(g.scale);
+    // the blur in screen px: BLUR_FX effect px at the crystal's drawn scale (zoom, 3D depth), not grown with the ghost
+    if (gh.filters.length) {
+      const wt = this.root.worldTransform, blur = HEARTBEAT.BLUR_FX * Math.hypot(wt.a, wt.b);
+      if (Math.abs(blur - gh.blur) > 0.05 * Math.max(1, gh.blur)) { gh.blur = blur; for (const f of gh.filters) f.blur = blur; }
+    }
+  }
+  /** Nidhogg's Zero Power: his token on this scene (the core's bossCycleOf = his world actor id), looked up every 2 s. */
+  #bossZp(now) {
+    const hb = this.hb;
+    if (now - hb.bossAt > 2000) {
+      hb.bossAt = now;
+      const td = this.token?.document, id = td?.flags?.[MODULE_ID]?.bossCycleOf ?? null, tokens = td?.parent?.tokens?.contents ?? [];
+      const bossTd = id
+        ? tokens.find((t) => t.actorId === id && t.flags?.[MODULE_ID]?.bossCycleCore !== true)
+        : tokens.find((t) => t.id !== td?.id && (t.actor?.flags?.[MODULE_ID]?.bossCycle || game.actors?.get?.(t.actorId)?.flags?.[MODULE_ID]?.bossCycle));
+      hb.boss = bossTd?.actor ?? (id ? game.actors?.get?.(id) : null) ?? null;
+    }
+    const v = Number(hb.boss?.system?.props?.zero_power_value);
+    return Number.isFinite(v) ? v : null;
+  }
+  /** The ghost: two sprites on the SAME live textures (the crystal's box of them), in front of the crystal, scaled about its centre. */
+  #ghostMake() {
+    if (this.ghost === false) return null;
+    try {
+      const { BOX, CENTER_UP_FX } = HEARTBEAT, w = BOX.x1 - BOX.x0, h = BOX.y1 - BOX.y0;
+      const root = new PIXI.Container();
+      root.name = "fud-crystal-heartbeat"; root.eventMode = "none"; root.visible = false;
+      root.position.set(0, -CENTER_UP_FX);
+      const filters = [];
+      for (const [src, add] of [[this.color.sp, false], [this.light.sp, true]]) {
+        const sp = new PIXI.Sprite(new PIXI.Texture(src.texture.baseTexture, new PIXI.Rectangle(BOX.x0, BOX.y0, w, h)));
+        sp.position.set(BOX.x0 - FRAME.CX, BOX.y0 - FRAME.FLOOR + CENTER_UP_FX);
+        if (_hbBlur && typeof PIXI.BlurFilter === "function") {
+          // one cheap pass pair per sprite; the light's ADD goes on its filter (the filter's output is what is blended)
+          const f = new PIXI.BlurFilter(1, 1, undefined, 5);
+          if (add) f.blendMode = PIXI.BLEND_MODES.ADD;
+          sp.filters = [f]; filters.push(f);
+        } else if (add) sp.blendMode = PIXI.BLEND_MODES.ADD;
+        root.addChild(sp);
+      }
+      this.root.addChild(root);   // after the two crystal sprites: in front
+      this.ghost = { root, filters, blur: -1 };
+    } catch (e) { warn("sealing-crystal: the heartbeat ghost could not be made", e); this.ghost = false; }
+    return this.ghost || null;
+  }
+  /**
+   * A show's own beat (the Oath's strong beat: crystal-heartbeat.js OATH_BEAT, sent as the hold's `ghosts`: one
+   * { alpha, scale } | null per ghost). Sharp copies (no blur) of the whole live frame, in front, about its
+   * centre, on the SAME live textures as the round pulse's ghost (it spins with the crystal). Made (hidden) the first
+   * frame a hold carries `ghosts`, so the beat itself makes nothing; sprites only (the batch shader the crystal uses).
+   */
+  #showBeat(show) {
+    const list = show && Array.isArray(show.ghosts) ? show.ghosts : null;
+    if (list && !this.sghost && this.sghost !== false) this.#showGhostsMake(list.length);
+    const gs = this.sghost || null;
+    if (!gs) return;
+    const on = !!list && this.root.visible;
+    gs.forEach((root, i) => {
+      const g = on ? list[i] : null;
+      root.visible = !!g;
+      if (g) { root.alpha = g.alpha; root.scale.set(g.scale); }
+    });
+  }
+  #showGhostsMake(n) {
+    try {
+      // the WHOLE frame (not the round pulse's BOX crop): at 2.2x the crop's cut through the outer glow read as a hard-edged
+      // box (oath-beat-roar run 1); the frame's own edges are clean (the crystal itself never shows them)
+      const { CENTER_UP_FX } = HEARTBEAT, BOX = { x0: 0, y0: 0 }, w = FRAME.W, h = FRAME.H;
+      this.sghost = Array.from({ length: Math.max(1, Math.min(8, n)) }, () => {
+        const root = new PIXI.Container();
+        root.name = "fud-crystal-show-beat"; root.eventMode = "none"; root.visible = false;
+        root.position.set(0, -CENTER_UP_FX);
+        for (const [src, add] of [[this.color.sp, false], [this.light.sp, true]]) {
+          const sp = new PIXI.Sprite(new PIXI.Texture(src.texture.baseTexture, new PIXI.Rectangle(BOX.x0, BOX.y0, w, h)));
+          sp.position.set(BOX.x0 - FRAME.CX, BOX.y0 - FRAME.FLOOR + CENTER_UP_FX);
+          if (add) sp.blendMode = PIXI.BLEND_MODES.ADD;
+          root.addChild(sp);
+        }
+        this.root.addChild(root);   // after the crystal sprites: in front
+        return root;
+      });
+    } catch (e) { warn("sealing-crystal: the show's beat ghosts could not be made", e); this.sghost = false; }
+  }
+  /** Its sprites' own sub-textures and filters only: the base textures are the crystal's (destroyed with its root). */
+  dropGhost() {
+    for (const root of this.sghost || []) { try { root.parent?.removeChild(root); root.destroy({ children: true, texture: true, baseTexture: false }); } catch { /* gone */ } }
+    this.sghost = null;
+    const gh = this.ghost;
+    this.ghost = null;
+    if (!gh) return;
+    try { gh.root.parent?.removeChild(gh.root); gh.root.destroy({ children: true, texture: true, baseTexture: false }); } catch { /* gone */ }
+    for (const f of gh.filters) { try { f.destroy(); } catch { /* gone */ } }
+  }
   #hit(s) { this.hitT = s; this.hitSide = Math.random() < 0.5 ? -1 : 1; }
   /**
    * Its last crack stage: warm the death's painters now (crystal-death-show.js prepareCrystalDeath), a moment after
@@ -215,6 +351,7 @@ class CrystalHost {
     this.destroyed = true;
     this.releaseDeathPrep();
     channel().drop(this.id);
+    this.dropGhost();   // first: its sprites share the crystal's base textures, which the root's destroy takes
     try { this.root.parent?.removeChild(this.root); this.root.destroy({ children: true, texture: true, baseTexture: true }); } catch { /* gone */ }
     const token = this.token;
     if (token && !token.destroyed) {
@@ -228,7 +365,15 @@ class CrystalHost {
     return {
       tokenId: this.token?.id, name: this.token?.name, stage: this.stage, frames: this.frames, ready: this.ready, dying: this.deathT != null,
       visible: this.root.visible, paintMs: stat(this.cost, this.costN), recvMs: stat(this.recv, this.recvN),
+      heartbeat: this.heartbeatStatus(),
+      held: !!this.showFn, asc: this.lastSt?.ascWhite ?? 0,   // (rigs: a show's hold, and the Ascension's white in the last paint)
     };
+  }
+  heartbeatStatus() {
+    const hb = this.hb, g = this.ghost || null;
+    return { on: HB_ON, round: hb.round, bpm: +hb.bpm.toFixed(1), beats: hb.beats, zp: hb.boss ? Number(hb.boss.system?.props?.zero_power_value) : null,
+      boss: hb.boss?.name ?? null, state: hb.state, ghost: g ? { visible: g.root.visible, alpha: +g.root.alpha.toFixed(3), scale: +g.root.scale.x.toFixed(3), blur: +g.blur.toFixed(2), filters: g.filters.length } : null,
+      showBeat: this.sghost ? this.sghost.map((r) => (r.visible ? { alpha: +r.alpha.toFixed(3), scale: +r.scale.x.toFixed(3) } : null)) : null };
   }
   resetCost() { this.costN = 0; this.costAt = 0; this.recvN = 0; this.recvAt = 0; }
 }
@@ -343,9 +488,10 @@ export function initSealingCrystal() {
   if (_hooked) return;
   _hooked = true;
   applyRateOption();
+  applyHeartbeatOption();
   initArenaVoid();
   preloadSfx(DEATH_SFX_URLS).catch(() => {});
-  Hooks.on("fuClientOptionChanged", ({ key } = {}) => { if (key === "fxFrameRate") applyRateOption(); });
+  Hooks.on("fuClientOptionChanged", ({ key } = {}) => { if (key === "fxFrameRate") applyRateOption(); if (key === "crystalHeartbeat") applyHeartbeatOption(); });
   const later = () => setTimeout(() => { try { syncCrystals(); } catch (e) { warn("sealing-crystal: sync threw", e); } }, 0);
   Hooks.on("canvasReady", () => { dropAll(); later(); });
   Hooks.on("canvasTearDown", () => { dropAll(); for (const sh of [..._shows.values()]) sh.finish(); });
@@ -384,6 +530,17 @@ export function initSealingCrystal() {
     setDeath: (tokenId, on = true) => { const h = _hosts.get(tokenId); if (h) h.deathT = on ? performance.now() / 1000 : null; },
     resetCost: () => { for (const h of _hosts.values()) h.resetCost(); },
     freeze: (on = true) => { _frozen = !!on; },
+    /** The heartbeat pulse of each crystal on this client (round, bpm, beats counted, ghost). */
+    heartbeat: () => [..._hosts.values()].map((h) => ({ tokenId: h.token?.id, ...h.heartbeatStatus() })),
+    /**
+     * Rigs: force the pulse's inputs on THIS client ({ zp, armed } as if the Oath had fired; null = from data again),
+     * and the blur on / off (ghosts are made again).
+     */
+    setHeartbeat: ({ force, blur } = {}) => {
+      if (force !== undefined) _hbForce = force ? { zp: force.zp ?? null, armed: force.armed ?? null } : null;
+      if (blur !== undefined) { _hbBlur = !!blur; for (const h of _hosts.values()) h.dropGhost(); }
+      return { force: _hbForce, blur: _hbBlur, on: HB_ON };
+    },
     /** Rigs: the host itself (its buffer sprites: color / light { sp, u8 }). */
     __host: (tokenId) => _hosts.get(tokenId) ?? null,
   };

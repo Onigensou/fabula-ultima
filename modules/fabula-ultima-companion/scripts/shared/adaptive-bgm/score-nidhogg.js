@@ -80,6 +80,15 @@ export const NIDHOGG_MODES = {
   'crystal-choir':     { stemDb: [-80, -80, 0, -80], lowpassHz: null, reverbWet: 0, busDb: 0, otherPeakDb: 0 },
   'crystal-choir-out': { stemDb: [-30, -30, 0, -30], lowpassHz: null, reverbWet: 0.1,  busDb: 0, otherPeakDb: 0 },
   'crystal-choir-in':  { stemDb: [-30, -30, 0, -30], lowpassHz: null, reverbWet: 0.06, busDb: 0, otherPeakDb: 0 },
+  // The Oath's muddy / echoing fade (partial: the stems and the bus stay as they are, only the filter and the reverb move)
+  'oath-muddy-in':     { partial: true, lowpassHz: 450, reverbWet: 0.7 },
+  'oath-muddy-deep':   { partial: true, lowpassHz: 180, reverbWet: 0.95 },
+  // oath-v4: the choir alone, MUDDY (the end of the fade's filter + reverb, bus open) when the eyes open; within ~2.5 s it eases to the
+  // lighter 'oath-choir-echo' (voices intelligible, distant + washed) and HOLDS that until the first heartbeat (the heroes coming to
+  // their senses). The echo clears INSIDE stage 1 of the band's return: 'oath-band-1' (clean; bass + orchestra), then 'dragon' (drums).
+  'oath-choir-muddy':  { stemDb: [-80, -80, 0, -80], lowpassHz: 180, reverbWet: 0.95, busDb: 0, otherPeakDb: 0 },
+  'oath-choir-echo':   { stemDb: [-80, -80, 0, -80], lowpassHz: 1000, reverbWet: 0.8, busDb: 0, otherPeakDb: 0 },
+  'oath-band-1':       { stemDb: [-80, 0, 0, 0], lowpassHz: null, reverbWet: 0, busDb: 0, otherPeakDb: 0 },
   // listen/crystal.js TR_FAR (start of the 'rise' return only)
   'return-far':        { stemDb: [0, 0, 0, 0],      lowpassHz: 1200, reverbWet: 0.25, busDb: -14, otherPeakDb: 0 },
   // Battle end candidates (2026-12-08, not judged yet)
@@ -112,6 +121,97 @@ const SHOW = { gone: 7.0, choir: 13.2, choirLong: 17.891 };                     
 const RETURN_SHOW_S = 15.75;   // the return show's length (nidhogg-return.js returnPlan().end, page SHOW.ret): the turn mix resumes after it
 const CHOIR_ALONE = { outS: 1.8, outKneeS: 1.4, inS: 2.0, inKneeS: 0.3, retS: RETURN_SHOW_S };
 /**
+ * The return show's two lengths (nidhogg-return.js returnPlan(): the FIRST return is full, every repeat return is the short
+ * plan { len 1.5, pause 1 }). roar = the roar beat (plan.pierce), core = the core's end (plan len), end = the show's end
+ * (plan.end), mode / bus = the turn-silence mix points inside the fade. The return hook reports beats { roar, end }; the
+ * director picks the short twins by beatNear(roar, RET_SHORT.roar). No beats = the full show, exactly as before.
+ */
+export const RET_FULL = { roar: ROAR, core: CORE, end: RETURN_SHOW_S, mode: 5.0, bus: 5.5 };
+export const RET_SHORT = { roar: 8.25, core: 1.5, end: 12.65, mode: 2.0, bus: 2.5 };
+/**
+ * The Oath show (sealing-crystal/nidhogg-oath.js OATH_END / oathBeats(); the test cross-checks them): black = full black
+ * (lids shut, T.dizzy[1]), drink = the Crystal drinks the souls (T.arrive1), end = the show's end (HUD back 29.6-31.0).
+ * The music leaves the dragon phase for good: the loop fades out ending ON the black, silence under it, the Crystal music
+ * (the crystalLoop landing of fall_later) lands ON the drink and stays for the rest of the battle (Ascension rounds).
+ */
+export const OATH = {
+  blurFrom: 7.0, black: 10.4, eyes: 15.4, drink: 27.8, end: 31.6,   // show beats (blurFrom = OATH_T.blurFrom, eyes = oathBeats().eyes; the test cross-checks them)
+  // v2 (user 2026-12-12 on the v5 recording): the music turns muddy + echoing while they lose consciousness (lowpass sweeps down
+  // from the first orb hit, reverb opens), the music itself fades 7.4 -> 12.4 (past the black, the echo tail rings on), the bus
+  // then takes the reverb tail out by 14.2 and the mix is reset (bus open) at 14.5.
+  fadeFrom: 7.0 + 0.4, voicesGone: 12.4, busFromS: 12.4, busDurS: 1.8, resetAt: 14.5,
+  muddyIn: { hz: 450, wet: 0.7 }, muddyDeep: { hz: 180, wet: 0.95, rampS: 2.0 },
+  // v3 (user 2026-12-12: "resume the OST after the first heartbeat"; "Continue (or start) Loop B choir version when they get back to
+  // sense, but start it out in echo-y/muddy as they gain consciousness and the OST return to normal"): at the eyes the CHOIR of loop B
+  // returns MUDDY (the fade's end values) -- v4 (user: "keep the loop 2 choir in echo-y mode until the first heart beat"): it eases to the
+  // echo-y mode over echoRampS and stays echo-y until the heartbeat; the echo clears in stage 1 of the band's return (no clear before);
+  // at the heartbeat the band comes back (bass + orchestra landing on a bar line, then the drums one bar later): loop B's normal mix.
+  choirInS: 1.8, echoRampS: 2.5,   // echo-y from the eyes: 'oath-choir-echo' ramp starts ON the eyes, held to the heartbeat
+  heart: 29.6,                       // the Crystal's heartbeat (nidhogg-oath-show.js OATH_HEARTBEAT_AT; the test cross-checks it)
+  band1: { rampS: 1.5 }, band2: { at: 29.6 + 1.5 + 1.8, rampS: 0.4 },   // band1 ends on the first bar line >= heart + 1.5; band2 on the first >= band2.at + 0.4 (1-2 bars later)
+  holdMixS: 36.5,                    // the turn mix waits for the band's return (heart + <= 1.7 + 1.5 + 1.8 + 0.4 + 1.7 bar slack)
+  // oath-v7: the GM schedules the transition at this show second (rule deferS), not on the show's first frame: the calm stretch
+  // after the roar + fragment swap (2.9-3.4) and before the dash (4.4); the first music step is 7.0 (3.4 s for the record to reach the players)
+  planAt: 3.6,
+};
+/**
+ * The Ascension's defeat music (sealing-crystal/nidhogg-ascension.js ascBeats(); the test cross-checks the beats): the music DRAINS
+ * away under the show and is silent by `white`, so the roar (white + 0.15) rings alone ("music drain + roar ONLY"). It starts on the
+ * swing (0.6). The band thins first (drums, then bass, then orchestra: each on its own voice gains, stem by stem), the choir leaves
+ * last, while the filter + reverb sweep down with the Oath's own muddy modes (oath-muddy-in, then oath-muddy-deep); the bus then takes
+ * the reverb tail out and the music ENDS (stopVoices + end: nothing resumes, the battle end after it owns nothing more).
+ */
+export const ASC = {
+  swing: 0.6, white: 11.2, roar: 11.35,                              // show beats (ascBeats(): swing = ASC_T.move[0], white = ASC_T.toWhite[1])
+  drums: { at: 0.6, durS: 1.4 }, bass: { at: 2.4, durS: 2.2 }, orch: { at: 4.2, durS: 3.0 }, choir: { at: 7.0, durS: 3.2 },   // out at 2.0 / 4.6 / 7.2 / 10.2
+  muddyDeepAt: 7.0,                                                  // oath-muddy-in 0.6 -> 7.0 (450 Hz, wet 0.7), oath-muddy-deep 7.0 -> 10.4 (180 Hz, wet 0.95)
+  busFrom: 10.2, busDurS: 1.0,                                       // the bus takes the tail out: silent exactly on the white
+};
+const ascensionDrainSteps = () => [
+  { op: 'mode', at: ASC.swing, name: 'oath-muddy-in', rampS: ASC.muddyDeepAt - ASC.swing },
+  { op: 'fadeVoices', at: ASC.drums.at, durS: ASC.drums.durS, curve: 'power', stems: [0] },
+  { op: 'fadeVoices', at: ASC.bass.at, durS: ASC.bass.durS, curve: 'power', stems: [1] },
+  { op: 'fadeVoices', at: ASC.orch.at, durS: ASC.orch.durS, curve: 'power', stems: [3] },
+  { op: 'mode', at: ASC.muddyDeepAt, name: 'oath-muddy-deep', rampS: 3.4 },
+  { op: 'fadeVoices', at: ASC.choir.at, durS: ASC.choir.durS, curve: 'power', stems: [2] },
+  { op: 'busFade', at: ASC.busFrom, durS: ASC.busDurS },
+  { op: 'stopVoices', at: ASC.white + G128 },
+  { op: 'end', at: ASC.white + G128 },
+];
+const returnBuildSteps = (R) => [
+  { op: 'busFade', at: 0, durS: R.core }, { op: 'stopVoices', at: R.core + G128 },
+  { op: 'mode', at: R.mode, name: 'dragon', rampS: 0.01 }, { op: 'bus', at: R.bus, value: 1 },
+  { op: 'land', from: S(N.build), land: S(N.climax), at: R.roar, fadeInS: 0.5, fadeOutAt: R.roar - XF, fadeOutS: XF, stopAt: R.roar + G128, primary: false },
+  { op: 'land', from: S(N.loopA[0]) - XF, land: S(N.loopA[0]), at: R.roar, region: 'A', fadeInS: XF },
+];
+const returnClimaxSteps = (R) => [
+  { op: 'busFade', at: 0, durS: R.core }, { op: 'stopVoices', at: R.core + G128 },
+  { op: 'mode', at: R.mode, name: 'dragon', rampS: 0.01 }, { op: 'bus', at: R.bus, value: 1 },
+  { op: 'land', from: S(N.build), land: S(N.climax), at: R.roar, region: 'B', fadeInS: 0.5 },
+];
+const choirAloneOutSteps = (R) => [
+  { op: 'mode', at: R.roar - CHOIR_ALONE.inS, name: 'crystal-choir-in', rampS: CHOIR_ALONE.inKneeS },
+  { op: 'mode', at: R.roar - CHOIR_ALONE.inS + CHOIR_ALONE.inKneeS, name: 'dragon', rampS: CHOIR_ALONE.inS - CHOIR_ALONE.inKneeS },
+];
+/** The Oath's front (see oath_loopb_start): the muddy fade out to the choir alone, muddy. keep = the voices run on silent (a continue). */
+const oathFrontSteps = (keep) => [
+  { op: 'mode', at: OATH.blurFrom, name: 'oath-muddy-in', rampS: OATH.black - OATH.blurFrom },
+  { op: 'fadeVoices', at: OATH.fadeFrom, durS: OATH.voicesGone - OATH.fadeFrom, curve: 'power', ...(keep ? { keep: true } : {}) },
+  { op: 'mode', at: OATH.black, name: 'oath-muddy-deep', rampS: OATH.muddyDeep.rampS },
+  { op: 'busFade', at: OATH.busFromS, durS: OATH.busDurS },
+  ...(keep ? [] : [{ op: 'stopVoices', at: OATH.busFromS + OATH.busDurS + G128 }]),
+  { op: 'bus', at: OATH.resetAt, value: 1 },
+  { op: 'mode', at: OATH.resetAt, name: 'oath-choir-muddy', rampS: 0.01 },
+];
+/** The Oath's back (after the loop B choir is in): the choir eases from muddy to echo-y and stays so; the band (and the clean sound) returns after the heartbeat. */
+const oathBackSteps = () => [
+  { op: 'mode', at: OATH.eyes, name: 'oath-choir-echo', rampS: OATH.echoRampS },
+  { op: 'mode', at: OATH.heart, name: 'oath-band-1', rampS: OATH.band1.rampS, endOnBar: true },
+  { op: 'mode', at: OATH.band2.at, name: 'dragon', rampS: OATH.band2.rampS, endOnBar: true },
+];
+/** beatNear on the roar: true = the short return show (the short twin of each transition below). */
+const SHORT_RETURN = { beatNear: { beat: 'roar', s: RET_SHORT.roar, tolS: 0.05 } };
+/**
  * The first fall's two show variants (sealing-crystal/nidhogg-fall.js firstFallTrial), as the fall hook reports them in
  * ev.beats (fallBeats): the LONG stepped show (the default since 2026-12-08: end 30.488, crystal step 1 at 18.419, the
  * choir's first word at 17.891 = COMBO.firstLong.steps[0] - 0.528, void-birth.js) and the OLD show (the { style: "off" }
@@ -141,6 +241,7 @@ const VOX_ALIGN = S(24000);   // analysis/crystal-word-swell-vox2.json wordOffse
  * listen/crystal.js keeps its own copy for the page.)
  */
 export const RETURN_TO_LOOP_A = 'return_build';
+export const RETURN_TO_LOOP_A_SHORT = 'return_build_short';
 /** CONFIG: the battle-start transition (user, 2026-12-08: candidate A approved). start_rise stays in the score, unused. */
 export const BATTLE_START = 'start_top';
 /**
@@ -535,13 +636,33 @@ export const NIDHOGG_SCORE = {
       },
       'nidhogg-return:return': {                                                       // show 15.75 s; roar +11.35 s
         when: { mixIs: 'choir_alone_in' },
-        then: { mix: 'choir_alone_out' },                                               // a choir-alone Crystal Round is on: the full music is back on the roar (step 3d)
+        then: { when: SHORT_RETURN, then: { mix: 'choir_alone_out_short' }, else: { mix: 'choir_alone_out' } },   // a choir-alone Crystal Round is on: the full music is back on the roar (step 3d); short return = the short twin
         else: {
           when: { sectionFamilyIs: 'B' },
           then: { keep: true },                                                         // loop B reached: it keeps playing, no landing, no mix change
-          else: { section: 'loopA', transition: RETURN_TO_LOOP_A },                     // every return before the Army: loop A lands on the roar
+          else: { when: SHORT_RETURN,                                                   // every return before the Army: loop A lands on the roar (short return: on 8.25 s)
+                  then: { section: 'loopA', transition: RETURN_TO_LOOP_A_SHORT },
+                  else: { section: 'loopA', transition: RETURN_TO_LOOP_A } },
         },
       },
+      // The Oath (nidhogg-oath-show.js, the dragon phase, loop A or loop B, any turn mix): "Move to Crystal music" (user
+      // 2026-12-12), v3: the OST fades muddy into the black, then LOOP B's choir comes back muddy on the eyes and the band after the
+      // heartbeat. Already in the Crystal family (crystal round: a repeat hook): keep. Music in loop B (family B): continue it
+      // (oath_loopb_continue, a mix-only show, section stays). Anything else (loop A, intro): loop B starts (oath_loopb_start; the
+      // record's section becomes loopB, so the returns / falls of the Ascension rounds read family B). deferS (oath-v7): run at show 3.6 s.
+      'nidhogg-oath:oath': {
+        when: { sectionFamilyIs: 'C' },
+        then: { keep: true },
+        else: {
+          when: { sectionFamilyIs: 'B' },
+          then: { mix: 'oath_loopb_continue', deferS: OATH.planAt },
+          else: { section: 'loopB', transition: 'oath_loopb_start', deferS: OATH.planAt },
+        },
+      },
+      // The Dragon King's Ascension (nidhogg-ascension-show.js, "fu.bossShowStart" kind "ascension", beats ascBeats()): the defeat. Whatever
+      // plays (loop B after the Oath; the crystal loop or loop A are handled the same: every voice drains stem by stem) drains away
+      // on the show's clock and ends on the white. No section change, no deferral (the first step is 0.6 s after the hook).
+      'nidhogg-ascension:ascension': { mix: 'ascension_drain' },
       // Army of the Damned (soul-tithe.js, the first round of each dragon phase from the second return on). Music still in
       // loop A (the first Army of the fight): ARMY_TO_LOOP_B, the show held by its lead. Already in loop B (a repeat Army
       // show) or anything else: keep, no hold. The same event with played: false (the show was due but did not play) runs
@@ -582,10 +703,8 @@ export const NIDHOGG_SCORE = {
       { op: 'mode', at: LATER.crystal - CHOIR_ALONE.outS, name: 'crystal-choir-out', rampS: CHOIR_ALONE.outKneeS },
       { op: 'mode', at: LATER.crystal - CHOIR_ALONE.outS + CHOIR_ALONE.outKneeS, name: 'crystal-choir', rampS: CHOIR_ALONE.outS - CHOIR_ALONE.outKneeS },
     ] },
-    choir_alone_out: { kind: 'show', mixOnly: true, preMode: 'crystal-choir', holdMixS: CHOIR_ALONE.retS, steps: [
-      { op: 'mode', at: ROAR - CHOIR_ALONE.inS, name: 'crystal-choir-in', rampS: CHOIR_ALONE.inKneeS },
-      { op: 'mode', at: ROAR - CHOIR_ALONE.inS + CHOIR_ALONE.inKneeS, name: 'dragon', rampS: CHOIR_ALONE.inS - CHOIR_ALONE.inKneeS },
-    ] },
+    choir_alone_out: { kind: 'show', mixOnly: true, preMode: 'crystal-choir', holdMixS: CHOIR_ALONE.retS, steps: choirAloneOutSteps(RET_FULL) },
+    choir_alone_out_short: { kind: 'show', mixOnly: true, preMode: 'crystal-choir', holdMixS: RET_SHORT.end, steps: choirAloneOutSteps(RET_SHORT) },
     // Later fall (crystal.js runTrFall): t=0 = show start. Percussion + bass loop starts as the crystal appears (+4.3 s).
     fall_later: { kind: 'show', steps: [
       { op: 'busFade', at: LATER.fadeFrom, durS: LATER.fadeS },
@@ -595,21 +714,34 @@ export const NIDHOGG_SCORE = {
       { op: 'land', from: S(N.crystalLoop[0]), land: S(N.crystalLoop[0]), at: LATER.crystal, then: 'crystal', fadeInS: 0.3 },
       { op: 'mode', at: LATER.round, name: 'crystal-inst-menu', rampS: 0.6 },
     ] },
+    // The Oath v3 (t=0 = the show's start). The playing music (loop A or B) turns muddy + echoing from the first orb hit (7.0: lowpass
+    // down, reverb up, ramp to the black 10.4, then deeper to 12.4) while it fades 7.4 -> 12.4 on its voice gains (fadeVoices; the bus
+    // stays open so the reverb tail rings on past the black); the bus then takes the tail out (12.4 -> 14.2) and is open again at 14.5
+    // with the mix = the choir alone, still muddy (180 Hz, wet 0.95). On the eyes (15.4) loop B's CHOIR fades in muddy and clears 15.8 ->
+    // 19.0 (the show's blur-clearing 15.8-17.7 + a little); at the heartbeat (29.6) the band returns: bass + orchestra (ending on a
+    // bar line), the drums one bar later = 'dragon', loop B's normal mix; the turn mix follows after holdMixS. Two variants:
+    //  - oath_loopb_start: loop A (or anything not loop B): the old voices stop, loop B STARTS at its natural entry 189.67 on the eyes.
+    //  - oath_loopb_continue: music already in loop B: a mix-only show (the record's section / anchor stay), the loop B voice keeps
+    //    running silent under the black and its choir fades back in at its running position ("as if it had kept playing").
+    oath_loopb_start: { kind: 'show', holdMixS: OATH.holdMixS, steps: [
+      ...oathFrontSteps(false),
+      { op: 'land', from: S(N.loopB[0]), land: S(N.loopB[0]), at: OATH.eyes, region: 'B', fadeInS: OATH.choirInS },
+      ...oathBackSteps(),
+    ] },
+    oath_loopb_continue: { kind: 'show', mixOnly: true, holdMixS: OATH.holdMixS, steps: [
+      ...oathFrontSteps(true),
+      { op: 'reviveVoices', at: OATH.eyes, durS: OATH.choirInS, curve: 'power' },
+      ...oathBackSteps(),
+    ] },
     // Return, crystal > 50 % (crystal.js runTrLoopA 'build'): build-up, 40 ms equal-power xfade ENDING on the roar into loop A.
     // holdMixS (step 4b): the turn mix resumes when the return show ends (15.75 s), as after choir_alone_out, not 0.55 s after the roar.
-    return_build: { kind: 'show', holdMixS: RETURN_SHOW_S, steps: [
-      { op: 'busFade', at: 0, durS: CORE }, { op: 'stopVoices', at: CORE + G128 },
-      { op: 'mode', at: 5.0, name: 'dragon', rampS: 0.01 }, { op: 'bus', at: 5.5, value: 1 },
-      { op: 'land', from: S(N.build), land: S(N.climax), at: ROAR, fadeInS: 0.5, fadeOutAt: ROAR - XF, fadeOutS: XF, stopAt: ROAR + G128, primary: false },
-      { op: 'land', from: S(N.loopA[0]) - XF, land: S(N.loopA[0]), at: ROAR, region: 'A', fadeInS: XF },
-    ] },
+    return_build: { kind: 'show', holdMixS: RETURN_SHOW_S, steps: returnBuildSteps(RET_FULL) },
+    // Repeat returns: the same steps for the short show (roar 8.25 s, end 12.65 s); chosen by beatNear(roar) on the hook's beats.
+    return_build_short: { kind: 'show', holdMixS: RET_SHORT.end, steps: returnBuildSteps(RET_SHORT) },
     // Return, crystal <= 50 % (runTrReturn 'climax'): the climax downbeat lands on the roar, runs on into loop B.
     // NOT selected by the director since step 3a (2026-12-08: loop B starts on the Army roar); kept for the pages / engine check T2.
-    return_climax: { kind: 'show', holdMixS: RETURN_SHOW_S, steps: [
-      { op: 'busFade', at: 0, durS: CORE }, { op: 'stopVoices', at: CORE + G128 },
-      { op: 'mode', at: 5.0, name: 'dragon', rampS: 0.01 }, { op: 'bus', at: 5.5, value: 1 },
-      { op: 'land', from: S(N.build), land: S(N.climax), at: ROAR, region: 'B', fadeInS: 0.5 },
-    ] },
+    return_climax: { kind: 'show', holdMixS: RETURN_SHOW_S, steps: returnClimaxSteps(RET_FULL) },
+    return_climax_short: { kind: 'show', holdMixS: RET_SHORT.end, steps: returnClimaxSteps(RET_SHORT) },   // pages only, like return_climax
     // ---- Army of the Damned (see ARMY). t=0 = the Army show's start, roar at 1.10 s. ----
     // army_cover_long (user 2026-12-08, row "a", approved): the whole build-up (3.023 s) plays; loop A fades out (equal power:
     // it stays present most of the way and drops in the last second) from the music turn to silence at the roar (it ends
@@ -619,6 +751,11 @@ export const NIDHOGG_SCORE = {
       { op: 'mode', at: ARMY_ROAR - ARMY.buildS, name: 'dragon', rampS: ARMY.coverFadeS },
       { op: 'land', from: S(N.build), land: S(N.climax), at: ARMY_ROAR, region: 'B', fadeInS: 0.1 },
     ] },
+    // The Ascension's defeat music (see ASC; t=0 = the show's start, hook "nidhogg-ascension:ascension"): a mix-only show (any section,
+    // any turn mix: it works on the voices' own stem gains, no landing) that ENDS the music on the white (11.2): holdTurnMix + an `end`
+    // step = the turn mix is frozen, the battle end that follows waits for it ("ending-owns", as after the victory) and adds no
+    // battle_end_fade, a late joiner replays it and hears silence.
+    ascension_drain: { kind: 'show', mixOnly: true, holdTurnMix: true, steps: ascensionDrainSteps() },
     victory: { kind: 'victory', maxWaitS: 8, xfadeMs: 300, leadBars: 2 },   // fight.js victoryOpts
     defeat: { kind: 'defeat', fadeS: 3 },                                    // fight.js defeatOpts
 

@@ -55,6 +55,8 @@ check("victory runs Victory", S.battleBranch("victory", false).key === "victory"
 check("defeat without story loss stops after Defeat", S.battleBranch("defeat", false).key === "defeat" && S.battleBranch("defeat", false).stop);
 check("defeat with story loss carries on", S.battleBranch("defeat", true).stop === false);
 check("an escape counts as a defeat", S.battleBranch("escaped", true).key === "defeat");
+check("routeAs victory (the Dragon King's Ascension): a defeat runs Victory rows and does not stop", S.battleBranch("defeat", false, "victory").key === "victory" && S.battleBranch("defeat", false, "victory").stop === false);
+check("no routeAs: a defeat stays a defeat", S.battleBranch("defeat", false, null).key === "defeat" && S.battleBranch("defeat", false, undefined).stop === true);
 
 check("loop: a normal pass repeats", S.loopStep({ ok: true }) === "again");
 check("loop: Break Loop leaves it", S.loopStep({ ok: true, stop: true, breakLoop: true }) === "break");

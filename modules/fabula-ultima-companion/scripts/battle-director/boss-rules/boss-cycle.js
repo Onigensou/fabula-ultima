@@ -154,6 +154,8 @@ export const permanentDue = (state, cfg, combatants) =>
 /** The boss is at 0 HP at a turn boundary: does its fall play now? */
 export const fallsNow = (phase, down) => !!down && (phase === "active" || phase === "falling");
 export const fallVariant = (cycle) => ((Number(cycle) || 0) === 0 ? "first" : "repeat");
+/** The return's version off the boundary's NEW cycle count: the first return (1) is the full show, later ones the short. */
+export const returnVariant = (cycle) => ((Number(cycle) || 0) <= 1 ? "first" : "repeat");
 /**
  * The round boundary (ROUND_START, before turns are dealt): what happens.
  * -> { state, act: "expose" | "stay" | "return" | null, label }
@@ -208,6 +210,8 @@ const stateAe = (actor) => (actor?.effects?.contents ?? []).find((e) => flagsOf(
 //   permanent / oath    the Oath (permanentExpose) — oath = { bossHp, gain, coreHpBefore, coreMaxBefore, round, stageBefore }
 //   phaseRound          the round the current dragon phase began (1 at the start; on a return, the round about to begin)
 //   ascTickRound / ascended   the Ascension (B11): the round the last Zero Power tick ran for, and "the party has lost"
+//   ascArmedRound   the round Zero Power was first seen at 6 (the loss then fires at the NEXT stay boundary); null = not armed.
+//                   Clients read it: non-null = the party is playing the last (6/6) Crystal Round.
 const numOrNull = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 function normState(s) {
   return {
@@ -220,6 +224,7 @@ function normState(s) {
     } : null,
     ascTickRound: numOrNull(s.ascTickRound),
     ascended: s.ascended === true,
+    ascArmedRound: numOrNull(s.ascArmedRound),
     phaseRound: numOrNull(s.phaseRound),
   };
 }
@@ -404,23 +409,35 @@ async function settleOath(boss, core, oath) {
   if (hpOf(boss.c.actorDoc) > 0) await boss.c.actorDoc.update({ "system.props.current_hp": 0 }, { fuReactionTriggersHandled: true });
 }
 
-/* ── The Ascension (B11): +1 Zero Power at each Crystal Round's end after the Oath; at 6 the party loses ── */
+/* ── The Ascension (B11): +1 Zero Power at each Crystal Round's end after the Oath; reaching 6 ARMS it, the party loses at the end of the NEXT round ── */
 
 export const ASCENSION_ZP = 6;
 export const ASCENSION_TEXT = "The heroes succumb to the power of the dragon king. Now their soul is bound to their servitude, for eternity.";
 const PATH_ZP = "system.props.zero_power_value";
 const zpOf = (a) => Number(a?.system?.props?.zero_power_value) || 0;
-/** Pure. Ascension is due: ZP at the cap, the Oath is on, not yet ascended, the battle not already ending. */
-export const shouldAscend = (state, zp, ended = false) => Number(zp) >= ASCENSION_ZP && state?.permanent === true && state?.ascended !== true && !ended;
+export const ascensionArmed = (state) => state?.ascArmedRound != null;
 /**
- * Pure. One round-end tick. Gate: permanent && !ended && !freeRound && !ascended && ascTickRound !== round.
+ * Pure. The one-round delay. ZP at 6 ARMS (stamps the round, never fires on the arming call); ZP below 6 disarms; an
+ * armed state fires only when `fire` (a stay-boundary tick) runs in a LATER round than the stamp.
+ * @returns {{ state: object, ascend: boolean }}
+ */
+export function ascensionSettle(state, zp, round, { ended = false, fire = false } = {}) {
+  if (!state?.permanent || state.ascended === true || ended) return { state, ascend: false };
+  if (Number(zp) < ASCENSION_ZP) return ascensionArmed(state) ? { state: { ...state, ascArmedRound: null }, ascend: false } : { state, ascend: false };
+  const r = Number(round) || 0;
+  if (!ascensionArmed(state)) return { state: { ...state, ascArmedRound: r }, ascend: false };
+  return { state, ascend: fire && r > state.ascArmedRound };
+}
+/**
+ * Pure. One round-end tick (+1 ZP; reaching 6 only ARMS, the loss is the next tick's). Gate: permanent && !ended && !freeRound && !ascended && ascTickRound !== round.
  * @returns {{ state: object, zp: number, ascend: boolean }} no-op = the same state + zp, ascend false
  */
 export function ascensionTickFor(state, zp, round, { ended = false, freeRound = false } = {}) {
   const z = Number(zp) || 0;
   if (!state?.permanent || ended || freeRound || state.ascended === true || state.ascTickRound === round) return { state, zp: z, ascend: false };
   const next = Math.min(ASCENSION_ZP, z + 1);
-  return { state: { ...state, ascTickRound: round }, zp: next, ascend: next >= ASCENSION_ZP };
+  const r = ascensionSettle({ ...state, ascTickRound: round }, next, round, { fire: true });
+  return { state: r.state, zp: next, ascend: r.ascend };
 }
 
 const withTimeout = (p, ms) => Promise.race([Promise.resolve(p).catch((e) => warn("boss-cycle: the Ascension cut-in threw", e)), new Promise((r) => setTimeout(r, ms))]);
@@ -433,13 +450,19 @@ const _ascending = new WeakSet();
 // updateActor watcher INSIDE the awaited update, and the watcher must stand down rather than win the race (the
 // boundary caller is the one that awaits the loss). Any other caller waits for it, then looks again.
 const _busy = new WeakMap();
-/** The loss itself (outcomeOverride, not a side wipe: no hold can stop it). */
+/**
+ * The loss itself (outcomeOverride, not a side wipe: no hold can stop it).
+ * User ruling 2026-12-12: after the Ascension the party goes where a VICTORY puts it, with no winning UI. The outcome stays
+ * "defeat" (the defeat tail of battle-end-orchestrator: no results screen, rewards, victory music or card drops);
+ * `routeAs: "victory"` rides on fu.battleEnd so the event's Start Battle row runs its VICTORY rows (the area-close switch),
+ * and the row's return point (context.return, outcome-independent) puts the party in front of the Nether Bridge door.
+ */
 function stampLoss(director, dc) {
   dc.outcomeOverride = "defeat";
-  if (director.ctx) director.ctx.battleEndStyle = { style: "dragon_ascension", label: "Dragon King's Ascension", quiet: true, text: ASCENSION_TEXT };
+  if (director.ctx) director.ctx.battleEndStyle = { style: "dragon_ascension", label: "Dragon King's Ascension", quiet: true, routeAs: "victory", skipPrompt: true, text: ASCENSION_TEXT };
   dc.end();
 }
-/** The Dragon King's Ascension: the party loses at once. */
+/** The Dragon King's Ascension: called only by the stay-boundary tick of a LATER round than the arming one (ascensionSettle); the party loses. */
 async function ascend(director, boss, core, st) {
   const dc = director?.dCombat, a = boss?.c?.actorDoc;
   if (!dc || dc.ended || st?.ascended === true || _ascending.has(dc)) return;
@@ -447,14 +470,20 @@ async function ascend(director, boss, core, st) {
   try {
     // idempotency + F5: the flag is written FIRST (a reload after it finishes the loss: ascensionLatched)
     await writeState(core.actorDoc, { ...st, ascended: true });
-    await ascensionShow(boss, a);
+    await ascensionShow(boss, a, core, dc);
   } finally {
     _ascending.delete(dc);
     // the loss: ALWAYS reached once begun (a throwing state write or show included)
     if (!dc.ended) stampLoss(director, dc);
   }
 }
-async function ascensionShow(boss, a) {
+/** The Ascension show's transition name (sealing-crystal/nidhogg-ascension-show.js registers it). */
+export const ASCENSION_TRANSITION = "nidhogg-ascension";
+/** The most the loss waits for the Ascension show (its 20 s + slack): a stalled show never blocks the loss. */
+export const ASCENSION_CAP_MS = 25000;
+// SEAM: the Ascension SHOW (transition ASCENSION_TRANSITION, when registered) REPLACES the Zero Power cut-in; without
+// it the cut-in plays as before. Either is capped (withTimeout); the loss in ascend()'s finally always follows.
+async function ascensionShow(boss, a, core = null, dc = null) {
   log(`boss-cycle: Zero Power ${ASCENSION_ZP}/${ASCENSION_ZP} — the Dragon King's Ascension: the party loses`);
   const tokenUuid = boss.c.tokenDoc?.uuid ?? null;
   try {
@@ -466,8 +495,15 @@ async function ascensionShow(boss, a) {
       requestedByUserId: game.user?.id ?? null, requestedByUserName: game.user?.name ?? null,
     }, { local: true, world: false });
   } catch (e) { warn("boss-cycle: the Ascension emit threw", e); }
-  // a cut-in cache miss (or a throw) must never block the loss; capped at 6 s
-  try { if (tokenUuid) await withTimeout(globalThis.FUCompanion?.api?.cutinBroadcast?.({ tokenUuid, type: "zero_power" }), 6000); } catch (e) { warn("boss-cycle: the Ascension cut-in threw", e); }
+  const t = bossCycleTransition(ASCENSION_TRANSITION);
+  let show = null;
+  if (t?.present) {
+    try { show = t.present({ sceneId: dc?.scene?.id ?? globalThis.canvas?.scene?.id ?? null, bossTokenId: boss.c.tokenDoc?.id ?? null, coreTokenId: core?.tokenDoc?.id ?? null }); }
+    catch (e) { warn(`boss-cycle: the "${ASCENSION_TRANSITION}" show could not start — the loss follows without it`, e); show = null; }
+  }
+  if (show) { log(`boss-cycle: the Ascension show plays (capped ${ASCENSION_CAP_MS / 1000} s)`); await withTimeout(show.done, ASCENSION_CAP_MS); }
+  // (no show registered / nobody watching) a cut-in cache miss (or a throw) must never block the loss; capped at 6 s
+  else try { if (tokenUuid) await withTimeout(globalThis.FUCompanion?.api?.cutinBroadcast?.({ tokenUuid, type: "zero_power" }), 6000); } catch (e) { warn("boss-cycle: the Ascension cut-in threw", e); }
   try { await ChatMessage.create({ content: `<p><em>${ASCENSION_TEXT}</em></p>`, speaker: { alias: "Dragon King's Ascension" } }); } catch (e) { warn("boss-cycle: the Ascension chat line threw", e); }
 }
 
@@ -509,10 +545,48 @@ async function checkNow(director, dc, ctx) {
   }
   if (!st.permanent) return;
   const ended = !!dc.ended, zp0 = zpOf(a);
-  const t = ctx.tick ? ascensionTickFor(st, zp0, dc.round ?? null, { ended, freeRound: !!dc.freeRound }) : { state: st, zp: zp0, ascend: false };
-  if (t.state !== st) { st = t.state; await writeState(core.actorDoc, st); }   // ascTickRound FIRST
+  let t;
+  if (ctx.tick) t = ascensionTickFor(st, zp0, dc.round ?? null, { ended, freeRound: !!dc.freeRound });
+  else { const r = ascensionSettle(st, zp0, dc.round ?? null, { ended }); t = { state: r.state, zp: zp0, ascend: false }; }   // Oath / watcher: arm or disarm, never fire
+  // the Zero Trigger tick's show (the boundary's +1 only, never the Ascension's round): BOTH writes wait for its final
+  // beat (the armed state flips the Crystal's resting rate, the Zero Power is the tick itself); F5 before it = nothing
+  // written, the boundary replays the tick (and the show); after it, as before
+  const show = ctx.tick && t.zp !== zp0 && !t.ascend ? zeroTickShow(director, boss, core, dc, zp0, t.zp) : null;
+  if (show) await show.beat;
+  if (t.state !== st) { st = t.state; await writeState(core.actorDoc, st); }   // ascTickRound / ascArmedRound FIRST
   if (t.zp !== zp0) { await a.update({ [PATH_ZP]: t.zp }); log(`boss-cycle: Zero Power ${t.zp}/${ASCENSION_ZP}`); }
-  if (t.ascend || shouldAscend(st, t.zp, ended)) await ascend(director, boss, core, st);
+  if (show) await show.done;
+  if (t.ascend) await ascend(director, boss, core, st);
+}
+
+/** The Zero Trigger tick show's transition name (sealing-crystal/zero-tick-show.js registers it). */
+export const ZERO_TICK_TRANSITION = "nidhogg-zero-tick";
+/** The most the round boundary waits for a tick show (its 3.6-4 s + slack): a stalled show never blocks the round. */
+export const ZERO_TICK_CAP_MS = 7000;
+/** Pure. The Nox Servants a tick drains: the battle's player characters (isCyclePc) carrying the Oath's flag. -> token ids */
+export const zeroTickServants = (combatants, key) => (combatants ?? [])
+  .filter((c) => isCyclePc(c) && !!key && (hasFlaggedEffect(c.actorDoc, key) || hasFlaggedEffect(c.tokenDoc?.actor, key)))
+  .map((c) => c.tokenDoc?.id).filter(Boolean);
+/**
+ * SEAM: the tick's show on every client (transition ZERO_TICK_TRANSITION, when registered) -> { beat, done } (both
+ * capped by ONE deadline, never throwing) | null (none registered / nobody watching / it threw: the writes go at once).
+ */
+function zeroTickShow(director, boss, core, dc, from, to) {
+  const t = bossCycleTransition(ZERO_TICK_TRANSITION);
+  if (!t?.present) return null;
+  const spec = {
+    sceneId: dc?.scene?.id ?? globalThis.canvas?.scene?.id ?? null, bossTokenId: boss?.c?.tokenDoc?.id ?? null, coreTokenId: core?.tokenDoc?.id ?? null,
+    heroTokenIds: zeroTickServants(dc?.combatants, boss?.cfg?.permanentExpose?.whenEveryPcHas), fromZp: from, toZp: to, armed: to >= ASCENSION_ZP,
+  };
+  let show = null, final = 0;
+  try { show = t.present(spec); final = Number((show?.beats ?? t.beats?.(spec))?.final) || 0; }
+  catch (e) { warn(`boss-cycle: the "${ZERO_TICK_TRANSITION}" show could not start — the tick writes at once`, e); return null; }
+  if (!show) return null;
+  log(`boss-cycle: the Zero Trigger tick ${from} → ${to}${spec.armed ? " (ARMS the Ascension)" : ""}: show on ${spec.heroTokenIds.length} servant(s), the Zero Power at ${final} s (capped ${ZERO_TICK_CAP_MS / 1000} s)`);
+  const t0 = Date.now(), left = () => Math.max(0, ZERO_TICK_CAP_MS - (Date.now() - t0));
+  let beat;
+  try { beat = typeof show.at === "function" ? show.at(final) : Promise.resolve(); } catch { beat = Promise.resolve(); }
+  return { beat: withTimeout(beat, left()), done: Promise.resolve().then(() => withTimeout(show.done, left())) };
 }
 
 /* ── The held side wipe (Q2 ruling): every PC down in a Crystal Round waits for the return ── */
@@ -552,14 +626,14 @@ async function returnBoss(director, boss, core, next) {
   const { cfg } = boss, a = boss.c.actorDoc, p = a?.system?.props ?? {};
   const dc = director?.dCombat, name = cfg.transition.return;
   const t = bossCycleTransition(name);
-  const spec = { variant: "return", sceneId: dc?.scene?.id ?? null, bossTokenId: boss.c.tokenDoc?.id ?? null, coreTokenId: core.tokenDoc?.id ?? null };
+  const spec = { variant: "return", repeat: returnVariant(next?.cycle) === "repeat", sceneId: dc?.scene?.id ?? null, bossTokenId: boss.c.tokenDoc?.id ?? null, coreTokenId: core.tokenDoc?.id ?? null };
   let show = null, beats = { hidden: 0, reveal: 0 };
   if (t) {
     try { show = t.present(spec); beats = { ...beats, ...(t.beats?.(spec) ?? {}) }; }
     catch (e) { warn(`boss-cycle: the "${name}" transition could not start — the return runs without it`, e); show = null; }
   } else if (name) warn(`boss-cycle: no transition named "${name}" is registered — the return runs without a show`);
   const at = (s) => (show ? show.at(s) : Promise.resolve());
-  if (show) log(`boss-cycle: ${a?.name} returns (show "${name}", hidden ${beats.hidden} s, reveal ${beats.reveal} s)`);
+  if (show) log(`boss-cycle: ${a?.name} returns (show "${name}"${spec.repeat ? " repeat/short" : ""}, hidden ${beats.hidden} s, reveal ${beats.reveal} s)`);
 
   // the core is gone
   await at(beats.hidden);
@@ -623,12 +697,12 @@ export const BossCycle = {
     }
     await spawnCore(director);
   },
-  // Any other write that takes Zero Power to 6 once the Oath is on ascends at once. DARK until a watcher calls it
+  // Any other write that takes Zero Power to 6 once the Oath is on ARMS the Ascension (the loss is a later round's); below 6 disarms. DARK until a watcher calls it
   // (runBossActorUpdate, called by the GM-only updateActor hook installed in initBossCycle).
   async onActorUpdate(director, actor, change) {
     if (!game.user?.isGM) return;
     const v = change?.system?.props?.zero_power_value ?? change?.[PATH_ZP];
-    if (v == null || Number(v) < ASCENSION_ZP) return;
+    if (v == null) return;   // below 6 still goes through: an armed state disarms
     const boss = bossOf(director);
     if (!boss || (actor?.uuid !== boss.c.actorDoc?.uuid && actor?.id !== boss.c.actorDoc?.id)) return;
     try { await ascensionCheck(director, { watcher: true }); } catch (e) { warn("boss-cycle: ascensionCheck threw", e); }
@@ -742,6 +816,12 @@ function syncPrepares() {
       try { rels.push(tr.prepare({ variant: "return", sceneId: scene.id, bossTokenId: bossTd.id, coreTokenId: td.id })); }
       catch (e) { warn(`boss-cycle: the "${cfg.transition.return}" transition's prepare threw`, e); }
     }
+    // the Oath's show (permanentExpose.transition) may warm up too: it can play instead of the next fall
+    const to = bossCycleTransition(cfg?.permanentExpose?.transition);
+    if (to && to !== t && to !== tr && typeof to.prepare === "function" && bossTd) {
+      try { rels.push(to.prepare({ variant: "oath", sceneId: scene.id, bossTokenId: bossTd.id, coreTokenId: td.id })); }
+      catch (e) { warn(`boss-cycle: the "${cfg.permanentExpose.transition}" transition's prepare threw`, e); }
+    }
     _prepared.set(td.id, () => { for (const r of rels) { if (typeof r === "function") { try { r(); } catch { /* gone */ } } } });
   }
   for (const [id, rel] of [..._prepared]) if (!live.has(id)) { _prepared.delete(id); try { rel(); } catch { /* gone */ } }
@@ -793,4 +873,4 @@ export function initBossCycle() {
 }
 
 /** Rigs / console. */
-export const bossCycleDebug = { bossOf, coreOf, readState, phaseOf, isOutOfPlay, readCycleConfig, isPermanentExposed, permanentDue, everyPcHas, isCyclePc };
+export const bossCycleDebug = { syncPrepares, releasePrepares, stampLoss, bossOf, coreOf, readState, phaseOf, isOutOfPlay, readCycleConfig, isPermanentExposed, permanentDue, everyPcHas, isCyclePc };

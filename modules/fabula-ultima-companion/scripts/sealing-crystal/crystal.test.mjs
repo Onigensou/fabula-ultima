@@ -169,7 +169,102 @@ for (let s = 1; s <= 3; s++) ok(light[s] > light[s - 1] * 1.1, `stage ${s} gives
   ok(/g\.destroy\(\{ children: false, texture: false, baseTexture: false \}\)/.test(showSrc), "finish() destroys the afterimage sprites without their shared texture");
 }
 
+
+// 12. the particle flame trial (P4 of tools/handoffs/particle-flame-port-plan.md): st.soulFlame === "particle" swaps the
+//     idle painter's soul.draw for the particle flame; without the key the frame is what it always was
+{
+  const fnv = (h, u) => { for (let i = 0; i < u.length; i++) { h ^= u[i]; h = Math.imul(h, 16777619) >>> 0; } return h; };
+  const hashRun = (mk, seq, flag) => {
+    const Q = mk(); let h = 2166136261;
+    for (const [t, st] of seq) { const o = Q.draw({ t, st: flag ? { ...st, soulFlame: "particle" } : st }); h = fnv(fnv(h, new Uint32Array(o.color)), new Uint32Array(o.light)); }
+    return { h: h.toString(16), Q };
+  };
+  // (a) off = the hash taken from the untouched painter before the change (stages 0 and 2, a hit on each side)
+  const seqOff = [];
+  for (const stage of [0, 2]) for (let k = 0; k < 6; k++) seqOff.push([10 + k * 0.5 + stage * 0.013, { ...base, stage }]);
+  seqOff.push([20.05, { ...base, stage: 1, hitT: 20, hitSide: 1 }], [20.2, { ...base, stage: 1, hitT: 20, hitSide: -1 }]);
+  const off = hashRun(() => makeCrystalPainter(), seqOff, false);
+  ok(off.h === "9cbc23f3", `no soulFlame key: pixels identical to before the change (hash ${off.h})`);
+  ok(off.Q.particleFlame() === null, "a painter that never gets the flag never builds the flame instance");
+  const off2 = hashRun(() => makeCrystalPainter(), seqOff, false);
+  ok(off2.h === "9cbc23f3", "off stays the same on a second fresh painter");
+  // (b) on: a flame is drawn, only inside the crystal, and two fresh painters fed the same times agree
+  const seqOn = []; for (let k = 0; k < 40; k++) seqOn.push([30 + k / 60, { ...base, stage: 1 }]);
+  const A = makeCrystalPainter(), B = makeCrystalPainter();
+  let last = null, offLast = null;
+  for (const [t, st] of seqOn) {
+    const a = A.draw({ t, st: { ...st, soulFlame: "particle" } }); last = { C: new Uint32Array(a.color), L: new Uint32Array(a.light) };
+    const b = B.draw({ t, st }); offLast = { C: new Uint32Array(b.color), L: new Uint32Array(b.light) };
+  }
+  let diff = 0, outside = 0;
+  for (let i = 0; i < n; i++) if (last.C[i] !== offLast.C[i]) { diff++; if ((offLast.C[i] >>> 24) !== 255) outside++; }
+  ok(diff > 1500, `on: a different flame is drawn (${diff} colour px differ from the current one)`);
+  ok(outside === 0, `on: colour changes only inside the crystal's opaque hull (${outside} outside)`);
+  ok(A.particleFlame() && A.particleFlame().stats().particles > 200, "on: the flame instance exists and holds particles");
+  const on1 = hashRun(() => makeCrystalPainter(), seqOn, true), on2 = hashRun(() => makeCrystalPainter(), seqOn, true);
+  ok(on1.h === on2.h && on1.h !== hashRun(() => makeCrystalPainter(), seqOn, false).h, `on: deterministic for the same time sequence (hash ${on1.h}), and not the current look`);
+  // the rects the painter reports hold every non-empty pixel (the BoxPainter was told about the flame's writes)
+  { const o = A.draw({ t: 31, st: { ...base, stage: 1, soulFlame: "particle" } }), C = new Uint32Array(o.color), L = new Uint32Array(o.light), W = FRAME.W;
+    const inRect = (r, i) => { const x = i % W, y = (i / W) | 0; return r && x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]; };
+    let badC = 0, badL = 0; for (let i = 0; i < n; i++) { if (C[i] && !inRect(o.cRect, i)) badC++; if ((L[i] & 0xffffff) && !inRect(o.lRect, i)) badL++; }
+    ok(badC === 0 && badL === 0, `the colour / light rects hold every non-empty pixel (${badC} / ${badL} outside)`); }
+  // time going backwards and a long gap are not replayed
+  { const Q = makeCrystalPainter(), st = { ...base, stage: 0, soulFlame: "particle" };
+    Q.draw({ t: 50, st }); Q.draw({ t: 50.1, st }); const t1 = Q.particleFlame().stats().t, r1 = Q.particleFlame().stats().rebased;
+    Q.draw({ t: 49, st }); ok(Q.particleFlame().stats().t === t1, "time going backwards: the flame does not step");
+    Q.draw({ t: 49.1, st }); ok(Q.particleFlame().stats().t > t1, "...and carries on from there");
+    const t2 = Q.particleFlame().stats().t; Q.draw({ t: 500, st });
+    ok(Q.particleFlame().stats().rebased === r1 + 1 && Q.particleFlame().stats().t - t2 < 0.05, "a long gap is rebased, not replayed"); }
+  // (c) the other painters never take the new path, whatever st says
+  { const D = makeCrystalPainter(), flagged = { ...base, stage: 3, stageT: 50, deathT: 100, floorClip: false, soulFlame: "particle" };
+    for (let d = 0; d < 6; d += 0.5) D.draw({ t: 100 + d, st: flagged });
+    ok(D.particleFlame() === null, "the death never builds the particle flame, even flagged");
+    const Bd = makeCrystalPainter({ band: [0, 200] }); Bd.draw({ t: 5, st: { ...base, stage: 1, soulFlame: "particle" } });
+    ok(Bd.particleFlame() === null, "a band painter never builds it");
+    const src = await import("node:fs").then((fs) => ["crystal-death-show.js", "return-painter.js", "fall-painter.js", "crack-out-painter.js"].map((f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8")));
+    ok(src.every((x) => !/soulFlame/.test(x)), "no death / return / fall / crack-out file mentions the flag"); }
+  // the host + switch
+  { const rt = await import("node:fs").then((fs) => fs.readFileSync(new URL("./crystal-runtime.js", import.meta.url), "utf8"));
+    ok(/!show && this\.deathT == null && wantsParticle\("crystal", token\.id\)/.test(rt) && (rt.match(/soulFlame/g) ?? []).length === 1, "the host sets the flag in one place: idle (no show, no death)");
+    const sw = await import("../shared/particle-flame/trial-switch.js"), G = globalThis.__FU_PARTICLE_FLAME__;
+    ok(G && sw.trialMode() === "off" && G.get() === "off" && !sw.wantsParticle("crystal", "a") && !sw.wantsParticle("fragments", "a"), "switch: off by default");
+    G.set("crystal"); ok(sw.wantsParticle("crystal", "a") && !sw.wantsParticle("fragments", "a"), "switch: crystal mode");
+    G.set("fragments"); ok(!sw.wantsParticle("crystal", "a") && sw.wantsParticle("fragments", "a"), "switch: fragments mode");
+    G.set("both"); ok(sw.wantsParticle("crystal", "a") && sw.wantsParticle("fragments", "a"), "switch: both");
+    G.setToken("a", "current"); ok(!sw.wantsParticle("crystal", "a") && sw.wantsParticle("crystal", "b") && sw.tokenOverride("a") === "current", "switch: an override of current wins over the mode");
+    G.set("off"); G.setToken("b", "particle"); ok(sw.wantsParticle("crystal", "b") && sw.wantsParticle("fragments", "b") && !sw.wantsParticle("crystal", "c"), "switch: an override of particle wins over off");
+    G.setToken("b", null); ok(!sw.wantsParticle("crystal", "b") && G.set("nope") === false && G.get() === "off", "switch: null clears; a bad mode is refused");
+    ok(JSON.stringify(G.status()) === JSON.stringify({ mode: "off", overrides: { a: "current" } }), "switch: status");
+    sw._resetTrial(); }
+}
+
+// 13. the Dragon King's Ascension (nidhogg-ascension-show.js, gate 4): st.ascWhite / st.ascCracks change the crystal
+//     ONLY when given (> 0); then the cracks leak white light and more crack sets show, the inside whitens
+{
+  const fnv = (h, u) => { for (let i = 0; i < u.length; i++) { h ^= u[i]; h = Math.imul(h, 16777619) >>> 0; } return h; };
+  const run = (extra) => { const Q = makeCrystalPainter(); let h = 2166136261; for (const stage of [0, 2, 3]) for (let k = 0; k < 4; k++) { const o = Q.draw({ t: 10 + k * 0.4, st: { ...base, stage, ...extra } }); h = fnv(fnv(h, new Uint32Array(o.color)), new Uint32Array(o.light)); } return h; };
+  const plain = run({});
+  ok(run({ ascWhite: 0, ascCracks: 0 }) === plain, "ascWhite / ascCracks 0: pixels identical to no keys");
+  ok(run({ ascWhite: 0.5 }) !== plain && run({ ascCracks: 2 }) !== plain, "either key changes the frame");
+  const Q = makeCrystalPainter(), at = (st) => { const o = Q.draw({ t: 12, st: { ...base, stage: 0, floorClip: false, ...st } }); return { C: new Uint32Array(o.color), L: new Uint32Array(o.light) }; };
+  const p0 = at({}), pc = at({ ascCracks: 3 }), pw = at({ ascWhite: 0.6, ascCracks: 3 }), pf = at({ ascWhite: 1, ascCracks: 3.6 });
+  ok(lightSum(pc.L) > lightSum(p0.L) * 1.2, `extra crack sets on an intact crystal: their beams give light (${lightSum(p0.L)} -> ${lightSum(pc.L)})`);
+  ok(lightSum(pw.L) > lightSum(pc.L) * 1.15, `the white leaks from the cracks: more light (${lightSum(pc.L)} -> ${lightSum(pw.L)})`);
+  ok(lightSum(pf.L) > lightSum(pw.L), "and more at full white");
+  const whiteish = (C) => { let k = 0; for (let i = 0; i < n; i++) { const c = C[i]; if ((c >>> 24) === 255 && (c & 255) > 220 && ((c >>> 8) & 255) > 200 && ((c >>> 16) & 255) > 200) k++; } return k; };
+  ok(whiteish(pf.C) > whiteish(p0.C) * 2, `the crystal whitens (${whiteish(p0.C)} -> ${whiteish(pf.C)} near-white px)`);
+  const rt = await import("node:fs").then((fs) => fs.readFileSync(new URL("./crystal-runtime.js", import.meta.url), "utf8"));
+  ok(/if \(show\.ascWhite > 0\) st\.ascWhite = show\.ascWhite;/.test(rt) && (rt.match(/st\.ascWhite =/g) ?? []).length === 1, "the host passes ascWhite only from a show's hold, only when > 0");
+}
+
 if (process.argv.includes("--perf")) {
+  for (const [a, c] of [[0, 0], [0.5, 2], [1, 3.6]]) {
+    const Q = makeCrystalPainter(), st = { ...base, stage: 0, floorClip: false, ascWhite: a, ascCracks: c };
+    for (let k = 0; k < 60; k++) Q.draw({ t: 100 + k / 60, st });
+    const ms = []; for (let k = 0; k < 240; k++) ms.push(Q.draw({ t: 101 + k / 60, st }).ms);
+    ms.sort((x, y) => x - y);
+    console.log(`perf ascension white ${a} cracks ${c} (stage 0; avg / p95 / worst ms): ${(ms.reduce((x, y) => x + y, 0) / ms.length).toFixed(2)} / ${ms[Math.floor(ms.length * 0.95)].toFixed(2)} / ${ms[ms.length - 1].toFixed(2)}`);
+  }
   for (let stage = 0; stage <= 3; stage++) {
     for (let k = 0; k < 20; k++) paint(k / 30, { ...base, stage });
     const N = 90; let s = 0;
@@ -180,6 +275,19 @@ if (process.argv.includes("--perf")) {
     const N = 40; let s = 0;
     for (let k = 0; k < N; k++) s += paint(200 + a + ((b - a) * k) / N, { ...base, stage: 3, stageT: 50, deathT: 200, floorClip: false }).ms;
     console.log(`perf death ${a}-${b} s: ${(s / N).toFixed(2)} ms/frame`);
+  }
+
+  // the particle flame's share: the whole idle painter, flag off vs on, 600 frames at 1/60 s after a 240-frame warm-up
+  for (const stage of [0, 3]) {
+    const row = {};
+    for (const flag of [false, true]) {
+      const Q = makeCrystalPainter(), st = { ...base, stage, ...(flag ? { soulFlame: "particle" } : {}) };
+      for (let k = 0; k < 240; k++) Q.draw({ t: 100 + k / 60, st });
+      const ms = []; for (let k = 0; k < 600; k++) ms.push(Q.draw({ t: 104 + k / 60, st }).ms);
+      ms.sort((a, b) => a - b); row[flag ? "on" : "off"] = [ms.reduce((a, b) => a + b, 0) / ms.length, ms[Math.floor(ms.length * 0.95)], ms[ms.length - 1]];
+    }
+    const f = (v) => v.map((x) => x.toFixed(2)).join(" / ");
+    console.log(`perf particle flame, stage ${stage} (avg / p95 / worst ms): off ${f(row.off)} | on ${f(row.on)} | share ${f(row.on.map((x, i) => x - row.off[i]))}`);
   }
 }
 

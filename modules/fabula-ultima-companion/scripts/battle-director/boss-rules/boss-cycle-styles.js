@@ -10,7 +10,8 @@
 //
 //     registerBossCycleTransition(name, {
 //       present(spec) -> { at(s), done } | null   // GM: start it on every client
-//         spec = { variant: "first" | "repeat" | "return", sceneId, bossTokenId, coreTokenId }
+//         spec = { variant: "first" | "repeat" | "return", sceneId, bossTokenId, coreTokenId, repeat? }
+//         repeat (variant "return" only) = true for every return after the first (boss-cycle returnVariant)
 //       beats(spec)   -> seconds on that clock. A FALL (variant first / repeat):
 //         down   = the boss's hold breaks (onDown runs: e.g. every Soul Fragment destroyed)
 //         hidden = the boss is gone (goes out of play)
@@ -29,7 +30,8 @@
 //
 //   Registered: "nidhogg-fall-first" / "nidhogg-fall-repeat" (sealing-crystal/
 //   nidhogg-fall-show.js), "nidhogg-return" (sealing-crystal/nidhogg-return-show.js,
-//   clock nidhogg-return.js: hidden = the core gone 3.6 s, reveal = the roar 11.35 s).
+//   clock nidhogg-return.js: hidden = the core gone 3.6 s, reveal = the roar 11.35 s, end 15.75 s;
+//   spec.repeat -> the short plan { len 1.5, pause 1 }: hidden 1.5 s, reveal 8.25 s, end 12.65 s).
 //
 //   Stage readers: what BOSS_STAGE reads for this boss (bossCycle.stage). Sync.
 //     registerBossCycleStage(name, (ctx) => number)   ctx = { boss, core, cfg, state }

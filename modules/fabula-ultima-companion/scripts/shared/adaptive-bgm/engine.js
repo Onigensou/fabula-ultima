@@ -211,6 +211,13 @@ export class MusicEngine {
       fx.conv = new ConvolverNode(ctx, { buffer: this._impulse || (this._impulse = makeReverbImpulse(ctx, 2.5)) });
       fx.in.connect(fx.lp); fx.lp.connect(fx.dry); fx.dry.connect(fx.out);
       fx.lp.connect(fx.wet); fx.wet.connect(fx.conv); fx.conv.connect(fx.out);
+      // (oath-v7) keep the filter awake: Chromium skips a BiquadFilterNode whose input is silent, and a lowpass automated while
+      // nothing plays keeps its OLD coefficients (frequency.value reads the new one). Measured: the Oath's reset to an open
+      // filter at 14.5 s fell in the silence after its stopVoices, so the choir landing at 15.4 s played through the 180 Hz
+      // muddy filter (-19 dB, dull), offline and in game. A constant 1e-9 (-180 dBFS, inaudible DC) keeps the input non-silent.
+      if (typeof ConstantSourceNode === 'function') {
+        try { fx.awake = new ConstantSourceNode(ctx, { offset: 1e-9 }); fx.awake.connect(fx.in); fx.awake.start(); } catch (e) { fx.awake = null; }
+      }
     }
     s.layerGains.forEach((g, i) => {
       if (P && i === P.stem && !this.fxBypass) {
@@ -300,15 +307,19 @@ export class MusicEngine {
     fx.plans = fx.plans.filter((p, i) => i === 0 || p.t0 < T0 - EPS);
     const from = this._fxAt(T0);
     const R = Math.max(0.01, rampS), T1 = T0 + R, N = Math.max(1, Math.ceil(R * 24));
+    // (oath-v7) cancel from half a sample AFTER T0: a ramp of the previous mode that ENDS at T0 (back-to-back mode steps, e.g. the
+    // Oath's muddy-in 7.0 -> 10.4 then muddy-deep at 10.4) is an event AT T0, and cancelScheduledValues(T0) removed it, so the whole
+    // previous ramp was skipped (held, then a jump at T0). Measured on a Chromium OfflineAudioContext replay of the Oath's calls.
+    const C = T0 + 0.5 / this.sr;
     const stepped = (param, a, b) => {
-      param.cancelScheduledValues(T0); param.setValueAtTime(a, T0);
+      param.cancelScheduledValues(C); param.setValueAtTime(a, T0);
       if (a === b) return;
       for (let i = 1; i <= N; i++) param.linearRampToValueAtTime(i === N ? b : dbToLin(dbFloor(a) + (dbFloor(b) - dbFloor(a)) * i / N), T0 + i * R / N);
     };
     s.layerGains.forEach((g, i) => stepped(g.gain, from.gl[i], to.gl[i]));
     stepped(fx.out.gain, from.busLin, to.busLin);
     const lin = (param, a, b, exp) => {
-      param.cancelScheduledValues(T0); param.setValueAtTime(a, T0);
+      param.cancelScheduledValues(C); param.setValueAtTime(a, T0);
       if (a !== b) exp ? param.exponentialRampToValueAtTime(b, T1) : param.linearRampToValueAtTime(b, T1);
     };
     if (fx.lp) { lin(fx.lp.frequency, from.lp, to.lp, true); lin(fx.wet.gain, from.wet, to.wet, false); }
@@ -363,6 +374,21 @@ export class MusicEngine {
   _fade(v, t, dur, kind, dir, stems = null, custom = null) {
     const n = Math.max(2, Math.min(Math.round(dur * this.sr) + 1, 8192)), c = custom ? custom(n) : fadeCurve(kind, n, dir);
     v.gains.forEach((g, i) => { if (stems && !stems.includes(i)) return; try { g.gain.setValueCurveAtTime(c, Math.max(t, this.clock.now()), dur); } catch (e) { this.log('fade: ' + e.message); } });
+  }
+  /**
+   * (oath-music-v8) Late show replay: drop a voice's scheduled gain automation from t on (stems = only those) and, with value != null,
+   * hold that value from t; rampS > 0 then ramps linearly to 1 over rampS (a join fade-in). AudioParam times stay >= now.
+   */
+  _holdGains(v, t, value, stems = null, rampS = 0) {
+    const at = Math.max(t, this.clock.now());
+    v.gains.forEach((g, i) => {
+      if (stems && !stems.includes(i)) return;
+      try {
+        g.gain.cancelScheduledValues(at);
+        if (value != null) g.gain.setValueAtTime(value, at);
+        if (rampS > 0) g.gain.linearRampToValueAtTime(1, at + rampS);
+      } catch (e) { this.log('hold: ' + e.message); }
+    });
   }
   _setLoop(v, t, region) {
     const st = this._posAt(v, t), pts = this.loopPts(region, v.bank);
@@ -772,14 +798,34 @@ export class MusicEngine {
         // (busFade fades everything on the bus, the landing too). stems = only those stems (e.g. [2, 3]: the choir and the
         // orchestra leave, drums + bass play on); a stem already faded by an earlier fadeVoices is left alone. A voice is
         // stopped (128 frames after its fade) once all its stems are faded. Late (allowPast): the rest of the fade, from now.
+        // (oath-music-v8) late: the voice's own automation (a joiner's 0.25 s entry fade-in) is cancelled first, so the fade does not
+        // overlap it (setValueCurveAtTime threw, the fade was lost: a joiner inside the Oath's fade heard the music on); a fade that is
+        // already OVER just sets the stems silent (no 5 ms curve: a reviveVoices replayed at the same moment overlapped it and threw).
+        const late = T(st.at) < now, over = T(st.at) + st.durS <= now;
         const ft = Math.max(T(st.at), now), dur = Math.max(0.005, T(st.at) + st.durS - ft), mine = new Set(out.voices.map(x => x.id));
         for (const v of s.voices) {
           if (mine.has(v.id) || (v.stopT != null && v.stopT <= ft)) continue;
           const faded = v.faded || (v.faded = []), list = (st.stems || v.gains.map((g, i) => i)).filter(i => i < v.gains.length && !faded[i]);
           if (!list.length) continue;
-          this._fade(v, ft, dur, st.curve || 'power', 'out', list);
+          if (late) this._holdGains(v, now, over ? 0 : null, list);
+          if (!over) this._fade(v, ft, dur, st.curve || 'power', 'out', list);
           for (const i of list) faded[i] = true;
-          if (v.gains.every((g, i) => faded[i])) this._stopVoiceAt(v, ft + dur + 128 / this.sr);
+          // keep (oath-v3): the voice runs on, silent, so a reviveVoices step can bring it back at its running position
+          if (!st.keep && v.gains.every((g, i) => faded[i])) this._stopVoiceAt(v, ft + dur + 128 / this.sr);
+        }
+      } else if (st.op === 'reviveVoices') {
+        // reviveVoices {at, durS, curve}: the voices a fadeVoices {keep: true} left running silent fade back in on their own gains
+        // (the playing position never moved: "as if it had kept playing under the silence"). Late: the rest of the fade, from now;
+        // (oath-music-v8) already over (a joiner after it): the stems come back with the join's 0.25 s fade-in from the voice's entry.
+        const late = T(st.at) < now, over = T(st.at) + (st.durS ?? 0.01) <= now;
+        const ft = Math.max(T(st.at), now), dur = Math.max(0.005, T(st.at) + (st.durS ?? 0.01) - ft);
+        for (const v of s.voices) {
+          if (!v.faded || (v.stopT != null && v.stopT <= ft)) continue;
+          const list = v.gains.map((g, i) => i).filter(i => v.faded[i]);
+          if (!list.length) continue;
+          if (over) this._holdGains(v, Math.max(now, v.startT), 0, list, 0.25);
+          else { if (late) this._holdGains(v, now, null, list); this._fade(v, ft, dur, st.curve || 'power', 'in', list); }
+          v.faded = null;
         }
       } else if (st.op === 'bus') {
         s.bus.gain.setValueAtTime(st.value, Math.max(T(st.at), now));   // past (allowPast) = now: AudioParam times must be >= 0
@@ -793,8 +839,22 @@ export class MusicEngine {
       } else if (st.op === 'oneShot') {
         out.oneShots = (out.oneShots || []).concat(this._oneShot(s, st, T(st.at), now));
       } else if (st.op === 'mode') {
-        const t0 = st.atLand ? landVoice.startT : T(st.at), rampS = st.endAt != null ? T(st.endAt) - t0 : (st.rampS ?? 0.01);
-        this.setMode(st.name, { quantize: 'now', at: t0, rampS, source: 'transition' });
+        let t0 = st.atLand ? landVoice.startT : T(st.at); const rampS = st.endAt != null ? T(st.endAt) - t0 : (st.rampS ?? 0.01);
+        // endOnBar (oath-v3): the ramp ENDS on the first bar line of the playing voice at or after (at + rampS), so a stem lands on the downbeat
+        // (oath-music-v8) the ramp's END is kept (t0 may fall before now; a past start is placed below): a joiner whose voice enters a
+        // moment after now (startAt's lead) looks for the bar from that voice's start, so its stage ends on the bar the others use
+        if (st.endOnBar) {
+          const v = this._voiceAt(t0 + rampS) || this._voiceAt(Math.max(now, t0)) || s.voices.filter(x => x.stopT == null).slice(-1)[0];
+          const ref = v && Math.max(now, t0 + rampS, v.startT), nb = v && this._nextGrid(v, ref, 'bar', 0);
+          if (nb) t0 = ref + nb.d - rampS;
+        }
+        // (oath-music-v8) a mode step already started when the show is joined late (allowPast: a reload / late join replays it) is placed
+        // where it would be: one whose ramp is over applies at once, one in flight runs only the rest of its ramp (from just after the
+        // steps applied at once, so it ramps from where they left the mix). Before, each past step re-ran its whole ramp from now, so a
+        // joiner at the Oath's 31 s heard the turn mix's drums fade out over 1.5 s and one at 20 s the muddy filter clear for 2.5 s.
+        let rS = rampS;
+        if (allowPast && t0 < now) { const end = t0 + rampS; if (end <= now + 0.01) { t0 = now; rS = 0.01; } else { t0 = now + 0.01; rS = end - t0; } }
+        this.setMode(st.name, { quantize: 'now', at: t0, rampS: rS, source: 'transition' });
       } else if (st.op === 'end') {
         // the music is over at show time `at`: every voice and one-shot stops there, nothing more is accepted, and the
         // session retires at that time (until then position() still reports it, so a page can follow the tail)
@@ -950,6 +1010,7 @@ export class MusicEngine {
     for (const v of s.voices) for (const src of v.sources) { try { src.stop(); } catch (e) { } try { src.disconnect(); } catch (e) { } }
     for (const src of s.oneShots || []) { try { src.stop(); } catch (e) { } try { src.disconnect(); } catch (e) { } }
     try { s.bus.disconnect(); } catch (e) { }
+    if (s.fx?.awake) { try { s.fx.awake.stop(); } catch (e) { } try { s.fx.awake.disconnect(); } catch (e) { } }
     this.dying.delete(s);
     if (this.session === s) this.session = null;
     this.history.push({ t: 'stopped', at: this.clock.now() });

@@ -60,6 +60,16 @@ export const OPTION_GROUPS = [
         ],
       },
       {
+        key: "crystalHeartbeat",
+        label: "Crystal heartbeat pulse",
+        hint: "During the Ascension rounds (after the Dragon's Oath), the Sealing Crystal pulses like a heartbeat, faster each round. Silent.",
+        default: "on",
+        choices: [
+          { value: "on", label: "On", hint: "A soft copy of the crystal swells out and fades on each beat." },
+          { value: "off", label: "Off", hint: "The crystal stays still. A little lighter on slower machines." },
+        ],
+      },
+      {
         key: "walkParallax",
         label: "Walk-map parallax",
         hint: "Depth on painted walk maps that support it (map-system/exploration-parallax.js).",
@@ -105,7 +115,25 @@ export const OPTION_GROUPS = [
   },
 ];
 
-const ALL = OPTION_GROUPS.flatMap((g) => g.options);
+// Registered like the others (client scope, fuClientOptionChanged) but NOT in OPTION_GROUPS, so the Config page does not
+// list it. particleFlameTrial: which flames draw as the particle flame (tools/handoffs/particle-flame-port-plan.md B3);
+// driven through globalThis.__FU_PARTICLE_FLAME__ (shared/particle-flame/trial-switch.js).
+export const HIDDEN_OPTIONS = [
+  {
+    key: "particleFlameTrial",
+    label: "Particle flame trial",
+    hint: "Trial: draw the crystal core and/or the soul fragments with the particle flame.",
+    default: "both",   // the user adopted the particle flame for both on 2026-12-12; "off" = the earlier flames
+    choices: [
+      { value: "off", label: "Off" },
+      { value: "crystal", label: "Crystal" },
+      { value: "fragments", label: "Fragments" },
+      { value: "both", label: "Both" },
+    ],
+  },
+];
+
+const ALL = [...OPTION_GROUPS.flatMap((g) => g.options), ...HIDDEN_OPTIONS];
 const settingKey = (opt) => opt.setting ?? `clientOption_${opt.key}`;
 
 Hooks.once("init", () => {

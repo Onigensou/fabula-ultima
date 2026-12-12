@@ -10,6 +10,7 @@
 
 import { log, warn } from "../logger.js";
 import { showBattleEndPrompt } from "./battle-end-prompt.js";
+import { autoPromptResult } from "./battle-end-auto.js";
 import { runBattleEndFx } from "./battle-end-fx.js";
 import { runBattleEndSummaryLogic } from "./battle-end-summary-logic.js";
 import { runBattleEndRank } from "./battle-end-rank.js";
@@ -199,6 +200,10 @@ export async function runBattleEndSequence(director) {
   let promptResult;
   if (prefilledResult) {
     promptResult = prefilledResult;
+  } else if (ending?.skipPrompt === true) {
+    // The ending asked to skip the GM's prompt (the Ascension): its defaults.
+    promptResult = autoPromptResult(endCtx);
+    log("[BattleEnd] Prompt skipped by the ending", { style: ending.style ?? null, returnSceneId: promptResult.returnSceneId });
   } else {
     promptResult = await showBattleEndPrompt(endCtx);
     if (!promptResult.ok) {
@@ -273,6 +278,8 @@ export async function runBattleEndSequence(director) {
       partyActorIds:  endCtx.partyActorIds,
       totalRounds:    endCtx.totalRounds,
       meta:           payload?.meta ?? null,
+      // the ending's own routing (the Dragon King's Ascension: a defeat the event runs as its victory branch)
+      routeAs:        ending?.routeAs ?? null,
     });
   } catch (e) {
     warn("[BattleEnd] fu.battleEnd listener threw", e);

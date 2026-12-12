@@ -21,6 +21,7 @@
 import { hex, mix, clamp, Rng, TAU, WHITE, createFrame, clearFrame, painterFor, sparkle } from "../battle-director/pixel-entrance/pixelfx/core/index.js";
 import { ember } from "../battle-director/pixel-entrance/pixelfx/fx/fire/_lib.js";
 import { makeSoulBallFire } from "./soul-ball-fire.js";
+import { makeParticleFlame, crystalCoreOptions, crystalCoreStrength, crystalCoreGlows, CRYSTAL_CORE_LOOK } from "../shared/particle-flame/index.js";
 import { DEATH, POURS, deathSpin, deathTimeline, pushOffset, drawJet, drawShatter } from "./crystal-death.js";
 import { BoxPainter, DIRECT, CLIP, clearBox, unionBox, rowsOf } from "./box-frame.js";
 
@@ -30,6 +31,15 @@ export const RED = ["#12030b", "#2c0614", "#540a1c", "#861126", "#b91d31", "#e24
 // the Soul Tithe soul fire, dark -> hot (soul-fx-lib.js SOUL_FIRE)
 const SOUL_FIRE = ["#0c2c28", "#11524a", "#178066", "#22a86c", "#3cd66c", "#5dff6e", "#a6ff9c", "#dcffd2", "#ffffff"].map(hex);
 const FH = [...SOUL_FIRE].reverse(); // hot-first
+
+/**
+ * The Dragon King's Ascension's look on the crystal (st.ascWhite 0..1, st.ascCracks 0..4; both absent = unchanged):
+ * inner: the death's whitening share at full white · rim: how far the dark rim / hull line pale · glass: the front
+ * facets toward white · leakW / leakK: the soft white glow along each crack (extra px of radius, strength; it fades out over the last leakOut
+ * of ascWhite) · lineK: the
+ * crack line's own light · beamK: the beams from the cracks brighter by x (1 + beamK), beamWhite: their green toward white · aura: the red aura toward white.
+ */
+export const ASC_LOOK = Object.freeze({ inner: 0.7, rim: 0.7, glass: 0.4, leakW: 3, leakK: 0.45, leakOut: 0.25, lineK: 0.7, beamK: 0.8, beamWhite: 0.82, aura: 0.85 });
 
 const norm = ([x, y, z]) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
 const LIGHT = norm([-0.6, -0.8, 0.6]);
@@ -275,6 +285,10 @@ export function makeCrystal(W, H, band = null) {
   let drawnBox = "full", fireC = "full", fireL = "full", maskBox = "full", maskNext = null, hullBox = "full";
   // Nidhogg's soul: a burning orb with its fire merged into one body (soul-ball-fire.js)
   const soulOpts = { r: 19, seed: 4, rage: 1 }, soul = makeSoulBallFire(soulOpts);
+  // The particle flame trial (tools/handoffs/particle-flame-port-plan.md B3): built lazily, the first time a frame
+  // arrives with st.soulFlame === "particle" (the host's idle path only). It is STATEFUL, unlike soul.draw: it steps from
+  // the painter's time, so the death / rehearsal / band painters never get the flag.
+  let pf = null, pfT = null;
   const jetCache = { key: null, list: [] };
   const hullMask = new Uint8Array(W * H), bins = 720, prof = new Float32Array(bins), plen = new Float32Array(bins), pid = new Int16Array(bins);
 
@@ -302,7 +316,10 @@ export function makeCrystal(W, H, band = null) {
     const D = st.deathT == null ? null : t - st.deathT, tl = D == null ? null : deathTimeline(D), turn = st.turn ?? 12;
     // the build-up whitens everything inside (walls, soul fire, the light leaking from the cracks); the front glass
     // still goes over it at the same "soul shows through" share
-    const inner = tl ? tl.inner : 0, crackC = inner > 0 ? lerpC(FH[2], WHITE, inner) : FH[2];
+    // st.ascWhite 0..1 (the Dragon King's Ascension, nidhogg-ascension-show.js; absent = 0 = exactly as before): the
+    // white rising inside it (the death's own whitening, reused) and light leaking out of every crack
+    const asc = clamp(Number(st.ascWhite) || 0);
+    const inner = Math.max(tl ? tl.inner : 0, ASC_LOOK.inner * asc), crackC = inner > 0 ? lerpC(FH[2], WHITE, inner) : FH[2];
     const bob = Math.round(2 * Math.sin((t * TAU) / 3.2) * (D == null ? 1 : Math.max(0, 1 - D / DEATH.spin)));
     // camYaw / camPitch: the battle camera's swing, so the crystal is seen from where the camera stands
     const yaw = (D == null ? (t / turn) * TAU : (st.deathT / turn) * TAU + deathSpin(D, turn)) + (st.camYaw ?? 0), pitch = (st.pitch ?? -0.2) + (st.camPitch ?? 0);
@@ -462,7 +479,9 @@ export function makeCrystal(W, H, band = null) {
     }
 
     // 1. the rim: the hull stamped one pixel out each way (ice.md §4g)
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) fillPoly(W, H, hull.map(([x, y]) => [x + dx, y + dy]), (x, y) => (C[y * W + x] = K(0)));
+    // (the Ascension: the dark rim pales as it blazes, a dark outline on the white would read as a cut-out)
+    const rimC = asc > 0 ? lerpC(K(0), RED[6], ASC_LOOK.rim * asc) : K(0), hullC = asc > 0 ? lerpC(K(1), RED[7], ASC_LOOK.rim * asc) : K(1);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) fillPoly(W, H, hull.map(([x, y]) => [x + dx, y + dy]), (x, y) => (C[y * W + x] = rimC));
     if (white) { fillPoly(W, H, hull, (x, y) => (C[y * W + x] = WHITE)); return frame; }
 
     // 2. the inner walls (back faces), seen through the front glass, lit green round the soul
@@ -490,7 +509,28 @@ export function makeCrystal(W, H, band = null) {
     const FC = fire.color, FL = fire.light;
     const FX0 = Math.max(0, Math.floor(fX - 90)), FX1 = Math.min(W - 1, Math.ceil(fX + 90)), FY0 = Math.max(0, ROW_LO, Math.floor(fY - 170)), FY1 = Math.min(H - 1, ROW_HI, Math.ceil(fY + 60));
     // (the fire is only read in that box: a band off its rows need not burn it; the soul fire keeps no state)
-    if (FY1 >= FY0) soul.draw(fp, t, Math.min(1.6, flameK) * (0.45 + 0.55 * rv));
+    if (FY1 >= FY0) {
+      if (st.soulFlame === "particle" && !tl && !band) {
+        // the particle flame, in place of soul.draw: same fire frame, same origin, same clip / mask / glass below
+        pf ??= makeParticleFlame(crystalCoreOptions());
+        pf.setStrength(crystalCoreStrength(soulOpts.rage));
+        // a gap or time going backwards is never replayed (the module rebases a gap > 0.5 s itself)
+        if (pfT != null && t > pfT) pf.step(t - pfT);
+        pfT = t;
+        // rigid: the hit shake and bob move the whole flame with the crystal (as soul.draw does), no source offset
+        // P7: through the red glass the read comes from ADDITIVE light (the glass tints the colour, not the light), so
+        // the field halo is lifted and the current core's five soft glows are added; CRYSTAL_CORE_LOOK holds the factors
+        const pgk = Math.min(1.6, flameK) * (0.45 + 0.55 * rv);
+        pf.paint(fire, fX, fY, { glowK: pgk * CRYSTAL_CORE_LOOK.halo });
+        crystalCoreGlows(fp, pf.sim.t, pgk, CRYSTAL_CORE_LOOK.glows * (1 - CRYSTAL_CORE_LOOK.glowsTrim * Math.max(0, pf.strength - 1)));   // P10: trim the lifted glows as the strength rises (stage 3 was ~7 % brighter than the old flame)
+        const rc = pf.field.rectC, rl = pf.field.rectL;
+        if (rc.x1 >= rc.x0) fpB.markC(rc.x0 + fire.ox, rc.y0 + fire.oy, rc.x1 + fire.ox, rc.y1 + fire.oy);
+        if (rl.x1 >= rl.x0) {   // BoxPainter has no markL: widen the light box by hand
+          if (rl.x0 < fpB.lx0) fpB.lx0 = rl.x0; if (rl.x1 > fpB.lx1) fpB.lx1 = rl.x1;
+          if (rl.y0 < fpB.ly0) fpB.ly0 = rl.y0; if (rl.y1 > fpB.ly1) fpB.ly1 = rl.y1;
+        }
+      } else soul.draw(fp, t, Math.min(1.6, flameK) * (0.45 + 0.55 * rv));
+    }
     if (FX1 >= FX0 && FY1 >= FY0) { DIRECT.mark(FX0, FY0, FX1, FY1); maskNext = [FX0, FY0, FX1, FY1]; }
     for (let y = FY0; y <= FY1; y++) for (let x = FX0; x <= FX1; x++) {
       const i = y * W + x, c = FC[i];
@@ -509,7 +549,7 @@ export function makeCrystal(W, H, band = null) {
       const [g0, g1, g2] = f.pts, farea = Math.abs((g1[0] - g0[0]) * (g2[1] - g0[1]) - (g1[1] - g0[1]) * (g2[0] - g0[0])) / 2;
       // a mirror flash whitens a small facet; on a big one it is a pale sheen, or the crystal shows a white slab
       const flash = f.spec > 0.985 && farea <= 260, sheen = f.spec > 0.985 && farea > 260;
-      const fk = facetK(f.fi), col0 = flash && fk > 0.9 ? WHITE : sheen ? K(6) : K(step), col = col0;
+      const fk = facetK(f.fi), col0 = flash && fk > 0.9 ? WHITE : sheen ? K(6) : K(step), col = asc > 0 ? lerpC(col0, WHITE, ASC_LOOK.glass * asc) : col0;
       // lit facets mirror more of the room (more opaque); deep ones show more of the inside
       const a = clamp(glass * (0.6 + 0.4 * f.lit) + (flash ? 1 : 0));
       const [q0, q1, q2] = f.pts, area = Math.abs((q1[0] - q0[0]) * (q2[1] - q0[1]) - (q1[1] - q0[1]) * (q2[0] - q0[0])) / 2;
@@ -541,18 +581,26 @@ export function makeCrystal(W, H, band = null) {
         }
 
     // 6. cracks: on the surface, turning with it, glowing with the soul (newest stage draws in from its hub)
-    const shown = Math.min(M.cracks.length, stage);
+    // st.ascCracks 0..4 (the Ascension; absent = 0): more crack sets than the HP stage shows, the fractional one drawing
+    // in from its hubs, up to the death's set (cracks through the whole crystal); each crack then LEAKS the white:
+    // a light line on the crack itself and a soft glow along it, both x ascWhite
+    const shownR = Math.min(M.cracks.length, stage), ascC = clamp(Number(st.ascCracks) || 0, 0, M.cracks.length), shown = Math.max(shownR, Math.ceil(ascC));
+    // (the soft leak glow hands over to the inner white as it blazes: over leakOut of ascWhite it fades to 0, where the
+    // crystal is white anyway and the glow would only cost the worker ~4 ms a paint)
+    const leakFade = clamp((1 - asc) / ASC_LOOK.leakOut), leakW = ASC_LOOK.leakW * asc, leakK = ASC_LOOK.leakK * asc * leakFade, lineK = ASC_LOOK.lineK * asc;
     for (let s = 0; s < shown; s++) {
-      const rev = s === shown - 1 ? clamp(since(stageT) / 0.35) : 1;
+      const extra = s >= shownR, rev = extra ? clamp(ascC - s) : s === shown - 1 ? clamp(since(stageT) / 0.35) : 1;
+      if (extra && rev <= 0) continue;
       for (const crack of M.cracks[s]) {
         const n = Math.max(2, Math.ceil(crack.length * rev));
         for (let k = 0; k < n - 1; k++) {
           const a = view(crack[k]), b = view(crack[k + 1]);
           if (a[2] < mcz - 2 || b[2] < mcz - 2) continue;             // on the far side: hidden
           const ax = cx + a[0], ay = cy + a[1], bx = cx + b[0], by = cy + b[1];
-          line(ax + 1, ay + 1, bx + 1, by + 1, (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) C[y * W + x] = K(0); });
-          line(ax, ay, bx, by, (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) C[y * W + x] = s === shown - 1 && rev < 1 ? WHITE : crackC; });
+          line(ax + 1, ay + 1, bx + 1, by + 1, (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) C[y * W + x] = rimC; });
+          line(ax, ay, bx, by, (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) { const i = y * W + x; C[i] = (s === shown - 1 || extra) && rev < 1 ? WHITE : crackC; if (lineK > 0) Lb[i] = addL(Lb[i], WHITE, lineK); } });
           p.glowLine(ax, ay, bx, by, 4, FH[4], 0.1 * Math.min(1.5, flameK));
+          if (leakK > 0.01) p.glowLine(ax, ay, bx, by, 2 + leakW, WHITE, leakK);
         }
       }
     }
@@ -568,7 +616,7 @@ export function makeCrystal(W, H, band = null) {
     // the outer silhouette stays dark (the rim), so redraw the hull edge
     for (let k = 0; k < hull.length; k++) {
       const [x0, y0] = hull[k], [x1, y1] = hull[(k + 1) % hull.length];
-      line(x0, y0, x1, y1, (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) { C[y * W + x] = K(1); if (EM) EM[y * W + x] = 1; } });
+      line(x0, y0, x1, y1, (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) { C[y * W + x] = hullC; if (EM) EM[y * W + x] = 1; } });
     }
     // 7b. the sweep, facet by facet (see SWD above): stepped white core / pale red / red, scaled by how much the facet
     // faces the light; the facet flushes as a line nears it; then its edges flare where a line crosses them
@@ -627,26 +675,28 @@ export function makeCrystal(W, H, band = null) {
       const b = [Math.max(0, Math.floor(hx0)), Math.max(0, Math.floor(hy0)), Math.min(W - 1, Math.ceil(hx1)), Math.min(H - 1, Math.ceil(hy1))];
       hullBox = b[2] < b[0] || b[3] < b[1] ? null : b;
     }
-    if (rays > 0 && stage > 0) {
+    if (rays > 0 && shown > 0) {
       const str = (rays > 1 ? 1.25 : 0.8) * Math.min(1.4, 0.85 + 0.15 * (st.rage ?? 1)), rcol = st.rayColor ?? "green";
-      const G = lerpC(mix(FH[2], FH[3], 0.5), WHITE, inner * 0.7), Rd = RED[5], SZ = M.r / 74, stream = st.rayMotion === "stream";
+      const G = lerpC(mix(FH[2], FH[3], 0.5), WHITE, Math.max(inner * 0.7, ASC_LOOK.beamWhite * asc)), Rd = RED[5], SZ = M.r / 74, stream = st.rayMotion === "stream";
       const breath = 0.95 + 0.05 * Math.sin(t * TAU * 0.4);      // a slow, slight breath in brightness only
       // during the death's jets the beams step back, so the soul pouring out is what reads
       const beamDim = D != null && D >= DEATH.jets[0] - 0.3 ? 0.5 : 1;
       for (let s = 0; s < shown; s++) {
         // birth: the beams BURST out of the new cracks (the user, 2026-11-10: faster) — 0.1 s to full length with a
         // little overshoot, and a white-hot flash that fades over 0.3 s
-        const age = s === shown - 1 ? since(stageT) : 99, gr0 = clamp((age - 0.06) / 0.1);
+        // (the Ascension's extra sets: their beams grow with their cracks' reveal, no burst)
+        const extra = s >= shownR, age = !extra && s === shown - 1 ? since(stageT) : 99, gr0 = extra ? clamp(ascC - s) : clamp((age - 0.06) / 0.1);
         const grow = gr0 * (1 + 0.14 * Math.max(0, 1 - Math.abs(age - 0.16) / 0.12)), burst = 1 + 1.3 * Math.max(0, 1 - (age - 0.06) / 0.3);
         if (grow <= 0) continue;
         for (const bm of M.beams[s] ?? []) {
+          if (extra && !bm.main) continue;   // (an extra set: its hubs' beams only; the side beams cost a worker frame for little)
           const P = view(bm.p), Dv = view(bm.d), Nv = view(bm.n), behind = Nv[2] < 0;
           const sx = cx + P[0], sy = cy + P[1];
           const L = M.r * (bm.main ? 2.7 : 1.6) * (rays > 1 ? 1.25 : 1) * grow;     // rigid: no idle sway or pumping
           const ex = sx + Dv[0] * L, ey = sy + Dv[1] * L, len = Math.hypot(ex - sx, ey - sy);
           const toward = Math.max(0, Dv[2]);
           const w0 = (bm.main ? 2.6 : 1.3) * SZ, w1 = (bm.main ? 15 : 7) * SZ * (1 + 0.7 * toward);
-          const I = (bm.main ? 1 : 0.6) * (0.6 + 0.5 * toward) * breath * str * Math.min(burst, 2.2) * beamDim * clamp((rv - 0.55) / 0.45) * (1 - opG);
+          const I = (bm.main ? 1 : 0.6) * (0.6 + 0.5 * toward) * breath * str * Math.min(burst, 2.2) * beamDim * clamp((rv - 0.55) / 0.45) * (1 - opG) * (1 + ASC_LOOK.beamK * asc);
           if (len >= 2) {
             const ax = (ex - sx) / len, ay = (ey - sy) / len, nx = -ay, ny = ax;
             const quad = [[sx + nx * w0, sy + ny * w0], [ex + nx * w1, ey + ny * w1], [ex - nx * w1, ey - ny * w1], [sx - nx * w0, sy - ny * w0]];
@@ -663,7 +713,7 @@ export function makeCrystal(W, H, band = null) {
       let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
       for (const [x, y] of hull) { bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y); }
       const PAD = Math.round(M.r * 0.42), BANDS = [[0.14, 0.46], [0.32, 0.28], [0.58, 0.15], [1, 0.07]];
-      const breathe = 0.88 + 0.12 * fl;
+      const breathe = 0.88 + 0.12 * fl, auraC = asc > 0 ? lerpC(RED[4], WHITE, ASC_LOOK.aura * asc) : RED[4];
       DIRECT.mark(Math.floor(bx0 - PAD), Math.floor(by0 - PAD), Math.ceil(bx1 + PAD), Math.ceil(by1 + PAD));
       for (let y = Math.max(0, ROW_LO, Math.floor(by0 - PAD)); y <= Math.min(H - 1, ROW_HI, Math.ceil(by1 + PAD)); y++)
         for (let x = Math.max(0, Math.floor(bx0 - PAD)); x <= Math.min(W - 1, Math.ceil(bx1 + PAD)); x++) {
@@ -674,8 +724,8 @@ export function makeCrystal(W, H, band = null) {
           const a = (od < 0.14 ? 0.46 : od < 0.32 ? 0.28 : od < 0.58 ? 0.15 : 0.07) * rv * rv;
           if (a < 0.02) continue;
           const c = C[i], ca = c >>> 24;
-          if (!ca) C[i] = (Math.round(a * 255) << 24) | (RED[4] & 0xffffff);
-          else if (ca === 255) C[i] = lerpC(c, RED[4], a);
+          if (!ca) C[i] = (Math.round(a * 255) << 24) | (auraC & 0xffffff);
+          else if (ca === 255) C[i] = lerpC(c, auraC, a);
           if (od < 0.32) Lb[i] = addL(Lb[i], RED[6], 0.06 * fl * rv);
         }
     }
@@ -734,7 +784,8 @@ export function makeCrystal(W, H, band = null) {
     return frame;
   }
   /** The box every non-zero pixel of the last frame lies in (both buffers), "full" if unknown, null if empty. */
-  return { frame, draw, box: () => drawnBox };
+  // inspect(): the last frame's fire frame (before the glass) and flame mask, for Node measuring rigs (read only)
+  return { frame, draw, box: () => drawnBox, particleFlame: () => pf, inspect: () => ({ fire, flameMask }) };
 }
 function addL(d, c, k) {
   const r = Math.min(255, (d & 255) + (c & 255) * k) | 0, g = Math.min(255, ((d >>> 8) & 255) + ((c >>> 8) & 255) * k) | 0, b = Math.min(255, ((d >>> 16) & 255) + ((c >>> 16) & 255) * k) | 0;

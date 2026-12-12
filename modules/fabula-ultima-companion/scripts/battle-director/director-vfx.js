@@ -365,7 +365,9 @@ export async function playBattleBgm(payload) {
     // Stop currently-playing playlist sounds so the new BGM doesn't layer.
     await Promise.allSettled(
       (game.playlists ?? [])
-        .filter((pl) => pl.playing?.length)
+        // Foundry 12: Playlist#playing is a BOOLEAN (the old `.playing?.length` was always undefined: nothing ever stopped,
+        // a saved-playing ambience played under the boss track and after the Ascension; final-e2e 2026-12-12 B1)
+        .filter((pl) => pl.playing === true || pl.sounds?.some?.((s) => s.playing))
         .map((pl) => pl.stopAll())
     );
     // Find the named sound across every playlist and play it (broadcasts).

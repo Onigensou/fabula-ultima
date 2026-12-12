@@ -80,17 +80,116 @@ const SHOW_STAGGER_S = 0.18;
  * Where fragments stand, as fractions of the STAGE (token-centre coordinates): on the
  * enemy side, just in front of the enemy line (the user, 2026-11-09: the middle of the
  * stage read as no one's), one slot per player in party order so a fragment keeps its
- * place across rounds and two can never land on one spot. Staggered, because in one
- * column each HP badge sat on the name of the fragment above it. For scale: the enemy
- * zone (formation.js ENEMY_ZONE) ends at x 0.39 and its front lane stands at x 0.28;
- * the party's line starts at x 0.71.
+ * place across rounds and two can never land on one spot. Two columns, slots alternating
+ * between them (0 and 2 left, 1 and 3 right), so the two fragments that share a column
+ * are never neighbours in order. Retuned 2026-12-12 with real numbers (stage 1682 x 788
+ * ref px, fragment 176 px square; measured in the Staging still): a fragment's HP badge sits
+ * on its head, ~60 px above its centre, and its name label ~150 px below it (at the feet,
+ * which differ by sprite), so its drawn extent is about -75..+165; two in one column
+ * therefore need centres >= ~240 px (0.31 of stage h) apart, or the lower one's badge
+ * lands on the upper one's name (what 2026-11-09 and the 12-12 still showed). The
+ * columns are 0.12 apart (> a fragment and its label, ~180 px), so slots in different
+ * columns may share a height. Vertical limits: the top HUD strip ends at ref y ~52 (the
+ * first centre is >= ~0.16) and the GM desk starts at ref y 620 (formation.js ENEMY_ZONE
+ * y1; the last name label, centre + 165, must clear it: centre <= ~0.57; a first try at
+ * 0.58/0.60 put the lower row's names under the desk).
+ * For scale: the enemy zone ends at x 0.39 and its front lane stands at x 0.28; the
+ * party's line starts at x 0.71. Against a wide boss, fragmentAnchor shifts the pair right.
  */
 const ANCHORS = [
-  { x: 0.33, y: 0.27 },
-  { x: 0.40, y: 0.42 },
-  { x: 0.33, y: 0.57 },
-  { x: 0.40, y: 0.72 },
+  { x: 0.33, y: 0.18 },
+  { x: 0.45, y: 0.205 },
+  { x: 0.33, y: 0.52 },
+  { x: 0.45, y: 0.54 },
 ];
+
+/** Stage fractions the fragment columns must stay inside: the party line starts at x 0.71; the margin keeps a gap. */
+const PARTY_LINE = 0.71;
+const AVOID_MARGIN = 0.015;
+let warnedNoRoom = false;
+
+/**
+ * Where party slot `slot`'s fragment token is centred (scene px) on a stage rect {x, y, w, h}. Pure. Used by
+ * spawnFragment, by the Oath show (sealing-crystal/nidhogg-oath-show.js) and by the staging rig, which stand
+ * their fragments here.
+ *
+ * `avoid` (opt-in): scene-px rects {x, y, w, h} = the visible bounds of the enemy sprites on the field; `size`
+ * = the fragment token's {w, h} in scene px. When a fragment would cover one, the WHOLE column pair (all four
+ * slots, so a fragment never changes place with the slot it is asked for, and the stagger stays) moves right
+ * until the nearer column clears the rightmost overlapping edge, stopping short of the party line (then it
+ * keeps the clamped spot and warns once). No `avoid` = the plain table.
+ */
+export function fragmentAnchor(stage, slot, { avoid = null, size = null } = {}) {
+  const n = ANCHORS.length;
+  const frac = ANCHORS[((whole(slot) % n) + n) % n];
+  let shift = 0;
+  const rects = Array.isArray(avoid) ? avoid.filter((r) => r && r.w > 0 && r.h > 0) : [];
+  if (rects.length) {
+    const fw = Math.max(0, Number(size?.w) || 0), fh = Math.max(0, Number(size?.h) || 0);
+    const m = stage.w * AVOID_MARGIN;
+    const left = (f, sh) => stage.x + stage.w * (f.x + sh) - fw / 2;
+    for (let pass = 0; pass < 8; pass++) {
+      let need = shift;
+      for (const f of ANCHORS) {
+        const top = stage.y + stage.h * f.y - fh / 2;
+        for (const r of rects) {
+          if (r.y - m >= top + fh || r.y + r.h + m <= top) continue;     // not on this slot's row
+          const l = left(f, shift);
+          if (r.x - m >= l + fw || r.x + r.w + m <= l) continue;         // already clear sideways
+          need = Math.max(need, ((r.x + r.w + m + fw / 2 - stage.x) / stage.w) - f.x);
+        }
+      }
+      if (need <= shift) break;
+      shift = need;
+    }
+    const maxCol = Math.max(...ANCHORS.map((f) => f.x));
+    const room = PARTY_LINE - AVOID_MARGIN - (maxCol + (fw / 2) / stage.w);
+    if (shift > room) {
+      shift = Math.max(0, room);
+      if (!warnedNoRoom) { warnedNoRoom = true; console.warn("soul-tithe: no room to stand fragments clear of the enemy sprites; kept the clamped spot"); }
+    }
+  }
+  return { x: stage.x + stage.w * (frac.x + shift), y: stage.y + stage.h * frac.y };
+}
+
+/**
+ * The rects fragments must stand clear of, ready to spread into fragmentAnchor's options: { avoid, size }.
+ * avoid = every visible enemy sprite on the field (not fragments), as it is DRAWN: the token's mesh bounds
+ * through the stage transform, in scene px. Measured on Nidhogg (Staging, 2026-12-12): his token rect is 165 px
+ * while his sprite is drawn 813 x 792 px (texture scale 5.78) and its image has no transparent margin, so the
+ * token rect would miss almost all of it and the trimmed image equals the mesh. No mesh (headless, not on this
+ * scene's canvas) falls back to the token's rect times its texture scale about its centre.
+ * size = the fragment token's {w, h}: the template's token size times FRAGMENT_SPRITE_FIT, the same for every
+ * owner so all fragments agree on one column shift (owner sprites are drawn up to 1.6x their token).
+ * The one place spawnFragment, the Oath show and the staging rig all ask, so they cannot drift.
+ */
+const FRAGMENT_SPRITE_FIT = 1.6;
+export function fragmentPlacement(scene, template = null) {
+  const gs = scene?.grid?.size ?? canvas?.grid?.size ?? 100;
+  const proto = template?.prototypeToken ?? null;
+  const size = { w: (proto?.width ?? 1) * gs * FRAGMENT_SPRITE_FIT, h: (proto?.height ?? 1) * gs * FRAGMENT_SPRITE_FIT };
+  const avoid = [];
+  const wt = canvas?.stage?.worldTransform;
+  for (const t of canvas?.tokens?.placeables ?? []) {
+    const d = t.document;
+    if (!d || t.destroyed || d.disposition >= 0 || d.hidden) continue;
+    if (d.flags?.[FLAG_NS]?.soulFragment) continue;
+    let r = null;
+    try {
+      const b = t.mesh?.getBounds?.();
+      if (b && wt && b.width > 0 && b.height > 0) {
+        const a = wt.applyInverse({ x: b.x, y: b.y }), z = wt.applyInverse({ x: b.x + b.width, y: b.y + b.height });
+        r = { x: a.x, y: a.y, w: z.x - a.x, h: z.y - a.y };
+      }
+    } catch { r = null; }
+    if (!r) {
+      const tw = d.width * gs, th = d.height * gs, sx = Math.abs(d.texture?.scaleX ?? 1), sy = Math.abs(d.texture?.scaleY ?? 1);
+      r = { x: d.x + tw / 2 - (tw * sx) / 2, y: d.y + th / 2 - (th * sy) / 2, w: tw * sx, h: th * sy };
+    }
+    avoid.push(r);
+  }
+  return { avoid, size };
+}
 
 // ── Pure rules (exported for the bare-Node harness) ─────────────────────────
 
@@ -432,16 +531,19 @@ function findFragmentTemplate() {
 
 /** The player characters in this conflict: no rank, no guest, no battlefield object. */
 function players(ctx) {
-  return (ctx.dCombat?.combatants ?? []).filter((c) => {
-    if (c?.side !== "party") return false;
-    const actor = c.actorDoc ?? null;
-    if (!actor) return false;
-    const f = actor.flags?.[FLAG_NS] ?? {};
-    if (f.bdGuest || f.bdObject || f.isPersistentSummon) return false;
-    const t = c.tokenDoc?.flags?.[FLAG_NS] ?? {};
-    if (t.isSummon || t.isPhantasm || t.summonedBy) return false;
-    return !String(actor.system?.props?.npc_rank ?? "").trim();
-  });
+  return (ctx.dCombat?.combatants ?? []).filter(isTithePlayer);
+}
+
+/** A combatant ({ side, actorDoc, tokenDoc }) that holds a party slot for the tithe (players(); the Oath show mirrors it). */
+export function isTithePlayer(c) {
+  if (c?.side !== "party") return false;
+  const actor = c.actorDoc ?? null;
+  if (!actor) return false;
+  const f = actor.flags?.[FLAG_NS] ?? {};
+  if (f.bdGuest || f.bdObject || f.isPersistentSummon) return false;
+  const t = c.tokenDoc?.flags?.[FLAG_NS] ?? {};
+  if (t.isSummon || t.isPhantasm || t.summonedBy) return false;
+  return !String(actor.system?.props?.npc_rank ?? "").trim();
 }
 
 /**
@@ -831,8 +933,7 @@ async function spawnFragment(ctx, owner, slot, amount, round, { hold = false, pe
   const { spawnLiveDirectorTokens } = await import("../../battle-director/director-init.js");
   const { stageOf } = await import("../../battle-director/director-camera.js");
   const stage = stageOf(ctx.scene);
-  const frac = ANCHORS[slot % ANCHORS.length];
-  const anchor = { x: stage.x + stage.w * frac.x, y: stage.y + stage.h * frac.y };
+  const anchor = fragmentAnchor(stage, slot, fragmentPlacement(ctx.scene, template));
   const name = fragmentName(owner.actorDoc?.name);
   const ownerTexture = owner.tokenDoc?.texture ?? owner.actorDoc?.prototypeToken?.texture ?? null;
   const ownerSprite = owner.actorDoc?.system?.props?.sprite_battle || ownerTexture?.src || "";

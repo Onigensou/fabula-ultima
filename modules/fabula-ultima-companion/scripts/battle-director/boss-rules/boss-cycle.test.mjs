@@ -2,8 +2,8 @@
 // without a cycle boss, BOSS_STAGE, the transition / stage registries, and the out-of-play read.
 // Run: node boss-cycle.test.mjs
 import {
-  ascensionTickFor, shouldAscend, ascensionCheck, ASCENSION_TEXT, ASCENSION_ZP, readCycleConfig, fallsNow, fallVariant, atRoundBoundary, roundEndTriggerFor, skipsSweepFor, holdsEventFor, voidFor,
-  PHASES, BossCycle,
+  ascensionTickFor, ascensionSettle, ascensionArmed, ascensionCheck, ASCENSION_TEXT, ASCENSION_ZP, readCycleConfig, fallsNow, fallVariant, returnVariant, atRoundBoundary, roundEndTriggerFor, skipsSweepFor, holdsEventFor, voidFor,
+  PHASES, BossCycle, bossCycleDebug,
 } from "./boss-cycle.js";
 import {
   activeBossRules, bossRuleOwnsFall, bossRoundEndTrigger, bossSkipsRoundEndSweep, bossHoldsConflictEvent,
@@ -33,6 +33,7 @@ ok("active + down → falls", fallsNow("active", true) && fallsNow("falling", tr
 ok("not down → no fall", !fallsNow("active", false));
 ok("down / exposed → no second fall at a turn end", !fallsNow("down", true) && !fallsNow("exposed", true));
 ok("first fall at cycle 0, repeat later", fallVariant(0) === "first" && fallVariant(2) === "repeat");
+ok("first return at cycle 1, repeat from 2", returnVariant(1) === "first" && returnVariant(2) === "repeat" && returnVariant(5) === "repeat" && returnVariant(undefined) === "first");
 const cfg1 = { ...D, roundLabel: "Crystal Round" };
 let b = atRoundBoundary({ phase: "down", cycle: 0 }, cfg1);
 ok("down → exposed at the boundary, labelled", b.act === "expose" && b.state.phase === "exposed" && b.state.exposedLeft === 1 && b.label === "Crystal Round", b);
@@ -415,14 +416,22 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
   const t2 = ascensionTickFor(t.state, t.zp, 3);
   ok("tick: same round again → once only", t2.zp === 5 && t2.state === t.state && !t2.ascend, t2);
   const t3 = ascensionTickFor(t.state, 5, 4);
-  ok("tick: 5 @ round 4 → 6 + ascend", t3.zp === 6 && t3.ascend === true && t3.state.ascTickRound === 4, t3);
+  ok("tick: 5 @ round 4 → 6 ARMS (stamp 4), no ascend yet", t3.zp === 6 && t3.ascend === false && t3.state.ascTickRound === 4 && t3.state.ascArmedRound === 4, t3);
+  const t4 = ascensionTickFor(t3.state, 6, 5);
+  ok("tick: armed @ 4, 6 @ round 5 → ascend", t4.zp === 6 && t4.ascend === true && t4.state.ascArmedRound === 4, t4);
+  ok("tick: armed @ 4, same round 4 again → once only, no ascend", ascensionTickFor(t3.state, 6, 4).ascend === false);
   ok("tick: ended / freeRound / ascended → no-op",
     [ascensionTickFor(P, 4, 3, { ended: true }), ascensionTickFor(P, 4, 3, { freeRound: true }), ascensionTickFor({ ...P, ascended: true }, 4, 3)].every((x) => x.zp === 4 && !x.ascend));
   ok("tick: never above 6", ascensionTickFor(P, 6, 9).zp === 6 && ascensionTickFor(P, 9, 9).zp === 6);
-  ok("shouldAscend truth table", shouldAscend(P, 6) && shouldAscend(P, 7) && !shouldAscend(P, 5) && !shouldAscend({ ...P, permanent: false }, 6)
-    && !shouldAscend({ ...P, ascended: true }, 6) && !shouldAscend(P, 6, true));
+  const A4 = { ...P, ascArmedRound: 4 };
+  ok("settle: 6 unarmed arms with the round stamp, never fires (even with fire)", (() => { const r = ascensionSettle(P, 6, 4, { fire: true }); return r.ascend === false && r.state.ascArmedRound === 4 && ascensionArmed(r.state); })());
+  ok("settle: armed fires only on a fire call in a later round", ascensionSettle(A4, 6, 5, { fire: true }).ascend === true && !ascensionSettle(A4, 6, 5).ascend && !ascensionSettle(A4, 6, 4, { fire: true }).ascend);
+  ok("settle: ZP below 6 disarms (and never fires)", (() => { const r = ascensionSettle(A4, 5, 9, { fire: true }); return r.ascend === false && r.state.ascArmedRound === null && !ascensionArmed(r.state); })());
+  ok("settle: no Oath / ascended / ended → untouched", [{ ...P, permanent: false }, { ...P, ascended: true }].every((x) => ascensionSettle(x, 6, 5, { fire: true }).state === x)
+    && ascensionSettle(P, 6, 5, { ended: true, fire: true }).state === P);
   ok("state round-trip: ascTickRound / ascended survive readState",
-    (() => { const r = readState({ effects: { contents: [{ flags: { [NS]: { bossCycleState: { ...P, ascTickRound: 5, ascended: true } } } }] } }); return r.ascTickRound === 5 && r.ascended === true; })());
+    (() => { const r = readState({ effects: { contents: [{ flags: { [NS]: { bossCycleState: { ...P, ascTickRound: 5, ascended: true } } } }] } }); return r.ascTickRound === 5 && r.ascended === true && r.ascArmedRound === null; })());
+  ok("state round-trip: ascArmedRound survives readState (normState whitelist)", readState({ effects: { contents: [{ flags: { [NS]: { bossCycleState: { ...P, ascArmedRound: 4 } } } }] } }).ascArmedRound === 4);
 
   // the rule with fakes: ZP + stay boundaries
   const rig = (zp, { round = 3 } = {}) => {
@@ -432,6 +441,7 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
     R.director.dCombat.end = () => { R.endCalls++; R.director.dCombat.ended = true; };
     return R;
   };
+  const arm = (R, round) => { R.core.effects.contents[0].flags[NS].bossCycleState.ascArmedRound = round; return R; };
   const zpw = () => trail.filter((x) => x[0] === "update" && x[1] === "Dragon" && "system.props.zero_power_value" in x[2]).map((x) => x[2]["system.props.zero_power_value"]);
   let R = rig(2);
   delete R.dragon.flags[NS].bossCycle.permanentExpose;
@@ -445,16 +455,21 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
   ok("rule: re-entry in the same round → still 5 (once per round)", R.dragon.system.props.zero_power_value === 5 && zpw().join() === "5");
   R.director.dCombat.round = 4;
   await mute(() => BossCycle.roundBoundary(R.director));
-  ok("rule: round 4 → 6 → defeat + end once + style",
+  ok("rule: round 4 → ZP 6, ARMED (stamp 4), no end, no loss", R.dragon.system.props.zero_power_value === 6 && readState(R.core).ascArmedRound === 4 && R.endCalls === 0 && !R.director.dCombat.outcomeOverride && readState(R.core).ascended === false);
+  await mute(() => BossCycle.roundBoundary(R.director));
+  ok("rule: re-entry in the armed round → still no loss", R.endCalls === 0 && readState(R.core).ascended === false);
+  R.director.dCombat.round = 5;
+  await mute(() => BossCycle.roundBoundary(R.director));
+  ok("rule: round 5 (next stay boundary) → defeat + end once + style",
     R.dragon.system.props.zero_power_value === 6 && R.director.dCombat.outcomeOverride === "defeat" && R.endCalls === 1
-    && R.director.ctx.battleEndStyle?.style === "dragon_ascension" && R.director.ctx.battleEndStyle.quiet === true && R.director.ctx.battleEndStyle.text === ASCENSION_TEXT
-    && readState(R.core).ascended === true && readState(R.core).ascTickRound === 4, { zp: R.dragon.system.props.zero_power_value, ctx: R.director.ctx });
-  R.director.dCombat.ended = false; R.director.dCombat.round = 5; R.director.dCombat.outcomeOverride = null;
+    && R.director.ctx.battleEndStyle?.style === "dragon_ascension" && R.director.ctx.battleEndStyle.quiet === true && R.director.ctx.battleEndStyle.routeAs === "victory" && R.director.ctx.battleEndStyle.text === ASCENSION_TEXT
+    && readState(R.core).ascended === true && readState(R.core).ascTickRound === 5 && readState(R.core).ascArmedRound === 4, { zp: R.dragon.system.props.zero_power_value, ctx: R.director.ctx });
+  R.director.dCombat.ended = false; R.director.dCombat.round = 6; R.director.dCombat.outcomeOverride = null;
   await mute(() => BossCycle.roundBoundary(R.director));
   // fix pass C item 1: ascended but not ended (an F5 between the flag and dc.end()) finishes the loss, never cancels it
   ok("rule: ascended + not ended (F5 mid-Ascension) → no tick, the loss finishes (end again, defeat)",
-    R.endCalls === 2 && R.dragon.system.props.zero_power_value === 6 && R.director.dCombat.outcomeOverride === "defeat" && readState(R.core).ascTickRound === 4, { end: R.endCalls });
-  R.director.dCombat.round = 6;
+    R.endCalls === 2 && R.dragon.system.props.zero_power_value === 6 && R.director.dCombat.outcomeOverride === "defeat" && readState(R.core).ascTickRound === 5, { end: R.endCalls });
+  R.director.dCombat.round = 7;
   await mute(() => BossCycle.roundBoundary(R.director));
   ok("rule: …and once ended, ascended blocks any repeat (no tick, no third end)", R.endCalls === 2 && R.dragon.system.props.zero_power_value === 6);
   // victory wins the tie: the battle already ended → no tick
@@ -463,7 +478,7 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
   await mute(() => BossCycle.roundBoundary(R.director));
   ok("control: dc.ended (Crystal broken) at 5 → no tick, no Ascension, no style", R.dragon.system.props.zero_power_value === 5 && R.endCalls === 0 && readState(R.core).ascended === false && !R.director.ctx.battleEndStyle);
   // a cut-in that throws must not block the loss
-  R = rig(5, { round: 8 });
+  R = arm(rig(6, { round: 8 }), 7);
   globalThis.FUCompanion = { api: { cutinBroadcast: async () => { throw new Error("cache miss"); } } };
   await mute(() => BossCycle.roundBoundary(R.director));
   delete globalThis.FUCompanion;
@@ -473,7 +488,18 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
   R.dragon.system.props.zero_power_value = 6;
   await mute(() => BossCycle.onActorUpdate(R.director, R.dragon, { system: { props: { zero_power_value: 6 } } }));
   await mute(() => BossCycle.onActorUpdate(R.director, R.dragon, { system: { props: { zero_power_value: 6 } } }));
-  ok("onActorUpdate: ZP 6 on the boss with the Oath → one Ascension", R.endCalls === 1 && R.director.dCombat.outcomeOverride === "defeat");
+  ok("onActorUpdate: ZP 6 on the boss with the Oath → ARMS (stamp 9), no loss now", R.endCalls === 0 && !R.director.dCombat.outcomeOverride && readState(R.core).ascArmedRound === 9 && readState(R.core).ascended === false);
+  R.director.dCombat.round = 10;
+  await mute(() => BossCycle.roundBoundary(R.director));
+  ok("onActorUpdate route: the next stay boundary fires the loss once", R.endCalls === 1 && R.director.dCombat.outcomeOverride === "defeat" && readState(R.core).ascended === true);
+  R = rig(4, { round: 9 }); R.dragon.system.props.zero_power_value = 6;
+  await mute(() => BossCycle.onActorUpdate(R.director, R.dragon, { system: { props: { zero_power_value: 6 } } }));
+  R.dragon.system.props.zero_power_value = 5;
+  await mute(() => BossCycle.onActorUpdate(R.director, R.dragon, { system: { props: { zero_power_value: 5 } } }));
+  ok("disarm: ZP drops below 6 while armed → ascArmedRound cleared", readState(R.core).ascArmedRound === null && R.endCalls === 0);
+  R.director.dCombat.round = 10;
+  await mute(() => BossCycle.roundBoundary(R.director));
+  ok("disarm: the next tick only goes 5 → 6 and re-arms (no loss)", R.dragon.system.props.zero_power_value === 6 && readState(R.core).ascArmedRound === 10 && R.endCalls === 0);
   // ZP reset at conflict start (an Oath boss only)
   R = rig(5);
   R.director.dCombat.scene = null;   // spawnCore returns early
@@ -569,9 +595,12 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
     let W = rig(6, { round: 11 });
     W.director.dCombat.started = true;
     await mute(async () => { withDir(W.director, () => upd(W.dragon, { system: { props: { zero_power_value: 6 } } })); await flush(); });
-    ok("watcher: ZP 6 written while permanent -> ascends once (defeat, end x1)", W.endCalls === 1 && W.director.dCombat.outcomeOverride === "defeat" && readState(W.core).ascended === true, { end: W.endCalls });
+    ok("watcher: ZP 6 written while permanent -> ARMS (no loss now)", W.endCalls === 0 && !W.director.dCombat.outcomeOverride && readState(W.core).ascArmedRound === 11 && readState(W.core).ascended === false, { end: W.endCalls });
     await mute(async () => { withDir(W.director, () => upd(W.dragon, { system: { props: { zero_power_value: 6 } } })); await flush(); });
-    ok("watcher: a second 6 write does not ascend again", W.endCalls === 1);
+    ok("watcher: a second 6 write does not fire either", W.endCalls === 0);
+    W.director.dCombat.round = 12;
+    await mute(() => BossCycle.roundBoundary(W.director));
+    ok("watcher: the next stay boundary fires the loss (defeat, end x1)", W.endCalls === 1 && W.director.dCombat.outcomeOverride === "defeat" && readState(W.core).ascended === true, { end: W.endCalls });
     W = rig(6, { round: 12 });
     W.director.dCombat.started = true;
     W.core.effects.contents[0].flags[NS].bossCycleState.permanent = false;
@@ -638,15 +667,19 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
     };
     let X = raceRig(5, 31);
     await mute(async () => { await BossCycle.roundBoundary(X.director); X.order.push("boundary returned"); await flush(); await sleep(40); });
-    ok("C2 race: the boundary that ticks 5→6 is the one that awaits the loss (hook inside the update stands down)",
-      X.order.join(" | ") === "hook 6 | cutin | cutin done | end | boundary returned" && X.endCalls === 1 && readState(X.core).ascended === true && readState(X.core).ascTickRound === 31, X.order);
+    ok("C2 race: the boundary that ticks 5→6 only ARMS (the hook inside the update stands down, no loss)",
+      X.order.join(" | ") === "hook 6 | boundary returned" && X.endCalls === 0 && readState(X.core).ascArmedRound === 31 && readState(X.core).ascTickRound === 31, X.order);
+    X.order.length = 0; X.director.dCombat.round = 32;
+    await mute(async () => { await BossCycle.roundBoundary(X.director); X.order.push("boundary returned"); await flush(); await sleep(40); });
+    ok("C2 race: the NEXT boundary is the one that awaits the loss",
+      X.order.join(" | ") === "cutin | cutin done | end | boundary returned" && X.endCalls === 1 && readState(X.core).ascended === true && readState(X.core).ascTickRound === 32, X.order);
     // a watcher Ascension in flight (GM wrote 6) when the boundary arrives: the boundary waits for that same loss, no tick
-    X = raceRig(6, 32);
+    X = arm(raceRig(6, 32), 31);
     await mute(async () => { upd(X.dragon, { system: { props: { zero_power_value: 6 } } }); await BossCycle.roundBoundary(X.director); X.order.push("boundary returned"); await sleep(40); });
     ok("C2 race: a watcher's Ascension in flight → the boundary awaits it (end before it returns), once, no tick",
-      X.order.join(" | ") === "cutin | cutin done | end | boundary returned" && X.endCalls === 1 && readState(X.core).ascTickRound !== 32 && zpw().length === 0, X.order);
+      X.order.join(" | ") === "cutin | cutin done | end | boundary returned" && X.endCalls === 1 && readState(X.core).ascTickRound === 32 && zpw().length === 0, X.order);
     // a state write that throws mid-Ascension still stamps the loss (try/finally)
-    X = raceRig(5, 33);
+    X = arm(raceRig(6, 33), 32);
     const ae0 = X.core.effects.contents[0], aeUpd = ae0.update;
     ae0.update = async (u) => { if (u[`flags.${NS}.bossCycleState`]?.ascended) throw new Error("db down"); return aeUpd(u); };
     await mute(() => BossCycle.roundBoundary(X.director));
@@ -654,6 +687,68 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
     // the guard is released afterwards: a later reloaded latch still works on a new dCombat, and this dc does not deadlock
     await mute(() => BossCycle.roundBoundary(X.director));
     ok("C2: the in-flight guard is released (a later call returns, no second end)", X.endCalls === 1);
+    // Ascension show (gate 3a): a registered "nidhogg-ascension" transition REPLACES the cut-in; the loss follows its done
+    {
+      const { ASCENSION_TRANSITION, ASCENSION_CAP_MS } = await import("./boss-cycle.js");
+      const seen = [];
+      X = arm(raceRig(6, 34), 33);
+      registerBossCycleTransition(ASCENSION_TRANSITION, { present: (spec) => { seen.push(spec); X.order.push("show"); return { at: () => Promise.resolve(), done: sleep(30).then(() => X.order.push("show done")) }; } });
+      await mute(async () => { await BossCycle.roundBoundary(X.director); X.order.push("boundary returned"); await sleep(40); });
+      ok("Ascension show: presented once (boss + core token ids), no cut-in, the loss after its done",
+        ASCENSION_TRANSITION === "nidhogg-ascension" && ASCENSION_CAP_MS >= 20000 && seen.length === 1 && seen[0].bossTokenId === X.director.dCombat.combatants[0].tokenDoc.id && !!seen[0].coreTokenId
+        && X.order.join(" | ") === "show | show done | end | boundary returned" && X.endCalls === 1 && X.director.dCombat.outcomeOverride === "defeat", { order: X.order, seen });
+      // nobody watching (present -> null): the cut-in plays as before, the loss follows
+      X = arm(raceRig(6, 35), 34);
+      registerBossCycleTransition(ASCENSION_TRANSITION, { present: () => null });
+      await mute(async () => { await BossCycle.roundBoundary(X.director); X.order.push("boundary returned"); await sleep(40); });
+      ok("Ascension show: present -> null falls back to the cut-in, the loss still follows", X.order.join(" | ") === "cutin | cutin done | end | boundary returned" && X.endCalls === 1, X.order);
+    }
+    // Zero Trigger tick show (zero-tick-show.js): the boundary's +1 presents it; the state + Zero Power writes wait for its
+    // final beat; the boundary returns only after its end. Never on the Ascension's round, never from the watcher.
+    {
+      const { ZERO_TICK_TRANSITION, ZERO_TICK_CAP_MS, ASCENSION_CAP_MS: ACAP, zeroTickServants } = await import("./boss-cycle.js");
+      const seen = [];
+      const tickRig = (zp, round) => {
+        const Z = raceRig(zp, round);
+        // a guest (Kalina) carrying the flag too, and a summon: never drained
+        Z.director.dCombat.combatants.push(
+          { side: "party", tokenDoc: { id: "TKalina", flags: {} }, actorDoc: { name: "Kalina", flags: { [NS]: { bdGuest: true } }, system: { props: { npc_rank: "" } }, effects: { contents: [{ flags: { [NS]: { noxServant: true } } }] } } },
+          { side: "party", tokenDoc: { id: "TFairy", flags: { [NS]: { isSummon: true } } }, actorDoc: { name: "Fairy", flags: {}, system: { props: { npc_rank: "" } }, effects: { contents: [{ flags: { [NS]: { noxServant: true } } }] } } });
+        const ae = Z.core.effects.contents[0], u0 = ae.update;
+        ae.update = async (u) => { Z.order.push(`state${u[`flags.${NS}.bossCycleState`]?.ascArmedRound != null ? " armed" : ""}`); return u0(u); };
+        return Z;
+      };
+      const tickShow = { present: (spec) => { seen.push(spec); X.order.push("show"); return { at: (s) => sleep(30).then(() => { X.order.push(`beat ${s}`); }), done: sleep(60).then(() => { X.order.push("show done"); }), beats: { final: 3, end: 3.6 } }; } };
+      registerBossCycleTransition(ZERO_TICK_TRANSITION, tickShow);
+      X = tickRig(4, 40);
+      await mute(async () => { await BossCycle.roundBoundary(X.director); X.order.push("boundary returned"); await sleep(40); });
+      ok("Zero tick 4→5: (the boundary's own stay write, then) show, state + ZP only on its final beat, the boundary after its end",
+        ZERO_TICK_TRANSITION === "nidhogg-zero-tick" && X.order.join(" | ") === "state | show | beat 3 | state | hook 5 | show done | boundary returned" && X.dragon.system.props.zero_power_value === 5 && readState(X.core).ascTickRound === 40, X.order);
+      ok("Zero tick 4→5: spec = core token, the 4 Nox Servant PCs (no guest, no summon), 4 → 5, not armed",
+        seen.length === 1 && seen[0].coreTokenId === "TC3" && JSON.stringify(seen[0].heroTokenIds) === JSON.stringify(["THina", "TKeren", "TBlanche", "TZarg"]) && seen[0].fromZp === 4 && seen[0].toZp === 5 && seen[0].armed === false, seen[0]);
+      X.order.length = 0; X.director.dCombat.round = 41;
+      await mute(async () => { await BossCycle.roundBoundary(X.director); X.order.push("boundary returned"); await sleep(40); });
+      ok("Zero tick 5→6 (ARMS): the armed state + ZP 6 on the final beat, no loss",
+        X.order.join(" | ") === "state | show | beat 3 | state armed | hook 6 | show done | boundary returned" && seen.length === 2 && seen[1].armed === true && seen[1].toZp === 6 && X.endCalls === 0 && readState(X.core).ascArmedRound === 41, { order: X.order, spec: seen[1] });
+      X.order.length = 0; X.director.dCombat.round = 42;
+      await mute(async () => { await BossCycle.roundBoundary(X.director); X.order.push("boundary returned"); await sleep(40); });
+      ok("Zero tick: the Ascension's round (ZP stays 6) plays NO tick show, the loss follows", seen.length === 2 && X.endCalls === 1 && !X.order.includes("show"), X.order);
+      // the watcher (an outside ZP write) never plays it
+      X = tickRig(4, 43); X.dragon.system.props.zero_power_value = 6;
+      await mute(() => BossCycle.onActorUpdate(X.director, X.dragon, { system: { props: { zero_power_value: 6 } } }));
+      ok("Zero tick: the watcher's arming plays no show", seen.length === 2 && !X.order.includes("show"), X.order);
+      // a present that throws / returns null: the writes at once, as before
+      registerBossCycleTransition(ZERO_TICK_TRANSITION, { present: () => { throw new Error("no canvas"); } });
+      X = tickRig(4, 44);
+      await mute(async () => { await BossCycle.roundBoundary(X.director); X.order.push("boundary returned"); await sleep(20); });
+      ok("Zero tick: a throwing show → the tick writes at once", X.order.join(" | ") === "state | state | hook 5 | boundary returned", X.order);
+      registerBossCycleTransition(ZERO_TICK_TRANSITION, { present: () => null });
+      X = tickRig(4, 45);
+      await mute(async () => { await BossCycle.roundBoundary(X.director); X.order.push("boundary returned"); await sleep(20); });
+      ok("Zero tick: nobody watching (present null) → the tick writes at once", X.order.join(" | ") === "state | state | hook 5 | boundary returned", X.order);
+      ok("Zero tick: capped well under the Ascension's cap", ZERO_TICK_CAP_MS >= 5000 && ZERO_TICK_CAP_MS < ACAP);
+      ok("zeroTickServants: no key → none; the four PCs with the flag", zeroTickServants(X.director.dCombat.combatants, "").length === 0 && zeroTickServants(X.director.dCombat.combatants, "noxServant").length === 4);
+    }
 
     // 3. ROUND_START: the ended-check after the boss boundary (source check: state-handlers is not loadable in Node)
     {
@@ -756,9 +851,9 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
       S7.director.dCombat.end = () => { S7.endCalls++; S7.director.dCombat.ended = true; };
       trail.length = 0;
       const r7 = await run(S7.director, "turn_start");
-      ok("C7 the Oath with ZP already 6 → the Ascension at once (defeat), no tick, no fall",
-        S7.endCalls === 1 && S7.director.dCombat.outcomeOverride === "defeat" && readState(S7.core).ascended === true && readState(S7.core).permanent === true
-        && readState(S7.core).ascTickRound === null && zpw().length === 0 && !trail.some((x) => x[0] === "state" && x[1] === "falling") && r7 === null, trail.map(tag));
+      ok("C7 the Oath with ZP already 6 → ARMS (no loss now, no tick), the fall plays",
+        S7.endCalls === 0 && !S7.director.dCombat.outcomeOverride && readState(S7.core).ascended === false && readState(S7.core).permanent === true
+        && readState(S7.core).ascArmedRound !== null && readState(S7.core).ascTickRound === null && zpw().length === 0 && trail.some((x) => x[0] === "state" && x[1] === "falling") && r7?.cut === true, trail.map(tag));
       const S7c = setup();
       S7c.dragon.system.props.zero_power_value = 4; S7c.endCalls = 0;
       S7c.director.dCombat.end = () => { S7c.endCalls++; };
@@ -859,6 +954,67 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
 
   // no claiming rule
   ok("bossCycle 0 / bossPhaseTag null with no claiming rule", bossCycle(plain) === 0 && bossCycle(null) === 0 && bossPhaseTag(plain, "army") === null && bossPhaseTag(null, "army") === null);
+}
+
+// ── WP7: the world selects "nidhogg-oath" (permanentExpose.transition) → the boss cycle prepares it and plays it on the Oath ──
+{
+  const mute3 = async (fn) => { const qw = console.warn, ql = console.log; console.warn = () => {}; console.log = () => {}; try { return await fn(); } finally { console.warn = qw; console.log = ql; } };
+  // the exact flag the world carries on Nidhogg (written 2026-12-12): permanentExpose.transition
+  const live = { core: "CRYW", permanentExpose: { whenEveryPcHas: "noxServant", coreGainFraction: 0.5, transition: "nidhogg-oath" }, transition: { first: "wp7-fall", repeat: "wp7-fall", return: "wp7-return" } };
+  ok("WP7: the live flag reads as permanentExpose.transition 'nidhogg-oath'", readCycleConfig({ flags: { [NS]: { bossCycle: live } } }).permanentExpose.transition === "nidhogg-oath");
+  const calls = [];
+  // stands in for the registered "nidhogg-oath" (the real one needs Pixi): same name, same prepare + present contract
+  registerBossCycleTransition("nidhogg-oath", {
+    prepare: (spec) => { calls.push(["oath.prepare", spec.variant, spec.bossTokenId, spec.coreTokenId]); return () => calls.push(["oath.release"]); },
+    present: (spec) => { calls.push(["oath.present", spec.variant]); return { at: () => Promise.resolve(), done: Promise.resolve() }; },
+    beats: () => ({ down: 0, hidden: 0, reveal: 0 }),
+  });
+  registerBossCycleTransition("wp7-fall", { prepare: () => { calls.push(["fall.prepare"]); return null; }, present: () => { calls.push(["fall.present"]); return null; } });
+  registerBossCycleTransition("wp7-return", { prepare: () => { calls.push(["return.prepare"]); return null; }, present: () => null });
+  const effs = (state) => { const ae = { id: "st", flags: { [NS]: { bossCycleState: state } } }; ae.update = async (u) => { ae.flags[NS].bossCycleState = u[`flags.${NS}.bossCycleState`]; }; return ae; };
+  const mkA = (id, name, props, effects = []) => { const a = { id, uuid: `Actor.${id}`, name, flags: {}, system: { props: { ...props } }, effects: { contents: effects } };
+    a.update = async (u) => { for (const [k, v] of Object.entries(u)) if (k.startsWith("system.props.")) a.system.props[k.slice(13)] = v; };
+    a.createEmbeddedDocuments = async (_t, arr) => { for (const d of arr) a.effects.contents.push({ ...d, id: "o" + a.effects.contents.length, update: async () => {} }); };
+    a.deleteEmbeddedDocuments = async (_t, ids) => { a.effects.contents = a.effects.contents.filter((e) => !ids.includes(e.id)); };
+    return a; };
+  const dragon = mkA("DRGW", "Dragon", { current_hp: 900, max_hp: 5000 }); dragon.flags = { [NS]: { bossCycle: { ...live, clearStatusesOnDown: false } } };
+  const core = mkA("CRYW", "Crystal", { current_hp: 1000, max_hp: 2000 }, [effs({ phase: "active", cycle: 0, exposedLeft: 0 }), { ...outOfPlayEffectData(), id: "oop0" }]);
+  const pcs = ["Hina", "Keren", "Blanche", "Zarg"].map((nm, i) => ({ side: "party", turnsRemaining: 1, tokenDoc: { id: `W${nm}`, flags: {} }, actorDoc: mkA(`WP${i}`, nm, { current_hp: 1, max_hp: 1 }, [{ id: `n${i}`, flags: { [NS]: { noxServant: true } } }]) }));
+  const bossTd = { id: "TDW", actorId: "DRGW", flags: {} };
+  const coreTd = { id: "TCW", actorId: "CRYW", flags: { [NS]: { bossCycleCore: true, bossCycleOf: "DRGW" } }, actor: core };
+  const director = { ctx: {}, dCombat: { round: 3, scene: { id: "SCNW" }, combatants: [
+    { side: "enemy", actorDoc: dragon, tokenDoc: bossTd, turnsRemaining: 1 }, { side: "enemy", actorDoc: core, tokenDoc: coreTd }, ...pcs ] } };
+  // 1. every client: syncPrepares calls the Oath's prepare (variant "oath") next to the fall's and the return's
+  const g0 = globalThis.game, c0 = globalThis.canvas;
+  globalThis.game = { ...g0, actors: { get: (id) => (id === "DRGW" ? dragon : null) } };
+  globalThis.canvas = { scene: { id: "SCNW", tokens: { contents: [bossTd, coreTd] } } };
+  try { await mute3(async () => bossCycleDebug.syncPrepares()); } finally { globalThis.game = g0; globalThis.canvas = c0; }
+  ok("WP7: syncPrepares prepares the fall, the return AND the Oath show", calls.some((c) => c[0] === "oath.prepare" && c[1] === "oath" && c[2] === "TDW" && c[3] === "TCW") && calls.some((c) => c[0] === "fall.prepare") && calls.some((c) => c[0] === "return.prepare"), calls);
+  await mute3(async () => bossCycleDebug.releasePrepares());
+  ok("WP7: releasing the prepares releases the Oath's", calls.some((c) => c[0] === "oath.release"), calls);
+  // 2. the GM: every PC is a Nox Servant → the Oath event plays the Oath show, not the ordinary fall
+  calls.length = 0;
+  await mute3(() => BossCycle.pendingBeat(director, "turn_end"));
+  ok("WP7: the Oath event presents 'nidhogg-oath' (once) and never the ordinary fall show", calls.filter((c) => c[0] === "oath.present").length === 1 && !calls.some((c) => c[0] === "fall.present"), calls);
+  ok("WP7: …and the rules went on (permanent, down)", bossCycleDebug.readState(core)?.permanent === true && bossCycleDebug.readState(core)?.phase === "down");
+  // 3. control: the SAME config without the flag falls back to the ordinary show
+  const dragon2 = mkA("DRGX", "Dragon2", { current_hp: 900, max_hp: 5000 }); dragon2.flags = { [NS]: { bossCycle: { ...live, core: "CRYX", clearStatusesOnDown: false, permanentExpose: { whenEveryPcHas: "noxServant", coreGainFraction: 0.5 } } } };
+  const core2 = mkA("CRYX", "Crystal2", { current_hp: 1000, max_hp: 2000 }, [effs({ phase: "active", cycle: 0, exposedLeft: 0 }), { ...outOfPlayEffectData(), id: "oop1" }]);
+  const director2 = { ctx: {}, dCombat: { round: 3, scene: { id: "SCNW" }, combatants: [
+    { side: "enemy", actorDoc: dragon2, tokenDoc: { id: "TDX", actorId: null }, turnsRemaining: 1 }, { side: "enemy", actorDoc: core2, tokenDoc: { id: "TCX", flags: { [NS]: { bossCycleCore: true, bossCycleOf: "DRGX" } } } }, ...pcs ] } };
+  calls.length = 0;
+  await mute3(() => BossCycle.pendingBeat(director2, "turn_end"));
+  ok("WP7 control: without permanentExpose.transition the ordinary fall show plays", calls.some((c) => c[0] === "fall.present") && !calls.some((c) => c[0] === "oath.present"), calls);
+}
+
+// ── Defeat routing after the Ascension: a defeat the event treats as its victory branch ──
+{
+  const dc = { ended: false, end() { this.ended = true; } };
+  const director = { ctx: {} };
+  bossCycleDebug.stampLoss(director, dc);
+  const e = director.ctx.battleEndStyle;
+  ok("Ascension loss: outcome stays defeat (no results / rewards UI), ending style dragon_ascension, quiet, routeAs victory",
+    dc.outcomeOverride === "defeat" && dc.ended === true && e?.style === "dragon_ascension" && e.quiet === true && e.routeAs === "victory", { e, o: dc.outcomeOverride });
 }
 
 console.log(`${pass} pass, ${fail} fail`);

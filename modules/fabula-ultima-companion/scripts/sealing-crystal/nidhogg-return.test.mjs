@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import {
   RETURN_DEFAULTS, returnPlan, returnBeats, returnBeatList, returnState, camAt, glowAt, hudAt, shakeAt, closeK, frontAt, sAt,
-  GL, ROAR, CLOSE, BURST, HUD, CAMF, AFTER, lateStartAt, LATE_MIN, returnSfx, returnBed,
+  GL, ROAR, RETURN_SHORT, returnPlanFor, returnPlanSpecFor, CLOSE, BURST, HUD, CAMF, AFTER, lateStartAt, LATE_MIN, returnSfx, returnBed,
 } from "./nidhogg-return.js";
 import { makeCueTrack, cueStart } from "../shared/sfx-cues.js";
 import { bedVolume } from "./nidhogg-fall.js";
@@ -131,6 +131,25 @@ ok(shakeAt(8, P).amp === 0 && near(shakeAt(8.2 + GL.windup - 0.001, P).amp, 1.6,
   const late = [], tr2 = makeCueTrack(S);
   for (let t = 12.5; t <= P.end; t += 1 / 60) tr2.step(t, (c) => late.push(c.file));
   ok(JSON.stringify(late) === JSON.stringify(["Soundboard/Darkness3.ogg", "Soundboard/Fire1.ogg"]), "a late start at 12.5 s: no roar (jumped past), the look + burst still play", late);
+}
+
+// the repeat return: first = full, repeat = short (len 1.5, pause 1); rules beats == the drawn show's plan
+{
+  const F = returnPlanFor(false), S = returnPlanFor(true);
+  ok(near(F.end, 15.75, 1e-6) && near(F.pierce, 11.35) && near(F.gone, 3.6), "returnPlanFor(false) = the full plan", F);
+  ok(near(S.end, 12.65, 0.01) && near(S.pierce, 8.25) && near(S.gone, 1.5) && near(S.black, 4.1) && near(S.p2, 5.1), "returnPlanFor(true) = short: end 12.65, roar 8.25", S);
+  ok(near(S.glassAt, 0.387, 0.001) && near(S.coreAt, 0.875, 0.001) && near(S.clear, 11.023, 0.001), "short: glass 0.387, core 0.875, clear 11.023", S);
+  ok(RETURN_SHORT.len === 1.5 && RETURN_SHORT.pause === 1, "RETURN_SHORT");
+  // the show's wire plan (planOf = returnPlan of {len,pause,...}) reproduces the same beats as the rules' returnPlanFor
+  const wire = (r) => returnPlan({ len: returnPlanSpecFor(r)?.len, pause: returnPlanSpecFor(r)?.pause });
+  for (const r of [false, true]) {
+    const a = returnBeats(returnPlanFor(r)), b = returnBeats(wire(r));
+    ok(a.hidden === b.hidden && a.reveal === b.reveal && a.end === b.end, `rules beats == show beats (repeat ${r})`, [a, b]);
+  }
+  const BS = returnBed(S);
+  ok(near(BS.fadeIn, 0.6) && near(BS.fadeOut, 0.9) && BS.fadeIn + BS.fadeOut <= BS.to - BS.from + 0.02, "short bed fades scaled, no overlap", BS);
+  const BF = returnBed(F);
+  ok(BF.fadeIn === 0.8 && BF.fadeOut === 1.2, "full bed fades unchanged", BF);
 }
 
 console.log(`${pass} pass, ${fail} fail`);

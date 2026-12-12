@@ -24,7 +24,7 @@
  * startNow(), beginGate(spec), endGate(), gateConfig. Hook "fu-adaptive-bgm-readiness" (GM) fires with readiness() on
  * every table change. Director use: findAdaptiveBgmSound(name) + awaitAdaptiveBgmReady(playlistSound).
  */
-import { preloadAdaptiveScore, releaseAdaptiveScore, adaptiveSpecOf } from "./playlist-adaptive.js";
+import { preloadAdaptiveScore, prefetchAdaptiveScoreBytes, releaseAdaptiveScore, adaptiveSpecOf } from "./playlist-adaptive.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const TAG = "[FUCompanion][AdaptiveBGM][gate]";
@@ -347,6 +347,38 @@ export function awaitAdaptiveBgmReady(playlistSound, opts = {}) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Early download (2026-12-12): a client on the Nidhogg battle scene fetches the stems' bytes before the battle starts, so the
+// 20 s ready gate does not have to carry 63 MB x every client. Bytes only (no decoding: that is ~400 MB of AudioBuffers); the
+// battle's preload (loader.js) joins the in-flight / finished download. Kept for the session after leaving the scene (63 MB).
+export const PREFETCH_SCENE_NAME = "The Great Seal";
+export const PREFETCH_BUTTON_LABEL = "Start Nidhogg Battle";
+export const PREFETCH_TRACK_NAME = "DRG_Nidhogg";
+/** Pure: is this the scene whose GM button starts the Nidhogg battle (the scene flag label, else the scene's name)? */
+export function isNidhoggBattleScene(scene) {
+  if (!scene) return false;
+  const label = scene.flags?.[MODULE_ID]?.gmEventButton?.label;
+  if (typeof label === "string" && label.trim() === PREFETCH_BUTTON_LABEL) return true;
+  return String(scene.name ?? "").trim() === PREFETCH_SCENE_NAME;
+}
+const _prefetched = new Set();
+/** Start the early download when `scene` is the battle scene. Never throws; returns the promise or null. */
+export function prefetchForScene(scene, { find = findAdaptiveBgmSound, prefetch = prefetchAdaptiveScoreBytes } = {}) {
+  try {
+    if (!isNidhoggBattleScene(scene)) return null;
+    const snd = find(PREFETCH_TRACK_NAME);
+    const spec = snd ? adaptiveSpecOf(snd) : null;
+    if (!spec) return null;
+    const key = `${spec.score}|${normBase(spec.baseUrl)}`;
+    if (_prefetched.has(key)) return null;   // one download per session (the bytes are shared, loader.js)
+    _prefetched.add(key);
+    return Promise.resolve(prefetch(spec.score, spec.baseUrl)).then((r) => {
+      if (!r || r.failed) _prefetched.delete(key);   // a failed or partial prefetch may try again on the next visit
+      return r;
+    }, () => { _prefetched.delete(key); return null; });
+  } catch { return null; }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Registration
 let _hooked = false;
 export function initReadyGate() {
@@ -354,6 +386,8 @@ export function initReadyGate() {
   _hooked = true;
 
   Hooks.on("userConnected", (user, connected) => { if (isGM()) onUserConnection(user, connected); });
+  // Early stem download on the battle scene (every client, GM included). canvasReady also fires when the world loads on it.
+  Hooks.on("canvasReady", (cv) => { prefetchForScene(cv?.scene ?? globalThis.canvas?.scene); });
 
   const onPlaying = (doc, playing) => {
     if (!doc?.uuid || typeof playing !== "boolean") return;
@@ -402,7 +436,9 @@ export function initReadyGate() {
       }
     } catch (e) { console.warn(TAG, "socket registration failed", e); }
 
+    prefetchForScene(globalThis.canvas?.scene);   // in case canvasReady already fired before this ready handler
     const gateApi = {
+      prefetchForScene,
       readiness, awaitAllReady, startNow, beginGate, endGate, gateConfig: READY_GATE_CONFIG,
       findAdaptiveBgmSound, awaitAdaptiveBgmReady,
       _gateTest: { onReport, onUserConnection, onAsk, clientState: () => (_client ? { ..._client, safety: undefined, startTimer: undefined } : null), gate: () => _gate },

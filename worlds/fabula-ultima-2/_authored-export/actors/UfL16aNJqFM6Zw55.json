@@ -19,7 +19,7 @@
       "battleStand": {
         "back": 110,
         "keepSize": true,
-        "x": 0
+        "x": -275
       },
       "bossCycle": {
         "carryRoundEffects": true,
@@ -33,6 +33,7 @@
         },
         "permanentExpose": {
           "coreGainFraction": 0.5,
+          "transition": "nidhogg-oath",
           "whenEveryPcHas": "noxServant"
         },
         "phaseTags": [
@@ -2831,7 +2832,7 @@
       "wlp_current": 12,
       "zenit_reward_max": "6000",
       "zenit_reward_min": "6000",
-      "zero_power_description": "<p><em>The heroes succumb to the power of the dragon king. Now their soul is bound to their servitude, for eternity.</em></p><p>The players immediately lose the battle.</p>",
+      "zero_power_description": "<p><em>The heroes succumb to the power of the dragon king. Now their soul is bound to their servitude, for eternity.</em></p><p>When Zero Power reaches 6, the players lose the battle at the end of the next round, unless it drops below 6 first.</p>",
       "zero_power_name": "Dragon King's Ascension",
       "zero_power_value": "0",
       "zero_trigger_description": "<p><strong>Nox Servant.</strong> When a player character is reduced to 0 HP and is not saved by an effect that revives them at once, Nidhogg gains 1 Zero Power. That player is revived at 1 HP, with 1 Max HP, as a Nox Servant: opponents cannot target them, they cannot take part in a Massive action, and they cannot drop below 1 HP. Their Soul Fragment holds the rest of their Max HP: it can be attacked and recovers to full at the end of each round, and if it is destroyed it gives nothing back and returns at the end of the round.</p><p><strong>Oath of Servitude.</strong> At the moment every player character is a Nox Servant, the battle enters the Crystal Round until the end of the battle. The Crystal gains half of the dragon's remaining HP. At the end of each round Nidhogg gains 1 Zero Power.</p>",
