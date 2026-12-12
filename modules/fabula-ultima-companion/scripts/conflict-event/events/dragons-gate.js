@@ -24,8 +24,12 @@
 //     (acts Behind). The event picks the move and marks the Gate with a hidden marker AE; the
 //     Gate's action pattern rows read the marker (self_has_status). Each move's
 //     `target_eligibility` (IN_FRONT_OF_SOURCE / BEHIND_SOURCE) keeps it on its side.
-//       face: Turn (above), else Petrifying Breath if 2+ heroes in Front, else Gate Fang; nobody in Front = Settle.
-//       tail: Tail Lash or Rubble Spit 50/50 (Spit reaches either side); nobody Behind = Settle.
+//       face: Turn (above), else Iron Grasp (35%, nobody held), else Petrifying Breath if 2+ heroes in Front and
+//       30 MP to pay for it (user 12-12), else Gate Fang.
+//       tail: Tail Lash or Rubble Spit 50/50 (Spit reaches either side).
+//       A turn whose own side is empty spits rubble at the other side instead (Settle removed, user 12-12: a filler,
+//       never a big move). Settle is left only for nobody standing anywhere.
+//   - MP: Petrifying Breath costs 30 MP; each Gate Crash (empty bridge too) gives 30 back, at the Gate's next turn.
 //   - Gate Crash: the Overdrive bar (first fill 25-30 points = 2.5-3 rounds, then 15-20 = 1.5-2 rounds, rolled per
 //     fill; fills by time, goes off when full, locked, repeats; with nobody in Front it still goes off at nobody and
 //     resets), started here at conflict start.
@@ -127,6 +131,10 @@ export function sideLabel(side, front) {
   return side === front ? "Front" : "Behind";
 }
 
+/** Petrifying Breath's MP cost, and what each Gate Crash gives back (user 12-12). */
+export const BREATH_MP = 30;
+export const CRASH_MP = 30;
+
 /** Chance the face turn is Iron Grasp, while the Gate holds nobody (review round 4, user 12-09). */
 export const GRAB_CHANCE = 0.35;
 
@@ -134,16 +142,16 @@ export const GRAB_CHANCE = 0.35;
  * The move for the Gate's turn. `turnNo` counts its turns this round from 1. Its arm is on the face side:
  * Iron Grasp grabs one creature in Front, one at a time (`holding` = it already holds someone).
  */
-export function pickGateMove({ turnNo, frontCount, backCount, holding = false, turn = false, roll = Math.random(), grabRoll = Math.random() }) {
+export function pickGateMove({ turnNo, frontCount, backCount, holding = false, turn = false, mp = Infinity, roll = Math.random(), grabRoll = Math.random() }) {
   const face = turnNo % 2 === 1;
   if (face) {
     // Turn: only on its hidden rhythm (shouldTurn), never just because the Front is empty (user 12-11)
     if (turn) return "turn";
-    if (frontCount <= 0) return "idle";
+    if (frontCount <= 0) return backCount > 0 ? "spit" : "idle";
     if (!holding && grabRoll < GRAB_CHANCE) return "grab";
-    return frontCount >= 2 ? "breath" : "fang";
+    return frontCount >= 2 && Number(mp) >= BREATH_MP ? "breath" : "fang";
   }
-  if (backCount <= 0) return "idle";
+  if (backCount <= 0) return frontCount > 0 ? "spit" : "idle";
   return roll < 0.5 ? "lash" : "spit";
 }
 
@@ -598,7 +606,19 @@ async function markGateTurn(ctx, gate, list) {
     turn = shouldTurn({ fires, faceNo, turnedCycle: f.turnedCycle ?? -1, points: gauge.points, x: gauge.x, perRound });
     await facing.update({ [`flags.${NS}.${FACING_FLAG}.cycleFace`]: { cycle: fires, n: faceNo } });
   }
-  const move = pickGateMove({ turnNo: turns, frontCount, backCount, holding, turn });
+  // Each Gate Crash since the last refill gives 30 MP back (user 12-12). Counted off the bar's crash count, so a crash at an
+  // empty bridge (no skill resolve) refills too. The first refill waits for the first crash.
+  let mp = Number(gate.actor.system?.props?.current_mp ?? 0) || 0;
+  const refilled = Number(f.mpCycle ?? 0) || 0;
+  if (gauge && fires > refilled) {
+    const max = Number(gate.actor.system?.props?.max_mp ?? mp) || mp;
+    const next = Math.min(max, mp + CRASH_MP * (fires - refilled));
+    if (next !== mp) await gate.actor.update({ "system.props.current_mp": String(next) });
+    await facing.update({ [`flags.${NS}.${FACING_FLAG}.mpCycle`]: fires });
+    ctx.log(`Gate Crash refill: MP ${mp} -> ${next}`);
+    mp = next;
+  }
+  const move = pickGateMove({ turnNo: turns, frontCount, backCount, holding, turn, mp });
 
   const old = markAesOf(gate.actor).map((e) => e.id);
   if (old.length) await gate.actor.deleteEmbeddedDocuments("ActiveEffect", old);
@@ -607,7 +627,7 @@ async function markGateTurn(ctx, gate, list) {
     img: "icons/svg/eye.svg",
     flags: { [NS]: { [MARK_FLAG]: move } },
   }]);
-  ctx.log(`turn ${turns} (${face ? "face" : "tail"}): ${MOVE_MARKS[move]} — Front ${frontCount}, Behind ${backCount}, crash cycle ${fires}${face ? `, face #${faceNo}` : ""}, bar ${gauge?.points ?? "-"}/${gauge?.x ?? "-"}`);
+  ctx.log(`turn ${turns} (${face ? "face" : "tail"}): ${MOVE_MARKS[move]} — Front ${frontCount}, Behind ${backCount}, crash cycle ${fires}${face ? `, face #${faceNo}` : ""}, bar ${gauge?.points ?? "-"}/${gauge?.x ?? "-"}, MP ${mp}`);
 }
 
 /** The Overdrive bar on the Gate (Gate Crash), or null. */

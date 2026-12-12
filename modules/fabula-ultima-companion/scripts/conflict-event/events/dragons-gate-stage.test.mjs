@@ -6,7 +6,7 @@
 // Bare Node: the stage file imports the 3D camera only inside Foundry.
 // ============================================================================
 
-import { pickGateMove, GRAB_CHANCE, MOVE_MARKS, shouldTurn, isTurnCycle } from "./dragons-gate.js";
+import { pickGateMove, GRAB_CHANCE, MOVE_MARKS, shouldTurn, isTurnCycle, BREATH_MP } from "./dragons-gate.js";
 import { looksAt, moteAt, crashRound, cssGrade, STAGE } from "./dragons-gate-stage.js";
 
 let fails = 0;
@@ -61,7 +61,15 @@ check("grab: face turn, nobody held, low roll", pickGateMove({ turnNo: 1, frontC
 check("grab: high roll keeps breath / fang", pickGateMove({ turnNo: 1, frontCount: 3, backCount: 2, grabRoll: GRAB_CHANCE }) === "breath"
   && pickGateMove({ turnNo: 1, frontCount: 1, backCount: 2, grabRoll: 0.99 }) === "fang");
 check("grab: never while holding", pickGateMove({ turnNo: 1, frontCount: 3, backCount: 2, holding: true, grabRoll: 0 }) === "breath");
-check("grab: nobody in Front = Settle", pickGateMove({ turnNo: 1, frontCount: 0, backCount: 2, grabRoll: 0 }) === "idle");
+check("nobody in Front: face spits at Behind", pickGateMove({ turnNo: 1, frontCount: 0, backCount: 2, grabRoll: 0 }) === "spit");
+check("nobody Behind: tail spits at Front", pickGateMove({ turnNo: 2, frontCount: 3, backCount: 0, roll: 0.9 }) === "spit");
+check("nobody anywhere = Settle", pickGateMove({ turnNo: 1, frontCount: 0, backCount: 0 }) === "idle"
+  && pickGateMove({ turnNo: 2, frontCount: 0, backCount: 0 }) === "idle");
+check("Breath needs 30 MP", BREATH_MP === 30
+  && pickGateMove({ turnNo: 1, frontCount: 3, backCount: 1, grabRoll: 0.99, mp: 30 }) === "breath"
+  && pickGateMove({ turnNo: 1, frontCount: 3, backCount: 1, grabRoll: 0.99, mp: 29 }) === "fang");
+check("low MP never blocks Grasp or Turn", pickGateMove({ turnNo: 1, frontCount: 3, backCount: 1, grabRoll: 0, mp: 0 }) === "grab"
+  && pickGateMove({ turnNo: 1, frontCount: 3, backCount: 1, turn: true, mp: 0 }) === "turn");
 check("grab: never on the tail turn", ["lash", "spit"].includes(pickGateMove({ turnNo: 2, frontCount: 3, backCount: 2, grabRoll: 0 })));
 check("grab: has a marker", MOVE_MARKS.grab === "Gate Move: Iron Grasp");
 
@@ -77,7 +85,7 @@ check("turn: under 0.75 round left = too late, skips", !shouldTurn({ fires: 1, f
 check("turn: exactly 0.75 round left still turns", shouldTurn({ fires: 1, faceNo: 2, points: 12.5, x: 20 }));
 check("turn: picked move is turn; empty Front without the rhythm = Settle",
   pickGateMove({ turnNo: 1, frontCount: 2, backCount: 2, turn: true }) === "turn"
-  && pickGateMove({ turnNo: 1, frontCount: 0, backCount: 2, turn: false }) === "idle");
+  && pickGateMove({ turnNo: 1, frontCount: 0, backCount: 2, turn: false }) === "spit");
 check("turn: pattern over cycles 0-5", [0, 1, 2, 3, 4, 5].map((c) => isTurnCycle(c)).join() === "false,true,false,true,false,true");
 
 // Hurt flinch (in-mesh, user 12-11): shakes, squashes and flashes red, then ends.

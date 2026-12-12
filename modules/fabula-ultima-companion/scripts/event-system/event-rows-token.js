@@ -1035,6 +1035,11 @@
     for (let i = 0; i < members.length; i += 1) {
       const actor = members[i];
       const t = (await actor.getTokenDocument({ hidden: false })).toObject();
+      // Same size on the map as the party sprite they step out of (user 12-12: the members came out
+      // bigger than the party token). Each copy keeps its own facing (the sign of its scale).
+      t.width = party.width; t.height = party.height;
+      const psx = Math.abs(Number(party.texture?.scaleX ?? 1)) || 1, psy = Math.abs(Number(party.texture?.scaleY ?? 1)) || 1;
+      t.texture = { ...(t.texture ?? {}), scaleX: Math.sign(Number(t.texture?.scaleX ?? 1) || 1) * psx, scaleY: Math.sign(Number(t.texture?.scaleY ?? 1) || 1) * psy };
       // Walking out: every copy starts on the party sprite. Fading in: at its place.
       const at = walk ? { x: cx, y: cy } : slots[i];
       t.x = Math.round(at.x - (t.width * grid) / 2);

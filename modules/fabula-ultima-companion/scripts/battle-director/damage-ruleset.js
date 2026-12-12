@@ -87,7 +87,8 @@ export function applyClassAffinityAndMult(actor, value, {
     const mult = _num(actor?.flags?.[FLAG_NS]?.damage_taken_mult, 1);
     if (mult > 0 && mult !== 1 && !(noReduction && mult < 1)) v = Math.ceil(v * mult);
     const plate = sidePlatingMult(actor, attackerActor);
-    if (plate !== 1 && !noReduction) v = Math.ceil(v * plate);
+    // A bonus (Front, > 1) always applies; Crush pierces only the reduction (Behind, < 1).
+    if (plate > 1 || (plate !== 1 && !noReduction)) v = Math.ceil(v * plate);
   }
   return { value: Math.max(0, Math.ceil(v)), absorbed };
 }
@@ -97,6 +98,8 @@ export function applyClassAffinityAndMult(actor, value, {
 // `gate_front` (left | right: the side its face points at). An attacker whose `battle_side`
 // is set, not "both", and not the front side is Behind it, and the hit is scaled. Crush
 // pierces it like any damage reduction. Unknown attacker or no side = no change.
+// `front_bonus` (user 12-12, 1.2 = "takes 20% more"): an attacker on the front side scales
+// the hit up instead, so standing in Front is the damage spot. Crush leaves a bonus alone.
 function _liveEffectChanges(actor) {
   let effs = [];
   try {
@@ -110,16 +113,19 @@ function _liveEffectChanges(actor) {
 }
 export function sidePlatingMult(target, attacker) {
   if (!target || !attacker || target === attacker || (attacker.uuid && attacker.uuid === target.uuid)) return 1;
-  let plate = null, front = "";
+  let plate = null, bonus = null, front = "";
   for (const ch of _liveEffectChanges(target)) {
     if (ch?.key === "back_plating") plate = Number(ch.value);
+    else if (ch?.key === "front_bonus") bonus = Number(ch.value);
     else if (ch?.key === "gate_front") front = String(ch.value ?? "").trim().toLowerCase();
   }
-  if (!(plate > 0 && plate < 1) || !front) return 1;
+  const back = plate > 0 && plate < 1 ? plate : 1;
+  const fore = bonus > 1 ? bonus : 1;
+  if ((back === 1 && fore === 1) || !front) return 1;
   let side = "";
   for (const ch of _liveEffectChanges(attacker)) { if (ch?.key === "battle_side") { side = String(ch.value ?? "").trim().toLowerCase(); break; } }
   if (!side || side === "both") return 1;
-  return side === front ? 1 : plate;
+  return side === front ? fore : back;
 }
 
 // ── Crush + Expose (Keyword Repository, user ruling 2026-11-11) ──────────────

@@ -59,8 +59,9 @@ export function sideOfGateMove(markName, front) {
   const back = front === "left" ? "right" : "left";
   const m = String(markName ?? "").replace(MARK_PREFIX, "");
   // (Kiln Breath / Hinge Lash: the old names, for a marker made before the rename)
-  if (m === "Petrifying Breath" || m === "Kiln Breath" || m === "Gate Fang") return front;
-  if (m === "Tail Lash" || m === "Hinge Lash" || m === "Rubble Spit" || m === "Settle") return back;
+  if (m === "Petrifying Breath" || m === "Kiln Breath" || m === "Gate Fang" || m === "Iron Grasp") return front;
+  if (m === "Tail Lash" || m === "Hinge Lash") return back;
+  // Rubble Spit reaches either side (it fills an empty side's turn, user 12-12): its card's targets decide.
   return null;
 }
 
@@ -318,13 +319,22 @@ function endAction() {
   if (S.on) look(wantedSide());
 }
 
-// The director runs on the hosting GM only, so that GM tells every client when an action starts playing (its
-// animation) and when the turn has moved on. The final targets come from "fu-director-action" (CONFIRM).
+// The director runs on the hosting GM only, so that GM tells every client when an action comes up and when the turn
+// has moved on. The camera goes to the targets' side as soon as the action card is up (CONFIRM, user 12-12: it used to
+// wait for the animation, so an Iron Grasp on a Front hero was shown from Behind until Confirm). Targets come from
+// "fu-director-action"; if they change before the animation (a redirect), the camera follows again.
 const SOCKET = `module.${NS}`;
 const MSG = "fu-dragons-gate-action";
 const END_STATES = new Set(["TURN_END", "ROUND_END", "TURN_START", "DECLARE", "IDLE"]);
 const isHost = () => !!game.user?.isGM && (game.users?.activeGM?.id ?? game.user.id) === game.user.id;
-const host = { pending: null, playing: false };
+const host = { pending: null, playing: false, state: null };
+const CARD_STATES = new Set(["CONFIRM", "ANIMATION"]);
+
+function flushAction() {
+  if (!host.pending) return;
+  sendAction({ phase: "start", ...host.pending });
+  host.pending = null; host.playing = true;
+}
 
 function sendAction(m) {
   const msg = { type: MSG, sceneId: canvas.scene?.id ?? null, ...m };
@@ -341,14 +351,15 @@ function onActionMsg(d) {
 function onDirectorAction(a) {
   if (!S.on || !isHost()) return;
   host.pending = { actorUuid: a?.actorUuid ?? null, targets: [...(a?.targetTokenUuids ?? [])] };
+  if (CARD_STATES.has(host.state)) flushAction();
 }
 
 function onDirectorState(st) {
   if (!S.on || !isHost()) return;
   const state = st?.state;
-  if (state === "ANIMATION" && host.pending) {
-    sendAction({ phase: "start", ...host.pending });
-    host.pending = null; host.playing = true;
+  host.state = state ?? null;
+  if (CARD_STATES.has(state) && host.pending) {
+    flushAction();
   } else if (host.playing && END_STATES.has(state)) {
     host.playing = false;
     sendAction({ phase: "end" });

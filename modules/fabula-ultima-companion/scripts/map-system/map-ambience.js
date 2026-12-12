@@ -676,7 +676,24 @@ void main() {
     }
   }
 
-  Hooks.on("canvasReady", () => { try { build(); } catch (e) { console.warn(TAG, "build failed", e); } });
+  // A silent map (scene flag silentBgm: true, the suspended bridge, user 12-12): no music, only its
+  // ambience. A map with no playlist leaves the last map's track playing (Foundry only starts music,
+  // never stops it on arrival), so the active GM fades the music out here. The map's ambience (storm
+  // thunder, map-storm.js) plays on the environment channel and is untouched.
+  async function silenceMusic() {
+    try {
+      const scene = canvas?.scene;
+      if (scene?.flags?.[MODULE_ID]?.silentBgm !== true) return;
+      if (!game.user?.isGM || (game.users?.activeGM && game.users.activeGM.id !== game.user.id)) return;
+      for (const p of [...(game.playlists?.playing ?? [])]) {
+        for (const ps of p.sounds.filter((x) => x.playing)) { try { ps.sound?.fade?.(0, { duration: 1200 }); } catch (_) { /* fade is cosmetic */ } }
+        await new Promise((r) => setTimeout(r, 1200));
+        if (canvas?.scene?.id === scene.id) await p.stopAll();
+      }
+    } catch (e) { console.warn(TAG, "silent map: could not stop the music", e); }
+  }
+
+  Hooks.on("canvasReady", () => { try { build(); } catch (e) { console.warn(TAG, "build failed", e); } silenceMusic(); });
   Hooks.on("canvasTearDown", () => teardown());
   Hooks.on("updateScene", (scene, change) => {
     // After the update settles: the same update may also redraw the canvas.

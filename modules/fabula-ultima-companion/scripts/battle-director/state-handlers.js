@@ -1012,6 +1012,10 @@ async function resolveAction(director, ar, opts = {}) {
         const targetActor = await fromUuid(r.actorUuid).catch(() => null);
         if (!targetActor) { warn("Skill resolve: target actor not found", r.actorUuid); continue; }
 
+        // Dragon's Gate side scaling (user 12-12): when Back Plating (from Behind) or Exposed Face (from Front)
+        // changed this hit, the target shows it with a passive card, so players see an effect is at play.
+        if (r.hit) await showSidePlatingCard(targetActor, casterActor, r.tokenUuid, ar);
+
         // Snapshot the target's status/AE state NOW — before applyDamageToTarget
         // writes HP and a lethal hit removes the token — so the queued
         // post-resolve `creature_deals_damage` reaction can still read it after
@@ -6378,6 +6382,28 @@ const Compute = {
 // wins and the other side is torn down. An actor with no active non-GM owner
 // (an NPC, or a PC whose player is offline) falls through to the GM-local
 // picker, which is the correct place for it.
+// The Gate's side scaling at the moment a hit lands (damage-ruleset sidePlatingMult): Back Plating for a hit from
+// Behind (not when Crush pierces it), Exposed Face for one from Front. A card per hit; the band stacks repeats (xN).
+let _sidePlatingKw = new WeakMap();
+async function showSidePlatingCard(targetActor, casterActor, tokenUuid, ar) {
+  try {
+    const { sidePlatingMult, hasCrush } = await import("./damage-ruleset.js");
+    const mult = sidePlatingMult(targetActor, casterActor);
+    if (mult === 1) return;
+    if (mult < 1) {
+      let kw = _sidePlatingKw.get(ar);
+      if (kw === undefined) { kw = await actionKeywordsForActionResult(ar).catch(() => []); _sidePlatingKw.set(ar, kw); }
+      if (hasCrush(kw)) return;
+    }
+    const name = mult < 1 ? "Back Plating" : "Exposed Face";
+    const ae = Array.from(targetActor.appliedEffects ?? targetActor.effects ?? []).find((e) => e?.name === name);
+    const { enqueuePassiveCard } = await import("./passive-card-ui/director-passive-card-ui.js");
+    enqueuePassiveCard({ title: name, casterToken: { uuid: tokenUuid }, icon: ae?.img ?? null, tier: mult < 1 ? "defense" : "offense" });
+  } catch (e) {
+    warn("side plating card failed", e);
+  }
+}
+
 async function quickConfirmAction(director, skill, ar, attackerActor) {
   const { pickFromList } = await import("./list-picker.js");
   const name = skill?.name ?? ar?.kind ?? "Action";

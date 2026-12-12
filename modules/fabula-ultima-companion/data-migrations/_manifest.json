@@ -1114,6 +1114,10 @@
     {
       "key": "2026-12-12-fafnir-roster-tune",
       "path": "data-migrations/2026-12-12-fafnir-roster-tune.js"
+    },
+    {
+      "key": "2026-12-12-dragons-gate-round2",
+      "path": "data-migrations/2026-12-12-dragons-gate-round2.js"
     }
   ]
 }
