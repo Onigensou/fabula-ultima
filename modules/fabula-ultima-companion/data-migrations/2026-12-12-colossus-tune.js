@@ -5,6 +5,7 @@
  *                   DEF 6 -> 18, MDEF 6 -> 18, every weapon efficiency 200% (weak to eight elements, immune to Poison + body/mind statuses).
  *                   Full focus + a lucky opener can destroy it before it stands up; otherwise it stands up hurt.
  *                   The Reassemble bar fills in 1 round (was 1.2), so the Colossus is up for round 2.
+ *                   Its own sprite (Forge Beastiary/IronScrapPile_Battle.png), no dark tint.
  *  Iron Colossus    HP 900 -> 1350, DEF 16 -> 18, MDEF 8 -> 12, 2 turns per round.
  *                   Iron body, the pile's opposite: VU Ice / Bolt / Earth, RS Physical / Air / Dark / Fire / Light, IM Poison.
  *                   Weapon EF 200 Arcane / Heavy / Flail / Brawling, 50 Bow / Firearm / Dagger / Sword.
@@ -37,6 +38,7 @@ const SLOW = J("HHmYmj7xffQMqtzT", "Slow");
 const WEAPON_EF = ["arcane", "bow", "brawling", "dagger", "firearm", "flail", "heavy", "spear", "sword", "thrown"];
 const SCRAP_START_HP = 283;
 const SCRAP_MAX_HP = 1250;
+const SCRAP_ART = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/IronScrapPile_Battle.png";
 const BAR_X = "10"; // 10 points = 1 round of the Cast X clock
 const PROTECT_SRC = "MZXmnywINICmx7Ua";   // world Item "Protect" (Skill/Class Skill/Guardian)
 const NPC_SKILL_FOLDER = "dDUDRyua0YhbSGGC"; // Skill/NPC Skill
@@ -50,6 +52,8 @@ const ACTOR_PROPS = {
     def_mod: "+12", mdef_mod: "+12", ...Object.fromEntries(WEAPON_EF.map((w) => [`${w}_ef`, "200"])),
     // A pile of iron: no blood, mind, breath or flesh. Poison damage does nothing.
     affinity_9: "IM",
+    // its own art (was the Colossus's, tinted dark)
+    sprite_battle: SCRAP_ART, sprite_standard: SCRAP_ART, img: SCRAP_ART, cut_in_critical: SCRAP_ART, cut_in_fumble: SCRAP_ART, cut_in_zero_power: SCRAP_ART,
     ...Object.fromEntries(["bleed", "blind", "dazed", "despair", "panic", "berserk", "fatigue", "hypothermia", "paralyzed", "petrify", "silence", "wither"].map((s) => [`condition_${s}`, "IM"])),
   },
   [ID.colossus]: {
@@ -97,6 +101,17 @@ async function editActors(out) {
     for (const [k, v] of Object.entries(props)) if (!same(p[k], v)) upd[`system.props.${k}`] = v;
     if (Object.keys(upd).length) { await actor.update(upd); out.push(`${actor.name}: ${Object.keys(upd).length} props`); }
   }
+}
+
+/** The pile's own sprite on the actor and its token, no tint. */
+async function scrapArt(out) {
+  const a = game.actors.get(ID.scrap);
+  if (!a) return;
+  const upd = {};
+  if (a.img !== SCRAP_ART) upd.img = SCRAP_ART;
+  if (a.prototypeToken?.texture?.src !== SCRAP_ART) upd["prototypeToken.texture.src"] = SCRAP_ART;
+  if (String(a.prototypeToken?.texture?.tint ?? "").toLowerCase() !== "#ffffff") upd["prototypeToken.texture.tint"] = "#ffffff";
+  if (Object.keys(upd).length) { await a.update(upd); out.push("Iron Scrap Pile: own sprite"); }
 }
 
 async function editScrapBar(out) {
@@ -197,6 +212,7 @@ async function editEncounters(out) {
 export async function migrate(game, log) {
   const out = [];
   await editActors(out);
+  await scrapArt(out);
   await editScrapBar(out);
   await swapProtect(out);
   await removePlating(out);
