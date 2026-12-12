@@ -7,7 +7,13 @@
     "Training Ground",
     "Valley_Battlemap004",
     "Valley_Battlemap002",
-    "Valley_Battlemap003"
+    "Valley_Battlemap003",
+    "09CApvaBfOesGfbp",
+    "sEaLbRiDgEvM0250",
+    "52LLgHZIyAXBrbMq",
+    "MWQBX1ZnbjcFkvq2",
+    "q5y2KZtTg7k9CCi8",
+    "7zYxzBQAw6FkcIyM"
   ],
   "activeScene": "Training Ground",
   "actors": {
@@ -40,6 +46,7 @@
       "Nidhogg",
       "⭐️ Geist",
       "⭐️ Fafnir",
+      "⭐️ Hilde-Fafnir",
       "Gigas"
     ]
   },

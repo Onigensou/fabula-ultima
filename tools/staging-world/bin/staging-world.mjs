@@ -90,8 +90,8 @@ function select(world) {
 
   const keptScenes = new Map();
   const wantScenes = new Set(CFG.scenes);
-  for (const [id, g] of scenes) if (g.doc && wantScenes.has(g.doc.name)) keptScenes.set(id, g);
-  const missingScenes = [...wantScenes].filter((n) => ![...keptScenes.values()].some((g) => g.doc.name === n));
+  for (const [id, g] of scenes) if (g.doc && (wantScenes.has(g.doc.name) || wantScenes.has(id))) keptScenes.set(id, g); // name OR id (2026-12-09)
+  const missingScenes = [...wantScenes].filter((n) => ![...keptScenes.values()].some((g) => g.doc.name === n || g.id === n));
 
   // Follow id references to a fixpoint: anything a kept doc (or a setting/user)
   // names by id comes along, so pointers like Current Game -> party actors resolve.

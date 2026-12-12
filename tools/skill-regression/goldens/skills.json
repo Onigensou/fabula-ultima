@@ -76,8 +76,8 @@
       "Zarg"
     ],
     "enemyTarget": "Test Target Enemy",
-    "count": 507,
-    "engineVersion": "1.0.749",
+    "count": 508,
+    "engineVersion": "1.0.773",
     "override": {
       "SL": 5,
       "CHAR_LEVEL": 50,
@@ -6950,6 +6950,19 @@
       "perTarget": [],
       "roll": null,
       "skill": "Searing Brand",
+      "skillType": "Spell",
+      "targets": 1
+    },
+    "⭐️ Fafnir / Spellbreaker Roar": {
+      "caster": "⭐️ Fafnir",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Spellbreaker Roar",
       "skillType": "Spell",
       "targets": 1
     },
