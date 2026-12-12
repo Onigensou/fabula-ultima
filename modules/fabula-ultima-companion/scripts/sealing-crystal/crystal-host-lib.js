@@ -40,10 +40,11 @@ class Channel {
     try { this.worker?.terminate(); } catch { /* gone */ }
     this.worker = null; this.mode = "local"; this.local = new Map();
     try {
-      const [{ makeCrystalPainter }, { makeFallPainter }, { makeReturnPainter }, { makeCrackOutPainter }] = await Promise.all([import("./crystal-painter.js"), import("./fall-painter.js"), import("./return-painter.js"), import("./crack-out-painter.js")]);
+      const [{ makeCrystalPainter }, { makeFallPainter }, { makeReturnPainter }, { makeCrackOutPainter }, { makeOathDashRole }] = await Promise.all([import("./crystal-painter.js"), import("./fall-painter.js"), import("./return-painter.js"), import("./crack-out-painter.js"), import("./oath-dash-roles.js")]);
       this.makeLocal = (o) => (o.painter === "fall" ? makeFallPainter({ ...o.fall, W: o.W, H: o.H })
         : o.painter === "return" ? makeReturnPainter({ ...o.returnSmoke, W: o.W, H: o.H })
         : o.painter === "crackout" ? makeCrackOutPainter({ ...o.crackOut, W: o.W, H: o.H })
+        : o.painter === "orbdash" ? makeOathDashRole({ ...o.orbDash, W: o.W, H: o.H, warm: false })
         : makeCrystalPainter(o));
       // whoever was waiting on the Worker starts again here
       for (const fn of [...this.listeners.values()]) fn({ type: "restart", lane: this.lane });

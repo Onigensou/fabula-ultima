@@ -1,6 +1,6 @@
 // Bare-Node harness for Soul Tithe's pure rules.
 //   node scripts/conflict-event/events/soul-tithe.test.mjs
-import { callingSteal, resolveCalling, lockWound, returnedHp, fragmentMayCall, fragmentName, MAX_HP_FLOOR, planDestroy, REFUND, servantTear, servantStep, recoveredFragmentHp, noxSubjectKeys, nextNoxZeroPower, grantNoxZeroPower, woundedFragmentHp } from "./soul-tithe.js";
+import { callingSteal, resolveCalling, lockWound, returnedHp, fragmentMayCall, fragmentName, MAX_HP_FLOOR, planDestroy, REFUND, servantTear, servantStep, recoveredFragmentHp, noxSubjectKeys, fragmentAnchor, nextNoxZeroPower, grantNoxZeroPower, woundedFragmentHp } from "./soul-tithe.js";
 import { getConflictEvent } from "../conflict-event-registry.js";
 import { isPermanentSoulFragment } from "../../battle-director/battlefield-object.js";
 
@@ -227,6 +227,58 @@ ok("null / no effects -> false", !isPermanentSoulFragment(null) && !isPermanentS
   ok("handler returned false -> ok:false", r2?.ok === false);
   const r3 = await applyEffectRow({ ...row, conflict_action: "works" }, ectx);
   ok("handler ran -> ok:true, applied", r3?.ok === true && r3?.applied?.[0] === "works");
+}
+
+
+// Fragment placement: the plain table, then clear of the enemy sprites (frag-place)
+{
+  const stage = { x: 100, y: 50, w: 4000, h: 2000 };
+  const px = (f) => 100 + 4000 * f;
+  eq("anchor: no avoid = the plain table", [0, 1, 2, 3].map((i) => fragmentAnchor(stage, i)), [
+    { x: px(0.33), y: 50 + 2000 * 0.18 }, { x: px(0.45), y: 50 + 2000 * 0.205 }, { x: px(0.33), y: 50 + 2000 * 0.52 }, { x: px(0.45), y: 50 + 2000 * 0.54 }]);
+  eq("anchor: empty avoid = the old table", fragmentAnchor(stage, 1, { avoid: [] }), fragmentAnchor(stage, 1));
+  const size = { w: 200, h: 200 };
+  const wide = [{ x: px(0.05), y: 50, w: 4000 * 0.42, h: 2000 }]; // sprite to x 0.47, all rows
+  const a = [0, 1, 2, 3].map((i) => fragmentAnchor(stage, i, { avoid: wide, size }));
+  ok("anchor: avoid pushes every slot right", a.every((p, i) => p.x > fragmentAnchor(stage, i).x));
+  ok("anchor: nearer column clears the sprite edge + margin", a[0].x - 100 >= px(0.47) + 4000 * 0.015 - 1e-6);
+  ok("anchor: stagger kept (0.12 of stage w)", Math.abs((a[1].x - a[0].x) - 4000 * 0.12) < 1e-6 && Math.abs((a[3].x - a[2].x) - 4000 * 0.12) < 1e-6 && a[0].x === a[2].x);
+  ok("anchor: y unchanged", [0, 1, 2, 3].every((i) => a[i].y === fragmentAnchor(stage, i).y));
+  ok("anchor: stays left of the party line", a.every((p) => p.x + 100 <= px(0.71)));
+  const far = [{ x: px(0.60), y: 50, w: 400, h: 2000 }];
+  eq("anchor: a sprite out of the way changes nothing", fragmentAnchor(stage, 0, { avoid: far, size }), fragmentAnchor(stage, 0));
+  const rowOnly = [{ x: px(0.2), y: 50, w: 4000 * 0.2, h: 100 }]; // top strip, slot 0 row is at y 590
+  eq("anchor: a sprite on another row changes nothing", fragmentAnchor(stage, 0, { avoid: rowOnly, size }), fragmentAnchor(stage, 0));
+  const huge = [{ x: px(0.1), y: 50, w: 4000 * 0.6, h: 2000 }]; // reaches x 0.70: cannot fit
+  const w0 = console.warn; let warns = 0; console.warn = () => { warns++; };
+  const c = [0, 1].map((i) => fragmentAnchor(stage, i, { avoid: huge, size }));
+  fragmentAnchor(stage, 2, { avoid: huge, size });
+  console.warn = w0;
+  ok("anchor: clamped at the party line", c.every((p) => p.x + 100 <= px(0.71) - 4000 * 0.015 + 1e-6));
+  ok("anchor: clamp warns once", warns === 1);
+}
+
+// Four fragments in front of Nidhogg (his sprite drawn 813 x 792 ref px, right edge 972, stage 1682 x 788 at 439,241):
+// body, name label and HP badge of one fragment must not overlap another's, and all stay in the enemy zone
+{
+  const stage = { x: 439, y: 241, w: 1682, h: 788 }, size = { w: 176, h: 176 };
+  const nid = [{ x: 159, y: 241, w: 813, h: 792 }];
+  const pts = [0, 1, 2, 3].map((i) => fragmentAnchor(stage, i, { avoid: nid, size }));
+  // drawn parts (measured in the Staging still): body 176 sq; badge ~40 x 28 centred 60 above; label ~176 x 26 centred 152 below
+  const parts = (p) => [
+    ["body", { x: p.x - 88, y: p.y - 88, w: 176, h: 176 }],
+    ["badge", { x: p.x - 20, y: p.y - 60 - 14, w: 40, h: 28 }],
+    ["label", { x: p.x - 88, y: p.y + 152 - 13, w: 176, h: 26 }]];
+  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  let clash = [];
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) for (const [na, ra] of parts(pts[i])) for (const [nb, rb] of parts(pts[j])) if (hit(ra, rb)) clash.push(`${i}.${na}/${j}.${nb}`);
+  eq("four slots at a Nidhogg-like rect: no body/badge/label overlaps", clash, []);
+  ok("four slots: clear of the sprite", pts.every((p) => p.x - 88 > 972));
+  ok("four slots: slots alternate columns", pts[0].x === pts[2].x && pts[1].x === pts[3].x && pts[0].x !== pts[1].x);
+  const lastBottom = Math.max(...pts.map((p) => p.y + 152 + 13 - stage.y));
+  ok("four slots: label bottoms above the enemy zone limit (ref y 620)", lastBottom <= 620);
+  ok("four slots: first badge below the top HUD strip (ref y 52)", Math.min(...pts.map((p) => p.y - 74 - stage.y)) >= 52);
+  ok("four slots: stay left of the party line", pts.every((p) => p.x + 88 <= stage.x + stage.w * 0.71));
 }
 
 console.log(`${pass} passed, ${fail} failed`);

@@ -110,11 +110,40 @@ export function resolveRule(rule, ev, env = {}) {
       rule = yes ? rule.then : rule.else;
     } else rule = rule.then;
   }
-  if (rule?.mix) return { mix: rule.mix, keep: true, section: null, transition: null, leadS: 0, why };   // step 3d: a mix-only show, the section stays
+  if (rule?.mix) { const dm = Number(rule.deferS); return { mix: rule.mix, keep: true, section: null, transition: null, leadS: 0, deferS: Number.isFinite(dm) && dm > 0 ? dm : 0, why }; }   // (oath-v3) deferS also for a mix-only show   // step 3d: a mix-only show, the section stays
   if (rule?.keep) return { keep: true, section: null, transition: null, leadS: 0, why };
   if (!rule?.section) return null;
-  const lead = Number(rule.leadS);
-  return { section: rule.section, transition: rule.transition ?? null, leadS: Number.isFinite(lead) && lead > 0 ? lead : 0, holdMixS: holdMixSOf(rule, ev), why };
+  const lead = Number(rule.leadS), defer = Number(rule.deferS);
+  return { section: rule.section, transition: rule.transition ?? null, leadS: Number.isFinite(lead) && lead > 0 ? lead : 0, holdMixS: holdMixSOf(rule, ev), deferS: Number.isFinite(defer) && defer > 0 ? defer : 0, why };
+}
+
+/**
+ * (oath-v7, 2026-12-12) A rule's `deferS`: the GM runs its setSection that long after the show's t=0 instead of inside the
+ * show-start hook. Measured in the Oath's live plays: the hook's synchronous work (runTransition: ~12 ms of AudioParam curves)
+ * fell on the show's first frame, and the record write's re-render the frame after (31-74 ms frames). The transition is
+ * scheduled against the show's own t=0 either way (setSection with `at` = the show's start runs with allowPast), so the
+ * landing times do not move as long as the run comes before the transition's first step. Clamped to the first step's time
+ * less DEFER_MARGIN_S (the record's trip to the players); no deferral for a pre-rolled show (its lead runs before t=0).
+ */
+export const DEFER_MARGIN_S = 1.5;
+/** The earliest show second a show transition acts on (a land step: when its voice starts), or null. */
+export function firstStepS(tr) {
+  let m = Infinity;
+  for (const s of tr?.steps ?? []) {
+    const at = Number(s.at);
+    if (!Number.isFinite(at)) continue;
+    const t = s.op === "land" ? at - ((Number(s.land) || 0) - (Number(s.from) || 0)) : at;
+    if (t < m) m = t;
+  }
+  return Number.isFinite(m) ? m : null;
+}
+/** The deferral (s after the show's t=0) planBossShow uses for resolved rule r: 0 = run inside the hook, as before. */
+export function deferSOf(r, score, ev = null) {
+  if (!(r?.deferS > 0) || ev?.preRoll || r.leadS > 0) return 0;
+  const tr = score?.transitions?.[r.transition];
+  const first = tr?.kind === "show" ? firstStepS(tr) : null;
+  if (first == null) return 0;
+  return Math.max(0, Math.min(r.deferS, first - DEFER_MARGIN_S));
 }
 
 /**
@@ -136,7 +165,7 @@ export function planBossShow(ev, env = {}) {
   const music = musicSectionOf(score, { doc, ev });
   const r = resolveRule(rule, ev, music);
   if (!r) return { skip: { at: now, event: key, skipped: "rule resolved to nothing", why: null } };
-  if (r.mix) return { doc, key, r, at: Number(ev.startedAt) > 0 ? Number(ev.startedAt) : now, holdS: 0, played: ev.played !== false, mix: r.mix };   // step 3d: no hold, the section stays
+  if (r.mix) return { doc, key, r, at: Number(ev.startedAt) > 0 ? Number(ev.startedAt) : now, holdS: 0, played: ev.played !== false, mix: r.mix, deferS: ev.played !== false ? deferSOf({ deferS: r.deferS, transition: r.mix, leadS: 0 }, score, ev) : 0 };   // step 3d: no hold, the section stays
   if (r.keep) return { skip: { at: now, event: key, skipped: "keep: the playing section continues", why: r.why } };
   let at = Number(ev.startedAt) > 0 ? Number(ev.startedAt) : now, holdS = 0;
   if (ev.preRoll && r.leadS > 0) {
@@ -144,7 +173,12 @@ export function planBossShow(ev, env = {}) {
     at = now + holdS * 1000;
     ev.holdS = holdS; ev.startedAt = at;
   }
-  return { doc, key, r, at, holdS, played: ev.played !== false };
+  return { doc, key, r, at, holdS, played: ev.played !== false, deferS: ev.played !== false ? deferSOf(r, score, ev) : 0 };
+}
+/** ms from now until a deferred plan's run (0 = run now). */
+export function deferMsOf(plan, now = serverNow()) {
+  if (!plan || plan.skip || !(plan.deferS > 0)) return 0;
+  return Math.max(0, plan.at + plan.deferS * 1000 - now);
 }
 
 async function runPlan(plan, env = {}) {
@@ -156,14 +190,14 @@ async function runPlan(plan, env = {}) {
     try { res = await (env.setMix ?? setMix)(plan.mix, { sound: doc, at }); }
     catch (e) { console.warn(TAG, "setMix failed", e); res = { ok: false, reason: String(e) }; }
     if (!res?.ok) console.warn(TAG, `${key} -> mix ${plan.mix} refused: ${res?.reason}`);
-    return remember({ at: serverNow(), event: key, startedAt: at, holdS, played, mix: plan.mix, why: r.why, ok: !!res?.ok, how: res?.local?.how ?? null, reason: res?.reason ?? null });
+    return remember({ at: serverNow(), event: key, startedAt: at, holdS, played, mix: plan.mix, deferS: plan.deferS || 0, why: r.why, ok: !!res?.ok, how: res?.local?.how ?? null, reason: res?.reason ?? null });
   }
   // step 4b: holdMixS only for a show that plays (a skipped show, played: false, has no picture to wait for)
   const holdMixS = played && r.holdMixS > 0 ? r.holdMixS : undefined;
   try { res = await (env.setSection ?? setSection)(r.section, { sound: doc, at, transition: r.transition ?? undefined, force: true, holdMixS }); }
   catch (e) { console.warn(TAG, "setSection failed", e); res = { ok: false, reason: String(e) }; }
   if (!res?.ok) console.warn(TAG, `${key} -> ${r.section} refused: ${res?.reason}`);
-  return remember({ at: serverNow(), event: key, startedAt: at, holdS, played, section: r.section, transition: r.transition, holdMixS: holdMixS ?? null, why: r.why, ok: !!res?.ok, how: res?.local?.how ?? null, reason: res?.reason ?? null, landT: res?.local?.result?.landT ?? null });
+  return remember({ at: serverNow(), event: key, startedAt: at, holdS, played, section: r.section, transition: r.transition, holdMixS: holdMixS ?? null, deferS: plan.deferS || 0, why: r.why, ok: !!res?.ok, how: res?.local?.how ?? null, reason: res?.reason ?? null, landT: res?.local?.result?.landT ?? null });
 }
 
 /**
@@ -378,13 +412,15 @@ export function initNidhoggMusicDirector() {
     }
     let plan = null;
     try { plan = planBossShow(ev); } catch (e) { console.warn(TAG, "show start plan failed", e); return; }
-    runPlan(plan).catch(e => console.warn(TAG, "show start handler failed", e));
+    const go = () => runPlan(plan).catch(e => console.warn(TAG, "show start handler failed", e));
+    const ms = deferMsOf(plan);   // oath-v7: a rule's deferS keeps the music work off the show's first frames
+    if (ms > 0) setTimeout(go, ms); else go();
   });
   Hooks.once("ready", () => {
     globalThis.FUCompanion = globalThis.FUCompanion || {};
     globalThis.FUCompanion.api = globalThis.FUCompanion.api || {};
     const api = globalThis.FUCompanion.api.adaptiveBgm = globalThis.FUCompanion.api.adaptiveBgm || {};
-    api.director = { onBossShowStart, planBossShow, resolveRule, holdMixSOf, musicSectionOf, armVictory, cancelVictory, noteDeathShow, noteShowT0, openingStart, openingReanchor, planOpening, log: () => LOG.slice(), hook: SHOW_START_HOOK };
+    api.director = { onBossShowStart, planBossShow, resolveRule, deferSOf, firstStepS, holdMixSOf, musicSectionOf, armVictory, cancelVictory, noteDeathShow, noteShowT0, openingStart, openingReanchor, planOpening, log: () => LOG.slice(), hook: SHOW_START_HOOK };
     try { const mod = game.modules?.get?.(MODULE_ID); if (mod?.api?.adaptiveBgm) mod.api.adaptiveBgm.director = api.director; } catch { /* ignore */ }
   });
 }

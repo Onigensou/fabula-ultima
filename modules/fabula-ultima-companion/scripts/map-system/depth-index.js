@@ -325,6 +325,15 @@
    * Idempotent by construction: every input is read from the document or from
    * canvas dimensions, never from the mesh's current transform.
    */
+  // The ground shadow (sprite-shadow) is placed from the mesh, and its own refreshToken hook runs BEFORE ours (it is
+  // registered at import, ours at ready): on a refresh that reset the mesh (refreshPosition) it read the mesh at the
+  // token centre, before the plant below, and on one that did not (refreshState: hover, target, a show's hand-back)
+  // it read the planted mesh. The shadow then sat in two places, the planted offset apart (59 px on a giant standing
+  // far back). Place it again once the mesh is final.
+  function syncShadow(token) {
+    try { globalThis.FUCompanion?.api?.spriteShadow?.sync?.(token); } catch (_) { /* no shadow module */ }
+  }
+
   function applyDepthToToken(token, cfg) {
     const mesh = token?.mesh;
     if (!mesh || !token.document) return false;
@@ -338,6 +347,7 @@
       const height = token.h || (doc.height * canvas.grid.size);
       const key = Math.round(doc.y + height);
       if (mesh.sort !== key) mesh.sort = key;
+      syncShadow(token);
       return true;
     }
     const { anchorX, anchorY, fit, scaleX, scaleY } = doc.texture ?? {};
@@ -420,6 +430,7 @@
       if (mesh.sort !== key) mesh.sort = key;
     }
 
+    syncShadow(token);
     return true;
   }
 

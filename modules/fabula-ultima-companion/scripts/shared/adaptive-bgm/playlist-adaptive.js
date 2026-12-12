@@ -26,7 +26,7 @@
  * MusicEngine on that client (section / mix / show landings); the start position is chosen in AdaptiveSound#_startSpec.
  */
 import { MusicEngine, makeReverbImpulse } from "./engine.js";
-import { createStemLoader } from "./loader.js";
+import { createStemLoader, prefetchStemBytes } from "./loader.js";
 import NIDHOGG_SCORE from "./score-nidhogg.js";
 
 const MODULE_ID = "fabula-ultima-companion";
@@ -128,6 +128,20 @@ export async function preloadAdaptiveScore(scoreId, baseUrl, opts = {}) {
   await rec.promise;
   if (onProgress) rec.listeners.delete(onProgress);
   return readiness(rec);
+}
+
+/**
+ * Network-only head start: download the raw bytes of every manifest file now (no audio context, no gesture, no decoding), so the
+ * battle's preloadAdaptiveScore finds them (loader.js SHARED_BYTES: one fetch per file). Silent and harmless on any failure.
+ * Resolves to { ok, failed } counts, or null (unknown score). Never rejects.
+ */
+export async function prefetchAdaptiveScoreBytes(scoreId, baseUrl, opts = {}) {
+  try {
+    const score = SCORES.get(scoreId);
+    if (!score) return null;
+    const manifest = score.manifest && score.manifest.length ? score.manifest : score.stems.map(s => ({ path: s.file }));
+    return await prefetchStemBytes(manifest.map(m => absUrl(baseUrl, m.path)), opts);
+  } catch { return null; }
 }
 
 /** Drop the explicit preload hold (buffers are freed after the grace period if no Sound holds them). */
@@ -489,7 +503,7 @@ export function initPlaylistAdaptive() {
     if (doc.sound && !doc.sound.playing && !doc.playing) doc.sound = null;
   });
   Hooks.once("ready", () => {
-    const api = { preloadAdaptiveScore, releaseAdaptiveScore, getAdaptiveScoreStatus, registerAdaptiveScore, getAdaptiveScore: (id) => SCORES.get(id) ?? null,
+    const api = { preloadAdaptiveScore, prefetchAdaptiveScoreBytes, releaseAdaptiveScore, getAdaptiveScoreStatus, registerAdaptiveScore, getAdaptiveScore: (id) => SCORES.get(id) ?? null,
       adaptiveSpecOf, config: ADAPTIVE_BGM_CONFIG, _records: RECORDS };
     globalThis.FUCompanion = globalThis.FUCompanion || {};
     globalThis.FUCompanion.api = globalThis.FUCompanion.api || {};

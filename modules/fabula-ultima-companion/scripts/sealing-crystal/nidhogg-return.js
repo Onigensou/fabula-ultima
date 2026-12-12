@@ -116,8 +116,19 @@ export function returnSfx(P = returnPlan()) {
     { beat: P.burst, file: "Soundboard/Fire1.ogg", vol: 0.55, peak: 0.35, label: "his eye bursts into flame" },
   ];
 }
-/** The dark closing in on the crystal: a BED (fades in 0.8 s, loops, fades out over its last 1.2 s, gone at the core's end). */
-export const returnBed = (P = returnPlan()) => Object.freeze({ from: 0.02, to: P.gone, file: "BGS/Darkness.ogg", vol: 0.45, fadeIn: 0.8, fadeOut: 1.2 });
+/**
+ * The dark closing in on the crystal: a BED (fades in 0.8 s, loops, fades out over its last 1.2 s, gone at the core's end).
+ * Short closes (to < 2 s: the repeat return) scale the two fades (0.4 / 0.6 of `to`) so they cannot overlap.
+ */
+export const returnBed = (P = returnPlan()) => Object.freeze({ from: 0.02, to: P.gone, file: "BGS/Darkness.ogg", vol: 0.45,
+  fadeIn: P.gone < 2 ? 0.4 * P.gone : 0.8, fadeOut: P.gone < 2 ? 0.6 * P.gone : 1.2 });
+
+/** A repeat return (every one after the first) plays the short plan: close-in 1.5 s, black pause 1 s -> roar 8.25, end 12.65. */
+export const RETURN_SHORT = Object.freeze({ len: 1.5, pause: 1 });
+/** The ONE plan both the rules' beats and the drawn show use: repeat -> RETURN_SHORT, else the full defaults. */
+export const returnPlanFor = (repeat) => returnPlan(repeat ? RETURN_SHORT : {});
+/** The same plan as the show sends it (the wire form of `planOf`): undefined for the full show. */
+export const returnPlanSpecFor = (repeat) => (repeat ? { ...RETURN_SHORT } : undefined);
 
 /** The beats the rules wait on (s on the show's clock). */
 export const returnBeats = (P = returnPlan()) => Object.freeze({ hidden: P.gone, reveal: P.pierce, end: P.end });

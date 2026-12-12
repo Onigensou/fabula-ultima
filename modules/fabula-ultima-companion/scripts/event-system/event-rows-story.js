@@ -124,8 +124,9 @@
   }
 
   // Which list runs after a fight.
-  function battleBranch(outcome, storyLoss) {
-    if (outcome === "victory") return { key: "victory", stop: false };
+  // routeAs "victory" (an ending's own routing, e.g. the Dragon King's Ascension): a defeat that runs the Victory rows.
+  function battleBranch(outcome, storyLoss, routeAs) {
+    if (outcome === "victory" || routeAs === "victory") return { key: "victory", stop: false };
     if (outcome === "escaped") return { key: "defeat", stop: !storyLoss };
     return { key: "defeat", stop: !storyLoss };
   }
@@ -284,7 +285,7 @@
       if (home) await waitForCanvas(home);
       await f?.arrive?.(id);
 
-      const branch = battleBranch(info.outcome, row.storyLoss);
+      const branch = battleBranch(info.outcome, row.storyLoss, info.routeAs);
       // "Quiet return": the Director silenced the field scene's autoplay on the
       // way back; its music comes back when the event is done with this battle.
       resumeMusic = row.quietReturn === true && branch.key === "victory";

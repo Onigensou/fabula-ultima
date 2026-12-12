@@ -51,6 +51,8 @@ import { makeCueTrack } from "../../shared/sfx-cues.js";
 import { playSfx, preloadSfx } from "../../battle-director/director-sfx.js";
 import { readLingerLook, sameLook, sameIntake, resolveToward, lingerAmount, actorConcernsToken } from "./soul-fx-linger.js";
 import { IntakeLoop, INTAKE_K, liveIntakeLoops, dropAllIntakeLoops, warmIntakeTextures } from "./soul-fx-intake.js";
+// the A/B switch only (a tiny pure module); the bake and its Worker load on demand, never while the mode is off
+import { wantsParticle } from "../../shared/particle-flame/trial-switch.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const ACTION_PLAY = "FU_SOUL_FX_PLAY";
@@ -155,7 +157,7 @@ function fragmentColour(r, g, b) {
   return [f(r, TINT[0], S[0]), f(g, TINT[1], S[1]), f(b, TINT[2], S[2])];
 }
 /** The lift as a ColorMatrix, mixed toward the soul's pale step by `bright`. */
-function liftMatrix(bright = 0) {
+export function liftMatrix(bright = 0) {
   const L = FRAGMENT_LOOK.lift, S = FRAGMENT_LOOK.screen, b = clamp(bright, 0, 1), k = 1 - b;
   const g = (i) => L * (1 - S[i]) * k, o = (i) => S[i] * k + (C6[i] / 255) * b;
   return [g(0), 0, 0, 0, o(0), 0, g(1), 0, 0, o(1), 0, 0, g(2), 0, o(2), 0, 0, 0, 1, 0];
@@ -221,6 +223,49 @@ export function fieldSil(token, D, fragment) {
   if (!a) return null;
   const d = drawn(token, { x: a.geo.x0 + a.x0 / dens, y: a.geo.y0 + a.y0 / dens });
   return placeSil(a.sil, Math.round(d.x * D), Math.round(d.y * D));
+}
+/**
+ * (2026-12-12, oath-particle-flame) `token`'s art as a Soul Fragment's fire sees it: captured at the fragment density D
+ * (densityFor: the rest view's scale), fragment-coloured, placed with the feet at the origin as FragmentFire.assemble
+ * places it. The Oath show bakes its heroes' loops from this (sealing-crystal/oath-fragment-fire.js).
+ * -> { sil, W, H, x0, y0, flip, key, D } (W x H: the mesh's whole 2D box at D; x0, y0: the art's opaque box in it) | null.
+ */
+export function fragmentSilOf(token, D = densityFor(canvas.scene)) {
+  if (!tokenReady(token) || !(D > 0)) return null;
+  const a = captureArt(token, D, true);
+  if (!a) return null;
+  const W = Math.max(1, Math.round(a.geo.w * D)), H = Math.max(1, Math.round(a.geo.h * D));
+  return { sil: placeSil(a.sil, -Math.round(a.w / 2), -a.h), W, H, x0: a.x0, y0: a.y0, flip: a.geo.flip, D, key: `${tokenArt(token)?.key ?? ""}|${W}x${H}|${a.geo.flip}` };
+}
+/**
+ * (2026-12-12, oath-particle-flame) One fragment-loop bake on the fragments' own shared on-demand Worker (made here, ended
+ * when no bake waits). sil = the placed { x, y, w, h, mask }; opts as FragmentFire.pfBegin's (+ ring: the foot ring merged in
+ * the Worker); hz / loop default to the fragments' own. cb(err, data, crashed). -> cancel(). Throws when no Worker can start.
+ */
+export function askFragmentBake(sil, opts, cb) {
+  const id = pfAsk({ sil, opts: { hz: BAKE_HZ, loop: FLAME_LOOP, pack: true, ...opts } }, cb);
+  return () => pfCancelAsk(id);
+}
+/**
+ * (2026-12-12, oath-v5-fix) A REAL fragment's fire as it burns now, for a show whose stand-in takes its place (the Oath's
+ * look-alike from the collapse on): the loop it replays (every slot baked: the particle loop, or a lingering look's own),
+ * its frame, its art capture, and slotNow() = the slot the fire shows at this moment (its own clock and rule). The stand-in
+ * replays the same slots on the same clock, so nothing changes at the swap. The slot arrays are the fire's own: read only.
+ * -> { slots, frame, hz, N, light, flight, sil, cap, slotNow, via } | null (no fire built, or its loop not all baked).
+ */
+export function fragmentFireLoop(tokenId) {
+  const f = _fires.get(tokenId), a = f?.art, fr = f?.frames?.back;
+  if (!f?.built || !a || !fr || !f.sil) return null;
+  const bake = f.linger ? f.bakedL : f.baked;
+  if (!bake || bake.length !== BAKE_SLOTS || bake.some((b) => !b)) return null;
+  const hz = BAKE_HZ, N = BAKE_SLOTS, D = f.D;
+  const slotNow = () => { const t = ((_clock() / 1000) % FLAME_LOOP + FLAME_LOOP) % FLAME_LOOP; return Math.floor(t * hz) % N; };
+  return { slots: bake, frame: { w: fr.w, h: fr.h, ox: fr.ox, oy: fr.oy }, hz, N,
+    light: bake.some((s) => s[1].length > 2), flight: bake.some((s) => s[3].length > 2),
+    // sil.x / cap.W, H unrounded: the feet exactly where step() puts this fire's origin (feet2d), not half an effect px off
+    sil: { x: -a.w / 2, y: f.sil.y, w: f.sil.w, h: f.sil.h, pixels: null },
+    cap: { W: a.geo.w * D, H: a.geo.h * D, x0: a.x0, y0: a.y0, flip: a.geo.flip, D },
+    slotNow, via: f.linger ? "linger" : f.pfState === "ready" ? "particle" : "baked" };
 }
 /** The token's feet (bottom centre of its art) in 2D world px, for a silhouette captured at `dens`. */
 function feet2d(a, dens) {
@@ -407,6 +452,46 @@ function rleUnpack(rle, dst) {
   }
 }
 
+/* ── Particle flame trial: the idle loop baked off the main thread (P5) ───── */
+// Only reached when wantsParticle("fragments", id) is true. The bake module (shared/particle-flame/bake.js) is imported
+// on first use and the module Worker made on first bake; the Worker is terminated as soon as no bake is waiting. A Worker
+// that cannot start (or crashes) hands the bake to the main thread, a few pieces a display frame under BUDGET_MS.
+let _pfLoad = () => import("../../shared/particle-flame/bake.js");
+let _pfMakeWorker = () => new Worker(new URL("../../shared/particle-flame/flame-bake-worker.js", import.meta.url), { type: "module" });
+let _pfMod = null, _pfModP = null, _pfWorker = null, _pfNextId = 0, _frameStart = 0, _frameAll = false;
+const _pfPending = new Map();   // ask id -> cb(err, data, crashed)
+function pfModule() { return (_pfModP ??= _pfLoad().then((m) => (_pfMod = m), (e) => { _pfModP = null; throw e; })); }
+function pfIdle() {
+  if (_pfPending.size || !_pfWorker) return;
+  const w = _pfWorker; _pfWorker = null;
+  try { w.terminate(); } catch { /* gone */ }
+}
+function pfCrash(w, e) {
+  if (_pfWorker === w) _pfWorker = null;
+  try { w.terminate(); } catch { /* gone */ }
+  const cbs = [..._pfPending.values()]; _pfPending.clear();
+  for (const cb of cbs) cb(e instanceof Error ? e : new Error(String(e?.message ?? e ?? "bake worker failed")), null, true);
+}
+/** Post one bake to the shared on-demand Worker (made here). Throws when no Worker can start. Returns the ask id. */
+function pfAsk(msg, cb) {
+  if (!_pfWorker) {
+    const w = _pfMakeWorker();
+    w.onmessage = (ev) => {
+      const d = ev?.data, f = _pfPending.get(d?.id);
+      if (!f) return;
+      _pfPending.delete(d.id); pfIdle();
+      f(d.error ? new Error(String(d.error)) : null, d, false);
+    };
+    w.onerror = (e) => pfCrash(w, e);
+    _pfWorker = w;
+  }
+  const id = ++_pfNextId;
+  _pfPending.set(id, cb);
+  try { _pfWorker.postMessage({ ...msg, id }); } catch (e) { _pfPending.delete(id); pfIdle(); throw e; }
+  return id;
+}
+function pfCancelAsk(id) { _pfPending.delete(id); pfIdle(); }   // the last waiting bake gone: the Worker (and its work) with it
+
 /* ── The scheduler: 30 fps ticks, draws spread under a frame budget ─────── */
 
 const _fires = new Map();   // tokenId -> FragmentFire
@@ -431,11 +516,14 @@ let _clock = REAL_CLOCK;
 function frame(all = false) {
   if (!canvas?.ready) return;
   const tStart = performance.now();
+  _frameStart = tStart; _frameAll = all;
   const now = _clock(), fxTick = Math.floor((now / 1000) * FX_HZ), isTick = fxTick !== _lastFx;
   if (isTick) _lastFx = fxTick;
   const jobs = [];
   for (const run of _runs) run.step(now, isTick, jobs);
   for (const f of _fires.values()) f.step(now, isTick, jobs);
+  // a main-thread particle bake (the Worker could not start) goes last: it only uses what the frame has left
+  for (const f of _fires.values()) if ((f.pfIt || f.pfRing) && !_queue.has(f.pfKey)) jobs.push({ key: f.pfKey, run: () => f.pfPump() });
   // a newer job for the same layer replaces the waiting one, in its place in the line
   for (const j of jobs) { if (_queue.has(j.key)) _dropped++; _queue.set(j.key, j); }
   // the transient layers come first (they are the beat); at least one job a frame
@@ -481,7 +569,114 @@ class FragmentFire {
     this.lBoxKey = [NaN, NaN, NaN, NaN, NaN, NaN]; this.lEnd = { x: 0, y: 0, ok: false, face: 1, kM: INTAKE_K.kmDefault };
     // the intake loop (soul-fx-intake.js), its slow paleness breathing, the lift matrices made for this fire
     this.intake = null; this.lPulse = 0; this._mats = null;
+    // the particle flame trial (pfSync): off = none of this is ever touched
+    this.pfWant = false; this.pfState = "none"; this.pfVia = null; this.pfGen = 0; this.pfAsk = 0; this.pfIt = null; this.pfArgs = null; this.pfRing = null;
+    this.pfEmpty = null; this.pfStats = null; this.pfKey = `pfbake:${token.id}`;
   }
+  /** Read the trial switch (mode and per-token override) and follow a change: a change drops the loop and re-bakes it, or returns to the current flame. */
+  pfSync() {
+    const want = wantsParticle("fragments", this.id);
+    if (want === this.pfWant) return;
+    this.pfWant = want;
+    this.pfCancel();
+    this.baked = new Array(BAKE_SLOTS).fill(null); this.nBaked = 0; this.dirty = true;   // until the bake arrives the current flame draws (and bakes) live
+    if (want) this.pfStart();
+  }
+  pfStart() {
+    const gen = ++this.pfGen;
+    this.pfState = "loading";
+    pfModule().then((mod) => { if (gen === this.pfGen) this.pfBegin(mod, gen); }, (e) => { if (gen === this.pfGen) this.pfFail("module", e); });
+  }
+  pfBegin(mod, gen) {
+    const S = this.sil;
+    if (!this.built || !S?.mask) { this.pfFail("silhouette", new Error("no silhouette")); return; }
+    const sil = { x: S.x, y: S.y, w: S.w, h: S.h, mask: S.mask };
+    const opts = { seed: mod.seedFromId(this.id), hz: BAKE_HZ, loop: FLAME_LOOP, pack: true };
+    this.pfArgs = { sil, opts };
+    try {
+      this.pfState = "baking-worker";
+      this.pfAsk = pfAsk({ sil: { ...sil, mask: S.mask.slice() }, opts }, (err, d, crashed) => {
+        if (gen !== this.pfGen) return;
+        this.pfAsk = 0;
+        if (err) { if (crashed) this.pfMain(mod); else this.pfFail("bake", err); return; }
+        this.pfInstall(d, "worker");
+      });
+    } catch { this.pfAsk = 0; this.pfMain(mod); }   // no Worker here: the budgeted main-thread bake
+  }
+  pfMain(mod) {
+    try { this.pfIt = mod.bakeFragmentSteps(this.pfArgs.sil, this.pfArgs.opts); this.pfState = "baking-main"; }
+    catch (e) { this.pfFail("bake", e); }
+  }
+  /** One main-thread job: pieces of the bake until this frame's budget is spent (at least one). */
+  pfPump() {
+    if (this.pfRing) { this.pfRingPump(); return; }
+    const it = this.pfIt;
+    if (!it) return;
+    try {
+      // a piece is 1-2 ms (p95 ~3): stop when the NEXT one (as long as the longest seen this call) would pass the budget
+      let last = 0;
+      for (;;) {
+        const a = performance.now(), r = it.next(), b = performance.now();
+        if (r.done) { this.pfIt = null; this.pfInstall(r.value, "main"); return; }
+        if (b - a > last) last = b - a;
+        if (!_frameAll && b - _frameStart + last > BUDGET_MS) return;
+      }
+    } catch (e) { this.pfFail("bake", e); }
+  }
+  /**
+   * The bake arrived. Before it replaces the loop, the current flame's own FRONT shell (the thin burning outline that
+   * rings the lower body and the feet, which the particle source leaves unburnt) is drawn once per slot by the
+   * current flame's own front draw and merged into the slot's front layer (pfRingPump, a few slots a frame).
+   */
+  pfInstall(d, via) {
+    const f = this.frames?.back, fr = d?.frame;
+    if (!this.built || !f || !fr || d.slots?.length !== BAKE_SLOTS || fr.w !== f.w || fr.h !== f.h || fr.ox !== f.ox || fr.oy !== f.oy) { this.pfFail("geometry", new Error("bake frame does not match the fire's frame")); return; }
+    this.pfRing = { d, via, i: 0, scratch: createFrame(f.w, f.h, f.ox, f.oy), tmp: new Uint32Array(f.w * f.h), n: 0 };
+    this.pfState = "ringing"; this.pfStats = d.stats ?? null; this.pfArgs = null;
+  }
+  /** Foot ring of slot R.i, then the next while the frame budget lasts (at least one a frame). */
+  pfRingPump() {
+    const R = this.pfRing;
+    if (!R) return;
+    try {
+      const f = this.frames.back, zero = () => 0;
+      while (R.i < BAKE_SLOTS) {
+        const a = performance.now(), sl = R.d.slots[R.i];
+        clearFrame(R.scratch);
+        this.flame.draw(painterFor(R.scratch), R.i / BAKE_HZ, zero, 1, 0, 1);
+        if (sl.fcolor) rleUnpack(sl.fcolor, R.tmp); else R.tmp.fill(0);
+        R.n += _pfMod.ringIntoFront(this.sil, f, R.scratch.color, R.tmp);
+        sl.fcolor = rlePack(R.tmp);
+        R.i++;
+        if (!_frameAll && performance.now() - _frameStart + (performance.now() - a) > BUDGET_MS) break;
+      }
+      if (R.i >= BAKE_SLOTS) this.pfRingDone();
+    } catch (e) { this.pfFail("ring", e); }
+  }
+  pfRingDone() {
+    const { d, via, n } = this.pfRing, f = this.frames.back;
+    this.pfRing = null;
+    const empty = (this.pfEmpty ??= rlePack(new Uint32Array(f.w * f.h)));
+    this.baked = d.slots.map((s) => [s.color, s.light, s.fcolor ?? empty, s.flight ?? empty]);
+    this.nBaked = BAKE_SLOTS; this.dirty = true;
+    this.pfState = "ready"; this.pfVia = via; this.pfRingPx = n;
+    log(`soul-fx: ${this.token?.name} particle idle fire baked (${via}, ${this.bakedBytes()} bytes, ${Math.round(d.stats?.ms ?? 0)} ms)`);
+  }
+  pfFail(what, e) {
+    this.pfCancel(); this.pfState = "failed";   // the current flame stays; a flip of the switch tries again
+    warn(`soul-fx: particle flame ${what} failed for ${this.token?.name}`, e);
+  }
+  /** Stop any bake in flight and forget it (no Worker work, no iterator, no queued job). */
+  pfCancel() {
+    this.pfGen++;
+    if (this.pfAsk) { pfCancelAsk(this.pfAsk); this.pfAsk = 0; }
+    if (this.pfIt) { try { this.pfIt.return?.(); } catch { /* gone */ } this.pfIt = null; }
+    this.pfRing = null;
+    _queue.delete(this.pfKey);
+    this.pfState = "none"; this.pfVia = null; this.pfArgs = null;
+  }
+  /** The window's rate changed (setRate): the loop was dropped; a wanted bake starts over at the new rate. */
+  pfRestart() { this.pfCancel(); if (this.pfWant && this.built) this.pfStart(); }
   held() {
     if (this.released) return false;
     const until = Number(this.token?.document?.flags?.[MODULE_ID]?.[HOLD_FLAG]);
@@ -512,9 +707,14 @@ class FragmentFire {
     for (const s of [this.spBack.color, this.spBack.light, this.spFront.color, this.spFront.light]) s.position.set(ox, oy);
     this.glows = Array.from({ length: 5 }, () => glowSprite(this.front));
     this.built = true;
+    this.pfSync();   // the trial switch, read here and again every step
     return true;
   }
   destroy() {
+    // a bake in flight is cancelled (its Worker ends with the last waiting bake); a particle loop is dropped with the frames it was sized to
+    const hadLoop = this.pfState === "ready";
+    this.pfCancel(); this.pfWant = false;
+    if (hadLoop) { this.baked = new Array(BAKE_SLOTS).fill(null); this.nBaked = 0; this.dirty = true; }
     // The frame sprites first, with their own textures: they are children of back/front, and once the container
     // destroy has run they have no texture left to free (a second destroy throws inside the try), so their
     // 4 buffer textures leaked until texture GC (found 2026-11-12). The containers keep texture:false because the
@@ -639,6 +839,7 @@ class FragmentFire {
       if (!isTick || this.failed > 90) return;
       if (!this.build()) { this.failed++; this.applyMesh(true); return; }
     }
+    this.pfSync();
     if (this.lingerDirty) this.refreshLinger(now);
     // the fade in, in 16 steps: the wind (and so the drawn frame) changes at most 16 times, never per display frame
     const L = this.linger, amt = (this.lAmt = L ? Math.floor(lingerAmount(this.lT0, now, L.rampS) * 16) / 16 : 0);
@@ -659,7 +860,9 @@ class FragmentFire {
     if (this.intake || L?.intake) this.intakeFrame(now, k, amt);
     // the soft lights follow the breath every frame (cheap)
     const t = ((now / 1000) % FLAME_LOOP + FLAME_LOOP) % FLAME_LOOP;
-    const gl = this.flame.glows(t, k, flare, L ? 1 - L.glowDim * amt : 1).map((g) => ({ ...g, x: g.x, y: g.y }));
+    // (oath-v5-fix) a show's override may keep the soft lights apart from the fire (glow: their k; the fire itself off)
+    const gk = ov && ov.glow != null ? clamp(ov.glow, 0, 1) : k;
+    const gl = this.flame.glows(t, gk, flare, L ? 1 - L.glowDim * amt : 1).map((g) => ({ ...g, x: g.x, y: g.y }));
     setGlow(this.backGlow, gl.find((g) => g.back));
     const fg = gl.filter((g) => !g.back);
     this.glows.forEach((s, i) => setGlow(s, fg[i]));
@@ -759,7 +962,11 @@ function markLinger(actor) {
 }
 
 /** Node tests only (soul-fx-linger.test.mjs): the fire class, the live map and one frame. Not an API. */
-export const __soulFxTest = Object.freeze({ FragmentFire, DynLayer, fires: _fires, frame: (all = true) => frame(all), markLinger, setClock: (fn) => { _clock = typeof fn === "function" ? fn : REAL_CLOCK; _lastFx = -1; } });
+export const __soulFxTest = Object.freeze({ FragmentFire, DynLayer, fires: _fires, frame: (all = true) => frame(all), markLinger,
+  // the particle trial (soul-fx-particle.test.mjs): swap the bake loader / Worker maker, and see what is pending
+  setParticleLoader: (fn) => { _pfLoad = fn; _pfMod = null; _pfModP = null; },
+  setBakeWorkerFactory: (fn) => { _pfMakeWorker = fn; },
+  pfInfo: () => ({ modLoaded: !!(_pfMod || _pfModP), worker: !!_pfWorker, pending: _pfPending.size, queued: [..._queue.keys()].filter((k) => String(k).startsWith("pfbake:")).length }), setClock: (fn) => { _clock = typeof fn === "function" ? fn : REAL_CLOCK; _lastFx = -1; } });
 
 /** Longest an animation may hold a fragment's idle fire off; the restore always runs by then. */
 export const SUPPRESS_MAX_MS = 8000;
@@ -810,12 +1017,13 @@ export function suppressFire(fire, { maxMs = SUPPRESS_MAX_MS, hideMesh = false }
     }
   };
   restore.hideMesh = (on) => { if (done) return; holder.hide = !!on; if (fire.override === s.ov) sync(); };
-  restore.look = ({ k, flare, bright } = {}) => {
+  restore.look = ({ k, flare, bright, glow } = {}) => {
     if (done || fire.override !== s.ov) return;
     for (const h of s.holders) if (h.seq > holder.seq) return;   // a newer holder is live: it drives the look
     if (k != null) s.ov.k = k;
     if (flare != null) s.ov.flare = flare;
     if (bright != null) s.ov.bright = bright;
+    if (glow !== undefined) s.ov.glow = glow;   // (oath-v5-fix) the soft lights' own k (null = follow k)
     fire.dirty = true;
   };
   timer = setTimeout(restore, Math.max(0, Number(maxMs) || 0));
@@ -1072,7 +1280,7 @@ export function initSoulFx() {
       if (Number(fx) > 0) FX_HZ = Number(fx);
       if (Number(bake) > 0 && Number(bake) !== BAKE_HZ) {
         BAKE_HZ = Number(bake); BAKE_SLOTS = Math.round(FLAME_LOOP * BAKE_HZ);
-        for (const f of _fires.values()) { f.baked = new Array(BAKE_SLOTS).fill(null); f.nBaked = 0; f.bakedL = null; f.dirty = true; }
+        for (const f of _fires.values()) { f.baked = new Array(BAKE_SLOTS).fill(null); f.nBaked = 0; f.bakedL = null; f.dirty = true; f.pfRestart(); }
       }
       _lastFx = -1;
       return { fx: FX_HZ, bake: BAKE_HZ, slots: BAKE_SLOTS };

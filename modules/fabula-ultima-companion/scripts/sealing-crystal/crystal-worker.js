@@ -50,6 +50,7 @@ import { makeFallPainter } from "./fall-painter.js";
 import { makeReturnPainter } from "./return-painter.js";
 import { makeCrackOutPainter } from "./crack-out-painter.js";
 import { reserveCloud } from "./smoke-cloud.js";
+import { makeOathDashRole } from "./oath-dash-roles.js";
 
 const painters = new Map();
 const rehearsals = new Map();   // id -> { stop: true } once dropped
@@ -96,8 +97,11 @@ self.onmessage = (e) => {
       const p = m.painter === "fall" ? makeFallPainter({ ...m.fall, W: m.W, H: m.H })
         : m.painter === "return" ? makeReturnPainter({ ...m.returnSmoke, W: m.W, H: m.H })
         : m.painter === "crackout" ? makeCrackOutPainter({ ...m.crackOut, W: m.W, H: m.H })
+        : m.painter === "orbdash" ? makeOathDashRole({ ...m.orbDash, W: m.W, H: m.H })
         : makeCrystalPainter(m);
       painters.set(m.id, p);
+      // the Oath orb dash (oath-dash-roles.js): its JIT warm-up ran inside the constructor, before this "ready"
+      if (m.painter === "orbdash") { self.postMessage({ type: "ready", id: m.id, warmMs: p.warmMs }); return; }
       // the crack-out's JIT warm-up (crackOut.warm: [T...]): those frames drawn and thrown away before "ready", so a
       // fresh Worker's first pass through the leak's code is not a real frame (see crack-out-painter.js LEAK_WARM_TS)
       let warmMs = 0;

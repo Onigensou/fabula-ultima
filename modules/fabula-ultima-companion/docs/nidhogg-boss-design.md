@@ -325,8 +325,9 @@ Moves (in the order given):
 
 8. **Zero Trigger: Oath of Servitude** (given 2026-11-21). At 4 Zero Power (all 4 players fell and became Nox
    Servants), the battle enters the **Crystal Round until the end of the battle**. The Crystal gains half of the
-   dragon's leftover HP. At the end of each round Nidhogg gains 1 Zero Power Clock; at 6 Zero Power he activates the
-   Zero Power **Dragon King's Ascension**. Ruled 2026-11-21:
+   dragon's leftover HP. At the end of each round Nidhogg gains 1 Zero Power Clock; when it reaches 6 the Ascension is
+   ARMED and he activates the Zero Power **Dragon King's Ascension** at the end of the NEXT round (3 Crystal Rounds in
+   all: 4->5, 5->6 armed, the loss at the end of the third; see tools/handoffs/ascension-delay.md). Ruled 2026-11-21:
    - Fires the moment **every player character in the battle is a Nox Servant**, whatever the party size (4 players =
      exactly 4 Zero Power).
    - The **round-end +1** runs only AFTER Oath has fired (4 -> 5 -> 6: about two rounds to break the Crystal).
@@ -338,8 +339,11 @@ Moves (in the order given):
    - Lead calls: v1 reuses the ordinary fall show for the Oath; Nidhogg ends at HP 0 (so a Crystal break can win);
      Ascension is gated on the Oath state, not on Zero Power alone; Zero Power resets at conflict start.
 9. **Zero Power: Dragon King's Ascension** (given 2026-11-21). "The heroes succumb to the power of the dragon king.
-   Now their soul is bound to their servitude, for eternity." The players **immediately lose the battle**.
-   (Fires at 6 Zero Power; cut-in / defeat presentation not specified yet.)
+   Now their soul is bound to their servitude, for eternity." The players **lose the battle at the end of the round
+   AFTER Zero Power reaches 6** (ruled 2026-12-12: 6 only arms it; dropping below 6 before then disarms it). After the
+   loss the party is moved to the same place as after a victory (the Underground Area node in front of the Nether
+   Bridge door) and the area closes the same way, with no victory / results screen (ruled 2026-12-12). The Ascension
+   show (replacing the Zero Power cut-in) is designed separately.
 10. **Soul Confluence** (given 2026-11-24; name confirmed by the user 2026-11-24, replacing "Soul Siphon", which
    two items already use). Skill. Uses his turn, no MP. Select the one Soul Fragment with the
    **highest HP** and transfer the HP of **all other** Soul Fragments into it; it **can go above its Max HP**.
