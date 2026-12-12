@@ -198,6 +198,11 @@ function sectionNameAt(score, music) {
   }
   return score.opening?.section ?? "intro";
 }
+/**
+ * (oath-v7) The music's own flag writes do not re-render the playlist sidebar (it shows nothing of them): measured, the
+ * re-render (jQuery / handlebars, 30-45 ms on every client) landed on a boss show's second frame. Hooks still fire.
+ */
+const NO_RENDER = { render: false };
 /** Every key present (a flag update MERGES objects: a missing key would keep the previous record's value). */
 function makeRecord(base) {
   return {
@@ -210,12 +215,12 @@ function makeRecord(base) {
 function writeRecord(doc, rec) {
   const L = local(doc);
   L.appliedEpoch = rec.epoch; L.appliedSeq = rec.seq;   // our own update echo is then ignored
-  L.writes = L.writes.then(() => doc.update({ [`flags.${MODULE_ID}.${FLAG}`]: rec })).catch(e => console.warn(TAG, "record write failed", e));
+  L.writes = L.writes.then(() => doc.update({ [`flags.${MODULE_ID}.${FLAG}`]: rec }, NO_RENDER)).catch(e => console.warn(TAG, "record write failed", e));
   return L.writes;
 }
 function clearRecord(doc) {
   const L = local(doc);
-  L.writes = L.writes.then(() => (recordOf(doc) ? doc.update({ [`flags.${MODULE_ID}.-=${FLAG}`]: null }) : null)).catch(e => console.warn(TAG, "record clear failed", e));
+  L.writes = L.writes.then(() => (recordOf(doc) ? doc.update({ [`flags.${MODULE_ID}.-=${FLAG}`]: null }, NO_RENDER) : null)).catch(e => console.warn(TAG, "record clear failed", e));
   return L.writes;
 }
 
@@ -353,7 +358,7 @@ function endStepS(tr) { const e = (tr?.steps || []).filter(s => s.op === "end").
  */
 export function turnMixFrozen(score, rec) {
   if (!rec) return false;
-  if (rec.mix && score?.transitions?.[rec.mix.name]?.holdTurnMix) return true;   // step 3d: the choir-alone Crystal Round
+  if (rec.mix && (score?.transitions?.[rec.mix.name]?.holdTurnMix || endsMusic(score?.transitions?.[rec.mix.name]))) return true;   // step 3d: the choir-alone Crystal Round; the Ascension's drain (a mix-only show that ends the music)
   if (rec.entry?.kind !== "show") return false;
   const tr = score?.transitions?.[rec.entry.name];
   return !!tr && (endsMusic(tr) || !!tr.holdTurnMix);
@@ -377,7 +382,8 @@ export function mixModeAt(score, rec, nowMs) {
   let name = tr.preMode ?? null;
   for (const s of modes) if (s.at <= t) name = s.name;
   const stepsEnd = Math.max(0, ...modes.map(s => s.endAt ?? ((s.at ?? 0) + (s.rampS ?? 0.01))));
-  const inFlight = t < stepsEnd, holds = !!tr.holdTurnMix || t < (tr.holdMixS ?? 0);
+  // a mix-only show that ENDS the music (the Ascension's drain) is always replayed by a joiner, also after its end (its end step then stops everything at once)
+  const ends = endsMusic(tr), inFlight = ends || t < stepsEnd, holds = ends || !!tr.holdTurnMix || t < (tr.holdMixS ?? 0);
   if (!inFlight && !holds) return null;
   return { name, inFlight, holds };
 }
@@ -498,7 +504,7 @@ function writeTurnState(n = null, doc = findPlayingDoc()) {
   const val = { cur };
   if (n != null && Array.isArray(sc.turnMix.main?.enemyActing?.[0])) Object.assign(val, { n, key: TURN.key, at });   // this score alternates
   const L = local(doc);
-  L.writes = L.writes.then(() => doc.update({ [`flags.${MODULE_ID}.${TURN_FLAG}`]: val })).catch(e => console.warn(TAG, "turn state write failed", e));
+  L.writes = L.writes.then(() => doc.update({ [`flags.${MODULE_ID}.${TURN_FLAG}`]: val }, NO_RENDER)).catch(e => console.warn(TAG, "turn state write failed", e));
 }
 /**
  * Step 4e: a client with no turn status of its own yet (fresh page: the HUD status is not replayed to it, or not yet) takes the
@@ -904,6 +910,11 @@ export function battleEndPlan(score, rec, nowMs) {
   if (endsMusic(tr) && rec.showAt != null) {
     const endMs = rec.showAt + endStepS(tr) * 1000;
     return { how: rec.entry.name === BATTLE_END_TRANSITION ? "fade-running" : "ending-owns", name: rec.entry.name, waitMs: Math.min(BATTLE_END_MAX_WAIT_MS, Math.max(0, endMs - nowMs)) };
+  }
+  const mtr = rec?.mix ? score?.transitions?.[rec.mix.name] : null;   // a mix-only show that ends the music (the Ascension's drain) owns the ending too
+  if (endsMusic(mtr) && Number.isFinite(rec.mix.at)) {
+    const endMs = rec.mix.at + endStepS(mtr) * 1000;
+    return { how: "ending-owns", name: rec.mix.name, waitMs: Math.min(BATTLE_END_MAX_WAIT_MS, Math.max(0, endMs - nowMs)) };
   }
   const F = score?.transitions?.[BATTLE_END_TRANSITION];
   if (!F) return { how: "none", waitMs: 0 };

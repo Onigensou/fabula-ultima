@@ -35,6 +35,8 @@ export function makeCrystalPainter({ W = FRAME.W, H = FRAME.H, CX = FRAME.CX, FL
   const out = { c: new DstTrack(W, H), l: new DstTrack(W, H) };
   return {
     W, H, mesh, band,
+    /** The trial's particle flame instance, or null when this painter never took st.soulFlame (tests). */
+    particleFlame: () => cr.particleFlame(),
     /**
      * Paint the crystal at time t (s) with state st, into the handed-back
      * buffers when given (else new ones). Returns the two buffers + the cost.

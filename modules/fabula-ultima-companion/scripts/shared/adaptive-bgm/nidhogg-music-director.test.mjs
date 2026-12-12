@@ -16,6 +16,7 @@ const { showEndT } = await import("./music-state.js");
 const { NIDHOGG_SCORE: score, ARMY, ARMY_TO_LOOP_B, RETURN_TO_LOOP_A, FIRST_FALL_SHOWS } = SC;
 
 let pass = 0, fail = 0;
+const MS_END = (tr) => showEndT(tr, 0);
 const ok = (n, c, d = "") => { if (c) pass++; else { fail++; console.error(`FAIL ${n}${d ? "  " + d : ""}`); } };
 const eq = (n, a, b) => ok(`${n} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`, JSON.stringify(a) === JSON.stringify(b));
 const near = (n, a, b, tol = 1e-6) => ok(`${n} (got ${a}, want ${b})`, Number.isFinite(a) && Math.abs(a - b) <= tol);
@@ -662,6 +663,182 @@ const CRACK_OUT_S = 8.3, PIERCE = AWK.awakeningPlan().pierce;
     !/stopBattleBgm|endAdaptiveTrack|adaptive-bgm/.test(be.slice(0, be.indexOf("showBattleEndPrompt(endCtx)"))) && /export async function runBattleEndFx[\s\S]*?await stopBattleBgm/.test(fx));
   const dr = fs.readFileSync(new URL("../../battle-director/defeat-reactor.js", import.meta.url), "utf8");
   ok("the defeat reactor arms the victory without awaiting it (a .then chain, game flow goes on)", /if \(adaptiveBgmPlaying\(\)\) \{\s*\r?\n\s*import\("\.\.\/shared\/adaptive-bgm\/nidhogg-music-director\.js"\)\s*\r?\n\s*\.then\(\(d\) => d\.armVictory/.test(dr) && !/await import\("\.\.\/shared\/adaptive-bgm/.test(dr));
+}
+
+// ======================= short return show (repeat returns: roar 8.25 s, end 12.65 s) =======================
+{
+  const T = score.transitions, FULL = { roar: 11.35, end: 15.75 }, SHORT = { roar: 8.25, end: 12.65 };
+  const ATS = (tr) => tr.steps.filter((st) => st.op === "land").map((st) => st.at);
+  const RET = (beats, extra = {}) => ({ show: "nidhogg-return", kind: "return", startedAt: NOW, cycle: 2, ...(beats ? { beats } : {}), ...extra });
+  const docMix = (section, mix) => { const d = { ...docIn(section), id: "snd-sr" }; if (mix) d.flags[MID].adaptiveState.mix = { name: mix, at: NOW, seq: 4 }; return d; };
+  const planM = (ev, section, mix) => D.planBossShow(ev, { isGM: true, doc: docMix(section, mix), score, now: NOW });
+  // return_build: the full twin is unchanged, the short one lands loop A on 8.25 and holds the mix to 12.65
+  eq("return_build (full) lands on 11.35, holds to 15.75", [ATS(T.return_build), T.return_build.holdMixS], [[11.35, 11.35], 15.75]);
+  eq("return_build_short lands (build + loop A) on 8.25, holds to 12.65", [ATS(T.return_build_short), T.return_build_short.holdMixS], [[8.25, 8.25], 12.65]);
+  eq("return_build full steps: busFade 3.6, mode 5.0, bus 5.5", [T.return_build.steps[0].durS, T.return_build.steps[2].at, T.return_build.steps[3].at], [3.6, 5.0, 5.5]);
+  eq("return_build_short steps: busFade 1.5, mode 2.0, bus 2.5", [T.return_build_short.steps[0].durS, T.return_build_short.steps[2].at, T.return_build_short.steps[3].at], [1.5, 2.0, 2.5]);
+  const bs = T.return_build_short.steps;
+  ok("short build-up starts after its fade ends (8.25 - 3.023 s > 1.5 s): no overlap with the bus fade", 8.25 - (SC.ARMY.buildS) > 1.5 + 0.01);
+  near("return_build_short: the build ends ON the roar (fadeOutAt + XF), stopAt past it", bs[4].fadeOutAt + bs[4].fadeOutS, 8.25, 1e-9);
+  near("return_build_short showEndT = 12.65 + 0.05", showEndT(T.return_build_short, 0), 12.7, 1e-9);
+  // choir_alone_out
+  eq("choir_alone_out (full) steps unchanged", T.choir_alone_out.steps.map((st) => [st.name, +st.at.toFixed(6), +st.rampS.toFixed(6)]), [["crystal-choir-in", 9.35, 0.3], ["dragon", 9.65, 1.7]]);
+  eq("choir_alone_out_short: knee from 6.25, dragon from 6.55 ending ON 8.25", T.choir_alone_out_short.steps.map((st) => [st.name, +st.at.toFixed(6), +st.rampS.toFixed(6)]), [["crystal-choir-in", 6.25, 0.3], ["dragon", 6.55, 1.7]]);
+  near("choir_alone_out_short ends on the short roar", T.choir_alone_out_short.steps[1].at + T.choir_alone_out_short.steps[1].rampS, 8.25, 1e-9);
+  eq("choir_alone_out_short: mix-only, preMode crystal-choir, hold 12.65", [T.choir_alone_out_short.mixOnly, T.choir_alone_out_short.preMode, T.choir_alone_out_short.holdMixS], [true, "crystal-choir", 12.65]);
+  // return_climax
+  eq("return_climax full / short land on 11.35 / 8.25", [ATS(T.return_climax), ATS(T.return_climax_short)], [[11.35], [8.25]]);
+  // selection by the hook's beats
+  for (const [n, beats, want] of [["full beats", { roar: 11.35, end: 15.75 }, "return_build"], ["short beats", { roar: 8.25, end: 12.65 }, "return_build_short"], ["NO beats (fail-safe: full)", null, "return_build"], ["beats off both (full)", { roar: 9.5, end: 13 }, "return_build"], ["short beats within tolerance", { roar: 8.27, end: 12.65 }, "return_build_short"]]) {
+    const p = planM(RET(beats), "loopA", null);
+    eq(`return in loop A, ${n}: ${want}`, [p?.r?.section, p?.r?.transition], ["loopA", want]);
+  }
+  eq("RETURN_TO_LOOP_A_SHORT is return_build_short", SC.RETURN_TO_LOOP_A_SHORT, "return_build_short");
+  for (const [n, beats] of [["full", { roar: 11.35, end: 15.75 }], ["short", SHORT], ["no beats", null]]) {
+    const p = planM(RET(beats), "loopB", null);
+    ok(`return in loop B (${n} beats): keep, no landing`, p?.skip?.skipped?.startsWith("keep"));
+  }
+  for (const [n, beats, want] of [["full", FULL, "choir_alone_out"], ["short", SHORT, "choir_alone_out_short"], ["no beats", null, "choir_alone_out"]]) {
+    const p = planM(RET(beats), "loopB", "choir_alone_in");
+    eq(`return out of a choir-alone round, ${n} beats: mix ${want}`, p?.mix, want);
+  }
+  // the director really runs the chosen transition
+  {
+    const calls = [], env = (doc) => ({ isGM: true, doc, score, now: NOW, setMix: async (n, o) => { calls.push(["mix", n]); return { ok: true, local: {} }; }, setSection: async (n, o) => { calls.push(["section", n, o.transition]); return { ok: true, local: {} }; } });
+    await D.onBossShowStart(RET(SHORT), env(docMix("loopA")));
+    await D.onBossShowStart(RET(SHORT), env(docMix("loopB", "choir_alone_in")));
+    eq("onBossShowStart with short beats: loop A via return_build_short, choir-alone via choir_alone_out_short", calls, [["section", "loopA", "return_build_short"], ["mix", "choir_alone_out_short"]]);
+  }
+}
+
+// -- The Oath v4: muddy fade, loop B choir back muddy on the eyes then echo-y to the heartbeat (start or continue), the band after the heartbeat (user 2026-12-12) --
+{
+  const O = await import("../../sealing-crystal/nidhogg-oath.js");
+  const B = O.oathBeats(), TS = score.transitions.oath_loopb_start, TC = score.transitions.oath_loopb_continue, OA = SC.OATH, M = SC.NIDHOGG_MODES, NS = SC.NIDHOGG_SAMPLES;
+  const sS = TS.steps, sC = TC.steps;
+  near("OATH.black = the show's black beat", OA.black, B.black); near("OATH.eyes = the eyes beat", OA.eyes, B.eyes); near("OATH.drink = the show's drink beat", OA.drink, B.drink);
+  near("OATH.end = OATH_END", OA.end, O.OATH_END); near("OATH.blurFrom = the show's blur start (orb hit 1)", OA.blurFrom, O.OATH_T.blurFrom);
+  ok("v4: no clearAt / clearEnd any more (the echo holds to the heartbeat)", OA.clearAt === undefined && OA.clearEnd === undefined);
+  near("OATH.heart = the show's hudIn start / heartbeat (29.6)", OA.heart, O.OATH_T.hudIn[0]);
+  try { const OS = await import("../../sealing-crystal/nidhogg-oath-show.js"); near("OATH.heart = OATH_HEARTBEAT_AT", OA.heart, OS.OATH_HEARTBEAT_AT, 0.2); } catch { /* the show module needs a canvas: the hudIn start above is the check */ }
+  const oath = () => ({ show: "nidhogg-oath", kind: "oath", startedAt: NOW, beats: B });
+  // rule: loop A (or anything not B/C) -> START loop B; family B -> CONTINUE (a mix-only show); crystal family -> keep
+  for (const sec of ["loopA", "intro"]) {
+    const ev = oath(), p = plan(ev, sec);
+    eq(`Oath with the music in ${sec}: loopB record via oath_loopb_start, no hold`, [p?.r?.section, p?.r?.transition, ev.holdS ?? 0], ["loopB", "oath_loopb_start", 0]);
+  }
+  for (const sec of ["loopB", "bridge", "climax", "build"]) { const p = plan(oath(), sec); eq(`Oath with the music in ${sec} (family B): CONTINUE = mix-only oath_loopb_continue`, [p?.mix, p?.r?.section], ["oath_loopb_continue", null]); }
+  for (const sec of ["crystal", "crystalLoop"]) { const p = plan(oath(), sec); ok(`Oath with the music already in ${sec}: keep`, p?.skip?.skipped?.startsWith("keep")); }
+  ok("the continue transition is mix-only (record section + anchor stay) and a show", TC.kind === "show" && TC.mixOnly === true && TS.kind === "show" && !TS.mixOnly);
+  eq("no holdTurnMix / holdMode on either (v2's hold is gone)", [TS.holdTurnMix, TC.holdTurnMix, TS.holdMode, TC.holdMode, score.transitions.oath_to_crystal], [undefined, undefined, undefined, undefined, undefined]);
+  ok("music-state.resolveStart has no holdMode special case any more", !/holdMode/.test((await import("node:fs")).readFileSync(new URL("./music-state.js", import.meta.url), "utf8")));
+  // the front (shared by both): muddy partial modes, fade 7.4-12.4, bus tail, choir-only muddy mode
+  for (const [nm, st] of [["start", sS], ["continue", sC]]) {
+    const mIn = st.find((s) => s.op === "mode" && s.name === "oath-muddy-in"), mDeep = st.find((s) => s.op === "mode" && s.name === "oath-muddy-deep");
+    eq(`${nm}: muddy ramp in from the blur start, ends ON the black; values`, [mIn.at, mIn.at + mIn.rampS, M["oath-muddy-in"].lowpassHz, M["oath-muddy-in"].reverbWet], [O.OATH_T.blurFrom, B.black, 450, 0.7]);
+    eq(`${nm}: muddy ramp deep from the black over 2 s`, [mDeep.at, mDeep.rampS, M["oath-muddy-deep"].lowpassHz, M["oath-muddy-deep"].reverbWet], [B.black, 2.0, 180, 0.95]);
+    const fv = st.find((s) => s.op === "fadeVoices"), bf = st.find((s) => s.op === "busFade"), bus = st.find((s) => s.op === "bus"), mm = st.find((s) => s.op === "mode" && s.name === "oath-choir-muddy");
+    eq(`${nm}: voices fade 7.4 -> 12.4`, [fv.at, fv.at + fv.durS], [7.4, 12.4]);
+    ok(`${nm}: bus tail 12.4 -> 14.2, bus open + the muddy choir-only mode at 14.5 (before the eyes)`, bf.at === 12.4 && Math.abs(bf.at + bf.durS - 14.2) < 1e-9 && bus.value === 1 && bus.at === 14.5 && mm.at === 14.5 && mm.at < B.eyes);
+    eq(`${nm}: the choir-only muddy mode = the fade's end (180 Hz, wet 0.95), choir 0 dB, the rest off`, [M["oath-choir-muddy"].stemDb, M["oath-choir-muddy"].lowpassHz, M["oath-choir-muddy"].reverbWet, M["oath-choir-muddy"].busDb], [[-80, -80, 0, -80], 180, 0.95, 0]);
+  }
+  ok("START stops the old voices after the tail; CONTINUE keeps them (keep) and never stops one", sS.some((s) => s.op === "stopVoices" && s.at >= 14.2) && !sC.some((s) => s.op === "stopVoices") && sC.find((s) => s.op === "fadeVoices").keep === true && !sS.find((s) => s.op === "fadeVoices").keep);
+  // START: loop B from its natural entry, on the eyes; CONTINUE: the running voice's choir fades back in on the eyes
+  const land = sS.find((s) => s.op === "land"), rev = sC.find((s) => s.op === "reviveVoices");
+  eq("START: loop B lands at its beginning (189.67), region B, ON the eyes, fade-in 1.8", [land.from, land.land, land.region, land.at, land.fadeInS], [NS.loopB[0] / 48000, NS.loopB[0] / 48000, "B", B.eyes, 1.8]);
+  eq("START: no mid-loop-B entry (from = land = the loop B start), no then / no crystal bank", [land.from === land.land, land.then], [true, undefined]);
+  eq("CONTINUE: no landing; the kept voices come back ON the eyes over 1.8 s", [sC.some((s) => s.op === "land"), rev.at, rev.durS], [false, B.eyes, 1.8]);
+  const hole = [191.6, 193.9].map((x) => +(x - NS.loopB[0] / 48000 + B.eyes).toFixed(2));
+  ok(`START: the loop B vocals hole (191.6-193.9) lands at show ${hole[0]}-${hole[1]}: inside the echo-y hold (eyes..heartbeat)`, hole[0] > B.eyes && hole[1] < OA.heart);
+  // the muddy -> clean ramp and the band
+  for (const [nm, st] of [["start", sS], ["continue", sC]]) {
+    const ech = st.find((s) => s.op === "mode" && s.name === "oath-choir-echo"), b1 = st.find((s) => s.name === "oath-band-1"), b2 = st.find((s) => s.name === "dragon");
+    const E = M["oath-choir-echo"], mu = M["oath-choir-muddy"];
+    eq(`${nm}: the choir eases muddy -> echo-y from the eyes over ${OA.echoRampS} s (2-3 s), choir-only`, [ech.at, ech.rampS >= 2 && ech.rampS <= 3, E.stemDb], [B.eyes, true, [-80, -80, 0, -80]]);
+    ok(`${nm}: echo-y = lighter than muddy (lowpass 700-1200 Hz > 180, wet high but below the muddy wet)`, E.lowpassHz >= 700 && E.lowpassHz <= 1200 && E.reverbWet >= 0.6 && E.reverbWet <= mu.reverbWet);
+    ok(`${nm}: nothing between the echo ramp and the heartbeat changes the mix (echo-y holds ${B.eyes}..${OA.heart})`, ech.at + ech.rampS < OA.heart && !st.some((s) => s.op === "mode" && s.at > ech.at && s.at < OA.heart && s.name !== "oath-choir-echo") && !st.some((s) => s.name === "crystal-choir"));
+    ok(`${nm}: the clear = stage 1 (clean oath-band-1, no filter, no reverb) starting ON the heartbeat, ending on a bar line`, b1.at === OA.heart && M["oath-band-1"].lowpassHz === null && M["oath-band-1"].reverbWet === 0 && b1.endOnBar === true);
+    ok(`${nm}: the band returns AFTER the heartbeat: stage 1 (bass + orchestra) ends on a bar line, stage 2 (full 'dragon' mix, drums) one-two bars later`, b1.at >= OA.heart && b1.endOnBar === true && b2.endOnBar === true && b2.at > b1.at + b1.rampS && b2.at - b1.at - b1.rampS <= 3.5);
+    eq(`${nm}: stage 1 = bass + orchestra on top of the choir, clean; stage 2 = the full normal mix`, [M["oath-band-1"].stemDb, M["oath-band-1"].lowpassHz, M["oath-band-1"].reverbWet, M.dragon.stemDb], [[-80, 0, 0, 0], null, 0, [0, 0, 0, 0]]);
+    ok(`${nm}: every mode named exists; the transition's last mode is the normal full mix`, st.filter((s) => s.op === "mode").every((s) => M[s.name]) && st.filter((s) => s.op === "mode").at(-1).name === "dragon");
+    ok(`${nm}: the turn mix waits for the band (holdMixS) and then follows (showEndT covers the last stage, bars + slack)`, (nm === "start" ? TS : TC).holdMixS >= b2.at + b2.rampS + 1.75 && MS_END(nm === "start" ? TS : TC) >= b2.at + b2.rampS + 1.75);
+  }
+  // music-state: the turn mix is NOT frozen after the show (normal loop B turn mixes), a mix show replays for a joiner
+  const MSx = await import("./music-state.js");
+  eq("turn mix not frozen after the start show (record loopB, entry = the show)", MSx.turnMixFrozen(score, { seq: 5, section: "loopB", anchor: {}, entry: { kind: "show", name: "oath_loopb_start" } }), false);
+  eq("turn mix not frozen with the continue mix on the record", MSx.turnMixFrozen(score, { seq: 5, section: "loopB", anchor: {}, entry: { kind: "start", name: "x" }, mix: { name: "oath_loopb_continue", at: NOW, seq: 5 } }), false);
+  { const rec = { seq: 5, section: "loopB", anchor: {}, entry: { kind: "start" }, mix: { name: "oath_loopb_continue", at: NOW, seq: 5 } };
+    eq("a joiner at 20 s and 28 s: the echo-y choir", [MSx.mixModeAt(score, rec, NOW + 20000)?.name, MSx.mixModeAt(score, rec, NOW + 28000)?.name], ["oath-choir-echo", "oath-choir-echo"]);
+    eq("a joiner at 16 s (inside the muddy -> echo-y ease): echo mode, in flight", [MSx.mixModeAt(score, rec, NOW + 16000)?.name, MSx.mixModeAt(score, rec, NOW + 16000)?.inFlight], ["oath-choir-echo", true]);
+    eq("a joiner at 31 s (the band's first stage): 'oath-band-1'", MSx.mixModeAt(score, rec, NOW + 31000)?.name, "oath-band-1");
+    eq("a joiner after the hold (40 s): no mix, the normal turn mix", MSx.mixModeAt(score, rec, NOW + 40000), null); }
+  eq("the record family after the start show is B (a repeat return / fall of the Ascension rounds read loop B)", [score.families.loopB, plan({ show: "nidhogg-return", kind: "return", startedAt: NOW }, "loopB")?.skip?.skipped?.slice(0, 4)], ["B", "keep"]);
+  // oath-v7: the GM runs the plan at show 3.6 s (deferS), off the show's first frames; the landing times stay on the show's t=0
+  for (const sec of ["loopA", "loopB"]) {
+    const p = plan(oath(), sec);
+    near(`Oath (${sec}): the music plan is deferred to show 3.6 s (OATH.planAt)`, p.deferS, 3.6);
+    near(`Oath (${sec}): deferMsOf = 3600 ms after the hook when the show starts on the hook`, D.deferMsOf(p, NOW), 3600);
+    near(`Oath (${sec}): deferMsOf counts from the show's t=0, not the hook (hook 1 s late = 2.6 s left)`, D.deferMsOf(p, NOW + 1000), 2600);
+    eq(`Oath (${sec}): the plan keeps at = the show's t=0`, p.at, NOW);
+  }
+  near("oath_loopb_start / continue: first step = the muddy ramp at 7.0", D.firstStepS(TS), 7.0); near("continue first step", D.firstStepS(TC), 7.0);
+  near("deferSOf clamps a too-long deferS to first step - margin", D.deferSOf({ deferS: 10, transition: "oath_loopb_start", leadS: 0 }, score), 7.0 - D.DEFER_MARGIN_S);
+  eq("deferSOf: a pre-rolled event or a lead never defers", [D.deferSOf({ deferS: 3, transition: "oath_loopb_start", leadS: 0 }, score, { preRoll: true }), D.deferSOf({ deferS: 3, transition: "oath_loopb_start", leadS: 1 }, score)], [0, 0]);
+  near("firstStepS of a land step = its voice start (at - (land - from))", D.firstStepS({ steps: [{ op: "land", at: 5, from: 1, land: 3 }, { op: "mode", at: 4 }] }), 3);
+  const pa = plan(army(), "loopA");
+  eq("the Army (pre-roll) and the return keep running in the hook (deferS 0)", [pa.deferS, plan({ show: "nidhogg-return", kind: "return", startedAt: NOW }, "loopA")?.deferS ?? 0], [0, 0]);
+  eq("a played:false event never defers", [plan({ ...oath(), played: false }, "loopA").deferS, plan({ ...oath(), played: false }, "loopB").deferS], [0, 0]);
+  { const calls = [], env = (doc) => ({ isGM: true, doc, score, now: NOW, setMix: async (n) => { calls.push(["mix", n]); return { ok: true, local: {} }; }, setSection: async (n, o) => { calls.push(["section", n, o.transition]); return { ok: true, local: {} }; } });
+    await D.onBossShowStart(oath(), env(docIn("loopA"))); await D.onBossShowStart(oath(), env(docIn("loopB")));
+    eq("onBossShowStart: loop A -> setSection loopB oath_loopb_start; loop B -> setMix oath_loopb_continue", calls, [["section", "loopB", "oath_loopb_start"], ["mix", "oath_loopb_continue"]]); }
+  const src = (await import("node:fs")).readFileSync(new URL("./music-state.js", import.meta.url), "utf8");
+  eq("music-state: the record + turn flag writes do not re-render the sidebar (render: false)", (src.match(/doc\.update\(\{ \[`flags\.\$\{MODULE_ID\}\.[^\n]*\}, NO_RENDER\)/g) ?? []).length, 3);
+}
+
+// ======================= the Ascension's defeat music (tools/handoffs/defeat-drain.md) =======================
+{
+  const MSa = await import("./music-state.js"), ASCN = await import("../../sealing-crystal/nidhogg-ascension.js");
+  const B = ASCN.ascBeats(), A = SC.ASC, TR = score.transitions.ascension_drain, steps = TR.steps;
+  eq("ASC beats = the show's ascBeats (swing, white, roar)", [A.swing, A.white, A.roar], [B.swing, B.white, B.roar]);
+  eq("ascension_drain: a mix-only show that holds the turn mix and ends the music; no landing, no one-shot (music drain only)", [TR.kind, TR.mixOnly, TR.holdTurnMix, MSa.endsMusic(TR), steps.some((x) => x.op === "land" || x.op === "oneShot")], ["show", true, true, true, false]);
+  const fv = (i) => steps.find((x) => x.op === "fadeVoices" && x.stems[0] === i), endOf = (x) => x.at + x.durS;
+  const [fd, fb, fo, fc] = [fv(0), fv(1), fv(3), fv(2)];
+  near("the drain starts on the swing: first step = 0.6", D.firstStepS(TR), B.swing);
+  eq("each stem leaves on its own voice gains, one fadeVoices each, equal power", steps.filter((x) => x.op === "fadeVoices").map((x) => [x.stems.join(), x.curve]), [["0", "power"], ["1", "power"], ["3", "power"], ["2", "power"]]);
+  ok("order the stems LEAVE (fade end): drums < bass < orchestra < choir", endOf(fd) < endOf(fb) && endOf(fb) < endOf(fo) && endOf(fo) < endOf(fc), [endOf(fd), endOf(fb), endOf(fo), endOf(fc)].join());
+  ok("order they START: drums first, the choir last", fd.at <= fb.at && fb.at < fo.at && fo.at < fc.at);
+  ok("the choir is still full while the band thins (starts after the orchestra is half gone)", fc.at >= fo.at + fo.durS / 2);
+  ok("every stem is gone before the white; the bus fade ends ON the white", [fd, fb, fo, fc].every((x) => endOf(x) < B.white) && Math.abs(endOf(steps.find((x) => x.op === "busFade")) - B.white) < 1e-9);
+  const stop = steps.find((x) => x.op === "stopVoices"), en = steps.find((x) => x.op === "end");
+  ok("voices stopped and the music ended on the white (+ the 128-frame guard), before the roar (nothing resumes, silence for the roar)", stop.at >= B.white && en.at >= B.white && en.at < B.roar && stop.at < B.roar, `${stop.at} ${en.at}`);
+  ok("nothing happens after the end step (no step later than the end)", steps.every((x) => (x.at ?? 0) <= en.at));
+  const modes = steps.filter((x) => x.op === "mode");
+  eq("the receding is the Oath's own muddy modes (no new sound): oath-muddy-in then oath-muddy-deep", modes.map((x) => x.name), ["oath-muddy-in", "oath-muddy-deep"]);
+  eq("... with the Oath's values", [SC.NIDHOGG_MODES["oath-muddy-in"].lowpassHz, SC.NIDHOGG_MODES["oath-muddy-deep"].lowpassHz, SC.NIDHOGG_MODES["oath-muddy-deep"].reverbWet], [450, 180, 0.95]);
+  ok("the filter ramps end before the bus tail goes (deep ramp ends by 10.4 < the white)", modes[1].at + modes[1].rampS <= 10.4 + 1e-9 && modes[1].at >= modes[0].at + modes[0].rampS - 1e-9);
+  // the rule: any section
+  for (const sec of ["intro", "loopA", "loopB", "climax", "crystal", "crystalLoop", null]) {
+    const ev = { show: "nidhogg-ascension", kind: "ascension", startedAt: NOW, beats: B }, p = plan(ev, sec);
+    eq(`Ascension hook (music in ${sec}): setMix ascension_drain, no deferral, no hold`, [p?.mix, p?.deferS, p?.holdS, p?.skip], ["ascension_drain", 0, 0, undefined]);
+  }
+  { const calls = [], r = await D.onBossShowStart({ show: "nidhogg-ascension", kind: "ascension", startedAt: NOW, beats: B }, { isGM: true, doc: docIn("loopB"), score, now: NOW, setMix: async (n, o) => { calls.push([n, o.at]); return { ok: true, local: {} }; }, setSection: async () => { calls.push(["section!"]); return { ok: true, local: {} }; } });
+    eq("onBossShowStart: setMix(ascension_drain, at = the show's t=0), no setSection", [calls, r.mix], [[["ascension_drain", NOW]], "ascension_drain"]); }
+  eq("a GM-less client / no track: nothing", [D.planBossShow({ show: "nidhogg-ascension", kind: "ascension", startedAt: NOW }, { isGM: false, doc: docIn("loopB"), score, now: NOW }), plan({ show: "nidhogg-ascension", kind: "ascension", startedAt: NOW }, "loopB", { doc: null })?.skip?.skipped], [null, "no adaptive track playing"]);
+  // the record + the battle end after it
+  const recD = { seq: 20, section: "loopB", anchor: {}, entry: { kind: "bar", name: "bar" }, mix: { name: "ascension_drain", at: NOW, seq: 20 } };
+  eq("the record: turn mix frozen for good", [MSa.turnMixFrozen(score, recD), MSa.turnMixFrozen(score, { ...recD, mix: undefined })], [true, false]);
+  const bp = (t) => MSa.battleEndPlan(score, recD, NOW + t * 1000);
+  eq("battle end during the drain (at 6 s): the drain owns the ending, waits to its end step, adds NO battle_end_fade", [bp(6).how, bp(6).name], ["ending-owns", "ascension_drain"]);
+  near("... and waits until the end step (en.at - 6 s)", bp(6).waitMs, (en.at - 6) * 1000, 1e-6);
+  eq("battle end after the drain is over (the defeat prompt, 20 s): nothing to wait, still ending-owns (no fade restarts anything)", [bp(20).how, bp(20).waitMs], ["ending-owns", 0]);
+  eq("a plain record still gets the battle_end_fade", MSa.battleEndPlan(score, { ...recD, mix: undefined }, NOW).how, "fade");
+  eq("a choir-alone mix record (does not end the music) still gets the battle_end_fade", MSa.battleEndPlan(score, { ...recD, mix: { name: "choir_alone_in", at: NOW, seq: 20 } }, NOW).how, "fade");
+  // late joiner / reload: the show replays (its end step stops everything at once when it is over)
+  const jn = (t) => MSa.mixModeAt(score, recD, NOW + t * 1000);
+  eq("joiner at 1 / 5 / 9 / 13 / 40 s: the mix replays (inFlight) and the turn mix is held", [1, 5, 9, 13, 40].map((t) => [jn(t)?.inFlight, jn(t)?.holds]), [[true, true], [true, true], [true, true], [true, true], [true, true]]);
+  eq("joiner's start mode follows the last started mode step", [jn(1)?.name, jn(5)?.name, jn(8)?.name, jn(40)?.name], ["oath-muddy-in", "oath-muddy-in", "oath-muddy-deep", "oath-muddy-deep"]);
+  eq("a drain mix over a record whose entry ended the music (battle_end_fade): no mix (as before)", MSa.mixModeAt(score, { ...recD, entry: { kind: "show", name: "battle_end_fade" } }, NOW + 5000), null);
+  eq("the old defeat placeholders are not wired (no rule runs them)", Object.values(score.director.shows).some((r) => JSON.stringify(r).includes("defeat_")), false);
 }
 
 await new Promise((r) => setTimeout(r, 50));   // let the hook path's (failing, stand-in) setSection settle

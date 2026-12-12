@@ -112,6 +112,9 @@ import { initSealingCrystal } from "../sealing-crystal/crystal-runtime.js";
 import { initHudCurtain } from "../shared/hud-curtain.js";
 import { initNidhoggFall } from "../sealing-crystal/nidhogg-fall-show.js";
 import { initNidhoggReturn } from "../sealing-crystal/nidhogg-return-show.js";
+import { initNidhoggOath } from "../sealing-crystal/nidhogg-oath-show.js";
+import { initNidhoggAscension } from "../sealing-crystal/nidhogg-ascension-show.js";
+import { initZeroTick } from "../sealing-crystal/zero-tick-show.js";
 // Battle openings (a boss that owns the battle start): the runtime + Nidhogg's style (registers itself on import).
 import { initBattleOpening } from "./battle-opening.js";
 import { initNidhoggAwakening } from "../sealing-crystal/nidhogg-awakening-show.js";
@@ -2188,6 +2191,12 @@ Hooks.once("ready", () => {
   catch (e) { warn("initNidhoggFall on ready threw", e); }
   try { initNidhoggReturn(); }
   catch (e) { warn("initNidhoggReturn on ready threw", e); }
+  try { initNidhoggOath(); }
+  catch (e) { warn("initNidhoggOath on ready threw", e); }
+  try { initNidhoggAscension(); }
+  catch (e) { warn("initNidhoggAscension on ready threw", e); }
+  try { initZeroTick(); }
+  catch (e) { warn("initZeroTick on ready threw", e); }
   try { initBattleOpening(); initNidhoggAwakening(); }
   catch (e) { warn("initBattleOpening on ready threw", e); }
   try { initOutOfPlayRender(); }

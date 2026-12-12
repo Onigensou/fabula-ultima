@@ -1,0 +1,12 @@
+import { autoPromptResult } from "./battle-end-auto.js";
+import assert from "node:assert/strict";
+const scenes = new Map([["R", {}], ["S", {}]]);
+let r = autoPromptResult({ outcome: "defeat", returnTo: { sceneId: "R" }, sourceSceneId: "S", partyActorIds: ["a", "b"], ending: { quiet: true, skipPrompt: true } }, scenes);
+assert.equal(r.ok, true); assert.equal(r.outcome, "defeat"); assert.equal(r.returnSceneId, "R");
+assert.deepEqual(r.expByActorId, { a: 0, b: 0 }); assert.deepEqual(r.zenitByActorId, { a: 0, b: 0 });
+assert.equal(r.bgm.playMusic, false); assert.equal(r.fx.playAnimation, false); assert.equal(r.debug, false);
+r = autoPromptResult({ outcome: "defeat", returnTo: { sceneId: "gone" }, sourceSceneId: "S", partyActorIds: [] }, scenes);
+assert.equal(r.returnSceneId, "S");
+r = autoPromptResult({ outcome: "defeat", partyActorIds: [] }, scenes);
+assert.equal(r.returnSceneId, "");
+console.log("battle-end-auto: all passed");

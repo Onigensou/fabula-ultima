@@ -87,7 +87,7 @@ import { closeLook, glintAt, star, STAR } from "./return-close.js";
 import { hideHud, showHud, setHudLevel } from "../shared/hud-curtain.js";
 import { holdArenaVoid, holdArenaLit } from "./arena-void.js";
 import { holdCrystal, crystalPlace, crystalDeathsPlaying } from "./crystal-runtime.js";
-import { returnPlan, returnState, returnBeats, lateStartAt, LATE_MIN, CAMF, CLOSE, returnSfx, returnBed } from "./nidhogg-return.js";
+import { returnPlan, returnState, returnBeats, lateStartAt, LATE_MIN, CAMF, CLOSE, returnSfx, returnBed, returnPlanFor, returnPlanSpecFor } from "./nidhogg-return.js";
 import { makeCueTrack, cueUrl, cueUrls } from "../shared/sfx-cues.js";
 import { playSfx, playBed, preloadSfx } from "../battle-director/director-sfx.js";
 import { returnView, lookGlow, dimPixels, DIM, eyeBurst, lookFrameAt, LOOK_FRAME, floorPoints, fitFloor, shiftOf, rectMap, frameMatrix, mapPoint, unmapPoint } from "./return-look.js";
@@ -1122,8 +1122,11 @@ export class NidhoggReturnShow {
 
   /** Seconds since the return began. */
   D() { return Math.max(0, (this.clock() - this.t0) / 1000); }
-  /** Rigs: jump to return time D. */
-  seek(D) { this.t0 = this.clock() - D * 1000; }
+  /**
+   * Rigs: jump to return time D. The smoke's due time is on this clock, and a rig's frozen clock never reaches it: the
+   * roar's first frame was the last one asked for. A seek clears it (as crystal-death-show.js seek).
+   */
+  seek(D) { this.t0 = this.clock() - D * 1000; const sm = this.p2?.smoke; if (sm) sm.nextDue = -Infinity; }
 
   /** Every display frame. */
   step() {
@@ -1326,7 +1329,9 @@ export function playNidhoggReturnLocal(spec, opts = {}) {
  * if it draws, has finished).
  */
 export function presentNidhoggReturn(spec) {
-  try { Hooks.callAll("fu.bossShowStart", { show: "nidhogg-return", kind: "return", startedAt: serverNow(), sceneId: spec?.sceneId ?? null, coreTokenId: spec?.crystalTokenId ?? null, plan: planOf(spec?.plan) }); } catch { /* music only (adaptive-bgm/nidhogg-music-director.js) */ }
+  const HP = planOf(spec?.plan);
+  // beats { roar, end }: the plan's roar / end on the show's clock (the music picks its cut by them; same names as the fall's hook)
+  try { Hooks.callAll("fu.bossShowStart", { show: "nidhogg-return", kind: "return", startedAt: serverNow(), sceneId: spec?.sceneId ?? null, coreTokenId: spec?.crystalTokenId ?? null, plan: HP, beats: { roar: HP.pierce, end: HP.end } }); } catch { /* music only (adaptive-bgm/nidhogg-music-director.js) */ }
   try { if (!shouldRender() && !hasOtherViewers()) return null; } catch { return null; }
   // (WP7) stamped with an id and the GM's start (server ms): a client that gets it late, or asks for it after joining /
   // reloading / redrawing its canvas, starts at the right second
@@ -1367,11 +1372,12 @@ function rejoin() {
 /** Nidhogg's settings name it (bossCycle.transition.return). */
 export const NIDHOGG_RETURN_TRANSITION = NAME;
 registerBossCycleTransition(NAME, {
-  present: (spec) => presentNidhoggReturn({ sceneId: spec.sceneId, dragonTokenId: spec.bossTokenId, crystalTokenId: spec.coreTokenId }),
+  // spec.repeat (boss-cycle returnBoss): every return after the first plays the short plan; present + beats share returnPlanFor
+  present: (spec) => presentNidhoggReturn({ sceneId: spec.sceneId, dragonTokenId: spec.bossTokenId, crystalTokenId: spec.coreTokenId, plan: returnPlanSpecFor(!!spec?.repeat) }),
   // while his battle is on the canvas: phase 2's still pieces made ahead (the build at the black was a ~180 ms frame)
   prepare: (spec) => prepareNidhoggReturn(spec),
   // the core is gone as the dark closes on its last light; he is back (full HP / MP, in play) at the roar
-  beats: () => { const b = returnBeats(returnPlan()); return { hidden: b.hidden, reveal: b.reveal }; },
+  beats: (spec) => { const b = returnBeats(returnPlanFor(!!spec?.repeat)); return { hidden: b.hidden, reveal: b.reveal }; },
 });
 
 let _hooked = false;
