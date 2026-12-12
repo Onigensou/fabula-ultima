@@ -108,6 +108,11 @@ export function dizzyParams(t, s, W, H, T = { dizzy: [7.8, 10.4], split: 8.6, ey
   return { taps, w, split: [splitPx * Math.cos(0.4 * Math.sin(0.9 * t)), splitPx * Math.sin(0.4 * Math.sin(0.9 * t))], blur, dark, lid: clamp(s.lid ?? 0, 0, 1.2), lidSoft: 28 + 55 * clamp(s.lid ?? 0) };
 }
 
+/** The filter's PIXI.Program (the same cached instance every DizzyFilter uses: Program.from keys on the sources). */
+export function dizzyProgram() {
+  return PIXI.Program.from(PIXI.Filter.defaultVertexSrc, FRAG);
+}
+
 export class DizzyFilter {
   /** On `target` (the canvas stage), over the whole screen. Throws if the filter cannot be made. */
   constructor(target, { resolution = null } = {}) {
