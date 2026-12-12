@@ -12,7 +12,7 @@
   "displayRoll": true,
   "flags": {},
   "folder": "P6epyIfueydL8Bu4",
-  "formula": "1d8",
+  "formula": "1d7",
   "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/treas.png",
   "name": "Fafnir Castle - Treasure",
   "ownership": {
@@ -29,8 +29,8 @@
       "flags": {},
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Accessories/Ys/Ys9-Hades_Mask.webp",
       "range": [
-        6,
-        6
+        5,
+        5
       ],
       "text": "Ægishjálmr",
       "type": "document",
@@ -44,8 +44,8 @@
       "flags": {},
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Bradium%20Shield.gif",
       "range": [
-        3,
-        3
+        2,
+        2
       ],
       "text": "Shield of Egis",
       "type": "document",
@@ -59,8 +59,8 @@
       "flags": {},
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Armor/FF%20Brave%20Exvius/Icon-Big_Red_Ribbon.webp",
       "range": [
-        8,
-        8
+        7,
+        7
       ],
       "text": "Ribbon",
       "type": "document",
@@ -74,8 +74,8 @@
       "flags": {},
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Weapon/FF%20Brave%20Exvius%20Weapon/Instrument/Icon-Rune_Bell.webp",
       "range": [
-        7,
-        7
+        6,
+        6
       ],
       "text": "Doomsayer's Bell",
       "type": "document",
@@ -89,8 +89,8 @@
       "flags": {},
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Weapon/Ys/Ys9-Soul_Eater.webp",
       "range": [
-        4,
-        4
+        3,
+        3
       ],
       "text": "Hrotti",
       "type": "document",
@@ -104,25 +104,10 @@
       "flags": {},
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Accessories/Ys/Luminous_Ring.webp",
       "range": [
-        5,
-        5
+        4,
+        4
       ],
       "text": "Andvaranaut",
-      "type": "document",
-      "weight": 1
-    },
-    {
-      "_id": "XXf3j6xF5K0ZPKtk",
-      "documentCollection": "Item",
-      "documentId": "iMFVHkxiflRK9L4K",
-      "drawn": false,
-      "flags": {},
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Valkyrie%20Connect/Excalibur_%2528Sp.%2529_icon.webp",
-      "range": [
-        2,
-        2
-      ],
-      "text": "Excalibur",
       "type": "document",
       "weight": 1
     },
