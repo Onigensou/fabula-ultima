@@ -17,7 +17,7 @@ A countdown, not a fighter: it does nothing while the Reassemble bar fills. See 
 |---|---|---|---|---|
 | 2026-12-12 | Built: 1000 HP, DEF/MDEF 6, VU all nine elements, Lie Dormant, Rebuilding (conflict_start bar 12, +15 HP each turn start), Reassemble → transform_into Iron Colossus | user's rework | user | runner batch b1 |
 | 2026-12-12 | Heal reworked (user): 1500 max HP, starts at 375 (25%); the Reassemble bar heals 75% of max HP in step with its fill (gauge_regen_pct), so an untouched pile is at 100% when the bar fills and every point of damage stays off. Flat +15 per turn removed | user's design | user | runner batch b3 |
-| 2026-12-12 | HP 1500→1250, start 21% (263) / bar heals 79%; DEF 16 / MDEF 15; every weapon EF 200 (keeps 9 VU, so weapons x4) | user metric: full focus + lucky opener may destroy it, else it stands up hurt; partial → normal-tank HP | user | full focus: destroyed 2/6 (opener leaves 0-17 HP), else Colossus 39-63%; escorts-first ~45-89% |
+| 2026-12-12 | HP 1500→1250, start 21% (263) / bar heals 79%; DEF 18 / MDEF 18 (playtest 12-12: was 16/15, raised to test accuracy); every weapon EF 200 (keeps 9 VU, so weapons x4) | user metric: full focus + lucky opener may destroy it, else it stands up hurt; partial → normal-tank HP | user | full focus: destroyed 2/6 (opener leaves 0-17 HP), else Colossus 39-63%; escorts-first ~45-89% |
 
 ```json dossier
 {

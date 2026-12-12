@@ -2,7 +2,7 @@
  * 2026-12-12 Iron Colossus tune (user playtest + runner sims, scratchpad fc-* batches).
  *
  *  Iron Scrap Pile  HP 1500 -> 1250, starts at 21% (263), Reassemble bar heals the other 79% as it fills.
- *                   DEF 6 -> 16, MDEF 6 -> 15, every weapon efficiency 200% (keeps its nine weaknesses).
+ *                   DEF 6 -> 18, MDEF 6 -> 18, every weapon efficiency 200% (keeps its nine weaknesses).
  *                   Full focus + a lucky opener can destroy it before it stands up; otherwise it stands up hurt.
  *  Iron Colossus    HP 900 -> 1350, DEF 16 -> 18, MDEF 8 -> 12, Arcane EF 150 -> 200, 2 turns per round.
  *                   Siege Fist +9 / 115, Grinding Quake +7 / 90, Seismic Stomp +7 / 66 + Slow.
@@ -14,7 +14,7 @@
  */
 
 export const key = "2026-12-12-colossus-tune";
-export const description = "Iron Colossus tune: Scrap Pile 1250 HP / 21% start / DEF 16 MDEF 15 / weapon EF 200; Colossus 1350 HP, 2 turns, DEF 18 MDEF 12, Arcane 200, heavier moves + Stomp Slow; War Howl, Halberd Sweep; Imp row trimmed.";
+export const description = "Iron Colossus tune: Scrap Pile 1250 HP / 21% start / DEF 18 MDEF 18 / weapon EF 200; Colossus 1350 HP, 2 turns, DEF 18 MDEF 12, Arcane 200, heavier moves + Stomp Slow; War Howl, Halberd Sweep; Imp row trimmed.";
 
 const ID = { orc: "rftRuHZwWx5SiNpH", guard: "tJCXrTtfLkrN9E57", colossus: "FLy3XRr40wNRmYxV", scrap: "4xMbDdESWetXP5fo" };
 const ENCOUNTER_TABLE = "hpCzLw5RI4wQNtF7";
@@ -35,7 +35,7 @@ const SCRAP_MAX_HP = 1250;
 const ACTOR_PROPS = {
   [ID.scrap]: {
     max_hp: String(SCRAP_MAX_HP), current_hp: String(Math.round(SCRAP_MAX_HP * SCRAP_START_PCT / 100)),
-    def_mod: "+10", mdef_mod: "+9", ...Object.fromEntries(WEAPON_EF.map((w) => [`${w}_ef`, "200"])),
+    def_mod: "+12", mdef_mod: "+12", ...Object.fromEntries(WEAPON_EF.map((w) => [`${w}_ef`, "200"])),
   },
   [ID.colossus]: { max_hp: "1350", current_hp: "1350", def_mod: "+12", mdef_mod: "+6", arcane_ef: "200", activation: "2" },
 };
