@@ -1049,6 +1049,16 @@
       // No name plate, bars or other token HUD on a map: they are sprites in a scene.
       t.displayName = NO_HUD();
       t.displayBars = NO_HUD();
+      // Bar Brawl ignores displayBars: it draws each bar from its own visibility (user 12-12: Zarg's
+      // shield bar showed under him in the Gate cutscene). 0 = Bar Brawl's NONE, for GM, owner and others.
+      const bars = t.flags?.barbrawl?.resourceBars;
+      if (bars && typeof bars === "object") {
+        for (const b of Object.values(bars)) {
+          if (!b || typeof b !== "object") continue;
+          delete b.visibility;
+          b.gmVisibility = 0; b.ownerVisibility = 0; b.otherVisibility = 0;
+        }
+      }
       t.flags = foundry.utils.mergeObject(t.flags ?? {}, { [MODULE_ID]: { [SPREAD_FLAG]: { party: party.id } } });
       data.push(t);
     }

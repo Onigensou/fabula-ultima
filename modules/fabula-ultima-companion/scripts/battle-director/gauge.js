@@ -213,10 +213,16 @@ export async function tickGaugesAtTurnStart(director, share, acting) {
       const why = blockReason(entry.actor, entry.g);
       if (why) { await breakGauge(entry.actor, entry.g.id, { reason: why }); continue; }
       const own = !!acting && entry.c === acting;
+      const wasFull = isFull(entry.g.points, entry.g.x);
       const g = await addPointsTo(entry, timePoints(entry.g.fill, share, own, entry.g.fillScale ?? 1));
       // A round-end gauge that was full and lost its release (an F5 ate the queue) goes now.
       const overdue = g.release === "round_end" && isFull(g.points, g.x) && g.round != null && round != null && g.round < round;
-      if (shouldRelease(g, "tick") || overdue) queueRelease(director, { ...entry, g });
+      // A bar that fills as SOMEONE ELSE's turn begins waits for that turn (user 12-12: Gate Crash cut into
+      // Keren's turn as it started). It stays full, so the next turn start (or the round-end payout, after a
+      // round's last turn) sends it, in turn order. Filling on the bearer's own turn still goes at once.
+      const waitTurn = !overdue && !wasFull && !!acting && !own;
+      if (waitTurn && shouldRelease(g, "tick")) log(`gauge: ${entry.actor?.name}'s ${g.name} is full; goes off after this turn`);
+      else if (shouldRelease(g, "tick") || overdue) queueRelease(director, { ...entry, g });
     } catch (e) { warn(`gauge: tick threw for ${entry.actor?.name}`, e); }
   }
 }

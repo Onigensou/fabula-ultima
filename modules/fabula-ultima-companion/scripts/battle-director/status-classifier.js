@@ -77,6 +77,9 @@ export const STATUS_CUES = Object.freeze({
   zombie: "zombie", bleed: "bleed",
   // Spell Fencer rhythm (2026-11-23, spell-fencer-cues.js). "Resonance ready" is not a status: status-cues.js adds it from the
   // Resonance charge count (chargeKey "resonance", 2+).
+  // Aegis Field ward (2026-12-12, approved option A on claude.ai/artifact/BJN14ncgFdaqACWykaojVe):
+  // four gold shields circling the waist while the protection lasts.
+  "aegis field": "aegis",
   "next spell": "sfspell", "next attack": "sfattack", "rhapsody turn": "sfbraid",
 });
 

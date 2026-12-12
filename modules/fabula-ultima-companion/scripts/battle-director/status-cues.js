@@ -110,7 +110,24 @@ const WASH = {
   paralyze: { color: "#fff0a6", strength: 0.3 },
 };
 
-const S = { recs: new Map(), ticker: null, hidden: false };   // tokenId -> { el, sig, w, h }
+const S = { recs: new Map(), ticker: null, hidden: false };
+
+// Aegis ward shield (mockup option A): a gold kite shield with a white rim and cross.
+const AEGIS_SHIELD = `<svg viewBox="0 0 15 19"><defs><linearGradient id="fuAegG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8dc"/><stop offset=".5" stop-color="#f2c860"/><stop offset="1" stop-color="#b9832a"/></linearGradient></defs>`
+  + `<path d="M7.5 .5 L14.5 3 V9 C14.5 13.5 11 16.8 7.5 18.5 C4 16.8 .5 13.5 .5 9 V3 Z" fill="url(#fuAegG)" stroke="#fffbe8" stroke-width="1"/>`
+  + `<path d="M7.5 3.5 V15.5 M3.5 8 H11.5" stroke="#fff7d6" stroke-width="1.4"/></svg>`;
+
+// A blocked hit on a warded unit: the shields flare and a ring bursts (every client: the BLOCK pop's hook).
+function aegisFlare(p) {
+  try {
+    if (p?.kind !== "block" || !p.tokenUuid) return;
+    const id = fromUuidSync(p.tokenUuid)?.id;
+    const rec = id ? S.recs.get(id) : null;
+    if (!rec?.el?.querySelector(".aeg-sh")) return;
+    rec.el.classList.remove("aeg-hit"); void rec.el.offsetWidth; rec.el.classList.add("aeg-hit");
+    setTimeout(() => rec.el.classList.remove("aeg-hit"), 650);
+  } catch { /* */ }
+}   // tokenId -> { el, sig, w, h }
 
 const SMOKE = "data:image/svg+xml," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><filter id="s" x="0" y="0" width="120" height="120" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="4" seed="11" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 0.05  0 0 0 0 0.03  0 0 0 0 0.09  2.6 0 0 0 -0.7"/></filter><rect width="120" height="120" filter="url(#s)"/></svg>`);
@@ -201,6 +218,21 @@ function ensureStyles() {
   text-shadow: 1px 0 0 #6b4a00, -1px 0 0 #6b4a00, 0 1px 0 #6b4a00, 0 -1px 0 #6b4a00, 0 0 5px rgba(255,210,60,.8);
   animation: fuCueStar 1.5s linear infinite; }
 @keyframes fuCueStar { 0% { transform: translate(calc(30px * var(--k)), 0) scale(.85); opacity: .8; } 12.5% { transform: translate(calc(21.2px * var(--k)), calc(7.8px * var(--k))) scale(1.06); opacity: .94; } 25% { transform: translate(0, calc(11px * var(--k))) scale(1.15); opacity: 1; } 37.5% { transform: translate(calc(-21.2px * var(--k)), calc(7.8px * var(--k))) scale(1.06); opacity: .94; } 50% { transform: translate(calc(-30px * var(--k)), 0) scale(.85); opacity: .8; } 62.5% { transform: translate(calc(-21.2px * var(--k)), calc(-7.8px * var(--k))) scale(.64); opacity: .66; } 75% { transform: translate(0, calc(-11px * var(--k))) scale(.55); opacity: .6; } 87.5% { transform: translate(calc(21.2px * var(--k)), calc(-7.8px * var(--k))) scale(.64); opacity: .66; } 100% { transform: translate(calc(30px * var(--k)), 0) scale(.85); opacity: .8; } }
+/* aegis field ward (approved 2026-12-12, mockup option A "Shield halo", defaults: size/brightness/speed 100%):
+   four small gold shields orbit the waist (orbit 62 x 14 at 58% of the sprite height, one loop 3.2 s), the near
+   side of the loop larger, the far side faint; a thin gold ring marks the orbit. A blocked hit makes them flare
+   and a ring bursts out (fuDamageNumber kind "block"). */
+.fu-cue .aeg-ring { left: 50%; top: 58%; width: calc(124px * var(--k)); height: calc(28px * var(--k)); margin: calc(-14px * var(--k)) 0 0 calc(-62px * var(--k));
+  border-radius: 50%; border: 1px solid rgba(255,226,150,.28); box-shadow: 0 0 calc(8px * var(--k)) rgba(255,214,120,.25); }
+.fu-cue .aeg-sh { left: 50%; top: 58%; width: calc(15px * var(--k)); height: calc(19px * var(--k)); margin: calc(-9.5px * var(--k)) 0 0 calc(-7.5px * var(--k));
+  filter: drop-shadow(0 0 calc(4px * var(--k)) rgba(255,215,110,.9)); animation: fuCueAegOrb 3.2s linear infinite; }
+.fu-cue .aeg-sh svg { position: static; width: 100%; height: 100%; }
+@keyframes fuCueAegOrb { 0% { transform: translate(calc(62px * var(--k)), calc(0px * var(--k))) scale(0.9); opacity: 0.85; } 12.5% { transform: translate(calc(43.8px * var(--k)), calc(9.9px * var(--k))) scale(1.05); opacity: 0.95; } 25% { transform: translate(calc(0px * var(--k)), calc(14px * var(--k))) scale(1.12); opacity: 1; } 37.5% { transform: translate(calc(-43.8px * var(--k)), calc(9.9px * var(--k))) scale(1.05); opacity: 0.95; } 50% { transform: translate(calc(-62px * var(--k)), calc(0px * var(--k))) scale(0.9); opacity: 0.85; } 62.5% { transform: translate(calc(-43.8px * var(--k)), calc(-9.9px * var(--k))) scale(0.72); opacity: 0.4; } 75% { transform: translate(calc(0px * var(--k)), calc(-14px * var(--k))) scale(0.62); opacity: 0.28; } 87.5% { transform: translate(calc(43.8px * var(--k)), calc(-9.9px * var(--k))) scale(0.72); opacity: 0.4; } 100% { transform: translate(calc(62px * var(--k)), calc(0px * var(--k))) scale(0.9); opacity: 0.85; } }
+.fu-cue .aeg-rb { left: 50%; top: 55%; width: calc(60px * var(--k)); height: calc(60px * var(--k)); margin: calc(-30px * var(--k)); border-radius: 50%;
+  border: 3px solid #fff3c8; box-shadow: 0 0 calc(12px * var(--k)) #ffd77a; opacity: 0; }
+.fu-cue.aeg-hit .aeg-rb { animation: fuCueAegBurst .6s ease-out; }
+.fu-cue.aeg-hit .aeg-sh { filter: brightness(2.6) drop-shadow(0 0 calc(8px * var(--k)) #ffe7a0); }
+@keyframes fuCueAegBurst { 0% { opacity: 1; transform: scale(.4); } 100% { opacity: 0; transform: scale(2.4, 1.8); } }
 /* armor break / magic break: the word DEF / MDEF + a small down arrow that bobs (a status
    visual beside the body, not an icon tile). --c = the word's font size. */
 .fu-cue .brk { display: flex; align-items: center; gap: calc(var(--c) * .08); white-space: nowrap;
@@ -452,6 +484,9 @@ function cueHTML(token, cues, w, H) {
     h += `<span class="bld" style="left:${px(hx + dir * B.ox * k)};top:${px(hy - B.oy * k)};--is:${B.is}px;--gs:${B.gs}px;--ga:${B.ga};--pp:${B.pp}s">`
       + `<i class="halo"></i>${pierceSVG(id, B.icon, B.line, B.lt, B.la, dir < 0)}</span>`;
   }
+  if (cues.has("aegis")) {
+    h += `<i class="aeg-ring"></i>` + [0, 1, 2, 3].map((i) => `<i class="aeg-sh" style="animation-delay:-${(i * 0.8).toFixed(1)}s">${AEGIS_SHIELD}</i>`).join("") + `<i class="aeg-rb"></i>`;
+  }
   h += sfCueHTML(id, cues, w, H, rng, px);   // Spell Fencer rhythm auras (spell-fencer-cues.js)
   return h;
 }
@@ -627,6 +662,7 @@ export function initStatusCues() {
   });
   Hooks.on("fuBattleFocusChanged", () => renderAllCues());
   Hooks.on("fuBattleMarksHidden", (hidden) => setHidden(hidden));
+  Hooks.on("fuDamageNumber", aegisFlare);
   if (canvas?.ready) { S.ticker = tick; canvas.app.ticker.add(S.ticker); renderAllCues(); }
   globalThis.FUCompanion = globalThis.FUCompanion || {};
   globalThis.FUCompanion.api = globalThis.FUCompanion.api || {};
