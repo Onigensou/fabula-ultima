@@ -52,6 +52,8 @@ import { mergeGmOverride, normalizeGmOverride, describeGmEditors, isGmEditableRo
          gmReactionBlocksAutoFire, reduceGmTargetRows, gmEditCount } from "./gm-card-override.js";
 import { SimMode } from "./sim/sim-mode.js";
 import { decideReactions, bestElementForCard } from "./sim/reaction-brain.js";
+import { decideMonsterReactions } from "./monster-reaction-autopilot.js";
+import { isAutopilotEnabled } from "./enemy-autopilot.js";
 import { simInvoke } from "./sim/invoke-brain.js";
 import { hotUrl } from "./hot-reload.js";
 import { readConfirmLock, setInvokeApplying, INVOKE_LOCK_LABEL } from "./invoke/invoke-confirm-lock.js";
@@ -11965,12 +11967,11 @@ export async function postActionCard({ director, kind, payload }) {
           // after Crossfire), and a pill nobody decides snapshots as "skip".
           const asked = new Set();
           for (let pass = 0; pass < 4; pass++) {
-            const decisions = decideReactions({
-              cardReactions,
-              ar: cardAr,
-              director,
-              decided: new Set([...reactionDecisionMap.keys(), ...asked]),
-            });
+            const decidedNow = new Set([...reactionDecisionMap.keys(), ...asked]);
+            const decisions = [
+              ...decideMonsterReactions({ cardReactions, ar: cardAr, director, decided: decidedNow }),
+              ...decideReactions({ cardReactions, ar: cardAr, director, decided: decidedNow }),
+            ];
             if (!decisions.length) break;
             for (const d of decisions) {
               asked.add(`${d.rowKey}:${d.carrierUuid}`);
@@ -11991,6 +11992,16 @@ export async function postActionCard({ director, kind, payload }) {
 
         try { finish("confirm"); }
         catch (e) { warn("[SIM] auto-confirm threw — card may hang", e); }
+      })();
+    } else if (isAutopilotEnabled()) {
+      // Live play: a monster's own ask-mode reactions (the Iron Colossus's Protect)
+      // are answered by its AI, through the same path a GM click takes. Everything
+      // else on the card stays with the table. See monster-reaction-autopilot.js.
+      (async () => {
+        try {
+          const decisions = decideMonsterReactions({ cardReactions, ar: cardAr, director, decided: new Set(reactionDecisionMap.keys()) });
+          for (const d of decisions) await recordPillDecision(d.rowKey, d.carrierUuid, d.decision);
+        } catch (e) { warn("monster-reaction-autopilot threw — the GM decides this card's monster reactions", e); }
       })();
     }
   });

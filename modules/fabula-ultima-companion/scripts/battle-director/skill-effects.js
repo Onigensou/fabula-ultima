@@ -4910,8 +4910,9 @@ async function applyTransformIntoEffect(row, ctx) {
       if (newMpMax > 0) upd["system.props.current_mp"] = newMpMax;
       await tokenDoc.actor.update(upd);
       const c = dc.addCombatant({ tokenDoc, actorDoc: tokenDoc.actor, side: oldC.side, disposition: td.disposition ?? -1 });
-      const own = Number(c.turnsPerRound ?? 1);
-      c.turnsRemaining = Math.max(0, Math.min(own, Number(oldC.turnsRemaining ?? 0)));
+      // The new creature arrives with its own full turns this round (user 12-12: the
+      // 2-turn Iron Colossus must act twice on the round it stands up, not inherit the pile's 1).
+      c.turnsRemaining = Math.max(0, Number(c.turnsPerRound ?? 1));
       try { const { refreshTurnActions } = await import("./director-round-banner.js"); refreshTurnActions?.(dc); } catch (_e) { /* banner only */ }
       try { Hooks.callAll("fu-director-roster-changed", { dCombat: dc, change: "add", combatantId: c.id }); } catch (_e) { /* observers only */ }
       const res = await bd?.removeCombatant?.({ tokenUuid: td.uuid });
@@ -14512,6 +14513,14 @@ async function applyModifyTurnsEffect(row, ctx) {
     const delta = Math.round(Number(evaluateFormula(String(row.turns_delta ?? "-1"), resolver, -1)));
     if (!Number.isFinite(delta) || delta === 0) {
       applied.push({ id: c.id, delta: 0, turnsRemaining: c.turnsRemaining }); continue;
+    }
+    // Turn-loss immunity (actor flag immuneTurnLoss, e.g. Iron Colossus): a
+    // one-turn monster hit by Stop would lose its whole round. Gains still land.
+    const tActor = c.actorDoc ?? token.actor;
+    if (delta < 0 && tActor?.flags?.["fabula-ultima-companion"]?.immuneTurnLoss === true) {
+      log(`modify_turns: ${c.name} is immune to losing turns (${delta} ignored)`);
+      fireStatusImmuneVfx({ tokenUuid: token.document?.uuid ?? token.uuid, statusName: (ctx.skill ? shortSkillName(ctx.skill) : "") || "Stop" });
+      applied.push({ id: c.id, delta: 0, immune: true, turnsRemaining: c.turnsRemaining }); continue;
     }
     const cur = Number(c.turnsRemaining ?? 0);
     const newRem = Math.max(floor, cur + delta);
