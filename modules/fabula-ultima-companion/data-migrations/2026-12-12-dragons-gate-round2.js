@@ -2,8 +2,8 @@
  * Data migration — Dragon's Gate, playtest round 2 (user 2026-12-12).
  * ---------------------------------------------------------------------------
  *  1. Front bonus: a new "Exposed Face" passive + AE (front_bonus 1.2: creatures in Front deal 20% more,
- *     damage-ruleset sidePlatingMult). HP 850 -> 1000 to keep the fight's length (about 89% of the party's
- *     damage lands from Front in the runner, so x1.18).
+ *     damage-ruleset sidePlatingMult). HP stays 850: at 1000 the runner fights ran r7-8 with losses (the busier
+ *     Gate - Rubble Spit on empty sides - ate the bonus); 800 gave a median of 5 rounds.
  *  2. Back Plating AE: a description (players read it on Study).
  *  3. Petrifying Breath costs 30 MP. Gate Crash text: each one gives 30 MP back (dragons-gate.js refills it).
  *  4. Bridge map (FafnirCastle_Map014): the Gate token faces left for the rush event (scaleX negative);
@@ -14,13 +14,13 @@
  */
 
 export const key = "2026-12-12-dragons-gate-round2";
-export const description = "Dragon's Gate playtest round 2: Exposed Face (+20% from Front) + HP 1000, Back Plating text, Breath 30 MP + Gate Crash refill text, bridge Gate faces left, silent bridge map.";
+export const description = "Dragon's Gate playtest round 2: Exposed Face (+20% from Front), HP 850, Back Plating text, Breath 30 MP + Gate Crash refill text, bridge Gate faces left, silent bridge map.";
 
 const M = "fabula-ultima-companion";
 const FLAG = "dragonsGate";
 const GATE_ID = "3BUD2GgVPKPPOSQ2";
 
-export const PROPS = Object.freeze({ max_hp: "1000", current_hp: "1000" });
+export const PROPS = Object.freeze({ max_hp: "850", current_hp: "850" });   // 1000 ran long (runner 12-12, r7-8 + losses); 800 = median 5; 850 between
 export const BREATH_COST = "30 MP";
 
 const P = (t) => `<p>${t}</p>`;
@@ -44,7 +44,7 @@ async function patchActor(actor, label, out) {
   const p = actor?.system?.props ?? {};
   const upd = {};
   for (const [k, v] of Object.entries(PROPS)) if (String(p[k] ?? "") !== v) upd[`system.props.${k}`] = v;
-  if (Object.keys(upd).length) { await actor.update(upd); out.push(`${label}: HP 1000`); }
+  if (Object.keys(upd).length) { await actor.update(upd); out.push(`${label}: HP 850`); }
 
   // AEs: Back Plating text, Exposed Face added.
   const effs = Array.from(actor.effects ?? []);
