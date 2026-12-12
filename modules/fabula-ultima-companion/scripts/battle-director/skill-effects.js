@@ -4910,8 +4910,9 @@ async function applyTransformIntoEffect(row, ctx) {
       if (newMpMax > 0) upd["system.props.current_mp"] = newMpMax;
       await tokenDoc.actor.update(upd);
       const c = dc.addCombatant({ tokenDoc, actorDoc: tokenDoc.actor, side: oldC.side, disposition: td.disposition ?? -1 });
-      const own = Number(c.turnsPerRound ?? 1);
-      c.turnsRemaining = Math.max(0, Math.min(own, Number(oldC.turnsRemaining ?? 0)));
+      // The new creature arrives with its own full turns this round (user 12-12: the
+      // 2-turn Iron Colossus must act twice on the round it stands up, not inherit the pile's 1).
+      c.turnsRemaining = Math.max(0, Number(c.turnsPerRound ?? 1));
       try { const { refreshTurnActions } = await import("./director-round-banner.js"); refreshTurnActions?.(dc); } catch (_e) { /* banner only */ }
       try { Hooks.callAll("fu-director-roster-changed", { dCombat: dc, change: "add", combatantId: c.id }); } catch (_e) { /* observers only */ }
       const res = await bd?.removeCombatant?.({ tokenUuid: td.uuid });

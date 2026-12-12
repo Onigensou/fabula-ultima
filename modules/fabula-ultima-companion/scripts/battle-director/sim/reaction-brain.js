@@ -632,6 +632,10 @@ export function decideReactions({ cardReactions, ar, director, decided }) {
       continue;
     }
 
+    // A MONSTER's reaction (the Iron Colossus's Protect) is the monster's AI call,
+    // made by monster-reaction-autopilot.js on the same card — never a party policy.
+    if (p.reactorActorUuid && (director?.dCombat?.combatants ?? []).some((c) => c.side === "enemy" && (c.actorDoc?.uuid === p.reactorActorUuid || c.actorUuid === p.reactorActorUuid))) continue;
+
     const name = norm(p.carrierName);
     // A test can pin a reaction ON (sim.run forceReactions) when its subject sits
     // behind one: Paladin Armor needs Blanche to actually Protect.

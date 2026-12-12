@@ -4,7 +4,12 @@
  *  Iron Scrap Pile  HP 1500 -> 1250, starts at 283 HP (playtest: the High Speed opener kept killing it at 263-273), the Reassemble bar heals the other 967 as it fills.
  *                   DEF 6 -> 18, MDEF 6 -> 18, every weapon efficiency 200% (weak to eight elements, immune to Poison + body/mind statuses).
  *                   Full focus + a lucky opener can destroy it before it stands up; otherwise it stands up hurt.
- *  Iron Colossus    HP 900 -> 1350, DEF 16 -> 18, MDEF 8 -> 12, Arcane EF 150 -> 200, 2 turns per round.
+ *                   The Reassemble bar fills in 1 round (was 1.2), so the Colossus is up for round 2.
+ *  Iron Colossus    HP 900 -> 1350, DEF 16 -> 18, MDEF 8 -> 12, 2 turns per round.
+ *                   Iron body, the pile's opposite: VU Ice / Bolt / Earth, RS Physical / Air / Dark / Fire / Light, IM Poison.
+ *                   Weapon EF 200 Arcane / Heavy / Flail / Brawling, 50 Bow / Firearm / Dagger / Sword.
+ *                   Auto Protect -> the normal Protect (its AI uses it: monster-reaction-autopilot.js).
+ *                   Auto Protect is kept as a world Item (NPC Skill folder) for later monsters.
  *                   Siege Fist +9 / 115, Grinding Quake +7 / 90, Seismic Stomp +7 / 66 + Slow.
  *  Dire Orc         War Howl damage 20 -> 33 (~40 to all).
  *  Dragon Guard     Halberd Sweep damage 36 -> 43 (~50, up to two).
@@ -14,7 +19,7 @@
  */
 
 export const key = "2026-12-12-colossus-tune";
-export const description = "Iron Colossus tune: Scrap Pile 1250 HP / 283 start / DEF 18 MDEF 18 / weapon EF 200; Colossus 1350 HP, 2 turns, DEF 18 MDEF 12, Arcane 200, heavier moves + Stomp Slow; War Howl, Halberd Sweep; Imp row trimmed.";
+export const description = "Iron Colossus tune: Scrap Pile 1250 HP / 283 start / DEF 18 MDEF 18 / weapon EF 200, bar 1 round; Colossus 1350 HP, 2 turns, DEF 18 MDEF 12, resists most elements (VU Ice/Bolt/Earth), weapon EF 200/50, Protect instead of Auto Protect, heavier moves + Stomp Slow; War Howl, Halberd Sweep; Imp row trimmed.";
 
 const ID = { orc: "rftRuHZwWx5SiNpH", guard: "tJCXrTtfLkrN9E57", colossus: "FLy3XRr40wNRmYxV", scrap: "4xMbDdESWetXP5fo" };
 const ENCOUNTER_TABLE = "hpCzLw5RI4wQNtF7";
@@ -31,6 +36,12 @@ const SLOW = J("HHmYmj7xffQMqtzT", "Slow");
 const WEAPON_EF = ["arcane", "bow", "brawling", "dagger", "firearm", "flail", "heavy", "spear", "sword", "thrown"];
 const SCRAP_START_HP = 283;
 const SCRAP_MAX_HP = 1250;
+const BAR_X = "10"; // 10 points = 1 round of the Cast X clock
+const PROTECT_SRC = "MZXmnywINICmx7Ua";   // world Item "Protect" (Skill/Class Skill/Guardian)
+const NPC_SKILL_FOLDER = "dDUDRyua0YhbSGGC"; // Skill/NPC Skill
+const TRIGGER = J("P7eaFojxra2gTRTG", "Trigger");
+const REBUILDING_DESC = `<ul><li><p>${TRIGGER}&nbsp;the conflict starts</p></li></ul><p>The pile starts at <strong>${SCRAP_START_HP}</strong> HP, and the Reassemble bar starts. It fills over 1 round and cannot be broken.</p><p>As the bar fills, the pile recovers HP. Left alone, it is at full HP when the bar is full.</p>`;
+const AUTO_PROTECT_DESC = "<p>Attacks aimed at this creature's allies hit this creature instead.</p><p>Moves that hit everyone, or pick their targets at random, are not redirected.</p>";
 
 const ACTOR_PROPS = {
   [ID.scrap]: {
@@ -40,7 +51,13 @@ const ACTOR_PROPS = {
     affinity_9: "IM",
     ...Object.fromEntries(["bleed", "blind", "dazed", "despair", "panic", "berserk", "fatigue", "hypothermia", "paralyzed", "petrify", "silence", "wither"].map((s) => [`condition_${s}`, "IM"])),
   },
-  [ID.colossus]: { max_hp: "1350", current_hp: "1350", def_mod: "+12", mdef_mod: "+6", arcane_ef: "200", activation: "2" },
+  [ID.colossus]: {
+    max_hp: "1350", current_hp: "1350", def_mod: "+12", mdef_mod: "+6", activation: "2",
+    // affinity_1..9 = physical, air, bolt, dark, earth, fire, ice, light, poison
+    affinity_1: "RS", affinity_2: "RS", affinity_3: "VU", affinity_4: "RS", affinity_5: "VU", affinity_6: "RS", affinity_7: "VU", affinity_8: "RS", affinity_9: "IM",
+    arcane_ef: "200", heavy_ef: "200", flail_ef: "200", brawling_ef: "200",
+    bow_ef: "50", firearm_ef: "50", dagger_ef: "50", sword_ef: "50",
+  },
 };
 
 const ITEM_EDITS = [
@@ -87,7 +104,52 @@ async function editScrapBar(out) {
   const row = it?.system?.props?.effect_table?.["0"];
   if (!row) { out.push("Iron Scrap Pile: Rebuilding not found"); return; }
   const want = String(Math.round(10000 * (SCRAP_MAX_HP - SCRAP_START_HP) / SCRAP_MAX_HP) / 100);
-  if (row.gauge_regen_pct !== want) { await it.update({ "system.props.effect_table.0.gauge_regen_pct": want }); out.push(`Iron Scrap Pile: bar heals ${want}%`); }
+  const upd = {};
+  if (row.gauge_regen_pct !== want) upd["system.props.effect_table.0.gauge_regen_pct"] = want;
+  if (String(row.gauge_x) !== BAR_X) upd["system.props.effect_table.0.gauge_x"] = BAR_X;
+  if (it.system.props.description !== REBUILDING_DESC) upd["system.props.description"] = REBUILDING_DESC;
+  if (!Object.keys(upd).length) return;
+  await it.update(upd);
+  const lp = listPatchFor(scrap, it);
+  if (Object.keys(lp).length) await scrap.update(lp);
+  out.push(`Iron Scrap Pile: bar heals ${want}%, fills in 1 round`);
+}
+
+/** Auto Protect -> Protect on the Colossus; Auto Protect lives on as a world Item for later monsters. */
+async function swapProtect(out) {
+  const actor = game.actors.get(ID.colossus);
+  if (!actor) return;
+  const ap = actor.items.getName("Auto Protect");
+  if (ap) {
+    if (!game.items.some((i) => i.name === "Auto Protect" && i.type === ap.type)) {
+      const data = ap.toObject();
+      delete data._id;
+      data.system.props.description = AUTO_PROTECT_DESC;
+      if (game.folders.get(NPC_SKILL_FOLDER)) data.folder = NPC_SKILL_FOLDER;
+      await Item.create(data);
+      out.push("world Item: Auto Protect kept (NPC Skill)");
+    }
+    const upd = {};
+    for (const list of ["attack_list", "normal_spell_list", "skill_active_list", "skill_passive_list"]) {
+      if (actor.system.props?.[list]?.[ap.id]) upd[`system.props.${list}.-=${ap.id}`] = null;
+    }
+    await actor.deleteEmbeddedDocuments("Item", [ap.id]);
+    if (Object.keys(upd).length) await actor.update(upd);
+    out.push("Iron Colossus: Auto Protect removed");
+  }
+  if (!actor.items.some((i) => i.name === "Protect")) {
+    const src = game.items.get(PROTECT_SRC);
+    if (!src) { out.push("Protect source item not found"); return; }
+    const data = src.toObject();
+    delete data._id; delete data.folder; delete data.sort; delete data.ownership;
+    const [it] = await actor.createEmbeddedDocuments("Item", [data]);
+    const p = it.system.props;
+    await actor.update({ [`system.props.skill_active_list.${it.id}`]: {
+      name: it.name, id: "${item.id}", uuid: it.uuid, roll: "",
+      active_target: p.skill_target, active_cost: p.cost, active_duration: p.duration, active_description: p.description,
+    } });
+    out.push("Iron Colossus: Protect added");
+  }
 }
 
 async function editItems(out) {
@@ -117,6 +179,7 @@ export async function migrate(game, log) {
   const out = [];
   await editActors(out);
   await editScrapBar(out);
+  await swapProtect(out);
   await editItems(out);
   await editEncounters(out);
   log?.(out.join(" | "));
