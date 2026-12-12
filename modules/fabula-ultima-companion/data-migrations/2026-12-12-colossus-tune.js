@@ -10,7 +10,8 @@
  *                   Weapon EF 200 Arcane / Heavy / Flail / Brawling, 50 Bow / Firearm / Dagger / Sword.
  *                   Auto Protect -> the normal Protect (its AI uses it: monster-reaction-autopilot.js).
  *                   Auto Protect is kept as a world Item (NPC Skill folder) for later monsters.
- *                   Siege Fist +9 / 115, Grinding Quake +7 / 90, Seismic Stomp +7 / 66 + Slow.
+ *                   Siege Fist +9 / 138, Grinding Quake +7 / 108, Seismic Stomp +7 / 79 + Slow.
+ *                   Riveted Plating (25% less damage) removed: the resistances do that job; fights stay 4-5 rounds.
  *  Dire Orc         War Howl damage 20 -> 33 (~40 to all).
  *  Dragon Guard     Halberd Sweep damage 36 -> 43 (~50, up to two).
  *  Encounter row    "Imp, Dragon Guard, Iron Scrap Pile, Dragon Guard, Imp" loses one Imp.
@@ -19,7 +20,7 @@
  */
 
 export const key = "2026-12-12-colossus-tune";
-export const description = "Iron Colossus tune: Scrap Pile 1250 HP / 283 start / DEF 18 MDEF 18 / weapon EF 200, bar 1 round; Colossus 1350 HP, 2 turns, DEF 18 MDEF 12, resists most elements (VU Ice/Bolt/Earth), weapon EF 200/50, Protect instead of Auto Protect, heavier moves + Stomp Slow; War Howl, Halberd Sweep; Imp row trimmed.";
+export const description = "Iron Colossus tune: Scrap Pile 1250 HP / 283 start / DEF 18 MDEF 18 / weapon EF 200, bar 1 round; Colossus 1350 HP, 2 turns, DEF 18 MDEF 12, resists most elements (VU Ice/Bolt/Earth), weapon EF 200/50, Protect instead of Auto Protect, no plating, heavier moves + Stomp Slow; War Howl, Halberd Sweep; Imp row trimmed.";
 
 const ID = { orc: "rftRuHZwWx5SiNpH", guard: "tJCXrTtfLkrN9E57", colossus: "FLy3XRr40wNRmYxV", scrap: "4xMbDdESWetXP5fo" };
 const ENCOUNTER_TABLE = "hpCzLw5RI4wQNtF7";
@@ -61,10 +62,10 @@ const ACTOR_PROPS = {
 };
 
 const ITEM_EDITS = [
-  { actor: ID.colossus, name: "Siege Fist", props: { check_bonus: "9", damage_bonus: "115" } },
-  { actor: ID.colossus, name: "Grinding Quake", props: { check_bonus: "7", damage_bonus: "90",
+  { actor: ID.colossus, name: "Siege Fist", props: { check_bonus: "9", damage_bonus: "138" } },
+  { actor: ID.colossus, name: "Grinding Quake", props: { check_bonus: "7", damage_bonus: "108",
       description: `<p>Deal ${EARTH}&nbsp;damage to all enemies.</p>` } },
-  { actor: ID.colossus, name: "Seismic Stomp", props: { check_bonus: "7", damage_bonus: "66",
+  { actor: ID.colossus, name: "Seismic Stomp", props: { check_bonus: "7", damage_bonus: "79",
       effect_table: { "0": { $deleted: false, effect_kind: "apply_ae", effect_label: "st_slow", ae_template_ref: "Slow", target_ref: "hit_action_targets", ae_duplicate_mode: "replace" } },
       on_activate_effect_ref: "st_slow",
       description: `<ul><li><p>${MULTI}<strong>&nbsp;3</strong></p></li></ul><p>The Iron Colossus stamps the ground. Deal ${EARTH}&nbsp;damage. Each creature hit suffers ${SLOW}.</p>` } },
@@ -113,6 +114,24 @@ async function editScrapBar(out) {
   const lp = listPatchFor(scrap, it);
   if (Object.keys(lp).length) await scrap.update(lp);
   out.push(`Iron Scrap Pile: bar heals ${want}%, fills in 1 round`);
+}
+
+/** Riveted Plating off the Colossus: its item, its sheet row and the damage-reduction AE the roster tune made. */
+async function removePlating(out) {
+  const actor = game.actors.get(ID.colossus);
+  if (!actor) return;
+  const aes = actor.effects.filter((e) => e.flags?.["fabula-ultima-companion"]?.fafnirRoster === "riveted" || e.name === "Riveted Plating");
+  if (aes.length) await actor.deleteEmbeddedDocuments("ActiveEffect", aes.map((e) => e.id));
+  const it = actor.items.getName("Riveted Plating");
+  if (it) {
+    const upd = {};
+    for (const list of ["attack_list", "normal_spell_list", "skill_active_list", "skill_passive_list"]) {
+      if (actor.system.props?.[list]?.[it.id]) upd[`system.props.${list}.-=${it.id}`] = null;
+    }
+    await actor.deleteEmbeddedDocuments("Item", [it.id]);
+    if (Object.keys(upd).length) await actor.update(upd);
+  }
+  if (aes.length || it) out.push(`Iron Colossus: Riveted Plating removed (${aes.length} AE)`);
 }
 
 /** Auto Protect -> Protect on the Colossus; Auto Protect lives on as a world Item for later monsters. */
@@ -180,6 +199,7 @@ export async function migrate(game, log) {
   await editActors(out);
   await editScrapBar(out);
   await swapProtect(out);
+  await removePlating(out);
   await editItems(out);
   await editEncounters(out);
   log?.(out.join(" | "));
