@@ -1126,6 +1126,10 @@
     {
       "key": "2026-12-12-dragons-gate-round3",
       "path": "data-migrations/2026-12-12-dragons-gate-round3.js"
+    },
+    {
+      "key": "2026-12-12-fafnir-castle-anims",
+      "path": "data-migrations/2026-12-12-fafnir-castle-anims.js"
     }
   ]
 }
