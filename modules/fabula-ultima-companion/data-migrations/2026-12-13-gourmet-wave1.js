@@ -9,6 +9,7 @@
  *      (No Guard / No Spell / No Skill / taunt reuse Stagger / Silence / Paralyzed / Provoked.)
  *   2. Cooking, every copy: Self target, the Kitchen chain (pre_activate = on_activate = ck_go).
  *   3. The Gourmet class sheet: the +2 IP benefit (benefit_dropdown "ip_benefit", as Rogue / Hunter / Tinkerer).
+ *   4. The Party Menu's new Class command, granted to players (the GM can still close it in Setup).
  * SEED-ONLY: a template / chain / benefit that is already there is left alone (co-dev edits are never overwritten).
  * Rules text (descriptions) is the book's and is not touched.
  */
@@ -122,6 +123,18 @@ export async function migrate(game, log = () => {}) {
     await cls.update({ "system.props.benefit_dropdown": "ip_benefit" });
     out.push("~ Gourmet class: +2 IP benefit");
   }
+  // 4. The Party Menu's Class command, granted to players once (as the Trade command was, 2026-12-07).
+  try {
+    const M = "fabula-ultima-companion", K = "partyMenuPlayerCommands";
+    const cur = game.settings.get(M, K);
+    if (Array.isArray(cur) && !cur.includes("class")) {
+      const at = cur.indexOf("status");
+      const next = [...cur];
+      next.splice(at >= 0 ? at + 1 : next.length, 0, "class");
+      await game.settings.set(M, K, next);
+      out.push("+ Class command granted");
+    }
+  } catch (e) { log(`class grant: ${e?.message ?? e}`); }
   if (!out.length) out.push("= Gourmet wave 1 already in place");
   for (const l of out) log(l);
   return { applied: true, summary: out.join(" | ") };

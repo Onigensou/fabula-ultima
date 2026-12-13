@@ -21,6 +21,7 @@ export const COMMAND_DEFS = [
   { id: "equip", label: "Equip", hint: "Equip and unequip gear" },
   { id: "trade", label: "Trade", hint: "Swap items and zenit with another player" },
   { id: "status", label: "Status", hint: "Attributes, defenses and active effects" },
+  { id: "class", label: "Class", hint: "Class pages: a Gourmet's Pantry, Cookbook and dishes" },
   { id: "bonds", label: "Bonds", hint: "Each character's bonds, and how the party feels about each other" },
   { id: "bestiary", label: "Bestiary", hint: "Every creature the party has met and studied" },
   // Config holds each user's own display options (client settings), so it is
@@ -33,7 +34,7 @@ export const COMMAND_DEFS = [
 export const grantableCommands = () => COMMAND_DEFS.filter((c) => !c.gmOnly && !c.everyone);
 
 /** What players get on a fresh world: in-game data, nothing that sets the game up. */
-export const DEFAULT_PLAYER_COMMANDS = ["item", "ability", "equip", "trade", "status", "bonds", "bestiary"];
+export const DEFAULT_PLAYER_COMMANDS = ["item", "ability", "equip", "trade", "status", "class", "bonds", "bestiary"];
 
 Hooks.once("init", () => {
   game.settings.register(MODULE_ID, SETTING, {

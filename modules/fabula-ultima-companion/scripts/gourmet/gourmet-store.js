@@ -72,6 +72,7 @@ const OPS = {
   },
   saveDish(actor, st, { tastes, name, icon }) {
     const r = R.saveDish(st, { id: foundry.utils.randomID(8), tastes, name, icon });
+    if (r.ok && r.state.last && R.sameTastes(r.state.last.tastes, tastes)) r.state.last = null;
     return r.ok ? { state: r.state, result: { dish: r.dish } } : { error: "bad-dish" };
   },
   editDish(actor, st, { id, name, icon }) {
@@ -111,8 +112,31 @@ const OPS = {
     if (!p.ok) return { error: p.errors[0] ?? "invalid" };
     if (p.unknown.length) return { error: "unknown-pair" };
     st = R.consume(st, plan.counter, { ayce: p.ayce, sceneKey });
+    st.last = !p.useHouse && !R.dishFor(st, p.tastes) ? { tastes: R.sortTastes(p.tastes) } : st.last;
     const specs = p.useHouse ? p.house.map((h) => h.spec).filter(Boolean) : p.active.filter((a) => !a.why).map((a) => a.spec).filter(Boolean);
     return { state: st, result: { specs, mode: p.mode, knife: p.knife, tastes: p.tastes } };
+  },
+  /** The dish icon library (decision 11): Forge Item Icon/Food/, one tab per folder. Browsed by the GM (players may lack file browsing). No write. */
+  async listIcons() {
+    const ROOT = "Item Icon/Food/", IMG = /\.(webp|png|jpe?g|gif|svg)$/i;
+    const browse = async (p) => { try { return await FilePicker.browse("forgevtt", p); } catch { return null; } };
+    const top = await browse(ROOT);
+    if (!top) return { error: "no-library" };
+    const folders = [];
+    const walk = async (dir, depth, acc) => {
+      const l = depth ? await browse(dir) : null;
+      if (!l) return;
+      for (const f of l.files ?? []) if (IMG.test(String(f).split("?")[0])) acc.push(String(f));
+      if (depth < 2) for (const d of l.dirs ?? []) await walk(d, depth + 1, acc);
+    };
+    for (const d of top.dirs ?? []) {
+      const files = [];
+      await walk(d, 1, files);
+      let name = String(d).replace(/\/+$/, "").split("/").pop();
+      try { name = decodeURIComponent(name); } catch { /* keep */ }
+      if (files.length) folders.push({ name, files: files.slice(0, 300) });
+    }
+    return { state: null, result: { folders } };
   },
   /** Bag ingredient items into the Pantry, one way (decision 1). args: { itemUuid, qty } — the item's taste: gourmet-bag.js. */
   async putFromBag(actor, st, { itemUuid, qty }) {

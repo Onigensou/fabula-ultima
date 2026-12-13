@@ -124,6 +124,8 @@ const base = (o = {}) => ({
   eq("rename", R.editDish(d.state, "d2", { name: "  Glaze  " }).state.dishes[0].name, "Glaze");
   eq("rename blank kept", R.editDish(d.state, "d2", { name: "  " }).state.dishes[0].name, "Again");
   eq("delete", R.deleteDish(d.state, "d2").state.dishes.length, 0);
+  eq("last kept", R.normalize({ last: { tastes: ["umami", "bitter"] } }).last, { tastes: ["bitter", "umami"] });
+  eq("last bad dropped", R.normalize({ last: { tastes: ["umami", "nope"] } }).last, null);
 }
 
 console.log(`${passed} passed, ${failed} failed`);

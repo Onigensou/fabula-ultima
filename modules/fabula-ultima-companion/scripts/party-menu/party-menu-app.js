@@ -36,6 +36,7 @@ import { setupView } from "./party-menu-view-setup.js";
 import { bondsView, BONDS_CSS } from "./party-menu-view-bonds.js";
 import { bestiaryView, BESTIARY_CSS, pickBestiaryEntry } from "./party-menu-view-bestiary.js";
 import { configView, CONFIG_CSS } from "./party-menu-view-config.js";
+import { classView } from "./party-menu-view-class.js";
 import { ITEMLINK_CSS } from "./party-menu-itemlink.js";
 import { attachScrollbars } from "./party-menu-scrollbar.js";
 import { wireStatTips } from "./party-menu-stats.js";
@@ -48,7 +49,7 @@ const ROOT_ID = "fud-party-menu";
 const STYLE_ID = "fud-party-menu-style";
 
 // Commands that first ask "whose?" by moving the hand onto the party list.
-const NEEDS_MEMBER = new Set(["item", "ability", "equip", "status", "bonds"]);
+const NEEDS_MEMBER = new Set(["item", "ability", "equip", "status", "bonds", "class"]);
 // The ones that also reach the guests and summons in the row below it.
 const FOR_COMPANIONS = new Set(["ability", "status"]);
 
@@ -56,7 +57,7 @@ const FOR_COMPANIONS = new Set(["ability", "status"]);
 // enter(ctx, actor) · render(ctx) · key(ctx, k, ev) · click(ctx, action, el)
 // · hover(ctx, action, index) → bool · input?(ctx, ev).
 const VIEWS = {
-  item: itemView, equip: equipView, status: statusView, bonds: bondsView, bestiary: bestiaryView, config: configView, setup: setupView,
+  item: itemView, equip: equipView, status: statusView, bonds: bondsView, bestiary: bestiaryView, config: configView, setup: setupView, class: classView,
 };
 
 /** The command column for THIS user: what Setup granted them, plus Close. */

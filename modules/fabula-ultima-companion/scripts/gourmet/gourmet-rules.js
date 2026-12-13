@@ -67,7 +67,7 @@ export const SPECIALTY_IDS = Object.freeze(SPECIALTY.map((s) => s.id));
 
 // ── State ───────────────────────────────────────────────────────────────────
 export function emptyState() {
-  return { v: 1, pantry: { bitter: 0, salty: 0, sour: 0, sweet: 0, umami: 0, pick: 0 }, book: {}, dishes: [], house: null, started: false, ayce: null };
+  return { v: 1, pantry: { bitter: 0, salty: 0, sour: 0, sweet: 0, umami: 0, pick: 0 }, book: {}, dishes: [], house: null, started: false, ayce: null, last: null };
 }
 const nat = (n) => { const x = Math.floor(Number(n)); return Number.isFinite(x) && x > 0 ? x : 0; };
 const isTaste = (t) => TASTES.includes(t);
@@ -98,6 +98,9 @@ export function normalize(raw) {
   }
   st.started = !!raw.started;
   st.ayce = raw.ayce && raw.ayce.scene ? { scene: String(raw.ayce.scene) } : null;
+  // The last unsaved cook (the Class page offers Save as dish on it).
+  const lt = Array.isArray(raw.last?.tastes) ? raw.last.tastes.filter(isTaste) : [];
+  st.last = lt.length >= 2 && lt.length <= 4 ? { tastes: sortTastes(lt) } : null;
   return st;
 }
 
