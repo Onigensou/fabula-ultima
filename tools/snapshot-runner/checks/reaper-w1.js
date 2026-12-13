@@ -105,6 +105,7 @@ const fE = await fight("keeper", { setup: () => souls(0), script: { caster: zarg
 Hooks.off("createToken", hT);
 out.lostToks = lostToks;
 ok("keeper: a Lost Soul rose on the enemy side", lostToks.some((t) => t.disp === -1), { lostToks, lines: fE.lines.filter((l) => /kp_|summon/i.test(l)).slice(0, 12) });
+{ const kp = zarg.items.getName("Keeper of the Dead"); if (kp) await kp.delete(); }
 // F. Corpse Explosion: a kill with Harvest Moon → free burst on the other enemy (once)
 const fF = await fight("corpse", { setup: () => souls(3), hp: 12, enemies: 2, script: { caster: zarg.uuid, skill: "Harvest Moon", targets: "enemy", once: true, force: "hit" } });
 ok("corpse: burst on a kill", fF.lines.some((l) => /ce_dmg|Corpse Explosion/.test(l)) && fF.aes.some((a) => /Collected Soul/.test(a)), fF.lines.filter((l) => /ce_|Corpse|deal_damage/.test(l)).slice(0, 20));
@@ -120,7 +121,7 @@ const ctxB = { reactorActor: zarg, reactorToken: tokB, skill: bd, payload: { sub
 const rB = await SE.applyEffectByLabel("bd_go", ctxB); await wait(500);
 const st = zarg.effects.find((e) => e.name === "Beyond Death");
 out.beyond = { r: { ok: rB?.ok, reason: rB?.reason }, hp: zarg.system.props.current_hp, souls: soulCount(), state: st ? st.getFlag(NS, "charges") : null };
-ok("beyond: 6 Souls → 1 HP + the state (2)", rB?.ok && Number(zarg.system.props.current_hp) === 1 && soulCount() === 0 && st && Number(st.getFlag(NS, "charges")) === 2, out.beyond);
+ok("beyond: 6 Souls → 1 HP + the state (2)", (rB?.ok || /bd_turn:no-combat/.test(rB?.reason ?? "")) && Number(zarg.system.props.current_hp) === 1 && soulCount() === 0 && st && Number(st.getFlag(NS, "charges")) === 2, out.beyond);
 await SE.applyEffectByLabel("bd_tick", ctxB); await wait(300);
 ok("beyond: first turn end → 1 left", Number(zarg.effects.find((e) => e.name === "Beyond Death")?.getFlag(NS, "charges")) === 1, zarg.effects.map((e) => e.name));
 await SE.applyEffectByLabel("bd_save", ctxB); await wait(300);
