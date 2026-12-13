@@ -402,7 +402,7 @@
           "cost": "10 MP",
           "damage_bonus": "",
           "defense_target_type": "def",
-          "description": "<p>The target rolls a <strong>【DEX】+【INS】</strong> Contest Check against the Imp — <strong>on a loss,</strong> their armor is taken. It leaves their inventory entirely, and comes back only when the battle ends.</p>",
+          "description": "<p>The target rolls a <strong>【DEX】+【INS】</strong> Contest Check against the Imp — <strong>on a loss,</strong> their armor is taken. It leaves their inventory entirely until the battle ends, then goes back on.</p>",
           "details_roller": "Show",
           "duration": "Instantaneous",
           "effect_table": {
@@ -431,6 +431,7 @@
               "effect_label": "sa_take",
               "hide_item_id": "",
               "hide_item_name": "",
+              "hide_item_reequip": "true",
               "hide_item_slot": "armor",
               "target_ref": "contest_lost_targets"
             },
@@ -902,7 +903,7 @@
           "cost": "10 MP",
           "damage_bonus": "",
           "defense_target_type": "def",
-          "description": "<p>The target rolls a <strong>【DEX】+【INS】</strong> Contest Check against the Imp — <strong>on a loss,</strong> the weapon they are holding is taken. It leaves their inventory entirely, and comes back only when the battle ends.</p>",
+          "description": "<p>The target rolls a <strong>【DEX】+【INS】</strong> Contest Check against the Imp — <strong>on a loss,</strong> the weapon they are holding is taken. It leaves their inventory entirely until the battle ends, then goes back in their hand.</p>",
           "details_roller": "Show",
           "duration": "Instantaneous",
           "effect_table": {
@@ -931,6 +932,7 @@
               "effect_label": "sw_take",
               "hide_item_id": "",
               "hide_item_name": "",
+              "hide_item_reequip": "true",
               "hide_item_slot": "weapon",
               "target_ref": "contest_lost_targets"
             },

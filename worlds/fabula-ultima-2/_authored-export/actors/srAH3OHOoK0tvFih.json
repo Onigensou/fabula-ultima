@@ -18910,7 +18910,8 @@
               "effect_kind": "redirect_target",
               "effect_label": "mirror_redirect",
               "rebuild_card": true,
-              "target_ref": "mirror_me"
+              "redirect_merge": true,
+              "target_ref": "action_targets"
             },
             "3": {
               "consume_item_name": "Magic Mirror",
