@@ -260,9 +260,10 @@ function plan(k) {
   if (k === "beyond") return { props: { isReaction: true, class: "Reaper", skill_target: "Self" }, rc: BEYOND_RC, eff: BEYOND_EFF, effects: [beyondAe()], flags: animFlag("beyond") };
   if (k === "keeper") return { props: { isReaction: true, max_level: 3, isOffensiveSpell: false, skill_target: "Self", cost: "30 MP", on_activate_effect_ref: "kp_go" }, rc: KEEPER.rc, eff: KEEPER.eff, flags: animFlag("keeper", "none") };
   const d = DIRGES[k];
-  const soulsTxt = `${d.cost} ${d.cost === 1 ? "Collected Soul" : "Collected Souls"}`;
+  // the cost parser keys the charge off the text ("2 Collected Soul" → collected_soul), so it stays singular
+  const soulsTxt = `${d.cost} Collected Soul`;
   return { props: { ...d.props, cost: soulsTxt, skill_tags: "dirge", isReaction: !!d.rc?.length, heroic_requirement: "", on_activate_effect_ref: d.on,
-    ...(d.props.availability_formula === undefined ? { availability_formula: `AE_CHARGES_COLLECTED_SOUL >= ${d.cost}`, availability_reason: `Needs ${soulsTxt}` } : {}) },
+    ...(d.props.availability_formula === undefined ? { availability_formula: `AE_CHARGES_COLLECTED_SOUL >= ${d.cost}`, availability_reason: `Needs ${d.cost} Collected Soul${d.cost === 1 ? "" : "s"}` } : {}) },
     rc: d.rc ?? [], eff: d.eff, flags: animFlag(d.move, d.turn) };
 }
 

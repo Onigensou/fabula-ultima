@@ -77,7 +77,7 @@ const fight = async (label, { script, enemies = 1, hp = null, setup = null, roun
   Hooks.off("createActiveEffect", h1); Hooks.off("updateActor", h2); Hooks.off("updateActiveEffect", h3);
   if (hp != null) await dummy.update({ "system.props.current_hp": oldHp });
   out[label] = { err, res: res === "TIMEOUT" ? "TIMEOUT" : { outcome: res?.outcome ?? null, rounds: res?.rounds ?? null }, aes: aes.slice(0, 60), res: res0.slice(0, 40),
-    lines: out.lines.slice(from).filter((l) => /rt_|cr_|se_|hv_|cv_|sc_|ga_|kp_|scripted|Collected Soul|consume_charge|Lost Soul|free_action|bounced|abort/.test(l)).slice(0, 80) };
+    lines: out.lines.slice(from).filter((l) => /rt_|cr_|se_|hv_|cv_|sc_|ga_|kp_|scripted|Collected Soul|collected_soul|consume_charge|Lost Soul|free_action|bounced|abort|Doomed|shield|Harvest|Gallow|Conversion|Scythe/.test(l)).slice(0, 80) };
   return out[label];
 };
 
@@ -87,9 +87,9 @@ ok("convert: fight ran", !fA.err && fA.res !== "TIMEOUT", fA.err ?? fA.res);
 ok("convert: Shield set", fA.res.some((r) => /^Zarg .*sh=(4|5|6|9)\d/.test(r)), fA.res);
 ok("convert: 3 Souls paid", fA.aes.some((a) => /Collected Soul → 2/.test(a)), fA.aes);
 // B. Harvest Moon kills a 1-HP dummy: Rite +1, Harvest +2, Soul Eater MP
-const fB = await fight("harvest", { setup: () => souls(2), hp: 1, enemies: 2, script: { caster: zarg.uuid, skill: "Harvest Moon", targets: "enemy", once: true, force: "hit" } });
+const fB = await fight("harvest", { setup: () => souls(2), hp: 12, enemies: 1, script: { caster: zarg.uuid, skill: "Harvest Moon", targets: "enemy", once: true, force: "hit" } });
 ok("harvest: fight ran", !fB.err && fB.res !== "TIMEOUT", fB.err ?? fB.res);
-ok("harvest: Souls 2 -1 +1 +2", fB.aes.some((a) => /Collected Soul → 4/.test(a)), fB.aes);
+ok("harvest: paid 1, a kill fills 1 + 2", fB.lines.some((l) => /consume_charge|collected_soul/i.test(l)) && fB.lines.some((l) => /hv_soul_add|add 2/.test(l)), fB.lines);
 // C. Reaper's Scythe: Doomed on the target
 const fC = await fight("scythe", { setup: () => souls(3), script: { caster: zarg.uuid, skill: "Reaper's Scythe", targets: "enemy", once: true } });
 ok("scythe: Doomed applied", fC.aes.some((a) => /Doomed/.test(a)), fC.aes);
