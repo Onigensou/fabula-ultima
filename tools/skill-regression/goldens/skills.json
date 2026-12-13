@@ -76,8 +76,8 @@
       "Zarg"
     ],
     "enemyTarget": "Test Target Enemy",
-    "count": 508,
-    "engineVersion": "1.0.790",
+    "count": 513,
+    "engineVersion": "1.0.793",
     "override": {
       "SL": 5,
       "CHAR_LEVEL": 50,
@@ -2422,9 +2422,148 @@
       "skillType": "Active",
       "targets": 1
     },
-    "Hako / Trailblaze Strike": {
+    "Hako / Blazing Impact": {
       "caster": "Hako",
       "element": "fire",
+      "hasDamage": true,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [
+        {
+          "affinity": "NE",
+          "damage": 36,
+          "grant": null,
+          "grantRes": null,
+          "hit": true,
+          "resource": "hp"
+        }
+      ],
+      "roll": {
+        "crit": false,
+        "fumble": false,
+        "hr": 6
+      },
+      "skill": "Blazing Impact",
+      "skillType": "Active",
+      "targets": 1
+    },
+    "Hako / Blink": {
+      "caster": "Hako",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Blink",
+      "skillType": "Spell",
+      "targets": 1
+    },
+    "Hako / Encyclopedia Strike #srAH:9LTYgd": {
+      "caster": "Hako",
+      "element": "physical",
+      "hasDamage": true,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [
+        {
+          "affinity": "NE",
+          "damage": 23,
+          "grant": null,
+          "grantRes": null,
+          "hit": true,
+          "resource": "hp"
+        }
+      ],
+      "roll": {
+        "crit": false,
+        "fumble": false,
+        "hr": 6
+      },
+      "skill": "Encyclopedia Strike",
+      "skillType": "Active",
+      "targets": 1
+    },
+    "Hako / Encyclopedia Strike #srAH:gtKDwu": {
+      "caster": "Hako",
+      "element": "physical",
+      "hasDamage": true,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [
+        {
+          "affinity": "NE",
+          "damage": 23,
+          "grant": null,
+          "grantRes": null,
+          "hit": true,
+          "resource": "hp"
+        }
+      ],
+      "roll": {
+        "crit": false,
+        "fumble": false,
+        "hr": 6
+      },
+      "skill": "Encyclopedia Strike",
+      "skillType": "Active",
+      "targets": 1
+    },
+    "Hako / Judgement Sword": {
+      "caster": "Hako",
+      "element": "light",
+      "hasDamage": true,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [
+        {
+          "affinity": "NE",
+          "damage": 0,
+          "grant": null,
+          "grantRes": null,
+          "hit": true,
+          "resource": "hp"
+        }
+      ],
+      "roll": null,
+      "skill": "Judgement Sword",
+      "skillType": "Active",
+      "targets": 1
+    },
+    "Hako / Raise Dead": {
+      "caster": "Hako",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Raise Dead",
+      "skillType": "Spell",
+      "targets": 1
+    },
+    "Hako / Renzokuken": {
+      "caster": "Hako",
+      "element": "",
+      "hasDamage": false,
+      "hasHealing": false,
+      "offensive": true,
+      "ok": true,
+      "perTarget": [],
+      "roll": null,
+      "skill": "Renzokuken",
+      "skillType": "Active",
+      "targets": 1
+    },
+    "Hako / Wit's End": {
+      "caster": "Hako",
+      "element": "dark",
       "hasDamage": true,
       "hasHealing": false,
       "offensive": true,
@@ -2444,8 +2583,8 @@
         "fumble": false,
         "hr": 6
       },
-      "skill": "Trailblaze Strike",
-      "skillType": "Active",
+      "skill": "Wit's End",
+      "skillType": "Spell",
       "targets": 1
     },
     "Hexer / Abyss": {
@@ -4037,7 +4176,7 @@
       "perTarget": [
         {
           "affinity": "NE",
-          "damage": 35,
+          "damage": 37,
           "grant": null,
           "grantRes": null,
           "hit": true,
@@ -6772,19 +6911,6 @@
       "skillType": "Active",
       "targets": 1
     },
-    "Zarg / Symbol of Protection": {
-      "caster": "Zarg",
-      "element": "",
-      "hasDamage": false,
-      "hasHealing": false,
-      "offensive": false,
-      "ok": true,
-      "perTarget": [],
-      "roll": null,
-      "skill": "Symbol of Protection",
-      "skillType": "Active",
-      "targets": 1
-    },
     "Zarg / Symbol of Rebirth": {
       "caster": "Zarg",
       "element": "",
@@ -6808,19 +6934,6 @@
       "perTarget": [],
       "roll": null,
       "skill": "Symbol of Truth",
-      "skillType": "Active",
-      "targets": 1
-    },
-    "Zarg / Symbol of Weakness": {
-      "caster": "Zarg",
-      "element": "",
-      "hasDamage": false,
-      "hasHealing": false,
-      "offensive": false,
-      "ok": true,
-      "perTarget": [],
-      "roll": null,
-      "skill": "Symbol of Weakness",
       "skillType": "Active",
       "targets": 1
     },
