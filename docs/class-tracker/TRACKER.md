@@ -5,6 +5,11 @@ Measured from `worlds/fabula-ultima-2/_authored-export` (last export commit 5336
 
 **Logic** = counted skills that carry automation (carrier-scan or code-backed), not proof that every line of the text works. **Anims** = Active skills and spells with their own animation; the rest play the generic default.
 
+## Currently working on
+
+- 🟣 **Gourmet** (Onigensou, `feat/gourmet`): Wave 1 built on feat/gourmet (not merged, so not measured yet); anim mockup r1 awaiting review; waves 2-3 owed.
+- 🟣 **Reaper** (Onigensou): Class page R4 + anim mockup v1 under review; Soul Conversion / Corpse Explosion / Soul Strike unreviewed. Zarg holds Cross Reaping.
+
 ## Summary
 
 - 🟢 **Complete** (5): Guardian, Rogue, Spell Fencer, Symbolist, Universal

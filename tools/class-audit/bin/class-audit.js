@@ -150,6 +150,12 @@ L(`Measured from \`worlds/${WORLD}/_authored-export\` (last export commit ${expo
 L();
 L("**Logic** = counted skills that carry automation (carrier-scan or code-backed), not proof that every line of the text works. **Anims** = Active skills and spells with their own animation; the rest play the generic default.");
 L();
+const working = [...liveRows, ...protoRows].filter((r) => r.stage === "In progress");
+L("## Currently working on");
+L();
+if (!working.length) L("Nothing claimed right now. See PIPELINE.md to claim a class.");
+for (const r of working) L(`- 🟣 **${r.c.name}**${r.h.owner ? ` (${r.h.owner}${r.h.branch ? `, \`${r.h.branch}\`` : ""})` : ""}${r.h.note ? `: ${r.h.note}` : ""}`);
+L();
 L("## Summary");
 L();
 for (const st of STAGES) { const n = liveRows.filter((r) => r.stage === st); if (n.length) L(`- ${ICON[st]} **${st}** (${n.length}): ${n.map((r) => r.c.name).join(", ")}`); }
