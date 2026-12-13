@@ -8555,8 +8555,8 @@ async function writeResourceDelta(actor, resourceDef, delta, { dosage = null } =
   const hardMin = Number.isFinite(resourceDef.hardMin) ? resourceDef.hardMin : 0;
   const hardMax = Number.isFinite(resourceDef.hardMax) ? resourceDef.hardMax : Infinity;
 
-  const ceiling = dosage && max ? recoveryCeiling(max, dosage) : null;
-  let next = capAwareNext(cur, delta, max, { allowOverflow: mayExceedMax(actor), ceiling });
+  const dosageCeil = dosage && max ? recoveryCeiling(max, dosage) : null;
+  let next = capAwareNext(cur, delta, max, { allowOverflow: mayExceedMax(actor), ceiling: dosageCeil });
   // hardMax caps a GAIN only, and never pulls a total that is already above it
   // back down (a character on 12 FP who spends 1 lands on 11, not 10).
   const ceiling = delta > 0 ? Math.max(cur, hardMax) : Infinity;
