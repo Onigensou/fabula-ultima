@@ -308,6 +308,9 @@ export class OathDash {
       if (this.snap) this.spare.snap = this.snap.buf;   // an undrawn older one: its buffer goes back to the sim
       this.snap = { t: m.msBy.t, buf: m.layers.snap, n: m.msBy.n };
       this.simN = m.msBy.n;
+      this.simLag = { jumps: m.msBy.jumps | 0, catchUpSteps: m.msBy.catchUpSteps | 0 };
+      const L = (globalThis.__oathLag ??= { jumps: 0, catchUpSteps: 0, rebakes: 0 });   // (oath-lag-fix) read by the Staging run
+      L.jumps = Math.max(L.jumps, this.simLag.jumps); L.catchUpSteps = Math.max(L.catchUpSteps, this.simLag.catchUpSteps);
     } else {
       push(this.cost.draw, m.ms ?? 0); push(this.cost.wall, wall);
       this.#take(m, m.msBy.n);
@@ -411,7 +414,7 @@ export class OathDash {
       lanes: this.lanes ? { ...this.lanes, mode: { sim: channelMode(this.lanes.sim), draw: channelMode(this.lanes.draw) } } : null,
       ready: R ? { sim: R.sim.readyMs, draw: R.draw.readyMs, warmMs: { sim: R.sim.warmMs, draw: R.draw.warmMs }, both: this.readyMs ?? null } : null,
       cost: { sim: stats(this.cost.sim), draw: stats(this.cost.draw), wall: stats(this.cost.wall), lagMs: stats(this.cost.lag) }, stale: this.stale, errors: this.errors, lastError: this.lastError ?? null,
-      lastMsBy: this.lastMsBy ?? null, hits: this.hits, field: this.field ? { dashT: this.field.dashT ?? null, taken: !!this.field.taken, failed: !!this.field.failed } : null,
+      lastMsBy: this.lastMsBy ?? null, simLag: this.simLag ?? null, hits: this.hits, field: this.field ? { dashT: this.field.dashT ?? null, taken: !!this.field.taken, failed: !!this.field.failed } : null,
       matte: !!this.cards?.party?.matte, fit: this.fit ? { missing: this.fit.info.missing, planeYawDeg: +this.fit.info.planeYawDeg.toFixed(2), sizeArrive: this.fit.info.sizeArrive.map((x) => +x.toFixed(3)) } : null };
   }
 

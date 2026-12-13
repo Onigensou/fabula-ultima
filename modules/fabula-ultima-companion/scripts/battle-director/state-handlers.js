@@ -148,7 +148,8 @@ import { actionPose } from "./battler-pose-rules.js";
 import { witnessNpcAbility, witnessFiredCandidate, witnessAffinityHits } from "./encyclopedia-witness.js";
 import { SimMode } from "./sim/sim-mode.js";
 import { stillInEntry } from "./force-skip-guard.js";
-import { runBossPendingBeat, runBossConflictStart, runBossRoundBoundary, bossBannerWarm, bossRoundEndTrigger, bossSkipsRoundEndSweep, bossHoldsConflictEvent, bossHoldsSideWipe } from "./boss-rules/boss-rules.js";
+import { clearTurnForCut, forfeitQueuedActivations } from "./pending-activations.js";
+import { runBossPendingBeat, runBossConflictStart, runBossRoundBoundary, bossBannerWarm, bossRoundEndTrigger, bossSkipsRoundEndSweep, bossHoldsConflictEvent, bossHoldsSideWipe, extraActivationsClosed } from "./boss-rules/boss-rules.js";
 
 // Install a director-scoped watcher that releases Guard / Covered AEs
 // when their associated actor drops to 0 HP. RAW Core p.70:
@@ -2858,12 +2859,19 @@ const TurnStart = {
     }
     // Boss rules: a fall between turns (a turn_end reaction, a free action) plays
     // here. A rule that cut the round (every turn spent) wraps it now.
-    if (director.dCombat && !director.dCombat.currentCombatantId) {
+    // A creature PINNED to act next (take_turn_next between turns, a forced-next
+    // or follow-up pin) does not skip the beat while a boss rule has closed the
+    // round (its form at 0 HP, fall pending; user rule 2026-12-13): it would act
+    // against a fallen boss.
+    if (director.dCombat && (!director.dCombat.currentCombatantId || extraActivationsClosed(director))) {
       let cut = false;
       try { ({ cut } = await runBossPendingBeat(director, "turn_start")); }
       catch (e) { warn("TURN_START: boss-rule beat threw", e); }
       if (routeEndedCombat(director, "TURN_START")) return;
       if (cut) {
+        // The cut spent every turn: nobody is current, so the next round's first
+        // turn comes from the picker (a pin restored by F5, a re-pinned follower).
+        clearTurnForCut(director.dCombat);
         director.dCombat.pendingRoundWrap = true;
         director.ctx.endOfRound = true;
         log("TURN_START — a boss rule cut the round: to ROUND_END");
@@ -9389,6 +9397,9 @@ const TurnEnd = {
       // Boss rules: a fall plays at the end of the turn that caused it, after the
       // action and its reactions have settled (Nidhogg, ruling 2c.1). A rule may
       // spend every turn left in the round, so nextTurn below wraps it.
+      // The turn_end window below still opens for the state-only rows (Bimagus
+      // bim_sweep, Rhapsody rh_unpend); while a boss rule has closed the round every
+      // row that would grant an activation is filtered out of it (findPassiveCandidates).
       try { await runBossPendingBeat(director, "turn_end"); }
       catch (e) { warn("TURN_END: boss-rule beat threw", e); }
 
@@ -9919,6 +9930,19 @@ const FreeActionWindow = {
         const performer = await fromUuid(popped?.extra?.request?.reactorActorUuid ?? "").catch(() => null);
         if (performer) await restoreActionHiddenItems(performer);
       } catch (e) { warn("FREE_ACTION_WINDOW: restoring unequipped gear threw", e); }
+    }
+
+    // Backstop (user rule 2026-12-13): a boss rule closed the round. Every queued
+    // request, from any producer (reactions, Cast X / gauge releases, held summon
+    // actions, a persistence restore), is dropped and its grant cleared. Nothing
+    // is spent or destroyed: a full Cast / gauge stays full and its TURN_START tick
+    // re-queues it in the Crystal Round. An action that already started (its frame
+    // was just popped above) has finished normally.
+    if (!freeActionQueue.isEmpty() && extraActivationsClosed(director)) {
+      try {
+        const r = await forfeitQueuedActivations("round closed");
+        log(`FREE_ACTION_WINDOW: dropped: round closed (${r.forfeited.join(", ") || "-"})`);
+      } catch (e) { warn("FREE_ACTION_WINDOW: round-closed drop threw", e); freeActionQueue.clear(); }
     }
 
     // Drain the next request, or exit.

@@ -40,6 +40,8 @@ import { createFrame, clearFrame, painterFor, composite } from "../battle-direct
 import { DizzyFilter, dizzyParams, dizzyProgram } from "./oath-dizzy-filter.js";
 import { makeProgramAhead } from "../shared/gpu-warm.js";
 import { OathDash, DASH_SHOW, cardWarmStage } from "./oath-dash.js";
+const FRAG_HOLD_COL = 0.6, FRAG_HOLD_UNTIL = 4.5;   // (oath-lag-fix) look-alike held at this collapse until the first dash frame / give-up time
+const DASH_PRECONF = 0.3;                           // (oath-lag-fix) s before 3.0 the dash is fitted
 import { OathFireView, oathFireLoop, oathFireWhy, oathWantsParticle } from "./oath-fragment-fire.js";
 const DZ_T = { blurFrom: OATH_T.blurFrom, dizzy: OATH_T.dizzy, split: OATH_T.colorSplitFrom, eyes: [OATH_T.lidsOpen[0][0], OATH_T.leanDecay[1]] };
 
@@ -1011,7 +1013,12 @@ export class OathFx {
   #fragH(geo, i = -1) { const R = geo.frags?.[i]?.rect; return R ? R.h : geo.dragon ? geo.dragon.h * 0.36 : geo.H * 0.2; }
 
   #fragments(s, geo) {
-    const t = s.t, heroes = geo.heroes, col = s.fragCollapse, rg = this.lRing;
+    const t = s.t, heroes = geo.heroes, rg = this.lRing;
+    // (oath-lag-fix) under lag the look-alike must not end before the orb it turns into is on screen: hold the collapse at
+    // FRAG_HOLD_COL until the dash has drawn a frame (at 60 fps the dash is there first, so this never holds); gives up at 4.5
+    let col = s.fragCollapse;
+    const dh = this.dash;
+    if (dh && !dh.dropped && dh.dashT == null && t < FRAG_HOLD_UNTIL && col > FRAG_HOLD_COL) { col = FRAG_HOLD_COL; const L = (globalThis.__oathLag ??= { jumps: 0, catchUpSteps: 0, rebakes: 0 }); L.fragHeldFrames = (L.fragHeldFrames | 0) + 1; }
     rg.clear();
     if (t >= 0.15 && t < 0.45) this.#preFragFires(geo);   // (oath-v5-fix) the fire views made + uploaded before the first summon
     let mote = 0;
@@ -1318,7 +1325,8 @@ export class OathFx {
     if (!pred) return;
     const g = { ...geo, heroes: pred.heroes };
     if (!d.started) { const a = performance.now(); d.start(g); this.dashStartMs = +(performance.now() - a).toFixed(2); }
-    if (!d.configured && t >= DASH_SHOW.start && t < DASH_SHOW.backOff - 0.1 && geo.viewStable) { d.configure(g); this.dashFitAt = t; }
+    // (oath-lag-fix) fitted DASH_PRECONF early (view already held at the end of pan1) so the Workers have rebuilt by 3.0
+    if (!d.configured && t >= DASH_SHOW.start - DASH_PRECONF && t < DASH_SHOW.backOff - 0.1 && geo.viewStable) { d.configure(g); this.dashFitAt = t; }
     if (this.matteMade && this.matteRef == null) this.#measureMatte();
     const rt = (k) => (k === "dragon" ? this.rtDragon : k === "partyMatte" ? (this.matteRef != null ? this.rtMatte : null) : this.rt);
     try { d.frame(t, { shake: geo.shake, rt, matteRef: this.matteRef ?? 1, wantDragon: () => this.#snapshot("dragon") }); }

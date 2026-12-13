@@ -19,6 +19,7 @@ import { warn, log } from "../battle-director/logger.js";
 import { fragmentSilOf, askFragmentBake } from "../conflict-event/soul-fx/soul-fx-runtime.js";
 import { wantsParticle } from "../shared/particle-flame/trial-switch.js";
 import { createFrame } from "../battle-director/pixel-entrance/pixelfx/core/index.js";
+import { flameTexture, flameReplay } from "../conflict-event/soul-fx/soul-fx-upload.js";
 
 const _loops = new Map();   // hero token id -> { id, name, key, state, t0, ms, cancel, cap, loop, err, from }
 const now = () => (globalThis.performance?.now ? performance.now() : Date.now());
@@ -43,6 +44,7 @@ export function requestOathFires(tokens, from = "prepare", opts = {}) {
   list.forEach((t, i) => setTimeout(() => { try { requestOne(t, from); } catch (e) { warn("nidhogg-oath: particle fire request threw", e); } }, 16 * i));
   return list.length;
 }
+function lagCounters() { return (globalThis.__oathLag ??= { jumps: 0, catchUpSteps: 0, rebakes: 0 }); }
 function requestOne(tok, from) {
   if (!tok || tok.destroyed) return;
   const id = tok.id, was = _loops.get(id);
@@ -50,7 +52,12 @@ function requestOne(tok, from) {
   try { c = fragmentSilOf(tok); } catch (e) { c = null; warn("nidhogg-oath: hero art capture failed", e); }
   if (!c) { if (!was || was.state === "failed") _loops.set(id, { id, name: tok.name, state: "failed", err: "no silhouette", from }); return; }
   if (was && was.key === c.key && (was.state === "baking" || was.state === "ready")) return;
+  // (oath-lag-fix) NO show-time re-bake: a loop the prepare already baked (or is baking) stands even if the hero's art key moved since
+  // (a turn or a size change; the views read loop.cap.flip and the mask, so it still lays right). Baking again in the show's first
+  // seconds competes with the dash and was ready ~9 s in, after the bodies needed it. Changed art is picked up by the next prepare.
+  if (from === "show" && was && (was.state === "ready" || was.state === "baking")) { const L = lagCounters(); L.showKeptStale = (L.showKeptStale | 0) + 1; return; }
   try { was?.cancel?.(); } catch { /* gone */ }
+  if (was) lagCounters().rebakes++;
   const S = c.sil;
   const ent = { id, name: tok.name, key: c.key, state: "baking", t0: now(), ms: 0, cancel: null, cap: c, loop: null, from };
   _loops.set(id, ent);
@@ -103,14 +110,10 @@ export const __oathFireTest = Object.freeze({ loops: _loops, install: (ent, d) =
 
 /* ── A view of a loop: two layers (back, front) of NEAREST sprites, one slot shown at a time ────────────────── */
 
-const unpack = (rle, dst) => {   // bake.js rleUnpack, without a subarray view per run (oath-v5-fix: no garbage per slot)
-  dst.fill(0);
-  let o = 0, i = 0;
-  const n = rle.length;
-  while (o < n) { i += rle[o++]; const l = rle[o++], e = o + l; while (o < e) dst[i++] = rle[o++]; }
-};
-function bufSprite(buf, w, h, parent, add) {
-  const tex = PIXI.Texture.fromBuffer(new Uint8Array(buf.buffer, buf.byteOffset, w * h * 4), w, h, { scaleMode: PIXI.SCALE_MODES.NEAREST, alphaMode: PIXI.ALPHA_MODES.UNPACK });
+// (the slot unpack, without a subarray view per run (oath-v5-fix: no garbage per slot), is soul-fx-upload.js flameReplay's)
+function bufSprite(buf, w, h, parent, add, flame = false) {
+  // flame (soul-flame-upload): a slot layer, replayed premultiplied with dirty-box uploads (soul-fx-upload.js); the body stays a plain texture
+  const tex = flame ? flameTexture(buf, w, h) : PIXI.Texture.fromBuffer(new Uint8Array(buf.buffer, buf.byteOffset, w * h * 4), w, h, { scaleMode: PIXI.SCALE_MODES.NEAREST, alphaMode: PIXI.ALPHA_MODES.UNPACK });
   const s = new PIXI.Sprite(tex);
   if (add) s.blendMode = PIXI.BLEND_MODES.ADD;
   parent.addChild(s);
@@ -132,8 +135,8 @@ export class OathFireView {
     for (const [c, n] of [[this.back, "back"], [this.front, "front"]]) { c.name = `${name}:${n}`; c.eventMode = "none"; c.visible = false; }
     this.fb = createFrame(f.w, f.h, f.ox, f.oy); this.ff = createFrame(f.w, f.h, f.ox, f.oy);
     // (the fragment preset bakes no light: glow 0; a light sprite only when the loop has any)
-    this.sp = [bufSprite(this.fb.color, f.w, f.h, this.back), loop.light ? bufSprite(this.fb.light, f.w, f.h, this.back, true) : null,
-      bufSprite(this.ff.color, f.w, f.h, this.front), loop.flight ? bufSprite(this.ff.light, f.w, f.h, this.front, true) : null];
+    this.sp = [bufSprite(this.fb.color, f.w, f.h, this.back, false, true), loop.light ? bufSprite(this.fb.light, f.w, f.h, this.back, true, true) : null,
+      bufSprite(this.ff.color, f.w, f.h, this.front, false, true), loop.flight ? bufSprite(this.ff.light, f.w, f.h, this.front, true, true) : null];
     for (const s of this.sp) s?.position.set(f.ox, f.oy);
     if (body && loop.sil.pixels) {
       const S = loop.sil, px = S.pixels;
@@ -158,13 +161,13 @@ export class OathFireView {
   #show(slot) {
     if (slot === this.slot) return false;
     this.slot = slot;
-    const e = this.loop.slots[slot], fb = this.fb, ff = this.ff;
+    // (soul-flame-upload) the slot's premultiplied copy, only its dirty box written and uploaded; nothing when it and the
+    // last slot are both empty. globalThis.__ONI_FLAME_UPLOAD = "legacy" (or a stub texture): the whole buffer, as before.
+    const e = this.loop.slots[slot], fb = this.fb, ff = this.ff, W = fb.w;
     for (let k = 0; k < 4; k++) {
       const s = this.sp[k];
       if (!s) continue;
-      unpack(e[k], k === 0 ? fb.color : k === 1 ? fb.light : k === 2 ? ff.color : ff.light);
-      try { s.texture.baseTexture.resource.update(); } catch { /* gone */ }
-      this.uploads++;
+      if (flameReplay(s, k === 0 ? fb.color : k === 1 ? fb.light : k === 2 ? ff.color : ff.light, e[k], W)) this.uploads++;
     }
     return true;
   }

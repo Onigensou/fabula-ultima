@@ -74,6 +74,7 @@ import { deferVfxTable } from "./impact-offsets.js";
 import { flushPendingFollowUpsFor, resolveLastOrder } from "./deferred-followups.js";
 import { bakedStatusesFor } from "./summon-clone-status.js";
 import { WEAPON_READ_FAMILIES, weaponReadFamilyOf } from "./weapon-read-family.js";
+import { extraActivationsClosed } from "./boss-rules/boss-rules.js";
 
 const FLAG_NS = "fabula-ultima-companion";
 
@@ -1837,31 +1838,53 @@ async function promptPassiveOptin(itemName, reactorActor, description) {
 // Returns `true` if any reachable effect in the chain is action-creating.
 export function isActionCreatingReaction(item, reactionRow) {
   if (!item || !reactionRow) return false;
+  return reactionChainHas(item.system?.props?.effect_table ?? {}, reactionRow, rowIsActionCreating);
+}
+
+// A row that, by itself, enqueues a player-driven action.
+function rowIsActionCreating(row) {
+  if (!row) return false;
+  const kind = String(row.effect_kind ?? "").trim().toLowerCase();
+  // open_action_menu with free_mode → enqueues free action via FREE_ACTION_WINDOW
+  if (kind === "open_action_menu" && row.free_mode === true) return true;
+  // free_action ALWAYS enqueues a free action (its whole purpose)
+  if (kind === "free_action") return true;
+  // Future post-resolve card spawns wire here. Add new effect_kinds
+  // to this list as they ship.
+  // if (kind === "spawn_action_card") return true;
+  return false;
+}
+
+// A row that grants an activation OUTSIDE the turn order: an action-creating
+// row, a take_turn_next (moves a creature up / grants it a turn), or a
+// modify_turns that may ADD a turn (a positive literal, or a formula that is
+// not a plain number: it can come out positive). Stop's "-1" is not one.
+function rowGrantsExtraActivation(row) {
+  if (rowIsActionCreating(row)) return true;
+  const kind = String(row?.effect_kind ?? "").trim().toLowerCase();
+  if (kind === "take_turn_next") return true;
+  if (kind === "modify_turns") {
+    const raw = String(row.turns_delta ?? "").trim() || "-1";
+    const n = Number(raw);
+    return Number.isFinite(n) ? n > 0 : true;
+  }
+  return false;
+}
+
+// Walk a reaction row's effect chain from `reaction_effect_ref` through any
+// `chain` steps and `open_action_menu` options (refs + inline); true when
+// `pred` holds for any reachable row. Pure.
+export function reactionChainHas(effectTable, reactionRow, pred) {
+  if (!reactionRow || typeof pred !== "function") return false;
   const startRef = String(reactionRow.reaction_effect_ref ?? "").trim();
   if (!startRef) return false;
 
-  // Build a lookup of effect rows by label from item's effect_table.
-  const table = item.system?.props?.effect_table ?? {};
+  // Build a lookup of effect rows by label from the carrier's effect_table.
   const byLabel = new Map();
-  for (const r of Object.values(table)) {
+  for (const r of Object.values(effectTable ?? {})) {
     if (!r || r.$deleted) continue;
     const label = String(r.effect_label ?? "").trim();
     if (label) byLabel.set(label, r);
-  }
-  // Also walk inline `menu_options` arrays for open_action_menu rows;
-  // each option carries its own effect_kind which could be action-
-  // creating.
-  function rowIsActionCreating(row) {
-    if (!row) return false;
-    const kind = String(row.effect_kind ?? "").trim().toLowerCase();
-    // open_action_menu with free_mode → enqueues free action via FREE_ACTION_WINDOW
-    if (kind === "open_action_menu" && row.free_mode === true) return true;
-    // free_action ALWAYS enqueues a free action (its whole purpose)
-    if (kind === "free_action") return true;
-    // Future post-resolve card spawns wire here. Add new effect_kinds
-    // to this list as they ship.
-    // if (kind === "spawn_action_card") return true;
-    return false;
   }
 
   const seen = new Set();
@@ -1872,7 +1895,7 @@ export function isActionCreatingReaction(item, reactionRow) {
     seen.add(label);
     const row = byLabel.get(label);
     if (!row) continue;
-    if (rowIsActionCreating(row)) return true;
+    if (pred(row)) return true;
     const kind = String(row.effect_kind ?? "").trim().toLowerCase();
     // Chain: walk every step.
     if (kind === "chain") {
@@ -1881,6 +1904,7 @@ export function isActionCreatingReaction(item, reactionRow) {
       continue;
     }
     // open_action_menu (non-free_mode): walk both refs form + inline.
+    // Each inline option carries its own effect_kind.
     if (kind === "open_action_menu") {
       const refs = String(row.menu_option_refs ?? "").split(/[,\n]/).map(s => s.trim()).filter(Boolean);
       for (const ref of refs) queue.push(ref);
@@ -1888,11 +1912,48 @@ export function isActionCreatingReaction(item, reactionRow) {
       const inline = Array.isArray(opts) ? opts
         : (opts && typeof opts === "object" ? Object.values(opts) : []);
       for (const opt of inline) {
-        if (opt && typeof opt === "object" && rowIsActionCreating(opt)) return true;
+        if (opt && typeof opt === "object" && pred(opt)) return true;
       }
     }
   }
   return false;
+}
+
+// Does this reaction row grant an activation outside the turn order? The
+// family a boss rule's closed round refuses (boss-rules.js
+// extraActivationsClosed; user rule 2026-12-13). A superset of
+// isActionCreatingReaction, whose meaning (peer deferral) is unchanged.
+// State-only rows (Bimagus bim_sweep, Rhapsody rh_unpend) are false.
+export function grantsExtraActivation(item, reactionRow) {
+  if (!item || !reactionRow) return false;
+  return reactionChainHas(item.system?.props?.effect_table ?? {}, reactionRow, rowGrantsExtraActivation);
+}
+export function grantsExtraActivationForAE(ae, reactionRow) {
+  if (!ae || !reactionRow) return false;
+  return reactionChainHas(ae.flags?.[FLAG_NS]?.reactionConfig?.effect_table ?? {}, reactionRow, rowGrantsExtraActivation);
+}
+// Table form, for a caller that already holds the carrier's effect_table.
+export const effectTableGrantsExtraActivation = (effectTable, reactionRow) =>
+  reactionChainHas(effectTable, reactionRow, rowGrantsExtraActivation);
+
+// A pre-evaluated candidate ({ carrierUuid, carrierKind, rowKey }): does its
+// row grant an extra activation? Reads the carrier doc. Never throws.
+export async function candidateGrantsExtraActivation(cand) {
+  try {
+    const carrier = cand?.carrierUuid ? await fromUuid(cand.carrierUuid).catch(() => null) : null;
+    if (!carrier) return false;
+    const isAe = cand.carrierKind === "ae";
+    const cfg = isAe ? carrier.flags?.[FLAG_NS]?.reactionConfig?.reaction_config_table : carrier.system?.props?.reaction_config_table;
+    const row = cfg?.[cand.rowKey] ?? null;
+    if (!row) return false;
+    return isAe ? grantsExtraActivationForAE(carrier, row) : grantsExtraActivation(carrier, row);
+  } catch { return false; }
+}
+
+// Is the round closed to extra activations? (boss-rules.js; a boss rule
+// decides, e.g. Nidhogg from 0 HP through his fall.) Sync; no director = open.
+export function extraActivationsClosedNow(director = null) {
+  return extraActivationsClosed(director ?? getActiveBdDirector());
 }
 
 // AE-borne reactions (carrier is an AE, not an Item). Same walker,
@@ -2472,6 +2533,17 @@ export async function findPassiveCandidates({ casterActor, trigger, payload, inc
       && !OUT_OF_CONFLICT_TRIGGERS.has(trigger)
       && isActorDefeated(casterActor);
   const out = [];
+  // A boss rule closed the round (Nidhogg: from 0 HP through his fall; user rule
+  // 2026-12-13): a row that would grant an activation outside the turn order is
+  // not offered at all — no pill, no auto-fire, so a charge it would spend
+  // (Acceleration) is KEPT. State-only rows (Bimagus bim_sweep, Rhapsody
+  // rh_unpend) still surface: they are the round's cleanup.
+  const roundClosed = extraActivationsClosedNow();
+  const closedDrop = (effectTable, row, carrierName) => {
+    if (!roundClosed || !effectTableGrantsExtraActivation(effectTable, row)) return false;
+    log(`reaction[${trigger}]: "${carrierName}" not offered — the round is closed to extra activations`);
+    return true;
+  };
 
   // Single-mode model (reaction_isPassive retired 2026-06-07): every row's
   // behavior comes from `reaction_passive_mode` ∈ {force, on, ask, off}.
@@ -2544,6 +2616,7 @@ export async function findPassiveCandidates({ casterActor, trigger, payload, inc
     for (const key of Object.keys(rc)) {
       const row = rc[key];
       if (!shouldKeep(row)) continue;
+      if (closedDrop(effectTable, row, item.name)) continue;
       if (!reactionWeaponUsedSatisfied(row, item, casterActor, payload)) continue;
       if (!(await passesMatchFilters(row, item, casterActor, payload))) continue;
       const refLabel = String(row.reaction_effect_ref ?? "").trim();
@@ -2631,6 +2704,7 @@ export async function findPassiveCandidates({ casterActor, trigger, payload, inc
     for (const key of Object.keys(rc)) {
       const row = rc[key];
       if (!shouldKeep(row)) continue;
+      if (closedDrop(effectTable, row, ae.name)) continue;
       if (!(await passesMatchFilters(row, ae, casterActor, payload))) continue;
       const refLabel = String(row.reaction_effect_ref ?? "").trim();
       let { available, unavailableKind, unavailableReason } =
@@ -2768,6 +2842,8 @@ export async function findTargetOwnedCandidates({ skill, trigger, targetActor, p
     if (!row || row.$deleted) continue;
     if (String(row.reaction_trigger ?? "").trim() !== trigger) continue;
     if (String(row.reaction_responder ?? "").trim().toLowerCase() !== "target") continue;
+    // closed round (see findPassiveCandidates): no activation outside the turn order
+    if (extraActivationsClosedNow() && effectTableGrantsExtraActivation(effectTable, row)) continue;
     const refLabel = String(row.reaction_effect_ref ?? "").trim();
     // Availability — cost + condition_formula, both vs the TARGET (reactor).
     // Condition first (hidden if it fails); then cost (surfaceable as dimmed).
@@ -2826,6 +2902,15 @@ export async function firePreAcceptedCandidate({ director, casterActor, candidat
   // A built-in card-mutation reaction (the Massive join card, massive-keyword.js)
   // did all it does at the card-mutation phase; it has no chain to fire here.
   if (isMassiveJoinRowKey(candidate.rowKey)) return { ok: true, reason: "card-mutation-only" };
+  // Accept re-gate (user rule 2026-12-13): a boss rule closed the round after
+  // this candidate was offered (a pill clicked late, a harness/sim auto-accept,
+  // a candidate list read before the 0-HP blow). Refused BEFORE anything fires,
+  // so the carrier's charge (Acceleration) is not consumed. The player's
+  // REACTION_CHOICE is fired here on the GM, so this is authoritative.
+  if (extraActivationsClosedNow(director) && await candidateGrantsExtraActivation(candidate)) {
+    log(`firePreAcceptedCandidate: "${candidate.carrierName ?? "?"}" refused — the round is closed to extra activations`);
+    return { ok: false, reason: "round-closed" };
+  }
   const { makeChainContext } = await import("./skill-targeting.js");
   // Token resolution. The first two lookups are ACTIVE-SCENE ONLY — `placeables`
   // is the current canvas, and Actor#getActiveTokens is documented as "in the
@@ -14403,13 +14488,21 @@ export { takeTurnNextRefusal };
 // Trailblaze Strike, Stolen Time, Crushing Chariot. (Create Phantasm: Numen does
 // NOT use it: its summon acts through a turn_end free_action row.)
 // target_ref defaults to last_summoned.
-async function applyTakeTurnNextEffect(row, ctx) {
+export async function applyTakeTurnNextEffect(row, ctx) {
   if (ctx?.mode === "preview") return { ok: true, kind: "take_turn_next", applied: [], reason: "preview" };
   const director = ctx.director
     ?? globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.()
     ?? null;
   const dc = director?.dCombat ?? ctx.dCombat ?? null;
   if (!dc?.started || dc.ended) return { ok: false, kind: "take_turn_next", reason: "no-combat" };
+  // A boss rule closed the round (user rule 2026-12-13): no pin, no forced-next,
+  // and no turn granted (the grant below would override the cut's zero). Checked
+  // before the target resolves, so nothing is touched. takeTurnNextRefusal stays
+  // as it is (it also feeds ACTED_THIS_ROUND).
+  if (extraActivationsClosed(director ?? { dCombat: dc })) {
+    log("take_turn_next: refused — the round is closed to extra activations");
+    return { ok: false, kind: "take_turn_next", applied: [], reason: "round-closed" };
+  }
   const tr = await resolveTargetRef(row.target_ref || "last_summoned", ctx);
   if (!tr.ok || !tr.tokens.length) return { ok: false, kind: "take_turn_next", reason: tr.reason ?? "no-targets" };
   const applied = [];
@@ -14491,7 +14584,7 @@ async function applyTakeTurnNextEffect(row, ctx) {
 // this round and leave no debt. No combat / non-combatant target → no-op (warn).
 // A reload mid-combat drops an un-consumed debt (combatants rebuild from
 // persistent state) — acceptable for a next-turn-scoped effect.
-async function applyModifyTurnsEffect(row, ctx) {
+export async function applyModifyTurnsEffect(row, ctx) {
   if (ctx?.mode === "preview") return { ok: true, kind: "modify_turns", applied: [], reason: "preview" };
   const director = ctx.director
     ?? globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.()
@@ -14521,6 +14614,12 @@ async function applyModifyTurnsEffect(row, ctx) {
       log(`modify_turns: ${c.name} is immune to losing turns (${delta} ignored)`);
       fireStatusImmuneVfx({ tokenUuid: token.document?.uuid ?? token.uuid, statusName: (ctx.skill ? shortSkillName(ctx.skill) : "") || "Stop" });
       applied.push({ id: c.id, delta: 0, immune: true, turnsRemaining: c.turnsRemaining }); continue;
+    }
+    // A boss rule closed the round (user rule 2026-12-13): a GAIN is refused
+    // (losses still land: they carry as debt like any other).
+    if (delta > 0 && extraActivationsClosed(director ?? { dCombat: dc })) {
+      log(`modify_turns: ${c.name} +${delta} refused — the round is closed to extra activations`);
+      applied.push({ id: c.id, delta: 0, refused: "round-closed", turnsRemaining: c.turnsRemaining }); continue;
     }
     const cur = Number(c.turnsRemaining ?? 0);
     const newRem = Math.max(floor, cur + delta);

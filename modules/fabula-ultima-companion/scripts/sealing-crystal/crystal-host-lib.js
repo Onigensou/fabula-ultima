@@ -227,6 +227,8 @@ export function bufferSprite(W, H) {
  * texture) stay exactly the latest frame everywhere, by induction. That is also why a full upload is always right.
  */
 export function takeFrame(s, buf, rect, W) {
+  // kill switch (same as shared/pix-layer.js): globalThis.__ONI_PIX.dirty === false uploads the whole frame, the old cost
+  if (globalThis.__ONI_PIX?.dirty === false) { s.last = rect; const H = s.u8.length / (W * 4); s.u8.set(new Uint8Array(buf, 0, s.u8.length)); s.res.dirty([0, 0, W - 1, H - 1]); return; }
   const p = s.last, u = rect && p ? [Math.min(rect[0], p[0]), Math.min(rect[1], p[1]), Math.max(rect[2], p[2]), Math.max(rect[3], p[3])] : (rect ?? p);
   s.last = rect;
   if (!u) return;

@@ -31,6 +31,8 @@ import { loadThree } from "../shared/three-loader.js";
 const NS = "fabula-ultima-companion";
 const SETTING = "creatureRig3d";
 const TAG = "[fu creature-rig]";
+const IDLE_SETTLE_MS = 600;             // after the last motion / yaw change: the idle weight eases back in (~6/s), keep full rate until then
+const idleHz = () => { const v = globalThis.__ONI_RIG_IDLE_HZ; return v === undefined ? 0 : Math.max(0, Math.min(30, Number(v) || 0)); };
 const FRAME_MS = 1000 / 30 - 2;          // ~30 fps (a little slack so a 60 Hz display lands every other frame)
 const Q_STEPS = 8;                        // render resolution steps (1/8 .. 8/8 of native)
 const SHRINK_AFTER_MS = 1200;
@@ -392,7 +394,11 @@ function step(rec, nowMs, yaw) {
   const shown = (token.visible !== false && mesh.visible && mesh.renderable !== false && mesh.alpha > 0.002) || liveHolds.has(rec.id);
   if (!shown) { rec.dirty = true; if (cur !== rec.pixiTex) setMeshTexture(mesh, rec.pixiTex); return; }
 
-  const due = rec.dirty || nowMs - rec.lastRender >= FRAME_MS;
+  // idle (breathing / bend only: no motion playing or just finished, camera yaw steady) renders at IDLE_HZ, not every
+  // 30 Hz frame: the vertex bend is ~0.19 ms a frame and the idle sway is slow. globalThis.__ONI_RIG_IDLE_HZ: 0 = old (DEFAULT: the saving is ~0.06 ms/f and a 20 Hz sway risks looking steppy; set 20 to opt in).
+  if (rec.animator.busy || Math.abs(yaw - rec.lastYaw) > 0.01) rec.busyAt = nowMs;
+  const iz = idleHz(), idleNow = iz > 0 && nowMs - (rec.busyAt ?? -1e9) > IDLE_SETTLE_MS;
+  const due = rec.dirty || nowMs - rec.lastRender >= (idleNow ? 1000 / iz - 2 : FRAME_MS);
   if (!due) { if (cur !== rec.pixiTex) setMeshTexture(mesh, rec.pixiTex); return; }
 
   // render resolution: grow at once, shrink once steady
