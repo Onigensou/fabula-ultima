@@ -97,6 +97,40 @@ ok("scythe: Doomed applied", fC.aes.some((a) => /Doomed/.test(a)), fC.aes);
 // D. Executioner's Gallow: the free attack runs
 const fD = await fight("gallow", { setup: () => souls(2), script: { caster: zarg.uuid, skill: "Executioner's Gallow", targets: "self", once: true, force: "hit" } });
 ok("gallow: Souls paid + a free attack", fD.aes.some((a) => /Collected Soul → 0/.test(a)) && fD.lines.some((l) => /free/i.test(l)), { aes: fD.aes, lines: fD.lines.slice(0, 30) });
+// E. Keeper of the Dead: conflict start (ask → apply) raises 1 Lost Soul on the enemy side
+for (const k of ["keeper", "corpse", "strike", "beyond"]) await give(k);
+const lostToks = [];
+const hT = Hooks.on("createToken", (t) => { if (/Lost Soul/.test(t.name ?? t.actor?.name ?? "")) lostToks.push({ name: t.name, disp: t.disposition }); });
+const fE = await fight("keeper", { setup: () => souls(0), script: { caster: zarg.uuid, skill: "Soul Conversion", targets: "self", once: true } });
+Hooks.off("createToken", hT);
+out.lostToks = lostToks;
+ok("keeper: a Lost Soul rose on the enemy side", lostToks.some((t) => t.disp === -1), { lostToks, lines: fE.lines.filter((l) => /kp_|summon/i.test(l)).slice(0, 12) });
+// F. Corpse Explosion: a kill with Harvest Moon → free burst on the other enemy (once)
+const fF = await fight("corpse", { setup: () => souls(3), hp: 12, enemies: 2, script: { caster: zarg.uuid, skill: "Harvest Moon", targets: "enemy", once: true, force: "hit" } });
+ok("corpse: burst on a kill", fF.lines.some((l) => /ce_dmg|Corpse Explosion/.test(l)) && fF.aes.some((a) => /Collected Soul/.test(a)), fF.lines.filter((l) => /ce_|Corpse|deal_damage/.test(l)).slice(0, 20));
+// G. Soul Strike: the free Dirge frame opens
+const fG = await fight("strike", { setup: () => souls(5), script: { caster: zarg.uuid, skill: "Soul Strike", targets: "enemy", once: true, force: "hit" } });
+ok("strike: a free Dirge is granted", fG.lines.some((l) => /free_action: enqueued "Soul Strike".*Skill/.test(l)), fG.lines.filter((l) => /free_action|st_/.test(l)).slice(0, 12));
+// H. Beyond Death, the chain itself (no fight): 6 Souls → 1 HP, the state, then the kill / turn-end rows
+const SE = await import(`/modules/${NS}/scripts/battle-director/skill-effects.js`);
+const bd = zarg.items.getName("Beyond Death");
+await souls(6); await zarg.update({ "system.props.current_hp": 0 });
+const tokB = canvas.scene.tokens.find((t) => t.actor?.id === zarg.id) ?? (await canvas.scene.createEmbeddedDocuments("Token", [(await zarg.getTokenDocument({ x: 300, y: 300 })).toObject()]))[0];
+const ctxB = { reactorActor: zarg, reactorToken: tokB, skill: bd, payload: { subjectActorUuid: zarg.uuid }, director: null };
+const rB = await SE.applyEffectByLabel("bd_go", ctxB); await wait(500);
+const st = zarg.effects.find((e) => e.name === "Beyond Death");
+out.beyond = { r: { ok: rB?.ok, reason: rB?.reason }, hp: zarg.system.props.current_hp, souls: soulCount(), state: st ? st.getFlag(NS, "charges") : null };
+ok("beyond: 6 Souls → 1 HP + the state (2)", rB?.ok && Number(zarg.system.props.current_hp) === 1 && soulCount() === 0 && st && Number(st.getFlag(NS, "charges")) === 2, out.beyond);
+await SE.applyEffectByLabel("bd_tick", ctxB); await wait(300);
+ok("beyond: first turn end → 1 left", Number(zarg.effects.find((e) => e.name === "Beyond Death")?.getFlag(NS, "charges")) === 1, zarg.effects.map((e) => e.name));
+await SE.applyEffectByLabel("bd_save", ctxB); await wait(300);
+out.beyond.save = { hp: zarg.system.props.current_hp, max: zarg.system.props.max_hp, state: !!zarg.effects.find((e) => e.name === "Beyond Death") };
+ok("beyond: a kill → Crisis HP, the state ends", !out.beyond.save.state && Number(out.beyond.save.hp) === Math.floor(Number(zarg.system.props.max_hp) / 2), out.beyond.save);
+// the fall: state again, two turn ends
+await SE.applyEffectByLabel("bd_state", ctxB); await wait(200);
+await SE.applyEffectByLabel("bd_tick", ctxB); await wait(200); await SE.applyEffectByLabel("bd_tick", ctxB); await wait(500);
+out.beyond.fall = { hp: zarg.system.props.current_hp, state: !!zarg.effects.find((e) => e.name === "Beyond Death") };
+ok("beyond: after the second turn end you fall", !out.beyond.fall.state && Number(out.beyond.fall.hp) <= 0, out.beyond.fall);
 } catch (e) { out.fatal = String(e?.stack ?? e).slice(0, 1500); }
 console.log = oL; console.warn = oW; console.error = oE;
 out.lines = out.lines.slice(0, 300); out.errors = [...new Set(out.errors)].slice(0, 25);
