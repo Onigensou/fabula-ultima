@@ -64,7 +64,7 @@ import { planEnemies, planEnemyJoin, planParty, placeSupport, REF_W, REF_H, GIAN
 import { isNpcActor } from "./status-classifier.js";
 import { resolvePreset, buildCamera, buildProjector, floorDepth, battlerScaleAt } from "./battle-stage-3d-rules.js";
 import { readBattleStand, applyBattleStand, BASE_SPOT_FLAG } from "./battle-stand.js";
-import { keepNameFor, stampKeepName, applyKeepNamePre, enforceKeptNames } from "./spawn-keep-name.js";
+import { keepNameFor, stampKeepName, applyKeepNamePre, enforceKeptNames, readKeepName } from "./spawn-keep-name.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const FLAG_NS = MODULE_ID;
@@ -932,7 +932,12 @@ async function spawnTokensHidden({ scene, layout, disposition }) {
 // Placement first asks formation.js (liveFormation) for a clash-free spot and
 // only falls back to the grid below when it has none. `casterTokenId` tells a
 // party-side summon which PC it belongs to.
-export async function spawnLiveDirectorTokens({ scene, actorUuids, disposition, anchor = null, casterTokenId = null, exactCenter = null, tokenData = null }) {
+// `perToken` (optional) = an array aligned with actorUuids: [{ exactCenter?, tokenData? }], each token's own
+// spot and data on top of the shared ones. `batch: true` creates every token in ONE Token create (one socket
+// message, one round of create hooks on every client) instead of one create per token; a token data that brings
+// its own `_id` keeps it (keepId), so the caller can find each token and pre-build ids that point at it.
+// Default (batch false, no perToken) is the old path, unchanged.
+export async function spawnLiveDirectorTokens({ scene, actorUuids, disposition, anchor = null, casterTokenId = null, exactCenter = null, tokenData = null, perToken = null, batch = false }) {
   if (!scene || !Array.isArray(actorUuids) || !actorUuids.length) return [];
   const grid = scene.grid?.size ?? 100;
   const step = grid * 1.15;
@@ -980,7 +985,10 @@ export async function spawnLiveDirectorTokens({ scene, actorUuids, disposition, 
 
   const out = [];
   const joins = [];
-  for (const uuid of actorUuids) {
+  const pending = [];   // batch: { td, joinStyle, actor }, created together after the loop
+  for (let k = 0; k < actorUuids.length; k++) {
+    const uuid = actorUuids[k];
+    const own = Array.isArray(perToken) && perToken[k] && typeof perToken[k] === "object" ? perToken[k] : null;
     const actor = await resolveActor(uuid);
     if (!actor) { warn(`spawnLive: actor ${uuid} not found`); continue; }
     const proto = actor.prototypeToken;
@@ -1001,7 +1009,7 @@ export async function spawnLiveDirectorTokens({ scene, actorUuids, disposition, 
     const width = td.width ?? 1, height = td.height ?? 1;
     // `exactCenter`: the token stands on this point, occupied or not. A disguised
     // Fulgimite must appear exactly where its Crystal is standing.
-    let center = exactCenter ?? null;
+    let center = own?.exactCenter ?? exactCenter ?? null;
     if (!center && placer) { try { center = await placer.place(actor, td); } catch (e) { warn("formation: place threw — grid fallback", e); } }
     if (!center) center = freeCell();
     occupied.push(center);
@@ -1021,7 +1029,9 @@ export async function spawnLiveDirectorTokens({ scene, actorUuids, disposition, 
     // `tokenData`: the caller's own look and flags, in the creation itself, so the token is
     // never drawn as the template first (a Soul Fragment is born hidden in its owner's art).
     if (tokenData && typeof tokenData === "object") foundry.utils.mergeObject(td, foundry.utils.deepClone(tokenData));
+    if (own?.tokenData && typeof own.tokenData === "object") foundry.utils.mergeObject(td, foundry.utils.deepClone(own.tokenData));
     hideStockBars(td);
+    if (batch) { pending.push({ td, joinStyle, actor }); continue; }
     const [created] = await scene.createEmbeddedDocuments("Token", [td]);
     if (created) {
       await enforceKeptNames([created], FLAG_NS);
@@ -1031,11 +1041,38 @@ export async function spawnLiveDirectorTokens({ scene, actorUuids, disposition, 
       }
     }
   }
+  if (pending.length) {
+    const keepId = pending.some((p) => p.td._id);
+    const created = await scene.createEmbeddedDocuments("Token", pending.map((p) => p.td), keepId ? { keepId: true } : {});
+    await enforceKeptNamesBatch(scene, created ?? []);
+    for (let k = 0; k < (created ?? []).length; k++) {
+      const doc = created[k];
+      if (!doc) continue;
+      out.push(doc);
+      const p = pending.find((q) => q.td._id && q.td._id === doc.id) ?? pending[k];
+      if (p && p.joinStyle !== DEFAULT_ENTRANCE_STYLE) {
+        joins.push({ tokenId: doc.id, style: p.joinStyle, queued: entranceQueuedFromFlags(p.actor.flags) });
+      }
+    }
+  }
   if (joins.length) await playJoinEntrances(scene, joins);
   // Kick battle-stance loops on the freshly-spawned tokens (idempotent).
   try { await ensureBattleStancePlaying(out); } catch (_e) {}
   log(`spawnLive: spawned ${out.length} token(s) disposition=${disposition}`);
   return out;
+}
+
+// The batch path's kept-name safety net: the same check as enforceKeptNames, in ONE Token update
+// for the whole batch (normally empty: the preCreateToken hook already restored every name).
+async function enforceKeptNamesBatch(scene, created) {
+  const fix = [];
+  for (const t of created) {
+    const keep = readKeepName(t, FLAG_NS);
+    if (keep && t.name !== keep) fix.push({ _id: t.id, name: keep });
+  }
+  if (!fix.length) return 0;
+  try { await scene.updateEmbeddedDocuments("Token", fix); } catch (e) { warn("spawnLive: kept-name fix failed", e); }
+  return fix.length;
 }
 
 // ─── Entrance animation ────────────────────────────────────────────────

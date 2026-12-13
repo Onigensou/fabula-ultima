@@ -154,13 +154,13 @@ setServantPredicate((a) => a?.name === "Hina");
   ok("devour: token removed", !onField(w, f));
   eq("devour: Servant 1/1, ledger 119", [owned(hina), torn(hina).soulStolen], [{ max: 1, hp: 1 }, 119]);
 }
-{ // 3b. Soul Devour with the Army remnant option: still never a remnant for a permanent fragment, still pays nothing
+{ // 3b. Soul Devour with the Army remnant option (ruling 2026-12-13): a 1/1 remnant, still pays nothing
   const { w, hina, f } = await servantWorld(119);
   S.setPhaseTagResolver(() => ({ c: { id: "boss" }, cycle: 2, phaseRound: 1 }));
   await devour(w, f, { refund: "max_only", show: "none", remnant: "armyOfTheDamned" });
   S.setPhaseTagResolver(null);
-  ok("devour+remnant: destroyed, not a remnant", !onField(w, f));
-  eq("devour+remnant: Servant 1/1", owned(hina), { max: 1, hp: 1 });
+  ok("devour+remnant: stays on the field as a remnant", onField(w, f) && fhp(f) === 1 && f.actorDoc.system.props.max_hp === 1);
+  eq("devour+remnant: Servant 1/1, ledger 119", [owned(hina), torn(hina).soulStolen], [{ max: 1, hp: 1 }, 119]);
 }
 { // 4. Soul Strike kill (F5 kill stamp): nothing paid
   const { w, hina, f } = await servantWorld(119);
@@ -224,6 +224,121 @@ setServantPredicate((a) => a?.name === "Hina");
   eq("fragment standing: no respawn plan, stays on field", [noFrag(w, "Hina"), onField(w, f)], [0, true]);
   await ev.onRoundEndHeld(w.ctx);
   eq("fragment standing, held round end: still none", noFrag(w, "Hina"), 0);
+}
+// ── Army of the Damned remnant (user ruling 2026-12-13, choice a) ──────────────
+// A Servant's permanent fragment counts as part of the Army: Soul Devour / Soul Confluence with
+// `remnant=armyOfTheDamned` (tag on) leave it at 1/1, pay the Servant nothing, keep the ledger whole,
+// and the round end grows it back to the full held amount (it never leaves the field).
+setServantPredicate((a) => a?.name === "Hina");   // test 9 changed it
+{ // 11. pure: restoredRemnant
+  const R = S.restoredRemnant ?? (() => "restoredRemnant missing");   // keeps the file running on an old soul-tithe.js (negative control)
+  eq("restoredRemnant: permanent 1/1, held 119 -> 119/119", R({ hp: 1, max: 1, held: 119, permanent: true }), { max: 119, hp: 119 });
+  eq("restoredRemnant: overflowed remnant 11/1 keeps the overflow (11 + 118)", R({ hp: 11, max: 1, held: 119, permanent: true }), { max: 119, hp: 129 });
+  eq("restoredRemnant: ordinary 1/1 remnant -> null (its ledger is 1)", R({ hp: 1, max: 1, held: 119, permanent: false }), null);
+  eq("restoredRemnant: not a remnant (Max above 1) -> null (squareFragment's job)", R({ hp: 30, max: 50, held: 119, permanent: true }), null);
+  eq("restoredRemnant: full permanent -> null", R({ hp: 119, max: 119, held: 119, permanent: true }), null);
+  eq("restoredRemnant: overflowed full recipient 222/150 -> null (never trimmed)", R({ hp: 222, max: 150, held: 150, permanent: true }), null);
+  eq("restoredRemnant: held 1 -> null", R({ hp: 1, max: 1, held: 1, permanent: true }), null);
+  eq("restoredRemnant: 0 HP -> null (the sweep's)", R({ hp: 0, max: 1, held: 119, permanent: true }), null);
+}
+{ // 12. pure: remnantPlan for a permanent fragment pays nothing and keeps the whole ledger
+  eq("remnantPlan permanent max_only: give 0, keep 119, owner 1/1", S.remnantPlan({ held: 119, ownerHp: 1, ownerMax: 1, refund: "max_only", permanent: true }),
+    { give: 0, keep: 119, ownerMax: 1, ownerHp: 1, fragment: { hp: 1, max: 1 } });
+  eq("remnantPlan permanent full: same", S.remnantPlan({ held: 119, ownerHp: 1, ownerMax: 1, refund: "full", permanent: true }).give, 0);
+  eq("remnantPlan ordinary: unchanged (keep 1)", S.remnantPlan({ held: 119, ownerHp: 1, ownerMax: 1, refund: "max_only" }).keep, 1);
+}
+const ARMY = (_d, tag) => (tag === "armyOfTheDamned" ? { c: { id: "boss" }, cycle: 2, phaseRound: 1, showItem: null } : null);
+const fmax = (f) => f.actorDoc.system.props.max_hp;
+const fst = (f) => ({ hp: fhp(f), max: fmax(f) });
+const regrow = (w) => w.logs.filter((m) => /permanent remnant\) grows back/.test(String(m))).length;
+const corrected = (w) => w.logs.filter((m) => String(m).startsWith("WARN") && /corrected/.test(String(m))).length;
+const runR = (w) => ev.actions.mergeFragments(w.ctx, { options: { show: "none", remnant: "armyOfTheDamned" }, effectCtx: { payload: {} } });
+{ // 13. Soul Devour in the Army phase -> remnant; round end -> back to full held, same token
+  const { w, hina, f } = await servantWorld(119);
+  await markAeOf(f).update({ [`flags.${NS}.soulCalledRound`]: 4 });   // no Calling this round end (keeps the numbers readable)
+  S.setPhaseTagResolver(ARMY);
+  await devour(w, f, { refund: "max_only", show: "none", remnant: "armyOfTheDamned" });
+  eq("army devour: remnant 1/1 on the field", [onField(w, f), fst(f)], [true, { hp: 1, max: 1 }]);
+  eq("army devour: Servant unrefunded 1/1, ledger 119", [owned(hina), torn(hina).soulStolen], [{ max: 1, hp: 1 }, 119]);
+  ok("army devour: never paid out (no returned / refundDone / refundNone)", mark(f).soulReturned === false && mark(f).soulRefundDone === undefined && mark(f).soulRefundNone === undefined);
+  ok("army devour: no destroyed event, log says permanent remnant", destroyedEvents(w) === 0 && w.logs.some((m) => /\(permanent\) left as a remnant — no refund/.test(String(m))));
+  await devour(w, f, { refund: "max_only", show: "none", remnant: "armyOfTheDamned" });
+  eq("army devour again: no-op", [fst(f), owned(hina), torn(hina).soulStolen], [{ hp: 1, max: 1 }, { max: 1, hp: 1 }, 119]);
+  await devour(w, f, { refund: "full", show: "none", remnant: "armyOfTheDamned" });
+  eq("army devour refund=full: still nothing paid", [owned(hina), torn(hina).soulStolen], [{ max: 1, hp: 1 }, 119]);
+  await ev.onRoundEnd(w.ctx);
+  eq("round end: the same token is back at full 119/119", [onField(w, f), fst(f)], [true, { hp: 119, max: 119 }]);
+  eq("round end: Servant still 1/1, ledger 119", [owned(hina), torn(hina).soulStolen], [{ max: 1, hp: 1 }, 119]);
+  eq("round end: one regrowth line, no desync warning, no respawn plan", [regrow(w), corrected(w), noFrag(w, "Hina")], [1, 0, 0]);
+  await ev.onRoundEnd(w.ctx);
+  eq("second round end: nothing more", [fst(f), regrow(w)], [{ hp: 119, max: 119 }, 1]);
+  S.setPhaseTagResolver(null);
+}
+{ // 13b. the held round end (dragon down) grows it back as well
+  const { w, hina, f } = await servantWorld(119);
+  S.setPhaseTagResolver(ARMY);
+  await devour(w, f, { refund: "max_only", show: "none", remnant: "armyOfTheDamned" });
+  S.setPhaseTagResolver(null);
+  await ev.onRoundEndHeld(w.ctx);
+  eq("held round end: back to 119/119, Servant 1/1, ledger 119", [fst(f), owned(hina), torn(hina).soulStolen], [{ hp: 119, max: 119 }, { max: 1, hp: 1 }, 119]);
+}
+// Confluence world: Hina (Servant) permanent 30/119, Zarg ordinary 80/80 at full HP (no lock wound); nobody Calls this round end.
+async function confluenceWorld() {
+  const w = makeWorld();
+  const hina = w.addPlayer("Hina", 120, 1), zarg = w.addPlayer("Zarg", 300, 220);
+  await w.addTorn(hina, 119); await w.addTorn(zarg, 80);
+  const fP = await w.addFragment(hina, 30, 119, 4, true);
+  const fZ = await w.addFragment(zarg, 80, 80, 4);
+  return { w, hina, zarg, fP, fZ };
+}
+{ // 14. Soul Confluence in the Army phase: the permanent donor stays 1/1, gives 29, pays nothing; round end regrows it, recipient overflow untouched
+  const { w, hina, zarg, fP, fZ } = await confluenceWorld();
+  S.setPhaseTagResolver(ARMY);
+  eq("army confluence: done", await runR(w), true);
+  eq("army confluence: recipient 80 + 29 = 109 over Max 80; donor 1/1 on the field", [fst(fZ), fst(fP), onField(w, fP)], [{ hp: 109, max: 80 }, { hp: 1, max: 1 }, true]);
+  eq("army confluence: Servant unrefunded, ledger 119; Zarg unchanged", [owned(hina), torn(hina).soulStolen, owned(zarg)], [{ max: 1, hp: 1 }, 119, { max: 220, hp: 220 }]);
+  ok("army confluence: donor still permanent, never paid out, stamps cleared", mark(fP).soulPermanent === true && mark(fP).soulReturned === false && mark(fP).soulMergedInto == null && mark(fP).soulMergeRemnant == null);
+  S.setPhaseTagResolver(null);
+  await ev.onRoundEnd(w.ctx);
+  eq("round end: permanent donor back to 119/119", fst(fP), { hp: 119, max: 119 });
+  eq("round end: recipient overflow untouched (109/80)", fst(fZ), { hp: 109, max: 80 });
+  eq("round end: Servant 1/1, ledger 119, no respawn, no desync warning", [owned(hina), torn(hina).soulStolen, noFrag(w, "Hina"), corrected(w)], [{ max: 1, hp: 1 }, 119, 0, 0]);
+}
+{ // 14b. Army OFF with the option: today's merge (permanent donor destroyed, gives all 30, pays nothing)
+  const { w, hina, fP, fZ } = await confluenceWorld();
+  S.setPhaseTagResolver(() => null);
+  eq("army off confluence: done", await runR(w), true);
+  ok("army off confluence: permanent donor destroyed, recipient took all 30", !onField(w, fP) && fhp(fZ) === 110);
+  eq("army off confluence: Servant 1/1, ledger 119", [owned(hina), torn(hina).soulStolen], [{ max: 1, hp: 1 }, 119]);
+}
+{ // 15. F5 mid remnant-merge with a permanent donor: stamps written, recipient not applied -> the resume finishes once
+  const { w, hina, fP, fZ } = await confluenceWorld();
+  await markAeOf(fP).update({ [`flags.${NS}.soulMergedInto`]: fZ.tokenDoc.id, [`flags.${NS}.soulMergeRemnant`]: true });
+  await markAeOf(fZ).update({ [`flags.${NS}.soulMergeHp`]: 109, [`flags.${NS}.soulMergeApplied`]: false });
+  S.setPhaseTagResolver(() => null);   // the tag is off by now: the stamp decides
+  eq("resume: finishes", await ev.actions.mergeFragments(w.ctx, { options: { show: "none" }, effectCtx: { payload: {} } }), true);
+  eq("resume: recipient 109 once, donor 1/1 on the field", [fhp(fZ), fst(fP), onField(w, fP)], [109, { hp: 1, max: 1 }, true]);
+  eq("resume: Servant unrefunded, ledger 119", [owned(hina), torn(hina).soulStolen], [{ max: 1, hp: 1 }, 119]);
+  ok("resume: stamps cleared", mark(fP).soulMergedInto == null && mark(fP).soulMergeRemnant == null && mark(fZ).soulMergeHp == null);
+  eq("resume again: nothing to finish (no stamp) -> plain merge would need the tag; recipient unchanged", fhp(fZ), 109);
+}
+{ // 15b. the same F5, finished by the ROUND END: merge completed, then the permanent remnant regrows in the same beat
+  const { w, hina, fP, fZ } = await confluenceWorld();
+  await markAeOf(fP).update({ [`flags.${NS}.soulMergedInto`]: fZ.tokenDoc.id, [`flags.${NS}.soulMergeRemnant`]: true });
+  await markAeOf(fZ).update({ [`flags.${NS}.soulMergeHp`]: 109, [`flags.${NS}.soulMergeApplied`]: false });
+  await ev.onRoundEnd(w.ctx);
+  eq("round-end resume: recipient 109/80, donor regrown 119/119, Servant 1/1, ledger 119", [fst(fZ), fst(fP), owned(hina), torn(hina).soulStolen], [{ hp: 109, max: 80 }, { hp: 119, max: 119 }, { max: 1, hp: 1 }, 119]);
+}
+{ // 16. a party kill of the remnant still removes it, pays nothing, and the round end respawns it (unchanged)
+  const { w, hina, f } = await servantWorld(119);
+  S.setPhaseTagResolver(ARMY);
+  await devour(w, f, { refund: "max_only", show: "none", remnant: "armyOfTheDamned" });
+  S.setPhaseTagResolver(null);
+  await f.actorDoc.update({ "system.props.current_hp": 0 });
+  await kill(w, f);
+  eq("remnant killed: Servant 1/1, ledger 119", [owned(hina), torn(hina).soulStolen], [{ max: 1, hp: 1 }, 119]);
+  await ev.onRoundEnd(w.ctx);
+  eq("remnant killed: removed, one respawn plan at the round end", [onField(w, f), noFrag(w, "Hina")], [false, 1]);
 }
 ok("isPermanentFragmentAe sanity", isPermanentFragmentAe({ flags: { [NS]: { soulFragmentMark: true, soulPermanent: true } } }) === true);
 setServantPredicate(null);

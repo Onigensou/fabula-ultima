@@ -27,7 +27,7 @@ import { log, warn } from "./logger.js";
 import { registerAnimation } from "./director-surfaces.js";
 import {
   ONE_SHOT, HOLD, LOOPING, poseSrc, declaredPoseSrcs, lastingPose, shownPose,
-  statePoseSrc, poseScaleFix, poseAnchor,
+  statePoseSrc, poseScaleFix, poseAnchor, poseArtOf, flameArtOf,
   createLethalHoldGate, SHOW_LETHAL_HURT_HOLD_MS,
 } from "./battler-pose-rules.js";
 
@@ -93,7 +93,7 @@ function trace(token, what, extra = {}) {
 export function initBattlerPose() {
   if (_installed) return;
   _installed = true;
-  globalThis.__ONI_BATTLER_POSE__ = { afterBaseResize };
+  globalThis.__ONI_BATTLER_POSE__ = { afterBaseResize, shownArt: shownArtOf };
   try {
     if (typeof socketlib !== "undefined" && game.modules.get("socketlib")?.active) {
       _socket = socketlib.registerModule(MODULE_ID);
@@ -323,6 +323,20 @@ export function describeToken(tokenOrUuid) {
   };
 }
 
+// (ascension-flame-pose) What a token shows for an effect shaped from it (the
+// servant soul fire): { pose, src, settled } (battler-pose-rules.js flameArtOf).
+// A token outside the pose system shows its own image, always settled.
+// Read by oath-fragment-fire.js through globalThis.__ONI_BATTLER_POSE__.shownArt
+// (no import: the show modules stay off this module's graph).
+export function shownArtOf(token) {
+  if (!token || token.destroyed) return null;
+  const own = token.document?.texture?.src ?? null;
+  const e = inScope(token) ? _tokens.get(token.id) : null;
+  if (!e) return { pose: "idle", src: own, settled: true };
+  return flameArtOf({ props: propsOf(token), lasting: e.lasting, oneShot: e.oneShot?.pose ?? null, effects: () => effectsOf(token),
+    failed: _failedSrcs, ownSrc: own, shownSrc: e.shownArt?.src ?? null });
+}
+
 // ── token lifecycle ─────────────────────────────────────────────────────
 function onTokenDrawn(token) {
   if (!inScope(token)) return;
@@ -484,10 +498,7 @@ function render(token, { restart = false, fresh = false } = {}) {
   const mesh = token?.mesh;
   if (!mesh || token.destroyed) return;
   const entry = entryFor(token);
-  const pose = shownPose(entry.lasting, entry.oneShot?.pose ?? null);
-  const src = pose === "idle" ? null
-    : pose === "state" ? statePoseSrc(effectsOf(token), _failedSrcs)
-    : poseSrc(propsOf(token), pose, _failedSrcs);
+  const { pose, src } = poseArtOf({ props: propsOf(token), lasting: entry.lasting, oneShot: entry.oneShot?.pose ?? null, effects: () => effectsOf(token), failed: _failedSrcs });
   const art = src ? _arts.get(artKey(token.id, src)) ?? loadArt(token, src) : null;
   trace(token, "render", { pose, src: src?.split("/").pop() ?? null, ready: !!art?.ready, restart, fresh });
 

@@ -2,17 +2,33 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ascState, ascBeats, ascBeatAt, ASC_T, ASC_END, ascHoldReleases } from "./nidhogg-ascension.js";
+import { ASC_CHAR_BURN } from "./ascension-text.js";
 
-test("the table is in order and ends at 20 s", () => {
+test("the table is in order and ends at 28.0 s", () => {
   const w = [ASC_T.hudOut, ASC_T.move, ASC_T.push, ASC_T.partyCut, ASC_T.toWhite, ASC_T.white, ASC_T.toBlack];
   for (let i = 1; i < w.length; i++) assert.ok(w[i][0] >= w[i - 1][0] && w[i][1] > w[i][0], `window ${i}`);
-  assert.equal(ASC_END, 20);
+  assert.equal(ASC_END, 28.0);
   const c = ASC_T.cuts;
   assert.equal(+(c.start + c.len * c.n).toFixed(6), ASC_T.partyCut[0], "the party cut follows the fourth face cut directly (no hold)");
   assert.equal(ASC_T.partyCut[1], ASC_T.toWhite[0], "the white fills FROM the party cut");
   assert.ok(ASC_T.partyCut[1] - ASC_T.partyCut[0] >= 0.6, "the party cut is held long enough to read");
   assert.equal(ASC_T.white[0], ASC_T.toWhite[1]);
-  assert.equal(ASC_T.textIn[0], 14.8); assert.equal(ASC_T.textOut[1], 19.4);
+  // text v2: the lines one at a time (in order, gaps between), the burn after the last line's hold, black after the burn
+  const L = ASC_T.lines;
+  assert.equal(L.length, 3, "three fading lines (the spacer has none)");
+  assert.equal(L[0][0], 14.8, "the first line comes in where the old text did");
+  assert.ok(L[0][0] >= ASC_T.toBlack[1], "no text before the black");
+  for (let i = 0; i < L.length; i++) assert.ok(L[i][1] > L[i][0], `line ${i} window`);
+  for (let i = 1; i < L.length; i++) assert.ok(L[i][0] - L[i - 1][1] >= 1, `a gap before line ${i}`);
+  const last = L[L.length - 1][1];
+  assert.ok(ASC_T.burn[0] - last >= 1.8 + 2, "the hold after the last line = the old 1.8 s reading hold + a few seconds");
+  assert.ok(ASC_T.burn[1] > ASC_T.burn[0] && ASC_T.burn[1] - ASC_T.burn[0] <= 2, "the burn is quick");
+  // per-character burn: the window = the ignition spread + one glyph's burn (the jitter is clamped inside the spread)
+  const CB = ASC_CHAR_BURN;
+  assert.ok(Object.isFrozen(CB));
+  assert.deepEqual({ ...CB }, { spread: 1.0, charBurn: 0.7, jitter: 0.06 });
+  assert.equal(+(ASC_T.burn[1] - ASC_T.burn[0]).toFixed(6), +(CB.spread + CB.charBurn).toFixed(6), "the burn window = spread + charBurn");
+  assert.ok(ASC_T.burn[1] < ASC_END, "the burn ends before the end (black after it)");
   assert.ok(ASC_T.move[1] <= ASC_T.glow[0], "the camera has landed behind the party before the white spreads");
 });
 
@@ -94,16 +110,28 @@ test("eyes: open after the landing, held while the Crystal is only faintly lit, 
   assert.equal(ascState(7.4).glow, 1);
 });
 
-test("plate: white by 11.2, held, to black 12.8-14.6; the text fades in then AWAY before the end", () => {
+test("plate: white by 11.2, held, to black 12.8-14.6; the text lines come in one at a time, then BURN away before the end", () => {
   assert.equal(ascState(9.3).plate.alpha, 0);
   assert.deepEqual(ascState(11.2).plate, { alpha: 1, lum: 255 });
   assert.deepEqual(ascState(12.7).plate, { alpha: 1, lum: 255 });
   assert.deepEqual(ascState(14.6).plate, { alpha: 1, lum: 0 });
   assert.equal(ascState(14.7).text, 0);
-  assert.equal(ascState(17).text, 1);
-  assert.equal(ascState(19.4).text, 0);
-  assert.equal(ascState(19.9).text, 0);
-  assert.ok(ascState(19).text < 0.5);
+  assert.deepEqual(ascState(14.7).lines, [0, 0, 0]);
+  assert.equal(ascState(14.7).burn, 0);
+  assert.equal(ascState(16).lines[0], 1); assert.equal(ascState(16).lines[1], 0);
+  assert.equal(ascState(17).text, 1, "line 1 alone holds the text on");
+  assert.equal(ascState(17.2).lines[1], 0); assert.equal(ascState(18.4).lines[1], 1);
+  assert.ok(ascState(17.8).lines[1] > 0 && ascState(17.8).lines[1] < 1, "a soft fade-in");
+  assert.equal(ascState(20.2).lines[2], 0); assert.equal(ascState(21.3).lines[2], 1);
+  assert.deepEqual(ascState(25).lines, [1, 1, 1]); assert.equal(ascState(25).burn, 0); assert.equal(ascState(25).text, 1);
+  assert.equal(ascState(25.7).burn, 0);
+  assert.ok(ascState(26.65).burn > 0.45 && ascState(26.65).burn < 0.55, "linear clock");
+  assert.equal(ascState(27.55).burn, 1);
+  assert.equal(ascState(27.55).text, 0, "nothing left after the burn");
+  assert.equal(ascState(27.9).text, 0);
+  assert.equal(ascBeatAt(27.9), "text");
+  assert.equal(ascBeatAt(28.0), "end");
+  assert.ok(ascBeats().end === ASC_END);
 });
 
 test("shake builds 5.0 -> 7.4, none before, small through the cuts + the party cut, decays into the white", () => {
@@ -117,6 +145,7 @@ test("shake builds 5.0 -> 7.4, none before, small through the cuts + the party c
   assert.equal(ascBeatAt(5), "eyes");
   assert.equal(ascBeatAt(6.5), "white-spreads");
   assert.equal(ascBeatAt(19), "text");
+  assert.equal(ascBeatAt(26.5), "text");
 });
 
 import { hideTokenChrome, restoreTokenChrome, TOKEN_CHROME } from "./nidhogg-ascension.js";

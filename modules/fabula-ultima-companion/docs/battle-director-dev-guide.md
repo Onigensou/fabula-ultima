@@ -196,3 +196,22 @@ Register the entry in [`data-migrations/_manifest.json`](../data-migrations/_man
 - **Animation staging (prepare before you play):** [animation-staging.md](animation-staging.md) — assets ready to draw on every client before ANIMATION; `oni.vfx`; frame meter
 - **Skill roadmap:** [battle-director-skill-roadmap.md](battle-director-skill-roadmap.md)
 - **Project root rules:** [/CLAUDE.md](../../../CLAUDE.md)
+
+
+---
+
+## From CLAUDE.md (moved 2026-12-13)
+
+### Director test harnesses (`FUCompanion.api.test`)
+
+Verify Skill/Spell behavior via the test-bridge with NO active combat required:
+
+- `getDirectorTestFixtures()` - returns the three pre-made test actors (Test Caster, Test Target Ally, Test Target Enemy) on the Training Ground scene + the caster's items by name. **Use this first** to avoid hard-coded UUIDs.
+- `runDirectorSkillCompute({ skillUuid, casterTokenUuid, targetTokenUuids, force })` - runs the real COMPUTE handler. Returns `actionResult` with `perTargetResults` and a `summary` roll-up.
+- `runDirectorSkillSimulate({ ..., force, picks, preApply, override, round })` - runs COMPUTE **then** RESOLVE with Actor / Item / ActiveEffect prototypes monkey-patched to capture every write. NOTHING commits. Returns `captures.*` + `perActorWrites` rollup.
+
+Supports forced dice (`force.rA/rB`), semantic outcomes (`force.crit / fumble / hit / miss`), open_action_menu auto-pick (`picks: ["Dazed"]`), pre-applied AEs (`preApply: [{ targetActorUuid, data }]`).
+
+**Cache-bust limit:** the harness cache-busts the entry module on each call, so single-file edits inside the harness take effect immediately. But static imports (e.g. `state-handlers.js` -> `skill-effects.js`) stay cached, because the in-page `import("...?cb=")` trick only re-imports the entry; the static-import graph stays in the page's module map. **Cross-module edits therefore need a full page reload** (see `tools/test-bridge-client/RELOAD-FOUNDRY.md`).
+
+Use these when iterating skills. Don't ask the user to launch a battle to test something the harness can verify. Full reference + working examples: `director-test-harness` memory entry.

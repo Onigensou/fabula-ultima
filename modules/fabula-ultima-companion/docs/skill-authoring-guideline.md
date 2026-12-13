@@ -548,3 +548,19 @@ charged, because the debit had already happened at step 1.
 Generalise: **when a skill's cost is flat, keep the legacy `cost` string and put any
 confirmation in `pre_activate`.** Putting a confirm inside the on_activate chain is
 always wrong for a costed skill, because the debit precedes the chain.
+
+
+---
+
+## From CLAUDE.md (moved 2026-12-13)
+
+### Review-gate rules and history (moved from CLAUDE.md)
+
+Authoring a skill or gear item is **not** author -> test -> report. A second Claude instance (`Agent(subagent_type: "skill-reviewer")`, brief in `.claude/agents/skill-reviewer.md`) reads the work at two points; the author spawns it, the user should never have to ask:
+
+1. **Before the headless test** - `GATE: pre-test` + the touched documents. Catches what a harness structurally cannot: undeclared template columns (writes report success and vanish), keys leaked by a `*_table` deep-merge, the wrong AE change-key family.
+2. **After the headless test** - `GATE: post-test`, given the raw harness output. It attacks the claim that the run proved anything. A harness missing a payload field **fails permissive** - an absent `skillDuration` once made an instantaneous-only gate pass a Scene spell it refused in play.
+
+Findings are **BLOCKING**: fix each one, or waive it to the user out loud with a reason; never drop one silently. The reviewer is read-only - it files, the author fixes. See also sections I3a / I4b / I4c.
+
+**Decide the gates at the START of the pass, in writing.** "Is this authoring or a data migration?" is a real question: a bulk `duration` fill or a tag migration touches skill CONTENT but none of the failure modes the reviewer targets (undeclared columns, `*_table` deep-merge leakage, wrong AE change-key family), so skipping can be correct. Skipping *silently* is not: a waiver is only a waiver if the user hears it. Measured 2026-08-10 - 44 duration writes + 24 tag writes shipped with the gates skipped on an unstated judgement call.

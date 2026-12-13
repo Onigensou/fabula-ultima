@@ -393,14 +393,25 @@ ok("pure: a permanent fragment is not food", !fragmentMayBeEaten({ hp: 30, calle
     await devour(w, f, { refund: "max_only", show: "none", remnant: "someOtherTag" });
     ok("other tag: destroyed", !onField(w, f));
   }
-  { // permanent (Nox Servant) fragment: destroyed, pays nothing (ruling 2026-12-05), respawns at the round end
+  { // permanent (Nox Servant) fragment (ruling 2026-12-13): a 1/1 remnant too, pays nothing (2026-12-05), ledger whole
     const w = makeWorld();
     const hina = w.addPlayer("Hina", 120, 1); await w.addTorn(hina, 119);
     const f = await w.addFragment(hina, 119, 119, 2, true);
     setPhaseTagResolver(ARMY);
     await devour(w, f);
-    ok("permanent: destroyed, not a remnant", !onField(w, f));
-    eq("permanent: no refund, Servant stays 1/1", owned(hina), { max: 1, hp: 1 });
+    ok("permanent: stays on the field as a remnant", onField(w, f));
+    eq("permanent: fragment 1/1", fstate(f), { hp: 1, max: 1 });
+    eq("permanent: no refund, Servant stays 1/1, ledger 119", [owned(hina), torn(hina).soulStolen], [{ max: 1, hp: 1 }, 119]);
+    eq("permanent: no soul_fragment_destroyed", b1(w), 0);
+  }
+  { // permanent, Army OFF with the option: destroyed, pays nothing (unchanged)
+    const w = makeWorld();
+    const hina = w.addPlayer("Hina", 120, 1); await w.addTorn(hina, 119);
+    const f = await w.addFragment(hina, 119, 119, 2, true);
+    setPhaseTagResolver(() => null);
+    await devour(w, f);
+    ok("permanent, army off: destroyed", !onField(w, f));
+    eq("permanent, army off: no refund, Servant 1/1, ledger 119", [owned(hina), torn(hina).soulStolen], [{ max: 1, hp: 1 }, 119]);
   }
   { // Soul Strike is untouched in an Army phase: half thrown, rest stands, no ledger change
     const w = makeWorld();

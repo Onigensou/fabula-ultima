@@ -117,3 +117,21 @@ Run from `tools/fvtt-playwright` so Playwright resolves; prefix `FVTT_STAGING=1`
 
 Results from the 2026-11-02 build are in `results/` (`prof1` = live world, `prof-lab1` = lab,
 `bt-lab2` = lab battle run, `lab-test-lab-1.png` = the battle desk mid-fight in the Staging World).
+
+
+---
+
+## From CLAUDE.md (moved 2026-12-13)
+
+### Staging World vs Snapshot Runner - when to use which
+
+Both run the real engine (Foundry + CSB + our module) on a copy of the world, and neither touches the live world. (Named "Battle Lab" and "Battle Sandbox" until 2026-11-03.) The Snapshot Runner (`tools/snapshot-runner/README.md`) is the fast workhorse; the Staging World is the real-server referee, and the place for multiplayer.
+
+A full reload of the live world is ~27-30 s (134 MB of world data). For battle / UI testing use the Staging World: a disposable slim copy of the live world (party, fixtures, a few enemies, Training Ground, all items/macros/settings) on its **own headless server :30001**, so it can run while the real world is open. Reload ~12 s. Use it as the referee for the Snapshot Runner (`tools/snapshot-runner/bin/referee-staging.mjs`) and for anything that needs a real server (several clients, a human, socket broadcasts).
+
+```
+node tools/staging-world/bin/staging-world.mjs stop && node tools/staging-world/bin/staging-world.mjs build && node tools/staging-world/bin/staging-world.mjs start
+FVTT_STAGING=1 node tools/fvtt-playwright/scripts/<script>.mjs      # any harness script, pointed at the Staging World
+```
+
+Never author in the Staging World - it is rebuilt from the live world and never committed. Rebuild it after authoring. Anything it left out reads as "not found": check `worlds/staging-world/STAGING-MANIFEST.json` before blaming the code.

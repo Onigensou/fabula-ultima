@@ -50,6 +50,7 @@
 
 import { registerConflictEvent } from "../conflict-event-registry.js";
 import { isPermanentSoulFragment } from "../../battle-director/battlefield-object.js";
+import { KEEP_NAME_FLAG } from "../../battle-director/spawn-keep-name.js";
 
 const FLAG_NS = "fabula-ultima-companion";
 
@@ -271,8 +272,11 @@ export function servantStep({ hasFragment, fragmentPermanent, ownerMax, ownerHp,
  * What a destroyed fragment pays its owner (returnToOwner's one seam). Ruling 2026-12-05
  * (Option 1): a Nox Servant's PERMANENT fragment pays NOTHING on every path (party kill,
  * sweep, Soul Devour, Soul Strike kill, Soul Confluence donor): the Servant stays at Max 1 /
- * HP 1 and the fragment returns at full at the round end (servantStep "respawn"). Any other
- * fragment pays `refund` unchanged. Returns "none" or the refund mode. Pure.
+ * HP 1 and the fragment returns at full at the round end (servantStep "respawn"). In an Army
+ * of the Damned phase Soul Devour / Soul Confluence leave it as a 1/1 remnant instead of removing
+ * it (ruling 2026-12-13); it pays nothing there either (leaveRemnant) and grows back to full at the
+ * round end (restoredRemnant). Any other fragment pays `refund` unchanged. Returns "none" or the
+ * refund mode. Pure.
  */
 export function permanentRefund({ permanent, refund } = {}) {
   return permanent === true ? "none" : refund;
@@ -289,6 +293,23 @@ export function recoveredFragmentHp({ hp, max, permanent } = {}) {
   const h = whole(hp), m = whole(max);
   if (h <= 0 || m <= 0 || h >= m) return null;
   return m;
+}
+
+/**
+ * Round-end regrowth of a Nox Servant's permanent REMNANT (user ruling 2026-12-13, choice a).
+ * In an Army of the Damned phase Soul Devour / Soul Confluence leave a permanent fragment on the
+ * field at 1 Max HP / 1 HP but pay its owner nothing, so the Soul-Torn ledger still holds the full
+ * amount (`held`). At the round end it grows back to that amount, as a removed permanent fragment
+ * returns at full ("respawn"), except it never left: Max = held, and HP = held, or for an
+ * overflowed remnant (HP above its Max 1, a Confluence recipient) HP + the same Max gain, so the
+ * overflow is never trimmed. Returns { hp, max }, or null: not permanent, not standing, not a
+ * remnant (Max above 1), or nothing more held. Pure.
+ */
+export function restoredRemnant({ hp, max, held, permanent } = {}) {
+  if (permanent !== true) return null;
+  const h = whole(hp), m = whole(max), full = whole(held);
+  if (h <= 0 || m <= 0 || m > REMNANT_HP || full <= m) return null;
+  return { max: full, hp: h > m ? h + (full - m) : full };
 }
 
 /** The Army show's once-per-phase key: this battle (dCombat id) and the phase's first round. Pure. */
@@ -461,16 +482,17 @@ export function planConfluence(list = [], { remnant = false } = {}) {
       gain: donors.reduce((n, d) => n + whole(d.hp), 0),
     };
   }
-  // Remnant mode (row option `remnant=<phaseTag>` while that tag is on): an ordinary donor stays
-  // as a 1/1 remnant and hands over only its HP above 1; one with nothing to give (Max 1, HP 1) is
-  // not a donor. A permanent (Nox Servant) donor keeps today's rule: destroyed, all its HP given.
-  const real = donors.filter((d) => d.permanent === true || remnantHasSomething(d));
+  // Remnant mode (row option `remnant=<phaseTag>` while that tag is on): every donor stays as a
+  // 1/1 remnant and hands over only its HP above 1; one with nothing to give (Max 1, HP 1) is not a
+  // donor. A permanent (Nox Servant) donor is no exception (user ruling 2026-12-13: it is part of
+  // the Army too); it pays its owner nothing and grows back to full at the round end (restoredRemnant).
+  const real = donors.filter((d) => remnantHasSomething(d));
   if (!real.length) return null;
   return {
     recipientId: recipient.id,
     donorIds: real.map((d) => d.id),
-    remnantIds: real.filter((d) => d.permanent !== true).map((d) => d.id),
-    gain: real.reduce((n, d) => n + (d.permanent === true ? whole(d.hp) : remnantGive(d.hp)), 0),
+    remnantIds: real.map((d) => d.id),
+    gain: real.reduce((n, d) => n + remnantGive(d.hp), 0),
   };
 }
 
@@ -498,10 +520,13 @@ export function remnantHasSomething({ hp, max } = {}) {
  * remnant still holds (`give`), with the row's refund mode for current HP (max_only: none,
  * full: the same amount, as returnedHp); the ledger keeps `keep` (1, or 0 when nothing was
  * held), so a later ordinary destroy refunds exactly that. The fragment ends at 1/1.
+ * A PERMANENT (Nox Servant) fragment pays nothing (permanentRefund, ruling 2026-12-05): `give` 0,
+ * the owner unchanged, and the ledger keeps the whole held amount, which the round end grows the
+ * remnant back to (restoredRemnant, ruling 2026-12-13).
  */
-export function remnantPlan({ held, ownerHp, ownerMax, refund = "full" } = {}) {
+export function remnantPlan({ held, ownerHp, ownerMax, refund = "full", permanent = false } = {}) {
   const h = Math.max(0, whole(held));
-  const keep = Math.min(h, REMNANT_HP);
+  const keep = permanentRefund({ permanent, refund }) === "none" ? h : Math.min(h, REMNANT_HP);
   const give = h - keep;
   const nextMax = whole(ownerMax) + give;
   const hp = refund === "max_only" ? whole(ownerHp) : returnedHp({ ownerHp, ownerMax: nextMax, stolen: give });
@@ -828,7 +853,7 @@ function tornAeData(total) {
     img: TORN_ICON,
     transfer: false,
     disabled: false,
-    description: "Part of this soul is held by a Soul Fragment. Destroy the fragment to take it back. A Nox Servant's fragment gives nothing back and returns at the end of the round.",
+    description: "Part of this soul is held by a Soul Fragment. Destroy the fragment to take it back.",
     changes: [tornChange(total)],
     flags: {
       [FLAG_NS]: {
@@ -843,12 +868,50 @@ function tornAeData(total) {
   };
 }
 
+// ── CSB create stamps (perf, 2026-12-13) ────────────────────────────────────
+// Custom System Builder's CustomActiveEffect._onCreateOperation follows EVERY ActiveEffect create with four
+// sequential setFlag writes (originalParentId, originalId, originalUuid, isFromTemplate), skipped only when
+// `originalUuid` is already set. Each is a document update every client recomputes the sheet for. Pre-stamped
+// with the values CSB itself would write (the id is chosen here and kept with keepId), the create is one write.
+// Effects created inside a token's delta (spawnFragments) fire no create operation at all; stamped the same way
+// they look exactly like the ones CSB stamps.
+
+/** A fresh document id: Foundry's own when loaded, else 16 random alphanumerics (bare Node). */
+export function newDocId() {
+  try { const id = globalThis.foundry?.utils?.randomID?.(); if (id) return id; } catch { /* bare Node */ }
+  const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  let id = "";
+  for (let i = 0; i < 16; i++) id += a[Math.floor(Math.random() * a.length)];
+  return id;
+}
+
+/** `data` with `_id` and CSB's four origin flags pre-stamped (see above). Pure; returns a new object. */
+export function withCsbOrigin(data, { id, parentId, parentUuid }) {
+  let scope = "custom-system-builder";
+  try { scope = globalThis.game?.system?.id || scope; } catch { /* bare Node */ }
+  const csb = data?.flags?.[scope] ?? {};
+  return {
+    ...data,
+    _id: id,
+    flags: {
+      ...(data?.flags ?? {}),
+      [scope]: { ...csb, originalParentId: parentId, originalId: id, originalUuid: `${parentUuid}.ActiveEffect.${id}`, isFromTemplate: false },
+    },
+  };
+}
+
+/** Create one AE on `actor` in ONE write (CSB origin pre-stamped, id kept). */
+async function createStampedAe(actor, data) {
+  const id = newDocId();
+  return actor.createEmbeddedDocuments("ActiveEffect", [withCsbOrigin(data, { id, parentId: actor.id, parentUuid: actor.uuid })], { keepId: true });
+}
+
 /** Add to what `actor` has lost. The AE is one per player and holds the total. */
 async function addStolen(actor, amount) {
   if (amount <= 0) return;
   const ae = tornAe(actor);
   if (!ae) {
-    await actor.createEmbeddedDocuments("ActiveEffect", [tornAeData(amount)]);
+    await createStampedAe(actor, tornAeData(amount));
     return;
   }
   const total = stolenFrom(actor) + amount;
@@ -887,11 +950,16 @@ async function bookEaten(actor) {
  * the HUD's Max, the banner and Crisis all listen for it. `diff: false` sends it
  * even though the value is unchanged.
  */
-async function touchActor(actor) {
-  await actor.update({ "system.props.current_hp": propNum(actor, "current_hp") }, { diff: false });
+async function touchActor(actor, hp = null) {
+  // `hp`: a clamp to write in the same update (runLock's Servant / fixed-raise clamp): one owner write, not two.
+  await actor.update({ "system.props.current_hp": hp ?? propNum(actor, "current_hp") }, { diff: false });
 }
 
+/** The fragment's Max / HP. No write when it already holds both (a new fragment is born at its full amount). */
 async function setFragmentHp(c, hp, max) {
+  const p = c?.actorDoc?.system?.props ?? {};
+  const same = (cur, want) => cur !== "" && cur != null && Number(cur) === Number(want);
+  if (same(p.max_hp, max) && same(p.current_hp, hp)) return;
   await c.actorDoc.update({ "system.props.max_hp": max, "system.props.current_hp": hp });
 }
 
@@ -1261,85 +1329,152 @@ async function spawnBlocked(ctx) {
   } catch { return false; }
 }
 
-async function spawnFragment(ctx, owner, slot, amount, round, { hold = false, permanent = false, servant = false } = {}) {
-  if (!(servant && servantExempt) && await spawnBlocked(ctx)) {
-    ctx.log(`no Soul Fragment for ${owner.actorDoc?.name}: none are created during crystal rounds or from the Oath on`);
-    return null;
-  }
-  const template = findFragmentTemplate();
-  if (!template) {
-    ctx.warn(`no world actor is flagged conflictObject "${FRAGMENT_OBJECT_ID}" — ${owner.actorDoc?.name} gets no fragment`);
-    return null;
-  }
+let spawnIoOverride = null;
+/**
+ * Test seam: { spawnTokens(opts) -> tokenDocs, stageOf(scene) } in place of director-init's
+ * spawnLiveDirectorTokens and director-camera's stageOf. Null restores them.
+ */
+export function setFragmentSpawnIo(io) { spawnIoOverride = io && typeof io === "object" ? io : null; }
+async function fragmentSpawnIo() {
+  if (spawnIoOverride) return spawnIoOverride;
   const { spawnLiveDirectorTokens } = await import("../../battle-director/director-init.js");
   const { stageOf } = await import("../../battle-director/director-camera.js");
-  const stage = stageOf(ctx.scene);
-  const anchor = fragmentAnchor(stage, slot, fragmentPlacement(ctx.scene, template));
-  const name = fragmentName(owner.actorDoc?.name);
-  const ownerTexture = owner.tokenDoc?.texture ?? owner.actorDoc?.prototypeToken?.texture ?? null;
-  const ownerSprite = owner.actorDoc?.system?.props?.sprite_battle || ownerTexture?.src || "";
-  const look = {
-    alpha: FRAGMENT_ALPHA,
-    texture: {
-      tint: FRAGMENT_TINT,
-      ...(ownerTexture?.src ? { src: ownerTexture.src, scaleX: -Math.abs(ownerTexture.scaleX ?? 1), scaleY: ownerTexture.scaleY ?? 1 } : {}),
-    },
-  };
-  const [tokenDoc] = await spawnLiveDirectorTokens({
-    // exactCenter: the enemy formation would otherwise pick the spot and ignore the slot.
-    scene: ctx.scene, actorUuids: [template.uuid], disposition: -1, exactCenter: anchor,
-    // Born in its owner's look and, with an audience, hidden on every client until its
-    // own arrival shows it. The hold is a server-time deadline, so an F5 or a missed
-    // broadcast only delays it; nothing has to clear it.
-    tokenData: {
-      ...look,
-      flags: { [FLAG_NS]: { soulFragment: true, ...(hold ? { soulFxHoldUntil: serverTime() + 9000 } : {}) } },
-    },
-  });
-  if (!tokenDoc) { ctx.warn("fragment spawn produced no token"); return null; }
+  return { spawnTokens: spawnLiveDirectorTokens, stageOf };
+}
 
-  await tokenDoc.update({
-    name,
-    alpha: FRAGMENT_ALPHA,
-    "texture.tint": FRAGMENT_TINT,
-    ...(ownerTexture?.src ? {
-      "texture.src": ownerTexture.src,
-      // Negative: it stands on the enemy side, so it faces the party.
-      "texture.scaleX": -Math.abs(ownerTexture.scaleX ?? 1),
-      "texture.scaleY": ownerTexture.scaleY ?? 1,
-    } : {}),
-    // The pin has to be a token flag as well as on the combatant:
-    // _resetRoundCounters recomputes turnsPerRound every round and after a reload.
-    [`flags.${FLAG_NS}.turnsPerRound`]: 0,
-    [`flags.${FLAG_NS}.soulFragment`]: true,
-    [`flags.${FLAG_NS}.soulFragmentOwner`]: owner.actorDoc.uuid,
-    [`flags.${FLAG_NS}.conflictSpawned`]: true,
+/** One fragment, through the batch (titheWound). */
+async function spawnFragment(ctx, owner, slot, amount, round, { hold = false, permanent = false, servant = false } = {}) {
+  const [c] = await spawnFragments(ctx, [{ owner, slot, amount, hold, permanent, servant }], round);
+  return c ?? null;
+}
+
+/**
+ * Spawn fragments, all of them in ONE Token create (perf 2026-12-13: each fragment used to be a create, a token
+ * update, an actor update and a mark AE create plus CSB's four setFlag writes, ~100-230 ms frozen per fragment on
+ * every client). Each token is born whole: its look, name and flags on the token, its actor's name / img / Max+HP /
+ * DEF+MDEF mods / sprites / defeat style and its Soul Fragment mark in the token's actor DELTA (the fragment's
+ * actor is synthetic: spawned enemy tokens are unlinked), so no write follows it.
+ * `reqs` = [{ owner, slot, amount, hold, permanent, servant }]. Returns an array aligned with `reqs`: the new
+ * combatant, or null for a refused / failed spawn (the others still get theirs).
+ */
+async function spawnFragments(ctx, reqs, round) {
+  const out = reqs.map(() => null);
+  if (!reqs.length) return out;
+  const blocked = await spawnBlocked(ctx);
+  const live = [];
+  reqs.forEach((r, k) => {
+    if (!(r.servant && servantExempt) && blocked) {
+      ctx.log(`no Soul Fragment for ${r.owner.actorDoc?.name}: none are created during crystal rounds or from the Oath on`);
+      return;
+    }
+    live.push(k);
   });
-  let free = null;
-  try { free = ownerStatusFreeSheet(owner.actorDoc, { preds: _predsCache ?? await engineAePredicates() }); }
-  catch (e) { ctx.warn("status-free owner sheet unavailable", e); }
-  const fragProps = tokenDoc.actor?.system?.props;
-  const defMods = fragmentDefenseMods({
-    ownerDef: free?.def, ownerMdef: free?.mdef,
-    fragDex: fragProps?.dex_base ?? 6, fragIns: fragProps?.ins_base ?? 6,
+  if (!live.length) return out;
+  const template = findFragmentTemplate();
+  if (!template) {
+    for (const k of live) ctx.warn(`no world actor is flagged conflictObject "${FRAGMENT_OBJECT_ID}" — ${reqs[k].owner.actorDoc?.name} gets no fragment`);
+    return out;
+  }
+  const io = await fragmentSpawnIo();
+  const stage = io.stageOf(ctx.scene);
+  const placement = fragmentPlacement(ctx.scene, template);   // other fragments are not in it: once is the same for all
+  const tplProps = template.system?.props ?? {};               // a new delta is empty: the token actor reads these
+  const sceneUuid = ctx.scene?.uuid ?? `Scene.${ctx.scene?.id}`;
+  const holdUntil = serverTime() + 9000;
+  let preds = _predsCache;
+  if (!preds) { try { preds = await engineAePredicates(); } catch (e) { ctx.warn("status-free owner sheet unavailable", e); } }
+  const plans = live.map((k) => {
+    const { owner, slot, amount, hold = false, permanent = false } = reqs[k];
+    const name = fragmentName(owner.actorDoc?.name);
+    const ownerTexture = owner.tokenDoc?.texture ?? owner.actorDoc?.prototypeToken?.texture ?? null;
+    const ownerSprite = owner.actorDoc?.system?.props?.sprite_battle || ownerTexture?.src || "";
+    let free = null;
+    try { free = ownerStatusFreeSheet(owner.actorDoc, { preds }); }
+    catch (e) { ctx.warn("status-free owner sheet unavailable", e); }
+    const defMods = fragmentDefenseMods({
+      ownerDef: free?.def, ownerMdef: free?.mdef,
+      fragDex: tplProps.dex_base ?? 6, fragIns: tplProps.ins_base ?? 6,
+    });
+    if (!defMods) ctx.warn(`${owner.actorDoc?.name}: DEF/MDEF unreadable, fragment keeps the template's`);
+    const tokenId = newDocId();
+    const mark = withCsbOrigin(markAeData(round, { permanent }), {
+      id: newDocId(), parentId: template.id, parentUuid: `${sceneUuid}.Token.${tokenId}.Actor.${template.id}`,
+    });
+    const tokenData = {
+      _id: tokenId,
+      name,
+      alpha: FRAGMENT_ALPHA,
+      texture: {
+        tint: FRAGMENT_TINT,
+        // Negative scaleX: it stands on the enemy side, so it faces the party.
+        ...(ownerTexture?.src ? { src: ownerTexture.src, scaleX: -Math.abs(ownerTexture.scaleX ?? 1), scaleY: ownerTexture.scaleY ?? 1 } : {}),
+      },
+      flags: {
+        [FLAG_NS]: {
+          soulFragment: true,
+          soulFragmentOwner: owner.actorDoc.uuid,
+          conflictSpawned: true,
+          // The pin has to be a token flag as well as on the combatant:
+          // _resetRoundCounters recomputes turnsPerRound every round and after a reload.
+          turnsPerRound: 0,
+          // The name it is born with is the one it keeps: Token Mold would letter it, and a template whose
+          // prototype links actor data would stamp the template's own name here (spawn-keep-name.js).
+          [KEEP_NAME_FLAG]: name,
+          // Born in its owner's look and, with an audience, hidden on every client until its own arrival
+          // shows it. The hold is a server-time deadline, so an F5 or a missed broadcast only delays it.
+          ...(hold ? { soulFxHoldUntil: holdUntil } : {}),
+        },
+      },
+      delta: {
+        _id: tokenId,   // a token's ActorDelta shares its token's id
+        name,
+        ...(owner.actorDoc?.img ? { img: owner.actorDoc.img } : {}),
+        system: {
+          props: {
+            ...(defMods ? { def_mod: defMods.def_mod, mdef_mod: defMods.mdef_mod } : {}),
+            max_hp: amount,
+            current_hp: amount,
+            default_facing_direction: owner.actorDoc?.system?.props?.default_facing_direction ?? "left",
+            ...(ownerSprite ? { sprite_battle: ownerSprite, sprite_standard: ownerSprite } : {}),
+          },
+        },
+        flags: { [FLAG_NS]: { defeatStyle: FRAGMENT_DEFEAT_STYLE } },
+        effects: [mark],
+      },
+    };
+    // exactCenter: the enemy formation would otherwise pick the spot and ignore the slot.
+    return { k, name, amount, permanent, round, tokenId, mark, exactCenter: fragmentAnchor(stage, slot, placement), tokenData };
   });
-  if (!defMods) ctx.warn(`${owner.actorDoc?.name}: DEF/MDEF unreadable, fragment keeps the template's`);
-  await tokenDoc.actor.update({
-    name,
-    ...(defMods ? { "system.props.def_mod": defMods.def_mod, "system.props.mdef_mod": defMods.mdef_mod } : {}),
-    ...(owner.actorDoc?.img ? { img: owner.actorDoc.img } : {}),
-    "system.props.max_hp": amount,
-    "system.props.current_hp": amount,
-    "system.props.default_facing_direction": owner.actorDoc?.system?.props?.default_facing_direction ?? "left",
-    ...(ownerSprite ? { "system.props.sprite_battle": ownerSprite, "system.props.sprite_standard": ownerSprite } : {}),
-    [`flags.${FLAG_NS}.defeatStyle`]: FRAGMENT_DEFEAT_STYLE,
-  });
-  await tokenDoc.actor.createEmbeddedDocuments("ActiveEffect", [markAeData(round, { permanent })]);
-  const c = ctx.dCombat.addCombatant({ tokenDoc, actorDoc: tokenDoc.actor, side: "enemy", disposition: -1 });
-  c.turnsPerRound = 0;
-  c.turnsRemaining = 0;
-  ctx.log(`${name} spawned at ${amount} HP`);
-  return c;
+  let created = [];
+  try {
+    created = await io.spawnTokens({
+      scene: ctx.scene, actorUuids: plans.map(() => template.uuid), disposition: -1, batch: true,
+      perToken: plans.map((p) => ({ exactCenter: p.exactCenter, tokenData: p.tokenData })),
+    }) ?? [];
+  } catch (e) { ctx.warn("fragment spawn threw", e); created = []; }
+  for (const p of plans) {
+    const tokenDoc = created.find((t) => t?.id === p.tokenId) ?? null;
+    if (!tokenDoc) { ctx.warn(`fragment spawn produced no token for ${p.name}`); continue; }
+    const actor = tokenDoc.actor;
+    // Safety net, silent when the delta landed (it should): a fragment without its mark is not a fragment to
+    // the rules (liveFragmentOf), and its Max is the loss it holds. Each costs one write, and warns.
+    try {
+      if (!markAe(actor)) {
+        ctx.warn(`${p.name}: the mark did not come with the token — written apart`);
+        await createStampedAe(actor, markAeData(p.round, { permanent: p.permanent }));
+      }
+      if (propNum(actor, "max_hp") !== whole(p.amount) || propNum(actor, "current_hp") !== whole(p.amount)) {
+        ctx.warn(`${p.name}: HP did not come with the token — written apart`);
+        await actor.update({ "system.props.max_hp": p.amount, "system.props.current_hp": p.amount });
+      }
+    } catch (e) { ctx.warn(`${p.name}: post-spawn check threw`, e); }
+    const c = ctx.dCombat.addCombatant({ tokenDoc, actorDoc: actor, side: "enemy", disposition: -1 });
+    c.turnsPerRound = 0;
+    c.turnsRemaining = 0;
+    ctx.log(`${p.name} spawned at ${p.amount} HP`);
+    out[p.k] = c;
+  }
+  return out;
 }
 
 async function refreshRoster(ctx) {
@@ -1472,6 +1607,10 @@ async function adoptStrayFragments(ctx) {
  * Put every fragment's Max back on what its owner has actually lost, and move its HP
  * by the same amount. An F5 between a player's write and their fragment's leaves the
  * two apart; this is what closes it. On a normal round it changes nothing.
+ * A Nox Servant's permanent REMNANT (1/1 while its ledger holds more: Army of the Damned's
+ * Soul Devour / Soul Confluence, ruling 2026-12-13) is not a desync: it grows back to the
+ * held amount here, at full HP (restoredRemnant; an overflow is kept). Both round-end beats
+ * run this, so it is back before the Callings and the Servant step.
  */
 async function reconcileFragments(ctx) {
   for (const c of fragmentCombatants(ctx)) {
@@ -1488,6 +1627,12 @@ async function reconcileFragments(ctx) {
       await owner.actorDoc.update({ "system.props.current_hp": ownerMax });
     }
     const max = propNum(c.actorDoc, "max_hp");
+    const back = restoredRemnant({ hp, max, held: heldFrom(owner.actorDoc), permanent: isPermanentSoulFragment(c.actorDoc) });
+    if (back) {
+      await setFragmentHp(c, back.hp, back.max);
+      ctx.log(`${c.actorDoc.name} (permanent remnant) grows back at round end (${hp}/${max} -> ${back.hp}/${back.max})`);
+      continue;
+    }
     // What the fragment should hold: the loss less what was eaten (Fragment Eater).
     const sq = squareFragment({ hp, max, stolen: stolenFrom(owner.actorDoc), eaten: eatenFrom(owner.actorDoc) });
     if (!sq) continue;
@@ -1770,6 +1915,7 @@ async function runLock(ctx, round, { only = null, servant = null, tearDown = fal
   const party = players(ctx);
   const audience = await watched();
   const locks = [];
+  const spawns = [];   // { lock, req }: every new fragment of this pass, spawned together below
   let spawned = false;
   for (let slot = 0; slot < party.length; slot++) {
     const owner = party[slot];
@@ -1804,32 +1950,38 @@ async function runLock(ctx, round, { only = null, servant = null, tearDown = fal
     }
     if (wound <= 0 && !respawned) continue;
 
-    // The fragment first: a player must never lose Max HP to something that is not
-    // on the field to be destroyed. Spawns stay one at a time.
     const isNew = !frag;
-    if (isNew) {
-      frag = await spawnFragment(ctx, owner, slot, heldFrom(actor) + wound, round, { hold: audience, permanent, servant: permanent });
-      if (respawned) ctx.log(`${actor.name}'s permanent fragment returns at full (${heldFrom(actor)})`);
-      if (!frag) continue;
-      spawned = true;
-    }
-    locks.push({ owner, actor, wound, frag, isNew, clampHp });
+    const lock = { owner, actor, wound, frag, isNew, clampHp };
+    if (isNew) spawns.push({ lock, req: { owner, slot, amount: heldFrom(actor) + wound, hold: audience, permanent, servant: permanent }, respawned });
+    locks.push(lock);
   }
+  // The fragments first: a player must never lose Max HP to something that is not on the
+  // field to be destroyed. Every new fragment of the pass in ONE create, before the show and
+  // so before any tear; a spawn that fails drops only its own player's lock.
+  if (spawns.length) {
+    const made = await spawnFragments(ctx, spawns.map((s) => s.req), round);
+    spawns.forEach((s, k) => {
+      if (s.respawned) ctx.log(`${s.lock.actor.name}'s permanent fragment returns at full (${heldFrom(s.lock.actor)})`);
+      s.lock.frag = made[k] ?? null;
+      if (s.lock.frag) spawned = true;
+    });
+  }
+  const ready = locks.filter((l) => l.frag);
   // The show: every tear a beat after the last, in party order, and each player's
   // loss written at their own tear, so the bar drops with the soul leaving.
-  const show = audience ? await present(ctx, "tithe", locks.map((l, i) => ({
+  const show = audience ? await present(ctx, "tithe", ready.map((l, i) => ({
     ownerTokenId: l.owner.tokenDoc?.id, fragTokenId: l.frag.tokenDoc?.id, merge: !l.isNew, delay: i * SHOW_STAGGER_S,
   }))) : null;
-  for (let i = 0; i < locks.length; i++) {
-    const { actor, wound, frag, isNew, clampHp } = locks[i];
+  for (let i = 0; i < ready.length; i++) {
+    const { actor, wound, frag, isNew, clampHp } = ready[i];
     if (show) await show.at(i, show.T.TITHE.TEAR);
     await addStolen(actor, wound);
-    // The Servant tear is not "Max down to current HP", so HP needs its own clamp.
-    if (clampHp != null) await actor.update({ "system.props.current_hp": clampHp }, { diff: false });
-    await touchActor(actor);
+    // ONE owner write: the touch (an AE change fires no updateActor; the HUD, the banner and Crisis follow it)
+    // carrying the clamp when there is one (the Servant tear is not "Max down to current HP").
+    await touchActor(actor, clampHp);
     const max = heldFrom(actor);
     const hp = isNew ? max : woundedFragmentHp({ hp: propNum(frag.actorDoc, "current_hp"), oldMax: propNum(frag.actorDoc, "max_hp"), wound, max });
-    await setFragmentHp(frag, hp, max);
+    await setFragmentHp(frag, hp, max);   // a new fragment was born at exactly this: no write
     ctx.log(`${actor.name} locked — lost ${wound} Max HP, now ${propNum(actor, "current_hp")}/${propNum(actor, "max_hp")}`);
   }
   if (spawned) await refreshRoster(ctx);
@@ -1961,11 +2113,14 @@ async function remnantOn(ctx, tag) {
   return !!(await resolvePhaseTag(ctx.director, t));
 }
 
-/** A fragment that may be left as a remnant: marked, not permanent, not eaten, not paid out. */
+/**
+ * A fragment that may be left as a remnant: marked, not eaten, not paid out. A permanent (Nox
+ * Servant) one is eligible too (user ruling 2026-12-13: it counts as part of the Army).
+ */
 function remnantEligible(c) {
   const f = markAe(c?.actorDoc)?.flags?.[FLAG_NS];
   if (!f) return false;
-  return !isPermanentSoulFragment(c.actorDoc) && f.soulEatenAt == null && f.soulReturned !== true;
+  return f.soulEatenAt == null && f.soulReturned !== true;
 }
 
 /** Set what `actor`'s fragment holds (the eaten part stays as it is). */
@@ -1984,13 +2139,18 @@ async function setHeld(actor, held) {
  * Destroyed show, no soul_fragment_destroyed, no removal. Owner first, fragment second: an F5
  * between them leaves the ledger at 1, and the round-end reconcile squares the fragment to 1/1.
  * Re-running it is a no-op (held 1 -> give 0).
+ * A permanent (Nox Servant) fragment (ruling 2026-12-13): the owner is paid NOTHING and the ledger
+ * is not touched (remnantPlan `permanent`: give 0), so the Servant stays at Max 1 / HP 1 and the
+ * round end grows the remnant back to the full held amount (reconcileFragments -> restoredRemnant).
+ * Only the fragment write happens, so there is no F5 gap and a re-run is a no-op.
  */
 async function leaveRemnant(ctx, c, { refund = REFUND.FULL } = {}) {
   const owner = players(ctx).find((p) => p.actorDoc?.uuid === ownerUuidOf(c)) ?? null;
   const actor = owner?.actorDoc ?? null;
+  const permanent = isPermanentSoulFragment(c.actorDoc);
   if (actor && tornAe(actor)) {
     const now = propNum(actor, "current_hp");
-    const r = remnantPlan({ held: heldFrom(actor), ownerHp: now, ownerMax: propNum(actor, "max_hp"), refund });
+    const r = remnantPlan({ held: heldFrom(actor), ownerHp: now, ownerMax: propNum(actor, "max_hp"), refund, permanent });
     if (r.give > 0) {
       // The same write order as returnToOwner (no Crisis flicker either way).
       if (endsInCrisis(r.ownerHp, r.ownerMax)) {
@@ -2002,7 +2162,8 @@ async function leaveRemnant(ctx, c, { refund = REFUND.FULL } = {}) {
         await touchActor(actor);
       }
     }
-    ctx.log(`${c.actorDoc?.name} left as a remnant (${refund}) — ${actor.name} recovers ${r.give} Max HP, now ${propNum(actor, "current_hp")}/${propNum(actor, "max_hp")}`);
+    if (permanent) ctx.log(`${c.actorDoc?.name} (permanent) left as a remnant — no refund, ${actor.name} stays at Max ${propNum(actor, "max_hp")}; it grows back to ${r.keep} at the round end`);
+    else ctx.log(`${c.actorDoc?.name} left as a remnant (${refund}) — ${actor.name} recovers ${r.give} Max HP, now ${propNum(actor, "current_hp")}/${propNum(actor, "max_hp")}`);
   } else if (actor) {
     ctx.log(`${c.actorDoc?.name} left as a remnant — ${actor.name} holds nothing in it (no Soul-Torn), nothing refunded`);
   } else {
@@ -2081,7 +2242,8 @@ async function destroyFragments(ctx, frags, { refund = REFUND.FULL, show: playSh
  *  - then the stamped donors are destroyed (max_only) and the recipient's stamp cleared.
  * A donor also stamped `soulMergeRemnant` (remnant mode, decided when the merge was stamped)
  * adds only its HP above 1 (remnantGive) and is left as a 1/1 remnant (leaveRemnant, max_only)
- * instead of destroyed; its merge stamps are cleared after. Re-running that is a no-op.
+ * instead of destroyed (a permanent one unpaid, its ledger whole); its merge stamps are cleared
+ * after. Re-running that is a no-op.
  * Never a set from the stamp, never a pre-computed sum. Returns the number of donors it handled.
  */
 async function finishMerges(ctx, { show = false } = {}) {
@@ -2125,7 +2287,7 @@ async function finishMerges(ctx, { show = false } = {}) {
     recs.push(rec);
     handled += list.length;
   }
-  // Remnant donors: owner refunded (max_only, all but 1), fragment 1/1, stamps cleared last.
+  // Remnant donors: owner refunded (max_only, all but 1; a permanent one nothing), fragment 1/1, stamps cleared last.
   for (const d of toRemnant) await leaveRemnant(ctx, d, { refund: REFUND.MAX_ONLY });
   await clearDonors(toRemnant);
   await destroyFragments(ctx, toDestroy, { refund: REFUND.MAX_ONLY, show });
@@ -2211,7 +2373,7 @@ registerConflictEvent({
     pages: [
       { image: "", text: "At the end of each round, a wounded player's **Max HP drops to their current HP**. What they lost forms their **Soul Fragment** on the enemy side." },
       { image: "", text: `Each round a fragment survives, it uses **${ACTION_NAME}**: it steals Max HP equal to its current HP and gains that much HP. Damage it to slow the theft.` },
-      { image: "", text: "**Destroy a fragment** to return all the stolen Max HP to its owner, along with the same amount of HP. A **Nox Servant's** fragment gives nothing back and returns at the end of the round." },
+      { image: "", text: "**Destroy a fragment** to return all the stolen Max HP to its owner, along with the same amount of HP." },
     ],
   },
 
@@ -2259,6 +2421,8 @@ registerConflictEvent({
    * The F5 repairs run first because the Servant step reads their result: a stray fragment
    * from a cut-short spawn is adopted (else it would be torn a second time), a 0-HP or
    * half-merged one is settled. They finish writes already made; they start no rule.
+   * reconcileFragments also grows a Servant's permanent 1/1 remnant back to full here (ruling
+   * 2026-12-13: "at the round end"), as the full beat does; that is a return, not a recovery.
    * Re-running is a no-op ("keep"), so an F5 that replays this beat changes nothing.
    */
   async onRoundEndHeld(ctx) {
@@ -2476,9 +2640,11 @@ registerConflictEvent({
      * `options.show` = "none": no Destroyed show (a skill's own animation owns the
      * visuals); the refund is paid at once instead of on the show's first flamelet.
      * `options.remnant` = a boss phase tag (e.g. "armyOfTheDamned"): while that tag is on,
-     * each ordinary standing target is left at 1 Max HP / 1 HP (leaveRemnant: owner refunded
-     * all but 1 by the same refund mode; nothing destroyed, no show, no trigger). Permanent
-     * targets, and every target while the tag is off, are destroyed as above.
+     * each standing target is left at 1 Max HP / 1 HP (leaveRemnant: owner refunded all but 1 by
+     * the same refund mode; nothing destroyed, no show, no trigger). A permanent (Nox Servant)
+     * target is left the same way but refunds nothing and grows back to full at the round end
+     * (ruling 2026-12-13). Eaten or paid-out targets, and every target while the tag is off,
+     * are destroyed as above.
      *
      * A skill that reads the fragment (its Max HP) must read it in an EARLIER chain
      * step: once this resolves the fragment is off the field.
@@ -2494,8 +2660,8 @@ registerConflictEvent({
       await adoptStrayFragments(ctx);
       const frags = fragmentCombatants(ctx).filter((c) => ids.has(c.tokenDoc?.id) && markAe(c.actorDoc));
       if (!frags.length) { ctx.log("destroy: no standing Soul Fragment among the targets"); return; }
-      // `remnant=<phaseTag>` while that tag is on: an ordinary standing fragment stays at 1/1
-      // (leaveRemnant); a permanent, eaten or paid-out one is destroyed as before.
+      // `remnant=<phaseTag>` while that tag is on: a standing fragment stays at 1/1 (leaveRemnant;
+      // a permanent one too, unpaid, ruling 2026-12-13); an eaten or paid-out one is destroyed as before.
       const keep = remnant && (await remnantOn(ctx, remnant))
         ? frags.filter((c) => remnantEligible(c) && propNum(c.actorDoc, "current_hp") > 0)
         : [];
@@ -2595,13 +2761,15 @@ registerConflictEvent({
      * slot). Its HP may pass its Max (never clamped; a Calling then steals all of it, down
      * to the owner's Max 1). Donors are destroyed max_only: their owners get the Max HP back,
      * no current HP (as Soul Devour). A permanent (Nox Servant) donor goes the same way and
-     * pays nothing and returns at full at the round end (Servant step "respawn"). Fewer than 2 standing fragments: nothing is written and
+     * pays nothing and returns at full at the round end (Servant step "respawn"), except in
+     * remnant mode (below). Fewer than 2 standing fragments: nothing is written and
      * the row returns false. Stamps first (donors `soulMergedInto`, then the recipient `soulMergeHp`),
      * so an F5 mid-merge is finished, not repeated, by the next merge or the round end.
      * Leaves VAR_CONFLUENCE_HP (the recipient's new HP) on the chain.
      * `options.remnant` = a boss phase tag: while it is on, planConfluence runs in remnant mode
-     * (each ordinary donor is left at 1/1 and gives only its HP above 1; a 1/1 is no donor;
-     * permanent donors as before). The donors carry `soulMergeRemnant`, so a resume after an F5
+     * (each donor is left at 1/1 and gives only its HP above 1; a 1/1 is no donor; a permanent
+     * donor too, but it pays its owner nothing and grows back to full at the round end, ruling
+     * 2026-12-13). The donors carry `soulMergeRemnant`, so a resume after an F5
      * finishes the merge the same way whatever the tag says by then. No real donor: false.
      */
     async mergeFragments(ctx, { options = {}, effectCtx = null } = {}) {

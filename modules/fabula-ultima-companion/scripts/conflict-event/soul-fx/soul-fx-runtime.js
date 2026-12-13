@@ -115,12 +115,22 @@ function meshGeometry(token) {
   return { x0: token.center.x - w / 2, y0: token.center.y - h / 2, w, h, flip: (mesh.scale?.x ?? 1) < 0 ? -1 : 1 };
 }
 function tokenArt(token) {
-  const src = (globalThis.__ONI_CREATURE_RIG__?.paintedTexture?.(token) ?? token.mesh?.texture)?.baseTexture?.resource?.source ?? null;   // painted art, not a creature rig's live canvas
+  const tex = globalThis.__ONI_CREATURE_RIG__?.paintedTexture?.(token) ?? token.mesh?.texture;   // painted art, not a creature rig's live canvas
+  const src = tex?.baseTexture?.resource?.source ?? null;
   if (!src) return null;
   const video = typeof HTMLVideoElement !== "undefined" && src instanceof HTMLVideoElement;
   const w = video ? src.videoWidth : (src.naturalWidth ?? src.width), h = video ? src.videoHeight : (src.naturalHeight ?? src.height);
-  return w > 0 && h > 0 ? { src, w, h, key: src.currentSrc || src.src || token.document?.texture?.src || "" } : null;
+  if (!(w > 0 && h > 0)) return null;
+  // (ascension-flame-pose) the frame the mesh shows: a battler-pose strip shows one frame of a wider image (a strip's
+  // frames share one shape, so the key stays the URL and a new frame never re-captures); a whole image: the whole source
+  const f = tex.frame, rs = tex.baseTexture?.resolution || 1;
+  const crop = tex.valid !== false && f && f.width > 0 && f.height > 0 && (Math.round(f.width * rs) < w || Math.round(f.height * rs) < h)
+    ? { x: f.x * rs, y: f.y * rs, w: f.width * rs, h: f.height * rs } : null;
+  return { src, w, h, crop, key: src.currentSrc || src.src || token.document?.texture?.src || "" };
 }
+/** (ascension-flame-pose) The art the token's mesh shows NOW (its URL: the battler-pose pose art or the own image), or null.
+ *  Cheap (no capture): a fire baked from the token compares it with the art its bake was shaped from (loop.art). */
+export function tokenArtKey(token) { try { return token && !token.destroyed && token.mesh && !token.mesh.destroyed ? tokenArt(token)?.key || null : null; } catch { return null; } }
 /** The float the TokenMagic filters draw this frame (idle Float + hover lift), world px, + = down. */
 function floatDy(token) {
   const mesh = token?.mesh, fs = mesh?.filters;
@@ -200,7 +210,7 @@ function captureArt(token, dens, fragment) {
     const ctx = cv.getContext("2d", { willReadFrequently: true });
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     if (geo.flip < 0) { ctx.translate(W, 0); ctx.scale(-1, 1); }
-    ctx.drawImage(art.src, 0, 0, W, H);
+    if (art.crop) ctx.drawImage(art.src, art.crop.x, art.crop.y, art.crop.w, art.crop.h, 0, 0, W, H); else ctx.drawImage(art.src, 0, 0, W, H);
     let data;
     try { data = ctx.getImageData(0, 0, W, H).data; } catch (e) { warn("soul-fx: token art cannot be read (CORS)", e); return null; }
     let x0 = W, y0 = H, x1 = -1, y1 = -1;
@@ -239,7 +249,8 @@ export function fragmentSilOf(token, D = densityFor(canvas.scene)) {
   const a = captureArt(token, D, true);
   if (!a) return null;
   const W = Math.max(1, Math.round(a.geo.w * D)), H = Math.max(1, Math.round(a.geo.h * D));
-  return { sil: placeSil(a.sil, -Math.round(a.w / 2), -a.h), W, H, x0: a.x0, y0: a.y0, flip: a.geo.flip, D, key: `${tokenArt(token)?.key ?? ""}|${W}x${H}|${a.geo.flip}` };
+  const art = tokenArt(token)?.key ?? "";   // the art this capture is shaped from (ascension-flame-pose: loop.art)
+  return { sil: placeSil(a.sil, -Math.round(a.w / 2), -a.h), W, H, x0: a.x0, y0: a.y0, flip: a.geo.flip, D, art, key: `${art}|${W}x${H}|${a.geo.flip}` };
 }
 /**
  * (2026-12-12, oath-particle-flame) One fragment-loop bake on the fragments' own shared on-demand Worker (made here, ended

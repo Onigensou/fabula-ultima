@@ -14,10 +14,10 @@ import { log, warn } from "../battle-director/logger.js";
 import { shouldRender } from "../battle-director/presentation-clock.js";
 import { readState } from "../battle-director/boss-rules/boss-cycle.js";
 import { isServantToken } from "./zero-tick.js";
-import { FRAGMENT_LOOK, liftMatrix, fragmentSilOf, soulFireGeometry as G } from "../conflict-event/soul-fx/soul-fx-runtime.js";
+import { FRAGMENT_LOOK, liftMatrix, fragmentSilOf, tokenArtKey, soulFireGeometry as G } from "../conflict-event/soul-fx/soul-fx-runtime.js";
 import { makeSoulFlame, FLAME_LOOP } from "../conflict-event/soul-fx/soul-fx-lib.js";
-import { OathFireView, oathFireLoop, oathFireWhy, oathWantsParticle, requestOathFires } from "./oath-fragment-fire.js";
-import { setLook, clearLook, clearAllLooks, tintToInt, wantedTint, servantLookWanted, holdTint, holdAlpha, standInUp } from "../shared/servant-look-state.js";
+import { OathFireView, oathFireLoop, oathFireWhy, oathWantsParticle, requestOathFires, poseSettled } from "./oath-fragment-fire.js";
+import { setLook, clearLook, clearAllLooks, tintToInt, wantedTint, servantLookWanted, holdTint, holdAlpha, standInUp, fireArtStale } from "../shared/servant-look-state.js";
 
 const NS = "fabula-ultima-companion";
 const RAMP_IN_S = 0.8, RAMP_OUT_S = 0.4, FIRE_IN_MS = 500, SNAP_MS = 1500, SWEEP_MS = 3000, POLL_MS = 1000, RETRY_MS = 10000;
@@ -80,7 +80,7 @@ function derive({ snap = false } = {}) {
     let H = _heroes.get(tok.id);
     if (!H) {
       H = { id: tok.id, name: tok.name, idx: i, tok, p: 0, k: 0, target: 1, ramp: RAMP_IN_S, mesh: null, filter: null, mat: I20.slice(), lastTint: null, lastAlpha: null,
-        cDoc: -1, cK: -1, want: 0, fire: "none", failLoop: null, loop: null, view: null, glowSp: null, glowTab: null, fireT0: 0, shown: false, reqAt: -Infinity, ko: false, dead: false };
+        cDoc: -1, cK: -1, want: 0, fire: "none", failLoop: null, loop: null, view: null, glowSp: null, glowTab: null, fireT0: 0, shown: false, reqAt: -Infinity, ko: false, dead: false, staleLoop: null, staleAt: 0 };
       _heroes.set(tok.id, H);
       if (snapNow) H.p = 1;
       applyK(H);
@@ -155,10 +155,19 @@ function fireWant(H, now, ask) {
   }
   if (H.fire === "off") H.fire = "none";
   const loop = oathFireLoop(H.id);
-  if (loop) { if (loop !== H.loop && H.fire !== "building" && !(H.fire === "failed" && H.failLoop === loop)) buildFire(H, loop); return; }
+  if (loop) {
+    // (ascension-flame-pose) the loop is shaped from other art than the hero rests in now (the prepare baked the idle art;
+    // at 1 HP the battler shows its Crisis clip): re-bake from the shown art. A fire already burning keeps burning until
+    // the new loop is ready (no gap); a first build waits for it (never the wrong shape). A one-shot flinch is not followed.
+    if (loopStale(H, loop)) { if (now - H.reqAt > 1000) { H.reqAt = now; ask.push(H.tok); } return; }
+    if (loop !== H.loop && H.fire !== "building" && !(H.fire === "failed" && H.failLoop === loop)) buildFire(H, loop);
+    return;
+  }
   const why = oathFireWhy(H.id);
   if ((why === "none" && now - H.reqAt > 1000) || (why.startsWith("failed") && now - H.reqAt > RETRY_MS)) { H.reqAt = now; ask.push(H.tok); }
 }
+/** (ascension-flame-pose) Is the loop shaped from other art than the mesh shows (the hero settled in its pose)? */
+function loopStale(H, loop) { return fireArtStale(loop?.art, tokenArtKey(H.tok), poseSettled(H.tok)); }
 function buildFire(H, loop) {
   H.fire = "building";
   _idle(() => {
@@ -201,7 +210,12 @@ function destroyFire(H) {
   if (H.fire === "ready") H.fire = "none";
 }
 function fireFrame(H, tok, now) {
-  if (H.fire === "none") { const loop = oathFireLoop(H.id); if (loop) buildFire(H, loop); return; }
+  if (H.fire === "none") {
+    const loop = oathFireLoop(H.id);
+    // a stale loop waits for its re-bake (derive asks for it); re-checked at most every 500 ms, not per frame
+    if (loop && !(H.staleLoop === loop && now - H.staleAt < 500)) { if (loopStale(H, loop)) { H.staleLoop = loop; H.staleAt = now; } else buildFire(H, loop); }
+    return;
+  }
   if (H.fire !== "ready") return;
   const view = H.view, mesh = tok.mesh, doc = tok.document;
   let k = H.k * clamp01((now - H.fireT0) / FIRE_IN_MS);
@@ -313,6 +327,7 @@ export function initServantLook() {
   globalThis.__FU_SERVANT_LOOK__ = {
     status: () => ({ disabled: _disabled, force: _force, ticker: !!_ticker, env: _lastEnv,
       heroes: [..._heroes.values()].map((H) => ({ name: H.name, id: H.id, k: +H.k.toFixed(3), target: H.target, fire: H.fire, why: oathFireWhy(H.id), ko: H.ko,
+        fireArt: H.loop?.art ?? null, shownArt: H.tok ? tokenArtKey(H.tok) : null, poseSettled: H.tok ? poseSettled(H.tok) : null,
         uploads: H.view?.uploads ?? 0, tint: H.tok?.mesh ? `#${meshTintInt(H.tok.mesh).toString(16).padStart(6, "0")}` : null, alpha: H.tok?.mesh ? +H.tok.mesh.alpha.toFixed(3) : null })),
       sweeps: [..._sweeps.keys()] }),
     /** A/B: the look off now (no ramp) and kept off; enable() derives again (snap). */

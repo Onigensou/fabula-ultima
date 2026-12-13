@@ -158,6 +158,12 @@ export function initSoulFragmentBadge() {
   Hooks.on("updateToken", (doc) => {
     try { if (doc?.object) syncToken(doc.object); } catch { /* not drawn yet */ }
   });
+  // A Soul Fragment is born whole (soul-tithe spawnFragments: look, owner, HP and mark in its one create), so no
+  // update follows its creation to mount the badge: mount it here, once the placeable exists.
+  Hooks.on("createToken", (doc) => {
+    if (doc?.flags?.[FLAG_NS]?.soulFragment !== true) return;
+    setTimeout(() => { try { if (doc?.object) syncToken(doc.object); } catch { /* not drawn yet */ } }, 0);
+  });
   Hooks.on("deleteToken", (doc) => { try { removeBadge(doc?.id); } catch { /* nothing mounted */ } });
   Hooks.on("canvasReady", () => { setTimeout(() => { try { rescan(); } catch (e) { console.warn(TAG, "rescan threw", e); } }, 250); });
   if (canvas?.ready) rescan();

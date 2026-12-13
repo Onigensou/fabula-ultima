@@ -20,12 +20,17 @@
 //             mirrored backs) looking at the Crystal, blazing white beyond them; the small shake holds
 //  10.0-11.2  the white FILLS the scene from the Crystal's soul (a disc growing outward over the silhouettes, swallowing
 //             them; the full-screen plate only finishes it, over its last 0.24 s); the shake decays into it
-//  11.2-12.8  white; 12.8-14.6 white -> black; 14.8-19.4 the move's text fades in, holds, fades AWAY; 19.4-20 black
+//  11.2-12.8  white; 12.8-14.6 white -> black
+// Text v2 (2026-12-13, the user: four centred lines, one at a time, then the text BURNS away, bottom-left -> top-right):
+//  14.8-15.8 line 1 fades in · 17.3-18.3 line 2 · (line 3 = an empty spacer) · 20.3-21.3 line 4 ("...for eternity.")
+//  21.3-25.8 the hold (the old 1.8 s reading hold + a few seconds) · 25.8-27.5 the soul-green fire eats the text, one
+//  CHARACTER at a time (per-character burn, 2026-12-13: each glyph burns on its own 0.7 s clock; the ignition spreads
+//  bottom-left -> top-right over 1.0 s, so many glyphs burn at once; ascension-text.js ASC_CHAR_BURN) · 27.5-28.0 black
 // Gate 4 (detail, 2026-12-12; beats unchanged): ascState adds the light (haloR: one growth that never resets across the
 // cuts; flood; cracks; rimFlare / heroWhite), ascSfx = the roar only (11.35), ascBeats adds fill + roar.
 // ============================================================================
 
-export const ASC_END = 20;
+export const ASC_END = 28.0;
 export const ASC_T = Object.freeze({
   hudOut: [0.0, 0.6],
   move: [0.6, 4.2],
@@ -43,9 +48,12 @@ export const ASC_T = Object.freeze({
   toWhite: [10.0, 11.2],  // the white fills the scene from the Crystal (radial); the plate finishes it
   white: [11.2, 12.8],
   toBlack: [12.8, 14.6],
-  textIn: [14.8, 16.2],
-  textOut: [18.0, 19.4],
+  lines: Object.freeze([[14.8, 15.8], [17.3, 18.3], [20.3, 21.3]]),   // fade-in windows of the text lines 1, 2, 4 (3 = the spacer)
+  burn: [25.8, 27.5],    // the per-character burn (linear 0..1 = spread 1.0 + charBurn 0.7 s: ascension-text.js ASC_CHAR_BURN)
 });
+/** The closing text (text v2): four centred lines, the third an empty spacer; ascState().lines are the alphas of the
+ *  NON-EMPTY lines in order. (The chat line keeps the single sentence: boss-cycle.js ASCENSION_TEXT.) */
+export const ASC_TEXT_LINES = Object.freeze(["The heroes succumb to the power of the dragon king.", "Now their soul is bound to their servitude...", "", "...for eternity."]);
 /** Shake amplitudes, screen px: rising over ASC_T.shake to `peak`; `cut` through the cuts + the party cut; decays over the fill. */
 export const ASC_SHAKE = Object.freeze({ peak: 9, cut: 4 });
 /** The Crystal's glow before the white spreads (0..1 of the full white), reached by the landing. */
@@ -96,7 +104,9 @@ export function ascBeatAt(t) {
  *  glow 0..1 (the Crystal's white) · rays 0..1 · cut -1 | 0..3 (the face cut on screen), cutAge s
  *  party (the party cut on screen: behind the party, through the fill), partyAge s · fill 0..1 (the white growing out of
  *  the Crystal's soul) · sil (the silhouette filter is drawn: backs on, no face card over them, the plate not full)
- *  plate { alpha, lum } (full-screen: white 255 .. black 0) · text 0..1
+ *  plate { alpha, lum } (full-screen: white 255 .. black 0) · lines [a1, a2, a4] 0..1 (each line's eased fade-in; the
+ *  spacer line has none) · burn 0..1 (the burn front, linear over ASC_T.burn) · text 0..1 (1 while any line shows and the
+ *  burn is not over: older readers / status)
  */
 export function ascState(t) {
   t = Math.max(0, Number(t) || 0);
@@ -122,7 +132,8 @@ export function ascState(t) {
   let plate = { alpha: 0, lum: 255 };
   if (t >= T.toWhite[0] && t < T.toWhite[1]) plate = { alpha: eio(t, [T.toWhite[1] - 0.2 * (T.toWhite[1] - T.toWhite[0]), T.toWhite[1]]), lum: 255 };
   else if (t >= T.toWhite[1]) plate = { alpha: 1, lum: Math.round(255 * (1 - eio(t, T.toBlack))) };
-  const text = t < T.textIn[0] ? 0 : eio(t, T.textIn) * (1 - eio(t, T.textOut));
+  const lines = T.lines.map((w) => eio(t, w)), burn = prog(t, T.burn);
+  const text = Math.max(...lines) * (burn < 1 ? 1 : 0);
   const sil = backs > 0.001 && cut < 0 && plate.alpha < 1;
   // the light (gate 4): one growth, never reset by the cuts
   const LT = ASC_LIGHT;
@@ -132,7 +143,7 @@ export function ascState(t) {
   const flood = clamp(fill / LT.floodFull);
   const cracks = LT.crackMax * prog(glow, LT.cracks);
   const rimFlare = eio(t, LT.rimFlare), heroWhite = eio(t, LT.heroWhite);
-  return { t, beat: ascBeatAt(t), hud, move, push, shake, backs, flip, rim, eyes, eyeS, glow, rays, cut, cutAge, cutEnd, party, partyAge, fill, sil, plate, text, haloR, flood, cracks, rimFlare, heroWhite };
+  return { t, beat: ascBeatAt(t), hud, move, push, shake, backs, flip, rim, eyes, eyeS, glow, rays, cut, cutAge, cutEnd, party, partyAge, fill, sil, plate, lines, burn, text, haloR, flood, cracks, rimFlare, heroWhite };
 }
 
 /** The show's sound cues (sfx-cues.js shape): the roar only, Monster5 + Growl both at 0.85 (the sketch's mix 1.0 / 0.55). */

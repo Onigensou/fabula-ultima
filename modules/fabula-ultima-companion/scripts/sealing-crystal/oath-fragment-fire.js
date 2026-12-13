@@ -31,6 +31,15 @@ export function seedOf(id) {
   return (h >>> 0) % 100000;
 }
 
+/**
+ * (ascension-flame-pose) Does the hero rest in its pose (battler-pose.js shownArtOf: its lasting pose's art is on the mesh, no
+ * one-shot flinch / attack / cast playing)? A capture is only worth baking then: a bake (~1 s) outlasts a one-shot. No pose
+ * system on this client: settled.
+ */
+export function poseSettled(tok) {
+  try { return globalThis.__ONI_BATTLER_POSE__?.shownArt?.(tok)?.settled !== false; } catch { return true; }
+}
+
 /** Is the particle fire wanted for this hero (the trial switch: mode, then the per-token override)? */
 export function oathWantsParticle(tokenId) { try { return wantsParticle("fragments", tokenId); } catch { return false; } }
 
@@ -52,6 +61,8 @@ function requestOne(tok, from) {
   try { c = fragmentSilOf(tok); } catch (e) { c = null; warn("nidhogg-oath: hero art capture failed", e); }
   if (!c) { if (!was || was.state === "failed") _loops.set(id, { id, name: tok.name, state: "failed", err: "no silhouette", from }); return; }
   if (was && was.key === c.key && (was.state === "baking" || was.state === "ready")) return;
+  // (ascension-flame-pose) a loop stands while the hero is mid one-shot: never bake a passing pose over it
+  if (was && (was.state === "baking" || was.state === "ready") && !poseSettled(tok)) return;
   // (oath-lag-fix) NO show-time re-bake: a loop the prepare already baked (or is baking) stands even if the hero's art key moved since
   // (a turn or a size change; the views read loop.cap.flip and the mask, so it still lays right). Baking again in the show's first
   // seconds competes with the dash and was ready ~9 s in, after the bodies needed it. Changed art is picked up by the next prepare.
@@ -81,6 +92,7 @@ function installEnt(ent, d) {
   const light = slots.some((s) => s[1].length > 2), flight = slots.some((s) => s[3].length > 2);
   ent.loop = { slots, frame: { w: f.w, h: f.h, ox: f.ox, oy: f.oy }, hz: d.hz, N: d.N, light, flight,
     sil: { x: S.x, y: S.y, w: S.w, h: S.h, pixels: S.pixels }, cap: { W: ent.cap.W, H: ent.cap.H, x0: ent.cap.x0, y0: ent.cap.y0, flip: ent.cap.flip, D: ent.cap.D },
+    art: ent.cap.art ?? null,   // (ascension-flame-pose) the art URL the shape was captured from (soul-fx-runtime tokenArtKey)
     bytes: slots.reduce((n, s) => n + s.reduce((m, a) => m + a.byteLength, 0), 0) };
   ent.state = "ready"; ent.ms = now() - ent.t0; ent.stats = { bakeMs: Math.round(d.stats?.ms ?? 0), ringMs: Math.round(d.stats?.ringMs ?? 0), ringPx: d.stats?.ringPx ?? 0 };
   log(`nidhogg-oath: ${ent.name}'s particle fire baked (${ent.from}, ${ent.loop.bytes} bytes, bake ${ent.stats.bakeMs} ms + ring ${ent.stats.ringMs} ms in the Worker, ready after ${Math.round(ent.ms)} ms)`);
@@ -103,7 +115,7 @@ export function releaseOathFires({ keep = false } = {}) {
 }
 /** Rigs. */
 export function oathFireStatus() {
-  return [..._loops.values()].map((e) => ({ name: e.name, id: e.id, state: e.state, from: e.from, ms: Math.round(e.ms ?? 0), err: e.err ?? null, stats: e.stats ?? null, bytes: e.loop?.bytes ?? 0, frame: e.loop?.frame ?? null, sil: e.cap?.sil ? [e.cap.sil.w, e.cap.sil.h] : null }));
+  return [..._loops.values()].map((e) => ({ name: e.name, id: e.id, state: e.state, from: e.from, ms: Math.round(e.ms ?? 0), err: e.err ?? null, stats: e.stats ?? null, bytes: e.loop?.bytes ?? 0, art: e.loop?.art ?? e.cap?.art ?? null, frame: e.loop?.frame ?? null, sil: e.cap?.sil ? [e.cap.sil.w, e.cap.sil.h] : null }));
 }
 /** Node tests: a loop installed as the Worker's reply would install it. */
 export const __oathFireTest = Object.freeze({ loops: _loops, install: (ent, d) => installEnt(ent, d) });

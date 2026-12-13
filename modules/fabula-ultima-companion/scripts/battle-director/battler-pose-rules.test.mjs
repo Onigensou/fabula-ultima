@@ -13,6 +13,7 @@ import {
   poseSrc, declaredPoseSrcs, lastingPose, shownPose, actionPose, skillPose,
   effectPoseArt, statePoseSrc,
   poseScaleFix, poseAnchor, isGuardEffect, isCrisisEffect, isKoEffect,
+  poseArtOf, flameArtOf,
 } from "./battler-pose-rules.js";
 
 const NS = "fabula-ultima-companion";
@@ -207,6 +208,54 @@ t("stunned shows the hurt art, else the own image", () => {
 t("a one-shot plays over stunned and hands back", () => {
   assert.equal(shownPose("stunned", "hurt"), "hurt");
   assert.equal(shownPose("stunned", null), "stunned");
+});
+
+// (ascension-flame-pose) A soul fire baked off a hero's silhouette must be
+// shaped from the art the pose system SHOWS, through the same chain render()
+// uses (poseArtOf), not from a fixed sprite prop.
+console.log("flame art = the art shown");
+const KEREN = { sprite_battle: "Keren_Battler.webm", sprite_crisis: "Keren_Crisis.webm", sprite_hurt: "Keren_Hurt.webm", sprite_ko: "Keren_KO.webm" };
+const OWN = "Keren_Token.webm";
+const flame = (o) => flameArtOf({ ownSrc: OWN, ...o });
+t("idle -> the token's own image, settled", () => {
+  assert.deepEqual(flame({ props: KEREN, lasting: lastingPose([]) }), { pose: "idle", src: OWN, settled: true });
+});
+t("crisis (1 HP) -> the Crisis clip, settled once it is on the mesh", () => {
+  const lasting = lastingPose([crisis]);
+  assert.deepEqual(flame({ props: KEREN, lasting, shownSrc: "Keren_Crisis.webm" }), { pose: "crisis", src: "Keren_Crisis.webm", settled: true });
+  // still loading: the mesh shows the own image meanwhile -> not settled (nothing is baked from a stand-in)
+  assert.equal(flame({ props: KEREN, lasting, shownSrc: null }).settled, false);
+});
+t("held hurt (Stunned) -> the hurt art", () => {
+  assert.deepEqual(flame({ props: KEREN, lasting: lastingPose([stun]), shownSrc: "Keren_Hurt.webm" }), { pose: "stunned", src: "Keren_Hurt.webm", settled: true });
+});
+t("a hurt one-shot -> the hurt art, but NOT settled (a bake outlasts a flinch)", () => {
+  const r = flame({ props: KEREN, lasting: "crisis", oneShot: "hurt", shownSrc: "Keren_Hurt.webm" });
+  assert.equal(r.src, "Keren_Hurt.webm");
+  assert.equal(r.settled, false);
+});
+t("no sprite_crisis / no sprite_hurt -> the own image, as battler-pose shows", () => {
+  assert.deepEqual(flame({ props: { sprite_battle: "b.webm" }, lasting: "crisis" }), { pose: "crisis", src: OWN, settled: true });
+  assert.deepEqual(flame({ props: {}, lasting: "stunned" }), { pose: "stunned", src: OWN, settled: true });
+  assert.equal(poseArtOf({ props: {}, lasting: "crisis" }).src, null);   // render(): null = showOwnImage
+});
+t("a failed clip falls back like render() does", () => {
+  const failed = new Set(["Keren_Crisis.webm"]);
+  assert.deepEqual(flame({ props: KEREN, lasting: "crisis", failed }), { pose: "crisis", src: OWN, settled: true });
+});
+t("sprite_battle is never the flame source by itself (the prop is not the shown art)", () => {
+  assert.notEqual(flame({ props: KEREN, lasting: "crisis", shownSrc: "Keren_Crisis.webm" }).src, KEREN.sprite_battle);
+});
+t("state art (an effect's poseArt) is read lazily, only for the state pose", () => {
+  let reads = 0;
+  const fx = () => { reads++; return [artFx("s.png")]; };
+  assert.equal(poseArtOf({ props: KEREN, lasting: "crisis", effects: fx }).src, "Keren_Crisis.webm");
+  assert.equal(reads, 0);
+  assert.equal(poseArtOf({ props: KEREN, lasting: "state", effects: fx }).src, "s.png");
+  assert.equal(reads, 1);
+});
+t("KO beats a one-shot; KO art shown -> settled", () => {
+  assert.deepEqual(flame({ props: KEREN, lasting: "ko", oneShot: "hurt", shownSrc: "Keren_KO.webm" }), { pose: "ko", src: "Keren_KO.webm", settled: true });
 });
 
 console.log(`\n${n} passed`);

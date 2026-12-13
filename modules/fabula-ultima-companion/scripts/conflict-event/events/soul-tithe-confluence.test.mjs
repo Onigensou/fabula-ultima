@@ -316,8 +316,14 @@ for (const k of [0, 1, 2]) {
   eq("plan remnant: only 1/1s besides the recipient -> null", planConfluence([{ id: "a", hp: 250, max: 250, slot: 0 }, { id: "b", hp: 1, max: 1, slot: 1 }, { id: "c", hp: 1, max: 1, slot: 2 }], R), null);
   eq("plan remnant: a hurt donor (1/50) still counts, gives 0", planConfluence([{ id: "a", hp: 250, max: 250, slot: 0 }, { id: "b", hp: 1, max: 50, slot: 1 }], R),
     { recipientId: "a", donorIds: ["b"], remnantIds: ["b"], gain: 0 });
-  eq("plan remnant: permanent donor gives all, is no remnant", planConfluence([{ id: "a", hp: 250, max: 250, slot: 0 }, { id: "p", hp: 30, max: 119, slot: 1, permanent: true }, { id: "c", hp: 40, max: 40, slot: 2 }], R),
-    { recipientId: "a", donorIds: ["c", "p"], remnantIds: ["c"], gain: 69 });
+  // Ruling 2026-12-13: a permanent (Nox Servant) donor is a remnant too, giving only its HP above 1.
+  eq("plan remnant: permanent donor is a remnant, gives hp - 1", planConfluence([{ id: "a", hp: 250, max: 250, slot: 0 }, { id: "p", hp: 30, max: 119, slot: 1, permanent: true }, { id: "c", hp: 40, max: 40, slot: 2 }], R),
+    { recipientId: "a", donorIds: ["c", "p"], remnantIds: ["c", "p"], gain: 68 });
+  eq("plan remnant: a permanent 1/1 is no donor", planConfluence([{ id: "a", hp: 250, max: 250, slot: 0 }, { id: "p", hp: 1, max: 1, slot: 1, permanent: true }, { id: "c", hp: 40, max: 40, slot: 2 }], R),
+    { recipientId: "a", donorIds: ["c"], remnantIds: ["c"], gain: 39 });
+  eq("plan remnant: only a permanent 1/1 besides the recipient -> null", planConfluence([{ id: "a", hp: 250, max: 250, slot: 0 }, { id: "p", hp: 1, max: 1, slot: 1, permanent: true }], R), null);
+  eq("plan remnant OFF: permanent donor still gives all, no remnantIds (unchanged)", planConfluence([{ id: "a", hp: 250, max: 250, slot: 0 }, { id: "p", hp: 30, max: 119, slot: 1, permanent: true }, { id: "c", hp: 40, max: 40, slot: 2 }]),
+    { recipientId: "a", donorIds: ["c", "p"], gain: 70 });
   eq("plan remnant off: today's object (1/1 donors counted)", planConfluence([{ id: "a", hp: 250, max: 250, slot: 0 }, { id: "b", hp: 1, max: 1, slot: 1 }]), { recipientId: "a", donorIds: ["b"], gain: 1 });
 
   const ARMY = (_d, tag) => (tag === "armyOfTheDamned" ? { c: { id: "boss" }, cycle: 2, phaseRound: 9, showItem: null } : null);
@@ -384,7 +390,7 @@ for (const k of [0, 1, 2]) {
     eq("mixed: recipient +39, 1/1 untouched, 40 -> 1/1", { a: fhp(fa), b: fst(fb), c: fst(fc), ob: owned(b), oc: owned(c) }, { a: 289, b: { hp: 1, max: 1 }, c: { hp: 1, max: 1 }, ob: { max: 299, hp: 100 }, oc: { max: 299, hp: 100 } });
     ok("mixed: the 1/1 never stamped", mark(fb).soulMergedInto === undefined);
   }
-  { // permanent donor in an Army phase: destroyed, gives all, pays nothing
+  { // permanent donor in an Army phase (ruling 2026-12-13): a 1/1 remnant, gives hp - 1, pays nothing, ledger whole
     const w = makeWorld();
     const hina = w.addPlayer("Hina", 120, 1), zarg = w.addPlayer("Zarg", 300, 100);
     await w.addTorn(hina, 119); await w.addTorn(zarg, 80);
@@ -392,8 +398,11 @@ for (const k of [0, 1, 2]) {
     const fZ = await w.addFragment(zarg, 80, 80, 2);
     setPhaseTagResolver(ARMY);
     eq("permanent donor (Army): done", await runR(w), true);
-    ok("permanent donor (Army): destroyed, recipient took all 30", !onField(w, fP) && onField(w, fZ) && fhp(fZ) === 110);
-    eq("permanent donor (Army): owner pays nothing, stays 1/1", owned(hina), { max: 1, hp: 1 });
+    ok("permanent donor (Army): stays on the field as 1/1, recipient took 29", onField(w, fP) && onField(w, fZ) && fhp(fZ) === 109);
+    eq("permanent donor (Army): fragment 1/1", fst(fP), { hp: 1, max: 1 });
+    eq("permanent donor (Army): owner pays nothing, stays 1/1, ledger 119", [owned(hina), torn(hina).soulStolen], [{ max: 1, hp: 1 }, 119]);
+    ok("permanent donor (Army): never paid out, stamps cleared, still permanent", mark(fP).soulReturned === false && mark(fP).soulRefundDone === undefined && mark(fP).soulMergedInto == null && mark(fP).soulMergeRemnant == null && mark(fP).soulPermanent === true);
+    eq("permanent donor (Army): no soul_fragment_destroyed", b1(w), 0);
   }
   { // F5 mid remnant-merge: stamps written (remnant), recipient stamped, not applied -> resume adds hp-1 once, donors stay 1/1
     const { w, P, F } = await fourWorld();

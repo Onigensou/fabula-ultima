@@ -304,3 +304,17 @@ This prevents **future** invisible loss. Losses already baked into committed
 LevelDB (a past clobber) are not visible to an export-vs-export diff — recover
 those with the LevelDB-bisect recipe (read the actor's embedded items from an
 older commit's shards via `classic-level`; see the Fafnir recovery notes).
+
+
+---
+
+## From CLAUDE.md (moved 2026-12-13)
+
+### Submit gate summary (moved from CLAUDE.md)
+
+World content ships to the co-dev by committing the binary LevelDB under `worlds/<world>/data/`, which git can't diff, so content loss (e.g. the Fafnir wipe) is invisible. Before any world-data commit run world-export to emit a reviewable per-document JSON companion under `worlds/<world>/_authored-export/` and a categorized changelog:
+
+- `node tools/safe-edit/bin/world-export.js report` - diff vs HEAD (submit gate; flags removed docs + skills dropped from existing actors). Game must be closed.
+- `... report --since-baseline` after `... baseline` - track only what changed since you last reviewed (long multi-fix sessions).
+
+A pre-commit hook (`tools/safe-edit/hooks/pre-commit`, install with `git config core.hooksPath tools/safe-edit/hooks`) blocks any world-data commit that would lose content. Still the USER's call when to actually push. This file covers `storediff` (run before discarding local world files: "report 0/0/0" does NOT mean the local world is disposable), `world-import` (game open, guards against prop loss) and `world-pack` (merge-rebuild of a conflicted collection, with the key-count oracle). It is not auto-loaded into sessions, so **read it before any world-data commit, pull, merge, reset or import**.
