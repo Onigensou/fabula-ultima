@@ -12726,6 +12726,13 @@ async function applyFreeActionEffect(row, ctx) {
     // free_no_damage — "this attack deals no damage" (Symbolism's free attack): every hit
     // ends at 0 like a ×0 reaction op, and later damage bonuses are skipped.
     noDamage: isTruthyRowFlag(row.free_no_damage),
+    // free_no_multi — "this attack cannot gain Multi" (Reaper's Cross Reaping): one target whatever the weapon says,
+    // and no add_target reaction (Barrage) may widen it. Two-weapon is already off on every free attack.
+    noMulti: isTruthyRowFlag(row.free_no_multi),
+    // free_multi — "this attack gains Multi N" (Reaper's Spirit Cleaver): the weapon's target text becomes up to N.
+    multiTargets: Math.max(0, Math.floor(Number(row.free_multi) || 0)) || null,
+    // free_action_keywords — inherent action keywords the granted attack gains ("execute": Executioner's Gallow).
+    actionKeywords: String(row.free_action_keywords ?? "").trim() || null,
     animRef,
     // The choices this chain already made, for the on-hit effect refs (which symbol to stamp).
     carryVars: ctx.payload?._chainVars && onHitEffectRefs.length ? { ...ctx.payload._chainVars } : null,
@@ -14010,7 +14017,10 @@ async function applySummonEffect(row, ctx) {
     ?? ctx.reactorActor?.getActiveTokens?.()?.[0]?.document
     ?? canvas?.tokens?.placeables?.find((t) => t.actor?.uuid === ctx.reactorActor?.uuid)?.document
     ?? null;
-  const disposition = Number(casterTok?.disposition ?? -1) === 1 ? 1 : -1;
+  // summon_side "enemy" (Reaper's Keeper of the Dead: Lost Souls rise on the ENEMY side): the summon joins the
+  // other side whoever calls it. Default "" = the caster's own side.
+  const sideOverride = String(row.summon_side ?? "").trim().toLowerCase();
+  const disposition = sideOverride === "enemy" ? -1 : sideOverride === "party" ? 1 : (Number(casterTok?.disposition ?? -1) === 1 ? 1 : -1);
   const side = disposition === -1 ? "enemy" : "party";
   const summonerUuid = ctx.reactorActor?.uuid ?? null;
 

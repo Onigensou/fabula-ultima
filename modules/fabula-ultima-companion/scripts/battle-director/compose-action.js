@@ -791,7 +791,10 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
     // SL=1 without a skill, …). The weapon drives targeting — no backing skill.
     let actorDoc = null;
     try { actorDoc = await fromUuid(snap.actorUuid); } catch {}
-    const skillTargetText = String(currentWeapon?.skillTarget ?? "").trim();
+    // A free attack's Multi rule (free_no_multi / free_multi on the grant: Cross Reaping, Spirit Cleaver) wins over the weapon's.
+    const skillTargetText = grant?.noMulti ? "One creature"
+      : grant?.multiTargets ? `Up to ${grant.multiTargets} creatures`
+      : String(currentWeapon?.skillTarget ?? "").trim();
     const plan = resolveTargetPlan({
       actor: actorDoc, skill: null, skillTargetText,
       eligibleCount: filtered.length, round: director?.dCombat?.round ?? 0,

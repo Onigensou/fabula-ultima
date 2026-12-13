@@ -240,7 +240,8 @@ function describePrimary({ view, ar, weapon, liveAttacker, resolver, grant = nul
       const fam = String(weapon?.weaponType ?? "").trim().toLowerCase();
       return fam ? String(liveAttacker?.flags?.["fabula-ultima-companion"]?.[`weapon_keywords_${fam}`] ?? "") : "";
     })();
-    const weaponKeywords = [String(weapon?.actionKeywords ?? ""), _famKw].join(",")
+    // + a free-action grant's own keywords (free_action_keywords: Executioner's Gallow's Execute).
+    const weaponKeywords = [String(weapon?.actionKeywords ?? ""), _famKw, String(grant?.actionKeywords ?? "")].join(",")
       .split(/[,\n]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
     const attackKeywords = weaponKeywords.length
       ? [...new Set([...keywords, ...weaponKeywords])]

@@ -6393,6 +6393,7 @@ const Compute = {
             elementOverride: attackGrant.elementOverride ?? null,
             onHitEffectRefs: attackGrant.onHitEffectRefs ?? null,
             noDamage: attackGrant.noDamage === true,
+            noMulti: attackGrant.noMulti === true, multiTargets: attackGrant.multiTargets ?? null, actionKeywords: attackGrant.actionKeywords ?? null,
             carryVars: attackGrant.carryVars ?? null,
             sourceTrigger: attackGrant.sourceTrigger ?? null,
             sourceItemUuid: attackGrant.sourceItemUuid ?? null } } : {}),
@@ -7177,6 +7178,8 @@ const Confirm = {
             // Barrage and any future multi-granting skill are covered as data.
             const twMode = String(ar.attackMode ?? director.ctx?.attackMode ?? "").toLowerCase();
             if (twMode.startsWith("two-weapon")) continue;
+            // A free attack that "cannot gain Multi" (free_no_multi: Cross Reaping) takes no added target either.
+            if (isAttack && (ar.freeActionGrant?.noMulti === true || freeActions.get(ar.attacker?.actorId)?.noMulti === true)) continue;
             cand._addTarget = true;
             // Nobody left to add: on an Attack the extra target must come from the
             // attack's OWN range-gated pool (onAddTargetApply reads the same list),
@@ -10152,6 +10155,9 @@ const FreeActionWindow = {
       elementOverride:       req.elementOverride ?? null,
       onHitEffectRefs:       req.onHitEffectRefs ?? null,
       noDamage:              req.noDamage === true,
+      noMulti:               req.noMulti === true,
+      multiTargets:          req.multiTargets ?? null,
+      actionKeywords:        req.actionKeywords ?? null,
       animRef:               req.animRef ?? null,
       carryVars:             req.carryVars ?? null,
       // free_action preset (null for compose-style free_mode grants): a fully
