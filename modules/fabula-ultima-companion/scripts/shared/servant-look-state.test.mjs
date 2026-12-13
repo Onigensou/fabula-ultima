@@ -84,4 +84,11 @@ eq("standIn gone after expiry", S.standInUp("a", 1000), false);
 S.noteStandIn("a", 500, 1000); S.clearLook("a");
 eq("clearLook drops stand-in", S.standInUp("a", 1000), false);
 
+// (ascension-flame-pose) fireArtStale: re-bake only when the shown art differs from the bake's art, settled
+eq("fire art: same art -> not stale", S.fireArtStale("Keren.webm", "Keren.webm", true), false);
+eq("fire art: crisis shown over an idle bake -> stale", S.fireArtStale("Keren.webm", "Keren_Crisis.webm", true), true);
+eq("fire art: mid one-shot (not settled) -> not stale", S.fireArtStale("Keren.webm", "Keren_Hurt.webm", false), false);
+eq("fire art: loop with no recorded art -> left alone", S.fireArtStale(null, "Keren_Crisis.webm", true), false);
+eq("fire art: shown art unknown -> left alone", S.fireArtStale("Keren.webm", null, true), false);
+
 console.log(fail ? `${fail} FAILED` : "all passed"); process.exit(fail ? 1 : 0);

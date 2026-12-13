@@ -27,6 +27,7 @@
 // per-client hooks. See [[project_gm_host_dedupe_pattern]].
 
 import { log, warn } from "./logger.js";
+import { resolvePreviewSources } from "./preview-fallback.js";
 import { registerDevTool } from "./dev-tools-menu.js";
 import { SimMode } from "./sim/sim-mode.js";
 import { decidePlayerAction } from "./sim/player-brain.js";
@@ -268,17 +269,18 @@ export function enemyInitiativeScore(actorDoc) { return readInitiativeScore(acto
  * Conditions with a chance roll are sampled once, so the odds are approximate.
  * @returns {Promise<Array<{name, icon, pct}>|null>}
  */
-export async function previewEnemyActionOdds({ tokenId, director = null } = {}) {
+export async function previewEnemyActionOdds({ tokenId, director = null, unit = null, savedState = null } = {}) {
   try {
     const token = canvas?.tokens?.get(tokenId) ?? null;
     if (!token) return null;
     const combat = director?.combat ?? game.combat ?? null;
     const combatant = combat?.combatants?.find?.((c) => c.tokenId === tokenId) ?? null;
     const dc = director?.dCombat?.findByTokenId?.(tokenId) ?? null;
-    const activationIndex = dc && Number.isFinite(dc.turnsPerRound) && Number.isFinite(dc.turnsRemaining)
-      ? Math.max(1, dc.turnsPerRound - dc.turnsRemaining + 1) : 1;
+    // Host: live director combatant. Non-host GM: Desk unit + persisted scene flag.
+    const src = resolvePreviewSources({ dc, directorRound: director?.dCombat?.round, unit, savedState, tokenId });
+    const activationIndex = src.activationIndex;
     const ctx = ActionReaderCore.createBaseContext();
-    attachDirectorActionMemory(ctx, { combatant: dc, round: director?.dCombat?.round });
+    attachDirectorActionMemory(ctx, { combatant: src.memoryCombatant, round: src.round });
     await resolveActionReaderPerformer(ctx, { token, combat, combatant });
     if (!ctx.performer?.actor) return null;
     await buildActionReaderContext(ctx, { overrides: { activationIndex } });

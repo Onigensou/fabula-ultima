@@ -100,6 +100,18 @@ export function holdAlpha(meshAlpha, base, lastWritten, k, lookAlpha = 0.9) {
   return ours || Math.abs(meshAlpha - base) < EPS ? target : null;
 }
 
+/* ── The fire's art (ascension-flame-pose) ──────────────────────────────── */
+
+/**
+ * Is a hero's baked fire shaped from OTHER art than the mesh shows? loopArt: the art URL the loop was captured from
+ * (loop.art); shownArt: the art the mesh shows now (soul-fx-runtime tokenArtKey); settled: the hero rests in its pose
+ * (oath-fragment-fire poseSettled). True only when both are known and differ while settled: a one-shot flinch passes
+ * without a re-bake, and a loop with no recorded art (older bake) is left alone.
+ */
+export function fireArtStale(loopArt, shownArt, settled = true) {
+  return settled !== false && !!loopArt && !!shownArt && loopArt !== shownArt;
+}
+
 /* ── Hurt-copy consult ──────────────────────────────────────────────────── */
 
 /** { filter, opacity } for a plain-art DOM copy, or null. Lazily injects one hidden <svg><filter id="fud-servant-look">. */

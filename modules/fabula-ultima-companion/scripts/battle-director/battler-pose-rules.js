@@ -181,6 +181,29 @@ export function shownPose(lasting, oneShot) {
   return lasting ?? "idle";
 }
 
+// The pose a battler shows and the art URL the fallback chain gives it (null =
+// the token's own image). render() lays exactly this. `effects` (an array or a
+// function returning one) is read only for the "state" pose.
+export function poseArtOf({ props, lasting = "idle", oneShot = null, effects = null, failed = null } = {}) {
+  const pose = shownPose(lasting, oneShot);
+  if (pose === "idle") return { pose, src: null };
+  if (pose === "state") return { pose, src: statePoseSrc(typeof effects === "function" ? effects() : effects, failed) };
+  return { pose, src: poseSrc(props, pose, failed) };
+}
+
+// (ascension-flame-pose, 2026-12-13) The art an effect SHAPED FROM the battler
+// (a soul fire baked off its silhouette) must be shaped from: the art the pose
+// system shows, through the same chain as render(). src: that URL, or ownSrc
+// (the token's own image) when the pose has no art. settled: the battler rests
+// in its lasting pose AND that art is the one on the mesh (not still loading).
+// A one-shot (hurt / attack / cast, <= 4 s) is not settled: a bake outlasts it,
+// so a shape follows the lasting pose and never a passing flinch.
+export function flameArtOf({ props, lasting = "idle", oneShot = null, effects = null, failed = null, ownSrc = null, shownSrc = null } = {}) {
+  const { pose, src } = poseArtOf({ props, lasting, oneShot, effects, failed });
+  const resting = pose === shownPose(lasting, null);
+  return { pose, src: src ?? ownSrc ?? null, settled: resting && (shownSrc ?? null) === (src ?? null) };
+}
+
 // Which pose an action plays when its animation starts. Spells cast;
 // attacks and every other skill attack; anything else (Guard, Study,
 // Objective, Item, Equipment, Hinder) has no pose of its own.

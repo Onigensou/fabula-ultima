@@ -1919,12 +1919,15 @@ function idleAiHTML() {
 }
 // Read-only: the same ActionReader stages as a real AI turn, nothing written.
 function refreshAiPreview(u) {
-  const key = `${u.tokenId}|${u.turnsRemaining}|${D.turnStatus?.phase ?? ""}|${D.turnStatus?.actorId ?? ""}`;
+  const key = `${u.tokenId}|${u.turnsRemaining}|${D.turnStatus?.phase ?? ""}|${D.turnStatus?.actorId ?? ""}|${(() => { try { return canvas?.scene?.getFlag?.("fabula-ultima-companion", "directorState")?.dCombat?.round ?? ""; } catch { return ""; } })()}`;
   if (D.aiPrev.key === key || D.aiPrev.busy) return;
   D.aiPrev = { key, data: null, busy: true };
   const director = globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.() ?? null;
+  // Non-host GM: no live director, so hand over the Desk unit + the persisted scene flag.
+  let savedState = null;
+  if (!director) { try { savedState = canvas?.scene?.getFlag?.("fabula-ultima-companion", "directorState") ?? null; } catch { /* */ } }
   autopilotModules()
-    .then(({ a }) => a.previewEnemyActionOdds?.({ tokenId: u.tokenId, director }))
+    .then(({ a }) => a.previewEnemyActionOdds?.({ tokenId: u.tokenId, director, unit: director ? null : u, savedState }))
     .then((data) => { if (D.aiPrev.key === key) D.aiPrev = { key, data: data ?? null, busy: false }; })
     .catch((e) => { warn("[GmDesk] AI preview failed", e); if (D.aiPrev.key === key) D.aiPrev = { key, data: null, busy: false }; })
     .finally(() => { if (D.root && D.aiPrev.key === key) render(); });

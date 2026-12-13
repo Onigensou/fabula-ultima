@@ -26,7 +26,7 @@ export function noxServantAeData(extra = {}) {
     img: NOX_SERVANT_ICON,
     disabled: false,
     transfer: false,
-    description: "Your soul no longer belongs to you. The Dragon Lord holds it, and you serve him until this battle ends. Enemies cannot target you, and you cannot fall below 1 HP.",
+    description: "Your soul no longer belongs to you. The Dragon Lord holds it, and you serve him until this battle ends. Enemies cannot target you, and you cannot fall below 1 HP. Your Soul Fragment gives nothing back when destroyed, and it returns at the end of the round.",
     changes: [
       { key: "cannot_be_targeted_by", mode: 5, value: "opponent", priority: 50 },
       { key: "hp_floor", mode: 5, value: "1", priority: 50 },

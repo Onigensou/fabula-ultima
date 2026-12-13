@@ -4,7 +4,8 @@
 // rays + a flood with a bloom front, drawn BEHIND the tokens; the Crystal whitening and leaking light from its cracks,
 // crystal-render ASC_LOOK via the hold's ascWhite / ascCracks), the silhouettes' rim on the body only (no ground-shadow
 // ellipse), their rims flaring then swallowed white, and the sound: the roar only (ascSfx). The full-screen white / black
-// plates and the text stay plain. His eyes are the battle opening's own painter (crack-out-eyes.js drawEyes, as is).
+// plates stay plain; the text (text v2, 2026-12-13: four lines in one at a time, then burnt away bottom-left -> top-right
+// by the soul-green fire) is ascension-text.js. His eyes are the battle opening's own painter (crack-out-eyes.js drawEyes, as is).
 // The clock + beat table: nidhogg-ascension.js (pure). The rules (the loss) stay in boss-cycle.js ascend(): this show
 // is presented from its seam (transition "nidhogg-ascension", capped) and the loss follows its end.
 //
@@ -40,17 +41,17 @@ import { suspendCamera } from "../battle-director/camera-authority.js";
 import { suppressFragmentFire } from "../conflict-event/soul-fx/soul-fx-runtime.js";
 import * as NR from "../battle-director/battle-stage-3d-rules.js";
 import { OATH_HEROES } from "./nidhogg-oath.js";
-import { ascState, ascBeats, ascSfx, ASC_END, ASC_T, ascHoldReleases, hideTokenChrome, restoreTokenChrome, SILHOUETTE_FRAG } from "./nidhogg-ascension.js";
+import { ascState, ascBeats, ascSfx, ASC_END, ASC_T, ASC_TEXT_LINES, ascHoldReleases, hideTokenChrome, restoreTokenChrome, SILHOUETTE_FRAG } from "./nidhogg-ascension.js";
 import { makeCueTrack, cueUrls } from "../shared/sfx-cues.js";
 import { playSfx, preloadSfx } from "../battle-director/director-sfx.js";
 import { drawEyes } from "./crack-out-eyes.js";
+import { createAscensionText } from "./ascension-text.js";
 import { createFrame, clearFrame, painterFor } from "../battle-director/pixel-entrance/pixelfx/core/index.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const MSG = "FU_NIDHOGG_ASCENSION";
 export const NIDHOGG_ASCENSION_TRANSITION = "nidhogg-ascension";
 const NAME = "nidhogg-ascension";
-const TEXT = "The heroes succumb to the power of the dragon king. Now their soul is bound to their servitude, for eternity.";
 
 /**
  * The behind-the-party shot. back: m behind the party's middle (on the Crystal -> party line) · eye: x the heroes' mean
@@ -166,16 +167,14 @@ export class NidhoggAscensionShow {
       this.plate = document.createElement("div");
       this.plate.id = "fud-nidhogg-ascension-plate";
       Object.assign(this.plate.style, { position: "fixed", inset: "0", pointerEvents: "none", zIndex: "10040", background: "#fff", opacity: "0" });
-      this.text = document.createElement("div");
-      this.text.textContent = TEXT;
-      Object.assign(this.text.style, { position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: "min(900px, 80vw)", textAlign: "center",
-        font: "34px/52px Georgia, serif", color: "#e8e8e8", pointerEvents: "none", zIndex: "10041", opacity: "0" });
+      // the move's text (text v2): four centred lines in one at a time, then burnt away by the soul-green fire (ascension-text.js)
+      document.body.append(this.plate);
+      try { this.text = createAscensionText(document.body, { lines: ASC_TEXT_LINES, burnS: ASC_T.burn[1] - ASC_T.burn[0] }); } catch (e) { warn("nidhogg-ascension: the text could not be made", e); this.text = null; }
       // DOM overlays of hidden tokens: the Soul Fragment HP badge, the NPC status strip (names / status under the feet), the
       // transient NPC HP bar (director-hp-bar.js: a round boundary's HP change left 4 green bars at the fragments in e2e)
       this.css = document.createElement("style");
       this.css.id = "fud-nidhogg-ascension-style";
       this.css.textContent = ".fud-soul-hp, #fu-npc-strip-root, .fud-hpbar { visibility: hidden !important; }";
-      document.body.append(this.plate, this.text);
       document.head.append(this.css);
     } catch (e) { warn("nidhogg-ascension: the plate could not be made", e); }
     if (!clock) this.timer = setTimeout(() => this.finish({ hold: true }), (this.end - Math.max(0, Number(startAt) || 0) + 3) * 1000);
@@ -204,7 +203,7 @@ export class NidhoggAscensionShow {
       if (this.plate.style.opacity !== op) this.plate.style.opacity = op;
       if (this.plate.style.background !== bg) this.plate.style.background = bg;
     }
-    if (this.text) { const op = String(+s.text.toFixed(3)); if (this.text.style.opacity !== op) this.text.style.opacity = op; }
+    if (this.text) { try { this.text.draw(s.lines, s.burn); } catch (e) { warn("nidhogg-ascension: the text could not draw", e); this.text = null; } }
     this.#tokens(s);
     this.#driveCamera(s);
     this.#drawFx(s);
@@ -610,7 +609,7 @@ export class NidhoggAscensionShow {
       restoreTokenChrome(t);
     }
     this.touched.clear();
-    try { this.text?.remove(); this.css?.remove(); } catch { /* gone */ }
+    try { this.text?.destroy(); this.css?.remove(); } catch { /* gone */ }
     try { if (hold && this.plate) holdBlack(this.plate, canvas.scene?.id ?? null); else this.plate?.remove(); } catch { try { this.plate?.remove(); } catch { /* gone */ } }
     _shows.delete(this);
     this.resolveDone();
@@ -631,7 +630,7 @@ export class NidhoggAscensionShow {
     const s = this.state, c = this.cam;
     return { D: +this.D().toFixed(2), end: this.end, beat: s.beat, move: +s.move.toFixed(3), push: +s.push.toFixed(3), shake: +s.shake.toFixed(2), eyes: +s.eyes.toFixed(2), cut: s.cut,
       party: s.party, fill: +s.fill.toFixed(3), sil: s.sil, fillR: +(this.lit?.floodR ?? 0).toFixed(0), haloR: +(this.lit?.haloR ?? 0).toFixed(0), light: { haloR: +s.haloR.toFixed(3), flood: +s.flood.toFixed(3), cracks: +s.cracks.toFixed(2), rimFlare: +s.rimFlare.toFixed(2), heroWhite: +s.heroWhite.toFixed(2), heroes: (this.heroes ?? []).map((_, i) => this.#heroLight(i, s)) }, sfx: this.sfxFired ?? [], back: this.#backStatus(),
-      plate: s.plate, text: +s.text.toFixed(2), finished: this.finished, glow: +s.glow.toFixed(3),
+      plate: s.plate, text: { k: +s.text.toFixed(2), lines: s.lines.map((x) => +x.toFixed(2)), burn: +s.burn.toFixed(3), ...(this.text?.info?.() ?? {}) }, finished: this.finished, glow: +s.glow.toFixed(3),
       backs: { k: +s.backs.toFixed(3), flip: s.flip, rim: +s.rim.toFixed(3), filters: (this.sil ?? []).map((f) => (f ? { on: f.enabled, k: +f.uniforms.uK.toFixed(3), rim: +f.uniforms.uRim.toFixed(3) } : null)), tintFallback: !!this.silFail,
         signs: (this.heroes ?? []).map((h) => (h?.mesh ? Math.sign(h.mesh.scale.x) : null)), heroScr: this.cam?.heroScr ?? null }, heroes: (this.heroes ?? []).map((h) => h?.name ?? null), hidden: this.others?.length ?? 0,
       soul: this.soulScr ?? null, eyesAt: this.eyesScr ?? null, face: this.fx?.faceInfo ?? null, stepMs: +(this.stepMs ?? 0).toFixed(2),

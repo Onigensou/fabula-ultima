@@ -520,8 +520,8 @@ async function ascend(director, boss, core, st) {
 }
 /** The Ascension show's transition name (sealing-crystal/nidhogg-ascension-show.js registers it). */
 export const ASCENSION_TRANSITION = "nidhogg-ascension";
-/** The most the loss waits for the Ascension show (its 20 s + slack): a stalled show never blocks the loss. */
-export const ASCENSION_CAP_MS = 25000;
+/** The most the loss waits for the Ascension show (its 28.0 s + 5 s slack): a stalled show never blocks the loss. */
+export const ASCENSION_CAP_MS = 33000;
 // SEAM: the Ascension SHOW (transition ASCENSION_TRANSITION, when registered) REPLACES the Zero Power cut-in; without
 // it the cut-in plays as before. Either is capped (withTimeout); the loss in ascend()'s finally always follows.
 async function ascensionShow(boss, a, core = null, dc = null) {

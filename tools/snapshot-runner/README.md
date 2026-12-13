@@ -496,3 +496,14 @@ export default {
 ### After a real F5 (Staging specs): `SC.resumeSim()` vs `SC.driveThroughPCs()`
 - **`SC.resumeSim(config?)`** for logic-after-F5 tests. The F5 kills the in-page sim brain. Call it after the reload and BEFORE `SC.unpause()`. It re-arms the canonical `SimMode` (dice override, accept-passives, CheckRequester/OpportunitySystem shims) with `carry.__simConfig`, which `SC.startBattle` hands over from phase 0. Scripts are not re-applied. The battle then plays itself (no human prompts). Returns `{active, sameInstance, config}`. Teardown (`SC.cleanupSim`) always calls `SimMode.end()`.
 - **`SC.driveThroughPCs()`** for "a human resumes" tests, and as the fallback for a prompt the director already opened before `resumeSim`. It clicks each prompt through the UI. It aborts after `stallAbortMs` (default 90 s) with the FSM state unchanged: reason `stall:<STATE>`, `stalled: true`, plus a final stall-dump row.
+
+
+---
+
+## From CLAUDE.md (moved 2026-12-13)
+
+### Summary from CLAUDE.md
+
+Each run boots a snapshot of the world read from disk, with the server faked, runs a test and throws the run away. Use it for skill logic, simulate, seeded sim battles, regression and code A/B (`--code <gitref>`). Pass `--canvas off` for logic-only tests: drawing in software was ~95% of a headless run (a battle went 641 s -> 32 s; `run.mjs --fast` ~18 s). It is trusted only where the Staging World has refereed it (`tools/staging-world/README.md`).
+
+**Warm runner** (`tools/snapshot-runner/bin/warm.mjs`): one page stays open and takes test after test (one skill ~0.7 s, 487-skill compute ~1 s, seeded battle ~15 s); it resets the world between tests, pushes in world data changed on disk, and reloads itself after a module code edit. One-time setup on a new machine: "Setup on a new machine" in this README.

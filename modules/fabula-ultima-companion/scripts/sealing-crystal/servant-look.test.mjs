@@ -207,6 +207,46 @@ R.disable();
 ok("11 disable(): off at once, stays off on derive", H4.every((h) => h.mesh.tint === 0xffffff && !h.mesh.filters) && (T.derive(), T.heroes.size === 0), JSON.stringify(H4.map((h) => [h.mesh.tint, h.mesh.filters?.length])) + " " + T.heroes.size);
 R.enable(); R.force(null);
 ok("11 enable() + force(null): the rules again (state on -> on)", T.heroes.size === 4);
+// ── 12. (ascension-flame-pose) the fire is shaped from the art the battler SHOWS, not the art the prepare baked ──
+let poseNow = { settled: true };
+globalThis.__ONI_BATTLER_POSE__ = { shownArt: () => poseNow };
+const texOf = (src) => ({ baseTexture: { resource: { source: { naturalWidth: 40, naturalHeight: 72, src } } } });
+const artLoop = (art) => ({ ...loopOf(), art });
+const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
+run(0.9);
+const K = H4[1], HK = T.heroes.get(K.id);
+K.mesh.texture = texOf("Keren.png");
+OF.__oathFireTest.loops.set(K.id, { id: K.id, name: K.name, key: "Keren.png|40x72|1", state: "ready", loop: artLoop("Keren.png"), from: "prepare" });
+T.derive(); await settle(); await wait(); run(1 / 60);
+ok("12 idle shown + idle bake: that loop drawn, no request", HK.loop?.art === "Keren.png" && HK.fire === "ready" && OF.__oathFireTest.loops.get(K.id).from === "prepare");
+// 1 HP: the battler now rests in its Crisis clip (the hurt-looking art); the bake is still the idle art
+K.mesh.texture = texOf("Keren_Crisis.webm"); HK.reqAt = -Infinity;
+T.derive(); await settle(); await wait();
+const eK = OF.__oathFireTest.loops.get(K.id);
+ok("12 crisis shown over the idle bake: a re-bake is asked (from servant), keyed by the Crisis art", eK?.from === "servant" && String(eK.key).startsWith("Keren_Crisis.webm|") && eK.cap?.art === "Keren_Crisis.webm",
+  JSON.stringify({ from: eK?.from, key: eK?.key }));
+run(1 / 60);
+ok("12 meanwhile the burning fire stays (no gap) until the new loop is ready", HK.fire === "ready" && HK.view?.front.visible === true);
+OF.__oathFireTest.loops.set(K.id, { id: K.id, name: K.name, key: "Keren_Crisis.webm|40x72|1", state: "ready", loop: artLoop("Keren_Crisis.webm"), from: "servant" });
+T.derive(); await settle(); run(1 / 60);
+ok("12 the Crisis loop ready: the fire is rebuilt from it", HK.loop?.art === "Keren_Crisis.webm" && HK.fire === "ready");
+// a hurt one-shot plays (not settled): no re-bake for a passing flinch
+const eK2 = OF.__oathFireTest.loops.get(K.id);
+poseNow = { settled: false }; K.mesh.texture = texOf("Keren_Hurt.webm"); HK.reqAt = -Infinity;
+T.derive(); await settle(); await wait();
+ok("12 mid one-shot: no request, the Crisis fire stays", OF.__oathFireTest.loops.get(K.id) === eK2 && HK.loop?.art === "Keren_Crisis.webm");
+poseNow = { settled: true }; K.mesh.texture = texOf("Keren_Crisis.webm");
+// a hero whose look starts on a stale loop: the wrong shape is never built, the matching bake is asked first
+R.disable();
+const Z = H4[0];
+Z.mesh.texture = texOf("Hina_Crisis.webm");
+OF.__oathFireTest.loops.set(Z.id, { id: Z.id, name: Z.name, key: "Hina.png|40x72|1", state: "ready", loop: artLoop("Hina.png"), from: "prepare" });
+R.enable(); await settle(); await wait(); run(0.2);
+const HZ = T.heroes.get(Z.id), eZ = OF.__oathFireTest.loops.get(Z.id);
+ok("12 look starts on a stale loop: no view built from it, a re-bake asked", HZ && !HZ.view && HZ.loop == null && eZ?.from === "servant" && String(eZ.key).startsWith("Hina_Crisis.webm|"),
+  JSON.stringify({ view: !!HZ?.view, from: eZ?.from, key: eZ?.key }));
+delete globalThis.__ONI_BATTLER_POSE__;
+
 T.tearDown();
 
 console.log(`servant-look: ${pass} pass, ${fail} fail`);

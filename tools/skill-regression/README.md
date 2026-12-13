@@ -584,3 +584,34 @@ hooks/on-skill-edit.js    PostToolUse marker writer (enforcement)
 hooks/regression-gate.js  Stop-hook gate that runs `check` (enforcement)
 .state/                   local session marker (gitignored)
 ```
+
+
+---
+
+## From CLAUDE.md (moved 2026-12-13)
+
+### Regression safety net (summary moved from CLAUDE.md)
+
+Authoring a new skill usually edits **shared** engine code, which can silently regress *other* skills. Run before/after touching the skill engine:
+
+- `node tools/skill-regression/bin/skill-regression.js bench` - build the local whole-catalog **Regression Bench** (ClassTemplates + heroes + bosses + guests ~ 450 skills; not shipped as world data). Then `capture --scene "Regression Bench" --dummy "Test Target Enemy"` for the coverage golden.
+- `... check` - diff current behavior vs golden (did anything change?). Bare `check` = FALSE drift; pass `--scene`/`--dummy`.
+- `... verify` - assert correctness **invariants** from `expectations/*.json` (is it right, not just unchanged?).
+
+**Enforcement is automatic:** a PostToolUse + Stop hook pair (in `.claude/settings.json`) re-runs the compute `check` at end of any turn that edited skill-engine code or `worlds/.../data/actors/**`, surfacing drift inline. With Foundry closed it runs the same check on the **Snapshot Runner** (`check --runner`, 487/487 vs the golden): the first is a ~40 s cold run that leaves a warm runner behind (:30103/:31103, leaves after 30 idle min); then ~1 s, ~7 s after a data edit, ~38 s after a code edit. It defers only when that cannot run (`SKILL_REGRESSION_RUNNER=0` restores deferring, `SKILL_REGRESSION_WARM=0` keeps it cold). Wire both hooks as `node "$CLAUDE_PROJECT_DIR/tools/skill-regression/hooks/..."`: a relative path fails silently whenever the session is in a subfolder (measured: about half the Stop runs and nearly every edit marker in a week). Memory: `reference_skill_regression_tool`.
+
+### Three audits that need NO game - run them before you start
+
+Pure source/export reads (milliseconds to ~3 s), so they work while Foundry is shut, and the Stop hook runs them even on a closed-game turn.
+
+```
+node tools/skill-regression/bin/skill-regression.js parity    # rig vs live payload
+node tools/skill-regression/bin/skill-regression.js census    # golden vs engine reads
+node tools/skill-regression/bin/skill-regression.js formulas  # do gate formulas MEAN anything
+```
+
+- **`parity` - before trusting ANY gate test.** Does the test rig supply every action-level field the live dispatch supplies? A missing identifier resolves to `0`/blank, and for a `== 0` gate that is the PERMISSIVE answer, so the gate **passes under test and refuses in play**. That exact hole let a Scene spell pass an instantaneous-only gate; `parity` then immediately found two more (`hr`, `hitMargin`). Treat it as a precondition, not a debugging step.
+- **`census` - before a task that touches more than a handful of docs.** Which props does the ENGINE read that the config golden treats as churn? It also prints the corpus shape (docs and distinct values per prop), the cheapest way to size any bulk edit *before* opening the world. The one-off version found 113 unwatched keys including 255 docs of executable `custom_logic_*`; `--all` lists every key, `--json` gives the table.
+- **`formulas` - after authoring or editing ANY gate formula.** Parses every authored `availability_formula` / `target_eligibility` / `condition_formula` / `target_filter` / `focus_max_formula` and checks each identifier against the resolver's real vocabulary. It exists because the evaluator fails SILENTLY in two opposite directions: unparseable text returns the CALLER's fallback (skill-picker passes `1`, so the gate simply does not apply), while a typo'd identifier folds to `0` and permanently blocks the skill while still showing its authored reason - indistinguishable from working correctly. `--self-test` proves the audit can still go red (its first draft had three false positives; the vocabulary is `case` arms **plus** `name === "X"` branches, `startsWith` prefixes, and caller-injected `vars`).
+
+**Front-load the offline pass generally.** `worlds/<world>/_authored-export/` is the whole corpus as readable JSON - game-closed, greppable, safe to analyse in bulk. Deciding what to change there, then opening the world once to write it, is dramatically cheaper than discovering the shape through bridge round-trips. The Grep tool skips `tools/` (gitignored); use shell `grep` there.
