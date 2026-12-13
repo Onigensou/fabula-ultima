@@ -905,6 +905,10 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
     { key: "",       value: "— (battle end)" },
     { key: "action", value: "The free action it pays for is over (unequip only)" },
   ], { tooltip: "hide_item: blank hides the item until battle end. 'action' only unequips it: it stays in the inventory, but the free action granted next cannot put it back on (Rocket Punch).", vis: HIDE_ITEM_VIS, defaultValue: "" }),
+  selectCol("hide_item_reequip", "Hide Item Re-equip", [
+    { key: "",     value: "— (comes back unequipped)" },
+    { key: "true", value: "Put it back on, in the slot it was taken from" },
+  ], { tooltip: "hide_item: what happens when the hidden item comes back at battle end. Blank returns it to the bag, unequipped. 'Put it back on' re-equips it in the slot it was worn in, if that slot is still empty (Imp Strip Weapon / Strip Armor). A gauntlet continuation still keeps it hidden.", vis: HIDE_ITEM_VIS, defaultValue: "" }),
 
   // ── fields the ENGINE REQUIRES that this registry never declared ────────
   //

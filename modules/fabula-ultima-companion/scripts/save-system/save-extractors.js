@@ -302,6 +302,7 @@
     "custom-system-builder.templateHistory",
     "custom-system-builder.templateHistoryRedo",
     "fabula-ultima-companion.hiddenUntilBattleEnd",
+    "fabula-ultima-companion.hiddenFromSlot",
     "fabula-ultima-companion.levelupGrant",
     "fabula-ultima-companion.activeForm",
     "fabula-ultima-companion.transformFreeUsedRound",

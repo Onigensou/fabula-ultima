@@ -481,7 +481,7 @@ export async function saveDirectorState(director, opts = {}) {
 // the gear itself stayed in its post-swap state: the worn weapon's bonuses off, and
 // loadout gates reading the wrong item.
 const GEAR_ITEM_TYPES = new Set(["weapon", "shield", "accessory", "armor"]);
-const GEAR_REWIND_FLAGS = ["activeForm", "transformFreeUsedRound", "hiddenUntilBattleEnd"];
+const GEAR_REWIND_FLAGS = ["activeForm", "transformFreeUsedRound", "hiddenUntilBattleEnd", "hiddenFromSlot"];
 
 function captureGearState(item) {
   const props = item.system?.props ?? {};

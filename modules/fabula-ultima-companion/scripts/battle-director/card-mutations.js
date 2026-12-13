@@ -2407,6 +2407,47 @@ export async function dropNegatesForMassive(ar, cardReactions) {
   return dropped;
 }
 
+// Unreflectable (2026-12-13): a boss's signature spell can carry the action keyword
+// `unreflectable`. A Mirror (Magic Mirror / Mirror Shield) is not offered against it.
+// A "reflect" = a redirect_target row whose destination is the action's performer
+// (a targeting row with candidate_source "trigger_attacker"). OFFER-side only: the
+// mirror is never shown, so it is never spent. Returns the dropped candidates.
+export const UNREFLECTABLE_KEYWORD = "unreflectable";
+export function rowsHaveReflect(effectTable, rows) {
+  const byLabel = new Map();
+  for (const r of Object.values(effectTable ?? {})) {
+    const lbl = String(r?.effect_label ?? "").trim();
+    if (lbl) byLabel.set(lbl, r);
+  }
+  return (Array.isArray(rows) ? rows : []).some((r) => {
+    if (String(r?.effect_kind ?? "").trim().toLowerCase() !== "redirect_target") return false;
+    const dest = byLabel.get(String(r.destination_ref ?? "").trim());
+    return String(dest?.candidate_source ?? "").trim().toLowerCase() === "trigger_attacker";
+  });
+}
+export async function dropReflectsForUnreflectable(ar, cardReactions) {
+  const dropped = [];
+  if (!Array.isArray(cardReactions) || !cardReactions.length) return dropped;
+  let unreflectable = false;
+  try {
+    const { actionKeywordsForActionResult } = await import("./action-profile.js");
+    const { parseKeywordList } = await import("./massive-keyword.js");
+    unreflectable = parseKeywordList(await actionKeywordsForActionResult(ar)).includes(UNREFLECTABLE_KEYWORD);
+  } catch (e) { warn("card-mutations: Unreflectable keyword read threw", e); return dropped; }
+  if (!unreflectable) return dropped;
+  for (let i = cardReactions.length - 1; i >= 0; i--) {
+    const cand = cardReactions[i];
+    const effectTable = await readEffectTableForCandidate(cand);
+    if (!effectTable) continue;
+    if (rowsHaveReflect(effectTable, expandEffectChain(effectTable, cand.ref))) {
+      dropped.unshift(cand);
+      cardReactions.splice(i, 1);
+      log(`card-mutations: unreflectable — ${cand.carrierName ?? cand.carrierUuid} not offered`);
+    }
+  }
+  return dropped;
+}
+
 export async function applyAcceptedCardMutations(arSnapshot, acceptedCardReactions, remotePrompt = null, costOnlyAccepted = null) {
   const targets = Array.isArray(arSnapshot.targets) ? [...arSnapshot.targets] : [];
   const perTargets = Array.isArray(arSnapshot.perTargetResults) ? [...arSnapshot.perTargetResults] : [];

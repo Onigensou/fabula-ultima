@@ -10266,12 +10266,13 @@ async function hideItemOnActor(row, ctx, actor) {
   //    allowArmor mirrors includeArmor above: without it applyEquipmentSwap
   //    silently DROPS an armor selection, and the armour's own AEs — the DEF it
   //    grants — would stay live on an actor who is no longer wearing it.
+  let fromSlot = null; // the slot it was worn in, kept for hide_item_reequip below
   try {
     const sel = {};
     let wasWorn = false;
     for (const s of slots) {
       sel[s.key] = s.currentItemId ?? null;
-      if (s.currentItemId === item.id) { sel[s.key] = null; wasWorn = true; }
+      if (s.currentItemId === item.id) { sel[s.key] = null; wasWorn = true; fromSlot = fromSlot ?? s.key; }
     }
     if (wasWorn) await applyEquipmentSwap(actor, sel, { allowArmor: true });
   } catch (e) { warn("skill-effects.hide_item: unequip via applyEquipmentSwap threw", e); }
@@ -10281,10 +10282,16 @@ async function hideItemOnActor(row, ctx, actor) {
   //    `hide_item_until: "action"` = unequip only: the item is kept out of the NEXT free
   //    action's Equipment card, then FREE_ACTION_WINDOW gives it back (Rocket Punch).
   const untilAction = String(row.hide_item_until ?? "").trim().toLowerCase() === "action";
+  // `hide_item_reequip` (2026-12-13, Imp Strip Weapon / Strip Armor): the battle-end
+  // restore puts the item back ON, in the slot it was taken from (if that slot is
+  // still empty), instead of returning it to the bag. Opt-in per row: Encyclopedia,
+  // Breach, The Cross and Rocket Punch keep returning it unequipped.
+  const reequip = row.hide_item_reequip === true || String(row.hide_item_reequip ?? "").trim().toLowerCase() === "true";
   try {
     await item.update({
       "system.props.isEquipped": false,
       "flags.fabula-ultima-companion.hiddenUntilBattleEnd": untilAction ? "action" : true,
+      ...(reequip && fromSlot ? { "flags.fabula-ultima-companion.hiddenFromSlot": fromSlot } : {}),
     });
   } catch (e) {
     warn("skill-effects.hide_item: flag update threw", e);
@@ -10407,7 +10414,10 @@ export async function restoreActionHiddenItems(actor) {
 // Beyond clearing the flag it also NULLS any equip-slot prop that still NAMES a
 // restored item. A hidden item can't be worn, so such a reference is stale (e.g.
 // from a hide that desynced) — leaving it would let a later reconcileEquip
-// silently RE-EQUIP the just-returned item. The item always returns UNEQUIPPED.
+// silently RE-EQUIP the just-returned item. The item returns UNEQUIPPED, unless
+// its hide recorded `hiddenFromSlot` (hide_item_reequip): then, once the flag is
+// cleared, it goes back on in that slot through a full-loadout applyEquipmentSwap,
+// only if the slot is still empty (anything the player put on since stays put).
 export async function restoreHiddenItems(actor) {
   const NS = "fabula-ultima-companion";
   const hidden = Array.from(actor?.items ?? []).filter(
@@ -10456,7 +10466,42 @@ export async function restoreHiddenItems(actor) {
     return 0;
   }
   log(`skill-effects.restoreHiddenItems: ${actor.name} — restored ${hidden.length} (${hidden.map((i) => i.name).join(", ")})`);
+  await reequipRestoredItems(actor, hidden);
   return hidden.length;
+}
+
+// Put restored items with a recorded `hiddenFromSlot` back on. Runs after the
+// hidden flag is cleared (partitionInventory would hide them from the swap
+// otherwise). Best-effort: a refused swap leaves the item in the bag, as before.
+async function reequipRestoredItems(actor, restored) {
+  const NS = "fabula-ultima-companion";
+  const wants = restored
+    .map((i) => ({ id: i.id, name: i.name, slot: String(i.flags?.[NS]?.hiddenFromSlot ?? "").trim() }))
+    .filter((w) => w.slot);
+  if (!wants.length) return 0;
+  let done = 0;
+  try {
+    const { applyEquipmentSwap, gatherEquipmentSlots } = await import("./equipment-swap.js");
+    const slots = gatherEquipmentSlots(actor, { includeArmor: true }).slots ?? [];
+    const sel = {};
+    for (const s of slots) sel[s.key] = s.currentItemId ?? null;
+    const back = [];
+    for (const w of wants) {
+      if (!(w.slot in sel) || sel[w.slot]) { log(`skill-effects.restoreHiddenItems: ${actor.name} — "${w.name}" stays in the bag (${w.slot} is taken)`); continue; }
+      if (!actor.items?.get?.(w.id)) continue;
+      sel[w.slot] = w.id;
+      back.push(w);
+    }
+    if (back.length) {
+      await applyEquipmentSwap(actor, sel, { allowArmor: true });
+      done = back.length;
+      log(`skill-effects.restoreHiddenItems: ${actor.name} — re-equipped ${back.map((w) => `${w.name} (${w.slot})`).join(", ")}`);
+    }
+  } catch (e) { warn(`skill-effects.restoreHiddenItems: re-equip failed for ${actor?.name}`, e); }
+  try {
+    await actor.updateEmbeddedDocuments("Item", wants.filter((w) => actor.items?.get?.(w.id)).map((w) => ({ _id: w.id, [`flags.${NS}.-=hiddenFromSlot`]: null })));
+  } catch (e) { warn("skill-effects.restoreHiddenItems: hiddenFromSlot clear threw", e); }
+  return done;
 }
 
 // ── encyclopedia_record (Study action) ────────────────────────────────────

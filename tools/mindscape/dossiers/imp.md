@@ -12,7 +12,8 @@
 ## The gimmick
 
 - **Strip Weapon / Strip Armor:** DEX+INS contest; on a loss the item leaves the inventory
-  until battle end (no re-equip). AI ladder: strip weapons → strip armor → Prank (Disarmed +
+  until battle end, then goes back on in the slot it came from if that slot is still empty
+  (`hide_item_reequip`, host 12-13; a gauntlet continuation still keeps it). AI ladder: strip weapons → strip armor → Prank (Disarmed +
   Confused) the robbed.
 - **The caster is the answer, not the swordsman:** DEF 15 / MDEF 14 + VU light (user chose
   15/14 explicitly) — a ~33% party physical hit rate. First dial if it plays badly: 14/13.

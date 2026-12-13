@@ -57,6 +57,21 @@ import {
 import { gaugeGoesOff, gaugeReleaseAllowed, gaugeReleaseDone } from "./gauge.js";
 import { retarget as retargetCast } from "./cast-x-rules.js";
 import { parseSkillCost, resolveCost, checkAffordable, debitCost, affordableTargetCount, mpCapTargetCount, computeEffectiveCost, mergeCostOverrides, formatCostMap, applyIpReductionToParsed } from "./skill-cost.js";
+
+// The cost actually paid (printed folded with adjust_cost overrides: Bimagus's
+// variable MP, discounts, overcharge) as the payload's effectiveCost* fields, read by
+// ACTION_EFFECTIVE_COST_HP / _MP / _IP / _TOTAL. Those identifiers fell back to the
+// PRINTED cost because nothing stamped these fields (2026-12-13, Brief Respite).
+function effectiveCostFields(ar) {
+  try {
+    const eff = computeEffectiveCost(ar?.costSerialized, ar?.costOverride) ?? {};
+    return {
+      effectiveCostHp: Number(eff.hp ?? 0) || 0,
+      effectiveCostMp: Number(eff.mp ?? 0) || 0,
+      effectiveCostIp: Number(eff.ip ?? 0) || 0,
+    };
+  } catch { return {}; }
+}
 // COMPUTE-side damage/accuracy helpers (resolveAccuracyParts, resolveOutgoingDamageParts,
 // isCriticalHit, applyCritDamage, resolveIncomingReduction, buildDamageBonusParts,
 // resolveDamageElementOverride) moved to action-profile.js (single-source COMPUTE).
@@ -1387,6 +1402,13 @@ async function resolveAction(director, ar, opts = {}) {
     // composing SURCHARGES, which is how Cataclysm's overcharge spends the
     // granting budget rather than the pool.
     lastSpellMp: Number(computeEffectiveCost(ar.costSerialized, ar.costOverride)?.mp ?? 0) || 0,
+    // The action's cost, printed + effective (ACTION_COST_* / ACTION_EFFECTIVE_COST_*), for
+    // effects that run HERE: a performer reaction's chain fires on this payload, and
+    // without these Brief Respite's floor(ACTION_EFFECTIVE_COST_MP / 2) read 0 (2026-12-13).
+    costHp: Number(ar.costSerialized?.hp ?? 0) || 0,
+    costMp: Number(ar.costSerialized?.mp ?? 0) || 0,
+    costIp: Number(ar.costSerialized?.ip ?? 0) || 0,
+    ...effectiveCostFields(ar),
     // Acting skill/weapon name for `reaction_source_skill` self-scoping
     // (replaces the removed skill_type item-gate).
     sourceSkillName: skill?.name ?? ar.skillName ?? ar.weapon?.name ?? null,
@@ -6661,7 +6683,8 @@ const Confirm = {
       // living here means neither can drift again.
       costHp: Number(ar.costSerialized?.hp ?? 0) || 0,
       costMp: Number(ar.costSerialized?.mp ?? 0) || 0,
-      costIp: Number(ar.costSerialized?.ip ?? 0) || 0,
+      costIp: Number(ar.costSerialized?.ip ?? 0) || 0,
+      ...effectiveCostFields(ar),
       // Which Defense the action's Check resolves against — null when it rolls
       // no Check. Same derivation the hit test and card labels use.
       defenseResolved: ar.canMiss
@@ -7034,7 +7057,8 @@ const Confirm = {
             // Zero for free actions — so the gate stays dormant.
             costHp: Number(ar.costSerialized?.hp ?? 0) || 0,
             costMp: Number(ar.costSerialized?.mp ?? 0) || 0,
-            costIp: Number(ar.costSerialized?.ip ?? 0) || 0,
+            costIp: Number(ar.costSerialized?.ip ?? 0) || 0,
+            ...effectiveCostFields(ar),
             // Acting skill's tags (SKILL_HAS_TAG_<X> reads payload.skillTags).
             skillTags: performSkillTags,
             // Acting skill's duration string (ACTION_DURATION ranks it: 0 instant,
@@ -7206,7 +7230,8 @@ const Confirm = {
           // the action's cost, as the performer payload has it (ACTION_COST_MP: Magic Guard pays 10 + the spell's MP)
           costHp: Number(ar.costSerialized?.hp ?? 0) || 0,
           costMp: Number(ar.costSerialized?.mp ?? 0) || 0,
-          costIp: Number(ar.costSerialized?.ip ?? 0) || 0,
+          costIp: Number(ar.costSerialized?.ip ?? 0) || 0,
+          ...effectiveCostFields(ar),
         };
         const seenObs = new Set();
         for (const c of combatants) {
@@ -7655,8 +7680,10 @@ const Confirm = {
     // Massive "cannot be Negated": drop any reaction that would negate this
     // action before it is offered (card-mutations Phase 0 also refuses it).
     try {
-      const { dropNegatesForMassive } = await import(hotUrl("./card-mutations.js"));
+      const { dropNegatesForMassive, dropReflectsForUnreflectable } = await import(hotUrl("./card-mutations.js"));
       await dropNegatesForMassive(ar, cardReactions);
+      // Unreflectable: a Mirror is not offered against this spell (boss signature moves).
+      if (typeof dropReflectsForUnreflectable === "function") await dropReflectsForUnreflectable(ar, cardReactions);
       await (await import(hotUrl("./target-insert-guard.js"))).dropBlockedInsertions(ar, cardReactions);
     } catch (e) { warn("CONFIRM: Massive negate filter threw", e); }
 
@@ -7746,9 +7773,18 @@ const Confirm = {
     // full card and the flag simply does not apply this time. Same for a summon's
     // armed auto-confirm, which is a card affordance.
     let result = null;
+    // An NPC's skip-card skill is a QUIET action (below): no GM picker either.
+    const npcAttacker = (() => {
+      try {
+        // Every CSB actor is type "character", so the side decides; a creature not in
+        // the roster yet (mid-chain spawn) counts as an NPC when no player owns it.
+        const side = director.dCombat?.combatants?.find?.((c) => c.tokenUuid === ar.attacker?.tokenUuid)?.side ?? null;
+        return side ? side !== "party" : !attackerActor?.hasPlayerOwner;
+      } catch { return false; }
+    })();
     try {
       const qaSkill = ar?.skillUuid ? await fromUuid(ar.skillUuid).catch(() => null) : null;
-      if (qaSkill?.system?.props?.skill_skip_action_card === true) {
+      if (qaSkill?.system?.props?.skill_skip_action_card === true && !npcAttacker) {
         // Refusals, each because skipping the card would take away something the
         // card is the ONLY place to get. The flag is a request; anything the
         // player (or the run) would lose outranks it. The decision is ALWAYS
@@ -7788,6 +7824,31 @@ const Confirm = {
         log(`CONFIRM: field object ${ar.attacker?.name ?? "?"} — quiet turn, no action card`);
         result = { confirmed: true };
       }
+    }
+
+    // Quiet NPC actions (2026-12-13, Iron Scrap Pile): nothing on the card for the GM
+    // to judge, so it just goes — no GM-desk Confirm while the players wait on a
+    // frozen-looking turn. Two cases, NPC side only, never with a roll:
+    //   • the skill ticks Skip Action Card (`skill_skip_action_card`; on a PC that is
+    //     the quick-confirm picker above, on an NPC there is no one to ask: it just
+    //     goes). Lie Dormant: a do-nothing turn;
+    //   • a LOCKED gauge's release (Reassemble: the bar decided it, nobody can stop it).
+    // Same safety rule as above: a live reaction is only offered on the card.
+    if (!result) {
+      try {
+        const isNpc = npcAttacker;
+        const qSkill = ar?.skillUuid ? await fromUuid(ar.skillUuid).catch(() => null) : null;
+        const optIn = qSkill?.system?.props?.skill_skip_action_card === true;
+        const lockedRelease = !!ar?.gaugeRelease?.lock;
+        if (isNpc && !ar?.roll && (optIn || lockedRelease)) {
+          if (cardReactions.length) {
+            log(`CONFIRM: ${ar.attacker?.name ?? "?"} quiet action has ${cardReactions.length} live reaction(s) — posting the full card`);
+          } else {
+            log(`CONFIRM: ${ar.attacker?.name ?? "?"} — quiet action (${optIn ? "skip action card" : "locked gauge release"}), no GM confirm`);
+            result = { confirmed: true };
+          }
+        }
+      } catch (e) { warn("CONFIRM: quiet NPC action check threw — posting the normal card", e); }
     }
 
     if (!result) result = await postActionCard({
