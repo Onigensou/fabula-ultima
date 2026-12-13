@@ -26,6 +26,13 @@
  *     Drive a full mirror sequence over the socket so every OTHER client shows
  *     the spectator wheel. Run on one client, watch the others.
  *
+ *   .spectateTarget({ optionLabel?, lock? })
+ *     Render the out-of-battle creature-pick spectator view on THIS client
+ *     (pill + mirrored cursor walking the canvas tokens, then lock).
+ *
+ *   .spectateParty({ optionId?, lock? })
+ *     Render the read-only party-member pick copy on THIS client.
+ *
  *   .setActor(uuid)
  *     Override the default actor UUID for this session.
  *
@@ -85,7 +92,13 @@
 
     const option    = cfg?.OPTIONS?.find(o => o.id === optionId);
     const ctx       = { actorUuid, actorName, optionId, option, context };
-    const preResult = await handler.pre(ctx).catch(e => { console.error(TAG, `Pre phase error (${optionId}):`, e); return null; });
+    // Same pick context the manager publishes, so the target pick inside pre()
+    // is broadcast to the other clients exactly as in a real opportunity.
+    const tspec = window["oni.OppTargetSpectator"];
+    tspec?.setPickContext?.({ key: `devtest-${Date.now().toString(36)}`, actorName, optionId, optionLabel: option?.label ?? optionId });
+    const preResult = await handler.pre(ctx)
+      .catch(e => { console.error(TAG, `Pre phase error (${optionId}):`, e); return null; })
+      .finally(() => tspec?.setPickContext?.(null));
     if (preResult === null) { console.log(TAG, "Pre phase cancelled."); return null; }
     playConfirm();
     return preResult;
@@ -277,6 +290,46 @@
         payload: { offerKey, optionId: options[3]?.id ?? null },
       });
       console.debug(TAG, "broadcastSpectate() done — key:", offerKey);
+    },
+
+    /**
+     * Out-of-battle creature-pick spectator view, rendered on THIS client from
+     * the same messages a picker would send. Walks the cursor over up to three
+     * canvas tokens, then locks the last one (or cancels with lock:false).
+     */
+    async spectateTarget({ optionLabel = "Affliction", pickerName = null, lock = true, stepMs = 800 } = {}) {
+      const ts = window["oni.OppTargetSpectator"];
+      if (!ts) { console.error(TAG, "OppTargetSpectator not loaded"); return; }
+      const info = await resolveActorInfo(_defaultActorUuid);
+      const name = pickerName ?? info?.actorName ?? "Hina";
+      const toks = (canvas?.tokens?.placeables ?? []).filter(t => t.actor && t.visible).slice(0, 3);
+      if (!toks.length) { console.warn(TAG, "spectateTarget: no tokens on the canvas"); return; }
+      const key = `devtest-tgt-${Date.now()}`, sceneId = canvas.scene?.id ?? null;
+      const M = ts.MSG;
+      ts.receive({ type: M.TGT_OPEN, payload: { key, pickerName: name, optionLabel, sceneId } });
+      const seq = [toks[0], toks[1] ?? toks[0], toks[0], toks[toks.length - 1]];
+      for (const t of seq) { ts.receive({ type: M.TGT_MOVE, payload: { key, tokenId: t.id, sceneId } }); await wait(stepMs); }
+      const last = seq[seq.length - 1];
+      if (lock) ts.receive({ type: M.TGT_LOCK, payload: { key, tokenId: last.id, sceneId, targetName: last.name } });
+      else ts.receive({ type: M.TGT_CLOSE, payload: { key } });
+    },
+
+    /** Read-only party-member pick copy on THIS client (highlight walk, then lock). */
+    async spectateParty({ optionId = "succor", optionLabel = null, pickerName = null, lock = true, stepMs = 700 } = {}) {
+      const ts = window["oni.OppTargetSpectator"];
+      const utils = window["oni.OppEffectUtils"];
+      if (!ts || !utils) { console.error(TAG, "OppTargetSpectator / OppEffectUtils not loaded"); return; }
+      const info = await resolveActorInfo(_defaultActorUuid);
+      const name = pickerName ?? info?.actorName ?? "Hina";
+      const label = optionLabel ?? window["oni.OpportunityConfig"]?.OPTIONS?.find(o => o.id === optionId)?.label ?? optionId;
+      const members = (await utils.getPartyMemberActors()).map(a => ({ name: a.name, img: a.img }));
+      if (!members.length) { console.warn(TAG, "spectateParty: no party members"); return; }
+      const key = `devtest-pm-${Date.now()}`, M = ts.MSG;
+      ts.receive({ type: M.PM_OPEN, payload: { key, pickerName: name, optionId, optionLabel: label, members, sel: 0 } });
+      for (const i of [1, 0]) { await wait(stepMs); ts.receive({ type: M.PM_SEL, payload: { key, sel: Math.min(i, members.length - 1) } }); }
+      await wait(stepMs);
+      if (lock) ts.receive({ type: M.PM_LOCK, payload: { key, sel: 0 } });
+      else ts.receive({ type: M.PM_CLOSE, payload: { key } });
     },
   };
 

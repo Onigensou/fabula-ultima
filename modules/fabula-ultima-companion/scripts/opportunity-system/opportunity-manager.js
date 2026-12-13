@@ -613,8 +613,13 @@
       const handler = getEffects()?.[result.optionId];
       if (handler?.pre) {
         const option    = getConfig()?.OPTIONS?.find(o => o.id === result.optionId);
+        // Who is picking and for what: the target pick inside pre() broadcasts
+        // it so every other client can watch (opportunity-target-spectator.js).
+        const tspec = window["oni.OppTargetSpectator"];
+        tspec?.setPickContext?.({ key: offerKey ?? `local-${Date.now().toString(36)}`, actorName, optionId: result.optionId, optionLabel: option?.label ?? result.optionId });
         const preResult = await handler.pre({ actorUuid, actorName, optionId: result.optionId, option, context })
-          .catch(e => { console.error(TAG, "Pre phase error:", e); return null; });
+          .catch(e => { console.error(TAG, "Pre phase error:", e); return null; })
+          .finally(() => tspec?.setPickContext?.(null));
         if (preResult === null) return { cancelled: true };
         playSound(SFX_CONFIRM, 0.8);
         return { optionId: result.optionId, preResult };
@@ -996,6 +1001,13 @@
           cancelled: !!p.cancelled,
           silent:    !!p.silent,
         });
+        return;
+      }
+
+      // OPP_SPEC_TGT_* / OPP_SPEC_PM_* — somebody else's target pick, out of
+      // battle (mirrored cursor / read-only party picker). Same rules: pure UI.
+      if (window["oni.OppTargetSpectator"]?.handles?.(msg.type)) {
+        window["oni.OppTargetSpectator"].receive(msg);
         return;
       }
 

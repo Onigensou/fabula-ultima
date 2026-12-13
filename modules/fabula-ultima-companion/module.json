@@ -266,6 +266,7 @@
     "scripts/check-roller/checkRoller-luckySevenButtons.js",
     "scripts/check-roller/checkRoller-buttonInstall.js",
     "scripts/opportunity-system/opportunity-config.js",
+    "scripts/opportunity-system/opportunity-target-spectator.js",
     "scripts/opportunity-system/effects/opportunity-effect-registry.js",
     "scripts/opportunity-system/effects/opportunity-effect-advantage.js",
     "scripts/opportunity-system/effects/opportunity-effect-affliction.js",

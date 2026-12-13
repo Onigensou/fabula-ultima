@@ -136,6 +136,10 @@
     // Unique sessionId so the store-race can verify it's our result
     const sessionId = `opp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
+    // Every other client watches this pick (pill + mirrored cursor): see
+    // opportunity-target-spectator.js. Null when no opportunity is resolving.
+    const spec = window["oni.OppTargetSpectator"]?.beginTokenPick?.({ allowedTokenUuids }) ?? null;
+
     const sessionPromise = targeting.requestTargeting({
       sessionId,
       skillTarget,
@@ -175,6 +179,7 @@
 
     if (!result?.confirmed || !result.tokens?.length) {
       console.debug(TAG, "[pickToken] → null (cancelled or no tokens)");
+      spec?.cancel();
       return null;
     }
 
@@ -184,6 +189,7 @@
       t.document?.uuid === info.tokenUuid || t.id === info.tokenId
     );
     console.debug(TAG, "[pickToken] → PlaceableToken", found ? found.name : "NOT FOUND on canvas");
+    if (found) spec?.lock(found); else spec?.cancel();
     return found ?? null;
   }
 
@@ -371,16 +377,30 @@
     const preIdx = Math.max(0, members.findIndex(a => a.uuid === sourceActorUuid));
     const opts = members.map((a, i) => `<option value="${i}"${i === preIdx ? " selected" : ""}>${esc(a.name)}</option>`).join("");
     const body = `<select id="oni-pm-sel" style="width:100%;padding:6px;background:#1a1208;color:#e8d8a0;border:1px solid #6b4c1a;border-radius:4px;font-family:inherit;">${opts}</select>`;
+    // Every other client sees a read-only portrait copy of this pick, with the
+    // live highlight (opportunity-target-spectator.js). Null outside an opportunity.
+    const spec = window["oni.OppTargetSpectator"]?.beginPartyPick?.({ members, sel: preIdx }) ?? null;
     return new Promise(resolve => {
-      _oniModal({
+      const wrap = _oniModal({
         title,
         bodyHtml: body,
         onConfirm: (el) => {
           const idx = parseInt(el.querySelector("#oni-pm-sel")?.value ?? "0", 10);
-          resolve(members[Number.isFinite(idx) ? idx : 0] ?? null);
+          const i = Number.isFinite(idx) ? idx : 0;
+          if (members[i]) spec?.lock(i); else spec?.cancel();
+          resolve(members[i] ?? null);
         },
-        onCancel: () => resolve(null),
+        onCancel: () => { spec?.cancel(); resolve(null); },
       });
+      if (spec) {
+        const selEl = wrap.querySelector("#oni-pm-sel");
+        const echo = () => {
+          const i = parseInt(selEl?.value ?? "", 10);
+          if (Number.isFinite(i)) spec.select(i);
+        };
+        selEl?.addEventListener("change", echo);
+        selEl?.addEventListener("input", echo);
+      }
     });
   }
 
