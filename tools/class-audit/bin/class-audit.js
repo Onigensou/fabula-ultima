@@ -53,7 +53,7 @@ function ownAnim(doc) {
   const p = doc?.system?.props || {};
   if (strip(p.animation_script).length > 30) return "script";
   for (const t of ["effect_table", "reaction_effect_table"]) if (live(p[t]).some((r) => /anim/.test(r.effect_kind || ""))) return "row";
-  if (/takeover|moveEngine|move-engine|animKey|anim_key/i.test(JSON.stringify(doc?.flags || {}))) return "flag";
+  if (/takeover|animSolo|moveEngine|move-engine|animKey|anim_key/i.test(JSON.stringify(doc?.flags || {}))) return "flag";
   return "";
 }
 

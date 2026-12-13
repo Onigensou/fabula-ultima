@@ -7,16 +7,14 @@ Measured from `worlds/fabula-ultima-2/_authored-export` (last export commit 51e4
 
 ## Currently working on
 
-- 🟣 **Gourmet** (Onigensou, `feat/gourmet`): Wave 1 built on feat/gourmet (not merged, so not measured yet); anim mockup r1 awaiting review; waves 2-3 owed.
-- 🟣 **Reaper** (Onigensou): Class page R4 + anim mockup v1 under review; Soul Conversion / Corpse Explosion / Soul Strike unreviewed. Zarg holds Cross Reaping.
+Nothing claimed right now. See PIPELINE.md to claim a class.
 
 ## Summary
 
 - 🟢 **Complete** (5): Guardian, Rogue, Spell Fencer, Symbolist, Universal
-- 🔵 **Anims owed** (3): Illusionist, Orator, Tinkerer
-- 🟣 **In progress** (2): Gourmet, Reaper
+- 🔵 **Anims owed** (4): Gourmet, Illusionist, Orator, Tinkerer
 - 🟡 **Partial** (22): Arcanist, Arcanist (Variant), Berserker, Chimerist, Commander, Dancer, Darkblade, Elementalist, Entropist, Esper, Fury, Hexer, Invoker, Loremaster, Matador, Necromancer, Revolver, Sharpshooter, Slayer, Spiritist, Wayfarer, Weaponmaster
-- 🔴 **Mostly text-only** (11): Ace of Cards, Chanter, Floralist, Hunter, Merchant, Monk, Mutant, Pilot, Pirate, Tailor, Tamer
+- 🔴 **Mostly text-only** (12): Ace of Cards, Chanter, Floralist, Hunter, Merchant, Monk, Mutant, Pilot, Pirate, Reaper, Tailor, Tamer
 
 ## Live classes
 
@@ -27,11 +25,10 @@ Measured from `worlds/fabula-ultima-2/_authored-export` (last export commit 51e4
 | 🟢 | Spell Fencer | Custom | Complete | 9/9 | 1/1 | 4 |  |  | Built 2026-11-23 (Keren). Owed: real-table look. |
 | 🟢 | Symbolist | Book | Complete | 25/25 | 21/21 | 5 |  |  | Waves 1-3 shipped 2026-11-30 (Zarg); anims code-played. Owed: real-table look, Fafnir MP gates vs Forbiddance. |
 | 🟢 | Universal | Universal | Complete | 5/5 | – | 0 |  |  |  |
+| 🔵 | Gourmet | Book | Anims owed | 7/7 | 0/1 | 0 | Onigensou |  | Shipped 2026-12-14 (v1.0.799). Owed: real-table look, player-client test, Level Up Dosage pick. |
 | 🔵 | Illusionist | Custom | Anims owed | 17/17 | 5/14 | 8 |  |  |  |
 | 🔵 | Orator | Book | Anims owed | 7/7 | 1/4 | 0 |  |  |  |
 | 🔵 | Tinkerer | Book | Anims owed | 15/15 | 1/10 | 5 |  |  |  |
-| 🟣 | Gourmet | Book | In progress | 1/7 | 0/1 | 0 | Onigensou | feat/gourmet | Wave 1 built on feat/gourmet (not merged, so not measured yet); anim mockup r1 awaiting review; waves 2-3 owed. |
-| 🟣 | Reaper | Custom | In progress | 4/17 | 0/11 | 1 | Onigensou |  | Class page R4 + anim mockup v1 under review; Soul Conversion / Corpse Explosion / Soul Strike unreviewed. Zarg holds Cross Reaping. |
 | 🟡 | Arcanist | Book | Partial | 5/6 | 0/1 | 3 |  |  |  |
 | 🟡 | Arcanist (Variant) | Book | Partial | 5/6 | 1/1 | 4 |  |  |  |
 | 🟡 | Berserker | Custom | Partial | 6/7 | 0/3 | 0 |  |  |  |
@@ -63,6 +60,7 @@ Measured from `worlds/fabula-ultima-2/_authored-export` (last export commit 51e4
 | 🔴 | Mutant | Book | Mostly text-only | 2/20 | 0/13 | 0 |  |  |  |
 | 🔴 | Pilot | Book | Mostly text-only | 0/8 | – | 0 |  |  |  |
 | 🔴 | Pirate | Custom | Mostly text-only | 2/20 | 0/12 | 0 |  |  |  |
+| 🔴 | Reaper | Custom | Mostly text-only | 6/17 | 0/11 | 1 | Onigensou |  | Shipped 2026-12-14 (v1.0.800): all skills + Heroic automated, 15 move-engine anims. Owed: real-table look, player-client Beyond Death edge, Level Up pick. Zarg holds Cross Reaping. |
 | 🔴 | Tailor | Custom | Mostly text-only | 0/8 | 0/3 | 0 |  |  |  |
 | 🔴 | Tamer | Custom | Mostly text-only | 2/8 | 0/2 | 0 |  |  |  |
 
@@ -99,6 +97,9 @@ Heroics that are text-only on more than one class sheet. One fix ticks every cla
 ### Symbolist · Complete
 - Not counted (narrative/GM): Ritual Seal (H), Symbolic Connection
 
+### Gourmet · Anims owed
+- [ ] Anims: Cooking
+
 ### Illusionist · Anims owed
 - [ ] Anims: Create Phantasm: Dread, Create Phantasm: Mockery, Create Phantasm: Numen (H) *(only Keren's copy has one)*, Essence Sacrifice, Mirage Blitz, Phantasmal Recovery, Placebo Energy, Spectral Light, Vital Sacrifice
 
@@ -108,14 +109,6 @@ Heroics that are text-only on more than one class sheet. One fix ticks every cla
 ### Tinkerer · Anims owed
 - [ ] Anims: Advance Alchemy, Advance Infusion, Basic Alchemy, Basic Infusion, Magicannon, Magicsphere, Magitech Override, Superior Alchemy, Superior Infusion
 - Not counted (narrative/GM): Upgrade (H)
-
-### Gourmet · In progress
-- [ ] Logic: All You Can Eat (H), Knife and Fork, Made with Love, Salt and Pepper, Specialty of the House (H), Traveling Cook
-- [ ] Anims: Cooking
-
-### Reaper · In progress
-- [ ] Logic: Beyond Death (H), Corpse Explosion, Cross Reaping, Executioner's Gallow, Keeper of the Dead (H), Reaper's Scythe, Soul Conversion, Soul Strike, Soulkeeper’s Rite, Spirit Cleaver, Tempered Soul, Trail of Death, Twilight Requiem
-- [ ] Anims: Corpse Explosion, Death's Shadow, Executioner's Gallow, Harvest Moon, Keeper of the Dead (H), Reaper's Scythe, Rest in Peace, Soul Conversion, Soul Strike, Spirit Cleaver, Twilight Requiem
 
 ### Arcanist · Partial
 - [ ] Logic: Forbidden Monarch (H) *(shared)*
@@ -230,6 +223,10 @@ Heroics that are text-only on more than one class sheet. One fix ticks every cla
 ### Pirate · Mostly text-only
 - [ ] Logic: Anchor Smash, Arm Hook, Barrel Bomb, Blade&Gun, Blood Chalice, Boarding Action Tactic, Boardside Cannon Salvo (H), Cannon, Cursed Dagger, Daring Spendor (H), Expirenced Barrelman, Grenadose, Hook Throw, Magic Conch, Pirate Gadget, Plundering Assault, Spare Bullet, X Marks the Spot
 - [ ] Anims: Anchor Smash, Arm Hook, Barrel Bomb, Blood Chalice, Boardside Cannon Salvo (H), Cannon, Cursed Dagger, Grenadose, Hook Throw, Magic Conch, Magic Monocular, Spare Bullet
+
+### Reaper · Mostly text-only
+- [ ] Logic: Corpse Explosion, Cross Reaping, Executioner's Gallow, Keeper of the Dead (H), Reaper's Scythe, Soul Conversion, Soul Strike, Soulkeeper’s Rite, Spirit Cleaver, Tempered Soul, Twilight Requiem
+- [ ] Anims: Corpse Explosion, Death's Shadow, Executioner's Gallow, Harvest Moon, Keeper of the Dead (H), Reaper's Scythe, Rest in Peace, Soul Conversion, Soul Strike, Spirit Cleaver, Twilight Requiem
 
 ### Tailor · Mostly text-only
 - [ ] Logic: Dance of the Marionette (H), Down to Size (H), Extra Spindle (H), Looking Fabulous!, Our Bond Is Unbreakable, Shared Attribution, Tailor-Made, Taking Measurement

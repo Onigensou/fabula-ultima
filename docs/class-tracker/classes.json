@@ -21,8 +21,8 @@
   },
   "sharedHeroics": {},
   "classes": {
-    "Gourmet": { "owner": "Onigensou", "branch": "feat/gourmet", "stage": "In progress", "note": "Wave 1 built on feat/gourmet (not merged, so not measured yet); anim mockup r1 awaiting review; waves 2-3 owed." },
-    "Reaper": { "owner": "Onigensou", "branch": "", "stage": "In progress", "note": "Class page R4 + anim mockup v1 under review; Soul Conversion / Corpse Explosion / Soul Strike unreviewed. Zarg holds Cross Reaping." },
+    "Gourmet": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-14 (v1.0.799). Owed: real-table look, player-client test, Level Up Dosage pick." },
+    "Reaper": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-14 (v1.0.800): all skills + Heroic automated, 15 move-engine anims. Owed: real-table look, player-client Beyond Death edge, Level Up pick. Zarg holds Cross Reaping." },
     "Spell Fencer": { "note": "Built 2026-11-23 (Keren). Owed: real-table look." },
     "Symbolist": { "note": "Waves 1-3 shipped 2026-11-30 (Zarg); anims code-played. Owed: real-table look, Fafnir MP gates vs Forbiddance." },
     "Pyromancer": { "owner": "Onigensou", "stage": "Design", "note": "Design page round 3 awaiting review; Burn rule decision open." },
