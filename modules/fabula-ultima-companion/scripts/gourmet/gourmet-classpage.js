@@ -52,7 +52,9 @@ function curSel(api, P) {
   const list = selList(api, P);
   const pv = api.pv;
   pv.sel ??= {};
-  if (!list.includes(pv.sel[api.tab])) pv.sel[api.tab] = list[0] ?? null;
+  // The Cookbook opens on the first pair you know (mockup r2).
+  const first = api.tab === "book" ? (list.find((k) => P.st.book[k]) ?? list[0]) : list[0];
+  if (!list.includes(pv.sel[api.tab])) pv.sel[api.tab] = first ?? null;
   return pv.sel[api.tab];
 }
 
@@ -180,7 +182,9 @@ function houseRight(api, P) {
 async function loadIcons(api) {
   if (ICONS && !ICONS.error) return ICONS;
   const res = await op(api.actor, "listIcons");
-  ICONS = res?.ok ? { folders: res.folders ?? [] } : { error: res?.reason ?? "error" };
+  ICONS = res?.ok && res.folders?.length ? { folders: res.folders } : { error: res?.reason ?? "empty" };
+  // Library out of reach: the five ingredient pictures still let a dish get an icon.
+  if (ICONS.error) { console.warn("[FU Gourmet] icon library:", ICONS.error); ICONS = { folders: [{ name: "Ingredient", files: T.map((t) => TASTE_ICON[t]) }], fallback: true }; setTimeout(() => { if (ICONS?.fallback) ICONS = null; }, 60000); }
   return ICONS;
 }
 function pickerHTML(api, P) {

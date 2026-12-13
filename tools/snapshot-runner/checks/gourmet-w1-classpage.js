@@ -85,6 +85,7 @@ if (inp) {
 // icon picker opens (the library may be unreachable in the runner; it must still open and close)
 q('[data-action="gc-icon"]')?.click(); await wait(1500);
 ok("icon picker opens", !!q(".cp-pick"), null);
+ok("icon picker always offers icons", !!q('[data-action="gc-ic"]'), q(".cp-pick")?.innerText?.slice(0, 200));
 out.iconLib = q(".cp-pick")?.innerText?.slice(0, 200);
 const firstIcon = q('[data-action="gc-ic"]');
 if (firstIcon) {
