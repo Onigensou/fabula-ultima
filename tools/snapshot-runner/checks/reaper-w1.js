@@ -4,7 +4,7 @@
 const NS = "fabula-ultima-companion", wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const out = { steps: {}, fails: [], errors: [], lines: [] };
 const ok = (n, c, d) => { out.steps[n] = { pass: !!c, detail: d }; if (!c) out.fails.push(n); };
-const KEYS = /Reaper|reaper|rt_|ts_|cr_|se_|bd_|kp_|ga_|cl_|sc_|hv_|st_|rp_|sh_|ce_|cv_|rq_|Collected Soul|Lost Soul|free_action|consume_charge|scripted|Doomed|Frightened|Cross Reaping|Harvest/;
+const KEYS = /set_resource|shield|chain|Reaper|reaper|rt_|ts_|cr_|se_|bd_|kp_|ga_|cl_|sc_|hv_|st_|rp_|sh_|ce_|cv_|rq_|Collected Soul|Lost Soul|free_action|consume_charge|scripted|Doomed|Frightened|Cross Reaping|Harvest/;
 const oL = console.log, oW = console.warn, oE = console.error;
 const grab = (l) => (...a) => { const s = a.map((x) => (typeof x === "string" ? x : (x?.message ?? (() => { try { return JSON.stringify(x); } catch { return ""; } })()))).join(" "); if (KEYS.test(s) && out.lines.length < 1500) out.lines.push(l + " " + s.slice(0, 300)); if (l === "E") out.errors.push(s.slice(0, 300)); };
 console.log = (...a) => { try { grab("L")(...a); } catch {} return oL(...a); }; console.warn = (...a) => { try { grab("W")(...a); } catch {} return oW(...a); }; console.error = (...a) => { try { grab("E")(...a); } catch {} return oE(...a); };
@@ -36,7 +36,7 @@ ok("4 journals", ["RprCollSoulKwd01", "RprDirgeKwd00001", "RprBeyondDthKw01", "R
 const cls = game.actors.getName("Reaper");
 out.classSheet = cls ? cls.items.map((i) => `${i.name}: ${rows(i)}/${rcs(i)}`) : null;
 ok("class sheet copies authored", cls && cls.items.filter((i) => /Reaper/i.test(i.system.props.class ?? "") || i.getFlag(NS, "reaper")).every((i) => rows(i) > 0 || i.name === "Trail of Death"), out.classSheet);
-const zarg = game.actors.getName("Zarg"), zcr = zarg.items.getName("Cross Reaping");
+const zarg0 = game.actors.getName("Zarg"), zcr = zarg0.items.getName("Cross Reaping");
 ok("Zarg's Cross Reaping: rows, level kept, no heroic text", zcr && rows(zcr) > 0 && String(zcr.system.props.level) === "2" && !zcr.system.props.heroic_requirement, zcr && { lv: zcr.system.props.level, rows: rows(zcr) });
 const anims = await import(`/modules/${NS}/scripts/reaper/reaper-anims.js`);
 ok("anim script ships 15 variants", anims.VARIANTS.length === 15 && anims.REAPER_SCRIPT.length > 50000);
@@ -49,7 +49,8 @@ ok("turn path plays the move", turnSpec.hasScript && turnSpec.variant === "harve
 const noneSpec = await da.resolveAnimationSpec({ skillUuid: masters.gallow.uuid }, { allowDefault: true });
 ok("Gallow's own action plays nothing (the free attack does)", !noneSpec.hasScript);
 
-// ── 2. a Reaper kit on Zarg
+// ── 2. a Reaper kit on the bench caster (no other free actions in the way)
+const zarg = game.actors.getName("Test Caster");
 const give = async (k) => { const m = masters[k]; const have = zarg.items.find((i) => i.name === m.name); if (have) return have; const d = m.toObject(); delete d._id; d.system.uniqueId = m.id; const [it] = await zarg.createEmbeddedDocuments("Item", [d]); return it; };
 for (const k of ["rite", "eater", "harvest", "convert", "scythe", "gallow"]) await give(k);
 const souls = async (n) => {
@@ -77,14 +78,14 @@ const fight = async (label, { script, enemies = 1, hp = null, setup = null, roun
   Hooks.off("createActiveEffect", h1); Hooks.off("updateActor", h2); Hooks.off("updateActiveEffect", h3);
   if (hp != null) await dummy.update({ "system.props.current_hp": oldHp });
   out[label] = { err, res: res === "TIMEOUT" ? "TIMEOUT" : { outcome: res?.outcome ?? null, rounds: res?.rounds ?? null }, aes: aes.slice(0, 60), res: res0.slice(0, 40),
-    lines: out.lines.slice(from).filter((l) => /rt_|cr_|se_|hv_|cv_|sc_|ga_|kp_|scripted|Collected Soul|collected_soul|consume_charge|Lost Soul|free_action|bounced|abort|Doomed|shield|Harvest|Gallow|Conversion|Scythe/.test(l)).slice(0, 80) };
+    lines: out.lines.slice(from).filter((l) => /set_resource|chain|rt_|cr_|se_|hv_|cv_|sc_|ga_|kp_|scripted|Collected Soul|collected_soul|consume_charge|Lost Soul|free_action|bounced|abort|Doomed|shield|Harvest|Gallow|Conversion|Scythe/.test(l)).slice(0, 80) };
   return out[label];
 };
 
 // A. Soul Conversion: 3 Souls → Shield
 const fA = await fight("convert", { setup: () => souls(5), script: { caster: zarg.uuid, skill: "Soul Conversion", targets: "self", once: true } });
 ok("convert: fight ran", !fA.err && fA.res !== "TIMEOUT", fA.err ?? fA.res);
-ok("convert: Shield set", fA.res.some((r) => /^Zarg .*sh=(4|5|6|9)\d/.test(r)), fA.res);
+ok("convert: Shield set", fA.res.some((r) => /sh=(4|5|6|9)\d/.test(r)), fA.res);
 ok("convert: 3 Souls paid", fA.aes.some((a) => /Collected Soul → 2/.test(a)), fA.aes);
 // B. Harvest Moon kills a 1-HP dummy: Rite +1, Harvest +2, Soul Eater MP
 const fB = await fight("harvest", { setup: () => souls(2), hp: 12, enemies: 1, script: { caster: zarg.uuid, skill: "Harvest Moon", targets: "enemy", once: true, force: "hit" } });

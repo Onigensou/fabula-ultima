@@ -4448,6 +4448,11 @@ async function applyAdjustChargesEffect(row, ctx) {
     return { ok: false, kind: "adjust_charges", reason: "bad-op" };
   }
   const targetResult = await resolveTargetRef(row.target_ref, ctx);
+  // on_empty "skip" (as apply_ae): an empty list is a legitimate answer for a branch that only applies to SOME
+  // targets (Reaper's Scythe: countdown −1 on the already-Doomed ones), so it must not stop the chain.
+  if (targetResult.ok && !targetResult.tokens?.length && String(row.on_empty ?? "").trim().toLowerCase() === "skip") {
+    return { ok: true, kind: "adjust_charges", applied: [], reason: "no-targets" };
+  }
   if (!targetResult.ok || !targetResult.tokens?.length) {
     return { ok: false, kind: "adjust_charges", reason: targetResult.reason ?? "no-targets", cancelled: !!targetResult.cancelled };
   }
