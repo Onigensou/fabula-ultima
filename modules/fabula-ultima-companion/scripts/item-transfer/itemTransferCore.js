@@ -608,7 +608,7 @@
    * Emit a socket packet that asks ONLY the receiver-owner clients to show a card.
    * Every client receives the socket message, but only recipients will display it.
    */
-   function emitTransferCardToRecipients({ receiverActor, quantity, itemName, itemImg, receiverItemUuid }) {
+   function emitTransferCardToRecipients({ receiverActor, quantity, itemName, itemImg, receiverItemUuid, martial = false }) {
     try {
       if (!game?.socket) {
         console.warn("[ItemTransferCore] No game.socket; cannot emit transfer card.");
@@ -628,6 +628,7 @@
         quantity,
         itemName,
         itemImg,
+        martial: !!martial,
         receiverActorUuid: receiverActor?.uuid ?? null,
         receiverItemUuid: receiverItemUuid ?? null,
 
@@ -664,7 +665,13 @@
   // ("The party obtained Potion ×2 and Ether!"), plays the obtain chime and,
   // when asked, posts the "Obtain" chat card. Returns false when the feedback
   // layer is missing, so the caller can fall back to the old popup.
-  function announceItem({ kind = "obtain", actor, item, itemUuid, qty, zenit, name, img, chatCard, sound = true }) {
+  // Martial weapon / armor / shield: the Obtain card puts a gold ◆ pip after its name.
+  function isMartialItem(item) {
+    const p = item?.system?.props ?? {};
+    return p.isMartial === true && ["weapon", "armor", "shield"].includes(String(p.item_type ?? "").toLowerCase());
+  }
+
+  function announceItem({ kind = "obtain", actor, item, itemUuid, qty, zenit, name, img, chatCard, sound = true, martial = false }) {
     const fb = globalThis.FU?.Feedback;
     if (!fb?.items) return false;
     // Hover needs a uuid every viewer can read: a world / compendium item
@@ -675,6 +682,7 @@
         receiverId: actor?.id ?? null, receiverName: actor?.name ?? "",
         kind, itemUuid: zenit ? null : linkUuid, itemName: zenit ? null : (name ?? item?.name ?? ""),
         img: zenit ? null : (img ?? item?.img ?? null), qty, zenit: zenit ?? null,
+        martial: !zenit && (martial || isMartialItem(item)),
       }], { chatCard: !!chatCard, sound });
       return true;
     } catch (err) {
@@ -942,12 +950,14 @@
     // fallback when the feedback layer is missing. showTransferCard: false = quiet.
     const showTransferCard = payload?.showTransferCard !== false;
     if (showTransferCard && !announceItem({ actor: receiverActor, item: sourceItem.parent ? null : sourceItem, img: sourceItem.img, itemUuid: receiverItemUuid,
-      qty: transferQty, name: payload?.cardItemName || sourceItem.name, chatCard: payload?.chatCard, sound: payload?.announceSound !== false })) {
+      qty: transferQty, name: payload?.cardItemName || sourceItem.name, chatCard: payload?.chatCard, sound: payload?.announceSound !== false,
+      martial: isMartialItem(sourceItem) })) {
       emitTransferCardToRecipients({
         receiverActor,
         quantity: transferQty,
         itemName: payload?.cardItemName || sourceItem.name,
         itemImg: sourceItem.img,
+        martial: isMartialItem(sourceItem),
         receiverItemUuid
       });
     }
@@ -1263,6 +1273,7 @@
         quantity: grantQty,
         itemName: payload?.cardItemName || templateItem.name,
         itemImg: templateItem.img,
+        martial: isMartialItem(templateItem),
         receiverItemUuid
       });
     }
@@ -1357,7 +1368,7 @@
 
     // A take is announced only when the caller asks (a shop sale is not news).
     if (payload?.announce === true) {
-      announceItem({ kind: "lose", actor: senderActor, item: null, itemUuid: null, qty: removeQty, name: sourceItem.name, img: sourceItem.img, chatCard: payload?.chatCard, sound: payload?.announceSound !== false });
+      announceItem({ kind: "lose", actor: senderActor, item: null, itemUuid: null, qty: removeQty, name: sourceItem.name, img: sourceItem.img, chatCard: payload?.chatCard, sound: payload?.announceSound !== false, martial: isMartialItem(sourceItem) });
     }
 
     return {

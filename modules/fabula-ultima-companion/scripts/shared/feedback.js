@@ -15,7 +15,7 @@
 //       → one element-coloured screen flash + one sound + one Resource Panel
 //         on every screen, per batch
 //   FU.Feedback.items([{ receiverId, receiverName, kind: "obtain" | "lose",
-//                        itemUuid, itemName, img, qty, zenit }], { chatCard })
+//                        itemUuid, itemName, img, qty, zenit, martial }], { chatCard })
 //       → batched "Zarg obtained Moonstone!" lines (item names hoverable) +
 //         ONE obtain chime; chatCard: true also posts the house "Obtain" chat
 //         card (world CSS .oni-obtain-card) once per batch. The Party Bag (the
@@ -113,6 +113,8 @@ async function partyBagId() {
   try { return (await globalThis.FUCompanion?.api?.getCurrentGameDb?.())?.db?.id ?? null; } catch { return null; }
 }
 const escHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// Martial gear's gold ◆ pip (UX batch 12-13). Styled inline: the card lives on in the chat log.
+const MARTIAL_PIP = `<span class="oni-obtain-mpip" title="Martial" style="margin-left:5px;font:900 13px/19px Signika,sans-serif;color:#b8862f;text-shadow:0 0 1px #5b3a1e">◆</span>`;
 // The house "Obtain" chat card, one row per item (styled by the world's custom CSS).
 function itemCardHtml(list) {
   const rows = list.map((e) => {
@@ -123,7 +125,7 @@ function itemCardHtml(list) {
       ? `<span class="oni-obtain-name">${zenit}</span> Zenit`
       : `${(e.qty ?? 1) > 1 ? `${e.qty} ` : ""}${e.itemUuid
           ? `<a class="content-link" data-uuid="${escHtml(e.itemUuid)}"><span class="oni-obtain-name">${escHtml(e.itemName)}</span></a>`
-          : `<span class="oni-obtain-name">${escHtml(e.itemName)}</span>`}`;
+          : `<span class="oni-obtain-name">${escHtml(e.itemName)}</span>`}${e.martial ? MARTIAL_PIP : ""}`;
     const img = e.img ?? (zenit > 0 ? ZENIT_ICON : null);
     return `<div class="oni-obtain-row">${img ? `<img class="oni-obtain-icon" src="${escHtml(img)}" alt="">` : ""}`
       + `<div class="oni-obtain-text">${escHtml(who)} ${verb} ${what}${e.kind === "lose" ? "." : "!"}</div></div>`;

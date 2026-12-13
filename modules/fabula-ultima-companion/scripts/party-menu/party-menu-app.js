@@ -1511,6 +1511,12 @@ export function menuCss(rootId = ROOT_ID) {
 #${ROOT_ID} .pm-qty { color: var(--ink-soft); }
 #${ROOT_ID} .pm-worn { font-weight: 700; font-size: 11px; padding: 0 5px; border-radius: 4px; color: #fff; background: var(--accent); text-shadow: none; }
 /* Orbment sockets: gems in the orb icons' colours (red / blue / gold), outlined = empty. */
+/* Martial gear (UX batch 12-13 r2): a gold ◆ pip on list rows, the ◆ Martial badge in the detail panel. */
+#${ROOT_ID} .pm-mpip { display: inline-block; margin-left: 8px; vertical-align: middle; font: 900 13px/19px Signika, sans-serif; font-style: normal;
+  color: #b8862f; text-shadow: 0 0 1px #5b3a1e; }
+#${ROOT_ID} .pm-mchip { display: inline-flex; align-items: center; gap: 3px; height: 19px; padding: 0 6px; border-radius: 5px; vertical-align: middle;
+  background: #5b3a1e; color: #ffe2a0; font: 800 11.5px Signika, sans-serif; letter-spacing: .3px; border: 1px solid #2b1a0c;
+  box-shadow: 0 1px 2px rgba(0,0,0,.35); white-space: nowrap; }
 #${ROOT_ID} .pm-orbpips { display: inline-flex; gap: 5px; margin-left: 8px; vertical-align: middle; }
 #${ROOT_ID} .pm-gem { display: inline-block; width: 8px; height: 8px; transform: rotate(45deg); border-radius: 2px; font-style: normal;
   background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.85), transparent 45%), var(--pm-gem, #888); box-shadow: 0 0 0 1.5px #3a2410, 0 0 5px var(--pm-gem, #888); }

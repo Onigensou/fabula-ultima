@@ -263,6 +263,7 @@
       let name = r.text || "Unknown";
       let img = r.img || FALLBACK_IMG;
       let uuid = null;
+      let martial = false;   // martial weapon / armor / shield: the panel shows a gold ◆ pip
 
       if (r.documentCollection && r.documentId) {
         try {
@@ -277,12 +278,20 @@
         } catch (e) {
           uuid = `${r.documentCollection}.${r.documentId}`;
         }
+        // v12 TableResult has no getDocument(): read a linked world item directly
+        // (compendium links are not fetched just for the pip).
+        try {
+          const doc = r.documentCollection === "Item" ? game.items?.get(r.documentId) : null;
+          const p = doc?.system?.props ?? {};
+          martial = p.isMartial === true && ["weapon", "armor", "shield"].includes(String(p.item_type ?? "").toLowerCase());
+        } catch { /* the pip is decoration */ }
       }
 
       rows.push({
         name,
         img,
         uuid,
+        martial,
         tableResultId: r.id,
 
         // internal refs (not sent to clients)
@@ -645,6 +654,7 @@ function buildRewardDescriptor(req, winnerRow) {
         name: r.name,
         img: r.img,
         uuid: r.uuid,
+        martial: !!r.martial,
         tableResultId: r.tableResultId
       })),
 
@@ -721,6 +731,7 @@ function buildRewardDescriptor(req, winnerRow) {
         name: r.name,
         img: r.img,
         uuid: r.uuid,
+        martial: !!r.martial,
         tableResultId: r.tableResultId
       })),
       winner: null,

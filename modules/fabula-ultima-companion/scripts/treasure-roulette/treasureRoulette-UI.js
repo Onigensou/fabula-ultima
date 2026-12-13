@@ -334,6 +334,15 @@
         margin-bottom: 4px;
       }
 
+      .oni-treasure-roulette-overlay .oni-roulette-mpip {
+        margin-left: 0.3em;
+        font-weight: 900;
+        font-size: 0.55em;
+        vertical-align: middle;
+        color: #b8862f;
+        text-shadow: 0 0 1px #5b3a1e;
+      }
+
       .oni-treasure-roulette-overlay .oni-roulette-banner-name {
         font-family: "Signika", "Modesto Condensed", "Palatino Linotype", serif;
         font-size: 30px;
@@ -381,6 +390,15 @@
     return { overlay, ring };
   }
 
+  // Martial weapon / armor / shield: a gold ◆ pip after the loot name (UX batch 12-13).
+  function martialPip() {
+    const pip = document.createElement("span");
+    pip.className = "oni-roulette-mpip";
+    pip.title = "Martial";
+    pip.textContent = "◆";
+    return pip;
+  }
+
   function createPanels(ringEl, entries) {
     const panels = entries.map((e, i) => {
       const panel = document.createElement("div");
@@ -394,6 +412,7 @@
       const name = document.createElement("div");
       name.className = "oni-roulette-lootname";
       name.textContent = e.name || "Unknown";
+      if (e.martial) name.appendChild(martialPip());
 
       panel.appendChild(icon);
       panel.appendChild(name);
@@ -629,6 +648,7 @@
     const name = document.createElement("div");
     name.className = "oni-roulette-banner-name";
     name.textContent = entry?.name || "Reward";
+    if (entry?.martial) name.appendChild(martialPip());
 
     banner.appendChild(label);
     banner.appendChild(name);
@@ -705,7 +725,8 @@
 
     const entries = rows.map((r) => ({
       icon: r.img || FALLBACK_IMG,
-      name: r.name || "Unknown"
+      name: r.name || "Unknown",
+      martial: r.martial === true
     }));
 
     const { overlay, ring } = buildOverlay(overlayId, lootTypeIcon);

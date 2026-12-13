@@ -8,7 +8,7 @@
 import {
   ITEM_TYPES, visibleItemFilters, itemType, sortedInventory, itemSummary, quantityOf, isWorn,
   bagsOf, moveRefusal, moveItem, useRefusal, useItem, orbmentOf,
-  zenitMembersOf, zenitRefusal, moveZenit, conflictLive,
+  zenitMembersOf, zenitRefusal, moveZenit, conflictLive, martialPip, factValueHTML,
 } from "./party-menu-inventory.js";
 import { esc, safeHtml, play, SND, img, gridStep, portraitStrip, overlayFoot, kbd, zenitIcon, ZENIT_ICON } from "./party-menu-ui.js";
 import { setBonusHTML } from "../linked-text/lt-setbonus.js";
@@ -332,7 +332,7 @@ export const itemView = {
       return `${head}
         <div class="pm-skill pm-hit ${cursor ? "is-cursor" : ""} ${held ? "is-held" : ""}" data-action="it-row" data-index="${i}">
           ${img(it.img || "icons/svg/item-bag.svg")}
-          <span class="pm-skill-name">${esc(it.name)}${worn ? `<i class="pm-badge pm-worn" title="Equipped">E</i>` : ""}${_orbPips ? orbPips(orbmentOf(it)) : ""}</span>
+          <span class="pm-skill-name">${esc(it.name)}${worn ? `<i class="pm-badge pm-worn" title="Equipped">E</i>` : ""}${martialPip(it)}${_orbPips ? orbPips(orbmentOf(it)) : ""}</span>
           <span class="pm-skill-cost pm-qty">${qty > 1 || t === "consumable" ? `×${qty}` : ""}</span>
         </div>`;
     }).join("") || `<div class="pm-empty">Nothing under this filter.</div>`;
@@ -395,7 +395,7 @@ export const itemView = {
       </div>
       ${useBtn || moveBtn ? `<div class="pm-actions">${useBtn}${moveBtn}</div>` : ""}
       ${notes.map((n) => `<div class="pm-locked"><i class="fas fa-circle-info"></i> ${esc(n)}</div>`).join("")}
-      <dl class="pm-facts">${s.facts.map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`).join("")}</dl>
+      <dl class="pm-facts">${s.facts.map(([k, val]) => `<dt>${esc(k)}</dt><dd>${factValueHTML(k, val, esc)}</dd>`).join("")}</dl>
       <div class="pm-desc">${safeHtml(s.description) || "<p><em>No description.</em></p>"}
       ${s.setDescription ? `<div class="pm-label">Set bonus</div>${safeHtml(setBonusHTML(item) || s.setDescription)}` : ""}
       ${s.orbment?.length ? `<div class="pm-label">Orbment · ${s.orbment.filter(Boolean).length}/${s.orbment.length}</div><div class="pm-orbs">${s.orbment.map((o, i) => `

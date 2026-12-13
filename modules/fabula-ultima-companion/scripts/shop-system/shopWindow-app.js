@@ -106,6 +106,10 @@ export class ShopWindowApp {
   static _itemType(item)  { return this._str(item, "system.props.item_type", "").toLowerCase(); }
   static _itemCost(item)  { return Math.max(0, this._num(item, "system.props.item_cost", 0)); }
   static _itemQty(item)   { return Math.max(0, this._num(item, "system.props.item_quantity", 0)); }
+  // Martial weapon / armor / shield: a gold ◆ pip after the row's name (same rule as the party menu).
+  static _isMartial(item) {
+    return gp(item, "system.props.isMartial", false) === true && ["weapon", "armor", "shield"].includes(this._itemType(item));
+  }
 
   static _buyerMult(actor) {
     if (!actor) return 1;
@@ -402,6 +406,11 @@ export class ShopWindowApp {
         font-size:13px; font-weight:700; color:#3a2408;
         white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
       }
+      .fu-shop-name-line { display:flex; align-items:center; min-width:0; }
+      .fu-shop-mpip {
+        flex:none; margin-left:5px;
+        font:900 13px/19px "Signika", sans-serif; color:#b8862f; text-shadow:0 0 1px #5b3a1e;
+      }
       .fu-shop-item-desc {
         font-size:11px; color:#6b4c2a; opacity:0.85;
         display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
@@ -675,7 +684,7 @@ export class ShopWindowApp {
           <img class="fu-shop-icon" src="${this._esc(item.img || "icons/svg/item-bag.svg")}" alt="">
         </div>
         <div class="fu-shop-row-inner">
-          <span class="fu-shop-item-name">${this._esc(item.name)}</span>
+          <span class="fu-shop-name-line"><span class="fu-shop-item-name">${this._esc(item.name)}</span>${this._isMartial(item) ? `<span class="fu-shop-mpip" title="Martial">◆</span>` : ""}</span>
           ${desc ? `<span class="fu-shop-item-desc">${this._esc(desc)}</span>` : ""}
           <span class="fu-shop-viewers"></span>
         </div>

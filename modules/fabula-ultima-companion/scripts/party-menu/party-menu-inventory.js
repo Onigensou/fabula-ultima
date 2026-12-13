@@ -118,6 +118,29 @@ export function sortedInventory(actor, filter = "all") {
     .sort((a, b) => ITEM_TYPES[itemType(a)].order - ITEM_TYPES[itemType(b)].order || a.name.localeCompare(b.name));
 }
 
+// ── martial marker (UX batch 12-13, mockup "Martial" r2) ─────────────────────
+// List rows: a small gold ◆ pip after the name. Detail panel: the "◆ Martial"
+// badge; non-martial weapons / armor / shields read "Martial: No".
+
+const MARTIAL_KINDS = new Set(["weapon", "armor", "shield"]);
+export const MARTIAL_TIP = "Martial: your class must grant this kind of gear.";
+
+/** Martial weapon / armor / shield (`system.props.isMartial === true`). */
+export function isMartialGear(item) {
+  return item?.system?.props?.isMartial === true && MARTIAL_KINDS.has(itemType(item));
+}
+
+/** The ◆ pip a list row puts after the item name (empty for non-martial gear). */
+export function martialPip(item) {
+  return isMartialGear(item) ? `<span class="pm-mpip" title="Martial">◆</span>` : "";
+}
+
+/** A fact value's HTML: the Martial badge for "Yes", else the text, escaped. */
+export function factValueHTML(key, val, esc) {
+  if (key === "Martial" && val === "Yes") return `<span class="pm-mchip" title="${esc(MARTIAL_TIP)}">◆ Martial</span>`;
+  return esc(val);
+}
+
 export function quantityOf(item) {
   return num(item?.system?.props?.item_quantity, 1);
 }
@@ -172,7 +195,7 @@ export function itemSummary(item) {
     const mdef = p.isMartial && t === "armor" ? str(p.item_baseMdef) : signed(p.item_mdef_bonus);
     facts.push(["DEF", def], ["M.DEF", mdef]);
   }
-  if (p.isMartial) facts.push(["Martial", "Yes"]);
+  if (MARTIAL_KINDS.has(t)) facts.push(["Martial", isMartialGear(item) ? "Yes" : "No"]);
   facts.push(["Rarity", str(p.item_rarity)], ["Cost", num(p.item_cost, 0) ? `${num(p.item_cost)} z` : ""],
     ["IP", num(p.ip_cost, 0) ? String(num(p.ip_cost)) : ""], ["Set", str(p.set_name)]);
   return {

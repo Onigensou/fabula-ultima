@@ -135,6 +135,14 @@
 .oni-item-transfer-name {
   margin-left: 2px;
 }
+
+/* Martial gear: gold diamond pip after the name (UX batch 12-13). */
+.oni-item-transfer-mpip {
+  margin-left: 5px;
+  font: 900 13px/19px "Signika", sans-serif;
+  color: #b8862f;
+  text-shadow: 0 0 1px #5b3a1e;
+}
     `;
     document.head.appendChild(style);
   }
@@ -168,7 +176,7 @@
     return Math.max(0.5, n);
   }
 
-  function showCardNow({ quantity, itemName, itemImg, scale, lingerSeconds }) {
+  function showCardNow({ quantity, itemName, itemImg, scale, lingerSeconds, martial = false }) {
     ensureCss();
     const container = ensureContainer();
 
@@ -183,7 +191,7 @@
       <span class="oni-item-transfer-label">Obtained</span>
       <span class="oni-item-transfer-qty">${safeQty}</span>
       <img class="oni-item-transfer-icon" src="${itemImg}" alt="${itemName}">
-      <span class="oni-item-transfer-name">${itemName}</span>
+      <span class="oni-item-transfer-name">${itemName}</span>${martial ? `<span class="oni-item-transfer-mpip" title="Martial">◆</span>` : ""}
     `;
 
     container.appendChild(card);
@@ -252,7 +260,8 @@
         itemName,
         itemImg,
         scale: payload.scale,
-        lingerSeconds: payload.lingerSeconds
+        lingerSeconds: payload.lingerSeconds,
+        martial: payload.martial === true
       });
     } catch (err) {
       console.error("[TransferCardUI] Error handling socket message:", err);
@@ -305,7 +314,8 @@ if (game.ready) {
       itemName: p.itemName,
       itemImg: p.itemImg,
       scale: p.scale,
-      lingerSeconds: p.lingerSeconds
+      lingerSeconds: p.lingerSeconds,
+      martial: p.martial === true
     });
   };
 

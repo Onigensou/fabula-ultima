@@ -17,7 +17,7 @@
 // AI is on their Ability page).
 
 import {
-  equipSlotsOf, equipCandidates, equipRefusal, setEquipSlot, itemSummary, statusOf,
+  equipSlotsOf, equipCandidates, equipRefusal, setEquipSlot, itemSummary, statusOf, martialPip, factValueHTML,
 } from "./party-menu-inventory.js";
 import { esc, safeHtml, play, SND, img, STAT, bar, portraitStrip, gridStep, kbd } from "./party-menu-ui.js";
 import { effectRowsOf } from "./party-menu-effects.js";
@@ -92,7 +92,7 @@ function itemDetail(item, extra = "") {
   return `
     <div class="pm-detail-head">${img(s.img)}<div><div class="pm-detail-name">${esc(s.name)}</div></div>${itemLinkButtons(item)}</div>
     ${extra}
-    <dl class="pm-facts">${s.facts.map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`).join("")}</dl>
+    <dl class="pm-facts">${s.facts.map(([k, val]) => `<dt>${esc(k)}</dt><dd>${factValueHTML(k, val, esc)}</dd>`).join("")}</dl>
     <div class="pm-desc">${safeHtml(s.description) || "<p><em>No description.</em></p>"}
     ${s.setDescription ? `<div class="pm-label">Set bonus</div>${safeHtml(setBonusHTML(item) || s.setDescription)}` : ""}</div>`;
 }
@@ -220,7 +220,7 @@ export const equipView = {
            data-action="eq-slot" data-index="${i}">
         <span class="pm-eqlabel"><i class="fas ${s.icon}"></i>${esc(s.label)}</span>
         ${s.item ? img(s.item.img) : `<span class="pm-eqnone"></span>`}
-        <span class="pm-eqname ${s.item ? "" : "is-empty"}">${esc(s.item?.name ?? (s.key === "main" || s.key === "off" ? "Unarmed" : "—"))}</span>
+        <span class="pm-eqname ${s.item ? "" : "is-empty"}">${esc(s.item?.name ?? (s.key === "main" || s.key === "off" ? "Unarmed" : "—"))}${s.item ? martialPip(s.item) : ""}</span>
       </div>`).join("");
 
     let left, right, cardKey;
@@ -238,7 +238,7 @@ export const equipView = {
         <div class="pm-skill pm-hit ${v.cand === i + 1 ? "is-cursor" : ""} ${c.check.ok ? "" : "is-locked"}" data-action="eq-cand" data-index="${i + 1}" data-id="${esc(c.item.id)}"
              title="${esc(c.check.reason ?? c.wornIn ?? "")}">
           ${img(c.item.img)}
-          <span class="pm-skill-name">${esc(c.item.name)}${c.item.id === slot.item?.id ? ` <i class="pm-badge pm-worn">E</i>` : ""}</span>
+          <span class="pm-skill-name">${esc(c.item.name)}${c.item.id === slot.item?.id ? ` <i class="pm-badge pm-worn">E</i>` : ""}${martialPip(c.item)}</span>
           ${c.wornIn ? `<em class="pm-why">${esc(c.wornIn)}</em>` : ""}
           ${c.check.ok ? (c.item.id !== slot.item?.id ? netMark(peekPreview(actor, slot.key, c.item.id)) : "") : `<i class="fas fa-lock pm-eqlock"></i>`}
         </div>`).join("");
