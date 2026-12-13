@@ -234,6 +234,20 @@ function reservedIpFor(actorDoc) {
   return hasIpAugment ? TUNING.itemIpReserve : 0;
 }
 
+// Can this character CREATE a restorer for `resource` with the IP they are willing to
+// spend? Must match findCreatableRestoring's own sum (IP minus reservedIpFor): the
+// party defers to its potion caddy (Zarg) only while he can do the job, and the old
+// "IP >= 2" read had everyone waiting on a Zarg holding 2-5 IP that his 4-IP Gadget
+// reserve would never let him spend (run 9, 2026-12-13): nobody refilled MP then.
+// `creatables` = the party-wide recipe list ({ doc, ipCost }); none priced -> 2 IP.
+export function canPayForRestore(actorDoc, resource, creatables = []) {
+  const ip = Number(actorDoc?.system?.props?.current_ip ?? 0) || 0;
+  const spendable = ip - reservedIpFor(actorDoc);
+  const costs = (creatables ?? []).filter((c) => itemRestores(c.doc, resource)).map((c) => Number(c.ipCost) || 0);
+  const cheapest = costs.length ? Math.min(...costs) : 2;
+  return spendable >= cheapest;
+}
+
 // The BIGGEST-healing consumable the actor is carrying (stock-limited; using it
 // spends one). Distinct from a CREATABLE, which anyone can conjure by paying IP.
 function findConsumableRestoring(actorDoc, resource) {
@@ -544,10 +558,11 @@ export function makePolicyApi(director, snap, self, creatables = []) {
     // USE: spend one from the pack. Stock-limited, classic JRPG style.
     findConsumableRestoring(resource) { return findConsumableRestoring(self?.actorDoc, resource); },
     allyCanRestore(dc, resource) {
-      const ip = Number(dc?.actorDoc?.system?.props?.current_ip ?? 0) || 0;
-      // A rough read for "could they do this job?" — we only have OUR creatables
-      // list, but the recipe set is party-wide, so IP is the real gate.
-      return ip >= 2 || !!findConsumableRestoring(dc?.actorDoc, resource);
+      // "Could they do this job?" — the recipe set is party-wide, so OUR creatables
+      // list prices it; their IP minus their own reserve is the real gate (the same
+      // sum findCreatableRestoring applies when THEY decide).
+      return canPayForRestore(dc?.actorDoc, resource, creatables)
+        || !!findConsumableRestoring(dc?.actorDoc, resource);
     },
 
     // A consumable I hold, by name, with stock left. (Phoenix Feather — unlike an
