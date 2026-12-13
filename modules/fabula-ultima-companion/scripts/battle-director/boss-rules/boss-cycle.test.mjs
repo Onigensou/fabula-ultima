@@ -3,11 +3,11 @@
 // Run: node boss-cycle.test.mjs
 import {
   ascensionTickFor, ascensionSettle, ascensionArmed, ascensionCheck, ASCENSION_TEXT, ASCENSION_ZP, readCycleConfig, fallsNow, fallVariant, returnVariant, atRoundBoundary, roundEndTriggerFor, skipsSweepFor, holdsEventFor, voidFor,
-  PHASES, BossCycle, bossCycleDebug,
+  PHASES, BossCycle, bossCycleDebug, closesExtraFor, bossCycleDeps,
 } from "./boss-cycle.js";
 import {
   activeBossRules, bossRuleOwnsFall, bossRoundEndTrigger, bossSkipsRoundEndSweep, bossHoldsConflictEvent,
-  runBossPendingBeat, runBossRoundBoundary, bossRuleIds, bossStage, bossPhaseTag, bossCycle,
+  runBossPendingBeat, runBossRoundBoundary, bossRuleIds, bossStage, bossPhaseTag, bossCycle, extraActivationsClosed,
 } from "./boss-rules.js";
 import { registerBossCycleTransition, bossCycleTransition, bossCycleStageReader, hpQuarterStage } from "./boss-cycle-styles.js";
 import { isOutOfPlay, outOfPlayEffectData } from "../out-of-play.js";
@@ -228,9 +228,14 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
     { side: "enemy", actorDoc: core, tokenDoc: { id: "TC2", flags: { [NS]: { bossCycleCore: true, bossCycleOf: "DRG2" } } } },
     pcTurn,
   ] } };
+  const purged = [];
+  bossCycleDeps.purgePendingActivations = async (d, why) => { order.push(["purge", why]); purged.push({ d, turnsAtPurge: pcTurn.turnsRemaining }); };
   const qw = console.warn, ql = console.log; console.warn = () => {}; console.log = () => {};
   let fell = null;
-  try { fell = await BossCycle.pendingBeat(dir, "turn_end"); } finally { console.warn = qw; console.log = ql; }
+  try { fell = await BossCycle.pendingBeat(dir, "turn_end"); } finally { console.warn = qw; console.log = ql; bossCycleDeps.purgePendingActivations = null; }
+  ok("the fall: the pending-activation purge runs ONCE, on this battle, after the cut zeroed the turns (user rule 12-13)",
+    purged.length === 1 && purged[0].d === dir && purged[0].turnsAtPurge === 0
+    && order.findIndex((x) => x[0] === "purge") > order.findIndex((x) => x[0] === "state" && x[1] === "down"), { purged: purged.length, order });
   const left = pc.effects.contents.map((e) => e.name);
   const iDel = order.findIndex((x) => x[0] === "delete" && x[1] === "Hina");
   const iDown = order.findIndex((x) => x[0] === "state" && x[1] === "down");
@@ -1048,6 +1053,37 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
   const e = director.ctx.battleEndStyle;
   ok("Ascension loss: outcome stays defeat (no results / rewards UI), ending style dragon_ascension, quiet, routeAs victory",
     dc.outcomeOverride === "defeat" && dc.ended === true && e?.style === "dragon_ascension" && e.quiet === true && e.routeAs === "victory", { e, o: dc.outcomeOverride });
+}
+
+// ── closesExtraActivations: the round takes no new activation outside the turn order (user rule 12-13) ──
+{
+  const CUT = readCycleConfig({ flags: { [NS]: { bossCycle: { core: "c" } } } });
+  const NOCUT = readCycleConfig({ flags: { [NS]: { bossCycle: { core: "c", cutRound: false } } } });
+  ok("closed: active + HP 0 (reached 0 HP, the fall not yet played)", closesExtraFor("active", true, CUT) === true);
+  ok("open: active + HP > 0", closesExtraFor("active", false, CUT) === false);
+  ok("closed: falling and down, whatever the HP", ["falling", "down"].every((p) => closesExtraFor(p, false, CUT) && closesExtraFor(p, true, CUT)));
+  ok("open: exposed (the Crystal Round starts fresh), even with the dragon at 0", closesExtraFor("exposed", true, CUT) === false && closesExtraFor("exposed", false, CUT) === false);
+  ok("open: no state yet reads as active", closesExtraFor(null, false, CUT) === false && closesExtraFor(undefined, true, CUT) === true);
+  ok("open always without cutRound (a boss that keeps its round going)", ["active", "falling", "down", "exposed"].every((p) => !closesExtraFor(p, true, NOCUT)));
+
+  // the seam, read from the battle: the core's AE phase + the boss actor's HP
+  const mk = (hp, phase, extra = {}) => {
+    const boss = { id: "BX", uuid: "Actor.BX", name: "Dragon", system: { props: { current_hp: hp, max_hp: 100 } }, flags: { [NS]: { bossCycle: { core: "CX", ...extra } } } };
+    const core = { name: "Core", system: { props: { current_hp: 50, max_hp: 100 } }, effects: { contents: phase ? [{ flags: { [NS]: { bossCycleState: { phase, cycle: 0, exposedLeft: 0 } } } }] : [] } };
+    return { dCombat: { combatants: [
+      { side: "enemy", actorDoc: boss, tokenDoc: { actorId: null } },
+      { side: "enemy", actorDoc: core, tokenDoc: { flags: { [NS]: { bossCycleCore: true, bossCycleOf: "BX" } } } },
+    ] } };
+  };
+  ok("seam: active + HP 0 → closed", extraActivationsClosed(mk(0, "active")) === true);
+  ok("seam: active + HP 1 → open", extraActivationsClosed(mk(1, "active")) === false);
+  ok("seam: no state AE yet + HP 0 → closed (reads as active)", extraActivationsClosed(mk(0, null)) === true);
+  ok("seam: falling / down → closed", extraActivationsClosed(mk(0, "falling")) && extraActivationsClosed(mk(0, "down")));
+  ok("seam: exposed → open", extraActivationsClosed(mk(0, "exposed")) === false);
+  ok("seam: cutRound false → open", extraActivationsClosed(mk(0, "down", { cutRound: false })) === false && extraActivationsClosed(mk(0, "active", { cutRound: false })) === false);
+  ok("seam: an ordinary battle / no director → open", extraActivationsClosed(plain) === false && extraActivationsClosed(null) === false);
+  const asc = mk(0, "active"); asc.dCombat.combatants[1].actorDoc.effects.contents[0].flags[NS].bossCycleState.ascended = true;
+  ok("seam: the Ascension written → open (the battle is ending, not falling)", extraActivationsClosed(asc) === false);
 }
 
 console.log(`${pass} pass, ${fail} fail`);

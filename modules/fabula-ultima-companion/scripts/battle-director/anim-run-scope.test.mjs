@@ -33,8 +33,11 @@ function makeHooks() {
   };
 }
 const Hooks = makeHooks();
-const fns = new Function("Hooks", "endBelongsToRun", "beginAnimRun", "closeAnimRun", "startBelongsToRun",
-  `${lift("waitForDamageMoment")}\n${lift("armAnimationEndWatch")}\nreturn { waitForDamageMoment, armAnimationEndWatch };`)(Hooks, endBelongsToRun, beginAnimRun, closeAnimRun, startBelongsToRun);
+// moveRunsFor (move-run-tracker.js) is injected: null = no move-engine run playing for the caster.
+let _moveRun = null;
+const moveRunsFor = () => _moveRun;
+const fns = new Function("Hooks", "endBelongsToRun", "beginAnimRun", "closeAnimRun", "startBelongsToRun", "moveRunsFor",
+  `${lift("waitForDamageMoment")}\n${lift("armAnimationEndWatch")}\nreturn { waitForDamageMoment, armAnimationEndWatch };`)(Hooks, endBelongsToRun, beginAnimRun, closeAnimRun, startBelongsToRun, moveRunsFor);
 const tick = () => new Promise((r) => setTimeout(r, 5));
 const state = (p) => { let s = false; p.then(() => { s = true; }); return () => s; };
 
@@ -292,6 +295,27 @@ ok("(d) next id-less end settles the older run's watch", watchD1.settled());
   Hooks.callAll("oni:animationEnd", { sourceTokenId: "cas" });
   await tick();
   ok("(g3) both runs settle after two sync id-less ends", a.settled() && b.settled());
+}
+
+// (h) nested same-caster move-engine run (run 7 Create Phantasm: Strike + Spellweave): the inner watch's first id-less
+// end finds a move run playing and waits on it; the OUTER watch must still get the next id-less end.
+{
+  _resetAnimRuns?.();
+  const outer = fns.armAnimationEndWatch("Scene.s.Token.cas", { timeoutMs: 60000, actionId: "outer" });
+  Hooks.callAll("oni:animationStart", { sourceTokenId: "cas" });
+  const inner = fns.armAnimationEndWatch("Scene.s.Token.cas", { timeoutMs: 60000, actionId: "inner" });
+  Hooks.callAll("oni:animationStart", { sourceTokenId: "cas" });
+  let finishMove; _moveRun = new Promise((r) => { finishMove = r; });
+  Hooks.callAll("oni:animationEnd", { sourceTokenId: "cas" });   // inner's gate end; its move plays on
+  await tick();
+  ok("(h1) inner waits on its move run", !inner.settled());
+  _moveRun = null;
+  Hooks.callAll("oni:animationEnd", { sourceTokenId: "cas" });   // the outer show's end
+  await tick();
+  ok("(h2) outer settles on the next id-less end (no 45 s failsafe)", outer.settled());
+  finishMove(); await tick();
+  ok("(h3) inner settles when its move run ends", inner.settled());
+  outer.settle(); inner.settle();
 }
 
 // wiring: the run id reaches the script payload and the default emitter

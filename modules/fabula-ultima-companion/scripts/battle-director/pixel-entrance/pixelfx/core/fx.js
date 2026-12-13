@@ -1,6 +1,7 @@
 // Frames and live effect instances.
 
-import { Painter } from "./painter.js";
+import { Painter, markFrame } from "./painter.js";
+import { uploadSubRect } from "../../../../shared/pix-layer.js";
 import { clamp } from "./math.js";
 import { stockActor } from "./actor.js";
 import { fit, toHex } from "./color.js";
@@ -10,12 +11,122 @@ import { fit, toHex } from "./color.js";
  * `light` additive glow; composite() puts them together. Same shape as Sprite Fusion's VFX frames.
  */
 export function createFrame(w, h, ox = 0, oy = 0) {
-  return { w, h, ox, oy, color: new Uint32Array(w * h), light: new Uint32Array(w * h) };
-}
-export function clearFrame(f) {
-  f.color.fill(0);
-  f.light.fill(0);
+  const f = { w, h, ox, oy, color: new Uint32Array(w * h), light: new Uint32Array(w * h) };
+  BUFS.set(f.color, f); BUFS.set(f.light, f);
   return f;
+}
+/**
+ * Zero the frame. A tracked frame (trackFrame / frameTexture) zeroes only the box its painters wrote since the last
+ * clear (every non-zero pixel lies in it), and remembers that box for the next upload. Kill switch
+ * globalThis.__ONI_PIX.dirty === false: the whole buffers, as before.
+ */
+export function clearFrame(f) {
+  const cb = f.cbox;
+  if (!cb) {
+    f.color.fill(0);
+    f.light.fill(0);
+    return f;
+  }
+  const part = dirtyFramesOn();
+  clearBuf(f.color, f.w, f.h, cb, f.cacc, part);
+  clearBuf(f.light, f.w, f.h, f.lbox, f.lacc, part);
+  return f;
+}
+
+// ---- dirty frames (2026-12-13): clear and upload only what the painters touched ----
+// A frame made by createFrame can be TRACKED (trackFrame, or frameTexture which tracks it): the Painter then grows
+// f.cbox (color writes: put, blendPx) and f.lbox (light writes: add) by every pixel it writes, frame px, inclusive.
+// clearFrame zeroes only those boxes and folds them into f.cacc / f.lacc (what changed since the GPU last got the
+// buffer); the texture frameTexture made uploads (acc U box) in ONE texSubImage2D (shared/pix-layer.js uploadSubRect)
+// when PIXI uploads it, i.e. on the caller's existing resource.update() + the next render that binds it. Nothing
+// changed since the last upload = no GL call. The rect is computed at upload time from what the buffer holds then,
+// so steps whose update() never reached the GPU are not lost.
+// Invariant: every non-zero pixel lies in the box. Code that writes f.color / f.light (painter.C / .L) straight must
+// mark what it CREATES (Painter.mark / markFrame); changing or zeroing an already non-zero pixel needs no mark.
+// Kill switch: globalThis.__ONI_PIX = { dirty: false } -> whole clears + whole uploads (read on every call: live A/B).
+const BUFS = new WeakMap();   // frame.color / frame.light -> frame
+const emptyBox = () => ({ x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
+const growBox = (a, b) => { if (b.x0 < a.x0) a.x0 = b.x0; if (b.y0 < a.y0) a.y0 = b.y0; if (b.x1 > a.x1) a.x1 = b.x1; if (b.y1 > a.y1) a.y1 = b.y1; };
+const resetBox = (b) => { b.x0 = b.y0 = Infinity; b.x1 = b.y1 = -Infinity; };
+export const dirtyFramesOn = () => { const g = globalThis.__ONI_PIX; return !(g && typeof g === "object" && g.dirty === false); };
+export { markFrame };
+/** The frame a createFrame buffer (frame.color / frame.light) belongs to, or null. */
+export const frameOf = (buf) => BUFS.get(buf) || null;
+/** Start tracking a frame's write boxes (idempotent). The first box is the whole frame: it may hold pixels already. */
+export function trackFrame(f) {
+  if (!f.cbox) {
+    f.cbox = { x0: 0, y0: 0, x1: f.w - 1, y1: f.h - 1 }; f.lbox = { x0: 0, y0: 0, x1: f.w - 1, y1: f.h - 1 };
+    f.cacc = emptyBox(); f.lacc = emptyBox();
+    const p = painters.get(f);   // a painter made before: let it see the boxes now (painterFor re-reads them anyway)
+    if (p) { p.cb = f.cbox; p.lb = f.lbox; }
+  }
+  return f;
+}
+function clearBuf(B, w, h, b, acc, part) {
+  if (b.x1 >= b.x0) {
+    if (part) {
+      const x0 = Math.max(0, b.x0), x1 = Math.min(w - 1, b.x1), y0 = Math.max(0, b.y0), y1 = Math.min(h - 1, b.y1);
+      if (x0 === 0 && x1 === w - 1) B.fill(0, y0 * w, (y1 + 1) * w);
+      else for (let y = y0; y <= y1; y++) B.fill(0, y * w + x0, y * w + x1 + 1);
+      FRAME_STATS.clearPx += Math.max(0, x1 - x0 + 1) * Math.max(0, y1 - y0 + 1);
+    }
+    growBox(acc, b); resetBox(b);
+  }
+  if (!part) { B.fill(0); FRAME_STATS.clearPx += w * h; }
+}
+/** The rect { x, y, w, h } of one buffer (which: 0 color, 1 light) that changed since its last upload, or null; consumes it. */
+export function frameUploadRect(f, which) {
+  const b = which ? f.lbox : f.cbox, a = which ? f.lacc : f.cacc;
+  if (!b) return { x: 0, y: 0, w: f.w, h: f.h };
+  const x0 = Math.max(0, Math.min(a.x0, b.x0)), y0 = Math.max(0, Math.min(a.y0, b.y0));
+  const x1 = Math.min(f.w - 1, Math.max(a.x1, b.x1)), y1 = Math.min(f.h - 1, Math.max(a.y1, b.y1));
+  resetBox(a);
+  return x1 < x0 || y1 < y0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+/** What the frame textures cost so far (also globalThis.__pxFrameStats once a frameTexture exists). fullBytes = the old whole uploads. */
+export const FRAME_STATS = { textures: 0, uploads: 0, sub: 0, full: 0, skipped: 0, bytes: 0, fullBytes: 0, clearPx: 0 };
+const RES = new WeakMap();
+/** PIXI.BufferResource that uploads only the frame's changed rect (cached per PIXI). */
+export function frameResourceClass(PIXI) {
+  const hit = RES.get(PIXI); if (hit) return hit;
+  class FrameBufferResource extends PIXI.BufferResource {
+    constructor(data, o) { super(data, o); this.frame = o.frame; this.which = o.which ? 1 : 0; this.scratch = null; }
+    upload(renderer, baseTexture, glTexture) {
+      const f = this.frame, S = FRAME_STATS, W = baseTexture.realWidth, H = baseTexture.realHeight;
+      const r = frameUploadRect(f, this.which);
+      S.uploads++; S.fullBytes += W * H * 4;
+      if (!dirtyFramesOn() || glTexture.width !== W || glTexture.height !== H || W !== f.w || H !== f.h) {
+        S.full++; S.bytes += W * H * 4;
+        return super.upload(renderer, baseTexture, glTexture);
+      }
+      if (!r) { S.skipped++; return true; }
+      const out = uploadSubRect(renderer.gl, { target: baseTexture.target, format: baseTexture.format, type: glTexture.type, data: this.data, texW: W, rect: r,
+        premultiply: baseTexture.alphaMode === PIXI.ALPHA_MODES.UNPACK, alignment: this.unpackAlignment, scratch: this.scratch });
+      if (out.scratch) this.scratch = out.scratch;
+      S.sub++; S.bytes += out.bytes;
+      return true;
+    }
+  }
+  RES.set(PIXI, FrameBufferResource);
+  return FrameBufferResource;
+}
+/**
+ * PIXI.Texture.fromBuffer for a frame's own buffer (frame.color or frame.light, w x h = the frame's), same options and
+ * defaults, whose resource.update() uploads only what changed. Tracks the frame. null if buf is not a createFrame
+ * buffer of that size (the caller then makes its stock texture).
+ */
+export function frameTexture(PIXI, buf, w, h, opts) {
+  const f = BUFS.get(buf);
+  if (!f || f.w !== w || f.h !== h || !PIXI || !PIXI.BufferResource) return null;
+  trackFrame(f);
+  const Res = frameResourceClass(PIXI);
+  const res = new Res(new Uint8Array(buf.buffer, buf.byteOffset, w * h * 4), { width: w, height: h, frame: f, which: buf === f.light });
+  res.internal = true;
+  const bt = new PIXI.BaseTexture(res, Object.assign({ scaleMode: PIXI.SCALE_MODES.NEAREST, alphaMode: PIXI.ALPHA_MODES.NPM },
+    { type: PIXI.TYPES.UNSIGNED_BYTE, format: PIXI.FORMATS.RGBA }, opts));
+  FRAME_STATS.textures++;
+  globalThis.__pxFrameStats = FRAME_STATS;
+  return new PIXI.Texture(bt);
 }
 
 const painters = new WeakMap();

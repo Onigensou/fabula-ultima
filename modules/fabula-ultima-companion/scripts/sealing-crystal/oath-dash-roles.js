@@ -36,15 +36,18 @@ export { snapN, snapT };
  * One role. o: { role: "sim" | "draw", W, H (draw), geo, seed, exact (true: never drop matter, main-thread rigs), warm }
  * Returns { draw(m), role, W, H, fit, scene, warmMs, live() }.
  */
+// (oath-lag-fix) the Worker sim catches up this many 1/60 steps (0.5 s) before it drops its matter (was 3 = 50 ms): it is deterministic
+// and off the main thread, so a late request costs Worker time only; the jump stays for a hidden tab
+const SIM_CATCH_UP = 30;
 export function makeOathDashRole(o) {
   const role = o.role === "draw" ? "draw" : "sim", W = o.W | 0, H = o.H | 0, seed = o.seed ?? DASH_SEED, exact = !!o.exact;
-  let fit = null, scene = null, flame = null, painter = null, src = null, n = 0;
+  let fit = null, scene = null, flame = null, painter = null, src = null, n = 0, catchUpSteps = 0;
   const slot = { draw: (front32, light32, cam, camP, T) => flame.draw(front32, light32, cam, camP, T, src) };
   function build(geo) {
     try { flame?.dispose(); } catch { /* gone */ }
     fit = fitDash(geo);
     scene = createScene({ ...fit.sceneOpts, seed, particles: false });
-    flame = makeDashFlame({ role, scene, W, H, seed, maxCatchUp: exact ? Infinity : 3 });
+    flame = makeDashFlame({ role, scene, W, H, seed, maxCatchUp: exact ? Infinity : SIM_CATCH_UP });
     painter = role === "draw" ? createDashPainter({ W, H, scene, mode: "overlay", cardPlane: (t) => cardPlaneOf(fit, t), flame: slot }) : null;
   }
   build(o.geo);
@@ -76,10 +79,12 @@ export function makeOathDashRole(o) {
     if (m.st?.geo) build(m.st.geo);
     const t = Number(m.t);
     if (role === "sim") {
+      const s0 = flame.flame.sim, behind = s0 ? Math.floor((t - s0.t) * 60 + 1e-6) : 0;
+      if (behind > 3) catchUpSteps += Math.min(behind, SIM_CATCH_UP);   // steps simulated beyond the old 3 (a jump skips the rest)
       flame.advanceTo(t);
       const sim = flame.flame.sim; n = sim.n;
       const snap = flame.snapshot(m.snap instanceof ArrayBuffer ? m.snap : null);
-      return { layers: { snap }, rects: {}, ms: now() - a, msBy: { t: sim.t, n } };
+      return { layers: { snap }, rects: {}, ms: now() - a, msBy: { t: sim.t, n, jumps: sim.jumps | 0, catchUpSteps } };
     }
     src = m.src instanceof ArrayBuffer && m.src.byteLength >= 16 ? m.src : emptySnap(t);
     n = snapN(src);

@@ -976,12 +976,229 @@ let _statusFreeWarned = false;
  * Returns { def, mdef } as rounded integers, or null (caller keeps the template's 6/6).
  * `ActorClass` and `preds` are injectable for tests.
  */
-export function ownerStatusFreeSheet(owner, { ActorClass, preds } = {}) {
+export function ownerStatusFreeSheet(owner, { ActorClass, preds, useMemo = false, prime = false, fast = true } = {}) {
+  const t0 = typeof performance !== "undefined" ? performance.now() : 0;
+  const measure = (name) => { try { if (t0) performance.measure(name, { start: t0, end: performance.now() }); } catch { /* no perf API */ } };
+  let kind = prime ? "soul-tithe:sheet-prime" : "soul-tithe:sheet-miss";
+  try {
+    if (!owner) return null;
+    const live = _liveEffects(owner);
+    const drop = transientEffectIds(live, preds);
+    if (prime && drop.size > 0) { kind = "soul-tithe:sheet-prime-skip"; return null; }   // a capture never clones
+    const sig = _sheetSignature(owner, drop);
+    const memoKey = sig && (!ActorClass || useMemo) ? (owner.uuid ?? owner.id ?? "?") : null;
+    if (memoKey) {
+      const hit = _sheetMemo.get(memoKey);
+      if (hit && hit.sig === sig) { kind = prime ? "soul-tithe:sheet-prime-hit" : "soul-tithe:sheet"; return hit.value ? { ...hit.value } : null; }
+    }
+    // Fast path (2026-12-13, stall fix): nothing to drop -> the status-free copy would be built
+    // from exactly the owner's own source data, so CSB derives exactly the values the live owner
+    // already holds. Read them; no clone. Proven equal on the real party in the Snapshot Runner
+    // (tools/handoffs/soul-tithe-stall-fix.md). ANY dropped effect, even a disabled or changeless
+    // one, takes the clone: AE gates (aeWhen / aeBuffDebuffWhen / statuses) read effect PRESENCE.
+    let value = fast && drop.size === 0 ? _liveSheet(owner) : null;
+    if (value) kind = prime ? "soul-tithe:sheet-prime-live" : "soul-tithe:sheet-live";
+    else {
+      if (prime) return null;   // a capture never clones: the clone is the 40-140 ms stall
+      value = _computeOwnerStatusFreeSheet(owner, { ActorClass, preds, drop });
+    }
+    if (memoKey && value) _sheetMemo.set(memoKey, { sig, value });
+    return value ? { ...value } : null;
+  } finally {
+    // Named apart so a Staging run can count them: sheet (memo hit), sheet-live (fast path),
+    // sheet-miss (clone), sheet-prime-* (a capture; never clones).
+    measure(kind);
+  }
+}
+
+function _liveEffects(owner) {
+  try { return owner?.effects?.contents ?? [...(owner?.effects ?? [])]; } catch { return []; }
+}
+
+/** The live owner's own prepared DEF / MDEF, rounded; null when either is unreadable. */
+function _liveSheet(owner) {
+  const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
+  const p = owner?.system?.props;
+  const def = num(p?.defense), mdef = num(p?.magic_defense);
+  if (!Number.isFinite(def) || !Number.isFinite(mdef)) return null;
+  return { def: Math.round(def), mdef: Math.round(mdef) };
+}
+
+/**
+ * Per-owner memo of the status-free sheet (2026-12-13). Keyed by owner uuid; valid while the
+ * signature is unchanged (no TTL). The signature covers only what the status-free value is a
+ * function of: the owner's source props minus volatile resources, the KEPT effects (the dropped
+ * ones are removed from the copy, so a status coming or going never invalidates), the items and
+ * their effects. Contents, not `_stats.modifiedTime`: a charge counter ticking on a permanent AE
+ * or a consumable's quantity changing does not move DEF. A null result is never cached.
+ */
+const _sheetMemo = new Map();
+export function clearOwnerSheetMemo() { _sheetMemo.clear(); _itemSigCache.clear(); }
+/** Test / Staging seam: how many owners have a memoised sheet. */
+export function ownerSheetMemoSize() { return _sheetMemo.size; }
+
+// ---- Free capture: record a hero's sheet whenever it holds NO transient effect ----
+// 2026-12-13 stall fix: the idle PRIME (a 40-140 ms clone per hero, ~260 runs a battle, 7 paid
+// off) is gone. A capture only reads the live owner (signature + two props, ~1 ms) and never
+// clones, so it is safe while a show plays. A spawn that finds no memo and a carried status
+// clones as it always did (rare: the signature ignores statuses, counters and HP).
+let _captureHooks = false;
+const _captureTimers = new Map();
+let _predsCache = null;
+/** Test seam: seed (or clear) the cached engine predicates. */
+export function setSheetPredicatesForTest(p) { _predsCache = p ?? null; }
+/** The party heroes of a conflict ctx (non-fragment, side "party"). */
+function partyHeroActors(ctx) {
+  const out = [];
+  for (const c of ctx?.dCombat?.combatants ?? []) {
+    try { if (c?.side === "party" && c.actorDoc && !isFragmentActor(c.actorDoc)) out.push(c.actorDoc); } catch { /* */ }
+  }
+  return out;
+}
+/** Record each actor's sheet if it can be read for free (no transient effect). GM client only. */
+export function primeOwnerSheets(actors, { preds = _predsCache } = {}) {
+  if (globalThis.game?.user && !globalThis.game.user.isGM) return 0;
+  if (!preds) return 0;
+  let n = 0;
+  for (const a of actors ?? []) {
+    try { if (a?.uuid && ownerStatusFreeSheet(a, { preds, prime: true })) n++; } catch { /* best effort */ }
+  }
+  return n;
+}
+/** Re-capture a hero (debounced) when its AEs / items / data change. Installed once, GM only. */
+export function installSheetPrimeHooks(getHeroUuids) {
+  if (_captureHooks || typeof Hooks === "undefined" || !globalThis.game?.user?.isGM) return;
+  _captureHooks = true;
+  const touch = (actor) => {
+    try {
+      if (!actor?.uuid || !getHeroUuids().has(actor.uuid)) return;
+      clearTimeout(_captureTimers.get(actor.uuid));
+      _captureTimers.set(actor.uuid, setTimeout(() => { _captureTimers.delete(actor.uuid); primeOwnerSheets([actor]); }, 400));
+    } catch { /* */ }
+  };
+  for (const h of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect", "createItem", "updateItem", "deleteItem"]) {
+    Hooks.on(h, (doc) => touch(doc?.parent?.documentName === "Item" ? doc.parent.parent : doc?.parent));
+  }
+  Hooks.on("updateActor", (actor, changes) => { if (!isVolatileActorChange(changes)) touch(actor); });
+  // The moment before a hero's first status lands is its last free read: capture it then
+  // (synchronous, ~1 ms; a no-op when the hero already carries a transient effect).
+  Hooks.on("preCreateActiveEffect", (doc) => {
+    try {
+      const actor = doc?.parent;
+      if (actor?.documentName === "Actor" && actor.uuid && getHeroUuids().has(actor.uuid)) primeOwnerSheets([actor]);
+    } catch { /* */ }
+  });
+}
+let _heroUuids = new Set();
+/** Props that move in play without being able to change DEF / MDEF (def derives from dex/ins, mods, gear, AEs). */
+const VOLATILE_PROP = /^(current_(hp|mp|ip|health|mind)|hp|mp|ip|fabula_points?|fp|zero_power_value|shield_value)$/;   // fabula_point = the real prop (Staging 12-13: FP spends broke the memo)
+export function isVolatileActorChange(changes) {
+  try {
+    const flat = globalThis.foundry?.utils?.flattenObject ? globalThis.foundry.utils.flattenObject(changes ?? {}) : null;
+    const keys = flat ? Object.keys(flat) : _flatKeys(changes);
+    return keys.length > 0 && keys.every((k) => {
+      if (k.startsWith("_stats") || k.startsWith("flags.") || k === "_id") return true;
+      const m = /^system\.props\.([^.]+)/.exec(k);
+      return !!m && VOLATILE_PROP.test(m[1]);
+    });
+  } catch { return false; }
+}
+function _flatKeys(o, pre = "", out = []) {
+  for (const [k, v] of Object.entries(o ?? {})) {
+    const key = pre ? `${pre}.${k}` : k;
+    if (v && typeof v === "object" && !Array.isArray(v)) _flatKeys(v, key, out); else out.push(key);
+  }
+  return out;
+}
+function _stableProps(props) {
+  if (!props || typeof props !== "object") return "";
+  const parts = [];
+  for (const k of Object.keys(props).sort()) {
+    if (VOLATILE_PROP.test(k)) continue;
+    const v = props[k];
+    parts.push(`${k}=${typeof v === "object" ? JSON.stringify(v) : v}`);
+  }
+  return parts.join(";");
+}
+// Module flags on an effect that are pure bookkeeping (charge counters, once-per-scene marks).
+// Audited 2026-12-13: nothing in the derivation path (CSB, applyActiveEffects wrappers, the AE gate
+// syntax, csb-ae-round-up) reads them; it reads roundUp / category / directorAppliedBy, which stay.
+// An unknown key is KEPT in the signature (an extra recompute, never a stale value).
+const AE_BOOKKEEPING_FLAG = /charges$|usedscene$|count$/i;
+function _effectSig(e) {
+  try {
+    const s = e?._source ?? e;
+    const fl = s?.flags ?? {};
+    const ns = {};
+    for (const [k, v] of Object.entries(fl[FLAG_NS] ?? {})) if (!AE_BOOKKEEPING_FLAG.test(k)) ns[k] = v;
+    return JSON.stringify([e.id ?? e._id, s.name, !!(e.disabled ?? s.disabled), s.transfer ?? null, s.origin ?? null,
+      s.statuses ?? null, s.changes ?? null, s.duration ?? null, s.system ?? null, ns,
+      Object.entries(fl).filter(([k]) => k !== FLAG_NS)]);
+  } catch { return `${e?.id ?? e?._id}:${e?._stats?.modifiedTime ?? Math.random()}`; }
+}
+// Items: content minus `system.props.item_quantity` (a consumable count) and _stats, cached per
+// item by its own + its effects' modifiedTime, so a steady signature costs a Map lookup per item.
+// The stamp alone is not trusted: any item / item-AE write also drops the entry through the hooks
+// below (every client, from module load). The Snapshot Runner's stand-in server never bumps
+// modifiedTime, and a stamp-only cache returned a stale DEF there after an unequip.
+const _itemSigCache = new Map();
+if (typeof Hooks !== "undefined" && typeof Hooks.on === "function") {
+  const forget = (doc) => {
+    try {
+      const item = doc?.documentName === "Item" ? doc : doc?.parent?.documentName === "Item" ? doc.parent : null;
+      if (item) { _itemSigCache.delete(item.uuid); _itemSigCache.delete(item.id); }
+    } catch { /* */ }
+  };
+  for (const h of ["createItem", "updateItem", "deleteItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) {
+    try { Hooks.on(h, forget); } catch { /* */ }
+  }
+}
+function _itemSig(i) {
+  const effs = i?.effects?.contents ?? [...(i?.effects ?? [])];
+  const stamp = `${i?._stats?.modifiedTime ?? ""}|${effs.map((e) => `${e.id}:${e._stats?.modifiedTime ?? ""}:${e.disabled ? 1 : 0}`).join(",")}`;
+  const key = i?.uuid ?? i?.id;
+  const hit = key != null ? _itemSigCache.get(key) : null;
+  if (hit && hit.stamp === stamp) return hit.sig;
+  let sig;
+  try {
+    const s = i?._source ?? i;
+    const body = JSON.stringify(s, function (k, v) {
+      if (this === s && (k === "_stats" || k === "effects")) return undefined;
+      if (k === "item_quantity" && this === s?.system?.props) return undefined;
+      return v;
+    });
+    sig = `${i?.id}#${_hash(body)}#${effs.map(_effectSig).map(_hash).join(".")}`;
+  } catch { sig = `${i?.id}:${stamp}`; }
+  if (key != null) _itemSigCache.set(key, { stamp, sig });
+  return sig;
+}
+function _hash(str) {   // FNV-1a 32 bit, hex; a collision can only cost a stale memo on two identical-length edits
+  let h = 0x811c9dc5;
+  for (let k = 0; k < str.length; k++) { h ^= str.charCodeAt(k); h = Math.imul(h, 0x01000193); }
+  return `${(h >>> 0).toString(16)}:${str.length}`;
+}
+function _sheetSignature(owner, drop = new Set()) {
+  try {
+    if (!owner || typeof owner.toObject !== "function") return null;
+    // Actor part: SOURCE props (the inputs; the prepared props also hold derived values that a
+    // status moves) minus volatile resources, which cannot change DEF/MDEF.
+    const src = owner._source ?? owner;
+    const parts = [owner.name ?? "", src.system?.template ?? "", _stableProps(src.system?.props ?? owner.system?.props)];
+    for (const e of _liveEffects(owner)) {
+      if (drop.has(e?.id ?? e?._id)) continue;   // removed from the copy: cannot move the value
+      parts.push(_effectSig(e));
+    }
+    parts.push("|");
+    for (const i of owner.items?.contents ?? [...(owner.items ?? [])]) parts.push(_itemSig(i));
+    return parts.join(",");
+  } catch { return null; }
+}
+
+function _computeOwnerStatusFreeSheet(owner, { ActorClass, preds, drop } = {}) {
   try {
     const Cls = ActorClass ?? globalThis.CONFIG?.Actor?.documentClass ?? globalThis.Actor?.implementation;
     if (!owner || !Cls) return null;
-    const live = owner.effects?.contents ?? [...(owner.effects ?? [])];
-    const drop = transientEffectIds(live, preds);
+    drop ??= transientEffectIds(_liveEffects(owner), preds);
     const data = owner.toObject();
     data.effects = (data.effects ?? []).filter((e) => !drop.has(e._id));
     const clone = new Cls(data);
@@ -997,8 +1214,10 @@ export function ownerStatusFreeSheet(owner, { ActorClass, preds } = {}) {
 
 /** The engine's shared predicates (dynamic: skill-effects.js needs Foundry globals to load). */
 async function engineAePredicates() {
+  // Cached after the first load: the spawn path and the captures then read them without an import.
+  if (_predsCache) return _predsCache;
   const m = await import("../../battle-director/skill-effects.js");
-  return { isBuffOrDebuff: m.isBuffOrDebuffAE, isTransient: m.isTransientAE ?? null };
+  return (_predsCache = { isBuffOrDebuff: m.isBuffOrDebuffAE, isTransient: m.isTransientAE ?? null });
 }
 
 /**
@@ -1097,7 +1316,7 @@ async function spawnFragment(ctx, owner, slot, amount, round, { hold = false, pe
     [`flags.${FLAG_NS}.conflictSpawned`]: true,
   });
   let free = null;
-  try { free = ownerStatusFreeSheet(owner.actorDoc, { preds: await engineAePredicates() }); }
+  try { free = ownerStatusFreeSheet(owner.actorDoc, { preds: _predsCache ?? await engineAePredicates() }); }
   catch (e) { ctx.warn("status-free owner sheet unavailable", e); }
   const fragProps = tokenDoc.actor?.system?.props;
   const defMods = fragmentDefenseMods({
@@ -1314,6 +1533,10 @@ async function present(ctx, kind, items) {
     if (!items.length) return null;
     const fx = await import("../soul-fx/soul-fx-runtime.js");
     const { TITHE, CALLING, DESTROY } = await import("../soul-fx/soul-fx-effects.js");
+    // One frame between the preceding sync work and the show build (55-64 ms): splits the long task.
+    // The call is still awaited, so the order of gameplay writes is unchanged. Visible tab only
+    // (a hidden tab throttles setTimeout to ~1 s).
+    try { if (globalThis.document?.visibilityState === "visible") await new Promise((r) => setTimeout(r, 0)); } catch { /* ignore */ }
     const clock = fx.presentSoulFx({ kind, sceneId: ctx.scene?.id ?? null, items });
     return clock ? { ...clock, T: { TITHE, CALLING, DESTROY } } : null;
   } catch (e) {
@@ -1995,6 +2218,14 @@ registerConflictEvent({
   // A conflict inherited from a battle-end follow-up, or one after a crash, must
   // not start with a stale fragment or a stale Soul-Torn.
   async onConflictStart(ctx) {
+    try {
+      const heroes = partyHeroActors(ctx);
+      _heroUuids = new Set(heroes.map((a) => a.uuid));
+      installSheetPrimeHooks(() => _heroUuids);
+      // Load the predicates once, then one free capture per hero (reads only, never clones).
+      await engineAePredicates();
+      primeOwnerSheets(heroes);
+    } catch (e) { console.warn("[soul-tithe] conflict-start sheet capture failed", e); /* capturing never blocks the conflict */ }
     for (const c of fragmentCombatants(ctx)) await removeFragment(ctx, c);
     await sweepLeftovers(ctx);
   },

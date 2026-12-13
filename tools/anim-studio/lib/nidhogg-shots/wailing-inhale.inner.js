@@ -271,7 +271,7 @@ const frontRoot = new PIXI.Container(); frontRoot.name = "oni-wailing-inhale-fro
 const tileRoot = new PIXI.Container(); frontRoot.addChild(tileRoot);
 const glowRoot = new PIXI.Container(); frontRoot.addChild(glowRoot);
 canvas.stage.sortableChildren = true; canvas.stage.addChild(frontRoot);
-const bufTex = (buf, w, h) => PIXI.Texture.fromBuffer(new Uint8Array(buf.buffer, buf.byteOffset, w * h * 4), w, h, { scaleMode: PIXI.SCALE_MODES.NEAREST, alphaMode: PIXI.ALPHA_MODES.UNPACK });
+const bufTex = (buf, w, h) => (PX.frameTexture && PX.frameTexture(PIXI, buf, w, h, { scaleMode: PIXI.SCALE_MODES.NEAREST, alphaMode: PIXI.ALPHA_MODES.UNPACK })) || PIXI.Texture.fromBuffer(new Uint8Array(buf.buffer, buf.byteOffset, w * h * 4), w, h, { scaleMode: PIXI.SCALE_MODES.NEAREST, alphaMode: PIXI.ALPHA_MODES.UNPACK });
 const softTex = () => {
   const N = 128, cv = document.createElement("canvas"); cv.width = N; cv.height = N;
   const c2 = cv.getContext("2d"), img = c2.createImageData(N, N);
