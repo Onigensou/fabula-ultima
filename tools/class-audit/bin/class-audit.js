@@ -194,8 +194,9 @@ for (const r of [...liveRows, ...protoRows]) {
 const md = out.join("\n");
 
 if (args.includes("--check")) {
+  // a CRLF checkout of TRACKER.md is not "stale"
   const cur = fs.existsSync(OUT_FILE) ? fs.readFileSync(OUT_FILE, "utf8") : "";
-  if (cur.replace(/\r\n/g, "\n") !== md) { // a CRLF checkout is not "stale" console.error("TRACKER.md is stale: run node tools/class-audit/bin/class-audit.js"); process.exit(1); }
+  if (cur.replace(/\r\n/g, "\n") !== md) { console.error("TRACKER.md is stale: run node tools/class-audit/bin/class-audit.js"); process.exit(1); }
   console.log("TRACKER.md is current."); process.exit(0);
 }
 fs.mkdirSync(DOCS, { recursive: true });
