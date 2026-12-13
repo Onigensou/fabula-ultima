@@ -108,5 +108,49 @@ console.warn = origWarn;
 ok("null owner -> null", ownerStatusFreeSheet(null, { ActorClass: StubActor, preds }) === null);
 ok("e2e: sheet -> mods -> value", (() => { const r = ownerStatusFreeSheet(mkOwner([], { defense: 19, magic_defense: 15 }), { ActorClass: StubActor, preds }); const m = fragmentDefenseMods({ ownerDef: r.def, ownerMdef: r.mdef }); return computeDef({ ...frag, ...m }) === 19 && computeMdef({ ...frag, ...m }) === 15; })());
 
+// ---- memo: signature only (no TTL), copy returned, prime counted apart ----
+{
+  const { clearOwnerSheetMemo } = await import("./soul-tithe.js");
+  clearOwnerSheetMemo();
+  let n = 0;
+  class Cnt { constructor(d) { n++; this.system = { props: { defense: d.system.props.defense, magic_defense: d.system.props.magic_defense } }; } }
+  const mk = (mt, effMt = "1", val = "1") => ({ uuid: "Actor.m1", name: "M", _stats: { modifiedTime: mt },
+    effects: { contents: [{ id: "a", disabled: false, _stats: { modifiedTime: effMt }, changes: [{ key: "bonus_defense", mode: 2, value: val }] }] },
+    items: { contents: [{ id: "i", _stats: { modifiedTime: "5" } }] },
+    toObject() { return { system: { props: { defense: 12, magic_defense: 9 } }, effects: [{ _id: "a" }] }; } });
+  const o = { ActorClass: Cnt, preds, useMemo: true };
+  const r1 = ownerStatusFreeSheet(mk("t1"), o);
+  const r2 = ownerStatusFreeSheet(mk("t1"), o);
+  ok("memo: same signature hits", n === 1 && r2.def === 12);
+  r2.def = 99;
+  ok("memo: copy returned", ownerStatusFreeSheet(mk("t1"), o).def === 12 && r1.def === 12);
+  await new Promise((r) => setTimeout(r, 4100));
+  ok("memo: no TTL expiry", (ownerStatusFreeSheet(mk("t1"), o), n === 1));
+  ownerStatusFreeSheet(mk("t2"), o);
+  ok("memo: bare actor stamp change is still a hit", n === 1);
+  ownerStatusFreeSheet(mk("t2", "9"), o);
+  ok("memo: kept AE stamp-only change is a hit (contents, not stamps)", n === 1);
+  ownerStatusFreeSheet(mk("t2", "9", "2"), o);
+  ok("memo: kept AE change edit recomputes", n === 2);
+  ownerStatusFreeSheet(mk("t2", "9", "2"), { ActorClass: Cnt, preds });
+  ok("memo: skipped without useMemo when ActorClass injected", n === 3);
+  clearOwnerSheetMemo();
+  // HP change: stamp bumps and current_hp moves, still a hit
+  let m = 0;
+  class Cnt2 { constructor(d) { m++; this.system = { props: { defense: 12, magic_defense: 9 } }; } }
+  const mkh = (mt, hp, dex = 8) => ({ uuid: "Actor.h1", name: "H", _stats: { modifiedTime: mt }, system: { props: { current_hp: hp, hp: hp, dex_base: dex, defense: 12 } },
+    effects: { contents: [] }, items: { contents: [] }, toObject() { return { system: { props: {} }, effects: [] }; } });
+  const oo = { ActorClass: Cnt2, preds, useMemo: true };
+  ownerStatusFreeSheet(mkh("a", 50), oo);
+  ownerStatusFreeSheet(mkh("b", 20), oo);
+  ok("memo: HP loss (stamp + current_hp) is still a hit", m === 1);
+  ownerStatusFreeSheet(mkh("c", 20, 10), oo);
+  ok("memo: dex_base change recomputes", m === 2);
+  const { isVolatileActorChange } = await import("./soul-tithe.js");
+  ok("updateActor HP-only diff: no re-prime", isVolatileActorChange({ system: { props: { current_hp: 5 } }, _stats: { modifiedTime: 1 } }));
+  ok("updateActor dex diff: re-prime", !isVolatileActorChange({ system: { props: { dex_base: 10 } } }));
+  clearOwnerSheetMemo();
+}
+
 console.log(`soul-tithe-defense: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

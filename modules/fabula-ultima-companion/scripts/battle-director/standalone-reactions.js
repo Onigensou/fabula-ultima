@@ -228,6 +228,22 @@ async function getSkillEffectsExtras() {
   _seExtraModule = await import(hotUrl("./skill-effects.js"));
   return _seExtraModule;
 }
+// Is a pre-evaluated candidate's row action-creating (isActionCreatingReaction,
+// skill-effects.js)? Reads the carrier doc's reaction_config_table[rowKey] and
+// walks its effect chain. The one copy of the classify used by the commit path,
+// the peer-blocking stamp and the Unleash pick. Throws are the caller's to log.
+async function isActionCreatingCandidate(cand) {
+  const { isActionCreatingReaction, isActionCreatingReactionForAE } = await getSkillEffectsExtras();
+  const carrier = await fromUuid(cand?.carrierUuid).catch(() => null);
+  if (!carrier) return false;
+  const isAe = cand.carrierKind === "ae";
+  const cfg = isAe
+    ? carrier?.flags?.[STANDALONE_FLAG_NS]?.reactionConfig?.reaction_config_table
+    : carrier?.system?.props?.reaction_config_table;
+  const row = cfg?.[cand.rowKey] ?? null;
+  if (!row) return false;
+  return isAe ? isActionCreatingReactionForAE(carrier, row) : isActionCreatingReaction(carrier, row);
+}
 let _rmModule = null;
 async function getReactionMenu() {
   if (_rmModule) return _rmModule.ReactionMenu;
@@ -429,7 +445,7 @@ export async function dispatchReactionMenu({
     }
     phase = "forced";
   }
-  const { findPassiveCandidates, firePreAcceptedCandidate, isActionCreatingReaction, isActionCreatingReactionForAE } = await getSkillEffectsExtras();
+  const { findPassiveCandidates, firePreAcceptedCandidate } = await getSkillEffectsExtras();
   const fired = [];
 
   const skipSet = new Set(
@@ -849,18 +865,7 @@ export async function dispatchReactionMenu({
     // doc's reaction_config_table[rowKey] + walks its effect chain.
     let isActionCreating = false;
     try {
-      const carrier = await fromUuid(cand.carrierUuid).catch(() => null);
-      if (carrier) {
-        const cfg = cand.carrierKind === "ae"
-          ? (carrier?.flags?.["fabula-ultima-companion"]?.reactionConfig?.reaction_config_table)
-          : (carrier?.system?.props?.reaction_config_table);
-        const reactionRow = cfg?.[cand.rowKey] ?? null;
-        if (reactionRow) {
-          isActionCreating = cand.carrierKind === "ae"
-            ? isActionCreatingReactionForAE(carrier, reactionRow)
-            : isActionCreatingReaction(carrier, reactionRow);
-        }
-      }
+      isActionCreating = await isActionCreatingCandidate(cand);
     } catch (e) {
       warn(`reaction[${trigger}]: action-creating classification threw`, e);
     }
@@ -1143,20 +1148,8 @@ export async function dispatchReactionMenu({
       // adds no new info. Skip — keeps the existing stamp text.
       if (costBadges[key] || usedBadges[key]) continue;
       let isAC = false;
-      try {
-        const carrier = await fromUuid(cand.carrierUuid).catch(() => null);
-        if (carrier) {
-          const cfg = cand.carrierKind === "ae"
-            ? carrier?.flags?.["fabula-ultima-companion"]?.reactionConfig?.reaction_config_table
-            : carrier?.system?.props?.reaction_config_table;
-          const reactionRow = cfg?.[cand.rowKey] ?? null;
-          if (reactionRow) {
-            isAC = cand.carrierKind === "ae"
-              ? isActionCreatingReactionForAE(carrier, reactionRow)
-              : isActionCreatingReaction(carrier, reactionRow);
-          }
-        }
-      } catch (e) { warn(`reaction[${trigger}]: classify on stop threw`, e); }
+      try { isAC = await isActionCreatingCandidate(cand); }
+      catch (e) { warn(`reaction[${trigger}]: classify on stop threw`, e); }
       if (isAC) {
         peerBadges[key] = blockLabel;
         blockedCount++;
@@ -1286,16 +1279,7 @@ export async function dispatchReactionMenu({
 // conditions and checks read the battlefield that Unleash left behind.
 async function isUnleashCandidate(cand) {
   if (cand?.mode !== "force") return false;
-  const { isActionCreatingReaction, isActionCreatingReactionForAE } = await getSkillEffectsExtras();
-  const carrier = await fromUuid(cand.carrierUuid).catch(() => null);
-  if (!carrier) return false;
-  const isAe = cand.carrierKind === "ae";
-  const cfg = isAe
-    ? carrier?.flags?.[STANDALONE_FLAG_NS]?.reactionConfig?.reaction_config_table
-    : carrier?.system?.props?.reaction_config_table;
-  const row = cfg?.[cand.rowKey] ?? null;
-  if (!row) return false;
-  return isAe ? isActionCreatingReactionForAE(carrier, row) : isActionCreatingReaction(carrier, row);
+  return isActionCreatingCandidate(cand);
 }
 
 // Fire the next Unleash due, or return null when none is left. The caller drains

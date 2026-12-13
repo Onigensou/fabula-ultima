@@ -694,7 +694,11 @@ function armAnimationEndWatch(casterTokenUuid, { timeoutMs = 35000, actionId = n
     // A move-engine script ends its gate at the FIRST hit and plays on (a barrage, the return home): the action is over
     // when the caster's run here is (move-run-tracker.js). The failsafe above still caps the wait.
     const playing = moveRunsFor(casterTokenUuid);
-    if (playing) { Hooks.off("oni:animationEnd", onEnd); playing.then(settle, settle); return; }
+    // Close this run NOW (not at settle): an open run with no listener keeps claiming every later id-less end of the
+    // same caster (anim-run-scope.js endBelongsToRun), so an OUTER show's end (e.g. Create Phantasm: Strike while
+    // Spellweave's nested move-engine play_animation runs) was swallowed and the outer watch hung to the 45 s failsafe
+    // (run 7, 2026-12-13: 12 of 12 casts; tools/handoffs/phantasm-tail-hunt.md). settle() closing it again is a no-op.
+    if (playing) { Hooks.off("oni:animationEnd", onEnd); closeAnimRun(runId); playing.then(settle, settle); return; }
     settle();
   };
   // Records which run an id-less start belongs to (anim-run-scope.js) even under "default"

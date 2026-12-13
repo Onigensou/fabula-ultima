@@ -131,5 +131,49 @@ t("harness combat answers through actedThisRoundFor", () => {
   const h = { __isHarnessCombat: true, actedThisRoundFor: (id) => (id === "A" ? 1 : 0) };
   withDc(h, () => { assert.equal(acted(a), 1); assert.equal(acted({ id: "B" }), 0); });
 });
+// A boss rule closed the round (dragon at 0 HP / falling / down; user rule 2026-12-13):
+// take_turn_next refuses BEFORE its grant, so the cut's turnsRemaining = 0 is not overridden and no pin is set.
+// The rule is a fake registered through the real boss-rules registry (the seam skill-effects reads).
+{
+  const { applyTakeTurnNextEffect } = await import("./skill-effects.js");
+  const { registerBossRule } = await import("./boss-rules/boss-rules.js");
+  let closed = false;
+  registerBossRule({ id: "test-closer-ttn", claims: (d) => !!d?.dCombat?.__closerTest, closesExtraActivations: () => closed });
+  const mkWorld = () => {
+    const ally = { id: "ally", name: "Hina", side: "party", tokenId: "tokA", tokenDoc: { uuid: "Scene.s.Token.tokA" }, turnsPerRound: 1, turnsRemaining: 0, lastActedRound: R - 1 };
+    const d = { __closerTest: true, started: true, ended: false, round: R, combatants: [ally], currentCombatantId: null, currentSide: "enemy",
+      forcedNextCombatantId: null, pinnedAheadId: null, _notifyTurnActions() {}, forceNextTurn(id) { this.forcedNextCombatantId = id; } };
+    const ctx = { director: { dCombat: d }, isPassive: true, resolvedTargets: new Map([["ouro_pick", { ok: true, tokens: [{ id: "tokA", uuid: "Scene.s.Token.tokA" }] }]]) };
+    return { ally, d, ctx };
+  };
+  const row = { effect_kind: "take_turn_next", effect_label: "ouro_turn", target_ref: "ouro_pick" };
+  const mute = async (fn) => { const l = console.log, w = console.warn; console.log = () => {}; console.warn = () => {}; try { return await fn(); } finally { console.log = l; console.warn = w; } };
+
+  // control: the round is open -> the cut ally is granted a turn and pinned (the bug path at the fall)
+  closed = false;
+  { const { ally, d, ctx } = mkWorld();
+    const r = await mute(() => applyTakeTurnNextEffect(row, ctx));
+    t("control (round open): take_turn_next grants the turn and pins between turns", () => {
+      assert.equal(r.ok, true); assert.equal(ally.turnsRemaining, 1); assert.equal(d.currentCombatantId, "ally"); assert.equal(d.pinnedAheadId, "ally");
+    }); }
+  // closed: refused, nothing touched
+  closed = true;
+  { const { ally, d, ctx } = mkWorld();
+    const r = await mute(() => applyTakeTurnNextEffect(row, ctx));
+    t("round closed: take_turn_next refuses with round-closed; turnsRemaining stays 0, no pin, no forced-next", () => {
+      assert.equal(r.ok, false); assert.equal(r.reason, "round-closed");
+      assert.equal(ally.turnsRemaining, 0); assert.equal(d.currentCombatantId, null); assert.equal(d.pinnedAheadId, null); assert.equal(d.forcedNextCombatantId, null);
+    }); }
+  // closed, mid-turn (the forceNextTurn branch) -> refused too
+  { const { ally, d, ctx } = mkWorld(); d.currentCombatantId = "zarg";
+    const r = await mute(() => applyTakeTurnNextEffect(row, ctx));
+    t("round closed, mid-turn: no forceNextTurn either", () => {
+      assert.equal(r.reason, "round-closed"); assert.equal(d.forcedNextCombatantId, null); assert.equal(ally.turnsRemaining, 0);
+    }); }
+  // the refusal predicate the ACTED_THIS_ROUND formula shares is unchanged by the closed round
+  t("takeTurnNextRefusal itself is unchanged (round state is not its business)", () =>
+    assert.equal(takeTurnNextRefusal(dc("z"), { id: "a", turnsPerRound: 1, turnsRemaining: 1, lastActedRound: R - 1 }), null));
+  closed = false;
+}
 console.log(`${n} passed`);
 process.exit(0);

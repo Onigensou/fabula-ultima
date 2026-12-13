@@ -53,6 +53,7 @@ import { readLingerLook, sameLook, sameIntake, resolveToward, lingerAmount, acto
 import { IntakeLoop, INTAKE_K, liveIntakeLoops, dropAllIntakeLoops, warmIntakeTextures } from "./soul-fx-intake.js";
 // the A/B switch only (a tiny pure module); the bake and its Worker load on demand, never while the mode is off
 import { wantsParticle } from "../../shared/particle-flame/trial-switch.js";
+import { flameTexture, flameReplay, flameUploadStraight } from "./soul-fx-upload.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const ACTION_PLAY = "FU_SOUL_FX_PLAY";
@@ -332,6 +333,14 @@ function upload(sprite) { try { sprite.texture.baseTexture.resource.update(); } 
 function frameSprites(parent, frame) {
   const color = new PIXI.Sprite(bufTexture(frame.color, frame.w, frame.h));
   const light = new PIXI.Sprite(bufTexture(frame.light, frame.w, frame.h));
+  light.blendMode = PIXI.BLEND_MODES.ADD;
+  parent.addChild(color, light);
+  return { color, light };
+}
+/** The idle fire's two layers (soul-flame-upload): textures that take premultiplied dirty-box replays (soul-fx-upload.js). */
+function fireSprites(parent, frame) {
+  const color = new PIXI.Sprite(flameTexture(frame.color, frame.w, frame.h));
+  const light = new PIXI.Sprite(flameTexture(frame.light, frame.w, frame.h));
   light.blendMode = PIXI.BLEND_MODES.ADD;
   parent.addChild(color, light);
   return { color, light };
@@ -735,9 +744,9 @@ class FragmentFire {
     this.lz = [false, false];
     this.back = new PIXI.Container(); this.front = new PIXI.Container();
     for (const c of [this.back, this.front]) { c.eventMode = "none"; c.name = `fud-soul-fire:${this.id}`; }
-    this.spBack = frameSprites(this.back, this.frames.back);
+    this.spBack = fireSprites(this.back, this.frames.back);
     this.backGlow = glowSprite(this.back);
-    this.spFront = frameSprites(this.front, this.frames.front);
+    this.spFront = fireSprites(this.front, this.frames.front);
     for (const s of [this.spBack.color, this.spBack.light, this.spFront.color, this.spFront.light]) s.position.set(ox, oy);
     this.glows = Array.from({ length: 5 }, () => glowSprite(this.front));
     this.built = true;
@@ -956,19 +965,23 @@ class FragmentFire {
     this.show();
   }
   replay(entry) {
-    const [bc, bl, fc, fl] = entry, { back, front } = this.frames;
-    rleUnpack(bc, back.color); rleUnpack(fc, front.color);
-    for (const s of [this.spBack, this.spFront]) { s.color.visible = true; upload(s.color); }
+    // (soul-flame-upload) each slot premultiplied once, and only its dirty box written and uploaded (soul-fx-upload.js
+    // flameReplay). globalThis.__ONI_FLAME_UPLOAD = "legacy" (or an old texture) = the whole buffer unpacked straight and
+    // uploaded with the browser's premultiply, as before.
+    const [bc, bl, fc, fl] = entry, { back, front } = this.frames, W = back.w;
+    flameReplay(this.spBack.color, back.color, bc, W); flameReplay(this.spFront.color, front.color, fc, W);
+    this.spBack.color.visible = this.spFront.color.visible = true;
     // the light layers are EMPTY with the particle loop (an all-zero pack is [n, 0]): no unpack, no upload, sprite hidden.
     // Bit-identical: an empty ADD layer draws nothing. A layer with light (the old flame) goes through as before.
     for (let i = 0; i < 2; i++) {
       const rle = i ? fl : bl, layer = i ? front.light : back.light, sp = i ? this.spFront.light : this.spBack.light;
-      if (rle.length > 2) { rleUnpack(rle, layer); sp.visible = true; upload(sp); this.lz[i] = false; }
-      else if (!this.lz[i]) { layer.fill(0); upload(sp); sp.visible = false; this.lz[i] = true; }
+      if (rle.length > 2) { flameReplay(sp, layer, rle, W); sp.visible = true; this.lz[i] = false; }
+      else if (!this.lz[i]) { layer.fill(0); flameUploadStraight(sp); sp.visible = false; this.lz[i] = true; }
     }
   }
   show() {
-    for (const s of [this.spBack, this.spFront]) { s.color.visible = true; s.light.visible = true; upload(s.color); upload(s.light); }
+    // a live frame is drawn STRAIGHT: the whole buffer, the browser's premultiply (as before)
+    for (const s of [this.spBack, this.spFront]) { s.color.visible = true; s.light.visible = true; flameUploadStraight(s.color); flameUploadStraight(s.light); }
   }
   bakedBytes() { return this.baked.reduce((n, b) => n + (b ? b.reduce((m, a) => m + a.byteLength, 0) : 0), 0); }
 }

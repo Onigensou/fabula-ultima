@@ -62,6 +62,7 @@ import { bossCycleTransition, bossCycleStageReader, hpQuarterStage } from "./bos
 import { isRoundEndSwept } from "../../shared/round-end-sweep.js";
 import { baseFeetOf } from "../battle-stand.js";
 import { SimMode } from "../sim/sim-mode.js";
+import { purgePendingActivations } from "../pending-activations.js";
 
 const NS = "fabula-ultima-companion";
 export const RULE_ID = "boss-cycle";
@@ -192,6 +193,13 @@ export const roundEndTriggerFor = (phase, cfg) => (phase === "down" && cfg?.cutR
 export const skipsSweepFor = (phase, cfg) => phase === "down" && !!cfg?.cutRound && !!cfg?.carryRoundEffects;
 export const holdsEventFor = (phase, cfg) => !!cfg?.holdConflictEvent && !!phase && phase !== "active";
 export const voidFor = (phase, cfg) => !!cfg?.voidWhileExposed && (phase === "down" || phase === "exposed");
+/**
+ * Is the round closed to extra activations (free actions, turn passes, releases)? Only a cutRound boss
+ * closes it: from the moment its form is at 0 HP (the fall not yet played: the user's "reaches 0 HP"),
+ * through the fall, until ROUND_START writes "exposed". A boss without cutRound keeps its round going.
+ */
+export const closesExtraFor = (phase, bossDown, cfg) => !!cfg?.cutRound
+  && (phase === "falling" || phase === "down" || ((phase ?? "active") === "active" && !!bossDown));
 
 /* ── Who is who ─────────────────────────────────────────────────────────── */
 
@@ -389,10 +397,13 @@ async function playFall(director, where) {
   await (show ? show.done : Promise.resolve());
   await onDown;
 
-  // the round is cut: every turn left is lost
+  // the round is cut: every turn left is lost, and so is everything still pending outside the turn
+  // order (free actions, pins, held summon actions, queued releases, open offers; user rule 2026-12-13)
   if (cfg.cutRound) {
     for (const c of dc.combatants ?? []) c.turnsRemaining = 0;
     dc._notifyTurnActions?.();
+    try { await (bossCycleDeps.purgePendingActivations ?? purgePendingActivations)(director, `${bossActor?.name ?? "boss"} fell`); }
+    catch (e) { warn("boss-cycle: the pending-activation purge threw", e); }
   }
   await save(director);
   return { cut: cfg.cutRound };
@@ -689,7 +700,7 @@ async function returnBoss(director, boss, core, next) {
 }
 
 /** Test seam: replace the dynamic imports of emitStaysDown / checkSideWipe / clearStaysDownSettled. */
-export const bossCycleDeps = { emitStaysDown: null, checkSideWipe: null, clearStaysDownSettled: null };
+export const bossCycleDeps = { emitStaysDown: null, checkSideWipe: null, clearStaysDownSettled: null, purgePendingActivations: null };
 /** The PCs of this battle still at 0 HP (isCyclePc, HP finite and <= 0). */
 export const downedPcs = (combatants) => (combatants ?? []).filter((c) => isCyclePc(c) && isDown(c.actorDoc));
 async function convertDownedPcs(director, boss) {
@@ -766,6 +777,14 @@ export const BossCycle = {
   roundEndTrigger: (director) => roundEndTriggerFor(phaseOf(director), bossOf(director)?.cfg),
   skipsRoundEndSweep: (director) => skipsSweepFor(phaseOf(director), bossOf(director)?.cfg),
   holdsConflictEvent: (director) => holdsEventFor(phaseOf(director), bossOf(director)?.cfg),
+  // user rule 2026-12-13: from 0 HP through the fall, no new activation outside the turn order
+  closesExtraActivations: (director) => {
+    const boss = bossOf(director), core = coreOf(director, boss);
+    if (!boss?.cfg.cutRound || !core) return false;
+    const st = readState(core.actorDoc);
+    if (st?.ascended) return false;
+    return closesExtraFor(st?.phase ?? "active", isDown(boss.c.actorDoc), boss.cfg);
+  },
   // Q2 ruling: every PC down during a Crystal Round waits for the return (only a boss with permanentExpose: its return binds them)
   holdsSideWipe: (director, side) => {
     if (side !== "party" || director?.dCombat?.ended) return false;

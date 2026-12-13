@@ -37,6 +37,10 @@
 //                                     (a dragon phase in the tag's cycle range), else null (sync)
 //   cycle?(director)               -> completed cycles so far (dragon phase N reads N-1; sync), read by
 //                                     the BOSS_CYCLE formula identifier
+//   closesExtraActivations?(director) -> true while the round takes NO new activation outside the
+//                                     turn order (free actions, take_turn_next, positive modify_turns,
+//                                     queued releases). Sync, GM. Nidhogg: his dragon at 0 HP, through
+//                                     the fall, until the next round starts (pending-activations.js)
 // }
 // Every seam is `rule?.x(...) ?? <the old value>`: with no rule claiming the
 // battle, nothing changes. A rule that throws is logged and ignored.
@@ -109,6 +113,15 @@ export const bossSkipsRoundEndSweep = (director) => some(director, (r) => r.skip
 export const bossHoldsConflictEvent = (director) => some(director, (r) => r.holdsConflictEvent(director), "holdsConflictEvent");
 /** Does a boss rule hold this side's wipe? (sync; director may be a { dCombat } view) */
 export const bossHoldsSideWipe = (director, side) => some(director, (r) => r.holdsSideWipe(director, side), "holdsSideWipe");
+/**
+ * Has a boss rule closed this round's extra activations? (sync, never throws; null director = false)
+ * User rule 2026-12-13: when a cutRound boss's form reaches 0 HP, whatever is still pending in that
+ * round is cancelled and the next round starts fresh. Read by every gate that would grant an action
+ * outside the turn order (skill-effects.js findPassiveCandidates / firePreAcceptedCandidate /
+ * take_turn_next / modify_turns, state-handlers.js FREE_ACTION_WINDOW and TURN_START).
+ */
+export const extraActivationsClosed = (director) =>
+  !!director && some(director, (r) => r.closesExtraActivations(director), "closesExtraActivations");
 
 /** The fight's stage (BOSS_STAGE): the highest any claiming rule reports, 0 with none. Sync, never throws. */
 export function bossStage(director) {

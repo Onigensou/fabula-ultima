@@ -12,6 +12,16 @@ const OUT = { c: 0, a: 1, l: 0, k: 0 };
 const sprites = new WeakMap();
 const call = (v, ...args) => (typeof v === "function" ? v(...args) : v);
 
+/** Grow a tracked frame's write box(es) by a frame-px box (inclusive, clipped to the frame). No-op on an untracked frame. */
+export function markFrame(f, x0, y0, x1, y1, which = "both") {
+  x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(f.w - 1, Math.ceil(x1)); y1 = Math.min(f.h - 1, Math.ceil(y1));
+  if (x1 < x0 || y1 < y0) return;
+  for (const b of which === "color" ? [f.cbox] : which === "light" ? [f.lbox] : [f.cbox, f.lbox]) {
+    if (!b) continue;
+    if (x0 < b.x0) b.x0 = x0; if (x1 > b.x1) b.x1 = x1; if (y0 < b.y0) b.y0 = y0; if (y1 > b.y1) b.y1 = y1;
+  }
+}
+
 export class Painter {
   constructor(frame) {
     this.frame = frame;
@@ -27,6 +37,8 @@ export class Painter {
     this.w = f.w; this.h = f.h; this.ox = f.ox | 0; this.oy = f.oy | 0; this.C = f.color; this.L = f.light;
     this.tx = 0; this.ty = 0; this.fx = 1; this.cs = 1; this.sn = 0;
     this.fade = 1; this.lightK = 1; this.layer = "front";
+    // the frame's write boxes (fx.js trackFrame; null on an untracked frame): every write below grows them, 4 compares
+    this.cb = f.cbox || null; this.lb = f.lbox || null;
     return this;
   }
 
@@ -52,6 +64,8 @@ export class Painter {
     if (a < 1 && a <= BAYER[((sy & 3) << 2) | (sx & 3)]) return;
     const x = sx - this.ox, y = sy - this.oy;
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    const b = this.cb;
+    if (b) { if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y; }
     this.C[y * this.w + x] = c;
   }
   add(sx, sy, c, k = 1) {
@@ -59,6 +73,8 @@ export class Painter {
     if (k <= 0.004) return;
     const x = sx - this.ox, y = sy - this.oy;
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    const lb = this.lb;
+    if (lb) { if (x < lb.x0) lb.x0 = x; if (x > lb.x1) lb.x1 = x; if (y < lb.y0) lb.y0 = y; if (y > lb.y1) lb.y1 = y; }
     const i = y * this.w + x, d = this.L[i];
     const r = Math.min(255, (d & 255) + (c & 255) * k) | 0;
     const g = Math.min(255, ((d >>> 8) & 255) + ((c >>> 8) & 255) * k) | 0;
@@ -74,10 +90,17 @@ export class Painter {
     if (!c || a <= 0.004) return;
     const x = sx - this.ox, y = sy - this.oy;
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    const cb = this.cb;
+    if (cb) { if (x < cb.x0) cb.x0 = x; if (x > cb.x1) cb.x1 = x; if (y < cb.y0) cb.y0 = y; if (y > cb.y1) cb.y1 = y; }
     const i = y * this.w + x, d = this.C[i], da = (d >>> 24) / 255, oa = a + da * (1 - a), k = a / oa;
     const ch = (s) => ((((c >>> s) & 255) * k + ((d >>> s) & 255) * (1 - k)) & 255);
     this.C[i] = (((oa * 255) & 255) << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0);
   }
+  /**
+   * Code that writes this.C / this.L straight (a blit, a scratch copy) marks what it wrote, screen px, inclusive, so a
+   * tracked frame (fx.js trackFrame) clears and uploads it. which: "color" | "light" | "both". Untracked frame: no-op.
+   */
+  mark(sx0, sy0, sx1, sy1, which = "both") { markFrame(this.frame, sx0 - this.ox, sy0 - this.oy, sx1 - this.ox, sy1 - this.oy, which); }
   /** Translucent pixel at a local point. */
   blend(x, y, c, a) { this.blendPx(this.cellX(x, y), this.cellY(x, y), c, a); }
   /** A translucent disc: puffs of smoke, vapour, dust. c and a may be functions of (d: 0 center..1 rim, angle). */
