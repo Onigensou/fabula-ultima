@@ -167,7 +167,7 @@
         "hideBorder": true
       }
     },
-    "height": 1,
+    "height": 5.5,
     "hexagonalShape": 0,
     "light": {
       "alpha": 0.5,
@@ -238,7 +238,7 @@
       "src": "worlds/fabula-ultima-2/assets/Beastiary/sealing-crystal-sprite.png",
       "tint": "#ffffff"
     },
-    "width": 1
+    "width": 3.6
   },
   "sort": 100000,
   "system": {
@@ -310,7 +310,7 @@
       "critical_damage_bonus": 0,
       "critical_damage_multiplier": 1,
       "critical_dice_range": 0,
-      "current_hp": "1300",
+      "current_hp": "1313",
       "current_ip": "0",
       "current_mp": "0",
       "cut_in_critical": "worlds/fabula-ultima-2/assets/Beastiary/Nidhoggr_Standard.png",
@@ -402,7 +402,7 @@
       "magic_defense": 17,
       "manadrain_percentage": 0,
       "manadrain_value": 0,
-      "max_hp": "1300",
+      "max_hp": "1313",
       "max_ip": "0",
       "max_mp": "0",
       "max_zero": "0",
