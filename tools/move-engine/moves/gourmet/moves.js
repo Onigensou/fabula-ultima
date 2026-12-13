@@ -193,10 +193,10 @@ def("g_ayce", { changes: [{"id":"r1-cutin","re":"remove the portrait cut-in (cut
       fdim(0, 500).catch(() => {}); await wait(900); } },
   ] });
 
-def("g_spec", { changes: [{"id":"r1-chime","re":"remove Bell1; try Success_1 / success_3 / success_4","text":"Bell1 is gone. The reveal now plays Success_1 with success_3 layered under it; a new \"Reveal chime\" select switches the second layer to success_4 so you can compare."}], who: "blanche", boss: "gm", foes: 1, name: "Specialty of the House", icon: "i_spec", tag: "Heroic · the House Recipe, Light or Dark",
+def("g_spec", { changes: [{"id":"r1-chime","re":"remove Bell1; try Success_1 / success_3 / success_4","text":"Bell1 is gone. The reveal now plays Success_1 with success_3 layered under it; a new \"Reveal chime\" select switches the second layer to success_4 so you can compare."},{"id":"r2-bell3","re":"add Bell3 to the Specialty reveal","text":"Added. The reveal now rings Bell3 (the cheerful ding) with Success_1 under it, as the new default. The two Success mixes from round 2 stay on the Reveal chime select to compare."}], who: "blanche", boss: "gm", foes: 1, name: "Specialty of the House", icon: "i_spec", tag: "Heroic · the House Recipe, Light or Dark",
   intro: "A silver cloche appears before the cook. It lifts in a burst of the House's light (or darkness) and the signature dish is presented with a flourish, then it goes to its target.",
   rules: "≈3 s. The House type (Light or Dark) sets the burst. The House effects apply at ◆.",
-  tune: [...GM_TUNE(), TO("type", "House type", ["Light", "Dark"], 0), TO("chime", "Reveal chime", ["Success 1 + Success 3", "Success 1 + Success 4"], 0), TO("on", "Served to", ["An ally (Restores 40 HP and 40 MP)", "An enemy (Deals 30 damage)"], 0), T("lift", "Cloche lift (ms)", 520, 250, 1000, 10), T("dim", "Scene dim (%)", 45, 0, 80, 5), GM_TP()],
+  tune: [...GM_TUNE(), TO("type", "House type", ["Light", "Dark"], 0), TO("chime", "Reveal chime", ["Bell3 ding + Success 1", "Success 1 + Success 3", "Success 1 + Success 4"], 0), TO("on", "Served to", ["An ally (Restores 40 HP and 40 MP)", "An enemy (Deals 30 damage)"], 0), T("lift", "Cloche lift (ms)", 520, 250, 1000, 10), T("dim", "Scene dim (%)", 45, 0, 80, 5), GM_TP()],
   beats: [
     { name: "The cloche", note: "a plate and a silver dome appear before the cook, a glint runs across it", run: async (C) => { const a = WA(), P = gmPan(a), dark = tv(C, "type") === 1;
       fdim(tv(C, "dim") / 100, 300, dark ? "#0a0414" : "#141008").catch(() => {});
@@ -209,7 +209,7 @@ def("g_spec", { changes: [{"id":"r1-chime","re":"remove Bell1; try Success_1 / s
       tween(tv(C, "lift"), EASE.outCubic, (u) => { C.clo.lift = 150 * s * u; C.clo.a = 1 - u * u; }).then(() => { C.clo.on = false; }).catch(() => {});
       const d = sprite(M.sprites.dish_house, $("factors"), { x: C.cp.x, y: C.cp.y, h: 100 * s * tv(C, "dsize") / 100, z: 4410, opacity: 0 }); C.d = d;
       await tween(tv(C, "lift"), EASE.out, (u) => { d.set({ y: C.cp.y - 30 * s * u, opacity: u, rot: (1 - u) * -20 }); });
-      twinkles({ x: d.x, y: d.y - d.h * .5 }, { n: nP(C, 8), r: 60, rgb: dark ? "200,170,255" : GM_GOLD }); sfx("success1", .45); sfx(tv(C, "chime") ? "success4" : "success3", .35);
+      twinkles({ x: d.x, y: d.y - d.h * .5 }, { n: nP(C, 8), r: 60, rgb: dark ? "200,170,255" : GM_GOLD }); { const ch = tv(C, "chime"); if (ch === 0) { sfx("bell3", .5); sfx("success1", .35); } else { sfx("success1", .45); sfx(ch === 2 ? "success4" : "success3", .35); } }
       lean(a, 8 * a.baseFlip, 200).catch(() => {}); await wait(260); } },
     { name: "Served", gate: true, note: "the dish to its target, the House effect", run: async (C) => { const a = WA(), foe = tv(C, "on") === 1, t = foe ? gmFoe() : gmAllies(1)[0], dark = tv(C, "type") === 1;
       lean(a, 0, 200).catch(() => {});

@@ -20,7 +20,7 @@ const SFX = Object.fromEntries([["fire1", "Fire1"], ["equip2", "Equip2"], ["wind
   ["item1", "Item1"], ["item3", "Item3"], ["heal1", "Heal1"], ["recovery", "Recovery"], ["saint1", "Saint1"], ["saint2", "Saint2"], ["saint3", "Saint3"], ["saint5", "Saint5"], ["water1", "Water1"],
   ["blow3", "Blow3"], ["slash1", "Slash1"], ["sword2", "Sword2"], ["flash2", "Flash2"], ["magic2", "Magic2"], ["up1", "Up1"], ["darkness2", "Darkness2"], ["darkness3", "Darkness3"], ["powerup", "Powerup"],
   ["jump1", "Jump1"], ["cursor", "Cursor1"], ["decide", "Decision1"]].map(([k, f]) => [k, SB + f + ".ogg"]));
-Object.assign(SFX, { jelly: "Sound/BattleCursor_2.wav", flower: "Sound/Flower.ogg", success1: "Sound/Success_1.wav", success3: "Sound/success_3.wav", success4: "Sound/success_4.wav" });
+Object.assign(SFX, { jelly: "Sound/BattleCursor_2.wav", flower: "Sound/Flower.ogg", success1: "Sound/Success_1.wav", success3: "Sound/success_3.wav", success4: "Sound/success_4.wav", bell3: "Sound/Soundboard/Bell3.ogg" });
 const FOOD = "Item Icon/Food/";
 const ICONS = {
   ing_bitter: FOOD + "Ingredient/turnip_gph.webp", ing_salty: FOOD + "Ingredient/cheese_gph.webp", ing_sour: FOOD + "Ingredient/cucumber_gph.webp",
