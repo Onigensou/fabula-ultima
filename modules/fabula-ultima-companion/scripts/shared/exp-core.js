@@ -74,6 +74,12 @@ export const EXP_RULE = Object.freeze({
   LEVEL_UP_AT: 10,
   DECIMALS:    2,
 
+  // The level cap (same 50 as character creation's CC.RULE.MAX_LEVEL). At the
+  // cap an award gains nothing and mints nothing; an award that reaches the cap
+  // stops there and the overflow is dropped (the bar rests at EXP_START, the UI
+  // shows MAX). A stored level above the cap is left alone, never lowered.
+  MAX_LEVEL:   50,
+
   // Clamp applied to a computed award. AWARD_FLOOR is what makes even a
   // trivial encounter worth something; AWARD_CAP stops a wildly over-levelled
   // fight handing out several levels at once.
@@ -136,7 +142,7 @@ export function expToPct(exp) {
  * which is what BD used to get wrong.
  */
 function normaliseGauge(expRaw, levelRaw) {
-  const { EXP_START, LEVEL_UP_AT } = EXP_RULE;
+  const { EXP_START, LEVEL_UP_AT, MAX_LEVEL } = EXP_RULE;
 
   let level = Math.max(1, Math.floor(safeNumber(levelRaw, 1)));
   let exp   = safeNumber(expRaw, EXP_START);
@@ -144,12 +150,19 @@ function normaliseGauge(expRaw, levelRaw) {
   if (!Number.isFinite(exp) || exp < EXP_START) exp = EXP_START;
 
   let guard = 0;
-  while (exp >= LEVEL_UP_AT && guard++ < 9999) {
+  while (exp >= LEVEL_UP_AT && level < MAX_LEVEL && guard++ < 9999) {
     exp = EXP_START + (exp - LEVEL_UP_AT);
     level += 1;
   }
+  // At the cap, overflow converts into nothing.
+  if (level >= MAX_LEVEL && exp >= LEVEL_UP_AT) exp = EXP_START;
 
   return { exp, level };
+}
+
+/** True when a level is at (or, from older data, above) the level cap. */
+export function isMaxLevel(level) {
+  return Math.floor(safeNumber(level, 1)) >= EXP_RULE.MAX_LEVEL;
 }
 
 /**
@@ -167,10 +180,24 @@ function normaliseGauge(expRaw, levelRaw) {
  * segment so a consumer never has to special-case an empty array.
  */
 export function computeExpAndLevel(beforeExpRaw, beforeLevelRaw, gainedRaw) {
-  const { EXP_START, LEVEL_UP_AT, DECIMALS } = EXP_RULE;
+  const { EXP_START, LEVEL_UP_AT, DECIMALS, MAX_LEVEL } = EXP_RULE;
   const { exp: startExp, level: startLevel } = normaliseGauge(beforeExpRaw, beforeLevelRaw);
 
   const gained = safeNumber(gainedRaw, 0);
+
+  // At the level cap a positive award gains nothing: one flat segment, maxed.
+  if (gained > 0 && startLevel >= MAX_LEVEL) {
+    return {
+      beforeExp:    roundTo(startExp, DECIMALS),
+      afterExp:     roundTo(startExp, DECIMALS),
+      gained:       0,
+      beforeLevel:  startLevel,
+      afterLevel:   startLevel,
+      levelsGained: 0,
+      maxed:        true,
+      segments: [{ from: roundTo(startExp, DECIMALS), to: roundTo(startExp, DECIMALS), levelUp: false }],
+    };
+  }
 
   // Non-positive: never reduces level, never falls below EXP_START.
   if (gained <= 0) {
@@ -182,6 +209,7 @@ export function computeExpAndLevel(beforeExpRaw, beforeLevelRaw, gainedRaw) {
       beforeLevel:  startLevel,
       afterLevel:   startLevel,
       levelsGained: 0,
+      maxed:        startLevel >= MAX_LEVEL,
       segments: [{
         from:    roundTo(startExp, DECIMALS),
         to:      roundTo(afterExp, DECIMALS),
@@ -203,16 +231,21 @@ export function computeExpAndLevel(beforeExpRaw, beforeLevelRaw, gainedRaw) {
     runningLevel += 1;
     levelsGained += 1;
     runningExp    = EXP_START;
+    // Reaching the cap ends the award: the overflow is dropped.
+    if (runningLevel >= MAX_LEVEL) { total = EXP_START; break; }
   }
+  const maxed = runningLevel >= MAX_LEVEL;
   segments.push({ from: roundTo(runningExp, DECIMALS), to: roundTo(total, DECIMALS), levelUp: false });
 
   return {
     beforeExp:    roundTo(startExp, DECIMALS),
     afterExp:     roundTo(total, DECIMALS),
-    gained:       roundTo(gained, DECIMALS),
+    // what the bar actually took in (an award capped at MAX_LEVEL is smaller)
+    gained:       roundTo(maxed ? (levelsGained * (LEVEL_UP_AT - EXP_START) - (startExp - EXP_START)) : gained, DECIMALS),
     beforeLevel:  startLevel,
     afterLevel:   runningLevel,
     levelsGained,
+    maxed,
     segments,
   };
 }
@@ -447,7 +480,9 @@ export async function applyExpAward({
         [LEVEL_PATH]: calc.afterLevel,
       };
       if (pointsAfter !== pointsBefore) update[SKILL_POINT_PATH] = pointsAfter;
-      await actor.update(update);
+      // At the cap with nothing gained, the stored pair stays exactly as it is.
+      const capped = calc.maxed && calc.levelsGained === 0 && gain > 0;
+      if (!capped) await actor.update(update);
     } catch (e) {
       errors.push(`EXP update failed for ${actor.name}: ${e?.message ?? e}`);
       console.warn(MODULE_TAG, "actor.update threw", actor?.name, e);
@@ -472,6 +507,7 @@ export async function applyExpAward({
         after:  calc.afterLevel,
         gained: calc.levelsGained,
         leveledUp: calc.levelsGained > 0,
+        max: calc.maxed === true,
       },
       segments: calc.segments,
 
@@ -481,6 +517,7 @@ export async function applyExpAward({
       levelBefore:  calc.beforeLevel,
       levelAfter:   calc.afterLevel,
       levelsGained: calc.levelsGained,
+      atMaxLevel:   calc.maxed === true,
       expPctFrom:   roundTo(expToPct(calc.beforeExp), DECIMALS),
       expPctTo:     roundTo(expToPct(calc.afterExp),  DECIMALS),
 
@@ -520,5 +557,6 @@ globalThis["oni.ExpCore"] = Object.freeze({
   computeExpAward,
   readExpMultipliers,
   enemyRankOf,
+  isMaxLevel,
   applyExpAward,
 });

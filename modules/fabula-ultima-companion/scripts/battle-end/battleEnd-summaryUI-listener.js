@@ -1517,7 +1517,25 @@ Hooks.once("ready", () => {
     });
   }
 
-  async function playCardExpAnimation({ fillEl, pctEl, lvNumEl, levelUpEl }, entry, rule, { quiet = false } = {}) {
+  // At the level cap (exp-core level.max) the bar rests full and reads MAX.
+  function showMaxLevel(fillEl, pctEl) {
+    setBar(fillEl, pctEl, 100);
+    if (pctEl) pctEl.textContent = "MAX";
+  }
+
+  async function playCardExpAnimation(els, entry, rule, opts = {}) {
+    // Already at the cap before this award: no bar run at all.
+    if (entry?.level?.max === true && !(Number(entry?.level?.gained) > 0)) {
+      setLevel(els.lvNumEl, Number(entry?.level?.before ?? 1));
+      showMaxLevel(els.fillEl, els.pctEl);
+      return;
+    }
+    await playCardExpRun(els, entry, rule, opts);
+    // Reached the cap during this award: end on MAX instead of an empty bar.
+    if (entry?.level?.max === true) showMaxLevel(els.fillEl, els.pctEl);
+  }
+
+  async function playCardExpRun({ fillEl, pctEl, lvNumEl, levelUpEl }, entry, rule, { quiet = false } = {}) {
     const expStart = Number(rule?.expStart ?? 1);
     const levelUpAt = Number(rule?.levelUpAt ?? 10);
 

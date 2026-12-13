@@ -497,7 +497,13 @@
       return Math.max(120, Math.floor(ms));
     };
 
-    if (levelsGained <= 0) {
+    // At the level cap (exp-core atMaxLevel): the bar rests full and reads MAX.
+    const atMax = entry?.atMaxLevel === true;
+    const showMax = () => { setBar(ui, 100); ui.pct.textContent = "MAX"; };
+
+    if (atMax && levelsGained <= 0) {
+      showMax();
+    } else if (levelsGained <= 0) {
       await animateBar(ui, data.expPctFrom, data.expPctTo, BAR_ANIM_MS);
     } else {
       const d1 = durScaled(data.expPctFrom, 100, BAR_ANIM_MS);
@@ -520,8 +526,11 @@
         }
       }
 
-      const dLast = durScaled(0, data.expPctTo, BAR_ANIM_MS);
-      await animateBar(ui, 0, data.expPctTo, dLast);
+      if (atMax) showMax();
+      else {
+        const dLast = durScaled(0, data.expPctTo, BAR_ANIM_MS);
+        await animateBar(ui, 0, data.expPctTo, dLast);
+      }
     }
 
     await sleep(HOLD_MS);

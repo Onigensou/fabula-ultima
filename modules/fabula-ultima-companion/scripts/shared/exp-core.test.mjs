@@ -119,5 +119,32 @@ eq("no party yields no awards", Object.keys(out.expByActorId).length, 0);
 out = await computeExpAward({ partyActors: [pc], enemyActors: [], multipliers: MULTS });
 eq("no enemies yields no awards", Object.keys(out.expByActorId).length, 0);
 
+// ── The level cap (MAX_LEVEL 50, host 12-13) ────────────────────────────────
+eq("cap is 50", EXP_RULE.MAX_LEVEL, 50);
+r = computeExpAndLevel(1.84, 50, 4.73);
+eq("at L50 an award gains nothing", r.gained, 0);
+eq("  level stays 50", r.afterLevel, 50);
+eq("  no level gained (no Skill Point)", r.levelsGained, 0);
+eq("  stored EXP untouched", r.afterExp, 1.84);
+eq("  flagged maxed", r.maxed, true);
+r = computeExpAndLevel(8, 49, 15);
+eq("L49 -> award reaching the cap stops at 50", r.afterLevel, 50);
+eq("  exactly one level", r.levelsGained, 1);
+eq("  overflow dropped, bar at EXP_START", r.afterExp, 1);
+eq("  gained = what the bar took (2)", r.gained, 2);
+eq("  flagged maxed", r.maxed, true);
+r = computeExpAndLevel(1, 48, 30);
+eq("L48 + 30 stops at 50, not 51", r.afterLevel, 50);
+eq("  two levels", r.levelsGained, 2);
+r = computeExpAndLevel(5, 52, 3);
+eq("over-cap data is never lowered", r.afterLevel, 52);
+eq("  and gains nothing", r.levelsGained, 0);
+r = computeExpAndLevel(14, 50, 0);
+eq("over-full bar at the cap does not level up", r.afterLevel, 50);
+eq("  and rests at EXP_START", r.afterExp, 1);
+r = computeExpAndLevel(5, 40, 3);
+eq("below the cap nothing changes", r.afterExp, 8);
+eq("  not maxed", r.maxed, false);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
