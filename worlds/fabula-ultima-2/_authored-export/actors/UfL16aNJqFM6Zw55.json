@@ -783,7 +783,7 @@
           "cost": "-",
           "damage_bonus": "0",
           "defense_target_type": "def",
-          "description": "<p>Nidhogg devours <strong>one</strong> of his <strong>Soul Fragments</strong> with <strong>50 or more Max HP</strong>. It is destroyed, and he recovers <strong>【twice its Max HP】</strong> Mind Points. While <strong>Army of the Damned</strong> is in effect the fragment is not destroyed but left at <strong>1 HP</strong>.</p><p>The soul it held goes back to its owner <strong>without</strong> healing them: their <strong>Max HP</strong> is restored, but their <strong>current HP</strong> is <strong>not</strong>.</p>",
+          "description": "<p>Nidhogg devours <strong>one</strong> of his <strong>Soul Fragments</strong> with <strong>50 or more Max HP</strong>. It is destroyed, and he recovers <strong>【twice its Max HP】</strong> Mind Points.</p><p>Unless that soul is <strong>bound for good</strong>, it goes back to its owner <strong>without</strong> healing them: their <strong>Max HP</strong> is restored, but their <strong>current HP</strong> is <strong>not</strong>.</p>",
           "duration": "Instantaneous",
           "effect_table": {
             "0": {
@@ -1854,7 +1854,7 @@
           "cost": "-",
           "damage_bonus": "0",
           "defense_target_type": "mdef",
-          "description": "<p>Nidhogg draws the life of every other <strong>Soul Fragment</strong> into the <strong>strongest</strong> one, the fragment with the most HP. It takes in all of their <strong>current HP</strong> and may rise <strong>above its Max HP</strong>. Needs 2 or more Soul Fragments.</p><p>The drained fragments <strong>shatter</strong>. Their owners get their <strong>Max HP</strong> back, but <strong>not</strong> their current HP. While <strong>Army of the Damned</strong> is in effect they are left at <strong>1 HP</strong> instead of shattering.</p>",
+          "description": "<p>Nidhogg draws the life of every other <strong>Soul Fragment</strong> into the <strong>strongest</strong> one, the fragment with the most HP. It takes in all of their <strong>current HP</strong> and may rise <strong>above its Max HP</strong>. Needs 2 or more Soul Fragments.</p><p>The drained fragments <strong>shatter</strong>. Their owners get their <strong>Max HP</strong> back, but <strong>not</strong> their current HP. A soul <strong>bound for good</strong> does not return.</p>",
           "duration": "Instantaneous",
           "effect_table": {
             "0": {
@@ -2067,7 +2067,7 @@
           "cost": "-",
           "damage_bonus": "0",
           "defense_target_type": "mdef",
-          "description": "<p>From his third rise (after the second Crystal Round) until he falls: at the start of each round every player without a <strong>Soul Fragment</strong> has a 1-HP fragment torn out (a Nox Servant has their full tear instead), and every fragment gains a turn. After each of his turns, his weakest fragment acts.</p><p><strong>Soul Devour</strong> and <strong>Soul Confluence</strong> leave fragments at <strong>1 HP</strong> during it instead of destroying them.</p>",
+          "description": "<p>From his third rise (after the second Crystal Round) until he falls: at the start of each round every player without a <strong>Soul Fragment</strong> has a 1-HP fragment torn out (a Nox Servant has their full tear instead), and every fragment gains a turn. After each of his turns, his weakest fragment acts.</p><p><strong>Soul Devour</strong> and <strong>Soul Confluence</strong> leave fragments at <strong>1 HP</strong> during it instead of destroying them. A Nox Servant's fragment left at 1 HP grows back at the end of the round.</p>",
           "duration": "Instantaneous",
           "effect_table": {
             "0": {
