@@ -4830,9 +4830,24 @@ const Target = {
       // A free_of_cost grant (Bimagus's two spells) pays nothing at RESOLVE, so it
       // must not be refused — or answered with a Vismagus HP swap — for MP it
       // never spends. The grant's own MP budget was enforced just above.
+      // Reaction-billed cost (base Dance: a blank-cost managed dance is charged by a
+      // forced creature_performs_action self-reaction). That reaction is skipped as a
+      // whole when the actor cannot pay, so the action would resolve for FREE. Price it
+      // here for the AFFORDABILITY CHECK ONLY, in a separate merged map: RESOLVE debits
+      // the reaction's own adjust_cost, so it must never enter costMap/costSerialized.
+      const _affordGate = () => {
+        let perf = {};
+        try { perf = SE().estimatePerformReactionCost(attackerActor, skill, { forcedOnly: true }) ?? {}; }
+        catch (e) { warn("TARGET: estimatePerformReactionCost threw", e); }
+        const merged = new Map(costMap);
+        for (const [res, amt] of Object.entries(perf)) {
+          if (Number(amt) > 0) merged.set(res, (Number(merged.get(res)) || 0) + Number(amt));
+        }
+        return checkAffordable(attackerActor, merged);
+      };
       let gate = (castRelease || isFreeOfCostCast(director, attackerSnap?.actorId))
         ? { ok: true, missing: [] }
-        : checkAffordable(attackerActor, costMap);
+        : _affordGate();
 
       // ── Short-on-MP reactions (Vismagus + future cost-swap traits) ──
       //
@@ -4898,7 +4913,7 @@ const Target = {
             director.enqueue({ type: INTENTS.TARGET_BACK });
             return;
           }
-          gate = checkAffordable(attackerActor, costMap);
+          gate = _affordGate();
           vismagusHpPaid = !!reactionPayload.vismagusHpPaid;
           costWaivedBy = reactionPayload.costWaivedBy ?? null;
         } else {

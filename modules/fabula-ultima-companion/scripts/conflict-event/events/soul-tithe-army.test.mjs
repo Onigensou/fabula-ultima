@@ -189,16 +189,88 @@ const holderTag = (w, extra) => (_d, tag) => (tag === "armyOfTheDamned" ? holder
   ok("army servant grow: summary counts 1 Servant step, 0 raised", w.logs.some((m) => String(m).includes("0 raised, 1 Servant step(s)")));
   S.setServantPredicate(null);
 }
-{ // ruling 2026-12-05: a destroyed permanent fragment must NOT come back at an Army round START (only a round end brings it back)
-  const w = makeWorld(3);
-  const hina = w.dc.combatants.find((c) => c.name === "Hina");
-  hina.actorDoc.system.props.max_hp = 1;
-  hina.actorDoc.effects.push({ id: "t1", name: "Soul-Torn", flags: { [NS]: { soulTorn: true, soulStolen: 119 } }, update: async () => {} });
+// Spawn stand-ins for the respawn cases: a fragment template + a fake director-init spawn (batch -> token + actor + combatant).
+const TPL = { name: "Soul Fragment", id: "Tpl", uuid: "Actor.Tpl", img: "f.webp", flags: { [NS]: { conflictObject: "soul-fragment" } },
+  system: { props: { dex_base: 6, ins_base: 6, max_hp: 10, current_hp: 10 } }, prototypeToken: { width: 1, height: 1 } };
+function fakeSpawnIo(w) {
+  return {
+    stageOf: () => ({ x: 0, y: 0, w: 2000, h: 1000 }),
+    async spawnTokens({ actorUuids, perToken }) {
+      return actorUuids.map((_u, k) => {
+        const d = perToken[k].tokenData;
+        const td = { id: d._id, name: d.name, flags: structuredClone(d.flags), texture: {}, parent: w.scene, getFlag: () => undefined, update: async () => {} };
+        td.uuid = `Scene.sc.Token.${td.id}`;
+        const a = { name: d.name, uuid: `${td.uuid}.Actor.Tpl`, flags: structuredClone(TPL.flags), effects: [], appliedEffects: [],
+          system: { props: { ...TPL.system.props, ...structuredClone(d.delta.system.props) } },
+          async update(u) { for (const [key, v] of Object.entries(u)) if (key.startsWith("system.props.")) a.system.props[key.slice(13)] = v; },
+          async createEmbeddedDocuments() { return []; } };
+        for (const e of d.delta.effects) a.effects.push({ ...structuredClone(e), id: e._id ?? "m" + (++n), update: async () => {} });
+        td.actor = a;
+        w.scene.tokens.contents.push(td);
+        return td;
+      });
+    },
+  };
+}
+// the owner's own state: Max 1 / HP 1, Soul-Torn ledger holds `held`
+function servantOwner(w, name, held) {
+  const c = w.dc.combatants.find((x) => x.name === name);
+  const a = c.actorDoc;
+  a._max = 1; a._base = held + 1;
+  Object.defineProperty(a.system.props, "max_hp", { get: () => a._max, configurable: true });
+  a.effects.push({ id: "t-" + name, name: "Soul-Torn", flags: { [NS]: { soulTorn: true, soulStolen: held } }, update: async () => {} });
+  a._hp = 1;
+  return c;
+}
+const ownedFrags = (w, name) => w.dc.combatants.filter((c) => c.tokenDoc?.flags?.[NS]?.soulFragmentOwner === `Actor.${name}` && c.actorDoc?.flags?.[NS]?.conflictObject === "soul-fragment");
+{ // ruling 2026-12-13 (run-9 bug): devour -> fall -> return into Army. The held round end could not respawn (spawns blocked while he is down);
+  // the Army round start brings the destroyed permanent fragment back from the ledger.
+  game.actors = [TPL];
+  const w = makeWorld(11);
+  const hina = servantOwner(w, "Hina", 59);
+  S.setFragmentSpawnIo(fakeSpawnIo(w));
   S.setServantPredicate((a) => a?.name === "Hina");
+  S.setSpawnBlockResolver(() => true);   // he is down
+  await ev.onRoundEndHeld(w.ctx);
+  eq("army respawn: held round end while he is down: no fragment", ownedFrags(w, "Hina").length, 0);
+  S.setSpawnBlockResolver(() => false);  // he is back, Army phase
   setPhaseTagResolver(holderTag(w));
   await ev.onRoundStart(w.ctx);
-  ok("army respawn guard: Servant 1/1 with the ledger holding 119 and no fragment: no spawn attempt at round start", !w.logs.some((m) => String(m).includes("gets no fragment")) && !w.logs.some((m) => String(m).startsWith("Hina locked")) && !w.logs.some((m) => String(m).includes("returns at full")));
-  S.setServantPredicate(null);
+  const fr = ownedFrags(w, "Hina");
+  eq("army respawn: exactly one fragment for the Servant", fr.length, 1);
+  const f = fr[0];
+  ok("army respawn: it is permanent", !!f?.actorDoc?.effects?.some((e) => e.flags?.[NS]?.soulPermanent === true));
+  eq("army respawn: fragment Max = HP = the ledger (59)", [f?.actorDoc?.system?.props?.max_hp, f?.actorDoc?.system?.props?.current_hp], [59, 59]);
+  eq("army respawn: Servant still Max 1 / HP 1", [hina.actorDoc.system.props.max_hp, hina.actorDoc.system.props.current_hp], [1, 1]);
+  ok("army respawn: it got the Army follow-up turn", f?.turnsRemaining === 1 && f?.followUp?.round === 11);
+  ok("army respawn: log says it returns at full", w.logs.some((m) => String(m).includes("Hina's permanent fragment returns at full (59)")));
+  await ev.onRoundStart(w.ctx);   // a round_start re-dispatched in the same round (F5)
+  eq("army respawn: a replayed round start creates nothing new", ownedFrags(w, "Hina").length, 1);
+  S.setServantPredicate(null); S.setSpawnBlockResolver(null); S.setFragmentSpawnIo(null); setPhaseTagResolver(null); game.actors = undefined;
+}
+
+{ // non-Army return (Crystal Round over): the plain round start brings the fragment back, grants no follow-up turn
+  game.actors = [TPL];
+  const w = makeWorld(11);
+  const hina = servantOwner(w, "Hina", 59);
+  S.setFragmentSpawnIo(fakeSpawnIo(w));
+  S.setServantPredicate((a) => a?.name === "Hina");
+  setPhaseTagResolver(() => null);
+  S.setSpawnBlockResolver(() => true);   // crystal round
+  await ev.onRoundEndHeld(w.ctx);
+  await ev.onRoundStart(w.ctx);
+  eq("plain respawn: crystal round (spawns blocked): round end and round start create nothing", ownedFrags(w, "Hina").length, 0);
+  S.setSpawnBlockResolver(() => false);
+  await ev.onRoundStart(w.ctx);
+  const fr = ownedFrags(w, "Hina"), f = fr[0];
+  eq("plain respawn: one fragment", fr.length, 1);
+  ok("plain respawn: permanent", !!f?.actorDoc?.effects?.some((e) => e.flags?.[NS]?.soulPermanent === true));
+  eq("plain respawn: Max = HP = ledger (59)", [f?.actorDoc?.system?.props?.max_hp, f?.actorDoc?.system?.props?.current_hp], [59, 59]);
+  eq("plain respawn: Servant still 1/1", [hina.actorDoc.system.props.max_hp, hina.actorDoc.system.props.current_hp], [1, 1]);
+  ok("plain respawn: NO follow-up turn", f?.turnsRemaining === 0 && !f?.followUp);
+  await ev.onRoundStart(w.ctx);
+  eq("plain respawn: a second round start creates nothing", ownedFrags(w, "Hina").length, 1);
+  S.setServantPredicate(null); S.setSpawnBlockResolver(null); S.setFragmentSpawnIo(null); game.actors = undefined;
 }
 { // the Army show: once per dragon phase, recorded BEFORE it starts
   const w = makeWorld(2);

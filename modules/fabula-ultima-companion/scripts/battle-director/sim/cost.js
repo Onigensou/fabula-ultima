@@ -21,6 +21,7 @@ import { log } from "../logger.js";
 import { findOnActor } from "../skill-charges.js";
 import { findCostSubstitution, canSubstituteForShortfall } from "../skill-cost.js";
 import { buildSkillResolver, evaluateFormula } from "../skill-formulas.js";
+import { estimatePerformReactionCost } from "../skill-effects.js";
 
 const norm = (s) => String(s ?? "").trim().toLowerCase().replace(/\s+/g, "_");
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
@@ -121,9 +122,29 @@ export function canAfford(actor, costText) {
 // canSubstituteForShortfall, which mirror the live gate's arithmetic including
 // `min_remaining` (so we never call "affordable" a swap that would drop the
 // caster to 0 and be refused).
+// A blank-cost skill can still be BILLED by a creature_performs_action self-reaction
+// (managed dances: base Dance's bd_cost). skill-picker folds that estimate into its
+// affordability gate; the sim must too, or it proposes a dance it cannot pay for and
+// (engine hole) the dance resolves free. Affordability only; never a debit.
+function withReactionBilledCost(actor, item, direct) {
+  let perf = {};
+  try { perf = estimatePerformReactionCost(actor, item, { forcedOnly: true }) ?? {}; }
+  catch (e) { log(`[SIM] canAffordItem: estimatePerformReactionCost threw for "${item?.name}": ${e?.message ?? e}`); return direct; }
+  const own = parseCost(item?.system?.props?.cost);
+  for (const [res, amt] of Object.entries(perf)) {
+    const extra = Number(amt) || 0;
+    if (extra <= 0) continue;
+    const r = norm(res);
+    const base = own && norm(own.resource) === r ? Number(own.amount) || 0 : 0;
+    const chk = canAfford(actor, `${base + extra} ${r}`);
+    if (!chk.ok) return chk;
+  }
+  return direct;
+}
+
 export function canAffordItem(actor, item) {
   const direct = canAfford(actor, item?.system?.props?.cost);
-  if (direct.ok || direct.unknown) return direct;
+  if (direct.ok || direct.unknown) return withReactionBilledCost(actor, item, direct);
   // Only an MP shortfall on a Spell is substitutable — same gate as the picker.
   const missing = [{ resource: direct.res, label: direct.res, has: direct.have, need: direct.need }];
   const skillType = item?.system?.props?.skill_type;

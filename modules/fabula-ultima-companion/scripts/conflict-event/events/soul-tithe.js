@@ -255,8 +255,9 @@ export function servantTear({ ownerMax, ownerHp } = {}) {
  *     holds an amount (`held` > 0): its permanent fragment was destroyed (no refund, ruling
  *     2026-12-05). A new permanent fragment at full (Max = HP = held), no new tear;
  *   "wait" = KO'd (unless `tearDown`), or no fragment and nothing left to tear or respawn.
- * `held` is the ledger's held amount; a caller that must NOT respawn (an Army round start, the
- * binding, the lock action: only a ROUND END may bring the fragment back) passes 0.
+ * `held` is the ledger's held amount. A round end and ANY round start pass it (the round end may
+ * have been held while Nidhogg was down, so the next round start brings the fragment back too, ruling
+ * 2026-12-13 run-9 bug); a caller that must NOT respawn (the binding, the lock action) passes 0.
  * (The 2026-11-21 "an existing fragment is kept as is" no longer holds.)
  */
 export function servantStep({ hasFragment, fragmentPermanent, ownerMax, ownerHp, held = 0, tearDown = false } = {}) {
@@ -1961,7 +1962,7 @@ async function runLock(ctx, round, { only = null, servant = null, tearDown = fal
   if (spawns.length) {
     const made = await spawnFragments(ctx, spawns.map((s) => s.req), round);
     spawns.forEach((s, k) => {
-      if (s.respawned) ctx.log(`${s.lock.actor.name}'s permanent fragment returns at full (${heldFrom(s.lock.actor)})`);
+      if (s.respawned && made[k]) ctx.log(`${s.lock.actor.name}'s permanent fragment returns at full (${heldFrom(s.lock.actor)})`);
       s.lock.frag = made[k] ?? null;
       if (s.lock.frag) spawned = true;
     });
@@ -2047,7 +2048,7 @@ async function returnToOwner(ctx, fragActor, tokenDoc, firedKeys = null, { refun
       [`flags.${FLAG_NS}.soulRefundDone`]: true,
       [`flags.${FLAG_NS}.soulRefundNone`]: true,
     });
-    ctx.log(`${fragActor?.name} (permanent) destroyed — no refund, ${actor.name} stays at Max 1; it returns at the round end`);
+    ctx.log(`${fragActor?.name} (permanent) destroyed — no refund, ${actor.name} stays at Max 1; it returns at the next round change where fragments can be made`);
     return;
   }
   const resuming = Number.isFinite(f.soulRefundHp);
@@ -2449,7 +2450,17 @@ registerConflictEvent({
     const dc = ctx.dCombat;
     if (!dc || dc.ended || dc.freeRound) return;
     const holder = await resolvePhaseTag(ctx.director, ARMY_TAG);
-    if (!holder?.c) return;
+    if (!holder?.c) {
+      // No Army: a Servant's destroyed permanent fragment still comes back at this round change (the held round ends could not spawn it while he was down).
+      await adoptStrayFragments(ctx);
+      await sweepDestroyed(ctx);
+      const servant = servantOf(await servantPredicate());
+      const before = fragmentCombatants(ctx).length;
+      await runLock(ctx, Number(dc.round) || 0, { only: servant, servant, respawn: true });
+      // Save only when a fragment came back: an ordinary round start writes nothing.
+      if (fragmentCombatants(ctx).length !== before) await saveNow(ctx);
+      return;
+    }
     await adoptStrayFragments(ctx);
     await sweepDestroyed(ctx);
     const round = Number(dc.round) || 0;
@@ -2474,7 +2485,8 @@ registerConflictEvent({
     const raise = new Set(armyRaisePlan(owners.filter((o) => !servants.has(o.id))));
     if (raise.size || servants.size) {
       const id = (o) => o.actorDoc?.uuid;
-      await runLock(ctx, round, { only: (o) => raise.has(id(o)) || servants.has(id(o)), fixedWound: 1, servant: (o) => servants.has(id(o)) });
+      // respawn: a Servant's destroyed permanent fragment returns here when the round end that should have was held (he was down)
+      await runLock(ctx, round, { only: (o) => raise.has(id(o)) || servants.has(id(o)), fixedWound: 1, servant: (o) => servants.has(id(o)), respawn: true });
     }
     // b. follow-up turns
     const frags = fragmentCombatants(ctx);

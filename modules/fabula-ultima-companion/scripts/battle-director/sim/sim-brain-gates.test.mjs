@@ -68,5 +68,36 @@ t("Dance: no target_eligibility -> unchanged (lowest HP, himself included)", () 
   assert.deepEqual(PB.bestFreeSkill(apiFor([dcOf(z), dcOf(hina)]), z, [], opts).targetUuids, ["tok.Zarg"]);
 });
 
+
+// ── 3. reaction-billed cost (managed dance, blank cost) ─────────────────────
+// Base Dance bills each managed dance via a creature_performs_action self-reaction
+// (chain: adjust_cost 10 MP). canAffordItem must price it, else the sim dances for free.
+{
+  const { canAffordItem } = await import("./cost.js");
+  const managed = item("Ouroboros Dance", { skill_type: "Active", skill_tags: "dance, managed", cost: "" });
+  const plain = item("Slash", { skill_type: "Active", skill_tags: "", cost: "" });
+  const danceBase = item("Dance", { skill_type: "Passive",
+    reaction_config_table: { r0: { reaction_trigger: "creature_performs_action", reaction_source: "self", reaction_passive_mode: "force", reaction_effect_ref: "bd_perform" } },
+    effect_table: {
+      e0: { effect_label: "bd_perform", effect_kind: "chain", chain_steps: "bd_cost" },
+      e1: { effect_label: "bd_cost", effect_kind: "adjust_cost", cost_resource: "mp", cost_operation: "add", cost_amount: "10" },
+    } });
+  const mk = (mp, items) => ({ uuid: "Actor.d", name: "Dancer", effects: [], items, system: { props: { current_mp: mp, current_hp: 10, max_hp: 100 } } });
+  t("canAffordItem: managed dance, perform reaction bills 10 MP -> false at MP 9", () => {
+    assert.equal(canAffordItem(mk(9, [managed, danceBase]), managed).ok, false);
+  });
+  t("canAffordItem: managed dance -> true at MP 10", () => {
+    assert.equal(canAffordItem(mk(10, [managed, danceBase]), managed).ok, true);
+  });
+  const askBase = item("Linked", { skill_type: "Passive",
+    reaction_config_table: { r0: { reaction_trigger: "creature_performs_action", reaction_source: "self", reaction_passive_mode: "ask", reaction_effect_ref: "bd_perform" } },
+    effect_table: danceBase.system.props.effect_table });
+  t("canAffordItem: an ASK perform reaction (optional surcharge) is not counted -> true at MP 0", () => {
+    assert.equal(canAffordItem(mk(0, [managed, askBase]), managed).ok, true);
+  });
+  t("canAffordItem: plain blank-cost skill without a perform reaction stays affordable at MP 0", () => {
+    assert.equal(canAffordItem(mk(0, [plain]), plain).ok, true);
+  });
+}
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

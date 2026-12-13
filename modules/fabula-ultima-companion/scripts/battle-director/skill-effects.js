@@ -1498,7 +1498,9 @@ function ipReducedAmount(amount, actor) {
 // condition_formula + cost formulas evaluate against a payload describing THIS
 // skill, so dynamic costs (the dance repeat-discount reading PERFORMED_SKILL /
 // AE_FLAG) resolve to the real 10 vs 5.
-export function estimatePerformReactionCost(attackerActor, skill) {
+// `forcedOnly`: count only rows that always fire (force / on). An "ask" row is a surcharge the
+// player may decline (Linked Invocation), so a hard affordability gate must not count it.
+export function estimatePerformReactionCost(attackerActor, skill, { forcedOnly = false } = {}) {
   const out = {};
   if (!attackerActor?.items || !skill) return out;
   const payload = {
@@ -1514,6 +1516,7 @@ export function estimatePerformReactionCost(attackerActor, skill) {
       if (!row || row.$deleted) continue;
       if (String(row.reaction_trigger ?? "").trim() !== "creature_performs_action") continue;
       if (String(row.reaction_source ?? "self").trim() !== "self") continue;
+      if (forcedOnly && !["force", "on"].includes(String(row.reaction_passive_mode ?? "").trim().toLowerCase())) continue;
       const cond = String(row.condition_formula ?? "").trim();
       if (cond && !(Number(evaluateFormula(cond, resolver, 0)) || 0)) continue;
       const ref = String(row.reaction_effect_ref ?? "").trim();
