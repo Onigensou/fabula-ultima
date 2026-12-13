@@ -1142,6 +1142,10 @@
     {
       "key": "2026-12-13-gourmet-anims",
       "path": "data-migrations/2026-12-13-gourmet-anims.js"
+    },
+    {
+      "key": "2026-12-13-skillful-dosage",
+      "path": "data-migrations/2026-12-13-skillful-dosage.js"
     }
   ]
 }

@@ -35,6 +35,7 @@ import { promptNumberDialog } from "./number-picker.js";
 import { resolveTargetRef, tokenMatchesTargetCategory } from "./skill-targeting.js";
 import { emitLeaveExit } from "./leave-exit-fx.js";
 import { RESOURCE_REGISTRY, capAwareNext, mayExceedMax } from "./resources.js";
+import { recoveryCeiling, overFlagUpdate } from "./skillful-dosage.js";
 import { findAndConsume, findOnActor as findChargeAEsOnActor, isPersistentCounter } from "./skill-charges.js";
 import { foldChargeSteps, aeRefreshIsNoop } from "./chain-strikes.js";
 import { resolveAttackerWeapon, attrDieSize } from "./snapshot.js";
@@ -7554,7 +7555,9 @@ async function grantApply(row, ctx, { resource, targetRef, amount }) {
       catch (e) { warn("skill-effects.grant: Daydream threw", e); }
     }
     const subjectSnapshot = resource === "hp" && recipAmount < 0 ? captureSubjectSnapshot(actor) : null;
-    const result = await writeResourceDelta(actor, def, recipAmount);
+    // Skillful Dosage: the healer's spell / delicacy / potion may lift HP / MP to 150% of Max
+    const dosage = (resource === "hp" || resource === "mp") && recipAmount > 0 ? { healer: ctx.reactorActor ?? null, source: ctx.skill ?? null } : null;
+    const result = await writeResourceDelta(actor, def, recipAmount, { dosage });
     if (result.ok) {
       if (result.applied > 0 && (resource === "hp" || resource === "mp")) import("./symbols.js").then((m) => m.onRecovery(actor, token?.uuid ?? token?.document?.uuid ?? null)).catch(() => {});
       applied.push({ actorUuid: actor.uuid, resource, delta: result.applied, newValue: result.newValue });
@@ -8546,13 +8549,14 @@ async function consumeResourceApply(row, ctx, { resource, targetRef, amount }) {
   return { ok: true, kind: "consume_resource", applied };
 }
 
-async function writeResourceDelta(actor, resourceDef, delta) {
+async function writeResourceDelta(actor, resourceDef, delta, { dosage = null } = {}) {
   const cur = Number(actor.system?.props?.[resourceDef.prop] ?? 0) || 0;
   const max = resourceDef.max ? Number(actor.system?.props?.[resourceDef.max] ?? 0) || 0 : null;
   const hardMin = Number.isFinite(resourceDef.hardMin) ? resourceDef.hardMin : 0;
   const hardMax = Number.isFinite(resourceDef.hardMax) ? resourceDef.hardMax : Infinity;
 
-  let next = capAwareNext(cur, delta, max, { allowOverflow: mayExceedMax(actor) });
+  const ceiling = dosage && max ? recoveryCeiling(max, dosage) : null;
+  let next = capAwareNext(cur, delta, max, { allowOverflow: mayExceedMax(actor), ceiling });
   // hardMax caps a GAIN only, and never pulls a total that is already above it
   // back down (a character on 12 FP who spends 1 lands on 11, not 10).
   const ceiling = delta > 0 ? Math.max(cur, hardMax) : Infinity;
@@ -8560,7 +8564,9 @@ async function writeResourceDelta(actor, resourceDef, delta) {
   if (next === cur) return { ok: true, applied: 0, newValue: cur };
 
   try {
-    await actor.update({ [`system.props.${resourceDef.prop}`]: next });
+    const over = max && next > max && (resourceDef.prop === "current_hp" || resourceDef.prop === "current_mp")
+      ? overFlagUpdate(actor, resourceDef.prop === "current_hp" ? next : null, resourceDef.prop === "current_mp" ? next : null) : {};
+    await actor.update({ [`system.props.${resourceDef.prop}`]: next, ...over });
     return { ok: true, applied: next - cur, newValue: next };
   } catch (e) {
     warn("skill-effects.grant: actor.update threw", e);

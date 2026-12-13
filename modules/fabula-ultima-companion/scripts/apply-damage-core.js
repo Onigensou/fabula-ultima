@@ -551,7 +551,16 @@
 
     const props       = targetActor.system.props;
     // same test as resources.js mayExceedMax (this file is a classic script: no import)
-    const _fragOverflow = targetActor?.flags?.["fabula-ultima-companion"]?.conflictObject === "soul-fragment";
+    // a creature already healed above Max by Skillful Dosage keeps it, like a Soul Fragment (resources.js mayExceedMax)
+    const _fragOverflow = targetActor?.flags?.["fabula-ultima-companion"]?.conflictObject === "soul-fragment"
+      || targetActor?.flags?.["fabula-ultima-companion"]?.dosageOver === true;
+    // Skillful Dosage (battle-director/skillful-dosage.js): the healer = the attacker of a spell / item recovery
+    let _healer = null;
+    if (isRecovery !== undefined && (isSpellish || isItem) && attackerUuid && globalThis.FUCompanionDosage) {
+      try { const d = await fromUuid(attackerUuid); _healer = d?.actor ?? d ?? null; } catch (_e) { _healer = null; }
+    }
+    const _dosageCeiling = (max) => (_healer ? globalThis.FUCompanionDosage.recoveryCeiling(max, { healer: _healer, spellish: isSpellish, item: isItem }) : max);
+    const _dosageFlag = (hp, mp) => globalThis.FUCompanionDosage?.overFlagUpdate?.(targetActor, hp, mp) ?? {};
     const startHP     = _num(props.current_hp);
     const startMP     = _num(props.current_mp);
     const startShield = _num(props.shield_value);
@@ -720,7 +729,10 @@
         // Only a Soul Fragment may sit above Max (Soul Confluence); a heal never
         // lowers it. Everyone else clamps to Max exactly as before.
         postHP = Math.min(_fragOverflow ? Math.max(startHP, _num(props.max_hp)) : _num(props.max_hp), startHP + amt);
-        if (!dryRun) await targetActor.update({ "system.props.current_hp": postHP }, _reactionDedupeOpts);
+        // Skillful Dosage: the healer's spell / potion may reach 150% of Max (never lowers a value above it)
+        const _dose = _dosageCeiling(_num(props.max_hp));
+        if (_dose > _num(props.max_hp)) postHP = Math.min(Math.max(startHP, _dose), startHP + amt);
+        if (!dryRun) await targetActor.update({ "system.props.current_hp": postHP, ...(_dose > _num(props.max_hp) ? _dosageFlag(postHP, null) : {}) }, _reactionDedupeOpts);
         break;
       }
       case "mpReduction": {
@@ -732,7 +744,9 @@
         if (campDecision?.recoverBonus > 0) finalValue = Math.abs(finalValue || resolvedBase) + campDecision.recoverBonus;
         const amt = Math.abs(finalValue || resolvedBase);
         postMP = Math.min(_fragOverflow ? Math.max(startMP, _num(props.max_mp)) : _num(props.max_mp), startMP + amt);
-        if (!dryRun) await targetActor.update({ "system.props.current_mp": postMP });
+        const _doseMp = _dosageCeiling(_num(props.max_mp));
+        if (_doseMp > _num(props.max_mp)) postMP = Math.min(Math.max(startMP, _doseMp), startMP + amt);
+        if (!dryRun) await targetActor.update({ "system.props.current_mp": postMP, ...(_doseMp > _num(props.max_mp) ? _dosageFlag(null, postMP) : {}) });
         break;
       }
       case "shieldReduction": {

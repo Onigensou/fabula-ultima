@@ -53,8 +53,9 @@ export function resourceLabel(key) {
 // Only a Soul Fragment may hold HP/MP above its Max (Soul Confluence overflow).
 // Same test as soul-tithe.js isFragmentActor (flags.<ns>.conflictObject ===
 // "soul-fragment"); that helper is module-private, so the flag read lives here.
+// Skillful Dosage (skillful-dosage.js): a creature healed above Max keeps it until the scene ends (flags dosageOver).
 export function mayExceedMax(actor) {
-  try { return actor?.flags?.["fabula-ultima-companion"]?.conflictObject === "soul-fragment"; }
+  try { const f = actor?.flags?.["fabula-ultima-companion"]; return f?.conflictObject === "soul-fragment" || f?.dosageOver === true; }
   catch { return false; }
 }
 
@@ -64,9 +65,11 @@ export function mayExceedMax(actor) {
 // a GAIN never raises the pool above Max and never LOWERS a pool already above it
 // (454/128 + heal 50 stays 454); a LOSS subtracts from the real current value
 // (454 - 30 = 424), not clamped by Max.
-export function capAwareNext(cur, delta, max, { allowOverflow = false } = {}) {
+// { ceiling }: a GAIN may reach this instead of Max (Skillful Dosage: 150% of Max), never lowering a pool above it.
+export function capAwareNext(cur, delta, max, { allowOverflow = false, ceiling = null } = {}) {
   const next = cur + delta;
   const capped = max != null && Number.isFinite(max);
+  if (delta > 0 && capped && Number.isFinite(ceiling) && ceiling > max) return Math.min(Math.max(cur, ceiling), next);
   if (!allowOverflow) return capped ? Math.min(max, next) : next;
   if (delta > 0 && capped) return Math.min(Math.max(cur, max), next);
   return next;
