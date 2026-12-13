@@ -48,6 +48,9 @@ export function kitchenSpec(actor, { conflict = true, sceneKey = null } = {}) {
 
 /** A computer-made plan (sims / no human): the first legal 2-ingredient serve that knows a healing pair, else any 2. */
 export function autoPlan(spec) {
+  // Test seam (runner checks): a fixed plan instead of the computer's choice.
+  const forced = globalThis.__FU_GOURMET_TEST_PLAN;
+  if (forced) return JSON.parse(JSON.stringify(forced));
   const st = R.normalize(spec.state);
   const have = R.TASTES.filter((t) => st.pantry[t] > 0);
   const tries = [];
