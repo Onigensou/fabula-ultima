@@ -484,7 +484,7 @@
           "check_mode": "",
           "class": "NPC",
           "companion_skills": "",
-          "cost": "-",
+          "cost": "100 MP",
           "damage_bonus": "40",
           "defense_target_type": "mdef",
           "description": "<ul><li><p><a class=\"content-link\" data-uuid=\"JournalEntry.NUaxIAIPUu5Qnk8l\" data-id=\"NUaxIAIPUu5Qnk8l\" data-type=\"JournalEntry\">Overflow</a></p></li></ul><p>Nidhogg roars, and a wave of green soul-fire sweeps the battlefield. Deal <strong>【HR + 40】</strong> <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a>&nbsp;damage to <strong>all enemies</strong>.</p><p>Right after the damage lands, <strong>Soul Tithe</strong> takes <strong>each player character hit</strong>: their <strong>Max HP</strong> drops to their current HP, and what they lost forms their <strong>Soul Fragment</strong> <em>(or is added to the one they already have)</em>.</p>",
@@ -2412,7 +2412,7 @@
           "action_pattern_hp_reserve": "0",
           "action_pattern_name": "Call of the Master",
           "action_pattern_priority": "25",
-          "action_pattern_string": "ACTIVATION_NO == 1 && CONFLICT_OBJECT_HP_SOUL_FRAGMENT < 50",
+          "action_pattern_string": "ACTIVATION_NO == 1 && CONFLICT_OBJECT_HP_SOUL_FRAGMENT < 50 && CUR_MP >= 100",
           "action_pattern_target_focus": "auto",
           "action_pattern_value_1": "",
           "action_pattern_value_2": ""
