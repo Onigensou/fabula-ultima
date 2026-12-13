@@ -105,6 +105,14 @@
 # rule stops living in one person's head.
 !/tools/carrier-scan/
 !/tools/carrier-scan/**
+# class-audit measures every class sheet (logic + animation coverage) and writes
+# docs/class-tracker/TRACKER.md. Shared: the tracker is how both devs claim classes.
+!/tools/class-audit/
+!/tools/class-audit/**
+!/docs/
+/docs/*
+!/docs/class-tracker/
+!/docs/class-tracker/**
 !/tools/hot-reload-map/
 !/tools/hot-reload-map/**
 !/tools/bug-report/

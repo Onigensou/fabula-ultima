@@ -1,0 +1,32 @@
+{
+  "_readme": "Hand-kept layer of the class tracker. Edit this, then run: node tools/class-audit/bin/class-audit.js. Never type Logic/Anims numbers anywhere: the tool measures them. See PIPELINE.md.",
+  "_fields": {
+    "owner": "who has claimed the class (one owner at a time); empty = free to claim",
+    "branch": "working branch, normally feat/<class>",
+    "stage": "optional override of the measured stage: In progress | Design | Idea (leave empty to use the measurement)",
+    "verified": "YYYY-MM-DD of the real-table check; turns a measured Complete into Verified",
+    "note": "one line: what is happening / what is owed"
+  },
+  "notCounted": {
+    "Arcane Echoes": "narrative/GM: kept as text (core book skills wave plan, 2026-12-02)",
+    "Revelation": "narrative/GM: kept as text (core book skills wave plan, 2026-12-02)",
+    "Grand Summoning": "narrative/GM: kept as text (core book skills wave plan, 2026-12-02)",
+    "Upgrade": "crafting: kept as text (core book skills wave plan, 2026-12-02)",
+    "Symbolic Connection": "narrative: kept as text (Symbolist wave plan, 2026-11-29)",
+    "Ritual Seal": "narrative: kept as text (Symbolist wave plan, 2026-11-29)"
+  },
+  "spellListHolders": ["Elemental Magic", "Entropic Magic", "Illusionist Magic", "Spiritual Magic"],
+  "codeAnimations": {
+    "Symbolist": { "pattern": "^Symbol", "where": "battle-director/symbols.js plays SymbolistFx00001/2 for every symbol" }
+  },
+  "sharedHeroics": {},
+  "classes": {
+    "Gourmet": { "owner": "Onigensou", "branch": "feat/gourmet", "stage": "In progress", "note": "Wave 1 built on feat/gourmet (not merged, so not measured yet); anim mockup r1 awaiting review; waves 2-3 owed." },
+    "Reaper": { "owner": "Onigensou", "branch": "", "stage": "In progress", "note": "Class page R4 + anim mockup v1 under review; Soul Conversion / Corpse Explosion / Soul Strike unreviewed. Zarg holds Cross Reaping." },
+    "Spell Fencer": { "note": "Built 2026-11-23 (Keren). Owed: real-table look." },
+    "Symbolist": { "note": "Waves 1-3 shipped 2026-11-30 (Zarg); anims code-played. Owed: real-table look, Fafnir MP gates vs Forbiddance." },
+    "Pyromancer": { "owner": "Onigensou", "stage": "Design", "note": "Design page round 3 awaiting review; Burn rule decision open." },
+    "Sniper": { "stage": "Design", "note": "v2 text in world; v3 decisions not written; Guard-vs-Hidden Focus source deferred." },
+    "Tactician": { "stage": "Idea", "note": "Text only." }
+  }
+}
