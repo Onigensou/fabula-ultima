@@ -499,6 +499,7 @@ async function executeAnimationScript({
   variant = null,
   runId = null,
   hpPlan = null,
+  fragmentPlan = null,
 }) {
   // Which run this is (anim-run-scope.js). A caller that armed an end-watch passes its id;
   // a caller with none (Anim Studio preview / bench) is UNSCOPED (null: legacy-accepting) —
@@ -557,6 +558,9 @@ async function executeAnimationScript({
     // The run's id: an emitter that copies it onto oni:animationEnd as `animRunId`
     // is matched exactly; one that does not is matched while this run is current.
     animRunId,
+    // Soul Confluence { recipientId, donorIds, remnantIds } / Soul Strike { fragmentId }: the host's plan (soul-tithe.js
+    // fragmentPlanForAction), so every client shows the fragment the engine acts on. null = the show derives its own (studio recorder).
+    fragmentPlan: fragmentPlan ?? null,
   };
 
   const fn = compileScript(script);
@@ -765,10 +769,11 @@ function outcomesFromDirector(director) {
 }
 
 // The HP-loss plan for this action's show (show-hurt-rules.js hpLossPlan, the
-// same per-target reads as outcomesFromDirector above). Never in SimMode: a sim
-// battle holds no pose. null = no plan = the hurt pose stays at the number.
+// same per-target reads as outcomesFromDirector above). Never in a balance sim: it
+// holds no pose (a watched sim plans, as real play does). null = no plan = the
+// hurt pose stays at the number.
 function showHpPlanFor(director) {
-  if (SimMode.active) return null;
+  if (SimMode.stripsPresentation) return null;
   try { return hpLossPlan(director?.ctx?.actionResult); }
   catch (e) { warn("[BD Anim] could not plan show HP loss", e); return null; }
 }
@@ -860,6 +865,11 @@ export async function playDirectorAnimation({ spec, director, casterTokenUuid, t
 
   let ran = false;
   try {
+    let fragmentPlan = null;
+    if (/soul-confluence|soul-strike/.test(String(script))) {
+      try { fragmentPlan = await (await import("../conflict-event/events/soul-tithe.js")).fragmentPlanForAction(director); }
+      catch (e) { warn("[BD Anim] fragment plan failed (the show derives its own)", e); }
+    }
     const r = await executeAnimationScript({
       script, timingMode, timingOffset,
       casterTokenUuid, targetTokenUuids,
@@ -869,6 +879,7 @@ export async function playDirectorAnimation({ spec, director, casterTokenUuid, t
       strikes: chainPlan?.strikes ?? null,
       variant,
       hpPlan: showHpPlanFor(director),
+      fragmentPlan,
     });
     ran = !!r?.ran;
     // Nothing played (hidden window, no viewers): nothing owns the hit sound.

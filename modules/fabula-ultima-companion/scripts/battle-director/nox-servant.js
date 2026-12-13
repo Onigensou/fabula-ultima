@@ -17,8 +17,7 @@ export { isTargetBlockedFor };
 const NS = "fabula-ultima-companion";
 export const NOX_FLAG = "noxServant";
 export const NOX_SERVANT_NAME = "Nox Servant";
-// Placeholder art; the lead picks the real icon.
-export const NOX_SERVANT_ICON = "icons/svg/skull.svg";
+export const NOX_SERVANT_ICON = "modules/fabula-ultima-companion/assets/status-icons/nox-servant.png";
 
 /** The AE's data. `extra` merges into flags[ns]. */
 export function noxServantAeData(extra = {}) {
@@ -27,7 +26,7 @@ export function noxServantAeData(extra = {}) {
     img: NOX_SERVANT_ICON,
     disabled: false,
     transfer: false,
-    description: "Opponents cannot target this creature, and it cannot fall below 1 HP.",
+    description: "Your soul no longer belongs to you. The Dragon Lord holds it, and you serve him until this battle ends. Enemies cannot target you, and you cannot fall below 1 HP.",
     changes: [
       { key: "cannot_be_targeted_by", mode: 5, value: "opponent", priority: 50 },
       { key: "hp_floor", mode: 5, value: "1", priority: 50 },

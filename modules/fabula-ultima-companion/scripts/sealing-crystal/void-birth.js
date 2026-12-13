@@ -34,7 +34,9 @@ export const BIRTH = Object.freeze({
 
 // The first fall: three blips, then the crystal fades in solid, holds, ONE quick thick flash passes through (the user,
 // 2026-11-11). w = width x, k = strength, o = offset behind the lead.
-const comboBirth = (beats) => Object.freeze({ sparkAt: beats[0], beats, motesFrom: 0, motesTo: 0, motes: 0, glitter: 0, dip: Infinity, blip: Infinity });
+// blinkOnly (the stepped first fall, 2026-12-13: "each blink shouldn't leave anything behind"): the heart's steady base light
+// (the 0.35 floor, the point and its arms) is out by 0.95 s after each beat, so nothing is drawn between the blinks.
+const comboBirth = (beats, blinkOnly = false) => Object.freeze({ sparkAt: beats[0], beats, motesFrom: 0, motesTo: 0, motes: 0, glitter: 0, dip: Infinity, blip: Infinity, ...(blinkOnly ? { blinkOnly } : {}) });
 export const COMBO = Object.freeze({
   first: Object.freeze({ blackAt: 7.4, beats: Object.freeze([10.4, 11.9, 12.8]), fadeFrom: 13.2, fadeTo: 14.6, sweepAt: 17.2, sweepDur: 0.45,
     lines: Object.freeze([Object.freeze({ o: 0, w: 2.6, k: 1 })]), end: 20.6, birth: comboBirth(Object.freeze([10.4, 11.9, 12.8])), clearAt: 17.2 + 0.45 }),
@@ -49,7 +51,7 @@ export const COMBO = Object.freeze({
   // v3 2026-12-08 (user: "a bit more time before the choir start ... a few seconds after the end of the last blink"):
   // the third blink's last ring is gone at ~15.40 (code 15.34, ring + 0.94 s; on screen 15.37-15.40), so the choir
   // starts 2.0 s later at 17.4: everything from the choir on moved by D = 2.2 s (same musical landmarks, word 17.891).
-  // Blips, black and the party's fade-in stay. The heart's steady glow is not the blink: it steps out with the crystal.
+  // Blips, black and the party's fade-in stay. The heart's steady glow is not the blink: it is gone 0.95 s after each beat (blinkOnly), and the stepped fall cuts the rest at step 1.
   // v4 2026-12-08 (user: "each step to be faster ... probably twice as much"): 12 steps over the same span, the six above
   // kept and one or two put between each pair on the choir's beat grid (word + n; h = half-beat, the midpoint of two
   // cue-sheet beats, where a whole beat would leave a gap over ~1.1 s): 0.528 / 1.411 / 2.31 / 3.297h / 4.377 / 5.085h /
@@ -57,7 +59,7 @@ export const COMBO = Object.freeze({
   firstLong: Object.freeze({ blackAt: 7.4, beats: Object.freeze([10.4, 12.9, 14.4]),
     steps: Object.freeze([18.419, 19.302, 20.201, 21.188, 22.268, 22.976, 23.609, 24.416, 25.310, 26.186, 27.295, 28.311]),
     fadeFrom: 18.419, fadeTo: 28.311, sweepAt: 28.7, sweepDur: 0.45, lines: Object.freeze([Object.freeze({ o: 0, w: 2.6, k: 1 })]), end: 30.488,
-    birth: comboBirth(Object.freeze([10.4, 12.9, 14.4])), clearAt: 28.7 + 0.45 }),
+    birth: comboBirth(Object.freeze([10.4, 12.9, 14.4]), true), clearAt: 28.7 + 0.45 }),
 });
 
 /** A stepped plan (C.steps): how many steps are in at T (0 = none yet .. steps.length) and the age of the last one (s). */
@@ -124,7 +126,10 @@ export function makeVoidBirth({ seed = 9 } = {}) {
       let pulse = 0, beatI = 0;
       B.beats.forEach((b, i) => { if (T >= b) beatI = i; const f = T - b; if (f >= 0 && f < 0.9) pulse = Math.max(pulse, f < 0.08 ? f / 0.08 : Math.pow(1 - (f - 0.08) / 0.82, 2)); });
       const grow = n > 1 ? beatI / (n - 1) : 1, appear = clamp((T - B.sparkAt) / 0.25), alt = mode === "alternating";
-      const isRed = alt && beatI % 2 === 1, A = (0.35 + 0.65 * pulse) * appear * (0.7 + 0.5 * grow) * k;
+      // blinkOnly: the base light and the point fade 0.6 -> 0.95 s after the last beat (the rings end by 0.94): nothing stands between blinks
+      const fl = T - B.beats[beatI], vis = B.blinkOnly ? clamp(1 - (fl - 0.6) / 0.35) : 1;
+      if (vis <= 0.004 && fl >= 0.95 && B.blinkOnly) return;
+      const isRed = alt && beatI % 2 === 1, A = (0.35 * vis + 0.65 * pulse) * appear * (0.7 + 0.5 * grow) * k;
       const rIn = 7 + 7 * pulse + 4 * grow;
       if (!alt) {
         const rOut = rIn + 14 + 30 * pulse + 18 * grow, bands = [[RED[4], 0.6], [RED[3], 0.4], [RED[2], 0.22]];
@@ -138,7 +143,7 @@ export function makeVoidBirth({ seed = 9 } = {}) {
       else { p.glow(hx, hy, 10 + 24 * pulse + 10 * grow, GREEN[5], 0.75 * A); }
       // the point itself: white, its arms in the beat's colour (together: green arms, red tips)
       const core = pulse > 0.5 ? 2 : 1, arm = alt ? (isRed ? RED[6] : GREEN[7]) : GREEN[7], tip = alt ? arm : RED[6];
-      for (let y = -core; y <= core; y++) for (let x = -core; x <= core; x++) { const m = Math.abs(x) + Math.abs(y); if (m <= core) p.put(Math.floor(hx + x), Math.floor(hy + y), m === 0 ? WHITE : m === core && core > 1 ? tip : arm, appear * k); }
+      for (let y = -core; y <= core; y++) for (let x = -core; x <= core; x++) { const m = Math.abs(x) + Math.abs(y); if (m <= core) p.put(Math.floor(hx + x), Math.floor(hy + y), m === 0 ? WHITE : m === core && core > 1 ? tip : arm, appear * k * vis); }
       // each beat's rings: red outside, green just behind and smaller
       B.beats.forEach((b, i) => {
         const f = T - b; if (f < 0 || f > 0.95) return;

@@ -70,16 +70,19 @@ export const NIDHOGG_MODES = {
   'calm-choir': { stemDb: [-3, 0, -8, 0],    lowpassHz: null, reverbWet: 0.15, busDb: -1 },
   // preview/engine.js DEFAULT_MODES.dragon (= 'full' in listen/crystal.js)
   'dragon':     { stemDb: [0, 0, 0, 0],      lowpassHz: null, reverbWet: 0,    busDb: 0 },
-  // listen/crystal.js MODES (Crystal Round)
+  // listen/crystal.js MODES (Crystal Round). crystal-inst / -menu = the pre-Army percussion + bass loop: CLEAR since 2026-12-13 (user
+  // picked clip 16b: no 2.5 kHz lowpass, no reverb; was lowpassHz 2500, reverbWet 0.25).
   'crystal-menu':      { stemDb: [-4, -2, -3, -2],  lowpassHz: null, reverbWet: 0,    busDb: -3, otherPeakDb: 0 },
-  'crystal-inst':      { stemDb: [1, 2, -80, -80],  lowpassHz: 2500, reverbWet: 0.25, busDb: 0,  otherPeakDb: 0 },
-  'crystal-inst-menu': { stemDb: [-3, 0, -80, -80], lowpassHz: 2500, reverbWet: 0.25, busDb: -3, otherPeakDb: 0 },
-  // The choir alone (percussion, bass and orchestra off, no reverb) over loop B during a Crystal Round once the music is in loop B
-  // (user-approved on listen/battle-flow.js, step 3d). Reached through choir_alone_in below; the two knee modes are its fade stages
-  // (listen/battle-flow.js ccKnee: everything but the choir at -30 dB, reverb 0.1 on the way out and 0.06 on the way back).
-  'crystal-choir':     { stemDb: [-80, -80, 0, -80], lowpassHz: null, reverbWet: 0, busDb: 0, otherPeakDb: 0 },
-  'crystal-choir-out': { stemDb: [-30, -30, 0, -30], lowpassHz: null, reverbWet: 0.1,  busDb: 0, otherPeakDb: 0 },
-  'crystal-choir-in':  { stemDb: [-30, -30, 0, -30], lowpassHz: null, reverbWet: 0.06, busDb: 0, otherPeakDb: 0 },
+  'crystal-inst':      { stemDb: [1, 2, -80, -80],  lowpassHz: null, reverbWet: 0,    busDb: 0,  otherPeakDb: 0 },
+  'crystal-inst-menu': { stemDb: [-3, 0, -80, -80], lowpassHz: null, reverbWet: 0,    busDb: -3, otherPeakDb: 0 },
+  // The post-Army Crystal Round (loop B) mix, user-approved clip "15b" (2026-12-13; handoff tools/handoffs/crystal-postarmy-mix-15b.md):
+  // drums + bass at 0 dB, the choir far back (-12 dB) behind a 280 Hz highpass and a -4 dB cut at 3.5 kHz (the separated choir has AI-separation
+  // residue that is exposed when heard alone), orchestra off, no reverb. (Name kept from the old "choir alone" mix.) Reached through choir_alone_in
+  // below; the two knee modes are its fade stages: drums/bass 0, orchestra -30, choir -6 and half the vocals filter, so the fade never dips
+  // (reverb 0.1 on the way out and 0.06 on the way back, as before).
+  'crystal-choir':     { stemDb: [0, 0, -12, -80], lowpassHz: null, reverbWet: 0, busDb: 0, otherPeakDb: 0, vocalsHpHz: 280, vocalsPeakDb: -4 },
+  'crystal-choir-out': { stemDb: [0, 0, -6, -30], lowpassHz: null, reverbWet: 0.1,  busDb: 0, otherPeakDb: 0, vocalsHpHz: 140, vocalsPeakDb: -2 },
+  'crystal-choir-in':  { stemDb: [0, 0, -6, -30], lowpassHz: null, reverbWet: 0.06, busDb: 0, otherPeakDb: 0, vocalsHpHz: 140, vocalsPeakDb: -2 },
   // The Oath's muddy / echoing fade (partial: the stems and the bus stay as they are, only the filter and the reverb move)
   'oath-muddy-in':     { partial: true, lowpassHz: 450, reverbWet: 0.7 },
   'oath-muddy-deep':   { partial: true, lowpassHz: 180, reverbWet: 0.95 },
@@ -519,6 +522,7 @@ export const NIDHOGG_SCORE = {
     { path: '../../listen/derived/crystal-word-swell.flac', durationS: S(60000), role: 'extra', id: 'swell' },        // 135,160 B
     { path: '../../listen/derived/crystal-word-swell-vox2.flac', durationS: S(27360), role: 'extra', id: 'swellVox' }, // 66,304 B
   ],
+  vocalsFx: { stem: 2, hpQDb: -3.0103, peakHz: 3500, peakQ: 1.2 },   // per-mode vocalsHpHz / vocalsPeakDb (crystal-choir only); absent = bypass
   peak: { stem: 3, hz: 2800, q: 0.9 },         // listen/app.js VIO (violin softener)
   modes: NIDHOGG_MODES,
   loops: {

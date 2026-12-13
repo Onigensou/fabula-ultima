@@ -54,6 +54,9 @@ import { setGmFocus, focusState, setFocusPart, setFocusAll, FOCUS_PARTS, FOCUS_T
 
 import { deskDotClass } from "./turn-priority-ui.js";
 import { srxKeyOf, srxCarryOver, srxOpenRows, srxNeedsAutoPass } from "./srx-carry.js";
+import { createRowBatcher } from "./row-batcher.js";
+import { createIdleQueue, installChipWarmup } from "./desk-chip-warmup.js";
+// installChipWarmup();   // perf A3 warm-up DISABLED by lead 12-12: each job is 25-91 ms and its idle timeout pushed jobs into show frames (perf-remeasure-2.md). Re-enable only once a cold effectRowsOf is cheap.
 const MODULE_ID = "fabula-ultima-companion";
 const STYLE_ID = "fud-gm-desk-style";
 const ROOT_ID = "fud-gm-desk";
@@ -697,7 +700,8 @@ export function buildDesk(partyIds = []) {
   const watchMo = new MutationObserver(queueDeskWatch);
   watchMo.observe(s, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "inert"], characterData: true });
   D.offFns.push(() => { watchMo.disconnect(); clearTimeout(D.watchT); D.watchT = null; publishDeskWatch({ actorId: null }); });
-  D.rows.clear();
+  D.rows.clear(); _batcher.clear(); _chipQ.clear();
+  loadRowsOf();   // import the status-row module now, so it is ready before the first paint
 
   D.bar.addEventListener("click", onBarClick);
   D.foldTab = root.querySelector(".gmd-foldtab");
@@ -733,7 +737,7 @@ export function buildDesk(partyIds = []) {
   document.addEventListener("pointerdown", onDocPointer, true);
   D.offFns.push(() => document.removeEventListener("pointerdown", onDocPointer, true));
 
-  const refresh = () => scheduleRows();
+  const refresh = (doc) => scheduleRows(doc ?? null);   // first hook argument = the changed document; null -> repaint all
   const hooks = [
     ["updateActor", refresh], ["updateToken", refresh], ["createActiveEffect", refresh], ["updateActiveEffect", refresh], ["deleteActiveEffect", refresh],
     ["updateSetting", () => paintBar()],
@@ -773,7 +777,7 @@ export function destroyDesk() {
   D.moreOpen = false; D.more = null;
   setGmFocus(false);
   try { leaveDesk(D.root); } catch { try { D.root.remove(); } catch { /* */ } }
-  D.root = null; D.foldTab = null; D.layers = {}; D.rows.clear(); D.placeKey = "";
+  D.root = null; D.foldTab = null; D.layers = {}; D.rows.clear(); _batcher.clear(); _chipQ.clear(); D.placeKey = "";
   log("[GmDesk] destroyed");
 }
 
@@ -1185,11 +1189,55 @@ function controllerOf(u, actor) {
   return { text: p.active ? p.name : `${p.name} (away)`, gm: !p.active, user: p };
 }
 
+// Hook-driven repaint is INCREMENTAL (perf slice A): a hook collects what changed into a
+// dirty set and the 120 ms flush repaints only those rows. `_dirtyAll` = repaint every row
+// (no argument, or a document that cannot be mapped to a row).
 let _rowsQueued = false;
-function scheduleRows() {
-  if (_rowsQueued || !D.root) return;
+let _dirtyAll = false;
+const _dirtyRows = new Set();   // row ids (D.rows keys)
+/** The row ids a changed Actor / Token / ActiveEffect belongs to; null = cannot tell (repaint all). */
+function rowIdsFor(doc) {
+  if (!doc) return null;
+  let actor = null, tokenId = null;
+  const kind = doc.documentName;
+  if (kind === "Actor") actor = doc;
+  else if (kind === "Token") { tokenId = doc.id; actor = doc.actor ?? null; }
+  else if (kind === "ActiveEffect") {
+    let p = doc.parent;
+    if (p && p.documentName === "Item") p = p.parent;
+    if (!p || p.documentName !== "Actor") return null;
+    actor = p;
+  } else return null;
+  const out = [];
+  for (const [id, r] of D.rows) {
+    const u = r.u;
+    if (tokenId && (u.tokenId === tokenId || (u.tokenUuid && u.tokenUuid.endsWith(`.${tokenId}`)))) { out.push(id); continue; }
+    if (!actor) continue;
+    const ua = unitActor(u);
+    if (ua === actor || (ua && ua.uuid === actor.uuid)) { out.push(id); continue; }
+    if (!actor.isToken && (String(u.actorId) === actor.id)) out.push(id);
+  }
+  return out;
+}
+/** `doc` undefined = everything. Otherwise only the rows that document touches. */
+function scheduleRows(doc) {
+  if (!D.root) return;
+  if (doc === undefined) _dirtyAll = true;
+  else {
+    const ids = rowIdsFor(doc);
+    if (ids === null) _dirtyAll = true;
+    else for (const id of ids) _dirtyRows.add(id);
+  }
+  if (_rowsQueued) return;
   _rowsQueued = true;
-  setTimeout(() => { _rowsQueued = false; paintRows(); if (D.take) paintTake(); }, 120);
+  setTimeout(() => {
+    _rowsQueued = false;
+    const all = _dirtyAll, ids = [..._dirtyRows];
+    _dirtyAll = false; _dirtyRows.clear();
+    if (all) paintRows();
+    else if (ids.length) paintRowsBatched(ids, { front: true });
+    if (D.take) paintTake();
+  }, 120);
 }
 
 function paintRoster() {
@@ -1198,8 +1246,13 @@ function paintRoster() {
   const cols = { enemy: D.roster.querySelector('[data-side="enemy"]'), party: D.roster.querySelector('[data-side="party"]') };
   const want = new Set(list.map((u) => u.id));
   for (const [id, r] of D.rows) if (!want.has(id)) { r.el.remove(); D.rows.delete(id); }
+  // A snapshot only repaints the rows whose unit changed (perf slice A); the rest stay as painted
+  // (their actor data is kept fresh by the hook-driven scheduleRows).
+  const changed = [];
   for (const u of list) {
     let r = D.rows.get(u.id);
+    const fp = JSON.stringify(u);
+    if (!r || r._fp !== fp) changed.push(u.id);
     if (!r) {
       const el = document.createElement("div");
       el.className = "gmd-ur";
@@ -1210,6 +1263,7 @@ function paintRoster() {
       D.rows.set(u.id, r);
     }
     r.u = u;
+    r._fp = fp;
     const col = cols[u.side === "enemy" ? "enemy" : "party"];
     if (r.el.parentElement !== col) col.appendChild(r.el);
   }
@@ -1220,12 +1274,34 @@ function paintRoster() {
     const n = list.filter((x) => (x.side === "enemy" ? "enemy" : "party") === side).length;
     col.querySelector(".gmd-cap").textContent = `${side === "enemy" ? "Enemies" : "Party"} · ${n}`;
   }
-  paintRows();
+  paintRowsBatched(changed);
+  paintRxCells();
 }
 
+// Rows paint in frame-sized slices (<= 6 ms each, row-batcher.js): the first slice runs now, the rest on
+// the next frames. A row queued again before its turn is painted once, with the latest data.
+const _batcher = createRowBatcher({
+  paint: (id) => { const r = D.rows.get(id); if (r) paintRow(r); },
+  wrap: paintBatch,
+});
+function paintRowsBatched(ids, opts) { _batcher.enqueue(ids, { sync: true, ...opts }); }
 function paintRows() {
-  for (const r of D.rows.values()) paintRow(r);
+  paintRowsBatched([...D.rows.keys()]);
   paintRxCells();
+}
+// The trail's "jump" (width set with the transition off) needs one layout read before the transition is
+// put back. Rows queue their jump here and ONE read serves the whole batch, not one per row.
+let _jumps = null;
+function paintBatch(fn) {
+  const outer = _jumps;
+  if (!outer) _jumps = [];
+  try { fn(); }
+  finally {
+    if (!outer) {
+      const j = _jumps; _jumps = null;
+      if (j.length) { void j[0].offsetWidth; for (const tr of j) tr.style.transition = ""; }
+    }
+  }
 }
 function clockSVG(v, m) {
   const f = m > 0 ? clamp(v / m, 0, 1) : 1;
@@ -1234,31 +1310,49 @@ function clockSVG(v, m) {
 // Party Menu rows, loaded lazily like the HUD does.
 let _rowsOf = null, _rowsLoad = null;
 const DESK_STATUS_MAX = 5;
-function deskStatusHTML(actor) {
-  if (!_rowsOf) {
-    _rowsLoad ??= import("../party-menu/party-menu-effects.js")
-      .then((m) => { _rowsOf = m.effectRowsOf; paintRows(); })
-      .catch((e) => warn("[GmDesk] Party Menu effects unavailable", e));
-    return "";
-  }
+function loadRowsOf() {
+  return (_rowsLoad ??= import("../party-menu/party-menu-effects.js")
+    .then((m) => { _rowsOf = m.effectRowsOf; paintRows(); })
+    .catch((e) => warn("[GmDesk] Party Menu effects unavailable", e)));
+}
+// Chips in two halves (perf A3): a warm cache hit renders now; a cold build (15-33 ms) is deferred to ONE
+// actor per idle slot and the row repaints then. Until it lands the row keeps its previous chips.
+const _chipQ = createIdleQueue({
+  timeoutMs: 500,
+  run: (id) => {
+    const r = D.rows.get(id);
+    if (!r) return;
+    r._chipForce = true;                 // build now (this IS the idle slot)
+    try { paintBatch(() => paintRow(r)); } finally { r._chipForce = false; }
+  },
+});
+function deskStatusHTML(actor, r) {
+  if (!_rowsOf) { loadRowsOf(); return r?._chipHTML ?? ""; }
   let rows = [];
   try {
-    rows = sortRows(_rowsOf(actor).filter((x) => !x.inactive && x.lifetime?.kind !== "item")
+    let all = _rowsOf(actor, { peek: true });
+    if (!all) {
+      if (r && !r._chipForce) { _chipQ.enqueue(r.u.id, null); return r._chipHTML ?? ""; }
+      all = _rowsOf(actor);
+    }
+    rows = sortRows(all.filter((x) => !x.inactive && x.lifetime?.kind !== "item")
       .map((x) => Object.assign(x, { tier: rowTier(x) }))
       .filter((x) => x.tier !== TIER.HIDDEN && x.tier !== TIER.RESOURCE));
   } catch (e) { warn("[GmDesk] status rows failed", e); return ""; }
   const status = rows.filter((x) => x.tier === TIER.DEBUFF || x.tier === TIER.BUFF);
   const markers = rows.filter((x) => x.tier === TIER.MARKER);
   const ready = rows.filter((x) => x.tier === TIER.READY);
-  if (!status.length && !markers.length && !ready.length) return "";
+  if (!status.length && !markers.length && !ready.length) { if (r) r._chipHTML = ""; return ""; }
   const room = status.length + (markers.length ? 1 : 0) > DESK_STATUS_MAX ? DESK_STATUS_MAX - 1 : status.length;
   const folded = [...status.slice(room), ...markers];
   const tip = (h) => `data-tooltip="${esc(h)}" data-tooltip-direction="UP"`;
-  return `<span class="sx">`
+  const html = `<span class="sx">`
     + status.slice(0, room).map((x) => `<span class="dhud-st t-${x.tier}" ${tip(statusTipHTML(x, { tier: x.tier }))}><img src="${esc(x.img)}" alt="">${rowTurns(x) ? `<b>${rowTurns(x)}</b>` : ""}</span>`).join("")
     + (folded.length ? `<span class="dhud-st is-more${status.length > room ? " is-over" : ""}" ${tip(foldTipHTML(folded))}>${status.length > room ? "+" : "•"}${folded.length}</span>` : "")
     + ready.map((x) => `<span class="dhud-rdy${rowSpent(x) ? " is-spent" : ""}" ${tip(statusTipHTML(x, { tier: TIER.READY }))}><img src="${esc(x.img)}" alt=""></span>`).join("")
     + `</span>`;
+  if (r) r._chipHTML = html;
+  return html;
 }
 
 function paintRow(r) {
@@ -1296,7 +1390,11 @@ function paintRow(r) {
   // reads offsetWidth to apply the width without the transition, which forces a page layout,
   // and every row did that on every repaint (78 ms over a seeded battle, measured 2026-11-04).
   if (tr.style.width === w) { /* unchanged */ }
-  else if (!tr.style.width || parseFloat(w) >= prevW) { tr.style.transition = "none"; tr.style.width = w; void tr.offsetWidth; tr.style.transition = ""; }
+  else if (!tr.style.width || parseFloat(w) >= prevW) {
+    tr.style.transition = "none"; tr.style.width = w;
+    if (_jumps) _jumps.push(tr);   // one layout read for the batch (paintBatch)
+    else { void tr.offsetWidth; tr.style.transition = ""; }
+  }
   else tr.style.width = w;
   const ko = !!(hp && hp.v <= 0) || !!u.defeated;
   const crisis = !ko && !!(hp && hp.v <= hp.m / 2);
@@ -1313,7 +1411,7 @@ function paintRow(r) {
   for (const c of info?.clocks ?? []) x2 += `<span class="clk" title="${esc(c.name)} ${c.v}${c.m ? ` / ${c.m}` : ""}">${clockSVG(c.v, c.m ?? 0)}${c.m ? `${c.v}/${c.m}` : `✦${c.v}`}</span>`;
   // Statuses (token status plan "G + E"): the GM has no HUD cards, so every
   // unit row carries the same pips and Ready chips, right-aligned.
-  if (actor) x2 += deskStatusHTML(actor);
+  if (actor) x2 += deskStatusHTML(actor, r);
   if (r._x2 !== x2) { r.q(".x2").innerHTML = x2; r._x2 = x2; }
   // Status slot: ▶ when this unit may take the turn now, else the dot.
   const st = r.q(".st");

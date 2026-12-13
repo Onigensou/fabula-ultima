@@ -28,6 +28,7 @@
 import { log, warn } from "../logger.js";
 import { registerAnimation } from "../director-surfaces.js";
 import { playHurtPoseLocal } from "../battler-pose.js";
+import { cssLookFor, noteStandIn } from "../../shared/servant-look-state.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const ACTION_PLAY = "FU_DIRECTOR_HURT_PLAY";
@@ -255,7 +256,15 @@ export async function playHurtReactionLocal({ tokenUuid, intensity = "normal" } 
     media.className = "fud-hurt-img";
     media.draggable = false;
     media.src = imgSrc;
-    shake.appendChild(media);
+    // A servant (soul-fragment look) is drawn in that look: a wrapper carries the filter, because the
+    // img's own filter is animated by the flash keyframes and the red tint below must stay red.
+    const look = cssLookFor(token.id);
+    if (look) {
+      const wrap = document.createElement("div");
+      wrap.style.cssText = `width:100%;height:100%;filter:${look.filter};opacity:${look.opacity}`;
+      wrap.appendChild(media);
+      shake.appendChild(wrap);
+    } else shake.appendChild(media);
 
     // Red silhouette tint for strong hits — mask the red fill to the sprite shape.
     // Works for both: the snapshot data URL (video tokens) or the encoded path (PNG).
@@ -277,6 +286,7 @@ export async function playHurtReactionLocal({ tokenUuid, intensity = "normal" } 
     // and stay visible. Carry the TRUE original alpha across a debounce restart.
     const origAlpha = (prev && prev.origAlpha != null) ? prev.origAlpha : (mesh ? mesh.alpha : null);
     if (mesh && origAlpha != null) mesh.alpha = 0;
+    if (look) noteStandIn(token.id, dur + 120); // the copy stands in for the mesh: the servant's fire keeps burning
 
     registerAnimation({ kind: "hurt-reaction", durationMs: dur + 120, meta: { intensity } });
 

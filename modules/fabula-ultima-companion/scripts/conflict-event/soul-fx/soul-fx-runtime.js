@@ -271,8 +271,23 @@ export function fragmentFireLoop(tokenId) {
     slotNow, via: f.linger ? "linger" : f.pfState === "ready" ? "particle" : "baked" };
 }
 /** The token's feet (bottom centre of its art) in 2D world px, for a silhouette captured at `dens`. */
-function feet2d(a, dens) {
-  return { x: a.geo.x0 + (a.x0 + a.w / 2) / dens, y: a.geo.y0 + (a.y0 + a.h) / dens };
+function feet2d(a, dens, dx = 0, dy = 0) {
+  return { x: a.geo.x0 + (a.x0 + a.w / 2) / dens + dx, y: a.geo.y0 + (a.y0 + a.h) / dens + dy };
+}
+/**
+ * The token's 2D foot point as it is held THIS frame, written into `out` (no allocation). A Foundry move animation (the
+ * turn-start step, a walk) moves token.position every frame while the document keeps its final x/y, and the 3D camera's
+ * 2D spot (drawnMap fx/fy) follows that same position. The art geometry (geo) was captured once, at build: the fire rides
+ * the DIFFERENCE between this and the foot taken at build, so it moves with the sprite and comes home with it.
+ * False when the token has no position (a bare stub): the fire then stays where it was built.
+ */
+function liveFoot(token, out) {
+  const m = mapOf(token);
+  if (m && Number.isFinite(m.fx) && Number.isFinite(m.fy)) { out.x = m.fx; out.y = m.fy; return true; }
+  const p = token?.position;
+  if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return false;
+  out.x = p.x + (token.w ?? 0) / 2; out.y = p.y + (token.h ?? 0);
+  return true;
 }
 
 /* ── Depth (the pixel-entrance rule: at the token's own depth, never above every token) ── */
@@ -367,6 +382,8 @@ function radialTexture() {
 }
 function glowTexture() { return (_glowTex ??= radialTexture()); }
 function poolTexture() { return (_poolTex ??= radialTexture()); }
+/** (servant-look) The fire's placement helpers + the shared glow texture, for fires drawn outside this runtime (sealing-crystal/servant-look.js). */
+export const soulFireGeometry = Object.freeze({ meshGeometry, drawn, floatDy, placeBy, glowTexture });
 // The lingering look's tether: a 2 px soul-green line (a cooler row under it) with one bead every TETHER_W px,
 // tiled along its length and scrolled toward the anchor (one quad, NEAREST: one texel = one effect px).
 const TETHER_W = 32;
@@ -705,6 +722,10 @@ class FragmentFire {
   /** Build from a captured art (`a.sil`, `a.w`, `a.h`, `a.geo`): the flame, its frames and sprites. */
   assemble(a, D) {
     this.D = D; this.art = a;
+    // the token's 2D foot at the moment the art's geometry was taken: step() moves the fire by how far the foot has gone since
+    this.foot0 = liveFoot(this.token, { x: 0, y: 0 }) ? { x: 0, y: 0 } : null;
+    if (this.foot0) liveFoot(this.token, this.foot0);
+    this.footNow = { x: 0, y: 0 };
     // local frame: effect px, the feet at (0, 0)
     const S = placeSil(a.sil, -Math.round(a.w / 2), -a.h);
     this.sil = S;
@@ -865,7 +886,8 @@ class FragmentFire {
     this.doomedNow = doomed;
     this.applyMesh(hide);
     // ride the token: where the camera draws its feet, plus its float
-    const mesh = token.mesh, f2 = feet2d(this.art, this.D), d = drawn(token, f2), dy = floatDy(token);
+    const mesh = token.mesh, fn = this.footNow, f0 = this.foot0, moved = !!f0 && liveFoot(token, fn);
+    const f2 = moved ? feet2d(this.art, this.D, fn.x - f0.x, fn.y - f0.y) : feet2d(this.art, this.D), d = drawn(token, f2), dy = floatDy(token);
     for (const c of [this.back, this.front]) { c.position.set(d.x, d.y + dy); c.scale.set(d.m / this.D); }
     placeBy(this.back, mesh, 0); placeBy(this.front, mesh, 1);
     const vis = mesh.visible !== false && token.visible !== false && shouldRender();
@@ -1073,19 +1095,45 @@ const MAKERS = { tithe: makeTithe, calling: makeCalling, destroy: makeDestroy };
 let _runUid = 0;
 
 class Run {
-  constructor(spec, items, D) {
+  /** `pending`: [{ row, owner, frag }] items still to build, in order, one a frame (a destroy show's items start 0.08 s apart; building all at once cost 40-72 ms in one frame). */
+  constructor(spec, items, D, pending = []) {
     this.spec = spec; this.items = items; this.D = D; this.uid = ++_runUid;
+    this.pending = pending;
     items.forEach((it, n) => { it.n = n; });
     this.root = new PIXI.Container();
     this.root.name = `fud-soul-fx:${spec.kind}`; this.root.eventMode = "none";
     this.root.scale.set(1 / D);
     this.t0 = _clock();
-    this.end = Math.max(...items.map((it) => it.delay + it.fx.D)) + 0.1;
+    this.end = this.endOf();
     this.done = new Promise((r) => { this.resolve = r; });
-    this.anchor0 = new Map(this.tokens().map((t) => [t.id, this.footOf(t)]));
+    // the later items' tokens count from the start too: the drift is measured from the show's first frame
+    const live = (t) => t && !t.destroyed && t.mesh && !t.mesh.destroyed;
+    this.anchor0 = new Map([...this.tokens(), ...pending.flatMap((p) => [p.owner, p.frag]).filter(live)].map((t) => [t.id, this.footOf(t)]));
     this.placeRoot();
     canvas.primary.addChild(this.root);
     this.placeRoot();
+  }
+  /** The show's end: built items by their own length, unbuilt ones by the kind's length. */
+  endOf() {
+    const len = SOUL_FX_LENGTH[this.spec.kind] ?? 0;
+    return Math.max(...this.items.map((it) => it.delay + it.fx.D), ...this.pending.map((p) => (Number(p.row.delay) || 0) + len)) + 0.1;
+  }
+  /**
+   * Build the waiting items: ONE a frame (a build is 10-18 ms), plus any whose start has already come.
+   * An item joins `items` only when whole, so nothing reads a half-built one.
+   */
+  buildPending(el) {
+    if (!this.pending.length || this.finished) return;
+    let first = true;
+    while (this.pending.length && (first || (Number(this.pending[0].row.delay) || 0) <= el)) {
+      first = false;
+      const p = this.pending.shift();
+      try {
+        const it = makeItem(this.spec.kind, p.row, this.D, p.owner, p.frag);
+        if (it) { it.n = this.items.length; this.items.push(it); }
+      } catch (e) { warn(`soul-fx: "${this.spec.kind}" could not be built for ${p.frag?.name}`, e); }
+    }
+    this.end = this.endOf();
   }
   tokens() { return this.items.flatMap((it) => [it.owner, it.frag]).filter((t) => t && !t.destroyed && t.mesh && !t.mesh.destroyed); }
   footOf(t) { const g = meshGeometry(t); return drawn(t, { x: g.x0 + g.w / 2, y: g.y0 + g.h }); }
@@ -1111,6 +1159,7 @@ class Run {
     const el = (now - this.t0) / 1000;
     const a = (this.lastDrift = this.drift());
     this.root.position.set(a.x, a.y);
+    this.buildPending(el);
     if (isTick) this.placeRoot();
     for (const it of this.items) {
       const local = el - it.delay;
@@ -1136,6 +1185,7 @@ class Run {
   finish() {
     if (this.finished) return;
     this.finished = true;
+    this.pending.length = 0;   // a show cut short stops building
     _runs.delete(this);
     for (const it of this.items) it.cleanup();
     for (const it of this.items) for (const L of it.dyn.values()) L.destroy();
@@ -1202,14 +1252,24 @@ export function playSoulFxLocal(spec = {}) {
     syncFires();
     const ts = await waitTokens(rows.flatMap((r) => [r.ownerTokenId, r.fragTokenId]));
     const D = densityFor(canvas.scene), items = [];
+    // a destroy show builds its first item now and the rest one a frame (each starts 0.08 s after the last)
+    const staged = spec.kind === "destroy";
+    const pending = [];
     rows.forEach((r, i) => {
       const owner = ts[i * 2], frag = ts[i * 2 + 1];
       if (!owner || !frag) return;
+      if (staged && (items.length || pending.length)) { pending.push({ row: r, owner, frag }); return; }
       try { const it = makeItem(spec.kind, r, D, owner, frag); if (it) items.push(it); }
       catch (e) { warn(`soul-fx: "${spec.kind}" could not be built for ${frag?.name}`, e); }
     });
+    // the first item failed or was empty: the next one is the first
+    while (staged && !items.length && pending.length) {
+      const q = pending.shift();
+      try { const it = makeItem(spec.kind, q.row, D, q.owner, q.frag); if (it) items.push(it); }
+      catch (e) { warn(`soul-fx: "${spec.kind}" could not be built for ${q.frag?.name}`, e); }
+    }
     if (!items.length) return;
-    const run = new Run(spec, items, D);
+    const run = new Run(spec, items, D, pending);
     _runs.add(run);
     startTicker();
     // a ticker that stops (a hidden window) must not strand it; a rig's stepped clock is not real time

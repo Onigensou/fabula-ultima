@@ -377,8 +377,13 @@ for (const sec of ["loopB", "climax", "crystalLoop", "crystal"]) {
   near("the return mix ends on the roar (11.35)", CO.steps[1].at + CO.steps[1].rampS, 11.35, 1e-9);
   eq("both are mix-only shows (no landing, no voice step)", [CI, CO].map((t) => t.kind === "show" && t.mixOnly === true && t.steps.every((st) => st.op === "mode")), [true, true]);
   ok("every mode the steps name exists in the score's modes", [...CI.steps, ...CO.steps].every((st) => !!score.modes?.[st.name] || !!SC.NIDHOGG_MODES[st.name]));
-  eq("crystal-choir = the choir alone (no bass, drums, orchestra, reverb)", [SC.NIDHOGG_MODES["crystal-choir"].stemDb, SC.NIDHOGG_MODES["crystal-choir"].reverbWet], [[-80, -80, 0, -80], 0]);
-  eq("the knee modes = the page's ccKnee (everything but the choir at -30 dB; wet 0.1 out, 0.06 in)", [SC.NIDHOGG_MODES["crystal-choir-out"].stemDb, SC.NIDHOGG_MODES["crystal-choir-out"].reverbWet, SC.NIDHOGG_MODES["crystal-choir-in"].stemDb, SC.NIDHOGG_MODES["crystal-choir-in"].reverbWet], [[-30, -30, 0, -30], 0.1, [-30, -30, 0, -30], 0.06]);
+  { const M = SC.NIDHOGG_MODES;
+    eq("crystal-choir = the 15b mix (drums + bass 0, choir -12, orchestra off, no reverb)", [M["crystal-choir"].stemDb, M["crystal-choir"].reverbWet, M["crystal-choir"].lowpassHz, M["crystal-choir"].busDb], [[0, 0, -12, -80], 0, null, 0]);
+    eq("crystal-choir vocals filters: highpass 280 Hz, peak -4 dB", [M["crystal-choir"].vocalsHpHz, M["crystal-choir"].vocalsPeakDb], [280, -4]);
+    eq("the knee modes: drums/bass 0, choir -6, orchestra -30 (no dip); wet 0.1 out, 0.06 in", [M["crystal-choir-out"].stemDb, M["crystal-choir-out"].reverbWet, M["crystal-choir-in"].stemDb, M["crystal-choir-in"].reverbWet], [[0, 0, -6, -30], 0.1, [0, 0, -6, -30], 0.06]);
+    eq("the knee vocals filters sit between bypass and crystal-choir", [M["crystal-choir-out"].vocalsHpHz, M["crystal-choir-out"].vocalsPeakDb, M["crystal-choir-in"].vocalsHpHz, M["crystal-choir-in"].vocalsPeakDb], [140, -2, 140, -2]);
+    eq("no other mode names a vocals filter", Object.entries(M).filter(([k, m]) => !k.startsWith("crystal-choir") && (m.vocalsHpHz != null || m.vocalsPeakDb != null)).map(([k]) => k), []);
+    eq("score.vocalsFx = vocals stem, 3500 Hz, Q 1.2", [score.vocalsFx.stem, score.vocalsFx.peakHz, score.vocalsFx.peakQ], [2, 3500, 1.2]); }
   near("the return show's length 15.75 s: the turn mix resumes after it (showEndT)", MS.showEndT(CO, 0), 15.75 + 0.05);
   near("the fall mix's showEndT = its last step (4.3 + 0.05)", MS.showEndT(CI, 0), 4.35, 1e-9);
 

@@ -52,7 +52,7 @@ import { SimMode } from "./sim/sim-mode.js";
 // Refusal notices for locked free-action grants: silent only when nobody is at the table (sim / harness / no DOM).
 // NOT noHumanToAsk(): reaction chains run isPassive:true, which would silence every reaction-fired refusal in play.
 function refusalUnattended() {
-  return SimMode.active || globalThis.__FU_HARNESS_HEADLESS__ === true
+  return SimMode.stripsPresentation || globalThis.__FU_HARNESS_HEADLESS__ === true
     || globalThis.__fudActiveDCombat?.__isHarnessCombat === true || typeof document === "undefined";
 }
 
@@ -15416,6 +15416,8 @@ async function showLootTableDialog({ caster, results, ctx }) {
   // WHAT was won), so skipping the panel costs the sim nothing but the render.
   // Report the haul to the transcript instead, which is the part a playtest
   // actually wants to read back.
+  // A WATCHED sim shows the panel and closes it itself after a short hold
+  // (the race below), so nobody has to click OK.
   if (SimMode.active) {
     for (const r of results) {
       const won = (r?.won ?? []).map((w) => w.name).filter(Boolean);
@@ -15425,7 +15427,7 @@ async function showLootTableDialog({ caster, results, ctx }) {
         : (won.length ? won.join(", ") : "nothing");
       SimMode.note("loot", `${casterName} → ${r?.targetName ?? "?"}: ${what}`);
     }
-    return;
+    if (SimMode.stripsPresentation) return;
   }
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
@@ -15554,6 +15556,8 @@ async function showLootTableDialog({ caster, results, ctx }) {
       localPromise,
       ownerAwait ? ownerAwait.then(() => {}) : new Promise(() => {}),
       ownerGone,
+      // A watched sim: the panel is shown, then the sim continues for the GM.
+      ...(SimMode.presents ? [new Promise((res) => setTimeout(res, SimMode.panelHoldMs()))] : []),
     ]);
   } finally {
     stopAwayWatch();

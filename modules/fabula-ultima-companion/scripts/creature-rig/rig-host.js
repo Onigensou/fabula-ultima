@@ -283,6 +283,7 @@ async function build(rec) {
   rec.model = model;
   await model.build();
   if (rec.state !== "building") return;      // disposed while loading (dispose() cleaned up what was there)
+  warmUp(rec);                                // the first draw's shader link + texture uploads, spread over idle frames
 
   const bt = new PIXI.BaseTexture(el);
   // logical size = the painting's (orig + trim), frame = the whole canvas (follows its size: noFrame)
@@ -291,6 +292,26 @@ async function build(rec) {
   rec.state = "live";
   rec.dirty = true;
   settle(rec.id, rec.instance);
+}
+
+/**
+ * Pay the rig's first-draw costs ahead of its first visible frame (2026-12-12 perf slice E: the first render was a
+ * 133 ms frame, 71 ms mipmapped texture upload + 25 ms shader link). One step per animation frame: the shader compile
+ * (renderer.compile draws nothing), then ONE texture upload per frame (renderer.initTexture). Idempotent (rec.warm),
+ * cancelled by dispose(); the uploads belong to this rig's own renderer/textures, so they are freed with it.
+ */
+function warmUp(rec) {
+  const { model, renderer } = rec;
+  if (rec.warm || !model || !renderer || typeof renderer.compile !== "function" || typeof renderer.initTexture !== "function") return;
+  rec.warm = true;
+  const todo = [() => renderer.compile(model.scene, model.camera), ...model.textures.map((t) => () => renderer.initTexture(t))];
+  const tick = () => {
+    rec.warmRaf = 0;
+    if (rec.state === "dead" || rec.model !== model || rec.renderer !== renderer) return;
+    try { todo.shift()?.(); } catch { return; }                 // a lost context etc.: the first draw pays as before
+    if (todo.length) rec.warmRaf = requestAnimationFrame(tick);
+  };
+  rec.warmRaf = requestAnimationFrame(tick);
 }
 
 function setMeshTexture(mesh, tex) {
@@ -399,6 +420,7 @@ function step(rec, nowMs, yaw) {
 function dispose(rec, { restore = true, lost = false } = {}) {
   if (rec.state === "dead") return;
   rec.state = "dead";
+  if (rec.warmRaf) { try { cancelAnimationFrame(rec.warmRaf); } catch { /* none */ } rec.warmRaf = 0; }
   if (recs.get(rec.id) === rec) recs.delete(rec.id);
   try { rec.animator.rest(0); } catch { /* none */ }      // resolves every running motion ("rest")
   const token = rec.token, mesh = token?.mesh;

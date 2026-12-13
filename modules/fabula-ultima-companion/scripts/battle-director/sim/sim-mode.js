@@ -27,6 +27,10 @@
 // inside the pipeline. The harness replaces the player, never the rules — a sim
 // that ran on its own math would just be a new estimate, and estimates are the
 // thing we're trying to stop trusting. See [[project_battle_director]].
+//
+// A WATCHED run (sim-attach.js, config.present) is the same switch on a real,
+// un-cloned battle someone is watching: decision branches read `active`,
+// presentation / clone-only branches read `stripsPresentation` (false there).
 
 import { log, warn } from "../logger.js";
 import { Journal } from "./sim-journal.js";
@@ -60,7 +64,28 @@ export const DEFAULT_SIM_CONFIG = {
   // Hard stop, well past expectedRounds. Two sides that literally cannot kill
   // each other must still terminate the run.
   maxRounds: 30,
+  // WATCHED run (sim-attach.js): the sim makes every DECISION exactly as a balance
+  // run does, on a REAL battle a person is watching, so everything that is only
+  // PRESENTATION (shows, poses, waits, entrances, layout, notices) or only exists
+  // because sim-run CLONES the party (guest roster, the round budget) behaves as in
+  // real play. Read through `SimMode.presents` / `SimMode.stripsPresentation`,
+  // never this key directly. Off for every balance / skill-test run.
+  present: false,
 };
+
+// Pure: the two presentation flags for a given sim state. Exported for the test.
+//   presents           — a watched run: decide like the sim, look like real play
+//   stripsPresentation — a balance run: decide like the sim AND skip the show
+// Both are false outside a sim, so a site gated on either is untouched in real play.
+export function watchedFlags(active, config) {
+  const presents = !!active && config?.present === true;
+  return { presents, stripsPresentation: !!active && !presents };
+}
+
+// How long a BLOCKING presentation panel (Soul Steal loot, the Study card) stays
+// up in a watched run before the sim continues for the GM. A balance run never
+// renders them; real play waits for a click.
+export const WATCH_PANEL_HOLD_MS = 4000;
 
 const _state = {
   active: false,
@@ -117,7 +142,19 @@ function installShims() {
       requestOne: (actor, options = {}) => cr.requestOne(actor, { ...options, mode: "silent" }),
       // Same dice, no overlay. rollCost's own overlay is presentational — it
       // resolves with the value it rolled before opening.
-      rollCost: async ({ faces = 6, count = 1 } = {}) => {
+      //
+      // A WATCHED run shows that overlay: the real rollCost rolls the same one
+      // ONI.Dice.roll first, then closes itself on its timeout (3 s floor) with
+      // that value, so the overlay needs no click and cannot change the roll.
+      // (request/requestOne stay silent even then: the interactive check panel
+      // waits for clicks and offers invokes, both decisions a balance run never
+      // makes. The silent path still posts the check's chat card.)
+      rollCost: async (args = {}) => {
+        const { faces = 6, count = 1 } = args;
+        if (SimMode.presents && cr.rollCost) {
+          SimMode.note("check", `cost roll ${count}d${faces} (overlay, closes itself)`);
+          return cr.rollCost({ ...args, timeoutMs: 3000 });
+        }
         SimMode.note("check", `cost roll ${count}d${faces} (silent)`);
         return ONI.Dice.roll(count, faces);
       },
@@ -236,6 +273,14 @@ export const SimMode = {
   get active() { return _state.active; },
   get config() { return _state.config; },
   get transcript() { return _state.transcript; },
+  // A watched run (config.present): DECISION branches keep reading `active`;
+  // PRESENTATION and clone-only SIM-SETUP branches read `stripsPresentation`, so
+  // they behave as in real play here and as before in every balance run.
+  // Derived from `this.active` (not _state) so a test that stubs `active` gets the
+  // matching answer here too.
+  get presents() { return watchedFlags(this.active, _state.config).presents; },
+  get stripsPresentation() { return watchedFlags(this.active, _state.config).stripsPresentation; },
+  panelHoldMs() { return WATCH_PANEL_HOLD_MS; },
 
   // Enter sim mode. Returns the resolved config.
   begin(config = {}) {
@@ -255,9 +300,9 @@ export const SimMode = {
     // any earlier means a throw in between leaves it stuck TRUE for the rest of
     // the page session, silently stripping every cinematic from the next REAL
     // battle on this client. Nobody is watching a sim, so presentation dwell is
-    // pure cost; `watch` pace is the exception, since that one exists to be
-    // watched.
-    setDwellSuppressed(_state.config.pace !== "watch");
+    // pure cost; `watch` pace and a watched (`present`) run are the exceptions,
+    // since those exist to be watched.
+    setDwellSuppressed(_state.config.pace !== "watch" && _state.config.present !== true);
     installDiceOverride();
 
     // STANDALONE reactions (turn_start / turn_end / conflict_start / round_*) ride the
@@ -279,7 +324,7 @@ export const SimMode = {
     globalThis.__FU_HARNESS_ACCEPT_PASSIVES__ = true;
     installShims();
 
-    log(`[SIM] begin — pace=${_state.config.pace} reactions=${_state.config.reactions} expected=${_state.config.expectedRounds} max=${_state.config.maxRounds}`);
+    log(`[SIM] begin — pace=${_state.config.pace} reactions=${_state.config.reactions} expected=${_state.config.expectedRounds} max=${_state.config.maxRounds}${_state.config.present === true ? " WATCHED (real presentation)" : ""}`);
     return _state.config;
   },
 

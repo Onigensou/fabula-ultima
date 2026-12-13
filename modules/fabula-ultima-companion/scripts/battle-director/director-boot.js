@@ -115,6 +115,7 @@ import { initNidhoggReturn } from "../sealing-crystal/nidhogg-return-show.js";
 import { initNidhoggOath } from "../sealing-crystal/nidhogg-oath-show.js";
 import { initNidhoggAscension } from "../sealing-crystal/nidhogg-ascension-show.js";
 import { initZeroTick } from "../sealing-crystal/zero-tick-show.js";
+import { initServantLook } from "../sealing-crystal/servant-look.js";
 // Battle openings (a boss that owns the battle start): the runtime + Nidhogg's style (registers itself on import).
 import { initBattleOpening } from "./battle-opening.js";
 import { initNidhoggAwakening } from "../sealing-crystal/nidhogg-awakening-show.js";
@@ -132,6 +133,7 @@ import { initTestBattleTool } from "./test-battle-tool.js";
 import { run as simRun, abort as simAbort, testSkill as simTestSkill } from "./sim/sim-run.js";
 import { SimMode } from "./sim/sim-mode.js";
 import { Journal as SimJournal } from "./sim/sim-journal.js";
+import { attach as simAttach, detach as simDetach } from "./sim/sim-attach.js";
 import { initSimPanel } from "./sim/sim-panel.js";
 import { registerBuiltinReactor, clearBuiltinReactors } from "./instance-settle.js";
 import { crisisReactor } from "./crisis-reactor.js";
@@ -1350,7 +1352,9 @@ Hooks.once("ready", () => {
   // `testSkill` FORCES a chosen combatant to cast a chosen skill in a live hands-free
   // battle (with optional forced dice) — the skill-under-test tool. `run({ scripts })`
   // is the general form. See sim/scripted-action.js + sim/sim-run.js.
-  exp.sim = { run: simRun, testSkill: simTestSkill, abort: simAbort, mode: SimMode, journal: () => SimJournal.entries() };
+  // `attach` / `detach`: a WATCHED run — the sim's decisions on a real battle that
+  // plays every show (sim/sim-attach.js). Call attach() on the host GM's page.
+  exp.sim = { run: simRun, testSkill: simTestSkill, abort: simAbort, attach: simAttach, detach: simDetach, mode: SimMode, journal: () => SimJournal.entries() };
   exp.battleDirector = {
     start,
     stop,
@@ -2197,6 +2201,8 @@ Hooks.once("ready", () => {
   catch (e) { warn("initNidhoggAscension on ready threw", e); }
   try { initZeroTick(); }
   catch (e) { warn("initZeroTick on ready threw", e); }
+  try { initServantLook(); }
+  catch (e) { warn("initServantLook on ready threw", e); }
   try { initBattleOpening(); initNidhoggAwakening(); }
   catch (e) { warn("initBattleOpening on ready threw", e); }
   try { initOutOfPlayRender(); }

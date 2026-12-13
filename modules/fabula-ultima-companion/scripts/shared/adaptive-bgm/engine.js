@@ -28,6 +28,7 @@ const EPS = 1e-7;
 export function dbToLin(db) { return db === -Infinity || db <= -120 ? 0 : Math.pow(10, db / 20); }
 const dbFloor = (lin) => lin <= 0 ? -80 : Math.max(-80, 20 * Math.log10(lin));
 const OPEN_HZ = 20000;
+const VHP_OFF_HZ = 10;   // a bypassed vocals highpass (modes without vocalsHpHz)
 
 /**
  * Fade gain at normalised x in [0,1]. kind: 'power' (equal power) | 'linear'.
@@ -201,7 +202,7 @@ export class MusicEngine {
   }
   /** layerGains -> [peak on one stem] -> fx.in -> lowpass -> dry + wet(reverb) -> fx.out (busDb) -> bus -> destination. */
   _buildFx(s, init) {
-    const ctx = this.ctx, fx = {}, P = this.score.peak;
+    const ctx = this.ctx, fx = {}, P = this.score.peak, V = this.score.vocalsFx;
     fx.out = new GainNode(ctx, { gain: init.busLin }); fx.out.connect(s.bus);
     fx.in = new GainNode(ctx, { gain: 1 });
     if (this.fxBypass) fx.in.connect(fx.out);
@@ -220,7 +221,13 @@ export class MusicEngine {
       }
     }
     s.layerGains.forEach((g, i) => {
-      if (P && i === P.stem && !this.fxBypass) {
+      if (V && i === V.stem && !this.fxBypass) {
+        // optional per-mode vocals filters (modes' vocalsHpHz / vocalsPeakDb): a bypassed highpass sits at VHP_OFF_HZ, a flat peak at 0 dB
+        // (no rewiring, so ramps never click). Absent in the score = this branch is not built = the old graph.
+        fx.vhp = new BiquadFilterNode(ctx, { type: 'highpass', frequency: init.vhp, Q: V.hpQDb ?? -3.0103 });   // highpass Q is in dB: -3.01 = Butterworth
+        fx.vpk = new BiquadFilterNode(ctx, { type: 'peaking', frequency: V.peakHz, Q: V.peakQ, gain: init.vpk });
+        g.connect(fx.vhp); fx.vhp.connect(fx.vpk); fx.vpk.connect(fx.in);
+      } else if (P && i === P.stem && !this.fxBypass) {
         fx.peak = new BiquadFilterNode(ctx, { type: 'peaking', frequency: P.hz, Q: P.q, gain: init.pk });
         g.connect(fx.peak); fx.peak.connect(fx.in);
       } else g.connect(fx.in);
@@ -232,7 +239,8 @@ export class MusicEngine {
   // ---------- modes ----------
   _modeVals(m) {
     const gl = this.layers.map((L, i) => dbToLin(m.stemDb && m.stemDb[i] != null ? m.stemDb[i] : 0));
-    return { gl, busLin: dbToLin(m.busDb ?? 0), lp: m.lowpassHz || OPEN_HZ, wet: Math.max(0, Math.min(1, m.reverbWet || 0)), pk: m.otherPeakDb || 0 };
+    return { gl, busLin: dbToLin(m.busDb ?? 0), lp: m.lowpassHz || OPEN_HZ, wet: Math.max(0, Math.min(1, m.reverbWet || 0)), pk: m.otherPeakDb || 0,
+      vhp: m.vocalsHpHz > 0 ? m.vocalsHpHz : VHP_OFF_HZ, vpk: m.vocalsPeakDb || 0 };
   }
   /**
    * A mode with `partial: true` changes only the fields it names (stemDb, busDb, lowpassHz, reverbWet, otherPeakDb);
@@ -243,7 +251,8 @@ export class MusicEngine {
     const v = this._modeVals(m);
     if (!m.partial || !cur) return v;
     return { gl: m.stemDb ? v.gl : cur.gl.slice(), busLin: m.busDb != null ? v.busLin : cur.busLin, lp: m.lowpassHz !== undefined ? v.lp : cur.lp,
-      wet: m.reverbWet != null ? v.wet : cur.wet, pk: m.otherPeakDb != null ? v.pk : cur.pk };
+      wet: m.reverbWet != null ? v.wet : cur.wet, pk: m.otherPeakDb != null ? v.pk : cur.pk,
+      vhp: m.vocalsHpHz !== undefined ? v.vhp : cur.vhp, vpk: m.vocalsPeakDb != null ? v.vpk : cur.vpk };
   }
   /** Values the scheduled ramps have at time t (dB-stepped gains, exponential Hz, linear wet / peak dB). */
   _fxAt(t) {
@@ -254,7 +263,8 @@ export class MusicEngine {
     const x = (t - t0) / (t1 - t0), i = Math.min(N - 1, Math.floor(x * N)), y = x * N - i;
     const pt = (a, b, k) => k >= N ? b : k <= 0 ? a : dbToLin(dbFloor(a) + (dbFloor(b) - dbFloor(a)) * k / N);
     const g = (a, b) => { const p = pt(a, b, i), q = pt(a, b, i + 1); return p + (q - p) * y; };
-    return { gl: from.gl.map((a, k) => g(a, to.gl[k])), busLin: g(from.busLin, to.busLin), lp: from.lp * Math.pow(to.lp / from.lp, x), wet: from.wet + (to.wet - from.wet) * x, pk: from.pk + (to.pk - from.pk) * x };
+    return { gl: from.gl.map((a, k) => g(a, to.gl[k])), busLin: g(from.busLin, to.busLin), lp: from.lp * Math.pow(to.lp / from.lp, x), wet: from.wet + (to.wet - from.wet) * x, pk: from.pk + (to.pk - from.pk) * x,
+      vhp: from.vhp * Math.pow(to.vhp / from.vhp, x), vpk: from.vpk + (to.vpk - from.vpk) * x };
   }
   _gridTimes(v, kind) {
     const S = this.score; let list = kind === 'beat' && S.beats && S.beats.length ? S.beats : (S.bars || []);
@@ -268,7 +278,7 @@ export class MusicEngine {
     return best;
   }
   /**
-   * Switch mix mode. mode = name in this.modes or {stemDb, lowpassHz, reverbWet, busDb, otherPeakDb, partial} (see _partialVals).
+   * Switch mix mode. mode = name in this.modes or {stemDb, lowpassHz, reverbWet, busDb, otherPeakDb, vocalsHpHz, vocalsPeakDb, partial} (see _partialVals).
    * opts: { rampS = 3, quantize = 'bar'|'beat'|'now', at (exact context time), source }.
    * A later call for an earlier time replaces ramps scheduled after it (latest command wins).
    * Choir handover (score transitions): once a handover is pending, a mode requested for a time after it is mapped
@@ -324,6 +334,7 @@ export class MusicEngine {
     };
     if (fx.lp) { lin(fx.lp.frequency, from.lp, to.lp, true); lin(fx.wet.gain, from.wet, to.wet, false); }
     if (fx.peak) lin(fx.peak.gain, from.pk, to.pk, false);
+    if (fx.vhp) { lin(fx.vhp.frequency, from.vhp, to.vhp, true); lin(fx.vpk.gain, from.vpk, to.vpk, false); }
     fx.plans.push({ t0: T0, t1: T1, from, to, N, name });
     this.modeName = name; this.fxTarget = to;
     this.history.push({ t: 'mode', name, at: T0, rampS: R, source });
