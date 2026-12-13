@@ -62,7 +62,8 @@ import { registerPlayerMimicHandler } from "../chimerist/mimic-battle.js";
 import { registerPlayerSoulStealHandler } from "./soul-steal-result.js";
 import { registerRemotePickResponder } from "./remote-pick.js";
 import { WeaponModePicker } from "./weapon-mode-picker.js";
-import { AttributePairPicker } from "./attribute-pair-picker.js";
+import { AttributePairPicker, initAttributePairMirror } from "./attribute-pair-picker.js";
+import { initHinderFx } from "./hinder-fx.js";
 import { DieSwapPicker } from "./check-die-swap-picker.js";
 import { ListPicker } from "./list-picker.js";
 import { BattlefieldActionCard } from "./action-card.js";
@@ -2117,6 +2118,12 @@ Hooks.once("ready", () => {
   // and the pip flash bus shared by the HUD and the strip.
   try { initStatusPop(); }
   catch (e) { warn("initStatusPop on ready threw", e); }
+  // Hinder: players watch the GM choose the check (read-only picker copy) and
+  // every client plays the Hinder hit (hand sigil, binding ring, held status pop).
+  try { initAttributePairMirror(); }
+  catch (e) { warn("initAttributePairMirror on ready threw", e); }
+  try { initHinderFx(); }
+  catch (e) { warn("initHinderFx on ready threw", e); }
 
   // HP Bar Tuner (damage-numbers/hp-bar-tuner.js) is intentionally NOT loaded
   // at startup — the GM-tuned values are baked into TUNING_DEFAULTS. To re-tune,

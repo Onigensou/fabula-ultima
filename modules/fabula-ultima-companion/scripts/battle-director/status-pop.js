@@ -84,6 +84,34 @@ export function popOnToken(token, { text, img, tier = TIER.BUFF, off = false } =
   setTimeout(() => el.remove(), POP_MS + 100);
 }
 
+// ── Pop hold ────────────────────────────────────────────────────────────────
+// A presentation that owns the moment a status lands (the Hinder visuals,
+// hinder-fx.js) holds a token's pops while it plays, then shows them on its own
+// beat. tokenId -> { pops: [...], timer }. The hold lapses on its own after
+// `ms` and shows what it held, so a lost release never swallows a pop.
+const _holds = new Map();
+
+/** Hold this token's status pops on THIS client until releasePops (or `ms`). */
+export function holdPops(tokenId, ms = 120000) {
+  if (!tokenId) return;
+  const prior = _holds.get(tokenId);
+  if (prior) clearTimeout(prior.timer);
+  const pops = prior?.pops ?? [];
+  const timer = setTimeout(() => releasePops(tokenId), Math.max(1000, Number(ms) || 120000));
+  _holds.set(tokenId, { pops, timer });
+}
+
+/** End the hold and pop what it held, in order. Returns how many popped. */
+export function releasePops(tokenId) {
+  const h = _holds.get(tokenId);
+  if (!h) return 0;
+  _holds.delete(tokenId);
+  clearTimeout(h.timer);
+  const token = canvas?.tokens?.get?.(tokenId) ?? null;
+  for (const p of h.pops) { try { popOnToken(token, p); } catch (e) { warn("[StatusPop] held pop failed", e); } }
+  return h.pops.length;
+}
+
 /** Flash a status pip / tile / chip on THIS client. */
 export function flashStatusLocal({ tokenUuid = null, actorId = null, name = "" } = {}) {
   try { Hooks.callAll("fuStatusFlash", { tokenUuid, actorId, name: String(name ?? "").trim().toLowerCase() }); }
@@ -103,7 +131,10 @@ function wrapScrollingStatus() {
     try { tokens = this.target?.getActiveTokens?.(true) ?? []; } catch { /* */ }
     for (const t of tokens) {
       if (!t?.visible || t.document?.isSecret) continue;
-      popOnToken(t, { text: `${enabled ? "+" : "−"}${this.name}`, img: this.img, tier, off: !enabled });
+      const pop = { text: `${enabled ? "+" : "−"}${this.name}`, img: this.img, tier, off: !enabled };
+      const hold = _holds.get(t.id);
+      if (hold) { hold.pops.push(pop); continue; }
+      popOnToken(t, pop);
     }
   };
   wrapped.__fuStatusPop = true;
@@ -114,6 +145,6 @@ export function initStatusPop() {
   wrapScrollingStatus();
   globalThis.FUCompanion = globalThis.FUCompanion || {};
   globalThis.FUCompanion.api = globalThis.FUCompanion.api || {};
-  globalThis.FUCompanion.api.statusPop = { popOnToken, flashStatusLocal };
+  globalThis.FUCompanion.api.statusPop = { popOnToken, flashStatusLocal, holdPops, releasePops };
   log("[StatusPop] ready");
 }

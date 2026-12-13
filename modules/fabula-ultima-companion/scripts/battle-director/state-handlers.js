@@ -28,6 +28,7 @@ import { surveyActionTargets, restoresHp } from "./target-survey.js";
 import { postActionCard, BattlefieldActionCard, composeActionCardRenderPayload, ownerUserIdForActor } from "./action-card.js";
 import { pickWeaponMode, pickSwingRanges, applySwingRanges, WeaponModePicker } from "./weapon-mode-picker.js";
 import { pickAttributePair, AttributePairPicker } from "./attribute-pair-picker.js";
+import { broadcastHinderHold, broadcastHinderLand, HINDER_POP_AT_MS } from "./hinder-fx.js";
 import { runDirectorInit } from "./director-init.js";
 import { destroyDirectorHud, publishTurnStatus } from "./director-player-hud.js";
 import { startTurnCue, returnSteppedTokens } from "./turn-start-cue.js";
@@ -4649,6 +4650,8 @@ const Target = {
         defaults: { A1: defA1, A2: defA2 },
         includeDL: true,
         defaultDL: defDL,
+        // Every player watches a read-only copy while the GM chooses (mockup ux-batch-1213).
+        spectate: { action: "Hinder", heroName: attackerSnap.name, targetName },
       });
       if (!checkConfig.ok) {
         director.dispatch({ type: INTENTS.TARGET_BACK });
@@ -8868,7 +8871,17 @@ const Resolve = {
         log(`Hinder failed against ${ar.target?.name ?? "?"} (roll ${ar.roll?.total ?? "?"} vs DL ${ar.dl})`);
         playMissVfx({ tokenUuid: ar.target?.tokenUuid });
       } else {
+        // The Hinder hit (hinder-fx.js): every client holds the target's status pop
+        // while the player picks the status, then plays hand sigil, binding ring,
+        // burst + shake, and pops the held "+Status" on the mockup's beat.
+        const hinderFxOn = !SimMode.stripsPresentation;
+        if (hinderFxOn) broadcastHinderHold({ targetTokenUuid: ar.target?.tokenUuid });
         await resolveAction(director, ar, { actionSkill: getCoreActionSkill("hinder") });
+        if (hinderFxOn) {
+          broadcastHinderLand({ casterTokenUuid: ar.attacker?.tokenUuid, targetTokenUuid: ar.target?.tokenUuid });
+          const unattended = globalThis.__FU_HARNESS_HEADLESS__ === true || globalThis.__fudActiveDCombat?.__isHarnessCombat === true;
+          if (!unattended) await new Promise((r) => setTimeout(r, HINDER_POP_AT_MS));
+        }
       }
     } else if (ar.kind === "Study") {
       // resolveAction fires Common/Study's encyclopedia_record row (the data

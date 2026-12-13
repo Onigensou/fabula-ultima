@@ -5,11 +5,9 @@
 // "the Game Master will determine the relevant Attributes based on your
 // description"; Objective per p.72; ad-hoc Open Checks).
 //
-// Always presented on the GM client. In v1 the director IS GM-only, so
-// the player asking for a Hinder ends up waiting on the same GM screen
-// that already drives the director — a future multi-client revision can
-// keep this picker GM-side and surface a "GM is choosing your attributes"
-// hint on the player side.
+// Always presented on the GM client. With `spectate` (Hinder), every player
+// client watches a read-only copy that echoes the GM's clicks, then shows
+// the chosen pair + DL before the check rolls (applyMirrorMessage below).
 //
 // Lifecycle: Map<combatId, record>, same shape as TurnPicker /
 // WeaponModePicker. Despawned by Stopped + boot.stop() + preflight.
@@ -20,9 +18,23 @@ import { log, warn } from "./logger.js";
 import { SimMode } from "./sim/sim-mode.js";
 import { deskAdopt } from "./gm-desk.js";
 import { keysBlockedFor } from "./drawer-views.js";
+import { playSfx } from "./director-sfx.js";
+import { publishPlateWaiting } from "./director-player-hud.js";
 
 const CSS_ID  = "fud-attribute-pair-picker-style";
 const ROOT_ID = "fud-attribute-pair-picker-root";
+// The players' read-only copy of the GM's card (approved mockup ux-batch-1213,
+// tab "1. HINDER"). Own id so it never collides with a real picker.
+const MIRROR_ID = "fud-attribute-pair-mirror-root";
+const MIRROR_ACTION = "FU_DIRECTOR_ATTR_PAIR_MIRROR";
+const MIRROR_WAIT_KEY = "attr-pair-gm";
+const MODULE_ID = "fabula-ultima-companion";
+const SND = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/";
+const MIRROR_SFX = Object.freeze({
+  tick:  { url: SND + "BattleCursor_1.wav", vol: 0.35 },   // each GM click, echoed
+  ready: { url: SND + "check_ready.wav",    vol: 0.5  },   // the GM confirmed
+});
+const MIRROR_LOCK_HOLD_MS = 900;   // "THE GM CHOSE" stays up this long, then folds away
 
 const _overlays = new Map();
 
@@ -38,7 +50,7 @@ function ensureStyles() {
   const css = document.createElement("style");
   css.id = CSS_ID;
   css.textContent = `
-    #${ROOT_ID} {
+    #${ROOT_ID}, #${MIRROR_ID} {
       position: fixed;
       top: 50%; left: 50%;
       transform: translate(-50%, -50%) scale(0.92);
@@ -47,8 +59,8 @@ function ensureStyles() {
       pointer-events: none;
       transition: transform 200ms cubic-bezier(.2,.7,.2,1), opacity 200ms ease-out;
     }
-    #${ROOT_ID}.is-visible { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-    #${ROOT_ID}.is-resolving {
+    #${ROOT_ID}.is-visible, #${MIRROR_ID}.is-visible { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    #${ROOT_ID}.is-resolving, #${MIRROR_ID}.is-resolving {
       transform: translate(-50%, -50%) scale(0.96);
       opacity: 0;
       transition: transform 180ms ease-out, opacity 180ms ease-out;
@@ -223,6 +235,17 @@ function ensureStyles() {
       cursor: not-allowed;
       transform: none !important;
     }
+
+    /* Players' read-only copy of the GM's card (approved mockup ux-batch-1213). */
+    #${MIRROR_ID}.is-mirror .fud-app-attr-btn, #${MIRROR_ID}.is-mirror .fud-app-dl-preset, #${MIRROR_ID}.is-mirror .fud-app-dl-step { pointer-events: none; }
+    #${MIRROR_ID}.is-mirror .fud-app-card { box-shadow: 0 16px 48px rgba(0,0,0,.55), 0 0 0 3px rgba(31,90,160,.35); }
+    #${MIRROR_ID}.is-mirror .fud-app-tag { color:#1f5aa0; border-color:#1f5aa0; }
+    #${MIRROR_ID}.is-mirror .fud-app-dl-input { pointer-events:none; }
+    #${MIRROR_ID}.is-locked .fud-app-card { box-shadow: 0 16px 48px rgba(0,0,0,.55), 0 0 0 4px #d5b67a, 0 0 30px 8px rgba(255,211,107,.55); }
+    #${MIRROR_ID} .mirror-foot { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:10px; padding-top:8px; border-top:1px dashed #7a6a55; font-weight:700; font-size:12.5px; color:#6a5d4c; }
+    #${MIRROR_ID} .mirror-foot .eye { background:#3a3228; color:#f6f1e6; border-radius:6px; padding:1px 6px; font-size:10px; letter-spacing:.5px; box-shadow:0 0 8px 2px rgba(224,165,38,.55); animation:fudAppMirrorPulse 1s infinite alternate; }
+    #${MIRROR_ID} .mirror-foot.ok { color:#2f7a3c; }
+    @keyframes fudAppMirrorPulse { from { opacity: .4; } to { opacity: 1; } }
   `;
   document.head.appendChild(css);
 }
@@ -265,6 +288,9 @@ export async function pickAttributePair({
   externalCancel = null,
   lockPair = false,
   noCancel = false,
+  // { heroName, targetName, action }: every player client watches a read-only
+  // copy of this card while the GM chooses (Hinder). GM side only.
+  spectate = null,
 } = {}) {
   // Sim harness: this is the GM's judgement call on a Hinder check (RAW Core
   // p.71 — the GM picks the pair that matches the described approach). With
@@ -285,71 +311,30 @@ export async function pickAttributePair({
   const prior = _overlays.get(overlayKey);
   if (prior) { try { prior.cleanup(); } catch {} _overlays.delete(overlayKey); }
 
-  const locked = (row, key) => lockPair && (row === 1 ? defaults?.A1 : defaults?.A2) !== key;
-  const a1Buttons = ATTRS.map((a) => `
-    <div class="fud-app-attr-btn ${defaults?.A1 === a.key ? "is-selected" : ""}${locked(1, a.key) ? " is-locked" : ""}"
-         data-fud-row="1" data-fud-attr="${a.key}"
-         role="button" tabindex="0" title="${escapeHtml(a.hint)}">
-      <i class="fa-solid ${a.icon}" aria-hidden="true"></i>
-      ${a.label}
-    </div>
-  `).join("");
-  const a2Buttons = ATTRS.map((a) => `
-    <div class="fud-app-attr-btn ${defaults?.A2 === a.key ? "is-selected" : ""}${locked(2, a.key) ? " is-locked" : ""}"
-         data-fud-row="2" data-fud-attr="${a.key}"
-         role="button" tabindex="0" title="${escapeHtml(a.hint)}">
-      <i class="fa-solid ${a.icon}" aria-hidden="true"></i>
-      ${a.label}
-    </div>
-  `).join("");
-
   const initialDL = Math.max(1, Number(defaultDL) || 10);
-  const dlRowHTML = includeDL ? `
-    <div class="fud-app-row fud-app-dl-row">
-      <div class="fud-app-row-label">Difficulty Level</div>
-      <div class="fud-app-dl-input-wrap">
-        <div class="fud-app-dl-step" data-fud-dl-step="-1" role="button" tabindex="0" title="Decrease DL">−</div>
-        <input type="number" min="1" step="1" value="${initialDL}" class="fud-app-dl-input" data-fud-dl-input="1" aria-label="Difficulty Level">
-        <div class="fud-app-dl-step" data-fud-dl-step="1" role="button" tabindex="0" title="Increase DL">+</div>
-      </div>
-      <div class="fud-app-dl-presets">
-        ${DL_PRESETS.map((n) => `<div class="fud-app-dl-preset ${n === initialDL ? "is-selected" : ""}" data-fud-dl-preset="${n}" role="button" tabindex="0">${n}</div>`).join("")}
-      </div>
-    </div>
-  ` : "";
-
   const root = document.createElement("div");
   root.id = ROOT_ID;
-  root.innerHTML = `
-    <div class="fud-app-card" role="dialog" aria-label="Attribute Pair">
-      <div class="fud-app-tag">${escapeHtml(tag)}</div>
-      <div class="fud-app-title">${escapeHtml(titleText)}</div>
-      ${subtitle ? `<div class="fud-app-hint">${subtitle}</div>` : ""}
-      <div class="fud-app-row">
-        <div class="fud-app-row-label">First Attribute</div>
-        <div class="fud-app-attr-buttons" data-fud-row-host="1">
-          ${a1Buttons}
-        </div>
-      </div>
-      <div class="fud-app-row">
-        <div class="fud-app-row-label">Second Attribute</div>
-        <div class="fud-app-attr-buttons" data-fud-row-host="2">
-          ${a2Buttons}
-        </div>
-      </div>
-      ${dlRowHTML}
-      <div class="fud-app-btn-row">
-        ${noCancel ? "" : `<div class="fud-app-btn cancel" data-fud-action="cancel" role="button" tabindex="0">Cancel</div>`}
-        <div class="fud-app-btn confirm is-disabled" data-fud-action="confirm" role="button" tabindex="0">Confirm</div>
-      </div>
-    </div>
-  `;
+  root.innerHTML = cardHTML({ tag, titleText, subtitle, defaults, includeDL, initialDL, lockPair, noCancel });
   document.body.appendChild(root);
   // GM Battle Desk: the check is configured in the console.
   try { deskAdopt(root, { crumb: titleText }); } catch (e) { warn("AttributePairPicker: desk adopt threw", e); }
   requestAnimationFrame(() => root.classList.add("is-visible"));
 
   log("AttributePairPicker spawned", titleText);
+
+  // Players watch the GM choose (spectate = { heroName, targetName, action }):
+  // a read-only copy of this card on every player client, the plate's
+  // "Waiting on the GM" tab, and a live echo of each click.
+  const spec = spectate && game.user?.isGM ? {
+    id: foundry.utils.randomID(8),
+    action: String(spectate.action ?? "Hinder"),
+    heroName: String(spectate.heroName ?? ""),
+    targetName: String(spectate.targetName ?? "target"),
+  } : null;
+  if (spec) {
+    sendMirror({ op: "open", ...spec, defaults: defaults ?? null, includeDL, dl: initialDL, lockPair });
+    try { publishPlateWaiting(MIRROR_WAIT_KEY, { label: `${spec.action}: ${spec.targetName}` }); } catch (e) { warn("AttributePairPicker: waiting tab failed", e); }
+  }
 
   return new Promise((resolve) => {
     let resolved = false;
@@ -363,6 +348,14 @@ export async function pickAttributePair({
     };
     const confirmBtn = root.querySelector(".fud-app-btn.confirm");
     const dlInput = root.querySelector('[data-fud-dl-input="1"]');
+    let lastSent = `${selected.A1}|${selected.A2}|${selected.dl}`;
+    const echo = () => {
+      if (!spec) return;
+      const sig = `${selected.A1}|${selected.A2}|${selected.dl}`;
+      if (sig === lastSent) return;
+      lastSent = sig;
+      sendMirror({ op: "sel", id: spec.id, A1: selected.A1, A2: selected.A2, dl: selected.dl });
+    };
 
     const pairAllowed = () => !requireAnyOf?.length || requireAnyOf.includes(selected.A1) || requireAnyOf.includes(selected.A2);
     function refreshConfirmEnabled() {
@@ -381,6 +374,7 @@ export async function pickAttributePair({
       }
       selected[row === 1 ? "A1" : "A2"] = attrKey;
       refreshConfirmEnabled();
+      echo();
     }
 
     function setDL(value, source) {
@@ -394,6 +388,7 @@ export async function pickAttributePair({
         else chip.classList.remove("is-selected");
       }
       refreshConfirmEnabled();
+      echo();
     }
 
     const finish = (result) => {
@@ -409,7 +404,15 @@ export async function pickAttributePair({
         try { window.removeEventListener("keydown", keyListener, true); } catch {}
         keyListener = null;
       }
+      endSpectate(result);
       resolve(result);
+    };
+
+    const endSpectate = (result) => {
+      if (!spec) return;
+      if (result?.ok) sendMirror({ op: "locked", id: spec.id, A1: result.A1, A2: result.A2, dl: result.dl ?? null });
+      else sendMirror({ op: "close", id: spec.id });
+      try { publishPlateWaiting(MIRROR_WAIT_KEY, null); } catch { /* cosmetic */ }
     };
 
     const buildResult = (ok) => {
@@ -496,6 +499,7 @@ export async function pickAttributePair({
       _overlays.delete(overlayKey);
       if (!resolved) {
         resolved = true;
+        endSpectate(null);
         resolve({ ok: false, cancelled: true });
       }
     };
@@ -505,6 +509,189 @@ export async function pickAttributePair({
       externalCancel.then(() => finish(buildResult(false))).catch(() => {});
     }
   });
+}
+
+// The card's markup, shared by the GM picker and the players' read-only copy.
+// `mirrorFoot` (HTML) replaces the Cancel / Confirm row.
+function cardHTML({ tag, titleText, subtitle, defaults, includeDL, initialDL, lockPair, noCancel, mirrorFoot = null }) {
+  const locked = (row, key) => lockPair && (row === 1 ? defaults?.A1 : defaults?.A2) !== key;
+  const a1Buttons = ATTRS.map((a) => `
+    <div class="fud-app-attr-btn ${defaults?.A1 === a.key ? "is-selected" : ""}${locked(1, a.key) ? " is-locked" : ""}"
+         data-fud-row="1" data-fud-attr="${a.key}"
+         role="button" tabindex="0" title="${escapeHtml(a.hint)}">
+      <i class="fa-solid ${a.icon}" aria-hidden="true"></i>
+      ${a.label}
+    </div>
+  `).join("");
+  const a2Buttons = ATTRS.map((a) => `
+    <div class="fud-app-attr-btn ${defaults?.A2 === a.key ? "is-selected" : ""}${locked(2, a.key) ? " is-locked" : ""}"
+         data-fud-row="2" data-fud-attr="${a.key}"
+         role="button" tabindex="0" title="${escapeHtml(a.hint)}">
+      <i class="fa-solid ${a.icon}" aria-hidden="true"></i>
+      ${a.label}
+    </div>
+  `).join("");
+
+  const dlRowHTML = includeDL ? `
+    <div class="fud-app-row fud-app-dl-row">
+      <div class="fud-app-row-label">Difficulty Level</div>
+      <div class="fud-app-dl-input-wrap">
+        <div class="fud-app-dl-step" data-fud-dl-step="-1" role="button" tabindex="0" title="Decrease DL">−</div>
+        <input type="number" min="1" step="1" value="${initialDL}" class="fud-app-dl-input" data-fud-dl-input="1" aria-label="Difficulty Level"${mirrorFoot ? " readonly tabindex=\"-1\"" : ""}>
+        <div class="fud-app-dl-step" data-fud-dl-step="1" role="button" tabindex="0" title="Increase DL">+</div>
+      </div>
+      <div class="fud-app-dl-presets">
+        ${DL_PRESETS.map((n) => `<div class="fud-app-dl-preset ${n === initialDL ? "is-selected" : ""}" data-fud-dl-preset="${n}" role="button" tabindex="0">${n}</div>`).join("")}
+      </div>
+    </div>
+  ` : "";
+
+  const foot = mirrorFoot ?? `
+      <div class="fud-app-btn-row">
+        ${noCancel ? "" : `<div class="fud-app-btn cancel" data-fud-action="cancel" role="button" tabindex="0">Cancel</div>`}
+        <div class="fud-app-btn confirm is-disabled" data-fud-action="confirm" role="button" tabindex="0">Confirm</div>
+      </div>`;
+  return `
+    <div class="fud-app-card" role="dialog" aria-label="Attribute Pair">
+      <div class="fud-app-tag">${escapeHtml(tag)}</div>
+      <div class="fud-app-title">${escapeHtml(titleText)}</div>
+      ${subtitle ? `<div class="fud-app-hint">${subtitle}</div>` : ""}
+      <div class="fud-app-row">
+        <div class="fud-app-row-label">First Attribute</div>
+        <div class="fud-app-attr-buttons" data-fud-row-host="1">
+          ${a1Buttons}
+        </div>
+      </div>
+      <div class="fud-app-row">
+        <div class="fud-app-row-label">Second Attribute</div>
+        <div class="fud-app-attr-buttons" data-fud-row-host="2">
+          ${a2Buttons}
+        </div>
+      </div>
+      ${dlRowHTML}
+      ${foot}
+    </div>
+  `;
+}
+
+// ── Players watch the GM choose (approved mockup ux-batch-1213, "1. HINDER") ──
+//
+// GM (the host running the director): sendMirror broadcasts
+//   { op: "open", id, action, heroName, targetName, defaults, includeDL, dl, lockPair }
+//   { op: "sel",  id, A1, A2, dl }        every change the GM clicks
+//   { op: "locked", id, A1, A2, dl }      the GM confirmed
+//   { op: "close", id }                   the GM cancelled / the picker was torn down
+// Players: applyMirrorMessage renders a read-only copy, centred like the GM's
+// card. GM clients ignore it (they have the real picker, or another GM's desk).
+
+let _mirrorSocket = null;
+let _mirror = null;   // { id, root, timers: [] }
+
+function sendMirror(msg) {
+  try { _mirrorSocket?.executeForOthers?.(MIRROR_ACTION, msg); }
+  catch (e) { warn("AttributePairPicker: mirror broadcast failed", e); }
+}
+
+function mirrorTexts({ action, heroName, targetName }) {
+  return {
+    tag: "GM IS CHOOSING THE CHECK",
+    title: `${action} ${targetName}: the GM is choosing`,
+    hint: `The GM picks the two attributes that fit how ${heroName || "the hero"} described the ${action}.`,
+  };
+}
+
+function dropMirror({ animate = false } = {}) {
+  const m = _mirror;
+  if (!m) return;
+  _mirror = null;
+  for (const t of m.timers) clearTimeout(t);
+  if (!animate) { try { m.root.remove(); } catch { /* gone */ } return; }
+  m.root.classList.remove("is-visible");
+  m.root.classList.add("is-resolving");
+  setTimeout(() => { try { m.root.remove(); } catch { /* gone */ } }, 200);
+}
+
+function paintMirrorSel(root, { A1, A2, dl }) {
+  for (const b of root.querySelectorAll(".fud-app-attr-btn")) {
+    const want = b.dataset.fudRow === "1" ? A1 : A2;
+    b.classList.toggle("is-selected", !!want && b.dataset.fudAttr === want);
+  }
+  const n = Number(dl);
+  if (Number.isFinite(n) && n >= 1) {
+    const input = root.querySelector('[data-fud-dl-input="1"]');
+    if (input) input.value = String(n);
+    for (const chip of root.querySelectorAll(".fud-app-dl-preset")) chip.classList.toggle("is-selected", Number(chip.dataset.fudDlPreset) === n);
+  }
+}
+
+/**
+ * Render / update / close the players' read-only copy on THIS client. Socket
+ * entry point; also callable directly (tests) with { force: true } on a GM.
+ */
+export function applyMirrorMessage(msg = {}, { force = false } = {}) {
+  if (!msg?.op) return null;
+  if (game.user?.isGM && !force) return null;
+  if (msg.op === "open") {
+    ensureStyles();
+    dropMirror();
+    const t = mirrorTexts(msg);
+    const root = document.createElement("div");
+    root.id = MIRROR_ID;
+    root.className = "is-mirror";
+    root.setAttribute("aria-live", "polite");
+    root.innerHTML = cardHTML({
+      tag: t.tag, titleText: t.title, subtitle: escapeHtml(t.hint),
+      defaults: msg.defaults ?? null, includeDL: !!msg.includeDL,
+      initialDL: Math.max(1, Number(msg.dl) || 10), lockPair: !!msg.lockPair, noCancel: true,
+      mirrorFoot: `<div class="mirror-foot"><span class="eye">GM</span> choosing…</div>`,
+    });
+    document.body.appendChild(root);
+    requestAnimationFrame(() => root.classList.add("is-visible"));
+    _mirror = { id: msg.id ?? null, root, timers: [], sel: `${msg.defaults?.A1}|${msg.defaults?.A2}|${msg.dl}`, ...msg };
+    return root;
+  }
+  const m = _mirror;
+  if (!m || (msg.id && m.id && msg.id !== m.id)) return null;
+  if (msg.op === "sel") {
+    const sig = `${msg.A1}|${msg.A2}|${msg.dl}`;
+    if (sig === m.sel) return m.root;
+    m.sel = sig;
+    paintMirrorSel(m.root, msg);
+    try { playSfx(MIRROR_SFX.tick.url, MIRROR_SFX.tick.vol); } catch { /* cosmetic */ }
+    return m.root;
+  }
+  if (msg.op === "locked") {
+    paintMirrorSel(m.root, msg);
+    const root = m.root;
+    root.classList.add("is-locked");
+    const set = (sel, text) => { const n = root.querySelector(sel); if (n) n.textContent = text; };
+    set(".fud-app-tag", "THE GM CHOSE");
+    set(".fud-app-title", `${m.action} ${m.targetName}: ${msg.A1} + ${msg.A2}`);
+    const dl = Number(msg.dl);
+    const hint = root.querySelector(".fud-app-hint");
+    if (Number.isFinite(dl) && dl >= 1) {
+      if (hint) hint.textContent = `Difficulty Level ${dl}`;
+    } else hint?.remove();
+    const foot = root.querySelector(".mirror-foot");
+    if (foot) { foot.classList.add("ok"); foot.textContent = "Rolling the check…"; }
+    try { playSfx(MIRROR_SFX.ready.url, MIRROR_SFX.ready.vol); } catch { /* cosmetic */ }
+    m.timers.push(setTimeout(() => { if (_mirror === m) dropMirror({ animate: true }); }, MIRROR_LOCK_HOLD_MS));
+    return root;
+  }
+  if (msg.op === "close") { dropMirror({ animate: true }); return null; }
+  return null;
+}
+
+/** Every client, on ready: the socket handler for the players' copy. */
+export function initAttributePairMirror() {
+  try {
+    if (typeof socketlib === "undefined" || !game.modules.get("socketlib")?.active) return;
+    _mirrorSocket = socketlib.registerModule(MODULE_ID);
+    _mirrorSocket.register(MIRROR_ACTION, (msg) => {
+      try { applyMirrorMessage(msg); } catch (e) { warn("AttributePairPicker: mirror message threw", e); }
+    });
+    log("AttributePairPicker: mirror ready");
+  } catch (e) { warn("AttributePairPicker: mirror init failed", e); }
 }
 
 export const AttributePairPicker = {

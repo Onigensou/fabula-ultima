@@ -761,6 +761,12 @@ export async function preloadDirectorSfx() {
     "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/switch_mode.wav",    // UI click cue
     "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/super_armor.wav",    // Domination burst cue
     "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Cursor_Decide1.wav", // Dominance gain cue (crest gleam)
+    // Hinder: players' picker copy (tick, GM confirmed) + the Hinder hit (hinder-fx.js)
+    "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/BattleCursor_1.wav",
+    "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/check_ready.wav",
+    "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Cursor_Confirm.mp3",
+    "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/Down1.ogg",
+    "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/trait_down1.wav",
     ...INVOKE_SFX_URLS, // invoke-hud trait/bond/die/cancel/confirm cues
     ...PARTY_ENTRANCE_SFX_URLS, // bespoke party entrances (Hina / Keren / Blanche / Zarg)
   ];
