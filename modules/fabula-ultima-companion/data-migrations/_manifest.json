@@ -1138,6 +1138,10 @@
     {
       "key": "2026-12-13-gourmet-wave1",
       "path": "data-migrations/2026-12-13-gourmet-wave1.js"
+    },
+    {
+      "key": "2026-12-13-gourmet-anims",
+      "path": "data-migrations/2026-12-13-gourmet-anims.js"
     }
   ]
 }

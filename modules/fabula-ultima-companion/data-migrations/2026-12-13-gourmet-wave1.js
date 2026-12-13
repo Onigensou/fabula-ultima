@@ -61,7 +61,7 @@ export function templates() {
 
 /** Cooking's chain (gourmet-cook.js runs the gourmet_* kinds). */
 export const COOKING_ROWS = [
-  { effect_label: "ck_go", effect_kind: "chain", chain_steps: "ck_kitchen, ck_tgt, ck_pay, ck_ip, ck_mp, ck_serve, ck_strike, ck_knife" },
+  { effect_label: "ck_go", effect_kind: "chain", chain_steps: "ck_kitchen, ck_tgt, ck_pay, ck_ip, ck_mp, ck_anim, ck_serve, ck_strike, ck_knife" },
   { effect_label: "ck_kitchen", effect_kind: "gourmet_kitchen" },
   { effect_label: "ck_tgt", effect_kind: "targeting", candidate_source: "combat", category: "ally", count: "VAR_CK_N", mode: "exact",
     condition_formula: "VAR_CK_MODE == 1", on_condition_fail: "skip", target_prompt: "Serve the dish to", auto_confirm_when_obvious: false },
@@ -70,10 +70,12 @@ export const COOKING_ROWS = [
     condition_formula: "VAR_CK_IP > 0", on_condition_fail: "skip", on_empty: "abort" },
   { effect_label: "ck_mp", effect_kind: "consume_resource", consume_resource: "mp", consume_amount: "VAR_CK_MP", target_ref: "self",
     condition_formula: "VAR_CK_MP > 0", on_condition_fail: "skip", on_empty: "abort" },
+  // the approved move for the plan (gourmet_anim; 2026-12-13-gourmet-anims writes the script): the dish lands at its gate
+  { effect_label: "ck_anim", effect_kind: "gourmet_anim", target_ref: "ck_tgt" },
   { effect_label: "ck_serve", effect_kind: "gourmet_serve", target_ref: "ck_tgt", condition_formula: "VAR_CK_MODE == 1", on_condition_fail: "skip" },
-  { effect_label: "ck_strike", effect_kind: "free_action", action_ref: "Attack", free_no_damage: true, on_hit_effect_refs: "ck_hit",
+  { effect_label: "ck_strike", effect_kind: "free_action", action_ref: "Attack", free_no_damage: true, on_hit_effect_refs: "ck_hit", free_anim_ref: "self#{ck_anim_hit}",
     condition_formula: "VAR_CK_MODE == 2", on_condition_fail: "skip" },
-  { effect_label: "ck_knife", effect_kind: "free_action", action_ref: "Attack", free_hr_as_zero: true, on_hit_effect_refs: "ck_hit",
+  { effect_label: "ck_knife", effect_kind: "free_action", action_ref: "Attack", free_hr_as_zero: true, on_hit_effect_refs: "ck_hit", free_anim_ref: "self#{ck_anim_hit}",
     condition_formula: "VAR_CK_MODE == 3", on_condition_fail: "skip" },
   { effect_label: "ck_hit", effect_kind: "gourmet_dish", target_ref: "hit_action_targets" },
 ];

@@ -9,6 +9,10 @@
 Object.assign(GROUPS, { gm: "Gourmet" });
 const GM_GAME = typeof TARGETS !== "undefined" && typeof meRec === "function";
 const GM_REC = GM_GAME ? meRec : (o) => o;
+// the game's take (gourmet-cook.js animTake, the play_animation variant): { k, t: tastes, d: dish icon, f: [families], h: 1 = Dark, n }
+const GM_GV = (() => { if (!GM_GAME) return null; try { const v = JSON.parse(moveVariant() || "null"); return v && typeof v === "object" ? v : null; } catch (e) { return null; } })();
+const GM_DEF_DISH = { bitter: "dish_greens", salty: "dish_stew", sour: "dish_pickle", sweet: "dish_crab", umami: "dish_stew" };
+if (GM_GV && GM_GV.d) M.sprites.gm_dish = GM_GV.d;
 const GM_TC = { bitter: "93,138,58", salty: "63,120,181", sour: "201,162,28", sweet: "210,99,140", umami: "176,96,44" };
 const GM_GOLD = "255,214,120", GM_PINK = "255,120,170", GM_WHITE = "255,250,235";
 const GM_DISHES = [["Grandma's Greens", "dish_greens", ["bitter", "sweet"]], ["Cream Stew", "dish_stew", ["salty", "sweet", "umami"]], ["Fire Pickle Stew", "dish_pickle", ["sour", "sweet", "sweet"]]];
@@ -17,7 +21,10 @@ const GM_FAM = ["Restore HP", "Restore MP", "Buff (Seasoned / Resist / attribute
 const gmAllies = (n) => { if (GM_GAME) { const out = []; for (let i = 0; i < 8; i++) { const t = moveTarget(i); if (t && !out.includes(t)) out.push(t); } return out.length ? out.slice(0, n) : [WA()]; }
   return [ACT.zarg, ACT.hina, ACT.keren].slice(0, n); };
 const gmFoe = () => (GM_GAME ? moveTarget(0) : ACT.orc) || WA();
-const gmDish = (C) => GM_DISHES[tv(C, "dish")] || GM_DISHES[0];
+const gmDish = (C) => GM_GV ? ["", GM_GV.d ? "gm_dish" : (GM_DEF_DISH[(GM_GV.t || [])[0]] || "dish_stew"), (GM_GV.t || []).slice(0, 4)] : (GM_DISHES[tv(C, "dish")] || GM_DISHES[0]);
+// the effect families to cue: the game's cooked effects, else the page's slider
+const gmFams = (C) => (GM_GV && Array.isArray(GM_GV.f) && GM_GV.f.length ? GM_GV.f : [tv(C, "fam")]);
+const gmCueAll = (C, t, n = 0) => { for (const fm of gmFams(C)) gmCue(C, t, fm, n); };
 // where the skillet sits: in front of the cook, at hand height
 const gmPan = (a) => ({ x: OX(a) + face(a) * wid(a) * .62, y: OY(a) - (a.lift || 0) - hgt(a) * .42 });
 const gmStopAfter = (h, at, fade = 200) => { (async () => { await wait(at); if (h && h.stop) h.stop(fade); })().catch(() => {}); };
@@ -71,8 +78,8 @@ async function gmFeed(C, d, t, ms) {
 }
 // the effect cue on an eater, by family (the game's universal beats + a pixelfx accent)
 function gmCue(C, t, fam, n = 0) {
-  if (fam === 0) { clip("041_heal_one_1", feet(t), { scale: tokenScaleAt(OY(t)) * .8 }); bbFx("gm_heal", feet(t), t, 1.05); sfx("heal1", .35); if (typeof gameNum === "function") gameNum(t, n || 50, { kind: "gain", resource: "hp" }); }
-  else if (fam === 1) { bbFx("gm_mp", feet(t), t, 1.05); sfx("recovery", .35); if (typeof gameNum === "function") gameNum(t, n || 50, { kind: "gain", resource: "mp" }); }
+  if (fam === 0) { clip("041_heal_one_1", feet(t), { scale: tokenScaleAt(OY(t)) * .8 }); bbFx("gm_heal", feet(t), t, 1.05); sfx("heal1", .35); if (!GM_GAME && typeof gameNum === "function") gameNum(t, n || 50, { kind: "gain", resource: "hp" }); }
+  else if (fam === 1) { bbFx("gm_mp", feet(t), t, 1.05); sfx("recovery", .35); if (!GM_GAME && typeof gameNum === "function") gameNum(t, n || 50, { kind: "gain", resource: "mp" }); }
   else if (fam === 2) { buffBeat(t); bbFx("gm_buff", feet(t), t, 1.1); }
   else { clip("045_cure_one_1", feet(t), { scale: tokenScaleAt(OY(t)) * .75 }); bbFx("gm_cure", center(t), t, .9); sfx("saint1", .3); }
   flashActor(t, ["#b8ffc8", "#b8dcff", "#ffe8a0", "#ffffff"][fam] || "#ffffff", 380).catch(() => {});
@@ -118,7 +125,7 @@ def("g_serve", { changes: [{"id":"r1-bell","re":"remove Bell1 sfx, sounds too om
     { name: "Toss", note: "a flip in steam, the dish lands on the pan with a ding", run: async (C) => { C.d = await gmToss(C, WA(), gmDish(C)[1]); await wait(160); } },
     { name: "Serve", gate: true, note: "the dish flies to the ally, a bite, the effect", run: async (C) => { const a = WA(), t = gmAllies(1)[0];
       tween(200, EASE.sine, (u) => { C.pan.a = 1 - u; }).then(() => { C.pan.on = false; }).catch(() => {}); lean(a, 0, 200).catch(() => {});
-      await gmFeed(C, C.d, t, tv(C, "fly")); markGate(); gmCue(C, t, tv(C, "fam"), tv(C, "num")); await wait(900); } },
+      await gmFeed(C, C.d, t, tv(C, "fly")); markGate(); gmCueAll(C, t, tv(C, "num")); await wait(900); } },
   ] });
 
 def("g_strike", { changes: [{"id":"r1-bell","re":"remove Bell1 sfx; use a cute sfx like BattleCursor_2","text":"Bell1 is gone; the dish lands with BattleCursor_2. Equip1 and Move1/Move2 removed here too (shared cooking beat)."}], who: "blanche", boss: "gm", foes: 1, name: "Cooking · Strike", icon: "i_cooking", tag: "Skill · free attack, no damage, the dish on each hit",
@@ -159,7 +166,7 @@ def("g_love", { changes: [{"id":"r1-sfx","re":"remove Bell1 and Equip1 and Move1
   tune: [...GM_TUNE(), T("extra", "Extra servings", 2, 1, 2, 1), TO("fam", "Effect family", GM_FAM, 0), T("lgap", "Between plates (ms)", 140, 0, 400, 10), GM_TP()],
   beats: [
     { name: "Cook", note: "skillet, ingredients, toss (as Serve)", run: async (C) => { const a = WA(); await gmSkillet(C, a); await gmIngredients(C, a, gmDish(C)[2], tv(C, "gap")); C.d = await gmToss(C, a, gmDish(C)[1]); } },
-    { name: "Split", note: "hearts pop off the dish, one plate per ally", run: async (C) => { const a = WA(), d = C.d, n = 1 + tv(C, "extra"), s = a.s; C.L = gmAllies(n);
+    { name: "Split", note: "hearts pop off the dish, one plate per ally", run: async (C) => { const a = WA(), d = C.d, n = GM_GV ? Math.max(1, gmAllies(8).length) : 1 + tv(C, "extra"), s = a.s; C.L = gmAllies(n);
       tween(200, EASE.sine, (u) => { C.pan.a = 1 - u; }).then(() => { C.pan.on = false; }).catch(() => {});
       sfx("magic2", .3); sfx("up1", .25);
       for (let k = 0; k < nP(C, 12); k++) { const an = rnd(-Math.PI, 0), v = rnd(.8, 2); addP("hit", { x: d.x, y: d.y - d.h * .5, vx: Math.cos(an) * v, vy: Math.sin(an) * v, drag: .97, life: rnd(500, 800), draw: (c, p, u) => gmHeart(c, p.x, p.y, 9 * s * (1 - u * .3), GM_PINK, 1 - u) }); }
@@ -170,7 +177,7 @@ def("g_love", { changes: [{"id":"r1-sfx","re":"remove Bell1 and Equip1 and Move1
     { name: "Everyone eats", gate: true, note: "each plate flies to its ally, bites together", run: async (C) => { lean(WA(), 0, 200).catch(() => {});
       const all = C.L.map((t, i) => (async () => { await wait(i * tv(C, "lgap")); const p = C.plates[i] || C.plates[0];
         addP("hit", { x: 0, y: 0, life: tv(C, "fly"), draw: (c, q, u) => { if (Math.random() < .5) gmHeart(c, p.x + rnd(-8, 8), p.y - p.h * .5 + rnd(-6, 6), 6 * WA().s, GM_PINK, .7 * (1 - u)); } });
-        await gmFeed(C, p, t, tv(C, "fly")); if (i === 0) markGate(); gmCue(C, t, tv(C, "fam")); })());
+        await gmFeed(C, p, t, tv(C, "fly")); if (i === 0) markGate(); gmCueAll(C, t); })());
       await Promise.all(all); await wait(900); } },
   ] });
 
@@ -188,8 +195,9 @@ def("g_ayce", { changes: [{"id":"r1-cutin","re":"remove the portrait cut-in (cut
       await tween(tv(C, "rise"), EASE.out, (u) => { for (const p of C.plates) p.set({ y: p.ty + 60 * (1 - u), opacity: u, sx: .6 + .4 * u, sy: .6 + .4 * u }); });
       for (const p of C.plates) twinkles({ x: p.x, y: p.y - p.h * .5 }, { n: nP(C, 5), r: 40, rgb: GM_GOLD });
       sfx("item3", .3); await wait(tv(C, "hold")); } },
-    { name: "Everyone eats", gate: true, note: "each plate to an eater, all together", run: async (C) => { const L = [WA(), ...gmAllies(3)];
-      await Promise.all(L.map((t, i) => (async () => { await wait(i * 70); await gmFeed(C, C.plates[i], t, tv(C, "fly")); if (i === 0) markGate(); gmCue(C, t, tv(C, "fam")); })()));
+    { name: "Everyone eats", gate: true, note: "each plate to an eater, all together", run: async (C) => { const L = GM_GV ? gmAllies(4) : [WA(), ...gmAllies(3)];
+      for (const p of C.plates.slice(L.length)) tween(300, EASE.sine, (u) => { p.set({ opacity: 1 - u }); }).then(() => p.remove()).catch(() => {});   // the game: fewer eaters than plates
+      await Promise.all(L.map((t, i) => (async () => { await wait(i * 70); await gmFeed(C, C.plates[i], t, tv(C, "fly")); if (i === 0) markGate(); gmCueAll(C, t); })()));
       fdim(0, 500).catch(() => {}); await wait(900); } },
   ] });
 
@@ -216,6 +224,6 @@ def("g_spec", { changes: [{"id":"r1-chime","re":"remove Bell1; try Success_1 / s
       if (foe) { const d = C.d, x0 = d.x, y0 = d.y, c0 = center(t); await tween(300, EASE.in, (u) => { d.set({ x: lerp(x0, c0.x, u), y: lerp(y0, c0.y, u) - Math.sin(u * Math.PI) * 80, rot: u * 360 }); }); d.remove();
         markGate(); sfx(dark ? "darkness3" : "saint5", .45); bbFx(dark ? "gm_splat" : "gm_sun", { x: c0.x, y: dark ? OY(t) : c0.y }, t, .9); hitReact(t, "normal");
         if (typeof gameNum === "function") gameNum(t, 30, { element: dark ? "dark" : "light" }); }
-      else { await gmFeed(C, C.d, t, tv(C, "fly")); markGate(); gmCue(C, t, 0, 40); gmCue(C, t, 1, 40); }
+      else { await gmFeed(C, C.d, t, tv(C, "fly")); markGate(); if (GM_GV) gmCueAll(C, t); else { gmCue(C, t, 0, 40); gmCue(C, t, 1, 40); } }
       fdim(0, 500).catch(() => {}); await wait(900); } },
   ] });

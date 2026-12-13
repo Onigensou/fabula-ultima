@@ -96,7 +96,9 @@ export async function resolveAnimationSpec(ar, { allowDefault = false } = {}) {
 
   // 1. Pre-stamped fields (COMPUTE handler already read the item).
   if (ar.animationScriptRaw !== undefined) {
-    return _buildSpec(ar.animationScriptRaw, ar.animTimingMode, ar.animTimingOffset);
+    const spec = _buildSpec(ar.animationScriptRaw, ar.animTimingMode, ar.animTimingOffset);
+    // a pre-stamped take (free_anim_ref: Gourmet Strike plays Cooking's strike take with the plan's dish)
+    return ar.animVariant ? { ...spec, variant: ar.animVariant } : spec;
   }
 
   // 2. Skill / Spell / Item action — fetch the backing item by UUID.

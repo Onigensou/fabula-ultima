@@ -6368,6 +6368,7 @@ const EFFECT_KIND_DISPATCH = {
   gourmet_kitchen:     (row, ctx) => gourmetCook().then((m) => m.runKitchen(row, ctx)),
   gourmet_pay:         (row, ctx) => gourmetCook().then((m) => m.runPay(row, ctx)),
   gourmet_serve:       (row, ctx) => gourmetCook().then((m) => m.runServe(row, ctx)),
+  gourmet_anim:        (row, ctx) => gourmetCook().then((m) => m.runAnim(row, ctx)),
   gourmet_dish:        (row, ctx) => gourmetCook().then((m) => m.runDish(row, ctx)),
   deal_damage:         dealDamageRun,        // UNIFIED (see dealDamageRun)
   equip_swap:          applyEquipSwapEffect,
@@ -6538,6 +6539,7 @@ export const EFFECT_KIND_LABELS = {
   gourmet_kitchen:     "Gourmet Kitchen (pre_activate: the cook's Kitchen; sets VAR_CK_MODE 1 serve / 2 strike / 3 knife strike, VAR_CK_N, VAR_CK_IP, VAR_CK_MP)",
   gourmet_pay:         "Gourmet Pay (take the planned ingredients, write new Cookbook pairs; abort if the Pantry changed)",
   gourmet_serve:       "Gourmet Serve (the cooked dish's effects on target_ref)",
+  gourmet_anim:        "Gourmet Animation (the approved move for the cooked plan on target_ref; a Strike leaves its hit half to the free attack)",
   gourmet_dish:        "Gourmet Dish (the cooked dish's effects on each creature hit, for a free attack's on_hit_effect_refs)",
   deal_damage:         "Deal Damage",
   equip_swap:          "Equip Swap",
@@ -6766,6 +6768,7 @@ const EFFECT_KIND_PREVIEW = {
   gourmet_kitchen: () => null,
   gourmet_pay: () => null,
   gourmet_serve: () => null,
+  gourmet_anim: () => null,
   gourmet_dish: () => null,
   polymorph_revert: () => null,
   destroy_summon: () => null,
@@ -12679,6 +12682,21 @@ async function applyFreeActionEffect(row, ctx) {
   // An AE carrier has no ctx.skill (Paladin Armor's transfer AE): its row names
   // itself with source_label, else the window showed the raw effect_label.
   const sourceLabel = ctx.skill?.name ?? (String(row.source_label ?? "").trim() || row.effect_label) ?? "Free Action";
+  // free_anim_ref — "<skill>#<variant>": the granted attack plays THAT skill's animation_script instead of the weapon's
+  // (Gourmet Strike: the dish rides the attack). <skill> = "self" (the granting skill), a NAME on the performer, or an
+  // Item UUID. {var} in the variant = that chain var (the plan the chain already made). Blank = the weapon's own animation.
+  let animRef = null;
+  {
+    const raw = String(row.free_anim_ref ?? "").trim();
+    if (raw) {
+      const at = raw.indexOf("#"), ref = (at >= 0 ? raw.slice(0, at) : raw).trim();
+      const cv = ctx.payload?._chainVars ?? {};
+      const variant = at >= 0 ? raw.slice(at + 1).replace(/\{([a-z0-9_]+)\}/gi, (_m, k) => String(cv[k] ?? cv[k.toLowerCase()] ?? "")).trim() || null : null;
+      const skillUuid = ref === "self" ? (ctx.skill?.uuid ?? null) : /Item\./.test(ref) ? ref : (performer.items?.getName?.(ref)?.uuid ?? null);
+      if (skillUuid) animRef = { skillUuid, variant };
+      else warn(`skill-effects.free_action: free_anim_ref "${raw}" names no skill — the weapon's own animation plays`);
+    }
+  }
   const request = {
     reactorActorId:   performer.id,
     reactorActorUuid: performer.uuid,
@@ -12702,6 +12720,7 @@ async function applyFreeActionEffect(row, ctx) {
     // free_no_damage — "this attack deals no damage" (Symbolism's free attack): every hit
     // ends at 0 like a ×0 reaction op, and later damage bonuses are skipped.
     noDamage: isTruthyRowFlag(row.free_no_damage),
+    animRef,
     // The choices this chain already made, for the on-hit effect refs (which symbol to stamp).
     carryVars: ctx.payload?._chainVars && onHitEffectRefs.length ? { ...ctx.payload._chainVars } : null,
     preset,                                    // null = compose; set = staged directly in DECLARE

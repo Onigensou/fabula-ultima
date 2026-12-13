@@ -214,3 +214,44 @@ export async function runDish(row, ctx) {
   const applied = await applyCooked(cooked, uuids, ctx);
   return { ok: true, kind: "gourmet_dish", applied };
 }
+
+// ── gourmet_anim ─────────────────────────────────────────────────────────
+// (RESOLVE, after gourmet_pay) The approved Gourmet move for this plan (tools/move-engine/moves/gourmet, mockup r3):
+// serve / love / ayce / spec play here on the served creatures (target_ref, normally ck_tgt), and the dish effects land
+// at its gate (the rows after it). A Strike plays its cooking half here (target: the cook) and leaves the hit half to the
+// free attack (ck_strike / ck_knife free_anim_ref "self#{ck_anim_hit}" — the attack's own outcome picks splat or miss).
+// The take rides the play_animation variant as JSON: { k, t: tastes, d: dish icon, f: [effect families], h: 1 = Dark House, n }.
+const FAM = (k) => (k === "hp" ? [0] : k === "mp" ? [1] : k === "hpmp" ? [0, 1] : k === "cure" || k === "cureOne" ? [3] : [2]);
+export function animTake(plan, cooked) {
+  const specs = cooked?.specs ?? [];
+  const f = [...new Set(specs.flatMap((s) => FAM(s?.kind)))].slice(0, 2);
+  const n = (plan?.counter ?? []).length;
+  const k = plan?.spec ? "spec" : plan?.mode !== "serve" ? (plan?.knife ? "knife" : "strike") : n === 4 ? "ayce" : (Number(plan?.extra) || 0) > 0 ? "love" : "serve";
+  return { k, t: [...(plan?.counter ?? [])], d: String(plan?.icon ?? ""), f: f.length ? f : [2], h: cooked?.house === "dark" ? 1 : 0, n: 1 + (Number(plan?.extra) || 0) };
+}
+export async function runAnim(row, ctx) {
+  const v = vars(ctx);
+  const plan = parse(v.ck_plan), cooked = parse(v.ck_cooked);
+  if (!plan || !cooked) return { ok: true, kind: "gourmet_anim", skipped: true, reason: "not-cooked" };
+  const take = animTake(plan, { ...cooked, house: stateOf(ctx.reactorActor)?.house?.type ?? null });
+  const strike = take.k === "strike" || take.k === "knife";
+  // the free attack's half (read by its free_anim_ref)
+  if (strike) v.ck_anim_hit = JSON.stringify(take);
+  const skill = skillItem(ctx.reactorActor, "cooking") ?? ctx.skill ?? null;
+  if (!skill?.system?.props?.animation_script) return { ok: true, kind: "gourmet_anim", skipped: true, reason: "no-script" };
+  const play = { ...take, k: strike ? take.k + "_cook" : take.k };
+  const uuids = strike ? [] : await tokenUuidsOf(row, ctx);
+  const table = { ck_animx: { effect_label: "ck_animx", effect_kind: "play_animation", action_ref: `${skill.uuid}#${JSON.stringify(play)}`, target_ref: "action_targets" } };
+  const { applyEffectByLabel } = await SE();
+  const inner = {
+    director: ctx.director ?? null, dCombat: ctx.dCombat ?? ctx.director?.dCombat ?? null, reactorActor: ctx.reactorActor, reactorToken: ctx.reactorToken ?? null, skill,
+    payload: { _chainVars: { ...v } }, runtimeEffectTable: table, effect_table: table, actionTargetUuids: uuids, hitActionTargetUuids: uuids,
+    sourceLabel: SKILL_NAMES.cooking, sourceUuid: skill.uuid, menuPicks: ctx.menuPicks ?? null,
+  };
+  try {
+    const res = await applyEffectByLabel("ck_animx", inner);
+    // the chain's caller waits for the whole cinematic (play_animation returned at the gate)
+    if (inner.pendingAnimations?.length) { if (!Array.isArray(ctx.pendingAnimations)) ctx.pendingAnimations = []; ctx.pendingAnimations.push(...inner.pendingAnimations); }
+    return { ok: true, kind: "gourmet_anim", take: play.k, played: !!res?.played };
+  } catch (e) { console.warn(TAG, "animation threw (the dish still lands)", e); return { ok: true, kind: "gourmet_anim", played: false }; }
+}

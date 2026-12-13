@@ -6340,8 +6340,15 @@ const Compute = {
           ? narrowToTargets({ targets: targetSnapshots, perTargetResults: delta.perTargetResults ?? [], hitTokenUuids: delta.hitTokenUuids ?? null }, _chainDraw.keep)
           : null;
         if (_chainDraw) log(`COMPUTE: Chain ${_chainDraw.spec.count} (${_chainDraw.spec.mode}) on ${weapon?.name ?? "attack"}`);
+        let _grantAnim = null;
+        if (attackGrant?.animRef?.skillUuid) {
+          try { const it = await fromUuid(attackGrant.animRef.skillUuid); const p = it?.system?.props ?? {};
+            if (String(p.animation_script ?? "").trim()) _grantAnim = { animationScriptRaw: p.animation_script, animTimingMode: "default", animTimingOffset: 0, animVariant: attackGrant.animRef.variant ?? null };
+          } catch (e) { warn("Attack COMPUTE: free_anim_ref skill unreadable (the weapon's animation plays)", e); }
+        }
         director.ctx.actionResult = freezeActionResult({
           kind: "Attack",
+          ...(_grantAnim ?? {}),
           costSerialized: attackCostSerialized,
           ...(attackRawCost ? { rawCost: attackRawCost } : {}),
           ...(_chainDraw ? { chain: _chainDraw.spec } : {}),
@@ -10145,6 +10152,7 @@ const FreeActionWindow = {
       elementOverride:       req.elementOverride ?? null,
       onHitEffectRefs:       req.onHitEffectRefs ?? null,
       noDamage:              req.noDamage === true,
+      animRef:               req.animRef ?? null,
       carryVars:             req.carryVars ?? null,
       // free_action preset (null for compose-style free_mode grants): a fully
       // determined action bundle. DECLARE reads this to skip composeAction and
