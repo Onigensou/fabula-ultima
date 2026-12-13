@@ -16,9 +16,15 @@ function isGuest(actorDoc) {
   try { return !!actorDoc?.flags?.[FLAG_NS]?.bdGuest; } catch { return false; }
 }
 
+// noSideWipe (actor flag): a creature that never holds its side up (Reaper's Lost Souls: 1 HP spirits on the ENEMY side,
+// raised by a player; the fight ends when the real enemies fall, and the battle-end sweep removes them with the summons).
+function isSideFiller(actorDoc) {
+  try { return !!actorDoc?.flags?.[FLAG_NS]?.noSideWipe; } catch { return false; }
+}
+
 export function countsForSideWipe(c) {
   const actor = c?.actorDoc ?? null;
-  return !isGuest(actor) && !isBattlefieldObject(actor);
+  return !isGuest(actor) && !isBattlefieldObject(actor) && !isSideFiller(actor);
 }
 
 /** "victory" | "defeat" from the combatants alone (no outcomeOverride). */
