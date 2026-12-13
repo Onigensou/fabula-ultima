@@ -320,6 +320,7 @@ const CHARGE_LABELS = {
   brainwave: "Brainwave",
   cartridge: "Cartridge",
   resonance: "Resonance",   // Spell Fencer class resource
+  collected_soul: "Collected Soul",   // Reaper class resource (Soulkeeper's Rite)
   encore:    "Encore",      // Spell Fencer Heroic: one free Rhapsody per scene
   heat:      "Heat",        // Gearwright Arquebus Mk. II (spent by Heat Blast)
 };

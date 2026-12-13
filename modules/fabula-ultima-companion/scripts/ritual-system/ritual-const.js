@@ -239,7 +239,7 @@ export const DISCIPLINE = Object.freeze({
     // discipline (manipulating souls), not a discipline of its own. Either
     // skill suffices; neither requires the other.
     itemIds: ["JL9xPk3EXxh16ooY", "A7DaASySso4pdaar"],
-    itemNames: ["Ritual Spiritism", "Curse Ritualism"],
+    itemNames: ["Ritual Spiritism", "Curse Ritualism", "Trail of Death"],   // Trail of Death: the Reaper's Spiritism (2026-12-14)
     blurb: "Sense the presence and feelings of creatures, put someone to sleep or embolden their heart.",
   },
   ILLUSIONISM: {

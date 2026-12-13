@@ -118,6 +118,8 @@ const DATA = [
   // Gearwright set (2026-12-07): Overheated, the Arquebus Mk. II burst status. Journal created by
   // data-migrations/2026-12-07-gearwright.js with this same text; its rules live HERE (hover), the item only links it.
   ["Overheated",  "OverheatedKwd001", SK + "12_MCH/hypercharge.png",     "status"],
+  // Reaper class (2026-12-14): the Heroic last stand. Journal by data-migrations/2026-12-14-reaper.js, same text.
+  ["Beyond Death", "RprBeyondDthKw01", SK + "RPR/enshroud.png",        "status"],
 ];
 
 // ── Damage Types (Damage Type section) ──────────────────────────────────────
@@ -163,6 +165,10 @@ const KW_EXTRA = [
   ["Resonance",     "SpFnResonanceKw1", "15_RDM/dualcast.png"],
   // Gearwright Arquebus Mk. II gauge (2026-12-07; journal by data-migrations/2026-12-07-gearwright.js).
   ["Heat",          "HeatGaugeKwd0001", "12_MCH/heat_blast.png"],
+  // Reaper class (2026-12-14; journals by data-migrations/2026-12-14-reaper.js): the Soul clock, the Dirges, the summon.
+  ["Collected Soul", "RprCollSoulKwd01", "RPR/arcane_circle.png"],
+  ["Reaper's Dirge", "RprDirgeKwd00001", "RPR/enshroud.png"],
+  ["Lost Soul",     "RprLostSoulKwd01", "RPR/whorl_of_death.png"],
   ["Strike Damage", "ZunRGiMDSgAapm5G", null],
   ["Magic Damage",  "XYQUsuXPU0CQjEYa", null],
   ["Melee",         "10LjF01NAYNKpRvn", null],
@@ -171,7 +177,7 @@ const KW_EXTRA = [
 
 // Terms that are a class RESOURCE, not a rule of the action: the card gives them no
 // keyword badge, only an icon + hover where the sentence names them.
-const RESOURCE_TERMS = new Set(["SpFnResonanceKw1", "HeatGaugeKwd0001"]);
+const RESOURCE_TERMS = new Set(["SpFnResonanceKw1", "HeatGaugeKwd0001", "RprCollSoulKwd01"]);
 
 // ── Equipment Keywords (Equipment Keyword section) ──────────────────────────
 // [ name, journalIdTail, iconFile (under SK) ]
@@ -293,6 +299,10 @@ const DESC = {
   "SpFnNextSpell001": "<ul><li><p>Your last action was a weapon attack.</p></li><li><p>Cast an <strong>【⚡Offensive Spell】</strong> next to gain 1 <strong>Resonance</strong>.</p></li></ul>",
   "OverheatedKwd001": "<ul><li><p>Your attacks with firearms deal <strong>5</strong> extra damage.</p></li><li><p>You can't gain <strong>Heat</strong> or perform <strong>Heat Blast</strong>.</p></li><li><p>Lasts until the end of the next round.</p></li></ul>",
   "HeatGaugeKwd0001": "<ul><li><p>Gain 1 when you hit with the <strong>Arquebus Mk. II</strong>. Max <strong>3</strong>.</p></li><li><p>Spent by <strong>Heat Blast</strong>. Lost at the end of the conflict.</p></li></ul>",
+  "RprCollSoulKwd01": "<ul><li><p>Fill 1 section when you reduce a creature to 0 HP. Max <strong>6</strong>.</p></li><li><p>Spent by <strong>Reaper's Dirges</strong>. Kept between conflicts.</p></li></ul>",
+  "RprDirgeKwd00001": "<ul><li><p>The Reaper's Soul techniques. Each one costs <strong>Collected Souls</strong>.</p></li><li><p>Learn one each time you gain a level of <strong>Soulkeeper's Rite</strong>.</p></li></ul>",
+  "RprBeyondDthKw01": "<ul><li><p>You stand at <strong>1</strong> HP and gain <strong>1</strong> extra turn.</p></li><li><p>You can't recover HP.</p></li><li><p>When you reduce a non-undead creature to 0 HP, your HP becomes your Crisis score and this ends.</p></li><li><p>Ends after your next turn, and you fall to 0 HP.</p></li></ul>",
+  "RprLostSoulKwd01": "<ul><li><p>An undead spirit on the enemy side. <strong>1</strong> HP. Takes no turns.</p></li><li><p>When it falls, it counts as a creature you reduced to 0 HP.</p></li></ul>",
   "SpFnNextAttack01": "<ul><li><p>Your last action was an <strong>【⚡Offensive Spell】</strong>.</p></li><li><p>Make a weapon attack next to gain 1 <strong>Resonance</strong>.</p></li></ul>",
   "ZunRGiMDSgAapm5G":"<ul><li>Any damage that targeted the target's Defense is consider \"Strike Damage\"</li></ul>",
   "XYQUsuXPU0CQjEYa": "<ul><li>Any damage that targeted the target Magic Defense is considered <strong>\"Magic Damage\"</strong></li></ul>",
