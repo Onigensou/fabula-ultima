@@ -49,11 +49,31 @@ export const capFor = (actor) => R.capOf(skillsOf(actor).cooking);
 
 // ── the GM-side ops ────────────────────────────────────────────────────────
 // Each op: (actor, state, args, ctx) → { state, result } | { error }. state is a normalized copy; return it to write.
+const TRAVEL_GAP_MS = 5000;
+const travelSeen = new Map();   // actorId → ms of the last Travel Roll gain (GM side)
+/** Ops any user may ask for any actor: the GM decides everything from the actor itself. */
+const OPEN_OPS = new Set(["travel"]);
+/** A gain the owner's screen shows as a toast (gourmet-toast.js reads it off the update options). */
+const GAIN_OPS = new Set(["gain", "start", "travel"]);
 const OPS = {
   /** Random ingredients (rest, Travel Roll, first learn). args: { n, why } */
   gain(actor, st, { n, why }) {
     const g = R.gain(st, n, capFor(actor));
     return { state: g.state, result: { got: g.got, lost: g.lost, why: why ?? "" } };
+  },
+  /**
+   * Traveling Cook: after a Travel Roll, [SL × 2] random ingredients. Any party member's client may ask (the roll fires on
+   * the walking client); the GM reads the skill itself and takes one per actor per TRAVEL_GAP_MS (a roll and its Cartography
+   * reroll are ONE roll).
+   */
+  travel(actor, st) {
+    const sk = skillsOf(actor);
+    if (!sk.cooking || !sk.travel) return { error: "no-skill" };
+    const last = travelSeen.get(actor.id) ?? 0, now = Date.now();
+    if (now - last < TRAVEL_GAP_MS) return { error: "already" };
+    travelSeen.set(actor.id, now);
+    const g = R.gain(st, sk.travel * 2, capFor(actor));
+    return { state: g.state, result: { got: g.got, lost: g.lost, why: "travel" } };
   },
   /** The first-learn 10 (decision 3: any level, once). */
   start(actor, st) {
@@ -163,11 +183,12 @@ async function handle(payload) {
   const actor = await fromUuid(actorUuid);
   if (!actor) return { ok: false, reason: "no-actor" };
   const user = requesterUserId ? game.users.get(requesterUserId) : game.user;
-  if (!user?.isGM && !actor.testUserPermission(user, "OWNER")) return { ok: false, reason: "not-owner" };
+  if (!user?.isGM && !actor.testUserPermission(user, "OWNER") && !OPEN_OPS.has(op)) return { ok: false, reason: "not-owner" };
   const run = async () => {
     const out = await fn(actor, stateOf(actor), args, { user });
     if (out?.error) return { ok: false, reason: out.error };
-    if (out?.state) await actor.update({ [`flags.${MOD}.${R.FLAG}`]: out.state }, { fuGourmet: op });
+    if (out?.state) await actor.update({ [`flags.${MOD}.${R.FLAG}`]: out.state },
+      { fuGourmet: op, ...(GAIN_OPS.has(op) && (out.result?.got?.length || out.result?.lost) ? { fuGourmetGain: { got: out.result.got, lost: out.result.lost ?? 0, why: out.result.why ?? op } } : {}) });
     return { ok: true, ...(out?.result ?? {}) };
   };
   const prev = chains.get(actor.id) ?? Promise.resolve();

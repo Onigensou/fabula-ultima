@@ -2,6 +2,8 @@
  * Gourmet — boot: the state socket on every client, the API, and the "gain ingredients" moments.
  *   - First learn of Cooking (Level Up, character creation, a hand drag): 10 random ingredients, once (decision 3).
  *   - A rest in a settlement (the inn Rest teleports the party into camp; fabula.restPerformed): [SL] ingredients.
+ *   - Traveling Cook: after each Travel Roll (oni.travelRoll.completed, on the walking client), [SL × 2] ingredients.
+ * Each gain shows a toast on the owning player's screen (gourmet-toast.js).
  * API: FUCompanion.api.gourmet
  */
 import * as R from "./gourmet-rules.js";
@@ -9,6 +11,7 @@ import * as Store from "./gourmet-store.js";
 import { onSkillChange } from "../levelup-system/levelup-hooks.js";
 import { installGauge } from "./gourmet-gauge.js";
 import { openClassPage } from "./gourmet-classpage.js";
+import { installToast, showGainToast } from "./gourmet-toast.js";
 
 const TAG = "[FU Gourmet]";
 const isPrimaryGM = () => !!game.user?.isGM && (game.users?.activeGM?.id ?? game.user.id) === game.user.id;
@@ -22,11 +25,11 @@ function registerApi() {
     op: Store.op,
     /** GM tool: give ingredients by hand. */
     gain: (actor, n = 1, why = "gm") => Store.op(actor, "gain", { n, why }),
-    openClassPage,
+    openClassPage, showGainToast,
     openKitchen: async (actor) => (await import("./gourmet-kitchen.js")).openKitchen({ spec: (await import("./gourmet-cook.js")).kitchenSpec(actor, { conflict: false }) }),
   };
 }
-Hooks.once("init", () => { registerApi(); installGauge(); });
+Hooks.once("init", () => { registerApi(); installGauge(); installToast(); });
 
 async function startIfNew(actor) {
   if (!actor || actor.type !== "character" || !Store.isGourmet(actor)) return;
@@ -59,4 +62,17 @@ Hooks.on("fabula.restPerformed", async (actors) => {
     const res = await Store.op(actor, "gain", { n, why: "rest" });
     if (res?.ok) console.log(TAG, `${actor.name}: rest +${res.got?.length ?? 0}${res.lost ? ` (${res.lost} lost, Pantry full)` : ""}`);
   }
+});
+
+// Traveling Cook. The hook fires only on the client that walked (often a player): it asks the GM for each Gourmet in
+// the party (the travel op is open to any client; the GM reads the skill itself and counts one per roll).
+Hooks.on("oni.travelRoll.completed", async () => {
+  try {
+    const members = (await globalThis.TravelRoll?.resolvePartyMembers?.()) ?? [];
+    for (const actor of members) {
+      if (!Store.isGourmet(actor) || !Store.skillsOf(actor).travel) continue;
+      const res = await Store.op(actor, "travel", {});
+      if (res?.ok) console.log(TAG, `${actor.name}: Traveling Cook +${res.got?.length ?? 0}${res.lost ? ` (${res.lost} lost, Pantry full)` : ""}`);
+    }
+  } catch (e) { console.warn(TAG, "Traveling Cook gain failed", e); }
 });
