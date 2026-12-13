@@ -140,6 +140,7 @@ export async function soloSpec(item, variant = null) {
   if (!f?.move) return null;
   // another family's module-borne moves (Chimerist: Consume, Pathogenesis)
   if (f.family === "chimerist") return (await import("../chimerist/mimic-anim.js")).soloSpec(f);
+  if (f.family === "reaper") return (await import("../reaper/reaper-anim.js")).soloSpec(f, variant);
   return { script: await scriptFor([f.move], null), variant: JSON.stringify({ solo: f.move, take: variant === "snap" ? 1 : /^\d+$/.test(String(variant ?? "")) ? Number(variant) : Number(f.take ?? 0) }) };
 }
 

@@ -116,7 +116,15 @@ export async function resolveAnimationSpec(ar, { allowDefault = false } = {}) {
           p.animation_damage_timing_offset,
           item.flags?.[ANIM_NS]?.animOwnsImpact === true,
         );
-        if (spec.hasScript || !allowDefault) return spec;
+        if (spec.hasScript) return spec;
+        // a module-borne move for the action itself (flags.animSolo.turn: Reaper's Dirges); "none" = no animation at all
+        const turn = item.flags?.[ANIM_NS]?.animSolo?.turn ?? null;
+        if (turn === "none") return spec;
+        if (turn) {
+          const borne = await soloSpec(item, turn);
+          if (borne) return { ...spec, hasScript: true, script: borne.script, claimsImpact: true, variant: borne.variant };
+        }
+        if (!allowDefault) return spec;
         return (await _defaultSpec(ar, { skillItem: item })) ?? spec;
       }
     } catch (e) {

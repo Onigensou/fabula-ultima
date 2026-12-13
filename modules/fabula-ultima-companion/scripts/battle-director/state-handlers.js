@@ -6344,6 +6344,10 @@ const Compute = {
         if (attackGrant?.animRef?.skillUuid) {
           try { const it = await fromUuid(attackGrant.animRef.skillUuid); const p = it?.system?.props ?? {};
             if (String(p.animation_script ?? "").trim()) _grantAnim = { animationScriptRaw: p.animation_script, animTimingMode: "default", animTimingOffset: 0, animVariant: attackGrant.animRef.variant ?? null };
+            else if (it?.flags?.["fabula-ultima-companion"]?.animSolo) {   // a module-borne move (Reaper's Gallow / Cleaver)
+              const { soloSpec } = await import("./attack-takeover.js"); const borne = await soloSpec(it, attackGrant.animRef.variant ?? null);
+              if (borne) _grantAnim = { animationScriptRaw: borne.script, animTimingMode: "default", animTimingOffset: 0, animVariant: borne.variant ?? null };
+            }
           } catch (e) { warn("Attack COMPUTE: free_anim_ref skill unreadable (the weapon's animation plays)", e); }
         }
         director.ctx.actionResult = freezeActionResult({
