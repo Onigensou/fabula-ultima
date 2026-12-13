@@ -7,6 +7,7 @@
 import * as R from "./gourmet-rules.js";
 import * as Store from "./gourmet-store.js";
 import { onSkillChange } from "../levelup-system/levelup-hooks.js";
+import { installGauge } from "./gourmet-gauge.js";
 
 const TAG = "[FU Gourmet]";
 const isPrimaryGM = () => !!game.user?.isGM && (game.users?.activeGM?.id ?? game.user.id) === game.user.id;
@@ -23,7 +24,7 @@ function registerApi() {
     openKitchen: async (actor) => (await import("./gourmet-kitchen.js")).openKitchen({ spec: (await import("./gourmet-cook.js")).kitchenSpec(actor, { conflict: false }) }),
   };
 }
-Hooks.once("init", registerApi);
+Hooks.once("init", () => { registerApi(); installGauge(); });
 
 async function startIfNew(actor) {
   if (!actor || actor.type !== "character" || !Store.isGourmet(actor)) return;

@@ -37,6 +37,7 @@
 // is missing. canvasTearDown destroys local HUD on scene switch; canvasReady
 // rebuilds it from flags when the scene is re-entered.
 
+import { gaugesFor, mountGauges, gaugeTouched } from "../shared/class-gauges.js";
 import { log, warn } from "./logger.js";
 import { playSfx } from "./director-sfx.js";
 import { setPlateCard } from "./drawer-views.js";
@@ -478,15 +479,18 @@ function renderResources(card, actor) {
   if (!host) return;
   const list = collectHudResources(actor);
   const sym = symbolShelf(card, actor);
-  const sig = JSON.stringify([list, sym?.sig ?? null]);
+  // Class gauges (shared/class-gauges.js): the Gourmet's Pantry and any later class tracker.
+  const gauge = gaugesFor(actor, card.kind);
+  const sig = JSON.stringify([list, sym?.sig ?? null, gauge.sig]);
   if (sig === host._sig) return;
   const prev = host._uids ?? null;
   const fresh = new Set(prev ? list.filter(r => !prev.has(r.uid)).map(r => r.uid) : []);
   host._sig = sig;
   host._uids = new Set(list.map(r => r.uid));
-  host.innerHTML = (card.kind === "plate" ? plateShelfHTML(list, fresh) : cardGridHTML(list, fresh)) + (sym?.html ?? "");
+  host.innerHTML = (card.kind === "plate" ? plateShelfHTML(list, fresh) : cardGridHTML(list, fresh)) + (sym?.html ?? "") + gauge.html;
   host.querySelector("[data-symbols]")?.addEventListener("click", (e) => { e.stopPropagation(); openMySymbols(actor); });
-  host.classList.toggle("is-empty", !list.length && !sym);
+  if (gauge.html) mountGauges(host, actor, card.kind);
+  host.classList.toggle("is-empty", !list.length && !sym && !gauge.html);
   host.classList.toggle("is-compact", card.kind === "plate" && list.length > PLATE_NAMED_MAX);
   if (prev) flash(host);
 }
@@ -1872,6 +1876,8 @@ function buildLocally(key, entries) {
       if (typeof diff?.name === "string") setName(diff.name);
       const live = game.actors?.get(actor.id);
       if (live) updateCard(card, live);
+      // a flag-only write (the Gourmet's Pantry) changes no stat: redraw the class gauge here
+      if (live && gaugeTouched(diff)) renderResources(card, live);
     });
     const h2 = Hooks.on("updateToken", (tok, chg) => {
       if (tok?.actor?.id !== actor.id) return;
