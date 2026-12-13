@@ -303,7 +303,7 @@ export function setDamageReactionAskDecider(fn) {
 // `__FU_HARNESS_HEADLESS__` follows the harness's existing global idiom
 // (`__FU_HARNESS_FORMULA_OVERRIDES__`, `__FU_HARNESS_ACCEPT_PASSIVES__`), each
 // set + restored by an install* helper in _test-harness-director.js.
-function noHumanToAsk(ctx) {
+export function noHumanToAsk(ctx) {
   return !!(ctx?.isPassive
     || SimMode.active
     || globalThis.__FU_HARNESS_HEADLESS__ === true
@@ -313,6 +313,7 @@ function noHumanToAsk(ctx) {
 
 // Lazy: the rules are imported statically above, the asking only when a buff is there.
 const campBuffs = () => import("../camp-system/camp-buffs.js");
+const gourmetCook = () => import("../gourmet/gourmet-cook.js");
 // The holder's Double Portion / Pep Talk on an HP / MP recovery about to be written.
 async function campRecovery(actor, resource, amount) {
   if (!(amount > 0) || !findCampBuff(actor, resource === "hp" ? "doublePortion" : resource === "mp" ? "pepTalk" : "")) return amount;
@@ -6363,6 +6364,11 @@ const EFFECT_KIND_DISPATCH = {
   group_check:         applyGroupCheckEffect,
   adjust_grant:        applyAdjustGrantEffect,
   roll_loot_table:     applyRollLootTableEffect,
+  // Gourmet's Cooking (gourmet/gourmet-cook.js): Kitchen capture → pay → serve, plus the Strike's on-hit dish.
+  gourmet_kitchen:     (row, ctx) => gourmetCook().then((m) => m.runKitchen(row, ctx)),
+  gourmet_pay:         (row, ctx) => gourmetCook().then((m) => m.runPay(row, ctx)),
+  gourmet_serve:       (row, ctx) => gourmetCook().then((m) => m.runServe(row, ctx)),
+  gourmet_dish:        (row, ctx) => gourmetCook().then((m) => m.runDish(row, ctx)),
   deal_damage:         dealDamageRun,        // UNIFIED (see dealDamageRun)
   equip_swap:          applyEquipSwapEffect,
   hide_item:           applyHideItemEffect,
@@ -6529,6 +6535,10 @@ export const EFFECT_KIND_LABELS = {
   group_check:         "Group Check (FU leader + helpers vs a DL; leader result → VAR_<gc_var>)",
   adjust_grant:        "Adjust Grant (op on the action's restore — multiply/set/cap/floor/add)",
   roll_loot_table:     "Roll Loot Table",
+  gourmet_kitchen:     "Gourmet Kitchen (pre_activate: the cook's Kitchen; sets VAR_CK_MODE 1 serve / 2 strike / 3 knife strike, VAR_CK_N, VAR_CK_IP, VAR_CK_MP)",
+  gourmet_pay:         "Gourmet Pay (take the planned ingredients, write new Cookbook pairs; abort if the Pantry changed)",
+  gourmet_serve:       "Gourmet Serve (the cooked dish's effects on target_ref)",
+  gourmet_dish:        "Gourmet Dish (the cooked dish's effects on each creature hit, for a free attack's on_hit_effect_refs)",
   deal_damage:         "Deal Damage",
   equip_swap:          "Equip Swap",
   hide_item:           "Hide Item (unequip + vanish from inventory until battle end — Encyclopedia)",
@@ -6753,6 +6763,10 @@ const EFFECT_KIND_PREVIEW = {
   break_free: () => null,
   reveal_affinities: () => null,
   place_symbol: () => null,
+  gourmet_kitchen: () => null,
+  gourmet_pay: () => null,
+  gourmet_serve: () => null,
+  gourmet_dish: () => null,
   polymorph_revert: () => null,
   destroy_summon: () => null,
 
@@ -6958,7 +6972,7 @@ export async function applyEffectRow(row, ctx) {
     // `targeting` is capturable too: it PROMPTS the pick pre-card and records the
     // chosen tokens (so a no-eligible-target case aborts back to the Action Menu
     // before the card is built). applyTargetingEffect handles the capture branch.
-    const CAPTURE_KINDS = new Set(["chain", "prompt_element", "prompt_number", "open_action_menu", "remove_tagged_ae", "remove_ae", "targeting", "roll_dice"]);
+    const CAPTURE_KINDS = new Set(["chain", "prompt_element", "prompt_number", "open_action_menu", "remove_tagged_ae", "remove_ae", "targeting", "roll_dice", "gourmet_kitchen"]);
     if (!CAPTURE_KINDS.has(kind)) {
       return { ok: true, kind, applied: [], skipped: true, reason: "capture-mode-noop" };
     }
@@ -7016,6 +7030,9 @@ function clearCapturedForStep(row, ctx) {
   } else if (kind === "targeting") {
     const lbl = row._menuOptionOf ?? row.effect_label;
     if (lbl && ctx?.payload?._capturedTargets) delete ctx.payload._capturedTargets[lbl];
+  } else if (kind === "gourmet_kitchen") {
+    // Back from the target pick re-opens the Kitchen with a clean plan.
+    if (ctx?.payload?._chainVars) for (const v of ["ck_plan", "ck_mode", "ck_n", "ck_ip", "ck_mp"]) delete ctx.payload._chainVars[v];
   }
 }
 

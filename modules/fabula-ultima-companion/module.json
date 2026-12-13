@@ -549,6 +549,7 @@
     "scripts/healing-system/healing-api.js",
     "scripts/ritual-system/ritual-api.js",
     "scripts/chimerist/mimic-grimoire.js",
+    "scripts/gourmet/gourmet-boot.js",
     "scripts/levelup-system/levelup-api.js",
     "scripts/levelup-system/levelup-app.js",
     "scripts/levelup-system/levelup-badge.js",

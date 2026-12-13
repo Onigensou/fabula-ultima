@@ -1134,6 +1134,10 @@
     {
       "key": "2026-12-12-draconic-presence",
       "path": "data-migrations/2026-12-12-draconic-presence.js"
+    },
+    {
+      "key": "2026-12-13-gourmet-wave1",
+      "path": "data-migrations/2026-12-13-gourmet-wave1.js"
     }
   ]
 }

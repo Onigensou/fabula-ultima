@@ -1,0 +1,167 @@
+/**
+ * Gourmet — the Foundry side of the state (rules: gourmet-rules.js).
+ * ---------------------------------------------------------------------------
+ * Reads are safe on any client. Every write goes through ONE GM-side handler (advancement-net's single socket,
+ * the same relay the Party Menu uses), so a player's Kitchen, drag or rename never races the GM's own writes:
+ *   request(op, { actorUuid, ...args }) → the acting GM re-reads the actor, checks the requester owns it, applies
+ *   the op to the CURRENT state and writes the whole flag once. Ops on one actor run one after another.
+ * After a write, everyone sees `updateActor` with flags.<module>.gourmet in the diff (the HUD gauge and the Party
+ * Menu class page listen for that).
+ * API: FUCompanion.api.gourmet
+ */
+import * as R from "./gourmet-rules.js";
+import { registerHandler, request, installNet, isActingGM } from "../advancement/advancement-net.js";
+import { skillLevelOf } from "../shared/skill-level.js";
+
+const MOD = R.MODULE_ID;
+const TAG = "[FU Gourmet]";
+const MSG_REQ = "gourmet.op.req";
+const MSG_RES = "gourmet.op.res";
+
+/** Skill names (book, as the world masters spell them) → the keys the rules use. */
+export const SKILL_NAMES = Object.freeze({
+  cooking: "Cooking", knife: "Knife and Fork", love: "Made with Love", salt: "Salt and Pepper",
+  travel: "Traveling Cook", ayce: "All You Can Eat", specialty: "Specialty of the House", dosage: "Skillful Dosage",
+});
+export const idKey = (name) => String(name ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const KEY_OF = Object.fromEntries(Object.entries(SKILL_NAMES).map(([k, n]) => [idKey(n), k]));
+export const skillKeyOf = (name) => KEY_OF[idKey(name)] ?? null;
+
+const itemsOf = (actor) => actor?.items?.contents ?? [...(actor?.items ?? [])];
+/** The actor's own (non-container) copy of a skill, by name. */
+export function skillItem(actor, key) {
+  const want = idKey(SKILL_NAMES[key]);
+  return itemsOf(actor).find((i) => idKey(i.name) === want && !String(i.system?.props?.container ?? "").trim()) ?? null;
+}
+/** Skill levels for the rules: { cooking, knife, love, salt, travel, ayce, specialty, dosage } (0 = not learned). Heroics read 1 when held. */
+export function skillsOf(actor) {
+  const out = {};
+  for (const key of Object.keys(SKILL_NAMES)) {
+    const it = skillItem(actor, key);
+    out[key] = it ? Math.max(1, Math.trunc(skillLevelOf(actor, it, { blankAs: 1 })) || 1) : 0;
+  }
+  return out;
+}
+export const isGourmet = (actor) => !!skillItem(actor, "cooking");
+export const levelOf = (actor) => Number(actor?.system?.props?.level ?? 0) || 0;
+export const stateOf = (actor) => R.normalize(actor?.flags?.[MOD]?.[R.FLAG]);
+export const capFor = (actor) => R.capOf(skillsOf(actor).cooking);
+
+// ── the GM-side ops ────────────────────────────────────────────────────────
+// Each op: (actor, state, args, ctx) → { state, result } | { error }. state is a normalized copy; return it to write.
+const OPS = {
+  /** Random ingredients (rest, Travel Roll, first learn). args: { n, why } */
+  gain(actor, st, { n, why }) {
+    const g = R.gain(st, n, capFor(actor));
+    return { state: g.state, result: { got: g.got, lost: g.lost, why: why ?? "" } };
+  },
+  /** The first-learn 10 (decision 3: any level, once). */
+  start(actor, st) {
+    if (st.started) return { state: null, result: { skipped: true } };
+    const g = R.gain(st, 10, capFor(actor));
+    g.state.started = true;
+    return { state: g.state, result: { got: g.got, lost: g.lost, why: "start" } };
+  },
+  setPick(actor, st, { taste }) {
+    const r = R.setPick(st, taste);
+    return r.ok ? { state: r.state, result: { taste } } : { error: "no-pick" };
+  },
+  learnPair(actor, st, { key, roll, pick }) {
+    const r = R.learnPair(st, key, roll, pick);
+    return r.ok ? { state: r.state, result: { key } } : { error: r.reason };
+  },
+  saveDish(actor, st, { tastes, name, icon }) {
+    const r = R.saveDish(st, { id: foundry.utils.randomID(8), tastes, name, icon });
+    return r.ok ? { state: r.state, result: { dish: r.dish } } : { error: "bad-dish" };
+  },
+  editDish(actor, st, { id, name, icon }) {
+    const r = R.editDish(st, id, { name, icon });
+    return r.ok ? { state: r.state, result: { dish: r.dish } } : { error: "no-dish" };
+  },
+  deleteDish(actor, st, { id }) {
+    const r = R.deleteDish(st, id);
+    return r.ok ? { state: r.state, result: {} } : { error: "no-dish" };
+  },
+  setHouse(actor, st, { tastes, effects, type }) {
+    const r = R.setHouse(st, { tastes, effects, type });
+    return r.ok ? { state: r.state, result: { house: r.state.house } } : { error: "bad-house" };
+  },
+  /** Take the cooked ingredients (the cook itself runs in gourmet-cook.js). args: { counter, ayce, sceneKey } */
+  consume(actor, st, { counter, ayce, sceneKey }) {
+    for (const t of new Set(counter)) {
+      const need = counter.filter((x) => x === t).length;
+      if ((st.pantry[t] ?? 0) < need) return { error: `short:${t}` };
+    }
+    return { state: R.consume(st, counter, { ayce, sceneKey }), result: {} };
+  },
+  /**
+   * A battle cook (gourmet-cook.js runPay): Pick tastes, new pairs, then the plan re-checked against the LIVE
+   * state and the ingredients taken, all in one write. args: { plan, lv, conflict, sceneKey, ip, mp }
+   * Returns the effect specs to run (pair effects in order, or the House effects).
+   */
+  cook(actor, st0, { plan, lv, conflict, sceneKey, ip, mp }) {
+    if (!plan || !Array.isArray(plan.counter)) return { error: "no-plan" };
+    let st = st0;
+    for (const t of plan.pickTo ?? []) { const r = R.setPick(st, t); if (!r.ok) return { error: "no-pick" }; st = r.state; }
+    for (const l of plan.learned ?? []) { const r = R.learnPair(st, l.key, l.roll, l.pick); if (!r.ok) return { error: `pair-${r.reason}` }; st = r.state; }
+    const p = R.planCook({
+      state: st, counter: plan.counter, season: plan.season, order: plan.order, off: plan.off, spec: plan.spec, specOn: plan.specOn,
+      skills: skillsOf(actor), lv, conflict, mode: plan.mode, knife: plan.knife, extra: plan.extra, ip, mp, sceneKey,
+    });
+    if (!p.ok) return { error: p.errors[0] ?? "invalid" };
+    if (p.unknown.length) return { error: "unknown-pair" };
+    st = R.consume(st, plan.counter, { ayce: p.ayce, sceneKey });
+    const specs = p.useHouse ? p.house.map((h) => h.spec).filter(Boolean) : p.active.filter((a) => !a.why).map((a) => a.spec).filter(Boolean);
+    return { state: st, result: { specs, mode: p.mode, knife: p.knife, tastes: p.tastes } };
+  },
+  /** Bag ingredient items into the Pantry, one way (decision 1). args: { itemUuid, qty } — the item's taste: gourmet-bag.js. */
+  async putFromBag(actor, st, { itemUuid, qty }) {
+    const { tasteOfItem, takeFromBag } = await import("./gourmet-bag.js");
+    const item = await fromUuid(itemUuid);
+    const taste = tasteOfItem(item);
+    if (!taste) return { error: "no-taste" };
+    const room = Math.max(0, capFor(actor) - R.heldOf(st));
+    const want = Math.min(Math.max(1, Math.floor(Number(qty) || 1)), room);
+    if (want < 1) return { error: "full" };
+    const took = await takeFromBag(actor, item, want);
+    if (took < 1) return { error: "empty" };
+    const r = R.putFromBag(st, taste, took, capFor(actor));
+    return { state: r.state, result: { taste, added: r.added } };
+  },
+};
+
+const chains = new Map();   // actorId → promise (one op at a time per actor)
+
+async function handle(payload) {
+  const { op, actorUuid, args = {}, requesterUserId } = payload ?? {};
+  const fn = OPS[op];
+  if (!fn) return { ok: false, reason: "unknown-op" };
+  const actor = await fromUuid(actorUuid);
+  if (!actor) return { ok: false, reason: "no-actor" };
+  const user = requesterUserId ? game.users.get(requesterUserId) : game.user;
+  if (!user?.isGM && !actor.testUserPermission(user, "OWNER")) return { ok: false, reason: "not-owner" };
+  const run = async () => {
+    const out = await fn(actor, stateOf(actor), args, { user });
+    if (out?.error) return { ok: false, reason: out.error };
+    if (out?.state) await actor.update({ [`flags.${MOD}.${R.FLAG}`]: out.state }, { fuGourmet: op });
+    return { ok: true, ...(out?.result ?? {}) };
+  };
+  const prev = chains.get(actor.id) ?? Promise.resolve();
+  const next = prev.then(run, run);
+  chains.set(actor.id, next.catch(() => {}));
+  try { return await next; }
+  catch (e) { console.error(TAG, op, e); return { ok: false, reason: "error" }; }
+}
+
+/** Run a state op as the acting GM (directly on the GM, over the socket for a player). */
+export function op(actor, name, args = {}) {
+  const actorUuid = typeof actor === "string" ? actor : actor?.uuid;
+  return request(MSG_REQ, { op: name, actorUuid, args }, { timeoutMs: 15000 });
+}
+export { isActingGM };
+
+registerHandler(MSG_REQ, MSG_RES, handle);
+Hooks.once("ready", () => installNet());
+
+/** Did this updateActor diff touch the Gourmet state? (cheap gate for HUD / menu listeners) */
+export const touchesState = (diff) => foundry.utils.hasProperty(diff ?? {}, `flags.${MOD}.${R.FLAG}`);
