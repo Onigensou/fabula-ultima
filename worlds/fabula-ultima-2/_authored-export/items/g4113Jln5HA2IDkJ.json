@@ -1,0 +1,65 @@
+{
+  "_id": "g4113Jln5HA2IDkJ",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1797155303855,
+    "duplicateSource": "Item.jKwWU5PzuZt0tOyx",
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.6.4"
+    }
+  },
+  "folder": "0Rc7ZvYFTru6ax0u",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/doom.png",
+  "name": "Moon Blast",
+  "ownership": {
+    "WQGFvLStTZeWGpak": 3,
+    "default": 3
+  },
+  "sort": 1,
+  "system": {
+    "container": null,
+    "props": {
+      "check_bonus": "0",
+      "class": "Invoker",
+      "cost": "5 MP",
+      "damage_bonus": "0",
+      "description": "<p>You deal 20 dark damage to the target. <em>Only usable if a Moon wellspring is present on the scene.</em></p>\n",
+      "duration": "Instantanious",
+      "heroic_requirement": "",
+      "implementation_note": "Catalogue entry. Cast through Invocation: its option menu offers this invocation when your Skill Level and the matching Wellspring allow it. Hidden from the action menu so it cannot be clicked on its own.",
+      "isCheck": false,
+      "isFacet": true,
+      "isHeroic": false,
+      "isOffensiveSpell": false,
+      "level": "1",
+      "max_level": "1",
+      "menu_hidden": true,
+      "name": "Moon Blast",
+      "optional_params": {
+        "0": {
+          "$deleted": false,
+          "key": "wellspring_type",
+          "value": "moon"
+        }
+      },
+      "rolled_atr1": "-",
+      "rolled_atr2": "-",
+      "skill_animation_mode": "default",
+      "skill_range": "Range",
+      "skill_target": "One Creature",
+      "skill_type": "Active",
+      "type_damage": "",
+      "use_optional_params": true
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "OOm3qlGap8BnZSR0"
+  },
+  "type": "equippableItem"
+}

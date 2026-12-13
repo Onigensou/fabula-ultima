@@ -1527,6 +1527,271 @@
       },
       "effects": [
         {
+          "_id": "1P2IjwYzuvPo4NTM",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_7",
+              "mode": 5,
+              "priority": 3,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "Until the start of the caster's next turn, Resistance to ice damage.",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": 1,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "1P2IjwYzuvPo4NTM",
+              "originalParentId": "wecgr398559brY1I",
+              "originalUuid": "Actor.V9geXDcQmBrjsnfF.Item.SD49WSWBAzxphiaC.ActiveEffect.1P2IjwYzuvPo4NTM"
+            },
+            "fabula-ultima-companion": {
+              "tags": [
+                "buff"
+              ]
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/EMTrans1.png",
+          "name": "Whisper (Ice)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-whisper-ice"
+          ],
+          "system": {
+            "tags": [
+              "buff"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "2llzTI8hgiOOCzgE",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_4",
+              "mode": 5,
+              "priority": 3,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "Until the start of the caster's next turn, Resistance to dark damage.",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": 1,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "2llzTI8hgiOOCzgE",
+              "originalParentId": "wecgr398559brY1I",
+              "originalUuid": "Actor.V9geXDcQmBrjsnfF.Item.SD49WSWBAzxphiaC.ActiveEffect.2llzTI8hgiOOCzgE"
+            },
+            "fabula-ultima-companion": {
+              "tags": [
+                "buff"
+              ]
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/EMTrans1.png",
+          "name": "Whisper (Dark)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-whisper-dark"
+          ],
+          "system": {
+            "tags": [
+              "buff"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "hmIOqWEBhFCTvZBo",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.damage_taken_increased_dark",
+              "mode": 2,
+              "priority": 20,
+              "value": "5 + SL_WELLSPRING_EXPANSION * min(1, HAS_WEAPON_CATEGORY_ARCANE + HAS_WEAPON_CATEGORY_BOW + HAS_WEAPON_CATEGORY_BRAWLING + HAS_WEAPON_CATEGORY_FLAIL + HAS_WEAPON_CATEGORY_SWORD + HAS_WEAPON_CATEGORY_THROWN)"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": 1,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "hmIOqWEBhFCTvZBo",
+              "originalParentId": "wecgr398559brY1I",
+              "originalUuid": "Actor.V9geXDcQmBrjsnfF.Item.SD49WSWBAzxphiaC.ActiveEffect.hmIOqWEBhFCTvZBo"
+            },
+            "fabula-ultima-companion": {
+              "hexElements": [
+                "dark"
+              ],
+              "hexVulnerability": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/EMTrans1.png",
+          "name": "Sun Hex",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-hex-sun"
+          ],
+          "system": {
+            "tags": [
+              "hex"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "JhC6FlaH2yV81l1B",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_2",
+              "mode": 5,
+              "priority": 3,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "Until the start of the caster's next turn, Resistance to air damage.",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": 1,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "JhC6FlaH2yV81l1B",
+              "originalParentId": "wecgr398559brY1I",
+              "originalUuid": "Actor.V9geXDcQmBrjsnfF.Item.SD49WSWBAzxphiaC.ActiveEffect.JhC6FlaH2yV81l1B"
+            },
+            "fabula-ultima-companion": {
+              "tags": [
+                "buff"
+              ]
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/EMTrans1.png",
+          "name": "Laughter (Air)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-laughter-air"
+          ],
+          "system": {
+            "tags": [
+              "buff"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
           "_id": "JhmECgrOho82doV0",
           "_stats": {
             "compendiumSource": null,
@@ -1601,6 +1866,72 @@
           "type": "base"
         },
         {
+          "_id": "kFKM1EqJu1XYnxRO",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_8",
+              "mode": 5,
+              "priority": 3,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "Until the start of the caster's next turn, Resistance to light damage.",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": 1,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "kFKM1EqJu1XYnxRO",
+              "originalParentId": "wecgr398559brY1I",
+              "originalUuid": "Actor.V9geXDcQmBrjsnfF.Item.SD49WSWBAzxphiaC.ActiveEffect.kFKM1EqJu1XYnxRO"
+            },
+            "fabula-ultima-companion": {
+              "tags": [
+                "buff"
+              ]
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/EMTrans1.png",
+          "name": "Laughter (Light)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-laughter-light"
+          ],
+          "system": {
+            "tags": [
+              "buff"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
           "_id": "kGe4l4dEwCHyRDiq",
           "_stats": {
             "compendiumSource": null,
@@ -1668,6 +1999,72 @@
           "system": {
             "tags": [
               "hex"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "kNDgEMGgwgLOFsIw",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_5",
+              "mode": 5,
+              "priority": 3,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "Until the start of the caster's next turn, Resistance to earth damage.",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": 1,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "kNDgEMGgwgLOFsIw",
+              "originalParentId": "wecgr398559brY1I",
+              "originalUuid": "Actor.V9geXDcQmBrjsnfF.Item.SD49WSWBAzxphiaC.ActiveEffect.kNDgEMGgwgLOFsIw"
+            },
+            "fabula-ultima-companion": {
+              "tags": [
+                "buff"
+              ]
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/EMTrans1.png",
+          "name": "Whisper (Earth)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-whisper-earth"
+          ],
+          "system": {
+            "tags": [
+              "buff"
             ]
           },
           "tint": "#ffffff",
@@ -1895,6 +2292,139 @@
           "tint": "#ffffff",
           "transfer": false,
           "type": "base"
+        },
+        {
+          "_id": "X6jsOxVhm8PJBUwz",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.damage_taken_increased_light",
+              "mode": 2,
+              "priority": 20,
+              "value": "5 + SL_WELLSPRING_EXPANSION * min(1, HAS_WEAPON_CATEGORY_ARCANE + HAS_WEAPON_CATEGORY_BOW + HAS_WEAPON_CATEGORY_BRAWLING + HAS_WEAPON_CATEGORY_FLAIL + HAS_WEAPON_CATEGORY_SWORD + HAS_WEAPON_CATEGORY_THROWN)"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": 1,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "X6jsOxVhm8PJBUwz",
+              "originalParentId": "wecgr398559brY1I",
+              "originalUuid": "Actor.V9geXDcQmBrjsnfF.Item.SD49WSWBAzxphiaC.ActiveEffect.X6jsOxVhm8PJBUwz"
+            },
+            "fabula-ultima-companion": {
+              "hexElements": [
+                "light"
+              ],
+              "hexVulnerability": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/EMTrans1.png",
+          "name": "Moon Hex",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-hex-moon"
+          ],
+          "system": {
+            "tags": [
+              "hex"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "XWzHXGEpSjuUYQua",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_6",
+              "mode": 5,
+              "priority": 3,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "Until the start of the caster's next turn, Resistance to fire damage.",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": 1,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "XWzHXGEpSjuUYQua",
+              "originalParentId": "wecgr398559brY1I",
+              "originalUuid": "Actor.V9geXDcQmBrjsnfF.Item.SD49WSWBAzxphiaC.ActiveEffect.XWzHXGEpSjuUYQua"
+            },
+            "fabula-ultima-companion": {
+              "tags": [
+                "buff"
+              ]
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/EMTrans1.png",
+          "name": "Laughter (Fire)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-laughter-fire"
+          ],
+          "system": {
+            "tags": [
+              "buff"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
         }
       ],
       "flags": {
@@ -1943,7 +2473,7 @@
               "menu_option_descriptions": "",
               "menu_option_icons": "",
               "menu_option_labels": "",
-              "menu_option_refs": "aero_blast, aero_hex, breeze, twister, geo_blast, geo_hex, growth, quicksand, pyro_blast, pyro_hex, burst, smoke, electro_blast, electro_hex, static, thunder, hydro_blast, hydro_hex, chill, frostbite",
+              "menu_option_refs": "aero_blast, aero_hex, breeze, twister, geo_blast, geo_hex, growth, quicksand, pyro_blast, pyro_hex, burst, smoke, electro_blast, electro_hex, static, thunder, hydro_blast, hydro_hex, chill, frostbite, moon_blast, moon_hex, whisper, midnight, sun_blast, sun_hex, laughter, midday",
               "menu_pick_count": "",
               "menu_subtitle": "Draw energy from a wellspring present on the scene.",
               "menu_title": "Invocation",
@@ -2486,6 +3016,250 @@
               "effect_label": "frostbite_status",
               "from_resource": "",
               "menu_label": "",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "37": {
+              "condition_formula": "SL >= 1 && WELLSPRING_DARK_AVAILABLE",
+              "consume_self": false,
+              "damage_amount": "20 + 5*(CASTER_LEVEL>=20) + 5*(CASTER_LEVEL>=40) + SL_WELLSPRING_EXPANSION * min(1, HAS_WEAPON_CATEGORY_ARCANE + HAS_WEAPON_CATEGORY_BOW + HAS_WEAPON_CATEGORY_BRAWLING + HAS_WEAPON_CATEGORY_FLAIL + HAS_WEAPON_CATEGORY_SWORD + HAS_WEAPON_CATEGORY_THROWN)",
+              "damage_cause": "damage",
+              "damage_element": "dark",
+              "damage_ignore_affinity": false,
+              "damage_resource": "hp",
+              "effect_kind": "deal_damage",
+              "effect_label": "moon_blast",
+              "emit_status": "",
+              "emit_trigger": "",
+              "from_resource": "",
+              "menu_color": "#8f7bd8",
+              "menu_description": "Deal ${20 + 5*(CHAR_LEVEL>=20) + 5*(CHAR_LEVEL>=40) + SL_WELLSPRING_EXPANSION * min(1, HAS_WEAPON_CATEGORY_ARCANE + HAS_WEAPON_CATEGORY_BOW + HAS_WEAPON_CATEGORY_BRAWLING + HAS_WEAPON_CATEGORY_FLAIL + HAS_WEAPON_CATEGORY_SWORD + HAS_WEAPON_CATEGORY_THROWN)} dark damage.",
+              "menu_label": "Moon Blast",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "38": {
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_family": "",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_template_ref": "Moon Hex",
+              "condition_formula": "SL >= 2 && WELLSPRING_DARK_AVAILABLE",
+              "consume_self": false,
+              "effect_kind": "apply_ae",
+              "effect_label": "moon_hex",
+              "from_resource": "",
+              "menu_color": "#8f7bd8",
+              "menu_description": "Target takes +${5 + SL_WELLSPRING_EXPANSION * min(1, HAS_WEAPON_CATEGORY_ARCANE + HAS_WEAPON_CATEGORY_BOW + HAS_WEAPON_CATEGORY_BRAWLING + HAS_WEAPON_CATEGORY_FLAIL + HAS_WEAPON_CATEGORY_SWORD + HAS_WEAPON_CATEGORY_THROWN)} damage from light until the start of your next turn.",
+              "menu_label": "Moon Hex",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "39": {
+              "allowed_types": "",
+              "check_bonus_formula": "",
+              "condition_formula": "SL >= 3 && WELLSPRING_DARK_AVAILABLE",
+              "consume_self": false,
+              "damage_bonus_formula": "",
+              "effect_kind": "open_action_menu",
+              "effect_label": "whisper",
+              "free_hr_as_zero": false,
+              "free_mode": false,
+              "free_of_cost": false,
+              "from_resource": "",
+              "max_mp_cost": "",
+              "menu_color": "#8f7bd8",
+              "menu_description": "Target gains Resistance to dark, earth or ice (your pick) until the start of your next turn.",
+              "menu_hide_disabled": false,
+              "menu_label": "Whisper",
+              "menu_option_colors": "",
+              "menu_option_descriptions": "",
+              "menu_option_icons": "",
+              "menu_option_labels": "Dark|Earth|Ice",
+              "menu_option_refs": "whisper_dark, whisper_earth, whisper_ice",
+              "menu_pick_count": "",
+              "menu_subtitle": "Choose a damage type.",
+              "menu_title": "Whisper",
+              "target_ref": "",
+              "to_resource": ""
+            },
+            "40": {
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_family": "",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_template_ref": "Whisper (Dark)",
+              "consume_self": false,
+              "effect_kind": "apply_ae",
+              "effect_label": "whisper_dark",
+              "from_resource": "",
+              "menu_label": "",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "41": {
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_family": "",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_template_ref": "Whisper (Earth)",
+              "consume_self": false,
+              "effect_kind": "apply_ae",
+              "effect_label": "whisper_earth",
+              "from_resource": "",
+              "menu_label": "",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "42": {
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_family": "",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_template_ref": "Whisper (Ice)",
+              "consume_self": false,
+              "effect_kind": "apply_ae",
+              "effect_label": "whisper_ice",
+              "from_resource": "",
+              "menu_label": "",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "43": {
+              "ae_template_ref": "Poisoned, Slow, Weak",
+              "condition_formula": "SL >= 3 && WELLSPRING_DARK_AVAILABLE",
+              "consume_self": false,
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "midnight",
+              "from_resource": "",
+              "grant_operation": "",
+              "grant_round": "",
+              "menu_color": "#8f7bd8",
+              "menu_description": "Target recovers from Poisoned, Slow and Weak.",
+              "menu_label": "Midnight",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "44": {
+              "condition_formula": "SL >= 1 && WELLSPRING_LIGHT_AVAILABLE",
+              "consume_self": false,
+              "damage_amount": "20 + 5*(CASTER_LEVEL>=20) + 5*(CASTER_LEVEL>=40) + SL_WELLSPRING_EXPANSION * min(1, HAS_WEAPON_CATEGORY_ARCANE + HAS_WEAPON_CATEGORY_BOW + HAS_WEAPON_CATEGORY_BRAWLING + HAS_WEAPON_CATEGORY_FLAIL + HAS_WEAPON_CATEGORY_SWORD + HAS_WEAPON_CATEGORY_THROWN)",
+              "damage_cause": "damage",
+              "damage_element": "light",
+              "damage_ignore_affinity": false,
+              "damage_resource": "hp",
+              "effect_kind": "deal_damage",
+              "effect_label": "sun_blast",
+              "emit_status": "",
+              "emit_trigger": "",
+              "from_resource": "",
+              "menu_color": "#f2d16b",
+              "menu_description": "Deal ${20 + 5*(CHAR_LEVEL>=20) + 5*(CHAR_LEVEL>=40) + SL_WELLSPRING_EXPANSION * min(1, HAS_WEAPON_CATEGORY_ARCANE + HAS_WEAPON_CATEGORY_BOW + HAS_WEAPON_CATEGORY_BRAWLING + HAS_WEAPON_CATEGORY_FLAIL + HAS_WEAPON_CATEGORY_SWORD + HAS_WEAPON_CATEGORY_THROWN)} light damage.",
+              "menu_label": "Sun Blast",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "45": {
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_family": "",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_template_ref": "Sun Hex",
+              "condition_formula": "SL >= 2 && WELLSPRING_LIGHT_AVAILABLE",
+              "consume_self": false,
+              "effect_kind": "apply_ae",
+              "effect_label": "sun_hex",
+              "from_resource": "",
+              "menu_color": "#f2d16b",
+              "menu_description": "Target takes +${5 + SL_WELLSPRING_EXPANSION * min(1, HAS_WEAPON_CATEGORY_ARCANE + HAS_WEAPON_CATEGORY_BOW + HAS_WEAPON_CATEGORY_BRAWLING + HAS_WEAPON_CATEGORY_FLAIL + HAS_WEAPON_CATEGORY_SWORD + HAS_WEAPON_CATEGORY_THROWN)} damage from dark until the start of your next turn.",
+              "menu_label": "Sun Hex",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "46": {
+              "allowed_types": "",
+              "check_bonus_formula": "",
+              "condition_formula": "SL >= 3 && WELLSPRING_LIGHT_AVAILABLE",
+              "consume_self": false,
+              "damage_bonus_formula": "",
+              "effect_kind": "open_action_menu",
+              "effect_label": "laughter",
+              "free_hr_as_zero": false,
+              "free_mode": false,
+              "free_of_cost": false,
+              "from_resource": "",
+              "max_mp_cost": "",
+              "menu_color": "#f2d16b",
+              "menu_description": "Target gains Resistance to air, fire or light (your pick) until the start of your next turn.",
+              "menu_hide_disabled": false,
+              "menu_label": "Laughter",
+              "menu_option_colors": "",
+              "menu_option_descriptions": "",
+              "menu_option_icons": "",
+              "menu_option_labels": "Air|Fire|Light",
+              "menu_option_refs": "laughter_air, laughter_fire, laughter_light",
+              "menu_pick_count": "",
+              "menu_subtitle": "Choose a damage type.",
+              "menu_title": "Laughter",
+              "target_ref": "",
+              "to_resource": ""
+            },
+            "47": {
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_family": "",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_template_ref": "Laughter (Air)",
+              "consume_self": false,
+              "effect_kind": "apply_ae",
+              "effect_label": "laughter_air",
+              "from_resource": "",
+              "menu_label": "",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "48": {
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_family": "",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_template_ref": "Laughter (Fire)",
+              "consume_self": false,
+              "effect_kind": "apply_ae",
+              "effect_label": "laughter_fire",
+              "from_resource": "",
+              "menu_label": "",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "49": {
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_family": "",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_template_ref": "Laughter (Light)",
+              "consume_self": false,
+              "effect_kind": "apply_ae",
+              "effect_label": "laughter_light",
+              "from_resource": "",
+              "menu_label": "",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "50": {
+              "ae_template_ref": "Dazed, Enraged, Shaken",
+              "condition_formula": "SL >= 3 && WELLSPRING_LIGHT_AVAILABLE",
+              "consume_self": false,
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "midday",
+              "from_resource": "",
+              "grant_operation": "",
+              "grant_round": "",
+              "menu_color": "#f2d16b",
+              "menu_description": "Target recovers from Dazed, Enraged and Shaken.",
+              "menu_label": "Midday",
               "target_ref": "action_targets",
               "to_resource": ""
             }
