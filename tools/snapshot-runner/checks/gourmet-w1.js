@@ -21,7 +21,7 @@ ok("migration idempotent", !/(^|\| )[+~] /.test(m2.summary), m2.summary);
 const debuff = game.items.get("XVOWOq9oUmEECGrU"), buff = game.items.get("0rfKFWTyPt7TfUvl");
 ok("18 templates", ["Air", "Bolt", "Earth", "Fire", "Ice", "Poison"].every((t) => debuff.effects.getName(`Marinated (${t})`) && buff.effects.getName(`Seasoned (${t})`) && buff.effects.getName(`Resist (${t})`)));
 const master = game.items.get("0Vih9E0FXoykGEf7");
-ok("Cooking master: Self + ck_go", master.system.props.skill_target === "Self" && master.system.props.pre_activate_effect_ref === "ck_go" && Object.keys(master.system.props.effect_table).length === 10, master.system.props);
+ok("Cooking master: Self + ck_go", master.system.props.skill_target === "Self" && master.system.props.pre_activate_effect_ref === "ck_go" && Object.keys(master.system.props.effect_table).length === 11, master.system.props);
 const cls = game.actors.get("jcirGKyrbSZI68Oz"); if (cls) ok("class IP benefit", cls.system.props.benefit_dropdown === "ip_benefit"); else out.noClassSheet = true;
 
 // ── 2. first learn → 10 ingredients (createItem hook)
