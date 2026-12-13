@@ -3,7 +3,7 @@
 const NS = "fabula-ultima-companion", wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const out = { steps: {}, fails: [], errors: [], lines: [] };
 const ok = (n, c, d) => { out.steps[n] = { pass: !!c, detail: d }; if (!c) out.fails.push(n); };
-const KEYS = /Gourmet|gourmet|ck_|Kitchen|Marinated|Seasoned|free_action|consume_resource|Cooking/;
+const KEYS = /Gourmet|gourmet|ck_|Kitchen|Marinated|Seasoned|free_action|consume_resource|Cooking|scripted|pre_activate|TARGET_BACK/;
 const oL = console.log, oW = console.warn, oE = console.error;
 const grab = (l) => (...a) => { const s = a.map((x) => (typeof x === "string" ? x : (x?.message ?? (() => { try { return JSON.stringify(x); } catch { return ""; } })()))).join(" "); if (KEYS.test(s) && out.lines.length < 800) out.lines.push(l + " " + s.slice(0, 300)); if (l === "E") out.errors.push(s.slice(0, 300)); };
 console.log = (...a) => { try { grab("L")(...a); } catch {} return oL(...a); }; console.warn = (...a) => { try { grab("W")(...a); } catch {} return oW(...a); }; console.error = (...a) => { try { grab("E")(...a); } catch {} return oE(...a); };
@@ -40,7 +40,7 @@ const fight = async (label, plan, script) => {
   } catch (e) { err = String(e?.stack ?? e).slice(0, 800); }
   Hooks.off("createActiveEffect", h1); Hooks.off("updateActor", h2);
   globalThis.__FU_GOURMET_TEST_PLAN = null;
-  out[label] = { err, res: res === "TIMEOUT" ? "TIMEOUT" : { outcome: res?.outcome ?? null, rounds: res?.rounds ?? null }, aes: aes.slice(0, 40), hp: hp.slice(0, 40), flagW, lines: out.lines.slice(from).filter((l) => /ck_|Gourmet|gourmet/.test(l)).slice(0, 40) };
+  out[label] = { err, res: res === "TIMEOUT" ? "TIMEOUT" : { outcome: res?.outcome ?? null, rounds: res?.rounds ?? null }, aes: aes.slice(0, 40), hp: hp.slice(0, 40), flagW, lines: out.lines.slice(from).filter((l) => /ck_|Gourmet|gourmet|scripted|Cooking|pre_activate|TARGET_BACK/.test(l)).slice(0, 60) };
   return out[label];
 };
 

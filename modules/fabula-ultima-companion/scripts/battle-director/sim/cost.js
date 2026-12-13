@@ -86,6 +86,15 @@ export function canAfford(actor, costText) {
     return { ok: have >= need, have, need, res: r };
   }
 
+  // Gourmet's Cooking ("Up to 3 Ingredients"): the ingredients are the Pantry on the
+  // actor's flag (gourmet/gourmet-store.js), and a cook needs 2 of them. The real
+  // cost parser skips the word (no such resource), so only the sim asked here.
+  if (r.includes("ingredient")) {
+    const pantry = actor?.flags?.["fabula-ultima-companion"]?.gourmet?.pantry ?? {};
+    const have = ["bitter", "salty", "sour", "sweet", "umami", "pick"].reduce((t, k) => t + (Number(pantry[k]) || 0), 0);
+    return { ok: have >= 2, have, need: 2, res: "ingredients" };
+  }
+
   // The sim does not spend Fabula Points (a table-level narrative resource, not a
   // combat one) — so anything priced in them is off the menu, on purpose.
   if (r.includes("fabula")) return { ok: false, have: 0, need, res: "fabula point" };
