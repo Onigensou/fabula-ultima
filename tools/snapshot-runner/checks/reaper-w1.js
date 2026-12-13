@@ -78,7 +78,7 @@ const fight = async (label, { script, enemies = 1, hp = null, setup = null, roun
   Hooks.off("createActiveEffect", h1); Hooks.off("updateActor", h2); Hooks.off("updateActiveEffect", h3);
   if (hp != null) await dummy.update({ "system.props.current_hp": oldHp });
   out[label] = { err, res: res === "TIMEOUT" ? "TIMEOUT" : { outcome: res?.outcome ?? null, rounds: res?.rounds ?? null }, aes: aes.slice(0, 60), res: res0.slice(0, 40),
-    lines: out.lines.slice(from).filter((l) => /set_resource|chain|rt_|cr_|se_|hv_|cv_|sc_|ga_|kp_|scripted|Collected Soul|collected_soul|consume_charge|Lost Soul|free_action|bounced|abort|Doomed|shield|Harvest|Gallow|Conversion|Scythe/.test(l)).slice(0, 80) };
+    lines: out.lines.slice(from).filter((l) => /set_resource|chain|ce_|Corpse|st_|rt_|cr_|se_|hv_|cv_|sc_|ga_|kp_|scripted|Collected Soul|collected_soul|consume_charge|Lost Soul|free_action|bounced|abort|Doomed|shield|Harvest|Gallow|Conversion|Scythe/.test(l)).slice(0, 80) };
   return out[label];
 };
 
