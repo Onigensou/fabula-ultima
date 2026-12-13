@@ -6,7 +6,7 @@
 //   harvest / shadow   the kill beats = the planned damage (BD outcomes) reaches the target's current HP
 //   keeper    "keeper_start" = the conflict-start Lost Soul (1, no MP), "keeper" = the action (Keeper's SL, up to 3)
 //   requiem   every target is a fallen ally rising (the page's two stand-ins → all of them)
-//   corpse    target 0 = the fallen creature (the burst sits there), the others = every enemy it hits
+//   corpse    the target at 0 HP = the fallen creature (the burst sits there), the others = every enemy it hits
 // Approved sliders = the move defaults. The page-only pieces (the KO fade, the HP bar, the Lost Soul stand-in sprite, the
 // red screen edge) are the game's own: the defeated fade, the HUD, the summoned token, scripts/reaper/reaper-edge.js.
 const RG_TOK = (t) => { const i = TARGETS.indexOf(t); return i >= 0 ? ME_TARGET_TOKS[i] : null; };
@@ -32,9 +32,9 @@ rgDef("rg_harvest", "harvest", rgSet(() => ({ ko: rgKill(moveTarget(0)) ? 1 : 0 
 rgDef("rg_strike", "strike");
 rgDef("rg_rip", "rip");
 rgDef("rg_shadow", "shadow", rgSet(() => ({ ko: rgKill(moveTarget(0)) ? 1 : 0 })));
-// Corpse Explosion: target 0 = the fallen body, every other target takes the burst (the page took foeList's first four)
+// Corpse Explosion: the fallen body = the target at 0 HP (else target 0), every other target takes the burst (the page took foeList's first four)
 { const S = SK.corpse;
-  def("rg_corpse", { ...S, name: S.name + " (game)", beats: TARGETS.length ? [{ ...S.beats[0], run: async (C) => { const a = WA(); C.body = TARGETS[0]; C.L = TARGETS.slice(1); C.pt = { x: OX(C.body), y: OY(C.body) };
+  def("rg_corpse", { ...S, name: S.name + " (game)", beats: TARGETS.length ? [{ ...S.beats[0], run: async (C) => { const a = WA(); C.body = TARGETS.find((t) => { const h = RG_HP(t); return h && h.cur != null && h.cur <= 0; }) || TARGETS[0]; C.L = TARGETS.filter((t) => t !== C.body); C.pt = { x: OX(C.body), y: OY(C.body) };
     sfx("absorb1", .3); await fly(rpChest(a), { x: C.pt.x, y: C.pt.y - 40 }, { ms: 420, ease: EASE.quad, arc: 80, draw: soulDot(1) }); } }, S.beats[1], S.beats[2]] : [] }); }
 // the Reaper alone: no target needed
 def("rg_convert", { ...SK.convert, name: "Soul Conversion (game)" });

@@ -2400,9 +2400,15 @@ function hasInherentKeyword(item, keyword) {
   const raw = item?.system?.props?.action_keywords ?? "";
   return String(raw).split(/[,\n]+/).map((k) => k.trim().toLowerCase()).includes(String(keyword).toLowerCase());
 }
-export function readReactionMaxPerRound(row) {
+// "SL" = the carrier skill's own level (Reaper's Cross Reaping: "up to SL times per turn"), so a copy raised by a
+// level-up never carries a stale number. Needs the carrier item; without one "SL" reads as uncapped.
+export function readReactionMaxPerRound(row, carrier = null) {
   const raw = row?.reaction_max_per_round;
   if (raw === undefined || raw === null || raw === "") return 0;
+  if (String(raw).trim().toUpperCase() === "SL") {
+    if (!carrier?.system?.props) return 0;
+    try { return Math.max(1, Math.floor(Number(skillLevelOf(carrier.parent ?? null, carrier, { blankAs: 1, zeroAsBlank: true, floor: 1 })) || 1)); } catch { return 1; }
+  }
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
@@ -2490,7 +2496,9 @@ function reactionRoundCount(director, carrierUuid, rowKey, scope, subjectRef) {
 // Returns true if the row is at/over its cap right now (so it should be surfaced
 // as unavailable / skipped). No cap or no director ⇒ never capped.
 function reactionRoundCapReached(row, carrierUuid, rowKey, payload, reactorUuid = null, director = getActiveBdDirector()) {
-  const max = readReactionMaxPerRound(row);
+  let carrier = null;
+  if (String(row?.reaction_max_per_round ?? "").trim().toUpperCase() === "SL") { try { carrier = fromUuidSync(carrierUuid); } catch { carrier = null; } }
+  const max = readReactionMaxPerRound(row, carrier);
   if (!max || !director) return false;
   const scope = readReactionMaxScope(row);
   const subjectRef = capRefFor(scope, payload, reactorUuid);
@@ -2672,7 +2680,7 @@ export async function findPassiveCandidates({ casterActor, trigger, payload, inc
         // Fire quota (0 = uncapped); the fire path bumps the counter. `maxScope`
         // decides which bucket it counts into (round / battle / per-target) and
         // MUST travel with the candidate — the fire path has no row in hand.
-        maxPerRound: readReactionMaxPerRound(row),
+        maxPerRound: readReactionMaxPerRound(row, item),
         maxScope: readReactionMaxScope(row),
         // The row's disposition scope (self/ally/enemy/all/""). Lets a dispatch
         // path distinguish self-riders from bystander reactions — the observer
