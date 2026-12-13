@@ -41,22 +41,21 @@ async function gmIngredients(C, a, tastes, gap) {
   const P = gmPan(a), s = a.s;
   for (let i = 0; i < tastes.length; i++) { const tt = tastes[i], x0 = P.x + rnd(-150, 150) * s, y0 = P.y - hgt(a) * rnd(.9, 1.15), sz = 46 * s;
     const ic = sprite(M.sprites["ing_" + tt], $("factors"), { x: x0, y: y0, h: sz, z: 4400 });
-    sfx(i % 2 ? "move2" : "move1", .3);
     tween(tv(C, "fall"), EASE.inCubic, (u) => { ic.set({ x: lerp(x0, P.x + (i - (tastes.length - 1) / 2) * 12 * s, u), y: lerp(y0, P.y + sz * .25, u), rot: u * 300 * (i % 2 ? -1 : 1) }); })
-      .then(() => { ic.remove(); sfx("fire1", .18); C.pan.heat = 1; for (let k = 0; k < nP(C, 8); k++) addP("hit", { x: P.x, y: P.y - 4 * s, vx: rnd(-1.4, 1.4), vy: rnd(-2.6, -1), g: .08, life: rnd(260, 480), draw: (c, p, u) => glow(c, p.x, p.y, 5 * s, GM_TC[tt], 1 - u) }); }).catch(() => {});
+      .then(() => { ic.remove(); sfx("jelly", .28); sfx("fire1", .14); C.pan.heat = 1; for (let k = 0; k < nP(C, 8); k++) addP("hit", { x: P.x, y: P.y - 4 * s, vx: rnd(-1.4, 1.4), vy: rnd(-2.6, -1), g: .08, life: rnd(260, 480), draw: (c, p, u) => glow(c, p.x, p.y, 5 * s, GM_TC[tt], 1 - u) }); }).catch(() => {});
     await wait(gap); }
   await wait(tv(C, "fall"));
 }
 // the toss: the pan flips its contents up in steam; the dish (the food icon) comes back down onto the pan
 async function gmToss(C, a, dishKey, k = 1) {
   const P = gmPan(a), s = a.s, sz = 86 * s * tv(C, "dsize") / 100;
-  sfx("equip1", .4); sfx("wind4", .2);
+  sfx("wind4", .2);
   const st = bbFx("gm_steam", { x: P.x, y: P.y - 6 * s }, a, .9 * k); gmStopAfter(st, tv(C, "toss") + 500, 400);
   tween(160, EASE.out, (t) => { C.pan.tilt = -.35 * t; }).then(() => tween(220, EASE.sine, (t) => { C.pan.tilt = -.35 * (1 - t); })).catch(() => {});
   const d = sprite(M.sprites[dishKey], $("factors"), { x: P.x, y: P.y, h: sz, z: 4410, opacity: 0 });
   const up = hgt(a) * .75 * k;
   await tween(tv(C, "toss"), EASE.lin, (u) => { const arc = Math.sin(u * Math.PI); d.set({ y: P.y - arc * up, rot: u * 360, opacity: Math.min(1, u * 5), sx: 1 + .15 * arc, sy: 1 - .1 * arc }); });
-  d.set({ y: P.y, rot: 0, sx: 1.18, sy: .82 }); sfx("bell1", .32); C.pan.heat = .5;
+  d.set({ y: P.y, rot: 0, sx: 1.18, sy: .82 }); sfx("jelly", .45); C.pan.heat = .5;
   tween(260, EASE.out, (t) => { d.set({ sx: lerp(1.18, 1, t), sy: lerp(.82, 1, t) }); }).catch(() => {});
   twinkles({ x: P.x, y: P.y - sz * .5 }, { n: nP(C, 6), r: sz * .6, rgb: GM_GOLD });
   return d;
@@ -64,7 +63,6 @@ async function gmToss(C, a, dishKey, k = 1) {
 // a dish flies to an eater (arc), hovers at the mouth, and is eaten (it shrinks in with a crumb pop)
 async function gmFeed(C, d, t, ms) {
   const x0 = d.x, y0 = d.y, hx = OX(t), hy = OY(t) - (t.lift || 0) - hgt(t) * .72, lift = 90 * (t.s || 1);
-  sfx("move2", .3);
   await tween(ms, EASE.sine, (u) => { d.set({ x: lerp(x0, hx, u), y: lerp(y0, hy, u) - Math.sin(u * Math.PI) * lift, rot: Math.sin(u * Math.PI) * 12 }); });
   squash(t, 1.08, .92, 160).catch(() => {});
   await tween(tv(C, "bite"), EASE.inCubic, (u) => { d.set({ sx: 1 - u, sy: 1 - u, opacity: 1 - u * .6 }); });
@@ -110,7 +108,7 @@ const GM_TP = () => T("parts", "Particle density (%)", 100, 0, 250, 10);
 const GM_TUNE = () => [TO("dish", "The dish", GM_DISHES.map((d) => d[0]), 0), T("fall", "Ingredient fall (ms)", 380, 200, 800, 10), T("gap", "Between ingredients (ms)", 150, 40, 400, 10),
   T("toss", "Pan toss (ms)", 520, 250, 1000, 10), T("dsize", "Dish size (%)", 75, 40, 160, 5), T("fly", "Dish flight (ms)", 520, 250, 1000, 10), T("bite", "Bite (ms)", 220, 100, 500, 10)];
 
-def("g_serve", { who: "blanche", boss: "gm", foes: 1, name: "Cooking · Serve", icon: "i_cooking", tag: "Skill · you or one ally",
+def("g_serve", { changes: [{"id":"r1-bell","re":"remove Bell1 sfx, sounds too ominous; something cute like BattleCursor_2 (sounds like jelly)","text":"Bell1 is gone. The dish now lands on the pan with BattleCursor_2 (the jelly pop), and each ingredient lands with a softer one. Per your Made with Love note, Equip1 (pan clank) and Move1/Move2 (drops and the dish flight) are removed from every move, Serve included, since they are shared beats."}], who: "blanche", boss: "gm", foes: 1, name: "Cooking · Serve", icon: "i_cooking", tag: "Skill · you or one ally",
   intro: "The Gourmet pulls a skillet, the ingredients from the Kitchen drop in one by one, a toss in a puff of steam, and the dish lands on the pan. It flies to the ally, who eats it, and the effect plays.",
   rules: "The dish's effects apply at the ◆ beat (the bite). The cue follows the first effect's family: heal green, MP blue, buff gold, cure white.",
   tune: [...GM_TUNE(), TO("fam", "Effect family", GM_FAM, 0), T("num", "Amount shown", 50, 10, 99, 1), GM_TP()],
@@ -123,7 +121,7 @@ def("g_serve", { who: "blanche", boss: "gm", foes: 1, name: "Cooking · Serve", 
       await gmFeed(C, C.d, t, tv(C, "fly")); markGate(); gmCue(C, t, tv(C, "fam"), tv(C, "num")); await wait(900); } },
   ] });
 
-def("g_strike", { who: "blanche", boss: "gm", foes: 1, name: "Cooking · Strike", icon: "i_cooking", tag: "Skill · free attack, no damage, the dish on each hit",
+def("g_strike", { changes: [{"id":"r1-bell","re":"remove Bell1 sfx; use a cute sfx like BattleCursor_2","text":"Bell1 is gone; the dish lands with BattleCursor_2. Equip1 and Move1/Move2 removed here too (shared cooking beat)."}], who: "blanche", boss: "gm", foes: 1, name: "Cooking · Strike", icon: "i_cooking", tag: "Skill · free attack, no damage, the dish on each hit",
   intro: "A quicker toss, then the cook's normal attack: on the hit the dish bursts on the foe in a splat of sauce, no damage number, and the debuff lands.",
   rules: "In the game the attack itself is the weapon's own animation (a stand-in slash here). The splat rides each hit.",
   tune: [...GM_TUNE(), T("splat", "Splat size (%)", 100, 50, 180, 5), GM_TP()],
@@ -140,7 +138,7 @@ def("g_strike", { who: "blanche", boss: "gm", foes: 1, name: "Cooking · Strike"
     { name: "Back", note: "back to place", run: async () => { await backHome(WA()); } },
   ] });
 
-def("g_knife", { who: "blanche", boss: "gm", foes: 1, name: "Knife and Fork", icon: "i_knife", tag: "Strike · normal damage (HR 0) with 2 ingredients or fewer",
+def("g_knife", { changes: [{"id":"r1-bell","re":"remove Bell1 sfx","text":"Bell1 is gone; the dish lands with BattleCursor_2, as in Strike."}], who: "blanche", boss: "gm", foes: 1, name: "Knife and Fork", icon: "i_knife", tag: "Strike · normal damage (HR 0) with 2 ingredients or fewer",
   intro: "Strike, with a cutlery glint crossing the slash, and the damage number as usual.",
   rules: "+0.3 s over Strike. The damage gate is the hit.",
   tune: [...GM_TUNE(), T("splat", "Splat size (%)", 100, 50, 180, 5), T("dmg", "Damage shown", 18, 1, 60, 1), GM_TP()],
@@ -155,7 +153,7 @@ def("g_knife", { who: "blanche", boss: "gm", foes: 1, name: "Knife and Fork", ic
     { name: "Back", note: "back to place", run: async () => { await backHome(WA()); } },
   ] });
 
-def("g_love", { who: "blanche", boss: "gm", foes: 1, name: "Made with Love", icon: "i_love", tag: "Serve · one extra serving per 10 MP",
+def("g_love", { changes: [{"id":"r1-sfx","re":"remove Bell1 and Equip1 and Move1-2 sfx","text":"All four removed, here and in every other move (they come from the shared cooking beats). The landing uses BattleCursor_2; Item1 still plays as each extra plate splits off."}], who: "blanche", boss: "gm", foes: 1, name: "Made with Love", icon: "i_love", tag: "Serve · one extra serving per 10 MP",
   intro: "The dish splits: hearts pop off it and each becomes a plate that flies to one more ally. Everyone eats together.",
   rules: "+0.4 s per extra ally. The effects apply on the bites (◆ at the first).",
   tune: [...GM_TUNE(), T("extra", "Extra servings", 2, 1, 2, 1), TO("fam", "Effect family", GM_FAM, 0), T("lgap", "Between plates (ms)", 140, 0, 400, 10), GM_TP()],
@@ -176,16 +174,15 @@ def("g_love", { who: "blanche", boss: "gm", foes: 1, name: "Made with Love", ico
       await Promise.all(all); await wait(900); } },
   ] });
 
-def("g_ayce", { who: "blanche", boss: "gm", foes: 1, name: "All You Can Eat", icon: "i_ayce", tag: "Heroic · a 4-ingredient banquet, once per scene",
-  intro: "A cut-in, then a banquet: four dishes rise over the party in a ring of gold light, and each flies to an eater. All targets eat together.",
-  rules: "≈3.2 s. In the game the cut-in is drawn by the battle's own cut-in (the move waits for it).",
-  tune: [...GM_TUNE(), TO("cut", "Cut-in", ["On", "Off"], 0), T("rise", "Banquet rise (ms)", 700, 300, 1400, 10), T("bx", "Banquet distance in front (px)", 170, 0, 400, 10), T("hold", "Banquet hold (ms)", 380, 0, 1000, 10), TO("fam", "Effect family", GM_FAM, 0), T("dim", "Scene dim (%)", 40, 0, 80, 5), GM_TP()],
+def("g_ayce", { changes: [{"id":"r1-cutin","re":"remove the portrait cut-in (cut-ins are for Zero Power and Critical Success only); add Flower.ogg when all the food comes up","text":"The cut-in beat is gone; the move opens straight on the banquet. Flower.ogg plays as the four dishes rise (Bell2 removed from that beat as well, same toll family as Bell1)."}], who: "blanche", boss: "gm", foes: 1, name: "All You Can Eat", icon: "i_ayce", tag: "Heroic · a 4-ingredient banquet, once per scene",
+  intro: "A banquet: four dishes rise over the party in a ring of gold light, and each flies to an eater. All targets eat together.",
+  rules: "≈3.2 s. No cut-in: those are kept for Zero Powers and Critical Successes.",
+  tune: [...GM_TUNE(), T("rise", "Banquet rise (ms)", 700, 300, 1400, 10), T("bx", "Banquet distance in front (px)", 170, 0, 400, 10), T("hold", "Banquet hold (ms)", 380, 0, 1000, 10), TO("fam", "Effect family", GM_FAM, 0), T("dim", "Scene dim (%)", 40, 0, 80, 5), GM_TP()],
   beats: [
-    { name: "Cut-in", note: "the cook's portrait slides across", run: async (C) => { fdim(tv(C, "dim") / 100, 300, "#1a0e05").catch(() => {}); if (tv(C, "cut") === 0) await cutin(M.sprites.portrait_cook, { slideIn: 450, hold: 600, slideOut: 450 }); } },
     { name: "Banquet", note: "four dishes rise over the party in gold light", run: async (C) => { const a = WA(), s = a.s, L = gmAllies(3), keys = ["dish_greens", "dish_stew", "dish_pickle", "dish_crab"];
       // over the field in front of the party (the party stands in a column): centred on the column, a step towards the foes
       const P2 = [a, ...L], cx = P2.reduce((n, t) => n + OX(t), 0) / P2.length + face(a) * tv(C, "bx") * s, cy = P2.reduce((n, t) => n + OY(t) - hgt(t) * .55, 0) / P2.length;
-      sfx("saint2", .4); sfx("bell2", .35); bbFx("gm_sun", { x: cx, y: cy + 40 }, a, 1.6); ring({ x: cx, y: OY(a) }, { rgb: GM_GOLD, r0: 40, r1: 420, ms: 800, w: 6, s: 1 });
+      fdim(tv(C, "dim") / 100, 300, "#1a0e05").catch(() => {}); sfx("saint2", .4); sfx("flower", .55); bbFx("gm_sun", { x: cx, y: cy + 40 }, a, 1.6); ring({ x: cx, y: OY(a) }, { rgb: GM_GOLD, r0: 40, r1: 420, ms: 800, w: 6, s: 1 });
       C.plates = keys.map((k, i) => { const an = Math.PI + (i + .5) * Math.PI / keys.length, x = cx + Math.cos(an) * 90 * s, y = cy + Math.sin(an) * 190 * s;
         const p = sprite(M.sprites[k], $("factors"), { x, y: y + 60, h: 90 * s * tv(C, "dsize") / 100, z: 4410, opacity: 0 }); p.ty = y; return p; });
       await tween(tv(C, "rise"), EASE.out, (u) => { for (const p of C.plates) p.set({ y: p.ty + 60 * (1 - u), opacity: u, sx: .6 + .4 * u, sy: .6 + .4 * u }); });
@@ -196,10 +193,10 @@ def("g_ayce", { who: "blanche", boss: "gm", foes: 1, name: "All You Can Eat", ic
       fdim(0, 500).catch(() => {}); await wait(900); } },
   ] });
 
-def("g_spec", { who: "blanche", boss: "gm", foes: 1, name: "Specialty of the House", icon: "i_spec", tag: "Heroic · the House Recipe, Light or Dark",
+def("g_spec", { changes: [{"id":"r1-chime","re":"remove Bell1; try Success_1 / success_3 / success_4","text":"Bell1 is gone. The reveal now plays Success_1 with success_3 layered under it; a new \"Reveal chime\" select switches the second layer to success_4 so you can compare."}], who: "blanche", boss: "gm", foes: 1, name: "Specialty of the House", icon: "i_spec", tag: "Heroic · the House Recipe, Light or Dark",
   intro: "A silver cloche appears before the cook. It lifts in a burst of the House's light (or darkness) and the signature dish is presented with a flourish, then it goes to its target.",
   rules: "≈3 s. The House type (Light or Dark) sets the burst. The House effects apply at ◆.",
-  tune: [...GM_TUNE(), TO("type", "House type", ["Light", "Dark"], 0), TO("on", "Served to", ["An ally (Restores 40 HP and 40 MP)", "An enemy (Deals 30 damage)"], 0), T("lift", "Cloche lift (ms)", 520, 250, 1000, 10), T("dim", "Scene dim (%)", 45, 0, 80, 5), GM_TP()],
+  tune: [...GM_TUNE(), TO("type", "House type", ["Light", "Dark"], 0), TO("chime", "Reveal chime", ["Success 1 + Success 3", "Success 1 + Success 4"], 0), TO("on", "Served to", ["An ally (Restores 40 HP and 40 MP)", "An enemy (Deals 30 damage)"], 0), T("lift", "Cloche lift (ms)", 520, 250, 1000, 10), T("dim", "Scene dim (%)", 45, 0, 80, 5), GM_TP()],
   beats: [
     { name: "The cloche", note: "a plate and a silver dome appear before the cook, a glint runs across it", run: async (C) => { const a = WA(), P = gmPan(a), dark = tv(C, "type") === 1;
       fdim(tv(C, "dim") / 100, 300, dark ? "#0a0414" : "#141008").catch(() => {});
@@ -212,7 +209,7 @@ def("g_spec", { who: "blanche", boss: "gm", foes: 1, name: "Specialty of the Hou
       tween(tv(C, "lift"), EASE.outCubic, (u) => { C.clo.lift = 150 * s * u; C.clo.a = 1 - u * u; }).then(() => { C.clo.on = false; }).catch(() => {});
       const d = sprite(M.sprites.dish_house, $("factors"), { x: C.cp.x, y: C.cp.y, h: 100 * s * tv(C, "dsize") / 100, z: 4410, opacity: 0 }); C.d = d;
       await tween(tv(C, "lift"), EASE.out, (u) => { d.set({ y: C.cp.y - 30 * s * u, opacity: u, rot: (1 - u) * -20 }); });
-      twinkles({ x: d.x, y: d.y - d.h * .5 }, { n: nP(C, 8), r: 60, rgb: dark ? "200,170,255" : GM_GOLD }); sfx("bell1", .35);
+      twinkles({ x: d.x, y: d.y - d.h * .5 }, { n: nP(C, 8), r: 60, rgb: dark ? "200,170,255" : GM_GOLD }); sfx("success1", .45); sfx(tv(C, "chime") ? "success4" : "success3", .35);
       lean(a, 8 * a.baseFlip, 200).catch(() => {}); await wait(260); } },
     { name: "Served", gate: true, note: "the dish to its target, the House effect", run: async (C) => { const a = WA(), foe = tv(C, "on") === 1, t = foe ? gmFoe() : gmAllies(1)[0], dark = tv(C, "type") === 1;
       lean(a, 0, 200).catch(() => {});
