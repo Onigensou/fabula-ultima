@@ -33,6 +33,7 @@ export const REMOTE_PICK_KINDS = Object.freeze({
   TARGET: "reaction-pick-target",  // target-picker.requestTargeting
   NUMBER: "reaction-pick-number",  // number-picker.promptNumberDialog
   ATTRIBUTE_PAIR: "reaction-pick-attribute-pair", // attribute-pair-picker.pickAttributePair
+  DRACONIC_PRESENCE: "reaction-pick-draconic-presence", // draconic-presence-view.awaitBenedictionPick
 });
 
 // Every kind renderLocalPick knows how to draw. The player-side responder
@@ -102,6 +103,12 @@ async function renderLocalPick({ kind, spec = {}, externalCancel = null }) {
       noCancel: !!spec.noCancel,
       externalCancel,
     });
+  }
+  if (kind === REMOTE_PICK_KINDS.DRACONIC_PRESENCE) {
+    // The shared benediction layer: the owner's copy arms their hero's cards, the
+    // GM's racing copy puts "Answer" under the hero's pip.
+    const { awaitBenedictionPick } = await import("../conflict-event/events/draconic-presence-view.js");
+    return await awaitBenedictionPick({ st: spec.dp?.st ?? null, actorId: spec.dp?.actorId ?? null, gm: !!game.user?.isGM, externalCancel });
   }
   const { requestTargeting } = await import("./target-picker.js");
   // Re-attach the side-channels the sender flattened into fields (the "🚫 <reason>"
@@ -179,8 +186,9 @@ export async function remotePick({
   let gmCancelFire = null;
   const gmCancel = new Promise((res) => { gmCancelFire = res; });
   // The other players' plates: "Waiting on Blumairwen · choosing a target".
+  // spec.plateWait === false: the caller runs its own "Waiting for…" tab (Draconic Presence).
   const waitKey = `pick:${requestId}`;
-  publishPlateWaiting(waitKey, { userId: targetUserId, label: waitLabelOf(kind, spec) });
+  if (spec.plateWait !== false) publishPlateWaiting(waitKey, { userId: targetUserId, label: waitLabelOf(kind, spec) });
 
   // A pick is required, and the GM's own copy below is already open.
   const stopAwayWatch = watchGone(targetUserId, () => noteGmWaiting(targetUserId, waitLabelOf(kind, spec) ?? "a choice"));
@@ -200,7 +208,7 @@ export async function remotePick({
       try { awaitP.abort?.("race-settled"); } catch {}
       try { gmCancelFire?.(); } catch {}
       try { channel.broadcastMenuClose({ targetUserId, kind, data: { requestId, answeredBy: byGm ? game.user?.id ?? null : null } }); } catch {}
-      publishPlateWaiting(waitKey, null);
+      if (spec.plateWait !== false) publishPlateWaiting(waitKey, null);
       resolveRace(value ?? onTimeoutValue);
     };
 

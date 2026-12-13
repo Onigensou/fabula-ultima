@@ -25,7 +25,7 @@ import { log, warn } from "./logger.js";
 import { INTENTS } from "./intents.js";
 import { ReactionMenu } from "./reaction-menu.js";
 import { ReactionIndicator } from "./reaction-indicator.js";
-import { setPlateWaiting, notePlateAnswered } from "./director-player-hud.js";
+import { setPlateWaiting, setPlateAsked, notePlateAnswered } from "./director-player-hud.js";
 import { tabAlert, tabAlertClear } from "./tab-alert.js";
 
 // How long the player's token menu waits after picking a blade for the GM to
@@ -134,6 +134,7 @@ export function registerPlayerReactionMenuHandler(channel, isActiveDirector = ()
         // pick was lost on the wire.
         ReactionMenu.despawn({ combatId: menuSpec.combatId, tokenId: token.id });
         armResend();
+        syncAsked();
       },
       onPass: () => {
         channel.emit({
@@ -148,9 +149,14 @@ export function registerPlayerReactionMenuHandler(channel, isActiveDirector = ()
         });
         ReactionMenu.despawn({ combatId: menuSpec.combatId, tokenId: token.id });
         armResend();
+        syncAsked();
       },
     });
+    syncAsked();
   }
+  // While this player's own reaction menu is open, the plate's "Waiting for…" tab
+  // stays down: it is for after you answered and others are still deciding.
+  function syncAsked() { try { setPlateAsked("reaction-menu", !!ReactionMenu.hasAny?.()); } catch { /* cosmetic */ } }
 
   const offOpen = channel.onMenuOpen(async (menuSpec) => {
     if (!menuSpec) return;
@@ -171,7 +177,13 @@ export function registerPlayerReactionMenuHandler(channel, isActiveDirector = ()
       if (menuSpec.kind === "reaction-indicator" && menuSpec.tokenUuid) {
         let name = null;
         try { name = fromUuidSync(menuSpec.tokenUuid)?.name ?? null; } catch { /* */ }
-        setPlateWaiting(`rx:${menuSpec.tokenUuid}`, { name, userId: menuSpec.ownerUserId ?? null, label: menuSpec.triggerLabel ?? "Reaction" });
+        // A player's hero: "Waiting for <Keren> · High Speed" (the reaction's name when
+        // the menu offers just one, else the window's). No owner: the GM decides.
+        const label = menuSpec.reasonLabel ?? menuSpec.triggerLabel ?? "Reaction";
+        const owner = menuSpec.ownerUserId ?? null;
+        setPlateWaiting(`rx:${menuSpec.tokenUuid}`, owner
+          ? { names: [name ?? game.users?.get(owner)?.name ?? "a player"], userIds: [owner], label }
+          : { name, label });
         rxWaitKeys.add(`rx:${menuSpec.tokenUuid}`);
       }
       try {
@@ -250,6 +262,7 @@ export function registerPlayerReactionMenuHandler(channel, isActiveDirector = ()
     // The player's menu was still open: if a GM answered it, say so.
     const wasOpen = ReactionMenu.hasAny?.() ?? true;
     try { ReactionMenu.despawnAll(); } catch {}
+    syncAsked();
     tabAlertClear("reaction-menu");
     if (wasOpen && payload?.data?.answeredBy) notePlateAnswered({ byUserId: payload.data.answeredBy, text: payload.data.answerText ?? "" });
     if (!kind) {

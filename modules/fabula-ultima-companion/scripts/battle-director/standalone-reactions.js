@@ -786,9 +786,15 @@ export async function dispatchReactionMenu({
       reactorActorUuid: reactor.uuid,
       label: ownerLabel,
       trigger,
-      // Players' "Waiting on" tab: whose menu it is and the trigger's name.
+      // Players' "Waiting for…" tab: whose menu it is and the trigger's name.
       ownerUserId: ownerUserId ?? null,
       triggerLabel: menuLabel,
+      // …and what it waits for: the reaction itself when the menu offers just one
+      // ("Waiting for Keren · High Speed"), else the window ("Start of Conflict").
+      reasonLabel: (() => {
+        const names = [...new Set((remaining ?? []).map((c) => String(c?.carrierName ?? "").trim()).filter(Boolean))];
+        return names.length === 1 ? names[0] : menuLabel;
+      })(),
     };
   }
 

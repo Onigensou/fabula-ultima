@@ -871,10 +871,19 @@ function injectStyles() {
 .dhud-wait b { color: #3a3228; }
 .dhud-wait .pl { color: #1f5aa0; font-weight: 700; }
 .dhud-wait .hg { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; line-height: 1;
-  color: #f6f1e6; background: #3a3228; box-shadow: 0 0 8px 2px rgba(224,165,38,.55); }
+  color: #f6f1e6; background: #3a3228; box-shadow: 0 0 8px 2px rgba(224,165,38,.55);
+  animation: dhud-wait-blink 1.2s ease-in-out infinite alternate; }
+@keyframes dhud-wait-blink { from { opacity: 1; } to { opacity: .35; } }
 .dhud-wait.is-on { display: flex; }
 .dhud-wait.is-ans { background: linear-gradient(180deg, #fff3e6, #f2d9c6); border-color: #9b2f24; }
-.dhud-wait.is-ans .hg { background: #9b2f24; box-shadow: 0 0 8px 2px rgba(196,71,58,.5); }
+.dhud-wait.is-ans .hg { background: #9b2f24; box-shadow: 0 0 8px 2px rgba(196,71,58,.5); animation: none; }
+/* 3+ names: "Waiting for 3 players"; the names on hover. */
+.dhud-wait.has-tip { pointer-events: auto; }
+.dhud-wait .tip { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); display: none;
+  background: #2b241b; color: #f6f1e6; font: 600 12.5px "Signika", sans-serif; padding: 6px 9px; border-radius: 7px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.5); max-width: 260px; white-space: normal; width: max-content; }
+.dhud-wait.has-tip:hover .tip { display: block; }
+@media (prefers-reduced-motion: reduce) { .dhud-wait .hg { animation: none; } }
 .dhud-unit.is-open .dhud-wait, .dhud-unit.no-take .dhud-wait { display: none; }
 
 /* ── Drawer: slides out from behind the plate ──
@@ -1236,7 +1245,7 @@ function makePlate(actor, token) {
         <span class="txt"><span class="lab">Take Turn</span><span class="why"></span></span><span class="key">Enter</span></span>
       <span class="face-tab" aria-hidden="true">Turn Action</span>
     </div>
-    <div class="dhud-wait" role="status"><span class="hg" aria-hidden="true"></span><span class="t"></span></div>
+    <div class="dhud-wait" role="status"><span class="hg" aria-hidden="true"></span><span class="t"></span><span class="tip"></span></div>
     <div class="dhud-pcard"><div class="art"><img src="${esc(portrait)}" alt=""></div><span class="dhud-pname"><span class="dhud-name">${name}</span><span class="lv"></span></span></div>
     <div class="dhud-drawer"><div class="dhud-dclip"><div class="dhud-dbody"></div></div></div>
     <div class="dhud-plate">
@@ -1420,57 +1429,178 @@ function paintTake(card) {
   paintWait(card);
 }
 
-// ── "Waiting on" tab ─────────────────────────────────────────────────────────
-// key → { name, userId, userIds, label, at }: a reaction menu another player (or
-// the GM) has open — from the reaction indicator every other player already
-// gets — or a pick the GM sent to one player (ACTION_WAIT).
+// ── "Waiting for…" tab ───────────────────────────────────────────────────────
+// One shared tab on the player's own plate: whenever this player has answered and
+// the game still waits on someone else, it says who (approved mockup ux-batch-1213
+// r2, tab "4. Waiting for… tab"). Any system raises it with waitingFor() below.
+//
+// key → { names, userIds, userId, name, label, at }:
+//   names    — who the battle waits on, as shown (hero names, or player names);
+//   userIds  — their users (a user being waited on never gets the tab about themself);
+//   none of the two = the GM ("Waiting on the GM · <name> · <label>", as before).
+// Sources: waitingFor(); the reaction indicator every other player gets
+// (reaction-menu-player.js); a pick the GM sent to one player (ACTION_WAIT).
 const _waits = new Map();
 let _answered = null;   // { html, until }: a GM answered this player's menu
+const _asked = new Set();   // this client is being asked something right now: no "Waiting for…" until it answers
 const WAIT_MAX_MS = 15 * 60 * 1000;
 const ANSWERED_MS = 4000;
+const WAIT_MANY = 3;    // this many names or more: "Waiting for 3 players", the names on hover
 function userName(id) { return game.users?.get(id)?.name ?? null; }
-function waitText() {
+function waitNamesOf(w) {
+  if (Array.isArray(w.names) && w.names.length) return w.names.map(String);
+  const ids = w.userIds ?? (w.userId ? [w.userId] : []);
+  return ids.map(userName).filter(Boolean);
+}
+/** The tab's text: { html, tip } or null. Exported for tests. */
+export function waitText(list = null) {
   const now = Date.now();
-  for (const [k, w] of _waits) if (now - w.at > WAIT_MAX_MS) _waits.delete(k);
-  const list = [..._waits.values()].sort((a, b) => a.at - b.at);
+  if (!list) {
+    for (const [k, w] of _waits) if (now - w.at > WAIT_MAX_MS) _waits.delete(k);
+    list = [..._waits.values()].sort((a, b) => a.at - b.at);
+  }
   if (!list.length) return null;
   const last = list[list.length - 1];
-  if (list.length === 1) {
-    const ids = last.userIds ?? (last.userId ? [last.userId] : []);
-    const players = ids.map(userName).filter(Boolean);
-    if (last.name && players.length) return `Waiting on <b>${esc(last.name)}</b> <span class="pl">(${esc(players.join(", "))})</span> · ${esc(last.label ?? "deciding")}`;
-    if (players.length) return `Waiting on <b class="pl">${esc(players.join(", "))}</b> · ${esc(last.label ?? "deciding")}`;
-    return `Waiting on the GM${last.name ? ` · <b>${esc(last.name)}</b>` : ""} · ${esc(last.label ?? "deciding")}`;
-  }
+  const label = esc(last.label ?? "deciding");
   const who = [];
+  let gm = false;
   for (const w of list) {
-    const ids = w.userIds ?? (w.userId ? [w.userId] : []);
-    const names = ids.map(userName).filter(Boolean);
-    for (const n of names.length ? names : ["the GM"]) if (!who.includes(n)) who.push(n);
+    const names = waitNamesOf(w);
+    if (!names.length) gm = true;
+    for (const n of names) if (!who.includes(n)) who.push(n);
   }
-  return `Waiting on <b>${esc(who.join(", "))}</b> · ${esc(last.label ?? "deciding")}`;
+  if (!who.length) return { html: `Waiting on the GM${list.length === 1 && last.name ? ` · <b>${esc(last.name)}</b>` : ""} · ${label}`, tip: null };
+  if (gm) who.push("the GM");
+  if (who.length >= WAIT_MANY) return { html: `Waiting for <span class="pl">${who.length} players</span> · ${label}`, tip: who.join(", ") };
+  return { html: `Waiting for ${who.map((n) => `<span class="pl">${esc(n)}</span>`).join(", ")} · ${label}`, tip: null };
+}
+// The tab slides in (the mockup's pulseTab): translateY 6px → 0 + fade, 260 ms.
+function pulseWait(el) {
+  try {
+    if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+    el.animate([{ transform: "translateY(6px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
+  } catch { /* cosmetic */ }
 }
 function paintWait(card) {
   const el = card?.el?.querySelector?.(".dhud-wait");
   if (!el) return;
   const ans = _answered && _answered.until > Date.now() ? _answered : null;
-  const html = ans ? ans.html : waitText();
+  const w = ans ? { html: ans.html, tip: null } : (_asked.size ? null : waitText());
+  const html = w?.html ?? null;
+  const wasOn = el.classList.contains("is-on");
   el.classList.toggle("is-on", !!html);
   el.classList.toggle("is-ans", !!ans);
-  const key = `${ans ? 1 : 0}|${html ?? ""}`;
+  el.classList.toggle("has-tip", !!w?.tip);
+  const key = `${ans ? 1 : 0}|${html ?? ""}|${w?.tip ?? ""}`;
   if (el._k === key) return;
   el._k = key;
   el.querySelector(".hg").textContent = ans ? "✓" : "⧗";
   el.querySelector(".t").innerHTML = html ?? "";
+  const tip = el.querySelector(".tip");
+  if (tip) tip.textContent = w?.tip ?? "";
+  if (w?.tip) el.setAttribute("aria-label", `${el.querySelector(".t").textContent} (${w.tip})`);
+  else el.removeAttribute("aria-label");
+  if (html && !wasOn) pulseWait(el);
 }
 function paintAllWaits() { for (const owner of byKey.values()) if (owner.plate) paintWait(owner.plate); }
 
-/** Someone other than this player is deciding (null info = done). Player clients. */
+/** Someone other than this player is deciding (null info = done). Local to this client. */
 export function setPlateWaiting(key, info) {
   if (!key) return;
   if (info && typeof info === "object") _waits.set(String(key), { ...info, at: Date.now() });
   else if (!_waits.delete(String(key))) return;
   paintAllWaits();
+}
+
+/** This client is being asked something (its own menu / pick is open): hide "Waiting for…" until it answers. */
+export function setPlateAsked(key, on) {
+  if (!key) return;
+  const had = _asked.has(String(key));
+  if (on) _asked.add(String(key)); else _asked.delete(String(key));
+  if (had !== !!on) paintAllWaits();
+}
+
+// Normalise `who`: "gm" | userId | actor/hero name | { name, userId } | an array of those.
+function waitInfoOf(who, reason) {
+  const label = String(reason ?? "") || "deciding";
+  if (who == null || who === "gm") return { label };
+  const names = [], userIds = [];
+  for (const x of Array.isArray(who) ? who : [who]) {
+    if (!x) continue;
+    if (typeof x === "object") {
+      if (x.name) names.push(String(x.name));
+      else if (x.userId && userName(x.userId)) names.push(userName(x.userId));
+      if (x.userId) userIds.push(String(x.userId));
+      continue;
+    }
+    const u = game.users?.get?.(String(x));
+    if (u) { names.push(u.name); userIds.push(u.id); }
+    else names.push(String(x));
+  }
+  if (!names.length) return { label };
+  return { names, userIds: [...new Set(userIds)], label };
+}
+
+// key → Set of user ids the tab was sent to ("*" = every other client).
+const _routed = new Map();
+function routeWait(key, info, forUserIds) {
+  const me = game.user?.id;
+  const sock = ensureSocket();
+  const before = _routed.get(key) ?? new Set();
+  if (forUserIds == null) {
+    setPlateWaiting(key, info);
+    if (game.user?.isGM) {
+      try { sock?.executeForOthers(ACTION_WAIT, { key, info: info ?? null }); } catch (e) { warn("[DirectorHud] waitingFor broadcast failed", e); }
+      if (info) _routed.set(key, new Set(["*"])); else _routed.delete(key);
+    }
+    return;
+  }
+  const want = new Set((forUserIds ?? []).filter(Boolean).map(String));
+  setPlateWaiting(key, info && want.has(me) ? info : null);
+  want.delete(me);
+  const send = (ids, payload) => {
+    if (!ids.length || !sock) return;
+    try { sock.executeForUsers(ACTION_WAIT, ids, { key, info: payload }); } catch (e) { warn("[DirectorHud] waitingFor send failed", e); }
+  };
+  if (before.has("*")) { try { sock?.executeForOthers(ACTION_WAIT, { key, info: null }); } catch { /* */ } before.clear(); }
+  send([...before].filter((id) => !want.has(id) || !info), null);
+  if (info) send([...want], info);
+  if (info && want.size) _routed.set(key, want); else _routed.delete(key);
+}
+
+/**
+ * The shared "Waiting for…" tab. Any system, on any client that coordinates the
+ * wait (usually the hosting GM), raises it with one call and clears it when the
+ * awaited people have answered:
+ *
+ *   const w = waitingFor({ key: "dp", who: [{ name: "Zarg", userId }, "Blanche"], reason: "Draconic Presence", forUserIds });
+ *   w.update({ who: ["Blanche"] });   // someone answered
+ *   w.clear();                         // everyone answered
+ *
+ * who: "gm" (default) → "Waiting on the GM · <reason>"; one or two names →
+ * "Waiting for <Keren>, <Zarg> · <reason>"; three or more → "Waiting for 3 players"
+ * with the names on hover. Entries may be user ids, hero names or { name, userId }.
+ * forUserIds: whose plates show it (omitted: this client; from a GM, every client).
+ * A user listed in `who` never sees the tab about themself.
+ */
+export function waitingFor({ key = null, who = "gm", reason = "", forUserIds = null } = {}) {
+  const k = String(key ?? `wf:${foundry.utils?.randomID?.(8) ?? Date.now()}`);
+  const opts = { key: k, who, reason, forUserIds };
+  routeWait(k, waitInfoOf(who, reason), forUserIds);
+  return {
+    key: k,
+    update(next = {}) { Object.assign(opts, next, { key: k }); routeWait(k, waitInfoOf(opts.who, opts.reason), opts.forUserIds); },
+    clear() { clearWaitingFor(k); },
+  };
+}
+
+/** Clear a waitingFor() tab everywhere it was sent. */
+export function clearWaitingFor(key) {
+  if (!key) return;
+  const k = String(key);
+  const sent = _routed.get(k);
+  if (sent?.has("*")) routeWait(k, null, null);
+  else routeWait(k, null, sent ? [] : null);
 }
 
 /**
@@ -1550,7 +1680,7 @@ function onTakeKey(e) {
 function resetTurnState() {
   applyPhase(true);
   _turnStatus = null; _statusActingId = null; _takeTurn = null; _costPreview = null;
-  _waits.clear(); _answered = null;
+  _waits.clear(); _answered = null; _asked.clear();
   try { Hooks.callAll("fu-hud-turn-status", null); } catch (_e) {}
 }
 
@@ -2282,7 +2412,8 @@ function ensureSocket() {
     try {
       // The player being waited on gets the pick itself, not a note about it.
       const ids = info?.userIds ?? (info?.userId ? [info.userId] : []);
-      if (info && ids.includes(game.user?.id)) return;
+      // (an update that now names this player clears the tab it had before)
+      if (info && ids.includes(game.user?.id)) { setPlateWaiting(key, null); return; }
       setPlateWaiting(key, info ?? null);
     } catch (e) { warn("[DirectorHud] socket WAIT error:", e); }
   });
@@ -2372,6 +2503,8 @@ Hooks.once("ready", () => {
   globalThis.FUCompanion.api = globalThis.FUCompanion.api || {};
   globalThis.FUCompanion.api.directorHud = Object.freeze({
     previewPlate,
+    // the shared "Waiting for…" plate tab (see waitingFor)
+    waitingFor, clearWaitingFor,
     // retired chip tuning — kept as harmless no-ops
     getResCfg, setResCfg: retiredResCfg, previewResCfg: () => {},
     getResScale: () => getResCfg().scale, setResScale: retiredResCfg, previewResScale: () => {},

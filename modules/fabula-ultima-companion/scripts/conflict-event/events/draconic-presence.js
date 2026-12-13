@@ -13,8 +13,14 @@
 //
 // Timing: onConflictStart is awaited inside the Start of Conflict window
 // BEFORE the forced pass, Unleash and High Speed, so picks land first.
-// The pick uses BD's own remotePick (list picker on the owner's client, BD plate
-// "waiting", GM "Answer for them"); no timer. Heroes are asked one at a time.
+// The pick (approved mockup ux-batch-1213 r2, "benediction" cards): every hero is
+// asked AT ONCE, one remote pick per owning user (a user with two heroes picks for
+// one, then the next). Every client shows the same layer (draconic-presence-view.js):
+// two cards, the party pips, the reveal. The GM's copy has "Answer" under each pip
+// still choosing (BD's remotePick race: the first answer wins). Heroes who have
+// chosen see "Waiting for <names> · Draconic Presence" on their plate. No timer.
+// The choices stay hidden until everyone has picked; then they are applied and
+// revealed together.
 //
 // Fast local build (user 2026-12-12): no HUD keyword chips / party Status page
 // entries yet.
@@ -48,6 +54,10 @@ export const OPTIONS = Object.freeze([
 ]);
 
 const byId = (id) => OPTIONS.find((o) => o.id === id) ?? null;
+const shortName = (o) => String(o?.name ?? "").replace(/^Draconic Presence: /, "");
+
+// The glyph in each card's diamond frame (the mockup drew Laid Bare ⛨ and Shaking Hands ✣).
+const CARD_ICONS = Object.freeze({ dealt: "⚔", taken: "⛨", guard: "⛉", accuracy: "✣", dice: "⚄", hp: "♥", mp: "✦" });
 
 /** Two different option ids, drawn at random. Pure (rng injectable). */
 export function drawPair(rng = Math.random) {
@@ -138,40 +148,54 @@ function whenDead(director, combatId) {
   return p;
 }
 
-async function askHero(ctx, actor, pair, combatId) {
-  const spec = {
-    title: `Draconic Presence: ${actor.name}`,
-    subtitle: `${actor.name}: the dragon's presence weighs on you. Choose your burden for this battle.`,
-    cancelLabel: "Back",
-    options: pair.map((id) => {
-      const o = byId(id);
-      return { value: id, primary: o.name.replace(/^Draconic Presence: /, ""), secondary: o.text, imageUrl: ICON, color: "#8e1c1c" };
-    }),
-  };
-  const director = ctx.director;
-  let ownerId = null;
+async function ownerOf(actor) {
   try {
     const { ownerUserIdForActor } = await import("../../battle-director/action-card.js");
-    ownerId = ownerUserIdForActor(actor);
-  } catch {}
+    return ownerUserIdForActor(actor) ?? null;
+  } catch { return null; }
+}
+
+// One hero's pick. The owner (if online) gets it on their own client, racing the GM's
+// copy ("Answer" under the pip); a hero nobody else owns is picked by the GM.
+async function askHero(ctx, actor, pair, combatId, ownerId, View) {
+  const director = ctx.director;
   for (let tries = 0; tries < 6; tries++) {
     if (!stillLive(director, combatId) || dpEffectsOf(actor).length) return null;
     const dead = whenDead(director, combatId);
     let v = null;
     try {
+      const st = View.host.snapshot();
       if (ownerId && ownerId !== game.user?.id && director?.intentChannel) {
         const { remotePick, REMOTE_PICK_KINDS } = await import("../../battle-director/remote-pick.js");
         v = await remotePick({ channel: director.intentChannel, targetUserId: ownerId, combatId: director.combatId ?? null,
-          kind: REMOTE_PICK_KINDS.LIST, spec, onTimeoutValue: null, externalCancel: dead });
+          kind: REMOTE_PICK_KINDS.DRACONIC_PRESENCE,
+          spec: { title: "Draconic Presence", plateWait: false, dp: { st, actorId: actor.id } },
+          onTimeoutValue: null, externalCancel: dead });
       } else {
-        const { pickFromList } = await import("../../battle-director/list-picker.js");
-        v = await pickFromList({ ...spec, zIndex: 97, externalCancel: dead });
+        v = await View.awaitBenedictionPick({ st, actorId: actor.id, gm: true, externalCancel: dead });
       }
     } finally { dead.stop(); }
     if (pair.includes(v)) return v;
   }
   // A pick is required; after repeated cancels the first option stands.
   return stillLive(director, combatId) ? pair[0] : null;
+}
+
+// The plates of heroes who have chosen: "Waiting for <still choosing> · Draconic Presence".
+async function waitTab() {
+  let hud = null;
+  try { hud = await import("../../battle-director/director-player-hud.js"); } catch { return { update() {}, clear() {} }; }
+  const key = "draconic-presence";
+  return {
+    update(heroes, picked) {
+      const pending = heroes.filter((h) => !picked.has(h.actorId));
+      const owners = [...new Set(heroes.map((h) => h.ownerId).filter(Boolean))];
+      const done = owners.filter((u) => heroes.filter((h) => h.ownerId === u).every((h) => picked.has(h.actorId)));
+      if (!pending.length || !done.length) { hud.clearWaitingFor(key); return; }
+      hud.waitingFor({ key, who: pending.map((h) => ({ name: h.name, userId: h.ownerId })), reason: "Draconic Presence", forUserIds: done });
+    },
+    clear() { try { hud.clearWaitingFor(key); } catch { /* cosmetic */ } },
+  };
 }
 
 // ctx.scene can be a plain snapshot (no setFlag): resolve the Scene document.
@@ -218,15 +242,68 @@ registerConflictEvent({
     const pair = await readPair(ctx.scene, combatId);
     ctx.log?.(`pair ${pair.join(" / ")} for ${todo.map((h) => h.actor.name).join(", ")}`);
     const picks = [];
-    for (const h of todo) {
+    if (SimMode.active) {
       // Sims: no prompts; random pick.
-      const sim = !!SimMode.active;
-      if (!stillLive(director, combatId)) return;   // battle stopped mid-pick: ask nobody else
-      if (dpEffectsOf(h.actor).length) continue;    // already picked (reload / twin loop)
-      const id = sim ? pair[Math.floor(Math.random() * 2)] : await askHero(ctx, h.actor, pair, combatId);
-      if (!id || dpEffectsOf(h.actor).length) continue;
-      await applyOption(h.actor, byId(id), combatId);
-      picks.push(`${h.actor.name}: ${byId(id).name.replace(/^Draconic Presence: /, "")}`);
+      for (const h of todo) {
+        if (!stillLive(director, combatId)) return;
+        if (dpEffectsOf(h.actor).length) continue;
+        const id = pair[Math.floor(Math.random() * 2)];
+        await applyOption(h.actor, byId(id), combatId);
+        picks.push(`${h.actor.name}: ${shortName(byId(id))}`);
+      }
+    } else {
+      // Everyone at once, on the benediction layer every client shows.
+      const View = await import("./draconic-presence-view.js");
+      const heroes = [];
+      for (const h of todo) {
+        const a = h.actor, t = h.token;
+        heroes.push({
+          h, actorId: a.id, name: a.name, ownerId: await ownerOf(a),
+          img: a.img || a.prototypeToken?.texture?.src || t?.document?.texture?.src || t?.texture?.src || "",
+          tokenUuid: t?.document?.uuid ?? t?.uuid ?? null,
+        });
+      }
+      const st = {
+        id: `${combatId}:${foundry.utils?.randomID?.(6) ?? Date.now()}`,
+        pair: pair.map((id) => ({ id, name: shortName(byId(id)), text: byId(id).text, ic: CARD_ICONS[id] ?? "◆" })),
+        heroes: heroes.map(({ h, ...rest }) => rest),
+        chosen: [],
+      };
+      const chosen = new Map();   // actorId → option id (hidden until everyone has picked)
+      const wait = await waitTab();
+      View.host.open(st);
+      try {
+        // One lane per owning user (their heroes one after another); every hero the GM picks is its own lane.
+        const lanes = new Map();
+        for (const e of heroes) {
+          const k = e.ownerId && e.ownerId !== game.user?.id ? `u:${e.ownerId}` : `gm:${e.actorId}`;
+          if (!lanes.has(k)) lanes.set(k, []);
+          lanes.get(k).push(e);
+        }
+        await Promise.all([...lanes.values()].map(async (lane) => {
+          for (const e of lane) {
+            if (!stillLive(director, combatId)) return;   // battle stopped mid-pick: ask nobody else
+            if (dpEffectsOf(e.h.actor).length) continue;   // already picked (reload / twin loop)
+            const id = await askHero(ctx, e.h.actor, pair, combatId, e.ownerId, View);
+            if (!id) continue;
+            chosen.set(e.actorId, id);
+            View.host.chosen(e.actorId);
+            wait.update(st.heroes, chosen);
+          }
+        }));
+        wait.clear();
+        if (!stillLive(director, combatId)) return;
+        for (const e of heroes) {
+          const id = chosen.get(e.actorId);
+          if (!id || dpEffectsOf(e.h.actor).length) continue;
+          await applyOption(e.h.actor, byId(id), combatId);
+          picks.push(`${e.name}: ${shortName(byId(id))}`);
+        }
+        await View.host.reveal(Object.fromEntries(chosen));
+      } finally {
+        wait.clear();
+        View.host.close();
+      }
     }
     if (picks.length) {
       try {

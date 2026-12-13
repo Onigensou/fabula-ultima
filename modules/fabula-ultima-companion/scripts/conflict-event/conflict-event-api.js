@@ -45,6 +45,7 @@ import "./events/sylphid-blaze.js";
 import "./events/dragons-gate.js";
 import "./events/dragons-gate-view.js";   // every client: the one-side view
 import "./events/draconic-presence.js";
+import "./events/draconic-presence-view.js";   // every client: the benediction layer
 
 const TAG = "[FU][ConflictEvent]";
 
