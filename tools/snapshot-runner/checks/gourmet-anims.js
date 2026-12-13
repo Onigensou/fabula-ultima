@@ -26,7 +26,8 @@ for (const n of ["Made with Love", "All You Can Eat", "Specialty of the House"])
 await cook.update({ "system.props.current_mp": 99, "system.props.current_ip": 20 });
 const cookItem = cook.items.getName("Cooking"); out.cookingProps = { timing: cookItem.system.props.animation_damage_timing_options, script: String(cookItem.system.props.animation_script || "").length, rows: Object.values(cookItem.system.props.effect_table || {}).map((r) => r.effect_label + (r.free_anim_ref ? "[" + r.free_anim_ref + "]" : "")).join(",") };
 const base = { ...G.rules.emptyState(), started: true, pantry: { bitter: 3, salty: 3, sour: 3, sweet: 6, umami: 3, pick: 0 },
-  book: { "bitter+sweet": { roll: 3, pick: "" }, "sour+sweet": { roll: 6, pick: "fire" }, "salty+umami": { roll: 7, pick: "" }, "bitter+salty": { roll: 4, pick: "" }, "sour+umami": { roll: 3, pick: "" } },
+  book: { "bitter+sweet": { roll: 3, pick: "" }, "sour+sweet": { roll: 6, pick: "fire" }, "salty+umami": { roll: 7, pick: "" }, "bitter+salty": { roll: 4, pick: "" }, "sour+umami": { roll: 3, pick: "" },
+    "salty+sweet": { roll: 4, pick: "" }, "bitter+sour": { roll: 3, pick: "" }, "bitter+umami": { roll: 4, pick: "" }, "sweet+umami": { roll: 3, pick: "" } },
   house: { tastes: ["bitter", "salty", "sweet"], effects: ["sheal", "scure1", "sseason"], type: "light" } };
 const setState = async () => { await cook.update({ [`flags.${NS}.gourmet`]: G.rules.normalize(base) }); await wait(150); };
 const P = (o) => ({ mode: "serve", counter: ["bitter", "sweet"], season: null, order: [], off: {}, spec: false, specOn: {}, extra: 0, knife: false, learned: [], pickTo: [], name: "Test Dish", icon: "", dishId: null, ...o });
@@ -52,21 +53,21 @@ const fight = async (label, plan, script) => {
 };
 
 
-const takes = (f) => f.runs.map((r) => r.take);
+const takes = (f) => f.runs.filter((r) => r.key === "gm_play").map((r) => r.take);
 const f1 = await fight("serve", P({}), { caster: cook.uuid, skill: "Cooking", targets: "self", once: true });
 ok("serve: ran", !f1.err && f1.res !== "TIMEOUT", f1.err ?? f1.res);
-ok("serve: the Serve take played once, fam heal", takes(f1).join() === "serve" && /\"f\":\[0\]/.test(f1.runs[0]?.v ?? ""), f1.runs);
+ok("serve: the Serve take played once, fam heal", takes(f1).join() === "serve" && /\"f\":\[0\]/.test(f1.runs.find((r) => r.key === "gm_play")?.v ?? ""), f1.runs);
 ok("serve: HP restored after the take", f1.hp.some((h) => /Zarg|Blanche/.test(h)), f1.hp);
 const f2 = await fight("love", P({ extra: 1 }), { caster: cook.uuid, skill: "Cooking", targets: "self", once: true });
 ok("love: Made with Love take", takes(f2).join() === "love", f2.runs);
 const f3 = await fight("strike", P({ mode: "strike", counter: ["sour", "sweet"] }), { caster: cook.uuid, skill: "Cooking", targets: "self", once: true, force: "hit" });
 ok("strike: cooking half then the free attack's half", takes(f3).join() === "strike_cook,strike", f3.runs);
-ok("strike: the attack half saw a hit", f3.runs[1]?.result === "hit", f3.runs[1]);
+ok("strike: the attack half saw a hit", f3.runs.filter((r) => r.key === "gm_play")[1]?.result === "hit", f3.runs);
 ok("strike: Marinated (Fire) still lands", f3.aes.some((a) => /Marinated \(Fire\)/.test(a)), f3.aes);
 const f4 = await fight("knife", P({ mode: "strike", knife: true, counter: ["salty", "umami"] }), { caster: cook.uuid, skill: "Cooking", targets: "self", once: true, force: "hit" });
 ok("knife: knife_cook then knife", takes(f4).join() === "knife_cook,knife", f4.runs);
 const f5 = await fight("spec", P({ spec: true, counter: ["bitter", "salty", "sweet"] }), { caster: cook.uuid, skill: "Cooking", targets: "self", once: true });
-ok("spec: Specialty take, Light", takes(f5).join() === "spec" && /\"h\":0/.test(f5.runs[0]?.v ?? ""), f5.runs);
+ok("spec: Specialty take, Light", takes(f5).join() === "spec" && /\"h\":0/.test(f5.runs.find((r) => r.key === "gm_play")?.v ?? ""), f5.runs);
 const f6 = await fight("ayce", P({ counter: ["bitter", "sweet", "sour", "umami"] }), { caster: cook.uuid, skill: "Cooking", targets: "self", once: true });
 ok("ayce: All You Can Eat take", takes(f6).join() === "ayce", f6.runs);
 ok("no move-engine errors", !out.errors.some((e) => /move-engine|MOVE|gm_play/.test(e)), out.errors);
