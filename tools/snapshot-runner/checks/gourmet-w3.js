@@ -58,6 +58,8 @@ await full(ally); await full(cook);
 const hpSeen = [];
 const h = Hooks.on("updateActor", (a, c) => { if (/^(Zarg|Blanche)/.test(a.name ?? "") && c.system?.props?.current_hp !== undefined) hpSeen.push({ who: a.name, hp: c.system.props.current_hp, max: a.system.props.max_hp }); });
 globalThis.__FU_GOURMET_TEST_PLAN = { mode: "serve", counter: ["bitter", "sweet"], season: null, order: [], off: {}, spec: false, specOn: {}, extra: 0, knife: false, learned: [], pickTo: [], name: "Test", icon: "", dishId: null };
+for (let i = 0; i < 480 && !FUCompanion.api.experimental?.sim?.run; i++) await wait(250);
+out.simReady = !!FUCompanion.api.experimental?.sim?.run;
 let res = null;
 try { res = await Promise.race([FUCompanion.api.experimental.sim.run({ enemies: [{ uuid: dummy.uuid, quantity: 1 }], party: [cook.uuid, ally.uuid], maxRounds: 1, reactions: "apply", guests: false, startingZp: 0, pace: "fast",
   scripts: [{ caster: cook.uuid, skill: "Cooking", targets: "self", once: true }] }), wait(150000).then(() => "TIMEOUT")]); } catch (e) { out.simErr = String(e).slice(0, 400); }
