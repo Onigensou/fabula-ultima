@@ -53,10 +53,28 @@
         } catch { return false; }
     };
 
-    Element.prototype.animate = function (...args) {
-        const anim = native.apply(this, args);
+    /**
+     * The same question answered from the options the caller passed: no timing object is built per
+     * call (a burst of a few thousand animations, like the battle shatter, paid for it each time).
+     * Returns null when the options are not a plain number/object, so the exact check decides.
+     */
+    const staysAliveFromOptions = (opts) => {
+        if (opts === undefined || opts === null || typeof opts === 'number') return false;
+        if (typeof opts !== 'object') return null;
+        const fill = opts.fill, it = opts.iterations;
+        if (fill === 'forwards' || fill === 'both') return true;
+        if (it === Infinity) return true;
+        if ((fill === undefined || fill === 'none' || fill === 'backwards' || fill === 'auto') && (it === undefined || typeof it === 'number')) return false;
+        return null;
+    };
+
+    Element.prototype.animate = function (keyframes, options) {
+        const anim = arguments.length > 2 ? native.apply(this, arguments) : native.call(this, keyframes, options);
         try {
-            if (anim && staysAlive(anim)) { watched.set(anim, 0); stats.tracked++; }
+            let alive = null;
+            try { alive = staysAliveFromOptions(options); } catch { alive = null; }
+            if (alive === null) alive = anim && staysAlive(anim);
+            if (anim && alive) { watched.set(anim, 0); stats.tracked++; }
         } catch { /* never let the guard break an effect */ }
         return anim;
     };

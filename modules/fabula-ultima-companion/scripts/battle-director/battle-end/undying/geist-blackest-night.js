@@ -237,7 +237,7 @@ export async function blackestNightReactor(director, cfg, extra) {
     // playtest must never register a claim, route to BATTLE_ENDING, or attempt
     // a multi-second cinematic. Outside a sim, forceCinematic still forces the
     // claim path in lean so the Test Battle tool can preview the cinematic.
-    const inline = SimMode.active || (isLeanMode(director) && !isForceCinematic());
+    const inline = SimMode.stripsPresentation || (isLeanMode(director) && !isForceCinematic());
     if (inline) {
       // Restore inline, un-latch a side-wipe that may have raced in (e.g. adds
       // were already dead), keep the battle running. `_undyingInProgress` is a
@@ -245,7 +245,7 @@ export async function blackestNightReactor(director, cfg, extra) {
       // battle down during this window — the side-wipe watcher latched
       // dc.ended synchronously BEFORE this reactor ran. Set before the first
       // await; cleared in finally after the un-latch.
-      log(`[BlackestNight] ${SimMode.active ? "sim" : "lean"} mode — inline revive #${n}`);
+      log(`[BlackestNight] ${SimMode.stripsPresentation ? "sim" : "lean"} mode — inline revive #${n}`);
       director.ctx._undyingInProgress = true;
       try {
         await applyBlackestNightRestore(director, { triggerIndex: n, actorUuid: actor.uuid });

@@ -16,6 +16,8 @@ import { bakeFragmentLoop } from "./bake.js";
 async function handle(msg) {
   const { id, sil, opts } = msg ?? {};
   try {
+    // (2026-12-13) the round-banner scroll: { kind: "scroll-flame" | "scroll-sheet", ... } (battle-director/scroll-banner-bake.js)
+    if (msg?.kind === "scroll-flame" || msg?.kind === "scroll-sheet") return (await import("../../battle-director/scroll-banner-bake.js")).scrollBannerWork(msg);
     if (!sil?.mask || !(sil.w > 0) || !(sil.h > 0)) throw new Error("flame-bake-worker: sil { x, y, w, h, mask } required");
     const mask = sil.mask instanceof Uint8Array ? sil.mask : new Uint8Array(sil.mask);
     const { ring, ...bakeOpts } = opts ?? {};

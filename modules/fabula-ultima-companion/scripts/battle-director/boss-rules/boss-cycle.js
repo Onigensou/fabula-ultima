@@ -441,6 +441,10 @@ export const ASCENSION_ZP = 6;
 export const ASCENSION_TEXT = "The heroes succumb to the power of the dragon king. Now their soul is bound to their servitude, for eternity.";
 const PATH_ZP = "system.props.zero_power_value";
 const zpOf = (a) => Number(a?.system?.props?.zero_power_value) || 0;
+/** Pure. The Ascension countdown shown on the round banner (N = 7 - Zero Power, 1..7); null before the Oath or once ascended. */
+export const ascensionNumeral = (state, zp) => (state?.permanent && !state?.ascended) ? Math.min(7, Math.max(1, ASCENSION_ZP + 1 - (Number(zp) || 0))) : null;
+/** Banner presets (round-banner-presets BANNER_PRESETS ids) this boss can show: every client bakes them at conflict start. */
+export const BANNER_WARM = Object.freeze(["crystal-round", "ascension-III", "ascension-I"]);
 export const ascensionArmed = (state) => state?.ascArmedRound != null;
 /**
  * Pure. The one-round delay. ZP at 6 ARMS (stamps the round, never fires on the arming call); ZP below 6 disarms; an
@@ -808,8 +812,12 @@ export const BossCycle = {
     if (act === "stay" && state.permanent) {
       try { await ascensionCheck(director, { boss, core, tick: true }); } catch (e) { warn("boss-cycle: ascensionCheck threw", e); }
     }
-    return label ? { label } : null;
+    // post-Oath rounds carry the Ascension countdown (read after the tick above wrote the new Zero Power).
+    // "expose" counts too: the FIRST post-Oath round is the down -> exposed boundary (not a "stay"), and it is the III banner.
+    const numeral = (act === "stay" || act === "expose") ? ascensionNumeral(state, zpOf(boss.c.actorDoc)) : null;
+    return label ? { label, ...(numeral ? { numeral } : {}) } : null;
   },
+  bannerWarm: () => BANNER_WARM,
 };
 
 registerBossRule(BossCycle);

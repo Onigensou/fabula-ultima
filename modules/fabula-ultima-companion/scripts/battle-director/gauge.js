@@ -279,7 +279,7 @@ export async function gaugeGoesOff(release) {
   _movedAt.delete(ae.id);
   try { await ae.update({ [`flags.${FLAG_NS}.${GAUGE_KEY}.firing`]: true }); }
   catch (e) { warn("gauge: going-off mark threw", e); return; }
-  if (!SimMode.active) await new Promise((r) => setTimeout(r, slide + FINISH_MS * FINISH_LEAD));
+  if (!SimMode.stripsPresentation) await new Promise((r) => setTimeout(r, slide + FINISH_MS * FINISH_LEAD));
 }
 
 /**
@@ -302,7 +302,7 @@ export async function gaugeReleaseDone(release) {
     // No legal target, and it goes off anyway (Gate Crash on an empty bridge): the move plays at nobody, then it
     // counts as fired. Cosmetic only; capped so a stuck animation never holds the battle.
     log(`gauge: ${actor.name}'s ${g.name} goes off at nobody`);
-    if (!SimMode.active && g.skillUuid) {
+    if (!SimMode.stripsPresentation && g.skillUuid) {
       try {
         const { playSkillAnimation } = await import("./director-animation.js");
         const r = await playSkillAnimation({ skillUuid: g.skillUuid, casterTokenUuid: g.tokenUuid, targetTokenUuids: [] });

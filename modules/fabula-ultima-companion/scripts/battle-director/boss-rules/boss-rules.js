@@ -147,13 +147,23 @@ export function bossCycle(director) {
 
 /** At ROUND_START, before the turns are dealt. -> { label } | null */
 export async function runBossRoundBoundary(director) {
-  let label = null;
+  let label = null, numeral = null;
   for (const r of activeBossRules(director)) {
     if (typeof r.roundBoundary !== "function") continue;
-    try { const res = await r.roundBoundary(director); if (res?.label) label = res.label; }
+    try { const res = await r.roundBoundary(director); if (res?.label) { label = res.label; numeral = res.numeral ?? null; } }
     catch (e) { warn(`boss-rules: ${r.id}.roundBoundary threw`, e); }
   }
-  return label ? { label } : null;
+  return label ? { label, ...(numeral ? { numeral } : {}) } : null;
+}
+
+/** Banner preset ids the active boss rules can show (for the every-client warm-up at conflict start). */
+export function bossBannerWarm(director) {
+  const ids = new Set();
+  for (const r of activeBossRules(director)) {
+    try { for (const id of r.bannerWarm?.(director) ?? []) ids.add(id); }
+    catch (e) { warn(`boss-rules: ${r.id}.bannerWarm threw`, e); }
+  }
+  return [...ids];
 }
 
 /** An actor update seen by the GM while a battle runs (a watcher: a boss rule reacts to an outside write). */

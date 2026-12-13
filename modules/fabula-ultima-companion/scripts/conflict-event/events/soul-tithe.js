@@ -60,7 +60,8 @@ export const FRAGMENT_OBJECT_ID = "soul-fragment";
 export const TORN_AE_NAME = "Soul-Torn";
 
 const ACTION_NAME = "Calling";
-const TORN_ICON = "icons/svg/aura.svg";
+const TORN_ICON = "modules/fabula-ultima-companion/assets/status-icons/soul-torn.png";
+const FRAGMENT_ICON = "icons/svg/aura.svg";
 
 /**
  * The look of a fragment: its owner's sprite, turned the Sealed Cavern's green.
@@ -718,6 +719,103 @@ function standingFragments(ctx) {
     && markAe(c.actorDoc).flags?.[FLAG_NS]?.soulEatenAt == null);
 }
 
+// ── The ONE Soul Confluence planner ─────────────────────────────────────────
+// The show (every client) must pour into the fragment the engine merges into, so the host plans once from the
+// engine's own inputs (standing fragments, real party slots, the remnant flag), hands { recipientId, donorIds,
+// remnantIds } to the show in the animation payload (director-animation.js), and mergeFragments plans from the
+// same function at RESOLVE (it reuses the dispatched plan while its fragments still stand, and warns on a mismatch).
+
+/** Fragments as planConfluence reads them: the engine's inputs, one place. */
+function confluenceList(ctx) {
+  const pl = players(ctx);
+  const standing = standingFragments(ctx);
+  return {
+    standing,
+    list: standing.map((c) => ({
+      id: c.tokenDoc?.id, hp: propNum(c.actorDoc, "current_hp"), max: propNum(c.actorDoc, "max_hp"),
+      slot: pl.findIndex((p) => p.actorDoc?.uuid === ownerUuidOf(c)),
+      permanent: isPermanentSoulFragment(c.actorDoc),
+    })),
+  };
+}
+
+/** One console.info line: the recipient and each fragment's hp / max / slot (ctx.log does not reach the console). */
+function logConfluence(tag, plan, list) {
+  const frag = (f) => `${f.id} hp ${f.hp}/${f.max} slot ${f.slot}${f.permanent ? " permanent" : ""}`;
+  console.info(`[SoulTithe] Confluence ${tag}: recipient ${plan ? plan.recipientId : "none"}; donors ${plan ? plan.donorIds.join(",") : "-"}; fragments [${list.map(frag).join(" | ")}]`);
+}
+
+function logStrike(tag, fragmentId, list) {
+  console.info(`[SoulTithe] Strike ${tag}: fragment ${fragmentId ?? "none"}; fragments [${list.map((f) => `${f.id} hp ${f.hp}/${f.max} slot ${f.slot}`).join(" | ")}]`);
+}
+
+/** Plans made at dispatch, by action instance id (module memory only: nothing persisted). */
+const dispatchedConfluence = new Map();   // action id -> { plan, remnant } | { strike: the planned fragment id }
+const confluenceActionId = (director) => director?.ctx?.actionResult?._instanceId ?? null;
+
+/** What the show carries: { recipientId, donorIds, remnantIds } or null. */
+function confluencePayload(plan) {
+  return plan ? { recipientId: plan.recipientId, donorIds: [...plan.donorIds], remnantIds: [...(plan.remnantIds ?? [])] } : null;
+}
+
+/**
+ * Host, at animation dispatch: the plan for the running action when its skill has a `mergeFragments` row
+ * ({ recipientId, donorIds, remnantIds }) or a `strikeFragment` row ({ fragmentId }), else null. Remembered by
+ * action id for the engine action. Never throws (a show without a plan falls back to its own).
+ */
+export async function fragmentPlanForAction(director) {
+  try {
+    const ar = director?.ctx?.actionResult;
+    const item = ar?.skillUuid ? await fromUuid(ar.skillUuid) : null;
+    const rows = Object.values(item?.system?.props?.effect_table ?? {});
+    const strikeRow = rows.find((r) => /^\s*strikeFragment\b/.test(String(r?.conflict_action ?? "")));
+    const row = rows.find((r) => /^\s*mergeFragments\b/.test(String(r?.conflict_action ?? "")));
+    if (!row && !strikeRow) return null;
+    const ctx = { dCombat: director.dCombat, director };
+    if (!row) {
+      // Soul Strike: the throw is the top standing fragment (hit / miss only changes the loss, which each client reads from the card)
+      const { list } = confluenceList(ctx);
+      const top = planStrike({ list, hit: false, pierceMiss: false });
+      logStrike("dispatch", top?.fragmentId, list);
+      const sid = confluenceActionId(director);
+      if (sid != null && top) { dispatchedConfluence.clear(); dispatchedConfluence.set(sid, { strike: top.fragmentId }); }
+      return top ? { fragmentId: top.fragmentId } : null;
+    }
+    const remnant = await remnantOn(ctx, parseOptionText(row.conflict_action).remnant);
+    const { list } = confluenceList(ctx);
+    const plan = planConfluence(list, { remnant });
+    logConfluence("dispatch", plan, list);
+    const id = confluenceActionId(director);
+    if (id != null) { dispatchedConfluence.clear(); dispatchedConfluence.set(id, { plan, remnant }); }
+    return confluencePayload(plan);
+  } catch (e) { console.warn("[SoulTithe] fragmentPlanForAction failed", e); return null; }
+}
+
+/** `mergeFragments show=none remnant=x` -> { remnant: "x" } (the row text's key=value words). */
+function parseOptionText(text) {
+  const o = {};
+  for (const w of String(text ?? "").trim().split(/\s+/).slice(1)) { const i = w.indexOf("="); if (i > 0) o[w.slice(0, i)] = w.slice(i + 1); }
+  return o;
+}
+
+/**
+ * RESOLVE: the plan to merge by. The fresh plan, unless the dispatched one (same action) still stands whole
+ * (recipient and donors all standing) and differs: then the dispatched plan wins, so the merge goes where the
+ * show poured, and both are warned. Pure but for the console.
+ */
+export function chooseConfluencePlan(fresh, dispatched, list) {
+  if (!dispatched?.plan) return fresh;
+  const ids = new Set(list.map((f) => f.id));
+  const d = dispatched.plan;
+  const same = fresh && fresh.recipientId === d.recipientId && fresh.donorIds.join() === d.donorIds.join();
+  if (same) return fresh;
+  console.warn("[SoulTithe] Confluence plan at RESOLVE differs from the plan at dispatch", { dispatched: d, fresh });
+  if (![d.recipientId, ...d.donorIds].every((id) => ids.has(id))) return fresh;
+  const hp = (id) => whole(list.find((f) => f.id === id)?.hp);
+  const gain = d.donorIds.reduce((n, id) => n + (new Set(d.remnantIds ?? []).has(id) ? remnantGive(hp(id)) : hp(id)), 0);
+  return { ...d, gain };
+}
+
 // ── Writes ──────────────────────────────────────────────────────────────────
 
 function tornChange(total) {
@@ -800,7 +898,7 @@ async function setFragmentHp(c, hp, max) {
 function markAeData(round, { permanent = false } = {}) {
   return {
     name: "Soul Fragment",
-    img: TORN_ICON,
+    img: FRAGMENT_ICON,
     transfer: false,
     disabled: false,
     changes: [],
@@ -1357,6 +1455,31 @@ async function armyShowIo() {
     play: (opts) => A.playSkillAnimation(opts),
   };
 }
+/**
+ * The Army show's HUD curtain (user 2026-12-13: hide the UI from the moment the fragments are made, so the move's
+ * effect is a surprise). Reuses shared/hud-curtain.js (the Oath / fall / crystal shows' hold), broadcast to every
+ * client. Held from the fragment raise until the show ends; ALWAYS given back: the caller releases in a finally, the
+ * hold itself expires after ARMY_HUD_MAX_S, and the curtain lets go at battle stop and at a scene change.
+ * Test seam: setArmyHudCurtain({ hide(reason, opts) -> token, show(token, opts) }); null restores the real one.
+ */
+let armyHudOverride = null;
+export function setArmyHudCurtain(io) { armyHudOverride = io && typeof io === "object" ? io : null; }
+export const ARMY_HUD_MAX_S = 75;
+export async function holdArmyHud(ctx) {
+  try {
+    const io = armyHudOverride ?? await import("../../shared/hud-curtain.js").then((M) => ({ hide: M.hideHud, show: M.showHud }));
+    const token = io.hide("army-of-the-damned", { fade: 0.35, broadcast: true, maxS: ARMY_HUD_MAX_S });
+    let released = false;
+    return () => {
+      if (released) return; released = true;
+      try { io.show(token, { fade: 0.6, broadcast: true }); } catch (e) { ctx?.warn?.("the Army HUD curtain could not be lifted (it expires on its own)", e); }
+    };
+  } catch (e) {
+    ctx?.warn?.("the Army HUD curtain failed — the show plays with the HUD up", e);
+    return () => {};
+  }
+}
+
 /** The show's warm-up never holds the round longer than this before the cue (ms); past it the show stages itself, as before. */
 export const ARMY_PREPARE_CAP_MS = 3000;
 
@@ -1942,6 +2065,14 @@ registerConflictEvent({
       hasFragment: !!liveFragmentOf(ctx, o.actorDoc?.uuid),
       isServant: isServant(o),
     }));
+    // The show's due-ness is decided up front: when it will play, the HUD goes down BEFORE the fragments are made.
+    const combatId = dc.id ?? null;
+    const shown = holder.c.actorDoc?.flags?.[FLAG_NS]?.[ARMY_SHOWN_FLAG] ?? null;
+    const showDue = armyShowDue({ round, phaseRound: holder.phaseRound, showItem: holder.showItem, shown, combatId });
+    const play = showDue ? (armyShowOverride ?? (await watched() ? playArmyShow : null)) : null;
+    let liftHud = () => {};
+    try {
+    if (play) liftHud = await holdArmyHud(ctx);
     // Every Servant takes the Servant step (ruling 2026-12-04: Max 1 / HP 1, one permanent
     // fragment holding the rest); the other owners with no fragment are raised by 1 Max HP.
     const servants = new Set(armyServantIds(owners));
@@ -1966,16 +2097,14 @@ registerConflictEvent({
     // c. the show, once per dragon phase. The record ("<combat id>:<phaseRound>" on the holder's
     // actor) is written BEFORE the show starts, so a round_start re-dispatched in this round
     // (an F5 inside the window) does not play it twice; a later phase has a new phaseRound.
-    const combatId = dc.id ?? null;
-    const shown = holder.c.actorDoc?.flags?.[FLAG_NS]?.[ARMY_SHOWN_FLAG] ?? null;
-    if (armyShowDue({ round, phaseRound: holder.phaseRound, showItem: holder.showItem, shown, combatId })) {
-      const play = armyShowOverride ?? (await watched() ? playArmyShow : null);
+    if (showDue) {
       if (play) {
         try { await holder.c.actorDoc?.update?.({ [`flags.${FLAG_NS}.${ARMY_SHOWN_FLAG}`]: armyShowKey(combatId, holder.phaseRound) }); }
         catch (e) { ctx.warn("could not record the Army show — it may replay after an F5", e); }
         await play(ctx, holder);
       } else announceArmyMusic(ctx, holder, { played: false });   // due, nobody watching: the music still turns (no show)
     }
+    } finally { liftHud(); }   // the HUD ALWAYS comes back (show done, failed, or the round code threw)
   },
 
   async onObjectDestroyed(ctx, { actor, tokenDoc, firedKeys }) {
@@ -2263,14 +2392,13 @@ registerConflictEvent({
         return true;
       }
       await sweepDestroyed(ctx);
-      const pl = players(ctx);
-      const standing = standingFragments(ctx);
       const remnant = await remnantOn(ctx, options?.remnant);
-      const plan = planConfluence(standing.map((c) => ({
-        id: c.tokenDoc?.id, hp: propNum(c.actorDoc, "current_hp"), max: propNum(c.actorDoc, "max_hp"),
-        slot: pl.findIndex((p) => p.actorDoc?.uuid === ownerUuidOf(c)),
-        permanent: isPermanentSoulFragment(c.actorDoc),
-      })), { remnant });
+      const { standing, list } = confluenceList(ctx);
+      const fresh = planConfluence(list, { remnant });
+      const aid = confluenceActionId(ctx.director ?? effectCtx?.director);
+      const plan = chooseConfluencePlan(fresh, aid != null ? dispatchedConfluence.get(aid) : null, list);
+      if (aid != null) dispatchedConfluence.delete(aid);
+      logConfluence("resolve", plan, list);
       if (!plan) { ctx.log(`mergeFragments: ${standing.length} standing fragment(s), nothing to merge${remnant ? " (remnant mode: no donor above 1/1)" : ""}`); return false; }
       const rec = standing.find((c) => c.tokenDoc?.id === plan.recipientId);
       const donors = standing.filter((c) => plan.donorIds.includes(c.tokenDoc?.id));
@@ -2340,15 +2468,20 @@ registerConflictEvent({
       const row = effectCtx?.actionResult?.perTargetResults?.[0] ?? null;
       if (!row) { ctx.log("strikeFragment: no result row on the card (actionResult.perTargetResults[0]); nothing thrown"); return false; }
       const hit = row.hit === true, pierceMiss = row.pierceMiss === true;
-      const pl = players(ctx);
-      const standing = standingFragments(ctx);
-      const plan = planStrike({
-        list: standing.map((c) => ({
-          id: c.tokenDoc?.id, hp: propNum(c.actorDoc, "current_hp"), max: propNum(c.actorDoc, "max_hp"),
-          slot: pl.findIndex((p) => p.actorDoc?.uuid === ownerUuidOf(c)),
-        })),
-        hit, pierceMiss,
-      });
+      const { standing, list: strikeList } = confluenceList(ctx);
+      const plan = planStrike({ list: strikeList, hit, pierceMiss });
+      // the show threw the fragment planned at dispatch: the same one here while it stands (else warn and go by the fresh pick)
+      const strikeAid = confluenceActionId(ctx.director ?? effectCtx?.director);
+      const said = strikeAid != null ? dispatchedConfluence.get(strikeAid) : null;
+      if (said?.strike) {
+        dispatchedConfluence.delete(strikeAid);
+        if (plan && plan.fragmentId !== said.strike) {
+          console.warn("[SoulTithe] Strike fragment at RESOLVE differs from the one at dispatch", { dispatched: said.strike, fresh: plan.fragmentId });
+          const kept = planStrike({ list: strikeList.filter((f) => f.id === said.strike), hit, pierceMiss });
+          if (kept) Object.assign(plan, kept);
+        }
+      }
+      logStrike("resolve", plan?.fragmentId, strikeList);
       if (!plan) { ctx.log(`strikeFragment: no standing fragment to throw`); return false; }
       const c = standing.find((f) => f.tokenDoc?.id === plan.fragmentId);
       if (!c) { ctx.log(`strikeFragment: planned fragment ${plan.fragmentId} not found`); return false; }

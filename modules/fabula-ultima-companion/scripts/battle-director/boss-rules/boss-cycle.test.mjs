@@ -387,16 +387,19 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
     downWrite?.permanent === true && downWrite?.oath?.gain === 618 && "ascTickRound" in downWrite && downWrite.ascended === false, downWrite);
   ok("Oath: isPermanentExposed true after", isPermanentExposed(S.director) === true && readState(S.core).phase === "down");
   // the boundaries after: expose, then stay forever (B11 seam called, no-op), never a return
-  const bActs = [];
+  const bActs = [], numerals = [];
   await mute(async () => {
     for (let i = 0; i < 4; i++) {
       trail.length = 0;
       const r = await BossCycle.roundBoundary(S.director);
+      numerals.push(r?.numeral ?? null);
       bActs.push([readState(S.core).phase, r?.label ?? null, trail.some((x) => x[0] !== "state" && !(x[0] === "update" && x[1] === "Dragon" && "system.props.zero_power_value" in x[2])), readState(S.core).permanent]);
     }
   });
   ok("Oath: 4 boundaries → exposed + permanent, labelled, no other write (no return), dragon stays 0",
     bActs.every(([p, l, other, perm]) => p === "exposed" && l === "Crystal Round" && !other && perm) && S.dragon.system.props.current_hp === 0 && readState(S.core).cycle === 0, bActs);
+  // R15 regression (run 4): the FIRST boundary after the Oath is act "expose" (down -> exposed); it must carry the countdown too
+  ok("Oath: the first post-Oath boundary (expose) carries a numeral, like the stay rounds", numerals[0] != null && numerals.every((n) => n != null), numerals);
   // a second pendingBeat after the Oath: nothing (not due again, no fall in exposed)
   trail.length = 0;
   res = await run(S.director);
@@ -785,7 +788,7 @@ ok("the AE blocks targeting by anyone (the Guest primitive)", outOfPlayEffectDat
       const fs = await import("node:fs");
       const sh = fs.readFileSync(new URL("../state-handlers.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
       ok("C3 ROUND_START routes an ended battle right after runBossRoundBoundary (before beginPendingRound)",
-        /runBossRoundBoundary\(director\)\)\?\.label \?\? null; \}\n\s+catch \(e\) \{ warn\("ROUND_START: boss-rule round boundary threw", e\); \}\n(?:\s*\/\/.*\n)*\s+if \(routeEndedCombat\(director, "ROUND_START"\)\) return;/.test(sh)
+        /runBossRoundBoundary\(director\);[^\n]*\?\? null; \}\n\s+catch \(e\) \{ warn\("ROUND_START: boss-rule round boundary threw", e\); \}\n(?:\s*\/\/.*\n)*\s+if \(routeEndedCombat\(director, "ROUND_START"\)\) return;/.test(sh)
         && sh.indexOf('if (routeEndedCombat(director, "ROUND_START")) return;\n    }\n    // Deferred wrap') > 0);
       ok("C4 sideIsWiped consults bossHoldsSideWipe", /&& !bossHoldsSideWipe\(\{ dCombat: dc \}, side\);/.test(sh));
     }

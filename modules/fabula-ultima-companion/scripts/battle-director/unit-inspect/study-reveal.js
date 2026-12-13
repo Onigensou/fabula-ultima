@@ -55,8 +55,9 @@ export function releaseStudy(id) {
 /**
  * Host only. Resolves once the battle may move on.
  * `ownerUserId` null = nobody at the table owns the studier, so a GM continues.
+ * `autoContinueMs` > 0 = continue by itself after that long (a watched sim run).
  */
-export function runStudyReveal({ tokenUuid, actorUuid, ownerUserId, studierName, total, previousBest, newBest }) {
+export function runStudyReveal({ tokenUuid, actorUuid, ownerUserId, studierName, total, previousBest, newBest, autoContinueMs = 0 }) {
   const parts = String(tokenUuid ?? "").split(".");
   const payload = {
     id: foundry.utils.randomID(),
@@ -71,6 +72,7 @@ export function runStudyReveal({ tokenUuid, actorUuid, ownerUserId, studierName,
       if (done) return;
       done = true;
       clearTimeout(cap);
+      clearTimeout(auto);
       stopGone();
       stopWait();
       Hooks.off("fu-director-stopped", onStopped);
@@ -81,6 +83,7 @@ export function runStudyReveal({ tokenUuid, actorUuid, ownerUserId, studierName,
     };
     const onStopped = () => finish();
     const cap = setTimeout(() => { log(`[study-reveal] hold cap reached for ${studierName}`); finish(); }, HOLD_CAP_MS);
+    const auto = autoContinueMs > 0 ? setTimeout(finish, autoContinueMs) : null;
     const stopGone = watchGone(ownerUserId, finish);
     const stopWait = trackWait({
       userId: ownerUserId, label: `${studierName}'s Study result`,

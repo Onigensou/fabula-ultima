@@ -30,6 +30,8 @@ import { deskUnits } from "./gm-desk.js";
 import { setTurnGlow } from "./turn-glow.js";
 import { turnCueWillRun, isTurnCueEnabled, CUE_LANDED_HOOK } from "./turn-start-cue.js";
 import { playRoundPlateLocal, SEAL_AT_MS } from "./round-plate.js";
+import { presetFor, BANNER_PRESETS } from "./round-banner-presets.js";
+import { playScrollBanner, prepareScrollBanner, releaseScrollBanners } from "./scroll-banner.js";
 import { speedTierOf } from "./speed-phase.js";
 import { isFieldObject } from "./battlefield-object.js";
 import { orderByTurnPriority } from "./turn-priority-ui.js";
@@ -40,6 +42,7 @@ import { createVideoCanvas, releaseVideoCanvasesIn } from "./video-canvas.js";
 const MODULE_ID = "fabula-ultima-companion";
 const ACTION_PLAY = "FU_DIRECTOR_ROUND_PLAY";
 const ACTION_HIDE = "FU_DIRECTOR_ROUND_HIDE";
+const ACTION_WARM = "FU_DIRECTOR_ROUND_WARM";
 const ACTION_BATTLE_START = "FU_DIRECTOR_BATTLE_START_PLAY";
 const ACTION_TURNACTIONS = "FU_DIRECTOR_TURNACTIONS";
 const ACTION_TURNACTIONS_GET = "FU_DIRECTOR_TURNACTIONS_GET";
@@ -163,8 +166,9 @@ export function initDirectorRoundBanner() {
     }
     _socket = socketlib.registerModule(MODULE_ID);
     _socket.register(ACTION_PLAY, playRoundBannerLocal);
-    _socket.register(ACTION_HIDE, () => { _bannerGen++; forgetDisplayRound(); exitRoundBannerLocal({ animate: true }); clearTurnActionsLocal(); });
+    _socket.register(ACTION_HIDE, () => { _bannerGen++; try { releaseScrollBanners(); } catch {} forgetDisplayRound(); exitRoundBannerLocal({ animate: true }); clearTurnActionsLocal(); });
     _socket.register(ACTION_BATTLE_START, playBattleStartBannerLocal);
+    _socket.register(ACTION_WARM, warmRoundBannersLocal);
     // Payload is { list, animate } (tolerate a bare array from older senders).
     _socket.register(ACTION_TURNACTIONS, (p) => {
       const list = Array.isArray(p) ? p : p?.list;
@@ -790,8 +794,11 @@ async function playRoundBannerLocal(payload = {}) {
       // Optional text in place of "Round N" (the Free Round: "Ambush" /
       // "Advantage"). The plate then carries a "Free Round" seal.
       label = null,
+      // Optional { roundLabel, bannerId, numeral }: a boss round drawn as the scroll (round-banner-presets.js).
+      banner = null,
     } = payload;
-    const dock = { round, label, dockTopPct, dockScale, dockBgOpacity };
+    const cfg = banner ? presetFor(banner) : null;
+    const dock = { round, label: cfg?.dockedLabel ?? label, dockTopPct, dockScale, dockBgOpacity };
     const gen = ++_bannerGen;
     const live = () => gen === _bannerGen;
     // Players have no live combat object: this is how a client knows the round
@@ -821,8 +828,13 @@ async function playRoundBannerLocal(payload = {}) {
     if (!live()) return;
 
     const spec = resolveFollowupSpec(followup);
-    if (sfx) playRoundSfx(ROUND_SFX_URL, sfxVol);
-    const plate = label
+    // The scroll carries its own SFX; `docked` stands in for plate.leaving. null cfg = the plate, unchanged.
+    let docked = null;
+    if (cfg) {
+      docked = new Promise((resolve) => { playScrollBanner(cfg, { onDock: resolve }).then(resolve, (e) => { warn("scroll banner threw", e); resolve(); }); });
+    } else if (sfx) playRoundSfx(ROUND_SFX_URL, sfxVol);
+    const plate = cfg ? { leaving: docked }
+      : label
       ? playRoundPlateLocal({ title: `${plateTitle(label)}!`, seal: spec ? { side: spec.side, text: "Free Round" } : null })
       : playRoundPlateLocal({ title: `Round ${round}`, seal: spec ? { side: spec.side, text: spec.text } : null });
     // The side's initiative cue lands with the seal (cached buffer → in sync).
@@ -878,7 +890,7 @@ function freeRoundBarLabel(dc) {
 // ── public: fire from ROUND_START ─────────────────────────────────────────
 // Render on THIS (GM) client + broadcast to all OTHERS. Fire-and-forget so the
 // FSM is not blocked by the ~2.5s cinematic.
-export function playRoundBanner({ round = 0, followup = null, label = null } = {}) {
+export function playRoundBanner({ round = 0, followup = null, label = null, banner = null } = {}) {
   try {
     // Populate the icons from the LIVE combat before revealing them. The
     // dCombat start()/nextTurn turn-action hook normally builds them, but after
@@ -888,7 +900,7 @@ export function playRoundBanner({ round = 0, followup = null, label = null } = {
     // in the normal path (re-snapshots the same data). GM-only inside.
     try { globalThis.FUCompanion?.api?.experimental?.battleDirector?.refreshTurnActions?.(); }
     catch (_e) {}
-    const payload = { round, ...(followup ? { followup } : {}), ...(label ? { label } : {}) };
+    const payload = { round, ...(followup ? { followup } : {}), ...(label ? { label } : {}), ...(banner ? { banner } : {}) };
     // Capture the GM-local completion so the caller (ROUND_START) can hand the
     // director a signal to gate the enemy autopilot on. Still non-blocking: the
     // broadcast + return happen immediately; only the RETURNED promise waits.
@@ -1593,8 +1605,20 @@ function forgetDisplayRound() {
   try { delete globalThis.__fudDisplayRound; Hooks.callAll("fud.displayRound", null); } catch { /* sandbox */ }
 }
 
+// Bake the scroll presets a boss can show (ids from BANNER_PRESETS) on EVERY client, off the main thread (Worker).
+function warmRoundBannersLocal(ids = []) {
+  for (const id of ids) { const mk = BANNER_PRESETS[id]; if (mk) prepareScrollBanner(mk()).catch(() => {}); }
+}
+export function warmRoundBanners(ids = []) {
+  try {
+    warmRoundBannersLocal(ids);
+    _socket?.executeForOthers?.(ACTION_WARM, ids);
+  } catch (e) { warn("warmRoundBanners threw", e); }
+}
+
 export function hideRoundBanner() {
   try {
+    try { releaseScrollBanners(); } catch { /* none cached */ }
     _bannerGen++; // stop any round opening still in flight from docking afterwards
     forgetDisplayRound();
     dropSpotlightHold();

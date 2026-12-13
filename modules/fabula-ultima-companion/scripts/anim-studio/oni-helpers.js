@@ -21,6 +21,9 @@
 
 import { takeVideo, releaseVideo } from "../action-animation/animation-stage.js";
 import { createTimeline } from "./oni-timeline.js";
+import { createOniSfx } from "./oni-sfx.js";
+import { lookOf } from "../shared/servant-look-state.js";
+import { playSfx } from "../battle-director/director-sfx.js";
 import { hurtFromPlan, SHOW_GATE_HOOK, RUN_DISPOSED_HOOK } from "../battle-director/show-hurt-rules.js";
 
 // ── Easing ──────────────────────────────────────────────────────────────────
@@ -137,6 +140,7 @@ export function buildOni(ctx, env) {
     // and the real token is hidden behind this clone.
     try { spr.tint = mesh.tint ?? 0xFFFFFF; } catch {}
     try { if (mesh.filters?.length) spr.filters = [...mesh.filters]; } catch {}
+    try { const a = lookOf(token.id)?.alpha; if (a != null) spr.alpha = a; } catch {} // servant look: the mesh runs at 0.9
     // Flip = sign of the rendered mesh scale (Mirror-H + facing), NOT doc.texture.
     spr.scale.x = Math.abs(spr.scale.x) * (Math.sign(mesh.scale?.x || 1) || 1);
     (parent ?? canvas.stage).addChild(spr);
@@ -355,7 +359,8 @@ export function buildOni(ctx, env) {
     return r ?? null;
   }
 
-  // Play an SFX by manifest name (or URL). Returns the Audio element.
+  // Play an SFX by manifest name (or URL). Returns a handle (volume get/set, pause()) — see oni-sfx.js.
+// Plays from the decoded buffer (director-sfx); fades are timed from the real start.
   // Non-fatal on missing manifest / 404 (matches the house convention).
   // fadeAfter/fadeMs exist because several library sounds ring on long past the
   // shot that triggered them — a wind bed still blowing after the dragon has
@@ -366,36 +371,7 @@ export function buildOni(ctx, env) {
   // under a 0.9 s charge you would hear its fade-in and nothing else). Setting
   // currentTime before the media loads is the spec'd "default playback start
   // position", so no metadata wait is needed.
-  function sfx(nameOrUrl, { volume = 1, rate = 1, delay = 0, fadeAfter = 0, fadeMs = 400, offset = 0 } = {}) {
-    const url = sfxUrl(nameOrUrl);
-    if (!url) { console.warn("[oni] sfx not found:", nameOrUrl); return null; }
-    const play = () => {
-      try {
-        const a = new Audio(url);
-        a.volume = Math.max(0, Math.min(1, volume));
-        a.playbackRate = rate;
-        if (offset > 0) { try { a.currentTime = offset; } catch {} }
-        a.play().catch(() => {});
-        if (fadeAfter > 0) {
-          const t0 = setTimeout(() => {
-            const v0 = a.volume;
-            const start = performance.now();
-            const step = () => {
-              const p = fadeMs > 0 ? Math.min(1, (performance.now() - start) / fadeMs) : 1;
-              try { a.volume = Math.max(0, v0 * (1 - p)); } catch {}
-              if (p >= 1) { try { a.pause(); } catch {} return; }
-              requestAnimationFrame(step);
-            };
-            step();
-          }, fadeAfter);
-          _disposers.push(() => clearTimeout(t0));
-        }
-        return a;
-      } catch (e) { console.warn("[oni] sfx play failed", e); return null; }
-    };
-    if (delay > 0) { const t = setTimeout(play, delay); _disposers.push(() => clearTimeout(t)); return null; }
-    return play();
-  }
+  const sfx = createOniSfx({ sfxUrl, playSfx, disposers: _disposers });
 
   // ── Damage gate ───────────────────────────────────────────────────────────
 

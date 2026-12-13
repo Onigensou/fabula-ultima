@@ -350,6 +350,22 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // one animation frame, or a timeout: a hidden window pauses rAF and the transition must not park
 const frame = (cap = 250) => new Promise((r) => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(go); setTimeout(go, cap); });
 const raceTimeout = (p, ms) => Promise.race([p, wait(ms)]);
+// Run a generator to its end at once / in slices of at most `budgetMs` of work, one slice per frame.
+function runSync(it) { for (;;) { const r = it.next(); if (r.done) return r.value; } }
+const SLICE_MS = 10;
+async function runSliced(it, stat) {
+  for (;;) {
+    const t = performance.now();
+    for (;;) {
+      const r = it.next();
+      if (r.done) return r.value;
+      if (r.value && typeof r.value.then === "function") { try { await r.value; } catch { /* a decode that failed */ } break; }
+      if (performance.now() - t >= SLICE_MS) break;
+    }
+    if (stat) stat.slices++;
+    await frame(60);
+  }
+}
 
 // ── the cracked panes, cached per screen size (they depend only on W x H) ───
 let regionCache = null;
@@ -782,7 +798,10 @@ function makeScene({ W, H, DPR, thick = false, st = STYLES.ink, els = {} }) {
     const list = marks.segs.filter((s) => Math.max(s.p.x, s.q.x) > info.minX - 4 && Math.min(s.p.x, s.q.x) < info.maxX + 4 && Math.max(s.p.y, s.q.y) > info.minY - 4 && Math.min(s.p.y, s.q.y) < info.maxY + 4);
     if (list.length) paintStrokes(x, list);
   }
-  function makePiece(poly, opts) {
+  // A generator (see buildCollageSteps): it yields between the heavy parts of one piece (the picture draw,
+  // the cracks, the cut-in art, the light layers), so a slice stays near a few ms. It yields only BETWEEN
+  // statements, never reordering them, so every opts.R() draw happens in the same order as before.
+  function* makePieceSteps(poly, opts) {
     const info = polyInfo(poly);
     const bx = Math.floor(info.minX) - 2, by = Math.floor(info.minY) - 2;
     const bw = Math.ceil(info.maxX) + 2 - bx, bh = Math.ceil(info.maxY) + 2 - by;
@@ -798,10 +817,12 @@ function makeScene({ W, H, DPR, thick = false, st = STYLES.ink, els = {} }) {
     const sh = opts.shift || 0;
     if (opts.tone) x.filter = `brightness(${opts.tone.b.toFixed(2)})`;
     x.drawImage(snapC, (opts.R() - 0.5) * 2 * sh, (opts.R() - 0.5) * 2 * sh, W, H);
+    yield;
     if (opts.marks && !opts.major) paintMarks(x, poly, info, opts.marks);
     x.filter = "none";
     if (opts.tone && opts.tone.w) { x.fillStyle = `rgba(255,255,255,${opts.tone.w.toFixed(2)})`; x.fillRect(bx, by, bw, bh); }
     el.appendChild(c);
+    yield;
     const f = opts.face || [0, 0], fz = Math.sqrt(Math.max(0.2, 1 - f[0] * f[0] - f[1] * f[1]));
     if (opts.art) {
       // the character's cut-in, placed so its focus point (the face) lands on "at", printed on the
@@ -828,6 +849,7 @@ function makeScene({ W, H, DPR, thick = false, st = STYLES.ink, els = {} }) {
       mx.beginPath(); trace(mx, poly, true); mx.clip();
       paintMarks(mx, poly, info, opts.marks);
       el.appendChild(m);
+      yield;
     }
     // the sheet in 3D, and the light layers its orientation drives
     const N0 = v3(f[0], f[1], fz);
@@ -857,6 +879,7 @@ function makeScene({ W, H, DPR, thick = false, st = STYLES.ink, els = {} }) {
       }
       edges.push(e);
     }
+    yield;
     const pc = { el, info, bx, by, bw, bh, ov, lt: { N0, edges, f }, major: !!opts.major, turn: opts.turn || [0, 0, 0] };
     if (opts.major) {
       const shade = document.createElement("div"); shade.className = "fsh-shade";
@@ -907,7 +930,9 @@ function makeScene({ W, H, DPR, thick = false, st = STYLES.ink, els = {} }) {
     return { el, alpha };
   }
 
-  function buildCollage(geo, cast) {
+  // A generator: it yields between pieces so a caller can spread the work over frames (runSliced);
+  // buildCollage runs it to the end at once. The order of every R() draw is the same either way.
+  function* buildCollageSteps(geo, cast) {
     const R = rng(91);
     collage.replaceChildren();
     const P = W * 0.9, F = geo.I, U = geo.U;
@@ -919,7 +944,7 @@ function makeScene({ W, H, DPR, thick = false, st = STYLES.ink, els = {} }) {
     const toneOf = (tone) => { const t = TONES[tone] || TONES.mid; return { b: t.b * (0.95 + R() * 0.1), w: t.w }; };
     // what the shards keep of the crack: every stroke except the main cracks (the gaps)
     const marks = { geo, segs: toSegs(geo).filter((s) => s.kind !== "main") };
-    const sliverPiece = (poly, s) => makePiece(poly, { R, U, cam, marks, face: s.face, turn: s.turn, shift: 2, tone: toneOf(s.tone) });
+    const sliverPiece = (poly, s) => makePieceSteps(poly, { R, U, cam, marks, face: s.face, turn: s.turn, shift: 2, tone: toneOf(s.tone) });
     const back = [], mid = [], front = [], majors = [], cores = [];
     const reg = crackRegions(geo), traced = (k) => reg.polys[k] && reg.polys[k].poly;
     const majorDefs = MAJOR_SHAPES.map((m, k) => ({ slot: m.slot, face: m.face, turn: m.turn, traced: !!traced(k), poly: traced(k) || curveEdges(m.pts.map(([u, v]) => ({ x: u * W, y: v * H })), m.bulge) }));
@@ -940,6 +965,7 @@ function makeScene({ W, H, DPR, thick = false, st = STYLES.ink, els = {} }) {
     const px = pcv.getContext("2d"); px.setTransform(DPR, 0, 0, DPR, (pad - F.x) * DPR, (pad - F.y) * DPR);
     drawFrost(px, geo);
     puff.appendChild(pcv);
+    yield;
     for (const z of ["back", "mid", "front", "chip"]) {
       for (const s of MINOR_SHAPES) {
         if (s.z !== z) continue;
@@ -947,9 +973,10 @@ function makeScene({ W, H, DPR, thick = false, st = STYLES.ink, els = {} }) {
         // a small shard that owns no pane is left out: its glass belongs to a neighbour
         if (reg.polys.some(Boolean) && !traced(tk)) continue;
         const poly = traced(tk) || s.pts.map(([u, v]) => ({ x: u * W, y: v * H }));
-        const pc = addSlabs(sliverPiece(poly, s), U, z === "chip" ? "chip" : "minor");
+        const pc = addSlabs(yield* sliverPiece(poly, s), U, z === "chip" ? "chip" : "minor");
         pc.dir = dirOf(pc); pc.r = R(); pc.id = s.id; LAYERS[z].push(pc);
         if (z !== "chip") pc.shadow = makeShadow(poly, U, SHADOW[z].alpha, SHADOW[z].h);
+        yield;
       }
       for (const pc of LAYERS[z]) if (pc.shadow) collage.appendChild(pc.shadow.el);
       if (z !== "chip") for (const pc of LAYERS[z]) collage.append(...pc.slabs.map((sl) => sl.el), pc.el);
@@ -971,11 +998,15 @@ function makeScene({ W, H, DPR, thick = false, st = STYLES.ink, els = {} }) {
     // the mockup's old flake scatter drew 480 numbers from R; drawing them keeps the cut-ins' motion
     // and glints exactly as tuned
     for (let i = 0; i < 480; i++) R();
+    // decode the cut-in art before any piece uses it (an `await` in a slice, not a sync decode in a frame);
+    // runSync ignores the promise, as the sync path always did
+    yield Promise.all(cast.map((c) => { try { const im = new Image(); im.src = c.src; return im.decode().catch(() => {}); } catch { return null; } }));
     for (const m of majorDefs) {
       const art = cast.find((c) => c.slot === m.slot) || null;
-      const pc = makePiece(m.poly, { R, U, cam, marks, major: true, slot: m.slot, face: m.face, turn: m.turn, shift: 0, tone: art ? CUTIN_BACK : TONES.light, art });
+      const pc = yield* makePieceSteps(m.poly, { R, U, cam, marks, major: true, slot: m.slot, face: m.face, turn: m.turn, shift: 0, tone: art ? CUTIN_BACK : TONES.light, art });
       addSlabs(pc, U, "major");
       pc.dir = dirOf(pc); pc.r = R(); pc.slot = m.slot; pc.id = `cut-in ${m.slot}`; pc.shadow = makeShadow(m.poly, U, SHADOW.major.alpha, SHADOW.major.h); majors.push(pc);
+      yield;
     }
     for (const pc of majors) collage.appendChild(pc.shadow.el);   // one cut-in shades the slivers, never another cut-in
     for (const pc of majors) collage.append(...pc.slabs.map((sl) => sl.el), pc.el);
@@ -985,8 +1016,9 @@ function makeScene({ W, H, DPR, thick = false, st = STYLES.ink, els = {} }) {
     for (const f of flakes) collage.appendChild(f.el);
     return { back, mid, front, majors, cores, flakes, puff, P };
   }
+  const buildCollage = (geo, cast) => runSync(buildCollageSteps(geo, cast));
 
-  return { buildGeometry, toSegs, crackRegions, crackRegionSteps, drawCracks, drawRefraction, drawGlow, buildCollage };
+  return { buildGeometry, toSegs, crackRegions, crackRegionSteps, drawCracks, drawRefraction, drawGlow, buildCollage, buildCollageSteps };
 }
 
 // ============================================================================
@@ -1255,7 +1287,10 @@ async function runShatter(o) {
   const DPR = Math.min(2, window.devicePixelRatio || 1);
   const els = mountOverlay(W, H, DPR, o.zIndex ?? 100000);
   const anims = [];
-  const play = (el, frames, opts) => { const a = el.animate(frames, opts); anims.push(a); return a; };
+  // pauseNew: the pre-built glass track is created paused (see `prebuilt`), so a track built in slices
+  // does not run while the rest of it is still being built
+  let pauseNew = false;
+  const play = (el, frames, opts) => { const a = el.animate(frames, opts); if (pauseNew) a.pause(); anims.push(a); return a; };
   // a piece and the slices of its thickness move as one: each slice runs the piece's keyframes with
   // its own push back along the piece's normal (thin[i] scales it near the lens)
   const playPiece = (pc, frames, opts, thin) => {
@@ -1330,7 +1365,14 @@ async function runShatter(o) {
     // ── the shards, cut now from the frozen frame (before the scene switch loads the CPU) ──
     const cast = await raceTimeout(castP, 1500) ?? [];
     stats.cast = cast.length;
-    const col = sc.buildCollage(geo, cast);
+    // cut in slices (one per frame) when the screen holds a still cracked frame: no frame is longer than ~SLICE_MS of work
+    const sl = { slices: 0 }, tc0b = performance.now();
+    // crackOutExpected (the caller knows the glass will not break): no shard is ever shown, so the
+    // collage (and below, the glass track) is not built; an empty one keeps the motion set-up below valid.
+    const skipGlass = o.crackOutExpected === true;
+    const col = skipGlass ? { back: [], mid: [], front: [], majors: [], cores: [], flakes: [], puff: null, P: W * 0.9 } : await runSliced(sc.buildCollageSteps(geo, cast), sl);
+    stats.skipGlass = skipGlass;
+    stats.collageMs = Math.round(performance.now() - tc0b); stats.collageSlices = sl.slices;
     mark("collage");
 
     const P = col.P, cam = { x: geo.I.x, y: geo.I.y, z: P };
@@ -1409,7 +1451,7 @@ async function runShatter(o) {
       });
     };
     // every animation of the scene for real time tA..tB (design ms), from the scene's u at each moment
-    const build = (ts, uOf, fillMode) => {
+    function* buildSteps(ts, uOf, fillMode) {
       const tA = ts[0], len = ts[ts.length - 1] - tA, timing = { duration: T(len), easing: "linear", fill: fillMode };
       const fr = ts.map((t) => ({ off: (t - tA) / len, u: uOf(t) })), first = anims.length;
       const lit = (pc) => {
@@ -1422,13 +1464,16 @@ async function runShatter(o) {
       };
       for (const pc of shards) {
         const ps = lit(pc);
+        yield;
         // the shadow falls along the light, further and fainter the higher the sheet rises
         play(pc.shadow.el, fr.map((f, i) => { const pp = ps[i], h = pc.h0 + pc.z1 * 0.06 * f.u; return { offset: f.off, transform: tf(pp.x + SUN.x * h, pp.y + SUN.y * h, pc.z1 * 0.35 * f.u, pp.rx, pp.ry, pp.rz), opacity: pc.shadow.alpha * Math.max(0, 1 - 0.45 * f.u) }; }), timing);
         // a cut-in darkens as it nears the lens and its light is cut off
         if (pc.el._shade) play(pc.el._shade, fr.map((f, i) => ({ offset: f.off, opacity: 0.05 + 0.4 * clamp((ps[i].z - 0.5 * P) / (0.4 * P), 0, 1) })), timing);
       }
-      for (const s of col.cores) lit(s);
+      for (const s of col.cores) { lit(s); yield; }
+      let fi = 0;
       for (const f of col.flakes) {
+        if (++fi % 12 === 0) yield;
         play(f.el, fr.map((q) => { const pp = f.pose(q.u); return { offset: q.off, transform: `translate3d(${(f.x0 + pp.x).toFixed(3)}px,${(f.y0 + pp.y).toFixed(3)}px,${pp.z.toFixed(3)}px) rotate(${pp.spin.toFixed(3)}deg)`, opacity: fadeAt(pp.z) }; }), timing);
       }
       // the rest of the crushed ring goes to powder, gone by u = 1
@@ -1436,7 +1481,8 @@ async function runShatter(o) {
       // the battlefield behind holds still; its dimming lifts as the glass clears
       play(els.dim, fr.map((f) => ({ offset: f.off, opacity: 0.4 * (1 - Math.min(1, f.u / uEnd)) })), timing);
       return anims.slice(first);
-    };
+    }
+    const build = (ts, uOf, fillMode) => runSync(buildSteps(ts, uOf, fillMode));
     const uA = (t) => tauSlow(t) / REF;
     // The speed-up from real time tw (design ms after the cut): scene time speeds back up from
     // wherever it is, at TIME.speedUp's exponential rate, from the slow-down's exact place and speed.
@@ -1449,11 +1495,12 @@ async function runShatter(o) {
     };
     const tw0 = BEAT.push + BEAT.hang;
     let C = null, phaseA = null;
-    const buildPlanned = () => {
+    function* buildPlannedSteps() {
       C = speedUp(tw0);
       const ts = [...samples(0, tw0, sSlow), ...C.ts.slice(1).map((t) => t + tw0)];
-      return build(ts, (t) => (t <= tw0 ? uA(t) : C.uC(t - tw0)), "both");
-    };
+      return yield* buildSteps(ts, (t) => (t <= tw0 ? uA(t) : C.uC(t - tw0)), "both");
+    }
+    const buildPlanned = () => runSync(buildPlannedSteps());
 
     // ── CRACKED · LOADING: the scene switch happens behind the frozen frame ──
     onPhase("hold");
@@ -1462,12 +1509,15 @@ async function runShatter(o) {
     // is built now, paused, and every shard is painted once behind an invisible collage while the
     // frame is still. The cut then only starts what is built and drawn. Built at the cut, it held the
     // main thread on the very frame the glass breaks (buildMs 364 headless, 2026-10-23).
-    const prebuilt = !o.ready;
+    const prebuilt = !o.ready && !skipGlass;
     if (prebuilt) {
       const tb0 = performance.now();
-      phaseA = buildPlanned();
+      // in slices, one per frame: the cracked frame is still, so nothing on screen waits for it
+      pauseNew = true;
+      const sb = { slices: 0 };
+      try { phaseA = await runSliced(buildPlannedSteps(), sb); } finally { pauseNew = false; }
       for (const a of phaseA) a.pause();
-      stats.buildMs = Math.round(performance.now() - tb0);
+      stats.buildMs = Math.round(performance.now() - tb0); stats.buildSlices = sb.slices;
       stats.animations = anims.length;
       // will-change keeps an opacity-0 layer painted and rasterised (without it Chrome skips it)
       Object.assign(els.collage.style, { willChange: "opacity", opacity: "0", visibility: "visible" });
@@ -1514,6 +1564,15 @@ async function runShatter(o) {
       return loadError ? Promise.reject(loadError) : loadResult;
     }
 
+    if (skipGlass) {
+      // the crack-out was expected but the release did not carry one: nothing was built to break, so end on the cracked frame
+      console.warn(TAG, "crack-out expected but not released; ending without the break");
+      // same hand-off signal as the break: screen-transition blacks out beneath if the scene is still drawing (lead fix)
+      try { Hooks.callAll("fuc:shatterBreak"); } catch { /* listeners' */ }
+      onPhase("ending"); mark("done");
+      lastShatterStats = stats;
+      return loadError ? Promise.reject(loadError) : loadResult;
+    }
     // ── HARD CUT → SHATTER ──
     onPhase("cut"); mark("cut");
     // screen-transition.js blacks out beneath the glass if this client's scene is still drawing

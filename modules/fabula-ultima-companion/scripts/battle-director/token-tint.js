@@ -52,6 +52,7 @@
 // body stays tinted through its own animation.
 
 import { log, warn } from "./logger.js";
+import { baseTintFor as servantBaseTint } from "../shared/servant-look-state.js";
 
 const FLAG_NS = "fabula-ultima-companion";
 
@@ -397,7 +398,8 @@ function readFlagTint(actor) {
 function docTintOf(token) {
   try {
     const c = foundry.utils.Color.from(token.document?.texture?.tint ?? 0xFFFFFF);
-    return Number.isFinite(Number(c)) ? [c.r, c.g, c.b] : WHITE;
+    // A servant keeps the soul-fragment look under any status tint (shared/servant-look-state.js).
+    return servantBaseTint(token, Number.isFinite(Number(c)) ? [c.r, c.g, c.b] : WHITE);
   } catch { return WHITE; }
 }
 

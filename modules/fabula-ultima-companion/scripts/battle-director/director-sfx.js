@@ -81,6 +81,9 @@ export async function preloadSfx(urls = []) {
 //   lowpass  { from, to, over }  a lowpass (Q 0.7) at `from` Hz, sweeping to `to` over `over` s
 //   fade     { at, until }  seconds after the source's REAL start: full level until `at`, then to silence at `until`
 //            (scheduled inside the start callback, so a late decode still fades at the right point of the sound)
+//   offset   seconds into the sample to start from
+//   maxLateMs  if the buffer is not ready within this many ms of the call, do NOT play (opts.onSkip(lateMs) runs instead)
+//   onStart  (lateMs) called when the source really starts; lateMs = ms from this call to that start
 export function playSfx(url, vol = 0.6, opts = {}) {
   const handle = {
     stopped: false, src: null, gain: null,
@@ -104,8 +107,15 @@ export function playSfx(url, vol = 0.6, opts = {}) {
     const c = ctx();
     if (c.state === "suspended") { c.resume().catch(() => {}); }
     const o = opts ?? {};
+    const tCall = (globalThis.performance?.now?.() ?? Date.now());
     const start = (buf) => {
       if (handle.stopped) return;
+      const lateMs = (globalThis.performance?.now?.() ?? Date.now()) - tCall;
+      if (o.maxLateMs != null && lateMs > o.maxLateMs) {
+        handle.stopped = true;
+        try { o.onSkip?.(lateMs); } catch { /* caller hook */ }
+        return;
+      }
       const src = c.createBufferSource();
       handle.src = src;
       const gain = c.createGain();
@@ -138,13 +148,17 @@ export function playSfx(url, vol = 0.6, opts = {}) {
         gain.gain.exponentialRampToValueAtTime(Math.max(1e-5, vol * 1e-4), t0 + until);   // -80 dB, as the listening page
         gain.gain.setValueAtTime(0, t0 + until);
       }
-      src.start(0);
+      const off = Math.max(0, Number(o.offset) || 0);
+      if (off > 0) src.start(0, Math.min(off, Math.max(0, (buf.duration || off) - 0.001)));
+      else src.start(0);
+      try { o.onStart?.(lateMs); } catch { /* caller hook */ }
     };
     const cached = _audio.buffers.get(url);
     if (cached) start(cached);
-    else decode(url).then(start).catch((e) => warn(`playSfx: ${url} failed`, e));
+    else decode(url).then(start).catch((e) => { warn(`playSfx: ${url} failed`, e); try { o.onError?.(e); } catch { /* caller hook */ } });
   } catch (e) {
     warn("playSfx threw", e);
+    try { opts?.onError?.(e); } catch { /* caller hook */ }
   }
   return handle;
 }

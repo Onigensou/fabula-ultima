@@ -28,6 +28,7 @@ import { playShatterTransition, resolveShatterCast, preloadShatterCast, shatterD
 import { playSfx, preloadSfx } from "../battle-director/director-sfx.js";
 import { BATTLE_TRANSITION_SFX_URL, BATTLE_CRACK_SFX_URL } from "../battle-director/director-vfx.js";
 import { crackOutRunner } from "../battle-director/battle-opening.js";
+import { pickBattleOpening } from "../battle-director/battle-opening-styles.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const TAG = "[FU Shatter]";
@@ -72,7 +73,7 @@ function waitForScene(sceneId, timeoutMs = SCENE_WAIT_MS) {
 // Run the shatter on THIS client. Returns { frozen, ending, done }: frozen resolves when the cracked
 // frame is up (or straight away when this client skips the effect), ending as the glass is finishing,
 // done when it has cleared.
-function startLocal({ id, sceneId, cast }) {
+function startLocal({ id, sceneId, cast, crackOutExpected = false }) {
   let release;
   const released = new Promise((r) => { release = r; });
   // a battle opening's crack-out replaces the break (set by the GM's release; null = the glass breaks)
@@ -92,6 +93,7 @@ function startLocal({ id, sceneId, cast }) {
   const done = playShatterTransition({
     load: () => Promise.all([waitForScene(sceneId), released]),
     cast,
+    crackOutExpected: crackOutExpected === true,
     crackOut: () => crackOut,
     onPhase: (n) => {
       if (n === "impact") cue("crack");
@@ -115,6 +117,25 @@ function castFromPayload(payload) {
 }
 
 /**
+ * True when the encounter is a MANUAL pick list (known before the enemies are spawned) and one of its
+ * actors names a battle opening style: the glass will then not break (the style's crack-out replaces it),
+ * so the clients skip building the shards. Any other mode, or any doubt, is false (the glass is built).
+ */
+function expectsCrackOut(payload) {
+  try {
+    const plan = payload?.encounterPlan ?? {};
+    if (String(plan.mode ?? "manual").trim() !== "manual") return false;
+    const enemies = [];
+    for (const p of Array.isArray(plan.manualPicks) ? plan.manualPicks : []) {
+      const name = String(p?.name ?? "").trim();
+      const actor = p?.actorUuid ? fromUuidSync(p.actorUuid) : (name ? game.actors?.getName?.(name) : null);
+      if (actor && !actor.pack) enemies.push({ id: null, flags: actor.flags });
+    }
+    return !!pickBattleOpening(enemies);
+  } catch { return false; }
+}
+
+/**
  * GM: start the shatter on every client. Returns { frozen, release, done } (see the header).
  * Never throws; with no socket the GM still plays it locally.
  */
@@ -123,9 +144,10 @@ export function beginBattleShatter({ battleScene, payload } = {}) {
   const sceneId = battleScene?.id ?? null;
   let cast = [];
   try { cast = castFromPayload(payload); } catch (e) { console.warn(TAG, "cast resolve failed", e); }
-  try { _socket?.executeForOthers?.(ACTION_START, { id, sceneId, cast }); }
+  const crackOutExpected = expectsCrackOut(payload);
+  try { _socket?.executeForOthers?.(ACTION_START, { id, sceneId, cast, crackOutExpected }); }
   catch (e) { console.warn(TAG, "broadcast start failed", e); }
-  const local = startLocal({ id, sceneId, cast });
+  const local = startLocal({ id, sceneId, cast, crackOutExpected });
   let released = false;
   // opts.crackOut: a battle opening style's name; every client plays its crack-out instead of the break
   const release = (opts = {}) => {

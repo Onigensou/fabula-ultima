@@ -230,6 +230,56 @@ const holderTag = (w, extra) => (_d, tag) => (tag === "armyOfTheDamned" ? holder
   eq("show: no show item -> nothing", calls.length, 3);
   S.setArmyShowPlayer(null);
 }
+{ // the Army show's HUD curtain: down before the fragments are made, back when the show ends, ALWAYS
+  const mk = (extra = {}) => {
+    const w = makeWorld(2);
+    w.frag("F1", 10);
+    const bossA = w.boss.actorDoc;
+    bossA.update = async (u) => { for (const [k, v] of Object.entries(u)) { const ks = k.split("."); let o = bossA; for (const x of ks.slice(0, -1)) o = (o[x] ??= {}); o[ks[ks.length - 1]] = v; } };
+    const log = [];
+    S.setArmyHudCurtain({ hide: (r, o) => { log.push(["hide", r, o.broadcast, o.maxS]); return "tok"; }, show: (t, o) => { log.push(["show", t, o.broadcast]); } });
+    return { w, log, ...extra };
+  };
+  { // hides before the lock/raise, lifts after the show
+    const { w, log } = mk();
+    w.logs.length = 0;
+    S.setArmyShowPlayer(async () => { log.push(["show-plays"]); });
+    setPhaseTagResolver(holderTag(w, { phaseRound: 2, showItem: "itm" }));
+    await ev.onRoundStart(w.ctx);
+    eq("hud: hide -> show plays -> show back, in that order", log.map((e) => e[0]), ["hide", "show-plays", "show"]);
+    ok("hud: broadcast to every client + a failsafe cap", log[0][2] === true && log[0][3] === S.ARMY_HUD_MAX_S && log[2][2] === true);
+    S.setArmyShowPlayer(null);
+  }
+  { // the show throws: the HUD still comes back
+    const { w, log } = mk();
+    S.setArmyShowPlayer(async () => { throw new Error("boom"); });
+    setPhaseTagResolver(holderTag(w, { phaseRound: 2, showItem: "itm" }));
+    let threw = false;
+    try { await ev.onRoundStart(w.ctx); } catch { threw = true; }
+    eq("hud: show throws -> still lifted", log.map((e) => e[0]), ["hide", "show"]);
+    S.setArmyShowPlayer(null);
+  }
+  { // show not due (same phase, later round): the HUD is not touched
+    const { w, log } = mk();
+    S.setArmyShowPlayer(async () => {});
+    setPhaseTagResolver(holderTag(w, { phaseRound: 2, showItem: "itm" }));
+    await ev.onRoundStart(w.ctx);
+    log.length = 0;
+    await ev.onRoundStart(w.ctx);
+    eq("hud: a show that does not play leaves the HUD alone", log.length, 0);
+    S.setArmyShowPlayer(null);
+  }
+  { // holdArmyHud: release is idempotent; a curtain that fails never blocks
+    const log = [];
+    S.setArmyHudCurtain({ hide: () => "t", show: () => log.push("s") });
+    const lift = await S.holdArmyHud({}); lift(); lift();
+    eq("hud: lifting twice shows once", log.length, 1);
+    S.setArmyHudCurtain({ hide: () => { throw new Error("x"); }, show: () => {} });
+    const lift2 = await S.holdArmyHud({ warn() {} });
+    ok("hud: a failing curtain degrades to a no-op", typeof lift2 === "function" && (lift2(), true));
+  }
+  S.setArmyHudCurtain(null);
+}
 { // the music cue (adaptive BGM step 3a): announceArmyMusic, and the cue when the show is due but does not play
   const cues = [];
   const realCallAll = Hooks.callAll;

@@ -106,21 +106,47 @@ export function insideDist(sil) {
   return d;
 }
 
-/** Distance through a silhouette (8-neighbour, diagonal 1.41) from a set of seed pixels. */
+/**
+ * Distance through a silhouette (8-neighbour, diagonal 1.41) from a set of seed pixels.
+ * Two-pass chamfer sweeps (forward, backward) repeated until nothing changes: the same fixed point the
+ * old label-correcting queue reached (the relaxation is monotone, so the order does not matter), without
+ * re-queuing pixels. Convex shapes settle in the first two sweeps; a bent one needs one or two more.
+ */
 export function bfsFrom(sil, seeds) {
-  const g = new Float32Array(sil.w * sil.h).fill(1e9), q = [];
-  for (const [x, y] of seeds) if (sil.in(x, y) && g[y * sil.w + x] > 0) { g[y * sil.w + x] = 0; q.push(x, y); }
-  for (let h = 0; h < q.length; h += 2) {
-    const x = q[h], y = q[h + 1], v = g[y * sil.w + x];
-    for (const [dx, dy, c] of N8) {
-      const X = x + dx, Y = y + dy;
-      if (!sil.in(X, Y) || g[Y * sil.w + X] <= v + c) continue;
-      g[Y * sil.w + X] = v + c; q.push(X, Y);
+  const w = sil.w, h = sil.h, W = w + 2, INF = 1e9;
+  // padded, so the sweeps need no bounds checks; pad cells are never inside
+  const ins = new Uint8Array(W * (h + 2)), g = new Float32Array(W * (h + 2)).fill(INF);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (sil.in(x, y)) ins[(y + 1) * W + x + 1] = 1;
+  for (const [x, y] of seeds) if (sil.in(x, y)) g[(y + 1) * W + x + 1] = 0;
+  const D = 1.41;
+  for (let guard = 0; guard < 4 * (w + h) + 8; guard++) {
+    let ch = false;
+    for (let y = 1; y <= h; y++) for (let i = y * W + 1, e = i + w; i < e; i++) {
+      if (!ins[i]) continue;
+      let v = g[i];
+      const a = g[i - 1] + 1, b = g[i - W - 1] + D, c = g[i - W] + 1, d = g[i - W + 1] + D;
+      if (a < v) v = Math.fround(a) < v ? Math.fround(a) : v;
+      if (b < v) v = Math.fround(b) < v ? Math.fround(b) : v;
+      if (c < v) v = Math.fround(c) < v ? Math.fround(c) : v;
+      if (d < v) v = Math.fround(d) < v ? Math.fround(d) : v;
+      if (v < g[i]) { g[i] = v; ch = true; }
     }
+    for (let y = h; y >= 1; y--) for (let i = y * W + w, e = y * W; i > e; i--) {
+      if (!ins[i]) continue;
+      let v = g[i];
+      const a = g[i + 1] + 1, b = g[i + W + 1] + D, c = g[i + W] + 1, d = g[i + W - 1] + D;
+      if (a < v) v = Math.fround(a) < v ? Math.fround(a) : v;
+      if (b < v) v = Math.fround(b) < v ? Math.fround(b) : v;
+      if (c < v) v = Math.fround(c) < v ? Math.fround(c) : v;
+      if (d < v) v = Math.fround(d) < v ? Math.fround(d) : v;
+      if (v < g[i]) { g[i] = v; ch = true; }
+    }
+    if (!ch) break;
   }
-  return g;
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out[y * w + x] = ins[(y + 1) * W + x + 1] ? g[(y + 1) * W + x + 1] : INF;
+  return out;
 }
-const N8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.41], [-1, 1, 1.41], [1, -1, 1.41], [-1, -1, 1.41]];
 
 // ── Shared drawing (soul-fx.js) ─────────────────────────────────────────────
 

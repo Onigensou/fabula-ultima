@@ -219,7 +219,7 @@ async function preloadUrls(urls, { label = "director-preload" } = {}) {
 // Uses the public animationCache helpers when available — STATIC_BATTLE_URLS
 // for the always-needed assets, extractAssetUrlsFromToken for per-token
 // textures + sounds. Falls back to a basic texture.src scan otherwise.
-function buildPreloadUrls({ tokens, payload }) {
+async function buildPreloadUrls({ tokens, payload }) {
   const api = globalThis.FUCompanion?.api?.animationCache;
   const urls = new Set();
 
@@ -235,8 +235,20 @@ function buildPreloadUrls({ tokens, payload }) {
   for (const u of DIRECTOR_STATIC_URLS) urls.add(u);
 
   // Per-token textures + linked sounds
+  // Yield to the event loop between tokens (once ~8 ms of scanning has built
+  // up) so a cold first-battle scan does not land in one frame.
+  // A single token with many items yields too (between items), so a slice stays near 8 ms.
+  const slice = { start: performance.now() };
   for (const td of tokens) {
-    if (api?.extractAssetUrlsFromToken) {
+    if (performance.now() - slice.start > 8) {
+      await new Promise((r) => setTimeout(r, 0));
+      slice.start = performance.now();
+    }
+    if (api?.extractAssetUrlsFromTokenAsync) {
+      try {
+        for (const u of await api.extractAssetUrlsFromTokenAsync(td, { slice })) urls.add(u);
+      } catch (e) { warn("extractAssetUrlsFromTokenAsync threw", e); }
+    } else if (api?.extractAssetUrlsFromToken) {
       try {
         for (const u of api.extractAssetUrlsFromToken(td)) urls.add(u);
       } catch (e) { warn("extractAssetUrlsFromToken threw", e); }
@@ -441,7 +453,7 @@ async function resolveGuestMembers(alreadyPresent) {
   // carrying `isGuest`, which resolveParty honours. So the guests still arrive,
   // and this path stays disabled so the live actor is never added ALONGSIDE its
   // own clone.
-  if (SimMode.active) return [];
+  if (SimMode.stripsPresentation) return [];   // a WATCHED sim runs on the real party: real guests
 
   let roster = [];
   try { roster = await resolveGuestRoster({ activeOnly: true }); }
@@ -664,7 +676,7 @@ function groundDepthFor(scene) {
 // ("line" | "columns"); anything else lets the picker choose.
 async function computeLayoutSized({ party, enemies, scene, formation = null }) {
   const legacy = computeLayout({ party, enemies, scene });
-  if (SimMode.active) return legacy;
+  if (SimMode.stripsPresentation) return legacy;
   try {
     const out = { ...legacy };
     if (enemies.length) {
@@ -715,7 +727,7 @@ async function computeLayoutSized({ party, enemies, scene, formation = null }) {
 // row, behind the PC line, in the gap nearest the caster. place() returns a
 // canvas centre, or null so the caller keeps its grid fallback.
 async function liveFormation(scene, disposition, { anchor = null, casterTokenId = null } = {}) {
-  if (SimMode.active) return null;
+  if (SimMode.stripsPresentation) return null;
   try {
     const grid = scene.grid?.size ?? 100;
     // Only units in the fight: director-spawned or a combatant. Scenery tokens
@@ -1003,7 +1015,7 @@ export async function spawnLiveDirectorTokens({ scene, actorUuids, disposition, 
     // An actor with an entrance style arrives through it (a companion joining,
     // a summon appearing): spawn it invisible, play the style, then show it.
     // Everyone else appears at once, exactly as before.
-    const joinStyle = SimMode.active ? DEFAULT_ENTRANCE_STYLE : entranceStyleFromFlags(actor.flags);
+    const joinStyle = SimMode.stripsPresentation ? DEFAULT_ENTRANCE_STYLE : entranceStyleFromFlags(actor.flags);
     td.alpha = joinStyle === DEFAULT_ENTRANCE_STYLE ? 1 : 0;
     td.flags = { ...(td.flags ?? {}), [FLAG_NS]: { ...(td.flags?.[FLAG_NS] ?? {}), [FLAG_DIRECTOR_SPAWNED]: true } };
     // `tokenData`: the caller's own look and flags, in the creation itself, so the token is
@@ -1834,7 +1846,7 @@ async function runDirectorInitInner(payload) {
   // darken when preload is completed".
   if (!lean) {
     const urls = [
-      ...buildPreloadUrls({ tokens: [...partyTokens, ...enemyTokens], payload }),
+      ...(await buildPreloadUrls({ tokens: [...partyTokens, ...enemyTokens], payload })),
       ...buildEnemyRoarUrls(enemyTokens),
     ];
     const preloadResult = await preloadUrls(urls, { label: `director-${Date.now()}` });

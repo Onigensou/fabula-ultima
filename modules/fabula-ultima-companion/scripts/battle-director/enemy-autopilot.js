@@ -250,7 +250,7 @@ function showThinkingPip(token) {
 // nobody to read it. Same for the pip: it's pure decoration, and at batch pace
 // it would just be DOM churn between instant decisions.
 async function think(token, range) {
-  const inSim = SimMode.active;
+  const inSim = SimMode.stripsPresentation;   // a watched sim thinks at real-play pace
   const effRange = inSim ? SimMode.thinkRange() : range;
   const pip = (inSim && !SimMode.showPip()) ? { remove() {} } : showThinkingPip(token);
   try { await jitterDelay(effRange); }
@@ -800,7 +800,7 @@ async function decideViaActionReader(director, snap, { grant = null } = {}) {
     // Show the pip WHILE the AI deliberates + for a jittered "reading" beat, so
     // the pause overlaps the actual compute rather than adding pure dead time.
     // In a sim both the pip and the jitter follow the run's pace (nil on fast).
-    const inSim = SimMode.active;
+    const inSim = SimMode.stripsPresentation;   // a watched sim thinks at real-play pace
     const pip = (inSim && !SimMode.showPip()) ? { remove() {} } : showThinkingPip(token);
     let ctx = null;
     try {

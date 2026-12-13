@@ -878,7 +878,7 @@ const engineHurt = (t, tier = "normal") => BP.playHurtPoseLocal(uuid(t), tier);
   const DA = readFileSync(fileURLToPath(new URL("./director-animation.js", import.meta.url)), "utf8");
   const BOOT = readFileSync(fileURLToPath(new URL("./director-boot.js", import.meta.url)), "utf8");
   ok("FSM path passes the plan", /hpPlan: showHpPlanFor\(director\),/.test(DA));
-  ok("no plan in SimMode", /function showHpPlanFor\(director\) \{\s*if \(SimMode\.active\) return null;/.test(DA));
+  ok("no plan in a balance sim (a watched sim plans, like real play)", /function showHpPlanFor\(director\) \{\s*if \(SimMode\.stripsPresentation\) return null;/.test(DA));
   ok("plan published before the script, cleared at the gate",
     DA.indexOf("publishShowHpPlan(hpPlan, animRunId)") > 0 && DA.indexOf("publishShowHpPlan(hpPlan, animRunId)") < DA.indexOf("const result = fn(payload, targets);")
     && /try \{ await gatePromise; \}\s*finally \{ clearShowHpPlan\(hpPlanSlot\); \}/.test(DA));

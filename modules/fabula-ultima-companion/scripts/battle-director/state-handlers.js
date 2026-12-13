@@ -34,7 +34,7 @@ import { startTurnCue, returnSteppedTokens } from "./turn-start-cue.js";
 import { releaseAllGrapples } from "./grapple-hold.js";
 import { playStudyVfx, playActionNamecard, playMissVfx, playBlockVfx, playResourceSpendVfx } from "./director-vfx.js";
 import { playCritCutin } from "./director-cutin.js";
-import { playRoundBanner, hideRoundBanner } from "./director-round-banner.js";
+import { playRoundBanner, hideRoundBanner, warmRoundBanners } from "./director-round-banner.js";
 import { resolveInitiativeGroupCheck } from "./director-initiative.js";
 import { applyEquipmentSwap } from "./equipment-swap.js";
 import { gatherConsumables, gatherCreatables, readActorIp, consumeOne, spendIp, getLinkedSkillUuid } from "./item-resource.js";
@@ -148,7 +148,7 @@ import { actionPose } from "./battler-pose-rules.js";
 import { witnessNpcAbility, witnessFiredCandidate, witnessAffinityHits } from "./encyclopedia-witness.js";
 import { SimMode } from "./sim/sim-mode.js";
 import { stillInEntry } from "./force-skip-guard.js";
-import { runBossPendingBeat, runBossConflictStart, runBossRoundBoundary, bossRoundEndTrigger, bossSkipsRoundEndSweep, bossHoldsConflictEvent, bossHoldsSideWipe } from "./boss-rules/boss-rules.js";
+import { runBossPendingBeat, runBossConflictStart, runBossRoundBoundary, bossBannerWarm, bossRoundEndTrigger, bossSkipsRoundEndSweep, bossHoldsConflictEvent, bossHoldsSideWipe } from "./boss-rules/boss-rules.js";
 
 // Install a director-scoped watcher that releases Guard / Covered AEs
 // when their associated actor drops to 0 HP. RAW Core p.70:
@@ -2571,8 +2571,9 @@ const RoundStart = {
     // Boss rules: the round boundary, before the new round's turns are dealt
     // (Nidhogg: the Crystal Round begins, or the dragon returns). May name the round.
     director.ctx.bossRoundLabel = null;
+    director.ctx.bossRoundNumeral = null;
     if (director.dCombat?.pendingRoundWrap) {
-      try { director.ctx.bossRoundLabel = (await runBossRoundBoundary(director))?.label ?? null; }
+      try { const b = await runBossRoundBoundary(director); director.ctx.bossRoundLabel = b?.label ?? null; director.ctx.bossRoundNumeral = b?.numeral ?? null; }
       catch (e) { warn("ROUND_START: boss-rule round boundary threw", e); }
       // The boundary ended the battle (Nidhogg's Ascension; a return that found
       // the party wiped): nothing of the next round runs.
@@ -2623,7 +2624,7 @@ const RoundStart = {
     // from a 400 ms poll, so where the FSM was when the stop landed (before or
     // after the round_start reactions) depended on how fast the client was, and
     // two runs of the same seeded battle ended differently.
-    if (SimMode.active) {
+    if (SimMode.stripsPresentation) {   // a watched sim ends the real way
       const budget = Math.min(Number(SimMode.config.expectedRounds) || Infinity, Number(SimMode.config.maxRounds) || Infinity);
       if (roundNo > budget) {
         log(`ROUND_START — round ${roundNo} is past the sim's ${budget}-round budget: ending the battle`);
@@ -2650,7 +2651,7 @@ const RoundStart = {
     // keeping the sequencing owned + tracked by the director rather than a loose
     // global. Reset to null when there's no banner (no round yet).
     director.ctx.initiativeBannerDone = (roundNo > 0)
-      ? playRoundBanner({ round: roundNo, followup, ...(director.ctx.bossRoundLabel ? { label: director.ctx.bossRoundLabel } : {}) })
+      ? playRoundBanner({ round: roundNo, followup, ...(director.ctx.bossRoundLabel ? { label: director.ctx.bossRoundLabel, banner: { roundLabel: director.ctx.bossRoundLabel, numeral: director.ctx.bossRoundNumeral } } : {}) })
       : null;
 
     // Boss Dominance accrual — every enemy boss banks 1 Dominance Point on
@@ -3348,6 +3349,10 @@ function resolveActingOwnerForActor(actor, { requireActive = true } = {}) {
 // picks for another creature acting later in the same turn.
 function buildActingRemotePrompt(director, actor) {
   if (!director?.intentChannel) return null;
+  // A sim answers every pick on the host. A balance run never had another user to
+  // route to; a WATCHED run has a support GM watching, who must not be handed a
+  // menu (a stale `_composedByUserId` from before attach would do exactly that).
+  if (SimMode.active) return null;
   const composerId = director.ctx?._composedByUserId ?? null;
   const composer = composerId ? game.users?.get(composerId) : null;
   if (composer?.active && composerId !== game.user?.id
@@ -8838,8 +8843,9 @@ const Resolve = {
           targetDoc = ar.target?.tokenUuid ? fromUuidSync(ar.target.tokenUuid) : null;
           attackerDoc = ar.attacker?.tokenUuid ? fromUuidSync(ar.attacker.tokenUuid) : null;
         } catch { /* a token that can't be read gets the journal page, as before */ }
-        // Nobody is at a sim or harness run to press Continue.
-        const unattended = SimMode.active || globalThis.__FU_HARNESS_HEADLESS__ === true || globalThis.__fudActiveDCombat?.__isHarnessCombat === true;
+        // Nobody is at a sim or harness run to press Continue. A WATCHED sim shows
+        // the card and continues by itself after a short hold (autoContinueMs).
+        const unattended = SimMode.stripsPresentation || globalThis.__FU_HARNESS_HEADLESS__ === true || globalThis.__fudActiveDCombat?.__isHarnessCombat === true;
         const onCard = !unattended && !!recordedUuid && !!targetDoc && !!attackerDoc
           && Number(targetDoc.disposition) === -1 && Number(attackerDoc.disposition) !== -1;
         if (onCard) {
@@ -8850,6 +8856,7 @@ const Resolve = {
               tokenUuid: ar.target.tokenUuid, actorUuid: recordedUuid,
               ownerUserId: resolveActingOwnerForActor(attackerDoc.actor),
               studierName: ar.attacker?.name ?? attackerDoc.name, total: studyTotal, previousBest, newBest,
+              autoContinueMs: SimMode.presents ? SimMode.panelHoldMs() : 0,
             });
           } catch (e) { warn("RESOLVE Study (unified): Study Card failed", e); }
         } else if (recordedUuid && encApi?.openEncyclopediaForActor) {
@@ -9672,6 +9679,7 @@ const StandaloneReactionWindow = {
           if (trigger === "conflict_start") {
             try { await runBossConflictStart(director); }
             catch (e) { warn("STANDALONE_REACTION_WINDOW: boss-rule conflict start threw", e); }
+            try { warmRoundBanners(bossBannerWarm(director)); } catch (e) { warn("boss round banner warm-up threw", e); }
           }
           // Conflict event (scene-selected additional rule) — seeds at
           // conflict_start, re-seeds / upkeeps at round_start. Runs AFTER the

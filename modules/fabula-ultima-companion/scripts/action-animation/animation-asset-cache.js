@@ -617,6 +617,9 @@ broadFallbackScan: false,
   function extractAssetUrlsFromText(text = "") {
     const s = String(text ?? "");
     if (!s.trim()) return [];
+    // Every pattern below requires a literal ".<ext>", so a string without a dot
+    // cannot match any of them: skip the three RegExp scans.
+    if (!s.includes(".")) return [];
 
     const urls = new Set();
 
@@ -698,7 +701,37 @@ function collectStringsFromObject(obj, options = {}) {
   return out;
 }
 
+  // Per-item memo. Key = item uuid; entry is valid only while the item's
+  // _stats.modifiedTime and the extraction-affecting CFG flags are unchanged.
+  // Items with no uuid or no modifiedTime are never memoized. A token-local edit
+  // of an unlinked token's item bumps that synthetic item's own modifiedTime, and
+  // its uuid is token-scoped, so it cannot hit another copy's entry.
+  const itemUrlMemo = new Map();
+  const ITEM_URL_MEMO_MAX = 4000;
+
+  function itemMemoSig(item) {
+    const mt = item?._stats?.modifiedTime;
+    if (!item?.uuid || mt == null) return null;
+    return `${mt}|${item.img ?? ""}|${CFG.broadFallbackScan ? 1 : 0}${CFG.includeItemImages ? 1 : 0}`;
+  }
+
   function extractAssetUrlsFromItem(item) {
+    if (!item) return [];
+    let sig = null;
+    try { sig = itemMemoSig(item); } catch { sig = null; }
+    if (sig) {
+      const hit = itemUrlMemo.get(item.uuid);
+      if (hit && hit.sig === sig) return hit.urls.slice();
+    }
+    const result = extractAssetUrlsFromItemUncached(item);
+    if (sig) {
+      if (itemUrlMemo.size >= ITEM_URL_MEMO_MAX) itemUrlMemo.clear();
+      itemUrlMemo.set(item.uuid, { sig, urls: result.slice() });
+    }
+    return result;
+  }
+
+  function extractAssetUrlsFromItemUncached(item) {
     const urls = new Set();
     if (!item) return [];
 
@@ -801,6 +834,35 @@ if (CFG.broadFallbackScan) {
       urls.add(url);
     }
 
+    return [...urls];
+  }
+
+  /** Same result as extractAssetUrlsFromToken, but yields to the event loop between owned items once
+   *  `budgetMs` of work has built up, so one heavy token cannot hold a frame (perf A2). `slice` is shared
+   *  with the caller ({ start }) so the budget spans tokens. */
+  async function extractAssetUrlsFromTokenAsync(tokenOrDoc, { budgetMs = 8, slice = { start: performance.now() } } = {}) {
+    const urls = new Set();
+    if (!tokenOrDoc) return [];
+    const tokenDoc = tokenOrDoc.document ?? tokenOrDoc;
+    const textureSrc = tokenDoc?.texture?.src ?? tokenDoc?.img ?? null;
+    if (CFG.includeTokenImages && textureSrc) {
+      const src = normalizeUrl(textureSrc);
+      if (src && isLikelyVisualUrl(src)) urls.add(src);
+    }
+    const actor = tokenOrDoc.actor ?? tokenDoc.actor ?? null;
+    if (actor) {
+      if (CFG.includeActorImages && actor.img) {
+        const img = normalizeUrl(actor.img);
+        if (img && isLikelyVisualUrl(img)) urls.add(img);
+      }
+      for (const item of actor.items ?? []) {
+        if (performance.now() - slice.start > budgetMs) {
+          await new Promise((r) => setTimeout(r, 0));
+          slice.start = performance.now();
+        }
+        for (const url of extractAssetUrlsFromItem(item)) urls.add(url);
+      }
+    }
     return [...urls];
   }
 
@@ -984,10 +1046,25 @@ if (CFG.broadFallbackScan) {
         }
       }
 
+      // Step 3: decode into the Web Audio buffer cache the shows play from
+      // (oni.sfx -> director-sfx playSfx), so the first cast does not stream.
+      let sfxBuffered = false;
+      try {
+        const mod = await import("../battle-director/director-sfx.js");
+        await mod.preloadSfx([cleanUrl]);
+        sfxBuffered = true;
+      } catch (sfxErr) {
+        log("director-sfx buffer preload failed (non-fatal)", {
+          url: cleanUrl,
+          error: String(sfxErr?.message ?? sfxErr)
+        });
+      }
+
       audioCache.set(key, {
         url: cleanUrl,
         key,
         httpWarmed,
+        sfxBuffered,
         loadedAt: now(),
         reason: options.reason ?? null
       });
@@ -1767,6 +1844,7 @@ if (CFG.broadFallbackScan) {
       extractAssetUrlsFromItem,
       extractAssetUrlsFromActor,
       extractAssetUrlsFromToken,
+      extractAssetUrlsFromTokenAsync,
       scanCombatAssets,
 
       // Preload

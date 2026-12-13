@@ -581,6 +581,24 @@ export function prepareNidhoggReturn(spec) {
 }
 let _lastStill = null;
 /**
+ * The veil's shader compiled ahead in an idle moment (perf slice E, 2026-12-12): prepareNidhoggReturn only runs while his
+ * battle is on the canvas (10 s on), so the OPENING's return still paid the ~17 ms compile on its first frame. Once per
+ * page (veilShaderOk caches), never while a show plays, and only where the return can render.
+ */
+let _veilWarmTimer = 0;
+function warmVeilAhead() {
+  if (_veilOk !== null || _veilWarmTimer || noStill() || typeof document === "undefined") return;
+  try { if (!shouldRender()) return; } catch { return; }
+  const idle = (fn) => (typeof requestIdleCallback === "function" ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 50));
+  const go = () => {
+    _veilWarmTimer = 0;
+    if (_veilOk !== null) return;
+    if (showPlaying()) { _veilWarmTimer = setTimeout(() => idle(go), 1000); return; }
+    try { veilShaderOk(); } catch { /* the show asks again */ }
+  };
+  _veilWarmTimer = setTimeout(() => idle(go), 3000);
+}
+/**
  * Rigs: are the still pieces made ahead the pixels a fresh build makes now? His pixels and glow compared byte for byte;
  * every canvas compared by what its TEXTURE holds on the GPU (drawn 1:1 into a render texture, read back, FNV-hashed):
  * a canvas' own getImageData is not that (Chrome moves a GPU canvas to the CPU once it has been uploaded, and the two
@@ -1396,8 +1414,8 @@ export function initNidhoggReturn() {
   Hooks.on("canvasTearDown", () => { for (const sh of [..._shows]) sh.finish(); });
   // (WP7) a canvas ready mid-return (joined, reloaded, redrawn): jump in at the GM's second. canvasReady comes before
   // `ready` on a page load (this runs at ready), so the first one is asked for here.
-  Hooks.on("canvasReady", () => { try { rejoin(); } catch (e) { warn("nidhogg-return: rejoin failed", e); } });
-  if (canvas?.ready) { try { rejoin(); } catch { /* offline */ } }
+  Hooks.on("canvasReady", () => { try { rejoin(); } catch (e) { warn("nidhogg-return: rejoin failed", e); } warmVeilAhead(); });
+  if (canvas?.ready) { try { rejoin(); } catch { /* offline */ } warmVeilAhead(); }
   globalThis.__FU_NIDHOGG_RETURN__ = {
     /** Play it on THIS client only (no rules): { dragonTokenId, crystalTokenId, plan }. */
     play: (spec, opts) => playNidhoggReturnLocal({ sceneId: canvas.scene?.id, ...spec }, opts),

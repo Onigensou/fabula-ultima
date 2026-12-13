@@ -338,7 +338,7 @@ export async function castGoesOff(release) {
   try { await ae.update({ [`flags.${FLAG_NS}.cast.firing`]: true }); }
   catch (e) { warn("cast-x: going-off mark threw", e); return; }
   // Let the bar fill and flare on every screen before the action starts.
-  if (!SimMode.active) await new Promise((r) => setTimeout(r, slide + FINISH_MS * FINISH_LEAD));
+  if (!SimMode.stripsPresentation) await new Promise((r) => setTimeout(r, slide + FINISH_MS * FINISH_LEAD));
 }
 
 /** RESOLVE of the released action: the Cast is over, its effects follow. */

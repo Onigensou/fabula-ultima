@@ -393,9 +393,63 @@ function isMarker(eff) {
   return statuses > 0 || !!f.reactionConfig || f.charges != null;
 }
 
-function signature(actor, effects) {
-  const t = (d) => d?._stats?.modifiedTime ?? 0;
-  return [t(actor), ...effects.map((e) => `${e.uuid}:${t(e)}:${t(e.parent)}`)].join("|");
+const modTime = (d) => d?._stats?.modifiedTime ?? 0;
+/** Which effects apply, and when each (and its parent item) last changed. */
+function effectsSignature(effects) {
+  return effects.map((e) => `${e.uuid}:${modTime(e)}:${modTime(e.parent)}`).join("|");
+}
+
+// ── cache key (perf slice A) ───────────────────────────────────────────────────
+// The rows are a function of: the applied effects (their changes, flags, parents), the actor's
+// props / flags that those effects' formulas READ, and the live effect state. The old key took the
+// actor's modifiedTime, so every HP write rebuilt every row (sandbox deepClone + dry apply).
+// Now: a changed actor misses ONLY when (a) the effect list/times changed, (b) the actor's flags
+// changed, (c) a changed prop is named in an effect's change keys / values / flags (a word match),
+// or (d) an effect uses a function we cannot see through (find(), fetchFrom...()), in which case
+// ANY prop change misses.
+const SAFE_CALLS = new Set(["min", "max", "floor", "ceil", "round", "abs", "sqrt", "pow", "if", "ternary"]);
+
+/** key -> primitive, or "\u0000" + JSON for objects (so changes compare by value). */
+export function snapshotProps(props) {
+  const m = new Map();
+  for (const [k, v] of Object.entries(props ?? {})) {
+    if (v !== null && typeof v === "object") { let j; try { j = JSON.stringify(v); } catch { j = String(Math.random()); } m.set(k, `\u0000${j}`); }
+    else m.set(k, v);
+  }
+  return m;
+}
+
+/** Props whose value differs between a snapshot and the current props (added / removed / changed). */
+export function changedPropKeys(snap, props) {
+  const cur = snapshotProps(props);
+  const out = [];
+  for (const [k, v] of cur) if (!snap.has(k) || snap.get(k) !== v) out.push(k);
+  for (const k of snap.keys()) if (!cur.has(k)) out.push(k);
+  return out;
+}
+
+/** What the effects can read: every identifier in their change keys/values and module flags. */
+export function readSetOf(effects) {
+  const words = new Set();
+  let strict = false;
+  for (const e of effects) {
+    let text;
+    try { text = JSON.stringify([e.changes ?? [], e.flags?.[NS] ?? {}, e.flags?.["custom-system-builder"] ?? {}]); } catch { strict = true; continue; }
+    for (const m of text.matchAll(/[A-Za-z_][A-Za-z0-9_]*/g)) words.add(m[0]);
+    for (const m of text.matchAll(/([A-Za-z_][A-Za-z0-9_]*)\s*\(/g)) if (!SAFE_CALLS.has(m[1].toLowerCase())) strict = true;
+    if (/\[\s*['"`$]|\$\{[^}]*\+/.test(text)) strict = true;   // computed names
+    // Resolver identifiers (HP_PERCENT, IN_CRISIS, ...) are DERIVED from props under other names, so a word
+    // match cannot see what they read: an effect that names one rebuilds on any prop change (lead fix).
+    if (/\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\b[A-Z]{3,}\b/.test(text)) strict = true;
+  }
+  return { words, strict };
+}
+
+/** May the cached rows be reused although these props changed? */
+export function propsChangeIrrelevant(readSet, changed) {
+  if (!changed.length) return true;
+  if (readSet.strict) return false;
+  return !changed.some((k) => readSet.words.has(k));
 }
 
 /**
@@ -404,13 +458,39 @@ function signature(actor, effects) {
  * totals[] (summed adds per stat), chips[] (what the list shows beside the
  * name), short (duration or counter chip), lifetime }.
  */
-export function effectRowsOf(actor) {
-  if (!actor) return [];
+export function effectRowsOf(actor, { peek = false } = {}) {
+  if (!actor) return peek ? null : [];
   const effects = [...(actor.appliedEffects ?? [])].filter((e) => !e.disabled && !e.flags?.[NS]?.hidden);
-  const sig = signature(actor, effects);
+  const sig = effectsSignature(effects);
   const hit = _cache.get(actor.uuid);
-  if (hit?.sig === sig) return hit.rows;
+  if (hit?.sig === sig) {
+    const t = modTime(actor);
+    if (hit.actorT === t) return hit.rows;
+    if (!hit.props) { if (peek) return null; _cache.delete(actor.uuid); return rebuild(actor, effects, sig); }   // baseline not filled yet: rebuild
+    // The actor was written (an HP / MP write, usually). Reuse the rows unless it touched something they read.
+    const props = actor.system?.props ?? {};
+    let flags; try { flags = JSON.stringify(actor.flags ?? {}); } catch { flags = null; }
+    if (flags !== null && flags === hit.flags && propsChangeIrrelevant(hit.reads, changedPropKeys(hit.props, props))) {
+      hit.actorT = t; hit.props = snapshotProps(props);
+      return hit.rows;
+    }
+  }
+  if (peek) return null;   // cold: the caller builds it later (GM Desk chips, perf A3)
+  return rebuild(actor, effects, sig);
+}
 
+/** Fill the invalidation baseline (props snapshot, flags JSON, read set) off the cold-build path: those
+ *  JSON.stringify passes cost as much as the rows on a cold cache (GM Desk battle start, perf A2). Skipped
+ *  when the actor was written since the build (the next call then just rebuilds). */
+function fillBaseline(actor, entry, effects) {
+  if (_cache.get(actor.uuid) !== entry || modTime(actor) !== entry.actorT) return;
+  entry.props = snapshotProps(actor.system?.props);
+  try { entry.flags = JSON.stringify(actor.flags ?? {}); } catch { entry.flags = null; }
+  entry.reads = readSetOf(effects);
+}
+const _later = (fn) => (typeof requestIdleCallback === "function" ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 50));
+
+function rebuild(actor, effects, sig) {
   const describe = globalThis.FUCompanion?.AELifetime?.describe;
   const ctx = { actor, sb: sandboxOf(actor) };
   const groups = new Map();
@@ -470,6 +550,8 @@ export function effectRowsOf(actor) {
   });
   const rank = (r) => (r.inactive ? 2 : r.temporary ? 0 : 1);
   rows.sort((a, b) => rank(a) - rank(b));   // stable: keeps appliedEffects order within a group
-  _cache.set(actor.uuid, { sig, rows });
+  const entry = { sig, actorT: modTime(actor), props: null, flags: null, reads: null, rows };
+  _cache.set(actor.uuid, entry);
+  _later(() => fillBaseline(actor, entry, effects));
   return rows;
 }

@@ -48,6 +48,7 @@ import { voidUp, initArenaVoid } from "./arena-void.js";
 import { SOUL_UP_FX } from "./nidhogg-fall.js";
 import { crackStage, crackFloorOf } from "./crack-stage.js";
 import { HEARTBEAT, heartbeatStateOf, bpmFor, ghostAt, makeBeatClock, makeRateTracker } from "./crystal-heartbeat.js";
+import { makeFreshGate, gateHidden, gateVisible, gateFrame, gateOpen } from "./crystal-fresh-gate.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 export const CRYSTAL_FLAG = "sealingCrystal";
@@ -108,7 +109,7 @@ class CrystalHost {
     this.deathT = null;
     // the heartbeat pulse: state cache (per state-AE epoch), the boss actor (Zero Power), rate + beat clocks, the ghost (made at the first beat)
     this.hb = { at: -1, actor: null, state: null, boss: null, bossAt: -1e9, round: 0, bpm: 0, beats: 0, rate: makeRateTracker(), clock: makeBeatClock() };
-    this.ghost = null;
+    this.ghost = null; this.gate = makeFreshGate();
     this.sghost = null;         // a show's own beat ghosts (#showBeat: the Oath's strong beat)
     const { W, H } = FRAME;
     this.root = new PIXI.Container();
@@ -144,7 +145,7 @@ class CrystalHost {
     } catch (e) { warn("sealing-crystal: upload failed", e); }
     this.spare = { color: m.color, light: m.light };
     this.recv[this.recvAt] = performance.now() - r0; this.recvAt = (this.recvAt + 1) % this.recv.length; if (this.recvN < this.recv.length) this.recvN++;
-    this.shown = true; this.frames++;
+    this.shown = true; this.frames++; gateFrame(this.gate, m.seq ?? this.seq);
     // a tick went by while it was painted: the next frame now, not at the next tick (crystal death 60 fps pass,
     // 2026-11-17; as nidhogg-fall-show.js Layer)
     if (this.missed && this.lastSt && !_frozen && !this.dying) { this.missed = false; this.#ask(performance.now(), this.lastSt, this.hz, true); }
@@ -168,7 +169,8 @@ class CrystalHost {
     const gone = show !== undefined ? !show || !(show.alpha > 0.001) : isOutOfPlay(token.actor);
     const vis = token.visible !== false && shouldRender() && !gone;
     // dying: its death show (its own painter and sprites) has taken over
-    this.root.visible = vis && this.shown && !this.dying;
+    if (vis) gateVisible(this.gate, this.seq, now); else gateHidden(this.gate, this.shown);
+    this.root.visible = vis && this.shown && !this.dying && gateOpen(this.gate, now);
     this.root.alpha = show ? Math.min(1, show.alpha) : token.document?.hidden ? 0.5 : 1;
     this.#readState(now);
     this.#pulse(now);
