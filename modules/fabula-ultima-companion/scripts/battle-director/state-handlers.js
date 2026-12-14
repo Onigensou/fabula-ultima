@@ -1453,7 +1453,7 @@ async function resolveAction(director, ar, opts = {}) {
         // families — Protect, completes_spell — never set this field, so they
         // are unaffected.)
         if (Array.isArray(cand?.appliesToTargetUuids) && cand.appliesToTargetUuids.length === 0) {
-          log(`resolveAction: card reaction "${cand?.carrierName}" not fired — 0 hit targets (no cost/effect)`); log(`TFEDIAG ${JSON.stringify({ r: cand?.reactorActorUuid, o: cand?.observerReactor, t: cand?.appliesToTokenUuids, pt: cand?.phaseTrigger, keys: Object.keys(cand ?? {}) })}`);
+          log(`resolveAction: card reaction "${cand?.carrierName}" not fired — 0 hit targets (no cost/effect)`);
           continue;
         }
         // A conditional damage bonus (Vital Strike) that no target earned did

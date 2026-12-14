@@ -8902,6 +8902,9 @@ export async function postActionCard({ director, kind, payload }) {
           // for action-taker-owned reactions (Healing Power etc.).
           reactorActorUuid: p.reactorActorUuid ?? null,
           reactorActorName: p.reactorActorName ?? null,
+          // An observer's will_deal_damage row (Psychic Field) lives on the reactor, not the
+          // attacker: the subject refresh and the damage-bonus fold must scan the reactor.
+          observerReactor: !!p.observerReactor,
           // Sticky picked-subject cache. card-mutations.resolveRedirectSubjects
           // stores the player's pick on the in-memory candidate after the
           // first prompt; without round-tripping it here, the CONFIRM-stage
