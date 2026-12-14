@@ -58,7 +58,7 @@ async function run(label, o) {
       if (h != null) (hp[who] ??= []).push(h); if (m != null) (mp[who] ??= []).push(m); if (i != null) (ip[who] ??= []).push(i); });
     const dmg = []; const hk4 = Hooks.on("fuDamageNumberEmitted", (p) => dmg.push(`${p?.targetName ?? p?.name ?? "?"} ${p?.amount ?? p?.value ?? "?"} ${p?.element ?? p?.damageType ?? ""}`));
     let r = null;
-    try { r = await sim.run({ enemies: [{ uuid: game.actors.getName(o.foe ?? "Bandit Archer").uuid, quantity: o.foes ?? 1 }], party: party.map((x) => x.uuid), pace: O.pace,
+    try { r = await sim.run({ enemies: [{ uuid: game.actors.getName(o.foe ?? "Death Gazer").uuid, quantity: o.foes ?? 1 }], party: party.map((x) => x.uuid), pace: O.pace,
       maxRounds: o.rounds ?? 1, expectedRounds: o.rounds ?? 1, guests: false, forceReactions: o.force ?? [], scripts: o.scripts ?? [] }); }
     catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
     SM.recordDeclaration = orig; SM.note = onote; SM.takePickHint = otake; if (lg) lg.push = push;
@@ -68,22 +68,31 @@ async function run(label, o) {
   try { for (const x of party) await strip(x); } catch (e) { res.restoreErr = String(e); }
   out.scenarios[label] = res;
 }
+// A quiet test pilot: Keren's sheet with only her worn gear + Fire Bolt and Heal (her own skills open menus that eat pick hints).
+async function makeTestPilot(name, from) {
+  const old = game.actors.getName(name); if (old) await old.delete();
+  const d = pc(from).toObject(); delete d._id; d.name = name; d.flags = {}; d.effects = [];
+  const keep = () => false; // no worn gear: Keren's robe passive shields 90 HP
+  d.items = d.items.filter(keep).concat(["Fire Bolt", "Heal"].map((n) => { const x = game.items.find((i) => i.name === n && String(i.system?.props?.skill_type).toLowerCase() === "spell").toObject(); delete x._id; return x; }));
+  return Actor.create(d);
+}
+await makeTestPilot("Test Pilot", "Keren"); await makeTestPilot("Test Rider", "Hina");
 const uu = (n) => pc(n).uuid;
 
 // Overload Burst: Keren drives at 3 HP, guards; the archer's hit would drop her → ask (forced yes) → 1 HP, ejected, stowed, burst on a foe.
-await run("overload", { who: "Keren", rounds: 1, force: ["Personal Vehicle", "Overload Burst"], picks: ["Board now"],
-  pilots: { Keren: { hp: 3 } }, scripts: [{ caster: uu("Keren"), guard: true, once: true }] });
+await run("overload", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Overload Burst"], picks: ["Board now"],
+  pilots: { "Test Pilot": { hp: 3 } }, foe: "Elite Bandit", scripts: [{ caster: uu("Test Pilot"), skill: "Guard", guard: true, once: true }, { caster: game.actors.getName("Elite Bandit").uuid, skill: "The Strap", targets: "enemy" }] });
 // Steel Witch: Keren drives and casts; picks "+5 damage" after the first spell.
-await run("witch-spark", { who: "Keren", rounds: 1, force: ["Personal Vehicle", "Steel Witch"], picks: ["Board now", "+5 damage"] });
-await run("witch-swap", { who: "Keren", rounds: 1, force: ["Personal Vehicle", "Steel Witch"], picks: ["Board now", "Swap a module"] });
+await run("witch-spark", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Steel Witch"], picks: ["Board now", "Death Gazer", "+5 damage"], scripts: [{ caster: uu("Test Pilot"), skill: "Fire Bolt", targets: "enemy" }] });
+await run("witch-swap", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Steel Witch"], picks: ["Board now", "Death Gazer", "Swap a module"], scripts: [{ caster: uu("Test Pilot"), skill: "Fire Bolt", targets: "enemy", once: true }] });
 // Flexible Configuration on Guard: the swap (sim auto-pick: last enabled support out, first disabled in).
-await run("flex-guard", { who: "Keren", rounds: 1, force: ["Personal Vehicle", "Flexible Configuration"], picks: ["Board now"],
-  scripts: [{ caster: uu("Keren"), guard: true, once: true }] });
+await run("flex-guard", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Flexible Configuration"], picks: ["Board now"],
+  scripts: [{ caster: uu("Test Pilot"), skill: "Guard", guard: true, once: true }] });
 // Dynamic Synchronization: Keren and Hina both drive; Keren syncs with Hina at turn start, offers Hina the next turn at turn end.
-await run("sync", { who: "Keren", party: ["Keren", "Hina"], rounds: 1, force: ["Personal Vehicle", "Dynamic Synchronization"], picks: ["Board now", "Board now", "Hina"],
-  pilots: { Keren: {}, Hina: { skills: ["Personal Vehicle"] } }, scripts: [{ caster: uu("Keren"), guard: true, once: true }] });
+await run("sync", { who: "Test Pilot", party: ["Test Pilot", "Test Rider"], rounds: 2, force: ["Personal Vehicle", "Dynamic Synchronization", "Synchronized"], picks: ["Board now", "Board now", "Test Rider"],
+  pilots: { "Test Pilot": {}, "Test Rider": { skills: ["Personal Vehicle"] } }, scripts: [{ caster: uu("Test Pilot"), skill: "Guard", guard: true, once: true }] });
 // Counterstrike: Keren drives (Counterstrike on), guards; the archer's ranged hit → 1 IP → 10 back.
-await run("counter", { who: "Keren", rounds: 1, force: ["Personal Vehicle", "Driving"], picks: ["Board now"], scripts: [{ caster: uu("Keren"), guard: true, once: true }] });
+await run("counter", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Driving"], picks: ["Board now"], foe: "Elite Bandit", scripts: [{ caster: uu("Test Pilot"), skill: "Guard", guard: true, once: true }, { caster: game.actors.getName("Elite Bandit").uuid, skill: "The Strap", targets: "enemy" }] });
 
 console.error = oerr;
 out.errors = out.errors.filter((e) => /pilot|Pilot/i.test(e)).slice(0, 20);

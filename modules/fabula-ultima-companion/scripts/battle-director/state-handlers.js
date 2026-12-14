@@ -7180,12 +7180,14 @@ const Confirm = {
           payload: performPayload,
         }) ?? [];
         // A Guard carries no attackerActorRef, so every "I act" row fails its self filter there. Kept that way for existing
-        // content (Envenomed, Thread the Horns); Symbol of Forbiddance (Guard) is the exception.
+        // content (Envenomed, Thread the Horns); Symbol of Forbiddance (Guard) is the exception, and so is a row whose
+        // reaction_action_kind names Guard outright (Flexible Configuration: "Equipment,Guard").
         if (!ar.attackerActorRef) {
           const { isForbiddanceCandidate } = await import("./symbols.js");
           const own = { ...performPayload, sourceActorUuid: attackerActor.uuid, subjectActorUuid: attackerActor.uuid };
           const more = await findPassiveCandidates({ casterActor: attackerActor, trigger: "creature_performs_action", includeUnavailable: true, payload: own }) ?? [];
-          cands.push(...more.filter((c) => isForbiddanceCandidate(c) && !cands.some((x) => x.carrierUuid === c.carrierUuid)));
+          const namesGuard = (c) => String(c?.actionKinds ?? "").split(/[,|]/).map((k) => k.trim()).includes("guard");
+          cands.push(...more.filter((c) => (isForbiddanceCandidate(c) || namesGuard(c)) && !cands.some((x) => x.carrierUuid === c.carrierUuid)));
         }
         for (const cand of cands) {
           if (cand.kind === "passive" && cand.mode === "off") continue;

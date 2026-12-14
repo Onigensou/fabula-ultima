@@ -2691,6 +2691,8 @@ export async function findPassiveCandidates({ casterActor, trigger, payload, inc
         // path distinguish self-riders from bystander reactions — the observer
         // creature_performs_action scan surfaces only explicit all/ally/enemy.
         reactionSource: String(row.reaction_source ?? "").trim().toLowerCase(),
+        // The row's action-kind filter, so a dispatch path can tell rows that name an action kind explicitly (Guard).
+        actionKinds: String(row.reaction_action_kind ?? "").trim().toLowerCase(),
         usesAddTarget: effectRefUsesAddTarget(effectTable, refLabel),
 
         addTargetCategories: [...effectRefAddTargetCategories(effectTable, refLabel)],
@@ -2773,6 +2775,8 @@ export async function findPassiveCandidates({ casterActor, trigger, payload, inc
         maxScope: readReactionMaxScope(row),
         // See item path above — disposition scope for observer-scan filtering.
         reactionSource: String(row.reaction_source ?? "").trim().toLowerCase(),
+        // The row's action-kind filter, so a dispatch path can tell rows that name an action kind explicitly (Guard).
+        actionKinds: String(row.reaction_action_kind ?? "").trim().toLowerCase(),
         usesAddTarget: effectRefUsesAddTarget(effectTable, refLabel),
 
         addTargetCategories: [...effectRefAddTargetCategories(effectTable, refLabel)],
