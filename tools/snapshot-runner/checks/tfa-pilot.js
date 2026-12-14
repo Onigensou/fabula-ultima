@@ -165,7 +165,7 @@ async function run(label, o) {
   out.scenarios[label] = res;
 }
 await run("battleStart", { who: "Keren", force: ["Personal Vehicle"], picks: ["Board now"] });
-await run("heart", { who: "Keren", force: ["Personal Vehicle", "Heart in the Engine"], picks: ["Board now"] });
+await run("heart", { who: "Keren", force: ["Personal Vehicle", "Heart in the Engine"], picks: ["Board now", "Overdrive"] });
 
 try { for (const n of ["Keren", "Hina"]) await strip(pc(n)); } catch { /* */ }
 console.error = oerr;

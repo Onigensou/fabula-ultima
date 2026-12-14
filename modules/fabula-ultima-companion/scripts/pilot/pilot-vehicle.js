@@ -324,6 +324,14 @@ async function askPanel(spec, ctx, auto) {
   return await openPanelPick({ spec, mirror: true });
 }
 
+/** A sim / headless run: the brain's pick hint names a Heart in the Engine option (Overdrive / Brace / Purge or its id); none = skip. */
+async function simHeartPick() {
+  const { SimMode } = await import("../battle-director/sim/sim-mode.js");
+  const h = SimMode.active ? SimMode.takePickHint() : null;
+  const want = String(h?.label ?? "").toLowerCase();
+  return R.HEART.find((o) => o.id === want || o.n.toLowerCase() === want)?.id ?? null;
+}
+
 export async function runBoard(row, ctx) {
   const a = ctx.reactorActor; if (!a) return fail("pilot_board", "", true);
   const r = await board(a);
@@ -403,7 +411,7 @@ export async function runHeart(row, ctx) {
   if (!v.aboard) return done("pilot_heart", { reason: "not-driving" });
   const spec = heartSpec(a);
   if (!spec.steedFree && spec.mp < 10) return done("pilot_heart", { reason: "mp" });
-  const pick = await askPanel(spec, ctx, () => null);
+  const pick = await askPanel(spec, ctx, simHeartPick);
   const id = typeof pick === "string" ? pick : pick?.pick ?? null;
   if (!id) return done("pilot_heart", { reason: "skipped" });
   const sl = spec.heartSL;
