@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "ilt",
+        "move": "precover",
+        "turn": "precover"
+      }
     }
   },
   "folder": "rpPOSjJwHOJs3mb4",

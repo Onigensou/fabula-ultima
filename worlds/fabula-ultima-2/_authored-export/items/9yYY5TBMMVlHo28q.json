@@ -223,6 +223,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "ilt",
+        "move": "numen",
+        "turn": "numen"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",

@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "ilt",
+        "move": "condemn",
+        "turn": "condemn"
+      }
     }
   },
   "folder": "jDlF5ZCZMLoJ0AU4",
@@ -74,9 +81,16 @@
           "target_ref": "contest_lost_targets"
         },
         "5": {
-          "chain_steps": "cdm_contest, cdm_mp, cdm_pick",
+          "chain_steps": "cdm_contest, cdm_anim, cdm_mp, cdm_pick",
           "effect_kind": "chain",
           "effect_label": "cdm_root"
+        },
+        "6": {
+          "$deleted": false,
+          "action_ref": "Condemn#condemn_won",
+          "effect_kind": "play_animation",
+          "effect_label": "cdm_anim",
+          "target_ref": "contest_lost_targets"
         }
       },
       "heroic_requirement": "",
