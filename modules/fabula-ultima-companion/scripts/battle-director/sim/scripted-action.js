@@ -309,6 +309,7 @@ export async function scriptedBundleFor(director, snap) {
       SimMode.note("scripted", `${baseName(actorDoc.name)}: Objective "${directive.objective}" not available — brain's turn`);
       return null;
     }
+    SimMode.recordDeclaration(turnKey, sig);
     if (directive.once) SimMode.exhaustScript(directive);
     if (director?.ctx) director.ctx.objectiveRow = row;
     SimMode.note("scripted", `${baseName(actorDoc.name)} → Objective: ${row.name}`);
