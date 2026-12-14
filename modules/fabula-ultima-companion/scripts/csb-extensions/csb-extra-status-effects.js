@@ -62,4 +62,34 @@
         }
         console.info(`${TAG} added ${added} status effect(s).`);
     });
+
+    // 2026-12-15: a seeded AE can land on the Debuff library under a re-rolled id
+    // (the v1.0.806 boot stored Napping as e4JRde9d1KqEyb0b even though the
+    // migration created it with keepId). CSB passes linkedEffectId as the ONLY
+    // key to Convenient Effects' findEffect, which then matches on id or
+    // ceEffectId: neither hits, and the status toggles on as a bare icon without
+    // the AE's changes. So once documents exist, point any of OUR entries whose id
+    // is missing at the library AE with the same name. Status ids are untouched.
+    // Exposed for the snapshot check (checks/nfa-merchant.js); returns the names repointed.
+    const repairLinks = () => {
+        const fixed = [];
+        try {
+            const box = game.items?.get('XVOWOq9oUmEECGrU');
+            if (!box) return fixed;
+            const ours = new Set(EXTRA.map((s) => s.id));
+            for (const s of CONFIG.statusEffects ?? []) {
+                if (!ours.has(s?.id) || !s.linkedEffectId || box.effects.get(s.linkedEffectId)) continue;
+                const ae = box.effects.find((e) => e.name === s.name);
+                if (!ae) continue;
+                console.info(`${TAG} ${s.name}: linked AE ${s.linkedEffectId} not on the Debuff library; using ${ae.id} (same name).`);
+                s.linkedEffectId = ae.id;
+                fixed.push(s.name);
+            }
+        } catch (e) {
+            console.warn(`${TAG} linked-AE repair failed`, e);
+        }
+        return fixed;
+    };
+    globalThis.__fuRepairExtraStatusLinks = repairLinks;
+    Hooks.once('ready', repairLinks);
 })();

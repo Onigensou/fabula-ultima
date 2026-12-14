@@ -19,7 +19,28 @@ const Mig = await import("/modules/fabula-ultima-companion/data-migrations/2026-
   out.migration.nap = { world: !!nap, rows: live(nap?.system?.props?.effect_table).map((r) => r.effect_label), reactions: live(nap?.system?.props?.reaction_config_table).map((r) => r.reaction_trigger),
     aes: nap?.effects?.map((e) => e.name), heroic: nap?.system?.props?.isHeroic, desc: /20 \+ half your level/.test(nap?.system?.props?.description ?? "") };
   expect("Power Nap on the class sheets", ["Merchant", "Guardian", "Wayfarer"].map((n) => !!game.actors.getName(n)?.items?.getName("Power Nap")), [true, true, true]);
-  expect("Napping on the Debuff library", !!game.items.get("XVOWOq9oUmEECGrU")?.effects?.get("NappingAE0000001"), true);
+  // by name: a real boot can store it under a re-rolled id (v1.0.806 did); the status
+  // must still resolve to it through CSB (csb-extra-status-effects ready repair)
+  const napAe = game.items.get("XVOWOq9oUmEECGrU")?.effects?.find((e) => e.name === "Napping");
+  expect("Napping on the Debuff library", !!napAe, true);
+  const napSt = CONFIG.statusEffects.find((s) => s.id === "NappingStatId001");
+  const CAE = CONFIG.ActiveEffect.documentClass;
+  const linked = napSt && typeof CAE.getPredefinedEffect === "function" ? CAE.getPredefinedEffect(napSt.linkedEffectId) : null;
+  expect("Napping status resolves to the library AE", linked?.name === "Napping" && (linked?.changes ?? []).some((c) => c.key === "defense"), true);
+  // replay the v1.0.806 drift: library AE under a random id, status still pointing at NappingAE0000001
+  {
+    const box = game.items.get("XVOWOq9oUmEECGrU");
+    const resolves = () => { const l = CAE.getPredefinedEffect(napSt.linkedEffectId); return l?.name === "Napping" && (l.changes ?? []).some((c) => c.key === "defense"); };
+    const src = napAe.toObject(); delete src._id;
+    await napAe.delete();
+    const [re] = await box.createEmbeddedDocuments("ActiveEffect", [src]);
+    napSt.linkedEffectId = "NappingAE0000001";
+    out.reroll = { newId: re?.id, before: resolves() };
+    out.reroll.fixed = globalThis.__fuRepairExtraStatusLinks?.() ?? null;
+    out.reroll.after = resolves();
+    expect("re-rolled Napping: broken before repair", out.reroll.before, false);
+    expect("re-rolled Napping: resolves after repair", out.reroll.after, true);
+  }
   expect("journals", Object.values(Mig.KW).map((k) => !!game.journal.get(k.id)), [true, true]);
   out.migration.notes = Object.keys(Mig.NOTES).map((n) => [n, all().filter((i) => i.name.replace(/’/g, "'") === n && i.system?.props?.implementation_note === Mig.NOTES[n]).length]);
   const second = await Mig.migrate(game);
