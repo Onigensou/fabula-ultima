@@ -34,8 +34,7 @@ out.static.trigger = { bridged: T.LEGACY_BRIDGED_TRIGGERS.has("creature_loses_op
   const LR = await import("/modules/fabula-ultima-companion/scripts/levelup-system/class-registry.js");
   const esper = game.actors.getName("Esper");
   try {
-    const reg = LR.getClassRegistry ? await LR.getClassRegistry() : null;
-    const c = reg?.byKey?.get?.("esper") ?? reg?.classes?.find?.((x) => x.key === "esper") ?? null;
+    const c = LR.resolveClass("Esper");
     out.static.levelup = c ? { skills: c.skills.map((s) => `${s.name}${s.facetGrant ? `(+${s.facetGrant} facet)` : ""}`), facets: c.facets.map((s) => s.name), heroics: c.heroics.map((s) => s.name) }
       : { gifts: LR.facetGrantCount(esper?.items.getName("Psychic Gifts")?.system?.props?.description), note: "registry not read; facetGrant of Psychic Gifts only", exports: Object.keys(LR) };
   } catch (e) { out.static.levelup = { err: String(e).slice(0, 200), exports: Object.keys(LR) }; }
