@@ -122,6 +122,7 @@ import {
   DOMINATION_STATE_AE_NAME,
 } from "./domination.js";
 import { collectObjectives, validateObjectivePick, findObjectiveItem } from "./objectives.js";
+import { ritualCheckOverride } from "./battle-ritual.js";
 import { polymorphItemInPlay } from "../polymorph/polymorph-gates.js";
 import { potionTargetText, isPolymorphPotion, findFormActor, formNameForItem } from "../polymorph/polymorph-potions.js";
 import { canPay as canPayUltima, payPoint as payUltimaPoint } from "./invoke/invoke-core.js";
@@ -5168,6 +5169,8 @@ const Target = {
       }
 
       director.ctx.pickedTargetUuids = [...objTargeting.targetUuids];
+      // Complete Ritual rolls the caster's discipline pair vs the potency DL.
+      const ritualCk = ritualCheckOverride(row.id, attackerActor);
       director.ctx.actionResult = freezeActionResult({
         kind: "Objective",
         attacker: attackerSnap,
@@ -5181,14 +5184,14 @@ const Target = {
         targets: objTargeting.targets,
         defenseTargetType: String(oProps.defense_target_type ?? "").toLowerCase(),
         isCheck: oProps.isCheck === true || String(oProps.isCheck) === "true",
-        rolledA1: String(oProps.rolled_atr1 ?? "").toUpperCase(),
-        rolledA2: String(oProps.rolled_atr2 ?? "").toUpperCase(),
+        rolledA1: ritualCk?.rolledA1 ?? String(oProps.rolled_atr1 ?? "").toUpperCase(),
+        rolledA2: ritualCk?.rolledA2 ?? String(oProps.rolled_atr2 ?? "").toUpperCase(),
         checkBonus: Number(oProps.check_bonus ?? 0) || 0,
         damageBonus: oProps.damage_bonus ?? 0,
         damageType: String(oProps.type_damage ?? ""),
         skillRange: String(oProps.skill_range ?? ""),
         skillTarget: skillTargetText,
-        dl: Math.max(0, Number(oProps.check_difficulty_level) || 0),
+        dl: ritualCk?.dl ?? Math.max(0, Number(oProps.check_difficulty_level) || 0),
         cost: String(oProps.cost ?? ""),
         costSerialized: serializeCostMap(objCostMap),
         actionIntent: classifyActionIntent(objectiveItem),

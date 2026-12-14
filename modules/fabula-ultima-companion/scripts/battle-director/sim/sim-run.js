@@ -815,6 +815,8 @@ async function normalizeScripts(scripts) {
       attackMode: d.attackMode ? String(d.attackMode) : null,
       // Only inside a free-action frame; an ordinary turn goes to the brain.
       free: !!d.free,
+      // Take this Objective option (id, e.g. "ritual_begin") instead of casting.
+      objective: d.objective ? String(d.objective) : null,
     });
   }
   return out;

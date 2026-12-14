@@ -30,6 +30,8 @@ export const SKILL_FORMULAS_SCHEMA = 14; // 14: ACTED_THIS_ROUND. 13: ATTACKER_C
 //
 // No `eval` / `new Function`. Tokenizer + recursive-descent parser.
 
+import { battleRitualOf, ritualReady, ritualClockCount, isRitualClock } from "./battle-ritual.js";
+import { disciplinesForActor } from "../ritual-system/ritual-actor.js";
 import { castTimeOf } from "./cast-x-rules.js";
 import { actedThisRound, combatantForActor } from "./take-turn-next-rules.js";
 import { bearsSymbol, symbolsBorne, symbolData, symbolOwnerUuid, personalTouch } from "./symbols.js";
@@ -1051,6 +1053,11 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // with") instead of opening an empty picker and burning the turn.
       // 0 when the clock system isn't loaded, which is the safe direction.
       case "ACTIONABLE_CLOCK_COUNT": return actionableClockCount();
+      // Battle rituals (battle-ritual.js). Gates for Begin / Channel / Complete Ritual.
+      case "RITUAL_DISCIPLINE_COUNT": return disciplinesForActor(actor).length;
+      case "RITUAL_IN_PROGRESS": return battleRitualOf(actor) ? 1 : 0;
+      case "RITUAL_READY": return ritualReady(actor) ? 1 : 0;
+      case "RITUAL_CLOCK_COUNT": return ritualClockCount();
       case "ALLY_IN_CRISIS":
       case "ANY_ALLY_IN_CRISIS": return anyAllyInCrisis(actor) ? 1 : 0;
       // 1 if an ALLY who is THIS actor's focus (carries a Focus AE — status
@@ -4110,6 +4117,7 @@ function actionableClockCount() {
     const isGM = !!globalThis.game?.user?.isGM;
     return (clocks.list({ state: clocks.CLOCK_STATE.ACTIVE }) ?? [])
       .filter((c) => c?.requiresAction)
+      .filter((c) => !isRitualClock(c))   // Channel Ritual's, not Clock Interaction's
       .filter((c) => isGM || c.visibility !== clocks.VISIBILITY?.GM)
       .length;
   } catch { return 0; }

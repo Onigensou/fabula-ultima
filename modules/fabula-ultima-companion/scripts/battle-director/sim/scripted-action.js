@@ -298,6 +298,23 @@ export async function scriptedBundleFor(director, snap) {
     return null;
   }
 
+  // `objective: "<id>"` — take that Objective option, through the same validation
+  // DECLARE's backstop runs (objectives.js). Not offered (gated, wrong scope) →
+  // hand the turn to the brain, as a bounced skill does.
+  if (directive.objective) {
+    if (freeActions.get?.(snap?.actorId)) return null;
+    const { validateObjectivePick } = await import("../objectives.js");
+    const row = validateObjectivePick({ actor: actorDoc, director, id: directive.objective }) ?? null;
+    if (!row) {
+      SimMode.note("scripted", `${baseName(actorDoc.name)}: Objective "${directive.objective}" not available — brain's turn`);
+      return null;
+    }
+    if (directive.once) SimMode.exhaustScript(directive);
+    if (director?.ctx) director.ctx.objectiveRow = row;
+    SimMode.note("scripted", `${baseName(actorDoc.name)} → Objective: ${row.name}`);
+    return { command: "Objective", objectiveId: row.id, _name: row.name, _scripted: true };
+  }
+
   // `guard: true` — take the real Guard action, no cover. A free-action frame does
   // not admit Guard, so hold the directive for the real turn.
   if (directive.guard) {

@@ -1158,6 +1158,10 @@
     {
       "key": "2026-12-14-hfa-heroics",
       "path": "data-migrations/2026-12-14-hfa-heroics.js"
+    },
+    {
+      "key": "2026-12-14-battle-rituals",
+      "path": "data-migrations/2026-12-14-battle-rituals.js"
     }
   ]
 }

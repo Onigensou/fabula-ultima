@@ -58,7 +58,7 @@ async function resolveHelpers(performerActor) {
   }
 }
 
-function outcomeCard({ performerImg, performerName, discipline, spec, cost, result, pass, helpers, material }) {
+export function outcomeCard({ performerImg, performerName, discipline, spec, cost, result, pass, helpers, material }) {
   const verdict = pass
     ? `<div class="ritual-verdict ok">The Ritual succeeds.</div>`
     : `<div class="ritual-verdict bad">The Ritual fails — its effects twist in a <b>catastrophic way</b>.</div>`;

@@ -76,6 +76,7 @@ import { flushPendingFollowUpsFor, resolveLastOrder } from "./deferred-followups
 import { bakedStatusesFor } from "./summon-clone-status.js";
 import { WEAPON_READ_FAMILIES, weaponReadFamilyOf } from "./weapon-read-family.js";
 import { extraActivationsClosed } from "./boss-rules/boss-rules.js";
+import { applyBattleRitualEffect, buildRitualMenuOptions, clockPassesTagFilter } from "./battle-ritual.js";
 
 const FLAG_NS = "fabula-ultima-companion";
 
@@ -6366,6 +6367,7 @@ const EFFECT_KIND_DISPATCH = {
   transform_into:      applyTransformIntoEffect,
   set_battle_outcome:  applySetBattleOutcomeEffect,
   clock_advance:       applyClockAdvanceEffect,
+  battle_ritual:       applyBattleRitualEffect,   // battle-ritual.js (Rituals during Conflicts)
   conflict_event_action: applyConflictEventActionEffect,
   break_free:          applyBreakFreeEffect,
   reveal_affinities:   applyRevealAffinitiesEffect,
@@ -10941,6 +10943,9 @@ function buildMenuOptions(row, ctx) {
   // Clock Interaction Objective; the list is runtime state, so it cannot be
   // authored as refs.
   if (dynSource === "clock") return buildClockMenuOptions(row, ctx);
+  // `ritual_discipline | ritual_potency | ritual_area | ritual_material` → the
+  // Begin / Complete Ritual Objective menus (battle-ritual.js).
+  if (dynSource.startsWith("ritual_")) return buildRitualMenuOptions(dynSource, row, ctx);
   // `subject_actions` → one option per basic attack / spell of the trigger
   // SUBJECT (Lockdown: "choose one of the target's basic attacks or spells").
   if (dynSource === "subject_actions") return buildSubjectActionMenuOptions(row, ctx);
@@ -11763,6 +11768,9 @@ function buildClockMenuOptions(row, ctx) {
     if (!clock) continue;
     if (clock.visibility === clocks.VISIBILITY?.GM && !isGM) continue;
     if (!all && !clock.requiresAction) continue;
+    // Ritual Clocks belong to Channel Ritual (`menu_clock_tag: "ritual"`); every
+    // other clock menu skips them. battle-ritual.js.
+    if (!clockPassesTagFilter(clock, row)) continue;
 
     // The direction the players WANT is the natural default; the opposite is
     // offered too, because a clock can be worth pushing either way (a struggle
