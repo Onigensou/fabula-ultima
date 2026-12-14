@@ -1174,6 +1174,10 @@
     {
       "key": "2026-12-14-hfa-anims",
       "path": "data-migrations/2026-12-14-hfa-anims.js"
+    },
+    {
+      "key": "2026-12-15-nfa-anims",
+      "path": "data-migrations/2026-12-15-nfa-anims.js"
     }
   ]
 }
