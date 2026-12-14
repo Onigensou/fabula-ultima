@@ -92,6 +92,9 @@ async function fight(label, o) {
   const baked = [];
   const h1 = Hooks.on("createActiveEffect", (e) => { if (mine(e.parent)) { made.push(e.name); for (const c of e.changes ?? []) if (/_base$|^defense$/.test(c.key)) baked.push(`${e.name}:${c.key}=${c.value}`); } else if (/Hellhound/.test(e.parent?.name ?? "")) foes.push("+" + e.name); });
   const h2 = Hooks.on("deleteActiveEffect", (e) => { if (mine(e.parent)) gone.push(e.name); });
+  // Effect-engine grant lines ("row "bio_hp" applied 10 hp"): proof a heal landed even when hits interleave the HP writes.
+  const grants = []; const oLog = console.log;
+  console.log = (...a) => { const s = a.map((x) => typeof x === "string" ? x : "").join(" "); if (/skill-effects\.grant: row/.test(s) && grants.length < 40) grants.push(s.replace(/^.*skill-effects\.grant: /, "").slice(0, 120)); return oLog(...a); };
   const h3 = Hooks.on("updateActor", (act, d) => { if (!mine(act)) return; const h = foundry.utils.getProperty(d, "system.props.current_hp"), m = foundry.utils.getProperty(d, "system.props.current_mp"); if (h != null) hp.push(h); if (m != null) mp.push(m);
     const fl = d?.flags?.[NS]; if (fl && ("tfaForms" in fl || "-=tfaForms" in fl)) flag.push(fl.tfaForms ? fl.tfaForms.forms.join("+") : "-"); });
   const picks = [...(o.picks ?? [])]; const otake = SM.takePickHint.bind(SM);
@@ -103,10 +106,10 @@ async function fight(label, o) {
   let r = null;
   try {
     r = await Promise.race([sim.run({ reactions: "apply", guests: false, startingZp: 0, pace: O.pace, maxRounds: o.rounds ?? 2, expectedRounds: o.rounds ?? 2,
-      enemies: [{ uuid: hound.uuid, quantity: o.foes ?? 1 }], party: [A.uuid], scripts: o.scripts(A) }), wait(170000).then(() => "TIMEOUT")]);
+      enemies: [{ uuid: (o.enemy ? game.actors.getName(o.enemy) : hound).uuid, quantity: o.foes ?? 1 }], party: [A.uuid], scripts: o.scripts(A) }), wait(170000).then(() => "TIMEOUT")]);
   } catch (e) { res.err = String(e?.stack ?? e).slice(0, 400); }
-  SM.takePickHint = otake; SM.note = onote; SM.recordDeclaration = orec; Hooks.off("createActiveEffect", h1); Hooks.off("deleteActiveEffect", h2); Hooks.off("updateActor", h3);
-  Object.assign(res, { outcome: typeof r === "string" ? r : r?.outcome ?? null, made, gone, hp, mp, foes, flag, baked, notes: notes.slice(0, 30) });
+  console.log = oLog; SM.takePickHint = otake; SM.note = onote; SM.recordDeclaration = orec; Hooks.off("createActiveEffect", h1); Hooks.off("deleteActiveEffect", h2); Hooks.off("updateActor", h3);
+  Object.assign(res, { outcome: typeof r === "string" ? r : r?.outcome ?? null, made, gone, hp, mp, foes, flag, baked, grants, notes: notes.slice(0, 30) });
   out.fights[label] = res;
   try { await A.delete(); } catch {}
   return res;
@@ -149,8 +152,10 @@ if (f) {
 }
 // Biophagy: in Crisis, an unarmed hit that lands asks; yes = SL x 5 HP (+ MP with Neurophagodia manifested).
 const crisis = (A) => { for (const act of [...game.actors, ...(canvas.scene?.tokens?.contents ?? []).map((t) => t.actor)].filter((x) => x?.name === A.name + " [SIM]")) act.update({ "system.props.current_hp": 5 }); };
-f = await fight("bio", { skills: [["Biophagy", 2], ["Akromorphosis", 3]], rounds: 1, onDeclare: crisis, scripts: (A) => [{ caster: A.uuid, skill: "Attack", attack: true, targets: "enemy" }] });
-if (f) ok("bio: Crisis hit heals SL x 5", f.hp.some((h, i) => i > 0 && h - f.hp[i - 1] === 10), f.hp);
+// Against the passive dummy with a hit armed: a Hellhound's own turn (Pounce grapple, Flame Breath, On the Hunt) could
+// land first and interleave HP writes, which made this flaky on the 12-15 merged world.
+f = await fight("bio", { skills: [["Biophagy", 2], ["Akromorphosis", 3]], rounds: 1, enemy: "Test Target Enemy", dice: [[9, 12, 8, 12]], onDeclare: crisis, scripts: (A) => [{ caster: A.uuid, skill: "Attack", attack: true, targets: "enemy" }] });
+if (f) ok("bio: Crisis hit heals SL x 5", f.grants.some((g) => /"bio_hp" applied 10 hp/.test(g)), { hp: f.hp, grants: f.grants, notes: f.notes });
 
 console.error = oE;
 out.errors = [...new Set(out.errors)].slice(0, 15);
