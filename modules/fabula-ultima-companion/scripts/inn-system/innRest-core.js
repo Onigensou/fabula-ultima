@@ -41,7 +41,8 @@ function arrivalSpot(scene) {
 export async function openInn(innToken) {
   const scene = innToken?.document?.parent ?? canvas?.scene;
   const { members, coffer } = await resolveParty();
-  const plan = planCharge(members, coffer);
+  // For a Better Future (Merchant): prosperity 10+ halves the price here, 15+ makes it free.
+  const plan = planCharge(members, coffer, globalThis.FUCompanion?.api?.merchant?.innPrice?.(INN.PRICE_PER_MEMBER, scene) ?? INN.PRICE_PER_MEMBER);
   const choice = await showInnPrompt({
     innName: innToken?.document?.name || innToken?.actor?.name || "Innkeeper",
     plan,
@@ -90,7 +91,7 @@ export async function execute({ mode, sceneId, innTokenId, userId } = {}) {
     }
 
     // Re-plan on the GM: the operator's quote may be stale.
-    const plan = planCharge(members, coffer);
+    const plan = planCharge(members, coffer, globalThis.FUCompanion?.api?.merchant?.innPrice?.(INN.PRICE_PER_MEMBER, scene) ?? INN.PRICE_PER_MEMBER);
     if (!plan.ok) return reply(userId, false, plan.reason);
     await applyCharge(plan, coffer);
     try { await globalThis.FUCompanion?.api?.syncPartySheet?.(); } catch {}

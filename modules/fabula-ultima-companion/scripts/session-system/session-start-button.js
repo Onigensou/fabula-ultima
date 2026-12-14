@@ -125,6 +125,8 @@
         ? `[Session] New session started — ${applied.length} effect(s) applied.`
         : "[Session] New session started — no session effects were due.",
     );
+    // Code-side "once per session" resets (Merchant's Real Treasure) listen for this.
+    try { Hooks.callAll("fabula.sessionStarted", actors); } catch (e) { console.warn(TAG, "fabula.sessionStarted hook threw:", e); }
     return { ok: true, fired, applied: applied.length };
   };
 

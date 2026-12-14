@@ -1186,6 +1186,10 @@
     {
       "key": "2026-12-15-nfa-floralist",
       "path": "data-migrations/2026-12-15-nfa-floralist.js"
+    },
+    {
+      "key": "2026-12-15-nfa-merchant",
+      "path": "data-migrations/2026-12-15-nfa-merchant.js"
     }
   ]
 }
