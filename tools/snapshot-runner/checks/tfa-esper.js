@@ -106,11 +106,13 @@ await run("field", { who: "Hina", party: ["Hina", "Keren"], arm: { Hina: { weapo
 // Field control: same without Psychic Field → no offer on Hina's hit.
 await run("field-none", { who: "Hina", party: ["Hina", "Keren"], arm: { Hina: { weapon: "Bronze Sword" }, Keren: {} }, force: ["Psychic Gifts"], picks: ["Ice"],
   scripts: [{ caster: pc("Hina").uuid, skill: "Attack", attack: true, targets: "enemy", once: true }] });
-// Psychic Shield: Keren alone vs a Fairy that attacks her; faces armed so some checks land between her DEF and WLP die.
-for (const f of O.shieldFaces ?? [3, 4, 5])
-  await run(`shield-${f}`, { who: "Keren", skills: ["Psychic Shield"], foe: O.shieldFoe ?? "Imp", rounds: 2, force: ["Psychic Shield"], dice: [[f, 8, f, 8]],
+// Psychic Shield: Keren (WLP die raised to d12) vs the Imp's Pitchfork (+9) with forced faces.
+// low: 2+1+9 = 12, hits DEF 9 and is under the shield (12 + clock x2) -> offer, raise, miss.
+// high: 7+6+9 = 22, over the shield -> no offer.
+for (const [tag, rA, rB] of O.shieldForce ?? [["low", 2, 1], ["high", 7, 6]])
+  await run(`shield-${tag}`, { who: "Keren", skills: ["Psychic Shield"], foe: O.shieldFoe ?? "Imp", rounds: 1, force: ["Psychic Shield"], props: { wlp_current: 12 },
     scripts: [{ caster: pc("Keren").uuid, skill: "Guard", guard: true, targets: "self", once: false },
-      { caster: O.shieldFoe ?? "Imp", skill: O.shieldFoeSkill ?? "Pitchfork", targets: "enemy", once: false }],
+      { caster: O.shieldFoe ?? "Imp", skill: O.shieldFoeSkill ?? "Pitchfork", targets: "enemy", once: false, force: { rA, rB } }],
     before: (a, res) => { res.def = { def: a.system.props.defense, mdef: a.system.props.magic_defense, wlp: a.system.props.wlp_current }; } });
 // Psychic Backlash on an Opposed Check: mid-battle the foe wins a contest against Keren (the emitter ONI.Contest uses).
 await run("backlash-opposed", { who: "Keren", skills: ["Psychic Backlash"], force: ["Psychic Backlash"], picks: ["Dazed"], rounds: 1,
