@@ -2,7 +2,7 @@
   "id": "fabula-ultima-companion",
   "title": "FabulaUltimaCompanion",
   "description": "Adds custom hooks and cool functionality.",
-  "version": "1.0.801",
+  "version": "1.0.802",
   "compatibility": {
     "minimum": "12",
     "verified": "12"
