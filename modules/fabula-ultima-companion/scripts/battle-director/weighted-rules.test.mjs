@@ -87,5 +87,49 @@ eq("cmd fresh",        weightedAttackCommandBlock({ mainWeapon: club }), null);
 eq("cmd no weapons",   weightedAttackCommandBlock({}), null);
 eq("cmd solo double",  weightedAttackCommandBlock({ mainWeapon: club, offWeapon: club, usedKeys: [club.uuid] }), ONCE);
 
+// ── Spider's Web (mode "two-weapon-flail") ──────────────────────────────────
+{
+  const { FLAIL_TWIN_MODE, isMeleeFlail, flailTwinWeapon } = await import("./weighted-rules.js");
+  const flail   = { name: "Flail", uuid: "Actor.a.Item.fl", weaponType: "Flail", range: "Melee", actionKeywords: "" };
+  const flail2  = { name: "Chain Whip", uuid: "Actor.a.Item.fl2", weaponType: "Flail", range: "Melee", actionKeywords: "" };
+  const rflail  = { name: "Bolas", uuid: "Actor.a.Item.bo", weaponType: "Flail", range: "Ranged", actionKeywords: "" };
+  const wflail  = { name: "Morning Flail", uuid: "Actor.a.Item.mf", weaponType: "Flail", range: "Melee", actionKeywords: "weighted" };
+  const msword  = { name: "Sword", uuid: "Actor.a.Item.sw", weaponType: "Sword", range: "Melee", actionKeywords: "" };
+  const unarmed = { name: "Unarmed Strike", uuid: "Item.unarmed", weaponType: "Brawling", range: "Melee", unarmed: true };
+  const quick   = { count: 3, keepHr: false };   // a quick / multi-strike flail
+
+  eq("sw mode id",           FLAIL_TWIN_MODE, "two-weapon-flail");
+  eq("sw melee flail",       isMeleeFlail(flail), true);
+  eq("sw ranged flail no",   isMeleeFlail(rflail), false);
+  eq("sw sword no",          isMeleeFlail(msword), false);
+  eq("sw sword alias flail", isMeleeFlail(msword, ["flail"]), true);
+  eq("sw unarmed no",        isMeleeFlail({ ...unarmed, weaponType: "Flail" }), false);
+
+  // legality: one melee flail, no other weapon
+  eq("sw lone flail main",   flailTwinWeapon({ mainWeapon: flail })?.name, "Flail");
+  eq("sw lone flail off",    flailTwinWeapon({ offWeapon: flail })?.name, "Flail");
+  eq("sw + unarmed off ok",  flailTwinWeapon({ mainWeapon: flail, offWeapon: unarmed })?.name, "Flail");
+  eq("sw two-handed (same item both slots)", flailTwinWeapon({ mainWeapon: flail, offWeapon: { ...flail, hand: "off" } })?.name, "Flail");
+  eq("sw + sword no",        flailTwinWeapon({ mainWeapon: flail, offWeapon: msword }), null);
+  eq("sw + 2nd flail no",    flailTwinWeapon({ mainWeapon: flail, offWeapon: flail2 }), null);
+  eq("sw + armor-slot no",   flailTwinWeapon({ mainWeapon: flail, thirdWeapon: msword }), null);
+  eq("sw non-flail no",      flailTwinWeapon({ mainWeapon: msword }), null);
+  eq("sw ranged flail no",   flailTwinWeapon({ mainWeapon: rflail }), null);
+  eq("sw nothing held",      flailTwinWeapon({ mainWeapon: unarmed, offWeapon: unarmed }), null);
+  eq("sw isFlail override",  flailTwinWeapon({ mainWeapon: msword, isFlail: () => true })?.name, "Sword");
+
+  // passes: exactly two, same weapon, whatever multi-strike the weapon has (quick)
+  eq("sw two passes",        weaponsForMode(FLAIL_TWIN_MODE, { mainWeapon: unarmed, flailWeapon: flail }).map((w) => w.name), ["Flail", "Flail"]);
+  eq("sw quick still two",   weaponsForMode(FLAIL_TWIN_MODE, { mainWeapon: flail, flailWeapon: flail, multiAttack: quick }).length, 2);
+  eq("sw no flail no passes", weaponsForMode(FLAIL_TWIN_MODE, { mainWeapon: flail }).length, 0);
+  // two-weapon rules: HR 0 (no keepHr escape), and the prefix the multi / Chain blocks key on
+  eq("sw drops HR",          modeDropsHighRoll(FLAIL_TWIN_MODE), true);
+  eq("sw drops HR quick keepHr", modeDropsHighRoll(FLAIL_TWIN_MODE, { count: 3, keepHr: true }), true);
+  eq("sw two-weapon prefix", FLAIL_TWIN_MODE.startsWith("two-weapon"), true);
+  // Weighted: a Weighted flail cannot swing without HR
+  eq("sw weighted flail",    weightedModeBlock(FLAIL_TWIN_MODE, { flailWeapon: wflail }), HR);
+  eq("sw plain flail ok",    weightedModeBlock(FLAIL_TWIN_MODE, { flailWeapon: flail }), null);
+}
+
 console.log(`\nweighted-rules: ${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

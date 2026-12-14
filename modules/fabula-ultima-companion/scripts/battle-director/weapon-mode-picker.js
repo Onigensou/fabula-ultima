@@ -171,7 +171,7 @@ function pairMeta(first, second) {
   ], a === b ? a : `${a} &rarr; ${b}`);
 }
 
-export async function pickWeaponMode({ director, mainWeapon, offWeapon, thirdWeapon = null, allowTriple = false, allowTwoWeapon = false, twoWeaponSolo = false, multiAttack = null, virtualAttacks = [], rangeBlock = null, modeBlock = null, externalCancel = null, focusValue = null }) {
+export async function pickWeaponMode({ director, mainWeapon, offWeapon, thirdWeapon = null, allowTriple = false, flailWeapon = null, allowFlailTwin = false, allowTwoWeapon = false, twoWeaponSolo = false, multiAttack = null, virtualAttacks = [], rangeBlock = null, modeBlock = null, externalCancel = null, focusValue = null }) {
   const arrow = `<i class="fa-solid fa-arrow-right" style="opacity:0.55; font-size:10.5px;"></i>`;
   const sections = [];
 
@@ -294,6 +294,27 @@ export async function pickWeaponMode({ director, mainWeapon, offWeapon, thirdWea
           secondary: pairMeta(mainWeapon, offWeapon),
           badges: [NO_HR_CHIP],
           ...(blockOf("two-weapon-triple", mainWeapon, offWeapon, thirdWeapon) ?? {}),
+        },
+      ],
+    });
+  }
+
+  // Spider's Web (HFA Weaponmaster Heroic): a lone melee flail attacks twice under the
+  // two-weapon rules (no multi, HR 0). Emits "two-weapon-flail" so it rides the multi-pass
+  // flow; always exactly two passes, even on a quick (multi-strike) flail.
+  if (allowFlailTwin && flailWeapon) {
+    sections.push({
+      label: "Spider's Web",
+      hint: "One flail, two separate rolls",
+      items: [
+        {
+          value: "two-weapon-flail",
+          imageUrl: safeUrl(flailWeapon.imageUrl),
+          fallbackIcon: `<i class="fa-solid fa-swords" aria-hidden="true"></i>`,
+          primary: `${escapeHtml(flailWeapon.name)} ${arrow} ${escapeHtml(flailWeapon.name)}`,
+          secondary: pairMeta(flailWeapon, flailWeapon),
+          badges: [NO_HR_CHIP, dmgChip(flailWeapon, { noHighRoll: true })],
+          ...(blockOf("two-weapon-flail", flailWeapon) ?? {}),
         },
       ],
     });

@@ -78,7 +78,7 @@ function effectiveCostFields(ar) {
 // resolveDamageElementOverride) moved to action-profile.js (single-source COMPUTE).
 import { evaluateFormula, buildSkillResolver } from "./skill-formulas.js";
 import { freeActions } from "./free-actions.js";
-import { isWeightedWeapon, weaponKey, weightedActorKey, weightedBlockReason, weightedModeBlock, modeDropsHighRoll } from "./weighted-rules.js";
+import { isWeightedWeapon, weaponKey, weightedActorKey, weightedBlockReason, weightedModeBlock, modeDropsHighRoll, weaponsForMode } from "./weighted-rules.js";
 import { isActorDefeated } from "./defeat-reactor.js";
 import { createImpactPresenter, takeImpactOffsets, rememberImpactPresenter, drainImpactPresentation } from "./impact-offsets.js";
 import { makeChainContext, resolveTargetRef } from "./skill-targeting.js";
@@ -1697,6 +1697,17 @@ async function resolveAction(director, ar, opts = {}) {
           actionIntent: ar.actionIntent,
           weaponUuid: ar.weapon?.uuid ?? null,
           actionWeaponCategory: ar.actionWeaponCategory ?? null,
+          // The attack's own Accuracy Check (one roll per pass) and weapon range, so an
+          // "after you attack" row can gate on ATTACK_IS_CRIT / CRIT / HR and
+          // ATTACK_IS_MELEE / _RANGED like the per-target rows do. Harvester (a crit
+          // restores 1 IP, once per check) and Rising Tide (a melee brawling attack
+          // gains 1 Bravery Point, hit or miss) read them. 2026-12-14.
+          total: Number(ar.roll?.total ?? 0) || 0,
+          hr: Number(ar.roll?.hr ?? 0) || 0,
+          isCrit: !!ar.roll?.isCrit && !ar.roll?.isFumble,
+          isFumble: !!ar.roll?.isFumble,
+          weaponType: arWeaponType(ar),
+          weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
           // Every weapon this attack swings and the swings still to come — read by
           // CARRIER_WEAPON_ATTACK_DONE ("after attacking": once, after the last swing).
           attackWeaponUuids: (director.ctx?.weaponsUsed ?? [ar.weapon]).map((w) => w?.uuid).filter(Boolean),
@@ -5396,7 +5407,8 @@ const Target = {
         attackMode = director.ctx.attackMode;
         log(`TARGET (Attack): using pre-composed attackMode=${attackMode}`);
       } else {
-        const totalRealOptions = (hasMain ? 1 : 0) + (hasOff ? 1 : 0) + (attacker.canTripleAttack && attacker.thirdWeapon ? 1 : 0);
+        const totalRealOptions = (hasMain ? 1 : 0) + (hasOff ? 1 : 0) + (attacker.canTripleAttack && attacker.thirdWeapon ? 1 : 0)
+          + (attacker.canFlailTwinAttack && attacker.flailTwinWeapon ? 1 : 0);
         const needsPicker = totalRealOptions + virtualAttacks.length + (attacker.multiAttack ? 1 : 0) > 1;
         if (needsPicker) {
           // Live actor for the range-lockout read (the snapshot carries no AEs).
@@ -5411,6 +5423,9 @@ const Target = {
             // Triple Slash: the armor-slot weapon joins as a third pass (snapshot buildWeaponBundle).
             thirdWeapon: attacker.thirdWeapon ?? null,
             allowTriple: !!attacker.canTripleAttack,
+            // Spider's Web: the lone melee flail attacks twice (snapshot buildWeaponBundle).
+            flailWeapon: attacker.flailTwinWeapon ?? null,
+            allowFlailTwin: !!attacker.canFlailTwinAttack,
             multiAttack: attacker.multiAttack ?? null,
             virtualAttacks,
             // Snared / Obscure — shown as disabled, red-tagged rows rather than
@@ -5422,6 +5437,7 @@ const Target = {
             // Weighted keyword rows — disabled + stamped (the gate below enforces).
             modeBlock: (value) => weightedModeBlock(value, {
               mainWeapon: attacker.weapon, offWeapon: attacker.offWeapon, thirdWeapon: attacker.thirdWeapon ?? null,
+              flailWeapon: attacker.flailTwinWeapon ?? null,
               multiAttack: attacker.multiAttack ?? null, virtualAttacks,
               grant: attacker?.actorId ? (freeActions.get(attacker.actorId) ?? null) : null,
               usedKeys: director.dCombat?.weightedWeaponsUsedThisTurn?.(weightedActorKey(attacker)) ?? [],
@@ -5457,6 +5473,9 @@ const Target = {
         : (attackMode === "two-weapon-triple")
           // Triple Slash: main, off, then the armor-slot weapon — one pass each.
           ? [attacker.weapon, attacker.offWeapon, attacker.thirdWeapon].filter(Boolean)
+        : (attackMode === "two-weapon-flail")
+          // Spider's Web: the lone flail, exactly two passes (weighted-rules.weaponsForMode).
+          ? weaponsForMode(attackMode, { flailWeapon: attacker.flailTwinWeapon ?? null })
           : (attackMode === "two-weapon-off-first")
             ? [attacker.offWeapon, attacker.weapon]
             : (attackMode === "off" ? [attacker.offWeapon] : [attacker.weapon]);

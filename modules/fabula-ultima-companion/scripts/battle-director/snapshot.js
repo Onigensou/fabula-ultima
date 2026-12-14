@@ -10,7 +10,7 @@ import { getActorKind, getNpcAttackItems } from "./actor-shape.js";
 import { buildSkillResolver, evaluateFormula, isFormulaString, registerBlockedActionReader, isHealReversedActor, isReviveKillTarget } from "./skill-formulas.js";
 import { hasIgnoreActionGating, snapshotUltimaBundle } from "./domination.js";
 import { classifyActionIntent } from "./skill-intent.js";
-import { weightedActorKey } from "./weighted-rules.js";
+import { weightedActorKey, flailTwinWeapon, isMeleeFlail } from "./weighted-rules.js";
 import { actedThisRound } from "./take-turn-next-rules.js";
 import { tokensGrappledBy, grapplerOf } from "./grappled.js";
 import { wornItem, itemAttackBonuses } from "../shared/equipped-gear.js";
@@ -685,6 +685,52 @@ export function actorTwoWeaponGrants(actor) {
   return out;
 }
 
+// Spider's Web (HFA Weaponmaster Heroic) — does the actor carry the lone-flail double
+// attack? An applied AE carries
+//   flags.fabula-ultima-companion.flailTwinAttack = true   (or { condition_formula })
+// read the same way as twoWeaponGrant / allowMixedTwoWeapon above. The weapon side
+// (one melee flail, no other weapon) is judged in buildWeaponBundle (weighted-rules.js).
+export function actorHasFlailTwinAttack(actor) {
+  if (!actor) return false;
+  let effs = [];
+  try {
+    if (actor.appliedEffects) effs = Array.from(actor.appliedEffects);
+    else if (actor.allApplicableEffects) effs = Array.from(actor.allApplicableEffects()).filter((e) => !e.disabled);
+    else if (actor.effects?.contents) effs = actor.effects.contents;
+    else if (actor.effects) effs = Array.from(actor.effects);
+  } catch (e) { warn("actorHasFlailTwinAttack: effect enumeration threw", e); return false; }
+  let resolver = null;
+  for (const ae of effs) {
+    if (ae?.disabled) continue;
+    const spec = ae?.flags?.[FLAG_NS]?.flailTwinAttack;
+    if (spec == null || spec === false) continue;
+    if (spec === true) return true;
+    if (typeof spec === "object") {
+      const cond = spec.condition_formula;
+      if (cond == null || cond === "") return true;
+      resolver ??= buildSkillResolver({ actor });
+      if (isFormulaString(cond) ? evaluateFormula(cond, resolver, 0) : Number(cond)) return true;
+    }
+  }
+  return false;
+}
+
+// The flail Spider's Web swings for this actor (mode "two-weapon-flail"), or null: the
+// flag above + exactly one real weapon held (hands + armor slot), a melee flail (its
+// Category or a weapon_category_alias). `mainWeapon` / `offWeapon` = the HELD weapons
+// (resolveAttackerWeapon, never unarmed strikes); resolved here when not handed in.
+export function resolveFlailTwinWeapon(actor, { mainWeapon, offWeapon } = {}) {
+  if (!actor || !actorHasFlailTwinAttack(actor)) return null;
+  const main = mainWeapon !== undefined ? mainWeapon : resolveAttackerWeapon(actor, { which: "main" });
+  const off = offWeapon !== undefined ? offWeapon : resolveAttackerWeapon(actor, { which: "off" });
+  let armorSlot = null;
+  try { armorSlot = resolveArmorSlotWeapon(actor); } catch (_) { armorSlot = null; }
+  return flailTwinWeapon({
+    mainWeapon: main, offWeapon: off, thirdWeapon: armorSlot,
+    isFlail: (w) => isMeleeFlail(w, aliasCategories(actor, w?.weaponType, w?.range)),
+  });
+}
+
 // Multi-attack grant — "this weapon attacks N times with one Attack action"
 // (the house Chain keyword on a weapon, Thunder Vulcan's triple shot). Distinct
 // from Two-Weapon Fighting: it never needs or consumes the off-hand, and it may
@@ -785,6 +831,8 @@ function buildWeaponBundle(actor) {
       canTwoWeaponFight: false,
       thirdWeapon: null,
       canTripleAttack: false,
+      flailTwinWeapon: null,
+      canFlailTwinAttack: false,
       npcAttackItems: Object.freeze(npcAttackItems),
       virtualAttacks: Object.freeze([]),
     };
@@ -796,6 +844,14 @@ function buildWeaponBundle(actor) {
   catch (e) { warn("buildWeaponBundle: main resolve threw", e); weapon = null; }
   try { offWeapon = resolveAttackerWeapon(actor, { which: "off" }); }
   catch (e) { warn("buildWeaponBundle: off resolve threw", e); offWeapon = null; }
+
+  // Spider's Web (HFA Weaponmaster Heroic): a lone melee flail may attack twice under the
+  // two-weapon rules (mode "two-weapon-flail", weighted-rules.js). Judged on the HELD
+  // weapons, before the TWF block below re-points offWeapon and before empty hands become
+  // unarmed strikes (an unarmed strike is not "another weapon"). The armor slot counts.
+  let flailTwinWeaponProfile = null;
+  try { flailTwinWeaponProfile = resolveFlailTwinWeapon(actor, { mainWeapon: weapon, offWeapon }); }
+  catch (e) { warn("buildWeaponBundle: Spider's Web resolve threw", e); flailTwinWeaponProfile = null; }
 
   let unarmedMain = null;
   let unarmedOff = null;
@@ -859,7 +915,8 @@ function buildWeaponBundle(actor) {
   weapon = weapon ?? unarmedMain;
   offWeapon = offWeapon ?? unarmedOff;
 
-  return { actorKind: kind, weapon, offWeapon, canTwoWeaponFight, twoWeaponSolo, thirdWeapon, canTripleAttack, multiAttack: multiAttack ? Object.freeze(multiAttack) : null, npcAttackItems: Object.freeze([]), virtualAttacks };
+  return { actorKind: kind, weapon, offWeapon, canTwoWeaponFight, twoWeaponSolo, thirdWeapon, canTripleAttack,
+    flailTwinWeapon: flailTwinWeaponProfile, canFlailTwinAttack: !!flailTwinWeaponProfile, multiAttack: multiAttack ? Object.freeze(multiAttack) : null, npcAttackItems: Object.freeze([]), virtualAttacks };
 }
 
 // The weapon worn in the ARMOR slot (Triple Slash, shared/equipped-gear.js "armorHand"), as a

@@ -48,12 +48,50 @@ export function weightedActorKey(snapLike) {
   return String(snapLike?.tokenUuid ?? snapLike?.actorId ?? "").trim() || null;
 }
 
+// ── Spider's Web (High Fantasy Atlas, Weaponmaster Heroic) ───────────────────
+// "When you perform the Attack action with a melee weapon that belongs to the flail
+//  Category, if you have no other weapon equipped, you may perform two separate attacks
+//  instead of one ... both attacks follow the rules for two-weapon fighting."
+// Mode "two-weapon-flail": the lone flail swings TWICE, each pass its own Accuracy Check
+// and target pick. The "two-weapon" prefix gives HR 0, no multi and no Chain on top
+// (action-profile.modeForcesHrZero, state-handlers TARGET/COMPUTE), so a quick (Chain /
+// multi-strike) flail still makes exactly two attacks in this mode.
+export const FLAIL_TWIN_MODE = "two-weapon-flail";
+export const FLAIL_TWIN_PASSES = 2;
+
+/** Is this weapon snapshot a MELEE weapon of the flail Category? `extraCats` = the
+ *  categories it also counts as for its wielder (weapon-alias.js aliasCategories). */
+export function isMeleeFlail(w, extraCats = []) {
+  if (!w || typeof w !== "object" || w.unarmed === true) return false;
+  if (String(w.range ?? "").trim().toLowerCase() !== "melee") return false;
+  const cats = [w.weaponType, ...(Array.isArray(extraCats) ? extraCats : [])]
+    .map((c) => String(c ?? "").trim().toLowerCase());
+  return cats.includes("flail");
+}
+
+/**
+ * The flail Spider's Web swings, or null when the mode is not legal. Judged on the HELD
+ * weapons before any empty hand is filled with an unarmed strike: exactly one real weapon
+ * across both hands and the armor slot (a shield resolves to no weapon, so it is fine; a
+ * two-handed flail filling both slots is the same item, so it counts once), and that
+ * weapon is a melee flail. `isFlail(w)` overrides the Category test (aliases).
+ */
+export function flailTwinWeapon({ mainWeapon = null, offWeapon = null, thirdWeapon = null, isFlail = null } = {}) {
+  const same = (a, b) => !!a && !!b && (a === b || (!!a.uuid && a.uuid === b.uuid));
+  const held = [mainWeapon, offWeapon, thirdWeapon].filter((w) => w && w.unarmed !== true);
+  const distinct = held.filter((w, i) => held.findIndex((x) => same(x, w)) === i);
+  if (distinct.length !== 1) return null;
+  const w = distinct[0];
+  const ok = typeof isFlail === "function" ? !!isFlail(w) : isMeleeFlail(w);
+  return ok ? w : null;
+}
+
 /**
  * The weapons an attack mode swings, in pass order — mirrors the TARGET
  * handler's weaponsUsed mapping (state-handlers) so the picker and the gate
  * judge the same list.
  */
-export function weaponsForMode(mode, { mainWeapon = null, offWeapon = null, thirdWeapon = null, multiAttack = null, virtualAttacks = [] } = {}) {
+export function weaponsForMode(mode, { mainWeapon = null, offWeapon = null, thirdWeapon = null, flailWeapon = null, multiAttack = null, virtualAttacks = [] } = {}) {
   const m = String(mode ?? "main");
   if (m.startsWith("virtual:")) {
     const i = Number(m.slice("virtual:".length)) | 0;
@@ -70,6 +108,8 @@ export function weaponsForMode(mode, { mainWeapon = null, offWeapon = null, thir
   if (m === "two-weapon") return [mainWeapon, offWeapon].filter(Boolean);
   // Triple Slash: one swing with each hand, then the armor-slot weapon.
   if (m === "two-weapon-triple") return [mainWeapon, offWeapon, thirdWeapon].filter(Boolean);
+  // Spider's Web: the lone flail, exactly two passes (never more, whatever multi it has).
+  if (m === FLAIL_TWIN_MODE) return flailWeapon ? Array.from({ length: FLAIL_TWIN_PASSES }, () => flailWeapon) : [];
   if (m === "two-weapon-off-first") return [offWeapon, mainWeapon].filter(Boolean);
   if (m === "off") return offWeapon ? [offWeapon] : [];
   if (m === "npc") return mainWeapon ? [mainWeapon] : [];
@@ -105,9 +145,9 @@ export function weightedBlockReason({ weapons = [], dropsHr = false, grant = nul
 }
 
 /** weightedBlockReason for one weapon-mode-picker value. */
-export function weightedModeBlock(mode, { mainWeapon = null, offWeapon = null, thirdWeapon = null, multiAttack = null, virtualAttacks = [], grant = null, usedKeys = [] } = {}) {
+export function weightedModeBlock(mode, { mainWeapon = null, offWeapon = null, thirdWeapon = null, flailWeapon = null, multiAttack = null, virtualAttacks = [], grant = null, usedKeys = [] } = {}) {
   return weightedBlockReason({
-    weapons: weaponsForMode(mode, { mainWeapon, offWeapon, thirdWeapon, multiAttack, virtualAttacks }),
+    weapons: weaponsForMode(mode, { mainWeapon, offWeapon, thirdWeapon, flailWeapon, multiAttack, virtualAttacks }),
     dropsHr: modeDropsHighRoll(mode, multiAttack),
     grant, usedKeys,
   });

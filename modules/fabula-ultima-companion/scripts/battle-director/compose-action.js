@@ -590,6 +590,8 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
   const grantOff  = matchesGrantRange(snap.offWeapon) ? snap.offWeapon : null;
   // Triple Slash: the armor-slot weapon (snapshot buildWeaponBundle).
   const grantThird = matchesGrantRange(snap.thirdWeapon) ? (snap.thirdWeapon ?? null) : null;
+  // Spider's Web: the lone melee flail that may attack twice (snapshot buildWeaponBundle).
+  const grantFlail = matchesGrantRange(snap.flailTwinWeapon) ? (snap.flailTwinWeapon ?? null) : null;
   const grantVirtual = (Array.isArray(snap.virtualAttacks) ? snap.virtualAttacks : [])
     .filter(matchesGrantRange);
 
@@ -624,6 +626,9 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
       // Triple Slash (three daggers / swords, one swing each): multi-pass, same lock-outs.
       thirdWeapon: grantThird,
       allowTriple: !!snap.canTripleAttack && !!grantThird && !grantLockedUuid && !(grant?.freeAttack && !grant?.chain),
+      // Spider's Web (lone flail, two attacks under the two-weapon rules): same lock-outs.
+      flailWeapon: grantFlail,
+      allowFlailTwin: !!snap.canFlailTwinAttack && !!grantFlail && !grantLockedUuid && !(grant?.freeAttack && !grant?.chain),
       // A multi-attack grant is a multi-pass attack too — same lock-outs as above.
       multiAttack: (!grantLockedUuid && !(grant?.freeAttack && !grant?.chain)) ? (snap.multiAttack ?? null) : null,
       virtualAttacks,
@@ -638,7 +643,7 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
       // Weighted keyword — a row whose swing breaks "one attack per turn" or
       // "no attacks without HR" is shown disabled + stamped (GM TARGET enforces).
       modeBlock: (value) => weightedModeBlock(value, {
-        mainWeapon: grantMain, offWeapon: grantOff, thirdWeapon: grantThird, multiAttack: snap.multiAttack ?? null,
+        mainWeapon: grantMain, offWeapon: grantOff, thirdWeapon: grantThird, flailWeapon: grantFlail, multiAttack: snap.multiAttack ?? null,
         virtualAttacks, grant, usedKeys: snap.weightedUsed ?? [],
       }),
       // Forward the cancel sentinel so the picker overlay tears
@@ -671,7 +676,7 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
 
   // Melee or Ranged, per swing, for a weapon that can do both (Rocket Punch). Every swing
   // is answered here, so the second pass needs no prompt of its own on the GM.
-  const swings = weaponsForMode(picked, { mainWeapon: grantMain, offWeapon: grantOff, thirdWeapon: grantThird, multiAttack: snap.multiAttack ?? null, virtualAttacks });
+  const swings = weaponsForMode(picked, { mainWeapon: grantMain, offWeapon: grantOff, thirdWeapon: grantThird, flailWeapon: grantFlail, multiAttack: snap.multiAttack ?? null, virtualAttacks });
   let swingRanges = null;
   if (swings.some((w) => w?.rangeChoice)) {
     swingRanges = await raceCancel(pickSwingRanges({
@@ -689,7 +694,9 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
     ? virtualAttacks[localVirtualIdx]
     : (attackMode === "off" || attackMode === "two-weapon-off-first")
       ? grantOff
-      : grantMain;
+      : (attackMode === "two-weapon-flail")
+        ? grantFlail   // Spider's Web: the flail may sit in either hand
+        : grantMain;
   const currentWeapon = applySwingRanges([chosenWeapon], swingRanges)[0];
   // Range-class lockout (Snared blocks melee, Obscure blocks ranged) is now shown
   // INSIDE the weapon picker as a disabled, red-tagged row (see the rangeBlock

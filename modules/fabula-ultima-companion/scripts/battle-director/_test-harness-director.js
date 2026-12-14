@@ -123,6 +123,8 @@ async function loadDeps(reuseToken = null) {
     actorMultiAttackGrant: snapshot.actorMultiAttackGrant,
     // Triple Slash: the weapon worn in the armor slot (mode "two-weapon-triple").
     resolveArmorSlotWeapon: snapshot.resolveArmorSlotWeapon,
+    // Spider's Web: the lone melee flail that attacks twice (mode "two-weapon-flail").
+    resolveFlailTwinWeapon: snapshot.resolveFlailTwinWeapon,
     resolvePrimaryAttackWeapon: snapshot.resolvePrimaryAttackWeapon,
     applyAffinityToDamage: snapshot.applyAffinityToDamage,
     classifyActionIntent: skillIntent.classifyActionIntent,
@@ -1356,7 +1358,7 @@ function resolveWeaponSentinels(p, attackerSnap, deps) {
 }
 
 function buildAttackerSnapshot(tokenDoc, deps) {
-  const { readPropNum, attrDieSize, resolveAttackerWeapon, resolveUnarmedStrike, resolveVirtualAttacks, actorMultiAttackGrant, resolveArmorSlotWeapon } = deps;
+  const { readPropNum, attrDieSize, resolveAttackerWeapon, resolveUnarmedStrike, resolveVirtualAttacks, actorMultiAttackGrant, resolveArmorSlotWeapon, resolveFlailTwinWeapon } = deps;
   const actor = tokenDoc?.actor;
   if (!actor) return null;
   return Object.freeze({
@@ -1390,6 +1392,8 @@ function buildAttackerSnapshot(tokenDoc, deps) {
       ? (actorMultiAttackGrant(actor, resolveAttackerWeapon(actor, { which: "main" }) ?? null) ?? null) : null),
     // Triple Slash's armor-slot weapon (mode "two-weapon-triple"); legality is the live picker's.
     thirdWeapon: (typeof resolveArmorSlotWeapon === "function" ? (resolveArmorSlotWeapon(actor) ?? null) : null),
+    // Spider's Web's lone flail (mode "two-weapon-flail"); null when the skill or the gear doesn't allow it.
+    flailTwinWeapon: (typeof resolveFlailTwinWeapon === "function" ? (resolveFlailTwinWeapon(actor) ?? null) : null),
     // A weaponless-looking actor may still have a real attack. Blanche equips
     // two shields and NO weapon, and the harness reported `no_main_weapon` --
     // which read as "that is her build" and was recorded as such. It is not:
@@ -2803,6 +2807,13 @@ async function runDirectorAttackCompute({
         hint: "Need a weapon in each hand and one in the armor slot for two-weapon-triple mode" };
     }
     queue = [attackerSnap.weapon, attackerSnap.offWeapon, attackerSnap.thirdWeapon];
+  } else if (mode === "two-weapon-flail") {
+    // Spider's Web: the lone melee flail, exactly two passes (mirrors TARGET).
+    if (!attackerSnap.flailTwinWeapon) {
+      return { ok: false, reason: "spiders_web_not_legal",
+        hint: "Needs the Spider's Web AE (flailTwinAttack) and ONE melee flail as the only equipped weapon" };
+    }
+    queue = [attackerSnap.flailTwinWeapon, attackerSnap.flailTwinWeapon];
   } else if (mode === "off") {
     if (!attackerSnap.offWeapon) return { ok: false, reason: "no_off_weapon" };
     queue = [attackerSnap.offWeapon];
