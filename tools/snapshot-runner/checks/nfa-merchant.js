@@ -208,17 +208,18 @@ try {
     const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e);
       if (/pn_wake|pn_nap|Napping|TURN_START|turn start|hit_by|Attack/i.test(t) && !/Suppressed|watcher|Snapshot computed/.test(t)) ev.push("log: " + t.slice(0, 160)); } return push(...x); };
     let r = null, err = null;
-    try { r = await sim.run({ enemies: [{ uuid: game.actors.getName("Test Target Enemy").uuid, quantity: 1 }], party: [M.uuid], pace: "fast", maxRounds: 2, expectedRounds: 2, guests: false,
-      scripts: [{ caster: M.uuid, skill: "Power Nap", attack: false, targets: "self", once: true },
+    try { r = await sim.run({ enemies: [{ uuid: game.actors.getName("Test Target Enemy").uuid, quantity: 1 }], party: [M.uuid], pace: "fast", maxRounds: 3, expectedRounds: 3, guests: false,
+      // round 1 the foe acts first, round 2 the napper does: attack in round 1, nap in round 2, the foe swings after it
+      scripts: [{ caster: M.uuid, skill: "Attack", attack: true, targets: "enemy", once: true }, { caster: M.uuid, skill: "Power Nap", attack: false, targets: "self", once: true },
         { caster: game.actors.getName("Test Target Enemy").uuid, skill: "Attack", attack: true, targets: "enemy", once: false }] }); } catch (e) { err = String(e?.stack ?? e).slice(0, 300); }
     if (lg) lg.push = push;
     Hooks.off("createActiveEffect", h1); Hooks.off("deleteActiveEffect", h2); Hooks.off("updateActor", h3); T.noHpWake = false;
     out.nap.fsm = { ok: !!r, err, ev };
     expect("FSM: Power Nap applied Napping at DEF/M.DEF 5", ev.some((x) => /^\+Napping def=5 mdef=5/.test(x)) || ev.some((x) => x.startsWith("+Napping")), true);
     const iNap = ev.findIndex((x) => x.startsWith("+Napping")), iWake = ev.indexOf("-Napping");
-    const iFoe = ev.findIndex((x) => /TURN_START — Test Target Enemy/.test(x)), iHit = ev.findIndex((x, i) => i > iNap && /creature_hit_by_action\]: auto-fired "Power Nap"/.test(x));
+    const iFoe = ev.findIndex((x, i) => i > iNap && /TURN_START — Test Target Enemy/.test(x)), iHit = ev.findIndex((x, i) => i > iNap && /creature_hit_by_action\]: auto-fired "Power Nap"/.test(x));
     out.nap.order = { iNap, iWake, iFoe, iHit };
-    expect("FSM: Power Nap does not wake its own user", iWake > iFoe && iFoe > iNap, true);
+    expect("FSM: Power Nap does not wake its own user", iWake > iFoe && iFoe > iNap && iNap >= 0, true);
     expect("FSM: the foe's hit wakes him (reaction row)", iHit > iFoe && iWake >= 0, true);
   }
 
