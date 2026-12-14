@@ -47,7 +47,7 @@ async function run(label, o) {
     if (o.before) await o.before(a, res);
     const hp0 = a.system.props.current_hp, mp0 = a.system.props.current_mp, ip0 = a.system.props.current_ip;
     const SM = sim.mode, orig = SM.recordDeclaration.bind(SM); let n = 0;
-    SM.recordDeclaration = (k, s) => { const f = (o.dice ?? [[9, 12, 8, 12]]); const x = f[Math.min(n, f.length - 1)]; n++; if (x) SM.armDice(x[0], x[1], x[2], x[3]); return orig(k, s); };
+    SM.recordDeclaration = (k, s) => { const f = (o.dice ?? [[9, 12, 8, 12]]); const x = f[Math.min(n, f.length - 1)]; n++; if (x) SM.armDice(x[0], x[1], x[2], x[3]); if (o.onDeclare && n === 1) o.onDeclare(res); return orig(k, s); };
     const picks = [...(o.picks ?? [])]; const otake = SM.takePickHint.bind(SM); SM.takePickHint = () => { const p = picks.shift(); (res.pickLog ??= []).push(p ?? "-"); return p ? { label: p } : otake(); };
     const L = []; const onote = SM.note.bind(SM); SM.note = (k, t, ...z) => { if (O.noteAll || /Harvester|Pulveriz|Breach|Rising|Bravery|Weak Point|Spider|hv_|pz_|br_|rt_|wp_|wpx_/i.test(t)) L.push((k + ": " + t).slice(0, 200)); return onote(k, t, ...z); };
     const nums = []; const hk = Hooks.on("fuDamageNumberEmitted", (d) => nums.push(`${d?.kind ?? ""}:${d?.amount ?? d?.value ?? ""}`));
@@ -57,7 +57,7 @@ async function run(label, o) {
       if (/hv_|pz_|br_null|rt_|wp_|wpx_|Harvester|Pulveriz|Rising Tide|Bravery|Weak Point|Spider|adjust_charges|grant|threw|two-weapon|flail|TURN_END|conflict_end|completes_attack/i.test(t) && !/Suppressed|watcher|Snapshot computed/.test(t)) L.push(t.slice(0, 200)); } return push(...x); };
     let r = null;
     try { r = await sim.run({ enemies: [{ uuid: game.actors.getName("Test Target Enemy").uuid, quantity: o.foes ?? 1 }], party: [a.uuid], pace: O.pace, maxRounds: o.rounds ?? 1, expectedRounds: o.rounds ?? 1, guests: false, forceReactions: o.force ?? [],
-      scripts: [{ caster: a.uuid, skill: o.action ?? "Attack", attack: !o.action || o.action === "Attack", targets: o.targets ?? "enemy", once: o.once ?? false, ...(o.attackMode ? { attackMode: o.attackMode } : {}) }] }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
+      scripts: [{ caster: a.uuid, skill: o.action ?? "Attack", attack: !o.action || o.action === "Attack", targets: o.targets ?? "enemy", once: o.once ?? false, ...(o.attackMode ? { attackMode: o.attackMode } : {}), ...(o.forceRoll ? { force: o.forceRoll } : {}) }] }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
     SM.recordDeclaration = orig; SM.note = onote; SM.takePickHint = otake; Hooks.off("fuDamageNumberEmitted", hk); Hooks.off("createActiveEffect", hk2); Hooks.off("updateActiveEffect", hk3); if (lg) lg.push = push;
     res.simOk = !!r; res.outcome = r?.outcome ?? r?.result ?? null; res.nums = nums; res.made = made; res.charges = chg; res.log = L.slice(0, O.logN ?? 40);
     res.hp = [hp0, a.system.props.current_hp]; res.mp = [mp0, a.system.props.current_mp]; res.ip = [ip0, a.system.props.current_ip];
@@ -72,8 +72,13 @@ const foeState = async (res) => { const f = game.actors.getName(FOE); res.foe = 
   res.foeToks = foeTok(FOE).map((t) => [t.name, t.actor.system.props.current_hp, t.actor.effects.map((e) => e.name).join(",")]); };
 
 // Harvester: a crit restores 1 IP (Keren, 3/8 IP); a plain hit does not
-await run("harvester-crit", { who: "Keren", weapon: "Bear Paw", skills: ["Harvester"], dice: CRIT, ip: 3 });
-await run("harvester-hit", { who: "Keren", weapon: "Bear Paw", skills: ["Harvester"], dice: HIT, ip: 3 });
+const D10 = ["dex", "ins", "mig", "wlp"].flatMap((k) => [[`system.props.${k}_base`, 10], [`system.props.${k}_current`, 10]]);
+const simKeren = () => [...game.actors.filter((x) => /Keren \[SIM\]/.test(x.name)), ...(canvas.scene?.tokens?.contents ?? []).filter((x) => /Keren \[SIM\]/.test(x.actor?.name ?? "")).map((x) => x.actor)];
+const evenDice = async (a, res) => { res.dice0 = Object.fromEntries(D10.map(([k]) => [k, foundry.utils.getProperty(a, k)])); await a.update(Object.fromEntries(D10)); };
+const undoDice = async (a, res) => a.update(res.dice0 ?? {});
+const lowIp = (res) => { res.cloneIp = []; Hooks.on("updateActor", (act, d) => { const v = foundry.utils.getProperty(d, "system.props.current_ip"); if (v != null && /Keren \[SIM\]/.test(act.name)) res.cloneIp.push(v); }); for (const act of simKeren()) act.update({ "system.props.current_ip": 3 }); };
+await run("harvester-crit", { who: "Keren", weapon: "Bear Paw", skills: ["Harvester"], dice: [[10, 10, 10, 10]], ip: 3, before: evenDice, onDeclare: lowIp, after: undoDice });
+await run("harvester-hit", { who: "Keren", weapon: "Bear Paw", skills: ["Harvester"], dice: HIT, ip: 3, onDeclare: lowIp });
 
 // Pulverizing Strike: Breach (Expose) with a one-handed heavy weapon → HR + extras; without the Heroic → 0; with a sword → 0
 for (const [label, weapon, skills] of [["pulverize-heavy", "Forest Hatchet", ["Breach", "Pulverizing Strike"]], ["breach-heavy-control", "Forest Hatchet", ["Breach"]], ["pulverize-sword", "Bronze Sword", ["Breach", "Pulverizing Strike"]]])
