@@ -147,9 +147,9 @@ export const SPEC = {
       { effect_label: "wp_mark", effect_kind: "apply_ae", ae_template_ref: "Weak Point", ae_duplicate_mode: "replace", target_ref: "trigger_subject" },
       { effect_label: "wp_team", effect_kind: "targeting", candidate_source: "combat", category: "ally", exclude_self: false, mode: "all", auto_target: "skip", allow_empty: true, target_filter: "CUR_HP >= 1" },
       { effect_label: "wp_spot", effect_kind: "apply_ae", ae_template_ref: "Weak Point Spotter", ae_duplicate_mode: "skip", target_ref: "wp_team",
-        condition_formula: "CASTER_LEVEL < 40", on_condition_fail: "skip" },
+        condition_formula: "CHAR_LEVEL < 40", on_condition_fail: "skip" },
       { effect_label: "wp_spot40", effect_kind: "apply_ae", ae_template_ref: "Weak Point Spotter (Lv 40)", ae_duplicate_mode: "skip", target_ref: "wp_team",
-        condition_formula: "CASTER_LEVEL >= 40", on_condition_fail: "skip" },
+        condition_formula: "CHAR_LEVEL >= 40", on_condition_fail: "skip" },
     ],
     aes: [
       { name: "Weak Point", changes: [], transfer: false, flags: { [M]: { ...LASTS_CONFLICT, category: "debuff" } } },
