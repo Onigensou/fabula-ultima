@@ -121,7 +121,30 @@ function drivingAe(actor, v) {
   const lvl = Number(actor.system?.props?.level) || 1;
   const react = merge(v.en.includes("counterstrike") ? counterRows(lvl) : null, v.en.includes("magistatic") ? magistaticRows() : null,
     R.hasSkill(actor, "Overload Burst") ? overloadRows() : null);
-  return markerAe(NAMES.driving, ch, { pilotFrame: v.frame, directorAppliedBy: applierOf(actor) }, react);
+  return markerAe(NAMES.driving, ch, { pilotFrame: v.frame, directorAppliedBy: applierOf(actor), ...attackGrants(v) }, react);
+}
+const WEBP = new Set(["arcane", "axe", "blade", "bow", "claw", "claymore", "esoteric", "flail", "scythe", "shield", "spear", "sword", "trident"]);
+/**
+ * The engine's own attack seams, carried by the Driving marker:
+ *  - Machine Gun → twoWeaponGrant soloWeapon (the Double Arrow path): the lone gun may make two separate attacks
+ *    under the two-weapon rules (no multi, High Roll 0 for damage), picked in the weapon-mode menu. Cumbersome, so
+ *    it is the only weapon module in hand.
+ *  - Secondary Offensive → exposedVirtualAttack: the chosen DISABLED weapon module shows as a "Virtual" attack in the
+ *    weapon-mode menu (an Attack action = "use an action to perform a free attack with that weapon module").
+ */
+function attackGrants(v) {
+  const out = {};
+  if (v.en.includes("machinegun")) out.twoWeaponGrant = [{ soloWeapon: true, category: "firearm" }];
+  const sec = v.opt?.secondary, m = sec ? R.MOD[sec] : null;
+  if (v.en.includes("secondary") && m && m.k === "w" && !m.shield && !v.en.includes(sec)) {
+    const [A1, A2] = m.acc.split("+").map((s) => s.trim());
+    out.exposedVirtualAttack = { profile: {
+      name: `${m.n} (Secondary Offensive)`, A1, A2, checkBonus: m.bon || 0, damageBonus: m.dmg,
+      damageType: m.ty.charAt(0).toUpperCase() + m.ty.slice(1), range: m.rg, weaponType: m.cat,
+      imageUrl: `modules/fabula-ultima-companion/assets/pilot/icons/${sec}.${WEBP.has(sec) ? "webp" : "png"}`,
+    } };
+  }
+  return out;
 }
 function aboardAe(pilot, v) {
   const ch = supportChanges(v);

@@ -98,6 +98,26 @@ await run("sync", { who: "Test Pilot", party: ["Test Pilot", "Test Rider"], roun
 // (no Guard here: Flexible Configuration would swap Counterstrike out)
 await run("counter", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Driving"], picks: ["Board now"], foe: "Elite Bandit", scripts: [{ caster: game.actors.getName("Elite Bandit").uuid, skill: "The Strap", targets: "enemy" }] });
 
+// Machine Gun: the attack seams on the Driving marker (static), then a two-weapon Attack through the FSM.
+const VEH_SEC = { frame: "mecha", name: "Test Mecha", owned: ["machinegun", "rifle", "standard", "secondary"], en: ["machinegun", "standard", "secondary"], hands: { main: "machinegun", off: null }, opt: { secondary: "rifle" } };
+if (want("grants")) {
+  const res = {}; const a = pc("Test Pilot");
+  try {
+    await setupPilot(a, VEH_SEC); await P.board(a);
+    const S = await import(BD + "snapshot.js");
+    const w = S.resolveAttackerWeapon(a, { which: "main" }), off = S.resolveAttackerWeapon(a, { which: "off" });
+    const ev = S.evaluateTwoWeaponRules(w, off, S.actorTwoWeaponGrants(a));
+    res.main = w ? `${w.name} ${w.weaponType} +${w.damageBonus}` : null; res.off = off?.name ?? null; res.twin = ev; res.grants = S.actorTwoWeaponGrants(a);
+    res.virtual = S.resolveVirtualAttacks(a).map((x) => `${x.name} ${x.A1}+${x.A2} +${x.damageBonus} ${x.damageType} ${x.range} ${x.weaponType}`);
+  } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
+  try { await strip(a); } catch {}
+  out.scenarios.grants = res;
+}
+await run("mg-twin", { who: "Test Pilot", rounds: 1, force: ["Personal Vehicle"], picks: ["Board now"], dice: [[9, 12, 8, 12], [9, 12, 8, 12]],
+  scripts: [{ caster: uu("Test Pilot"), skill: "Attack", attack: true, attackMode: "two-weapon", targets: "enemy", once: true }] });
+await run("secondary", { who: "Test Pilot", rounds: 1, force: ["Personal Vehicle"], picks: ["Board now"], pilots: { "Test Pilot": { vehicle: VEH_SEC } },
+  scripts: [{ caster: uu("Test Pilot"), skill: "Attack", attack: true, attackMode: "virtual:0", targets: "enemy", once: true }] });
+
 console.error = oerr;
 out.errors = out.errors.filter((e) => /pilot|Pilot/i.test(e)).slice(0, 20);
 return out;
