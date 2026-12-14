@@ -110,7 +110,7 @@ await run("field-none", { who: "Hina", party: ["Hina", "Keren"], arm: { Hina: { 
 // low: 2+1+9 = 12, hits DEF 9 and is under the shield (12 + clock x2) -> offer, raise, miss.
 // high: 7+6+9 = 22, over the shield -> no offer.
 for (const [tag, rA, rB] of O.shieldForce ?? [["low", 2, 1], ["high", 7, 6]])
-  await run(`shield-${tag}`, { who: "Keren", skills: ["Psychic Shield"], foe: O.shieldFoe ?? "Imp", rounds: 1, force: ["Psychic Shield"], props: { wlp_base: 12, wlp_current: 12 },
+  await run(`shield-${tag}`, { who: "Keren", skills: ["Psychic Shield"], foe: O.shieldFoe ?? "Imp", rounds: 1, force: ["Psychic Shield"], props: { "system.props.wlp_base": 12, "system.props.wlp_current": 12 },
     scripts: [{ caster: pc("Keren").uuid, skill: "Guard", guard: true, targets: "self", once: false },
       { caster: O.shieldFoe ?? "Imp", skill: O.shieldFoeSkill ?? "Pitchfork", targets: "enemy", once: false, force: { rA, rB } }],
     before: (a, res) => { res.def = { def: a.system.props.defense, mdef: a.system.props.magic_defense, wlp: a.system.props.wlp_current, wlpBase: a.system.props.wlp_base }; } });
