@@ -1,0 +1,547 @@
+{
+ "note": "NEW Forge assets for the TFA anims (Forge answered 404 for each, 2026-12-15). Upload src → https://assets.forge-vtt.com/610d918102e7ac281373ffcb/<forge> at ship time, then copy into Data/forge-mirror/610d918102e7ac281373ffcb/<forge>.",
+ "count": 108,
+ "bytes": 8742418,
+ "files": [
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_es_mind\\pxfx_es_mind_front.webm",
+   "forge": "Animation/pixelfx/pxfx_es_mind_front.webm",
+   "bytes": 297288
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_es_mind\\pxfx_es_mind_light.webm",
+   "forge": "Animation/pixelfx/pxfx_es_mind_light.webm",
+   "bytes": 27606
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_es_shield\\pxfx_es_shield_back.webm",
+   "forge": "Animation/pixelfx/pxfx_es_shield_back.webm",
+   "bytes": 69877
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_es_shield\\pxfx_es_shield_front.webm",
+   "forge": "Animation/pixelfx/pxfx_es_shield_front.webm",
+   "bytes": 111776
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_es_shield\\pxfx_es_shield_light.webm",
+   "forge": "Animation/pixelfx/pxfx_es_shield_light.webm",
+   "bytes": 13415
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_es_gravity\\pxfx_es_gravity_front.webm",
+   "forge": "Animation/pixelfx/pxfx_es_gravity_front.webm",
+   "bytes": 405112
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_es_gravity\\pxfx_es_gravity_light.webm",
+   "forge": "Animation/pixelfx/pxfx_es_gravity_light.webm",
+   "bytes": 20300
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_es_spike\\pxfx_es_spike_back.webm",
+   "forge": "Animation/pixelfx/pxfx_es_spike_back.webm",
+   "bytes": 26201
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_es_spike\\pxfx_es_spike_front.webm",
+   "forge": "Animation/pixelfx/pxfx_es_spike_front.webm",
+   "bytes": 37421
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_es_spike\\pxfx_es_spike_light.webm",
+   "forge": "Animation/pixelfx/pxfx_es_spike_light.webm",
+   "bytes": 5680
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_es_calm\\pxfx_es_calm_front.webm",
+   "forge": "Animation/pixelfx/pxfx_es_calm_front.webm",
+   "bytes": 26784
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_es_calm\\pxfx_es_calm_light.webm",
+   "forge": "Animation/pixelfx/pxfx_es_calm_light.webm",
+   "bytes": 8243
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_surge\\pxfx_mu_surge_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_surge_front.webm",
+   "bytes": 1519475
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_surge\\pxfx_mu_surge_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_surge_light.webm",
+   "bytes": 37732
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_splash\\pxfx_mu_splash_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_splash_back.webm",
+   "bytes": 71242
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_splash\\pxfx_mu_splash_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_splash_front.webm",
+   "bytes": 97081
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_splash\\pxfx_mu_splash_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_splash_light.webm",
+   "bytes": 14425
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_claw\\pxfx_mu_claw_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_claw_front.webm",
+   "bytes": 16542
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_claw\\pxfx_mu_claw_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_claw_light.webm",
+   "bytes": 2781
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_stomp\\pxfx_mu_stomp_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_stomp_back.webm",
+   "bytes": 36558
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_stomp\\pxfx_mu_stomp_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_stomp_front.webm",
+   "bytes": 52763
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_stomp\\pxfx_mu_stomp_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_stomp_light.webm",
+   "bytes": 1982
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_thunder\\pxfx_mu_thunder_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_thunder_back.webm",
+   "bytes": 105634
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_thunder\\pxfx_mu_thunder_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_thunder_front.webm",
+   "bytes": 131745
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_thunder\\pxfx_mu_thunder_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_thunder_light.webm",
+   "bytes": 12137
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_soul\\pxfx_mu_soul_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_soul_front.webm",
+   "bytes": 19414
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_soul\\pxfx_mu_soul_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_soul_light.webm",
+   "bytes": 5000
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_plates\\pxfx_mu_plates_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_plates_back.webm",
+   "bytes": 34005
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_plates\\pxfx_mu_plates_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_plates_front.webm",
+   "bytes": 134926
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_plates\\pxfx_mu_plates_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_plates_light.webm",
+   "bytes": 10397
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_jet\\pxfx_mu_jet_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_jet_front.webm",
+   "bytes": 127353
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_jet\\pxfx_mu_jet_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_jet_light.webm",
+   "bytes": 8121
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_tendrils\\pxfx_mu_tendrils_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_tendrils_back.webm",
+   "bytes": 126250
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_tendrils\\pxfx_mu_tendrils_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_tendrils_front.webm",
+   "bytes": 102451
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_tendrils\\pxfx_mu_tendrils_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_tendrils_light.webm",
+   "bytes": 18575
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_ink\\pxfx_mu_ink_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_ink_back.webm",
+   "bytes": 41360
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_ink\\pxfx_mu_ink_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_ink_front.webm",
+   "bytes": 121165
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_ink\\pxfx_mu_ink_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_ink_light.webm",
+   "bytes": 16842
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_feathers\\pxfx_mu_feathers_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_feathers_back.webm",
+   "bytes": 52928
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_feathers\\pxfx_mu_feathers_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_feathers_front.webm",
+   "bytes": 187756
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_feathers\\pxfx_mu_feathers_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_feathers_light.webm",
+   "bytes": 12518
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_wings\\pxfx_mu_wings_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_wings_back.webm",
+   "bytes": 23554
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_wings\\pxfx_mu_wings_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_wings_front.webm",
+   "bytes": 3241
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_wings\\pxfx_mu_wings_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_wings_light.webm",
+   "bytes": 1445
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_firevent\\pxfx_mu_firevent_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_firevent_front.webm",
+   "bytes": 30730
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_dust\\pxfx_mu_dust_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_dust_front.webm",
+   "bytes": 25631
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_acid\\pxfx_mu_acid_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_acid_back.webm",
+   "bytes": 23649
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_acid\\pxfx_mu_acid_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_acid_front.webm",
+   "bytes": 129565
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_acid\\pxfx_mu_acid_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_acid_light.webm",
+   "bytes": 10945
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_drip\\pxfx_mu_drip_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_drip_back.webm",
+   "bytes": 6020
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_drip\\pxfx_mu_drip_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_drip_front.webm",
+   "bytes": 9551
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_drip\\pxfx_mu_drip_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_drip_light.webm",
+   "bytes": 2383
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_ward\\pxfx_mu_ward_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_ward_back.webm",
+   "bytes": 42697
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_ward\\pxfx_mu_ward_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_ward_front.webm",
+   "bytes": 70322
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_ward\\pxfx_mu_ward_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_ward_light.webm",
+   "bytes": 10716
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_hit_bolt\\pxfx_mu_hit_bolt_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_hit_bolt_back.webm",
+   "bytes": 17005
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_hit_bolt\\pxfx_mu_hit_bolt_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_hit_bolt_front.webm",
+   "bytes": 24105
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_hit_bolt\\pxfx_mu_hit_bolt_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_hit_bolt_light.webm",
+   "bytes": 4139
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_hit_air\\pxfx_mu_hit_air_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_hit_air_front.webm",
+   "bytes": 9322
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_hit_air\\pxfx_mu_hit_air_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_hit_air_light.webm",
+   "bytes": 1929
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_hit_fire\\pxfx_mu_hit_fire_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_hit_fire_front.webm",
+   "bytes": 39961
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_hit_fire\\pxfx_mu_hit_fire_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_hit_fire_light.webm",
+   "bytes": 2273
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_essence\\pxfx_mu_essence_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_essence_back.webm",
+   "bytes": 12090
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_essence\\pxfx_mu_essence_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_essence_front.webm",
+   "bytes": 18649
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_essence\\pxfx_mu_essence_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_essence_light.webm",
+   "bytes": 5108
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_firering\\pxfx_mu_firering_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_firering_back.webm",
+   "bytes": 240769
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_firering\\pxfx_mu_firering_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_firering_front.webm",
+   "bytes": 182492
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_firering\\pxfx_mu_firering_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_firering_light.webm",
+   "bytes": 15374
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_wisp\\pxfx_mu_wisp_back.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_wisp_back.webm",
+   "bytes": 6902
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_wisp\\pxfx_mu_wisp_front.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_wisp_front.webm",
+   "bytes": 56880
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_mu_wisp\\pxfx_mu_wisp_light.webm",
+   "forge": "Animation/pixelfx/pxfx_mu_wisp_light.webm",
+   "bytes": 11334
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_holo\\pxfx_pi_holo_front.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_holo_front.webm",
+   "bytes": 268345
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_holo\\pxfx_pi_holo_light.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_holo_light.webm",
+   "bytes": 9454
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_pad\\pxfx_pi_pad_back.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_pad_back.webm",
+   "bytes": 68115
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_pad\\pxfx_pi_pad_front.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_pad_front.webm",
+   "bytes": 55683
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_pad\\pxfx_pi_pad_light.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_pad_light.webm",
+   "bytes": 9591
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_core\\pxfx_pi_core_back.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_core_back.webm",
+   "bytes": 39506
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_core\\pxfx_pi_core_front.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_core_front.webm",
+   "bytes": 149581
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_core\\pxfx_pi_core_light.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_core_light.webm",
+   "bytes": 17099
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_thrust\\pxfx_pi_thrust_front.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_thrust_front.webm",
+   "bytes": 128540
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_thrust\\pxfx_pi_thrust_light.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_thrust_light.webm",
+   "bytes": 7962
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_emp\\pxfx_pi_emp_back.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_emp_back.webm",
+   "bytes": 20541
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_emp\\pxfx_pi_emp_front.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_emp_front.webm",
+   "bytes": 173873
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_emp\\pxfx_pi_emp_light.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_emp_light.webm",
+   "bytes": 15746
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_pexp\\pxfx_pi_pexp_back.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_pexp_back.webm",
+   "bytes": 22439
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_pexp\\pxfx_pi_pexp_front.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_pexp_front.webm",
+   "bytes": 177902
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_pexp\\pxfx_pi_pexp_light.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_pexp_light.webm",
+   "bytes": 15712
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_blast\\pxfx_pi_blast_back.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_blast_back.webm",
+   "bytes": 1338663
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_blast\\pxfx_pi_blast_front.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_blast_front.webm",
+   "bytes": 605605
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_blast\\pxfx_pi_blast_light.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_blast_light.webm",
+   "bytes": 78841
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_smg\\pxfx_pi_smg_front.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_smg_front.webm",
+   "bytes": 50397
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_smg\\pxfx_pi_smg_light.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_smg_light.webm",
+   "bytes": 3508
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_tracer\\pxfx_pi_tracer_front.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_tracer_front.webm",
+   "bytes": 21259
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_tracer\\pxfx_pi_tracer_light.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_tracer_light.webm",
+   "bytes": 2107
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_spark\\pxfx_pi_spark_front.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_spark_front.webm",
+   "bytes": 10083
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_spark\\pxfx_pi_spark_light.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_spark_light.webm",
+   "bytes": 1993
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_plasma\\pxfx_pi_plasma_front.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_plasma_front.webm",
+   "bytes": 30964
+  },
+  {
+   "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_pi_plasma\\pxfx_pi_plasma_light.webm",
+   "forge": "Animation/pixelfx/pxfx_pi_plasma_light.webm",
+   "bytes": 4624
+  },
+  {
+   "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\exo_back.png",
+   "forge": "Animation/TFA/pilot/exo_back.png",
+   "bytes": 34788
+  },
+  {
+   "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\exo_front.png",
+   "forge": "Animation/TFA/pilot/exo_front.png",
+   "bytes": 34412
+  },
+  {
+   "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\mecha.png",
+   "forge": "Animation/TFA/pilot/mecha.png",
+   "bytes": 42946
+  },
+  {
+   "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\mod_axe.png",
+   "forge": "Animation/TFA/pilot/mod_axe.png",
+   "bytes": 3635
+  },
+  {
+   "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\mod_gun.png",
+   "forge": "Animation/TFA/pilot/mod_gun.png",
+   "bytes": 3721
+  },
+  {
+   "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\mod_plating.webp",
+   "forge": "Animation/TFA/pilot/mod_plating.webp",
+   "bytes": 2620
+  },
+  {
+   "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\mod_sensor.webp",
+   "forge": "Animation/TFA/pilot/mod_sensor.webp",
+   "bytes": 1368
+  },
+  {
+   "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\mod_shield.webp",
+   "forge": "Animation/TFA/pilot/mod_shield.webp",
+   "bytes": 1782
+  },
+  {
+   "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\mod_wrench.webp",
+   "forge": "Animation/TFA/pilot/mod_wrench.webp",
+   "bytes": 63300
+  },
+  {
+   "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\steed.png",
+   "forge": "Animation/TFA/pilot/steed.png",
+   "bytes": 18071
+  }
+ ]
+}
