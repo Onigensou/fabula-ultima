@@ -147,14 +147,7 @@ function theriomorphosis(icons) {
       menu_label: "Greater Theriomorphosis", menu_description: "Greater Theriomorphosis: one more action (not Theriomorphosis)." },
     // End rules: Guard, KO.
     { effect_label: "tf_end", effect_kind: "chain", chain_steps: "tf_unfly, tf_drop" },
-    // Battle end: keep them into the next battle for 10 MP, or let them fade.
-    { effect_label: "tf_carry", effect_kind: "confirm", confirm_title: "Theriomorphosis", confirm_button_refs: "tf_keep, tf_fade",
-      confirm_message: "Keep your forms into the next battle for 10 MP?" },
-    { effect_label: "tf_keep", effect_kind: "chain", chain_steps: "tf_keep_pay, tf_keep_mark", menu_label: "Keep them (10 MP)",
-      condition_formula: "CUR_MP >= 10" },
-    { effect_label: "tf_keep_pay", effect_kind: "consume_resource", consume_resource: "mp", consume_amount: "10", on_empty: "abort", target_ref: "self" },
-    { effect_label: "tf_keep_mark", effect_kind: "apply_ae", ae_template_ref: "Forms Kept", ae_duplicate_mode: "replace", ae_duration_rounds: "scene", target_ref: "self" },
-    { effect_label: "tf_fade", effect_kind: "chain", chain_steps: "tf_unfly, tf_drop", menu_label: "Let them fade" },
+    // Battle end (keep for 10 MP / fade) is mutant-forms.js battleEndForms: BD has no conflict_end dispatch yet.
     // Next battle start: forms nobody paid for (prompt closed, too little MP) end; paid ones stay and the receipt goes.
     { effect_label: "tf_start", effect_kind: "chain", chain_steps: "tf_unkept, tf_kept" },
     { effect_label: "tf_unkept", effect_kind: "chain", chain_steps: "tf_unfly, tf_drop", condition_formula: "AE_COUNT_FORMS_KEPT == 0", on_condition_fail: "skip" },
@@ -178,7 +171,6 @@ function theriomorphosis(icons) {
   const reactions = [
     R({ reaction_effect_ref: "tf_end", reaction_trigger: "creature_guards", reaction_passive_mode: "force", condition_formula: `${FORM_SUM} > 0` }),
     R({ reaction_effect_ref: "tf_end", reaction_trigger: "creature_knocked_out", reaction_passive_mode: "force", condition_formula: `${FORM_SUM} > 0`, _key: "ko" }),
-    { reaction_effect_ref: "tf_carry", reaction_trigger: "conflict_end", reaction_passive_mode: "force", reaction_passive_target: "self", condition_formula: `${FORM_SUM} > 0` },
     { reaction_effect_ref: "tf_start", reaction_trigger: "conflict_start", reaction_passive_mode: "force", reaction_passive_target: "self", condition_formula: `${FORM_SUM} + AE_COUNT_FORMS_KEPT > 0` },
     ...ELEMENT_FORMS.map(({ f, el }) => R({ reaction_effect_ref: `tf_el_${el}`, reaction_trigger: "creature_will_deal_damage", reaction_passive_mode: "on",
       condition_formula: `AE_COUNT_${U(f)} > 0 && (ACTION_IS_ATTACK == 1 || ACTION_IS_SPELL == 1) && DAMAGE_IS_HP == 1 && TRIGGER_DAMAGE_IS_${U(el)} == 0` })),

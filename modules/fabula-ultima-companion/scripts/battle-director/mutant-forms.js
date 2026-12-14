@@ -91,6 +91,61 @@ if (!globalThis.__fuMutantFormsHooks) {
 }
 export { syncFormsFlag };
 
+// ── Battle end: keep the forms for 10 MP, or they fade ────────────────────────────────────────────────────────
+// Book: "When a scene ends, if you are under the effects of Theriomorphosis, you may spend 10 Mind Points to extend
+// your current therioforms to the next scene you will be in." A battle is a scene here. The Battle Director has no
+// conflict_end dispatch yet (state-handlers.js STOPPED), so this runs off its fu-director-stopped hook, on the one
+// active GM: the owner is asked (their client), the GM answers for an owner who is offline; the automated playtest
+// keeps them when the MP is there. Kept forms carry a "Forms Kept" receipt that Theriomorphosis's conflict_start row
+// clears (forms nobody paid for end there too, as a safety net).
+const PURGE = new Set(["Flying", "Grounded", "Arpaktida Spent"]);
+async function fadeForms(actor) {
+  const hasPtero = manifestedForms(actor).some((f) => f.id === "pterotheria");
+  const ids = actor.effects.filter((e) => e.flags?.[NS]?.tfaForm || e.name === "Forms Kept" || (PURGE.has(e.name) && (e.name !== "Flying" || hasPtero))).map((e) => e.id);
+  if (ids.length) await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
+}
+async function keepForms(actor) {
+  const mp = Number(actor.system?.props?.current_mp ?? 0) || 0;
+  await actor.update({ "system.props.current_mp": Math.max(0, mp - 10) });
+  const src = actor.items.find((i) => i.name === "Theriomorphosis")?.effects?.find((e) => e.name === "Forms Kept")
+    ?? game.items.find((i) => i.name === "Theriomorphosis")?.effects?.find((e) => e.name === "Forms Kept");
+  if (src && !actor.effects.some((e) => e.name === "Forms Kept")) {
+    const d = src.toObject(); delete d._id; d.transfer = false; d.origin = actor.items.find((i) => i.name === "Theriomorphosis")?.uuid ?? null;
+    await actor.createEmbeddedDocuments("ActiveEffect", [d]);
+  }
+}
+async function askKeep(actor) {
+  const mp = Number(actor.system?.props?.current_mp ?? 0) || 0;
+  if (mp < 10) return false;
+  if (globalThis.FUCompanion?.api?.experimental?.sim?.mode?.active) return true;
+  const RC = game.modules.get(NS)?.api?.RemoteChoice;
+  if (!RC?.requestChoice) return false;
+  const owner = game.users.find((u) => u.active && !u.isGM && actor.testUserPermission?.(u, "OWNER"));
+  const names = manifestedForms(actor).map((f) => f.name).join(", ");
+  const pick = await RC.requestChoice({ userId: owner?.id ?? game.user.id, title: "Theriomorphosis",
+    bodyHtml: `<p>${actor.name}: keep ${names} into the next battle for 10 MP?</p>`, timeoutMs: 120000,
+    choices: [{ id: "keep", label: "Keep them (10 MP)" }, { id: "fade", label: "Let them fade" }], cancelLabel: "Let them fade" });
+  return pick?.id === "keep";
+}
+async function battleEndForms({ reason } = {}) {
+  if (!game.user?.isGM || (game.users?.activeGM && !game.users.activeGM.isSelf)) return;
+  if (["rewind", "preflight-stale-cleanup"].includes(String(reason ?? ""))) return;
+  const seen = new Set(), list = [];
+  for (const a of [...game.actors, ...(canvas?.scene?.tokens?.contents ?? []).map((t) => t.actor)]) {
+    if (!a || seen.has(a.uuid) || !manifestedForms(a).length) continue;
+    seen.add(a.uuid); list.push(a);
+  }
+  for (const a of list) {
+    try { if (await askKeep(a)) await keepForms(a); else await fadeForms(a); }
+    catch (e) { console.warn("[mutant-forms] battle-end forms failed", a?.name, e); }
+  }
+}
+if (!globalThis.__fuMutantFormsEnd) {
+  globalThis.__fuMutantFormsEnd = true;
+  Hooks.on("fu-director-stopped", (p) => { battleEndForms(p); });
+}
+export { battleEndForms };
+
 /** The Species reveal line(s) for show_species: "{w:Name} is a Beast." */
 export function speciesLines(tokens) {
   const lines = [];
