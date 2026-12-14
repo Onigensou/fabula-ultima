@@ -73,3 +73,23 @@ export function attrsFor(disciplineId, { useAlt = false } = {}) {
   if (!d) return null;
   return (useAlt && d.altAttrs) ? [...d.altAttrs] : [...d.attrs];
 }
+
+/**
+ * Ritual Chimerism (core book, Chimerist class): "When you acquire this Skill, choose INS + WLP
+ * or MIG + WLP." The pick lives on the actor's own copy of the skill, in its
+ * check attribute fields (rolled_atr1 / rolled_atr2).
+ * @returns true = MIG + WLP, false = INS + WLP, null = not chosen yet (or no skill).
+ */
+export function ritualChimerismSkill(actor) {
+  return actor?.items?.find?.((i) => String(i?.name ?? "").trim().toLowerCase() === "ritual chimerism") ?? null;
+}
+export function chimerismAltChoice(actor) {
+  const a1 = String(ritualChimerismSkill(actor)?.system?.props?.rolled_atr1 ?? "").trim().toUpperCase();
+  return a1 === "MIG" ? true : a1 === "INS" ? false : null;
+}
+
+/** The pair this actor rolls for a discipline: Chimerism follows the stored pick (INS + WLP until one is made). */
+export function ritualPairFor(actor, disciplineId, useAlt = null) {
+  const alt = disciplineId === "chimerism" ? (useAlt ?? chimerismAltChoice(actor) ?? false) : false;
+  return attrsFor(disciplineId, { useAlt: alt });
+}

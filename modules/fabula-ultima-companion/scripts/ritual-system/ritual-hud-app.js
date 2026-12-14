@@ -34,7 +34,7 @@ import {
   RITUAL_TAG, POTENCY, AREA, POTENCY_ORDER, AREA_ORDER,
   RITUAL_KEYS, RITUAL_CURSOR_SRC, RITUAL_MATERIAL_ICON, playRitualSfx, disciplineById,
 } from "./ritual-const.js";
-import { computeCost, canAfford, currentMp, shortfall } from "./ritual-cost.js";
+import { computeCost, canAfford, currentMp, shortfall, chimerismAltChoice } from "./ritual-cost.js";
 import { resolvePerformer, disciplinesForActor } from "./ritual-actor.js";
 import { injectRitualStyles } from "./ritual-hud-styles.js";
 import { requestCast } from "./ritual-socket.js";
@@ -136,7 +136,8 @@ const RitualHUD = {
       area: "individual",
       material: null,       // { actorUuid, itemId, name, rarity, discount, img }
       description: "",
-      useAltAttrs: false,
+      // Chimerism starts on the pair Ritual Chimerism chose (the switch still flips it).
+      useAltAttrs: disciplines[0].id === "chimerism" && chimerismAltChoice(performer?.actor) === true,
       groupCheck: false,
     };
     this._casting = false;
@@ -556,7 +557,7 @@ const RitualHUD = {
       track.removeEventListener("transitionend", onEnd);
 
       this._spec.discipline = newId;
-      this._spec.useAltAttrs = false;
+      this._spec.useAltAttrs = newId === "chimerism" && chimerismAltChoice(this._performer?.actor) === true;
       track.style.transition = "none";
       track.style.transform = "translate3d(0,0,0)";
       this._paintDiscipline();

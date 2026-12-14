@@ -122,7 +122,7 @@ import {
   DOMINATION_STATE_AE_NAME,
 } from "./domination.js";
 import { collectObjectives, validateObjectivePick, findObjectiveItem } from "./objectives.js";
-import { ritualCheckOverride } from "./battle-ritual.js";
+import { ritualCheckOverride, ritualPushPair } from "./battle-ritual.js";
 import { polymorphItemInPlay } from "../polymorph/polymorph-gates.js";
 import { potionTargetText, isPolymorphPotion, findFormActor, formNameForItem } from "../polymorph/polymorph-potions.js";
 import { canPay as canPayUltima, payPoint as payUltimaPoint } from "./invoke/invoke-core.js";
@@ -6097,7 +6097,14 @@ const Compute = {
             preCostOverride ? mergeCostOverrides(ar.costOverride ?? null, preCostOverride) : (ar.costOverride ?? null))?.mp ?? 0) || 0,
           round: director.dCombat?.round ?? 0,
         };
-        const c = await rollCheck({ actor: liveActor, A1: ar.rolledA1 || "INS", A2: ar.rolledA2 || "INS", allowDieSwap: true, director, actionPayload: dieSwapPayload });
+        // Begin / Channel Ritual: the ritual's own pair (Arcanism WLP + WLP, the
+        // Chimerist's pick), known only now that the pre-roll menus are picked.
+        const ritualPair = ritualPushPair(ar, preActivateMenuPicks, liveActor);
+        if (ritualPair) {
+          arForProfile = { ...arForProfile, rolledA1: ritualPair[0], rolledA2: ritualPair[1] };
+          log(`Skill COMPUTE: ritual push rolls ${ritualPair[0]} + ${ritualPair[1]}`);
+        }
+        const c = await rollCheck({ actor: liveActor, A1: arForProfile.rolledA1 || "INS", A2: arForProfile.rolledA2 || "INS", allowDieSwap: true, director, actionPayload: dieSwapPayload });
         dice = { rA: c.rA, rB: c.rB };
         if (c.dieSwap) {
           arForProfile = { ...arForProfile, rolledA1: c.A1, rolledA2: c.A2, dieSwap: c.dieSwap };

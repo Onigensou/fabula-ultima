@@ -7,9 +7,12 @@
 //
 //   Begin Ritual    (objective:ritual_begin)    pick discipline, potency, area
 //                   pre-card; a Ritual Clock is made (sections by potency) and
-//                   the action's own INS + WLP check pushes it at once.
-//   Channel Ritual  (objective:ritual_channel)  anyone: INS + WLP check pushes a
+//                   the action's own check pushes it at once.
+//   Channel Ritual  (objective:ritual_channel)  anyone: a check pushes a
 //                   Ritual Clock (Clock Interaction no longer lists them).
+//   The pushes roll the ritual's own Magic Check pair (book: the GM picks the
+//   Attributes; user ruling 12-14: Arcanism WLP + WLP, the rest INS + WLP, and
+//   Chimerism the pair its Ritual Chimerism skill chose) vs DL 10.
 //   Complete Ritual (objective:ritual_complete) caster only, clock full: offer a
 //                   material (or none), the check rolls the discipline's pair vs
 //                   the potency DL, and the MP + material are paid now.
@@ -27,7 +30,7 @@
 // ============================================================================
 
 import { POTENCY, AREA, POTENCY_ORDER, AREA_ORDER, disciplineById, discountForRarity } from "../ritual-system/ritual-const.js";
-import { computeCost, currentMp, attrsFor } from "../ritual-system/ritual-cost.js";
+import { computeCost, currentMp, ritualPairFor, chimerismAltChoice, ritualChimerismSkill } from "../ritual-system/ritual-cost.js";
 import { disciplinesForActor } from "../ritual-system/ritual-actor.js";
 import { isMaterial, quantityOf, rarityOf, resolvePartyActor, resolveMaterial, consumeMaterial } from "../ritual-system/ritual-materials.js";
 import { outcomeCard } from "../ritual-system/ritual-cast.js";
@@ -108,9 +111,36 @@ export function ritualCheckOverride(objectiveId, actor) {
   if (objectiveId !== "ritual_complete") return null;
   const r = battleRitualOf(actor);
   if (!r) return null;
-  const [a1, a2] = attrsFor(r.discipline, { useAlt: false });
+  const [a1, a2] = (Array.isArray(r.attrs) && r.attrs.length === 2) ? r.attrs : ritualPairFor(actor, r.discipline);
   const p = potencyById(r.potency);
   return { rolledA1: a1, rolledA2: a2, dl: p?.dl ?? 0 };
+}
+
+/**
+ * The Magic Check pair for a Begin / Channel push, read from the pre-roll picks
+ * (labels, as they replay): Begin = the picked discipline's pair for this actor;
+ * Channel = the picked clock's own pair (set at Begin). null = not a ritual push.
+ */
+export function ritualPushPair(ar, menuPicks, actor) {
+  const id = String(ar?.objectiveId ?? "");
+  const picked = (k) => (menuPicks?.[k] ?? []).map((v) => String(v).trim());
+  if (id === "ritual_begin") {
+    const label = picked("rb_disc")[0] ?? "";
+    const d = disciplinesForActor(actor).find((x) => label === x.label || label.startsWith(`${x.label} (`));
+    if (!d) return null;
+    const alt = d.id === "chimerism" && /\(MIG\b/i.test(label) ? true : d.id === "chimerism" && /\(INS\b/i.test(label) ? false : null;
+    return ritualPairFor(actor, d.id, alt);
+  }
+  if (id === "ritual_channel") {
+    const clocks = clocksApi();
+    if (!clocks?.list) return null;
+    const want = picked("rc_pick").map((v) => v.replace(/^(Fill|Erase):\s*/i, "").trim());
+    const live = (clocks.list({ state: clocks.CLOCK_STATE.ACTIVE }) ?? []).filter(isRitualClock);
+    const c = live.find((x) => want.includes(String(x.name ?? "").trim())) ?? (live.length === 1 ? live[0] : null);
+    const a = String(c?.check?.attrA ?? "").toUpperCase(), b = String(c?.check?.attrB ?? "").toUpperCase();
+    return a && b ? [a, b] : null;
+  }
+  return null;
 }
 
 // ── Materials (sync: menus are built synchronously) ─────────────────────────
@@ -151,7 +181,16 @@ export function buildRitualMenuOptions(source, row, ctx) {
 
   if (source === "ritual_discipline") {
     for (const d of disciplinesForActor(actor)) {
-      const [a1, a2] = attrsFor(d.id, { useAlt: false });
+      // Chimerism before its Ritual Chimerism pick: offer both pairs; the one
+      // taken is kept on the skill from then on (the book's "when you acquire").
+      if (d.id === "chimerism" && d.altAttrs && chimerismAltChoice(actor) == null) {
+        for (const [alt, pair] of [[false, d.attrs], [true, d.altAttrs]]) {
+          options.push({ label: `${d.label} (${pair.join(" + ")})`, description: `Magic Check ${pair.join(" + ")} • Ritual Chimerism keeps this pair from now on`, icon: d.icon ?? null, disabled: false });
+          optionRows.push(setRow(base, "rit_disc", `${d.id}|${alt ? "alt" : "std"}`));
+        }
+        continue;
+      }
+      const [a1, a2] = ritualPairFor(actor, d.id);
       options.push({ label: d.label, description: `Magic Check ${a1} + ${a2}`, icon: d.icon ?? null, disabled: false });
       optionRows.push(setRow(base, "rit_disc", d.id));
     }
@@ -229,7 +268,8 @@ function rollOf(ctx) {
 async function beginRitual(actor, vars, ctx) {
   const clocks = clocksApi();
   if (!clocks) return { ok: false, kind: "battle_ritual", reason: "no-clock-api" };
-  const disc = disciplineById(vars.rit_disc);
+  const [discId, pairPick] = String(vars.rit_disc ?? "").split("|");
+  const disc = disciplineById(discId);
   const pot = potencyById(vars.rit_pot);
   const area = areaById(vars.rit_area);
   if (!disc || !pot || !area) {
@@ -246,7 +286,16 @@ async function beginRitual(actor, vars, ctx) {
   primeParty();
 
   const sections = ritualSections(actor, pot.id);
-  const [a1, a2] = attrsFor(disc.id, { useAlt: false });
+  const useAlt = pairPick === "alt" ? true : pairPick === "std" ? false : null;
+  // First Chimerism ritual: the pair picked now is Ritual Chimerism's choice.
+  if (disc.id === "chimerism" && useAlt != null && chimerismAltChoice(actor) == null) {
+    const skill = ritualChimerismSkill(actor);
+    if (skill) {
+      try { await skill.update({ "system.props.rolled_atr1": useAlt ? "MIG" : "INS", "system.props.rolled_atr2": "WLP" }); }
+      catch (e) { warn("battle_ritual.begin: could not store the Ritual Chimerism pick", e); }
+    }
+  }
+  const [a1, a2] = ritualPairFor(actor, disc.id, useAlt);
   const spec = clocks.preset.progress({
     name: `${actor.name}'s ${disc.label} Ritual`,
     description: `${pot.label} ${disc.label} Ritual, ${area.label} area. Fill it, then ${actor.name} can complete the Ritual.`,
@@ -254,7 +303,7 @@ async function beginRitual(actor, vars, ctx) {
     lifecycle: clocks.LIFECYCLE.COMBAT,
     requiresAction: true,
     tags: [RITUAL_CLOCK_TAG, `${CASTER_TAG}${actor.uuid}`],
-    check: { attrA: "INS", attrB: "WLP", dl: CHANNEL_DL, hiddenDl: false },
+    check: { attrA: a1, attrB: a2, dl: CHANNEL_DL, hiddenDl: false },
     successLabel: "Ready to cast",
   });
   const clock = await clocks.create(spec);
