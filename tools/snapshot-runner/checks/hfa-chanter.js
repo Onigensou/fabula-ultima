@@ -80,13 +80,13 @@ async function run(label, o) {
     const hk2 = Hooks.on("createActiveEffect", (e) => { if (e.parent instanceof Actor) made.push(`${e.parent.name.replace(/ \[SIM\].*/, "")}: ${e.name}`); });
     const hk3 = Hooks.on("deleteActiveEffect", (e) => { if (e.parent instanceof Actor && TESTFX.test(e.name)) gone.push(`${e.parent.name.replace(/ \[SIM\].*/, "")}: ${e.name}`); });
     const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e);
-      if (/mc_|vx_|th_|rz_|rly_|ech_|chanter|Chanter|threw|Menacing|menacing/i.test(t) && !/Suppressed|watcher|Snapshot computed/.test(t)) L.push(t.slice(0, 220)); } return push(...x); };
+      if (/mc_|vx_|th_|rz_|rly_|ech_|chanter|Chanter|threw|Menacing|menacing|element|retyp|adjust_damage|grant/i.test(t) && !/Suppressed|watcher|Snapshot computed/.test(t)) L.push(t.slice(0, 220)); } return push(...x); };
     const clog = console.log, cwarn = console.warn;
     console.log = (...x) => { if (String(x[0]).includes("[FU Chanter]")) L.push(x.map(String).join(" ").slice(0, 220)); return clog(...x); };
     console.warn = (...x) => { if (String(x[0]).includes("[FU Chanter]")) L.push("WARN " + x.map(String).join(" ").slice(0, 220)); return cwarn(...x); };
     let r = null;
     try { r = await sim.run({ enemies: [{ uuid: game.actors.getName(FOE).uuid, quantity: o.foes ?? 1 }], party: [a.uuid, ...(o.allies ?? []).map((n) => pc(n).uuid)], pace: O.pace, maxRounds: o.rounds ?? 1, expectedRounds: o.rounds ?? 1, guests: false, forceReactions: o.force ?? [],
-      scripts: [{ caster: a.uuid, skill: "Magichant", attack: false, targets: o.targets ?? "self", once: false }] }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
+      scripts: [{ caster: a.uuid, skill: "Magichant", attack: false, targets: o.targets ?? "self", once: false }, ...(o.allyAttack ? [{ caster: pc(o.allyAttack).uuid, skill: "Attack", attack: true, targets: "enemy", once: false }] : [])] }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
     console.log = clog; console.warn = cwarn;
     SM.recordDeclaration = orig; SM.note = onote; SM.takePickHint = otake; Hooks.off("updateActor", hk); Hooks.off("createActiveEffect", hk2); Hooks.off("deleteActiveEffect", hk3); if (lg) lg.push = push;
     delete globalThis.__FU_CHANTER_TEST_VERSE;
@@ -123,6 +123,11 @@ await run("theme", { verses: [V1("high", "Hope", "Frantic"), V1("high", "Hope", 
   theme: { name: "Shadow Waltz", key: "Hope", track: "" }, picks: ["Start Shadow Waltz"], targets: "enemy" });
 // Resonance: arcane weapon, High verse → Rally (foes marked, allies spotted)
 await run("resonance", { verses: [V1("high", "Hope", "Haunting")], skills: ["Resonance"], weapon: "Staff", picks: ["Rally"], allies: ["Hina"], targets: "enemy" });
+// Menacing then Hina's attack: the hit turns fire, the AE is used up
+await run("menacing-hit", { verses: [V1("high", "Flame", "Menacing")], allies: ["Hina"], allyAttack: "Hina", targets: "enemy", rounds: 2 });
+// Rally then Hina's attack: +SL damage; Echo: Cradle recovers SL MP per hit
+await run("rally-hit", { verses: [V1("high", "Hope", "Haunting")], skills: ["Resonance"], weapon: "Staff", picks: ["Rally"], allies: ["Hina"], allyAttack: "Hina", targets: "enemy" });
+await run("echo-hit", { verses: [V1("high", "Hope", "Haunting")], skills: ["Resonance"], weapon: "Staff", picks: ["Echo"], allies: ["Hina"], allyAttack: "Hina", targets: "enemy" });
 // Vibrato: Low verse → free attack
 await run("vibrato", { verses: [V1("low", "Hope", "Calm")], skills: ["Vibrato"], weapon: "Staff" });
 return out;
