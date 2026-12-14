@@ -8,6 +8,252 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "04uZXP7CJaEOTaTh",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284083128,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "ins_current",
+          "mode": 2,
+          "priority": 1,
+          "value": "2"
+        }
+      ],
+      "description": "<p>INS die one size up (max d12) until the end of the scene.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "04uZXP7CJaEOTaTh",
+          "originalParentId": "8ULdiwfdgDOgtRex",
+          "originalUuid": "Item.8ULdiwfdgDOgtRex.ActiveEffect.04uZXP7CJaEOTaTh"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "conflictScoped": true,
+          "directorPermanent": true,
+          "lifetimeMode": "persistent_counter"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/13_BLM/foul.png",
+      "name": "Wellspring Strength (INS)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "eMUiJLdNs7JUltPe",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284083128,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "dex_current",
+          "mode": 2,
+          "priority": 1,
+          "value": "2"
+        }
+      ],
+      "description": "<p>DEX die one size up (max d12) until the end of the scene.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "eMUiJLdNs7JUltPe",
+          "originalParentId": "8ULdiwfdgDOgtRex",
+          "originalUuid": "Item.8ULdiwfdgDOgtRex.ActiveEffect.eMUiJLdNs7JUltPe"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "conflictScoped": true,
+          "directorPermanent": true,
+          "lifetimeMode": "persistent_counter"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/13_BLM/foul.png",
+      "name": "Wellspring Strength (DEX)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "tFjJv9ZrbhApmiCc",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284083128,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "mig_current",
+          "mode": 2,
+          "priority": 1,
+          "value": "2"
+        }
+      ],
+      "description": "<p>MIG die one size up (max d12) until the end of the scene.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "tFjJv9ZrbhApmiCc",
+          "originalParentId": "8ULdiwfdgDOgtRex",
+          "originalUuid": "Item.8ULdiwfdgDOgtRex.ActiveEffect.tFjJv9ZrbhApmiCc"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "conflictScoped": true,
+          "directorPermanent": true,
+          "lifetimeMode": "persistent_counter"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/13_BLM/foul.png",
+      "name": "Wellspring Strength (MIG)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "tsdqHjB1BEBlGNBH",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284083128,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "wlp_current",
+          "mode": 2,
+          "priority": 1,
+          "value": "2"
+        }
+      ],
+      "description": "<p>WLP die one size up (max d12) until the end of the scene.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "tsdqHjB1BEBlGNBH",
+          "originalParentId": "8ULdiwfdgDOgtRex",
+          "originalUuid": "Item.8ULdiwfdgDOgtRex.ActiveEffect.tsdqHjB1BEBlGNBH"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "conflictScoped": true,
+          "directorPermanent": true,
+          "lifetimeMode": "persistent_counter"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/13_BLM/foul.png",
+      "name": "Wellspring Strength (WLP)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
@@ -15,7 +261,7 @@
   },
   "folder": "2OplVa9fwLYbzD8b",
   "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/13_BLM/foul.png",
-  "name": "Strength of the Five Wellspring",
+  "name": "Strength of the Five Wellsprings",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
     "default": 3
@@ -30,15 +276,284 @@
       "damage_bonus": "0",
       "description": "<p>After you perform an <strong>invocation</strong> during a conflict, you and up to one ally you can see increase one of your Attributes’ die sizes by one (up to a maximum of d12). This increase lasts until the end of the scene or until you use this Skill again. The Attribute is based on the <strong>wellspring</strong> you invoked:</p>\n\n<ul>\n  <li>\n    <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a> — Insight\n  </li>\n  <li>\n    <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a> — one Attribute of your choice\n  </li>\n  <li>\n    <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> — Dexterity\n  </li>\n  <li>\n    <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a> — Might\n  </li>\n  <li>\n    <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> — Willpower\n  </li>\n</ul>\n",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "s5_clear, s5_air, s5_fire, s5_bolt, s5_ice, s5_pick, s5_fx",
+          "effect_kind": "chain",
+          "effect_label": "s5_go",
+          "menu_description": "You and up to one ally: one Attribute die one size up.",
+          "menu_label": "Strength of the Five Wellsprings"
+        },
+        "1": {
+          "$deleted": false,
+          "allow_empty": true,
+          "auto_target": "skip",
+          "candidate_source": "combat",
+          "category": "ally",
+          "effect_kind": "targeting",
+          "effect_label": "s5_party",
+          "mode": "all"
+        },
+        "2": {
+          "$deleted": false,
+          "ae_template_ref": "Wellspring Strength (INS), Wellspring Strength (DEX), Wellspring Strength (MIG), Wellspring Strength (WLP)",
+          "count": "all",
+          "effect_kind": "remove_ae",
+          "effect_label": "s5_clear",
+          "include_persistent": true,
+          "target_ref": "s5_party"
+        },
+        "3": {
+          "$deleted": false,
+          "candidate_source": "self",
+          "effect_kind": "targeting",
+          "effect_label": "s5_me"
+        },
+        "4": {
+          "$deleted": false,
+          "allow_empty": true,
+          "candidate_source": "combat",
+          "category": "ally",
+          "count": 1,
+          "effect_kind": "targeting",
+          "effect_label": "s5_ally",
+          "exclude_self": true,
+          "mode": "up_to",
+          "skip_when_passive": false,
+          "target_prompt": "Strength of the Five Wellsprings: pick up to one ally"
+        },
+        "5": {
+          "$deleted": false,
+          "chain_steps": "s5_ins",
+          "condition_formula": "SKILL_HAS_TAG_WSAIR == 1",
+          "effect_kind": "chain",
+          "effect_label": "s5_air",
+          "on_condition_fail": "skip"
+        },
+        "6": {
+          "$deleted": false,
+          "chain_steps": "s5_dex",
+          "condition_formula": "SKILL_HAS_TAG_WSFIRE == 1",
+          "effect_kind": "chain",
+          "effect_label": "s5_fire",
+          "on_condition_fail": "skip"
+        },
+        "7": {
+          "$deleted": false,
+          "chain_steps": "s5_mig",
+          "condition_formula": "SKILL_HAS_TAG_WSBOLT == 1",
+          "effect_kind": "chain",
+          "effect_label": "s5_bolt",
+          "on_condition_fail": "skip"
+        },
+        "8": {
+          "$deleted": false,
+          "chain_steps": "s5_wlp",
+          "condition_formula": "SKILL_HAS_TAG_WSICE == 1",
+          "effect_kind": "chain",
+          "effect_label": "s5_ice",
+          "on_condition_fail": "skip"
+        },
+        "9": {
+          "$deleted": false,
+          "condition_formula": "SKILL_HAS_TAG_WSEARTH + SKILL_HAS_TAG_WSDARK + SKILL_HAS_TAG_WSLIGHT > 0",
+          "effect_kind": "open_action_menu",
+          "effect_label": "s5_pick",
+          "menu_option_descriptions": "INS die one size up.|DEX die one size up.|MIG die one size up.|WLP die one size up.",
+          "menu_option_labels": "Insight|Dexterity|Might|Willpower",
+          "menu_option_refs": "s5_ins, s5_dex, s5_mig, s5_wlp",
+          "menu_subtitle": "Which Attribute steps up?",
+          "menu_title": "Strength of the Five Wellsprings",
+          "on_condition_fail": "skip"
+        },
+        "10": {
+          "$deleted": false,
+          "chain_steps": "s5_ins_me, s5_ins_al",
+          "effect_kind": "chain",
+          "effect_label": "s5_ins"
+        },
+        "11": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Wellspring Strength (INS)",
+          "effect_kind": "apply_ae",
+          "effect_label": "s5_ins_me",
+          "target_ref": "s5_me"
+        },
+        "12": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Wellspring Strength (INS)",
+          "effect_kind": "apply_ae",
+          "effect_label": "s5_ins_al",
+          "target_ref": "s5_ally"
+        },
+        "13": {
+          "$deleted": false,
+          "chain_steps": "s5_dex_me, s5_dex_al",
+          "effect_kind": "chain",
+          "effect_label": "s5_dex"
+        },
+        "14": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Wellspring Strength (DEX)",
+          "effect_kind": "apply_ae",
+          "effect_label": "s5_dex_me",
+          "target_ref": "s5_me"
+        },
+        "15": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Wellspring Strength (DEX)",
+          "effect_kind": "apply_ae",
+          "effect_label": "s5_dex_al",
+          "target_ref": "s5_ally"
+        },
+        "16": {
+          "$deleted": false,
+          "chain_steps": "s5_mig_me, s5_mig_al",
+          "effect_kind": "chain",
+          "effect_label": "s5_mig"
+        },
+        "17": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Wellspring Strength (MIG)",
+          "effect_kind": "apply_ae",
+          "effect_label": "s5_mig_me",
+          "target_ref": "s5_me"
+        },
+        "18": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Wellspring Strength (MIG)",
+          "effect_kind": "apply_ae",
+          "effect_label": "s5_mig_al",
+          "target_ref": "s5_ally"
+        },
+        "19": {
+          "$deleted": false,
+          "chain_steps": "s5_wlp_me, s5_wlp_al",
+          "effect_kind": "chain",
+          "effect_label": "s5_wlp"
+        },
+        "20": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Wellspring Strength (WLP)",
+          "effect_kind": "apply_ae",
+          "effect_label": "s5_wlp_me",
+          "target_ref": "s5_me"
+        },
+        "21": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Wellspring Strength (WLP)",
+          "effect_kind": "apply_ae",
+          "effect_label": "s5_wlp_al",
+          "target_ref": "s5_ally"
+        },
+        "22": {
+          "$deleted": false,
+          "chain_steps": "s5_fx_air, s5_fx_earth, s5_fx_fire, s5_fx_bolt, s5_fx_ice, s5_fx_dark, s5_fx_light",
+          "effect_kind": "chain",
+          "effect_label": "s5_fx"
+        },
+        "23": {
+          "$deleted": false,
+          "anim_take": "iv_five",
+          "anim_variant": "{\"ws\":\"air\",\"ally\":\"auto\"}",
+          "condition_formula": "SKILL_HAS_TAG_WSAIR == 1",
+          "effect_kind": "floralist_anim",
+          "effect_label": "s5_fx_air",
+          "on_condition_fail": "skip",
+          "target_ref": "s5_ally"
+        },
+        "24": {
+          "$deleted": false,
+          "anim_take": "iv_five",
+          "anim_variant": "{\"ws\":\"earth\",\"ally\":\"auto\"}",
+          "condition_formula": "SKILL_HAS_TAG_WSEARTH == 1",
+          "effect_kind": "floralist_anim",
+          "effect_label": "s5_fx_earth",
+          "on_condition_fail": "skip",
+          "target_ref": "s5_ally"
+        },
+        "25": {
+          "$deleted": false,
+          "anim_take": "iv_five",
+          "anim_variant": "{\"ws\":\"fire\",\"ally\":\"auto\"}",
+          "condition_formula": "SKILL_HAS_TAG_WSFIRE == 1",
+          "effect_kind": "floralist_anim",
+          "effect_label": "s5_fx_fire",
+          "on_condition_fail": "skip",
+          "target_ref": "s5_ally"
+        },
+        "26": {
+          "$deleted": false,
+          "anim_take": "iv_five",
+          "anim_variant": "{\"ws\":\"bolt\",\"ally\":\"auto\"}",
+          "condition_formula": "SKILL_HAS_TAG_WSBOLT == 1",
+          "effect_kind": "floralist_anim",
+          "effect_label": "s5_fx_bolt",
+          "on_condition_fail": "skip",
+          "target_ref": "s5_ally"
+        },
+        "27": {
+          "$deleted": false,
+          "anim_take": "iv_five",
+          "anim_variant": "{\"ws\":\"ice\",\"ally\":\"auto\"}",
+          "condition_formula": "SKILL_HAS_TAG_WSICE == 1",
+          "effect_kind": "floralist_anim",
+          "effect_label": "s5_fx_ice",
+          "on_condition_fail": "skip",
+          "target_ref": "s5_ally"
+        },
+        "28": {
+          "$deleted": false,
+          "anim_take": "iv_five",
+          "anim_variant": "{\"ws\":\"dark\",\"ally\":\"auto\"}",
+          "condition_formula": "SKILL_HAS_TAG_WSDARK == 1",
+          "effect_kind": "floralist_anim",
+          "effect_label": "s5_fx_dark",
+          "on_condition_fail": "skip",
+          "target_ref": "s5_ally"
+        },
+        "29": {
+          "$deleted": false,
+          "anim_take": "iv_five",
+          "anim_variant": "{\"ws\":\"light\",\"ally\":\"auto\"}",
+          "condition_formula": "SKILL_HAS_TAG_WSLIGHT == 1",
+          "effect_kind": "floralist_anim",
+          "effect_label": "s5_fx_light",
+          "on_condition_fail": "skip",
+          "target_ref": "s5_ally"
+        }
+      },
       "heroic_requirement": "you must have mastered the Invoker Class.",
+      "implementation_note": "Automated: after you perform an invocation in battle, tap it on the card. You and up to one ally step one Attribute die up (max d12) until the battle ends or you use it again: air Insight, fire Dexterity, lightning Might, water Willpower; earth (and Moon / Sun) let you pick the Attribute.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
-      "name": "Strength of the Five Wellspring",
+      "name": "Strength of the Five Wellsprings",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "SKILL_HAS_TAG_INVOCATION == 1",
+          "reaction_action_kind": "Skill",
+          "reaction_effect_ref": "s5_go",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_performs_action"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

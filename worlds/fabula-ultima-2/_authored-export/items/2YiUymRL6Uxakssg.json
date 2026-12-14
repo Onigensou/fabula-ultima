@@ -31,6 +31,7 @@
       "description": "<p><em>A graceful symbol of serenity and wisdom.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>0–1</td> <td>You are <strong>immune</strong> to <a class=\"content-link\" data-uuid=\"JournalEntry.3nmUvPei3zrOJkEt\" data-id=\"3nmUvPei3zrOJkEt\" data-type=\"JournalEntry\">Dazed</a> and <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a>. </td> </tr> <tr> <td>2</td> <td>You treat your <strong>Dexterity</strong> and <strong>Insight</strong> as being one die size higher (up to a maximum of <strong>d12</strong>).</td> </tr> <tr> <td>3</td> <td>You and every ally you can see treat your <strong>Dexterity</strong> and <strong>Insight</strong> as being one die size higher (up to a maximum of <strong>d12</strong>).</td> </tr> </tbody> </table>",
       "duration": "Scene",
       "heroic_requirement": "",
+      "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -44,7 +45,7 @@
       "skill_animation_mode": "default",
       "skill_range": "Any",
       "skill_target": "Special",
-      "skill_type": "Active",
+      "skill_type": "Magiseed",
       "type_damage": "",
       "use_optional_params": false
     },

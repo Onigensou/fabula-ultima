@@ -31,6 +31,7 @@
       "description": "<p><strong>Once per session</strong>, when you help an NPC or community <strong>defeat greed and corruption</strong>, <strong>improve their quality of life</strong>, or <strong>coexist with other creatures</strong>, if you have acquired the <strong>Winds of Trade</strong> Skill, you gain <strong>[SL + 1] Trade Points</strong>.</p>",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated: the GM gives it from your Merchant page (Real Treasure button), once per session: + SL + 1 Trade Points, if you have Winds of Trade. Start Session makes it ready again.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

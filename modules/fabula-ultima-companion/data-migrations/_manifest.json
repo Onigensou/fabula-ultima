@@ -1176,6 +1176,22 @@
       "path": "data-migrations/2026-12-14-hfa-anims.js"
     },
     {
+      "key": "2026-12-15-nfa-invoker",
+      "path": "data-migrations/2026-12-15-nfa-invoker.js"
+    },
+    {
+      "key": "2026-12-15-nfa-anims",
+      "path": "data-migrations/2026-12-15-nfa-anims.js"
+    },
+    {
+      "key": "2026-12-15-nfa-floralist",
+      "path": "data-migrations/2026-12-15-nfa-floralist.js"
+    },
+    {
+      "key": "2026-12-15-nfa-merchant",
+      "path": "data-migrations/2026-12-15-nfa-merchant.js"
+    },
+    {
       "key": "2026-12-15-tfa-esper",
       "path": "data-migrations/2026-12-15-tfa-esper.js"
     },

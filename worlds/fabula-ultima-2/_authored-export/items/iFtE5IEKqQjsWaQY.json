@@ -31,6 +31,7 @@
       "description": "<p>When you or an ally who is able to hear and understand you perform a <strong>Check</strong> to examine a creature, item, or location, you may spend <strong>1 Trade Point</strong> to grant a bonus equal to <strong>[SL × 2]</strong> to the <strong>Result</strong> of that Check.</p>\n",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated: after a Study check, or an event check marked as examining, you're asked: spend 1 Trade Point for + SL × 2 to that check, before its result shows.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

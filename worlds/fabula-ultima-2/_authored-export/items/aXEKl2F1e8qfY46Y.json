@@ -31,6 +31,7 @@
       "description": "<p>When you <strong>fill</strong> <strong>1 or more</strong> sections of your <strong>Growth Clock</strong>, you may choose one option:</p>\n<ul>\n  <li>you <strong>fill 1 additional section</strong> of your <strong>Growth Clock</strong>;</li>\n  <li>or you <strong>fill 1 fewer section</strong> of your <strong>Growth Clock</strong> (to a minimum of 0 sections filled).</li>\n</ul>\n<p>If you do, you cannot use this effect again until after your <strong>Growth Clock</strong> has become completely empty.</p>\n<p>Additionally, damage dealt by your <strong>magiseeds</strong> ignores <strong>Resistances</strong>.</p>\n",
       "duration": "",
       "heroic_requirement": "You must have mastered the Floralist Class.",
+      "implementation_note": "Automated: when your Growth Clock fills, the panel asks +1 more, 1 fewer or As is. Once used, it's spent (greyed on your plate) until the Clock empties. Magiseed damage ignores Resistances.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,

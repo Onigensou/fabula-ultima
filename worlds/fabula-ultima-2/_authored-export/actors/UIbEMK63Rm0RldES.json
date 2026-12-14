@@ -49,6 +49,7 @@
           "description": "<p><em>Its vibrantly colored leaves represent tenacity.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>1</td> <td>At the <strong>end of your turn</strong>, you and every ally you can see recover from <a class=\"content-link\" data-uuid=\"JournalEntry.3nmUvPei3zrOJkEt\" data-id=\"3nmUvPei3zrOJkEt\" data-type=\"JournalEntry\">Dazed</a>, <a class=\"content-link\" data-uuid=\"JournalEntry.XkuOy0BFvKJTewGS\" data-id=\"XkuOy0BFvKJTewGS\" data-type=\"JournalEntry\">Enraged</a>, and <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\">Shaken</a>. </td> </tr> <tr> <td>2–3</td> <td>At the <strong>end of your turn</strong>, you and every ally you can see recover an amount of <strong>Mind Points</strong> equal to <strong>[5 + your Skill Level in Chloromancy]</strong>.</td> </tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -62,7 +63,7 @@
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Chloromancy SL</strong></p></td><td><p><strong>MP Recovered</strong></p></td></tr><tr><td><p>1</p></td><td><p>6</p></td></tr><tr><td><p>2</p></td><td><p>7</p></td></tr><tr><td><p>3</p></td><td><p>8</p></td></tr><tr><td><p>4</p></td><td><p>9</p></td></tr><tr><td><p>5</p></td><td><p>10</p></td></tr><tr><td><p>6</p></td><td><p>11</p></td></tr><tr><td><p>7</p></td><td><p>12</p></td></tr><tr><td><p>8</p></td><td><p>13</p></td></tr><tr><td><p>9</p></td><td><p>14</p></td></tr><tr><td><p>10</p></td><td><p>15</p></td></tr></tbody></table>",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -106,6 +107,7 @@
           "description": "<p><em>A tangle of robust branches, whose thorns spread powerful poison.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>0–1</td> <td>You are <strong>Resistant</strong> to <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a> damage. </td> </tr> <tr> <td>2</td> <td>You are <strong>Resistant</strong> to <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a> damage. Additionally, after a creature <strong>hits you with a melee attack</strong>, you deal an amount of <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a> damage to that creature equal to <strong>[5 + your Skill Level in Chloromancy]</strong> (after their attack was resolved). </td> </tr> <tr> <td>3</td> <td>You are <strong>Resistant</strong> to <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a> damage. Additionally, after a creature hits you with a <strong>melee</strong> attack, you deal an amount of <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a> damage to that creature equal to <strong>[5 + your Skill Level in Chloromancy]</strong>, <strong>and then</strong> deal an amount of <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage to that creature equal to <strong>[5 + your Skill Level in Chloromancy]</strong> (both damage instances happen after that creature’s attack was resolved). </td> </tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -119,7 +121,7 @@
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Chloromancy SL</strong></p></td><td data-colwidth=\"200\"><p><strong>Growth 2 Physical</strong></p></td><td><p><strong>Growth 3 Physical</strong></p></td><td><p><strong>Growth 3 Poison</strong></p></td></tr><tr><td><p>1</p></td><td data-colwidth=\"200\"><p>6</p></td><td><p>6</p></td><td><p>6</p></td></tr><tr><td><p>2</p></td><td data-colwidth=\"200\"><p>7</p></td><td><p>7</p></td><td><p>7</p></td></tr><tr><td><p>3</p></td><td data-colwidth=\"200\"><p>8</p></td><td><p>8</p></td><td><p>8</p></td></tr><tr><td><p>4</p></td><td data-colwidth=\"200\"><p>9</p></td><td><p>9</p></td><td><p>9</p></td></tr><tr><td><p>5</p></td><td data-colwidth=\"200\"><p>10</p></td><td><p>10</p></td><td><p>10</p></td></tr><tr><td><p>6</p></td><td data-colwidth=\"200\"><p>11</p></td><td><p>11</p></td><td><p>11</p></td></tr><tr><td><p>7</p></td><td data-colwidth=\"200\"><p>12</p></td><td><p>12</p></td><td><p>12</p></td></tr><tr><td><p>8</p></td><td data-colwidth=\"200\"><p>13</p></td><td><p>13</p></td><td><p>13</p></td></tr><tr><td><p>9</p></td><td data-colwidth=\"200\"><p>14</p></td><td><p>14</p></td><td><p>14</p></td></tr><tr><td><p>10</p></td><td data-colwidth=\"200\"><p>15</p></td><td><p>15</p></td><td><p>15</p></td></tr></tbody></table>",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -163,6 +165,7 @@
           "description": "<p>You gain the ability to perform <strong>Rituals</strong> of the <strong>Ritualism</strong> discipline</p><p>Additionally, you may use <strong>Ritualism</strong> to create, animate, and/or control vegetation, pollen, spores, and toxins (but you cannot create nor control plant-Species NPCs this way).</p>",
           "duration": "",
           "heroic_requirement": "",
+          "implementation_note": "Automated: grants the Ritualism discipline (battle rituals read it). The vegetation part is story (ask the GM).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -219,6 +222,7 @@
           "description": "<p><em>Its leaves carry whispers of ancient knowledge.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>1</td> <td>At the <strong>end of your turn</strong>, choose an enemy you can see. The Game Master reveals its <strong>Level</strong>, <strong>Rank</strong>, <strong>Species</strong>, <strong>maximum Hit Points</strong>, <strong>maximum Mind Points</strong>, <strong>Traits</strong>, <strong>Attributes</strong>, <strong>Defense</strong>, and <strong>Magic Defense</strong>.</td> </tr> <tr> <td>2–3</td> <td>At the <strong>end of your turn</strong>, choose an enemy you can see. The Game Master reveals its <strong>Level</strong>, <strong>Rank</strong>, <strong>Species</strong>, <strong>maximum Hit Points</strong>, <strong>maximum Mind Points</strong>, <strong>Traits</strong>, <strong>Attributes</strong>, <strong>Defense</strong>, <strong>Magic Defense</strong>, and <strong>Affinities</strong>.</td> </tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -231,7 +235,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -252,6 +256,1048 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "2yyEn67GF3FsSl72",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Silver Strelitzia.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "2yyEn67GF3FsSl72",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.2yyEn67GF3FsSl72"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/26dcdc380318ebf2062295f9100d852e_932041768001254811.webp",
+          "name": "Magiseed: Silver Strelitzia",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "3OvauAruDlKSf2cV",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Remedy Lily.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "3OvauAruDlKSf2cV",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.3OvauAruDlKSf2cV"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/9b6b98afacbace0eb0b738192d108994_7392085286272590644.webp",
+          "name": "Magiseed: Remedy Lily",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "537LiIEkUJZK9ST8",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Regal Protea.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "537LiIEkUJZK9ST8",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.537LiIEkUJZK9ST8"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/fb43c30e197b2ea83861aefbd4926566_4313677943224157869.webp",
+          "name": "Magiseed: Regal Protea",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "9pnmCVPZ5UppoiXn",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Blazing Chrysanthemum.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "9pnmCVPZ5UppoiXn",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.9pnmCVPZ5UppoiXn"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/ebd9ad15e1861492d4bedd9820ebd519_7762501215072489283.webp",
+          "name": "Magiseed: Blazing Chrysanthemum",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "AvtjXGW0mdFuZrh4",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Ocean Lotus.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "AvtjXGW0mdFuZrh4",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.AvtjXGW0mdFuZrh4"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/52302681910dbee567238dec24ecf3a7_6183452992702886377.webp",
+          "name": "Magiseed: Ocean Lotus",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "BX0D8CDvVVmvG36H",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Striped Orchid.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "BX0D8CDvVVmvG36H",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.BX0D8CDvVVmvG36H"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/d2ea819cf0300354b9cc128d8799442c_3782063987482386562.webp",
+          "name": "Magiseed: Striped Orchid",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "dDvFQZ4qliNRTwR6",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Hermit Iris.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "dDvFQZ4qliNRTwR6",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.dDvFQZ4qliNRTwR6"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/a0f64cb3fc2791a5f8772d6d5bd1929f_7384711411759648588.webp",
+          "name": "Magiseed: Hermit Iris",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "ELkxD97utblByXvP",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Horned Hawthorn.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "ELkxD97utblByXvP",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.ELkxD97utblByXvP"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/5370968906c7982348e1fefd2301c09e_6218191525249322713.webp",
+          "name": "Magiseed: Horned Hawthorn",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "NbEThqY3lxN34abO",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Prancing Dandelion.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "NbEThqY3lxN34abO",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.NbEThqY3lxN34abO"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/d6f3239a0bceb8ddb6eef3784e7f562d_7429523957636897100.webp",
+          "name": "Magiseed: Prancing Dandelion",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "PtByrTS7kYy2C2kT",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Wardwattle.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "PtByrTS7kYy2C2kT",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.PtByrTS7kYy2C2kT"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/65ac1223301e9acf4ef879f7b790a410_5976978420575626944.webp",
+          "name": "Magiseed: Wardwattle",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "q0v0i4Nspt9ViCfY",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Star Peony.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "q0v0i4Nspt9ViCfY",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.q0v0i4Nspt9ViCfY"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/9580e679219637f5e3723adc2d178fe6_6728775985976334536.webp",
+          "name": "Magiseed: Star Peony",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "RkMRuc5WEwa7e3FX",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Serrated Rose.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "RkMRuc5WEwa7e3FX",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.RkMRuc5WEwa7e3FX"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/282675ae43f08200572013be92c692c9_1652894437625395503.webp",
+          "name": "Magiseed: Serrated Rose",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "RoxtEkdqUMKZgu2C",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Desert Dahlia.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "RoxtEkdqUMKZgu2C",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.RoxtEkdqUMKZgu2C"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/565f062aaa2c7fcf6e79c89f36a5101b_2486698931293520010.webp",
+          "name": "Magiseed: Desert Dahlia",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "Rt5ZyUW4UdpcL7Ld",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Hookleaf Nightshade.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "Rt5ZyUW4UdpcL7Ld",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.Rt5ZyUW4UdpcL7Ld"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/41637e198890bc1dcf99440d9b213e1d_5450934023619344092.webp",
+          "name": "Magiseed: Hookleaf Nightshade",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "WawlP8VNFe8v4AAc",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Grave Asphodel.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "WawlP8VNFe8v4AAc",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.WawlP8VNFe8v4AAc"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/c6bbcd5921831614fdca7a90b10b1798_4526148601942756468.webp",
+          "name": "Magiseed: Grave Asphodel",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "X57wrA2qFrJbjYfG",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Lunar Magnolia.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "X57wrA2qFrJbjYfG",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.X57wrA2qFrJbjYfG"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/f464ceb38705b0d39c93ef8089294474_7758389642025479009.webp",
+          "name": "Magiseed: Lunar Magnolia",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "XMOb4hOkbrWdOh9u",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Pilgrim Gazalia.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "XMOb4hOkbrWdOh9u",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.XMOb4hOkbrWdOh9u"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/7bede847a7eed7ff31e7bd0f471ccdf6_8985173788365028111.webp",
+          "name": "Magiseed: Pilgrim Gazalia",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "yhHXxStxRipGXfE5",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Arctic Narcissus.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "yhHXxStxRipGXfE5",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.yhHXxStxRipGXfE5"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/55ea44149e7533ad76f0fc267c63858d_8412360488076215907.webp",
+          "name": "Magiseed: Arctic Narcissus",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "ZDY0fQpLdQljakgy",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Wrathful Carnation.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "ZDY0fQpLdQljakgy",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.ZDY0fQpLdQljakgy"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/4cf9a65cd38218340be2753675d98da5_1405866062245277046.webp",
+          "name": "Magiseed: Wrathful Carnation",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "ZvoHcAGDkT2WbRSY",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284086396,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Discovered magiseed: Golden Ginkgo.</p>",
+          "disabled": true,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "ZvoHcAGDkT2WbRSY",
+              "originalParentId": "aHHxOuvMdRXtzGM7",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.aHHxOuvMdRXtzGM7.ActiveEffect.ZvoHcAGDkT2WbRSY"
+            },
+            "fabula-ultima-companion": {
+              "hidden": true,
+              "levelChoice": "chloromancy"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/5423221def7f2e46fd29854645a09d9d_4403647154095096408.webp",
+          "name": "Magiseed: Golden Ginkgo",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -259,7 +1305,7 @@
       },
       "folder": "ft3358qUh5ZDldYQ",
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Rena/Huntersability.png",
-      "name": "Chrolomancy",
+      "name": "Chloromancy",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
         "default": 3
@@ -268,27 +1314,73 @@
       "system": {
         "container": null,
         "props": {
+          "availability_formula": "FLAG_GARDEN_SEEDED == 0",
+          "availability_reason": "A magiseed is already in your garden (Graft swaps it)",
           "check_bonus": "0",
           "class": "Floralist",
-          "cost": "",
+          "cost": "20 MP",
           "damage_bonus": "0",
           "description": "<p>Each time you acquire this Skill, you discover a new type of <strong>magiseed</strong> from the list found in the next pages.</p><p>During a conflict, if there are no <strong>magiseeds</strong> in your <strong>garden</strong>, you may use an action and spend <strong>20 Mind Points</strong> to <strong>plant</strong> a magiseed of a type you have discovered. The rules for the garden and for <strong>magiseed growth</strong> can be found on the Unique Mechanic page.</p>",
-          "duration": "",
+          "duration": "Scene",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "floralist_pick",
+              "effect_label": "cl_pick",
+              "fl_mode": "plant"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "floralist_plant",
+              "effect_label": "cl_plant"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "floralist_turn_end",
+              "effect_label": "cl_end"
+            },
+            "3": {
+              "$deleted": false,
+              "effect_kind": "floralist_clear",
+              "effect_label": "cl_clear"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: an action (20 MP) while your garden is empty. The Garden panel opens: click a seed then Plant, or drag it onto the plot. At the end of each of your turns the Growth Clock fills 1 section, then the seed's row for exactly that many sections applies (its asks open the panel). At 4 sections the seed leaves and the Clock empties; the garden clears when the battle ends. Each level discovers one magiseed (Level Up asks which). Your plate shows the seed in its Clock ring; click it to peek.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
           "level": "1",
           "max_level": "10",
-          "name": "Chrolomancy",
+          "name": "Chloromancy",
+          "on_activate_effect_ref": "cl_plant",
           "optional_params": {},
+          "pre_activate_effect_ref": "cl_pick",
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "FLAG_GARDEN_SEEDED == 1",
+              "reaction_effect_ref": "cl_end",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "turn_end"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "FLAG_GARDEN_SEEDED == 1",
+              "reaction_effect_ref": "cl_clear",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "conflict_end"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>Total Magiseeds Discovered</strong></p></td></tr><tr><td><p>1</p></td><td><p>1</p></td></tr><tr><td><p>2</p></td><td><p>2</p></td></tr><tr><td><p>3</p></td><td><p>3</p></td></tr><tr><td><p>4</p></td><td><p>4</p></td></tr><tr><td><p>5</p></td><td><p>5</p></td></tr><tr><td><p>6</p></td><td><p>6</p></td></tr><tr><td><p>7</p></td><td><p>7</p></td></tr><tr><td><p>8</p></td><td><p>8</p></td></tr><tr><td><p>9</p></td><td><p>9</p></td></tr><tr><td><p>10</p></td><td><p>10</p></td></tr></tbody></table>",
           "skill_range": "",
-          "skill_target": "",
-          "skill_type": "Other",
+          "skill_target": "Self",
+          "skill_type": "Active",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -332,6 +1424,7 @@
           "description": "<p><em>Its elegant flowers filter and purify spiritual energy.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>1</td> <td>At the <strong>end of your turn</strong>, you and every ally you can see recover from <a class=\"content-link\" data-uuid=\"JournalEntry.JltwIqzHbBKhkD45\" data-id=\"JltwIqzHbBKhkD45\" data-type=\"JournalEntry\">Poisoned</a>, <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a>, and <a class=\"content-link\" data-uuid=\"JournalEntry.KYehgac3Pw1fKC9S\" data-id=\"KYehgac3Pw1fKC9S\" data-type=\"JournalEntry\">Weak</a>. </td> </tr> <tr> <td>2–3</td> <td>At the <strong>end of your turn</strong>, you and every ally you can see recover an amount of <strong>Hit Points</strong> equal to <strong>[15 + your Skill Level in Chloromancy]</strong>.</td> </tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -345,7 +1438,7 @@
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Chloromancy SL</strong></p></td><td><p><strong>HP Recovered</strong></p></td></tr><tr><td><p>1</p></td><td><p>16</p></td></tr><tr><td><p>2</p></td><td><p>17</p></td></tr><tr><td><p>3</p></td><td><p>18</p></td></tr><tr><td><p>4</p></td><td><p>19</p></td></tr><tr><td><p>5</p></td><td><p>20</p></td></tr><tr><td><p>6</p></td><td><p>21</p></td></tr><tr><td><p>7</p></td><td><p>22</p></td></tr><tr><td><p>8</p></td><td><p>23</p></td></tr><tr><td><p>9</p></td><td><p>24</p></td></tr><tr><td><p>10</p></td><td><p>25</p></td></tr></tbody></table>",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -389,6 +1482,7 @@
           "description": "<p>When you <strong>fill</strong> <strong>1 or more</strong> sections of your <strong>Growth Clock</strong>, you may choose one option:</p>\n<ul>\n  <li>you <strong>fill 1 additional section</strong> of your <strong>Growth Clock</strong>;</li>\n  <li>or you <strong>fill 1 fewer section</strong> of your <strong>Growth Clock</strong> (to a minimum of 0 sections filled).</li>\n</ul>\n<p>If you do, you cannot use this effect again until after your <strong>Growth Clock</strong> has become completely empty.</p>\n<p>Additionally, damage dealt by your <strong>magiseeds</strong> ignores <strong>Resistances</strong>.</p>\n",
           "duration": "",
           "heroic_requirement": "You must have mastered the Floralist Class.",
+          "implementation_note": "Automated: when your Growth Clock fills, the panel asks +1 more, 1 fewer or As is. Once used, it's spent (greyed on your plate) until the Clock empties. Magiseed damage ignores Resistances.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -445,6 +1539,7 @@
           "description": "<p><em>Its flamboyant corolla is synonymous with abundance.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr><td>1–2</td><td>At the <strong>end of your turn</strong>, choose yourself or another Player Character you can see. The chosen character regains <strong>2 Inventory Points</strong>.</td></tr> <tr><td>3</td><td>At the <strong>end of your turn</strong>, you and every other Player Character you can see regain <strong>1 Inventory Point</strong>.</td></tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -457,7 +1552,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -465,6 +1560,156 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "VqD9I7o5OvWsUwMt"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "BVr28poeWXVLGEc0",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284087687,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "8UpT6j0do8y9yAnt",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284087813,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_8",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"RS\")"
+            },
+            {
+              "key": "affinity_9",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "8UpT6j0do8y9yAnt",
+              "originalParentId": "BVr28poeWXVLGEc0",
+              "originalUuid": "Actor.UIbEMK63Rm0RldES.Item.BVr28poeWXVLGEc0.ActiveEffect.8UpT6j0do8y9yAnt"
+            },
+            "fabula-ultima-companion": {
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Rena/AnemosPassive1.png",
+          "name": "Brambleheart",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.6.4"
+        }
+      },
+      "folder": "2OplVa9fwLYbzD8b",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Rena/AnemosPassive1.png",
+      "name": "Brambleheart",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 3
+      },
+      "sort": 8500000,
+      "system": {
+        "container": null,
+        "props": {
+          "animation_script": "",
+          "check_bonus": "0",
+          "class": "Floralist",
+          "cost": "",
+          "damage_bonus": "0",
+          "description": "<p>You are <strong>Resistant</strong> to <strong>light</strong> damage and <strong>poison</strong> damage.</p><p>After you lose Hit Points, if you are in <strong>Crisis</strong> and a <strong>magiseed</strong> is present in your <strong>garden</strong>, you may fill 1 section of your <strong>Growth Clock</strong>.</p><p>Additionally, when you use the <strong>Shadow Strike</strong> Skill, you may have your attack deal <strong>poison</strong> damage instead of <strong>dark</strong> damage (the damage type still cannot be changed). If you do, your Shadow Strike deals extra damage equal to twice the number of filled sections in your Growth Clock.</p>",
+          "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "floralist_fill",
+              "effect_label": "bh_fill"
+            }
+          },
+          "heroic_requirement": "You must have mastered one or more Classes among Darkblade and Floralist, and must have acquired the Chloromancy Skill.",
+          "id": "nfaBrambleheart1",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Rena/AnemosPassive1.png",
+          "implementation_note": "Automated: Resistant to light and poison. After you lose HP while in Crisis with a seed planted, the Garden panel asks to fill 1 section. Shadow Strike asks Dark or Poison; Poison adds 2 × your filled sections.",
+          "isCheck": false,
+          "isFacet": false,
+          "isHeroic": true,
+          "isOffensiveSpell": false,
+          "isReaction": true,
+          "level": "1",
+          "max_level": "1",
+          "name": "Brambleheart",
+          "on_activate_effect_ref": "",
+          "optional_params": {},
+          "pre_activate_effect_ref": "",
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "FLAG_GARDEN_SEEDED == 1",
+              "reaction_effect_ref": "bh_fill",
+              "reaction_passive_mode": "force",
+              "reaction_resource_filter": "hp",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_lose_resource"
+            }
+          },
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_mode": "default",
+          "skill_range": "",
+          "skill_tags": "",
+          "skill_target": "",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "use_optional_params": false,
+          "uuid": "Item.nfaBrambleheart1"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "aXEKl2F1e8qfY46Y"
       },
       "type": "equippableItem"
     },
@@ -501,6 +1746,7 @@
           "description": "<p><em>Despite their beauty, its yellow flowers emit an irritatingly pungent smell.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>1–4</td> <td> When this magiseed <strong>leaves your garden</strong>, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an 【⚔️Attack】 or casts an 【⚡Offensive Spell】, they must include you among the targets of that attack or spell (if able).<br> At the <strong>end of your turn</strong>, you may remove this magiseed from your garden; if you do, erase <strong>all sections</strong> of your <strong>Growth Clock</strong>. </td> </tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -513,7 +1759,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -557,6 +1803,7 @@
           "description": "<p>After you <strong>plant a magiseed</strong> through the <strong>Chloromancy</strong> Skill (not when using 【📜<strong>Graft】</strong>), you may <strong>choose one option</strong>:</p><ul><li>Perform a free 【⚔️Attack】 with an equipped weapon</li><li>Perform the 【📕Spell】 action for free, casting a spell with a total <strong>Mind Point</strong> cost equal to or lower than <strong>[5 + (SL × 5)]</strong> (you must still pay its MP cost).</li></ul><p>Treat the <strong>High Roll (HR)</strong> of your <strong>Accuracy Check</strong> or <strong>Magic Check</strong> as being equal to 0 when determining damage dealt by this attack or spell.</p>",
           "duration": "",
           "heroic_requirement": "",
+          "implementation_note": "Automated: right after Chloromancy plants a seed (not after Graft), the Garden panel asks: a free attack with an equipped weapon, or a free spell up to 5 + SL × 5 MP (you pay its MP). High Roll counts as 0. Skip is fine.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -614,6 +1861,7 @@
           "description": "<p><em>Its thorns form a tangle equally breathtaking and dangerous.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>1</td> <td>At the <strong>end of your turn</strong>, you may choose an enemy you can see. If you do, that enemy suffers <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a>. </td> </tr> <tr> <td>2</td> <td>At the <strong>end of your turn</strong>, every enemy you can see suffers <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a>. </td> </tr> <tr> <td>3</td> <td>At the <strong>end of your turn</strong>, you deal an amount of <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a> damage equal to <strong>[15 + your Skill Level in Chloromancy]</strong> to each enemy you can see who is suffering from <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a>. </td> </tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -627,7 +1875,7 @@
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Chloromancy SL</strong></p></td><td><p><strong>Damage</strong></p></td></tr><tr><td><p>1</p></td><td><p>16</p></td></tr><tr><td><p>2</p></td><td><p>17</p></td></tr><tr><td><p>3</p></td><td><p>18</p></td></tr><tr><td><p>4</p></td><td><p>19</p></td></tr><tr><td><p>5</p></td><td><p>20</p></td></tr><tr><td><p>6</p></td><td><p>21</p></td></tr><tr><td><p>7</p></td><td><p>22</p></td></tr><tr><td><p>8</p></td><td><p>23</p></td></tr><tr><td><p>9</p></td><td><p>24</p></td></tr><tr><td><p>10</p></td><td><p>25</p></td></tr></tbody></table>",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -671,6 +1919,7 @@
           "description": "<p><em>A tenacious plant, it doesn’t fear the dryness of dunes.</em></p><div class=\"tableWrapper\"><table style=\"min-width: 50px;\"><colgroup><col><col></colgroup><tbody><tr><td><p><strong>Growth</strong></p></td><td><p><strong>Effect</strong></p></td></tr><tr><td><p>0–1</p></td><td><p>You are <strong>Resistant</strong> to <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a> and <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage.</p></td></tr><tr><td><p>2–3</p></td><td><p>You and your allies present on the scene are <strong>Resistant</strong> to <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a> and <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage.</p></td></tr></tbody></table></div>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -683,7 +1932,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -727,6 +1976,7 @@
           "description": "<p><em>A symbol of energy and vivacity, it spreads seeds through stormy winds.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>1–3</td> <td>At the <strong>end of your turn</strong>, choose <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a> or <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a>. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it <strong>ignores Resistances</strong>. </td> </tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -739,7 +1989,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -783,6 +2033,7 @@
           "description": "<p><em>Each segment of this plant is covered in toxins.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>1</td> <td>At the <strong>end of your turn</strong>, you may choose an enemy you can see. If you do, that enemy suffers <a class=\"content-link\" data-uuid=\"JournalEntry.KYehgac3Pw1fKC9S\" data-id=\"KYehgac3Pw1fKC9S\" data-type=\"JournalEntry\">Weak</a>. </td> </tr> <tr> <td>2</td> <td>At the <strong>end of your turn</strong>, every enemy you can see suffers <a class=\"content-link\" data-uuid=\"JournalEntry.KYehgac3Pw1fKC9S\" data-id=\"KYehgac3Pw1fKC9S\" data-type=\"JournalEntry\">Weak</a>. </td> </tr> <tr> <td>3</td> <td>At the <strong>end of your turn</strong>, you deal an amount of <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage equal to <strong>[15 + your Skill Level in Chloromancy]</strong> to each enemy you can see who is suffering from <a class=\"content-link\" data-uuid=\"JournalEntry.KYehgac3Pw1fKC9S\" data-id=\"KYehgac3Pw1fKC9S\" data-type=\"JournalEntry\">Weak</a>. </td> </tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -796,7 +2047,7 @@
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Chloromancy SL</strong></p></td><td><p><strong>Damage</strong></p></td></tr><tr><td><p>1</p></td><td><p>16</p></td></tr><tr><td><p>2</p></td><td><p>17</p></td></tr><tr><td><p>3</p></td><td><p>18</p></td></tr><tr><td><p>4</p></td><td><p>19</p></td></tr><tr><td><p>5</p></td><td><p>20</p></td></tr><tr><td><p>6</p></td><td><p>21</p></td></tr><tr><td><p>7</p></td><td><p>22</p></td></tr><tr><td><p>8</p></td><td><p>23</p></td></tr><tr><td><p>9</p></td><td><p>24</p></td></tr><tr><td><p>10</p></td><td><p>25</p></td></tr></tbody></table>",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -840,6 +2091,7 @@
           "description": "<p><em>A colorful and tenacious flower, favored by an ancient dynasty.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>0–1</td> <td>You are <strong>immune</strong> to <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\">Shaken</a> and <a class=\"content-link\" data-uuid=\"JournalEntry.KYehgac3Pw1fKC9S\" data-id=\"KYehgac3Pw1fKC9S\" data-type=\"JournalEntry\">Weak</a>. </td> </tr> <tr><td>2</td><td>You treat your <strong>Might</strong> and <strong>Willpower</strong> as being one die size higher (up to a maximum of <strong>d12</strong>).</td></tr> <tr><td>3</td><td>You and every ally you can see treat your <strong>Might</strong> and <strong>Willpower</strong> as being one die size higher (up to a maximum of <strong>d12</strong>).</td></tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -852,7 +2104,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -896,6 +2148,7 @@
           "description": "<p><em>It blooms in the darkest hours of the night.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>1–3</td> <td>At the <strong>end of your turn</strong>, choose <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> or <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a>. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it <strong>ignores Resistances</strong>. </td> </tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -908,7 +2161,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -952,6 +2205,7 @@
           "description": "<p><em>Favored by witches and surgeons alike for its purifying properties.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>0–1</td> <td>You are <strong>Resistant</strong> to <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> and <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage. </td> </tr> <tr> <td>2–3</td> <td>You and your allies present on the scene are <strong>Resistant</strong> to <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> and <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage. </td> </tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -964,7 +2218,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1008,6 +2262,7 @@
           "description": "<p><em>Its silvery blossoms are easily mistaken for jewels.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>0–1</td> <td>You are <strong>Resistant</strong> to <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a> and <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a> damage. </td> </tr> <tr> <td>2–3</td> <td>You and your allies present on the scene are <strong>Resistant</strong> to <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a> and <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a> damage. </td> </tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1020,7 +2275,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1064,6 +2319,7 @@
           "description": "<p>Once per turn when a <strong>magiseed</strong> leaves your <strong>garden</strong>, if that magiseed has one or more “<strong>at the end of your turn</strong>” effects, you may spend <strong>20 Mind Points</strong>. If you do, reproduce <strong>one</strong> of those effects (you may also choose an effect that doesn’t match the current sections of your <strong>Growth Clock</strong>).</p><p>Additionally, if you have acquired the 【📜<strong>Verdant Sway】</strong> Skill, your <strong>Rituals</strong> can now also influence and control <strong>soldier-Rank</strong> creatures belonging to the <strong>plant</strong> Species (but you are still unable to create them).</p>",
           "duration": "",
           "heroic_requirement": "You must have mastered the Floralist Class.",
+          "implementation_note": "Automated: once per turn when a seed with \"at the end of your turn\" rows leaves, the panel lists those rows; pay 20 MP to fire one now (any section). The plant-control part is story (ask the GM).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -1103,7 +2359,7 @@
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/f464ceb38705b0d39c93ef8089294474_7758389642025479009.webp",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/55ea44149e7533ad76f0fc267c63858d_8412360488076215907.webp",
       "name": "Arctic Narcissus",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
@@ -1120,6 +2376,8 @@
           "description": "<p><em>It stubbornly survives in frozen territories.</em></p><div class=\"tableWrapper\"><table style=\"min-width: 50px;\"><colgroup><col><col></colgroup><tbody><tr><td><p><strong>Growth</strong></p></td><td><p><strong>Effect</strong></p></td></tr><tr><td><p>0–1</p></td><td><p>You are <strong>Resistant</strong> to <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a> and <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> damage.</p></td></tr><tr><td><p>2–3</p></td><td><p>You and your allies present on the scene are <strong>Resistant</strong> to <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a> and <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> damage.</p></td></tr></tbody></table></div>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/55ea44149e7533ad76f0fc267c63858d_8412360488076215907.webp",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1132,7 +2390,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1176,6 +2434,7 @@
           "description": "<p><em>Its thick petals resemble an erupting volcano.</em></p><div class=\"tableWrapper\"><table style=\"min-width: 50px;\"><colgroup><col contenteditable=\"false\"><col contenteditable=\"false\"></colgroup><tbody><tr><td><p><strong>Growth</strong></p></td><td><p><strong>Effect</strong></p></td></tr><tr><td><p>1–3</p></td><td><p>At the <strong>end of your turn</strong>, <strong>choose</strong>:</p><ul><li><a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a></li><li><a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a></li></ul><p>Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it <strong>ignores Resistances</strong>.</p></td></tr></tbody></table></div>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1188,7 +2447,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1232,6 +2491,7 @@
           "description": "<p><em>Solemn and elegant, it embodies death’s ineluctability.</em></p><div class=\"tableWrapper\"><table style=\"min-width: 50px;\"><colgroup><col><col></colgroup><tbody><tr><td><p><strong>Growth</strong></p></td><td><p><strong>Effect</strong></p></td></tr><tr><td><p>1</p></td><td><p>At the <strong>end of your turn</strong>, you may choose an enemy you can see. If you do, that enemy suffers <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\">Shaken</a>.</p></td></tr><tr><td><p>2</p></td><td><p>At the <strong>end of your turn</strong>, every enemy you can see suffers <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\">Shaken</a>.</p></td></tr><tr><td><p>3</p></td><td><p>At the <strong>end of your turn</strong>, you deal an amount of <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> damage equal to <strong>[15 + your Skill Level in Chloromancy]</strong> to each enemy you can see who is suffering from <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\">Shaken</a>.</p></td></tr></tbody></table></div>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1245,7 +2505,7 @@
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Chloromancy SL</strong></p></td><td><p><strong>Damage</strong></p></td></tr><tr><td><p>1</p></td><td><p>16</p></td></tr><tr><td><p>2</p></td><td><p>17</p></td></tr><tr><td><p>3</p></td><td><p>18</p></td></tr><tr><td><p>4</p></td><td><p>19</p></td></tr><tr><td><p>5</p></td><td><p>20</p></td></tr><tr><td><p>6</p></td><td><p>21</p></td></tr><tr><td><p>7</p></td><td><p>22</p></td></tr><tr><td><p>8</p></td><td><p>23</p></td></tr><tr><td><p>9</p></td><td><p>24</p></td></tr><tr><td><p>10</p></td><td><p>25</p></td></tr></tbody></table>",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1282,13 +2542,29 @@
       "system": {
         "container": null,
         "props": {
+          "availability_formula": "FLAG_GARDEN_SEEDED == 1 && FLAG_GARDEN_T >= 1",
+          "availability_reason": "Needs a magiseed in your garden and 1 filled section",
           "check_bonus": "0",
           "class": "Floralist",
           "cost": "",
           "damage_bonus": "0",
           "description": "<p>As long as there is a <strong>magiseed</strong> in your <strong>garden</strong> and <strong>1 or more sections</strong> of your <strong>Growth Clock</strong> are filled, you may use an action to remove that magiseed from your garden: if you do, plant a different magiseed among those you have discovered (keep the current filled sections of your Growth Clock unchanged).</p>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "floralist_pick",
+              "effect_label": "gf_pick",
+              "fl_mode": "graft"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "floralist_plant",
+              "effect_label": "gf_plant"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: an action while a seed is planted and 1+ sections are filled. The Garden panel opens: pick a different discovered seed. The old seed leaves (Tree of Life, Greater Chloromancy and Wrathful Carnation react); the Growth Clock keeps its sections.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -1296,12 +2572,14 @@
           "level": "1",
           "max_level": "1",
           "name": "Graft",
+          "on_activate_effect_ref": "gf_plant",
           "optional_params": {},
+          "pre_activate_effect_ref": "gf_pick",
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
-          "skill_target": "",
-          "skill_type": "Passive",
+          "skill_target": "Self",
+          "skill_type": "Active",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1345,6 +2623,7 @@
           "description": "<p>When you remove a <strong>magiseed</strong> from your <strong>garden</strong>, you may choose one creature you can see: if that creature is in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, they recover <strong>[5 + (SL × 5)] Hit Points</strong>.</p>",
           "duration": "",
           "heroic_requirement": "",
+          "implementation_note": "Automated: when a seed leaves your garden (full Clock, Graft, Wrathful Carnation, battle end), the panel lists the creatures in Crisis; pick one to recover 5 + SL × 5 HP, or Skip. No ask when nobody is in Crisis.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -1402,6 +2681,7 @@
           "description": "<p><em>Its purplish berries contain a deadly magical venom.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>0–1</td> <td>All damage you deal becomes <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a>, its type cannot change, and it <strong>ignores Immunities and Resistances</strong>. </td> </tr> <tr> <td>2–3</td> <td>All damage you deal becomes <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a>, its type cannot change, and it ignores Immunities and Resistances. Additionally, when you deal <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage for the first time during your turn, you deal extra damage equal to <strong>[your Skill Level in Chloromancy]</strong> and each creature that lost <strong>Hit Points</strong> this way suffers <a class=\"content-link\" data-uuid=\"JournalEntry.JltwIqzHbBKhkD45\" data-id=\"JltwIqzHbBKhkD45\" data-type=\"JournalEntry\">Poisoned</a>. </td> </tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1415,7 +2695,7 @@
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Chloromancy SL</strong></p></td><td><p><strong>Extra Damage</strong></p></td></tr><tr><td><p>1</p></td><td><p>1</p></td></tr><tr><td><p>2</p></td><td><p>2</p></td></tr><tr><td><p>3</p></td><td><p>3</p></td></tr><tr><td><p>4</p></td><td><p>4</p></td></tr><tr><td><p>5</p></td><td><p>5</p></td></tr><tr><td><p>6</p></td><td><p>6</p></td></tr><tr><td><p>7</p></td><td><p>7</p></td></tr><tr><td><p>8</p></td><td><p>8</p></td></tr><tr><td><p>9</p></td><td><p>9</p></td></tr><tr><td><p>10</p></td><td><p>10</p></td></tr></tbody></table>",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1459,6 +2739,7 @@
           "description": "<p><em>A graceful symbol of serenity and wisdom.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>0–1</td> <td>You are <strong>immune</strong> to <a class=\"content-link\" data-uuid=\"JournalEntry.3nmUvPei3zrOJkEt\" data-id=\"3nmUvPei3zrOJkEt\" data-type=\"JournalEntry\">Dazed</a> and <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a>. </td> </tr> <tr> <td>2</td> <td>You treat your <strong>Dexterity</strong> and <strong>Insight</strong> as being one die size higher (up to a maximum of <strong>d12</strong>).</td> </tr> <tr> <td>3</td> <td>You and every ally you can see treat your <strong>Dexterity</strong> and <strong>Insight</strong> as being one die size higher (up to a maximum of <strong>d12</strong>).</td> </tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1471,7 +2752,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1515,6 +2796,7 @@
           "description": "<p><em>It silently gazes into celestial depths.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>1</td> <td>At the <strong>end of your turn</strong>, you may choose an enemy you can see. If you do, that enemy suffers <a class=\"content-link\" data-uuid=\"JournalEntry.3nmUvPei3zrOJkEt\" data-id=\"3nmUvPei3zrOJkEt\" data-type=\"JournalEntry\">Dazed</a>. </td> </tr> <tr> <td>2</td> <td>At the <strong>end of your turn</strong>, every enemy you can see suffers <a class=\"content-link\" data-uuid=\"JournalEntry.3nmUvPei3zrOJkEt\" data-id=\"3nmUvPei3zrOJkEt\" data-type=\"JournalEntry\">Dazed</a>. </td> </tr> <tr> <td>3</td> <td>At the <strong>end of your turn</strong>, you deal an amount of <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a> damage equal to <strong>[15 + your Skill Level in Chloromancy]</strong> to each enemy you can see who is suffering from <a class=\"content-link\" data-uuid=\"JournalEntry.3nmUvPei3zrOJkEt\" data-id=\"3nmUvPei3zrOJkEt\" data-type=\"JournalEntry\">Dazed</a>. </td> </tr> </tbody> </table>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1528,7 +2810,7 @@
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Chloromancy SL</strong></p></td><td><p><strong>Damage</strong></p></td></tr><tr><td><p>1</p></td><td><p>16</p></td></tr><tr><td><p>2</p></td><td><p>17</p></td></tr><tr><td><p>3</p></td><td><p>18</p></td></tr><tr><td><p>4</p></td><td><p>19</p></td></tr><tr><td><p>5</p></td><td><p>20</p></td></tr><tr><td><p>6</p></td><td><p>21</p></td></tr><tr><td><p>7</p></td><td><p>22</p></td></tr><tr><td><p>8</p></td><td><p>23</p></td></tr><tr><td><p>9</p></td><td><p>24</p></td></tr><tr><td><p>10</p></td><td><p>25</p></td></tr></tbody></table>",
           "skill_range": "Any",
           "skill_target": "Special",
-          "skill_type": "Active",
+          "skill_type": "Magiseed",
           "type_damage": "",
           "use_optional_params": false
         },

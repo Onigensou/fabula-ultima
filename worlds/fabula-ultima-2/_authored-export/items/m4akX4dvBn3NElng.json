@@ -31,6 +31,7 @@
       "description": "<p><em>Its thorns form a tangle equally breathtaking and dangerous.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>1</td> <td>At the <strong>end of your turn</strong>, you may choose an enemy you can see. If you do, that enemy suffers <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a>. </td> </tr> <tr> <td>2</td> <td>At the <strong>end of your turn</strong>, every enemy you can see suffers <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a>. </td> </tr> <tr> <td>3</td> <td>At the <strong>end of your turn</strong>, you deal an amount of <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a> damage equal to <strong>[15 + your Skill Level in Chloromancy]</strong> to each enemy you can see who is suffering from <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a>. </td> </tr> </tbody> </table>",
       "duration": "Scene",
       "heroic_requirement": "",
+      "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -45,7 +46,7 @@
       "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Chloromancy SL</strong></p></td><td><p><strong>Damage</strong></p></td></tr><tr><td><p>1</p></td><td><p>16</p></td></tr><tr><td><p>2</p></td><td><p>17</p></td></tr><tr><td><p>3</p></td><td><p>18</p></td></tr><tr><td><p>4</p></td><td><p>19</p></td></tr><tr><td><p>5</p></td><td><p>20</p></td></tr><tr><td><p>6</p></td><td><p>21</p></td></tr><tr><td><p>7</p></td><td><p>22</p></td></tr><tr><td><p>8</p></td><td><p>23</p></td></tr><tr><td><p>9</p></td><td><p>24</p></td></tr><tr><td><p>10</p></td><td><p>25</p></td></tr></tbody></table>",
       "skill_range": "Any",
       "skill_target": "Special",
-      "skill_type": "Active",
+      "skill_type": "Magiseed",
       "type_damage": "",
       "use_optional_params": false
     },

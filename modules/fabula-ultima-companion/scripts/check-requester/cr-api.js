@@ -1543,14 +1543,19 @@
     if (!st || st.usedTrait || st.result?.isFumble) return;
     const actor = st._actor ?? await resolveActor(st.actorUuid);
     const res = getTraitResource(actor);
-    if (!actor || getTraitPoints(actor) < 1) { ui.notifications?.warn(`Not enough ${res.label}s (need 1).`); return; }
+    // For a Better Future (Merchant): Trade Points may pay a Fabula Point.
+    const tradeOk = res.key === "fabula_point" && !!globalThis.FUCompanion?.api?.merchant?.canPayFabula?.(actor, 1);
+    if (!actor || (getTraitPoints(actor) < 1 && !tradeOk)) { ui.notifications?.warn(`Not enough ${res.label}s (need 1).`); return; }
 
     const isSingle = !!st.singleDie;
     const choice = await showTraitRerollPanel(st, isSingle);
     if (!choice) return;
 
-    await actor.update({ [`system.props.${res.key}`]: getTraitPoints(actor) - 1 });
-    if (res.key === "fabula_point") await globalThis.FUCompanion?.api?.symbols?.onInvokePaid?.(actor);
+    const paidTrade = res.key === "fabula_point" && !!(await globalThis.FUCompanion?.api?.merchant?.fabulaPay?.(actor, 1, { what: "a reroll" }));
+    if (!paidTrade) {
+      await actor.update({ [`system.props.${res.key}`]: getTraitPoints(actor) - 1 });
+      if (res.key === "fabula_point") await globalThis.FUCompanion?.api?.symbols?.onInvokePaid?.(actor);
+    }
 
     const rA = st.rollA, rB = isSingle ? st.rollA : (st.rollB ?? st.rollA);
     let newA = rA, newB = rB;
@@ -1602,7 +1607,7 @@
     const st = ses.panelStates.get(slot);
     if (!st || st.usedBond || st.result?.isFumble) return;
     const actor = st._actor ?? await resolveActor(st.actorUuid);
-    if (!actor || getFP(actor) < 1) { ui.notifications?.warn("Not enough Fabula Points (need 1)."); return; }
+    if (!actor || (getFP(actor) < 1 && !globalThis.FUCompanion?.api?.merchant?.canPayFabula?.(actor, 1))) { ui.notifications?.warn("Not enough Fabula Points (need 1)."); return; }
     const bonds = st._bonds ?? collectBonds(actor);
     if (!bonds.length) { ui.notifications?.warn("No bonds found."); return; }
 
@@ -1618,8 +1623,11 @@
     if (!bond) return;
 
     const oldTotal = st.result?.total ?? null;
-    await actor.update({ "system.props.fabula_point": getFP(actor) - 1 });
-    await globalThis.FUCompanion?.api?.symbols?.onInvokePaid?.(actor);
+    // For a Better Future (Merchant): Trade Points may pay the Fabula Point.
+    if (!(await globalThis.FUCompanion?.api?.merchant?.fabulaPay?.(actor, 1, { what: "a Bond" }))) {
+      await actor.update({ "system.props.fabula_point": getFP(actor) - 1 });
+      await globalThis.FUCompanion?.api?.symbols?.onInvokePaid?.(actor);
+    }
     st.modifierParts = [...(st.modifierParts ?? []), { label: `Bond: ${bond.name}`, value: bond.bonus }];
     const isSingle = !!st.singleDie;
     st.result = computeCheck(st.rollA, isSingle ? st.rollA : (st.rollB ?? st.rollA), st.modifierParts, ses.dl, ses.opts?.singleDie);
@@ -2130,6 +2138,12 @@
 
     const confirmPayloads = await done;
     _pendingSessions.delete(sessionId);
+
+    // I've Heard of It! (Merchant): on an examine check, a Merchant may add SL x 2 for 1 Trade Point, before the reveal.
+    if (opts.examine) {
+      try { await globalThis.FUCompanion?.api?.merchant?.heardOfItOnConfirms?.(confirmPayloads, { label }); }
+      catch (e) { console.warn(TAG, "I've Heard of It! ask failed", e); }
+    }
 
     // hiddenDl mode: stagger-reveal verdicts across all clients then auto-proceed.
     // Non-hidden mode: verdicts already visible, close immediately after all confirm.

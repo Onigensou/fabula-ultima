@@ -2,7 +2,7 @@
   "id": "fabula-ultima-companion",
   "title": "FabulaUltimaCompanion",
   "description": "Adds custom hooks and cool functionality.",
-  "version": "1.0.805",
+  "version": "1.0.806",
   "compatibility": {
     "minimum": "12",
     "verified": "12"
@@ -550,8 +550,11 @@
     "scripts/ritual-system/ritual-api.js",
     "scripts/chimerist/mimic-grimoire.js",
     "scripts/gourmet/gourmet-boot.js",
+    "scripts/merchant/merchant-boot.js",
     "scripts/chanter/chanter-boot.js",
     "scripts/esper/esper-clairvoyance.js",
+    "scripts/nfa/nfa-anim.js",
+    "scripts/floralist/floralist-boot.js",
     "scripts/reaper/reaper-edge.js",
     "scripts/battle-director/skillful-dosage.js",
     "scripts/levelup-system/levelup-api.js",

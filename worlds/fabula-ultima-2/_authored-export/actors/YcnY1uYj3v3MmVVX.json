@@ -49,6 +49,7 @@
           "description": "<p>When a <strong>potion </strong>or<strong> delicacy</strong> you created that<strong> does not </strong>deal damage causes one or more creatures to recover Hit Points, you may instead have it deal <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage equal to <strong>[half your level + (SL × 10)]</strong> to each of those creatures. <strong>This </strong>damage’s type cannot change, and it is <strong>halved</strong> if you are dealing damage to <strong>two or more creatures</strong>.</p>",
           "duration": "",
           "heroic_requirement": "",
+          "implementation_note": "Automated in conflicts: when a healing potion you create, or a healing dish you cook, would restore HP, choose Heal or Expired. Expired deals poison damage (half your level + SL × 10) instead, halved on 2 or more creatures. Its type can't change.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -70,6 +71,207 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "D1IM6XtMjHEid4zD"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "fa50R8VD74rtizuJ",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284088701,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "HsgmZDWrEGJbR25h",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284088773,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "defense",
+              "mode": 5,
+              "priority": 999,
+              "value": "5"
+            },
+            {
+              "key": "magic_defense",
+              "mode": 5,
+              "priority": 999,
+              "value": "5"
+            }
+          ],
+          "description": "<p>You can't hear or see. Your Defense and Magic Defense are 5 and can't be changed.</p><p>Ends at the start of your next turn, when you lose HP, or when an attack or offensive spell hits you.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "HsgmZDWrEGJbR25h",
+              "originalParentId": "fa50R8VD74rtizuJ",
+              "originalUuid": "Actor.YcnY1uYj3v3MmVVX.Item.fa50R8VD74rtizuJ.ActiveEffect.HsgmZDWrEGJbR25h"
+            },
+            "fabula-ultima-companion": {
+              "category": "debuff",
+              "charges": 1,
+              "chargesMax": 1,
+              "lifetimeMode": "target_turn_start",
+              "noReapply": true,
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Sleep.png",
+          "name": "Napping",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "NappingStatId001"
+          ],
+          "system": {
+            "tags": [
+              "debuff"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "2OplVa9fwLYbzD8b",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Sleep.png",
+      "name": "Power Nap",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "animation_preload_urls": "",
+          "animation_script": "",
+          "availability_formula": "",
+          "availability_reason": "",
+          "class": "Merchant",
+          "cost": "",
+          "damage_bonus": "0",
+          "description": "<p>On your turn during a conflict, you may use an action to recover an amount of Hit Points and Mind Points equal to <strong>20 + half your level</strong> and also recover from all status effects. If you do, your turn ends immediately, you lose the ability to hear and see, and your Defense and Magic Defense scores become equal to 5 and cannot be modified in any way (but you may still use the Protect Skill from the Guardian Class, if you have acquired it!). These penalties last until the start of your next turn, until after you lose Hit Points, or until after you are hit by an attack or offensive spell.</p>",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "pn_clean, pn_hp, pn_mp, pn_nap",
+              "effect_kind": "chain",
+              "effect_label": "pn_go"
+            },
+            "1": {
+              "$deleted": false,
+              "count": "all",
+              "effect_kind": "remove_tagged_ae",
+              "effect_label": "pn_clean",
+              "filter_tag": "debuff",
+              "target_ref": "self"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "grant",
+              "effect_label": "pn_hp",
+              "grant_amount": "20 + floor(CHAR_LEVEL / 2)",
+              "grant_resource": "hp",
+              "target_ref": "self"
+            },
+            "3": {
+              "$deleted": false,
+              "effect_kind": "grant",
+              "effect_label": "pn_mp",
+              "grant_amount": "20 + floor(CHAR_LEVEL / 2)",
+              "grant_resource": "mp",
+              "target_ref": "self"
+            },
+            "4": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "1",
+              "ae_lifetime_mode": "target_turn_start",
+              "ae_template_ref": "Napping",
+              "effect_kind": "apply_ae",
+              "effect_label": "pn_nap",
+              "target_ref": "self"
+            },
+            "5": {
+              "$deleted": false,
+              "ae_template_ref": "Napping",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "pn_wake",
+              "include_persistent": true,
+              "target_ref": "self"
+            }
+          },
+          "heroic_requirement": "You must have mastered one or more Classes among Guardian, Merchant, and Wayfarer.",
+          "id": "NfaPowerNap00001",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Sleep.png",
+          "implementation_note": "Automated: an action in conflicts. You lose every status effect, recover 20 + half your level HP and MP, and your turn ends. Then you are Napping: your Defense and Magic Defense are 5 and can't change. It ends at the start of your next turn, when you lose HP, or when an action hits you.",
+          "isCheck": false,
+          "isHeroic": true,
+          "isReaction": true,
+          "level": 1,
+          "max_level": 1,
+          "name": "Power Nap",
+          "on_activate_effect_ref": "pn_go",
+          "pre_activate_effect_ref": "",
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_NAPPING > 0 && ACTION_ROLLS_ACCURACY == 1",
+              "reaction_effect_ref": "pn_wake",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_hit_by_action"
+            }
+          },
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_mode": "",
+          "skill_range": "-",
+          "skill_target": "Self",
+          "skill_type": "Active",
+          "type_damage": "",
+          "uuid": "Item.NfaPowerNap00001"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": true,
+        "uniqueId": ""
       },
       "type": "equippableItem"
     },
@@ -177,6 +379,7 @@
           "description": "<p>After you <strong>rest</strong> in an area where commerce is possible, you gain <strong>[SL + 1]</strong> Trade Points. You may never have more than <strong>[SL + 3]</strong> Trade Points; if you acquire this Skill during character creation, you begin play with <strong>2 Trade Points</strong>.</p>\n\n<p>During a <strong>non-conflict</strong> scene, you may spend <strong>2 Trade Points</strong> to <strong>Choose one option:</strong></p>\n<ul>\n  <li>create a material or rare item approved by the Game Master whose value in <strong>zenit</strong> is equal to or lower than <strong>[your level, multiplied by 30]</strong>;</li>\n  <li>create an <strong>NPC</strong> that lives nearby and explain their occupation as well as how you met them, then the Game Master tells you what they require in exchange for their services.</li>\n</ul>\n",
           "duration": "",
           "heroic_requirement": "",
+          "implementation_note": "Automated (scripts/merchant): Trade Points live on the Merchant page in the Party Menu (Class) and on your battle plate. You start with 2. After a rest at an inn you gain SL + 1; after a camp rest the GM is asked whether trade is possible there. Out of a conflict, the Merchant page spends 2 to find an item (material or rare, worth level × 30 z or less) or to know someone; the GM approves both.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -234,6 +437,7 @@
           "description": "<p>When you need to spend one or more <strong>Fabula Points</strong>, if you are not spending them to <strong>alter the story</strong> (see Core Rulebook, page 98), you may spend that many <strong>Trade Points</strong> instead. Describe which memories of your trades and journeys give you strength!</p>\n\n<p>Additionally, when you gain <strong>two or more Trade Points</strong> through the <strong>Real Treasure</strong> or <strong>Winds of Trade</strong> Skills, you may choose to gain exactly <strong>1 Trade Point</strong> instead. If you do, choose a <strong>settlement</strong> within <strong>1 travel day</strong> of your position and increase its <strong>prosperity</strong> by an amount equal to <strong>[your Skill Level in Winds of Trade + your Skill Level in Real Treasure]</strong>; a settlement’s prosperity starts at 0 and has no upper limit.</p>\n\n<p>The chart below indicates the effects of your donations on the settlement and on anything within <strong>1 travel day</strong> of it.</p>\n\n<table style=\"width:100%;\">\n  <tbody>\n    <tr>\n      <td style=\"width: 20%;\"><p><strong>Prosperity</strong></p></td>\n      <td><p><strong>Effects within 1 travel day of the settlement</strong></p></td>\n    </tr>\n    <tr>\n      <td><p>10 or more</p></td>\n      <td><p>When you or an ally need to pay a cost in <strong>zenit</strong>, whatever the reason, that cost is <strong>halved</strong>.</p></td>\n    </tr>\n    <tr>\n      <td><p>15 or more</p></td>\n      <td>\n        <p>People gladly accommodate you and your allies: while in this area, you can always <strong>rest</strong> freely, without spending <strong>zenit</strong>. Furthermore, any <strong>travel rolls</strong> made in this area never use a die greater than <strong>d8</strong>.</p>\n      </td>\n    </tr>\n    <tr>\n      <td><p>20 or more</p></td>\n      <td><p>When a <strong>Villain</strong> in this area spends <strong>Ultima Points</strong>, they must spend <strong>twice</strong> as many <strong>Ultima Points</strong>.</p></td>\n    </tr>\n  </tbody>\n</table>\n",
           "duration": "",
           "heroic_requirement": "you must have mastered the Merchant Class, and must have acquired the Real Treasure and Winds of Trade Skills",
+          "implementation_note": "Automated: when you spend Fabula Points (rerolls, Bonds, skill costs; never Alter Story) you can pay with Trade Points instead. When you would gain 2+ Trade Points, you're asked to donate instead: gain 1, and a settlement's prosperity rises by your Winds of Trade SL + Real Treasure SL. The Merchant page lists your settlements. Prosperity 10+: shop and inn prices in that area are halved; 15+: inn rests are free. Travel dice and Villain Ultima Points are the GM's call.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -290,6 +494,7 @@
           "description": "<p>When you or an ally who is able to hear and understand you perform a <strong>Check</strong> to examine a creature, item, or location, you may spend <strong>1 Trade Point</strong> to grant a bonus equal to <strong>[SL × 2]</strong> to the <strong>Result</strong> of that Check.</p>\n",
           "duration": "",
           "heroic_requirement": "",
+          "implementation_note": "Automated: after a Study check, or an event check marked as examining, you're asked: spend 1 Trade Point for + SL × 2 to that check, before its result shows.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -347,6 +552,7 @@
           "description": "<p><strong>Once per session</strong>, when you help an NPC or community <strong>defeat greed and corruption</strong>, <strong>improve their quality of life</strong>, or <strong>coexist with other creatures</strong>, if you have acquired the <strong>Winds of Trade</strong> Skill, you gain <strong>[SL + 1] Trade Points</strong>.</p>",
           "duration": "",
           "heroic_requirement": "",
+          "implementation_note": "Automated: the GM gives it from your Merchant page (Real Treasure button), once per session: + SL + 1 Trade Points, if you have Winds of Trade. Start Session makes it ready again.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -404,6 +610,7 @@
           "description": "<p>When you or another Player Character spend <strong>[SL × 2]</strong> or fewer <strong>Inventory Points</strong>, you may spend <strong>1 Trade Point</strong> to <strong>ignore that cost</strong>.</p>\n",
           "duration": "",
           "heroic_requirement": "",
+          "implementation_note": "Automated: when a player character is about to spend SL + 2 IP or fewer, you're asked (8 seconds): pay 1 Trade Point instead. No answer = the IP is spent.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,

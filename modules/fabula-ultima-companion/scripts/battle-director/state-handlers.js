@@ -521,6 +521,16 @@ async function resolveAction(director, ar, opts = {}) {
       const { payWithCreation } = await import("./symbols.js");
       if (await payWithCreation(casterActor, Number(costMap.get("ip")))) costMap.delete("ip");
     }
+    // Private Stock (Merchant): a Merchant may pay a small IP cost with 1 Trade Point.
+    if ((Number(costMap.get("ip")) || 0) > 0) {
+      try { if (await globalThis.FUCompanion?.api?.merchant?.privateStock?.(casterActor, Number(costMap.get("ip")))) costMap.delete("ip"); }
+      catch (e) { warn("Skill resolve: Private Stock threw", e); }
+    }
+    // For a Better Future (Merchant): Trade Points may pay a Fabula Point cost.
+    if ((Number(costMap.get("fp")) || 0) > 0) {
+      try { if (await globalThis.FUCompanion?.api?.merchant?.fabulaPay?.(casterActor, Number(costMap.get("fp")), { what: skill?.name ?? "" })) costMap.delete("fp"); }
+      catch (e) { warn("Skill resolve: For a Better Future threw", e); }
+    }
     // Snapshot AFTER the IP floor — this is the real figure §3b reconciles to.
     _debitedCost = Object.fromEntries(costMap);
     // Cast X: the cost was paid when the Cast was declared. Only what a reaction
@@ -1367,7 +1377,9 @@ async function resolveAction(director, ar, opts = {}) {
     // from this payload (Keren's Consume was dead on spells); without skillTags
     // SKILL_HAS_TAG_<X> read 0 here (Pathogenesis keys off the learned-spell tags).
     actionSkillType: String(ar.skillType ?? skill?.system?.props?.skill_type ?? "").toLowerCase(),
-    skillTags: String(skill?.system?.props?.skill_tags ?? ""),
+    // Scoped tags (tag@row) resolve against the path taken (ar.actionTags), so a
+    // reaction can tell WHICH option ran (Invocation's wsair / wsfire …, 2026-12-15).
+    skillTags: Array.isArray(ar.actionTags) && ar.actionTags.length ? ar.actionTags.join(", ") : String(skill?.system?.props?.skill_tags ?? ""),
     // Capability flag (single-source `ar.canMiss`): 1 when this action rolled a
     // Check that can miss — attacks, OFFENSIVE spells, opposed/Hinder checks —
     // and 0 for Heal/buff/utility. Read by ACTION_ROLLS_ACCURACY so a
@@ -5799,7 +5811,20 @@ async function computeStudy(director, { attacker, tokenUuids }) {
   } catch (e) { warn("Study COMPUTE: sumEquippedCheckBuffs threw", e); }
 
   const check = await rollCheck({ actor: liveActor, A1, A2, checkBonus: studyCheckBonus });
-  const { rA, rB, dA, dB, total, hr, isFumble, isCrit } = check;
+  const { rA, rB, dA, dB, hr, isFumble, isCrit } = check;
+  let { total } = check;
+  // I've Heard of It! (Merchant): after the roll, before the tier, a Merchant may add SL x 2 for 1 Trade Point.
+  if (!isFumble) {
+    try {
+      const heard = await globalThis.FUCompanion?.api?.merchant?.heardOfIt?.({ examiner: liveActor, total, label: "Study" });
+      if (heard?.bonus > 0) {
+        total += heard.bonus;
+        studyCheckBonus += heard.bonus;
+        studyCheckBonusParts.push({ source: heard.source, amount: heard.bonus });
+        log(`Study COMPUTE: I've Heard of It! +${heard.bonus} (${heard.source})`);
+      }
+    } catch (e) { warn("Study COMPUTE: I've Heard of It! threw", e); }
+  }
 
   // Encyclopedia tier classification — the SINGLE source of truth lives in the
   // encyclopedia (crit-aware: a critical Study reveals Details regardless of raw
@@ -6685,7 +6710,7 @@ const Confirm = {
     let actingPinKind = "";
     try {
       const actingSkill = ar.skillUuid ? await fromUuid(ar.skillUuid).catch(() => null) : null;
-      actingSkillTags = String(actingSkill?.system?.props?.skill_tags ?? "");
+      actingSkillTags = Array.isArray(ar.actionTags) && ar.actionTags.length ? ar.actionTags.join(", ") : String(actingSkill?.system?.props?.skill_tags ?? "");
       actingSkillDuration = String(actingSkill?.system?.props?.duration ?? "");
       // An `ignore_provoke` action presents no kind (provoke-bypass.js): the pin did
       // not apply, so ACTION_IS_PROVOKABLE must not consume Peacock Dance either.
@@ -7169,7 +7194,7 @@ const Confirm = {
         let performSkillDuration = "";
         try {
           const actingSkill = ar.skillUuid ? await fromUuid(ar.skillUuid).catch(() => null) : null;
-          performSkillTags = String(actingSkill?.system?.props?.skill_tags ?? "");
+          performSkillTags = Array.isArray(ar.actionTags) && ar.actionTags.length ? ar.actionTags.join(", ") : String(actingSkill?.system?.props?.skill_tags ?? "");
           performSkillDuration = String(actingSkill?.system?.props?.duration ?? "");
         } catch (_) { /* noop */ }
         const performPayload = {

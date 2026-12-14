@@ -31,6 +31,7 @@
       "description": "<p>After you <strong>rest</strong> in an area where commerce is possible, you gain <strong>[SL + 1]</strong> Trade Points. You may never have more than <strong>[SL + 3]</strong> Trade Points; if you acquire this Skill during character creation, you begin play with <strong>2 Trade Points</strong>.</p>\n\n<p>During a <strong>non-conflict</strong> scene, you may spend <strong>2 Trade Points</strong> to <strong>Choose one option:</strong></p>\n<ul>\n  <li>create a material or rare item approved by the Game Master whose value in <strong>zenit</strong> is equal to or lower than <strong>[your level, multiplied by 30]</strong>;</li>\n  <li>create an <strong>NPC</strong> that lives nearby and explain their occupation as well as how you met them, then the Game Master tells you what they require in exchange for their services.</li>\n</ul>\n",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated (scripts/merchant): Trade Points live on the Merchant page in the Party Menu (Class) and on your battle plate. You start with 2. After a rest at an inn you gain SL + 1; after a camp rest the GM is asked whether trade is possible there. Out of a conflict, the Merchant page spends 2 to find an item (material or rare, worth level × 30 z or less) or to know someone; the GM approves both.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

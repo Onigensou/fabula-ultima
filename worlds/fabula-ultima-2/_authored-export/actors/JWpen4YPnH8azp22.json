@@ -1599,6 +1599,228 @@
       "type": "equippableItem"
     },
     {
+      "_id": "lDS5AQcufBVrNEhP",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284084103,
+        "duplicateSource": "Item.UFZJI9rL2wImnHoh",
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "PjP2YIYIbBFC7PrY",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284084415,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "PjP2YIYIbBFC7PrY",
+              "originalParentId": "lDS5AQcufBVrNEhP",
+              "originalUuid": "Actor.JWpen4YPnH8azp22.Item.lDS5AQcufBVrNEhP.ActiveEffect.PjP2YIYIbBFC7PrY"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "conflictScoped": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/13_BLM/foul.png",
+          "name": "Bending",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.6.4"
+        }
+      },
+      "folder": "2OplVa9fwLYbzD8b",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/13_BLM/foul.png",
+      "name": "Bend Magic",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 3
+      },
+      "sort": 4000000,
+      "system": {
+        "container": null,
+        "props": {
+          "animation_script": "",
+          "check_bonus": "0",
+          "class": "Invoker",
+          "cost": "",
+          "damage_bonus": "0",
+          "description": "<p>After an enemy you can see hits or misses you with an offensive spell, if the Result of their Magic Check was an even number, you may immediately use the <strong>Invocation</strong> Skill for free (after the spell has been fully resolved) to perform an invocation you have access to against that enemy, without spending Mind Points. This invocation must not be a \"hex\", and it may target only that enemy (you cannot use the <strong>Linked Invocation</strong> Skill with it).</p>",
+          "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "bm_mark, bm_fx, bm_free",
+              "effect_kind": "chain",
+              "effect_label": "bm_go",
+              "menu_description": "A free invocation (no MP, no hex) against that enemy.",
+              "menu_label": "Bend Magic"
+            },
+            "1": {
+              "$deleted": false,
+              "candidate_source": "trigger_actor",
+              "count": 1,
+              "effect_kind": "targeting",
+              "effect_label": "bm_foe",
+              "mode": "exact"
+            },
+            "2": {
+              "$deleted": false,
+              "candidate_source": "self",
+              "effect_kind": "targeting",
+              "effect_label": "bm_self"
+            },
+            "3": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Bending",
+              "effect_kind": "apply_ae",
+              "effect_label": "bm_mark",
+              "target_ref": "bm_self"
+            },
+            "4": {
+              "$deleted": false,
+              "action_ref": "Skill",
+              "allowed_skill_refs": "Invocation",
+              "effect_kind": "free_action",
+              "effect_label": "bm_free",
+              "free_no_multi": true,
+              "free_of_cost": true,
+              "menu_description": "Bend Magic: a free invocation against that enemy.",
+              "menu_label": "Bend Magic",
+              "target_ref": "bm_foe"
+            },
+            "5": {
+              "$deleted": false,
+              "anim_take": "iv_bend",
+              "anim_variant": "{}",
+              "effect_kind": "floralist_anim",
+              "effect_label": "bm_fx",
+              "target_ref": "bm_foe"
+            },
+            "6": {
+              "$deleted": false,
+              "ae_template_ref": "Bending",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "bm_clear",
+              "include_persistent": true,
+              "target_ref": "bm_self"
+            }
+          },
+          "heroic_requirement": "You must have mastered one or more Classes among Elementalist, Entropist, Invoker, and Symbolist.",
+          "id": "nfaBendMagic0001",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/13_BLM/foul.png",
+          "implementation_note": "Automated: when an enemy's offensive spell hits or misses you and its Magic Check Result is even, you're asked. Yes: a free Invocation at no MP, aimed at that enemy only; hexes and Linked Invocation are not offered. Needs the Invocation Skill.",
+          "isCheck": false,
+          "isFacet": false,
+          "isHeroic": true,
+          "isOffensiveSpell": false,
+          "isReaction": true,
+          "level": "1",
+          "max_level": "1",
+          "name": "Bend Magic",
+          "on_activate_effect_ref": "",
+          "optional_params": {},
+          "pre_activate_effect_ref": "",
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "ACTION_IS_OFFENSIVE_SPELL == 1 && ATTACK_CHECK_RESULT % 2 == 0 && HAS_SKILL_INVOCATION == 1",
+              "reaction_action_intent": "harmful",
+              "reaction_damage_source": "enemy",
+              "reaction_effect_ref": "bm_go",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_hit_by_action"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "ACTION_IS_OFFENSIVE_SPELL == 1 && ATTACK_CHECK_RESULT % 2 == 0 && HAS_SKILL_INVOCATION == 1",
+              "reaction_action_intent": "harmful",
+              "reaction_effect_ref": "bm_go",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "enemy",
+              "reaction_trigger": "creature_miss_action"
+            },
+            "2": {
+              "$deleted": false,
+              "condition_formula": "SKILL_HAS_TAG_INVOCATION == 1 && AE_COUNT_BENDING > 0",
+              "reaction_effect_ref": "bm_clear",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_performs_action"
+            },
+            "3": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_BENDING > 0",
+              "reaction_effect_ref": "bm_clear",
+              "reaction_passive_mode": "force",
+              "reaction_source": "all",
+              "reaction_trigger": "turn_end"
+            }
+          },
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_mode": "default",
+          "skill_range": "",
+          "skill_tags": "",
+          "skill_target": "",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "use_optional_params": false,
+          "uuid": "Item.nfaBendMagic0001"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "nfaBendMagic0001"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "lqBTInvALFSY4oI1",
       "_stats": {
         "compendiumSource": "Item.SgBVZqVpIFdetJDi",

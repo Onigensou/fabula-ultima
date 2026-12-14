@@ -86,7 +86,9 @@ export class ShopPurchaseHandler {
       if (stock < qty) return { ok: false, reason: "insufficient_stock", available: stock };
 
       const multRaw  = Number(buyerActor.system?.props?.shop_buy_multiplier ?? 100);
-      const mult     = (Number.isFinite(multRaw) && multRaw > 0) ? multRaw / 100 : 1;
+      // For a Better Future (Merchant): prosperity 10+ in this area halves zenit costs.
+      const mult     = ((Number.isFinite(multRaw) && multRaw > 0) ? multRaw / 100 : 1)
+        * (Number(globalThis.FUCompanion?.api?.merchant?.zenitFactor?.(game.scenes?.active)) || 1);
       const costPer  = Math.max(0, Number(item.system?.props?.item_cost ?? 0));
       const total    = costPer > 0 ? Math.round(costPer * qty * mult) : 0;
       const buyerZ   = Math.max(0, Number(buyerActor.system?.props?.zenit ?? 0));

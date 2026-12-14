@@ -103,11 +103,13 @@
 
   const canPayFabula = (actor) => {
     const fp = getFabulaPoint(actor);
-    return { ok: fp >= 1, fp };
+    // For a Better Future (Merchant): Trade Points may pay it.
+    return { ok: fp >= 1 || !!globalThis.FUCompanion?.api?.merchant?.canPayFabula?.(actor, 1), fp };
   };
 
   const payFabula = async (actor) => {
     const fp = getFabulaPoint(actor);
+    if (await globalThis.FUCompanion?.api?.merchant?.fabulaPay?.(actor, 1, { what: "an invoke" })) return { ok: true, fp, paidWith: "trade" };
     if (fp < 1) return { ok: false, fp };
     await actor.update({ "system.props.fabula_point": fp - 1 });
     await globalThis.FUCompanion?.api?.symbols?.onInvokePaid?.(actor);

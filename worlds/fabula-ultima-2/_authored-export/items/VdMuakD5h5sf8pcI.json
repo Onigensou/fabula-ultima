@@ -24,13 +24,29 @@
   "system": {
     "container": null,
     "props": {
+      "availability_formula": "FLAG_GARDEN_SEEDED == 1 && FLAG_GARDEN_T >= 1",
+      "availability_reason": "Needs a magiseed in your garden and 1 filled section",
       "check_bonus": "0",
       "class": "Floralist",
       "cost": "",
       "damage_bonus": "0",
       "description": "<p>As long as there is a <strong>magiseed</strong> in your <strong>garden</strong> and <strong>1 or more sections</strong> of your <strong>Growth Clock</strong> are filled, you may use an action to remove that magiseed from your garden: if you do, plant a different magiseed among those you have discovered (keep the current filled sections of your Growth Clock unchanged).</p>\n",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "effect_kind": "floralist_pick",
+          "effect_label": "gf_pick",
+          "fl_mode": "graft"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "floralist_plant",
+          "effect_label": "gf_plant"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: an action while a seed is planted and 1+ sections are filled. The Garden panel opens: pick a different discovered seed. The old seed leaves (Tree of Life, Greater Chloromancy and Wrathful Carnation react); the Growth Clock keeps its sections.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
@@ -38,13 +54,15 @@
       "level": "1",
       "max_level": "1",
       "name": "Graft",
+      "on_activate_effect_ref": "gf_plant",
       "optional_params": {},
+      "pre_activate_effect_ref": "gf_pick",
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
       "skill_range": "",
-      "skill_target": "",
-      "skill_type": "Passive",
+      "skill_target": "Self",
+      "skill_type": "Active",
       "type_damage": "",
       "use_optional_params": false
     },

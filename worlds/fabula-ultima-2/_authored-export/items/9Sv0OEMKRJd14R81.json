@@ -31,6 +31,7 @@
       "description": "<p><em>Its thick petals resemble an erupting volcano.</em></p><div class=\"tableWrapper\"><table style=\"min-width: 50px;\"><colgroup><col contenteditable=\"false\"><col contenteditable=\"false\"></colgroup><tbody><tr><td><p><strong>Growth</strong></p></td><td><p><strong>Effect</strong></p></td></tr><tr><td><p>1–3</p></td><td><p>At the <strong>end of your turn</strong>, <strong>choose</strong>:</p><ul><li><a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a></li><li><a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a></li></ul><p>Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it <strong>ignores Resistances</strong>.</p></td></tr></tbody></table></div>",
       "duration": "Scene",
       "heroic_requirement": "",
+      "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -44,7 +45,7 @@
       "skill_animation_mode": "default",
       "skill_range": "Any",
       "skill_target": "Special",
-      "skill_type": "Active",
+      "skill_type": "Magiseed",
       "type_damage": "",
       "use_optional_params": false
     },

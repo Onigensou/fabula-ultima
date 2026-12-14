@@ -318,6 +318,7 @@ export function noHumanToAsk(ctx) {
 const campBuffs = () => import("../camp-system/camp-buffs.js");
 const gourmetCook = () => import("../gourmet/gourmet-cook.js");
 const chanterVerse = () => import("../chanter/chanter-verse.js");
+const floralistGarden = () => import("../floralist/floralist-garden.js");
 // The holder's Double Portion / Pep Talk on an HP / MP recovery about to be written.
 async function campRecovery(actor, resource, amount) {
   if (!(amount > 0) || !findCampBuff(actor, resource === "hp" ? "doublePortion" : resource === "mp" ? "pepTalk" : "")) return amount;
@@ -1732,6 +1733,7 @@ export function analyzeChainCost(effectTable, startLabel, actor, skill = null, p
     if (!def) continue;
     const current = Number(actor.system?.props?.[def.prop] ?? 0) || 0;
     if (resource === "ip" && bearsSymbol(actor, "creation") && inBattle()) continue;   // Symbol of Creation can pay it
+    if (resource === "fp" && globalThis.FUCompanion?.api?.merchant?.canPayFabula?.(actor, required)) continue;   // For a Better Future: Trade Points
     if (current < required) {
       out.shortfalls.push({ kind: "resource", resource, required, current });
       out.sufficient = false;
@@ -6456,6 +6458,14 @@ const EFFECT_KIND_DISPATCH = {
   chanter_hypercog:    (row, ctx) => chanterVerse().then((m) => m.runHypercog(row, ctx)),
   // Esper's Clairvoyance (esper/esper-clairvoyance.js): mark the NPC, post the question box (whispered to the GM).
   clairvoyance_ask:    (row, ctx) => import("../esper/esper-clairvoyance.js").then((m) => m.runAsk(row, ctx)),
+  // Floralist's garden (floralist/floralist-garden.js): seed pick (capture) → plant / graft; turn end; scene clear; Brambleheart fill.
+  floralist_pick: (row, ctx) => floralistGarden().then((m) => m.run("floralist_pick", row, ctx)),
+  floralist_plant: (row, ctx) => floralistGarden().then((m) => m.run("floralist_plant", row, ctx)),
+  floralist_turn_end: (row, ctx) => floralistGarden().then((m) => m.run("floralist_turn_end", row, ctx)),
+  floralist_clear: (row, ctx) => floralistGarden().then((m) => m.run("floralist_clear", row, ctx)),
+  floralist_fill: (row, ctx) => floralistGarden().then((m) => m.run("floralist_fill", row, ctx)),
+  floralist_mark: (row, ctx) => floralistGarden().then((m) => m.run("floralist_mark", row, ctx)),
+  floralist_anim: (row, ctx) => floralistGarden().then((m) => m.run("floralist_anim", row, ctx)),
   deal_damage:         dealDamageRun,        // UNIFIED (see dealDamageRun)
   equip_swap:          applyEquipSwapEffect,
   hide_item:           applyHideItemEffect,
@@ -6628,6 +6638,13 @@ export const EFFECT_KIND_LABELS = {
   gourmet_serve:       "Gourmet Serve (the cooked dish's effects on target_ref)",
   gourmet_anim:        "Gourmet Animation (the approved move for the cooked plan on target_ref; a Strike leaves its hit half to the free attack)",
   gourmet_dish:        "Gourmet Dish (the cooked dish's effects on each creature hit, for a free attack's on_hit_effect_refs)",
+  floralist_pick: "Floralist pick (floralist/floralist-garden.js)",
+  floralist_plant: "Floralist plant (floralist/floralist-garden.js)",
+  floralist_turn_end: "Floralist turn end (floralist/floralist-garden.js)",
+  floralist_clear: "Floralist clear (floralist/floralist-garden.js)",
+  floralist_fill: "Floralist fill (floralist/floralist-garden.js)",
+  floralist_mark: "Floralist mark (floralist/floralist-garden.js)",
+  floralist_anim: "Floralist anim (floralist/floralist-garden.js)",
   chanter_compose:     "Chanter Compose (pre_activate: the singer's Verse composer; sets VAR_MC_VOL 1 low / 2 medium / 3 high, VAR_MC_MP, VAR_MC_FP)",
   chanter_sing:        "Chanter Sing (the composed verse on the volume's targets, then Sound Barrier / Power Chord / Theme Song / Resonance / Vibrato)",
   chanter_theme_start: "Chanter Theme Start (start the singer's theme song)",
@@ -6867,6 +6884,13 @@ const EFFECT_KIND_PREVIEW = {
   gourmet_anim: () => null,
   gourmet_dish: () => null,
   chanter_compose: () => null,
+  floralist_pick: () => null,
+  floralist_plant: () => null,
+  floralist_turn_end: () => null,
+  floralist_clear: () => null,
+  floralist_fill: () => null,
+  floralist_mark: () => null,
+  floralist_anim: () => null,
   chanter_sing: () => null,
   chanter_theme_start: () => null,
   chanter_res_rally: () => null,
@@ -7079,7 +7103,7 @@ export async function applyEffectRow(row, ctx) {
     // `targeting` is capturable too: it PROMPTS the pick pre-card and records the
     // chosen tokens (so a no-eligible-target case aborts back to the Action Menu
     // before the card is built). applyTargetingEffect handles the capture branch.
-    const CAPTURE_KINDS = new Set(["chain", "prompt_element", "prompt_number", "open_action_menu", "remove_tagged_ae", "remove_ae", "targeting", "roll_dice", "gourmet_kitchen", "chanter_compose"]);
+    const CAPTURE_KINDS = new Set(["chain", "prompt_element", "prompt_number", "open_action_menu", "remove_tagged_ae", "remove_ae", "targeting", "roll_dice", "gourmet_kitchen", "chanter_compose", "floralist_pick"]);
     if (!CAPTURE_KINDS.has(kind)) {
       return { ok: true, kind, applied: [], skipped: true, reason: "capture-mode-noop" };
     }
@@ -7140,6 +7164,8 @@ function clearCapturedForStep(row, ctx) {
   } else if (kind === "gourmet_kitchen") {
     // Back from the target pick re-opens the Kitchen with a clean plan.
     if (ctx?.payload?._chainVars) for (const v of ["ck_plan", "ck_mode", "ck_n", "ck_ip", "ck_mp"]) delete ctx.payload._chainVars[v];
+  } else if (kind === "floralist_pick") {
+    if (ctx?.payload?._chainVars) for (const v of ["fl_seed", "fl_mode"]) delete ctx.payload._chainVars[v];
   } else if (kind === "chanter_compose") {
     // Back from the Low-volume target pick re-opens the Verse composer.
     if (ctx?.payload?._chainVars) for (const v of ["mc_plan", "mc_vol", "mc_mp", "mc_fp"]) delete ctx.payload._chainVars[v];
@@ -7593,6 +7619,22 @@ async function grantApply(row, ctx, { resource, targetRef, amount }) {
     return { ok: true, kind: "grant", applied: [], reason: "zero-amount" };
   }
 
+  // Expiration Date (Merchant): a healing potion / delicacy the Merchant created may deal poison damage instead.
+  // The amount is the skill's own (half level + SL x 10, halved on 2+ targets); poison can't be retyped.
+  if (resource === "hp" && amount > 0 && ctx?.mode !== "preview" && !ctx?.captureMode) {
+    let exp = null;
+    try { exp = await globalThis.FUCompanion?.api?.merchant?.expiredFor?.(ctx, tokens); }
+    catch (e) { warn("skill-effects.grant: Expiration Date ask threw", e); }
+    if (exp?.amount > 0) {
+      const expRow = { effect_label: `${row.effect_label}_expired`, effect_kind: "deal_damage", damage_amount: String(exp.amount),
+        damage_element: "poison", damage_element_locked: true, damage_cause: "damage", attacker_name: "Expiration Date", target_ref: "__me_expired" };
+      const expCtx = { ...ctx, resolvedTargets: new Map([...(ctx.resolvedTargets ?? new Map()), ["__me_expired", { ok: true, tokens }]]) };
+      const r = await EFFECT_KIND_DISPATCH.deal_damage(expRow, expCtx);
+      log(`skill-effects.grant: Expiration Date turned "${row.effect_label}" into ${exp.amount} poison damage`);
+      return { ...(r ?? {}), ok: r?.ok !== false, kind: "grant", expired: true, applied: r?.applied ?? [] };
+    }
+  }
+
   const applied = [];
   const suppressSelfHpHeal = !!ctx.payload?.vismagusHpPaid
     && resource === "hp"
@@ -7936,7 +7978,7 @@ async function ruleDealDamageForVictim(row, d, ctx, { actor, applierActor = null
   let element = d.isVar ? (d.resolvedElement ?? "elementless") : d.resolvedElement;
   // Menacing (Chanter tone): the bearer's first damage before the singer's next turn becomes the key's type (HP damage
   // only; the AE consumes itself on creature_takes_damage). Twin of the attack path in action-profile.buildPerTarget.
-  if (d.damageResource !== "mp") {
+  if (d.damageResource !== "mp" && row?.damage_element_locked !== true) {   // a locked type (Expiration Date's poison) never changes
     const men = String(actor?.flags?.["fabula-ultima-companion"]?.menacing_element ?? "").trim().toLowerCase();
     if (men) element = men;
   }
@@ -8582,6 +8624,18 @@ async function consumeResourceApply(row, ctx, { resource, targetRef, amount }) {
     if (resource === "ip" && isSpend && !ctx?.captureMode && bearsSymbol(actor, "creation")
         && await (await import("./symbols.js")).payWithCreation(actor, effAmount)) {
       applied.push({ actorUuid: actor.uuid, resource, amount: 0, waivedBy: "Symbol of Creation" });
+      continue;
+    }
+    // Private Stock (Merchant): a Merchant may pay a small IP spend with 1 Trade Point.
+    if (resource === "ip" && isSpend && !ctx?.captureMode && ctx?.mode !== "preview"
+        && await globalThis.FUCompanion?.api?.merchant?.privateStock?.(actor, effAmount)) {
+      applied.push({ actorUuid: actor.uuid, resource, amount: 0, waivedBy: "Private Stock" });
+      continue;
+    }
+    // For a Better Future (Merchant): Trade Points may pay Fabula Points.
+    if (resource === "fp" && isSpend && !ctx?.captureMode && ctx?.mode !== "preview"
+        && await globalThis.FUCompanion?.api?.merchant?.fabulaPay?.(actor, effAmount, { what: ctx?.skill?.name ?? "" })) {
+      applied.push({ actorUuid: actor.uuid, resource, amount: 0, waivedBy: "For a Better Future" });
       continue;
     }
     // An HP loss on a creature whose damage-reaction chain is still pending
@@ -11616,12 +11670,24 @@ export async function previewReactionMenu({ casterActor, candidate, payload, dCo
   const rollRows = [];     // INTERACTIVE roll_dice cost rolls reachable from candidate.ref
   let damageNullified = false;   // chain zeroes outgoing damage (Warning Shot)
   const seen = new Set();
+  // A row whose condition_formula is already false here will be SKIPPED at
+  // RESOLVE, so don't prompt its menu now (Strength of the Five Wellsprings: the
+  // Attribute menu is only for earth / Moon / Sun invocations). Same resolver the
+  // dispatch gate builds; a throw keeps the row (prompting is the old behaviour).
+  let condResolver = null;
+  try { const F = await getSkillFormulas(); condResolver = { F, r: F.buildSkillResolver({ actor: ctx.reactorActor, payload: ctx.payload, skill: ctx.skill, round: ctx.dCombat?.round ?? 0 }) }; } catch (_) { condResolver = null; }
+  const condSkips = (r) => {
+    const raw = String(r?.condition_formula ?? "").trim();
+    if (!raw || !condResolver || String(r.on_condition_fail ?? "skip").trim().toLowerCase() === "abort") return false;
+    try { return !condResolver.F.evaluateFormula(raw, condResolver.r, 1); } catch (_) { return false; }
+  };
   (function walk(label) {
     if (!label || seen.has(label)) return;
     seen.add(label);
     const r = byLabel.get(label);
     if (!r) return;
     const kind = String(r.effect_kind ?? "").trim().toLowerCase();
+    if (kind === "open_action_menu" && condSkips(r)) return;
     if (kind === "chain") {
       for (const s of String(r.chain_steps ?? "").split(/[,\n]+/g).map((x) => x.trim()).filter(Boolean)) walk(s);
     } else if (kind === "open_action_menu" && r.free_mode !== true) {

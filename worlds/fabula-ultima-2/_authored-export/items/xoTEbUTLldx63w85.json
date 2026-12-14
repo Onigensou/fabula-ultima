@@ -31,6 +31,7 @@
       "description": "<p>After you <strong>plant a magiseed</strong> through the <strong>Chloromancy</strong> Skill (not when using 【📜<strong>Graft】</strong>), you may <strong>choose one option</strong>:</p><ul><li>Perform a free 【⚔️Attack】 with an equipped weapon</li><li>Perform the 【📕Spell】 action for free, casting a spell with a total <strong>Mind Point</strong> cost equal to or lower than <strong>[5 + (SL × 5)]</strong> (you must still pay its MP cost).</li></ul><p>Treat the <strong>High Roll (HR)</strong> of your <strong>Accuracy Check</strong> or <strong>Magic Check</strong> as being equal to 0 when determining damage dealt by this attack or spell.</p>",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated: right after Chloromancy plants a seed (not after Graft), the Garden panel asks: a free attack with an equipped weapon, or a free spell up to 5 + SL × 5 MP (you pay its MP). High Roll counts as 0. Skip is fine.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

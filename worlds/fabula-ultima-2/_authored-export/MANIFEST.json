@@ -3647,6 +3647,12 @@
         "effects": 0
       },
       {
+        "id": "nfaBendMagic0001",
+        "name": "Bend Magic",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
         "id": "Bu3U5MhkxzFhZjRa",
         "name": "Beowulf",
         "type": "equippableItem",
@@ -4163,6 +4169,12 @@
         "effects": 1
       },
       {
+        "id": "nfaBrambleheart1",
+        "name": "Brambleheart",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
         "id": "X9qkNvXgrWuhPh0n",
         "name": "Brave Glaive",
         "type": "equippableItem",
@@ -4620,9 +4632,9 @@
       },
       {
         "id": "tw0RAtSvucvUC4VG",
-        "name": "Chrolomancy",
+        "name": "Chloromancy",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 20
       },
       {
         "id": "DwQBvo01cFf1IcN3",
@@ -5252,7 +5264,7 @@
         "id": "XVOWOq9oUmEECGrU",
         "name": "Debuff",
         "type": "activeEffectContainer",
-        "effects": 71
+        "effects": 72
       },
       {
         "id": "ZnzHJ5RiISPz0Bll",
@@ -11105,6 +11117,12 @@
         "effects": 2
       },
       {
+        "id": "NfaPowerNap00001",
+        "name": "Power Nap",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
         "id": "HkLuPowerbomb001",
         "name": "Powerbomb",
         "type": "equippableItem",
@@ -12422,7 +12440,7 @@
         "id": "YAMrjKy6d6hgGP1F",
         "name": "Shadow Strike",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "uvtEB71f8xmQAiRB",
@@ -13344,9 +13362,9 @@
       },
       {
         "id": "8ULdiwfdgDOgtRex",
-        "name": "Strength of the Five Wellspring",
+        "name": "Strength of the Five Wellsprings",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 4
       },
       {
         "id": "iMDdxVp9jixglM5i",
@@ -18827,6 +18845,10 @@
             "name": "Black & White"
           },
           {
+            "id": "7wVa3KhaKAt15Ydo",
+            "name": "Brambleheart"
+          },
+          {
             "id": "UqodGzTBdxCx38mn",
             "name": "Dark Blood"
           },
@@ -19329,6 +19351,10 @@
         "type": "character",
         "items": [
           {
+            "id": "gvHfu03zefFYSmeV",
+            "name": "Bend Magic"
+          },
+          {
             "id": "xMpxFAvrltEsfrmR",
             "name": "Bimagus"
           },
@@ -19506,6 +19532,10 @@
           {
             "id": "dcqsbUcu3OJadx4m",
             "name": "Anomaly"
+          },
+          {
+            "id": "lDS5AQcufBVrNEhP",
+            "name": "Bend Magic"
           },
           {
             "id": "RVX9NWVaxsWXNKyL",
@@ -20685,8 +20715,12 @@
             "name": "Blazing Chrysanthemum"
           },
           {
+            "id": "BVr28poeWXVLGEc0",
+            "name": "Brambleheart"
+          },
+          {
             "id": "aHHxOuvMdRXtzGM7",
-            "name": "Chrolomancy"
+            "name": "Chloromancy"
           },
           {
             "id": "hv1Wtm2cCCitoHZK",
@@ -21368,6 +21402,10 @@
           {
             "id": "aEFwqAQ3dHuPgphW",
             "name": "Hoplite"
+          },
+          {
+            "id": "3SBQj0SAOzq6G0tY",
+            "name": "Power Nap"
           },
           {
             "id": "fkYW0vvluWzHKkJr",
@@ -23149,6 +23187,10 @@
             "name": "Aero Hex"
           },
           {
+            "id": "42P58hFMcWluG94I",
+            "name": "Bend Magic"
+          },
+          {
             "id": "NAZGLylHVyw6ilvu",
             "name": "Electro Blast"
           },
@@ -23242,7 +23284,7 @@
           },
           {
             "id": "09kYYAWi6juygeA5",
-            "name": "Strength of the Five Wellspring"
+            "name": "Strength of the Five Wellsprings"
           },
           {
             "id": "yTxonuyFpBvvUfSp",
@@ -24650,6 +24692,10 @@
           {
             "id": "U6v6tkylV8u9xA1a",
             "name": "I’ve Heard of It!"
+          },
+          {
+            "id": "fa50R8VD74rtizuJ",
+            "name": "Power Nap"
           },
           {
             "id": "XYEBsNIDviIWbE9c",
@@ -28013,6 +28059,10 @@
             "name": "Arcane Mark"
           },
           {
+            "id": "IysVA2CPiKLHkoED",
+            "name": "Bend Magic"
+          },
+          {
             "id": "gtrVz7cnWM9Yivgy",
             "name": "Clean Slate"
           },
@@ -28777,6 +28827,10 @@
           {
             "id": "gyzWIVEBfEieLNwh",
             "name": "Heroic Companion"
+          },
+          {
+            "id": "f6VYFMorAuDuVfaq",
+            "name": "Power Nap"
           },
           {
             "id": "WJS9dyE8WMi3RRZn",

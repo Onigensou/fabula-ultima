@@ -31,6 +31,7 @@
       "description": "<p><em>Despite their beauty, its yellow flowers emit an irritatingly pungent smell.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>1–4</td> <td> When this magiseed <strong>leaves your garden</strong>, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an 【⚔️Attack】 or casts an 【⚡Offensive Spell】, they must include you among the targets of that attack or spell (if able).<br> At the <strong>end of your turn</strong>, you may remove this magiseed from your garden; if you do, erase <strong>all sections</strong> of your <strong>Growth Clock</strong>. </td> </tr> </tbody> </table>",
       "duration": "Scene",
       "heroic_requirement": "",
+      "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -44,7 +45,7 @@
       "skill_animation_mode": "default",
       "skill_range": "Any",
       "skill_target": "Special",
-      "skill_type": "Active",
+      "skill_type": "Magiseed",
       "type_damage": "",
       "use_optional_params": false
     },

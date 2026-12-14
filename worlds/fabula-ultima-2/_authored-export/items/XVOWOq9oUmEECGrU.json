@@ -1895,6 +1895,90 @@
       "type": "base"
     },
     {
+      "_id": "e4JRde9d1KqEyb0b",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284088810,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "defense",
+          "mode": 5,
+          "priority": 999,
+          "value": "5"
+        },
+        {
+          "key": "magic_defense",
+          "mode": 5,
+          "priority": 999,
+          "value": "5"
+        }
+      ],
+      "description": "<p>You can't hear or see. Your Defense and Magic Defense are 5 and can't be changed.</p><p>Ends at the start of your next turn, when you lose HP, or when an attack or offensive spell hits you.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "isPredefined": true,
+          "originalId": "NappingAE0000001",
+          "originalParentId": "XVOWOq9oUmEECGrU",
+          "originalUuid": "Item.XVOWOq9oUmEECGrU.ActiveEffect.NappingAE0000001"
+        },
+        "dfreds-convenient-effects": {
+          "ceEffectId": "napping",
+          "isBackup": false,
+          "isConvenient": true,
+          "isDynamic": false,
+          "isTemporary": false,
+          "isViewable": true
+        },
+        "fabula-ultima-companion": {
+          "category": "debuff",
+          "charges": 1,
+          "chargesMax": 1,
+          "lifetimeMode": "target_turn_start",
+          "noReapply": true,
+          "uncleansable": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Sleep.png",
+      "name": "Napping",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "NappingStatId001"
+      ],
+      "system": {
+        "tags": [
+          "debuff"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
       "_id": "EaHTnkC2F5Los5uk",
       "_stats": {
         "compendiumSource": null,
