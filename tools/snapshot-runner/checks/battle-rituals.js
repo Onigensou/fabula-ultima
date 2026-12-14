@@ -104,7 +104,7 @@ await run("broke", { who: "Keren", picks: ["(free action)", "Ritualism", "Major"
 const RP = ["(free action)"];
 await run("arcanism", { who: "Keren", skills: ["Ritual Arcanism"], picks: [...RP, "Arcanism", "Medium", "Individual"], dice: [GOOD, GOOD, GOOD] });
 await run("chim-first", { who: "Keren", skills: ["Ritual Chimerism"], skillProps: { "Ritual Chimerism": { [`flags.${NS}.-=ritualPair`]: null } },
-  picks: [...RP, "Chimerism (MIG + WLP)", "Medium", "Individual"], dice: [GOOD, GOOD, GOOD] });
+  picks: [...RP, "MIG + WLP", "Medium", "Individual"], dice: [GOOD, GOOD, GOOD] });
 await run("chim-kept", { who: "Keren", skills: ["Ritual Chimerism"], skillProps: { "Ritual Chimerism": { [`flags.${NS}.ritualPair`]: "MIG" } },
   picks: [...RP, "Chimerism", "Medium", "Individual"], dice: [GOOD, GOOD, GOOD] });
 return out;
