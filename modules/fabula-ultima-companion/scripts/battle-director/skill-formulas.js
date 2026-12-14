@@ -2271,6 +2271,18 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
           if (!item) return 0;
           return skillLevelOf(owner, item, { blankAs: 1, zeroAsBlank: true, floor: 1 });
         }
+        // Dynamic SUBJECT_MARKED_<KEY> — 1 when the trigger's SUBJECT is on this actor's
+        // per-key list (flags.fabula-ultima-companion.subjectMarks.<key>, actor ids). Once-
+        // per-creature skills: Clairvoyance ("only once on each NPC") writes key
+        // "clairvoyance" (esper/esper-clairvoyance.js) and gates on
+        // SUBJECT_MARKED_CLAIRVOYANCE == 0. Unlinked tokens share their actor id.
+        if (name.startsWith("SUBJECT_MARKED_")) {
+          const key = name.slice("SUBJECT_MARKED_".length).toLowerCase();
+          const list = actor?.flags?.["fabula-ultima-companion"]?.subjectMarks?.[key];
+          const subjectUuid = String(payload?.subjectActorUuid ?? "").trim();
+          const subject = subjectUuid ? _resolveActorByUuidSync(subjectUuid) : null;
+          return (Array.isArray(list) && subject && list.includes(String(subject.id))) ? 1 : 0;
+        }
         if (name.startsWith("HAS_SKILL_")) {
           const needle = name
             .slice("HAS_SKILL_".length)

@@ -2000,6 +2000,25 @@
   // Triggers: creature_performs_check, creature_fumbles_check,
   //           creature_check_outcome_flipped (invoke flipped pass↔fail)
   // =========================================================================
+  // An Opposed Check (a contest) ended and this creature LOST it: the winner is the
+  // cause. Bridged to the Battle Director as creature_loses_opposed_check (subject =
+  // the loser), so "after an enemy succeeds on an Opposed Check against you"
+  // (Psychic Backlash) reads the winner via the damage-source filter / cause_actor.
+  function emitOpposedLoss({ loserUuid, winnerUuid, label = null } = {}) {
+    if (!game.user?.isGM || !loserUuid || !winnerUuid || loserUuid === winnerUuid) return;
+    const emit = globalThis.ONI?.emit;
+    if (typeof emit !== "function") return;
+    const shortId = String(loserUuid).replace(/^Actor\./, "");
+    const actor = game.actors?.get(shortId) ?? globalThis.fromUuidSync?.(loserUuid) ?? null;
+    const tokenUuid = actor?.getActiveTokens?.(true, true)?.[0]?.document?.uuid ?? null;
+    emit("oni:reactionPhase", {
+      kind: "check_requester", timestamp: Date.now(), trigger: "creature_loses_opposed_check",
+      actorUuid: loserUuid, sourceActorUuid: loserUuid, subjectActorUuid: loserUuid, tokenUuid, sourceUuid: tokenUuid,
+      causeActorUuid: winnerUuid, opponentActorUuid: winnerUuid, opposed: true, pass: false, label,
+      source: "ONI.CheckRequester",
+    }, { local: true, world: false });
+  }
+
   function emitCheckReactions(cp) {
     if (!game.user?.isGM) return;
     const emit = globalThis.ONI?.emit;
@@ -2342,6 +2361,7 @@
     chargesApi, findLuckyState, currentSceneId,
     rollDie, computeCheck, resolveEquippedCheckBuffMods,
     emitCheckReactions,
+    emitOpposedLoss,
   };
 
   Hooks.once("ready", () => {

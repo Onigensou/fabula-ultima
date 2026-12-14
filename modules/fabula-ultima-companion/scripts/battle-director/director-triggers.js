@@ -233,6 +233,11 @@ export const LEGACY_BRIDGED_TRIGGERS = new Set([
   "creature_recovers_hp",
   "creature_recovers_mp",
   "creature_lose_mp",
+  // An Opposed Check (contest) ended and the subject LOST it; causeActorUuid = the
+  // winner. Emitted by check-requester (ONI.Contest + contest_check's silent path).
+  // First consumer: Psychic Backlash (TFA Esper), "after an enemy succeeds on an
+  // Opposed Check against you" (reaction_damage_source enemy reads the winner).
+  "creature_loses_opposed_check",
 ]);
 
 // Standalone triggers — fire independent of any action card. Used by
@@ -344,6 +349,7 @@ export const TRIGGER_PHASE = Object.freeze({
   "creature_recovers_hp":         "post-resolve",
   "creature_recovers_mp":         "post-resolve",
   "creature_lose_mp":             "post-resolve",
+  "creature_loses_opposed_check": "post-resolve",
   // Token-anchored menu after the destroying action commits (no card lock).
   "soul_fragment_destroyed":      "post-resolve",
   // Standalone — token-anchored menu at FSM transitions.

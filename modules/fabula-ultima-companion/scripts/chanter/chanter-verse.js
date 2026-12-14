@@ -270,6 +270,34 @@ export async function runResEcho(row, ctx) {
 }
 export async function runNoop() { return { ok: true, kind: "chanter_noop", applied: [] }; }
 
+// ── chanter_hypercog ─────────────────────────────────────────────────────
+// Esper's Hypercognition (TFA p151): "The total MP cost of your spells and verses that include your focus among their
+// targets is reduced by SL, or by SL × 2 if your focus is the only target (to a minimum cost of 0)." Runs after the
+// volume's targeting row and before mc_mp, so it lowers VAR_MC_MP, the amount mc_mp bills.
+export async function runHypercog(row, ctx) {
+  const v = vars(ctx);
+  const actor = ctx.reactorActor;
+  const hc = itemOf(actor, "Hypercognition");
+  const mp = Number(v.mc_mp) || 0;
+  if (!hc || mp <= 0) return { ok: true, kind: "chanter_hypercog", applied: [] };
+  const ref = ({ 1: "mc_low", 2: "mc_med", 3: "mc_high" })[Number(v.mc_vol)] ?? null;
+  if (!ref) return { ok: true, kind: "chanter_hypercog", applied: [] };
+  const uuids = await uuidsOfRef(ref, ctx);
+  const { actorHasNamedStatusFromApplier } = await import("../battle-director/skill-formulas.js");
+  const selfTok = tokenUuidOf(actor);
+  const focus = uuidsOfFocus(uuids, (a) => actorHasNamedStatusFromApplier(a, "focus", selfTok, actor.uuid));
+  if (!focus) return { ok: true, kind: "chanter_hypercog", applied: [] };
+  const sl = Math.max(1, Number(hc.system?.props?.level) || 1);
+  const cut = uuids.length === 1 ? sl * 2 : sl;
+  v.mc_mp = Math.max(0, mp - cut);
+  console.log(TAG, `Hypercognition: ${actor.name}'s verse ${mp} → ${v.mc_mp} MP (focus among ${uuids.length} target(s))`);
+  return { ok: true, kind: "chanter_hypercog", applied: [], value: v.mc_mp };
+}
+function uuidsOfFocus(uuids, isFocus) {
+  for (const u of uuids) { const a = actorOfTokenUuid(u); if (a && isFocus(a)) return true; }
+  return false;
+}
+
 // ── Theme Song ───────────────────────────────────────────────────────────
 export async function runThemeStart(row, ctx) {
   const actor = ctx.reactorActor;
