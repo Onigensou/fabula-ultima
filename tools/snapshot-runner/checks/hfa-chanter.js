@@ -126,8 +126,10 @@ await run("resonance", { verses: [V1("high", "Hope", "Haunting")], skills: ["Res
 // Menacing then Hina's attack: the hit turns fire, the AE is used up
 await run("menacing-hit", { verses: [V1("high", "Flame", "Menacing")], allies: ["Hina"], allyAttack: "Hina", targets: "enemy", rounds: 2 });
 // Rally then Hina's attack: +SL damage; Echo: Cradle recovers SL MP per hit
-await run("rally-hit", { verses: [V1("high", "Hope", "Haunting")], skills: ["Resonance"], weapon: "Staff", picks: ["Rally"], allies: ["Hina"], allyAttack: "Hina", targets: "enemy" });
-await run("echo-hit", { verses: [V1("high", "Hope", "Haunting")], skills: ["Resonance"], weapon: "Staff", picks: ["Echo"], allies: ["Hina"], allyAttack: "Hina", targets: "enemy" });
+await run("rally-hit", { verses: [V1("high", "Hope", "Haunting")], skills: ["Resonance"], weapon: "Staff", picks: ["Start Theme Song", "Rally"], allies: ["Hina"], allyAttack: "Hina", targets: "enemy" });
+await run("echo-hit", { verses: [V1("high", "Hope", "Haunting")], skills: ["Resonance"], weapon: "Staff", picks: ["Start Theme Song", "Echo"], allies: ["Hina"], allyAttack: "Hina", targets: "enemy" });
+// Low Menacing Flame on the foe, then Cradle's own Vibrato attack: the hit is fire, Menacing is used up, Echo gives Cradle SL MP
+await run("vibrato-menacing-echo", { verses: [V1("low", "Flame", "Menacing")], skills: ["Vibrato", "Resonance"], weapon: "Staff", picks: ["Echo"], targets: "enemy" });
 // Vibrato: Low verse → free attack
 await run("vibrato", { verses: [V1("low", "Hope", "Calm")], skills: ["Vibrato"], weapon: "Staff" });
 return out;
