@@ -68,7 +68,7 @@ async function run(label, o) {
     const SM = sim.mode, orig = SM.recordDeclaration.bind(SM); let n = 0;
     SM.recordDeclaration = (k, s) => { const f = o.dice ?? [[9, 12, 8, 12]]; const x = f[Math.min(n, f.length - 1)]; n++; if (x) SM.armDice(x[0], x[1], x[2], x[3]); (res.decl ??= []).push(String(k).slice(0, 40)); return orig(k, s); };
     const picks = [...(o.picks ?? [])]; const otake = SM.takePickHint.bind(SM); SM.takePickHint = () => { const p = picks.shift(); (res.pickLog ??= []).push(p ?? "-"); return p ? { label: p } : otake(); };
-    const L = []; const RX = /pg_|ps_|cv_|pb_|lt_|Psychic|kinesis|Brainwave|adjust_defense|observer|Grounded|clairvoy|opposed|threw/i;
+    const L = []; const RX = /pg_|ps_|cv_|pb_|lt_|Psychic|kinesis|Brainwave|adjust_defense|observer|Grounded|clairvoy|opposed|threw|hit targets/i;
     const onote = SM.note.bind(SM); SM.note = (k, t, ...z) => { if (O.logAll || RX.test(t)) L.push((k + ": " + t).slice(0, 240)); return onote(k, t, ...z); };
     const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e); if ((O.logAll || RX.test(t)) && !/Suppressed|watcher|Snapshot computed/.test(t)) L.push(t.slice(0, 240)); } return push(...x); };
     const mine = (act, who) => act?.name === who || act?.name?.startsWith?.(who + " [SIM]");
@@ -95,6 +95,8 @@ async function run(label, o) {
 await run("kin", { who: "Keren", weapon: "Bronze Sword", force: ["Psychic Gifts"], picks: ["Fire"] });
 // Gravitokinesis vs a flying Fairy (sword + Psychokinesis may target it): Earth, the Fairy is Grounded.
 await run("gravito", { who: "Keren", weapon: "Bronze Sword", skills: ["Gravitokinesis"], foe: "Fairy", force: ["Psychic Gifts"], picks: ["Earth"],
+  before: (a, res) => { const fy = game.actors.getName("Fairy"); const ev = (f, p = {}) => F.evaluateFormula(f, F.buildSkillResolver({ actor: fy, payload: p, skill: null, round: 0 }), -1);
+    res.fairyFlying = { has: ev("HAS_STATUS_FLYING"), target: ev("TARGET_IS_FLYING", { subjectActorUuid: fy.uuid }), effects: fy.effects.map((e) => e.name), applied: [...(fy.appliedEffects ?? [])].map((e) => e.name), statuses: [...(fy.statuses ?? [])] }; },
   after: (a, res) => { res.fairyFx = (canvas.scene?.tokens?.contents ?? []).filter((t) => /Fairy/.test(t.name)).map((t) => t.actor?.effects?.map((e) => e.name).join(",")); } });
 // No gift owned → no offer (control): Keren without Thermokinesis.
 await run("kin-none", { who: "Keren", weapon: "Bronze Sword", force: ["Psychic Gifts"], picks: ["Fire"], without: { Keren: ["Thermokinesis"] } });
@@ -106,7 +108,7 @@ await run("field-none", { who: "Hina", party: ["Hina", "Keren"], arm: { Hina: { 
   scripts: [{ caster: pc("Hina").uuid, skill: "Attack", attack: true, targets: "enemy", once: true }] });
 // Psychic Shield: Keren alone vs a Fairy that attacks her; faces armed so some checks land between her DEF and WLP die.
 for (const f of O.shieldFaces ?? [3, 4, 5])
-  await run(`shield-${f}`, { who: "Keren", skills: ["Psychic Shield"], foe: "Fairy", rounds: 2, force: ["Psychic Shield"], dice: [[f, 8, f, 8]],
+  await run(`shield-${f}`, { who: "Keren", skills: ["Psychic Shield"], foe: O.shieldFoe ?? "Imp", rounds: 2, force: ["Psychic Shield"], dice: [[f, 8, f, 8]],
     scripts: [{ caster: pc("Keren").uuid, skill: "Guard", targets: "self", once: false }],
     before: (a, res) => { res.def = { def: a.system.props.defense, mdef: a.system.props.magic_defense, wlp: a.system.props.wlp_current }; } });
 // Psychic Backlash on an Opposed Check: mid-battle the foe wins a contest against Keren (the emitter ONI.Contest uses).

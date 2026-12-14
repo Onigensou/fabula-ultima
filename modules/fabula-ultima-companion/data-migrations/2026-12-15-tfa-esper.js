@@ -97,7 +97,7 @@ function kinesisRows() {
   ];
   for (const k of KIN) for (const e of k.els) {
     rows.push({ effect_label: `pg_k_${e}`, effect_kind: "chain", menu_label: cap(e), condition_formula: `${has(k.gift)} >= 1`,
-      chain_steps: ["pg_pay", `pg_el_${e}`, "pg_bonus", ...(k.land ? ["pg_land"] : []), `pg_anim_${e}`, "pg_fill"].join(", ") });
+      chain_steps: ["pg_pay", `pg_el_${e}`, "pg_bonus", `pg_anim_${e}`, "pg_fill", ...(k.land ? ["pg_land"] : [])].join(", ") });
     rows.push({ effect_label: `pg_el_${e}`, effect_kind: "change_damage_element", change_element: e });
     // Anim hook: the gift's take in the TFA family (scripts/tfa/tfa-anim.js "<skill>#<take>:<element>"), on the creatures hit.
     rows.push({ effect_label: `pg_anim_${e}`, effect_kind: "play_animation", action_ref: `${k.gift}#${k.take}:${e}`, target_ref: "hit_action_targets" });

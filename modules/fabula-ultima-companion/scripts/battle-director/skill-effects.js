@@ -3579,6 +3579,10 @@ export async function refreshReactionSubjects({ acceptedCardReactions, ar, attac
       trigger = String(rc?.[cand.rowKey]?.reaction_trigger ?? "").trim();
     } catch { /* carrier gone — leave the snapshot as-is */ }
     if (trigger !== "creature_will_deal_damage") continue;
+    // An observer's row (Psychic Field: the Esper reacts to an ally's hit) lives on the
+    // REACTOR, not the attacker: re-match it there, or every subject is lost here.
+    let scanActor = attackerActor;
+    if (cand.observerReactor && cand.reactorActorUuid) scanActor = (await fromUuid(cand.reactorActorUuid).catch(() => null)) ?? attackerActor;
 
     // Dedup by TOKEN (hitRows are per-token) so two LINKED tokens sharing one
     // world actor each survive as a distinct subject — keyed by actorUuid they'd
@@ -3641,7 +3645,7 @@ export async function refreshReactionSubjects({ acceptedCardReactions, ar, attac
       let cands;
       try {
         cands = await findPassiveCandidates({
-          casterActor: attackerActor,
+          casterActor: scanActor,
           trigger: "creature_will_deal_damage",
           payload,
           includeUnavailable: true,

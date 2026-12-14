@@ -2010,9 +2010,12 @@
     if (typeof emit !== "function") return;
     const shortId = String(loserUuid).replace(/^Actor\./, "");
     const actor = game.actors?.get(shortId) ?? globalThis.fromUuidSync?.(loserUuid) ?? null;
-    const tokenUuid = actor?.getActiveTokens?.(true, true)?.[0]?.document?.uuid ?? null;
+    const tokenUuid = actor?.token?.uuid ?? actor?.getActiveTokens?.(true, true)?.[0]?.document?.uuid ?? null;
+    // the winner's token: cause_actor target refs (Psychic Backlash's MP drain) read causeTokenUuid
+    const winner = globalThis.fromUuidSync?.(winnerUuid) ?? null;
+    const causeTokenUuid = winner?.token?.uuid ?? winner?.getActiveTokens?.(true, true)?.[0]?.document?.uuid ?? null;
     emit("oni:reactionPhase", {
-      kind: "check_requester", timestamp: Date.now(), trigger: "creature_loses_opposed_check",
+      kind: "check_requester", timestamp: Date.now(), trigger: "creature_loses_opposed_check", causeTokenUuid,
       actorUuid: loserUuid, sourceActorUuid: loserUuid, subjectActorUuid: loserUuid, tokenUuid, sourceUuid: tokenUuid,
       causeActorUuid: winnerUuid, opponentActorUuid: winnerUuid, opposed: true, pass: false, label,
       source: "ONI.CheckRequester",
