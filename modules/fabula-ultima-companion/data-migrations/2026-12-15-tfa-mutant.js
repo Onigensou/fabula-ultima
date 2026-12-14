@@ -68,7 +68,8 @@ async function syncAes(it, aes) {
     if (!same(normChanges(have.changes), normChanges(ae.changes))) u.changes = ae.changes;
     if (have.transfer !== false) u.transfer = false;
     if (ae.img && have.img !== ae.img) u.img = ae.img;
-    if (ae.description != null && have.description !== ae.description) u.description = ae.description;
+    // Foundry cleans stored HTML, so a stored description never compares equal to the source: fill it only when empty.
+    if (ae.description && !have.description) u.description = ae.description;
     for (const [k, v] of Object.entries(ae.flags?.[M] ?? {})) if (!same(have.flags?.[M]?.[k], v)) u[`flags.${M}.${k}`] = v;
     if (Object.keys(u).length) { await have.update(u); n++; }
   }
@@ -293,7 +294,8 @@ export async function migrate(game, log = () => {}) {
   const T = theriomorphosis(icons), G = genoclepsis(), E = ecdysis();
   const forms = formAes(icons, desc);
   const SPEC = {
-    "Theriomorphosis": { props: { isReaction: true, on_activate_effect_ref: "tf_go", pre_activate_effect_ref: "tf_go", implementation_note: NOTE.Theriomorphosis },
+    // Cost text: display only, the chain pays the HP (one cost source). "⅓" has no digit, so no parser bills it.
+    "Theriomorphosis": { props: { isReaction: true, cost: "⅓ current HP", on_activate_effect_ref: "tf_go", pre_activate_effect_ref: "tf_go", implementation_note: NOTE.Theriomorphosis },
       effects: T.effects, reactions: T.reactions,
       aes: [...forms,
         { name: "Forms Kept", img: null, changes: [], flags: { [M]: { ...MARK } } },

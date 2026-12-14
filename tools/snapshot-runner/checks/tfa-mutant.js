@@ -115,8 +115,8 @@ const S = (skill, extra = {}) => (A) => [{ caster: A.uuid, skill, targets: "self
 
 // Theriomorphosis: two forms (Pyrophora + Polypoda), a third of the HP paid; the next unarmed strikes turn fire, hit
 // up to 3, and a 20+ hit dazes. Battle end: 10 MP keeps them (the sim takes the first button).
-let f = await fight("therio", { skills: [["Theriomorphosis", 3], ["Pyrophora"], ["Polypoda"], ["Placophora"], ["Akromorphosis", 3]], foes: 2, rounds: 2,
-  picks: [["Pyrophora", "Polypoda"]], scripts: S("Theriomorphosis") });
+let f = await fight("therio", { skills: [["Theriomorphosis", 3], ["Pyrophora"], ["Polypoda"], ["Placophora"], ["Akromorphosis", 3]], foes: 1, rounds: 2,
+  picks: ["Arcane", ["Pyrophora", "Polypoda"]], scripts: S("Theriomorphosis") });
 if (f) {
   ok("therio: two forms manifested", f.made.includes("Pyrophora") && f.made.includes("Polypoda") && !f.made.includes("Placophora"), f);
   ok("therio: a third of the HP paid", f.hp.length > 0, f.hp);
@@ -136,7 +136,7 @@ f = await fight("greater", { skills: [["Theriomorphosis", 3], ["Greater Theriomo
   picks: [["Dynamotheria", "Tachytheria", "Arpaktida"]], scripts: S("Theriomorphosis") });
 if (f) ok("greater: three forms", ["Dynamotheria", "Tachytheria", "Arpaktida"].every((n) => f.made.includes(n)), f);
 // Genoclepsis: a hit on the Hellhound reveals Beast; the GM picks; "Manifest now?" (the sim says yes) pays HP.
-f = await fight("geno", { skills: [["Theriomorphosis", 1], ["Genoclepsis", 2], ["Akromorphosis", 3]], rounds: 1, picks: ["Tachytheria", "Dynamotheria"],
+f = await fight("geno", { skills: [["Theriomorphosis", 1], ["Genoclepsis", 2], ["Akromorphosis", 3]], rounds: 1, picks: ["Arcane", "Tachytheria", "Dynamotheria"],
   scripts: (A) => [{ caster: A.uuid, skill: "Attack", attack: true, targets: "enemy" }] });
 if (f) {
   ok("geno: Species revealed", f.notes.some((t) => /Hellhound is a Beast/.test(t)), f.notes);
