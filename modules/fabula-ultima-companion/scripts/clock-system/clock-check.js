@@ -244,6 +244,10 @@ export function previewRoll(clock, spec = {}) {
 
   if (passed) {
     tally = checkSections({ ...spec, outcome, margin, advanceOn: OUTCOME.SUCCESS });
+    // A rule-granted extra section on a SUCCESS (the Chanter's Energetic tone: "fill an additional section").
+    // The store fills spec.extraSections from the roller's state; the pure math only adds it.
+    const extra = Math.max(0, Math.floor(Number(spec.extraSections) || 0));
+    if (extra) tally = { ...tally, sections: tally.sections + extra, extraSections: extra };
   } else if (policy.mode === FAILURE_MODE.ERASE) {
     // The miss costs ground: a fixed section count, the other way. Deliberately
     // NOT margin-scaled — the clock's author sets the price of failure.

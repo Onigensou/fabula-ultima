@@ -258,13 +258,35 @@ export function preview(id, spec = {}) {
  * character's declared attempt, not a group-wide event, so it never fans out.
  */
 export async function roll(id, spec = {}) {
-  return _mutate(id, (clock) => applyRoll(clock, spec), { cause: spec.cause });
+  return _mutate(id, (clock) => applyRoll(clock, withExtra(clock, spec)), { cause: spec.cause });
 }
 
 /** Read-only twin of `roll`. Safe on any client. */
 export function previewRollFor(id, spec = {}) {
   const clock = get(id);
-  return clock ? previewRoll(clock, spec) : null;
+  return clock ? previewRoll(clock, withExtra(clock, spec)) : null;
+}
+
+// Energetic (Chanter tone, 2026-12-14): "until the start of your next turn, when a target succeeds on a Check that
+// includes <key Attribute> and that Check allows them to advance or turn back a Clock, they may fill or erase an
+// additional section". The verse's AE carries flags.fabula-ultima-companion.energeticAttr ("MIG"/"DEX"/"INS"/"WLP");
+// the clock's check pair (attrA / attrB) is the Check's Attributes. Only a roll that names its roller (actorUuid).
+export function energeticExtra(clock, actorUuid) {
+  if (!actorUuid || !clock?.check) return 0;
+  let actor = null;
+  try { actor = fromUuidSync(actorUuid); } catch { actor = null; }
+  if (actor?.actor) actor = actor.actor;
+  if (!actor?.effects) return 0;
+  const pair = [clock.check.attrA, clock.check.attrB].map((a) => String(a ?? "").toUpperCase()).filter(Boolean);
+  if (!pair.length) return 0;
+  const has = (actor.effects.contents ?? [...actor.effects]).some((e) => !e.disabled
+    && pair.includes(String(e.flags?.["fabula-ultima-companion"]?.energeticAttr ?? "").toUpperCase()));
+  return has ? 1 : 0;
+}
+function withExtra(clock, spec) {
+  if (spec?.extraSections != null) return spec;
+  const extra = energeticExtra(clock, spec?.actorUuid);
+  return extra ? { ...spec, extraSections: extra } : spec;
 }
 
 /** Hard-remove a clock from the registry. `discard` is almost always what you want. */

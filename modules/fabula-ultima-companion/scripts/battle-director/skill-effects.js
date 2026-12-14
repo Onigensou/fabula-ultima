@@ -316,6 +316,7 @@ export function noHumanToAsk(ctx) {
 // Lazy: the rules are imported statically above, the asking only when a buff is there.
 const campBuffs = () => import("../camp-system/camp-buffs.js");
 const gourmetCook = () => import("../gourmet/gourmet-cook.js");
+const chanterVerse = () => import("../chanter/chanter-verse.js");
 // The holder's Double Portion / Pep Talk on an HP / MP recovery about to be written.
 async function campRecovery(actor, resource, amount) {
   if (!(amount > 0) || !findCampBuff(actor, resource === "hp" ? "doublePortion" : resource === "mp" ? "pepTalk" : "")) return amount;
@@ -6417,6 +6418,13 @@ const EFFECT_KIND_DISPATCH = {
   gourmet_serve:       (row, ctx) => gourmetCook().then((m) => m.runServe(row, ctx)),
   gourmet_anim:        (row, ctx) => gourmetCook().then((m) => m.runAnim(row, ctx)),
   gourmet_dish:        (row, ctx) => gourmetCook().then((m) => m.runDish(row, ctx)),
+  // Chanter's Magichant (chanter/chanter-verse.js): verse capture → sing (+ the after-verse skills), and the prompts' options.
+  chanter_compose:     (row, ctx) => chanterVerse().then((m) => m.runCompose(row, ctx)),
+  chanter_sing:        (row, ctx) => chanterVerse().then((m) => m.runSing(row, ctx)),
+  chanter_theme_start: (row, ctx) => chanterVerse().then((m) => m.runThemeStart(row, ctx)),
+  chanter_res_rally:   (row, ctx) => chanterVerse().then((m) => m.runResRally(row, ctx)),
+  chanter_res_echo:    (row, ctx) => chanterVerse().then((m) => m.runResEcho(row, ctx)),
+  chanter_noop:        (row, ctx) => chanterVerse().then((m) => m.runNoop(row, ctx)),
   deal_damage:         dealDamageRun,        // UNIFIED (see dealDamageRun)
   equip_swap:          applyEquipSwapEffect,
   hide_item:           applyHideItemEffect,
@@ -6588,6 +6596,12 @@ export const EFFECT_KIND_LABELS = {
   gourmet_serve:       "Gourmet Serve (the cooked dish's effects on target_ref)",
   gourmet_anim:        "Gourmet Animation (the approved move for the cooked plan on target_ref; a Strike leaves its hit half to the free attack)",
   gourmet_dish:        "Gourmet Dish (the cooked dish's effects on each creature hit, for a free attack's on_hit_effect_refs)",
+  chanter_compose:     "Chanter Compose (pre_activate: the singer's Verse composer; sets VAR_MC_VOL 1 low / 2 medium / 3 high, VAR_MC_MP, VAR_MC_FP)",
+  chanter_sing:        "Chanter Sing (the composed verse on the volume's targets, then Sound Barrier / Power Chord / Theme Song / Resonance / Vibrato)",
+  chanter_theme_start: "Chanter Theme Start (start the singer's theme song)",
+  chanter_res_rally:   "Chanter Resonance Rally (allies deal SL extra damage to the verse's enemies)",
+  chanter_res_echo:    "Chanter Resonance Echo (the singer recovers SL MP whenever one of the verse's enemies suffers damage)",
+  chanter_noop:        "Chanter No-op (a prompt's 'not now' option)",
   deal_damage:         "Deal Damage",
   equip_swap:          "Equip Swap",
   hide_item:           "Hide Item (unequip + vanish from inventory until battle end — Encyclopedia)",
@@ -6817,6 +6831,12 @@ const EFFECT_KIND_PREVIEW = {
   gourmet_serve: () => null,
   gourmet_anim: () => null,
   gourmet_dish: () => null,
+  chanter_compose: () => null,
+  chanter_sing: () => null,
+  chanter_theme_start: () => null,
+  chanter_res_rally: () => null,
+  chanter_res_echo: () => null,
+  chanter_noop: () => null,
   polymorph_revert: () => null,
   destroy_summon: () => null,
 
@@ -7022,7 +7042,7 @@ export async function applyEffectRow(row, ctx) {
     // `targeting` is capturable too: it PROMPTS the pick pre-card and records the
     // chosen tokens (so a no-eligible-target case aborts back to the Action Menu
     // before the card is built). applyTargetingEffect handles the capture branch.
-    const CAPTURE_KINDS = new Set(["chain", "prompt_element", "prompt_number", "open_action_menu", "remove_tagged_ae", "remove_ae", "targeting", "roll_dice", "gourmet_kitchen"]);
+    const CAPTURE_KINDS = new Set(["chain", "prompt_element", "prompt_number", "open_action_menu", "remove_tagged_ae", "remove_ae", "targeting", "roll_dice", "gourmet_kitchen", "chanter_compose"]);
     if (!CAPTURE_KINDS.has(kind)) {
       return { ok: true, kind, applied: [], skipped: true, reason: "capture-mode-noop" };
     }
@@ -7083,6 +7103,9 @@ function clearCapturedForStep(row, ctx) {
   } else if (kind === "gourmet_kitchen") {
     // Back from the target pick re-opens the Kitchen with a clean plan.
     if (ctx?.payload?._chainVars) for (const v of ["ck_plan", "ck_mode", "ck_n", "ck_ip", "ck_mp"]) delete ctx.payload._chainVars[v];
+  } else if (kind === "chanter_compose") {
+    // Back from the Low-volume target pick re-opens the Verse composer.
+    if (ctx?.payload?._chainVars) for (const v of ["mc_plan", "mc_vol", "mc_mp", "mc_fp"]) delete ctx.payload._chainVars[v];
   }
 }
 
@@ -7873,7 +7896,13 @@ function dealDamageRun(row, ctx) {
 // `vars` overrides resolver identifiers — the preview passes CUR_HP / CUR_MP as an earlier row left them.
 // Returns { amount, element, isMp, ruled } (ruled null for MP loss and for amount ≤ 0).
 async function ruleDealDamageForVictim(row, d, ctx, { actor, applierActor = null, casterLevel = 0, casterShield = 0, vars = null } = {}) {
-  const element = d.isVar ? (d.resolvedElement ?? "elementless") : d.resolvedElement;
+  let element = d.isVar ? (d.resolvedElement ?? "elementless") : d.resolvedElement;
+  // Menacing (Chanter tone): the bearer's first damage before the singer's next turn becomes the key's type (HP damage
+  // only; the AE consumes itself on creature_takes_damage). Twin of the attack path in action-profile.buildPerTarget.
+  if (d.damageResource !== "mp") {
+    const men = String(actor?.flags?.["fabula-ultima-companion"]?.menacing_element ?? "").trim().toLowerCase();
+    if (men) element = men;
+  }
   const amountFormula = d.amountFormula;
   const ignoreAffinity = d.ignoreAffinity;
   // Per-target resolver so MAX_HP / CUR_HP read the VICTIM's sheet.
@@ -9879,6 +9908,11 @@ function collectTaggedAeNames(tag) {
 }
 
 async function resolveAeTemplate(aeRef, ctx) {
+  // 0. A code-built template riding the ctx (runtimeAeTemplates: { <name>: AE data }) — the twin of
+  //    runtimeEffectTable for code that builds its rows at run time and whose AEs depend on a run-time
+  //    choice (the Chanter's verse: "Menacing (Fire)", "Lively (Might)", one per key / attribute).
+  const rt = ctx?.runtimeAeTemplates?.[aeRef];
+  if (rt && typeof rt === "object") return foundry.utils.deepClone(rt);
   // 1. Full UUID with /ActiveEffect/?
   if (aeRef.includes("ActiveEffect.")) {
     try {

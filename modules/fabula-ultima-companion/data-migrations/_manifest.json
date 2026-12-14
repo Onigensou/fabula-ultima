@@ -1166,6 +1166,10 @@
     {
       "key": "2026-12-14-hfa-classes",
       "path": "data-migrations/2026-12-14-hfa-classes.js"
+    },
+    {
+      "key": "2026-12-14-hfa-chanter",
+      "path": "data-migrations/2026-12-14-hfa-chanter.js"
     }
   ]
 }

@@ -483,7 +483,12 @@ function computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice,
   // every other check site. The former open-check special-case (hardcoded
   // rA>=6 for Hinder/Study) is gone; deriveCheck honors crit-modifier props for
   // all kinds.
-  const anyDoubles = ar?.roll?.anyDoubles === true || arcaneMarkApplies({ caster: liveAttacker, offensiveSpell: accKind === "magic", targets: targets ?? ar?.targets });
+  // Power Chord (Chanter Heroic, 2026-12-14): "your Accuracy Checks trigger a critical success when both dice show the
+  // same number" while the bearer has the verse's AE (flag doublesCritAccuracy). Accuracy = a weapon attack's check
+  // (melee / ranged), not a Magic Check.
+  const powerChord = (accKind === "melee" || accKind === "ranged")
+    && (liveAttacker?.effects?.contents ?? []).some((e) => !e.disabled && e.flags?.["fabula-ultima-companion"]?.doublesCritAccuracy === true);
+  const anyDoubles = ar?.roll?.anyDoubles === true || powerChord || arcaneMarkApplies({ caster: liveAttacker, offensiveSpell: accKind === "magic", targets: targets ?? ar?.targets });
   const d = deriveCheck({ rA: dice.rA ?? 0, rB: dice.rB ?? 0, props, fumbleThreshold: fumbleThr, checkBonus: baseBonus, anyDoubles });
   if (anyDoubles) check.anyDoubles = true;
   Object.assign(check, { rA: d.rA, rB: d.rB, hr: d.hr, total: d.total, isCrit: d.isCrit, isFumble: d.isFumble, checkBonus: baseBonus });
@@ -898,6 +903,18 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
           keywords: [...kwSet], ...(elementOp ? { element: elementOp.element, affinity: elementOp.affinity } : {}),
           ...(noDamage ? { noDamage: true } : {}),
         };
+      }
+
+      // Menacing (Chanter tone, 2026-12-14): "the first time each target suffers damage before the start of your
+      // next turn, that damage becomes <key type>". The verse's AE sets the flag menacing_element on the bearer; it
+      // wins over a reaction's element change (the bearer's own rule applies to whatever hits it). The AE consumes
+      // itself on the bearer's first creature_takes_damage (its own reactionConfig).
+      if (hit && !noDamage && liveTarget) {
+        const men = String(liveTarget?.flags?.["fabula-ultima-companion"]?.menacing_element ?? "").trim().toLowerCase();
+        if (men) {
+          reactionElement = men;
+          reactionBreakdown = { ...(reactionBreakdown ?? { ops: [], from: rawDamage, to: rawDamage, baseBonus: 0, keywords: [] }), element: men };
+        }
       }
 
       // Additive per-element damage bump (Invoker "Hex" etc.) — the attack-path twin

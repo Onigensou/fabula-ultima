@@ -550,6 +550,7 @@
     "scripts/ritual-system/ritual-api.js",
     "scripts/chimerist/mimic-grimoire.js",
     "scripts/gourmet/gourmet-boot.js",
+    "scripts/chanter/chanter-boot.js",
     "scripts/reaper/reaper-edge.js",
     "scripts/battle-director/skillful-dosage.js",
     "scripts/levelup-system/levelup-api.js",

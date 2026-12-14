@@ -108,4 +108,6 @@ await run("tabula-nocrisis", { ...CMD, skills: ["Bishop's Edict", "Tabula Rasa"]
 // Showstopper: Zarg (knows several dances), 2 FP; round 1 → FP −1, Curtain Call, up to 3 different dances free; round 2: no dance offer
 await run("showstopper", { who: "Zarg", skills: ["Showstopper"], fp: 2, rounds: 3, force: ["Showstopper"], action: "Attack", weapon: "Bronze Sword",
   after: (a, res) => { res.dances = a.items.filter((i) => /\bdance\b/.test(String(i.system?.props?.skill_tags ?? ""))).map((i) => i.name); res.selfAes = a.effects.map((e) => e.name); } });
+// same without the Dance skill (its own turn-start free dance can't overlap): 3 different dances, all free, then the lock
+await run("showstopper-solo", { who: "Zarg", skills: ["Showstopper"], without: ["Dance"], fp: 2, rounds: 3, force: ["Showstopper"], action: "Attack", weapon: "Bronze Sword" });
 return out;
