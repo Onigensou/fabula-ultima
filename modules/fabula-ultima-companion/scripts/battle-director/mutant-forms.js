@@ -94,8 +94,8 @@ export { syncFormsFlag };
 // ── Battle end: keep the forms for 10 MP, or they fade ────────────────────────────────────────────────────────
 // Book: "When a scene ends, if you are under the effects of Theriomorphosis, you may spend 10 Mind Points to extend
 // your current therioforms to the next scene you will be in." A battle is a scene here. The Battle Director has no
-// conflict_end dispatch yet (state-handlers.js STOPPED), so this runs off its fu-director-stopped hook, on the one
-// active GM: the owner is asked (their client), the GM answers for an owner who is offline; the automated playtest
+// conflict_end dispatch yet (state-handlers.js STOPPED), so director-boot's stop awaits this right after the FSM halts
+// (before tokens and sim clones are swept), on the one active GM: the owner is asked (their client), the GM answers for an owner who is offline; the automated playtest
 // keeps them when the MP is there. Kept forms carry a "Forms Kept" receipt that Theriomorphosis's conflict_start row
 // clears (forms nobody paid for end there too, as a safety net).
 const PURGE = new Set(["Flying", "Grounded", "Arpaktida Spent"]);
@@ -123,7 +123,7 @@ async function askKeep(actor) {
   const owner = game.users.find((u) => u.active && !u.isGM && actor.testUserPermission?.(u, "OWNER"));
   const names = manifestedForms(actor).map((f) => f.name).join(", ");
   const pick = await RC.requestChoice({ userId: owner?.id ?? game.user.id, title: "Theriomorphosis",
-    bodyHtml: `<p>${actor.name}: keep ${names} into the next battle for 10 MP?</p>`, timeoutMs: 120000,
+    bodyHtml: `<p>${actor.name}: keep ${names} into the next battle for 10 MP?</p>`, timeoutMs: 60000,
     choices: [{ id: "keep", label: "Keep them (10 MP)" }, { id: "fade", label: "Let them fade" }], cancelLabel: "Let them fade" });
   return pick?.id === "keep";
 }
@@ -139,10 +139,6 @@ async function battleEndForms({ reason } = {}) {
     try { if (await askKeep(a)) await keepForms(a); else await fadeForms(a); }
     catch (e) { console.warn("[mutant-forms] battle-end forms failed", a?.name, e); }
   }
-}
-if (!globalThis.__fuMutantFormsEnd) {
-  globalThis.__fuMutantFormsEnd = true;
-  Hooks.on("fu-director-stopped", (p) => { battleEndForms(p); });
 }
 export { battleEndForms };
 

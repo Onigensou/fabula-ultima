@@ -89,7 +89,8 @@ async function fight(label, o) {
   const A = await mk(`TFM ${label}`, o.skills);
   const mine = (act) => act?.name === A.name || act?.name?.startsWith?.(A.name + " [SIM]");
   const made = [], gone = [], hp = [], mp = [], foes = [], notes = [], flag = [];
-  const h1 = Hooks.on("createActiveEffect", (e) => { if (mine(e.parent)) made.push(e.name); else if (/Hellhound/.test(e.parent?.name ?? "")) foes.push("+" + e.name); });
+  const baked = [];
+  const h1 = Hooks.on("createActiveEffect", (e) => { if (mine(e.parent)) { made.push(e.name); for (const c of e.changes ?? []) if (/_base$|^defense$/.test(c.key)) baked.push(`${e.name}:${c.key}=${c.value}`); } else if (/Hellhound/.test(e.parent?.name ?? "")) foes.push("+" + e.name); });
   const h2 = Hooks.on("deleteActiveEffect", (e) => { if (mine(e.parent)) gone.push(e.name); });
   const h3 = Hooks.on("updateActor", (act, d) => { if (!mine(act)) return; const h = foundry.utils.getProperty(d, "system.props.current_hp"), m = foundry.utils.getProperty(d, "system.props.current_mp"); if (h != null) hp.push(h); if (m != null) mp.push(m);
     const fl = d?.flags?.[NS]; if (fl && ("tfaForms" in fl || "-=tfaForms" in fl)) flag.push(fl.tfaForms ? fl.tfaForms.forms.join("+") : "-"); });
@@ -105,7 +106,7 @@ async function fight(label, o) {
       enemies: [{ uuid: hound.uuid, quantity: o.foes ?? 1 }], party: [A.uuid], scripts: o.scripts(A) }), wait(170000).then(() => "TIMEOUT")]);
   } catch (e) { res.err = String(e?.stack ?? e).slice(0, 400); }
   SM.takePickHint = otake; SM.note = onote; SM.recordDeclaration = orec; Hooks.off("createActiveEffect", h1); Hooks.off("deleteActiveEffect", h2); Hooks.off("updateActor", h3);
-  Object.assign(res, { outcome: typeof r === "string" ? r : r?.outcome ?? null, made, gone, hp, mp, foes, flag, notes: notes.slice(0, 30) });
+  Object.assign(res, { outcome: typeof r === "string" ? r : r?.outcome ?? null, made, gone, hp, mp, foes, flag, baked, notes: notes.slice(0, 30) });
   out.fights[label] = res;
   try { await A.delete(); } catch {}
   return res;
@@ -134,7 +135,11 @@ if (f) {
 // Greater Theriomorphosis: up to 3 forms on your turn, then one more action.
 f = await fight("greater", { skills: [["Theriomorphosis", 3], ["Greater Theriomorphosis"], ["Dynamotheria"], ["Tachytheria"], ["Arpaktida"]], rounds: 1,
   picks: [["Dynamotheria", "Tachytheria", "Arpaktida"]], scripts: S("Theriomorphosis") });
-if (f) ok("greater: three forms", ["Dynamotheria", "Tachytheria", "Arpaktida"].every((n) => f.made.includes(n)), f);
+if (f) {
+  ok("greater: three forms", ["Dynamotheria", "Tachytheria", "Arpaktida"].every((n) => f.made.includes(n)), f);
+  ok("greater: die steps baked to numbers", f.baked.length === 3 && f.baked.every((b) => /=\d+$/.test(b)), f.baked);
+  ok("greater: the extra action ran (Arpaktida's first hit spent)", f.made.includes("Arpaktida Spent"), f.made);
+}
 // Genoclepsis: a hit on the Hellhound reveals Beast; the GM picks; "Manifest now?" (the sim says yes) pays HP.
 f = await fight("geno", { skills: [["Theriomorphosis", 1], ["Genoclepsis", 2], ["Akromorphosis", 3]], rounds: 1, picks: ["Arcane", "Tachytheria", "Dynamotheria"],
   scripts: (A) => [{ caster: A.uuid, skill: "Attack", attack: true, targets: "enemy" }] });
