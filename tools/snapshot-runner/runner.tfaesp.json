@@ -1,0 +1,4 @@
+{ "_comment": "TFA Esper 12-15, feat/tfa-esper: Training Ground battle + Keren, Hina, Fjord, a flying Fairy and the Esper / Chanter class sheets",
+  "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField"], "folders": [],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Keren", "Hina", "Fjord", "Blanche", "Fairy", "Esper", "Chanter", "Imp"] } }

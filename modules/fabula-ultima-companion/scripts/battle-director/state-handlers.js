@@ -6884,6 +6884,7 @@ const Confirm = {
       attackerActor &&
       Array.isArray(ar.perTargetResults) &&
       (ar.kind === "Attack" || ((ar.kind === "Skill" || ar.kind === "Spell") && ar.hasDamage) || isDamagingItem);
+    let obsPayload = null, obsPayloadFromHit = false;   // Psychic Field observer scan (below)
     if (fireWillDealDamage) {
       try {
         const { findPassiveCandidates } = await getSkillEffectsExtras();
@@ -6990,6 +6991,8 @@ const Confirm = {
             sourceSkillName: ar.skillName ?? ar.weapon?.name ?? null,
           };
 
+          if (!obsPayload || (entry.hit && !obsPayloadFromHit)) { obsPayload = payloadForTrigger; obsPayloadFromHit = !!entry.hit; }
+
           let cands;
           try {
             cands = await findPassiveCandidates({
@@ -7059,6 +7062,65 @@ const Confirm = {
         addCardReactions("creature_will_deal_damage", byKey.values());
       } catch (e) {
         warn("CONFIRM: will_deal_damage dispatch threw", e);
+      }
+    }
+
+    // Observer scan — creature_will_deal_damage by an ALLY (Psychic Field, TFA Esper
+    // heroic: your gifts also work when an ally deals damage). The reactor is a
+    // bystander who is not the attacker; only rows with an explicit non-self
+    // reaction_source (ally / all / enemy) can match, since the matcher compares the
+    // attacker (payload.sourceActorUuid) with the reactor. No such row existed before
+    // (audited 2026-12-15), so this adds offers only where one is authored. One offer
+    // per reactor per action (the once-per-action rule), applying to every hit target;
+    // the RESOLVE fire and the damage recompute read reactorActorUuid, so the reactor
+    // pays the cost and the formulas read the reactor's sheet.
+    if (fireWillDealDamage && obsPayload) {
+      try {
+        const { findPassiveCandidates } = await getSkillEffectsExtras();
+        const combatants = Array.isArray(director?.dCombat?.combatants) ? director.dCombat.combatants : [];
+        const attackerUuid = attackerActor.uuid;
+        const hitActorUuids = [], hitTokenUuids = [];
+        for (const r of ar.perTargetResults) {
+          if (!r?.hit || !r?.actorUuid) continue;
+          hitActorUuids.push(r.actorUuid);
+          const tu = r.tokenUuid ?? (ar.targets ?? []).find((t) => t?.actorUuid === r.actorUuid)?.tokenUuid ?? null;
+          if (tu) hitTokenUuids.push(tu);
+        }
+        const seenObs = new Set();
+        for (const c of combatants) {
+          if (c?.defeated) continue;
+          const reactor = c?.actorDoc ?? null;
+          if (!reactor || reactor.uuid === attackerUuid) continue;
+          if ((Number(reactor.system?.props?.current_hp) || 0) <= 0) continue;
+          let cands;
+          try {
+            cands = await findPassiveCandidates({ casterActor: reactor, trigger: "creature_will_deal_damage",
+              payload: obsPayload, includeUnavailable: true });
+          } catch (e) { warn(`CONFIRM: observer will_deal_damage threw for ${reactor.name}`, e); continue; }
+          for (const cand of cands ?? []) {
+            if (cand.kind === "passive" && cand.mode === "off") continue;
+            const src = String(cand.reactionSource ?? "").trim().toLowerCase();
+            if (!src || src === "self" || !cand.ref) continue;
+            if (cand.available === false && cand.unavailableKind === "condition") continue;
+            const dedup = `${cand.rowKey}::${cand.carrierUuid}::${reactor.uuid}`;
+            if (seenObs.has(dedup)) continue;
+            seenObs.add(dedup);
+            log(`CONFIRM: observer will_deal_damage matched — reactor=${reactor.name} skill=${cand.carrierName} (attacker=${attackerActor.name}, hits=${hitActorUuids.length})`);
+            addCardReactions("creature_will_deal_damage", [{
+              ...cand,
+              reactorActorUuid: reactor.uuid,
+              reactorActorName: reactor.name,
+              reactorActorImg: reactor.img ?? cand.carrierImg,
+              reactorIsPlayer: !!reactor.hasPlayerOwner,
+              observerReactor: true,
+              appliesToTargetUuids: [...hitActorUuids],
+              appliesToTokenUuids: hitTokenUuids.length === hitActorUuids.length ? [...hitTokenUuids] : [],
+              payloadAtFire: obsPayload,
+            }]);
+          }
+        }
+      } catch (e) {
+        warn("CONFIRM: observer will_deal_damage dispatch threw", e);
       }
     }
 
@@ -7555,6 +7617,11 @@ const Confirm = {
             // review, 2026-09-20). reaction-derive.candidateKey mirrors this.
             const reactorIsField = !!reactor.flags?.["fabula-ultima-companion"]?.isField;
             for (const cand of cands ?? []) {
+              // A copy whose condition failed on THIS target is hidden by the UI anyway;
+              // it must not take the once-per-action key, or a later target the
+              // condition passes on is never offered (Psychic Shield under Psychic
+              // Field: the first-listed ally's DEF is already high enough, the second's isn't).
+              if (cand.available === false && cand.unavailableKind === "condition") continue;
               const dedup = `${cand.rowKey}::${cand.carrierUuid}::${reactor.uuid}`
                 + (reactorIsField ? `::${subjectActorUuid}` : "");
               if (seenKeys.has(dedup)) continue;

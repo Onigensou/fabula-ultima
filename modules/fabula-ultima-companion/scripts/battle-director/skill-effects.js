@@ -3251,6 +3251,13 @@ export async function computeSenderDamageBonuses({
 
   for (const cand of acceptedCardReactions) {
     if (!cand?.ref) continue;
+    // A bystander's reaction (Psychic Field: the Esper reacts to an ALLY's damage)
+    // (observer scan) reads its formulas off the REACTOR's sheet (the
+    // Esper's own Brainwave Clock), not the attacker's. Only the observer scan sets it.
+    let formulaActor = casterActor;
+    if (cand.observerReactor && cand.reactorActorUuid && cand.reactorActorUuid !== casterActor?.uuid) {
+      formulaActor = (await fromUuid(cand.reactorActorUuid).catch(() => null)) ?? casterActor;
+    }
     // Carrier resolution mirrors firePreAcceptedCandidate so item-bound
     // and AE-bound effects both work. Bail on missing carriers — a
     // deleted skill mid-resolve shouldn't crash the recompute pass.
@@ -3327,7 +3334,7 @@ export async function computeSenderDamageBonuses({
         try {
           const { buildSkillResolver, evaluateFormula } = formulas;
           const resolver = buildSkillResolver({
-            actor: casterActor,
+            actor: formulaActor,
             payload: {
               ...(cand.payloadAtFire ?? {}),
               subjectActorUuid: uuid,
@@ -3572,6 +3579,10 @@ export async function refreshReactionSubjects({ acceptedCardReactions, ar, attac
       trigger = String(rc?.[cand.rowKey]?.reaction_trigger ?? "").trim();
     } catch { /* carrier gone — leave the snapshot as-is */ }
     if (trigger !== "creature_will_deal_damage") continue;
+    // An observer's row (Psychic Field: the Esper reacts to an ally's hit) lives on the
+    // REACTOR, not the attacker: re-match it there, or every subject is lost here.
+    let scanActor = attackerActor;
+    if (cand.observerReactor && cand.reactorActorUuid) scanActor = (await fromUuid(cand.reactorActorUuid).catch(() => null)) ?? attackerActor;
 
     // Dedup by TOKEN (hitRows are per-token) so two LINKED tokens sharing one
     // world actor each survive as a distinct subject — keyed by actorUuid they'd
@@ -3634,7 +3645,7 @@ export async function refreshReactionSubjects({ acceptedCardReactions, ar, attac
       let cands;
       try {
         cands = await findPassiveCandidates({
-          casterActor: attackerActor,
+          casterActor: scanActor,
           trigger: "creature_will_deal_damage",
           payload,
           includeUnavailable: true,
@@ -6425,6 +6436,9 @@ const EFFECT_KIND_DISPATCH = {
   chanter_res_rally:   (row, ctx) => chanterVerse().then((m) => m.runResRally(row, ctx)),
   chanter_res_echo:    (row, ctx) => chanterVerse().then((m) => m.runResEcho(row, ctx)),
   chanter_noop:        (row, ctx) => chanterVerse().then((m) => m.runNoop(row, ctx)),
+  chanter_hypercog:    (row, ctx) => chanterVerse().then((m) => m.runHypercog(row, ctx)),
+  // Esper's Clairvoyance (esper/esper-clairvoyance.js): mark the NPC, post the question box (whispered to the GM).
+  clairvoyance_ask:    (row, ctx) => import("../esper/esper-clairvoyance.js").then((m) => m.runAsk(row, ctx)),
   deal_damage:         dealDamageRun,        // UNIFIED (see dealDamageRun)
   equip_swap:          applyEquipSwapEffect,
   hide_item:           applyHideItemEffect,
@@ -6602,6 +6616,8 @@ export const EFFECT_KIND_LABELS = {
   chanter_res_rally:   "Chanter Resonance Rally (allies deal SL extra damage to the verse's enemies)",
   chanter_res_echo:    "Chanter Resonance Echo (the singer recovers SL MP whenever one of the verse's enemies suffers damage)",
   chanter_noop:        "Chanter No-op (a prompt's 'not now' option)",
+  chanter_hypercog:    "Chanter Hypercognition (Esper: the verse's MP drops by SL, or SL × 2 when your focus is its only target)",
+  clairvoyance_ask:    "Clairvoyance question (Esper: marks the NPC as used, posts the question box; the GM's answer is whispered back)",
   deal_damage:         "Deal Damage",
   equip_swap:          "Equip Swap",
   hide_item:           "Hide Item (unequip + vanish from inventory until battle end — Encyclopedia)",
@@ -6837,6 +6853,8 @@ const EFFECT_KIND_PREVIEW = {
   chanter_res_rally: () => null,
   chanter_res_echo: () => null,
   chanter_noop: () => null,
+  chanter_hypercog: () => null,
+  clairvoyance_ask: () => null,
   polymorph_revert: () => null,
   destroy_summon: () => null,
 
@@ -13356,6 +13374,9 @@ async function applyContestCheckEffect(row, ctx) {
 
   const CR = globalThis.ONI?.CheckRequester;
   const lostSlots = new Set();     // actorUuid → lost at least one slot
+  // Real outcomes only (an unrunnable contest's default loss and a tie left at the
+  // reroll budget are nobody's success): feed creature_loses_opposed_check below.
+  const beatenSlots = new Set(), beatPerformerSlots = new Set();
   let pending = [...slotActorUuids];
   let round = 0;
   let lastPerformerTotal = null;
@@ -13413,8 +13434,8 @@ async function applyContestCheckEffect(row, ctx) {
       // tied and rerolled, each round overwrites it, so it ends on the deciding roll.
       if (!firstSeen && u === slotActorUuids[0] && Number.isFinite(total)) { firstSeen = true; publishContestMargin(performerTotal - total); }
       if (!Number.isFinite(total)) { lostSlots.add(u); continue; }
-      if (total > performerTotal) continue;
-      if (total < performerTotal) { lostSlots.add(u); continue; }
+      if (total > performerTotal) { beatPerformerSlots.add(u); continue; }
+      if (total < performerTotal) { lostSlots.add(u); beatenSlots.add(u); continue; }
       stillTied.push(u);                              // exact tie → contest again
     }
 
@@ -13438,6 +13459,17 @@ async function applyContestCheckEffect(row, ctx) {
   ctx.contestWonTargetUuids  = won;
   for (const u of lost) { const t = actorToToken.get(u); if (t) ctx.contestLostTokenUuids.push(t); }
   for (const u of won)  { const t = actorToToken.get(u); if (t) ctx.contestWonTokenUuids.push(t); }
+
+  // The Opposed Check's loser hears about it (creature_loses_opposed_check, cause = the
+  // winner): Psychic Backlash "after an enemy succeeds on an Opposed Check against you".
+  // The interactive branch above goes through ONI.Contest, which emits it itself.
+  if (ctx?.mode !== "preview") {
+    const emitLoss = globalThis.ONI?.CheckRequester?._internal?.emitOpposedLoss;
+    if (typeof emitLoss === "function") {
+      for (const u of beatenSlots) emitLoss({ loserUuid: u, winnerUuid: performer.uuid, label });
+      for (const u of beatPerformerSlots) emitLoss({ loserUuid: performer.uuid, winnerUuid: u, label });
+    }
+  }
 
   log(`contest_check: ${performer.name} ${pAttrA}+${pAttrB}${bonus ? `+${bonus}` : ""} rolled ${lastPerformerTotal ?? "?"} vs ${tAttrA}+${tAttrB} — ${lost.length} lost / ${won.length} won (${round} reroll(s))`);
   return { ok: true, kind: "contest_check", lost, won, performerTotal: lastPerformerTotal, rerolls: round };

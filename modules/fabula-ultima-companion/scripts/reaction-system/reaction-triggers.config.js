@@ -244,6 +244,13 @@ Hooks.once("ready", () => {
       filters: ["source"]
     },
     {
+      key: "creature_loses_opposed_check",
+      label: "When a creature loses an Opposed Check",
+      bucket: "action_phase",
+      subjectFrom: SUBJECT_PERFORMER,
+      filters: ["source"]
+    },
+    {
       key: "creature_check_adjusted",
       label: "When a check is adjusted (reroll / accuracy / DEF·MDEF)",
       bucket: "action_phase",

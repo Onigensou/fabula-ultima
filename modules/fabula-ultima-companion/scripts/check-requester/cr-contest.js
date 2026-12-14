@@ -427,6 +427,11 @@
           total: sd.total, pass: sd.index === result.winner?.index, isCrit: sd.isCrit, isFumble: sd.isFumble, singleDie: false,
           usedTrait: sd.usedTrait, usedBond: sd.usedBond, usedDivination: sd.usedDivination, usedLuckySeven: sd.usedLuckySeven, flippedOutcome: false });
       }
+      // The Opposed Check outcome: every side that did not win lost to the winner.
+      const W = result.winner;
+      if (W?.actorUuid && typeof S.emitOpposedLoss === "function") {
+        for (const sd of result.sides) if (sd.index !== W.index && sd.actorUuid) S.emitOpposedLoss({ loserUuid: sd.actorUuid, winnerUuid: W.actorUuid, label: result.label });
+      }
       // A fumble in an earlier (drawn) round still counts as a fumble.
       for (const f of done.fumbles) {
         const sd = result.sides[f.i]; if (sd.isFumble && sd.rollA === f.a && sd.rollB === f.b) continue;

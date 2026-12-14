@@ -1356,12 +1356,15 @@ async function applySetCheckDieMutation(ctx, cand, row) {
 //   { effect_kind: "adjust_defense",
 //     defense_operation: "add" | "subtract" | "set",   // default "add"
 //     defense_amount:    <number | formula> }
-const DEFENSE_OPS = new Set(["set", "add", "subtract"]);
+// raise_to: the score becomes the amount only if that is higher ("you may still use
+// your normal score if better" — Psychic Shield).
+const DEFENSE_OPS = new Set(["set", "add", "subtract", "raise_to"]);
 function applyDefenseOp(def, op, amount) {
   switch (op) {
     case "add":      return def + amount;
     case "subtract": return def - amount;
     case "set":      return amount;
+    case "raise_to": return Math.max(def, amount);
     default:         return def;
   }
 }
@@ -1413,6 +1416,39 @@ async function applyAdjustDefenseMutation(ctx, cand, row) {
       warn("adjust_defense: formula eval threw — treating amount as 0", e);
       amount = 0;
     }
+  }
+
+  // defense_slot "ally_targets": every target slot that is the reactor or one of
+  // the reactor's allies (Psychic Field's shield: "you and every ally ... against
+  // that Check"). One fire, many slots; blank = the reactor's own slot (below).
+  if (String(row?.defense_slot ?? "").trim().toLowerCase() === "ally_targets") {
+    const reactorDoc = await fromUuid(reactorUuid).catch(() => null);
+    const sideOf = (actorUuid, tokenUuid) => {
+      const tok = (tokenUuid ? fromUuidSync(tokenUuid) : null)
+        ?? canvas?.tokens?.placeables?.find((t) => t.actor?.uuid === actorUuid)?.document ?? null;
+      return Number(tok?.disposition ?? 0);
+    };
+    const mySide = sideOf(reactorUuid, null) || Number(reactorDoc?.prototypeToken?.disposition ?? 0);
+    const accuracyTotalA = Number(ctx.accuracyOverride?.to ?? ctx.ar?.roll?.total ?? 0);
+    const viaA = cand?.carrierName ?? cand?.reactorActorName ?? "reaction";
+    for (let i = 0; i < ctx.targets.length; i++) {
+      const t = ctx.targets[i], pt = ctx.perTargets[i];
+      if (!t || !pt) continue;
+      if (t.actorUuid !== reactorUuid && (!mySide || sideOf(t.actorUuid, t.tokenUuid) !== mySide)) continue;
+      const oldDef = Number(pt.defense ?? 10);
+      const newDef = applyDefenseOp(oldDef, op, amount);
+      if (newDef === oldDef) continue;
+      const newHit = decideHit(ctx.ar?.roll, accuracyTotalA, newDef);
+      const newChance = checkHitChance(ctx.ar?.roll, accuracyTotalA, newDef);
+      const next = { ...pt, defense: newDef, hit: newHit, crit: !!ctx.ar?.roll?.isCrit && newHit,
+        rawDamage: newHit ? pt.rawDamage : 0, damage: newHit ? pt.damage : 0,
+        defenseOverride: { from: oldDef, to: newDef, via: viaA, reactorName: cand?.reactorActorName ?? null } };
+      if (newChance == null) delete next.hitChance; else next.hitChance = newChance;
+      ctx.perTargets[i] = next;
+      log(`adjust_defense(ally_targets): ${op} ${amount} on ${pt.name ?? t.actorUuid} — DEF ${oldDef} → ${newDef}; hit ${pt.hit ? "Y" : "N"}→${newHit ? "Y" : "N"} (via ${viaA})`);
+    }
+    recordCarrierConsume(ctx, cand, row);
+    return "applied";
   }
 
   // Locate the reactor's own per-target slot (targets / perTargets are parallel).

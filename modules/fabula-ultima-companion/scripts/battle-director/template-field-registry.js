@@ -333,7 +333,12 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
     { key: "add",      value: "Add" },
     { key: "subtract", value: "Subtract" },
     { key: "set",      value: "Set (e.g. 0 = always hit, a Fumble still misses)" },
-  ], { tooltip: "adjust_defense: how Defense Amount combines with the reactor's DEF/MDEF against this action. Add can only turn a hit into a miss; Subtract / Set can turn a miss into a hit.", vis: ADJUST_DEF_VIS, defaultValue: "" }),
+    { key: "raise_to", value: "Raise to (only if higher, e.g. Psychic Shield)" },
+  ], { tooltip: "adjust_defense: how Defense Amount combines with the reactor's DEF/MDEF against this action. Add / Raise to can only turn a hit into a miss; Subtract / Set can turn a miss into a hit.", vis: ADJUST_DEF_VIS, defaultValue: "" }),
+  selectCol("defense_slot", "Defense Slot", [
+    { key: "",             value: "The reactor (default)" },
+    { key: "ally_targets", value: "The reactor + every allied target" },
+  ], { tooltip: "adjust_defense: whose defence changes. Default: only the reactor's own slot. ally_targets: the reactor and every target on the reactor's side (Psychic Field's shield).", vis: ADJUST_DEF_VIS, defaultValue: "" }),
   // adjust_grant config — per-target heal/restore boost on the in-flight card.
   // Same story as adjust_accuracy above: shipped with Cognitive Focus / Potion Rain
   // and left data-only, so a sheet save could strip the operand. Registered here so
