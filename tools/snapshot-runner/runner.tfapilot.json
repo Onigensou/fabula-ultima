@@ -1,0 +1,4 @@
+{ "_comment": "TFA Pilot 12-15, feat/tfa-pilot: Training Ground battle + Keren (test Pilot), Hina (passenger) and the Pilot class sheet",
+  "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField"], "folders": [],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Keren", "Hina", "Blanche", "Pilot", "Imp"] } }

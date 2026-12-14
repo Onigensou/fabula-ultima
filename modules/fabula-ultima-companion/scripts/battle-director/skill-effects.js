@@ -319,6 +319,7 @@ const campBuffs = () => import("../camp-system/camp-buffs.js");
 const gourmetCook = () => import("../gourmet/gourmet-cook.js");
 const chanterVerse = () => import("../chanter/chanter-verse.js");
 const floralistGarden = () => import("../floralist/floralist-garden.js");
+const pilotVehicle = () => import("../pilot/pilot-vehicle.js");
 // The holder's Double Portion / Pep Talk on an HP / MP recovery about to be written.
 async function campRecovery(actor, resource, amount) {
   if (!(amount > 0) || !findCampBuff(actor, resource === "hp" ? "doublePortion" : resource === "mp" ? "pepTalk" : "")) return amount;
@@ -2693,6 +2694,8 @@ export async function findPassiveCandidates({ casterActor, trigger, payload, inc
         // path distinguish self-riders from bystander reactions — the observer
         // creature_performs_action scan surfaces only explicit all/ally/enemy.
         reactionSource: String(row.reaction_source ?? "").trim().toLowerCase(),
+        // The row's action-kind filter, so a dispatch path can tell rows that name an action kind explicitly (Guard).
+        actionKinds: String(row.reaction_action_kind ?? "").trim().toLowerCase(),
         usesAddTarget: effectRefUsesAddTarget(effectTable, refLabel),
 
         addTargetCategories: [...effectRefAddTargetCategories(effectTable, refLabel)],
@@ -2775,6 +2778,8 @@ export async function findPassiveCandidates({ casterActor, trigger, payload, inc
         maxScope: readReactionMaxScope(row),
         // See item path above — disposition scope for observer-scan filtering.
         reactionSource: String(row.reaction_source ?? "").trim().toLowerCase(),
+        // The row's action-kind filter, so a dispatch path can tell rows that name an action kind explicitly (Guard).
+        actionKinds: String(row.reaction_action_kind ?? "").trim().toLowerCase(),
         usesAddTarget: effectRefUsesAddTarget(effectTable, refLabel),
 
         addTargetCategories: [...effectRefAddTargetCategories(effectTable, refLabel)],
@@ -6466,6 +6471,25 @@ const EFFECT_KIND_DISPATCH = {
   floralist_fill: (row, ctx) => floralistGarden().then((m) => m.run("floralist_fill", row, ctx)),
   floralist_mark: (row, ctx) => floralistGarden().then((m) => m.run("floralist_mark", row, ctx)),
   floralist_anim: (row, ctx) => floralistGarden().then((m) => m.run("floralist_anim", row, ctx)),
+  // Pilot's vehicle (pilot/pilot-vehicle.js): board / leave / call / ride, the panel picks, the heroics.
+  pilot_board: (row, ctx) => pilotVehicle().then((m) => m.runBoard(row, ctx)),
+  pilot_leave: (row, ctx) => pilotVehicle().then((m) => m.runLeave(row, ctx)),
+  pilot_call: (row, ctx) => pilotVehicle().then((m) => m.runCall(row, ctx)),
+  pilot_stow: (row, ctx) => pilotVehicle().then((m) => m.runStow(row, ctx)),
+  pilot_ride: (row, ctx) => pilotVehicle().then((m) => m.runRide(row, ctx)),
+  pilot_ride_to: (row, ctx) => pilotVehicle().then((m) => m.runRideTo(row, ctx)),
+  pilot_battle_start: (row, ctx) => pilotVehicle().then((m) => m.runBattleStart(row, ctx)),
+  pilot_heart: (row, ctx) => pilotVehicle().then((m) => m.runHeart(row, ctx)),
+  pilot_flex: (row, ctx) => pilotVehicle().then((m) => m.runFlex(row, ctx)),
+  pilot_witch: (row, ctx) => pilotVehicle().then((m) => m.runWitch(row, ctx)),
+  pilot_witch_spent: (row, ctx) => pilotVehicle().then((m) => m.runWitchSpent(row, ctx)),
+  pilot_witch_arm:   (row, ctx) => pilotVehicle().then((m) => m.runWitchArm(row, ctx)),
+  pilot_anim:        (row, ctx) => pilotVehicle().then((m) => m.runAnim(row, ctx)),
+  pilot_overload: (row, ctx) => pilotVehicle().then((m) => m.runOverload(row, ctx)),
+  pilot_sync: (row, ctx) => pilotVehicle().then((m) => m.runSync(row, ctx)),
+  pilot_sync_with: (row, ctx) => pilotVehicle().then((m) => m.runSyncWith(row, ctx)),
+  pilot_sync_next: (row, ctx) => pilotVehicle().then((m) => m.runSyncNext(row, ctx)),
+  pilot_noop: (row, ctx) => pilotVehicle().then((m) => m.runNoop(row, ctx)),
   deal_damage:         dealDamageRun,        // UNIFIED (see dealDamageRun)
   equip_swap:          applyEquipSwapEffect,
   hide_item:           applyHideItemEffect,
@@ -6653,6 +6677,24 @@ export const EFFECT_KIND_LABELS = {
   chanter_noop:        "Chanter No-op (a prompt's 'not now' option)",
   chanter_hypercog:    "Chanter Hypercognition (Esper: the verse's MP drops by SL, or SL × 2 when your focus is its only target)",
   clairvoyance_ask:    "Clairvoyance question (Esper: marks the NPC as used, posts the question box; the GM's answer is whispered back)",
+  pilot_board: "Pilot Board (Objective: enter your vehicle; modules take your hand/armor slots; Rapid Interface's extra action)",
+  pilot_leave: "Pilot Leave (free: leave your vehicle, or a passenger leaves theirs; your own gear comes back)",
+  pilot_stow: "Pilot Stow (Compression Tech: the vehicle disappears; nobody aboard)",
+  pilot_call: "Pilot Call (Compression Tech: 2 IP, free with an Exoskeleton, +1 FP after an Overload Burst; then aboard)",
+  pilot_ride: "Pilot Ride (a passenger boards a Pilot's vehicle with a free seat)",
+  pilot_ride_to: "Pilot Ride To (pilot_ride's menu option: the picked vehicle)",
+  pilot_battle_start: "Pilot Battle Start (conflict_start: board before the Initiative Check?)",
+  pilot_heart: "Pilot Heart in the Engine (turn start while driving: the panel's Overdrive / Brace / Purge ask)",
+  pilot_flex: "Pilot Flexible Configuration (the panel's swap: up to SL out, as many or fewer in; flex_sl overrides)",
+  pilot_witch: "Pilot Steel Witch (after the first spell of your turn while driving: swap 1 / +5 next damaging spell / +10 next healing spell)",
+  pilot_witch_spent: "Pilot Witch Mend spent (after a spell that restored HP)",
+  pilot_witch_arm:   "Pilot Witch Spark armed (after the spell that granted it)",
+  pilot_anim:        "Pilot TFA animation take (anim_take, on the pilot; Counterstrike)",
+  pilot_overload: "Pilot Overload Burst (eject at 1 HP, vehicle gone, Crisis-score damage of the chosen type to one creature)",
+  pilot_sync: "Pilot Dynamic Synchronization (turn start while driving: pick a partner)",
+  pilot_sync_with: "Pilot Sync With (pilot_sync's menu option: synchronize with the picked PC)",
+  pilot_sync_next: "Pilot Sync Next (turn end: the partner may act right after you)",
+  pilot_noop: "Pilot No-op (a prompt's 'not now' option)",
   deal_damage:         "Deal Damage",
   equip_swap:          "Equip Swap",
   hide_item:           "Hide Item (unequip + vanish from inventory until battle end — Encyclopedia)",
@@ -6898,6 +6940,24 @@ const EFFECT_KIND_PREVIEW = {
   chanter_noop: () => null,
   chanter_hypercog: () => null,
   clairvoyance_ask: () => null,
+  pilot_board: () => null,
+  pilot_leave: () => null,
+  pilot_call: () => null,
+  pilot_stow: () => null,
+  pilot_ride: () => null,
+  pilot_ride_to: () => null,
+  pilot_battle_start: () => null,
+  pilot_heart: () => null,
+  pilot_flex: () => null,
+  pilot_witch: () => null,
+  pilot_witch_spent: () => null,
+  pilot_witch_arm:   () => null,
+  pilot_anim:        () => null,
+  pilot_overload: () => null,
+  pilot_sync: () => null,
+  pilot_sync_with: () => null,
+  pilot_sync_next: () => null,
+  pilot_noop: () => null,
   polymorph_revert: () => null,
   destroy_summon: () => null,
 

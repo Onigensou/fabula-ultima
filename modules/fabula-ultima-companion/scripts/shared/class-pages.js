@@ -10,6 +10,7 @@
  *   tabs(actor) → [{ id, label }],          // Tab cycles them
  *   enter?(api),                            // fresh page state (api.pv is {} on first enter)
  *   left(api) → html, right(api) → html,    // the list window and the detail window (bodies only)
+ *   body?(api) → html, bodyClass?(api),     // OR the whole body (several windows, e.g. the Pilot Garage) + classes on it
  *   actions?(api) → [{ key, label, icon, disabled }],   // nav bar buttons; a click sends `key` to key()
  *   key?(api, k, ev) → bool,                // true = handled
  *   click?(api, action, el, ev),            // data-action values the page owns (prefix them with the page id)

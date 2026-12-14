@@ -1198,6 +1198,10 @@
     {
       "key": "2026-12-15-tfa-mutant",
       "path": "data-migrations/2026-12-15-tfa-mutant.js"
+    },
+    {
+      "key": "2026-12-15-tfa-pilot",
+      "path": "data-migrations/2026-12-15-tfa-pilot.js"
     }
   ]
 }

@@ -555,6 +555,7 @@
     "scripts/esper/esper-clairvoyance.js",
     "scripts/nfa/nfa-anim.js",
     "scripts/floralist/floralist-boot.js",
+    "scripts/pilot/pilot-boot.js",
     "scripts/reaper/reaper-edge.js",
     "scripts/battle-director/skillful-dosage.js",
     "scripts/levelup-system/levelup-api.js",

@@ -25,6 +25,7 @@ function waitLabelOf(kind, spec) {
   if (kind === REMOTE_PICK_KINDS.GOURMET_KITCHEN) return "cooking in the Kitchen";
   if (kind === REMOTE_PICK_KINDS.CHANTER_VERSE) return "composing a verse";
   if (kind === REMOTE_PICK_KINDS.FLORALIST_GARDEN) return "tending the garden";
+  if (kind === REMOTE_PICK_KINDS.PILOT_PANEL) return spec?.mode === "heart" ? "choosing Heart in the Engine" : "reconfiguring the vehicle";
   const t = String(spec?.title ?? spec?.label ?? "").replace(/<[^>]*>/g, "").trim();
   if (t) return t.length > 48 ? `${t.slice(0, 47)}…` : t;
   return kind === REMOTE_PICK_KINDS.TARGET ? "choosing a target" : kind === REMOTE_PICK_KINDS.NUMBER ? "choosing a number" : "choosing";
@@ -40,6 +41,7 @@ export const REMOTE_PICK_KINDS = Object.freeze({
   GOURMET_KITCHEN: "reaction-pick-gourmet-kitchen", // gourmet-kitchen.openKitchen (Cooking's pre_activate)
   CHANTER_VERSE: "reaction-pick-chanter-verse",     // chanter-composer.openComposer (Magichant's pre_activate)
   FLORALIST_GARDEN: "reaction-pick-floralist-garden", // floralist-hud.openGarden (Chloromancy / Graft, the garden's asks)
+  PILOT_PANEL: "reaction-pick-pilot-panel",         // pilot-hud.openPanelPick (Heart in the Engine, Flexible Configuration, Steel Witch swap)
 });
 
 // Every kind renderLocalPick knows how to draw. The player-side responder
@@ -124,6 +126,11 @@ async function renderLocalPick({ kind, spec = {}, externalCancel = null }) {
     // Only the player's copy mirrors its picks to the other clients (the GM's racing copy stays quiet).
     const { openComposer } = await import("../chanter/chanter-composer.js");
     return await openComposer({ spec, externalCancel, mirror: !game.user?.isGM });
+  }
+  if (kind === REMOTE_PICK_KINDS.PILOT_PANEL) {
+    // The Pilot's own copy mirrors its drafts to the other players (pilot-hud.js); the GM's racing copy stays quiet.
+    const { openPanelPick } = await import("../pilot/pilot-hud.js");
+    return await openPanelPick({ spec, externalCancel, mirror: !game.user?.isGM });
   }
   if (kind === REMOTE_PICK_KINDS.DRACONIC_PRESENCE) {
     // The shared benediction layer: the owner's copy arms their hero's cards, the

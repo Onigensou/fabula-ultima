@@ -284,7 +284,7 @@ function partitionInventory(actor) {
  * shared/equipped-gear.js — including the distinct-copy rule for two items that
  * share a name). Pools come from partitionInventory, so hidden items are never worn.
  */
-function resolveWornItems(actor) {
+export function resolveWornItems(actor) {
   const inv = partitionInventory(actor);
   const handItems = [...inv.weapons, ...inv.shields];
   const worn = resolveWornSlots(actor, { handPool: handItems, accessoryPool: inv.accessories });
