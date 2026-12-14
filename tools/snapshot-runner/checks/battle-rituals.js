@@ -67,6 +67,7 @@ async function run(label, o) {
     hooks.push(["fu-clock-changed", Hooks.on("fu-clock-changed", ({ clock }) => {
       res.clocks.push(`${clock.value}/${clock.sections} ${clock.state}`);
       if (o.drainAtFull && clock.value >= clock.sections) for (const t of canvas.scene.tokens) if (isMe(t.actor)) t.actor.update({ "system.props.current_mp": o.drainAtFull });
+      if (o.weakAtFull && clock.value >= clock.sections) for (const t of canvas.scene.tokens) if (isMe(t.actor)) t.actor.update({ "system.props.ins_current": 6, "system.props.wlp_current": 6, "system.props.ins_base": 6, "system.props.wlp_base": 6 });
     })]);
     hooks.push(["createChatMessage", Hooks.on("createChatMessage", (m) => { const c = String(m.content ?? ""); if (/oni-ritual-card/.test(c)) res.cards.push(c.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300)); })]);
     hooks.push(["updateActor", Hooks.on("updateActor", (act, d) => { const v = foundry.utils.getProperty(d, "system.props.current_mp"); if (v != null && isMe(act)) res.mp.push(Number(v)); })]);
@@ -90,9 +91,9 @@ async function run(label, o) {
 const GOOD = [9, 10, 8, 10], BAD = [2, 10, 1, 10];
 await run("full", { who: "Keren", picks: ["(free action)", "Ritualism", "Medium", "Individual"], dice: [GOOD, GOOD, GOOD] });
 await run("fast", { who: "Keren", skills: ["Fast Ritual"], picks: ["(free action)", "Ritualism", "Medium", "Individual"], dice: [GOOD, GOOD, GOOD] });
-await run("fail", { who: "Keren", picks: ["(free action)", "Ritualism", "Medium", "Individual"], dice: [GOOD, GOOD, BAD] });
+await run("fail", { who: "Keren", skills: ["Fast Ritual"], picks: ["(free action)", "Ritualism", "Extreme", "Individual"], dice: [GOOD, GOOD, BAD], weakAtFull: true, mp: 999 });
 const mat = pc("Keren").items.find((i) => RM.isMaterial(i) && i.name !== "(Empty)");
 out.static = { kerenMaterial: mat ? `${mat.name} (${RM.rarityOf(mat)}) x${RM.quantityOf(mat)}` : null };
-if (mat) await run("material", { who: "Keren", material: mat.name, picks: ["(free action)", "Ritualism", "Medium", "Individual", `${mat.name} (${RM.rarityOf(mat)})`], dice: [GOOD, GOOD, GOOD] });
+if (mat) await run("material", { who: "Keren", material: mat.name, picks: ["(free action)", "Ritualism", "Medium", "Individual", "-", mat.name], dice: [GOOD, GOOD, GOOD] });
 await run("broke", { who: "Keren", picks: ["(free action)", "Ritualism", "Major", "Individual"], dice: [GOOD, GOOD, GOOD], drainAtFull: 5, rounds: 3 });
 return out;

@@ -120,15 +120,15 @@ Hooks.once?.("ready", () => { primeParty(); });
 
 function materialsFor(actor) {
   const out = [];
-  const add = (owner) => {
+  const add = (owner, party = false) => {
     for (const i of owner?.items ?? []) {
       if (!isMaterial(i) || quantityOf(i) <= 0 || i.name === "(Empty)") continue;
-      out.push({ actorUuid: owner.uuid, itemId: i.id, name: i.name, img: i.img, rarity: rarityOf(i), discount: discountForRarity(rarityOf(i)) });
+      out.push({ actorUuid: owner.uuid, itemId: i.id, name: i.name, img: i.img, party, rarity: rarityOf(i), discount: discountForRarity(rarityOf(i)) });
     }
   };
   add(actor);
   const party = _partyId ? game.actors?.get(_partyId) : null;
-  if (party && party.id !== actor?.id) add(party);
+  if (party && party.id !== actor?.id) add(party, true);
   return out.sort((a, b) => (b.discount - a.discount) || a.name.localeCompare(b.name));
 }
 
@@ -176,7 +176,9 @@ export function buildRitualMenuOptions(source, row, ctx) {
       optionRows.push(setRow(base, "rit_mat", "none"));
       for (const m of materialsFor(actor)) {
         const c = computeCost({ potency: r.potency, area: r.area, materialRarity: m.rarity });
-        options.push({ label: `${m.name} (${m.rarity})`, description: `${c.mp} MP • ${Math.round(c.discount * 100)}% off`, icon: m.img ?? null, disabled: mp < c.mp, badge: mp < c.mp ? `Not enough MP (${mp}/${c.mp})` : null });
+        // The party bag's copy is labelled apart: picks replay by LABEL, so two
+        // identical labels would let the replay spend the wrong bag's item.
+        options.push({ label: `${m.name} (${m.rarity}${m.party ? ", party bag" : ""})`, description: `${c.mp} MP • ${Math.round(c.discount * 100)}% off`, icon: m.img ?? null, disabled: mp < c.mp, badge: mp < c.mp ? `Not enough MP (${mp}/${c.mp})` : null });
         optionRows.push(setRow(base, "rit_mat", `${m.actorUuid}|${m.itemId}`));
       }
     }
