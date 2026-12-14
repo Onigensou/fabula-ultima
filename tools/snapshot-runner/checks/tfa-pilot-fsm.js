@@ -86,7 +86,7 @@ const uu = (n) => pc(n).uuid;
 await run("overload", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Overload Burst"], picks: ["Board now"],
   simHp: 3, foe: "Elite Bandit", scripts: [{ caster: uu("Test Pilot"), skill: "Guard", guard: true, once: true }, { caster: game.actors.getName("Elite Bandit").uuid, skill: "The Strap", targets: "enemy" }] });
 // Steel Witch: Keren drives and casts; picks "+5 damage" after the first spell.
-await run("witch-spark", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Steel Witch"], picks: ["Board now", "Death Gazer", "extra damage", "extra damage", "extra damage"], scripts: [{ caster: uu("Test Pilot"), skill: "Fire Bolt", targets: "enemy" }] });
+await run("witch-spark", { who: "Test Pilot", rounds: 3, force: ["Personal Vehicle", "Steel Witch"], picks: ["Board now", "Death Gazer", "extra damage", "extra damage", "extra damage"], scripts: [{ caster: uu("Test Pilot"), skill: "Fire Bolt", targets: "enemy" }] });
 await run("witch-swap", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Steel Witch"], picks: ["Board now", "Death Gazer", "Swap a module", "Swap a module"], scripts: [{ caster: uu("Test Pilot"), skill: "Fire Bolt", targets: "enemy", once: true }] });
 // Flexible Configuration on Guard: the swap (sim auto-pick: last enabled support out, first disabled in).
 await run("flex-guard", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Flexible Configuration"], picks: ["Board now"],
