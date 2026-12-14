@@ -9464,7 +9464,7 @@ async function applyApplyAeEffect(row, ctx) {
         // They are function calls, so `looksLikeNumericFormula` says yes and the
         // bake would fold the whole directive to "0" — the same corruption, one
         // level up. Leave them verbatim for the gate to interpret.
-        if (/\b(?:aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeAttrCap)\s*\(/i.test(ch.value)) continue;
+        if (/\b(?:aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeAffinityStrip|aeAttrCap)\s*\(/i.test(ch.value)) continue;
         if (!isFormulaString(ch.value)) continue;
         // Only bake values that actually LOOK like a numeric formula. A bare
         // word string-literal change ("melee", "Light", "ranged" — used by
@@ -9694,7 +9694,7 @@ async function applyApplyAeEffect(row, ctx) {
         // whole point. Only absolute overrides (Guard's "RS to all") must
         // yield to a native IM/AB.
         // aeAffinityCap (Anomaly: "reduced to Neutral") exists to reach IM/AB too.
-        if (/\baeAffinity(?:Step|Cap)\s*\(/i.test(String(c?.value ?? ""))) return true;
+        if (/\baeAffinity(?:Step|Cap|Strip)\s*\(/i.test(String(c?.value ?? ""))) return true;
         const native = String(nativeProps[m[1]] ?? "").trim().toUpperCase();
         if (native === "IM" || native === "AB") {
           log(`apply_ae: ${actor.name} natively ${native} on ${m[1]} — dropping "${data.name}" affinity override (preserve IM/AB)`);

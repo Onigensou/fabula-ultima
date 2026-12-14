@@ -70,7 +70,7 @@ async function run(label, o) {
     await arm(a, o.weapon ? weaponItem(o.weapon) : null, o.skills ?? [], o);
     if (o.before) await o.before(a, res);
     const SM = sim.mode, orig = SM.recordDeclaration.bind(SM); let n = 0;
-    SM.recordDeclaration = (k, s) => { const f = (o.dice ?? [[9, 12, 8, 12]]); const x = f[Math.min(n, f.length - 1)]; n++; if (x) SM.armDice(x[0], x[1], x[2], x[3]); return orig(k, s); };
+    SM.recordDeclaration = (k, s) => { const f = (o.dice ?? [[9, 12, 8, 12]]); const x = f[Math.min(n, f.length - 1)]; n++; if (x) SM.armDice(x[0], x[1], x[2], x[3]); if (o.onDeclare && n === 1) o.onDeclare(a, res); return orig(k, s); };
     const picks = [...(o.picks ?? [])]; const otake = SM.takePickHint.bind(SM); SM.takePickHint = () => { const p = picks.shift(); (res.pickLog ??= []).push(p ?? "-"); return p ? { label: p } : otake(); };
     const L = []; const onote = SM.note.bind(SM); SM.note = (k, t, ...z) => { if (O.noteAll || /Ceaseless|Tabula|Paso|Showstopper|Spotlight|Curtain|Dance|cb_|tr_|ss_|fml_|bd_cost/i.test(t)) L.push((k + ": " + t).slice(0, 220)); return onote(k, t, ...z); };
     // MP / HP / FP movement on the PC (or its [SIM] clone) and on every foe
@@ -93,16 +93,19 @@ async function run(label, o) {
   out.scenarios[label] = res;
 }
 
+// put the PC's [SIM] clone in Crisis right before its action (the sim refills clones at battle start)
+const crisis = (a, res) => { res.crisis = []; for (const act of [...game.actors, ...(canvas.scene?.tokens?.contents ?? []).map((t) => t.actor)].filter((x) => x?.name === a.name + " [SIM]"))
+  act.update({ "system.props.current_hp": 1 }).then(() => res.crisis.push(act.effects.some((e) => e.name === "Crisis"))); };
 const CMD = { who: "Blanche", weapon: "Bronze Sword", targets: "self", once: true };
 // Ceaseless Battlefield: Bishop's Edict (10 MP) → 5; round 2 under its own Tithe → (10+10)×½ = 10. Control without: 10 then 20.
 await run("ceaseless", { ...CMD, skills: ["Bishop's Edict", "Ceaseless Battlefield"], action: "Bishop's Edict", once: false, rounds: 2, picks: ["Tithe", "Tithe"] });
 await run("ceaseless-control", { ...CMD, skills: ["Bishop's Edict"], action: "Bishop's Edict", once: false, rounds: 2, picks: ["Tithe", "Tithe"], without: ["Ceaseless Battlefield"] });
 await run("ceaseless-castle", { ...CMD, skills: ["King's Castle", "Ceaseless Battlefield"], action: "King's Castle", picks: ["Supply"] });
 // Tabula Rasa: in Crisis after King's Castle → each enemy loses HP by level; out of Crisis → nothing offered
-await run("tabula", { ...CMD, skills: ["King's Castle", "Tabula Rasa"], action: "King's Castle", picks: ["Siege"], force: ["Tabula Rasa"], foes: 2, hp: 1,
+await run("tabula", { ...CMD, skills: ["King's Castle", "Tabula Rasa"], action: "King's Castle", picks: ["Siege"], force: ["Tabula Rasa"], foes: 2, onDeclare: crisis,
   after: (a, res) => { res.level = a.system.props.level; } });
 await run("tabula-nocrisis", { ...CMD, skills: ["Bishop's Edict", "Tabula Rasa"], action: "Bishop's Edict", picks: ["Zeal"], force: ["Tabula Rasa"] });
 // Showstopper: Zarg (knows several dances), 2 FP; round 1 → FP −1, Curtain Call, up to 3 different dances free; round 2: no dance offer
-await run("showstopper", { who: "Zarg", skills: ["Showstopper"], fp: 2, rounds: 2, force: ["Showstopper", "Dance"], action: "Attack", weapon: "Bronze Sword",
+await run("showstopper", { who: "Zarg", skills: ["Showstopper"], fp: 2, rounds: 2, force: ["Showstopper"], action: "Attack", weapon: "Bronze Sword",
   after: (a, res) => { res.dances = a.items.filter((i) => /\bdance\b/.test(String(i.system?.props?.skill_tags ?? ""))).map((i) => i.name); res.selfAes = a.effects.map((e) => e.name); } });
 return out;
