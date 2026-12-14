@@ -1,6 +1,7 @@
 /**
  * Chanter — the Verse composer (approved HUD mockup r2, class-design/hfa-classes hud.js "composerHTML").
  * ---------------------------------------------------------------------------
+ * Docked on the player plate (approved HUD r4: the Wheel layout), updated in place between picks.
  * Opens from Magichant's pre_activate (chanter-verse askVerse; remote-pick kind CHANTER_VERSE on the player's client,
  * the GM racing an identical quiet copy). Volume fader (p / mf / ff), Key wheel, seven tone piano keys, the score line
  * (each pick drops a note on its bar; click or drag), Power Chord switch, cost + effect read-out, the odd-combo warning,
@@ -32,16 +33,16 @@ function ensureStyles() {
   s.id = CSS_ID;
   s.textContent = `
 #${ROOT_ID} { position: fixed; inset: 0; z-index: 97; pointer-events: none; font-family: Inter, Signika, sans-serif; color: #3a3228; }
-#${ROOT_ID} .dim { position: absolute; inset: 0; background: rgba(8,5,14,.38); pointer-events: auto; }
-#${ROOT_ID}.spec .dim { background: rgba(8,5,14,.18); pointer-events: none; }
+#${ROOT_ID} .host { position: absolute; left: 924px; bottom: 186px; transform-origin: 0 100%; }
 #${ROOT_ID} .rings { position: absolute; inset: 0; pointer-events: none; }
 #${ROOT_ID} .tring { position: absolute; width: 120px; height: 52px; margin: -26px 0 0 -60px; border-radius: 50%; border: 4px solid var(--kc); box-shadow: 0 0 18px var(--kc), inset 0 0 14px var(--kc); animation: fuChPulse 1.2s ease-in-out infinite; }
 #${ROOT_ID} .hint { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); padding: 6px 12px; border-radius: 8px; background: rgba(20,14,30,.82); color: #f4e9d6; font: 700 15px Inter, sans-serif; border: 1px solid rgba(213,182,122,.6); }
 #${ROOT_ID} .cz * { box-sizing: border-box; }
-#${ROOT_ID} .cz { position: absolute; left: 50%; top: 50%; width: 700px; max-height: 96vh; overflow: visible; transform: translate(-50%, -52%); padding: 0 14px 12px; border-radius: 18px; pointer-events: auto;
-  background: linear-gradient(180deg, #f8f2e4, #ebe1ca); border: 2px solid #7a6a55;
-  box-shadow: 0 0 0 1px rgba(255,255,255,.7) inset, 0 0 0 5px #2a1f33, 0 0 0 7px #b7935a, 0 24px 60px rgba(0,0,0,.6), 0 0 60px color-mix(in srgb, var(--kc) 40%, transparent); }
-#${ROOT_ID} .cz-in { animation: fuChIn .45s both; }
+#${ROOT_ID} .cz { position: relative; width: 616px; padding: 0 10px 10px; border-radius: 14px 14px 8px 8px; pointer-events: auto; transform-origin: 50% 100%;
+  background: linear-gradient(180deg, #f8f2e4, #ebe1ca); border: 2px solid #7a6a55; animation: fuChRise .42s cubic-bezier(.3,1.4,.5,1) both;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.7) inset, 0 0 0 4px #2a1f33, 0 0 0 6px #b7935a, 0 -10px 30px rgba(0,0,0,.45), 0 0 34px color-mix(in srgb, var(--kc) 35%, transparent); }
+@keyframes fuChRise { 0% { transform: translateY(40px) scaleY(.4); opacity: 0; } 60% { transform: translateY(-4px) scaleY(1.04); opacity: 1; } 100% { transform: none; } }
+#${ROOT_ID} .cz::after { content: ""; position: absolute; left: 240px; bottom: -14px; width: 22px; height: 12px; background: #b7935a; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 #${ROOT_ID} .cz::before { content: ""; position: absolute; inset: 5px; border: 1px solid #d5b67a; border-radius: 13px; pointer-events: none; }
 #${ROOT_ID} .cz-top { position: relative; display: flex; align-items: center; gap: 12px; height: 58px; margin: 0 -14px 6px; padding: 0 16px 0 104px; border-radius: 16px 16px 0 0;
   background: linear-gradient(100deg, #2a1f33 0 62%, color-mix(in srgb, var(--kc) 75%, #2a1f33) 62% 64%, #2a1f33 64%); color: #f6ebd3; }
@@ -50,12 +51,11 @@ function ensureStyles() {
 #${ROOT_ID} .cz-title { display: flex; flex-direction: column; transform: skewX(-8deg); }
 #${ROOT_ID} .cz-title i { font: italic 900 26px/1 Signika, sans-serif; letter-spacing: .02em; text-shadow: 3px 3px 0 color-mix(in srgb, var(--kc) 70%, #000); }
 #${ROOT_ID} .cz-title small { font: 700 12px Inter, sans-serif; color: #cdbb98; margin-top: 3px; }
-#${ROOT_ID} .cz-keys, #${ROOT_ID} .cz-watch { margin-left: auto; font: 700 12px Inter, sans-serif; color: #cdbb98; }
+#${ROOT_ID} .cz-watch { margin-left: auto; font: 700 12px Inter, sans-serif; color: #cdbb98; }
 #${ROOT_ID} .cz-watch { padding: 4px 12px; border-radius: 99px; background: var(--kc); color: #1b1020; animation: fuChPulse 1.6s ease-in-out infinite; }
 #${ROOT_ID} kbd { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 5px; background: #fff3e6; color: #741a14; font: 800 11px/18px Inter, sans-serif; border: 0; box-shadow: none; }
 #${ROOT_ID} .cz-x { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1px solid #b7935a; background: #3c2d47; color: #f6ebd3; font-size: 16px; cursor: pointer; line-height: 1; padding: 0; }
 #${ROOT_ID} .cz-h { font: 800 11px Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #6a5d4c; margin: 0 0 4px 2px; }
-#${ROOT_ID} .cz-mid { margin-top: 18px; display: grid; grid-template-columns: 300px 1fr; gap: 10px; align-items: start; }
 #${ROOT_ID} button { font: inherit; color: inherit; margin: 0; line-height: normal; }
 #${ROOT_ID} .fd { display: grid; grid-template-columns: 26px 1fr; gap: 10px; height: 262px; padding: 6px 8px; border-radius: 12px; background: rgba(255,255,255,.45); box-shadow: inset 0 0 0 1px rgba(122,106,85,.35); }
 #${ROOT_ID} .fd-track { position: relative; width: 12px; margin: 14px auto; border-radius: 99px; background: #3a3228; box-shadow: inset 0 2px 4px rgba(0,0,0,.6); }
@@ -93,7 +93,6 @@ function ensureStyles() {
 #${ROOT_ID} .pk.locked { filter: grayscale(1) opacity(.5); cursor: help; }
 #${ROOT_ID} .pk .kw-lock { top: 8px; }
 #${ROOT_ID} .bk { position: absolute; top: 6px; width: 24px; height: 22px; border-radius: 0 0 5px 5px; background: linear-gradient(#3b2f45, #0d0910); box-shadow: 0 3px 4px rgba(0,0,0,.5); pointer-events: none; z-index: 2; }
-#${ROOT_ID} .cz-bottom { display: grid; grid-template-columns: 300px 1fr; gap: 10px; margin-top: 8px; align-items: stretch; }
 #${ROOT_ID} .cz-score { position: relative; padding: 6px 6px 0; border-radius: 10px; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(122,106,85,.35); min-height: 84px; }
 #${ROOT_ID} .cz-score .fu-ch-staff { display: block; width: 100%; height: 72px; }
 #${ROOT_ID} .sc-slots { position: absolute; left: 54px; right: 6px; top: 4px; bottom: 0; display: flex; justify-content: space-around; align-items: center; }
@@ -113,8 +112,6 @@ function ensureStyles() {
 #${ROOT_ID} .cz-after { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
 #${ROOT_ID} .af { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 2px; border-radius: 99px; background: #efe4cd; font: 700 11.5px Inter, sans-serif; box-shadow: 0 0 0 1px #c9b28a; }
 #${ROOT_ID} .af img { width: 18px; height: 18px; border-radius: 50%; border: 0; } #${ROOT_ID} .af.gold { background: #ffe7a6; box-shadow: 0 0 0 1px #9a6c1e, 0 0 8px rgba(232,180,76,.7); }
-#${ROOT_ID} .cz-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-#${ROOT_ID} .grow { flex: 1; }
 #${ROOT_ID} .cz-chord { display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px 3px 3px; border-radius: 99px; background: #2a1f33; color: #f6ebd3; font: 700 13px Inter, sans-serif; }
 #${ROOT_ID} .cz-chord img { width: 26px; height: 26px; border-radius: 50%; border: 0; } #${ROOT_ID} .cz-chord.off { opacity: .45; }
 #${ROOT_ID} .cz-tg { padding: 2px 10px; border-radius: 99px; border: 1px solid #6a5a7a; background: transparent; color: #f6ebd3 !important; font: 700 12px Inter, sans-serif; cursor: pointer; width: auto; }
@@ -129,7 +126,61 @@ function ensureStyles() {
 #${ROOT_ID}.spec .fd-stop, #${ROOT_ID}.spec .kw-g, #${ROOT_ID}.spec .pk, #${ROOT_ID}.spec .cz-btn, #${ROOT_ID}.spec .cz-tg, #${ROOT_ID}.spec .cz-x { cursor: default; pointer-events: none; }
 #${ROOT_ID}.spec .cz-btn { opacity: .55; animation: none; }
 #${ROOT_ID}.spec .cz { pointer-events: none; }
-#${ROOT_ID}.closing .cz { transition: transform .3s, opacity .3s; opacity: 0; transform: translate(-50%, -40%) scale(.9); }
+#${ROOT_ID}.closing .cz { animation: none; transition: transform .28s, opacity .28s; opacity: 0; transform: translateY(30px) scaleY(.6); }
+/* docked on the player plate (approved HUD r4: Wheel) — fader | key wheel | score + Sing, the piano across the bottom */
+#${ROOT_ID} .cz::before { inset: 4px; border-radius: 10px; }
+#${ROOT_ID} .cz-top { height: 38px; margin: 0 -10px 6px; padding: 0 8px 0 66px; gap: 8px; border-radius: 12px 12px 0 0; }
+#${ROOT_ID} .cz-face { left: 8px; bottom: -6px; width: 50px; height: 50px; border-width: 2px; }
+#${ROOT_ID} .cz-title i { font-size: 19px; }
+#${ROOT_ID} .cz-top .cz-line { font: 700 13px Signika, sans-serif; color: #f6ebd3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; flex-wrap: nowrap; display: block; }
+#${ROOT_ID} .cz-top .cz-cost, #${ROOT_ID} .cz-top .cz-half { flex: none; }
+#${ROOT_ID} .cz-top .cz-chord { flex: none; padding: 2px 4px 2px 2px; font-size: 11px; background: #3c2d47; }
+#${ROOT_ID} .cz-top .cz-chord img { width: 22px; height: 22px; }
+#${ROOT_ID} .cz-top .cz-tg { padding: 1px 7px; font-size: 11px; }
+#${ROOT_ID} .cz-top .cz-watch { margin-left: 0; font-size: 11px; padding: 3px 9px; white-space: nowrap; }
+#${ROOT_ID} .cz-x { width: 28px; height: 28px; font-size: 13px; }
+#${ROOT_ID} .cz-h { font-size: 10px; margin-bottom: 2px; }
+#${ROOT_ID} .cz-grid { display: grid; grid-template-columns: 112px 236px 1fr; gap: 9px; align-items: stretch; }
+#${ROOT_ID} .cz-mid { display: flex; flex-direction: column; margin: 0; }
+#${ROOT_ID} .fd { height: 224px; grid-template-columns: 14px 1fr; gap: 5px; padding: 4px 5px; }
+#${ROOT_ID} .fd-track { width: 9px; margin: 10px auto; }
+#${ROOT_ID} .fd-knob { width: 20px; height: 13px; margin-left: -10px; }
+#${ROOT_ID} .fd-stops { gap: 3px; }
+#${ROOT_ID} .fd-stop { grid-template-columns: 34px 1fr; gap: 3px; padding: 2px 4px; border-radius: 8px; }
+#${ROOT_ID} .dynm { font-size: 23px; }
+#${ROOT_ID} .fd-t b { font-size: 13px; } #${ROOT_ID} .fd-t small { font-size: 10px; }
+#${ROOT_ID} .kw { width: 228px; height: 228px; margin: 0 auto; }
+#${ROOT_ID} .kw-ring { inset: 18px; }
+#${ROOT_ID} .kw-g { width: 58px; margin: -20px 0 0 -29px; }
+#${ROOT_ID} .kw-g.on .fu-ch-gem { transform: scale(1.14); }
+#${ROOT_ID} .kw-n { font-size: 9.5px; padding: 0 4px; line-height: 1.35; }
+#${ROOT_ID} .kw-lock { top: 10px; font-size: 12px; }
+#${ROOT_ID} .kw-star { top: -7px; right: 6px; font-size: 13px; }
+#${ROOT_ID} .kw-core { width: 104px; height: 104px; margin: -52px 0 0 -52px; gap: 0; }
+#${ROOT_ID} .kw-core b { font-size: 14px; margin-top: 2px; } #${ROOT_ID} .kw-core span { font-size: 10.5px; } #${ROOT_ID} .kw-core em { font-size: 9px; }
+#${ROOT_ID} .cz-piano { margin-top: 6px; }
+#${ROOT_ID} .pn { height: 84px; padding: 4px 4px 0; }
+#${ROOT_ID} .pk { padding: 12px 0 4px; gap: 1px; justify-content: flex-end; }
+#${ROOT_ID} .pk img { width: 26px; height: 26px; border-radius: 6px; }
+#${ROOT_ID} .pk b { font-size: 11px; letter-spacing: -.02em; } #${ROOT_ID} .pk small { font-size: 9px; line-height: 1.1; }
+#${ROOT_ID} .pk .kw-lock { top: 4px; }
+#${ROOT_ID} .bk { width: 20px; height: 14px; top: 4px; }
+#${ROOT_ID} .cz-right { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+#${ROOT_ID} .cz-score { padding: 2px 4px 0; min-height: 50px; }
+#${ROOT_ID} .cz-score .fu-ch-staff { height: 46px; width: 100%; }
+#${ROOT_ID} .cz-score .fu-ch-staff .clef { font-size: 44px; }
+#${ROOT_ID} .sc-slots { left: 32px; right: 2px; top: 2px; }
+#${ROOT_ID} .slot { min-width: 0; width: 42px; height: 40px; padding: 2px; align-content: center; justify-items: center; }
+#${ROOT_ID} .slot img { width: 26px; height: 26px; }
+#${ROOT_ID} .slot .dynm { font-size: 22px; }
+#${ROOT_ID} .cz-eff { margin: 0; font-size: 12.5px; line-height: 1.3; padding: 5px 7px; border-radius: 8px; background: #fffaf0; box-shadow: inset 0 0 0 1px rgba(122,106,85,.35); }
+#${ROOT_ID} .cz-warn { margin: 0; font-size: 11.5px; padding: 2px 6px; }
+#${ROOT_ID} .cz-after { margin: 0; gap: 3px; }
+#${ROOT_ID} .af { font-size: 10.5px; padding: 1px 6px 1px 2px; }
+#${ROOT_ID} .af img { width: 15px; height: 15px; }
+#${ROOT_ID} .cz-btns { margin-top: auto; display: flex; gap: 6px; justify-content: flex-end; }
+#${ROOT_ID} .cz-btn { height: 34px; padding: 0 12px; font-size: 14px; border-radius: 10px; }
+#${ROOT_ID} .cz-btn.sing { flex: 1; }
 @media (prefers-reduced-motion: reduce) { #${ROOT_ID} * { animation: none !important; transition: none !important; } }
 `;
   document.head.appendChild(s);
@@ -182,66 +233,110 @@ function view(spec, H, { spectate = false } = {}) {
   const isKnown = (k) => known.some((x) => x.name === k.name);
   const nm = esc(spec.actorName ?? "");
 
-  // fader
+  // fader (docked: no level bars, the stops carry the cost + reach)
   const fader = `<div class="cz-fader"><div class="cz-h">Volume</div><div class="fd">
     <div class="fd-track"><div class="fd-fill" style="height:${{ low: 16, medium: 50, high: 84 }[H.vol]}%"></div><div class="fd-knob" style="bottom:${{ low: 6, medium: 40, high: 74 }[H.vol]}%"></div></div>
-    <div class="fd-stops">${["high", "medium", "low"].map((id) => { const o = R.VOLUMES[id]; return `<button type="button" class="fd-stop${H.vol === id ? " on" : ""}" data-hz="vol" data-v="${id}" data-drag="vol:${id}" ${ro}><span class="dynm">${DYN[id]}</span><span class="fd-t"><b>${o.name}</b><small>${o.mp} MP · ${{ low: "one", medium: "allies", high: "enemies" }[id]}</small></span><span class="waves">${"<i></i>".repeat(o.n)}</span></button>`; }).join("")}</div></div></div>`;
+    <div class="fd-stops">${["high", "medium", "low"].map((id) => { const o = R.VOLUMES[id]; return `<button type="button" class="fd-stop${H.vol === id ? " on" : ""}" data-hz="vol" data-v="${id}" data-drag="vol:${id}" data-tooltip="${esc(`${o.name}: ${o.mp} MP, ${o.who}`)}" ${ro}><span class="dynm">${DYN[id]}</span><span class="fd-t"><b>${o.name}</b><small>${o.mp} MP · ${{ low: "one", medium: "allies", high: "enemies" }[id]}</small></span></button>`; }).join("")}</div></div></div>`;
 
-  // key wheel
-  const n = all.length, Rr = 118, C = 150;
+  // key wheel, docked (compact ring; the chosen key sits in the hub)
+  const n = all.length, Rr = 88, C = 114;
   const idx = Math.max(0, all.findIndex((k) => k.name === K?.name));
   const gems = all.map((k, i) => {
     const a = (i * 360) / n - 90, x = C + Rr * Math.cos((a * Math.PI) / 180), y = C + Rr * Math.sin((a * Math.PI) / 180), kn = isKnown(k);
     const theme = sk.theme && spec.theme?.key && spec.theme.key.toLowerCase() === k.name.toLowerCase();
     const tip = `${k.name}: ${R.Cap(k.type)} · ${R.statusLabel(k.status)} · ${R.ATTR[k.attr]?.label ?? k.attr} · ${k.rec.toUpperCase()}${kn ? "" : " (not learned)"}`;
-    return `<button type="button" class="kw-g${kn ? "" : " locked"}${K?.name === k.name ? " on" : ""}" style="left:${x}px;top:${y}px;--kc:${esc(k.col)}" data-hz="key" data-v="${esc(k.name)}" ${kn ? `data-drag="key:${esc(k.name)}"` : ""} data-tooltip="${esc(tip)}" ${ro}>${gem(k, 44)}${theme ? '<span class="kw-star">★</span>' : ""}${kn ? "" : '<span class="kw-lock"><i class="fas fa-lock"></i></span>'}<span class="kw-n">${esc(k.name)}</span></button>`;
+    return `<button type="button" class="kw-g${kn ? "" : " locked"}${K?.name === k.name ? " on" : ""}" style="left:${x}px;top:${y}px;--kc:${esc(k.col)}" data-hz="key" data-v="${esc(k.name)}" ${kn ? `data-drag="key:${esc(k.name)}"` : ""} data-tooltip="${esc(tip)}" ${ro}>${gem(k, 34)}${theme ? '<span class="kw-star">★</span>' : ""}${kn ? "" : '<span class="kw-lock"><i class="fas fa-lock"></i></span>'}<span class="kw-n">${esc(k.name)}</span></button>`;
   }).join("");
-  const wheel = `<div class="cz-wheel"><div class="cz-h">Key</div><div class="kw" style="--kc:${esc(K?.col)}">
+  const wheel = `<div class="cz-mid"><div class="cz-h">Key</div><div class="kw" style="--kc:${esc(K?.col)}">
     <div class="kw-ring" style="transform:rotate(${-idx * (360 / Math.max(1, n))}deg)"></div>
-    <svg class="kw-arc" width="300" height="300" viewBox="0 0 300 300"><circle cx="150" cy="150" r="118" fill="none" stroke="rgba(213,182,122,.55)" stroke-width="2" stroke-dasharray="3 6"/></svg>
+    <svg class="kw-arc" width="228" height="228" viewBox="0 0 228 228"><circle cx="114" cy="114" r="88" fill="none" stroke="rgba(213,182,122,.55)" stroke-width="2" stroke-dasharray="3 6"/></svg>
     ${gems}
-    ${K ? `<div class="kw-core">${gem(K, 54, "big")}<b>${esc(K.name)}</b><span>${R.Cap(K.type)} · ${fx(R.statusLabel(K.status))}</span><span>${R.ATTR[K.attr]?.label ?? K.attr} · ${K.rec.toUpperCase()}</span>${K.custom ? "<em>custom key</em>" : ""}</div>` : ""}</div></div>`;
+    ${K ? `<div class="kw-core">${gem(K, 38, "big")}<b>${esc(K.name)}</b><span>${R.Cap(K.type)} · ${fx(R.statusLabel(K.status))}</span>${K.custom ? "<em>custom key</em>" : ""}</div>` : ""}</div></div>`;
 
-  // piano
+  // piano across the bottom
   const whites = R.TONES.map((t) => { const kn = (spec.tones ?? []).includes(t); return `<button type="button" class="pk${kn ? "" : " locked"}${H.tone === t ? " on" : ""}" data-hz="tone" data-v="${t}" ${kn ? `data-drag="tone:${t}"` : ""} data-tooltip="${esc(`${t}: ${toneText(t, K)}`)}" ${ro}><img src="${esc(R.ICON[t])}" alt=""><b>${t}</b><small>${TONE_SHORT[t]}</small>${kn ? "" : '<span class="kw-lock"><i class="fas fa-lock"></i></span>'}</button>`; }).join("");
-  const piano = `<div class="cz-piano"><div class="cz-h">Tone</div><div class="pn" style="--kc:${esc(K?.col)}">${whites}${[1, 2, 4, 5, 6].map((i) => `<span class="bk" style="left:calc(${(i / 7) * 100}% - 12px)"></span>`).join("")}</div></div>`;
+  const piano = `<div class="cz-piano"><div class="cz-h">Tone</div><div class="pn" style="--kc:${esc(K?.col)}">${whites}${[1, 2, 4, 5, 6].map((i) => `<span class="bk" style="left:calc(${(i / 7) * 100}% - 10px)"></span>`).join("")}</div></div>`;
 
-  // score + read-out
-  const score = `<div class="cz-score">${staffSVG(300, 72, `<text class="clef" x="2" y="62">𝄞</text>`)}
+  // score line (each pick lands as a note) + read-out
+  const score = `<div class="cz-score">${staffSVG(196, 46, `<text class="clef" x="0" y="42">𝄞</text>`)}
     <div class="sc-slots">
-      <span class="slot${H.fx === "vol" ? " landed" : ""}" data-slot="vol"><span class="dynm">${DYN[H.vol]}</span><small>${v.name}</small></span>
-      <span class="slot${H.fx === "key" ? " landed" : ""}" data-slot="key">${K ? gem(K, 30) : ""}<small>${esc(K?.name ?? "")}</small></span>
-      <span class="slot${H.fx === "tone" ? " landed" : ""}" data-slot="tone">${H.tone ? `<img src="${esc(R.ICON[H.tone])}" alt="">` : ""}<small>${esc(H.tone)}</small></span>
+      <span class="slot${H.fx === "vol" ? " landed" : ""}" data-slot="vol" data-tooltip="${esc(v.name)}"><span class="dynm">${DYN[H.vol]}</span></span>
+      <span class="slot${H.fx === "key" ? " landed" : ""}" data-slot="key" data-tooltip="${esc(K?.name ?? "")}">${K ? gem(K, 26) : ""}</span>
+      <span class="slot${H.fx === "tone" ? " landed" : ""}" data-slot="tone" data-tooltip="${esc(H.tone)}">${H.tone ? `<img src="${esc(R.ICON[H.tone])}" alt="">` : ""}</span>
     </div></div>`;
   const keyObj = known.find((k) => k.name === H.key);
   const effect = keyObj && H.tone ? esc(R.describeVerse(null, { volume: H.vol, key: keyObj, tone: H.tone })) : "";
   const amount = H.tone === "Calm" ? spec.calm : H.tone === "Frantic" ? spec.frantic : null;
   const eff = amount != null && keyObj ? (H.tone === "Calm" ? `Recover ${amount} ${keyObj.rec.toUpperCase()}${keyObj.rec === "mp" ? " (not you)" : ""}.` : `${amount} ${keyObj.type} damage.`) : effect;
   const after = [];
-  if (sk.barrier && H.vol !== "low") after.push(`<span class="af"><img src="${esc(R.ICON.magichant)}" alt="">Sound Barrier −${sk.barrier}</span>`);
-  if (sk.vibrato && H.vol !== "high") after.push(`<span class="af"><img src="${esc(R.ICON.vibrato)}" alt="">Vibrato attack</span>`);
-  if (sk.resonance && H.vol !== "medium") after.push(`<span class="af"><img src="${esc(R.ICON.resonance)}" alt="">Resonance</span>`);
-  if (sk.theme && spec.theme?.key && spec.theme.key.toLowerCase() === H.key.toLowerCase() && !spec.playing && !spec.themeUsed) after.push(`<span class="af gold"><img src="${esc(R.ICON.theme)}" alt="">Can start ${esc(spec.theme.name)}</span>`);
-  if (spec.playing && spec.playing.key && spec.playing.key.toLowerCase() !== H.key.toLowerCase()) after.push(`<span class="af"><img src="${esc(R.ICON.theme)}" alt="">Ends ${esc(spec.playing.name || "your theme")}</span>`);
+  if (sk.barrier && H.vol !== "low") after.push(`<span class="af" data-tooltip="Sound Barrier"><img src="${esc(R.ICON.magichant)}" alt="">−${sk.barrier}</span>`);
+  if (sk.vibrato && H.vol !== "high") after.push(`<span class="af" data-tooltip="Vibrato: a free attack"><img src="${esc(R.ICON.vibrato)}" alt="">Attack</span>`);
+  if (sk.resonance && H.vol !== "medium") after.push(`<span class="af" data-tooltip="Resonance"><img src="${esc(R.ICON.resonance)}" alt="">Res.</span>`);
+  if (sk.theme && spec.theme?.key && spec.theme.key.toLowerCase() === H.key.toLowerCase() && !spec.playing && !spec.themeUsed) after.push(`<span class="af gold" data-tooltip="${esc(`Can start your theme song: ${spec.theme.name}`)}"><img src="${esc(R.ICON.theme)}" alt="">Theme</span>`);
+  if (spec.playing && spec.playing.key && spec.playing.key.toLowerCase() !== H.key.toLowerCase()) after.push(`<span class="af" data-tooltip="${esc(`Ends ${spec.playing.name || "your theme"}`)}"><img src="${esc(R.ICON.theme)}" alt="">Ends</span>`);
   const odd = R.oddWarning(H.vol, H.tone);
   const short = (spec.mp ?? 0) < cost.mp || (spec.fp ?? 0) < cost.fp;
   const canSing = !!keyObj && (spec.tones ?? []).includes(H.tone) && !short;
-  const chordRow = spec.chord ? `<div class="cz-chord${H.vol === "low" ? " off" : ""}"><img src="${esc(R.ICON.chord)}" alt=""><b>Power Chord</b>${["none", "mp", "fp"].map((o) => `<button type="button" class="cz-tg${H.chord === o ? " on" : ""}" data-hz="chord" data-v="${o}" ${ro || (H.vol === "low" && o !== "none" ? "disabled" : "")}>${{ none: "Off", mp: "×2 MP", fp: "1 FP" }[o]}</button>`).join("")}</div>` : "";
+  const chordRow = spec.chord ? `<div class="cz-chord${H.vol === "low" ? " off" : ""}"><img src="${esc(R.ICON.chord)}" alt="" data-tooltip="Power Chord">${["none", "mp", "fp"].map((o) => `<button type="button" class="cz-tg${H.chord === o ? " on" : ""}" data-hz="chord" data-v="${o}" ${ro || (H.vol === "low" && o !== "none" ? "disabled" : "")}>${{ none: "Off", mp: "×2 MP", fp: "1 FP" }[o]}</button>`).join("")}</div>` : "";
 
-  return `<div class="cz" style="--kc:${esc(K?.col ?? "#e07ab8")}">
-    <div class="cz-top"><span class="cz-face">${spec.actorImg ? `<img src="${esc(spec.actorImg)}" alt="">` : ""}</span><span class="cz-title"><i>${esc(spec.title ?? "Sing a Verse")}</i><small>Magichant · one verse per turn</small></span>
-      ${spectate ? `<span class="cz-watch"><i class="fas fa-eye"></i> ${nm} is composing…</span>` : `<span class="cz-keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> volume <kbd>←→</kbd> key <kbd>↑↓</kbd> tone</span>`}
-      <button type="button" class="cz-x" data-hz="cancel" ${ro} aria-label="Cancel">✕</button></div>
-    <div class="cz-mid">${fader}${wheel}</div>
-    ${piano}
-    <div class="cz-bottom">${score}
-      <div class="cz-read"><div class="cz-line"><b>${v.name} · ${esc(K?.name ?? "")} · ${esc(H.tone)}</b><span class="cz-cost${short ? " short" : ""}">${cost.mp} MP${cost.fp ? " + 1 FP" : ""}</span>${cost.half ? '<span class="cz-half">theme ½</span>' : ""}</div>
-        <p>Each of <b>${esc(v.who)}</b>: ${fx(eff)}</p>
-        ${odd ? `<p class="cz-warn">⚠ ${esc(odd)} The book allows it.</p>` : ""}
+  return `<div class="cz${spectate ? " spec" : ""}" style="--kc:${esc(K?.col ?? "#e07ab8")}">
+    <div class="cz-top"><span class="cz-face">${spec.actorImg ? `<img src="${esc(spec.actorImg)}" alt="">` : ""}</span><span class="cz-title"><i>${esc(spec.title ?? "Sing a Verse")}</i></span>
+      <span class="cz-line"><b>${v.name} · ${esc(K?.name ?? "")} · ${esc(H.tone)}</b></span>
+      <span class="cz-cost${short ? " short" : ""}">${cost.mp} MP${cost.fp ? " + 1 FP" : ""}</span>${cost.half ? '<span class="cz-half" data-tooltip="Theme key: half cost">½</span>' : ""}
+      ${chordRow}${spectate ? `<span class="cz-watch"><i class="fas fa-eye"></i> ${nm} is composing…</span>` : ""}<button type="button" class="cz-x" data-hz="cancel" ${ro} aria-label="Cancel" data-tooltip="Esc">✕</button></div>
+    <div class="cz-grid">
+      ${fader}
+      ${wheel}
+      <div class="cz-right">${score}
+        <p class="cz-eff">Each of <b>${esc(v.who)}</b>: ${fx(eff)}</p>
+        ${odd ? `<p class="cz-warn" data-tooltip="${esc(`${odd} The book allows it.`)}">⚠ Works against your own side.</p>` : ""}
         ${short ? `<p class="cz-warn">${(spec.fp ?? 0) < cost.fp ? "No Fabula Point." : `Not enough MP (you have ${spec.mp}).`}</p>` : ""}
-        <div class="cz-after">${after.join("")}</div></div></div>
-    <div class="cz-foot">${chordRow}<span class="grow"></span><button type="button" class="cz-btn ghost" data-hz="cancel" ${ro}>Cancel <kbd>Esc</kbd></button><button type="button" class="cz-btn sing" data-hz="sing" ${ro || (canSing ? "" : "disabled")}>♪ Sing <kbd>Enter</kbd></button></div>
+        <div class="cz-after">${after.join("")}</div>
+        <div class="cz-btns"><button type="button" class="cz-btn ghost" data-hz="cancel" ${ro} data-tooltip="Esc">Cancel</button><button type="button" class="cz-btn sing" data-hz="sing" ${ro || (canSing ? "" : "disabled")} data-tooltip="Enter · 1/2/3 volume · ←/→ key · ↑/↓ tone">♪ Sing</button></div>
+      </div>
+    </div>
+    ${piano}
   </div>`;
+}
+
+// Update the panel in place (approved HUD r4 note: "the HUD keeps rebuilding itself"): the rise plays once and the wheel,
+// fader and rings move smoothly between picks.
+function morphNode(o, n) {
+  if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) { o.replaceWith(n); return; }
+  if (o.nodeType === 3 || o.nodeType === 8) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+  if (o.nodeType !== 1) return;
+  for (const at of [...o.attributes]) if (!n.hasAttribute(at.name)) o.removeAttribute(at.name);
+  for (const at of [...n.attributes]) if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value);
+  if ("disabled" in o) o.disabled = n.disabled;
+  morphKids(o, n);
+}
+function morphKids(o, n) {
+  const nk = [...n.childNodes];
+  nk.forEach((c, i) => { const oc = o.childNodes[i]; if (!oc) o.appendChild(c); else morphNode(oc, c); });
+  while (o.childNodes.length > nk.length) o.lastChild.remove();
+}
+function morphInto(el, html) { const t = document.createElement(el.tagName); t.innerHTML = html; morphKids(el, t); }
+
+// Dock above this client's own plate (mockup: plate left 858 / bottom 22 → panel left 924 / bottom 186), same scale as
+// the plate; no plate here (GM desk) → the mockup's spot.
+function placeHost(root) {
+  const host = root.querySelector(".host");
+  if (!host) return;
+  const unit = document.querySelector(".dhud-plate-root .dhud-unit");
+  const r = unit?.getBoundingClientRect?.();
+  let left = 924, bottom = 186, s = 1;
+  if (r && r.width) {
+    const tr = getComputedStyle(unit.closest(".dhud-plate-root")).transform;
+    const m = /matrix\(([^,]+)/.exec(tr ?? "");
+    s = m ? Number(m[1]) || 1 : 1;
+    left = r.left + 66 * s;
+    bottom = window.innerHeight - r.bottom + 164 * s;
+  }
+  const w = 616 * s + 16;
+  left = Math.max(8, Math.min(left, window.innerWidth - w));
+  host.style.left = `${Math.round(left)}px`;
+  host.style.bottom = `${Math.round(bottom)}px`;
+  host.style.scale = s === 1 ? "" : String(s);
 }
 
 function mountRoot(spectate) {
@@ -249,8 +344,9 @@ function mountRoot(spectate) {
   const root = document.createElement("div");
   root.id = ROOT_ID;
   if (spectate) root.classList.add("spec");
-  root.innerHTML = `<div class="dim"></div><div class="rings"></div><div class="host"></div>`;
+  root.innerHTML = `<div class="rings"></div><div class="host"></div>`;
   document.body.appendChild(root);
+  placeHost(root);
   return root;
 }
 function paintRings(root, spec, H) {
@@ -258,14 +354,14 @@ function paintRings(root, spec, H) {
   if (!box) return;
   const all = wheelKeys(spec.keys);
   const col = all.find((k) => k.name === H.key)?.col ?? "#e07ab8";
-  if (H.vol === "low") { box.innerHTML = `<div class="hint">Low: you pick one creature (or yourself) after Sing</div>`; return; }
-  box.innerHTML = targetTokens(spec, H.vol).map((t, i) => { const p = tokenScreen(t); return p ? `<div class="tring" style="left:${p.x}px;top:${p.y}px;--kc:${esc(col)};animation-delay:${i * 0.12}s"></div>` : ""; }).join("");
+  if (H.vol === "low") { morphInto(box, `<div class="hint">Low: you pick one creature (or yourself) after Sing</div>`); return; }
+  morphInto(box, targetTokens(spec, H.vol).map((t, i) => { const p = tokenScreen(t); return p ? `<div class="tring" style="left:${p.x}px;top:${p.y}px;--kc:${esc(col)};animation-delay:${i * 0.12}s"></div>` : ""; }).join(""));
 }
 function paint(root, spec, H, opts) {
   const host = root.querySelector(".host");
-  const first = !host.firstChild;
-  host.innerHTML = view(spec, H, opts);
-  if (first && !opts?.spectate) host.querySelector(".cz")?.classList.add("cz-in");
+  placeHost(root);
+  if (!host.firstChild) host.innerHTML = view(spec, H, opts);
+  else morphInto(host, view(spec, H, opts));
   paintRings(root, spec, H);
   H.fx = "";
 }
