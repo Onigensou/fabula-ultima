@@ -1,7 +1,7 @@
 {
  "note": "NEW Forge assets for the TFA anims (Forge answered 404 for each, 2026-12-15). Upload src → https://assets.forge-vtt.com/610d918102e7ac281373ffcb/<forge> at ship time, then copy into Data/forge-mirror/610d918102e7ac281373ffcb/<forge>.",
- "count": 108,
- "bytes": 8742418,
+ "count": 104,
+ "bytes": 8612201,
  "files": [
   {
    "src": "E:\\Art(New Com)\\DND\\Fabula Ultima\\Resource\\Animation\\pixelfx\\foundry\\out\\pxfx_es_mind\\pxfx_es_mind_front.webm",
@@ -494,21 +494,6 @@
    "bytes": 4624
   },
   {
-   "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\exo_back.png",
-   "forge": "Animation/TFA/pilot/exo_back.png",
-   "bytes": 34788
-  },
-  {
-   "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\exo_front.png",
-   "forge": "Animation/TFA/pilot/exo_front.png",
-   "bytes": 34412
-  },
-  {
-   "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\mecha.png",
-   "forge": "Animation/TFA/pilot/mecha.png",
-   "bytes": 42946
-  },
-  {
    "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\mod_axe.png",
    "forge": "Animation/TFA/pilot/mod_axe.png",
    "bytes": 3635
@@ -537,11 +522,6 @@
    "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\mod_wrench.webp",
    "forge": "Animation/TFA/pilot/mod_wrench.webp",
    "bytes": 63300
-  },
-  {
-   "src": "C:\\Users\\Oni\\AppData\\Local\\FoundryVTT\\class-design\\tfa-classes\\anim\\img\\pilot\\steed.png",
-   "forge": "Animation/TFA/pilot/steed.png",
-   "bytes": 18071
   }
  ]
 }

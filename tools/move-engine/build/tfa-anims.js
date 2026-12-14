@@ -7,7 +7,7 @@
 // A MODULE file, not in the items: the skills carry flags.animSolo = { family: "tfa", move }; tfa-anim.js turns the action
 // into the plan (the variant) and game.js plays the take it names. Approved sliders = the move defaults.
 // NEW on Forge (listed in tfa-forge-assets.json, uploaded at ship time): the pixelfx es_* / mu_* / pi_* exports and the
-// PixelLab vehicle art (Animation/TFA/pilot/*). Everything else (RPG Maker MV, Guilty Gear, Sonic, sounds) is on Forge already.
+// PixelLab module icons (Animation/TFA/pilot/mod_*; the four frame images ship in the module, assets/pilot/). Everything else (RPG Maker MV, Guilty Gear, Sonic, sounds) is on Forge already.
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const GB = require("./game-build.js");
 const ROOT = path.join(__dirname, "..");
@@ -53,7 +53,10 @@ const CORE = require("../moves/core-wave3/page.js").SFX;
 const SRC = { ...CORE, ...PAGE.SFX, wblow: SB + "SE_BTL_HitBlowS.ogg", el_fire: SB + "SE_BTL_HitFire.ogg", el_ice: SB + "SE_BTL_HitIce_1.mp3", el_bolt: SB + "SE_BTL_HitElectric.ogg", dash: "Sound/DashA.wav", shing: SONIC.sfxSrc.shing };
 // the vehicle art + the module icons the swap shows (anim/img/pilot → Forge Animation/TFA/pilot/<file>), as the page names them
 const ART = path.join(DESIGN, "img", "pilot"), sprites = {};
+// the four frame images ship with the module (feat/tfa-pilot assets/pilot/*.png, the same bytes): one copy, no Forge upload
+const BUNDLED = new Set(["steed.png", "exo_back.png", "exo_front.png", "mecha.png"]);
 for (const f of fs.readdirSync(ART)) if (/\.(png|webp)$/.test(f)) { const rel = "Animation/TFA/pilot/" + f;
+  if (BUNDLED.has(f)) { sprites["pilot_" + f.replace(/\.[^.]+$/, "")] = "modules/fabula-ultima-companion/assets/pilot/" + f; continue; }
   sprites["pilot_" + f.replace(/\.[^.]+$/, "")] = enc(rel); if (!fs.existsSync(MIRROR + rel)) upload.push({ src: path.join(ART, f), forge: rel }); }
 
 const files = [["core-martial", "head"], ["core-martial", "takeover"], ...SPEC.map((f) => ["tfa", f]), ["tfa", "game"]].map(([fam, f]) => ({ name: "moves/" + fam + "/" + f + ".js", text: rd(path.join(ROOT, "moves", fam, f + ".js")) }));

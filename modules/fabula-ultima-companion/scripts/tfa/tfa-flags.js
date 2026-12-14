@@ -30,8 +30,12 @@ export function vehicleOf(actor) {
   const size = Number(look.size);
   return { driving: !!(v?.driving && frame), frame, img: String(look.img ?? "").trim(), size: Number.isFinite(size) && size > 0 ? size : 100 };
 }
-/** the actor's lasting therioforms: [form key] (unknown keys dropped) */
+/** the actor's lasting therioforms: [form key] (unknown keys dropped). The live form AEs (flags[NS].tfaForm, the Mutant
+ *  logic's truth) first: the tfaForms mirror is rewritten by the GM a moment after them; the mirror when no AE says. */
 export function formsOf(actor) {
+  let live = [];
+  try { live = (actor?.effects?.contents ?? [...(actor?.effects ?? [])]).filter((e) => !e.disabled && e.flags?.[NS]?.tfaForm).map((e) => String(e.flags[NS].tfaForm).toLowerCase()); } catch { live = []; }
   const v = actor?.getFlag?.(NS, FLAG_FORMS) ?? actor?.flags?.[NS]?.[FLAG_FORMS] ?? null;
-  return (Array.isArray(v?.forms) ? v.forms : []).map((s) => String(s).toLowerCase()).filter((s) => FORMS.includes(s));
+  const list = live.length ? live : (Array.isArray(v?.forms) ? v.forms : []).map((s) => String(s).toLowerCase());
+  return [...new Set(list)].filter((s) => FORMS.includes(s));
 }
