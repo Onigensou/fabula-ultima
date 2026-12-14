@@ -552,6 +552,7 @@
     "scripts/gourmet/gourmet-boot.js",
     "scripts/chanter/chanter-boot.js",
     "scripts/nfa/nfa-anim.js",
+    "scripts/floralist/floralist-boot.js",
     "scripts/reaper/reaper-edge.js",
     "scripts/battle-director/skillful-dosage.js",
     "scripts/levelup-system/levelup-api.js",

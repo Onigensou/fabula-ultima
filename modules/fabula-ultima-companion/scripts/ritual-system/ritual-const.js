@@ -229,7 +229,8 @@ export const DISCIPLINE = Object.freeze({
     id: "ritualism", label: "Ritualism", attrs: ["INS", "WLP"],
     icon: `${_ICON}Material/Genshin/Item_Divining_Scroll.webp`,
     // Symbolist: Mirage · Chanter: Siren's Song (HFA, 2026-12-14: "perform Rituals of the Ritualism discipline")
-    itemIds: ["w50zzYCM5b4AVuF3", "jiKXCq3f2WeTxnwG"], itemNames: ["Mirage", "Siren's Song"],
+    // Floralist: Verdant Sway (NFA, 2026-12-15)
+    itemIds: ["w50zzYCM5b4AVuF3", "jiKXCq3f2WeTxnwG"], itemNames: ["Mirage", "Siren's Song", "Verdant Sway"],
     classes: ["Chimerist", "Elementalist", "Entropist", "Spiritist"],
     blurb: "Extract magic from an object, activate a soul circuit, sense the presence of magic.",
   },

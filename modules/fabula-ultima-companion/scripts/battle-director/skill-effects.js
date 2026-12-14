@@ -317,6 +317,7 @@ export function noHumanToAsk(ctx) {
 const campBuffs = () => import("../camp-system/camp-buffs.js");
 const gourmetCook = () => import("../gourmet/gourmet-cook.js");
 const chanterVerse = () => import("../chanter/chanter-verse.js");
+const floralistGarden = () => import("../floralist/floralist-garden.js");
 // The holder's Double Portion / Pep Talk on an HP / MP recovery about to be written.
 async function campRecovery(actor, resource, amount) {
   if (!(amount > 0) || !findCampBuff(actor, resource === "hp" ? "doublePortion" : resource === "mp" ? "pepTalk" : "")) return amount;
@@ -6425,6 +6426,14 @@ const EFFECT_KIND_DISPATCH = {
   chanter_res_rally:   (row, ctx) => chanterVerse().then((m) => m.runResRally(row, ctx)),
   chanter_res_echo:    (row, ctx) => chanterVerse().then((m) => m.runResEcho(row, ctx)),
   chanter_noop:        (row, ctx) => chanterVerse().then((m) => m.runNoop(row, ctx)),
+  // Floralist's garden (floralist/floralist-garden.js): seed pick (capture) → plant / graft; turn end; scene clear; Brambleheart fill.
+  floralist_pick: (row, ctx) => floralistGarden().then((m) => m.run("floralist_pick", row, ctx)),
+  floralist_plant: (row, ctx) => floralistGarden().then((m) => m.run("floralist_plant", row, ctx)),
+  floralist_turn_end: (row, ctx) => floralistGarden().then((m) => m.run("floralist_turn_end", row, ctx)),
+  floralist_clear: (row, ctx) => floralistGarden().then((m) => m.run("floralist_clear", row, ctx)),
+  floralist_fill: (row, ctx) => floralistGarden().then((m) => m.run("floralist_fill", row, ctx)),
+  floralist_mark: (row, ctx) => floralistGarden().then((m) => m.run("floralist_mark", row, ctx)),
+  floralist_anim: (row, ctx) => floralistGarden().then((m) => m.run("floralist_anim", row, ctx)),
   deal_damage:         dealDamageRun,        // UNIFIED (see dealDamageRun)
   equip_swap:          applyEquipSwapEffect,
   hide_item:           applyHideItemEffect,
@@ -6596,6 +6605,13 @@ export const EFFECT_KIND_LABELS = {
   gourmet_serve:       "Gourmet Serve (the cooked dish's effects on target_ref)",
   gourmet_anim:        "Gourmet Animation (the approved move for the cooked plan on target_ref; a Strike leaves its hit half to the free attack)",
   gourmet_dish:        "Gourmet Dish (the cooked dish's effects on each creature hit, for a free attack's on_hit_effect_refs)",
+  floralist_pick: "Floralist pick (floralist/floralist-garden.js)",
+  floralist_plant: "Floralist plant (floralist/floralist-garden.js)",
+  floralist_turn_end: "Floralist turn end (floralist/floralist-garden.js)",
+  floralist_clear: "Floralist clear (floralist/floralist-garden.js)",
+  floralist_fill: "Floralist fill (floralist/floralist-garden.js)",
+  floralist_mark: "Floralist mark (floralist/floralist-garden.js)",
+  floralist_anim: "Floralist anim (floralist/floralist-garden.js)",
   chanter_compose:     "Chanter Compose (pre_activate: the singer's Verse composer; sets VAR_MC_VOL 1 low / 2 medium / 3 high, VAR_MC_MP, VAR_MC_FP)",
   chanter_sing:        "Chanter Sing (the composed verse on the volume's targets, then Sound Barrier / Power Chord / Theme Song / Resonance / Vibrato)",
   chanter_theme_start: "Chanter Theme Start (start the singer's theme song)",
@@ -6832,6 +6848,13 @@ const EFFECT_KIND_PREVIEW = {
   gourmet_anim: () => null,
   gourmet_dish: () => null,
   chanter_compose: () => null,
+  floralist_pick: () => null,
+  floralist_plant: () => null,
+  floralist_turn_end: () => null,
+  floralist_clear: () => null,
+  floralist_fill: () => null,
+  floralist_mark: () => null,
+  floralist_anim: () => null,
   chanter_sing: () => null,
   chanter_theme_start: () => null,
   chanter_res_rally: () => null,
@@ -7042,7 +7065,7 @@ export async function applyEffectRow(row, ctx) {
     // `targeting` is capturable too: it PROMPTS the pick pre-card and records the
     // chosen tokens (so a no-eligible-target case aborts back to the Action Menu
     // before the card is built). applyTargetingEffect handles the capture branch.
-    const CAPTURE_KINDS = new Set(["chain", "prompt_element", "prompt_number", "open_action_menu", "remove_tagged_ae", "remove_ae", "targeting", "roll_dice", "gourmet_kitchen", "chanter_compose"]);
+    const CAPTURE_KINDS = new Set(["chain", "prompt_element", "prompt_number", "open_action_menu", "remove_tagged_ae", "remove_ae", "targeting", "roll_dice", "gourmet_kitchen", "chanter_compose", "floralist_pick"]);
     if (!CAPTURE_KINDS.has(kind)) {
       return { ok: true, kind, applied: [], skipped: true, reason: "capture-mode-noop" };
     }
@@ -7103,6 +7126,8 @@ function clearCapturedForStep(row, ctx) {
   } else if (kind === "gourmet_kitchen") {
     // Back from the target pick re-opens the Kitchen with a clean plan.
     if (ctx?.payload?._chainVars) for (const v of ["ck_plan", "ck_mode", "ck_n", "ck_ip", "ck_mp"]) delete ctx.payload._chainVars[v];
+  } else if (kind === "floralist_pick") {
+    if (ctx?.payload?._chainVars) for (const v of ["fl_seed", "fl_mode"]) delete ctx.payload._chainVars[v];
   } else if (kind === "chanter_compose") {
     // Back from the Low-volume target pick re-opens the Verse composer.
     if (ctx?.payload?._chainVars) for (const v of ["mc_plan", "mc_vol", "mc_mp", "mc_fp"]) delete ctx.payload._chainVars[v];

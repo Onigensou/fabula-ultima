@@ -33,6 +33,9 @@ export const LEVEL_CHOICES = Object.freeze({
   chimericmastery: Object.freeze({ effectPrefix: "Chimeric Mastery: ", label: "Species", noun: "species", perLevel: 2 }),
   // Expanded Party (Tamer Heroic, may be taken twice): each take picks one Species (beast, construct or plant).
   expandedparty: Object.freeze({ effectPrefix: "Expanded Party: ", label: "Species", noun: "species", perLevel: 1 }),
+  // Chloromancy (Floralist): "each time you acquire this Skill, you discover a new type of magiseed". The picked
+  // "Magiseed: X" effects are the seeds the Garden panel offers (scripts/floralist/floralist-rules.js knownSeeds).
+  chloromancy: Object.freeze({ effectPrefix: "Magiseed: ", label: "Magiseed", noun: "magiseed", perLevel: 1 }),
 });
 
 /** How many picks a skill at `level` holds: perLevel per level, or perLevel once for a `once` choice. Takes a spec or a view. */

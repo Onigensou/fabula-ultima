@@ -24,6 +24,7 @@ import { tabAlert, tabAlertClear } from "./tab-alert.js";
 function waitLabelOf(kind, spec) {
   if (kind === REMOTE_PICK_KINDS.GOURMET_KITCHEN) return "cooking in the Kitchen";
   if (kind === REMOTE_PICK_KINDS.CHANTER_VERSE) return "composing a verse";
+  if (kind === REMOTE_PICK_KINDS.FLORALIST_GARDEN) return "tending the garden";
   const t = String(spec?.title ?? spec?.label ?? "").replace(/<[^>]*>/g, "").trim();
   if (t) return t.length > 48 ? `${t.slice(0, 47)}…` : t;
   return kind === REMOTE_PICK_KINDS.TARGET ? "choosing a target" : kind === REMOTE_PICK_KINDS.NUMBER ? "choosing a number" : "choosing";
@@ -38,6 +39,7 @@ export const REMOTE_PICK_KINDS = Object.freeze({
   DRACONIC_PRESENCE: "reaction-pick-draconic-presence", // draconic-presence-view.awaitBenedictionPick
   GOURMET_KITCHEN: "reaction-pick-gourmet-kitchen", // gourmet-kitchen.openKitchen (Cooking's pre_activate)
   CHANTER_VERSE: "reaction-pick-chanter-verse",     // chanter-composer.openComposer (Magichant's pre_activate)
+  FLORALIST_GARDEN: "reaction-pick-floralist-garden", // floralist-hud.openGarden (Chloromancy / Graft, the garden's asks)
 });
 
 // Every kind renderLocalPick knows how to draw. The player-side responder
@@ -113,6 +115,10 @@ async function renderLocalPick({ kind, spec = {}, externalCancel = null }) {
     // The cook's own copy sends every change to the other players (gourmet-kitchen-watch.js);
     // the GM's racing copy stays quiet so the cook never gets a watcher window over theirs.
     return await openKitchen({ spec, externalCancel, mirror: !game.user?.isGM });
+  }
+  if (kind === REMOTE_PICK_KINDS.FLORALIST_GARDEN) {
+    const { openGarden } = await import("../floralist/floralist-hud.js");
+    return await openGarden({ spec, externalCancel, mirror: !game.user?.isGM });
   }
   if (kind === REMOTE_PICK_KINDS.CHANTER_VERSE) {
     // Only the player's copy mirrors its picks to the other clients (the GM's racing copy stays quiet).
