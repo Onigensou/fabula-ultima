@@ -90,12 +90,14 @@ function supportChanges(v) {
   return ch;
 }
 const merge = (...rs) => ({ reactions: rs.flatMap((r) => r?.reactions ?? []), effects: rs.flatMap((r) => r?.effects ?? []) });
+/** The pilot as the markers' applier: AE-carried rows read it as ae_applier (Counterstrike pays the pilot's IP). */
+const applierOf = (pilot) => ({ reactorActorUuid: pilot?.uuid ?? null, reactorTokenUuid: tokenOf(pilot)?.uuid ?? null });
 function drivingAe(actor, v) {
   const ch = supportChanges(v);
   if (v.en.includes("targeting")) ch.push({ key: "check_mod_accuracy", mode: 2, priority: 20, value: "2" });
   const lvl = Number(actor.system?.props?.level) || 1;
   const react = merge(v.en.includes("counterstrike") ? counterRows(lvl) : null, v.en.includes("magistatic") ? magistaticRows() : null);
-  return markerAe(NAMES.driving, ch, { pilotFrame: v.frame }, react);
+  return markerAe(NAMES.driving, ch, { pilotFrame: v.frame, directorAppliedBy: applierOf(actor) }, react);
 }
 function aboardAe(pilot, v) {
   const ch = supportChanges(v);
@@ -105,7 +107,7 @@ function aboardAe(pilot, v) {
     ch.push({ key: "defense", mode: 4, priority: 30, value: String(R.MOD[arm].def) }, { key: "magic_defense", mode: 4, priority: 30, value: String(R.MOD[arm].mdef) });
   }
   const lvl = Number(pilot.system?.props?.level) || 1;
-  return markerAe(NAMES.aboard, ch, { pilotId: pilot.id }, v.en.includes("counterstrike") ? counterRows(lvl) : null);
+  return markerAe(NAMES.aboard, ch, { pilotId: pilot.id, directorAppliedBy: applierOf(pilot) }, v.en.includes("counterstrike") ? counterRows(lvl) : null);
 }
 const flyingStatus = () => (CONFIG.statusEffects ?? []).find((s) => String(s.name ?? s.label ?? "").trim().toLowerCase() === "flying")?.id ?? null;
 async function setMarkers(actor, list) {
@@ -324,6 +326,20 @@ async function askPanel(spec, ctx, auto) {
   return await openPanelPick({ spec, mirror: true });
 }
 
+/** A sim / headless run of the flex swap: disable the last enabled support module (or the hint's "out>in" ids), enable the first disabled one that passes. */
+async function simFlexPick(actor, v, sl) {
+  const { SimMode } = await import("../battle-director/sim/sim-mode.js");
+  const h = SimMode.active ? SimMode.takePickHint() : null;
+  const [hOut, hIn] = String(h?.label ?? "").split(">").map((x) => x.trim());
+  const ctx = { ...R.ctxOf(actor), flex: { base: v, sl } };
+  const outs = hOut && v.en.includes(hOut) ? [hOut] : [...v.en].reverse();
+  for (const o of outs) {
+    let t = R.tryMove(v, o, "dis", ctx); if (!t.v) continue;
+    const ins = hIn ? [hIn] : R.dis(v).filter((x) => x !== o);
+    for (const i of ins) { const t2 = R.tryMove(t.v, i, "en", ctx); if (t2.v && !R.firstBad(t2.v, R.ctxOf(actor))) return { en: t2.v.en, hands: t2.v.hands, opt: t2.v.opt }; }
+  }
+  return null;
+}
 /** A sim / headless run: the brain's pick hint names a Heart in the Engine option (Overdrive / Brace / Purge or its id); none = skip. */
 async function simHeartPick() {
   const { SimMode } = await import("../battle-director/sim/sim-mode.js");
@@ -443,7 +459,7 @@ export async function runFlex(row, ctx) {
   const sl = row.flex_sl ? Number(row.flex_sl) || 1 : R.skillSL(a, "Flexible Configuration");
   if (!sl || !R.dis(v).length) return done("pilot_flex", { reason: "nothing-to-swap" });
   const spec = { mode: "flex", actorId: a.id, flexSL: sl, label: row.flex_label ?? "Flexible Configuration" };
-  const res = await askPanel(spec, ctx, () => null);
+  const res = await askPanel(spec, ctx, () => simFlexPick(a, v, sl));
   if (!res?.en) return done("pilot_flex", { reason: "skipped" });
   // re-check the swap on the GM: out ≤ SL, in ≤ out, every loadout rule
   const f = R.flexCount(v, res);
