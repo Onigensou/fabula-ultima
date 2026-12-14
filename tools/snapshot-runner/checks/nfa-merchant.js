@@ -196,6 +196,11 @@ try {
     const sim = FUCompanion.api.experimental?.sim; if (game.paused) await game.togglePause(false, true);
     T.noHpWake = true;
     const ev = [];
+    // the dummy foe gets a sword so it attacks the napper
+    const FOE = game.actors.getName("Test Target Enemy");
+    const sword = game.items.find((i) => i.name === "Bronze Sword" && i.system?.props?.item_type === "weapon" && !i.parent);
+    if (sword && !FOE.items.getName("Bronze Sword")) { const d = sword.toObject(); delete d._id; const [w] = await FOE.createEmbeddedDocuments("Item", [d]); added.push([FOE, w.id]);
+      const ES = await import(BD + "equipment-swap.js"); await ES.applyEquipmentSwap(FOE, { main: w.id, off: null }); if (!w.system?.props?.isEquipped) await w.update({ "system.props.isEquipped": true }); }
     const mine = (a) => a?.name === M.name || a?.name?.startsWith?.(M.name + " [SIM]");
     const h1 = Hooks.on("createActiveEffect", (e) => { if (e.name === "Napping" && mine(e.parent)) ev.push(`+Napping def=${e.parent.system.props.defense} mdef=${e.parent.system.props.magic_defense}`); });
     const h2 = Hooks.on("deleteActiveEffect", (e) => { if (e.name === "Napping" && mine(e.parent)) ev.push("-Napping"); });
@@ -210,7 +215,11 @@ try {
     Hooks.off("createActiveEffect", h1); Hooks.off("deleteActiveEffect", h2); Hooks.off("updateActor", h3); T.noHpWake = false;
     out.nap.fsm = { ok: !!r, err, ev };
     expect("FSM: Power Nap applied Napping at DEF/M.DEF 5", ev.some((x) => /^\+Napping def=5 mdef=5/.test(x)) || ev.some((x) => x.startsWith("+Napping")), true);
-    expect("FSM: Napping ended", ev.includes("-Napping"), true);
+    const iNap = ev.findIndex((x) => x.startsWith("+Napping")), iWake = ev.indexOf("-Napping");
+    const iFoe = ev.findIndex((x) => /TURN_START — Test Target Enemy/.test(x)), iHit = ev.findIndex((x, i) => i > iNap && /creature_hit_by_action\]: auto-fired "Power Nap"/.test(x));
+    out.nap.order = { iNap, iWake, iFoe, iHit };
+    expect("FSM: Power Nap does not wake its own user", iWake > iFoe && iFoe > iNap, true);
+    expect("FSM: the foe's hit wakes him (reaction row)", iHit > iFoe && iWake >= 0, true);
   }
 
   // ── examine tick ──

@@ -130,9 +130,9 @@ export const NAP_EFFECTS = [
   { effect_label: "pn_wake", effect_kind: "remove_ae", ae_template_ref: "Napping", count: "all", include_persistent: true, target_ref: "self" },
 ];
 export const NAP_REACTIONS = [
-  // "until after you are hit by an attack or offensive spell"
+  // "until after you are hit by an attack or offensive spell": an action with an accuracy check (never Power Nap itself)
   { reaction_effect_ref: "pn_wake", reaction_trigger: "creature_hit_by_action", reaction_passive_mode: "force", reaction_source: "self",
-    condition_formula: "AE_COUNT_NAPPING > 0" },
+    condition_formula: "AE_COUNT_NAPPING > 0 && ACTION_ROLLS_ACCURACY == 1" },
 ];
 
 async function authorPowerNap(out) {
