@@ -91,7 +91,7 @@ const CSS = `
 
 registerClassPage({
   id: "pilot",
-  label: "Garage",
+  label: "Pilot",
   css: CSS,
   applies: (actor) => R.isPilot(actor),
   tabs: () => [{ id: "garage", label: "Garage" }],
