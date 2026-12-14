@@ -26,11 +26,12 @@
     "props": {
       "check_bonus": "0",
       "class": "Mutant",
-      "cost": "33% Current HP",
+      "cost": "",
       "damage_bonus": "0",
       "description": "<p>You may breathe underwater and your eyes can see perfectly in dim light.</p>\n<p>When you recover <strong>Hit Points</strong>, you recover <strong>5</strong> additional <strong>Hit Points</strong> and you may immediately recover from a single status effect of your choice.</p>\n",
       "duration": "Scene",
       "heroic_requirement": "",
+      "implementation_note": "Learned form: Theriomorphosis manifests it. Heals give you 5 more HP, then you may shake off one status.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -44,7 +45,7 @@
       "skill_animation_mode": "default",
       "skill_range": "Any",
       "skill_target": "Self",
-      "skill_type": "Active",
+      "skill_type": "Passive",
       "type_damage": "",
       "use_optional_params": false
     },

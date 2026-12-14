@@ -39,6 +39,7 @@
         }
       },
       "ignore_hr": false,
+      "implementation_note": "Automated: spells (cost row) and Magichant verses that include your focus among their targets cost SL less MP, or SL × 2 less when your focus is the only target (minimum 0).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

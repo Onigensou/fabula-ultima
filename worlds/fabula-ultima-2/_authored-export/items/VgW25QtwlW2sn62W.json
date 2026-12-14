@@ -26,11 +26,12 @@
     "props": {
       "check_bonus": "0",
       "class": "Mutant",
-      "cost": "33% Current HP",
+      "cost": "",
       "damage_bonus": "0",
       "description": "<p>You treat your <strong>Insight</strong> as if it were one die size higher (to a maximum of <strong>d12</strong>).</p><p>When you deal damage to one or more creatures for the first time during your turn, if at least one of them is in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you deal <strong>5</strong> extra damage to each of those creatures.</p>",
       "duration": "Scene",
       "heroic_requirement": "",
+      "implementation_note": "Learned form: Theriomorphosis manifests it. Insight one die up. Your first hit each turn deals 5 more if a target is in Crisis.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -44,7 +45,7 @@
       "skill_animation_mode": "default",
       "skill_range": "Any",
       "skill_target": "Self",
-      "skill_type": "Active",
+      "skill_type": "Passive",
       "type_damage": "",
       "use_optional_params": false
     },

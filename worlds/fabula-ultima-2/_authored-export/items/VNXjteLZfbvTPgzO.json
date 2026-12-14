@@ -38,6 +38,7 @@
       "id": "VNXjteLZfbvTPgzO",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/13_BLM/transpose.png",
+      "implementation_note": "Automated: your damage gifts (Psychic Gifts' offer) are also offered when an ally deals damage, and Psychic Shield covers you and every ally the enemy's Check targets.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,

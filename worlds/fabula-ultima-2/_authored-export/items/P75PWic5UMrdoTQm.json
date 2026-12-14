@@ -26,11 +26,12 @@
     "props": {
       "check_bonus": "0",
       "class": "Mutant",
-      "cost": "33% Current HP",
+      "cost": "",
       "damage_bonus": "0",
       "description": "<p>You gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>.</p><p>In addition to the obvious advantages in mobility, your <strong>melee</strong> attacks can target flying creatures and you cannot be targeted by <strong>melee</strong> attacks unless the attacker is flying or is somehow able to reach flying targets.</p><p>These benefits do not apply if you are unable to fly freely (such as when inside a vehicle designed for human-sized creatures, or in a narrow corridor). Additionally, when you suffer <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a>, <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a>, or <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> damage during a conflict scene, you lose these benefits until the start of your next turn.</p>",
       "duration": "Scene",
       "heroic_requirement": "",
+      "implementation_note": "Learned form: Theriomorphosis manifests it. You fly. Air, bolt or ice damage grounds you until your next turn.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -44,7 +45,7 @@
       "skill_animation_mode": "default",
       "skill_range": "Any",
       "skill_target": "Self",
-      "skill_type": "Active",
+      "skill_type": "Passive",
       "type_damage": "",
       "use_optional_params": false
     },

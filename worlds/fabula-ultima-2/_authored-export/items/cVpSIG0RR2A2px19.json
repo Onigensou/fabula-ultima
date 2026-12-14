@@ -8,6 +8,67 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "bp71jCbHtoqsgXkZ",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797288658577,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "grant_objective",
+          "mode": 0,
+          "priority": 0,
+          "value": "pilot_stow"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "bp71jCbHtoqsgXkZ",
+          "originalParentId": "cVpSIG0RR2A2px19",
+          "originalUuid": "Item.cVpSIG0RR2A2px19.ActiveEffect.bp71jCbHtoqsgXkZ"
+        },
+        "fabula-ultima-companion": {
+          "category": "marker",
+          "hidden": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "icons/svg/wing.svg",
+      "name": "Compression Tech Actions",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
@@ -31,6 +92,7 @@
       "description": "<p>As long as there is no one aboard your <em>personal vehicle</em>, you may have it safely disappear from the game world at any time. What magic or technology allows it?</p><p>If your <em>personal vehicle</em> is not present in the game world and you are in a space big enough to contain it, you may perform the <strong>【⚗️Inventory】</strong> action and spend <strong>2 Inventory Points</strong> to have the vehicle appear near you, and enter it for free.</p>",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated: Stow Vehicle (free, nobody aboard) and Call Vehicle (an action, 2 IP, free with an Exoskeleton; you're aboard at once) are Objective options.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

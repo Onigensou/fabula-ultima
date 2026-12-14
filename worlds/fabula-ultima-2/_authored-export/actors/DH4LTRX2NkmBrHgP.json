@@ -48,7 +48,18 @@
           "damage_bonus": "0",
           "description": "<p>When you perform an <strong>Accuracy Check</strong> with a <strong>weapon module</strong>, you may replace one of the <strong>Attributes</strong> with <strong>Might</strong> (such as <strong>[MIG + WLP]</strong> for an <strong>arcane</strong> module).</p>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_DRIVING > 0 && ACTION_IS_SPELL == 0",
+              "effect_kind": "check_die_swap",
+              "effect_label": "sg_swap",
+              "swap_mode": "ask",
+              "swap_to_attribute": "MIG"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: while driving, your Accuracy Checks offer to roll Might in place of one Attribute (not on spells).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -85,6 +96,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tfa",
+            "move": "pi_heart",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -104,15 +122,34 @@
           "damage_bonus": "0",
           "description": "<p>At the start of your turn during a conflict, if you are driving your <em>personal vehicle</em>, you may spend <strong>10 Mind Points</strong>. If you do, <strong>choose one option:</strong></p><ul><li>The next time you deal damage during this turn, deal <strong>【SL × 2】</strong> extra damage</li><li>The next time you suffer damage before the start of your next turn, that damage is reduced by <strong>【SL × 2】</strong> <em>(applied before damage Affinities)</em></li><li>You recover from either the <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a> or <a class=\"content-link\" data-uuid=\"JournalEntry.KYehgac3Pw1fKC9S\" data-id=\"KYehgac3Pw1fKC9S\" data-type=\"JournalEntry\">Weak</a> status effects</li></ul>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "pilot_heart",
+              "effect_label": "hie_go"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: at the start of your turn while driving, the vehicle panel asks (10 MP, free with a Steed): Overdrive (next damage this turn +SL×2), Brace (next damage taken before your next turn −SL×2, before Affinities) or Purge (slow or weak).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "3",
           "name": "Heart in the Engine",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_DRIVING > 0",
+              "reaction_effect_ref": "hie_go",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "turn_start"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>Extra Damage</strong></p></td><td><p><strong>Damage Reduction</strong></p></td></tr><tr><td><p>1</p></td><td><p>2</p></td><td><p>2</p></td></tr><tr><td><p>2</p></td><td><p>4</p></td><td><p>4</p></td></tr><tr><td><p>3</p></td><td><p>6</p></td><td><p>6</p></td></tr></tbody></table>",
@@ -142,6 +179,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tfa",
+            "move": "pi_sync",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -161,15 +205,34 @@
           "damage_bonus": "0",
           "description": "<p>At the start of your turn during a conflict, if you are driving your <em>personal vehicle</em>, you may choose one option: you synchronize with another Player Character who is present on the scene and driving their own <em>personal vehicle</em>, or you synchronize with another Player Character who is a passenger on your <em>personal vehicle</em>. Describe how the two of you join forces! You and the chosen character both receive the following benefits as long as the synchronization remains active:</p>\n<ul>\n  <li>When you perform a <strong>Check</strong>, you may use the current <strong>Attribute</strong> die sizes of the other PC in place of yours (for one or both dice).</li>\n  <li>When you deal damage, deal extra damage equal to <strong>[the strength of your Bond towards the other PC, plus the strength of their Bond towards you]</strong>.</li>\n  <li>You may use an action to perform a free 【⚔️Attack】 with one enabled or disabled <strong>weapon module</strong> present on the <em>personal vehicle</em> the other PC is currently on.</li>\n  <li>When your turn ends, if the other PC has yet to take their turn during this round, they may take their turn immediately after yours.</li>\n</ul>\n<p>This synchronization lasts until the end of the scene, or until you or the other Player Character die, fall unconscious, leave the scene, synchronize with someone else, or are no longer aboard a <em>personal vehicle</em>.</p>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "pilot_sync",
+              "effect_label": "dsy_go"
+            }
+          },
           "heroic_requirement": "You must have mastered the Pilot Class.",
+          "implementation_note": "Automated: at the start of your turn while driving, you may synchronize with a PC who drives their own vehicle or rides yours. Both deal extra damage equal to your two Bond strengths, and at the end of your turn they may act right after you. Ends when either leaves a vehicle, syncs with someone else, or the conflict ends.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Dynamic Synchronization",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_DRIVING > 0",
+              "reaction_effect_ref": "dsy_go",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "turn_start"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
@@ -198,6 +261,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tfa",
+            "move": "pi_witch",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -217,15 +287,34 @@
           "damage_bonus": "0",
           "description": "<p>After you cast the first <strong>spell</strong> of your turn during a conflict, if you are driving your <em>personal vehicle</em>, you may <strong>choose one option</strong> (after the spell has been resolved):</p>\n<ul>\n  <li>Choose one enabled module and disable it; then choose one disabled module and enable it</li>\n  <li>The next spell you cast before the end of this scene that deals damage deals <strong>5</strong> extra damage</li>\n  <li>The next spell you cast before the end of this scene that restores <strong>Hit Points</strong> to one or more creatures restores <strong>10</strong> additional <strong>Hit Points</strong> to each of those creatures</li>\n</ul>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "pilot_witch",
+              "effect_label": "sw_go"
+            }
+          },
           "heroic_requirement": "You must have mastered the Pilot Class.",
+          "implementation_note": "Automated: after the first spell of your turn while driving, you're asked: swap one module, the next damaging spell this scene +5, or the next healing spell this scene +10 HP to each creature.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Steel Witch",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_DRIVING > 0 && AE_COUNT_STEEL_WITCH_USED == 0",
+              "reaction_effect_ref": "sw_go",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_spell"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
@@ -251,6 +340,67 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "jTGN80r6dgNn921T",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288658592,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "grant_objective",
+              "mode": 0,
+              "priority": 0,
+              "value": "pilot_stow"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "jTGN80r6dgNn921T",
+              "originalParentId": "m144qtR3k9NRw6jI",
+              "originalUuid": "Actor.DH4LTRX2NkmBrHgP.Item.m144qtR3k9NRw6jI.ActiveEffect.jTGN80r6dgNn921T"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "hidden": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/svg/wing.svg",
+          "name": "Compression Tech Actions",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -274,6 +424,7 @@
           "description": "<p>As long as there is no one aboard your <em>personal vehicle</em>, you may have it safely disappear from the game world at any time. What magic or technology allows it?</p><p>If your <em>personal vehicle</em> is not present in the game world and you are in a space big enough to contain it, you may perform the <strong>【⚗️Inventory】</strong> action and spend <strong>2 Inventory Points</strong> to have the vehicle appear near you, and enter it for free.</p>",
           "duration": "",
           "heroic_requirement": "",
+          "implementation_note": "Automated: Stow Vehicle (free, nobody aboard) and Call Vehicle (an action, 2 IP, free with an Exoskeleton; you're aboard at once) are Objective options.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -310,6 +461,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tfa",
+            "move": "pi_overload",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -330,6 +488,7 @@
           "description": "<p><strong>Choose a damage type:</strong></p><ul><li><a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a></li><li><a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a></li><li><a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a></li><li><a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a></li><li><a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a></li></ul><p>When you are reduced to 0 <strong>Hit Points</strong> for the first time during a scene, if you are driving your <em>personal vehicle</em>, you may choose to be reduced to exactly 1 <strong>Hit Point</strong> instead. If you do, you and any passengers leave your <em>personal vehicle</em>, which <strong>disappears</strong> from the game world. Then, you may deal an amount of damage equal to your <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a> score to a single creature you can see. This damage is of the type you have chosen from the list above. If your <em>personal vehicle</em> disappears from the game world this way, the next use of your <strong>Compression Tech</strong> Skill has an additional cost of 1 <strong>Fabula Point</strong>.</p>",
           "duration": "",
           "heroic_requirement": "You must have mastered the Pilot Class.",
+          "implementation_note": "Automated: the first time in a scene a hit would drop you to 0 HP while driving, you're asked. Yes: 1 HP, everyone leaves the vehicle, it disappears, and one creature you pick suffers damage equal to your Crisis score (the type set on the Garage page). Your next Call Vehicle costs 1 more Fabula Point.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -363,6 +522,67 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "4wCWUCQC2eVYdWRr",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288658565,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "grant_objective",
+              "mode": 0,
+              "priority": 0,
+              "value": "pilot_board, pilot_leave"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "4wCWUCQC2eVYdWRr",
+              "originalParentId": "TIUIC8ElS2Gqx9X4",
+              "originalUuid": "Actor.DH4LTRX2NkmBrHgP.Item.TIUIC8ElS2Gqx9X4.ActiveEffect.4wCWUCQC2eVYdWRr"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "hidden": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/svg/wing.svg",
+          "name": "Pilot Vehicle Actions",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -385,15 +605,33 @@
           "damage_bonus": "0",
           "description": "<p>When you acquire this Skill, you gain a <em>personal vehicle</em> with a frame of your choice and <strong>three</strong> different modules of your choice (see Facet).</p><p>Whenever you acquire this Skill again, you acquire <strong>two</strong> additional modules of your choice.</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "pilot_battle_start",
+              "effect_label": "pv_start"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: your vehicle (frame, name, colour, look, modules) is set up on the Party Menu's Garage page. In battle: Board is an Objective action (asked once before the Initiative Check if the vehicle is here), Leave is free on your turn. While you drive, the weapon modules take your hands and the armor module your armor slot.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "5",
           "name": "Personal Vehicle",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "reaction_effect_ref": "pv_start",
+              "reaction_passive_mode": "force",
+              "reaction_source": "",
+              "reaction_trigger": "conflict_start"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
@@ -422,6 +660,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tfa",
+            "move": "pi_config",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -441,15 +686,35 @@
           "damage_bonus": "0",
           "description": "<p>When you perform the 【🥋Equipment】 or 【🛡️Guard】 action while driving your <em>personal vehicle</em>, you may choose up to <strong>【SL】</strong> of its enabled modules and disable them. If you do, choose up to an equal amount of its disabled modules and enable them.</p>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "pilot_flex",
+              "effect_label": "fc_go"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: when you perform the Equipment or Guard action while driving, the vehicle panel opens its swap: up to SL modules off, then as many or fewer on. Every drop is checked against the vehicle rules.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "4",
           "name": "Flexible Configuration",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_DRIVING > 0",
+              "reaction_action_kind": "Equipment,Guard",
+              "reaction_effect_ref": "fc_go",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_performs_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>Disable Up To</strong></p></td><td><p><strong>Enable Up To</strong></p></td></tr><tr><td><p>1</p></td><td><p>1 module</p></td><td><p>1 module</p></td></tr><tr><td><p>2</p></td><td><p>2 modules</p></td><td><p>2 modules</p></td></tr><tr><td><p>3</p></td><td><p>3 modules</p></td><td><p>3 modules</p></td></tr><tr><td><p>4</p></td><td><p>4 modules</p></td><td><p>4 modules</p></td></tr></tbody></table>",

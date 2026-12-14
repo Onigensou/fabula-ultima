@@ -108,9 +108,234 @@
           "effect_kind": "apply_ae",
           "effect_label": "pg_seed_clock",
           "target_ref": "pg_self"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "open_action_menu",
+          "effect_label": "pg_kin_offer",
+          "menu_option_descriptions": "Thermokinesis: becomes Fire; +2 damage (+1 per filled section)|Thermokinesis: becomes Ice; +2 damage (+1 per filled section)|Atmokinesis: becomes Air; +2 damage (+1 per filled section)|Atmokinesis: becomes Bolt; +2 damage (+1 per filled section)|Gravitokinesis: becomes Earth; +2 damage (+1 per filled section); flying creatures hit must land|Gravitokinesis: becomes Physical; +2 damage (+1 per filled section); flying creatures hit must land|Photokinesis: becomes Dark; +2 damage (+1 per filled section)|Photokinesis: becomes Light; +2 damage (+1 per filled section)",
+          "menu_option_labels": "Fire|Ice|Air|Bolt|Earth|Physical|Dark|Light",
+          "menu_option_refs": "pg_k_fire,pg_k_ice,pg_k_air,pg_k_bolt,pg_k_earth,pg_k_physical,pg_k_dark,pg_k_light",
+          "menu_pick_count": "1",
+          "menu_subtitle": "One gift: the damage changes type and deals 2 extra damage, +1 per filled Brainwave section",
+          "menu_title": "Psychic Gifts"
+        },
+        "3": {
+          "$deleted": false,
+          "consume_amount": "max(5, AE_CHARGES_BRAINWAVE_CLOCK * 5)",
+          "consume_resource": "mp",
+          "effect_kind": "consume_resource",
+          "effect_label": "pg_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "4": {
+          "$deleted": false,
+          "damage_amount": "2 + AE_CHARGES_BRAINWAVE_CLOCK",
+          "damage_operation": "add",
+          "damage_stage": "outgoing",
+          "effect_kind": "adjust_damage",
+          "effect_label": "pg_bonus"
+        },
+        "5": {
+          "$deleted": false,
+          "ae_duplicate_mode": "add_charges",
+          "ae_initial_charges": "1",
+          "ae_initial_charges_max": "4",
+          "ae_template_ref": "Brainwave Clock",
+          "effect_kind": "apply_ae",
+          "effect_label": "pg_fill",
+          "target_ref": "pg_self"
+        },
+        "6": {
+          "$deleted": false,
+          "allow_empty": true,
+          "auto_target": "skip",
+          "candidate_source": "hit_action_targets",
+          "effect_kind": "targeting",
+          "effect_label": "pg_flyers",
+          "mode": "all",
+          "target_filter": "HAS_STATUS_FLYING == 1"
+        },
+        "7": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Grounded",
+          "effect_kind": "apply_ae",
+          "effect_label": "pg_land",
+          "target_ref": "pg_flyers"
+        },
+        "8": {
+          "$deleted": false,
+          "chain_steps": "pg_pay, pg_el_fire, pg_bonus, pg_anim_fire, pg_fill",
+          "condition_formula": "HAS_SKILL_THERMOKINESIS >= 1",
+          "effect_kind": "chain",
+          "effect_label": "pg_k_fire",
+          "menu_label": "Fire"
+        },
+        "9": {
+          "$deleted": false,
+          "change_element": "fire",
+          "effect_kind": "change_damage_element",
+          "effect_label": "pg_el_fire"
+        },
+        "10": {
+          "$deleted": false,
+          "action_ref": "Thermokinesis#es_thermo:fire",
+          "effect_kind": "play_animation",
+          "effect_label": "pg_anim_fire",
+          "target_ref": "hit_action_targets"
+        },
+        "11": {
+          "$deleted": false,
+          "chain_steps": "pg_pay, pg_el_ice, pg_bonus, pg_anim_ice, pg_fill",
+          "condition_formula": "HAS_SKILL_THERMOKINESIS >= 1",
+          "effect_kind": "chain",
+          "effect_label": "pg_k_ice",
+          "menu_label": "Ice"
+        },
+        "12": {
+          "$deleted": false,
+          "change_element": "ice",
+          "effect_kind": "change_damage_element",
+          "effect_label": "pg_el_ice"
+        },
+        "13": {
+          "$deleted": false,
+          "action_ref": "Thermokinesis#es_thermo:ice",
+          "effect_kind": "play_animation",
+          "effect_label": "pg_anim_ice",
+          "target_ref": "hit_action_targets"
+        },
+        "14": {
+          "$deleted": false,
+          "chain_steps": "pg_pay, pg_el_air, pg_bonus, pg_anim_air, pg_fill",
+          "condition_formula": "HAS_SKILL_ATMOKINESIS >= 1",
+          "effect_kind": "chain",
+          "effect_label": "pg_k_air",
+          "menu_label": "Air"
+        },
+        "15": {
+          "$deleted": false,
+          "change_element": "air",
+          "effect_kind": "change_damage_element",
+          "effect_label": "pg_el_air"
+        },
+        "16": {
+          "$deleted": false,
+          "action_ref": "Atmokinesis#es_atmo:air",
+          "effect_kind": "play_animation",
+          "effect_label": "pg_anim_air",
+          "target_ref": "hit_action_targets"
+        },
+        "17": {
+          "$deleted": false,
+          "chain_steps": "pg_pay, pg_el_bolt, pg_bonus, pg_anim_bolt, pg_fill",
+          "condition_formula": "HAS_SKILL_ATMOKINESIS >= 1",
+          "effect_kind": "chain",
+          "effect_label": "pg_k_bolt",
+          "menu_label": "Bolt"
+        },
+        "18": {
+          "$deleted": false,
+          "change_element": "bolt",
+          "effect_kind": "change_damage_element",
+          "effect_label": "pg_el_bolt"
+        },
+        "19": {
+          "$deleted": false,
+          "action_ref": "Atmokinesis#es_atmo:bolt",
+          "effect_kind": "play_animation",
+          "effect_label": "pg_anim_bolt",
+          "target_ref": "hit_action_targets"
+        },
+        "20": {
+          "$deleted": false,
+          "chain_steps": "pg_pay, pg_el_earth, pg_bonus, pg_anim_earth, pg_fill, pg_land",
+          "condition_formula": "HAS_SKILL_GRAVITOKINESIS >= 1",
+          "effect_kind": "chain",
+          "effect_label": "pg_k_earth",
+          "menu_label": "Earth"
+        },
+        "21": {
+          "$deleted": false,
+          "change_element": "earth",
+          "effect_kind": "change_damage_element",
+          "effect_label": "pg_el_earth"
+        },
+        "22": {
+          "$deleted": false,
+          "action_ref": "Gravitokinesis#es_gravito:earth",
+          "effect_kind": "play_animation",
+          "effect_label": "pg_anim_earth",
+          "target_ref": "hit_action_targets"
+        },
+        "23": {
+          "$deleted": false,
+          "chain_steps": "pg_pay, pg_el_physical, pg_bonus, pg_anim_physical, pg_fill, pg_land",
+          "condition_formula": "HAS_SKILL_GRAVITOKINESIS >= 1",
+          "effect_kind": "chain",
+          "effect_label": "pg_k_physical",
+          "menu_label": "Physical"
+        },
+        "24": {
+          "$deleted": false,
+          "change_element": "physical",
+          "effect_kind": "change_damage_element",
+          "effect_label": "pg_el_physical"
+        },
+        "25": {
+          "$deleted": false,
+          "action_ref": "Gravitokinesis#es_gravito:physical",
+          "effect_kind": "play_animation",
+          "effect_label": "pg_anim_physical",
+          "target_ref": "hit_action_targets"
+        },
+        "26": {
+          "$deleted": false,
+          "chain_steps": "pg_pay, pg_el_dark, pg_bonus, pg_anim_dark, pg_fill",
+          "condition_formula": "HAS_SKILL_PHOTOKINESIS >= 1",
+          "effect_kind": "chain",
+          "effect_label": "pg_k_dark",
+          "menu_label": "Dark"
+        },
+        "27": {
+          "$deleted": false,
+          "change_element": "dark",
+          "effect_kind": "change_damage_element",
+          "effect_label": "pg_el_dark"
+        },
+        "28": {
+          "$deleted": false,
+          "action_ref": "Photokinesis#es_photo:dark",
+          "effect_kind": "play_animation",
+          "effect_label": "pg_anim_dark",
+          "target_ref": "hit_action_targets"
+        },
+        "29": {
+          "$deleted": false,
+          "chain_steps": "pg_pay, pg_el_light, pg_bonus, pg_anim_light, pg_fill",
+          "condition_formula": "HAS_SKILL_PHOTOKINESIS >= 1",
+          "effect_kind": "chain",
+          "effect_label": "pg_k_light",
+          "menu_label": "Light"
+        },
+        "30": {
+          "$deleted": false,
+          "change_element": "light",
+          "effect_kind": "change_damage_element",
+          "effect_label": "pg_el_light"
+        },
+        "31": {
+          "$deleted": false,
+          "action_ref": "Photokinesis#es_photo:light",
+          "effect_kind": "play_animation",
+          "effect_label": "pg_anim_light",
+          "target_ref": "hit_action_targets"
         }
       },
       "ignore_hr": false,
+      "implementation_note": "Automated. The Brainwave Clock empties at the start of each conflict. When you deal damage you're asked once (one gift per event): pick an element from the damage gifts you own. You pay max(5, 5 × filled sections) MP, the damage changes type and deals 2 extra damage +1 per filled section, then 1 section fills. Gravitokinesis also grounds every flying creature it hits. With Psychic Field you're also asked when an ally deals damage.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
@@ -130,6 +355,22 @@
           "reaction_passive_target": "self",
           "reaction_source": "",
           "reaction_trigger": "conflict_start"
+        },
+        "1": {
+          "$deleted": false,
+          "condition_formula": "HAS_SKILL_THERMOKINESIS + HAS_SKILL_ATMOKINESIS + HAS_SKILL_GRAVITOKINESIS + HAS_SKILL_PHOTOKINESIS >= 1",
+          "reaction_effect_ref": "pg_kin_offer",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_will_deal_damage"
+        },
+        "2": {
+          "$deleted": false,
+          "condition_formula": "HAS_SKILL_PSYCHIC_FIELD == 1 && (HAS_SKILL_THERMOKINESIS + HAS_SKILL_ATMOKINESIS + HAS_SKILL_GRAVITOKINESIS + HAS_SKILL_PHOTOKINESIS >= 1)",
+          "reaction_effect_ref": "pg_kin_offer",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "ally",
+          "reaction_trigger": "creature_will_deal_damage"
         }
       },
       "rolled_atr1": "-",

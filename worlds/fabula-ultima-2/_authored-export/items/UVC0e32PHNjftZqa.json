@@ -8,9 +8,506 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "50APi1YLKmzn1EsZ",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797288653304,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "affinity_8",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"RS\")"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "50APi1YLKmzn1EsZ",
+          "originalParentId": "UVC0e32PHNjftZqa",
+          "originalUuid": "Item.UVC0e32PHNjftZqa.ActiveEffect.50APi1YLKmzn1EsZ"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "crossScene": true,
+          "directorPermanent": true,
+          "lifetimeMode": "persistent_counter"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+      "name": "Ecdysis Light",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "9LTDODWV74LJ3rpY",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797288653304,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "affinity_3",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"RS\")"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "9LTDODWV74LJ3rpY",
+          "originalParentId": "UVC0e32PHNjftZqa",
+          "originalUuid": "Item.UVC0e32PHNjftZqa.ActiveEffect.9LTDODWV74LJ3rpY"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "crossScene": true,
+          "directorPermanent": true,
+          "lifetimeMode": "persistent_counter"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+      "name": "Ecdysis Bolt",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "dU2A3txcJHS1Wtyh",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797288653304,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "affinity_4",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"RS\")"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "dU2A3txcJHS1Wtyh",
+          "originalParentId": "UVC0e32PHNjftZqa",
+          "originalUuid": "Item.UVC0e32PHNjftZqa.ActiveEffect.dU2A3txcJHS1Wtyh"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "crossScene": true,
+          "directorPermanent": true,
+          "lifetimeMode": "persistent_counter"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+      "name": "Ecdysis Dark",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "He0TT2mBSZ7TG7Gi",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797288653304,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "affinity_7",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"RS\")"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "He0TT2mBSZ7TG7Gi",
+          "originalParentId": "UVC0e32PHNjftZqa",
+          "originalUuid": "Item.UVC0e32PHNjftZqa.ActiveEffect.He0TT2mBSZ7TG7Gi"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "crossScene": true,
+          "directorPermanent": true,
+          "lifetimeMode": "persistent_counter"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+      "name": "Ecdysis Ice",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "Kw4zjzcIN6uUwQSs",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797288653304,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "affinity_9",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"RS\")"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "Kw4zjzcIN6uUwQSs",
+          "originalParentId": "UVC0e32PHNjftZqa",
+          "originalUuid": "Item.UVC0e32PHNjftZqa.ActiveEffect.Kw4zjzcIN6uUwQSs"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "crossScene": true,
+          "directorPermanent": true,
+          "lifetimeMode": "persistent_counter"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+      "name": "Ecdysis Poison",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "lLlM4tFZbK8lLhHK",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797288653304,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "affinity_2",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"RS\")"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "lLlM4tFZbK8lLhHK",
+          "originalParentId": "UVC0e32PHNjftZqa",
+          "originalUuid": "Item.UVC0e32PHNjftZqa.ActiveEffect.lLlM4tFZbK8lLhHK"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "crossScene": true,
+          "directorPermanent": true,
+          "lifetimeMode": "persistent_counter"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+      "name": "Ecdysis Air",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "MVJdGuwcoVzncojS",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797288653304,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "affinity_6",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"RS\")"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "MVJdGuwcoVzncojS",
+          "originalParentId": "UVC0e32PHNjftZqa",
+          "originalUuid": "Item.UVC0e32PHNjftZqa.ActiveEffect.MVJdGuwcoVzncojS"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "crossScene": true,
+          "directorPermanent": true,
+          "lifetimeMode": "persistent_counter"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+      "name": "Ecdysis Fire",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "XncJG7whRP1lPGif",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797288653304,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "affinity_5",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"RS\")"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "XncJG7whRP1lPGif",
+          "originalParentId": "UVC0e32PHNjftZqa",
+          "originalUuid": "Item.UVC0e32PHNjftZqa.ActiveEffect.XncJG7whRP1lPGif"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "crossScene": true,
+          "directorPermanent": true,
+          "lifetimeMode": "persistent_counter"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+      "name": "Ecdysis Earth",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tfa",
+        "move": "mu_ecdysis",
+        "turn": "none"
+      }
     }
   },
   "folder": "aPsLStGRkzZxIr57",
@@ -30,15 +527,316 @@
       "damage_bonus": "0",
       "description": "<p>After you lose <strong>Hit Points</strong> due to damage, if that damage had a type other than <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a>, you may spend <strong>10 Hit Points</strong> to gain <strong>Resistance</strong> to that damage type until you use this <strong>Skill</strong> again. You cannot use this <strong>Skill</strong> if doing so would reduce you to 0 <strong>HP</strong>.</p>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "consume_amount": "10",
+          "consume_resource": "hp",
+          "effect_kind": "consume_resource",
+          "effect_label": "ec_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "1": {
+          "$deleted": false,
+          "ae_template_ref": "Ecdysis Air, Ecdysis Bolt, Ecdysis Dark, Ecdysis Earth, Ecdysis Fire, Ecdysis Ice, Ecdysis Light, Ecdysis Poison",
+          "count": "all",
+          "effect_kind": "remove_ae",
+          "effect_label": "ec_clear",
+          "include_persistent": true,
+          "on_empty": "skip",
+          "target_ref": "self"
+        },
+        "2": {
+          "$deleted": false,
+          "chain_steps": "ec_pay, ec_clear, ec_air, ec_anim_air, ec_greater",
+          "effect_kind": "chain",
+          "effect_label": "ec_to_air"
+        },
+        "3": {
+          "$deleted": false,
+          "chain_steps": "ec_pay, ec_clear, ec_bolt, ec_anim_bolt, ec_greater",
+          "effect_kind": "chain",
+          "effect_label": "ec_to_bolt"
+        },
+        "4": {
+          "$deleted": false,
+          "chain_steps": "ec_pay, ec_clear, ec_dark, ec_anim_dark, ec_greater",
+          "effect_kind": "chain",
+          "effect_label": "ec_to_dark"
+        },
+        "5": {
+          "$deleted": false,
+          "chain_steps": "ec_pay, ec_clear, ec_earth, ec_anim_earth, ec_greater",
+          "effect_kind": "chain",
+          "effect_label": "ec_to_earth"
+        },
+        "6": {
+          "$deleted": false,
+          "chain_steps": "ec_pay, ec_clear, ec_fire, ec_anim_fire, ec_greater",
+          "effect_kind": "chain",
+          "effect_label": "ec_to_fire"
+        },
+        "7": {
+          "$deleted": false,
+          "chain_steps": "ec_pay, ec_clear, ec_ice, ec_anim_ice, ec_greater",
+          "effect_kind": "chain",
+          "effect_label": "ec_to_ice"
+        },
+        "8": {
+          "$deleted": false,
+          "chain_steps": "ec_pay, ec_clear, ec_light, ec_anim_light, ec_greater",
+          "effect_kind": "chain",
+          "effect_label": "ec_to_light"
+        },
+        "9": {
+          "$deleted": false,
+          "chain_steps": "ec_pay, ec_clear, ec_poison, ec_anim_poison, ec_greater",
+          "effect_kind": "chain",
+          "effect_label": "ec_to_poison"
+        },
+        "10": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Ecdysis Air",
+          "effect_kind": "apply_ae",
+          "effect_label": "ec_air",
+          "target_ref": "self"
+        },
+        "11": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Ecdysis Bolt",
+          "effect_kind": "apply_ae",
+          "effect_label": "ec_bolt",
+          "target_ref": "self"
+        },
+        "12": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Ecdysis Dark",
+          "effect_kind": "apply_ae",
+          "effect_label": "ec_dark",
+          "target_ref": "self"
+        },
+        "13": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Ecdysis Earth",
+          "effect_kind": "apply_ae",
+          "effect_label": "ec_earth",
+          "target_ref": "self"
+        },
+        "14": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Ecdysis Fire",
+          "effect_kind": "apply_ae",
+          "effect_label": "ec_fire",
+          "target_ref": "self"
+        },
+        "15": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Ecdysis Ice",
+          "effect_kind": "apply_ae",
+          "effect_label": "ec_ice",
+          "target_ref": "self"
+        },
+        "16": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Ecdysis Light",
+          "effect_kind": "apply_ae",
+          "effect_label": "ec_light",
+          "target_ref": "self"
+        },
+        "17": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Ecdysis Poison",
+          "effect_kind": "apply_ae",
+          "effect_label": "ec_poison",
+          "target_ref": "self"
+        },
+        "18": {
+          "$deleted": false,
+          "condition_formula": "HAS_SKILL_GREATER_ECDYSIS == 1",
+          "effect_kind": "open_action_menu",
+          "effect_label": "ec_greater",
+          "menu_option_descriptions": "Recover from all status effects.|End every spell with a Scene duration on you.",
+          "menu_option_labels": "Statuses|Scene spells",
+          "menu_option_refs": "ec_g_status,ec_g_spells",
+          "menu_pick_count": "2",
+          "menu_subtitle": "Shed more with your skin.",
+          "menu_title": "Greater Ecdysis",
+          "on_condition_fail": "skip"
+        },
+        "19": {
+          "$deleted": false,
+          "ae_template_ref": "Dazed, Shaken, Slow, Weak, Enraged, Poisoned",
+          "count": "all",
+          "effect_kind": "remove_ae",
+          "effect_label": "ec_g_status",
+          "on_empty": "skip",
+          "target_ref": "self"
+        },
+        "20": {
+          "$deleted": false,
+          "effect_kind": "remove_scene_spells",
+          "effect_label": "ec_g_spells",
+          "target_ref": "self"
+        },
+        "21": {
+          "$deleted": false,
+          "action_ref": "Ecdysis#mu_ecdysis:air",
+          "effect_kind": "play_animation",
+          "effect_label": "ec_anim_air",
+          "target_ref": "self"
+        },
+        "22": {
+          "$deleted": false,
+          "action_ref": "Ecdysis#mu_ecdysis:bolt",
+          "effect_kind": "play_animation",
+          "effect_label": "ec_anim_bolt",
+          "target_ref": "self"
+        },
+        "23": {
+          "$deleted": false,
+          "action_ref": "Ecdysis#mu_ecdysis:dark",
+          "effect_kind": "play_animation",
+          "effect_label": "ec_anim_dark",
+          "target_ref": "self"
+        },
+        "24": {
+          "$deleted": false,
+          "action_ref": "Ecdysis#mu_ecdysis:earth",
+          "effect_kind": "play_animation",
+          "effect_label": "ec_anim_earth",
+          "target_ref": "self"
+        },
+        "25": {
+          "$deleted": false,
+          "action_ref": "Ecdysis#mu_ecdysis:fire",
+          "effect_kind": "play_animation",
+          "effect_label": "ec_anim_fire",
+          "target_ref": "self"
+        },
+        "26": {
+          "$deleted": false,
+          "action_ref": "Ecdysis#mu_ecdysis:ice",
+          "effect_kind": "play_animation",
+          "effect_label": "ec_anim_ice",
+          "target_ref": "self"
+        },
+        "27": {
+          "$deleted": false,
+          "action_ref": "Ecdysis#mu_ecdysis:light",
+          "effect_kind": "play_animation",
+          "effect_label": "ec_anim_light",
+          "target_ref": "self"
+        },
+        "28": {
+          "$deleted": false,
+          "action_ref": "Ecdysis#mu_ecdysis:poison",
+          "effect_kind": "play_animation",
+          "effect_label": "ec_anim_poison",
+          "target_ref": "self"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: after non-physical damage, if you have more than 10 HP, you're asked. Yes: pay 10 HP and gain Resistance to that damage type until you shed again.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "Ecdysis",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_AIR == 1 && AE_COUNT_ECDYSIS_AIR == 0",
+          "reaction_cause_filter": "damage",
+          "reaction_effect_ref": "ec_to_air",
+          "reaction_passive_mode": "ask",
+          "reaction_resource_filter": "hp",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_lose_resource"
+        },
+        "1": {
+          "$deleted": false,
+          "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_BOLT == 1 && AE_COUNT_ECDYSIS_BOLT == 0",
+          "reaction_cause_filter": "damage",
+          "reaction_effect_ref": "ec_to_bolt",
+          "reaction_passive_mode": "ask",
+          "reaction_resource_filter": "hp",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_lose_resource"
+        },
+        "2": {
+          "$deleted": false,
+          "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_DARK == 1 && AE_COUNT_ECDYSIS_DARK == 0",
+          "reaction_cause_filter": "damage",
+          "reaction_effect_ref": "ec_to_dark",
+          "reaction_passive_mode": "ask",
+          "reaction_resource_filter": "hp",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_lose_resource"
+        },
+        "3": {
+          "$deleted": false,
+          "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_EARTH == 1 && AE_COUNT_ECDYSIS_EARTH == 0",
+          "reaction_cause_filter": "damage",
+          "reaction_effect_ref": "ec_to_earth",
+          "reaction_passive_mode": "ask",
+          "reaction_resource_filter": "hp",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_lose_resource"
+        },
+        "4": {
+          "$deleted": false,
+          "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_FIRE == 1 && AE_COUNT_ECDYSIS_FIRE == 0",
+          "reaction_cause_filter": "damage",
+          "reaction_effect_ref": "ec_to_fire",
+          "reaction_passive_mode": "ask",
+          "reaction_resource_filter": "hp",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_lose_resource"
+        },
+        "5": {
+          "$deleted": false,
+          "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_ICE == 1 && AE_COUNT_ECDYSIS_ICE == 0",
+          "reaction_cause_filter": "damage",
+          "reaction_effect_ref": "ec_to_ice",
+          "reaction_passive_mode": "ask",
+          "reaction_resource_filter": "hp",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_lose_resource"
+        },
+        "6": {
+          "$deleted": false,
+          "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_LIGHT == 1 && AE_COUNT_ECDYSIS_LIGHT == 0",
+          "reaction_cause_filter": "damage",
+          "reaction_effect_ref": "ec_to_light",
+          "reaction_passive_mode": "ask",
+          "reaction_resource_filter": "hp",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_lose_resource"
+        },
+        "7": {
+          "$deleted": false,
+          "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_POISON == 1 && AE_COUNT_ECDYSIS_POISON == 0",
+          "reaction_cause_filter": "damage",
+          "reaction_effect_ref": "ec_to_poison",
+          "reaction_passive_mode": "ask",
+          "reaction_resource_filter": "hp",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_lose_resource"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

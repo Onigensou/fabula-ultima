@@ -26,11 +26,12 @@
     "props": {
       "check_bonus": "0",
       "class": "Mutant",
-      "cost": "33% Current HP",
+      "cost": "",
       "damage_bonus": "0",
       "description": "<p>Your attacks with <strong>unarmed strikes</strong> gain <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a><strong><span style=\"text-decoration: underline;\">&nbsp;3</span></strong></p>",
       "duration": "Scene",
       "heroic_requirement": "",
+      "implementation_note": "Learned form: Theriomorphosis manifests it. Your unarmed strikes can hit up to 3 creatures.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -44,7 +45,7 @@
       "skill_animation_mode": "default",
       "skill_range": "Any",
       "skill_target": "Self",
-      "skill_type": "Active",
+      "skill_type": "Passive",
       "type_damage": "",
       "use_optional_params": false
     },

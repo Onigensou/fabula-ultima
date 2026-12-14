@@ -79,6 +79,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tfa",
+        "move": "es_backlash",
+        "turn": "none"
+      }
     }
   },
   "folder": "2Bd6p7PDdn56ECxB",
@@ -110,13 +117,13 @@
           "menu_title": "Psychic Backlash"
         },
         "1": {
-          "chain_steps": "pb_pay,pb_drain,pb_dazed,pb_fill",
+          "chain_steps": "pb_pay, pb_drain, pb_dazed, pb_anim, pb_fill",
           "effect_kind": "chain",
           "effect_label": "pb_go_dazed",
           "menu_label": "Dazed"
         },
         "2": {
-          "chain_steps": "pb_pay,pb_drain,pb_shaken,pb_fill",
+          "chain_steps": "pb_pay, pb_drain, pb_shaken, pb_anim, pb_fill",
           "effect_kind": "chain",
           "effect_label": "pb_go_shaken",
           "menu_label": "Shaken"
@@ -164,10 +171,17 @@
           "candidate_source": "self",
           "effect_kind": "targeting",
           "effect_label": "pb_self"
+        },
+        "9": {
+          "$deleted": false,
+          "action_ref": "Psychic Backlash#es_backlash",
+          "effect_kind": "play_animation",
+          "effect_label": "pb_anim",
+          "target_ref": "cause_actor"
         }
       },
       "heroic_requirement": "",
-      "implementation_note": "Automated: when an enemy makes you lose HP (its attack or skill damage, a damage tick from a status it applied, or an effect it runs that makes you lose HP and is recorded as an HP loss) you may pay max(5, 5 x Brainwave sections) MP: that enemy loses 5 + 5 x sections MP (+10 at level 20, +20 at level 40) and becomes Dazed or Shaken (your choice); 1 section fills. NOT automated: 'an enemy succeeds on an Opposed Check against you' (the engine emits no contest-outcome event; e.g. an Imp's Strip Armor / Strip Weapon). GM applies it by hand. Also not seen: an HP loss the engine does not record as an event (a plain cost-style HP debit), and HP loss whose cause is unattributed.",
+      "implementation_note": "Automated: after an enemy makes you lose HP, or wins an Opposed Check against you, you're asked. Yes: pay max(5, 5 × sections) MP; that enemy loses 5 MP +5 per section (+10 at level 20, +20 at level 40) and suffers dazed or shaken (your pick). Then 1 section fills.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -185,6 +199,14 @@
           "reaction_resource_filter": "hp",
           "reaction_source": "self",
           "reaction_trigger": "creature_lose_resource"
+        },
+        "1": {
+          "$deleted": false,
+          "reaction_damage_source": "enemy",
+          "reaction_effect_ref": "pb_offer",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_loses_opposed_check"
         }
       },
       "rolled_atr1": "-",

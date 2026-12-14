@@ -10,10 +10,70 @@
   },
   "effects": [
     {
+      "_id": "a2AJTM17simfagqM",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797288652047,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "a2AJTM17simfagqM",
+          "originalParentId": "0EMGmBnc6NCBkanc",
+          "originalUuid": "Item.0EMGmBnc6NCBkanc.ActiveEffect.a2AJTM17simfagqM"
+        },
+        "fabula-ultima-companion": {
+          "category": "Other",
+          "chargeKey": "brainwave",
+          "charges": 0,
+          "chargesMax": 4,
+          "hudResourceColor": "#a06bff",
+          "lifetimeMode": "persistent_counter",
+          "reactionConfig": {
+            "effect_table": {},
+            "reaction_config_table": {}
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Add/DiabolicEsperPassive3.png",
+      "name": "Brainwave Clock",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
       "_id": "xAZDrljw4lPRDFif",
       "_stats": {
         "compendiumSource": null,
-        "coreVersion": "12.331",
+        "coreVersion": "12.343",
         "createdTime": 1754088926463,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
@@ -34,7 +94,7 @@
         }
       ],
       "description": "<p>For the purposes of this Check, you may treat your Defense and Magic Defense scores as being equal to <strong>【your current Willpower die size + (the number of filled sections in your Brainwave Clock, multiplied by 2)】</strong>. You may still use your normal scores if better.</p>",
-      "disabled": false,
+      "disabled": true,
       "duration": {
         "combat": null,
         "rounds": null,
@@ -74,13 +134,20 @@
         ]
       },
       "tint": "#ffffff",
-      "transfer": true,
+      "transfer": false,
       "type": "base"
     }
   ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tfa",
+        "move": "es_shield",
+        "turn": "none"
+      }
     }
   },
   "folder": "2Bd6p7PDdn56ECxB",
@@ -100,15 +167,98 @@
       "damage_bonus": "0",
       "description": "<ul><li><a class=\"content-link\" data-uuid=\"JournalEntry.P7eaFojxra2gTRTG\" data-id=\"P7eaFojxra2gTRTG\" data-type=\"JournalEntry\">Trigger</a> After an enemy you can see performs an Accuracy Check or a Magic Check</li></ul><p>For the purposes of that <strong>Check</strong>, you may treat your <strong>Defense</strong> and <strong>Magic Defense</strong> scores as being equal to <strong>[your current Willpower die size + (the number of filled sections in your Brainwave Clock, multiplied by 2)]</strong>. You may still use your normal scores if better.</p>",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "ps_raise, ps_pay, ps_anim, ps_fill",
+          "effect_kind": "chain",
+          "effect_label": "ps_go"
+        },
+        "1": {
+          "$deleted": false,
+          "chain_steps": "ps_raise_all, ps_pay, ps_anim, ps_fill",
+          "effect_kind": "chain",
+          "effect_label": "ps_go_field"
+        },
+        "2": {
+          "$deleted": false,
+          "defense_amount": "WLP_CURRENT_DIE + AE_CHARGES_BRAINWAVE_CLOCK * 2",
+          "defense_operation": "raise_to",
+          "effect_kind": "adjust_defense",
+          "effect_label": "ps_raise"
+        },
+        "3": {
+          "$deleted": false,
+          "defense_amount": "WLP_CURRENT_DIE + AE_CHARGES_BRAINWAVE_CLOCK * 2",
+          "defense_operation": "raise_to",
+          "defense_slot": "ally_targets",
+          "effect_kind": "adjust_defense",
+          "effect_label": "ps_raise_all"
+        },
+        "4": {
+          "$deleted": false,
+          "consume_amount": "max(5, AE_CHARGES_BRAINWAVE_CLOCK * 5)",
+          "consume_resource": "mp",
+          "effect_kind": "consume_resource",
+          "effect_label": "ps_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "5": {
+          "$deleted": false,
+          "action_ref": "Psychic Shield#es_shield",
+          "effect_kind": "play_animation",
+          "effect_label": "ps_anim",
+          "target_ref": "self"
+        },
+        "6": {
+          "$deleted": false,
+          "ae_duplicate_mode": "add_charges",
+          "ae_initial_charges": "1",
+          "ae_initial_charges_max": "4",
+          "ae_template_ref": "Brainwave Clock",
+          "effect_kind": "apply_ae",
+          "effect_label": "ps_fill",
+          "target_ref": "ps_self"
+        },
+        "7": {
+          "$deleted": false,
+          "candidate_source": "self",
+          "effect_kind": "targeting",
+          "effect_label": "ps_self"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: when an enemy's Accuracy or Magic Check would hit you but would miss a Defense / Magic Defense of your WLP die + 2 per filled section, you're asked. Yes: that score is used for the Check, you pay max(5, 5 × sections) MP and 1 section fills. With Psychic Field it covers you and every ally the Check targets.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "Psychic Shield",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "HAS_SKILL_PSYCHIC_FIELD == 0 && ATTACK_IS_CRIT == 0 && ATTACK_IS_FUMBLE == 0 && ATTACK_VS_DEF + ATTACK_VS_MDEF >= 1 && ATTACK_CHECK_RESULT >= ATTACK_VS_DEF * TARGET_DEF + ATTACK_VS_MDEF * TARGET_MDEF && ATTACK_CHECK_RESULT < WLP_CURRENT_DIE + AE_CHARGES_BRAINWAVE_CLOCK * 2",
+          "reaction_action_intent": "harmful",
+          "reaction_effect_ref": "ps_go",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_targeted_by_action"
+        },
+        "1": {
+          "$deleted": false,
+          "condition_formula": "HAS_SKILL_PSYCHIC_FIELD == 1 && ATTACK_IS_CRIT == 0 && ATTACK_IS_FUMBLE == 0 && ATTACK_VS_DEF + ATTACK_VS_MDEF >= 1 && ATTACK_CHECK_RESULT >= ATTACK_VS_DEF * TARGET_DEF + ATTACK_VS_MDEF * TARGET_MDEF && ATTACK_CHECK_RESULT < WLP_CURRENT_DIE + AE_CHARGES_BRAINWAVE_CLOCK * 2",
+          "reaction_action_intent": "harmful",
+          "reaction_effect_ref": "ps_go_field",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "party",
+          "reaction_trigger": "creature_targeted_by_action"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

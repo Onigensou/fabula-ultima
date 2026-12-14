@@ -8,6 +8,68 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "8ijhp2k5InfEkk8W",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797288652548,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "8ijhp2k5InfEkk8W",
+          "originalParentId": "jp5JDPhrhjBsFbYf",
+          "originalUuid": "Item.jp5JDPhrhjBsFbYf.ActiveEffect.8ijhp2k5InfEkk8W"
+        },
+        "fabula-ultima-companion": {
+          "category": "Other",
+          "chargeKey": "brainwave",
+          "charges": 0,
+          "chargesMax": 4,
+          "hudResourceColor": "#a06bff",
+          "lifetimeMode": "persistent_counter",
+          "reactionConfig": {
+            "effect_table": {},
+            "reaction_config_table": {}
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Add/DiabolicEsperPassive3.png",
+      "name": "Brainwave Clock",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.8.5"
@@ -66,7 +128,7 @@
           "effect_kind": "grant",
           "effect_label": "lt_heal",
           "from_resource": "",
-          "grant_amount": "5 + AE_CHARGES_BRAINWAVE_CLOCK * 5",
+          "grant_amount": "5 + AE_CHARGES_BRAINWAVE_CLOCK * 5 + (CHAR_LEVEL >= 20) * 10 + (CHAR_LEVEL >= 40) * 10",
           "grant_operation": "",
           "grant_resource": "hp",
           "grant_round": "",
@@ -81,9 +143,34 @@
           "target_ref": "lt_pick"
         },
         "3": {
-          "chain_steps": "lt_anim, lt_heal",
+          "chain_steps": "lt_pay, lt_anim, lt_heal, lt_fill",
           "effect_kind": "chain",
           "effect_label": "lt_react"
+        },
+        "4": {
+          "$deleted": false,
+          "consume_amount": "max(5, AE_CHARGES_BRAINWAVE_CLOCK * 5)",
+          "consume_resource": "mp",
+          "effect_kind": "consume_resource",
+          "effect_label": "lt_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "5": {
+          "$deleted": false,
+          "ae_duplicate_mode": "add_charges",
+          "ae_initial_charges": "1",
+          "ae_initial_charges_max": "4",
+          "ae_template_ref": "Brainwave Clock",
+          "effect_kind": "apply_ae",
+          "effect_label": "lt_fill",
+          "target_ref": "lt_self"
+        },
+        "6": {
+          "$deleted": false,
+          "candidate_source": "self",
+          "effect_kind": "targeting",
+          "effect_label": "lt_self"
         }
       },
       "gadget_alchemy_tier": "",
@@ -93,6 +180,7 @@
       "id": "jp5JDPhrhjBsFbYf",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Add/MastermindSkill2.png",
+      "implementation_note": "Automated: after your action makes one or more enemies lose HP, if you or an ally who is your focus is in Crisis, you're asked. Yes: pay max(5, 5 × sections) MP; the chosen creature recovers 5 HP +5 per section (+10 at level 20, +20 at level 40). Then 1 section fills.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -110,6 +198,7 @@
           "$deleted": false,
           "condition_formula": "HAS_STATUS_CRISIS == 1 || MY_FOCUS_IN_CRISIS == 1",
           "reaction_action_kind": "",
+          "reaction_action_target": "enemy",
           "reaction_cause_filter": "",
           "reaction_damage_amount": "",
           "reaction_damage_type": "",

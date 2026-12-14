@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "3.2.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tfa",
+        "move": "mu_strike",
+        "turn": "mu_strike"
+      }
     }
   },
   "folder": "XjOlnbs8rEtHfoR9",

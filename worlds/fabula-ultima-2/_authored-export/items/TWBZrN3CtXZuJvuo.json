@@ -31,6 +31,7 @@
       "description": "<p>When you use the <strong>Ecdysis</strong> Skill, you may also <strong>choose one or both options:</strong></p><ul><li>You recover from <strong>one status effects</strong></li><li>If you are affected by one or more <strong>spells</strong> with a <strong>duration</strong> of “Scene”, you are no longer affected by any of those spells</li></ul>",
       "duration": "",
       "heroic_requirement": "You must have mastered the Mutant Class.",
+      "implementation_note": "Automated: when you shed with Ecdysis, you also choose to recover from all status effects and/or end every Scene-long spell on you.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,

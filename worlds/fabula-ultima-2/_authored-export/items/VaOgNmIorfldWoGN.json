@@ -26,11 +26,12 @@
     "props": {
       "check_bonus": "0",
       "class": "Mutant",
-      "cost": "33% Current HP",
+      "cost": "",
       "damage_bonus": "0",
       "description": "<p>When you use the 【📜<strong>Biophagy】</strong> Skill, you also recover an amount of <strong>Mind Points</strong> equal to <strong>[4 + (your Skill Level in 【💥Theriomorphosis】)]</strong>.</p>",
       "duration": "Scene",
       "heroic_requirement": "",
+      "implementation_note": "Learned form: Theriomorphosis manifests it. Biophagy also restores MP.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -45,7 +46,7 @@
       "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Theriomorphosis SL</strong></p></td><td><p><strong>MP Recovered</strong></p></td></tr><tr><td><p>1</p></td><td><p>5</p></td></tr><tr><td><p>2</p></td><td><p>6</p></td></tr><tr><td><p>3</p></td><td><p>7</p></td></tr><tr><td><p>4</p></td><td><p>8</p></td></tr><tr><td><p>5</p></td><td><p>9</p></td></tr><tr><td><p>6</p></td><td><p>10</p></td></tr></tbody></table>",
       "skill_range": "Any",
       "skill_target": "Self",
-      "skill_type": "Active",
+      "skill_type": "Passive",
       "type_damage": "",
       "use_optional_params": false
     },

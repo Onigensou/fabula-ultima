@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tfa",
+        "move": "mu_biophagy",
+        "turn": "none"
+      }
     }
   },
   "folder": "aPsLStGRkzZxIr57",
@@ -30,15 +37,62 @@
       "damage_bonus": "0",
       "description": "<p>After one of your <strong>【⚔️Attacks】</strong> or <strong>【⚡Offensive Spells】</strong> causes one or more enemies to lose <strong>Hit Points</strong>, if you are in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you may recover <strong>【SL × 5】</strong> <strong>Hit Points</strong>.</p>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "bio_anim, bio_hp, bio_mp",
+          "effect_kind": "chain",
+          "effect_label": "bio_go"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "grant",
+          "effect_label": "bio_hp",
+          "grant_amount": "SL * 5",
+          "grant_resource": "hp",
+          "target_ref": "self"
+        },
+        "2": {
+          "$deleted": false,
+          "condition_formula": "AE_COUNT_NEUROPHAGODIA > 0",
+          "effect_kind": "grant",
+          "effect_label": "bio_mp",
+          "grant_amount": "4 + SL_THERIOMORPHOSIS",
+          "grant_resource": "mp",
+          "on_condition_fail": "skip",
+          "target_ref": "self"
+        },
+        "3": {
+          "$deleted": false,
+          "action_ref": "Biophagy#mu_biophagy",
+          "effect_kind": "play_animation",
+          "effect_label": "bio_anim",
+          "target_ref": "trigger_subject"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: after your attack or offensive spell makes a creature lose HP while you are in Crisis, you're asked. Yes: recover SL x 5 HP (and MP with Neurophagodia).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "4",
       "name": "Biophagy",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "HAS_STATUS_CRISIS == 1 && HP_LOST > 0 && (ACTION_IS_ATTACK == 1 || ACTION_IS_OFFENSIVE_SPELL == 1)",
+          "reaction_effect_ref": "bio_go",
+          "reaction_max_per_round": "1",
+          "reaction_max_scope": "action",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_deals_damage"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

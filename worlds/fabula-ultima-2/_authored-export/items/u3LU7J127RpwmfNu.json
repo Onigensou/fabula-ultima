@@ -15,7 +15,7 @@
   },
   "folder": "KaHxAKjZ3YSXPtmT",
   "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Nikke/material_characterskill_a_ssr.webp",
-  "name": "Module: Advance Targeting",
+  "name": "Module: Advanced Targeting",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
     "default": 3
@@ -64,7 +64,7 @@
       "item_type": "accessory",
       "mimic_ef": "100",
       "monster_ef": "100",
-      "name": "Module: Advance Targeting",
+      "name": "Module: Advanced Targeting",
       "plant_ef": "100",
       "reptilian_ef": "100",
       "rolled_atr1": "DEX",

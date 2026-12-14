@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tfa",
+        "move": "pi_witch",
+        "turn": "none"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -30,15 +37,34 @@
       "damage_bonus": "0",
       "description": "<p>After you cast the first <strong>spell</strong> of your turn during a conflict, if you are driving your <em>personal vehicle</em>, you may <strong>choose one option</strong> (after the spell has been resolved):</p>\n<ul>\n  <li>Choose one enabled module and disable it; then choose one disabled module and enable it</li>\n  <li>The next spell you cast before the end of this scene that deals damage deals <strong>5</strong> extra damage</li>\n  <li>The next spell you cast before the end of this scene that restores <strong>Hit Points</strong> to one or more creatures restores <strong>10</strong> additional <strong>Hit Points</strong> to each of those creatures</li>\n</ul>\n",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "effect_kind": "pilot_witch",
+          "effect_label": "sw_go"
+        }
+      },
       "heroic_requirement": "You must have mastered the Pilot Class.",
+      "implementation_note": "Automated: after the first spell of your turn while driving, you're asked: swap one module, the next damaging spell this scene +5, or the next healing spell this scene +10 HP to each creature.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "Steel Witch",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "AE_COUNT_DRIVING > 0 && AE_COUNT_STEEL_WITCH_USED == 0",
+          "reaction_effect_ref": "sw_go",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_completes_spell"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

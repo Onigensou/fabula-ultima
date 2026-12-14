@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tfa",
+        "move": "pi_overload",
+        "turn": "none"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -38,6 +45,7 @@
       "id": "uMIItEHpqu7mII8g",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/CLOSERS/Tina/Rank_3_Special_Move_Finish_Them.webp",
+      "implementation_note": "Automated: the first time in a scene a hit would drop you to 0 HP while driving, you're asked. Yes: 1 HP, everyone leaves the vehicle, it disappears, and one creature you pick suffers damage equal to your Crisis score (the type set on the Garage page). Your next Call Vehicle costs 1 more Fabula Point.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,

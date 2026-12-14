@@ -79,6 +79,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tfa",
+        "move": "es_reassure",
+        "turn": "none"
+      }
     }
   },
   "folder": "2Bd6p7PDdn56ECxB",
@@ -100,7 +107,7 @@
       "duration": "Instantaneous",
       "effect_table": {
         "0": {
-          "chain_steps": "rp_pay,rp_mp,rp_cure,rp_fill",
+          "chain_steps": "rp_pay, rp_anim, rp_mp, rp_cure, rp_fill",
           "effect_kind": "chain",
           "effect_label": "rp_go"
         },
@@ -167,6 +174,13 @@
           "candidate_source": "self",
           "effect_kind": "targeting",
           "effect_label": "rp_self"
+        },
+        "9": {
+          "$deleted": false,
+          "action_ref": "Reassuring Presence#es_reassure",
+          "effect_kind": "play_animation",
+          "effect_label": "rp_anim",
+          "target_ref": "action_targets"
         }
       },
       "heroic_requirement": "",

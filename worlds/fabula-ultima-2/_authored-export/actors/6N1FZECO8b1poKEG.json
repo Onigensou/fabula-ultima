@@ -409,7 +409,7 @@
           "effect_table": {
             "0": {
               "$deleted": false,
-              "chain_steps": "mc_compose, mc_low, mc_med, mc_high, mc_mp, mc_fp, mc_sing",
+              "chain_steps": "mc_compose, mc_low, mc_med, mc_high, mc_hc, mc_mp, mc_fp, mc_sing",
               "effect_kind": "chain",
               "effect_label": "mc_go"
             },
@@ -485,6 +485,11 @@
               "$deleted": false,
               "effect_kind": "chanter_sing",
               "effect_label": "mc_sing"
+            },
+            "8": {
+              "$deleted": false,
+              "effect_kind": "chanter_hypercog",
+              "effect_label": "mc_hc"
             }
           },
           "heroic_requirement": "",

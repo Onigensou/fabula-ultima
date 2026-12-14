@@ -26,11 +26,12 @@
     "props": {
       "check_bonus": "0",
       "class": "Mutant",
-      "cost": "33% Current HP",
+      "cost": "",
       "damage_bonus": "0",
       "description": "<p>You may treat your <strong>Defense</strong> score as being equal to <strong>[13 + (half your Skill Level in 【💥Theriomorphosis】)]</strong> (you may still use your normal scores if better).</p>",
       "duration": "Scene",
       "heroic_requirement": "",
+      "implementation_note": "Learned form: Theriomorphosis manifests it. Your Defense is at least 13 + half your Theriomorphosis level.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -45,7 +46,7 @@
       "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Theriomorphosis SL</strong></p></td><td><p><strong>Replacement Defense</strong></p></td><td><p><strong>Added Over 13</strong></p></td></tr><tr><td><p>1</p></td><td><p>13</p></td><td><p>+0</p></td></tr><tr><td><p>2</p></td><td><p>14</p></td><td><p>+1</p></td></tr><tr><td><p>3</p></td><td><p>14</p></td><td><p>+1</p></td></tr><tr><td><p>4</p></td><td><p>15</p></td><td><p>+2</p></td></tr><tr><td><p>5</p></td><td><p>15</p></td><td><p>+2</p></td></tr><tr><td><p>6</p></td><td><p>16</p></td><td><p>+3</p></td></tr></tbody></table>",
       "skill_range": "Any",
       "skill_target": "Self",
-      "skill_type": "Active",
+      "skill_type": "Passive",
       "type_damage": "",
       "use_optional_params": false
     },

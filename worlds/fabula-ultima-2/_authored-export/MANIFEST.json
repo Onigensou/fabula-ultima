@@ -4091,6 +4091,18 @@
         "effects": 0
       },
       {
+        "id": "KLiqPMj5svhIlMWU",
+        "name": "Board",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "zsM7OyxBqz26ULNM",
+        "name": "Board a Vehicle",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "f11anje4F91avPFp",
         "name": "Boarding Action Tactic",
         "type": "equippableItem",
@@ -4411,6 +4423,12 @@
       {
         "id": "GwrGoglPsv000001",
         "name": "Calibration Goggles (Passive)",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "MZNKAXb9ZcevTDNS",
+        "name": "Call Vehicle",
         "type": "equippableItem",
         "effects": 0
       },
@@ -4796,7 +4814,7 @@
         "id": "cVpSIG0RR2A2px19",
         "name": "Compression Tech",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "NFUSXxaEzGc0wlJb",
@@ -5720,7 +5738,7 @@
         "id": "UVC0e32PHNjftZqa",
         "name": "Ecdysis",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 8
       },
       {
         "id": "F00dStap1eEgg000",
@@ -6902,7 +6920,7 @@
         "id": "ajJPHXcAEIaKhT2X",
         "name": "Genoclepsis",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 24
       },
       {
         "id": "mNv9WayU5l6mEkY6",
@@ -8819,6 +8837,12 @@
         "effects": 0
       },
       {
+        "id": "nZAfS0Us4uU4vWHy",
+        "name": "Leave Vehicle",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "BXCY3beJ2HouEdSX",
         "name": "Lens of Insight",
         "type": "equippableItem",
@@ -8852,7 +8876,7 @@
         "id": "jp5JDPhrhjBsFbYf",
         "name": "Life Transference",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "6QTyJylY01Anv4IV",
@@ -9894,7 +9918,7 @@
       },
       {
         "id": "u3LU7J127RpwmfNu",
-        "name": "Module: Advance Targeting",
+        "name": "Module: Advanced Targeting",
         "type": "equippableItem",
         "effects": 0
       },
@@ -10754,7 +10778,7 @@
         "id": "JUkdf5oqk7yiMUmJ",
         "name": "Personal Vehicle",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "CtVrZqnTjAHvmYLG",
@@ -11282,7 +11306,7 @@
         "id": "0EMGmBnc6NCBkanc",
         "name": "Psychic Shield",
         "type": "equippableItem",
-        "effects": 1
+        "effects": 2
       },
       {
         "id": "BErxmNwM0p3aWlIF",
@@ -13337,6 +13361,12 @@
         "effects": 0
       },
       {
+        "id": "1Z9JhATALqCPa140",
+        "name": "Stow Vehicle",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "STHqqvPEntwFev7N",
         "name": "Strategic Retreat",
         "type": "equippableItem",
@@ -13904,7 +13934,7 @@
         "id": "9kcLv7cCv9BsgPKe",
         "name": "Theriomorphosis",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 14
       },
       {
         "id": "7Qc6YoHblezkuamj",
@@ -20566,6 +20596,10 @@
           {
             "id": "U3r37LQLeyqw3z45",
             "name": "Power Gloves"
+          },
+          {
+            "id": "DKdlByaSGPShrQdO",
+            "name": "Psychic Gifts"
           },
           {
             "id": "ykgh1T5dwOo28FDg",

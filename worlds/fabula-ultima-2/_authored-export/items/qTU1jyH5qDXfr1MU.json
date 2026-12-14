@@ -13,7 +13,7 @@
       "_id": "ikb26QXhTcYrBQpK",
       "_stats": {
         "compendiumSource": null,
-        "coreVersion": "12.331",
+        "coreVersion": "12.343",
         "createdTime": 1757032132455,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
@@ -34,7 +34,7 @@
         }
       ],
       "description": "<p>Your next instance of damage becomes <span style=\"text-decoration:underline\"><span style=\"font-family:Signika, sans-serif\"><a class=\"content-link\" draggable=\"true\" data-link data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\" data-tooltip=\"Equippable Item Item\" aria-describedby=\"tooltip\" style=\"box-sizing:border-box;user-select:text;scrollbar-width:thin;scrollbar-color:rgb(93, 20, 43) rgba(0, 0, 0, 0);cursor:pointer;--content-link-background:rgba(0, 0, 0, 0.1);background-image:none !important;background-position:initial !important;background-size:initial !important;background-repeat:initial !important;background-attachment:initial !important;background-origin:initial !important;background-clip:initial !important;background-color:rgb(102, 102, 102);padding:0px !important;border:none !important;border-radius:2px;white-space:nowrap;word-break:break-all;color:inherit;font-weight:bold;text-decoration:underline;display:inline-flex;align-items:center;position:relative;top:2px;text-shadow:rgb(153, 153, 153) 0px 0px 4px;font-family:Signika, sans-serif;font-size:14px;font-style:normal;font-variant-ligatures:normal;font-variant-caps:normal;letter-spacing:normal;orphans:2;text-align:start;text-indent:0px;text-transform:none;widows:2;word-spacing:0px;-webkit-text-stroke-width:0px\"><strong><span style=\"text-decoration:underline\">Physical</span></strong></a></span></span>, and it deals extra damage equal to <strong>【2 + the number of filled sections in your Brainwave Clock】</strong></p>",
-      "disabled": false,
+      "disabled": true,
       "duration": {
         "combat": null,
         "rounds": null,
@@ -69,14 +69,14 @@
         "tags": []
       },
       "tint": "#ffffff",
-      "transfer": true,
+      "transfer": false,
       "type": "base"
     },
     {
       "_id": "NxMgjmrMSqXEiMyh",
       "_stats": {
         "compendiumSource": null,
-        "coreVersion": "12.331",
+        "coreVersion": "12.343",
         "createdTime": 1757032012122,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
@@ -97,7 +97,7 @@
         }
       ],
       "description": "<p>Your next instance of damage becomes <span style=\"text-decoration:underline\"><span style=\"font-family:Signika, sans-serif\"><a class=\"content-link\" draggable=\"true\" data-link data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\" data-tooltip=\"Equippable Item Item\" aria-describedby=\"tooltip\" style=\"box-sizing:border-box;user-select:text;scrollbar-width:thin;scrollbar-color:rgb(93, 20, 43) rgba(0, 0, 0, 0);cursor:pointer;--content-link-background:rgba(0, 0, 0, 0.1);background-image:none !important;background-position:initial !important;background-size:initial !important;background-repeat:initial !important;background-attachment:initial !important;background-origin:initial !important;background-clip:initial !important;background-color:rgb(102, 102, 102);padding:0px !important;border:none !important;border-radius:2px;white-space:nowrap;word-break:break-all;color:inherit;font-weight:bold;text-decoration:underline;display:inline-flex;align-items:center;position:relative;top:2px;text-shadow:rgb(210, 180, 140) 0px 0px 4px;font-family:Signika, sans-serif;font-size:14px;font-style:normal;font-variant-ligatures:normal;font-variant-caps:normal;letter-spacing:normal;orphans:2;text-align:start;text-indent:0px;text-transform:none;widows:2;word-spacing:0px;-webkit-text-stroke-width:0px\"><strong><span style=\"text-decoration:underline\">Earth</span></strong></a></span></span>, and it deals extra damage equal to <strong>【2 + the number of filled sections in your Brainwave Clock】</strong></p>",
-      "disabled": false,
+      "disabled": true,
       "duration": {
         "combat": null,
         "rounds": null,
@@ -132,13 +132,20 @@
         "tags": []
       },
       "tint": "#ffffff",
-      "transfer": true,
+      "transfer": false,
       "type": "base"
     }
   ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tfa",
+        "move": "es_gravito",
+        "turn": "none"
+      }
     }
   },
   "folder": "2Bd6p7PDdn56ECxB",
@@ -159,6 +166,7 @@
       "description": "<ul><li><a class=\"content-link\" data-uuid=\"JournalEntry.P7eaFojxra2gTRTG\" data-id=\"P7eaFojxra2gTRTG\" data-type=\"JournalEntry\">Trigger</a> When you deal damage</li></ul><p>That damage becomes <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a> or <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a>, and its source deals extra damage equal to <strong>[2 + the number of filled sections in your Brainwave Clock]</strong>. If the source deals damage to one or more <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a> creatures, they are forced to land immediately.</p>",
       "duration": "Instantaneous",
       "heroic_requirement": "",
+      "implementation_note": "Automated through Psychic Gifts: when you deal damage, pick Earth or Physical there (one gift per event). Every flying creature the damage hits is Grounded.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,

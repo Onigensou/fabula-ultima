@@ -73,6 +73,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tfa",
+        "move": "es_thermo",
+        "turn": "none"
+      }
     }
   },
   "folder": "BxnzCETeAXA07Jko",
@@ -162,6 +169,7 @@
       },
       "heroic_requirement": "",
       "ignore_hr": false,
+      "implementation_note": "Automated through Psychic Gifts: when you deal damage, pick Fire or Ice there (one gift per event).",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -174,7 +182,7 @@
       "optional_params": {},
       "reaction_config_table": {
         "0": {
-          "$deleted": false,
+          "$deleted": true,
           "reaction_damage_amount": "",
           "reaction_damage_type": "",
           "reaction_effect_ref": "therm_offer",

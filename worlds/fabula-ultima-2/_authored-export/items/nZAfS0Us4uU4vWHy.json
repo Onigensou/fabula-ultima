@@ -1,0 +1,65 @@
+{
+  "_id": "nZAfS0Us4uU4vWHy",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1797288655567,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tfa",
+        "move": "pi_board",
+        "turn": "pi_board:1"
+      },
+      "coreAction": "objective:pilot_leave",
+      "objectiveGate": "AE_COUNT_DRIVING > 0 || AE_COUNT_ABOARD > 0",
+      "objectiveGateReason": "Not aboard a vehicle",
+      "objectiveScope": "none"
+    }
+  },
+  "folder": null,
+  "img": "icons/svg/door-exit.svg",
+  "name": "Leave Vehicle",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "cost": "",
+      "description": "<p>Leave the vehicle. <strong>Free</strong>: you still take your action this turn. Your own weapons and armor come back.</p>",
+      "details_roller": "Show",
+      "effect_table": {
+        "0": {
+          "effect_kind": "pilot_leave",
+          "effect_label": "pi_leave",
+          "target_ref": "self"
+        }
+      },
+      "id": "nZAfS0Us4uU4vWHy",
+      "img": "icons/svg/door-exit.svg",
+      "isCheck": false,
+      "isReaction": false,
+      "max_level": "1",
+      "name": "Leave Vehicle",
+      "on_activate_effect_ref": "pi_leave",
+      "skill_free_action": true,
+      "skill_target": "Self",
+      "skill_type": "Active",
+      "uuid": "Item.nZAfS0Us4uU4vWHy"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": true,
+    "uniqueId": "nZAfS0Us4uU4vWHy"
+  },
+  "type": "equippableItem"
+}

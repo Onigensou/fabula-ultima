@@ -8,6 +8,67 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "FyFFS1Uq73DMrCdQ",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797288658549,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "grant_objective",
+          "mode": 0,
+          "priority": 0,
+          "value": "pilot_board, pilot_leave"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "FyFFS1Uq73DMrCdQ",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.FyFFS1Uq73DMrCdQ"
+        },
+        "fabula-ultima-companion": {
+          "category": "marker",
+          "hidden": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "icons/svg/wing.svg",
+      "name": "Pilot Vehicle Actions",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
@@ -30,15 +91,33 @@
       "damage_bonus": "0",
       "description": "<p>When you acquire this Skill, you gain a <em>personal vehicle</em> with a frame of your choice and <strong>three</strong> different modules of your choice (see Facet).</p><p>Whenever you acquire this Skill again, you acquire <strong>two</strong> additional modules of your choice.</p>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "effect_kind": "pilot_battle_start",
+          "effect_label": "pv_start"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: your vehicle (frame, name, colour, look, modules) is set up on the Party Menu's Garage page. In battle: Board is an Objective action (asked once before the Initiative Check if the vehicle is here), Leave is free on your turn. While you drive, the weapon modules take your hands and the armor module your armor slot.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "5",
       "name": "Personal Vehicle",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "reaction_effect_ref": "pv_start",
+          "reaction_passive_mode": "force",
+          "reaction_source": "",
+          "reaction_trigger": "conflict_start"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

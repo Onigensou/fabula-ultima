@@ -1,0 +1,58 @@
+{
+  "_id": "zsM7OyxBqz26ULNM",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1797288657849,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "coreAction": "objective:pilot_ride",
+      "objectiveScope": "none"
+    }
+  },
+  "folder": null,
+  "img": "icons/svg/door-exit.svg",
+  "name": "Board a Vehicle",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "cost": "",
+      "description": "<p>Board an ally's personal vehicle that has a free seat. Only its Pilot drives it.</p>",
+      "details_roller": "Show",
+      "effect_table": {
+        "0": {
+          "effect_kind": "pilot_ride",
+          "effect_label": "pi_ride",
+          "target_ref": "self"
+        }
+      },
+      "id": "zsM7OyxBqz26ULNM",
+      "img": "icons/svg/door-exit.svg",
+      "isCheck": false,
+      "isReaction": false,
+      "max_level": "1",
+      "name": "Board a Vehicle",
+      "on_activate_effect_ref": "pi_ride",
+      "skill_free_action": false,
+      "skill_target": "Self",
+      "skill_type": "Active",
+      "uuid": "Item.zsM7OyxBqz26ULNM"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": true,
+    "uniqueId": "zsM7OyxBqz26ULNM"
+  },
+  "type": "equippableItem"
+}

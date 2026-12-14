@@ -1,0 +1,60 @@
+{
+  "_id": "1Z9JhATALqCPa140",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1797288657144,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "coreAction": "objective:pilot_stow",
+      "objectiveGate": "AE_COUNT_DRIVING == 0 && AE_COUNT_VEHICLE_STOWED == 0",
+      "objectiveGateReason": "Leave it first, or it is already stowed",
+      "objectiveScope": "none"
+    }
+  },
+  "folder": null,
+  "img": "icons/svg/downgrade.svg",
+  "name": "Stow Vehicle",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "cost": "",
+      "description": "<p>Compression Tech: with nobody aboard, your vehicle safely disappears. <strong>Free</strong>.</p>",
+      "details_roller": "Show",
+      "effect_table": {
+        "0": {
+          "effect_kind": "pilot_stow",
+          "effect_label": "pi_stow",
+          "target_ref": "self"
+        }
+      },
+      "id": "1Z9JhATALqCPa140",
+      "img": "icons/svg/downgrade.svg",
+      "isCheck": false,
+      "isReaction": false,
+      "max_level": "1",
+      "name": "Stow Vehicle",
+      "on_activate_effect_ref": "pi_stow",
+      "skill_free_action": true,
+      "skill_target": "Self",
+      "skill_type": "Active",
+      "uuid": "Item.1Z9JhATALqCPa140"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": true,
+    "uniqueId": "1Z9JhATALqCPa140"
+  },
+  "type": "equippableItem"
+}

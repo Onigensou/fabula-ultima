@@ -79,6 +79,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tfa",
+        "move": "es_clair",
+        "turn": "none"
+      }
     }
   },
   "folder": "2Bd6p7PDdn56ECxB",
@@ -110,7 +117,7 @@
           "menu_title": "Clairvoyance"
         },
         "1": {
-          "chain_steps": "cv_pay,cv_fill",
+          "chain_steps": "cv_pay, cv_ask, cv_anim, cv_fill",
           "effect_kind": "chain",
           "effect_label": "cv_go",
           "menu_label": "Ask the question"
@@ -136,10 +143,22 @@
           "candidate_source": "self",
           "effect_kind": "targeting",
           "effect_label": "cv_self"
+        },
+        "5": {
+          "$deleted": false,
+          "effect_kind": "clairvoyance_ask",
+          "effect_label": "cv_ask"
+        },
+        "6": {
+          "$deleted": false,
+          "action_ref": "Clairvoyance#es_clair",
+          "effect_kind": "play_animation",
+          "effect_label": "cv_anim",
+          "target_ref": "trigger_subject"
         }
       },
       "heroic_requirement": "",
-      "implementation_note": "Automated: when you apply Cognitive Focus to an NPC (enemy, neutral or NPC guest) you are offered the gift once per creature per battle: pay max(5, 5 x Brainwave sections) MP and fill 1 section; the menu tells you to ask the GM one question, which the GM answers truthfully. GM-adjudicated: the Bond-creation trigger and 'only once on each NPC' across scenes.",
+      "implementation_note": "Automated. When an NPC becomes your focus (Cognitive Focus) or when you write a Bond towards an NPC on your sheet, you're asked. Yes: pay max(5, 5 × sections) MP, a question box opens in chat; your question is whispered to the GM and the answer comes back to you. Then 1 section fills. Once per NPC.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -151,7 +170,7 @@
       "optional_params": {},
       "reaction_config_table": {
         "0": {
-          "condition_formula": "CAUSE_IS_SELF == 1 && SUBJECT_IS_NPC == 1",
+          "condition_formula": "CAUSE_IS_SELF == 1 && SUBJECT_IS_NPC == 1 && SUBJECT_MARKED_CLAIRVOYANCE == 0",
           "reaction_effect_ref": "cv_offer",
           "reaction_max_per_round": "1",
           "reaction_max_scope": "target",

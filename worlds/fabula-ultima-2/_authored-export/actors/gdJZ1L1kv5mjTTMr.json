@@ -2232,6 +2232,7 @@
           },
           "heroic_requirement": "",
           "ignore_hr": false,
+          "implementation_note": "Automated: spells (cost row) and Magichant verses that include your focus among their targets cost SL less MP, or SL × 2 less when your focus is the only target (minimum 0).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -6386,6 +6387,68 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "gGQgBbcCqwolqbzk",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288652791,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "gGQgBbcCqwolqbzk",
+              "originalParentId": "fWSnV0BKWLOPGZnq",
+              "originalUuid": "Actor.gdJZ1L1kv5mjTTMr.Item.fWSnV0BKWLOPGZnq.ActiveEffect.gGQgBbcCqwolqbzk"
+            },
+            "fabula-ultima-companion": {
+              "category": "Other",
+              "chargeKey": "brainwave",
+              "charges": 0,
+              "chargesMax": 4,
+              "hudResourceColor": "#a06bff",
+              "lifetimeMode": "persistent_counter",
+              "reactionConfig": {
+                "effect_table": {},
+                "reaction_config_table": {}
+              }
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Add/DiabolicEsperPassive3.png",
+          "name": "Brainwave Clock",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -6444,7 +6507,7 @@
               "effect_kind": "grant",
               "effect_label": "lt_heal",
               "from_resource": "",
-              "grant_amount": "5 + AE_CHARGES_BRAINWAVE_CLOCK * 5",
+              "grant_amount": "5 + AE_CHARGES_BRAINWAVE_CLOCK * 5 + (CHAR_LEVEL >= 20) * 10 + (CHAR_LEVEL >= 40) * 10",
               "grant_operation": "",
               "grant_resource": "hp",
               "grant_round": "",
@@ -6459,9 +6522,34 @@
               "target_ref": "lt_pick"
             },
             "3": {
-              "chain_steps": "lt_anim, lt_heal",
+              "chain_steps": "lt_pay, lt_anim, lt_heal, lt_fill",
               "effect_kind": "chain",
               "effect_label": "lt_react"
+            },
+            "4": {
+              "$deleted": false,
+              "consume_amount": "max(5, AE_CHARGES_BRAINWAVE_CLOCK * 5)",
+              "consume_resource": "mp",
+              "effect_kind": "consume_resource",
+              "effect_label": "lt_pay",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "5": {
+              "$deleted": false,
+              "ae_duplicate_mode": "add_charges",
+              "ae_initial_charges": "1",
+              "ae_initial_charges_max": "4",
+              "ae_template_ref": "Brainwave Clock",
+              "effect_kind": "apply_ae",
+              "effect_label": "lt_fill",
+              "target_ref": "lt_self"
+            },
+            "6": {
+              "$deleted": false,
+              "candidate_source": "self",
+              "effect_kind": "targeting",
+              "effect_label": "lt_self"
             }
           },
           "gadget_alchemy_tier": "",
@@ -6469,6 +6557,7 @@
           "gadget_magitech_tier": "",
           "heroic_requirement": "",
           "ignore_hr": false,
+          "implementation_note": "Automated: after your action makes one or more enemies lose HP, if you or an ally who is your focus is in Crisis, you're asked. Yes: pay max(5, 5 × sections) MP; the chosen creature recovers 5 HP +5 per section (+10 at level 20, +20 at level 40). Then 1 section fills.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -6487,6 +6576,7 @@
               "$deleted": false,
               "condition_formula": "HAS_STATUS_CRISIS == 1 || MY_FOCUS_IN_CRISIS == 1",
               "reaction_action_kind": "",
+              "reaction_action_target": "enemy",
               "reaction_cause_filter": "",
               "reaction_damage_amount": "",
               "reaction_damage_type": "",
@@ -7522,10 +7612,235 @@
               "effect_kind": "apply_ae",
               "effect_label": "pg_seed_clock",
               "target_ref": "pg_self"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "pg_kin_offer",
+              "menu_option_descriptions": "Thermokinesis: becomes Fire; +2 damage (+1 per filled section)|Thermokinesis: becomes Ice; +2 damage (+1 per filled section)|Atmokinesis: becomes Air; +2 damage (+1 per filled section)|Atmokinesis: becomes Bolt; +2 damage (+1 per filled section)|Gravitokinesis: becomes Earth; +2 damage (+1 per filled section); flying creatures hit must land|Gravitokinesis: becomes Physical; +2 damage (+1 per filled section); flying creatures hit must land|Photokinesis: becomes Dark; +2 damage (+1 per filled section)|Photokinesis: becomes Light; +2 damage (+1 per filled section)",
+              "menu_option_labels": "Fire|Ice|Air|Bolt|Earth|Physical|Dark|Light",
+              "menu_option_refs": "pg_k_fire,pg_k_ice,pg_k_air,pg_k_bolt,pg_k_earth,pg_k_physical,pg_k_dark,pg_k_light",
+              "menu_pick_count": "1",
+              "menu_subtitle": "One gift: the damage changes type and deals 2 extra damage, +1 per filled Brainwave section",
+              "menu_title": "Psychic Gifts"
+            },
+            "3": {
+              "$deleted": false,
+              "consume_amount": "max(5, AE_CHARGES_BRAINWAVE_CLOCK * 5)",
+              "consume_resource": "mp",
+              "effect_kind": "consume_resource",
+              "effect_label": "pg_pay",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "4": {
+              "$deleted": false,
+              "damage_amount": "2 + AE_CHARGES_BRAINWAVE_CLOCK",
+              "damage_operation": "add",
+              "damage_stage": "outgoing",
+              "effect_kind": "adjust_damage",
+              "effect_label": "pg_bonus"
+            },
+            "5": {
+              "$deleted": false,
+              "ae_duplicate_mode": "add_charges",
+              "ae_initial_charges": "1",
+              "ae_initial_charges_max": "4",
+              "ae_template_ref": "Brainwave Clock",
+              "effect_kind": "apply_ae",
+              "effect_label": "pg_fill",
+              "target_ref": "pg_self"
+            },
+            "6": {
+              "$deleted": false,
+              "allow_empty": true,
+              "auto_target": "skip",
+              "candidate_source": "hit_action_targets",
+              "effect_kind": "targeting",
+              "effect_label": "pg_flyers",
+              "mode": "all",
+              "target_filter": "HAS_STATUS_FLYING == 1"
+            },
+            "7": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Grounded",
+              "effect_kind": "apply_ae",
+              "effect_label": "pg_land",
+              "target_ref": "pg_flyers"
+            },
+            "8": {
+              "$deleted": false,
+              "chain_steps": "pg_pay, pg_el_fire, pg_bonus, pg_anim_fire, pg_fill",
+              "condition_formula": "HAS_SKILL_THERMOKINESIS >= 1",
+              "effect_kind": "chain",
+              "effect_label": "pg_k_fire",
+              "menu_label": "Fire"
+            },
+            "9": {
+              "$deleted": false,
+              "change_element": "fire",
+              "effect_kind": "change_damage_element",
+              "effect_label": "pg_el_fire"
+            },
+            "10": {
+              "$deleted": false,
+              "action_ref": "Thermokinesis#es_thermo:fire",
+              "effect_kind": "play_animation",
+              "effect_label": "pg_anim_fire",
+              "target_ref": "hit_action_targets"
+            },
+            "11": {
+              "$deleted": false,
+              "chain_steps": "pg_pay, pg_el_ice, pg_bonus, pg_anim_ice, pg_fill",
+              "condition_formula": "HAS_SKILL_THERMOKINESIS >= 1",
+              "effect_kind": "chain",
+              "effect_label": "pg_k_ice",
+              "menu_label": "Ice"
+            },
+            "12": {
+              "$deleted": false,
+              "change_element": "ice",
+              "effect_kind": "change_damage_element",
+              "effect_label": "pg_el_ice"
+            },
+            "13": {
+              "$deleted": false,
+              "action_ref": "Thermokinesis#es_thermo:ice",
+              "effect_kind": "play_animation",
+              "effect_label": "pg_anim_ice",
+              "target_ref": "hit_action_targets"
+            },
+            "14": {
+              "$deleted": false,
+              "chain_steps": "pg_pay, pg_el_air, pg_bonus, pg_anim_air, pg_fill",
+              "condition_formula": "HAS_SKILL_ATMOKINESIS >= 1",
+              "effect_kind": "chain",
+              "effect_label": "pg_k_air",
+              "menu_label": "Air"
+            },
+            "15": {
+              "$deleted": false,
+              "change_element": "air",
+              "effect_kind": "change_damage_element",
+              "effect_label": "pg_el_air"
+            },
+            "16": {
+              "$deleted": false,
+              "action_ref": "Atmokinesis#es_atmo:air",
+              "effect_kind": "play_animation",
+              "effect_label": "pg_anim_air",
+              "target_ref": "hit_action_targets"
+            },
+            "17": {
+              "$deleted": false,
+              "chain_steps": "pg_pay, pg_el_bolt, pg_bonus, pg_anim_bolt, pg_fill",
+              "condition_formula": "HAS_SKILL_ATMOKINESIS >= 1",
+              "effect_kind": "chain",
+              "effect_label": "pg_k_bolt",
+              "menu_label": "Bolt"
+            },
+            "18": {
+              "$deleted": false,
+              "change_element": "bolt",
+              "effect_kind": "change_damage_element",
+              "effect_label": "pg_el_bolt"
+            },
+            "19": {
+              "$deleted": false,
+              "action_ref": "Atmokinesis#es_atmo:bolt",
+              "effect_kind": "play_animation",
+              "effect_label": "pg_anim_bolt",
+              "target_ref": "hit_action_targets"
+            },
+            "20": {
+              "$deleted": false,
+              "chain_steps": "pg_pay, pg_el_earth, pg_bonus, pg_anim_earth, pg_fill, pg_land",
+              "condition_formula": "HAS_SKILL_GRAVITOKINESIS >= 1",
+              "effect_kind": "chain",
+              "effect_label": "pg_k_earth",
+              "menu_label": "Earth"
+            },
+            "21": {
+              "$deleted": false,
+              "change_element": "earth",
+              "effect_kind": "change_damage_element",
+              "effect_label": "pg_el_earth"
+            },
+            "22": {
+              "$deleted": false,
+              "action_ref": "Gravitokinesis#es_gravito:earth",
+              "effect_kind": "play_animation",
+              "effect_label": "pg_anim_earth",
+              "target_ref": "hit_action_targets"
+            },
+            "23": {
+              "$deleted": false,
+              "chain_steps": "pg_pay, pg_el_physical, pg_bonus, pg_anim_physical, pg_fill, pg_land",
+              "condition_formula": "HAS_SKILL_GRAVITOKINESIS >= 1",
+              "effect_kind": "chain",
+              "effect_label": "pg_k_physical",
+              "menu_label": "Physical"
+            },
+            "24": {
+              "$deleted": false,
+              "change_element": "physical",
+              "effect_kind": "change_damage_element",
+              "effect_label": "pg_el_physical"
+            },
+            "25": {
+              "$deleted": false,
+              "action_ref": "Gravitokinesis#es_gravito:physical",
+              "effect_kind": "play_animation",
+              "effect_label": "pg_anim_physical",
+              "target_ref": "hit_action_targets"
+            },
+            "26": {
+              "$deleted": false,
+              "chain_steps": "pg_pay, pg_el_dark, pg_bonus, pg_anim_dark, pg_fill",
+              "condition_formula": "HAS_SKILL_PHOTOKINESIS >= 1",
+              "effect_kind": "chain",
+              "effect_label": "pg_k_dark",
+              "menu_label": "Dark"
+            },
+            "27": {
+              "$deleted": false,
+              "change_element": "dark",
+              "effect_kind": "change_damage_element",
+              "effect_label": "pg_el_dark"
+            },
+            "28": {
+              "$deleted": false,
+              "action_ref": "Photokinesis#es_photo:dark",
+              "effect_kind": "play_animation",
+              "effect_label": "pg_anim_dark",
+              "target_ref": "hit_action_targets"
+            },
+            "29": {
+              "$deleted": false,
+              "chain_steps": "pg_pay, pg_el_light, pg_bonus, pg_anim_light, pg_fill",
+              "condition_formula": "HAS_SKILL_PHOTOKINESIS >= 1",
+              "effect_kind": "chain",
+              "effect_label": "pg_k_light",
+              "menu_label": "Light"
+            },
+            "30": {
+              "$deleted": false,
+              "change_element": "light",
+              "effect_kind": "change_damage_element",
+              "effect_label": "pg_el_light"
+            },
+            "31": {
+              "$deleted": false,
+              "action_ref": "Photokinesis#es_photo:light",
+              "effect_kind": "play_animation",
+              "effect_label": "pg_anim_light",
+              "target_ref": "hit_action_targets"
             }
           },
           "heroic_requirement": "",
           "ignore_hr": false,
+          "implementation_note": "Automated. The Brainwave Clock empties at the start of each conflict. When you deal damage you're asked once (one gift per event): pick an element from the damage gifts you own. You pay max(5, 5 × filled sections) MP, the damage changes type and deals 2 extra damage +1 per filled section, then 1 section fills. Gravitokinesis also grounds every flying creature it hits. With Psychic Field you're also asked when an ally deals damage.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -7547,6 +7862,22 @@
               "reaction_passive_target": "self",
               "reaction_source": "",
               "reaction_trigger": "conflict_start"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "HAS_SKILL_THERMOKINESIS + HAS_SKILL_ATMOKINESIS + HAS_SKILL_GRAVITOKINESIS + HAS_SKILL_PHOTOKINESIS >= 1",
+              "reaction_effect_ref": "pg_kin_offer",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
+            },
+            "2": {
+              "$deleted": false,
+              "condition_formula": "HAS_SKILL_PSYCHIC_FIELD == 1 && (HAS_SKILL_THERMOKINESIS + HAS_SKILL_ATMOKINESIS + HAS_SKILL_GRAVITOKINESIS + HAS_SKILL_PHOTOKINESIS >= 1)",
+              "reaction_effect_ref": "pg_kin_offer",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "ally",
+              "reaction_trigger": "creature_will_deal_damage"
             }
           },
           "rolled_atr1": "-",
@@ -8669,7 +9000,7 @@
             }
           ],
           "description": "<p>Your next instance of damage becomes <span style=\"text-decoration:underline\"><span style=\"font-family:Signika, sans-serif\"><a class=\"content-link\" draggable=\"true\" data-link data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\" data-tooltip=\"Equippable Item Item\" style=\"box-sizing:border-box;user-select:text;scrollbar-width:thin;scrollbar-color:rgb(93, 20, 43) rgba(0, 0, 0, 0);cursor:pointer;--content-link-background:rgba(0, 0, 0, 0.1);background-image:none !important;background-position:initial !important;background-size:initial !important;background-repeat:initial !important;background-attachment:initial !important;background-origin:initial !important;background-clip:initial !important;background-color:rgb(102, 102, 102);padding:0px !important;border:none !important;border-radius:2px;white-space:nowrap;word-break:break-all;color:inherit;font-weight:bold;text-decoration:underline;display:inline-flex;align-items:center;position:relative;top:2px;text-shadow:rgb(166, 227, 255) 0px 0px 4px;font-family:Signika, sans-serif;font-size:14px;font-style:normal;font-variant-ligatures:normal;font-variant-caps:normal;letter-spacing:normal;orphans:2;text-align:start;text-indent:0px;text-transform:none;widows:2;word-spacing:0px;-webkit-text-stroke-width:0px\"><strong><span style=\"text-decoration:underline\">Ice</span></strong></a></span></span>, and it deals extra damage equal to <strong>【2 + the number of filled sections in your Brainwave Clock】</strong></p>",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -8732,7 +9063,7 @@
             }
           ],
           "description": "<p>Your next instance of damage becomes <span style=\"text-decoration:underline\"><span style=\"font-family:Signika, sans-serif\"><a class=\"content-link\" draggable=\"true\" data-link data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\" data-tooltip=\"Equippable Item Item\" style=\"box-sizing:border-box;user-select:text;scrollbar-width:thin;scrollbar-color:rgb(93, 20, 43) rgba(0, 0, 0, 0);cursor:pointer;--content-link-background:rgba(0, 0, 0, 0.1);background-image:none !important;background-position:initial !important;background-size:initial !important;background-repeat:initial !important;background-attachment:initial !important;background-origin:initial !important;background-clip:initial !important;background-color:rgb(102, 102, 102);padding:0px !important;border:none !important;border-radius:2px;white-space:nowrap;word-break:break-all;color:inherit;font-weight:bold;text-decoration:underline;display:inline-flex;align-items:center;position:relative;top:2px;text-shadow:rgb(255, 174, 0) 0px 0px 4px;font-family:Signika, sans-serif;font-size:14px;font-style:normal;font-variant-ligatures:normal;font-variant-caps:normal;letter-spacing:normal;orphans:2;text-align:start;text-indent:0px;text-transform:none;widows:2;word-spacing:0px;-webkit-text-stroke-width:0px\"><strong><span style=\"text-decoration:underline\">Fire</span></strong></a></span></span>, and it deals extra damage equal to <strong>【2 + the number of filled sections in your Brainwave Clock】</strong></p>",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -8774,6 +9105,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tfa",
+            "move": "es_thermo",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -8864,6 +9202,7 @@
           },
           "heroic_requirement": "",
           "ignore_hr": false,
+          "implementation_note": "Automated through Psychic Gifts: when you deal damage, pick Fire or Ice there (one gift per event).",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -8876,7 +9215,7 @@
           "optional_params": {},
           "reaction_config_table": {
             "0": {
-              "$deleted": false,
+              "$deleted": true,
               "reaction_damage_amount": "",
               "reaction_damage_type": "",
               "reaction_effect_ref": "therm_offer",

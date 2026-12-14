@@ -30,7 +30,18 @@
       "damage_bonus": "0",
       "description": "<p>When you perform an <strong>Accuracy Check</strong> with a <strong>weapon module</strong>, you may replace one of the <strong>Attributes</strong> with <strong>Might</strong> (such as <strong>[MIG + WLP]</strong> for an <strong>arcane</strong> module).</p>\n",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "AE_COUNT_DRIVING > 0 && ACTION_IS_SPELL == 0",
+          "effect_kind": "check_die_swap",
+          "effect_label": "sg_swap",
+          "swap_mode": "ask",
+          "swap_to_attribute": "MIG"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: while driving, your Accuracy Checks offer to roll Might in place of one Attribute (not on spells).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

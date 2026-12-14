@@ -44,11 +44,12 @@
         "props": {
           "check_bonus": "0",
           "class": "Mutant",
-          "cost": "33% Current HP",
+          "cost": "",
           "damage_bonus": "0",
           "description": "<p>When you deal damage with an 【⚔️Attack】 or 【📕Spell】, you may have all that damage become <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a>.</p><p>While your <strong>unarmed strikes</strong> deal <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage, any enemy who loses <strong>20</strong> or more <strong>Hit Points</strong> due to one of your unarmed strikes also suffers <a class=\"content-link\" data-uuid=\"JournalEntry.3nmUvPei3zrOJkEt\" data-id=\"3nmUvPei3zrOJkEt\" data-type=\"JournalEntry\">Dazed</a>.</p>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Learned form: Theriomorphosis manifests it. Your attacks and spells may deal fire. Unarmed hits of 20+ inflict dazed.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -61,7 +62,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Self",
-          "skill_type": "Active",
+          "skill_type": "Passive",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -85,6 +86,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tfa",
+            "move": "mu_biophagy",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -104,15 +112,62 @@
           "damage_bonus": "0",
           "description": "<p>After one of your <strong>【⚔️Attacks】</strong> or <strong>【⚡Offensive Spells】</strong> causes one or more enemies to lose <strong>Hit Points</strong>, if you are in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you may recover <strong>【SL × 5】</strong> <strong>Hit Points</strong>.</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "bio_anim, bio_hp, bio_mp",
+              "effect_kind": "chain",
+              "effect_label": "bio_go"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "grant",
+              "effect_label": "bio_hp",
+              "grant_amount": "SL * 5",
+              "grant_resource": "hp",
+              "target_ref": "self"
+            },
+            "2": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_NEUROPHAGODIA > 0",
+              "effect_kind": "grant",
+              "effect_label": "bio_mp",
+              "grant_amount": "4 + SL_THERIOMORPHOSIS",
+              "grant_resource": "mp",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "Biophagy#mu_biophagy",
+              "effect_kind": "play_animation",
+              "effect_label": "bio_anim",
+              "target_ref": "trigger_subject"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: after your attack or offensive spell makes a creature lose HP while you are in Crisis, you're asked. Yes: recover SL x 5 HP (and MP with Neurophagodia).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "4",
           "name": "Biophagy",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "HAS_STATUS_CRISIS == 1 && HP_LOST > 0 && (ACTION_IS_ATTACK == 1 || ACTION_IS_OFFENSIVE_SPELL == 1)",
+              "reaction_effect_ref": "bio_go",
+              "reaction_max_per_round": "1",
+              "reaction_max_scope": "action",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_deals_damage"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>HP Recovered</strong></p></td></tr><tr><td><p>1</p></td><td><p>5</p></td></tr><tr><td><p>2</p></td><td><p>10</p></td></tr><tr><td><p>3</p></td><td><p>15</p></td></tr><tr><td><p>4</p></td><td><p>20</p></td></tr></tbody></table>",
@@ -157,11 +212,12 @@
         "props": {
           "check_bonus": "0",
           "class": "Mutant",
-          "cost": "33% Current HP",
+          "cost": "",
           "damage_bonus": "0",
           "description": "<p>You may treat your <strong>Defense</strong> score as being equal to <strong>[13 + (half your Skill Level in 【💥Theriomorphosis】)]</strong> (you may still use your normal scores if better).</p>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Learned form: Theriomorphosis manifests it. Your Defense is at least 13 + half your Theriomorphosis level.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -175,7 +231,7 @@
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Theriomorphosis SL</strong></p></td><td><p><strong>Replacement Defense</strong></p></td><td><p><strong>Added Over 13</strong></p></td></tr><tr><td><p>1</p></td><td><p>13</p></td><td><p>+0</p></td></tr><tr><td><p>2</p></td><td><p>14</p></td><td><p>+1</p></td></tr><tr><td><p>3</p></td><td><p>14</p></td><td><p>+1</p></td></tr><tr><td><p>4</p></td><td><p>15</p></td><td><p>+2</p></td></tr><tr><td><p>5</p></td><td><p>15</p></td><td><p>+2</p></td></tr><tr><td><p>6</p></td><td><p>16</p></td><td><p>+3</p></td></tr></tbody></table>",
           "skill_range": "Any",
           "skill_target": "Self",
-          "skill_type": "Active",
+          "skill_type": "Passive",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -219,6 +275,7 @@
           "description": "<p>When you use the 【💥<strong>Theriomorphosis】</strong> Skill on your turn during a conflict, if this did not happen through the 【📜<strong>Genoclepsis】</strong> Skill, you may manifest the effects of up to <strong>three</strong> therioforms from those you have learned (instead of two). Then, you may immediately perform an additional action. This additional action cannot be used for the 【💥<strong>Theriomorphosis】</strong> Skill.</p>",
           "duration": "",
           "heroic_requirement": "You must have mastered the Mutant Class.",
+          "implementation_note": "Automated: on your turn, Theriomorphosis picks up to 3 forms, then you get one more action right away (not Theriomorphosis).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -270,11 +327,12 @@
         "props": {
           "check_bonus": "0",
           "class": "Mutant",
-          "cost": "33% Current HP",
+          "cost": "",
           "damage_bonus": "0",
           "description": "<p>Your attacks with <strong>unarmed strikes</strong> gain <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a><strong><span style=\"text-decoration: underline;\">&nbsp;3</span></strong></p>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Learned form: Theriomorphosis manifests it. Your unarmed strikes can hit up to 3 creatures.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -287,7 +345,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Self",
-          "skill_type": "Active",
+          "skill_type": "Passive",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -308,9 +366,1387 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "0uVFuBtejfDHMkJQ",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "defense",
+              "mode": 4,
+              "priority": 30,
+              "value": "13 + floor(SL_THERIOMORPHOSIS / 2)"
+            }
+          ],
+          "description": "<p>You may treat your <strong>Defense</strong> score as being equal to <strong>[13 + (half your Skill Level in 【💥Theriomorphosis】)]</strong> (you may still use your normal scores if better).</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "0uVFuBtejfDHMkJQ",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.0uVFuBtejfDHMkJQ"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "placophora"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/Schiltron.png",
+          "name": "Placophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "3u3LpPq4GGuCzA1o",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "unarmed_multi",
+              "mode": 5,
+              "priority": 20,
+              "value": "3"
+            }
+          ],
+          "description": "<p>Your attacks with <strong>unarmed strikes</strong> gain <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a><strong><span style=\"text-decoration:underline\"> 3</span></strong></p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "3u3LpPq4GGuCzA1o",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.3u3LpPq4GGuCzA1o"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "polypoda"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/ink_jet.png",
+          "name": "Polypoda",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "43frDsLSPg3WpIiF",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "43frDsLSPg3WpIiF",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.43frDsLSPg3WpIiF"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "crossScene": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/OverTakerPassive1.png",
+          "name": "Geno Electrophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "7UGd7UO3oKUPMf7g",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "7UGd7UO3oKUPMf7g",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.7UGd7UO3oKUPMf7g"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "crossScene": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/OverTakerPassive1.png",
+          "name": "Geno Arpaktida",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "8uh20WWGZo75XnhO",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "8uh20WWGZo75XnhO",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.8uh20WWGZo75XnhO"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "crossScene": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/OverTakerPassive1.png",
+          "name": "Geno Dynamotheria",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "b3qam8UTlzoeuU5J",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>When you deal damage with an 【⚔️Attack】 or 【📕Spell】, you may have all that damage become <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a>.</p><p>While your <strong>unarmed strikes</strong> deal <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage, any enemy who loses <strong>20</strong> or more <strong>Hit Points</strong> due to one of your unarmed strikes also suffers <a class=\"content-link\" data-uuid=\"JournalEntry.3nmUvPei3zrOJkEt\" data-id=\"3nmUvPei3zrOJkEt\" data-type=\"JournalEntry\">Dazed</a>.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "b3qam8UTlzoeuU5J",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.b3qam8UTlzoeuU5J"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "pyrophora"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/self-destruct.png",
+          "name": "Pyrophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "beJZmKq6UNxzWomF",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "beJZmKq6UNxzWomF",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.beJZmKq6UNxzWomF"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "crossScene": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/OverTakerPassive1.png",
+          "name": "Geno Pyrophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "cW3A9OaiiAJ2uP0S",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "cW3A9OaiiAJ2uP0S",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.cW3A9OaiiAJ2uP0S"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "crossScene": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/OverTakerPassive1.png",
+          "name": "Geno Pterotheria",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "cymJKNMp38QPd8n8",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "cymJKNMp38QPd8n8",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.cymJKNMp38QPd8n8"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "crossScene": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/OverTakerPassive1.png",
+          "name": "Geno Polypoda",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "fHOqljbAx8GRcKEs",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "dex_base",
+              "mode": 5,
+              "priority": 30,
+              "value": "min(12, DEX_BASE_DIE + 2)"
+            }
+          ],
+          "description": "<p>You treat your <strong>Dexterity</strong> as if it were one die size higher (to a maximum of <strong>d12</strong>).</p>\n<p>When you succeed on a <strong>Check</strong> to advance or turn back a <strong>Clock</strong>, if that Check includes <strong>Dexterity</strong>, you may fill or erase <strong>1</strong> additional section of that Clock.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "fHOqljbAx8GRcKEs",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.fHOqljbAx8GRcKEs"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "clockBonusAttr": "DEX",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "tachytheria"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/storm.png",
+          "name": "Tachytheria",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "foefJBo4TkxGkVnn",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>When you use the 【📜<strong>Biophagy】</strong> Skill, you also recover an amount of <strong>Mind Points</strong> equal to <strong>[4 + (your Skill Level in 【💥Theriomorphosis】)]</strong>.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "foefJBo4TkxGkVnn",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.foefJBo4TkxGkVnn"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "neurophagodia"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/devour.png",
+          "name": "Neurophagodia",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "fvKZvM49RKJMzrqa",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>When you deal damage with an 【⚔️Attack】 or 【📕Spell】, you may have all that damage become <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a>.</p><p>While your <strong>unarmed strikes</strong> deal <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a> damage, any enemy who loses <strong>20</strong> or more <strong>Hit Points</strong> due to one of your unarmed strikes also suffers <a class=\"content-link\" data-uuid=\"JournalEntry.KYehgac3Pw1fKC9S\" data-id=\"KYehgac3Pw1fKC9S\" data-type=\"JournalEntry\">Weak</a>.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "fvKZvM49RKJMzrqa",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.fvKZvM49RKJMzrqa"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "pneumophora"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/alpine_draft.png",
+          "name": "Pneumophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "GIjCve7FXA2RZl3n",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "GIjCve7FXA2RZl3n",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.GIjCve7FXA2RZl3n"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "crossScene": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/OverTakerPassive1.png",
+          "name": "Geno Amphibia",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "GLO0ZuokDb3vJKXL",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "mig_base",
+              "mode": 5,
+              "priority": 30,
+              "value": "min(12, MIG_BASE_DIE + 2)"
+            }
+          ],
+          "description": "<p>You treat your <strong>Might</strong> as if it were one die size higher (to a maximum of <strong>d12</strong>).</p>\n<p>When you succeed on a <strong>Check</strong> to advance or turn back a <strong>Clock</strong>, if that Check includes <strong>Might</strong>, you may fill or erase <strong>1</strong> additional section of that Clock.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "GLO0ZuokDb3vJKXL",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.GLO0ZuokDb3vJKXL"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "clockBonusAttr": "MIG",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "dynamotheria"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/the_look.png",
+          "name": "Dynamotheria",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "NNGYKZzdugqqT5xG",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "NNGYKZzdugqqT5xG",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.NNGYKZzdugqqT5xG"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "crossScene": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/OverTakerPassive1.png",
+          "name": "Geno Tachytheria",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "QpOQhstAlOzvX7MK",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "QpOQhstAlOzvX7MK",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.QpOQhstAlOzvX7MK"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "crossScene": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/OverTakerPassive1.png",
+          "name": "Geno Neurophagodia",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "t3rLIYLlzgm89yt5",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "ins_base",
+              "mode": 5,
+              "priority": 30,
+              "value": "min(12, INS_BASE_DIE + 2)"
+            }
+          ],
+          "description": "<p>You treat your <strong>Insight</strong> as if it were one die size higher (to a maximum of <strong>d12</strong>).</p><p>When you deal damage to one or more creatures for the first time during your turn, if at least one of them is in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you deal <strong>5</strong> extra damage to each of those creatures.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "t3rLIYLlzgm89yt5",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.t3rLIYLlzgm89yt5"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "arpaktida"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/BladeMasterSkill8.png",
+          "name": "Arpaktida",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "UBIUwyteffn91HaC",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "UBIUwyteffn91HaC",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.UBIUwyteffn91HaC"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "crossScene": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/OverTakerPassive1.png",
+          "name": "Geno Placophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "W8qaxY5CEDSEHXLJ",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>You may breathe underwater and your eyes can see perfectly in dim light.</p>\n<p>When you recover <strong>Hit Points</strong>, you recover <strong>5</strong> additional <strong>Hit Points</strong> and you may immediately recover from a single status effect of your choice.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "W8qaxY5CEDSEHXLJ",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.W8qaxY5CEDSEHXLJ"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "amphibia"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/toad_oil.png",
+          "name": "Amphibia",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "wUakGx09TZnTCVAb",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>You gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>.</p><p>In addition to the obvious advantages in mobility, your <strong>melee</strong> attacks can target flying creatures and you cannot be targeted by <strong>melee</strong> attacks unless the attacker is flying or is somehow able to reach flying targets.</p><p>These benefits do not apply if you are unable to fly freely (such as when inside a vehicle designed for human-sized creatures, or in a narrow corridor). Additionally, when you suffer <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a>, <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a>, or <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> damage during a conflict scene, you lose these benefits until the start of your next turn.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "wUakGx09TZnTCVAb",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.wUakGx09TZnTCVAb"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "pterotheria"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/feather_rain.png",
+          "name": "Pterotheria",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "XRsL2SwL7Y2Js5Mo",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>When you deal damage with an 【⚔️Attack】 or 【📕Spell】, you may have all that damage become <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a>.</p><p>While your <strong>unarmed strikes</strong> deal <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a> damage, any enemy who loses <strong>20</strong> or more <strong>Hit Points</strong> due to one of your unarmed strikes also suffers <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a>.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "XRsL2SwL7Y2Js5Mo",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.XRsL2SwL7Y2Js5Mo"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "electrophora"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/veil_of_the_whorl.png",
+          "name": "Electrophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "y0Ne7O6JdfOPfK1c",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>When you deal damage with an 【⚔️Attack】 or 【📕Spell】, you may have all that damage become <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a>.</p><p>While your <strong>unarmed strikes</strong> deal <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage, any enemy who loses <strong>20</strong> or more <strong>Hit Points</strong> due to one of your unarmed strikes also suffers <a class=\"content-link\" data-uuid=\"JournalEntry.JltwIqzHbBKhkD45\" data-id=\"JltwIqzHbBKhkD45\" data-type=\"JournalEntry\">Poisoned</a>.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "y0Ne7O6JdfOPfK1c",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.y0Ne7O6JdfOPfK1c"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "toxicophora"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/10_VPR/Serpent%27s_Ire.png",
+          "name": "Toxicophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "yE2xm5YngsV1atvx",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "yE2xm5YngsV1atvx",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.yE2xm5YngsV1atvx"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "crossScene": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/OverTakerPassive1.png",
+          "name": "Geno Toxicophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "YotXs4uvkSovrBOD",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653260,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "YotXs4uvkSovrBOD",
+              "originalParentId": "oMj01MxFq55VmJNM",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.oMj01MxFq55VmJNM.ActiveEffect.YotXs4uvkSovrBOD"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "crossScene": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/OverTakerPassive1.png",
+          "name": "Geno Pneumophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tfa",
+            "move": "mu_geno",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -330,15 +1766,551 @@
           "damage_bonus": "0",
           "description": "<p>When you deal damage to one or more NPCs, you learn their <strong>Species</strong> and the GM chooses <strong>【SL】</strong> <strong>therioforms</strong> appropriate to those NPCs (see next page). If you have acquired the 【💥<strong>Theriomorphosis】</strong> <strong>Skill</strong>, you may immediately pay its <strong>HP</strong> cost and use it to manifest those therioforms (even if they are not among those you have learned).</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "gc_reveal, gc_pick, gc_ask",
+              "effect_kind": "chain",
+              "effect_label": "gc_go"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "show_species",
+              "effect_label": "gc_reveal",
+              "target_ref": "trigger_subject"
+            },
+            "2": {
+              "$deleted": false,
+              "condition_formula": "HAS_SKILL_THERIOMORPHOSIS == 1",
+              "effect_kind": "open_action_menu",
+              "effect_label": "gc_pick",
+              "menu_dynamic_source": "therioforms",
+              "menu_label": "Genoclepsis",
+              "menu_option_refs": "gc_o_amphibia,gc_o_arpaktida,gc_o_dynamotheria,gc_o_electrophora,gc_o_neurophagodia,gc_o_placophora,gc_o_pneumophora,gc_o_polypoda,gc_o_pterotheria,gc_o_pyrophora,gc_o_tachytheria,gc_o_toxicophora",
+              "menu_pick_count": "SL",
+              "menu_responder": "enemy",
+              "menu_subtitle": "GM: choose the forms this creature lends the Mutant.",
+              "menu_title": "Genoclepsis",
+              "on_condition_fail": "skip"
+            },
+            "3": {
+              "$deleted": false,
+              "chain_steps": "gc_m_amphibia, gc_n_amphibia",
+              "effect_kind": "chain",
+              "effect_label": "gc_o_amphibia"
+            },
+            "4": {
+              "$deleted": false,
+              "chain_steps": "gc_m_arpaktida, gc_n_arpaktida",
+              "effect_kind": "chain",
+              "effect_label": "gc_o_arpaktida"
+            },
+            "5": {
+              "$deleted": false,
+              "chain_steps": "gc_m_dynamotheria, gc_n_dynamotheria",
+              "effect_kind": "chain",
+              "effect_label": "gc_o_dynamotheria"
+            },
+            "6": {
+              "$deleted": false,
+              "chain_steps": "gc_m_electrophora, gc_n_electrophora",
+              "effect_kind": "chain",
+              "effect_label": "gc_o_electrophora"
+            },
+            "7": {
+              "$deleted": false,
+              "chain_steps": "gc_m_neurophagodia, gc_n_neurophagodia",
+              "effect_kind": "chain",
+              "effect_label": "gc_o_neurophagodia"
+            },
+            "8": {
+              "$deleted": false,
+              "chain_steps": "gc_m_placophora, gc_n_placophora",
+              "effect_kind": "chain",
+              "effect_label": "gc_o_placophora"
+            },
+            "9": {
+              "$deleted": false,
+              "chain_steps": "gc_m_pneumophora, gc_n_pneumophora",
+              "effect_kind": "chain",
+              "effect_label": "gc_o_pneumophora"
+            },
+            "10": {
+              "$deleted": false,
+              "chain_steps": "gc_m_polypoda, gc_n_polypoda",
+              "effect_kind": "chain",
+              "effect_label": "gc_o_polypoda"
+            },
+            "11": {
+              "$deleted": false,
+              "chain_steps": "gc_m_pterotheria, gc_n_pterotheria",
+              "effect_kind": "chain",
+              "effect_label": "gc_o_pterotheria"
+            },
+            "12": {
+              "$deleted": false,
+              "chain_steps": "gc_m_pyrophora, gc_n_pyrophora",
+              "effect_kind": "chain",
+              "effect_label": "gc_o_pyrophora"
+            },
+            "13": {
+              "$deleted": false,
+              "chain_steps": "gc_m_tachytheria, gc_n_tachytheria",
+              "effect_kind": "chain",
+              "effect_label": "gc_o_tachytheria"
+            },
+            "14": {
+              "$deleted": false,
+              "chain_steps": "gc_m_toxicophora, gc_n_toxicophora",
+              "effect_kind": "chain",
+              "effect_label": "gc_o_toxicophora"
+            },
+            "15": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Geno Amphibia",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_m_amphibia",
+              "target_ref": "self"
+            },
+            "16": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Geno Arpaktida",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_m_arpaktida",
+              "target_ref": "self"
+            },
+            "17": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Geno Dynamotheria",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_m_dynamotheria",
+              "target_ref": "self"
+            },
+            "18": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Geno Electrophora",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_m_electrophora",
+              "target_ref": "self"
+            },
+            "19": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Geno Neurophagodia",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_m_neurophagodia",
+              "target_ref": "self"
+            },
+            "20": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Geno Placophora",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_m_placophora",
+              "target_ref": "self"
+            },
+            "21": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Geno Pneumophora",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_m_pneumophora",
+              "target_ref": "self"
+            },
+            "22": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Geno Polypoda",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_m_polypoda",
+              "target_ref": "self"
+            },
+            "23": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Geno Pterotheria",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_m_pterotheria",
+              "target_ref": "self"
+            },
+            "24": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Geno Pyrophora",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_m_pyrophora",
+              "target_ref": "self"
+            },
+            "25": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Geno Tachytheria",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_m_tachytheria",
+              "target_ref": "self"
+            },
+            "26": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Geno Toxicophora",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_m_toxicophora",
+              "target_ref": "self"
+            },
+            "27": {
+              "$deleted": false,
+              "effect_kind": "notify",
+              "effect_label": "gc_n_amphibia",
+              "notify_abort": false,
+              "notify_message": "Genoclepsis: Amphibia",
+              "notify_type": "card"
+            },
+            "28": {
+              "$deleted": false,
+              "effect_kind": "notify",
+              "effect_label": "gc_n_arpaktida",
+              "notify_abort": false,
+              "notify_message": "Genoclepsis: Arpaktida",
+              "notify_type": "card"
+            },
+            "29": {
+              "$deleted": false,
+              "effect_kind": "notify",
+              "effect_label": "gc_n_dynamotheria",
+              "notify_abort": false,
+              "notify_message": "Genoclepsis: Dynamotheria",
+              "notify_type": "card"
+            },
+            "30": {
+              "$deleted": false,
+              "effect_kind": "notify",
+              "effect_label": "gc_n_electrophora",
+              "notify_abort": false,
+              "notify_message": "Genoclepsis: Electrophora",
+              "notify_type": "card"
+            },
+            "31": {
+              "$deleted": false,
+              "effect_kind": "notify",
+              "effect_label": "gc_n_neurophagodia",
+              "notify_abort": false,
+              "notify_message": "Genoclepsis: Neurophagodia",
+              "notify_type": "card"
+            },
+            "32": {
+              "$deleted": false,
+              "effect_kind": "notify",
+              "effect_label": "gc_n_placophora",
+              "notify_abort": false,
+              "notify_message": "Genoclepsis: Placophora",
+              "notify_type": "card"
+            },
+            "33": {
+              "$deleted": false,
+              "effect_kind": "notify",
+              "effect_label": "gc_n_pneumophora",
+              "notify_abort": false,
+              "notify_message": "Genoclepsis: Pneumophora",
+              "notify_type": "card"
+            },
+            "34": {
+              "$deleted": false,
+              "effect_kind": "notify",
+              "effect_label": "gc_n_polypoda",
+              "notify_abort": false,
+              "notify_message": "Genoclepsis: Polypoda",
+              "notify_type": "card"
+            },
+            "35": {
+              "$deleted": false,
+              "effect_kind": "notify",
+              "effect_label": "gc_n_pterotheria",
+              "notify_abort": false,
+              "notify_message": "Genoclepsis: Pterotheria",
+              "notify_type": "card"
+            },
+            "36": {
+              "$deleted": false,
+              "effect_kind": "notify",
+              "effect_label": "gc_n_pyrophora",
+              "notify_abort": false,
+              "notify_message": "Genoclepsis: Pyrophora",
+              "notify_type": "card"
+            },
+            "37": {
+              "$deleted": false,
+              "effect_kind": "notify",
+              "effect_label": "gc_n_tachytheria",
+              "notify_abort": false,
+              "notify_message": "Genoclepsis: Tachytheria",
+              "notify_type": "card"
+            },
+            "38": {
+              "$deleted": false,
+              "effect_kind": "notify",
+              "effect_label": "gc_n_toxicophora",
+              "notify_abort": false,
+              "notify_message": "Genoclepsis: Toxicophora",
+              "notify_type": "card"
+            },
+            "39": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_GENO_AMPHIBIA + AE_COUNT_GENO_ARPAKTIDA + AE_COUNT_GENO_DYNAMOTHERIA + AE_COUNT_GENO_ELECTROPHORA + AE_COUNT_GENO_NEUROPHAGODIA + AE_COUNT_GENO_PLACOPHORA + AE_COUNT_GENO_PNEUMOPHORA + AE_COUNT_GENO_POLYPODA + AE_COUNT_GENO_PTEROTHERIA + AE_COUNT_GENO_PYROPHORA + AE_COUNT_GENO_TACHYTHERIA + AE_COUNT_GENO_TOXICOPHORA > 0",
+              "confirm_button_refs": "gc_yes, gc_no",
+              "confirm_cancel_label": "Not now",
+              "confirm_message": "Manifest these forms now? It costs a third of your current HP, and your current forms end.",
+              "confirm_title": "Genoclepsis",
+              "effect_kind": "confirm",
+              "effect_label": "gc_ask",
+              "on_condition_fail": "skip"
+            },
+            "40": {
+              "$deleted": false,
+              "chain_steps": "gc_unfly, gc_drop, gc_pay, gc_a_amphibia, gc_a_arpaktida, gc_a_dynamotheria, gc_a_electrophora, gc_a_neurophagodia, gc_a_placophora, gc_a_pneumophora, gc_a_polypoda, gc_a_pterotheria, gc_a_pyrophora, gc_a_tachytheria, gc_a_toxicophora, gc_fly, gc_anim, gc_unmark",
+              "effect_kind": "chain",
+              "effect_label": "gc_yes",
+              "menu_label": "Manifest now"
+            },
+            "41": {
+              "$deleted": false,
+              "chain_steps": "gc_unmark",
+              "effect_kind": "chain",
+              "effect_label": "gc_no",
+              "menu_label": "Not now"
+            },
+            "42": {
+              "$deleted": false,
+              "ae_template_ref": "Flying",
+              "condition_formula": "AE_COUNT_PTEROTHERIA > 0",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "gc_unfly",
+              "on_condition_fail": "skip",
+              "on_empty": "skip",
+              "target_ref": "self"
+            },
+            "43": {
+              "$deleted": false,
+              "ae_template_ref": "Amphibia, Arpaktida, Dynamotheria, Electrophora, Neurophagodia, Placophora, Pneumophora, Polypoda, Pterotheria, Pyrophora, Tachytheria, Toxicophora, Forms Kept, Grounded",
+              "condition_formula": "(AE_COUNT_AMPHIBIA + AE_COUNT_ARPAKTIDA + AE_COUNT_DYNAMOTHERIA + AE_COUNT_ELECTROPHORA + AE_COUNT_NEUROPHAGODIA + AE_COUNT_PLACOPHORA + AE_COUNT_PNEUMOPHORA + AE_COUNT_POLYPODA + AE_COUNT_PTEROTHERIA + AE_COUNT_PYROPHORA + AE_COUNT_TACHYTHERIA + AE_COUNT_TOXICOPHORA) + AE_COUNT_FORMS_KEPT > 0",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "gc_drop",
+              "include_persistent": true,
+              "on_condition_fail": "skip",
+              "on_empty": "skip",
+              "target_ref": "self"
+            },
+            "44": {
+              "$deleted": false,
+              "condition_formula": "floor(CUR_HP / 3) > 0",
+              "consume_amount": "floor(CUR_HP / 3)",
+              "consume_resource": "hp",
+              "effect_kind": "consume_resource",
+              "effect_label": "gc_pay",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "45": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Amphibia",
+              "condition_formula": "AE_COUNT_GENO_AMPHIBIA > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_a_amphibia",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "46": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Arpaktida",
+              "condition_formula": "AE_COUNT_GENO_ARPAKTIDA > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_a_arpaktida",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "47": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Dynamotheria",
+              "condition_formula": "AE_COUNT_GENO_DYNAMOTHERIA > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_a_dynamotheria",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "48": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Electrophora",
+              "condition_formula": "AE_COUNT_GENO_ELECTROPHORA > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_a_electrophora",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "49": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Neurophagodia",
+              "condition_formula": "AE_COUNT_GENO_NEUROPHAGODIA > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_a_neurophagodia",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "50": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Placophora",
+              "condition_formula": "AE_COUNT_GENO_PLACOPHORA > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_a_placophora",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "51": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Pneumophora",
+              "condition_formula": "AE_COUNT_GENO_PNEUMOPHORA > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_a_pneumophora",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "52": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Polypoda",
+              "condition_formula": "AE_COUNT_GENO_POLYPODA > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_a_polypoda",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "53": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Pterotheria",
+              "condition_formula": "AE_COUNT_GENO_PTEROTHERIA > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_a_pterotheria",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "54": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Pyrophora",
+              "condition_formula": "AE_COUNT_GENO_PYROPHORA > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_a_pyrophora",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "55": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Tachytheria",
+              "condition_formula": "AE_COUNT_GENO_TACHYTHERIA > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_a_tachytheria",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "56": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Toxicophora",
+              "condition_formula": "AE_COUNT_GENO_TOXICOPHORA > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_a_toxicophora",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "57": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Flying",
+              "condition_formula": "AE_COUNT_GENO_PTEROTHERIA > 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "gc_fly",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "58": {
+              "$deleted": false,
+              "ae_template_ref": "Geno Amphibia, Geno Arpaktida, Geno Dynamotheria, Geno Electrophora, Geno Neurophagodia, Geno Placophora, Geno Pneumophora, Geno Polypoda, Geno Pterotheria, Geno Pyrophora, Geno Tachytheria, Geno Toxicophora",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "gc_unmark",
+              "include_persistent": true,
+              "on_empty": "skip",
+              "target_ref": "self"
+            },
+            "59": {
+              "$deleted": false,
+              "action_ref": "Genoclepsis#mu_geno",
+              "effect_kind": "play_animation",
+              "effect_label": "gc_anim",
+              "target_ref": "trigger_subject"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: the first time your damage lands on each NPC in a battle, its Species is revealed and the GM picks SL forms (the book's suggestions for that Species come first). You then choose whether to manifest them now for a third of your current HP, with no action.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "2",
           "name": "Genoclepsis",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "SUBJECT_IS_NPC == 1 && DAMAGE_IS_HP == 1",
+              "reaction_effect_ref": "gc_go",
+              "reaction_max_per_round": "1",
+              "reaction_max_scope": "target",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_deals_damage"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>Therioforms Gained</strong></p></td></tr><tr><td><p>1</p></td><td><p>1</p></td></tr><tr><td><p>2</p></td><td><p>2</p></td></tr></tbody></table>",
@@ -383,11 +2355,12 @@
         "props": {
           "check_bonus": "0",
           "class": "Mutant",
-          "cost": "33% Current HP",
+          "cost": "",
           "damage_bonus": "0",
           "description": "<p>You may breathe underwater and your eyes can see perfectly in dim light.</p>\n<p>When you recover <strong>Hit Points</strong>, you recover <strong>5</strong> additional <strong>Hit Points</strong> and you may immediately recover from a single status effect of your choice.</p>\n",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Learned form: Theriomorphosis manifests it. Heals give you 5 more HP, then you may shake off one status.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -400,7 +2373,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Self",
-          "skill_type": "Active",
+          "skill_type": "Passive",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -612,11 +2585,12 @@
         "props": {
           "check_bonus": "0",
           "class": "Mutant",
-          "cost": "33% Current HP",
+          "cost": "",
           "damage_bonus": "0",
           "description": "<p>You treat your <strong>Dexterity</strong> as if it were one die size higher (to a maximum of <strong>d12</strong>).</p>\n<p>When you succeed on a <strong>Check</strong> to advance or turn back a <strong>Clock</strong>, if that Check includes <strong>Dexterity</strong>, you may fill or erase <strong>1</strong> additional section of that Clock.</p>\n",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Learned form: Theriomorphosis manifests it. Dexterity one die up. Dexterity Checks that move a Clock move it 1 more.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -629,7 +2603,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Self",
-          "skill_type": "Active",
+          "skill_type": "Passive",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -668,11 +2642,12 @@
         "props": {
           "check_bonus": "0",
           "class": "Mutant",
-          "cost": "33% Current HP",
+          "cost": "",
           "damage_bonus": "0",
           "description": "<p>When you deal damage with an 【⚔️Attack】 or 【📕Spell】, you may have all that damage become <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a>.</p><p>While your <strong>unarmed strikes</strong> deal <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a> damage, any enemy who loses <strong>20</strong> or more <strong>Hit Points</strong> due to one of your unarmed strikes also suffers <a class=\"content-link\" data-uuid=\"JournalEntry.KYehgac3Pw1fKC9S\" data-id=\"KYehgac3Pw1fKC9S\" data-type=\"JournalEntry\">Weak</a>.</p>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Learned form: Theriomorphosis manifests it. Your attacks and spells may deal air. Unarmed hits of 20+ inflict weak.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -685,7 +2660,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Self",
-          "skill_type": "Active",
+          "skill_type": "Passive",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -706,9 +2681,824 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "1bfgVbVFuMRR4Yrx",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653161,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "1bfgVbVFuMRR4Yrx",
+              "originalParentId": "tThDgDPuFJz5vsIK",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.tThDgDPuFJz5vsIK.ActiveEffect.1bfgVbVFuMRR4Yrx"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "crossScene": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/astral_impulse.png",
+          "name": "Forms Kept",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "4hecZ4PFxhr2D3bw",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653161,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>You gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>.</p><p>In addition to the obvious advantages in mobility, your <strong>melee</strong> attacks can target flying creatures and you cannot be targeted by <strong>melee</strong> attacks unless the attacker is flying or is somehow able to reach flying targets.</p><p>These benefits do not apply if you are unable to fly freely (such as when inside a vehicle designed for human-sized creatures, or in a narrow corridor). Additionally, when you suffer <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a>, <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a>, or <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> damage during a conflict scene, you lose these benefits until the start of your next turn.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "4hecZ4PFxhr2D3bw",
+              "originalParentId": "tThDgDPuFJz5vsIK",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.tThDgDPuFJz5vsIK.ActiveEffect.4hecZ4PFxhr2D3bw"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "pterotheria"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/feather_rain.png",
+          "name": "Pterotheria",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "6RVnESFitCtoGFSG",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653161,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "mig_base",
+              "mode": 5,
+              "priority": 30,
+              "value": "min(12, MIG_BASE_DIE + 2)"
+            }
+          ],
+          "description": "<p>You treat your <strong>Might</strong> as if it were one die size higher (to a maximum of <strong>d12</strong>).</p>\n<p>When you succeed on a <strong>Check</strong> to advance or turn back a <strong>Clock</strong>, if that Check includes <strong>Might</strong>, you may fill or erase <strong>1</strong> additional section of that Clock.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "6RVnESFitCtoGFSG",
+              "originalParentId": "tThDgDPuFJz5vsIK",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.tThDgDPuFJz5vsIK.ActiveEffect.6RVnESFitCtoGFSG"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "clockBonusAttr": "MIG",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "dynamotheria"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/the_look.png",
+          "name": "Dynamotheria",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "geyfmiPUZb0anyO9",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653161,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "ins_base",
+              "mode": 5,
+              "priority": 30,
+              "value": "min(12, INS_BASE_DIE + 2)"
+            }
+          ],
+          "description": "<p>You treat your <strong>Insight</strong> as if it were one die size higher (to a maximum of <strong>d12</strong>).</p><p>When you deal damage to one or more creatures for the first time during your turn, if at least one of them is in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you deal <strong>5</strong> extra damage to each of those creatures.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "geyfmiPUZb0anyO9",
+              "originalParentId": "tThDgDPuFJz5vsIK",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.tThDgDPuFJz5vsIK.ActiveEffect.geyfmiPUZb0anyO9"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "arpaktida"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/BladeMasterSkill8.png",
+          "name": "Arpaktida",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "gV1u3knGTAYEMgmT",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653161,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>When you deal damage with an 【⚔️Attack】 or 【📕Spell】, you may have all that damage become <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a>.</p><p>While your <strong>unarmed strikes</strong> deal <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> damage, any enemy who loses <strong>20</strong> or more <strong>Hit Points</strong> due to one of your unarmed strikes also suffers <a class=\"content-link\" data-uuid=\"JournalEntry.3nmUvPei3zrOJkEt\" data-id=\"3nmUvPei3zrOJkEt\" data-type=\"JournalEntry\">Dazed</a>.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "gV1u3knGTAYEMgmT",
+              "originalParentId": "tThDgDPuFJz5vsIK",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.tThDgDPuFJz5vsIK.ActiveEffect.gV1u3knGTAYEMgmT"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "pyrophora"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/self-destruct.png",
+          "name": "Pyrophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "KeXWeUEP75m0M132",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653161,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "dex_base",
+              "mode": 5,
+              "priority": 30,
+              "value": "min(12, DEX_BASE_DIE + 2)"
+            }
+          ],
+          "description": "<p>You treat your <strong>Dexterity</strong> as if it were one die size higher (to a maximum of <strong>d12</strong>).</p>\n<p>When you succeed on a <strong>Check</strong> to advance or turn back a <strong>Clock</strong>, if that Check includes <strong>Dexterity</strong>, you may fill or erase <strong>1</strong> additional section of that Clock.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "KeXWeUEP75m0M132",
+              "originalParentId": "tThDgDPuFJz5vsIK",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.tThDgDPuFJz5vsIK.ActiveEffect.KeXWeUEP75m0M132"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "clockBonusAttr": "DEX",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "tachytheria"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/storm.png",
+          "name": "Tachytheria",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "kRg9Dz80lTpTowyr",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653161,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "unarmed_multi",
+              "mode": 5,
+              "priority": 20,
+              "value": "3"
+            }
+          ],
+          "description": "<p>Your attacks with <strong>unarmed strikes</strong> gain <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a><strong><span style=\"text-decoration:underline\"> 3</span></strong></p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "kRg9Dz80lTpTowyr",
+              "originalParentId": "tThDgDPuFJz5vsIK",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.tThDgDPuFJz5vsIK.ActiveEffect.kRg9Dz80lTpTowyr"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "polypoda"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/ink_jet.png",
+          "name": "Polypoda",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "Lp45ve7wRyNmgKIO",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653161,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "Lp45ve7wRyNmgKIO",
+              "originalParentId": "tThDgDPuFJz5vsIK",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.tThDgDPuFJz5vsIK.ActiveEffect.Lp45ve7wRyNmgKIO"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "hidden": true,
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/astral_impulse.png",
+          "name": "Arpaktida Spent",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "P51q4E8rfr76hfWw",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653161,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>When you deal damage with an 【⚔️Attack】 or 【📕Spell】, you may have all that damage become <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a>.</p><p>While your <strong>unarmed strikes</strong> deal <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a> damage, any enemy who loses <strong>20</strong> or more <strong>Hit Points</strong> due to one of your unarmed strikes also suffers <a class=\"content-link\" data-uuid=\"JournalEntry.KYehgac3Pw1fKC9S\" data-id=\"KYehgac3Pw1fKC9S\" data-type=\"JournalEntry\">Weak</a>.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "P51q4E8rfr76hfWw",
+              "originalParentId": "tThDgDPuFJz5vsIK",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.tThDgDPuFJz5vsIK.ActiveEffect.P51q4E8rfr76hfWw"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "pneumophora"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/alpine_draft.png",
+          "name": "Pneumophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "qBjCcm9ocQkmx5Ce",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653161,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>When you use the 【📜<strong>Biophagy】</strong> Skill, you also recover an amount of <strong>Mind Points</strong> equal to <strong>[4 + (your Skill Level in 【💥Theriomorphosis】)]</strong>.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "qBjCcm9ocQkmx5Ce",
+              "originalParentId": "tThDgDPuFJz5vsIK",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.tThDgDPuFJz5vsIK.ActiveEffect.qBjCcm9ocQkmx5Ce"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "neurophagodia"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/devour.png",
+          "name": "Neurophagodia",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "qcjEqK1Vl94DDGar",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653161,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>When you deal damage with an 【⚔️Attack】 or 【📕Spell】, you may have all that damage become <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a>.</p><p>While your <strong>unarmed strikes</strong> deal <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a> damage, any enemy who loses <strong>20</strong> or more <strong>Hit Points</strong> due to one of your unarmed strikes also suffers <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a>.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "qcjEqK1Vl94DDGar",
+              "originalParentId": "tThDgDPuFJz5vsIK",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.tThDgDPuFJz5vsIK.ActiveEffect.qcjEqK1Vl94DDGar"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "electrophora"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/veil_of_the_whorl.png",
+          "name": "Electrophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "SBLVDMD40PiKzQMd",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653161,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>You may breathe underwater and your eyes can see perfectly in dim light.</p>\n<p>When you recover <strong>Hit Points</strong>, you recover <strong>5</strong> additional <strong>Hit Points</strong> and you may immediately recover from a single status effect of your choice.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "SBLVDMD40PiKzQMd",
+              "originalParentId": "tThDgDPuFJz5vsIK",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.tThDgDPuFJz5vsIK.ActiveEffect.SBLVDMD40PiKzQMd"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "amphibia"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/toad_oil.png",
+          "name": "Amphibia",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "uRBYy7gjRyrn5Gm9",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653161,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "defense",
+              "mode": 4,
+              "priority": 30,
+              "value": "13 + floor(SL_THERIOMORPHOSIS / 2)"
+            }
+          ],
+          "description": "<p>You may treat your <strong>Defense</strong> score as being equal to <strong>[13 + (half your Skill Level in 【💥Theriomorphosis】)]</strong> (you may still use your normal scores if better).</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "uRBYy7gjRyrn5Gm9",
+              "originalParentId": "tThDgDPuFJz5vsIK",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.tThDgDPuFJz5vsIK.ActiveEffect.uRBYy7gjRyrn5Gm9"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "placophora"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/Schiltron.png",
+          "name": "Placophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "UWskzQ59qWrbFtwI",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653161,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>When you deal damage with an 【⚔️Attack】 or 【📕Spell】, you may have all that damage become <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a>.</p><p>While your <strong>unarmed strikes</strong> deal <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage, any enemy who loses <strong>20</strong> or more <strong>Hit Points</strong> due to one of your unarmed strikes also suffers <a class=\"content-link\" data-uuid=\"JournalEntry.JltwIqzHbBKhkD45\" data-id=\"JltwIqzHbBKhkD45\" data-type=\"JournalEntry\">Poisoned</a>.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "UWskzQ59qWrbFtwI",
+              "originalParentId": "tThDgDPuFJz5vsIK",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.tThDgDPuFJz5vsIK.ActiveEffect.UWskzQ59qWrbFtwI"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter",
+              "tfaForm": "toxicophora"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/10_VPR/Serpent%27s_Ire.png",
+          "name": "Toxicophora",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tfa",
+            "move": "mu_therio",
+            "turn": "mu_therio"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -724,19 +3514,556 @@
         "props": {
           "check_bonus": "0",
           "class": "Mutant",
-          "cost": "33% Current HP",
+          "cost": "⅓ current HP",
           "damage_bonus": "0",
           "description": "<p>Each time you acquire this <strong>Skill</strong>, you learn a <strong>therioform</strong> (see Facet).</p><p>You may use an action and spend <strong>33% of your current Hit Points</strong> (rounded down) to manifest the effects of up to two therioforms from those you have learned.</p>",
           "duration": "Scene",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "tf_unfly, tf_drop, tf_pay, tf_menu, tf_extra",
+              "effect_kind": "chain",
+              "effect_label": "tf_go"
+            },
+            "1": {
+              "$deleted": false,
+              "ae_template_ref": "Flying",
+              "condition_formula": "AE_COUNT_PTEROTHERIA > 0",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "tf_unfly",
+              "on_condition_fail": "skip",
+              "on_empty": "skip",
+              "target_ref": "self"
+            },
+            "2": {
+              "$deleted": false,
+              "ae_template_ref": "Amphibia, Arpaktida, Dynamotheria, Electrophora, Neurophagodia, Placophora, Pneumophora, Polypoda, Pterotheria, Pyrophora, Tachytheria, Toxicophora, Forms Kept, Grounded",
+              "condition_formula": "(AE_COUNT_AMPHIBIA + AE_COUNT_ARPAKTIDA + AE_COUNT_DYNAMOTHERIA + AE_COUNT_ELECTROPHORA + AE_COUNT_NEUROPHAGODIA + AE_COUNT_PLACOPHORA + AE_COUNT_PNEUMOPHORA + AE_COUNT_POLYPODA + AE_COUNT_PTEROTHERIA + AE_COUNT_PYROPHORA + AE_COUNT_TACHYTHERIA + AE_COUNT_TOXICOPHORA) + AE_COUNT_FORMS_KEPT > 0",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "tf_drop",
+              "include_persistent": true,
+              "on_condition_fail": "skip",
+              "on_empty": "skip",
+              "target_ref": "self"
+            },
+            "3": {
+              "$deleted": false,
+              "condition_formula": "floor(CUR_HP / 3) > 0",
+              "consume_amount": "floor(CUR_HP / 3)",
+              "consume_resource": "hp",
+              "effect_kind": "consume_resource",
+              "effect_label": "tf_pay",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "4": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "tf_menu",
+              "menu_hide_disabled": true,
+              "menu_label": "Theriomorphosis",
+              "menu_option_descriptions": "Heals give you 5 more HP, then you may shake off one status.|Insight one die up. Your first hit each turn deals 5 more if a target is in Crisis.|Might one die up. Might Checks that move a Clock move it 1 more.|Your attacks and spells may deal bolt. Unarmed hits of 20+ inflict slow.|Biophagy also restores MP.|Your Defense is at least 13 + half your Theriomorphosis level.|Your attacks and spells may deal air. Unarmed hits of 20+ inflict weak.|Your unarmed strikes can hit up to 3 creatures.|You fly. Air, bolt or ice damage grounds you until your next turn.|Your attacks and spells may deal fire. Unarmed hits of 20+ inflict dazed.|Dexterity one die up. Dexterity Checks that move a Clock move it 1 more.|Your attacks and spells may deal poison. Unarmed hits of 20+ inflict poisoned.",
+              "menu_option_icons": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/toad_oil.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/BladeMasterSkill8.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/the_look.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/veil_of_the_whorl.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/devour.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/Schiltron.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/alpine_draft.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/ink_jet.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/feather_rain.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/self-destruct.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/storm.png|https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/10_VPR/Serpent%27s_Ire.png",
+              "menu_option_labels": "Amphibia|Arpaktida|Dynamotheria|Electrophora|Neurophagodia|Placophora|Pneumophora|Polypoda|Pterotheria|Pyrophora|Tachytheria|Toxicophora",
+              "menu_option_refs": "tf_o_amphibia,tf_o_arpaktida,tf_o_dynamotheria,tf_o_electrophora,tf_o_neurophagodia,tf_o_placophora,tf_o_pneumophora,tf_o_polypoda,tf_o_pterotheria,tf_o_pyrophora,tf_o_tachytheria,tf_o_toxicophora",
+              "menu_pick_count": "2 + HAS_SKILL_GREATER_THERIOMORPHOSIS * ON_MY_TURN",
+              "menu_subtitle": "Costs ${floor(CUR_HP / 3)} HP. Your old forms end.",
+              "menu_title": "Theriomorphosis"
+            },
+            "5": {
+              "$deleted": false,
+              "chain_steps": "tf_a_amphibia",
+              "condition_formula": "HAS_SKILL_AMPHIBIA == 1",
+              "effect_kind": "chain",
+              "effect_label": "tf_o_amphibia"
+            },
+            "6": {
+              "$deleted": false,
+              "chain_steps": "tf_a_arpaktida",
+              "condition_formula": "HAS_SKILL_ARPAKTIDA == 1",
+              "effect_kind": "chain",
+              "effect_label": "tf_o_arpaktida"
+            },
+            "7": {
+              "$deleted": false,
+              "chain_steps": "tf_a_dynamotheria",
+              "condition_formula": "HAS_SKILL_DYNAMOTHERIA == 1",
+              "effect_kind": "chain",
+              "effect_label": "tf_o_dynamotheria"
+            },
+            "8": {
+              "$deleted": false,
+              "chain_steps": "tf_a_electrophora",
+              "condition_formula": "HAS_SKILL_ELECTROPHORA == 1",
+              "effect_kind": "chain",
+              "effect_label": "tf_o_electrophora"
+            },
+            "9": {
+              "$deleted": false,
+              "chain_steps": "tf_a_neurophagodia",
+              "condition_formula": "HAS_SKILL_NEUROPHAGODIA == 1",
+              "effect_kind": "chain",
+              "effect_label": "tf_o_neurophagodia"
+            },
+            "10": {
+              "$deleted": false,
+              "chain_steps": "tf_a_placophora",
+              "condition_formula": "HAS_SKILL_PLACOPHORA == 1",
+              "effect_kind": "chain",
+              "effect_label": "tf_o_placophora"
+            },
+            "11": {
+              "$deleted": false,
+              "chain_steps": "tf_a_pneumophora",
+              "condition_formula": "HAS_SKILL_PNEUMOPHORA == 1",
+              "effect_kind": "chain",
+              "effect_label": "tf_o_pneumophora"
+            },
+            "12": {
+              "$deleted": false,
+              "chain_steps": "tf_a_polypoda",
+              "condition_formula": "HAS_SKILL_POLYPODA == 1",
+              "effect_kind": "chain",
+              "effect_label": "tf_o_polypoda"
+            },
+            "13": {
+              "$deleted": false,
+              "chain_steps": "tf_a_pterotheria, tf_fly",
+              "condition_formula": "HAS_SKILL_PTEROTHERIA == 1",
+              "effect_kind": "chain",
+              "effect_label": "tf_o_pterotheria"
+            },
+            "14": {
+              "$deleted": false,
+              "chain_steps": "tf_a_pyrophora",
+              "condition_formula": "HAS_SKILL_PYROPHORA == 1",
+              "effect_kind": "chain",
+              "effect_label": "tf_o_pyrophora"
+            },
+            "15": {
+              "$deleted": false,
+              "chain_steps": "tf_a_tachytheria",
+              "condition_formula": "HAS_SKILL_TACHYTHERIA == 1",
+              "effect_kind": "chain",
+              "effect_label": "tf_o_tachytheria"
+            },
+            "16": {
+              "$deleted": false,
+              "chain_steps": "tf_a_toxicophora",
+              "condition_formula": "HAS_SKILL_TOXICOPHORA == 1",
+              "effect_kind": "chain",
+              "effect_label": "tf_o_toxicophora"
+            },
+            "17": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Amphibia",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_a_amphibia",
+              "target_ref": "self"
+            },
+            "18": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Arpaktida",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_a_arpaktida",
+              "target_ref": "self"
+            },
+            "19": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Dynamotheria",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_a_dynamotheria",
+              "target_ref": "self"
+            },
+            "20": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Electrophora",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_a_electrophora",
+              "target_ref": "self"
+            },
+            "21": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Neurophagodia",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_a_neurophagodia",
+              "target_ref": "self"
+            },
+            "22": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Placophora",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_a_placophora",
+              "target_ref": "self"
+            },
+            "23": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Pneumophora",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_a_pneumophora",
+              "target_ref": "self"
+            },
+            "24": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Polypoda",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_a_polypoda",
+              "target_ref": "self"
+            },
+            "25": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Pterotheria",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_a_pterotheria",
+              "target_ref": "self"
+            },
+            "26": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Pyrophora",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_a_pyrophora",
+              "target_ref": "self"
+            },
+            "27": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Tachytheria",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_a_tachytheria",
+              "target_ref": "self"
+            },
+            "28": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Toxicophora",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_a_toxicophora",
+              "target_ref": "self"
+            },
+            "29": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_template_ref": "Flying",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_fly",
+              "target_ref": "self"
+            },
+            "30": {
+              "$deleted": false,
+              "action_ref": "Attack,Skill,Spell,Guard,Hinder,Study,Equipment,Item,Objective",
+              "condition_formula": "HAS_SKILL_GREATER_THERIOMORPHOSIS == 1 && ON_MY_TURN == 1",
+              "effect_kind": "free_action",
+              "effect_label": "tf_extra",
+              "exclude_skill_refs": "Theriomorphosis",
+              "menu_description": "Greater Theriomorphosis: one more action (not Theriomorphosis).",
+              "menu_label": "Greater Theriomorphosis",
+              "on_condition_fail": "skip"
+            },
+            "31": {
+              "$deleted": false,
+              "chain_steps": "tf_unfly, tf_drop",
+              "effect_kind": "chain",
+              "effect_label": "tf_end"
+            },
+            "32": {
+              "$deleted": false,
+              "chain_steps": "tf_unkept, tf_kept",
+              "effect_kind": "chain",
+              "effect_label": "tf_start"
+            },
+            "33": {
+              "$deleted": false,
+              "chain_steps": "tf_unfly, tf_drop",
+              "condition_formula": "AE_COUNT_FORMS_KEPT == 0",
+              "effect_kind": "chain",
+              "effect_label": "tf_unkept",
+              "on_condition_fail": "skip"
+            },
+            "34": {
+              "$deleted": false,
+              "ae_template_ref": "Forms Kept",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "tf_kept",
+              "include_persistent": true,
+              "on_empty": "skip",
+              "target_ref": "self"
+            },
+            "35": {
+              "$deleted": false,
+              "change_element": "bolt",
+              "effect_kind": "change_damage_element",
+              "effect_label": "tf_el_bolt"
+            },
+            "36": {
+              "$deleted": false,
+              "change_element": "air",
+              "effect_kind": "change_damage_element",
+              "effect_label": "tf_el_air"
+            },
+            "37": {
+              "$deleted": false,
+              "change_element": "fire",
+              "effect_kind": "change_damage_element",
+              "effect_label": "tf_el_fire"
+            },
+            "38": {
+              "$deleted": false,
+              "change_element": "poison",
+              "effect_kind": "change_damage_element",
+              "effect_label": "tf_el_poison"
+            },
+            "39": {
+              "$deleted": false,
+              "ae_template_ref": "Slow",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_proc_electrophora",
+              "target_ref": "trigger_subject"
+            },
+            "40": {
+              "$deleted": false,
+              "ae_template_ref": "Weak",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_proc_pneumophora",
+              "target_ref": "trigger_subject"
+            },
+            "41": {
+              "$deleted": false,
+              "ae_template_ref": "Dazed",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_proc_pyrophora",
+              "target_ref": "trigger_subject"
+            },
+            "42": {
+              "$deleted": false,
+              "ae_template_ref": "Poisoned",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_proc_toxicophora",
+              "target_ref": "trigger_subject"
+            },
+            "43": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "1",
+              "ae_lifetime_mode": "target_turn_start",
+              "ae_template_ref": "Grounded",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_ground",
+              "target_ref": "self"
+            },
+            "44": {
+              "$deleted": false,
+              "damage_amount": "5",
+              "damage_operation": "add",
+              "damage_stage": "outgoing",
+              "effect_kind": "adjust_damage",
+              "effect_label": "tf_arp_dmg"
+            },
+            "45": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "1",
+              "ae_lifetime_mode": "target_turn_start",
+              "ae_template_ref": "Arpaktida Spent",
+              "effect_kind": "apply_ae",
+              "effect_label": "tf_arp_spent",
+              "target_ref": "self"
+            },
+            "46": {
+              "$deleted": false,
+              "effect_kind": "grant",
+              "effect_label": "tf_amph_heal",
+              "grant_amount": "5",
+              "grant_resource": "hp",
+              "target_ref": "self"
+            },
+            "47": {
+              "$deleted": false,
+              "ae_template_ref": "Dazed, Shaken, Slow, Weak, Enraged, Poisoned",
+              "count": "1",
+              "effect_kind": "remove_ae",
+              "effect_label": "tf_amph_cure",
+              "menu_subtitle": "Recover from one status effect.",
+              "menu_title": "Amphibia",
+              "target_ref": "self"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: the action ends your old forms, pays a third of your current HP and lets you pick up to 2 learned forms (3 on your turn with Greater Theriomorphosis). Forms end on Guard, KO, a new transformation, and at battle end unless you pay 10 MP to keep them into the next battle. Element forms retype your damage automatically: switch that off in the Passive Manager. Ending your forms whenever you like is not automated (ask the GM to remove them).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "6",
           "name": "Theriomorphosis",
+          "on_activate_effect_ref": "tf_go",
           "optional_params": {},
+          "pre_activate_effect_ref": "tf_go",
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "(AE_COUNT_AMPHIBIA + AE_COUNT_ARPAKTIDA + AE_COUNT_DYNAMOTHERIA + AE_COUNT_ELECTROPHORA + AE_COUNT_NEUROPHAGODIA + AE_COUNT_PLACOPHORA + AE_COUNT_PNEUMOPHORA + AE_COUNT_POLYPODA + AE_COUNT_PTEROTHERIA + AE_COUNT_PYROPHORA + AE_COUNT_TACHYTHERIA + AE_COUNT_TOXICOPHORA) > 0",
+              "reaction_effect_ref": "tf_end",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_guards"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "(AE_COUNT_AMPHIBIA + AE_COUNT_ARPAKTIDA + AE_COUNT_DYNAMOTHERIA + AE_COUNT_ELECTROPHORA + AE_COUNT_NEUROPHAGODIA + AE_COUNT_PLACOPHORA + AE_COUNT_PNEUMOPHORA + AE_COUNT_POLYPODA + AE_COUNT_PTEROTHERIA + AE_COUNT_PYROPHORA + AE_COUNT_TACHYTHERIA + AE_COUNT_TOXICOPHORA) > 0",
+              "reaction_effect_ref": "tf_end",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_knocked_out"
+            },
+            "2": {
+              "$deleted": false,
+              "condition_formula": "(AE_COUNT_AMPHIBIA + AE_COUNT_ARPAKTIDA + AE_COUNT_DYNAMOTHERIA + AE_COUNT_ELECTROPHORA + AE_COUNT_NEUROPHAGODIA + AE_COUNT_PLACOPHORA + AE_COUNT_PNEUMOPHORA + AE_COUNT_POLYPODA + AE_COUNT_PTEROTHERIA + AE_COUNT_PYROPHORA + AE_COUNT_TACHYTHERIA + AE_COUNT_TOXICOPHORA) + AE_COUNT_FORMS_KEPT > 0",
+              "reaction_effect_ref": "tf_start",
+              "reaction_passive_mode": "force",
+              "reaction_passive_target": "self",
+              "reaction_trigger": "conflict_start"
+            },
+            "3": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_ELECTROPHORA > 0 && (ACTION_IS_ATTACK == 1 || ACTION_IS_SPELL == 1) && DAMAGE_IS_HP == 1 && TRIGGER_DAMAGE_IS_BOLT == 0",
+              "reaction_effect_ref": "tf_el_bolt",
+              "reaction_passive_mode": "on",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
+            },
+            "4": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_PNEUMOPHORA > 0 && (ACTION_IS_ATTACK == 1 || ACTION_IS_SPELL == 1) && DAMAGE_IS_HP == 1 && TRIGGER_DAMAGE_IS_AIR == 0",
+              "reaction_effect_ref": "tf_el_air",
+              "reaction_passive_mode": "on",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
+            },
+            "5": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_PYROPHORA > 0 && (ACTION_IS_ATTACK == 1 || ACTION_IS_SPELL == 1) && DAMAGE_IS_HP == 1 && TRIGGER_DAMAGE_IS_FIRE == 0",
+              "reaction_effect_ref": "tf_el_fire",
+              "reaction_passive_mode": "on",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
+            },
+            "6": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_TOXICOPHORA > 0 && (ACTION_IS_ATTACK == 1 || ACTION_IS_SPELL == 1) && DAMAGE_IS_HP == 1 && TRIGGER_DAMAGE_IS_POISON == 0",
+              "reaction_effect_ref": "tf_el_poison",
+              "reaction_passive_mode": "on",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
+            },
+            "7": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_ELECTROPHORA > 0 && USED_WEAPON_IS_UNARMED == 1 && TRIGGER_DAMAGE_IS_BOLT == 1 && HP_LOST >= 20",
+              "reaction_effect_ref": "tf_proc_electrophora",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_deals_damage"
+            },
+            "8": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_PNEUMOPHORA > 0 && USED_WEAPON_IS_UNARMED == 1 && TRIGGER_DAMAGE_IS_AIR == 1 && HP_LOST >= 20",
+              "reaction_effect_ref": "tf_proc_pneumophora",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_deals_damage"
+            },
+            "9": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_PYROPHORA > 0 && USED_WEAPON_IS_UNARMED == 1 && TRIGGER_DAMAGE_IS_FIRE == 1 && HP_LOST >= 20",
+              "reaction_effect_ref": "tf_proc_pyrophora",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_deals_damage"
+            },
+            "10": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_TOXICOPHORA > 0 && USED_WEAPON_IS_UNARMED == 1 && TRIGGER_DAMAGE_IS_POISON == 1 && HP_LOST >= 20",
+              "reaction_effect_ref": "tf_proc_toxicophora",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_deals_damage"
+            },
+            "11": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_PTEROTHERIA > 0 && (TRIGGER_DAMAGE_IS_AIR + TRIGGER_DAMAGE_IS_BOLT + TRIGGER_DAMAGE_IS_ICE) >= 1",
+              "reaction_cause_filter": "damage",
+              "reaction_effect_ref": "tf_ground",
+              "reaction_passive_mode": "force",
+              "reaction_resource_filter": "hp",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_lose_resource"
+            },
+            "12": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_ARPAKTIDA > 0 && AE_COUNT_ARPAKTIDA_SPENT == 0 && ON_MY_TURN == 1 && DAMAGE_IS_HP == 1 && ANY_TARGET_HAS_CRISIS == 1",
+              "reaction_effect_ref": "tf_arp_dmg",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
+            },
+            "13": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_ARPAKTIDA > 0 && AE_COUNT_ARPAKTIDA_SPENT == 0 && ON_MY_TURN == 1",
+              "reaction_effect_ref": "tf_arp_spent",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_deals_damage"
+            },
+            "14": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_AMPHIBIA > 0",
+              "reaction_effect_ref": "tf_amph_heal",
+              "reaction_max_per_round": "1",
+              "reaction_max_scope": "action",
+              "reaction_passive_mode": "force",
+              "reaction_resource_filter": "hp",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_gain_resource"
+            },
+            "15": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_AMPHIBIA > 0 && STATUS_COUNT > 0",
+              "reaction_effect_ref": "tf_amph_cure",
+              "reaction_max_per_round": "1",
+              "reaction_max_scope": "action",
+              "reaction_passive_mode": "ask",
+              "reaction_resource_filter": "hp",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_gain_resource"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>Total Therioforms Known</strong></p></td></tr><tr><td><p>1</p></td><td><p>1</p></td></tr><tr><td><p>2</p></td><td><p>2</p></td></tr><tr><td><p>3</p></td><td><p>3</p></td></tr><tr><td><p>4</p></td><td><p>4</p></td></tr><tr><td><p>5</p></td><td><p>5</p></td></tr><tr><td><p>6</p></td><td><p>6</p></td></tr></tbody></table>",
@@ -781,11 +4108,12 @@
         "props": {
           "check_bonus": "0",
           "class": "Mutant",
-          "cost": "33% Current HP",
+          "cost": "",
           "damage_bonus": "0",
           "description": "<p>When you use the 【📜<strong>Biophagy】</strong> Skill, you also recover an amount of <strong>Mind Points</strong> equal to <strong>[4 + (your Skill Level in 【💥Theriomorphosis】)]</strong>.</p>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Learned form: Theriomorphosis manifests it. Biophagy also restores MP.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -799,7 +4127,7 @@
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Theriomorphosis SL</strong></p></td><td><p><strong>MP Recovered</strong></p></td></tr><tr><td><p>1</p></td><td><p>5</p></td></tr><tr><td><p>2</p></td><td><p>6</p></td></tr><tr><td><p>3</p></td><td><p>7</p></td></tr><tr><td><p>4</p></td><td><p>8</p></td></tr><tr><td><p>5</p></td><td><p>9</p></td></tr><tr><td><p>6</p></td><td><p>10</p></td></tr></tbody></table>",
           "skill_range": "Any",
           "skill_target": "Self",
-          "skill_type": "Active",
+          "skill_type": "Passive",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1593,11 +4921,12 @@
         "props": {
           "check_bonus": "0",
           "class": "Mutant",
-          "cost": "33% Current HP",
+          "cost": "",
           "damage_bonus": "0",
           "description": "<p>You gain <a class=\"content-link\" data-uuid=\"JournalEntry.q6keqwDWUsEgSWDw\" data-id=\"q6keqwDWUsEgSWDw\" data-type=\"JournalEntry\">Flying</a>.</p><p>In addition to the obvious advantages in mobility, your <strong>melee</strong> attacks can target flying creatures and you cannot be targeted by <strong>melee</strong> attacks unless the attacker is flying or is somehow able to reach flying targets.</p><p>These benefits do not apply if you are unable to fly freely (such as when inside a vehicle designed for human-sized creatures, or in a narrow corridor). Additionally, when you suffer <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a>, <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a>, or <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> damage during a conflict scene, you lose these benefits until the start of your next turn.</p>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Learned form: Theriomorphosis manifests it. You fly. Air, bolt or ice damage grounds you until your next turn.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1610,7 +4939,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Self",
-          "skill_type": "Active",
+          "skill_type": "Passive",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1649,11 +4978,12 @@
         "props": {
           "check_bonus": "0",
           "class": "Mutant",
-          "cost": "33% Current HP",
+          "cost": "",
           "damage_bonus": "0",
           "description": "<p>You treat your <strong>Might</strong> as if it were one die size higher (to a maximum of <strong>d12</strong>).</p>\n<p>When you succeed on a <strong>Check</strong> to advance or turn back a <strong>Clock</strong>, if that Check includes <strong>Might</strong>, you may fill or erase <strong>1</strong> additional section of that Clock.</p>\n",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Learned form: Theriomorphosis manifests it. Might one die up. Might Checks that move a Clock move it 1 more.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1666,7 +4996,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Self",
-          "skill_type": "Active",
+          "skill_type": "Passive",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1705,11 +5035,12 @@
         "props": {
           "check_bonus": "0",
           "class": "Mutant",
-          "cost": "33% Current HP",
+          "cost": "",
           "damage_bonus": "0",
           "description": "<p>When you deal damage with an 【⚔️Attack】 or 【📕Spell】, you may have all that damage become <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a>.</p><p>While your <strong>unarmed strikes</strong> deal <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage, any enemy who loses <strong>20</strong> or more <strong>Hit Points</strong> due to one of your unarmed strikes also suffers <a class=\"content-link\" data-uuid=\"JournalEntry.JltwIqzHbBKhkD45\" data-id=\"JltwIqzHbBKhkD45\" data-type=\"JournalEntry\">Poisoned</a>.</p>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Learned form: Theriomorphosis manifests it. Your attacks and spells may deal poison. Unarmed hits of 20+ inflict poisoned.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1722,7 +5053,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Self",
-          "skill_type": "Active",
+          "skill_type": "Passive",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1761,11 +5092,12 @@
         "props": {
           "check_bonus": "0",
           "class": "Mutant",
-          "cost": "33% Current HP",
+          "cost": "",
           "damage_bonus": "0",
           "description": "<p>When you deal damage with an 【⚔️Attack】 or 【📕Spell】, you may have all that damage become <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a>.</p><p>While your <strong>unarmed strikes</strong> deal <a class=\"content-link\" data-uuid=\"Item.5XAuMMbDPlLzhJLw\" data-id=\"5XAuMMbDPlLzhJLw\" data-type=\"Item\">Bolt</a> damage, any enemy who loses <strong>20</strong> or more <strong>Hit Points</strong> due to one of your unarmed strikes also suffers <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a>.</p>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Learned form: Theriomorphosis manifests it. Your attacks and spells may deal bolt. Unarmed hits of 20+ inflict slow.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1778,7 +5110,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Self",
-          "skill_type": "Active",
+          "skill_type": "Passive",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1822,6 +5154,7 @@
           "description": "<p>When you use the <strong>Ecdysis</strong> Skill, you may also <strong>choose one or both options:</strong></p><ul><li>You recover from <strong>one status effects</strong></li><li>If you are affected by one or more <strong>spells</strong> with a <strong>duration</strong> of “Scene”, you are no longer affected by any of those spells</li></ul>",
           "duration": "",
           "heroic_requirement": "You must have mastered the Mutant Class.",
+          "implementation_note": "Automated: when you shed with Ecdysis, you also choose to recover from all status effects and/or end every Scene-long spell on you.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -1873,11 +5206,12 @@
         "props": {
           "check_bonus": "0",
           "class": "Mutant",
-          "cost": "33% Current HP",
+          "cost": "",
           "damage_bonus": "0",
           "description": "<p>You treat your <strong>Insight</strong> as if it were one die size higher (to a maximum of <strong>d12</strong>).</p><p>When you deal damage to one or more creatures for the first time during your turn, if at least one of them is in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you deal <strong>5</strong> extra damage to each of those creatures.</p>",
           "duration": "Scene",
           "heroic_requirement": "",
+          "implementation_note": "Learned form: Theriomorphosis manifests it. Insight one die up. Your first hit each turn deals 5 more if a target is in Crisis.",
           "isCheck": false,
           "isFacet": true,
           "isHeroic": false,
@@ -1890,7 +5224,7 @@
           "rolled_atr2": "-",
           "skill_range": "Any",
           "skill_target": "Self",
-          "skill_type": "Active",
+          "skill_type": "Passive",
           "type_damage": "",
           "use_optional_params": false
         },
@@ -1911,9 +5245,506 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "F9iiYr25MHvyutfS",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653375,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_5",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "F9iiYr25MHvyutfS",
+              "originalParentId": "zkvHT0Xhu8NQqUpE",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.zkvHT0Xhu8NQqUpE.ActiveEffect.F9iiYr25MHvyutfS"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+          "name": "Ecdysis Earth",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "GrxtijinkKPFIFfz",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653375,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_8",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "GrxtijinkKPFIFfz",
+              "originalParentId": "zkvHT0Xhu8NQqUpE",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.zkvHT0Xhu8NQqUpE.ActiveEffect.GrxtijinkKPFIFfz"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+          "name": "Ecdysis Light",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "jrNafeszFaVNKAPZ",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653375,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_6",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "jrNafeszFaVNKAPZ",
+              "originalParentId": "zkvHT0Xhu8NQqUpE",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.zkvHT0Xhu8NQqUpE.ActiveEffect.jrNafeszFaVNKAPZ"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+          "name": "Ecdysis Fire",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "KeBreDlzvmj18lRh",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653375,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_4",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "KeBreDlzvmj18lRh",
+              "originalParentId": "zkvHT0Xhu8NQqUpE",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.zkvHT0Xhu8NQqUpE.ActiveEffect.KeBreDlzvmj18lRh"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+          "name": "Ecdysis Dark",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "lv4YLoqT4fvfcvjg",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653375,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_2",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "lv4YLoqT4fvfcvjg",
+              "originalParentId": "zkvHT0Xhu8NQqUpE",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.zkvHT0Xhu8NQqUpE.ActiveEffect.lv4YLoqT4fvfcvjg"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+          "name": "Ecdysis Air",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "Lvm269dO6Uc229w2",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653375,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_3",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "Lvm269dO6Uc229w2",
+              "originalParentId": "zkvHT0Xhu8NQqUpE",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.zkvHT0Xhu8NQqUpE.ActiveEffect.Lvm269dO6Uc229w2"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+          "name": "Ecdysis Bolt",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "tWD0hraC8r7TNOa8",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653375,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_9",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "tWD0hraC8r7TNOa8",
+              "originalParentId": "zkvHT0Xhu8NQqUpE",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.zkvHT0Xhu8NQqUpE.ActiveEffect.tWD0hraC8r7TNOa8"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+          "name": "Ecdysis Poison",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "xs3gQFzrpQLKFZrU",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797288653375,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_7",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "xs3gQFzrpQLKFZrU",
+              "originalParentId": "zkvHT0Xhu8NQqUpE",
+              "originalUuid": "Actor.RPW1zE4rZtURSVIF.Item.zkvHT0Xhu8NQqUpE.ActiveEffect.xs3gQFzrpQLKFZrU"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "crossScene": true,
+              "directorPermanent": true,
+              "lifetimeMode": "persistent_counter"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Raven/RFTrans5.png",
+          "name": "Ecdysis Ice",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tfa",
+            "move": "mu_ecdysis",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -1933,15 +5764,316 @@
           "damage_bonus": "0",
           "description": "<p>After you lose <strong>Hit Points</strong> due to damage, if that damage had a type other than <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a>, you may spend <strong>10 Hit Points</strong> to gain <strong>Resistance</strong> to that damage type until you use this <strong>Skill</strong> again. You cannot use this <strong>Skill</strong> if doing so would reduce you to 0 <strong>HP</strong>.</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "consume_amount": "10",
+              "consume_resource": "hp",
+              "effect_kind": "consume_resource",
+              "effect_label": "ec_pay",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "1": {
+              "$deleted": false,
+              "ae_template_ref": "Ecdysis Air, Ecdysis Bolt, Ecdysis Dark, Ecdysis Earth, Ecdysis Fire, Ecdysis Ice, Ecdysis Light, Ecdysis Poison",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "ec_clear",
+              "include_persistent": true,
+              "on_empty": "skip",
+              "target_ref": "self"
+            },
+            "2": {
+              "$deleted": false,
+              "chain_steps": "ec_pay, ec_clear, ec_air, ec_anim_air, ec_greater",
+              "effect_kind": "chain",
+              "effect_label": "ec_to_air"
+            },
+            "3": {
+              "$deleted": false,
+              "chain_steps": "ec_pay, ec_clear, ec_bolt, ec_anim_bolt, ec_greater",
+              "effect_kind": "chain",
+              "effect_label": "ec_to_bolt"
+            },
+            "4": {
+              "$deleted": false,
+              "chain_steps": "ec_pay, ec_clear, ec_dark, ec_anim_dark, ec_greater",
+              "effect_kind": "chain",
+              "effect_label": "ec_to_dark"
+            },
+            "5": {
+              "$deleted": false,
+              "chain_steps": "ec_pay, ec_clear, ec_earth, ec_anim_earth, ec_greater",
+              "effect_kind": "chain",
+              "effect_label": "ec_to_earth"
+            },
+            "6": {
+              "$deleted": false,
+              "chain_steps": "ec_pay, ec_clear, ec_fire, ec_anim_fire, ec_greater",
+              "effect_kind": "chain",
+              "effect_label": "ec_to_fire"
+            },
+            "7": {
+              "$deleted": false,
+              "chain_steps": "ec_pay, ec_clear, ec_ice, ec_anim_ice, ec_greater",
+              "effect_kind": "chain",
+              "effect_label": "ec_to_ice"
+            },
+            "8": {
+              "$deleted": false,
+              "chain_steps": "ec_pay, ec_clear, ec_light, ec_anim_light, ec_greater",
+              "effect_kind": "chain",
+              "effect_label": "ec_to_light"
+            },
+            "9": {
+              "$deleted": false,
+              "chain_steps": "ec_pay, ec_clear, ec_poison, ec_anim_poison, ec_greater",
+              "effect_kind": "chain",
+              "effect_label": "ec_to_poison"
+            },
+            "10": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Ecdysis Air",
+              "effect_kind": "apply_ae",
+              "effect_label": "ec_air",
+              "target_ref": "self"
+            },
+            "11": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Ecdysis Bolt",
+              "effect_kind": "apply_ae",
+              "effect_label": "ec_bolt",
+              "target_ref": "self"
+            },
+            "12": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Ecdysis Dark",
+              "effect_kind": "apply_ae",
+              "effect_label": "ec_dark",
+              "target_ref": "self"
+            },
+            "13": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Ecdysis Earth",
+              "effect_kind": "apply_ae",
+              "effect_label": "ec_earth",
+              "target_ref": "self"
+            },
+            "14": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Ecdysis Fire",
+              "effect_kind": "apply_ae",
+              "effect_label": "ec_fire",
+              "target_ref": "self"
+            },
+            "15": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Ecdysis Ice",
+              "effect_kind": "apply_ae",
+              "effect_label": "ec_ice",
+              "target_ref": "self"
+            },
+            "16": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Ecdysis Light",
+              "effect_kind": "apply_ae",
+              "effect_label": "ec_light",
+              "target_ref": "self"
+            },
+            "17": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Ecdysis Poison",
+              "effect_kind": "apply_ae",
+              "effect_label": "ec_poison",
+              "target_ref": "self"
+            },
+            "18": {
+              "$deleted": false,
+              "condition_formula": "HAS_SKILL_GREATER_ECDYSIS == 1",
+              "effect_kind": "open_action_menu",
+              "effect_label": "ec_greater",
+              "menu_option_descriptions": "Recover from all status effects.|End every spell with a Scene duration on you.",
+              "menu_option_labels": "Statuses|Scene spells",
+              "menu_option_refs": "ec_g_status,ec_g_spells",
+              "menu_pick_count": "2",
+              "menu_subtitle": "Shed more with your skin.",
+              "menu_title": "Greater Ecdysis",
+              "on_condition_fail": "skip"
+            },
+            "19": {
+              "$deleted": false,
+              "ae_template_ref": "Dazed, Shaken, Slow, Weak, Enraged, Poisoned",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "ec_g_status",
+              "on_empty": "skip",
+              "target_ref": "self"
+            },
+            "20": {
+              "$deleted": false,
+              "effect_kind": "remove_scene_spells",
+              "effect_label": "ec_g_spells",
+              "target_ref": "self"
+            },
+            "21": {
+              "$deleted": false,
+              "action_ref": "Ecdysis#mu_ecdysis:air",
+              "effect_kind": "play_animation",
+              "effect_label": "ec_anim_air",
+              "target_ref": "self"
+            },
+            "22": {
+              "$deleted": false,
+              "action_ref": "Ecdysis#mu_ecdysis:bolt",
+              "effect_kind": "play_animation",
+              "effect_label": "ec_anim_bolt",
+              "target_ref": "self"
+            },
+            "23": {
+              "$deleted": false,
+              "action_ref": "Ecdysis#mu_ecdysis:dark",
+              "effect_kind": "play_animation",
+              "effect_label": "ec_anim_dark",
+              "target_ref": "self"
+            },
+            "24": {
+              "$deleted": false,
+              "action_ref": "Ecdysis#mu_ecdysis:earth",
+              "effect_kind": "play_animation",
+              "effect_label": "ec_anim_earth",
+              "target_ref": "self"
+            },
+            "25": {
+              "$deleted": false,
+              "action_ref": "Ecdysis#mu_ecdysis:fire",
+              "effect_kind": "play_animation",
+              "effect_label": "ec_anim_fire",
+              "target_ref": "self"
+            },
+            "26": {
+              "$deleted": false,
+              "action_ref": "Ecdysis#mu_ecdysis:ice",
+              "effect_kind": "play_animation",
+              "effect_label": "ec_anim_ice",
+              "target_ref": "self"
+            },
+            "27": {
+              "$deleted": false,
+              "action_ref": "Ecdysis#mu_ecdysis:light",
+              "effect_kind": "play_animation",
+              "effect_label": "ec_anim_light",
+              "target_ref": "self"
+            },
+            "28": {
+              "$deleted": false,
+              "action_ref": "Ecdysis#mu_ecdysis:poison",
+              "effect_kind": "play_animation",
+              "effect_label": "ec_anim_poison",
+              "target_ref": "self"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: after non-physical damage, if you have more than 10 HP, you're asked. Yes: pay 10 HP and gain Resistance to that damage type until you shed again.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Ecdysis",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_AIR == 1 && AE_COUNT_ECDYSIS_AIR == 0",
+              "reaction_cause_filter": "damage",
+              "reaction_effect_ref": "ec_to_air",
+              "reaction_passive_mode": "ask",
+              "reaction_resource_filter": "hp",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_lose_resource"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_BOLT == 1 && AE_COUNT_ECDYSIS_BOLT == 0",
+              "reaction_cause_filter": "damage",
+              "reaction_effect_ref": "ec_to_bolt",
+              "reaction_passive_mode": "ask",
+              "reaction_resource_filter": "hp",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_lose_resource"
+            },
+            "2": {
+              "$deleted": false,
+              "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_DARK == 1 && AE_COUNT_ECDYSIS_DARK == 0",
+              "reaction_cause_filter": "damage",
+              "reaction_effect_ref": "ec_to_dark",
+              "reaction_passive_mode": "ask",
+              "reaction_resource_filter": "hp",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_lose_resource"
+            },
+            "3": {
+              "$deleted": false,
+              "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_EARTH == 1 && AE_COUNT_ECDYSIS_EARTH == 0",
+              "reaction_cause_filter": "damage",
+              "reaction_effect_ref": "ec_to_earth",
+              "reaction_passive_mode": "ask",
+              "reaction_resource_filter": "hp",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_lose_resource"
+            },
+            "4": {
+              "$deleted": false,
+              "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_FIRE == 1 && AE_COUNT_ECDYSIS_FIRE == 0",
+              "reaction_cause_filter": "damage",
+              "reaction_effect_ref": "ec_to_fire",
+              "reaction_passive_mode": "ask",
+              "reaction_resource_filter": "hp",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_lose_resource"
+            },
+            "5": {
+              "$deleted": false,
+              "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_ICE == 1 && AE_COUNT_ECDYSIS_ICE == 0",
+              "reaction_cause_filter": "damage",
+              "reaction_effect_ref": "ec_to_ice",
+              "reaction_passive_mode": "ask",
+              "reaction_resource_filter": "hp",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_lose_resource"
+            },
+            "6": {
+              "$deleted": false,
+              "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_LIGHT == 1 && AE_COUNT_ECDYSIS_LIGHT == 0",
+              "reaction_cause_filter": "damage",
+              "reaction_effect_ref": "ec_to_light",
+              "reaction_passive_mode": "ask",
+              "reaction_resource_filter": "hp",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_lose_resource"
+            },
+            "7": {
+              "$deleted": false,
+              "condition_formula": "CUR_HP > 10 && TRIGGER_DAMAGE_IS_POISON == 1 && AE_COUNT_ECDYSIS_POISON == 0",
+              "reaction_cause_filter": "damage",
+              "reaction_effect_ref": "ec_to_poison",
+              "reaction_passive_mode": "ask",
+              "reaction_resource_filter": "hp",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_lose_resource"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "",
