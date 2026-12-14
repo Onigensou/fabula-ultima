@@ -34,7 +34,7 @@ function multiShatter(skin) {
   return build({
     key: "keren-multi-shatter-" + skin, name: "Multi Shatter (" + skin + ")", shot: "keren-multi-shatter",
     clips: { mc: true, burst: true, hit: CL.hit }, images: skin === "foxfire" ? { foxfire: IMG.foxfire } : {},
-    cfg: { skin, t, sfx: [cue(380, "Magic4.ogg", 0.5), cue(980, "Evasion1.ogg", 0.5)], hitSfx: skin === "foxfire" ? one("Fire2.ogg", 0.4) : one("Break.ogg", 0.45) },
+    cfg: { skin, t, sfx: [cue(380, "Magic4.ogg", 0.5), cue(980, "Evasion1.ogg", 0.5)], hitSfx: skin === "foxfire" ? one("Fire2.ogg", 0.4) : null },   // class mirage: no Break (user 2026-12-14)
     gate: t.charge + t.travel,
   });
 }
@@ -44,7 +44,7 @@ function illusoryShield(skin) {
   return build({
     key: "keren-illusory-shield-" + skin, name: "Illusory Shield (" + skin + ")", shot: "keren-illusory-shield",
     clips: { slash: true, burst: true }, images: skin === "foxfire" ? { foxfire: IMG.foxfire } : {},
-    cfg: { skin, t, s: { evasion: one("Evasion1.ogg", 0.5), slash: one("SE_BTL_HitSlashS.ogg", 0.6), brk: skin === "foxfire" ? one("Fire2.ogg", 0.45) : one("Break.ogg", 0.5) } },
+    cfg: { skin, t, s: { evasion: one("Evasion1.ogg", 0.5), slash: one("SE_BTL_HitSlashS.ogg", 0.6), brk: skin === "foxfire" ? one("Fire2.ogg", 0.45) : null } },   // class mirage: no Break (user 2026-12-14)
     gate: null,
   });
 }

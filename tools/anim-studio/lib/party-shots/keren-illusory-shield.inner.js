@@ -49,6 +49,6 @@ if (skinName === 'foxfire') {
   m.clip('burst', brk, { x: hitPt.x, y: hitPt.y, w: 682 * 0.85 * 0.4 * U, z: 53, add: true, filter: K.tintF(330) });
   K.shards(tl, m, brk, hitPt, '#ff8fc4', 14, 150, U, 21);
 } else K.shards(tl, m, brk, hitPt, '#d7c4ff', 18, 170, U, 21);
-const sfx = [{ at: mv, url: cfg.s.evasion.url, v: cfg.s.evasion.v }, { at: blow, url: cfg.s.slash.url, v: cfg.s.slash.v }, { at: brk, url: cfg.s.brk.url, v: cfg.s.brk.v }];
+const sfx = [{ at: mv, url: cfg.s.evasion.url, v: cfg.s.evasion.v }, { at: blow, url: cfg.s.slash.url, v: cfg.s.slash.v }, ...(cfg.s.brk ? [{ at: brk, url: cfg.s.brk.url, v: cfg.s.brk.v }] : [])];
 await tl.run(T, { total, sfx, onStart: K.ready });
 oni.fireDone();

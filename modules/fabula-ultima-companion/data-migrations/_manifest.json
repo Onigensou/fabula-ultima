@@ -1150,6 +1150,10 @@
     {
       "key": "2026-12-14-reaper",
       "path": "data-migrations/2026-12-14-reaper.js"
+    },
+    {
+      "key": "2026-12-14-ilt-anims",
+      "path": "data-migrations/2026-12-14-ilt-anims.js"
     }
   ]
 }
