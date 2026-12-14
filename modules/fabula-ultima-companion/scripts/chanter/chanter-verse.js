@@ -276,7 +276,12 @@ export async function runThemeStart(row, ctx) {
   const theme = R.themeOf(actor);
   const key = theme && R.keysOf(actor).find((k) => k.name.toLowerCase() === theme.key.toLowerCase());
   if (!actor || !key) return { ok: false, kind: "chanter_theme_start", reason: "no-theme" };
+  // the approved Theme Song start (hfa anims "theme"): the lights dip, and the track crossfades in with the spotlight (420 ms)
+  let shown = null;
+  try { const H = await import("../hfa/hfa-anim.js"); shown = H.playTheme(actor, key); } catch (e) { console.warn(TAG, "theme animation", e); }
+  if (shown) await new Promise((r) => setTimeout(r, 420));
   await startTheme(actor, theme, key, combatKey(ctx));
+  if (shown) await shown.catch?.(() => {});
   return { ok: true, kind: "chanter_theme_start", applied: [actor.uuid] };
 }
 

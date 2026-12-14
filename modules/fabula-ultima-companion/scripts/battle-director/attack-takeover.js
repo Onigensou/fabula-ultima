@@ -143,6 +143,8 @@ export async function soloSpec(item, variant = null, ar = null) {
   if (f.family === "reaper") return (await import("../reaper/reaper-anim.js")).soloSpec(f, variant);
   // Illusionist / Orator / Tinkerer: the action's own picks (ar: pre-activate menus, rolls, targets) choose the take
   if (f.family === "ilt") return (await import("../ilt/ilt-anim.js")).soloSpec(f, variant, ar, item);
+  // Commander / Dancer / Chanter (High Fantasy Atlas): the action's picks and sides choose the take; rows name the later ones
+  if (f.family === "hfa") return (await import("../hfa/hfa-anim.js")).soloSpec(f, variant, ar, item);
   // Begin / Channel / Complete Ritual: the discipline's colour and the roll's result come from the action and the ritual's clock
   if (f.family === "ritual") return (await import("../ritual-system/ritual-anim.js")).soloSpec(f, variant, ar, item);
   return { script: await scriptFor([f.move], null), variant: JSON.stringify({ solo: f.move, take: variant === "snap" ? 1 : /^\d+$/.test(String(variant ?? "")) ? Number(variant) : Number(f.take ?? 0) }) };
