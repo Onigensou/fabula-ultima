@@ -585,6 +585,22 @@ export async function pickFromList({
       }
     }
 
+    // A multi-select menu may be answered with several labels at once ({ labels: [...] }), e.g. the
+    // Mutant's "choose up to 2" forms; each label matches like a single hint (label or description, word).
+    if (multiSelect && Array.isArray(hint?.labels)) {
+      const strip = (s) => String(s ?? "").replace(/<[^>]*>/g, "").toLowerCase();
+      const vals = [];
+      for (const l of hint.labels.slice(0, Math.max(1, Number(maxSelect) || hint.labels.length))) {
+        const w = new RegExp(`\\b${String(l).trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+        const r = enabled.find((x) => !vals.includes(x.value) && (w.test(strip(x?.primary)) || w.test(strip(x?.secondary))));
+        if (r) vals.push(r.value);
+      }
+      if (vals.length) {
+        log(`[SIM] list-picker "${title}" → auto-picked ${vals.length} by hint`);
+        if (SimMode.active) SimMode.note("choice", `${title}: took ${hint.labels.join(", ")}`);
+        return vals;
+      }
+    }
     let pick = null;
     if (hint) {
       const wanted = String(hint.label ?? hint.actorUuid ?? hint.tokenUuid ?? "").trim().toLowerCase();

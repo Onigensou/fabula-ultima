@@ -1,0 +1,2 @@
+{ "_comment": "TFA Mutant (12-15, feat/tfa-mutant): Training Ground battle, Keren as the body, a Hellhound (Beast) and the Mutant class sheet", "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField"], "folders": [], "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg", "Mutant", "Hellhound"] } }

@@ -33,6 +33,7 @@ import { polymorphItemInPlay } from "../polymorph/polymorph-gates.js";
 // below for the existing importers of `promptNumberDialog`.
 import { promptNumberDialog } from "./number-picker.js";
 import { resolveTargetRef, tokenMatchesTargetCategory } from "./skill-targeting.js";
+import { buildTherioformMenuOptions, speciesLines } from "./mutant-forms.js";
 import { emitLeaveExit } from "./leave-exit-fx.js";
 import { RESOURCE_REGISTRY, capAwareNext, mayExceedMax } from "./resources.js";
 import { recoveryCeiling, overFlagUpdate } from "./skillful-dosage.js";
@@ -5920,6 +5921,22 @@ async function applyShowTraitsEffect(row, ctx) {
   return { ok: true, kind: "show_traits", shown: lines.length };
 }
 
+// ── show_species ─────────────────────────────────────────────────────────
+// The system message panel (every client) names each target's Species: "Rakshasa is a Demon." Genoclepsis
+// ("you learn their Species"). Same panel as show_traits.
+async function applyShowSpeciesEffect(row, ctx) {
+  if (ctx?.captureMode || ctx?.mode === "preview") return { ok: true, kind: "show_species", skipped: true };
+  const tr = await resolveTargetRef(row.target_ref || "trigger_subject", ctx);
+  const lines = speciesLines(tr?.tokens ?? []);
+  if (!lines.length) return { ok: true, kind: "show_species", shown: 0 };
+  try {
+    const SM = globalThis.FU?.SystemMessage;
+    if (SM?.broadcast) SM.broadcast(lines); else log(`skill-effects.show_species: ${lines.join(" | ")}`);
+  } catch (e) { warn("skill-effects.show_species: system message failed", e); }
+  SimMode.note?.("species", lines.join(" | ").replace(/[{}]|w:/g, ""));
+  return { ok: true, kind: "show_species", shown: lines.length };
+}
+
 // ── delay ────────────────────────────────────────────────────────────────
 //
 // Pause the chain for `delay_ms` milliseconds (number or formula) so multi-step
@@ -6446,6 +6463,7 @@ const EFFECT_KIND_DISPATCH = {
   encyclopedia_record: applyEncyclopediaRecordEffect,
   notify:              applyNotifyEffect,
   show_traits:         applyShowTraitsEffect,
+  show_species:        applyShowSpeciesEffect,
   timed_strikes:       applyTimedStrikesEffect,
   transform_weapon:    applyTransformWeaponEffect,
   adjust_damage:       (row) => ({ ok: true, kind: "adjust_damage", applied: [], reason: "data-only" }),
@@ -6625,6 +6643,7 @@ export const EFFECT_KIND_LABELS = {
   encyclopedia_record: "Encyclopedia Record",
   notify:              "Notify (show a message — stub / info)",
   show_traits:         "Show Traits (a system message on every client lists each target's Traits — Predictable!)",
+  show_species:        "Show Species (a system message on every client names each target's Species — Genoclepsis)",
   timed_strikes:       "Timed Strikes (N weapon strikes, each scaled by a player timing gauge — Renzokuken)",
   transform_weapon:    "Transform Weapon (switch this weapon to another form, spending its free transform — Gunblade)",
   adjust_damage:       "Adjust Damage",
@@ -11032,6 +11051,9 @@ function buildMenuOptions(row, ctx) {
   // `subject_actions` → one option per basic attack / spell of the trigger
   // SUBJECT (Lockdown: "choose one of the target's basic attacks or spells").
   if (dynSource === "subject_actions") return buildSubjectActionMenuOptions(row, ctx);
+  // `therioforms` → Genoclepsis: the authored form options, the trigger subject's Species suggestions first and
+  // highlighted (mutant-forms.js).
+  if (dynSource === "therioforms") return buildTherioformMenuOptions(row, ctx, (l) => findEffectRow(ctx, l));
 
   const refs = parseEffectRefList(row.menu_option_refs);
   const splitPipe = (s) =>

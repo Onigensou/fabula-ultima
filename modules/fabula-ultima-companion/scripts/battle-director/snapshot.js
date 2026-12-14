@@ -15,7 +15,7 @@ import { actedThisRound } from "./take-turn-next-rules.js";
 import { tokensGrappledBy, grapplerOf } from "./grappled.js";
 import { wornItem, itemAttackBonuses } from "../shared/equipped-gear.js";
 import { canWieldInArmorSlot } from "../shared/hand-slots.js";
-import { UNARMED_STRIKE_ID, unarmedStrikeItem, unarmedShape, unarmedAttackRules, followsUnarmed, isEmptyHand } from "../shared/unarmed.js";
+import { UNARMED_STRIKE_ID, unarmedStrikeItem, unarmedShape, unarmedAttackRules, followsUnarmed, isEmptyHand, unarmedTargetText } from "../shared/unarmed.js";
 
 const FLAG_NS = "fabula-ultima-companion";
 
@@ -446,7 +446,8 @@ export function resolveUnarmedStrike(actor, which = "main") {
     ...(rules.targetsInsight ? { targetsInsight: true } : {}),
     imageUrl: item.img ?? null,
     uuid: `Item.${UNARMED_STRIKE_ID}`,
-    skillTarget: String(p.skill_target ?? "").trim(),
+    // Polypoda's multi (3) rewrites the targeting text; otherwise as authored.
+    skillTarget: unarmedTargetText(actor, p.skill_target),
     // "Automatically equipped in each empty hand slot." is not an effect of the attack.
     descriptionHtml: "",
     actionKeywords: String(p.action_keywords ?? ""),

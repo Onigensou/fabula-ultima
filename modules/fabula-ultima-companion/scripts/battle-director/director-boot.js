@@ -198,6 +198,7 @@ import { inferOutcomeFromCombatants } from "./battle-end/outcome-inference.js";
 // Reaction hand — the "Card" Reaction UI (Party Menu › Config). Side-effect
 // import: watches the action card mirror on player clients.
 import "./reaction-hand.js";
+import { battleEndForms } from "./mutant-forms.js";
 
 // Module-level singleton — at most one director runs per client.
 let _instance = null;
@@ -548,6 +549,8 @@ async function stopNow({ reason = "manual", clearFlags = true, cleanupTokens = t
   // was still doing (see Director.halt).
   try { TurnPicker.despawn({ director: _instance }); } catch {}   // a pick no human will make now
   try { await _instance.halt(); } catch (e) { warn("stop: halt threw", e); }
+  // Mutant therioforms: keep them into the next battle for 10 MP, or they fade (mutant-forms.js). Before any sweep.
+  try { await battleEndForms({ reason }); } catch (e) { warn("stop: therioform battle end threw", e); }
   // Resolve the battle scene from dCombat (the authoritative ref), falling
   // back to canvas.scene. Used for cleanupDirectorSpawnedTokens.
   const battleScene = _instance.dCombat?.scene ?? _instance.combat?.scene ?? canvas?.scene ?? null;
