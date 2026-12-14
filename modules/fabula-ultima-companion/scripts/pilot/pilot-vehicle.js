@@ -606,7 +606,7 @@ export async function runOverload(row, ctx) {
   const nv = R.readVehicle(a); nv.present = false; nv.callFp = 1; await saveVehicle(a, nv);
   await setMarkers(a, [markerAe(NAMES.stowed, [{ key: "grant_objective", mode: 0, priority: 0, value: "pilot_call" }], {})]);
   const crisis = Math.floor((Number(a.system?.props?.max_hp) || 0) / 2);
-  const pickRow = { effect_label: "ob_pick", effect_kind: "targeting", candidate_source: "combat", category: "any", mode: "single", allow_empty: true, target_filter: "CUR_HP > 0",
+  const pickRow = { effect_label: "ob_pick", effect_kind: "targeting", candidate_source: "combat", category: "any", mode: "single", allow_empty: true, exclude_self: true, target_filter: "CUR_HP > 0",
     menu_label: "Overload Burst", menu_description: `${crisis} ${v.overloadType} damage to one creature you can see.` };
   const [pick] = await runRows([pickRow], ["ob_pick"], [], ctx, { sourceLabel: "Overload Burst" });
   const picked = (pick?.res?.applied ?? []).map(tokenUuidOf).filter(Boolean);
