@@ -31,6 +31,7 @@
       "description": "<p>Once per turn when a <strong>magiseed</strong> leaves your <strong>garden</strong>, if that magiseed has one or more “<strong>at the end of your turn</strong>” effects, you may spend <strong>20 Mind Points</strong>. If you do, reproduce <strong>one</strong> of those effects (you may also choose an effect that doesn’t match the current sections of your <strong>Growth Clock</strong>).</p><p>Additionally, if you have acquired the 【📜<strong>Verdant Sway】</strong> Skill, your <strong>Rituals</strong> can now also influence and control <strong>soldier-Rank</strong> creatures belonging to the <strong>plant</strong> Species (but you are still unable to create them).</p>",
       "duration": "",
       "heroic_requirement": "You must have mastered the Floralist Class.",
+      "implementation_note": "Automated: once per turn when a seed with \"at the end of your turn\" rows leaves, the panel lists those rows; pay 20 MP to fire one now (any section). The plant-control part is story (ask the GM).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,

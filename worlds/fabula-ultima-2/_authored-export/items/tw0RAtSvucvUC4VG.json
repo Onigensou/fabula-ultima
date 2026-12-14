@@ -8,6 +8,1048 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "3T1MbE2Y3FezBItz",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Pilgrim Gazalia.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "3T1MbE2Y3FezBItz",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.3T1MbE2Y3FezBItz"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/7bede847a7eed7ff31e7bd0f471ccdf6_8985173788365028111.webp",
+      "name": "Magiseed: Pilgrim Gazalia",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "5K7T3D9OflYWKXI2",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Hookleaf Nightshade.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "5K7T3D9OflYWKXI2",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.5K7T3D9OflYWKXI2"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/41637e198890bc1dcf99440d9b213e1d_5450934023619344092.webp",
+      "name": "Magiseed: Hookleaf Nightshade",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "72Ce76UNaGXrPwyP",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Arctic Narcissus.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "72Ce76UNaGXrPwyP",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.72Ce76UNaGXrPwyP"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/55ea44149e7533ad76f0fc267c63858d_8412360488076215907.webp",
+      "name": "Magiseed: Arctic Narcissus",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "775hDKscbQj17ZUE",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Silver Strelitzia.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "775hDKscbQj17ZUE",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.775hDKscbQj17ZUE"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/26dcdc380318ebf2062295f9100d852e_932041768001254811.webp",
+      "name": "Magiseed: Silver Strelitzia",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "BV9R7ML9dwDmzxwE",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Hermit Iris.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "BV9R7ML9dwDmzxwE",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.BV9R7ML9dwDmzxwE"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/a0f64cb3fc2791a5f8772d6d5bd1929f_7384711411759648588.webp",
+      "name": "Magiseed: Hermit Iris",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "dh2tc680Nz9k9AOq",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Remedy Lily.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "dh2tc680Nz9k9AOq",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.dh2tc680Nz9k9AOq"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/9b6b98afacbace0eb0b738192d108994_7392085286272590644.webp",
+      "name": "Magiseed: Remedy Lily",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "EPw0semZPrXdbZos",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Striped Orchid.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "EPw0semZPrXdbZos",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.EPw0semZPrXdbZos"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/d2ea819cf0300354b9cc128d8799442c_3782063987482386562.webp",
+      "name": "Magiseed: Striped Orchid",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "guKlULMtZ1jg3UWx",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Horned Hawthorn.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "guKlULMtZ1jg3UWx",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.guKlULMtZ1jg3UWx"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/5370968906c7982348e1fefd2301c09e_6218191525249322713.webp",
+      "name": "Magiseed: Horned Hawthorn",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "iCq9yRvxZG2BHm6I",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Desert Dahlia.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "iCq9yRvxZG2BHm6I",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.iCq9yRvxZG2BHm6I"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/565f062aaa2c7fcf6e79c89f36a5101b_2486698931293520010.webp",
+      "name": "Magiseed: Desert Dahlia",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "Jg8hWgQEJaczdAbl",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Blazing Chrysanthemum.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "Jg8hWgQEJaczdAbl",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.Jg8hWgQEJaczdAbl"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/ebd9ad15e1861492d4bedd9820ebd519_7762501215072489283.webp",
+      "name": "Magiseed: Blazing Chrysanthemum",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "NHqOXtvSkdCDCpIT",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Serrated Rose.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "NHqOXtvSkdCDCpIT",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.NHqOXtvSkdCDCpIT"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/282675ae43f08200572013be92c692c9_1652894437625395503.webp",
+      "name": "Magiseed: Serrated Rose",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "Otlp9jVoNtotcxZX",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Golden Ginkgo.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "Otlp9jVoNtotcxZX",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.Otlp9jVoNtotcxZX"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/5423221def7f2e46fd29854645a09d9d_4403647154095096408.webp",
+      "name": "Magiseed: Golden Ginkgo",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "OVp8nRBa439AtOXJ",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Regal Protea.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "OVp8nRBa439AtOXJ",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.OVp8nRBa439AtOXJ"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/fb43c30e197b2ea83861aefbd4926566_4313677943224157869.webp",
+      "name": "Magiseed: Regal Protea",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "pm01i9U0GXSsjwtH",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Wardwattle.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "pm01i9U0GXSsjwtH",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.pm01i9U0GXSsjwtH"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/65ac1223301e9acf4ef879f7b790a410_5976978420575626944.webp",
+      "name": "Magiseed: Wardwattle",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "pY4nemwxqhOj87j0",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Star Peony.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "pY4nemwxqhOj87j0",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.pY4nemwxqhOj87j0"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/9580e679219637f5e3723adc2d178fe6_6728775985976334536.webp",
+      "name": "Magiseed: Star Peony",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "r7cC2qmajCrUjH1W",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Wrathful Carnation.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "r7cC2qmajCrUjH1W",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.r7cC2qmajCrUjH1W"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/4cf9a65cd38218340be2753675d98da5_1405866062245277046.webp",
+      "name": "Magiseed: Wrathful Carnation",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "uNBVHlPGgYwUQeI6",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Grave Asphodel.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "uNBVHlPGgYwUQeI6",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.uNBVHlPGgYwUQeI6"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/c6bbcd5921831614fdca7a90b10b1798_4526148601942756468.webp",
+      "name": "Magiseed: Grave Asphodel",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "vT1NP5VdxhONCETb",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Prancing Dandelion.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "vT1NP5VdxhONCETb",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.vT1NP5VdxhONCETb"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/d6f3239a0bceb8ddb6eef3784e7f562d_7429523957636897100.webp",
+      "name": "Magiseed: Prancing Dandelion",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "w8uXanjY0wNmDtHD",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Lunar Magnolia.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "w8uXanjY0wNmDtHD",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.w8uXanjY0wNmDtHD"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/f464ceb38705b0d39c93ef8089294474_7758389642025479009.webp",
+      "name": "Magiseed: Lunar Magnolia",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "yY02uwWF4ukfFVvT",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284086354,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Discovered magiseed: Ocean Lotus.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "yY02uwWF4ukfFVvT",
+          "originalParentId": "tw0RAtSvucvUC4VG",
+          "originalUuid": "Item.tw0RAtSvucvUC4VG.ActiveEffect.yY02uwWF4ukfFVvT"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "chloromancy"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/52302681910dbee567238dec24ecf3a7_6183452992702886377.webp",
+      "name": "Magiseed: Ocean Lotus",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
@@ -15,7 +1057,7 @@
   },
   "folder": "Gbn6vXIF7FdH7EdG",
   "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Rena/Huntersability.png",
-  "name": "Chrolomancy",
+  "name": "Chloromancy",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
     "default": 3
@@ -24,28 +1066,74 @@
   "system": {
     "container": null,
     "props": {
+      "availability_formula": "FLAG_GARDEN_SEEDED == 0",
+      "availability_reason": "A magiseed is already in your garden (Graft swaps it)",
       "check_bonus": "0",
       "class": "Floralist",
-      "cost": "",
+      "cost": "20 MP",
       "damage_bonus": "0",
       "description": "<p>Each time you acquire this Skill, you discover a new type of <strong>magiseed</strong> from the list found in the next pages.</p><p>During a conflict, if there are no <strong>magiseeds</strong> in your <strong>garden</strong>, you may use an action and spend <strong>20 Mind Points</strong> to <strong>plant</strong> a magiseed of a type you have discovered. The rules for the garden and for <strong>magiseed growth</strong> can be found on the Unique Mechanic page.</p>",
-      "duration": "",
+      "duration": "Scene",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "effect_kind": "floralist_pick",
+          "effect_label": "cl_pick",
+          "fl_mode": "plant"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "floralist_plant",
+          "effect_label": "cl_plant"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "floralist_turn_end",
+          "effect_label": "cl_end"
+        },
+        "3": {
+          "$deleted": false,
+          "effect_kind": "floralist_clear",
+          "effect_label": "cl_clear"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: an action (20 MP) while your garden is empty. The Garden panel opens: click a seed then Plant, or drag it onto the plot. At the end of each of your turns the Growth Clock fills 1 section, then the seed's row for exactly that many sections applies (its asks open the panel). At 4 sections the seed leaves and the Clock empties; the garden clears when the battle ends. Each level discovers one magiseed (Level Up asks which). Your plate shows the seed in its Clock ring; click it to peek.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": false,
       "level": "1",
       "max_level": "10",
-      "name": "Chrolomancy",
+      "name": "Chloromancy",
+      "on_activate_effect_ref": "cl_plant",
       "optional_params": {},
+      "pre_activate_effect_ref": "cl_pick",
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "FLAG_GARDEN_SEEDED == 1",
+          "reaction_effect_ref": "cl_end",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "turn_end"
+        },
+        "1": {
+          "$deleted": false,
+          "condition_formula": "FLAG_GARDEN_SEEDED == 1",
+          "reaction_effect_ref": "cl_clear",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "conflict_end"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
       "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>Total Magiseeds Discovered</strong></p></td></tr><tr><td><p>1</p></td><td><p>1</p></td></tr><tr><td><p>2</p></td><td><p>2</p></td></tr><tr><td><p>3</p></td><td><p>3</p></td></tr><tr><td><p>4</p></td><td><p>4</p></td></tr><tr><td><p>5</p></td><td><p>5</p></td></tr><tr><td><p>6</p></td><td><p>6</p></td></tr><tr><td><p>7</p></td><td><p>7</p></td></tr><tr><td><p>8</p></td><td><p>8</p></td></tr><tr><td><p>9</p></td><td><p>9</p></td></tr><tr><td><p>10</p></td><td><p>10</p></td></tr></tbody></table>",
       "skill_range": "",
-      "skill_target": "",
-      "skill_type": "Other",
+      "skill_target": "Self",
+      "skill_type": "Active",
       "type_damage": "",
       "use_optional_params": false
     },

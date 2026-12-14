@@ -31,6 +31,7 @@
       "description": "<p>When a <strong>potion </strong>or<strong> delicacy</strong> you created that<strong> does not </strong>deal damage causes one or more creatures to recover Hit Points, you may instead have it deal <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage equal to <strong>[half your level + (SL × 10)]</strong> to each of those creatures. <strong>This </strong>damage’s type cannot change, and it is <strong>halved</strong> if you are dealing damage to <strong>two or more creatures</strong>.</p>",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated in conflicts: when a healing potion you create, or a healing dish you cook, would restore HP, choose Heal or Expired. Expired deals poison damage (half your level + SL × 10) instead, halved on 2 or more creatures. Its type can't change.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

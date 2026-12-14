@@ -31,6 +31,7 @@
       "description": "<p>When you remove a <strong>magiseed</strong> from your <strong>garden</strong>, you may choose one creature you can see: if that creature is in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, they recover <strong>[5 + (SL × 5)] Hit Points</strong>.</p>",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated: when a seed leaves your garden (full Clock, Graft, Wrathful Carnation, battle end), the panel lists the creatures in Crisis; pick one to recover 5 + SL × 5 HP, or Skip. No ask when nobody is in Crisis.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

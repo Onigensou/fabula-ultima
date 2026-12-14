@@ -31,6 +31,7 @@
       "description": "<p><em>Its purplish berries contain a deadly magical venom.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>0–1</td> <td>All damage you deal becomes <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a>, its type cannot change, and it <strong>ignores Immunities and Resistances</strong>. </td> </tr> <tr> <td>2–3</td> <td>All damage you deal becomes <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a>, its type cannot change, and it ignores Immunities and Resistances. Additionally, when you deal <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage for the first time during your turn, you deal extra damage equal to <strong>[your Skill Level in Chloromancy]</strong> and each creature that lost <strong>Hit Points</strong> this way suffers <a class=\"content-link\" data-uuid=\"JournalEntry.JltwIqzHbBKhkD45\" data-id=\"JltwIqzHbBKhkD45\" data-type=\"JournalEntry\">Poisoned</a>. </td> </tr> </tbody> </table>",
       "duration": "Scene",
       "heroic_requirement": "",
+      "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -45,7 +46,7 @@
       "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Chloromancy SL</strong></p></td><td><p><strong>Extra Damage</strong></p></td></tr><tr><td><p>1</p></td><td><p>1</p></td></tr><tr><td><p>2</p></td><td><p>2</p></td></tr><tr><td><p>3</p></td><td><p>3</p></td></tr><tr><td><p>4</p></td><td><p>4</p></td></tr><tr><td><p>5</p></td><td><p>5</p></td></tr><tr><td><p>6</p></td><td><p>6</p></td></tr><tr><td><p>7</p></td><td><p>7</p></td></tr><tr><td><p>8</p></td><td><p>8</p></td></tr><tr><td><p>9</p></td><td><p>9</p></td></tr><tr><td><p>10</p></td><td><p>10</p></td></tr></tbody></table>",
       "skill_range": "Any",
       "skill_target": "Special",
-      "skill_type": "Active",
+      "skill_type": "Magiseed",
       "type_damage": "",
       "use_optional_params": false
     },

@@ -31,6 +31,7 @@
       "description": "<p><em>Its leaves carry whispers of ancient knowledge.</em></p> <table style=\"width:100%;\"> <tbody> <tr><td><strong>Growth</strong></td><td><strong>Effect</strong></td></tr> <tr> <td>1</td> <td>At the <strong>end of your turn</strong>, choose an enemy you can see. The Game Master reveals its <strong>Level</strong>, <strong>Rank</strong>, <strong>Species</strong>, <strong>maximum Hit Points</strong>, <strong>maximum Mind Points</strong>, <strong>Traits</strong>, <strong>Attributes</strong>, <strong>Defense</strong>, and <strong>Magic Defense</strong>.</td> </tr> <tr> <td>2–3</td> <td>At the <strong>end of your turn</strong>, choose an enemy you can see. The Game Master reveals its <strong>Level</strong>, <strong>Rank</strong>, <strong>Species</strong>, <strong>maximum Hit Points</strong>, <strong>maximum Mind Points</strong>, <strong>Traits</strong>, <strong>Attributes</strong>, <strong>Defense</strong>, <strong>Magic Defense</strong>, and <strong>Affinities</strong>.</td> </tr> </tbody> </table>",
       "duration": "Scene",
       "heroic_requirement": "",
+      "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -44,7 +45,7 @@
       "skill_animation_mode": "default",
       "skill_range": "Any",
       "skill_target": "Special",
-      "skill_type": "Active",
+      "skill_type": "Magiseed",
       "type_damage": "",
       "use_optional_params": false
     },

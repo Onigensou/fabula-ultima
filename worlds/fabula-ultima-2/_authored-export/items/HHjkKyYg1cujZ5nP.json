@@ -14,7 +14,7 @@
     }
   },
   "folder": "OFXRN3P2p6Ce5ySM",
-  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/f464ceb38705b0d39c93ef8089294474_7758389642025479009.webp",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/55ea44149e7533ad76f0fc267c63858d_8412360488076215907.webp",
   "name": "Arctic Narcissus",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
@@ -31,6 +31,8 @@
       "description": "<p><em>It stubbornly survives in frozen territories.</em></p><div class=\"tableWrapper\"><table style=\"min-width: 50px;\"><colgroup><col><col></colgroup><tbody><tr><td><p><strong>Growth</strong></p></td><td><p><strong>Effect</strong></p></td></tr><tr><td><p>0–1</p></td><td><p>You are <strong>Resistant</strong> to <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a> and <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> damage.</p></td></tr><tr><td><p>2–3</p></td><td><p>You and your allies present on the scene are <strong>Resistant</strong> to <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a> and <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> damage.</p></td></tr></tbody></table></div>",
       "duration": "Scene",
       "heroic_requirement": "",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Flower/55ea44149e7533ad76f0fc267c63858d_8412360488076215907.webp",
+      "implementation_note": "Automated: a discovered magiseed (Level Up: Chloromancy). Plant it with Chloromancy; the Garden panel shows its rows, and the row for exactly the filled sections applies.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -44,7 +46,7 @@
       "skill_animation_mode": "default",
       "skill_range": "Any",
       "skill_target": "Special",
-      "skill_type": "Active",
+      "skill_type": "Magiseed",
       "type_damage": "",
       "use_optional_params": false
     },

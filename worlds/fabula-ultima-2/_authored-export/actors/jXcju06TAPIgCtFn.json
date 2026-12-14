@@ -2487,6 +2487,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "nfa",
+            "move": "invocation",
+            "turn": "invocation"
+          }
         }
       },
       "folder": null,
@@ -2569,7 +2576,7 @@
               "ae_name_pool": "",
               "ae_pool_tag": "",
               "ae_template_ref": "Aero Hex",
-              "condition_formula": "SL >= 2 && WELLSPRING_AIR_AVAILABLE",
+              "condition_formula": "SL >= 2 && WELLSPRING_AIR_AVAILABLE && AE_COUNT_BENDING == 0",
               "consume_self": false,
               "effect_kind": "apply_ae",
               "effect_label": "aero_hex",
@@ -2679,7 +2686,7 @@
               "ae_name_pool": "",
               "ae_pool_tag": "",
               "ae_template_ref": "Geo Hex",
-              "condition_formula": "SL >= 2 && WELLSPRING_EARTH_AVAILABLE",
+              "condition_formula": "SL >= 2 && WELLSPRING_EARTH_AVAILABLE && AE_COUNT_BENDING == 0",
               "consume_self": false,
               "effect_kind": "apply_ae",
               "effect_label": "geo_hex",
@@ -2789,7 +2796,7 @@
               "ae_name_pool": "",
               "ae_pool_tag": "",
               "ae_template_ref": "Pyro Hex",
-              "condition_formula": "SL >= 2 && WELLSPRING_FIRE_AVAILABLE",
+              "condition_formula": "SL >= 2 && WELLSPRING_FIRE_AVAILABLE && AE_COUNT_BENDING == 0",
               "consume_self": false,
               "effect_kind": "apply_ae",
               "effect_label": "pyro_hex",
@@ -2932,7 +2939,7 @@
               "ae_name_pool": "",
               "ae_pool_tag": "",
               "ae_template_ref": "Electro Hex",
-              "condition_formula": "SL >= 2 && WELLSPRING_BOLT_AVAILABLE",
+              "condition_formula": "SL >= 2 && WELLSPRING_BOLT_AVAILABLE && AE_COUNT_BENDING == 0",
               "consume_self": false,
               "effect_kind": "apply_ae",
               "effect_label": "electro_hex",
@@ -3075,7 +3082,7 @@
               "ae_name_pool": "",
               "ae_pool_tag": "",
               "ae_template_ref": "Hydro Hex",
-              "condition_formula": "SL >= 2 && WELLSPRING_ICE_AVAILABLE",
+              "condition_formula": "SL >= 2 && WELLSPRING_ICE_AVAILABLE && AE_COUNT_BENDING == 0",
               "consume_self": false,
               "effect_kind": "apply_ae",
               "effect_label": "hydro_hex",
@@ -3218,7 +3225,7 @@
               "ae_name_pool": "",
               "ae_pool_tag": "",
               "ae_template_ref": "Moon Hex",
-              "condition_formula": "SL >= 2 && WELLSPRING_DARK_AVAILABLE",
+              "condition_formula": "SL >= 2 && WELLSPRING_DARK_AVAILABLE && AE_COUNT_BENDING == 0",
               "consume_self": false,
               "effect_kind": "apply_ae",
               "effect_label": "moon_hex",
@@ -3367,7 +3374,7 @@
               "ae_name_pool": "",
               "ae_pool_tag": "",
               "ae_template_ref": "Sun Hex",
-              "condition_formula": "SL >= 2 && WELLSPRING_LIGHT_AVAILABLE",
+              "condition_formula": "SL >= 2 && WELLSPRING_LIGHT_AVAILABLE && AE_COUNT_BENDING == 0",
               "consume_self": false,
               "effect_kind": "apply_ae",
               "effect_label": "sun_hex",
@@ -3514,7 +3521,7 @@
           "skill_animation_mode": "default",
           "skill_information": "",
           "skill_range": "",
-          "skill_tags": "invocation",
+          "skill_tags": "invocation, wsair@aero_blast, wsair@aero_hex, wsair@breeze, wsair@twister, wsearth@geo_blast, wsearth@geo_hex, wsearth@growth, wsearth@quicksand, wsfire@pyro_blast, wsfire@pyro_hex, wsfire@burst, wsfire@smoke, wsbolt@electro_blast, wsbolt@electro_hex, wsbolt@static, wsbolt@thunder, wsice@hydro_blast, wsice@hydro_hex, wsice@chill, wsice@frostbite, wsdark@moon_blast, wsdark@moon_hex, wsdark@whisper, wsdark@midnight, wslight@sun_blast, wslight@sun_hex, wslight@laughter, wslight@midday, invhex@aero_hex, invhex@geo_hex, invhex@pyro_hex, invhex@electro_hex, invhex@hydro_hex, invhex@moon_hex, invhex@sun_hex",
           "skill_target": "One creature",
           "skill_type": "Active",
           "target_eligibility": "",
@@ -3694,7 +3701,7 @@
           "optional_params": {},
           "reaction_config_table": {
             "0": {
-              "condition_formula": "SKILL_HAS_TAG_INVOCATION == 1",
+              "condition_formula": "SKILL_HAS_TAG_INVOCATION == 1 && AE_COUNT_BENDING == 0",
               "reaction_action_intent": "",
               "reaction_action_kind": "Skill",
               "reaction_action_target": "",

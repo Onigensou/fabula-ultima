@@ -98,7 +98,7 @@
       "optional_params": {},
       "reaction_config_table": {
         "0": {
-          "condition_formula": "SKILL_HAS_TAG_INVOCATION == 1",
+          "condition_formula": "SKILL_HAS_TAG_INVOCATION == 1 && AE_COUNT_BENDING == 0",
           "reaction_action_intent": "",
           "reaction_action_kind": "Skill",
           "reaction_action_target": "",

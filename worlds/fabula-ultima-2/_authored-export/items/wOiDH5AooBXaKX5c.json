@@ -31,6 +31,7 @@
       "description": "<p>When you or another Player Character spend <strong>[SL × 2]</strong> or fewer <strong>Inventory Points</strong>, you may spend <strong>1 Trade Point</strong> to <strong>ignore that cost</strong>.</p>\n",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated: when a player character is about to spend SL + 2 IP or fewer, you're asked (8 seconds): pay 1 Trade Point instead. No answer = the IP is spent.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

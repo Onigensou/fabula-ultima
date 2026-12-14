@@ -106,6 +106,62 @@
           "tint": "#ffffff",
           "transfer": false,
           "type": "base"
+        },
+        {
+          "_id": "r25CVBjMjvFL1sfe",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284087854,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "r25CVBjMjvFL1sfe",
+              "originalParentId": "1HA8s49rBvmcP9zf",
+              "originalUuid": "Actor.QWZQf8dHv15P9PrR.Item.1HA8s49rBvmcP9zf.ActiveEffect.r25CVBjMjvFL1sfe"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "conflictScoped": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/flood_of_darkness.png",
+          "name": "Bramble Poison",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
         }
       ],
       "flags": {
@@ -174,7 +230,7 @@
             "3": {
               "action_ref": "Attack",
               "chain": false,
-              "condition_formula": "CUR_HP > 0",
+              "condition_formula": "CUR_HP > 0 && AE_COUNT_BRAMBLE_POISON == 0",
               "consume_self": false,
               "damage_bonus_formula": "SL + AE_CHARGES_SHADOW_STRIKE",
               "effect_kind": "free_action",
@@ -201,13 +257,75 @@
               "to_resource": ""
             },
             "5": {
-              "chain_steps": "ss_roll,ss_store,ss_hpcost,ss_freeattack,ss_abort_cleanup",
+              "chain_steps": "ss_roll,ss_store,ss_hpcost,ss_freeattack,ss_freeattack_p,ss_abort_cleanup",
               "consume_self": false,
               "effect_kind": "chain",
               "effect_label": "ss_root",
               "from_resource": "",
               "menu_label": "",
               "to_resource": ""
+            },
+            "6": {
+              "$deleted": false,
+              "chain_steps": "ss_bh_pick, ss_root, ss_bh_clear",
+              "effect_kind": "chain",
+              "effect_label": "ss_go"
+            },
+            "7": {
+              "$deleted": false,
+              "condition_formula": "HAS_SKILL_BRAMBLEHEART == 1",
+              "effect_kind": "open_action_menu",
+              "effect_label": "ss_bh_pick",
+              "menu_option_descriptions": "Dark damage, as usual.|Poison damage: + twice your filled Growth Clock sections.",
+              "menu_option_labels": "Dark|Poison",
+              "menu_option_refs": "ss_bh_dark, ss_bh_poison",
+              "menu_subtitle": "Shadow Strike's damage type",
+              "menu_title": "Brambleheart",
+              "on_condition_fail": "skip"
+            },
+            "8": {
+              "$deleted": false,
+              "candidate_source": "self",
+              "effect_kind": "targeting",
+              "effect_label": "ss_bh_self"
+            },
+            "9": {
+              "$deleted": false,
+              "ae_template_ref": "Bramble Poison",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "ss_bh_dark",
+              "include_persistent": true,
+              "target_ref": "ss_bh_self"
+            },
+            "10": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Bramble Poison",
+              "effect_kind": "apply_ae",
+              "effect_label": "ss_bh_poison",
+              "target_ref": "ss_bh_self"
+            },
+            "11": {
+              "$deleted": false,
+              "ae_template_ref": "Bramble Poison",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "ss_bh_clear",
+              "include_persistent": true,
+              "target_ref": "ss_bh_self"
+            },
+            "12": {
+              "$deleted": false,
+              "action_ref": "Attack",
+              "chain": false,
+              "condition_formula": "CUR_HP > 0 && AE_COUNT_BRAMBLE_POISON > 0",
+              "damage_bonus_formula": "SL + AE_CHARGES_SHADOW_STRIKE + 2 * FLAG_GARDEN_T",
+              "effect_kind": "free_action",
+              "effect_label": "ss_freeattack_p",
+              "element_override": "poison",
+              "free_of_cost": false,
+              "on_hit_effect_refs": ""
             }
           },
           "heroic_requirement": "",
@@ -217,8 +335,9 @@
           "level": "1",
           "max_level": "5",
           "name": "Shadow Strike",
-          "on_activate_effect_ref": "ss_root",
+          "on_activate_effect_ref": "ss_go",
           "optional_params": {},
+          "pre_activate_effect_ref": "ss_bh_pick",
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td data-colwidth=\"79\"><p>Level</p></td><td data-colwidth=\"148\"><p>Damage</p></td></tr><tr><td data-colwidth=\"79\"><p>1</p></td><td data-colwidth=\"148\"><p><strong>【1 + the number rolled on your Might die】</strong></p></td></tr><tr><td data-colwidth=\"79\"><p>2</p></td><td data-colwidth=\"148\"><p><strong>【2 + the number rolled on your Might die】</strong></p></td></tr><tr><td data-colwidth=\"79\"><p>3</p></td><td data-colwidth=\"148\"><p><strong>【3 + the number rolled on your Might die】</strong></p></td></tr><tr><td data-colwidth=\"79\"><p>4</p></td><td data-colwidth=\"148\"><p><strong>【4 + the number rolled on your Might die】</strong></p></td></tr><tr><td data-colwidth=\"79\"><p>5</p></td><td data-colwidth=\"148\"><p><strong>【5 + the number rolled on your Might die】</strong></p></td></tr></tbody></table>",
@@ -231,6 +350,156 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "YAMrjKy6d6hgGP1F"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "7wVa3KhaKAt15Ydo",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284087728,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "GTcX0WRazMRHAcBg",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284087777,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_8",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"RS\")"
+            },
+            {
+              "key": "affinity_9",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "GTcX0WRazMRHAcBg",
+              "originalParentId": "7wVa3KhaKAt15Ydo",
+              "originalUuid": "Actor.QWZQf8dHv15P9PrR.Item.7wVa3KhaKAt15Ydo.ActiveEffect.GTcX0WRazMRHAcBg"
+            },
+            "fabula-ultima-companion": {
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Rena/AnemosPassive1.png",
+          "name": "Brambleheart",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.6.4"
+        }
+      },
+      "folder": "2OplVa9fwLYbzD8b",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Rena/AnemosPassive1.png",
+      "name": "Brambleheart",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 3
+      },
+      "sort": 8500000,
+      "system": {
+        "container": null,
+        "props": {
+          "animation_script": "",
+          "check_bonus": "0",
+          "class": "Floralist",
+          "cost": "",
+          "damage_bonus": "0",
+          "description": "<p>You are <strong>Resistant</strong> to <strong>light</strong> damage and <strong>poison</strong> damage.</p><p>After you lose Hit Points, if you are in <strong>Crisis</strong> and a <strong>magiseed</strong> is present in your <strong>garden</strong>, you may fill 1 section of your <strong>Growth Clock</strong>.</p><p>Additionally, when you use the <strong>Shadow Strike</strong> Skill, you may have your attack deal <strong>poison</strong> damage instead of <strong>dark</strong> damage (the damage type still cannot be changed). If you do, your Shadow Strike deals extra damage equal to twice the number of filled sections in your Growth Clock.</p>",
+          "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "floralist_fill",
+              "effect_label": "bh_fill"
+            }
+          },
+          "heroic_requirement": "You must have mastered one or more Classes among Darkblade and Floralist, and must have acquired the Chloromancy Skill.",
+          "id": "nfaBrambleheart1",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Rena/AnemosPassive1.png",
+          "implementation_note": "Automated: Resistant to light and poison. After you lose HP while in Crisis with a seed planted, the Garden panel asks to fill 1 section. Shadow Strike asks Dark or Poison; Poison adds 2 × your filled sections.",
+          "isCheck": false,
+          "isFacet": false,
+          "isHeroic": true,
+          "isOffensiveSpell": false,
+          "isReaction": true,
+          "level": "1",
+          "max_level": "1",
+          "name": "Brambleheart",
+          "on_activate_effect_ref": "",
+          "optional_params": {},
+          "pre_activate_effect_ref": "",
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "FLAG_GARDEN_SEEDED == 1",
+              "reaction_effect_ref": "bh_fill",
+              "reaction_passive_mode": "force",
+              "reaction_resource_filter": "hp",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_lose_resource"
+            }
+          },
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_mode": "default",
+          "skill_range": "",
+          "skill_tags": "",
+          "skill_target": "",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "use_optional_params": false,
+          "uuid": "Item.nfaBrambleheart1"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "nfaBrambleheart1"
       },
       "type": "equippableItem"
     },

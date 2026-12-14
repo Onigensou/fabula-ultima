@@ -10,6 +10,62 @@
   },
   "effects": [
     {
+      "_id": "CLNjykFFB4uZcDtt",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284087833,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "CLNjykFFB4uZcDtt",
+          "originalParentId": "YAMrjKy6d6hgGP1F",
+          "originalUuid": "Item.YAMrjKy6d6hgGP1F.ActiveEffect.CLNjykFFB4uZcDtt"
+        },
+        "fabula-ultima-companion": {
+          "category": "marker",
+          "conflictScoped": true,
+          "directorPermanent": true,
+          "hidden": true,
+          "lifetimeMode": "persistent_counter",
+          "uncleansable": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/flood_of_darkness.png",
+      "name": "Bramble Poison",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
       "_id": "HtkcWJ5NclPl2sEU",
       "_stats": {
         "compendiumSource": null,
@@ -162,7 +218,7 @@
         "3": {
           "action_ref": "Attack",
           "chain": false,
-          "condition_formula": "CUR_HP > 0",
+          "condition_formula": "CUR_HP > 0 && AE_COUNT_BRAMBLE_POISON == 0",
           "consume_self": false,
           "damage_bonus_formula": "SL + AE_CHARGES_SHADOW_STRIKE",
           "effect_kind": "free_action",
@@ -189,13 +245,75 @@
           "to_resource": ""
         },
         "5": {
-          "chain_steps": "ss_roll,ss_store,ss_hpcost,ss_freeattack,ss_abort_cleanup",
+          "chain_steps": "ss_roll,ss_store,ss_hpcost,ss_freeattack,ss_freeattack_p,ss_abort_cleanup",
           "consume_self": false,
           "effect_kind": "chain",
           "effect_label": "ss_root",
           "from_resource": "",
           "menu_label": "",
           "to_resource": ""
+        },
+        "6": {
+          "$deleted": false,
+          "chain_steps": "ss_bh_pick, ss_root, ss_bh_clear",
+          "effect_kind": "chain",
+          "effect_label": "ss_go"
+        },
+        "7": {
+          "$deleted": false,
+          "condition_formula": "HAS_SKILL_BRAMBLEHEART == 1",
+          "effect_kind": "open_action_menu",
+          "effect_label": "ss_bh_pick",
+          "menu_option_descriptions": "Dark damage, as usual.|Poison damage: + twice your filled Growth Clock sections.",
+          "menu_option_labels": "Dark|Poison",
+          "menu_option_refs": "ss_bh_dark, ss_bh_poison",
+          "menu_subtitle": "Shadow Strike's damage type",
+          "menu_title": "Brambleheart",
+          "on_condition_fail": "skip"
+        },
+        "8": {
+          "$deleted": false,
+          "candidate_source": "self",
+          "effect_kind": "targeting",
+          "effect_label": "ss_bh_self"
+        },
+        "9": {
+          "$deleted": false,
+          "ae_template_ref": "Bramble Poison",
+          "count": "all",
+          "effect_kind": "remove_ae",
+          "effect_label": "ss_bh_dark",
+          "include_persistent": true,
+          "target_ref": "ss_bh_self"
+        },
+        "10": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Bramble Poison",
+          "effect_kind": "apply_ae",
+          "effect_label": "ss_bh_poison",
+          "target_ref": "ss_bh_self"
+        },
+        "11": {
+          "$deleted": false,
+          "ae_template_ref": "Bramble Poison",
+          "count": "all",
+          "effect_kind": "remove_ae",
+          "effect_label": "ss_bh_clear",
+          "include_persistent": true,
+          "target_ref": "ss_bh_self"
+        },
+        "12": {
+          "$deleted": false,
+          "action_ref": "Attack",
+          "chain": false,
+          "condition_formula": "CUR_HP > 0 && AE_COUNT_BRAMBLE_POISON > 0",
+          "damage_bonus_formula": "SL + AE_CHARGES_SHADOW_STRIKE + 2 * FLAG_GARDEN_T",
+          "effect_kind": "free_action",
+          "effect_label": "ss_freeattack_p",
+          "element_override": "poison",
+          "free_of_cost": false,
+          "on_hit_effect_refs": ""
         }
       },
       "heroic_requirement": "",
@@ -211,8 +329,9 @@
       "level": "1",
       "max_level": "5",
       "name": "Shadow Strike",
-      "on_activate_effect_ref": "ss_root",
+      "on_activate_effect_ref": "ss_go",
       "optional_params": {},
+      "pre_activate_effect_ref": "ss_bh_pick",
       "reaction_config_table": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",

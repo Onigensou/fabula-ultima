@@ -31,6 +31,7 @@
       "description": "<p>You gain the ability to perform <strong>Rituals</strong> of the <strong>Ritualism</strong> discipline</p><p>Additionally, you may use <strong>Ritualism</strong> to create, animate, and/or control vegetation, pollen, spores, and toxins (but you cannot create nor control plant-Species NPCs this way).</p>",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated: grants the Ritualism discipline (battle rituals read it). The vegetation part is story (ask the GM).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

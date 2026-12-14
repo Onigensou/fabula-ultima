@@ -17,6 +17,207 @@
   "img": "https://tiermaker.com/images/media/template_images/2024/16720717/fabula-ultima-classes-16720717/guardian.png",
   "items": [
     {
+      "_id": "3SBQj0SAOzq6G0tY",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797284088725,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "QDQsWPjVfoEDWREP",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797284088762,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "defense",
+              "mode": 5,
+              "priority": 999,
+              "value": "5"
+            },
+            {
+              "key": "magic_defense",
+              "mode": 5,
+              "priority": 999,
+              "value": "5"
+            }
+          ],
+          "description": "<p>You can't hear or see. Your Defense and Magic Defense are 5 and can't be changed.</p><p>Ends at the start of your next turn, when you lose HP, or when an attack or offensive spell hits you.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "QDQsWPjVfoEDWREP",
+              "originalParentId": "3SBQj0SAOzq6G0tY",
+              "originalUuid": "Actor.pZ0DEVMHTDhgFrPi.Item.3SBQj0SAOzq6G0tY.ActiveEffect.QDQsWPjVfoEDWREP"
+            },
+            "fabula-ultima-companion": {
+              "category": "debuff",
+              "charges": 1,
+              "chargesMax": 1,
+              "lifetimeMode": "target_turn_start",
+              "noReapply": true,
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Sleep.png",
+          "name": "Napping",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "NappingStatId001"
+          ],
+          "system": {
+            "tags": [
+              "debuff"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "2OplVa9fwLYbzD8b",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Sleep.png",
+      "name": "Power Nap",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "animation_preload_urls": "",
+          "animation_script": "",
+          "availability_formula": "",
+          "availability_reason": "",
+          "class": "Guardian",
+          "cost": "",
+          "damage_bonus": "0",
+          "description": "<p>On your turn during a conflict, you may use an action to recover an amount of Hit Points and Mind Points equal to <strong>20 + half your level</strong> and also recover from all status effects. If you do, your turn ends immediately, you lose the ability to hear and see, and your Defense and Magic Defense scores become equal to 5 and cannot be modified in any way (but you may still use the Protect Skill from the Guardian Class, if you have acquired it!). These penalties last until the start of your next turn, until after you lose Hit Points, or until after you are hit by an attack or offensive spell.</p>",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "pn_clean, pn_hp, pn_mp, pn_nap",
+              "effect_kind": "chain",
+              "effect_label": "pn_go"
+            },
+            "1": {
+              "$deleted": false,
+              "count": "all",
+              "effect_kind": "remove_tagged_ae",
+              "effect_label": "pn_clean",
+              "filter_tag": "debuff",
+              "target_ref": "self"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "grant",
+              "effect_label": "pn_hp",
+              "grant_amount": "20 + floor(CHAR_LEVEL / 2)",
+              "grant_resource": "hp",
+              "target_ref": "self"
+            },
+            "3": {
+              "$deleted": false,
+              "effect_kind": "grant",
+              "effect_label": "pn_mp",
+              "grant_amount": "20 + floor(CHAR_LEVEL / 2)",
+              "grant_resource": "mp",
+              "target_ref": "self"
+            },
+            "4": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "1",
+              "ae_lifetime_mode": "target_turn_start",
+              "ae_template_ref": "Napping",
+              "effect_kind": "apply_ae",
+              "effect_label": "pn_nap",
+              "target_ref": "self"
+            },
+            "5": {
+              "$deleted": false,
+              "ae_template_ref": "Napping",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "pn_wake",
+              "include_persistent": true,
+              "target_ref": "self"
+            }
+          },
+          "heroic_requirement": "You must have mastered one or more Classes among Guardian, Merchant, and Wayfarer.",
+          "id": "NfaPowerNap00001",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Sleep.png",
+          "implementation_note": "Automated: an action in conflicts. You lose every status effect, recover 20 + half your level HP and MP, and your turn ends. Then you are Napping: your Defense and Magic Defense are 5 and can't change. It ends at the start of your next turn, when you lose HP, or when an action hits you.",
+          "isCheck": false,
+          "isHeroic": true,
+          "isReaction": true,
+          "level": 1,
+          "max_level": 1,
+          "name": "Power Nap",
+          "on_activate_effect_ref": "pn_go",
+          "pre_activate_effect_ref": "",
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_NAPPING > 0 && ACTION_ROLLS_ACCURACY == 1",
+              "reaction_effect_ref": "pn_wake",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_hit_by_action"
+            }
+          },
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_mode": "",
+          "skill_range": "-",
+          "skill_target": "Self",
+          "skill_type": "Active",
+          "type_damage": "",
+          "uuid": "Item.NfaPowerNap00001"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": true,
+        "uniqueId": "NfaPowerNap00001"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "4CIpL9IX1SR0j5ys",
       "_stats": {
         "compendiumSource": null,
