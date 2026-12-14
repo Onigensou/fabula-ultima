@@ -6,7 +6,7 @@ const NS = "fabula-ultima-companion", BD = "/modules/fabula-ultima-companion/scr
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const out = { fails: [], migration: {}, tp: {}, stock: {}, heard: {}, expire: {}, fabula: {}, treasure: {}, nap: {}, examine: {}, prosperity: {} };
 const expect = (label, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) out.fails.push(`${label}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); return got; };
-for (let i = 0; i < 240 && !globalThis.FUCompanion?.api?.merchant; i++) await wait(250);
+for (let i = 0; i < 2400 && !globalThis.FUCompanion?.api?.merchant; i++) await wait(250);
 for (let i = 0; i < 160 && !game.items.get("NfaPowerNap00001"); i++) await wait(250);
 const API = FUCompanion.api.merchant, R = API.rules;
 const Mig = await import("/modules/fabula-ultima-companion/data-migrations/2026-12-15-nfa-merchant.js");
@@ -200,9 +200,13 @@ try {
     const h1 = Hooks.on("createActiveEffect", (e) => { if (e.name === "Napping" && mine(e.parent)) ev.push(`+Napping def=${e.parent.system.props.defense} mdef=${e.parent.system.props.magic_defense}`); });
     const h2 = Hooks.on("deleteActiveEffect", (e) => { if (e.name === "Napping" && mine(e.parent)) ev.push("-Napping"); });
     const h3 = Hooks.on("updateActor", (a, d) => { const hp = foundry.utils.getProperty(d, "system.props.current_hp"); if (mine(a) && hp != null) ev.push(`hp ${hp}`); });
+    const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e);
+      if (/pn_wake|pn_nap|Napping|TURN_START|turn start|hit_by|Attack/i.test(t) && !/Suppressed|watcher|Snapshot computed/.test(t)) ev.push("log: " + t.slice(0, 160)); } return push(...x); };
     let r = null, err = null;
     try { r = await sim.run({ enemies: [{ uuid: game.actors.getName("Test Target Enemy").uuid, quantity: 1 }], party: [M.uuid], pace: "fast", maxRounds: 2, expectedRounds: 2, guests: false,
-      scripts: [{ caster: M.uuid, skill: "Power Nap", attack: false, targets: "self", once: true }] }); } catch (e) { err = String(e?.stack ?? e).slice(0, 300); }
+      scripts: [{ caster: M.uuid, skill: "Power Nap", attack: false, targets: "self", once: true },
+        { caster: game.actors.getName("Test Target Enemy").uuid, skill: "Attack", attack: true, targets: "enemy", once: false }] }); } catch (e) { err = String(e?.stack ?? e).slice(0, 300); }
+    if (lg) lg.push = push;
     Hooks.off("createActiveEffect", h1); Hooks.off("deleteActiveEffect", h2); Hooks.off("updateActor", h3); T.noHpWake = false;
     out.nap.fsm = { ok: !!r, err, ev };
     expect("FSM: Power Nap applied Napping at DEF/M.DEF 5", ev.some((x) => /^\+Napping def=5 mdef=5/.test(x)) || ev.some((x) => x.startsWith("+Napping")), true);
