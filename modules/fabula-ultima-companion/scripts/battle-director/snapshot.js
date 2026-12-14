@@ -473,6 +473,17 @@ export function resolveUnarmedStrike(actor, which = "main") {
 // Formula resolution at snapshot time means the bonus values are frozen
 // until the next snapshot; DECLARE re-reads them on every entry
 // (refreshTurnSnapshot), so a mid-turn swap is seen by the next menu.
+// The item whose module-borne move (flags.animSolo) a virtual attack plays: the AE's own item, or — for an AE apply_ae copied
+// onto the actor from an item's template (Gadgets → Magicannon (Fire)) — the actor's item holding that template.
+function virtualAttackAnimItem(actor, ae) {
+  try {
+    const own = ae?.parent?.documentName === "Item" ? ae.parent : null;
+    if (own?.flags?.[FLAG_NS]?.animSolo) return own.uuid;
+    const src = actor?.items?.find?.((i) => i.flags?.[FLAG_NS]?.animSolo && i.effects?.some?.((e) => e.name === ae?.name));
+    return src?.uuid ?? null;
+  } catch (_) { return null; }
+}
+
 export function resolveVirtualAttacks(actor) {
   if (!actor) return Object.freeze([]);
   // Foundry V12: `actor.effects.contents` lists only actor-stamped AEs;
@@ -535,9 +546,9 @@ export function resolveVirtualAttacks(actor) {
       imageUrl: profile.imageUrl ?? profile.img ?? ae.icon ?? null,
       sourceAeId: ae.id,
       sourceAeName: ae.name,
-      // the AE's own item carries a module-borne move (flags.animSolo: Gadgets' Magicannon): the attack plays that item's
+      // the AE's item carries a module-borne move (flags.animSolo: Gadgets' Magicannon): the attack plays that item's
       // animation (director-animation reads weapon.animationItemUuid, as for a carrier attack)
-      animationItemUuid: ae.parent?.documentName === "Item" && ae.parent?.flags?.[FLAG_NS]?.animSolo ? ae.parent.uuid : null,
+      animationItemUuid: virtualAttackAnimItem(actor, ae),
     }));
   }
 
