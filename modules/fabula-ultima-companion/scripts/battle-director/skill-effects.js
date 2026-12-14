@@ -11576,12 +11576,24 @@ export async function previewReactionMenu({ casterActor, candidate, payload, dCo
   const rollRows = [];     // INTERACTIVE roll_dice cost rolls reachable from candidate.ref
   let damageNullified = false;   // chain zeroes outgoing damage (Warning Shot)
   const seen = new Set();
+  // A row whose condition_formula is already false here will be SKIPPED at
+  // RESOLVE, so don't prompt its menu now (Strength of the Five Wellsprings: the
+  // Attribute menu is only for earth / Moon / Sun invocations). Same resolver the
+  // dispatch gate builds; a throw keeps the row (prompting is the old behaviour).
+  let condResolver = null;
+  try { const F = await getSkillFormulas(); condResolver = { F, r: F.buildSkillResolver({ actor: ctx.reactorActor, payload: ctx.payload, skill: ctx.skill, round: ctx.dCombat?.round ?? 0 }) }; } catch (_) { condResolver = null; }
+  const condSkips = (r) => {
+    const raw = String(r?.condition_formula ?? "").trim();
+    if (!raw || !condResolver || String(r.on_condition_fail ?? "skip").trim().toLowerCase() === "abort") return false;
+    try { return !condResolver.F.evaluateFormula(raw, condResolver.r, 1); } catch (_) { return false; }
+  };
   (function walk(label) {
     if (!label || seen.has(label)) return;
     seen.add(label);
     const r = byLabel.get(label);
     if (!r) return;
     const kind = String(r.effect_kind ?? "").trim().toLowerCase();
+    if (kind === "open_action_menu" && condSkips(r)) return;
     if (kind === "chain") {
       for (const s of String(r.chain_steps ?? "").split(/[,\n]+/g).map((x) => x.trim()).filter(Boolean)) walk(s);
     } else if (kind === "open_action_menu" && r.free_mode !== true) {

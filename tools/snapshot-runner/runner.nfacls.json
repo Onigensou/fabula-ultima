@@ -1,0 +1,4 @@
+{ "_comment": "NFA classes (Floralist, Invoker, Merchant) 12-15, feat/nfa-classes: Training Ground battle + the party and the class sheets",
+  "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField"], "folders": [],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg", "Chiyo", "Floralist", "Invoker", "Merchant", "Elementalist", "Entropist", "Symbolist", "Darkblade", "Imp"] } }

@@ -1367,7 +1367,9 @@ async function resolveAction(director, ar, opts = {}) {
     // from this payload (Keren's Consume was dead on spells); without skillTags
     // SKILL_HAS_TAG_<X> read 0 here (Pathogenesis keys off the learned-spell tags).
     actionSkillType: String(ar.skillType ?? skill?.system?.props?.skill_type ?? "").toLowerCase(),
-    skillTags: String(skill?.system?.props?.skill_tags ?? ""),
+    // Scoped tags (tag@row) resolve against the path taken (ar.actionTags), so a
+    // reaction can tell WHICH option ran (Invocation's wsair / wsfire …, 2026-12-15).
+    skillTags: Array.isArray(ar.actionTags) && ar.actionTags.length ? ar.actionTags.join(", ") : String(skill?.system?.props?.skill_tags ?? ""),
     // Capability flag (single-source `ar.canMiss`): 1 when this action rolled a
     // Check that can miss — attacks, OFFENSIVE spells, opposed/Hinder checks —
     // and 0 for Heal/buff/utility. Read by ACTION_ROLLS_ACCURACY so a
@@ -6685,7 +6687,7 @@ const Confirm = {
     let actingPinKind = "";
     try {
       const actingSkill = ar.skillUuid ? await fromUuid(ar.skillUuid).catch(() => null) : null;
-      actingSkillTags = String(actingSkill?.system?.props?.skill_tags ?? "");
+      actingSkillTags = Array.isArray(ar.actionTags) && ar.actionTags.length ? ar.actionTags.join(", ") : String(actingSkill?.system?.props?.skill_tags ?? "");
       actingSkillDuration = String(actingSkill?.system?.props?.duration ?? "");
       // An `ignore_provoke` action presents no kind (provoke-bypass.js): the pin did
       // not apply, so ACTION_IS_PROVOKABLE must not consume Peacock Dance either.
@@ -7107,7 +7109,7 @@ const Confirm = {
         let performSkillDuration = "";
         try {
           const actingSkill = ar.skillUuid ? await fromUuid(ar.skillUuid).catch(() => null) : null;
-          performSkillTags = String(actingSkill?.system?.props?.skill_tags ?? "");
+          performSkillTags = Array.isArray(ar.actionTags) && ar.actionTags.length ? ar.actionTags.join(", ") : String(actingSkill?.system?.props?.skill_tags ?? "");
           performSkillDuration = String(actingSkill?.system?.props?.duration ?? "");
         } catch (_) { /* noop */ }
         const performPayload = {
