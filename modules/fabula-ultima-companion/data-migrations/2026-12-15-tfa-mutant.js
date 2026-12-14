@@ -50,9 +50,12 @@ function upsertRows(item, field, keyField, rows, upd) {
   for (const row of rows) {
     const k = live.find((x) => String(t[x]?.[keyField] ?? "").trim() === row[keyField]);
     if (k == null) { upd[`system.props.${field}.${next++}`] = { $deleted: false, ...row }; continue; }
-    for (const [f, v] of Object.entries(row)) if (!same(t[k]?.[f], v)) upd[`system.props.${field}.${k}.${f}`] = v;
+    for (const [f, v] of Object.entries(row)) if (!same(f === "chain_steps" ? withoutAnimSteps(t[k]?.[f]) : t[k]?.[f], v)) upd[`system.props.${field}.${k}.${f}`] = v;
   }
 }
+// The play_animation steps 2026-12-15-tfa-anims puts into these chains (bio_anim, ec_anim_<el>, gc_anim) are not
+// part of this spec: compare without them, or a re-run here strips them and the two migrations undo each other.
+const withoutAnimSteps = (s) => (s == null ? s : String(s).split(",").map((x) => x.trim()).filter((x) => x && !/_anim(_[a-z]+)?$/.test(x)).join(", "));
 
 async function syncAes(it, aes) {
   const create = [];
