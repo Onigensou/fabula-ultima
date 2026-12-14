@@ -96,7 +96,9 @@ try {
   await give(M, "Expiration Date", 2);
   const potion = game.items.find((i) => /potion/i.test(String(i.system?.props?.skill_tags ?? "")) && i.type === "equippableItem" && !i.parent);
   out.expire.potion = potion?.name ?? null;
-  const tok = (game.scenes.viewed ?? game.scenes.active).tokens.find((t) => t.actor?.name === "Test Target Enemy") ?? (game.scenes.viewed ?? game.scenes.active).tokens.contents[0];
+  const SCN = game.scenes.viewed ?? game.scenes.active;
+  let tok = SCN.tokens.find((t) => t.actor?.name === "Test Target Enemy");
+  if (!tok) { const fa = game.actors.getName("Test Target Enemy"); const td = (await fa.getTokenDocument({ x: 400, y: 400 })).toObject(); [tok] = await SCN.createEmbeddedDocuments("Token", [td]); }
   const foe = tok.actor;
   const hp0 = Number(foe.system.props.current_hp);
   T.answers.expire = "expired";
@@ -113,7 +115,6 @@ try {
   T.answers.expire = "heal";
   await foe.update({ "system.props.current_hp": Math.max(1, hp0 - 60) });
   const ctx2 = { ...ctx, resolvedTargets: new Map([["t_tg", { ok: true, tokens: [tok] }]]), payload: {} };
-  await wait(16000);   // the per-use answer cache
   const hpA = Number(foe.system.props.current_hp);
   await SE.applyEffectByLabel("t_heal", ctx2);
   expect("Heal answer heals", Number(foe.system.props.current_hp) > hpA, true);
@@ -168,7 +169,8 @@ try {
   await M.update({ "system.props.current_hp": 1, "system.props.current_mp": 1 });
   const dazed = game.items.get("XVOWOq9oUmEECGrU")?.effects?.find((e) => e.name === "Dazed");
   if (dazed) await M.createEmbeddedDocuments("ActiveEffect", [dazed.toObject()]);
-  const mtok = (game.scenes.viewed ?? game.scenes.active).tokens.find((t) => t.actorId === M.id) ?? null;
+  let mtok = SCN.tokens.find((t) => t.actorId === M.id) ?? null;
+  if (!mtok) { const td = (await M.getTokenDocument({ x: 200, y: 400, actorLink: true })).toObject(); [mtok] = await SCN.createEmbeddedDocuments("Token", [td]); }
   const nctx = { reactorActor: M, reactorToken: mtok, skill: NAPI, director: null, payload: {}, resolvedTargets: new Map([["self", { ok: true, tokens: mtok ? [mtok] : [] }]]) };
   const nr = await SE.applyEffectByLabel("pn_go", nctx);
   out.nap.chain = { ok: nr?.ok, hp: Number(M.system.props.current_hp), mp: Number(M.system.props.current_mp), heal, effects: M.effects.map((e) => e.name) };

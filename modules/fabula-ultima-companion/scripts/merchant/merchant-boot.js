@@ -173,7 +173,7 @@ export async function heardOfItOnConfirms(cps, { label } = {}) {
 }
 
 // ── Expiration Date ────────────────────────────────────────────────────────
-const expAsked = new Map();   // "<merchant>|<targets>" → { at, amount } (one answer per use, every heal row of it)
+const expAsked = new WeakMap();   // the action's payload → { amount } (one answer per use, every heal row of it)
 const tagsOf = (it) => String(it?.system?.props?.skill_tags ?? "").toLowerCase().split(/[,;|]/).map((s) => s.trim());
 /**
  * In a heal row's apply (skill-effects grantApply). The Merchant's own created potion, or a dish they cooked:
@@ -197,15 +197,15 @@ export async function expiredFor(ctx, tokens) {
     if (!tagsOf(ctx.skill).includes("potion") && !tagsOf(src).includes("potion")) return null;
   }
   const uuids = (tokens ?? []).map((t) => t?.uuid ?? t?.document?.uuid).filter(Boolean).sort();
-  const key = `${m.id}|${uuids.join(",")}`;
-  const prev = expAsked.get(key);
-  if (prev && Date.now() - prev.at < 15000) return prev.amount ? { amount: prev.amount } : null;
+  const key = ctx.payload && typeof ctx.payload === "object" ? ctx.payload : null;
+  const prev = key ? expAsked.get(key) : null;
+  if (prev) return prev.amount ? { amount: prev.amount } : null;
   const amount = R.expiredDamage(Store.levelOf(m), sl, uuids.length);
   const pick = await askOwner(m, { kind: "expire", title: "Expiration Date", timeoutMs: 30000, fallback: "heal", info: { amount, targets: uuids.length, dish },
     body: `<p>${dish ? "Your dish" : "Your potion"} would restore HP. Turn it into <b>${amount}</b> poison damage${uuids.length > 1 ? " to each" : ""}?</p>`,
     choices: [{ id: "heal", label: "Heal" }, { id: "expired", label: `Expired: ${amount} poison` }] });
   const yes = pick === "expired";
-  expAsked.set(key, { at: Date.now(), amount: yes ? amount : 0 });
+  if (key) expAsked.set(key, { amount: yes ? amount : 0 });
   if (!yes) return null;
   await playAnim("me_expire", { sourceTokenUuid: ctx.reactorToken?.uuid ?? battleTokenOf(m), targetTokenUuids: uuids, variant: { n: Math.min(1, uuids.length - 1), dish: dish ? 1 : 0 } }, { wait: true });
   return { amount };
