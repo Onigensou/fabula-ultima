@@ -550,12 +550,13 @@ const bondStrength = (from, to) => {
     return ["bond_emotion_1", "bond_emotion_2", "bond_emotion_3", "emotion1", "emotion2", "emotion3"].filter((k) => String(b[k] ?? "").trim()).length;
   } catch { return 0; }
 };
-const syncTpl = (n, withId, name) => ({ name: NAMES.sync, img: "icons/svg/circle.svg", transfer: false, disabled: false, changes: [], statuses: [], system: { tags: ["buff"] },
+const syncTpl = (n, withId, name, owner = true) => ({ name: NAMES.sync, img: "icons/svg/circle.svg", transfer: false, disabled: false, changes: [], statuses: [], system: { tags: ["buff"] },
   description: `<p>Synchronized with ${name}.</p>`,
   flags: { [NS]: { category: "buff", lifetimeMode: "persistent_counter", directorPermanent: true, conflictScoped: true, uncleansable: true, pilotMarker: NAMES.sync, syncWith: withId,
     reactionConfig: { reaction_config_table: rowT([
       ...(n > 0 ? [{ reaction_effect_ref: "sy_add", reaction_trigger: "creature_will_deal_damage", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "DAMAGE_IS_HP == 1" }] : []),
-      { reaction_effect_ref: "sy_next", reaction_trigger: "turn_end", reaction_passive_mode: "ask", reaction_source: "self" }]),
+      // the hand-off is the skill owner's ("at the end of your turn"); the partner only gets the damage bonus
+      ...(owner ? [{ reaction_effect_ref: "sy_next", reaction_trigger: "turn_end", reaction_passive_mode: "ask", reaction_source: "self" }] : [])]),
     effect_table: rowT([{ effect_label: "sy_add", effect_kind: "adjust_damage", damage_operation: "add", damage_stage: "outgoing", damage_amount: String(n) },
       { effect_label: "sy_next", effect_kind: "pilot_sync_next", menu_label: `${name} acts next`, menu_description: `Dynamic Synchronization: ${name} may take their turn right after yours.` }]) } } } });
 export function syncCandidates(actor) {
@@ -585,7 +586,7 @@ export async function runSyncWith(row, ctx) {
   await endSync(a); await endSync(other);
   const n = bondStrength(a, other) + bondStrength(other, a);
   await a.createEmbeddedDocuments("ActiveEffect", [syncTpl(n, other.id, other.name)]);
-  await other.createEmbeddedDocuments("ActiveEffect", [syncTpl(n, a.id, a.name)]);
+  await other.createEmbeddedDocuments("ActiveEffect", [syncTpl(n, a.id, a.name, false)]);
   const va = R.readVehicle(a); va.sync = { id: other.id, name: other.name, bonus: n }; await saveVehicle(a, va);
   if (R.isPilot(other)) { const vo = R.readVehicle(other); vo.sync = { id: a.id, name: a.name, bonus: n }; await saveVehicle(other, vo); }
   console.log(TAG, `${a.name} synchronizes with ${other.name} (+${n} damage)`);

@@ -33,7 +33,7 @@ async function setupPilot(a, vehicle, { skills = PILOT_SKILLS, hp = null } = {})
   await ES.applyEquipmentSwap(a, { main: sword.id, off: null }); if (!sword.system?.props?.isEquipped) await sword.update({ "system.props.isEquipped": true });
   for (const s of skills) if (!a.items.getName(s)) await give(a, master(s), { system: { props: { level: 1 } } });
   await P.save(a, vehicle);
-  await a.update({ "system.props.current_mp": a.system.props.max_mp, "system.props.current_hp": hp ?? a.system.props.max_hp, "system.props.current_ip": 6 });
+  await a.update({ "system.props.current_mp": a.system.props.max_mp, "system.props.current_hp": hp ?? a.system.props.max_hp, "system.props.current_ip": 6, "system.props.shield_value": 0 });
 }
 const VEH = { frame: "mecha", name: "Test Mecha", owned: ["machinegun", "standard", "counterstrike", "targeting", "seat"], en: ["machinegun", "standard", "counterstrike"], hands: { main: "machinegun", off: null } };
 
@@ -83,7 +83,7 @@ const uu = (n) => pc(n).uuid;
 await run("overload", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Overload Burst"], picks: ["Board now"],
   pilots: { "Test Pilot": { hp: 3 } }, foe: "Elite Bandit", scripts: [{ caster: uu("Test Pilot"), skill: "Guard", guard: true, once: true }, { caster: game.actors.getName("Elite Bandit").uuid, skill: "The Strap", targets: "enemy" }] });
 // Steel Witch: Keren drives and casts; picks "+5 damage" after the first spell.
-await run("witch-spark", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Steel Witch"], picks: ["Board now", "Death Gazer", "+5 damage"], scripts: [{ caster: uu("Test Pilot"), skill: "Fire Bolt", targets: "enemy" }] });
+await run("witch-spark", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Steel Witch"], picks: ["Board now", "Death Gazer", "+5 damage", "+5 damage", "+5 damage"], scripts: [{ caster: uu("Test Pilot"), skill: "Fire Bolt", targets: "enemy" }] });
 await run("witch-swap", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Steel Witch"], picks: ["Board now", "Death Gazer", "Swap a module"], scripts: [{ caster: uu("Test Pilot"), skill: "Fire Bolt", targets: "enemy", once: true }] });
 // Flexible Configuration on Guard: the swap (sim auto-pick: last enabled support out, first disabled in).
 await run("flex-guard", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Flexible Configuration"], picks: ["Board now"],
