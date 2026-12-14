@@ -7105,7 +7105,7 @@ const Confirm = {
             const dedup = `${cand.rowKey}::${cand.carrierUuid}::${reactor.uuid}`;
             if (seenObs.has(dedup)) continue;
             seenObs.add(dedup);
-            log(`CONFIRM: observer will_deal_damage matched — reactor=${reactor.name} skill=${cand.carrierName} (attacker=${attackerActor.name})`);
+            log(`CONFIRM: observer will_deal_damage matched — reactor=${reactor.name} skill=${cand.carrierName} (attacker=${attackerActor.name}, hits=${hitActorUuids.length})`);
             addCardReactions("creature_will_deal_damage", [{
               ...cand,
               reactorActorUuid: reactor.uuid,

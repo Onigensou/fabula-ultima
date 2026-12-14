@@ -95,7 +95,7 @@ async function run(label, o) {
 await run("kin", { who: "Keren", weapon: "Bronze Sword", force: ["Psychic Gifts"], picks: ["Fire"] });
 // Gravitokinesis vs a flying Fairy (sword + Psychokinesis may target it): Earth, the Fairy is Grounded.
 await run("gravito", { who: "Keren", weapon: "Bronze Sword", skills: ["Gravitokinesis"], foe: "Fairy", force: ["Psychic Gifts"], picks: ["Earth"],
-  before: (a, res) => { const fy = game.actors.getName("Fairy"); const ev = (f, p = {}) => F.evaluateFormula(f, F.buildSkillResolver({ actor: fy, payload: p, skill: null, round: 0 }), -1);
+  before: async (a, res) => { const fy = game.actors.getName("Fairy"); await fy.update({ "system.props.max_hp": 400, "system.props.current_hp": 400 }); res.fairyHp = [fy.system.props.current_hp, fy.system.props.max_hp]; const ev = (f, p = {}) => F.evaluateFormula(f, F.buildSkillResolver({ actor: fy, payload: p, skill: null, round: 0 }), -1);
     res.fairyFlying = { has: ev("HAS_STATUS_FLYING"), target: ev("TARGET_IS_FLYING", { subjectActorUuid: fy.uuid }), effects: fy.effects.map((e) => e.name), applied: [...(fy.appliedEffects ?? [])].map((e) => e.name), statuses: [...(fy.statuses ?? [])] }; },
   after: (a, res) => { res.fairyFx = (canvas.scene?.tokens?.contents ?? []).filter((t) => /Fairy/.test(t.name)).map((t) => t.actor?.effects?.map((e) => e.name).join(",")); } });
 // No gift owned → no offer (control): Keren without Thermokinesis.
