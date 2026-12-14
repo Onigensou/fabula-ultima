@@ -12,7 +12,9 @@
  *  - Paso Doble: Follow my lead's extra 10 MP is 0 while you are in Crisis (the row lives on Follow my lead).
  *  - Showstopper: at the start of your turn (no martial armor, 1 FP, not under Curtain Call) you're asked. Yes = 1 FP,
  *    Curtain Call (no dancing in any way until the end of your NEXT turn), then up to 3 DIFFERENT known dances in your
- *    order, each at no dance MP (Spotlight counter; Dance's bd_cost reads 0 while it's up). After-dance skills still
+ *    order, each at no dance MP (Spotlight counter; Dance's bd_cost reads 0 while it's up). Each dance's perform
+ *    chain offers the next one (a free action after it; skipping ends it). Curtain Call ticks at turn START (2 → gone at
+ *    the start of the turn after next), so Dance's end-of-turn offer on the next turn is still locked. After-dance skills still
  *    trigger per dance and Follow my lead still costs its 10 MP (approved r1 dn-chain "each").
  *    Dance's free-dance offers (turn start / end) and Moonlight Dancer Robe's Encore are gated on Curtain Call.
  *  - Data fix: "Meanad Dance" → "Maenad Dance" (book spelling).
@@ -114,8 +116,6 @@ export const SPEC = {
         condition_formula: `CUR_FP >= 1 && HAS_MARTIAL_ARMOR == 0 && ${NO_CURTAIN}` },
       { reaction_effect_ref: "ss_step", reaction_trigger: "creature_performs_action", reaction_passive_mode: "force", reaction_source: "self",
         condition_formula: "SKILL_HAS_TAG_DANCE == 1 && SKILL_HAS_TAG_MANAGED == 1 && AE_CHARGES_SPOTLIGHT > 0" },
-      { reaction_effect_ref: "ss_next", reaction_trigger: "creature_completes_skill", reaction_passive_mode: "ask", reaction_source: "self",
-        condition_formula: "SKILL_HAS_TAG_DANCE == 1 && AE_COUNT_SPOTLIGHT > 0 && AE_CHARGES_SPOTLIGHT > 0" },
       { reaction_effect_ref: "ss_end", reaction_trigger: "turn_end", reaction_passive_mode: "force", reaction_source: "self",
         condition_formula: "AE_COUNT_SPOTLIGHT > 0" },
     ],
@@ -123,25 +123,26 @@ export const SPEC = {
       { effect_label: "ss_go", effect_kind: "chain", chain_steps: "ss_fp, ss_lock, ss_arm, ss_first" },
       { effect_label: "ss_fp", effect_kind: "consume_resource", consume_resource: "fp", consume_amount: "1", on_empty: "abort", target_ref: "self" },
       { effect_label: "ss_lock", effect_kind: "apply_ae", ae_template_ref: "Curtain Call", ae_duplicate_mode: "replace", ae_duration_rounds: "2",
-        ae_lifetime_mode: "target_turn_end", target_ref: "self" },
+        ae_lifetime_mode: "target_turn_start", target_ref: "self" },
       { effect_label: "ss_arm", effect_kind: "apply_ae", ae_template_ref: "Spotlight", ae_duplicate_mode: "replace", ae_initial_charges: "3", ae_initial_charges_max: "3", target_ref: "self" },
       { effect_label: "ss_first", effect_kind: "free_action", action_ref: "Skill", allowed_skill_refs: "tag:dance",
         menu_label: "Showstopper", menu_description: "Showstopper: perform a dance (no MP). 3 left." },
-      // Each Showstopper dance: remember it (so the next pick must differ), then count it.
-      { effect_label: "ss_step", effect_kind: "chain", chain_steps: "ss_m1, ss_m2, ss_dec" },
+      // Each Showstopper dance: remember it (so the next pick must differ), count it, and offer the next one (it plays
+      // after this dance; skipping it ends the Showstopper).
+      { effect_label: "ss_step", effect_kind: "chain", chain_steps: "ss_m1, ss_m2, ss_dec, ss_next" },
       { effect_label: "ss_m1", effect_kind: "apply_ae", ae_template_ref: "Spotlight I", ae_duplicate_mode: "replace", ae_remember_action: true, target_ref: "self",
         condition_formula: "AE_CHARGES_SPOTLIGHT == 3", on_condition_fail: "skip" },
       { effect_label: "ss_m2", effect_kind: "apply_ae", ae_template_ref: "Spotlight II", ae_duplicate_mode: "replace", ae_remember_action: true, target_ref: "self",
         condition_formula: "AE_CHARGES_SPOTLIGHT == 2", on_condition_fail: "skip" },
       { effect_label: "ss_dec", effect_kind: "adjust_charges", charge_ae_name: "Spotlight", charge_operation: "subtract", charge_amount: "1", charge_max: "3", target_ref: "self" },
       { effect_label: "ss_next", effect_kind: "free_action", action_ref: "Skill", allowed_skill_refs: "tag:dance",
-        exclude_skill_refs: "remembered:Spotlight I, remembered:Spotlight II",
+        exclude_skill_refs: "remembered:Spotlight I, remembered:Spotlight II", condition_formula: "AE_CHARGES_SPOTLIGHT > 0", on_condition_fail: "skip",
         menu_label: "Showstopper", menu_description: "Showstopper: perform a different dance (no MP)." },
       { effect_label: "ss_end", effect_kind: "remove_ae", ae_template_ref: "Spotlight, Spotlight I, Spotlight II", count: "all", include_persistent: true, target_ref: "self" },
     ],
     aes: [
       { name: "Curtain Call", img: CURTAIN_ICON, changes: [], transfer: false,
-        flags: { [M]: { category: "debuff", lifetimeMode: "target_turn_end", charges: 2, uncleansable: true } } },
+        flags: { [M]: { category: "debuff", lifetimeMode: "target_turn_start", charges: 2, uncleansable: true } } },
       { name: "Spotlight", img: null, changes: [], transfer: false,
         flags: { [M]: { ...TURN_MARK, chargeKey: "spotlight", charges: 3, chargesMax: 3 } } },
       { name: "Spotlight I", img: null, changes: [], transfer: false, flags: { [M]: { ...TURN_MARK } } },

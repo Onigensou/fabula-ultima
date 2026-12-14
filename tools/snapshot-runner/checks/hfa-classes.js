@@ -106,6 +106,6 @@ await run("tabula", { ...CMD, skills: ["King's Castle", "Tabula Rasa"], action: 
   after: (a, res) => { res.level = a.system.props.level; } });
 await run("tabula-nocrisis", { ...CMD, skills: ["Bishop's Edict", "Tabula Rasa"], action: "Bishop's Edict", picks: ["Zeal"], force: ["Tabula Rasa"] });
 // Showstopper: Zarg (knows several dances), 2 FP; round 1 → FP −1, Curtain Call, up to 3 different dances free; round 2: no dance offer
-await run("showstopper", { who: "Zarg", skills: ["Showstopper"], fp: 2, rounds: 2, force: ["Showstopper"], action: "Attack", weapon: "Bronze Sword",
+await run("showstopper", { who: "Zarg", skills: ["Showstopper"], fp: 2, rounds: 3, force: ["Showstopper"], action: "Attack", weapon: "Bronze Sword",
   after: (a, res) => { res.dances = a.items.filter((i) => /\bdance\b/.test(String(i.system?.props?.skill_tags ?? ""))).map((i) => i.name); res.selfAes = a.effects.map((e) => e.name); } });
 return out;
