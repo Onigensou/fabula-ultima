@@ -35,18 +35,23 @@ const EXTRA_CSS = `
 #${ROOT_ID} .pv-dock { position: absolute; left: 924px; bottom: 186px; width: 616px; transform-origin: 0 100%; pointer-events: auto; }
 #${ROOT_ID}.closing .pv-dock { pointer-events: none; }
 #${ROOT_ID} button, #fud-party-menu .pvs-hangar button { width: auto; flex: 0 0 auto; margin: 0; line-height: normal; }
+#fud-party-menu .pvs-hangar button.pv-sw { width: 22px; height: 22px; padding: 0; }
+#fud-party-menu .pvs-hangar .pm-section.pvs-sech { margin-left: 0; }
 #${ROOT_ID}.closing .pv-panel { animation: pvSink .26s ease-in both; }
 @keyframes pvSink { to { transform: translateY(40px) scaleY(.4); opacity: 0; } }
 `;
 
 // ── icons: the world module items' own art (one lookup per session)
 let _icons = null;
+const ICON_DIR = "modules/fabula-ultima-companion/assets/pilot/icons";
+const ICON_WEBP = new Set(["arcane", "axe", "blade", "bow", "claw", "claymore", "esoteric", "flail", "scythe", "shield", "spear", "sword", "trident", "flexible", "heavy", "runic", "standard"]);
 export function iconOf(id) {
   if (!_icons) {
     _icons = {};
     for (const it of game.items?.contents ?? []) { const m = R.moduleIdOfName(it.name); if (m && it.system?.props?.isModule && !_icons[m]) _icons[m] = it.img; }
   }
-  if (R.MOD[id]) return _icons[id] ?? "icons/svg/item-bag.svg";
+  // the approved HUD's own module icons (assets/pilot/icons); the world items still carry placeholder art
+  if (R.MOD[id]) return `${ICON_DIR}/${id}.${ICON_WEBP.has(id) ? "webp" : "png"}`;
   return _icons[id] ?? "icons/svg/item-bag.svg";
 }
 export function artOf(v, f) {
