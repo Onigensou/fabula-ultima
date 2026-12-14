@@ -96,7 +96,7 @@ try {
   await give(M, "Expiration Date", 2);
   const potion = game.items.find((i) => /potion/i.test(String(i.system?.props?.skill_tags ?? "")) && i.type === "equippableItem" && !i.parent);
   out.expire.potion = potion?.name ?? null;
-  const tok = canvas.scene.tokens.find((t) => t.actor?.name === "Test Target Enemy") ?? canvas.scene.tokens.contents[0];
+  const tok = (game.scenes.viewed ?? game.scenes.active).tokens.find((t) => t.actor?.name === "Test Target Enemy") ?? (game.scenes.viewed ?? game.scenes.active).tokens.contents[0];
   const foe = tok.actor;
   const hp0 = Number(foe.system.props.current_hp);
   T.answers.expire = "expired";
@@ -156,11 +156,11 @@ try {
   out.treasure.town = town;
   // prosperity → prices
   await API.op(M, "setTown", { town, value: 10 });
-  out.prosperity.here = API.prosperityHere(game.scenes.active ?? canvas.scene);
-  out.prosperity.factor = API.zenitFactor(game.scenes.active ?? canvas.scene);
-  out.prosperity.inn10 = API.innPrice(20, game.scenes.active ?? canvas.scene);
+  out.prosperity.here = API.prosperityHere(game.scenes.viewed ?? game.scenes.active);
+  out.prosperity.factor = API.zenitFactor(game.scenes.viewed ?? game.scenes.active);
+  out.prosperity.inn10 = API.innPrice(20, game.scenes.viewed ?? game.scenes.active);
   await API.op(M, "setTown", { town, value: 15 });
-  out.prosperity.inn15 = API.innPrice(20, game.scenes.active ?? canvas.scene);
+  out.prosperity.inn15 = API.innPrice(20, game.scenes.viewed ?? game.scenes.active);
 
   // ── Power Nap: the chain on a world actor (heal, cleanse, Napping), then the three ends ──
   const NAPI = await give(M, "Power Nap", 1);
@@ -168,7 +168,7 @@ try {
   await M.update({ "system.props.current_hp": 1, "system.props.current_mp": 1 });
   const dazed = game.items.get("XVOWOq9oUmEECGrU")?.effects?.find((e) => e.name === "Dazed");
   if (dazed) await M.createEmbeddedDocuments("ActiveEffect", [dazed.toObject()]);
-  const mtok = canvas.scene.tokens.find((t) => t.actorId === M.id) ?? null;
+  const mtok = (game.scenes.viewed ?? game.scenes.active).tokens.find((t) => t.actorId === M.id) ?? null;
   const nctx = { reactorActor: M, reactorToken: mtok, skill: NAPI, director: null, payload: {}, resolvedTargets: new Map([["self", { ok: true, tokens: mtok ? [mtok] : [] }]]) };
   const nr = await SE.applyEffectByLabel("pn_go", nctx);
   out.nap.chain = { ok: nr?.ok, hp: Number(M.system.props.current_hp), mp: Number(M.system.props.current_mp), heal, effects: M.effects.map((e) => e.name) };
