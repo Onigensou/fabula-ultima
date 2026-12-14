@@ -13,6 +13,7 @@ try {
   for (let i = 0; i < 240 && !(game.ready && canvas?.ready); i++) await wait(250);
   await wait(1500);
   const DA = await import(`/modules/${NS}/scripts/battle-director/director-animation.js`);
+  globalThis.__MOVE_TRACE_ON = true;   // the beat-clock trace, for the diff against the mockup's
 
   // ── 1. the migration
   const mig = await import(`/modules/${NS}/data-migrations/2026-12-14-battle-rituals.js`);
@@ -37,9 +38,9 @@ try {
   await wait(1500);
   const clocks = globalThis.FUCompanion.api.clocks;
   await keren.unsetFlag(NS, "battleRitual");
-  const clock = await clocks.create(clocks.preset.progress({ name: "Keren's Elementalism Ritual", sections: 6, lifecycle: clocks.LIFECYCLE.COMBAT, requiresAction: true,
+  const clock = await clocks.create(clocks.preset.progress({ name: "Keren's Ritualism Ritual", sections: 6, lifecycle: clocks.LIFECYCLE.COMBAT, requiresAction: true,
     tags: ["ritual", "ritual-caster:" + keren.uuid], check: { attrA: "INS", attrB: "WLP", dl: 10, hiddenDl: false } }));
-  await keren.setFlag(NS, "battleRitual", { clockId: clock.id, discipline: "elementalism", potency: "medium", area: "individual", sections: 6, attrs: ["INS", "WLP"] });
+  await keren.setFlag(NS, "battleRitual", { clockId: clock.id, discipline: "ritualism", potency: "medium", area: "individual", sections: 6, attrs: ["INS", "WLP"] });
   ok("board: Keren's ritual clock", !!clock?.id, clock?.id);
 
   // ── 3. every take
@@ -51,7 +52,7 @@ try {
     for (let i = 0; i < 150 && res?.played && !(globalThis.__MOVE_RUNS || []).some((r) => r.key === "rt_play"); i++) await wait(100);
     if (res?.played) await wait(500);
     const run = (globalThis.__MOVE_RUNS || []).find((r) => r.key === "rt_play");
-    const c = { plan, targets, res, ms: Math.round(performance.now() - t0), run: run ? { end: run.end, total: run.total, gate: run.gate, warnings: run.warnings, beats: (run.trace || []).filter((e) => e.type === "beat").map((e) => e.name) } : null, errors: out.errors.slice(e0) };
+    const c = { plan, targets, res, ms: Math.round(performance.now() - t0), run: run ? { end: run.end, total: run.total, gate: run.gate, warnings: run.warnings, beats: (run.trace || []).filter((e) => e.type === "beat").map((e) => e.name), trace: run.trace } : null, errors: out.errors.slice(e0) };
     out.cases[label] = c; await wait(300);
     return c;
   };
@@ -62,15 +63,17 @@ try {
     return play(label, await DA.resolveAnimationSpec(ar, { allowDefault: true }), by);
   };
   const expect = (label, c, m, check = () => true) => ok(label, c.res?.played && c.run && c.plan?.m === m && !c.errors.some((e) => e.startsWith("E")) && check(c), { plan: c.plan, targets: c.targets, res: c.res, run: c.run, errors: c.errors });
-  const FILL = ["Fill: Keren's Elementalism Ritual"];
+  const FILL = ["Fill: Keren's Ritualism Ritual"];
 
+  expect("Begin: Ritualism, 12 (success)", await act("begin-rit-ok", "ritual_begin", kT, { picks: { rb_disc: ["Ritualism"] }, roll: { total: 12 } }), "begin", (c) => c.plan.disc === 4 && c.plan.res === 0);
+  expect("Begin: Ritualism, 6 (miss)", await act("begin-rit-miss", "ritual_begin", kT, { picks: { rb_disc: ["Ritualism"] }, roll: { total: 6 } }), "begin", (c) => c.plan.disc === 4 && c.plan.res === 1);
   expect("Begin: Chimerism, first push 12 (success)", await act("begin-ok", "ritual_begin", hT, { picks: { rb_disc: ["Chimerism"], rb_pot: ["Medium"], rb_area: ["Individual"] }, roll: { total: 12 } }), "begin", (c) => c.plan.disc === 1 && c.plan.res === 0);
   expect("Begin: Spiritism, 7 (miss)", await act("begin-miss", "ritual_begin", hT, { picks: { rb_disc: ["Spiritism"] }, roll: { total: 7 } }), "begin", (c) => c.plan.disc === 5 && c.plan.res === 1);
   expect("Begin: a crit at 4 succeeds", await act("begin-crit", "ritual_begin", hT, { picks: { rb_disc: ["Arcanism"] }, roll: { total: 4, isCrit: true } }), "begin", (c) => c.plan.disc === 0 && c.plan.res === 0);
-  expect("Channel: Hina into Keren's clock (ally, success)", await act("channel-ally", "ritual_channel", hT, { picks: { rc_pick: FILL }, roll: { total: 13 } }), "channel_ally", (c) => c.plan.disc === 2 && c.plan.res === 0 && c.targets[0] === kT.uuid);
+  expect("Channel: Hina into Keren's clock (ally, success)", await act("channel-ally", "ritual_channel", hT, { picks: { rc_pick: FILL }, roll: { total: 13 } }), "channel_ally", (c) => c.plan.disc === 4 && c.plan.res === 0 && c.targets[0] === kT.uuid);
   expect("Channel: Hina, fumble (miss)", await act("channel-ally-miss", "ritual_channel", hT, { picks: { rc_pick: FILL }, roll: { total: 15, isFumble: true } }), "channel_ally", (c) => c.plan.res === 1);
-  expect("Channel: Keren herself", await act("channel-self", "ritual_channel", kT, { picks: { rc_pick: FILL }, roll: { total: 11 } }), "channel", (c) => c.plan.disc === 2 && c.plan.res === 0 && c.targets.length === 0);
-  expect("Complete: 12 vs DL 10 (success)", await act("complete-ok", "ritual_complete", kT, { picks: { rx_mat: ["No material"] }, roll: { total: 12 } }), "complete", (c) => c.plan.disc === 2 && c.plan.res === 0);
+  expect("Channel: Keren herself, 9 (miss)", await act("channel-self", "ritual_channel", kT, { picks: { rc_pick: FILL }, roll: { total: 9 } }), "channel", (c) => c.plan.disc === 4 && c.plan.res === 1 && c.targets.length === 0);
+  expect("Complete: 12 vs DL 10 (success)", await act("complete-ok", "ritual_complete", kT, { picks: { rx_mat: ["No material"] }, roll: { total: 12 } }), "complete", (c) => c.plan.disc === 4 && c.plan.res === 0);
   expect("Complete: 8 vs DL 10 (twisted)", await act("complete-twist", "ritual_complete", kT, { roll: { total: 8 } }), "complete", (c) => c.plan.res === 1);
   // beat names: the approved moves' own beats after "the board"
   ok("beats: begin = the mockup's 4", JSON.stringify(out.cases["begin-ok"]?.run?.beats) === JSON.stringify(["the board", "Step forward", "Draw the circle", "First push", "Settle"]), out.cases["begin-ok"]?.run?.beats);
