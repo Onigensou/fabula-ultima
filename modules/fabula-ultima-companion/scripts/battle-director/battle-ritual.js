@@ -49,9 +49,12 @@ const areaById = (id) => Object.values(AREA).find((a) => a.id === String(id ?? "
 
 // ── Fast Rituals ────────────────────────────────────────────────────────────
 
+// The world item is "Fast Ritual"; the High Fantasy Atlas prints "Fast Rituals".
+const FAST_RITUAL_NAMES = new Set(["Fast Ritual", "Fast Rituals"].map((n) => n.toLowerCase()));
+
 /** True when the actor knows Fast Rituals (either spelling). */
 export function hasFastRituals(actor) {
-  return !!actor?.items?.some?.((i) => /^fast rituals?$/i.test(String(i?.name ?? "").trim()));
+  return !!actor?.items?.some?.((i) => FAST_RITUAL_NAMES.has(String(i?.name ?? "").trim().toLowerCase()));
 }
 
 /** Ritual Clock size for this caster and potency. */
