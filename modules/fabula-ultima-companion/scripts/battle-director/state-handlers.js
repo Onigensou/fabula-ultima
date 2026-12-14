@@ -129,6 +129,7 @@ import { canPay as canPayUltima, payPoint as payUltimaPoint } from "./invoke/inv
 import { emitCrestsHidden } from "./domination-crest.js";
 import { emitAurasHidden } from "./aspect-aura.js";
 import { emitMarksHidden } from "./brand-mark.js";
+import { emitTfaLayersHidden } from "../tfa/tfa-layers.js";
 
 // findPassiveCandidates + firePreAcceptedCandidate are dynamically
 // imported (with one-shot cache-bust on first call) so this module
@@ -10380,6 +10381,7 @@ const Animation = {
       try { emitCrestsHidden(true); } catch (e) { warn("ANIMATION: emitCrestsHidden(true) threw", e); }
       try { emitAurasHidden(true); } catch (e) { warn("ANIMATION: emitAurasHidden(true) threw", e); }
       try { emitMarksHidden(true); } catch (e) { warn("ANIMATION: emitMarksHidden(true) threw", e); }
+      try { emitTfaLayersHidden(true); } catch (e) { warn("ANIMATION: emitTfaLayersHidden(true) threw", e); }
     }
 
     // playDirectorAnimation is intentionally not awaited here — it drives
@@ -10398,6 +10400,7 @@ const Animation = {
     try { emitCrestsHidden(false); } catch {}
     try { emitAurasHidden(false); } catch {}
     try { emitMarksHidden(false); } catch {}
+    try { emitTfaLayersHidden(false); } catch {}
     // Abort the gate if the FSM leaves ANIMATION for any reason before the
     // animation finishes (e.g. STOP_COMBAT during a cinematic).
     if (director.ctx.animationController?.playing) {
@@ -10410,6 +10413,7 @@ const Animation = {
     try { emitCrestsHidden(false); } catch {}
     try { emitAurasHidden(false); } catch {}
     try { emitMarksHidden(false); } catch {}
+    try { emitTfaLayersHidden(false); } catch {}
     if (director.ctx.animationController?.playing) {
       try { director.ctx.animationController.abort?.(); } catch {}
       director.ctx.animationController = null;
