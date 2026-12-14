@@ -28,6 +28,14 @@ const itemsOf = (a) => a?.items?.contents ?? [...(a?.items ?? [])];
 const tokenOf = (a) => a?.getActiveTokens?.()?.[0]?.document ?? null;
 const actorOfUuid = (u) => { try { const d = fromUuidSync(u); return d?.actor ?? d ?? null; } catch { return null; } };
 
+// ── the TFA animation takes (scripts/tfa/tfa-anim.js, feat/tfa-anims): a no-op until that file is on the branch
+const tokenUuidOf = (x) => x?.uuid ?? x?.document?.uuid ?? (typeof x === "string" ? x : null);
+function anim(actor, skillName, take, targets = []) {
+  return import("../tfa/tfa-anim.js")
+    .then((m) => m.playTfaTake?.({ actor, skill: R.skillItem(actor, skillName), take, targets: targets.map(tokenUuidOf).filter(Boolean) }))
+    .catch(() => {});
+}
+
 // ── state
 export async function saveVehicle(actor, v) {
   const n = R.normVehicle(v);
@@ -67,8 +75,9 @@ function counterRows(level) {
     reactions: [{ reaction_effect_ref: "pv_cs", reaction_trigger: "creature_hit_by_action", reaction_passive_mode: "ask", reaction_source: "self",
       condition_formula: "ATTACK_IS_RANGED == 1" }],
     effects: [
-      { effect_label: "pv_cs", effect_kind: "chain", chain_steps: "pv_cs_ip, pv_cs_hit", menu_label: "Counterstrike", menu_description: `Spend 1 IP: the attacker suffers ${amt} physical damage.` },
+      { effect_label: "pv_cs", effect_kind: "chain", chain_steps: "pv_cs_ip, pv_cs_anim, pv_cs_hit", menu_label: "Counterstrike", menu_description: `Spend 1 IP: the attacker suffers ${amt} physical damage.` },
       { effect_label: "pv_cs_ip", effect_kind: "consume_resource", consume_resource: "ip", consume_amount: "1", on_empty: "abort", target_ref: "ae_applier" },
+      { effect_label: "pv_cs_anim", effect_kind: "pilot_anim", anim_take: "pi_counter", anim_skill: "Personal Vehicle" },
       { effect_label: "pv_cs_hit", effect_kind: "deal_damage", damage_amount: String(amt), damage_element: "physical", damage_cause: "damage", damage_resource: "hp", target_ref: "cause_actor" },
     ],
   };
@@ -462,6 +471,7 @@ export async function runHeart(row, ctx) {
   }
   const res = await runRows(rows, rows.filter((r) => !/^hie_(slow|weak)$/.test(r.effect_label)).map((r) => r.effect_label), [], ctx, { templates: { ...overdriveTpl(sl * 2), ...braceTpl(sl * 2) }, sourceLabel: "Heart in the Engine" });
   if (res.some((r) => !r.ok || r.res?.abort)) return done("pilot_heart", { reason: "failed" });
+  anim(a, "Heart in the Engine", `pi_heart:${{ dmg: 0, guard: 1, cure: 2 }[id]}`);
   v.heart = id === "cure" ? null : id;
   await saveVehicle(a, v);
   return done("pilot_heart", { pick: id });
@@ -481,6 +491,8 @@ export async function runFlex(row, ctx) {
   const f = R.flexCount(v, res);
   if (f.out > sl || f.in > f.out) return fail("pilot_flex", "That swap breaks Flexible Configuration's limits.", false);
   const r = await setLoadout(a, res);
+  // Steel Witch's swap plays its own take (pi_witch:0, runWitch)
+  if (r.ok && row.flex_label !== "Steel Witch") anim(a, "Flexible Configuration", "pi_config");
   return r.ok ? done("pilot_flex", { out: f.out, in: f.in }) : fail("pilot_flex", r.why, false);
 }
 
@@ -513,6 +525,7 @@ export async function runWitch(row, ctx) {
   if (!v.aboard) return done("pilot_witch", { reason: "not-driving" });
   if ((a.effects?.contents ?? []).some((e) => e.name === NAMES.witchTurn)) return done("pilot_witch", { reason: "not-first-spell" });
   const T = witchTpls();
+  const hadSpark = (a.effects?.contents ?? []).some((e) => e.name === NAMES.witchSpark), hadMend = (a.effects?.contents ?? []).some((e) => e.name === NAMES.witchMend);
   await runRows([{ effect_label: "sw_mark", effect_kind: "apply_ae", ae_template_ref: NAMES.witchTurn, ae_duplicate_mode: "replace", ae_lifetime_mode: "target_turn_end", ae_duration_rounds: "1", target_ref: "self" }], ["sw_mark"], [], ctx, { templates: T, sourceLabel: "Steel Witch" });
   const canSwap = v.en.length && R.dis(v).length;
   const refs = [...(canSwap ? ["sw_swap"] : []), "sw_spark", "sw_mend", "sw_no"];
@@ -526,9 +539,21 @@ export async function runWitch(row, ctx) {
     { effect_label: "sw_mend", effect_kind: "apply_ae", ae_template_ref: NAMES.witchMend, ae_duplicate_mode: "replace", target_ref: "self", menu_label: "+10 healing" },
     { effect_label: "sw_no", effect_kind: "pilot_noop", menu_label: "Not now" },
   ], ["sw_ask"], [], ctx, { templates: T, sourceLabel: "Steel Witch" });
+  const has = (n) => (a.effects?.contents ?? []).some((e) => e.name === n);
+  const swapped = R.readVehicle(a).en.join() !== v.en.join();
+  const take = swapped ? 0 : has(NAMES.witchSpark) && !hadSpark ? 1 : has(NAMES.witchMend) && !hadMend ? 2 : null;
+  if (take != null) anim(a, "Steel Witch", `pi_witch:${take}`);
   return done("pilot_witch");
 }
 /** Witch Mend ends after the next spell that restores HP (one whose effect rows grant HP). */
+/** A take from an authored row (Counterstrike): played by the pilot (the marker's applier) at the attacker. Awaited: it lands before the damage. */
+export async function runAnim(row, ctx) {
+  let pilot = ctx.reactorActor;
+  try { if (ctx.appliedByActorUuid) pilot = (await fromUuid(ctx.appliedByActorUuid)) ?? pilot; } catch { /* keep the reactor */ }
+  const at = ctx.payload?.causeTokenUuid ?? ctx.payload?.attackerUuid ?? null;
+  await anim(pilot, row.anim_skill ?? "Personal Vehicle", row.anim_take, at ? [at] : []);
+  return done("pilot_anim");
+}
 export async function runWitchArm(row, ctx) {
   const a = ctx.reactorActor;
   const ae = (a?.effects?.contents ?? []).find((e) => e.name === NAMES.witchSpark);
@@ -558,11 +583,16 @@ export async function runOverload(row, ctx) {
   const nv = R.readVehicle(a); nv.present = false; nv.callFp = 1; await saveVehicle(a, nv);
   await setMarkers(a, [markerAe(NAMES.stowed, [{ key: "grant_objective", mode: 0, priority: 0, value: "pilot_call" }], {})]);
   const crisis = Math.floor((Number(a.system?.props?.max_hp) || 0) / 2);
-  const res = await runRows([
-    { effect_label: "ob_pick", effect_kind: "targeting", candidate_source: "combat", category: "any", mode: "single", allow_empty: true, target_filter: "CUR_HP > 0",
-      menu_label: "Overload Burst", menu_description: `${crisis} ${v.overloadType} damage to one creature you can see.` },
-    { effect_label: "ob_dmg", effect_kind: "deal_damage", damage_amount: String(crisis), damage_element: v.overloadType, damage_cause: "damage", damage_resource: "hp", target_ref: "ob_pick" },
-  ], ["ob_dmg"], [], ctx, { sourceLabel: "Overload Burst" });
+  const pickRow = { effect_label: "ob_pick", effect_kind: "targeting", candidate_source: "combat", category: "any", mode: "single", allow_empty: true, target_filter: "CUR_HP > 0",
+    menu_label: "Overload Burst", menu_description: `${crisis} ${v.overloadType} damage to one creature you can see.` };
+  const [pick] = await runRows([pickRow], ["ob_pick"], [], ctx, { sourceLabel: "Overload Burst" });
+  const picked = (pick?.res?.applied ?? []).map(tokenUuidOf).filter(Boolean);
+  let res = [];
+  if (picked.length) {
+    await anim(a, "Overload Burst", "pi_overload", picked); // the burst plays before its damage lands
+    res = await runRows([{ effect_label: "ob_dmg", effect_kind: "deal_damage", damage_amount: String(crisis), damage_element: v.overloadType, damage_cause: "damage", damage_resource: "hp", target_ref: "action_targets" }],
+      ["ob_dmg"], picked, ctx, { sourceLabel: "Overload Burst" });
+  }
   Hooks.callAll("fuPilotVehicle", { op: "overload", actorId: a.id });
   return done("pilot_overload", { res: res.map((x) => x.ok) });
 }
@@ -616,6 +646,7 @@ export async function runSyncWith(row, ctx) {
   const va = R.readVehicle(a); va.sync = { id: other.id, name: other.name, bonus: n }; await saveVehicle(a, va);
   if (R.isPilot(other)) { const vo = R.readVehicle(other); vo.sync = { id: a.id, name: a.name, bonus: n }; await saveVehicle(other, vo); }
   console.log(TAG, `${a.name} synchronizes with ${other.name} (+${n} damage)`);
+  anim(a, "Dynamic Synchronization", "pi_sync", [tokenOf(other)]);
   return done("pilot_sync_with", { with: other.name, bonus: n });
 }
 /** Turn end while synchronized: the partner may act right after you (take_turn_next refuses one who already acted). */
