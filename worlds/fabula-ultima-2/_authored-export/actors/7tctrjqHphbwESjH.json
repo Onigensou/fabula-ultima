@@ -3355,7 +3355,7 @@
           "reaction_config_table": {
             "0": {
               "$deleted": false,
-              "condition_formula": "AE_COUNT_BREACH_ARMED > 0",
+              "condition_formula": "AE_COUNT_BREACH_ARMED > 0 && (HAS_SKILL_PULVERIZING_STRIKE * ATTACK_IS_MELEE * USED_WEAPON_CATEGORY_IS_HEAVY) == 0",
               "reaction_action_kind": "Attack",
               "reaction_cause_filter": "",
               "reaction_effect_ref": "br_nullify",

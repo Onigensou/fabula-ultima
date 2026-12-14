@@ -1,0 +1,79 @@
+{
+  "_id": "Iip5HnGEIuU75dcW",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1797249244377,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "ritual",
+        "move": "complete",
+        "turn": "complete"
+      },
+      "coreAction": "objective:ritual_complete",
+      "objectiveGate": "RITUAL_READY == 1",
+      "objectiveGateReason": "Your Ritual Clock isn't full yet",
+      "objectiveScope": "pc"
+    }
+  },
+  "folder": null,
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/15_RDM/dualcast.png",
+  "name": "Complete Ritual",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "cost": "",
+      "description": "<p>Release the Ritual you gathered. Pay its MP (an offered material lowers it) and make its Magic Check.</p><p>On a success the Ritual takes effect. On a failure it twists, and the MP is still spent.</p>",
+      "details_roller": "Show",
+      "effect_table": {
+        "0": {
+          "chain_steps": "rx_mat, rx_go",
+          "effect_kind": "chain",
+          "effect_label": "rx_root"
+        },
+        "1": {
+          "effect_kind": "open_action_menu",
+          "effect_label": "rx_mat",
+          "menu_dynamic_source": "ritual_material",
+          "menu_subtitle": "A rarer material lowers the MP cost more.",
+          "menu_title": "Offer a material?"
+        },
+        "2": {
+          "effect_kind": "battle_ritual",
+          "effect_label": "rx_go",
+          "ritual_op": "cast"
+        }
+      },
+      "id": "Iip5HnGEIuU75dcW",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/15_RDM/dualcast.png",
+      "isCheck": true,
+      "isReaction": false,
+      "max_level": "1",
+      "name": "Complete Ritual",
+      "on_activate_effect_ref": "rx_root",
+      "pre_activate_effect_ref": "rx_mat",
+      "rolled_atr1": "INS",
+      "rolled_atr2": "WLP",
+      "skill_target": "Self",
+      "skill_type": "Active",
+      "uuid": "Item.Iip5HnGEIuU75dcW"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": true,
+    "uniqueId": "Iip5HnGEIuU75dcW"
+  },
+  "type": "equippableItem"
+}

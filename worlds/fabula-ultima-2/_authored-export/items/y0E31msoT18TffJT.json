@@ -30,15 +30,38 @@
       "damage_bonus": "0",
       "description": "<p>After you hit a creature with 【💥<strong>Breach】</strong>, if you attacked with a <strong>melee</strong> weapon that belongs to the <strong>heavy</strong> Category, you may have the attack deal damage equal to your <strong>High Roll (HR)</strong> instead of dealing no damage. Any source of extra damage, including the extra damage from the third option of the Breach Skill itself, still applies—ignore the damage dealt by the weapon.</p>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "damage_amount": "USED_WEAPON_DAMAGE_BONUS",
+          "damage_operation": "subtract",
+          "damage_stage": "outgoing",
+          "effect_kind": "adjust_damage",
+          "effect_label": "pz_dmg"
+        }
+      },
       "heroic_requirement": "you must have mastered one or more Classes among Darkblade, Fury, and Weaponmaster",
+      "implementation_note": "Automated: Breach with a melee heavy weapon deals your High Roll plus every extra damage (Breach's third option included) instead of no damage; the weapon's own damage is ignored.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "Pulverizing Strike",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "AE_COUNT_BREACH_ARMED > 0 && ATTACK_IS_MELEE == 1 && USED_WEAPON_CATEGORY_IS_HEAVY == 1",
+          "reaction_action_kind": "Attack",
+          "reaction_effect_ref": "pz_dmg",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_will_deal_damage"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

@@ -3629,6 +3629,12 @@
         "effects": 0
       },
       {
+        "id": "Lu6ueB9pGSCNEd3h",
+        "name": "Begin Ritual",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "SzqIrFxP8JxjsmIK",
         "name": "Behemoth Horn",
         "type": "equippableItem",
@@ -4535,6 +4541,12 @@
         "effects": 0
       },
       {
+        "id": "mHY9n8QtdEuLhQVw",
+        "name": "Channel Ritual",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "ZRrSUW7iLbETRXml",
         "name": "Chaos Bolt",
         "type": "equippableItem",
@@ -4753,6 +4765,12 @@
       {
         "id": "7WR5iBvxjbXtA14B",
         "name": "Commander Banner (Passive)",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "Iip5HnGEIuU75dcW",
+        "name": "Complete Ritual",
         "type": "equippableItem",
         "effects": 0
       },
@@ -11864,7 +11882,7 @@
         "id": "XhrZl2gJnOTmOT15",
         "name": "Rising Tide",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "NqgJHogtrenPHxPP",
@@ -13046,7 +13064,7 @@
         "id": "0UvQrmVE10uyR6Oa",
         "name": "Spider's Web",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "7SYNB04yzWKhhr12",
@@ -14888,7 +14906,7 @@
         "id": "Zuk8uGImgpGzieVQ",
         "name": "Weak Point",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 3
       },
       {
         "id": "1nYCUBF2hIDBDALx",

@@ -1,0 +1,72 @@
+{
+  "_id": "mHY9n8QtdEuLhQVw",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1797249243387,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "ritual",
+        "move": "channel",
+        "turn": "channel"
+      },
+      "coreAction": "objective:ritual_channel",
+      "objectiveGate": "RITUAL_CLOCK_COUNT > 0",
+      "objectiveGateReason": "No Ritual is being gathered",
+      "objectiveScope": "pc"
+    }
+  },
+  "folder": null,
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/13_BLM/manafont.png",
+  "name": "Channel Ritual",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "check_mode": "open",
+      "cost": "",
+      "description": "<p>Lend your focus to a Ritual in progress. This check fills its <strong>Ritual Clock</strong>. Anyone can help, even without Ritual training.</p>",
+      "details_roller": "Show",
+      "effect_table": {
+        "0": {
+          "clock_mode": "roll",
+          "effect_kind": "open_action_menu",
+          "effect_label": "rc_pick",
+          "menu_clock_tag": "ritual",
+          "menu_dynamic_source": "clock",
+          "menu_subtitle": "Your check result decides how far it fills.",
+          "menu_title": "Which Ritual?"
+        }
+      },
+      "id": "mHY9n8QtdEuLhQVw",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/13_BLM/manafont.png",
+      "isCheck": true,
+      "isReaction": false,
+      "max_level": "1",
+      "name": "Channel Ritual",
+      "on_activate_effect_ref": "rc_pick",
+      "pre_activate_effect_ref": "rc_pick",
+      "rolled_atr1": "INS",
+      "rolled_atr2": "WLP",
+      "skill_target": "Self",
+      "skill_type": "Active",
+      "uuid": "Item.mHY9n8QtdEuLhQVw"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": true,
+    "uniqueId": "mHY9n8QtdEuLhQVw"
+  },
+  "type": "equippableItem"
+}

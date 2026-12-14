@@ -8,6 +8,59 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "3frs3AQangl2o0p7",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797249241881,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "3frs3AQangl2o0p7",
+          "originalParentId": "0UvQrmVE10uyR6Oa",
+          "originalUuid": "Item.0UvQrmVE10uyR6Oa.ActiveEffect.3frs3AQangl2o0p7"
+        },
+        "fabula-ultima-companion": {
+          "flailTwinAttack": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/09_NIN/doton.png",
+      "name": "Spider's Web",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
@@ -31,6 +84,7 @@
       "description": "<p>When you perform the 【⚔️Attack】 action with a <strong>melee</strong> weapon that belongs to the <strong>flail</strong> Category, if you have no other weapon equipped, you may perform two separate attacks instead of one (against the same target or against different targets). If you do, both attacks follow the rules for <strong>two-weapon fighting</strong>: each attack loses the <strong>multi</strong> property and cannot gain it, and you treat the <strong>High Roll</strong> of each Accuracy Check as being equal to 0 when determining damage.</p>\n<p>Note that this Heroic Skill does not stack with a custom weapon’s <em>quick</em> customization (using Spider’s Web with a quick flail doesn’t allow more than two attacks, in short).</p>\n",
       "duration": "",
       "heroic_requirement": "you must have mastered the Weaponmaster Class.",
+      "implementation_note": "Automated: with one melee flail and no other weapon equipped, Attack offers Spider's Web: two attacks (same or different targets), each with its own check; High Roll counts as 0 for damage and neither can be multi.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,

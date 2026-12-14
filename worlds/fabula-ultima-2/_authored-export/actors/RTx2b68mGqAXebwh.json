@@ -746,15 +746,38 @@
           "damage_bonus": "0",
           "description": "<p>After you hit a creature with 【💥<strong>Breach】</strong>, if you attacked with a <strong>melee</strong> weapon that belongs to the <strong>heavy</strong> Category, you may have the attack deal damage equal to your <strong>High Roll (HR)</strong> instead of dealing no damage. Any source of extra damage, including the extra damage from the third option of the Breach Skill itself, still applies—ignore the damage dealt by the weapon.</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "damage_amount": "USED_WEAPON_DAMAGE_BONUS",
+              "damage_operation": "subtract",
+              "damage_stage": "outgoing",
+              "effect_kind": "adjust_damage",
+              "effect_label": "pz_dmg"
+            }
+          },
           "heroic_requirement": "you must have mastered one or more Classes among Darkblade, Fury, and Weaponmaster",
+          "implementation_note": "Automated: Breach with a melee heavy weapon deals your High Roll plus every extra damage (Breach's third option included) instead of no damage; the weapon's own damage is ignored.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Pulverizing Strike",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_BREACH_ARMED > 0 && ATTACK_IS_MELEE == 1 && USED_WEAPON_CATEGORY_IS_HEAVY == 1",
+              "reaction_action_kind": "Attack",
+              "reaction_effect_ref": "pz_dmg",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
@@ -1012,6 +1035,68 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "3HYo00u6NShhCLmE",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797249241769,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "3HYo00u6NShhCLmE",
+              "originalParentId": "Pn3Sh3CZADGsVvEc",
+              "originalUuid": "Actor.RTx2b68mGqAXebwh.Item.Pn3Sh3CZADGsVvEc.ActiveEffect.3HYo00u6NShhCLmE"
+            },
+            "fabula-ultima-companion": {
+              "category": "buff",
+              "chargeKey": "bravery_point",
+              "charges": 0,
+              "chargesMax": 9,
+              "conflictScoped": false,
+              "crossScene": true,
+              "directorPermanent": true,
+              "hudResourceColor": "#e8a33d",
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/07_MNK/perfect_balance.png",
+          "name": "Bravery Point",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -1034,15 +1119,161 @@
           "damage_bonus": "0",
           "description": "<p>When you perform a <strong>melee</strong> attack using a weapon that belongs to the <strong>brawling</strong> Category, if you have no martial armor and no shields equipped, you gain <strong>1 Bravery Point</strong>.</p>\n<p>Your melee attacks using weapons that belong to the <strong>brawling</strong> Category deal extra damage equal to your current <strong>Bravery Points</strong>.</p>\n<p>At the end of your turn, or if you have <strong>5 or more Bravery Points</strong> at the end of your turn, you must spend all your accumulated <strong>Bravery Points</strong> and recover <strong>10 Hit Points</strong> and <strong>Mind Points</strong>.</p>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "rt_new0, rt_zero",
+              "effect_kind": "chain",
+              "effect_label": "rt_seed"
+            },
+            "1": {
+              "$deleted": false,
+              "ae_duplicate_mode": "skip",
+              "ae_initial_charges": "0",
+              "ae_initial_charges_max": "9",
+              "ae_template_ref": "Bravery Point",
+              "effect_kind": "apply_ae",
+              "effect_label": "rt_new0",
+              "target_ref": "self"
+            },
+            "2": {
+              "$deleted": false,
+              "charge_ae_name": "Bravery Point",
+              "charge_amount": "0",
+              "charge_max": "9",
+              "charge_operation": "set",
+              "effect_kind": "adjust_charges",
+              "effect_label": "rt_zero",
+              "target_ref": "self"
+            },
+            "3": {
+              "$deleted": false,
+              "chain_steps": "rt_add, rt_new1",
+              "effect_kind": "chain",
+              "effect_label": "rt_gain"
+            },
+            "4": {
+              "$deleted": false,
+              "charge_ae_name": "Bravery Point",
+              "charge_amount": "1",
+              "charge_max": "9",
+              "charge_operation": "add",
+              "condition_formula": "AE_COUNT_BRAVERY_POINT > 0",
+              "effect_kind": "adjust_charges",
+              "effect_label": "rt_add",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "5": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_initial_charges": "1",
+              "ae_initial_charges_max": "9",
+              "ae_template_ref": "Bravery Point",
+              "condition_formula": "AE_COUNT_BRAVERY_POINT == 0",
+              "effect_kind": "apply_ae",
+              "effect_label": "rt_new1",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "6": {
+              "$deleted": false,
+              "damage_amount": "AE_CHARGES_BRAVERY_POINT",
+              "damage_operation": "add",
+              "damage_stage": "outgoing",
+              "effect_kind": "adjust_damage",
+              "effect_label": "rt_dmg"
+            },
+            "7": {
+              "$deleted": false,
+              "chain_steps": "rt_hp, rt_mp, rt_clear",
+              "effect_kind": "chain",
+              "effect_label": "rt_spend"
+            },
+            "8": {
+              "$deleted": false,
+              "chain_steps": "rt_hp, rt_mp, rt_clear",
+              "effect_kind": "chain",
+              "effect_label": "rt_spend_end"
+            },
+            "9": {
+              "$deleted": false,
+              "effect_kind": "grant",
+              "effect_label": "rt_hp",
+              "grant_amount": "10",
+              "grant_resource": "hp",
+              "target_ref": "self"
+            },
+            "10": {
+              "$deleted": false,
+              "effect_kind": "grant",
+              "effect_label": "rt_mp",
+              "grant_amount": "10",
+              "grant_resource": "mp",
+              "target_ref": "self"
+            },
+            "11": {
+              "$deleted": false,
+              "charge_ae_name": "Bravery Point",
+              "charge_amount": "0",
+              "charge_max": "9",
+              "charge_operation": "set",
+              "effect_kind": "adjust_charges",
+              "effect_label": "rt_clear",
+              "target_ref": "self"
+            }
+          },
           "heroic_requirement": "you must have mastered one or more Classes among Fury and Weaponmaster.",
+          "implementation_note": "Automated: a melee attack with a brawling weapon (or unarmed) while you wear no martial armor and no shield gains 1 Bravery Point, hit or miss. Brawling melee attacks deal extra damage equal to your Bravery Points. With 5 or more at the end of your turn, or at the end of the conflict, they are all spent: recover 10 HP and 10 MP.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Rising Tide",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "reaction_effect_ref": "rt_seed",
+              "reaction_passive_mode": "force",
+              "reaction_trigger": "conflict_start"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "ATTACK_IS_MELEE == 1 && (USED_WEAPON_CATEGORY_IS_BRAWLING + USED_WEAPON_IS_UNARMED) >= 1 && HAS_MARTIAL_ARMOR == 0 && HAS_SHIELD == 0",
+              "reaction_effect_ref": "rt_gain",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_attack"
+            },
+            "2": {
+              "$deleted": false,
+              "condition_formula": "ATTACK_IS_MELEE == 1 && (USED_WEAPON_CATEGORY_IS_BRAWLING + USED_WEAPON_IS_UNARMED) >= 1 && AE_CHARGES_BRAVERY_POINT > 0",
+              "reaction_action_kind": "Attack",
+              "reaction_effect_ref": "rt_dmg",
+              "reaction_passive_mode": "on",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
+            },
+            "3": {
+              "$deleted": false,
+              "condition_formula": "AE_CHARGES_BRAVERY_POINT >= 5",
+              "reaction_effect_ref": "rt_spend",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "turn_end"
+            },
+            "4": {
+              "$deleted": false,
+              "condition_formula": "AE_CHARGES_BRAVERY_POINT >= 1",
+              "reaction_effect_ref": "rt_spend_end",
+              "reaction_passive_mode": "force",
+              "reaction_trigger": "conflict_end"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
@@ -1124,6 +1355,59 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "MBoIHcLCYJamWspA",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797249241917,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "MBoIHcLCYJamWspA",
+              "originalParentId": "SnfXUXutfxtnJub6",
+              "originalUuid": "Actor.RTx2b68mGqAXebwh.Item.SnfXUXutfxtnJub6.ActiveEffect.MBoIHcLCYJamWspA"
+            },
+            "fabula-ultima-companion": {
+              "flailTwinAttack": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/09_NIN/doton.png",
+          "name": "Spider's Web",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -1147,6 +1431,7 @@
           "description": "<p>When you perform the 【⚔️Attack】 action with a <strong>melee</strong> weapon that belongs to the <strong>flail</strong> Category, if you have no other weapon equipped, you may perform two separate attacks instead of one (against the same target or against different targets). If you do, both attacks follow the rules for <strong>two-weapon fighting</strong>: each attack loses the <strong>multi</strong> property and cannot gain it, and you treat the <strong>High Roll</strong> of each Accuracy Check as being equal to 0 when determining damage.</p>\n<p>Note that this Heroic Skill does not stack with a custom weapon’s <em>quick</em> customization (using Spider’s Web with a quick flail doesn’t allow more than two attacks, in short).</p>\n",
           "duration": "",
           "heroic_requirement": "you must have mastered the Weaponmaster Class.",
+          "implementation_note": "Automated: with one melee flail and no other weapon equipped, Attack offers Spider's Web: two attacks (same or different targets), each with its own check; High Roll counts as 0 for damage and neither can be multi.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,

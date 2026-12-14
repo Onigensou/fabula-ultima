@@ -1,0 +1,99 @@
+{
+  "_id": "Lu6ueB9pGSCNEd3h",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1797249242402,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "ritual",
+        "move": "begin",
+        "turn": "begin"
+      },
+      "coreAction": "objective:ritual_begin",
+      "objectiveGate": "RITUAL_DISCIPLINE_COUNT > 0 && RITUAL_IN_PROGRESS == 0",
+      "objectiveGateReason": "You need a Ritual discipline, and only one Ritual at a time",
+      "objectiveScope": "pc"
+    }
+  },
+  "folder": null,
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/06_AST/nocturnal_sect.png",
+  "name": "Begin Ritual",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "check_mode": "open",
+      "cost": "",
+      "description": "<p>Start gathering power for a Ritual. Pick its discipline, potency and area, and a <strong>Ritual Clock</strong> appears. This check fills the first sections.</p><p>Anyone can help fill it with Channel Ritual. Once it's full, use Complete Ritual to pay the MP and cast.</p>",
+      "details_roller": "Show",
+      "effect_table": {
+        "0": {
+          "chain_steps": "rb_disc, rb_pot, rb_area",
+          "effect_kind": "chain",
+          "effect_label": "rb_pick"
+        },
+        "1": {
+          "chain_steps": "rb_disc, rb_pot, rb_area, rb_go",
+          "effect_kind": "chain",
+          "effect_label": "rb_root"
+        },
+        "2": {
+          "effect_kind": "open_action_menu",
+          "effect_label": "rb_disc",
+          "menu_dynamic_source": "ritual_discipline",
+          "menu_subtitle": "The Ritual's kind of magic.",
+          "menu_title": "Which discipline?"
+        },
+        "3": {
+          "effect_kind": "open_action_menu",
+          "effect_label": "rb_pot",
+          "menu_dynamic_source": "ritual_potency",
+          "menu_subtitle": "Stronger Rituals need a bigger clock, more MP and a harder check.",
+          "menu_title": "How strong?"
+        },
+        "4": {
+          "effect_kind": "open_action_menu",
+          "effect_label": "rb_area",
+          "menu_dynamic_source": "ritual_area",
+          "menu_subtitle": "A wider area multiplies the MP cost.",
+          "menu_title": "How wide?"
+        },
+        "5": {
+          "effect_kind": "battle_ritual",
+          "effect_label": "rb_go",
+          "ritual_op": "begin"
+        }
+      },
+      "id": "Lu6ueB9pGSCNEd3h",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/06_AST/nocturnal_sect.png",
+      "isCheck": true,
+      "isReaction": false,
+      "max_level": "1",
+      "name": "Begin Ritual",
+      "on_activate_effect_ref": "rb_root",
+      "pre_activate_effect_ref": "rb_pick",
+      "rolled_atr1": "INS",
+      "rolled_atr2": "WLP",
+      "skill_target": "Self",
+      "skill_type": "Active",
+      "uuid": "Item.Lu6ueB9pGSCNEd3h"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": true,
+    "uniqueId": "Lu6ueB9pGSCNEd3h"
+  },
+  "type": "equippableItem"
+}
