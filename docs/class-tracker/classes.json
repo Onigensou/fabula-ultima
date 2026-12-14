@@ -18,10 +18,18 @@
   "spellListHolders": ["Elemental Magic", "Entropic Magic", "Illusionist Magic", "Spiritual Magic"],
   "codeAnimations": {
     "Symbolist": { "pattern": "^Symbol", "where": "battle-director/symbols.js plays SymbolistFx00001/2 for every symbol" },
-    "Tinkerer": { "pattern": "^((Basic|Advance|Superior) (Alchemy|Infusion)|Magicannon|Magicsphere|Magitech Override)$", "where": "played through the Gadgets item's animSolo (ilt/ilt-anim.js picks the take from the Gadgets menu pick); Infusion = Gadgets play_animation rows; a Magicannon attack plays Gadgets via snapshot virtualAttackAnimItem" }
+    "Tinkerer": { "pattern": "^((Basic|Advance|Superior) (Alchemy|Infusion)|Magicannon|Magicsphere|Magitech Override)$", "where": "played through the Gadgets item's animSolo (ilt/ilt-anim.js picks the take from the Gadgets menu pick); Infusion = Gadgets play_animation rows; a Magicannon attack plays Gadgets via snapshot virtualAttackAnimItem" },
+    "Floralist": { "pattern": "^(Chloromancy|Graft)$", "where": "floralist/floralist-garden.js plays fl_plant / fl_graft (and every seed take) through FUCompanion.api.nfaAnim" },
+    "Invoker": { "pattern": "^((Aero|Electro|Geo|Hydro|Pyro|Moon|Sun) (Blast|Hex)|Invoke: .+)$", "where": "played through Invocation's animSolo (nfa/nfa-anim.js picks the iv_* take from the inv_menu option)" },
+    "Merchant": { "pattern": "^Power Nap$", "where": "merchant/merchant-boot.js plays me_nap / me_nap_wake" },
+    "Guardian": { "pattern": "^Power Nap$", "where": "merchant/merchant-boot.js plays me_nap / me_nap_wake" },
+    "Wayfarer": { "pattern": "^Power Nap$", "where": "merchant/merchant-boot.js plays me_nap / me_nap_wake" }
   },
   "sharedHeroics": {},
   "classes": {
+    "Floralist": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-15 (v1.0.806): the garden (Chloromancy, Graft, Growth Clock, 20 magiseeds), Garden panel, Brambleheart. Owed: real-table look, player-client test, Level Up magiseed pick; Hookleaf bite + Brambleheart not sim-driven." },
+    "Invoker": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-15 (v1.0.806): Strength of the Five Wellsprings, Bend Magic, per-wellspring anims. Owed: real-table look, Bend Magic live test." },
+    "Merchant": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-15 (v1.0.806): Trade Points, Private Stock, Expiration Date, Power Nap. Owed: real-table look, Trade Points for Fabula-point skills (partial)." },
     "Gourmet": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-14 (v1.0.799). Owed: real-table look, player-client test, Level Up Dosage pick." },
     "Commander": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-14 (v1.0.805): Ceaseless Battlefield, Tabula Rasa, Queen's Gambit split, 6 move-engine anims. Owed: real-table look, player-client test, Level Up pick." },
     "Dancer": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-14 (v1.0.805): Paso Doble, Showstopper (+ Curtain Call / Spotlight), 9 dance anims. Owed: real-table look, player-client test, Level Up pick." },
