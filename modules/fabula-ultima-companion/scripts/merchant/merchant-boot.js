@@ -383,7 +383,7 @@ Hooks.on("updateActor", (actor, diff, options) => {
 // reaction row on Power Nap; the turn-start end is the AE's own lifetime).
 Hooks.on("preUpdateActor", (actor, change, options) => {
   const next = foundry.utils.getProperty(change, "system.props.current_hp");
-  if (next == null || !isNapping(actor)) return;
+  if (next == null || !isNapping(actor) || globalThis.__FU_MERCHANT_TEST__?.noHpWake) return;
   if (Number(next) < (Number(actor.system?.props?.current_hp) || 0)) options.fuNapWake = true;
 });
 export async function wake(actor, why = "") {

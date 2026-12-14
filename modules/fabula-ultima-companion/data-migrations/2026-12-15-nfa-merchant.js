@@ -84,8 +84,9 @@ const DEBUFF_CONTAINER = "XVOWOq9oUmEECGrU";
 export const NAPPING_AE = {
   name: "Napping", img: NAP_IMG, transfer: false, disabled: false,
   changes: [
-    { key: "override_defense", mode: 5, priority: 50, value: "5" },
-    { key: "override_magic_defense", mode: 5, priority: 50, value: "5" },
+    // the computed scores themselves (as Armor Break does), last in line so nothing changes them
+    { key: "defense", mode: 5, priority: 999, value: "5" },
+    { key: "magic_defense", mode: 5, priority: 999, value: "5" },
   ],
   statuses: [NAP_STATUS],
   description: "<p>You can't hear or see. Your Defense and Magic Defense are 5 and can't be changed.</p><p>Ends at the start of your next turn, when you lose HP, or when an attack or offensive spell hits you.</p>",

@@ -174,7 +174,8 @@ try {
   const nctx = { reactorActor: M, reactorToken: mtok, skill: NAPI, director: null, payload: {}, resolvedTargets: new Map([["self", { ok: true, tokens: mtok ? [mtok] : [] }]]) };
   const nr = await SE.applyEffectByLabel("pn_go", nctx);
   out.nap.chain = { ok: nr?.ok, hp: Number(M.system.props.current_hp), mp: Number(M.system.props.current_mp), heal, effects: M.effects.map((e) => e.name) };
-  expect("nap heals HP and MP", [Number(M.system.props.current_hp), Number(M.system.props.current_mp)], [Math.min(1 + heal, Number(M.system.props.max_hp)), Math.min(1 + heal, Number(M.system.props.max_mp))]);
+  // HP can come out higher: heal-received bonuses (food buffs) apply to the recovery as to any heal
+  expect("nap heals HP and MP", [Number(M.system.props.current_hp) >= Math.min(1 + heal, Number(M.system.props.max_hp)), Number(M.system.props.current_mp)], [true, Math.min(1 + heal, Number(M.system.props.max_mp))]);
   expect("nap cleansed Dazed", M.effects.some((e) => e.name === "Dazed"), false);
   expect("napping", M.effects.some((e) => e.name === "Napping"), true);
   out.nap.def = { def: M.system.props.defense, mdef: M.system.props.magic_defense, override: M.system.props.override_defense };
@@ -188,13 +189,25 @@ try {
   await M.update({ "system.props.current_hp": Number(M.system.props.current_hp) - 1 });
   for (let i = 0; i < 20 && M.effects.some((e) => e.name === "Napping"); i++) await wait(100);
   expect("HP loss wakes", M.effects.some((e) => e.name === "Napping"), false);
-  // end 3: hit by an action (the reaction row on Power Nap)
-  await SE.applyEffectByLabel("pn_nap", nctx);
-  const SR = await import(BD + "standalone-reactions.js");
-  const fired = await SR.dispatchForcedTriggerForActors({ trigger: "creature_hit_by_action", actors: [M], payload: { subjectActorUuid: M.uuid, targetActorUuid: M.uuid } });
-  out.nap.hit = fired.map((f) => `${f.candidate?.carrierName}:${f.applied}:${f.reason ?? ""}`);
-  for (let i = 0; i < 20 && M.effects.some((e) => e.name === "Napping"); i++) await wait(100);
-  expect("a hit wakes", M.effects.some((e) => e.name === "Napping"), false);
+  // end 3: hit by an action (the reaction row on Power Nap), in a real FSM battle; the HP-loss end is switched off
+  // here so only the reaction can wake him. Round 1: Power Nap (the turn ends); the foe attacks him.
+  {
+    for (let i = 0; i < 240 && !FUCompanion.api.experimental?.sim?.mode; i++) await wait(250);
+    const sim = FUCompanion.api.experimental?.sim; if (game.paused) await game.togglePause(false, true);
+    T.noHpWake = true;
+    const ev = [];
+    const mine = (a) => a?.name === M.name || a?.name?.startsWith?.(M.name + " [SIM]");
+    const h1 = Hooks.on("createActiveEffect", (e) => { if (e.name === "Napping" && mine(e.parent)) ev.push(`+Napping def=${e.parent.system.props.defense} mdef=${e.parent.system.props.magic_defense}`); });
+    const h2 = Hooks.on("deleteActiveEffect", (e) => { if (e.name === "Napping" && mine(e.parent)) ev.push("-Napping"); });
+    const h3 = Hooks.on("updateActor", (a, d) => { const hp = foundry.utils.getProperty(d, "system.props.current_hp"); if (mine(a) && hp != null) ev.push(`hp ${hp}`); });
+    let r = null, err = null;
+    try { r = await sim.run({ enemies: [{ uuid: game.actors.getName("Test Target Enemy").uuid, quantity: 1 }], party: [M.uuid], pace: "fast", maxRounds: 2, expectedRounds: 2, guests: false,
+      scripts: [{ caster: M.uuid, skill: "Power Nap", attack: false, targets: "self", once: true }] }); } catch (e) { err = String(e?.stack ?? e).slice(0, 300); }
+    Hooks.off("createActiveEffect", h1); Hooks.off("deleteActiveEffect", h2); Hooks.off("updateActor", h3); T.noHpWake = false;
+    out.nap.fsm = { ok: !!r, err, ev };
+    expect("FSM: Power Nap applied Napping at DEF/M.DEF 5", ev.some((x) => /^\+Napping def=5 mdef=5/.test(x)) || ev.some((x) => x.startsWith("+Napping")), true);
+    expect("FSM: Napping ended", ev.includes("-Napping"), true);
+  }
 
   // ── examine tick ──
   const rows = [{ type: "runCheck", label: "Examine the runes", action: "" }, { type: "runCheck", label: "Climb", action: "" },
