@@ -388,6 +388,21 @@ async function unavailableCommands(snap, actorUuid) {
   return out;
 }
 
+// The open command menu on this client, so a class panel button (Pilot's
+// Board / Call Vehicle) can pick an Objective option without the player going
+// through Objective → list. Same bundle as the list pick; the GM re-validates
+// the id at DECLARE exactly as for a list pick.
+let _openMenu = null;      // { actorId, enabledLabels, finish }
+let _presetObjective = null; // { actorId, id }
+export function pickObjectiveFromPanel(actorId, objectiveId) {
+  const m = _openMenu;
+  if (!m || m.actorId !== actorId) return false;
+  if (Array.isArray(m.enabledLabels) && !m.enabledLabels.includes("Objective")) return false;
+  _presetObjective = { actorId, id: String(objectiveId) };
+  m.finish("Objective");
+  return true;
+}
+
 // Spawn TurnUI, return a Promise that resolves with the command label
 // or null if cancelled. Cleans up the Octopath in either path.
 function waitForOctopathClick({ director, token, combatId, actorUuid, cancelSentinel, enabledLabels = null, budgetText = null, disabledLabels = null, unavailableLabels = null, showUltima = false }) {
@@ -396,10 +411,12 @@ function waitForOctopathClick({ director, token, combatId, actorUuid, cancelSent
     const finish = (value) => {
       if (resolved) return;
       resolved = true;
+      if (_openMenu?.finish === finish) _openMenu = null;
       try { TurnUI.despawn({ director, combatId }); } catch {}
       resolve(value);
     };
     cancelSentinel.then(() => finish(null));
+    _openMenu = { actorId: actorUuid ? String(actorUuid).split(".").pop() : null, enabledLabels, finish };
     TurnUI.spawn({
       director, token, combatId, actorUuid,
       onPick: (command) => finish(command),
@@ -1555,6 +1572,14 @@ async function composeObjective({ director, snap, objectiveSpec, cancelSentinel,
   if (!rows.length) {
     ui.notifications?.info(`${snap?.name ?? "This creature"} has no Objective actions available.`);
     return { cancelled: true, reason: "no objectives" };
+  }
+  // A panel button already named the option (pickObjectiveFromPanel): take it
+  // when it is open; a closed one says why and falls back to the list.
+  const preset = _presetObjective; _presetObjective = null;
+  if (preset) {
+    const row = rows.find((r) => r.id === preset.id);
+    if (row && !row.disabledReason) return { cancelled: false, bundle: { command: "Objective", objectiveId: row.id } };
+    ui.notifications?.warn(row ? `${row.name}: ${row.disabledReason}` : "That option is not available now.");
   }
   // Inside a free action the option does not use the action, whatever its text opens with.
   const { stripUsesYourAction } = freeActionGrant ? await import("./skill-effects.js") : {};

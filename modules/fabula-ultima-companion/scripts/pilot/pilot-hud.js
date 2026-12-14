@@ -149,8 +149,13 @@ export function showTurnPanel(actorId) {
 }
 function onShowClick(actor, z) {
   if (z === "leave") { requestOp("leave", actor.id); play(SND.pick); return; }
-  if (z === "board") ui.notifications?.info("Board: pick Objective → Board in your action menu (it uses your action).");
-  if (z === "call") ui.notifications?.info("Call: pick Objective → Call Vehicle in your action menu.");
+  if (z !== "board" && z !== "call") return;
+  // Same Objective rows as the action menu (Objective → Board / Call Vehicle):
+  // the button picks it in the open menu; with no menu open it explains where.
+  import("../battle-director/compose-action.js").then((m) => {
+    if (m.pickObjectiveFromPanel?.(actor.id, z === "board" ? "pilot_board" : "pilot_call")) { play(SND.pick); return; }
+    ui.notifications?.info(z === "board" ? "Board works on your turn, from your action menu (it uses your action)." : "Call Vehicle works on your turn, from your action menu.");
+  }).catch(() => {});
 }
 export function refreshTurnPanel() { if (S?.mode === "show") showTurnPanel(S.actorId); else if (S?.mode === "pick" && S.refresh) S.refresh(); }
 
