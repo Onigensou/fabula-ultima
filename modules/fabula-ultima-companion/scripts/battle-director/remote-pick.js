@@ -108,7 +108,9 @@ async function renderLocalPick({ kind, spec = {}, externalCancel = null }) {
   }
   if (kind === REMOTE_PICK_KINDS.GOURMET_KITCHEN) {
     const { openKitchen } = await import("../gourmet/gourmet-kitchen.js");
-    return await openKitchen({ spec, externalCancel });
+    // The cook's own copy sends every change to the other players (gourmet-kitchen-watch.js);
+    // the GM's racing copy stays quiet so the cook never gets a watcher window over theirs.
+    return await openKitchen({ spec, externalCancel, mirror: !game.user?.isGM });
   }
   if (kind === REMOTE_PICK_KINDS.DRACONIC_PRESENCE) {
     // The shared benediction layer: the owner's copy arms their hero's cards, the

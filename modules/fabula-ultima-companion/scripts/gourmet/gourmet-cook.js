@@ -75,7 +75,8 @@ async function askKitchen(spec, ctx) {
     });
   }
   const { openKitchen } = await import("./gourmet-kitchen.js");
-  return await openKitchen({ spec });
+  // No player to route to (the GM cooks for an NPC or an offline cook): the players watch the GM's Kitchen.
+  return await openKitchen({ spec, mirror: true });
 }
 
 // ── gourmet_kitchen ──────────────────────────────────────────────────────

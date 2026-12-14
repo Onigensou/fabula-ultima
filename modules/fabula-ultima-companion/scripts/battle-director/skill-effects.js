@@ -4886,7 +4886,28 @@ function ensureConfirmStyle() {
 // Render an N-button confirm overlay (parchment theme). `buttons` =
 // [{key,label,style}]; always appends a Cancel button. Resolves to the chosen
 // button key, or null on Cancel / Escape / backdrop click.
-async function confirmButtonDialog({ title, message, buttons, cancelLabel, cancelStyle }) {
+async function confirmButtonDialog({ title, message, buttons, cancelLabel, cancelStyle }, ctx = null) {
+  // The acting player answers their own skill's question (Rogue's "See you later":
+  // "Leave the battle?"). It used to open only on the GM, so the player waited on
+  // a question they never saw. Routed like every other in-skill choice: the
+  // player's drawer gets it (the other players watch it there, ally-watch.js),
+  // the GM races a copy. No player to route to = the GM dialog below, as before.
+  if (ctx?.remotePrompt?.channel && ctx.remotePrompt.targetUserId) {
+    const { remotePick, REMOTE_PICK_KINDS } = await import("./remote-pick.js");
+    const picked = await remotePick({
+      channel: ctx.remotePrompt.channel, targetUserId: ctx.remotePrompt.targetUserId,
+      combatId: ctx.remotePrompt.combatId ?? null, kind: REMOTE_PICK_KINDS.LIST, onTimeoutValue: null,
+      spec: {
+        title: String(title ?? "Confirm"), subtitle: message ? String(message) : null,
+        cancelLabel: String(cancelLabel ?? "Cancel"),
+        options: buttons.map((b) => ({
+          value: b.key, primary: String(b.label ?? b.key),
+          ...(String(b.style ?? "").toLowerCase() === "danger" ? { glow: "danger" } : {}),
+        })),
+      },
+    });
+    return picked == null ? null : String(picked);
+  }
   // GM Battle Desk: the same choices as tiles in the console.
   try {
     const { deskConfirm } = await import("./gm-desk.js");
@@ -4947,7 +4968,7 @@ async function applyConfirmEffect(row, ctx) {
       const r = findEffectRow(ctx, ref);
       return { key: ref, label: String(r?.button_label ?? r?.menu_label ?? r?.effect_label ?? ref), style: r?.button_style ?? "default" };
     });
-    const chosen = await confirmButtonDialog({ title, message, buttons, cancelLabel: row.confirm_cancel_label, cancelStyle: row.confirm_cancel_style });
+    const chosen = await confirmButtonDialog({ title, message, buttons, cancelLabel: row.confirm_cancel_label, cancelStyle: row.confirm_cancel_style }, ctx);
     if (chosen == null) return { ok: true, kind: "confirm", reason: "cancelled", abort: true };
     const r = findEffectRow(ctx, chosen);
     let sub = null;
@@ -4964,7 +4985,7 @@ async function applyConfirmEffect(row, ctx) {
     buttons: [{ key: okKey, label: String(row.confirm_ok_label ?? "Confirm"), style: row.confirm_ok_style ?? "default" }],
     cancelLabel: row.confirm_cancel_label ?? "Cancel",
     cancelStyle: row.confirm_cancel_style,
-  });
+  }, ctx);
   if (chosen === okKey) return { ok: true, kind: "confirm", confirmed: true };
   return { ok: true, kind: "confirm", confirmed: false, abort: true };
 }

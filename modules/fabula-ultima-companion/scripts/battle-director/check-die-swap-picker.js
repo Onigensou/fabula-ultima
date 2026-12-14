@@ -20,7 +20,7 @@ import { log, warn } from "./logger.js";
 import { watchGone, trackWait } from "./player-presence.js";
 import { getIntentChannel } from "./intent-channel.js";
 import { INTENTS } from "./intents.js";
-import { plateDrawerHost, notePlateAnswered } from "./director-player-hud.js";
+import { plateDrawerHost, notePlateAnswered, publishPlateWaiting } from "./director-player-hud.js";
 import { tabAlert, tabAlertClear } from "./tab-alert.js";
 import { pickDockedDieSwap } from "./drawer-views.js";
 
@@ -270,6 +270,13 @@ export async function resolveDieSwapInteractive({ director, actor, label, A1, A2
     timeoutMs: 30 * 60 * 1000,
   });
   const localPromise = pickDieSwap({ director, label, A1, A2, dA, dB, slots, budget });
+  // The other players' plates: "Waiting on Hina · Psychokinesis: die swap". They
+  // had no sign at all that the check was waiting on someone.
+  const waitKey = `die-swap:${foundry.utils?.randomID?.() ?? Date.now()}`;
+  const waitText = `${String(label ?? "").replace(/<[^>]*>/g, "").trim() || "Check"}: die swap`;
+  try { publishPlateWaiting(waitKey, { userId: ownerUserId, label: waitText.length > 48 ? `${waitText.slice(0, 47)}…` : waitText }); }
+  catch (e) { warn("check_die_swap: waiting tab failed", e); }
+  const endWait = () => { try { publishPlateWaiting(waitKey, null); } catch { /* cosmetic */ } };
   // The swap is optional, so an owner who goes missing keeps the original roll.
   let stopAwayWatch = () => {};
   let stopWait = () => {};
@@ -287,6 +294,7 @@ export async function resolveDieSwapInteractive({ director, actor, label, A1, A2
     ]);
     stopAwayWatch();
     stopWait();
+    endWait();
     if (result.source === "gone") {
       log("check_die_swap: owner is away — keeping the original roll");
       try { remoteAwait.abort?.("owner-gone"); } catch {}
@@ -305,6 +313,7 @@ export async function resolveDieSwapInteractive({ director, actor, label, A1, A2
     warn("check_die_swap: routing race threw — keeping the original roll", e);
     stopAwayWatch();
     stopWait();
+    endWait();
     try { remoteAwait.abort?.("error"); } catch {}
     try { DieSwapPicker.despawn({ director }); } catch {}
     try { channel.broadcastMenuClose({ targetUserId: ownerUserId, kind: "die-swap", reason: "error" }); } catch {}

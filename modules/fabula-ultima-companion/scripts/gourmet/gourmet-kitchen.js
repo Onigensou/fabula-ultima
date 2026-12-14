@@ -102,6 +102,10 @@ function ensureStyles() {
 #${ROOT_ID} .step { display: inline-flex; gap: 4px; align-items: center; }
 #${ROOT_ID} .step button { width: 24px; height: 24px; border-radius: 6px; border: 1px solid #7a6a55; background: #f2e8d3; cursor: pointer; padding: 0; line-height: 1; }
 #${ROOT_ID} .step output { min-width: 18px; text-align: center; font-weight: 800; }
+#${ROOT_ID}.is-watch { background: transparent; pointer-events: none; }
+#${ROOT_ID}.is-watch .gk { box-shadow: 0 12px 36px rgba(0,0,0,.5), 0 0 0 3px rgba(213,182,122,.7); }
+#${ROOT_ID} .bar .watching { margin-left: auto; padding: 5px 12px; border-radius: 999px; background: #6b5d4b; color: #f6f1e6; font: 800 12px Inter, sans-serif; letter-spacing: .04em; }
+#${ROOT_ID} .bar .watching.ok { background: #2f6d3a; }
 #${ROOT_ID} .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border-top: 1px solid rgba(122,106,85,.4); padding-top: 9px; }
 #${ROOT_ID} .cost { font-size: 12.5px; color: var(--soft); flex: 1 1 200px; }
 #${ROOT_ID} .err { color: #a3342a; font-weight: 700; }
@@ -146,10 +150,29 @@ const pairChip = (k) => k.split("+").map(chip).join(" + ");
 /**
  * Open the Kitchen. Resolves with the plan, or null on Cancel / Escape / externalCancel.
  */
-export async function openKitchen({ spec = {}, externalCancel = null } = {}) {
+export async function openKitchen({ spec = {}, externalCancel = null, mirror = false } = {}) {
+  return (await mountKitchen({ spec, externalCancel, mirror })).result;
+}
+
+/**
+ * The other players' read-only Kitchen (gourmet-kitchen-watch.js): the same window, fed the cook's
+ * live state. → { apply(state), close({ cooked, name }) }
+ */
+export async function watchKitchen({ spec = {} } = {}) {
+  const h = await mountKitchen({ spec, watch: true });
+  return { apply: h.apply, close: h.close };
+}
+
+async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, watch = false } = {}) {
   await linker();
   ensureStyles();
+  // A watcher's copy never replaces a Kitchen this client is cooking in.
+  if (watch && document.querySelector(`#${ROOT_ID}:not(.is-watch)`)) return { result: Promise.resolve(null), apply: () => {}, close: () => {} };
   document.getElementById(ROOT_ID)?.remove();
+  // mirror: this copy is the one the cook plays in; every change goes to the other players.
+  const mid = mirror ? (foundry.utils?.randomID?.() ?? `gk-${Date.now()}`) : null;
+  const send = (msg) => { if (mid) import("./gourmet-kitchen-watch.js").then((m) => m.sendKitchenWatch({ ...msg, id: mid })).catch(() => {}); };
+  let lastSig = "";
 
   const base = R.normalize(spec.state);
   const sk = spec.skills ?? {};
@@ -172,6 +195,7 @@ export async function openKitchen({ spec = {}, externalCancel = null } = {}) {
 
   const root = document.createElement("div");
   root.id = ROOT_ID;
+  if (watch) root.classList.add("is-watch");
   document.body.appendChild(root);
 
   let done = false, resolveFn;
@@ -184,9 +208,11 @@ export async function openKitchen({ spec = {}, externalCancel = null } = {}) {
     document.removeEventListener("pointerup", onUp, true);
     DR?.g?.remove();
     root.remove();
+    send({ op: "close", cooked: !!val, name: val?.name ?? "" });
     resolveFn(val);
   };
   externalCancel?.then?.(() => finish(null));
+  if (mid) send({ op: "open", spec });
 
   const dishMissing = (d) => {
     if (d.tastes.length > slots()) return "room";
@@ -264,6 +290,9 @@ export async function openKitchen({ spec = {}, externalCancel = null } = {}) {
     const errs = p.errors.filter((x) => !/^Put 2/.test(x));
     const cost = n < 2 ? "Put 2 or 3 ingredients on the counter." : `Uses <b>${n}</b> ingredient${n > 1 ? "s" : ""}${p.cost.mp ? `, <b>${p.cost.mp} MP</b>` : ""}${p.cost.ip ? `, <b>${p.cost.ip} IP</b>` : ""}.${errs.length ? ` <span class="err">${esc(errs[0])}</span>` : ""}`;
     const disc = K.pending ? discHTML() : "";
+    const bar = watch
+      ? `<div class="bar"><span class="cost">${cost}</span><span class="watching">${K.pending ? "Rolling a new pair…" : `${esc(spec.actorName || "The cook")} is cooking…`}</span></div>`
+      : `<div class="bar"><span class="cost">${cost}</span><button type="button" class="btn" data-cancel>Cancel</button><button type="button" class="btn cook" data-cook ${p.ok && !K.pending ? "" : "disabled"}>Cook</button></div>`;
     root.innerHTML = `<div class="gk" role="dialog" aria-label="Kitchen">${hdr}
       <div><div class="lbl">Pantry · click or drag a jar to the counter</div><div class="jars" data-drop="pantry">${jars}</div></div>
       ${dishes}
@@ -272,8 +301,16 @@ export async function openKitchen({ spec = {}, externalCancel = null } = {}) {
       ${disc}
       ${K.pending ? "" : modes}
       ${o && !K.pending ? `<div class="opts">${o}</div>` : ""}
-      <div class="bar"><span class="cost">${cost}</span><button type="button" class="btn" data-cancel>Cancel</button><button type="button" class="btn cook" data-cook ${p.ok && !K.pending ? "" : "disabled"}>Cook</button></div>
+      ${bar}
     </div>`;
+    if (mid) {
+      const state = {
+        pantry: K.pantry, counter: K.counter, season: K.season, order: K.order, off: K.off, mode: K.mode, extra: K.extra,
+        knife: K.knife, spec: K.spec, specOn: K.specOn, learned: K.learned, pending: K.pending, picks: K.picks ?? 0, pickTo: K.pickTo ?? [],
+      };
+      const sig = JSON.stringify(state);
+      if (sig !== lastSig) { lastSig = sig; send({ op: "state", state: { ...state, fx: { ...K.fx } } }); }
+    }
     K.fx = {};
   }
   function discHTML() {
@@ -306,7 +343,7 @@ export async function openKitchen({ spec = {}, externalCancel = null } = {}) {
 
   // ── input ──
   root.addEventListener("click", (ev) => {
-    if (suppressClick) return;
+    if (watch || suppressClick) return;
     const t = ev.target;
     if (t.closest("[data-cancel]")) return finish(null);
     if (t === root) return;   // a click on the backdrop does nothing (no accidental cancel)
@@ -344,6 +381,7 @@ export async function openKitchen({ spec = {}, externalCancel = null } = {}) {
     }
   });
   root.addEventListener("change", (ev) => {
+    if (watch) return;
     const t = ev.target;
     if (t.matches("[data-knife]")) K.knife = t.checked;
     if (t.matches("[data-spec]")) K.spec = t.checked;
@@ -351,6 +389,7 @@ export async function openKitchen({ spec = {}, externalCancel = null } = {}) {
     render();
   });
   function onKey(ev) {
+    if (watch) return;
     if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); if (K.pending) return; finish(null); }
     else if (ev.key === "Enter" && !K.pending) { const b = root.querySelector("[data-cook]"); if (b && !b.disabled) { ev.preventDefault(); ev.stopPropagation(); b.click(); } }
   }
@@ -377,7 +416,7 @@ export async function openKitchen({ spec = {}, externalCancel = null } = {}) {
     return { drop, ok: accepts(kind, drop) };
   };
   root.addEventListener("pointerdown", (e) => {
-    if (e.button > 0 || K.pending) return;
+    if (watch || e.button > 0 || K.pending) return;
     const src = e.target.closest("[data-drag]");
     if (!src) return;
     const inner = e.target.closest("button, input, [data-pick], [data-season]");
@@ -429,5 +468,19 @@ export async function openKitchen({ spec = {}, externalCancel = null } = {}) {
   document.addEventListener("pointerup", onUp, true);
 
   render();
-  return result;
+  // Watcher side: the cook's state replaces this copy's; the close holds a short "Cooking X!" when a dish was made.
+  const apply = (st = {}) => {
+    if (done || !watch) return;
+    for (const k of ["pantry", "counter", "season", "order", "off", "mode", "extra", "knife", "spec", "specOn", "learned", "pending", "picks", "pickTo"]) if (k in st) K[k] = st[k];
+    K.fx = st.fx ?? {};
+    render();
+  };
+  const close = ({ cooked = false, name = "" } = {}) => {
+    if (done) return;
+    if (!cooked) { finish(null); return; }
+    const w = root.querySelector(".watching");
+    if (w) { w.textContent = `Cooking ${name || "a dish"}!`; w.classList.add("ok"); }
+    setTimeout(() => finish(null), 1200);
+  };
+  return { result, apply, close };
 }

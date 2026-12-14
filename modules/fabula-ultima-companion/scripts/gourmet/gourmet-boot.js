@@ -12,6 +12,7 @@ import { onSkillChange } from "../levelup-system/levelup-hooks.js";
 import { installGauge } from "./gourmet-gauge.js";
 import { openClassPage } from "./gourmet-classpage.js";
 import { installToast, showGainToast } from "./gourmet-toast.js";
+import "./gourmet-kitchen-watch.js";   // the other players watch the Kitchen (socket on ready)
 
 const TAG = "[FU Gourmet]";
 const isPrimaryGM = () => !!game.user?.isGM && (game.users?.activeGM?.id ?? game.user.id) === game.user.id;

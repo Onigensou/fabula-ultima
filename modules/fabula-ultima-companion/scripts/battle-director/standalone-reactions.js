@@ -622,6 +622,16 @@ export async function dispatchReactionMenu({
 
   // Phase: "ask" suppresses auto-fire (force/on already ran in the forced
   // pass); "forced"/null run it.
+  // A passive that fires on its own can still ask its owner something (Reaper's
+  // Tempered Soul: "what do your Souls empower?" at conflict start). Without a
+  // remotePrompt the chain's picker fell back to the GM's screen and the player
+  // never saw it. Route it to the reactor's player; remotePick still races a GM
+  // copy, so an away player cannot stall the fire.
+  const autoOwnerUid = resolveReactorOwnerUserId(reactor);
+  const autoRemotePrompt = (director?.intentChannel && autoOwnerUid && autoOwnerUid !== game.user?.id
+      && !game.users?.get(autoOwnerUid)?.isGM && !SimMode.active)
+    ? { channel: director.intentChannel, targetUserId: autoOwnerUid, combatId: director.combatId ?? null }
+    : null;
   for (const c of (phase === "ask" ? harnessInAskPass : autoFire)) {
     try {
       // ANNOTATE, don't filter. The ask path below drops a candidate whose chain
@@ -635,7 +645,7 @@ export async function dispatchReactionMenu({
       // ok:false, and counting it as applied turns a silent no-op into a
       // confident false claim that the effect landed.
       const chainResult = await firePreAcceptedCandidate({
-        director, casterActor: reactor, candidate: c, payload,
+        director, casterActor: reactor, candidate: c, payload, remotePrompt: autoRemotePrompt,
       });
       const chainOk = chainResult?.ok !== false;
       fired.push(Object.assign({}, c, { chainOk, chainReason: chainResult?.reason ?? null }));
