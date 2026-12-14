@@ -6884,6 +6884,7 @@ const Confirm = {
       attackerActor &&
       Array.isArray(ar.perTargetResults) &&
       (ar.kind === "Attack" || ((ar.kind === "Skill" || ar.kind === "Spell") && ar.hasDamage) || isDamagingItem);
+    let obsPayload = null, obsPayloadFromHit = false;   // Psychic Field observer scan (below)
     if (fireWillDealDamage) {
       try {
         const { findPassiveCandidates } = await getSkillEffectsExtras();
@@ -6901,7 +6902,6 @@ const Confirm = {
         // accept the row for some targets and reject for others — the
         // pill surfaces if ANY target matched.
         const byKey = new Map();
-        let obsPayload = null, obsPayloadFromHit = false;   // Psychic Field observer scan (below)
         for (let i = 0; i < ar.perTargetResults.length; i++) {
           const entry = ar.perTargetResults[i];
           const subjectActorUuid = entry?.actorUuid;

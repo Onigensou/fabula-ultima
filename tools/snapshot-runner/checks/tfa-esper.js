@@ -104,10 +104,20 @@ await run("field", { who: "Hina", party: ["Hina", "Keren"], arm: { Hina: { weapo
 // Field control: same without Psychic Field → no offer on Hina's hit.
 await run("field-none", { who: "Hina", party: ["Hina", "Keren"], arm: { Hina: { weapon: "Bronze Sword" }, Keren: {} }, force: ["Psychic Gifts"], picks: ["Ice"],
   scripts: [{ caster: pc("Hina").uuid, skill: "Attack", attack: true, targets: "enemy", once: true }] });
-// Psychic Shield: Keren alone, WLP d12, the enemy's check armed to land between her DEF and 12. Turn 2 = the enemy's attack.
-await run("shield", { who: "Keren", skills: ["Psychic Shield"], props: { "system.props.wlp_current": 12 }, rounds: 1, force: ["Psychic Shield"], dice: O.shieldDice ?? [[1, 6, 1, 6], [5, 6, 5, 6]],
-  scripts: [{ caster: pc("Keren").uuid, skill: "Guard", targets: "self", once: true }],
-  before: (a, res) => { res.def = { def: a.system.props.defense, mdef: a.system.props.magic_defense, wlp: a.system.props.wlp_current }; } });
+// Psychic Shield: Keren alone vs a Fairy that attacks her; faces armed so some checks land between her DEF and WLP die.
+for (const f of O.shieldFaces ?? [3, 4, 5])
+  await run(`shield-${f}`, { who: "Keren", skills: ["Psychic Shield"], foe: "Fairy", rounds: 2, force: ["Psychic Shield"], dice: [[f, 8, f, 8]],
+    scripts: [{ caster: pc("Keren").uuid, skill: "Guard", targets: "self", once: false }],
+    before: (a, res) => { res.def = { def: a.system.props.defense, mdef: a.system.props.magic_defense, wlp: a.system.props.wlp_current }; } });
+// Psychic Backlash on an Opposed Check: mid-battle the foe wins a contest against Keren (the emitter ONI.Contest uses).
+await run("backlash-opposed", { who: "Keren", skills: ["Psychic Backlash"], force: ["Psychic Backlash"], picks: ["Dazed"], rounds: 1,
+  before: (a, res) => { const SM = sim.mode, od = SM.recordDeclaration.bind(SM); let done = false;
+    SM.recordDeclaration = (k, s) => { if (!done) { done = true;
+      const me = game.actors.find((x) => x.name?.startsWith("Keren [SIM]")) ?? (canvas.scene?.tokens?.contents ?? []).find((t) => t.name?.startsWith("Keren"))?.actor;
+      const foe = (canvas.scene?.tokens?.contents ?? []).find((t) => /Test Target Enemy/.test(t.name))?.actor;
+      res.emit = { me: me?.uuid ?? null, foe: foe?.uuid ?? null };
+      if (me && foe) ONI.CheckRequester._internal.emitOpposedLoss({ loserUuid: me.uuid, winnerUuid: foe.uuid, label: "test contest" }); }
+      return od(k, s); }; } });
 
 // ── Clairvoyance (no FSM): the focus path's effect kind, the question / answer whispers, once per NPC, the Bond path ──
 if (want("clair")) {

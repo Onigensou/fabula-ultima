@@ -132,6 +132,7 @@ export const SPEC = {
     props: { implementation_note: "Automated through Psychic Gifts: when you deal damage, pick Fire or Ice there (one gift per event)." },
     // Retire the old own offer: Psychic Gifts asks once for every damage gift.
     patch: (it, upd) => { for (const [k, r] of liveRows(it, "reaction_config_table")) if (r.reaction_effect_ref === "therm_offer") upd[`system.props.reaction_config_table.${k}.$deleted`] = true; },
+    offAes: /^Thermokinesis \(/,
   },
   "Atmokinesis": { props: { implementation_note: "Automated through Psychic Gifts: when you deal damage, pick Air or Bolt there (one gift per event)." }, offAes: /^Atmokinesis \(/ },
   "Gravitokinesis": { props: { implementation_note: "Automated through Psychic Gifts: when you deal damage, pick Earth or Physical there (one gift per event). Every flying creature the damage hits is Grounded." }, offAes: /^Gravitokinesis \(/ },
