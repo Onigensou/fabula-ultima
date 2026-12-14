@@ -17,12 +17,16 @@
   },
   "spellListHolders": ["Elemental Magic", "Entropic Magic", "Illusionist Magic", "Spiritual Magic"],
   "codeAnimations": {
-    "Symbolist": { "pattern": "^Symbol", "where": "battle-director/symbols.js plays SymbolistFx00001/2 for every symbol" }
+    "Symbolist": { "pattern": "^Symbol", "where": "battle-director/symbols.js plays SymbolistFx00001/2 for every symbol" },
+    "Tinkerer": { "pattern": "^((Basic|Advance|Superior) (Alchemy|Infusion)|Magicannon|Magicsphere|Magitech Override)$", "where": "played through the Gadgets item's animSolo (ilt/ilt-anim.js picks the take from the Gadgets menu pick); Infusion = Gadgets play_animation rows; a Magicannon attack plays Gadgets via snapshot virtualAttackAnimItem" }
   },
   "sharedHeroics": {},
   "classes": {
     "Gourmet": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-14 (v1.0.799). Owed: real-table look, player-client test, Level Up Dosage pick." },
     "Reaper": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-14 (v1.0.800): all skills + Heroic automated, 15 move-engine anims. Owed: real-table look, player-client Beyond Death edge, Level Up pick. Zarg holds Cross Reaping." },
+    "Illusionist": { "note": "Anims shipped 2026-12-14 (v1.0.801, approved mockup ported). Owed: real-table look." },
+    "Orator": { "note": "Anims shipped 2026-12-14 (v1.0.801, approved mockup ported). Owed: real-table look." },
+    "Tinkerer": { "note": "Anims shipped 2026-12-14 (v1.0.801, approved mockup ported). Owed: real-table look." },
     "Spell Fencer": { "note": "Built 2026-11-23 (Keren). Owed: real-table look." },
     "Symbolist": { "note": "Waves 1-3 shipped 2026-11-30 (Zarg); anims code-played. Owed: real-table look, Fafnir MP gates vs Forbiddance." },
     "Pyromancer": { "owner": "Onigensou", "stage": "Design", "note": "Design page round 3 awaiting review; Burn rule decision open." },
