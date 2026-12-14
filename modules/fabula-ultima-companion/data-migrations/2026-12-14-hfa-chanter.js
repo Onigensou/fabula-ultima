@@ -41,7 +41,9 @@ function upsertRows(item, field, keyField, rows, upd) {
 }
 
 export const MAGICHANT_ROWS = [
-  { effect_label: "mc_go", effect_kind: "chain", chain_steps: "mc_compose, mc_low, mc_med, mc_high, mc_mp, mc_fp, mc_sing" },
+  // mc_hc (TFA Esper Hypercognition on verses, 2026-12-15-tfa-esper) is part of the chain, so a re-run of this
+  // migration keeps it instead of reverting the chain the Esper migration extended.
+  { effect_label: "mc_go", effect_kind: "chain", chain_steps: "mc_compose, mc_low, mc_med, mc_high, mc_hc, mc_mp, mc_fp, mc_sing" },
   { effect_label: "mc_compose", effect_kind: "chanter_compose" },
   { effect_label: "mc_low", effect_kind: "targeting", candidate_source: "combat", category: "creature", exclude_self: false, mode: "exact", count: "1",
     target_prompt: "Sing to", condition_formula: "VAR_MC_VOL == 1", on_condition_fail: "skip", auto_confirm_when_obvious: false },
@@ -49,6 +51,7 @@ export const MAGICHANT_ROWS = [
     target_filter: "CUR_HP > 0", condition_formula: "VAR_MC_VOL == 2", on_condition_fail: "skip" },
   { effect_label: "mc_high", effect_kind: "targeting", candidate_source: "combat", category: "enemy", mode: "all", auto_target: "skip", allow_empty: true,
     target_filter: "CUR_HP > 0", condition_formula: "VAR_MC_VOL == 3", on_condition_fail: "skip" },
+  { effect_label: "mc_hc", effect_kind: "chanter_hypercog" },
   { effect_label: "mc_mp", effect_kind: "consume_resource", consume_resource: "mp", consume_amount: "VAR_MC_MP", target_ref: "self",
     condition_formula: "VAR_MC_MP > 0", on_condition_fail: "skip", on_empty: "abort" },
   { effect_label: "mc_fp", effect_kind: "consume_resource", consume_resource: "fp", consume_amount: "VAR_MC_FP", target_ref: "self",
