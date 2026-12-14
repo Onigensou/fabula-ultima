@@ -56,7 +56,7 @@ export const MAGICHANT_ROWS = [
   { effect_label: "mc_sing", effect_kind: "chanter_sing" },
 ];
 export const MAGICHANT_PROPS = {
-  skill_type: "Active", skill_target: "Self", skill_range: "Any", cost: "Verse (10 / 20 / 30 MP)",
+  skill_type: "Active", skill_target: "Self", skill_range: "Any", cost: "Verse",
   pre_activate_effect_ref: "mc_go", on_activate_effect_ref: "mc_go",
   implementation_note: "Automated (chanter/chanter-verse.js): Sing a Verse opens the Verse composer (volume, key, tone). Keys and tones are the ones on the sheet's Chanter tab; learn new ones on the Songbook page (Party Menu → Class). One verse per turn. Medium = every ally (not you), High = every enemy, Low = one creature.",
 };
