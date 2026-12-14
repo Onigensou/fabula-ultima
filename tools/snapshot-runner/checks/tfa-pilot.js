@@ -117,21 +117,27 @@ if (want("hud") && P) {
     await setupPilot(k, VEH);
     await P.showTurnPanel(k.id); await wait(300);
     const root = document.getElementById("fu-pilot-root");
-    res.panelPark = { there: !!root, text: root?.innerText?.replace(/\s+/g, " ").slice(0, 200), style: !!document.querySelector("style#fu-pilot-css, style[data-fu-pilot]") };
+    res.panelPark = { there: !!root, text: root?.innerText?.replace(/\s+/g, " ").slice(0, 200), style: (document.querySelector("style[id^=fu-pilot]")?.textContent?.length ?? 0) > 1000 };
     await P.board(k); await P.showTurnPanel(k.id); await wait(300);
-    res.panelDrive = { text: document.getElementById("fu-pilot-root")?.innerText?.replace(/\s+/g, " ").slice(0, 240), socks: document.querySelectorAll("#fu-pilot-root [data-pvid], #fu-pilot-root .pvs-sock").length };
+    res.panelDrive = { text: document.getElementById("fu-pilot-root")?.innerText?.replace(/\s+/g, " ").slice(0, 240), socks: document.querySelectorAll("#fu-pilot-root .pvs-sock").length, filled: document.querySelectorAll("#fu-pilot-root .pvs-sock .pvs-ico").length };
     // panel pick (heart): resolves null on cancel
-    const pp = P.openPanelPick({ mode: "heart", actorId: k.id, heartSL: 1, steedFree: false, mp: 50, canPurge: false }); await wait(300);
-    res.heartPick = { text: document.getElementById("fu-pilot-root")?.innerText?.replace(/\s+/g, " ").slice(0, 200), buttons: [...document.querySelectorAll("#fu-pilot-root button")].map((b) => b.textContent.trim()).slice(0, 8) };
-    const btn = [...document.querySelectorAll("#fu-pilot-root button, #fu-pilot-root [data-pvact]")].find((b) => /Overdrive|damage/i.test(b.textContent));
-    btn?.click(); const conf = [...document.querySelectorAll("#fu-pilot-root button, #fu-pilot-root [data-pvact]")].find((b) => /Confirm|Engage|OK|Use/i.test(b.textContent)); conf?.click();
+    const pp = P.openPanelPick({ mode: "heart", actorId: k.id, heartSL: 1, steedFree: false, mp: 50, canPurge: false });
+    const heartBtn = () => document.querySelector('#fu-pilot-root [data-pvz="heart"][data-v="dmg"]');
+    for (let i = 0; i < 30 && !heartBtn(); i++) await wait(100);
+    res.heartPick = { text: document.getElementById("fu-pilot-root")?.innerText?.replace(/\s+/g, " ").slice(0, 200), options: [...document.querySelectorAll('#fu-pilot-root [data-pvz^="heart"]')].map((b) => b.dataset.v ?? b.dataset.pvz) };
+    heartBtn()?.click();
     res.heartResult = await Promise.race([pp, wait(1500).then(() => "timeout")]);
-    if (res.heartResult === "timeout") { const c = [...document.querySelectorAll("#fu-pilot-root button")].find((b) => /Skip|Not now|Cancel/i.test(b.textContent)); c?.click(); res.heartAfterSkip = await Promise.race([pp, wait(1500).then(() => "timeout")]); }
+    await wait(500); // the closing panel fades for 280 ms
+    // the same with Skip → null
+    const pp2 = P.openPanelPick({ mode: "heart", actorId: k.id, heartSL: 1, steedFree: false, mp: 50, canPurge: false });
+    for (let i = 0; i < 30 && !heartBtn(); i++) await wait(100);
+    document.querySelector('#fu-pilot-root [data-pvz="heart-skip"]')?.click();
+    res.heartSkip = await Promise.race([pp2, wait(1500).then(() => "timeout")]);
     await P.leave(k);
     // the Garage (Party Menu → Class)
     await FUCompanion.api.partyMenu.open({ view: "class", actorId: k.id }); await wait(800);
     const g = document.querySelector("#fud-party-menu .pvs-hangar");
-    res.garage = { there: !!g, cls: g?.className, text: g?.innerText?.replace(/\s+/g, " ").slice(0, 300), slots: g?.querySelectorAll("[data-pvid]").length };
+    res.garage = { there: !!g, cls: g?.className, text: g?.innerText?.replace(/\s+/g, " ").slice(0, 300), socks: g?.querySelectorAll(".pvs-sock").length, filled: g?.querySelectorAll(".pvs-sock .pvs-ico").length, grid: g?.querySelectorAll("[data-pvsel]").length };
     // first visit: no frame → frame pick
     await strip(k); for (const s of SKILLS) if (!k.items.getName(s)) await give(k, master(s));
     await FUCompanion.api.partyMenu.close?.(); await FUCompanion.api.partyMenu.open({ view: "class", actorId: k.id }); await wait(800);
@@ -154,18 +160,20 @@ async function run(label, o) {
     const onote = SM.note.bind(SM); SM.note = (k, t, ...z) => { if (O.logAll || RX.test(t)) L.push((k + ": " + t).slice(0, 240)); return onote(k, t, ...z); };
     const ops = []; const hk = Hooks.on("fuPilotVehicle", (e) => ops.push(`${e.op}:${game.actors.get(e.actorId)?.name ?? e.actorId}`));
     const made = []; const hk2 = Hooks.on("createActiveEffect", (e) => { if (/Driving|Overdrive|Brace|Flying|Aboard/.test(e.name)) made.push(`${e.parent?.name}: ${e.name}`); });
+    const mp = []; const hk3 = Hooks.on("updateActor", (act, d) => { const m = foundry.utils.getProperty(d, "system.props.current_mp"); if (m != null && /Keren/.test(act.name)) mp.push(m); });
     let r = null;
     try { r = await sim.run({ enemies: [{ uuid: game.actors.getName("Test Target Enemy").uuid, quantity: 1 }], party: [a.uuid], pace: O.pace,
       maxRounds: o.rounds ?? 1, expectedRounds: o.rounds ?? 1, guests: false, forceReactions: o.force ?? [], scripts: o.scripts ?? [{ caster: a.uuid, skill: "Attack", attack: true, targets: "enemy", once: true }] }); }
     catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
-    SM.recordDeclaration = orig; SM.note = onote; SM.takePickHint = otake; Hooks.off("fuPilotVehicle", hk); Hooks.off("createActiveEffect", hk2);
+    SM.recordDeclaration = orig; SM.note = onote; SM.takePickHint = otake; Hooks.off("fuPilotVehicle", hk); Hooks.off("createActiveEffect", hk2); Hooks.off("updateActor", hk3); res.mp = mp;
     Object.assign(res, { simOk: !!r, outcome: r?.outcome ?? r?.result ?? null, ops, made, log: L.slice(0, O.logN ?? 40) });
   } catch (e) { res.err = String(e?.stack ?? e).slice(0, 400); }
   try { await strip(a); } catch (e) { res.restoreErr = String(e); }
   out.scenarios[label] = res;
 }
 await run("battleStart", { who: "Keren", force: ["Personal Vehicle"], picks: ["Board now"] });
-await run("heart", { who: "Keren", force: ["Personal Vehicle", "Heart in the Engine"], picks: ["Board now", "Overdrive"] });
+await run("heart", { who: "Keren", force: ["Personal Vehicle", "Heart in the Engine"], picks: ["Board now", "Overdrive", "Overdrive", "Overdrive"], rounds: O.heartRounds ?? 2,
+  scripts: [{ caster: pc("Keren").uuid, skill: "Guard", targets: "self", once: true }] });
 
 try { for (const n of ["Keren", "Hina"]) await strip(pc(n)); } catch { /* */ }
 console.error = oerr;
