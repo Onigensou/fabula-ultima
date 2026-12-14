@@ -486,14 +486,17 @@ export async function runFlex(row, ctx) {
 
 // Steel Witch: after the first spell of your turn while driving → swap 1 module, or +5 next damaging spell, or +10 next healing spell.
 const witchTpls = () => ({
+  // Witch Spark is granted DURING the first spell (pre-resolve), so it sleeps through that spell: charges 0 → that spell's
+  // completion arms it (charges 1) → the next damaging spell gets +5 and spends it.
   [NAMES.witchSpark]: { name: NAMES.witchSpark, img: "icons/svg/lightning.svg", transfer: false, disabled: false, changes: [], statuses: [], system: { tags: ["buff"] },
-    flags: { [NS]: { category: "buff", lifetimeMode: "persistent_counter", conflictScoped: true, pilotMarker: NAMES.witchSpark, reactionConfig: {
+    flags: { [NS]: { category: "buff", lifetimeMode: "persistent_counter", conflictScoped: true, charges: 0, pilotMarker: NAMES.witchSpark, reactionConfig: {
       reaction_config_table: rowT([
-        { reaction_effect_ref: "ws_add", reaction_trigger: "creature_will_deal_damage", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "ACTION_IS_SPELL == 1 && DAMAGE_IS_HP == 1" },
-        // spent by the first spell that makes someone lose HP (completes_spell is pre-resolve: no damage known yet)
-        { reaction_effect_ref: "ws_end", reaction_trigger: "creature_completes_action", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "ACTION_IS_SPELL == 1" }]),
+        { reaction_effect_ref: "ws_add", reaction_trigger: "creature_will_deal_damage", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "ACTION_IS_SPELL == 1 && DAMAGE_IS_HP == 1 && AE_CHARGES_WITCH_SPARK >= 1" },
+        { reaction_effect_ref: "ws_end", reaction_trigger: "creature_completes_action", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "ACTION_IS_SPELL == 1 && AE_CHARGES_WITCH_SPARK >= 1" },
+        { reaction_effect_ref: "ws_arm", reaction_trigger: "creature_completes_action", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "AE_CHARGES_WITCH_SPARK == 0" }]),
       effect_table: rowT([{ effect_label: "ws_add", effect_kind: "adjust_damage", damage_operation: "add", damage_stage: "outgoing", damage_amount: "5" },
-        { effect_label: "ws_end", effect_kind: "remove_ae", ae_template_ref: NAMES.witchSpark, count: "all", include_persistent: true, target_ref: "self" }]) } } } },
+        { effect_label: "ws_end", effect_kind: "remove_ae", ae_template_ref: NAMES.witchSpark, count: "all", include_persistent: true, target_ref: "self" },
+        { effect_label: "ws_arm", effect_kind: "pilot_witch_arm" }]) } } } },
   [NAMES.witchMend]: { name: NAMES.witchMend, img: "icons/svg/heal.svg", transfer: false, disabled: false, changes: [], statuses: [], system: { tags: ["buff"] },
     flags: { [NS]: { category: "buff", lifetimeMode: "persistent_counter", conflictScoped: true, pilotMarker: NAMES.witchMend, reactionConfig: {
       reaction_config_table: rowT([
@@ -526,6 +529,12 @@ export async function runWitch(row, ctx) {
   return done("pilot_witch");
 }
 /** Witch Mend ends after the next spell that restores HP (one whose effect rows grant HP). */
+export async function runWitchArm(row, ctx) {
+  const a = ctx.reactorActor;
+  const ae = (a?.effects?.contents ?? []).find((e) => e.name === NAMES.witchSpark);
+  if (ae && !(Number(ae.flags?.[NS]?.charges) > 0)) await ae.update({ [`flags.${NS}.charges`]: 1 });
+  return done("pilot_witch_arm");
+}
 export async function runWitchSpent(row, ctx) {
   const a = ctx.reactorActor; if (!a) return done("pilot_witch_spent");
   const name = String(ctx.payload?.sourceSkillName ?? "");
