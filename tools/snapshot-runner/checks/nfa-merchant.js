@@ -24,13 +24,13 @@ const Mig = await import("/modules/fabula-ultima-companion/data-migrations/2026-
   const napAe = game.items.get("XVOWOq9oUmEECGrU")?.effects?.find((e) => e.name === "Napping");
   expect("Napping on the Debuff library", !!napAe, true);
   const napSt = CONFIG.statusEffects.find((s) => s.id === "NappingStatId001");
-  const CAE = CONFIG.ActiveEffect.documentClass;
-  const linked = napSt && typeof CAE.getPredefinedEffect === "function" ? CAE.getPredefinedEffect(napSt.linkedEffectId) : null;
-  expect("Napping status resolves to the library AE", linked?.name === "Napping" && (linked?.changes ?? []).some((c) => c.key === "defense"), true);
+  // the real world resolves through Convenient Effects' findEffect, which matches the library AE
+  // by effect.id === linkedEffectId (CE is off in the runner, so check that match directly)
+  const resolves = () => { const l = game.items.get("XVOWOq9oUmEECGrU")?.effects?.get(napSt?.linkedEffectId); return l?.name === "Napping" && (l.changes ?? []).some((c) => c.key === "defense"); };
+  expect("Napping status resolves to the library AE", resolves(), true);
   // replay the v1.0.806 drift: library AE under a random id, status still pointing at NappingAE0000001
   {
     const box = game.items.get("XVOWOq9oUmEECGrU");
-    const resolves = () => { const l = CAE.getPredefinedEffect(napSt.linkedEffectId); return l?.name === "Napping" && (l.changes ?? []).some((c) => c.key === "defense"); };
     const src = napAe.toObject(); delete src._id;
     await napAe.delete();
     const [re] = await box.createEmbeddedDocuments("ActiveEffect", [src]);
@@ -245,7 +245,9 @@ try {
         // woken during the foe's own turn = his attack woke him (the HP-loss end is off; the expiry tick runs on Hina's turn start)
         hit: seg.some((x) => /creature_hit_by_action\]: auto-fired "Power Nap"/.test(x)) || (j >= 0 && /TURN_START — Test Target Enemy/.test(seg.filter((x) => /TURN_START — /.test(x)).pop() ?? "")) }); }
     out.nap.order = wins;
-    expect("FSM: Power Nap does not wake its own user", wins.length > 0 && wins.every((w) => w.j < 0 || w.turn), true);
+    // a "-Napping" that is the LAST event is the battle-end cleanup (he napped on the final turn of
+    // maxRounds), not a wake: seen 12-15 when initiative put him last in round 5
+    expect("FSM: Power Nap does not wake its own user", wins.length > 0 && wins.every((w) => w.j < 0 || w.j === ev.length - 1 || w.turn), true);
     expect("FSM: the foe's hit wakes him (reaction row)", wins.some((w) => w.foe && w.hit && w.j >= 0), true);
   }
 
