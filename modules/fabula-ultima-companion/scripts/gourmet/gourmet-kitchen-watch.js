@@ -37,8 +37,8 @@ export function sendKitchenWatch(msg) {
   catch (e) { console.warn(TAG, "kitchen watch send failed", e); }
 }
 
-async function receive(msg) {
-  if (!msg?.id || game.user?.isGM) return;
+async function receive(msg, { force = false } = {}) {
+  if (!msg?.id || (game.user?.isGM && !force)) return;
   if (msg.op === "open") {
     const old = [..._views.values()];
     _views.clear();
@@ -67,4 +67,10 @@ async function receive(msg) {
   }
 }
 
-Hooks.once("ready", () => { ensureSocket(); });
+Hooks.once("ready", () => {
+  ensureSocket();
+  // Test seam (runner checks have one client, the GM): feed a message as if it came over the socket.
+  globalThis.FUCompanion = globalThis.FUCompanion ?? {};
+  globalThis.FUCompanion.api = globalThis.FUCompanion.api ?? {};
+  globalThis.FUCompanion.api.gourmetKitchenWatch = Object.freeze({ receive: (msg) => receive(msg, { force: true }), views: () => _views.size });
+});
