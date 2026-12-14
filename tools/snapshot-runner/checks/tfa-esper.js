@@ -109,7 +109,8 @@ await run("field-none", { who: "Hina", party: ["Hina", "Keren"], arm: { Hina: { 
 // Psychic Shield: Keren alone vs a Fairy that attacks her; faces armed so some checks land between her DEF and WLP die.
 for (const f of O.shieldFaces ?? [3, 4, 5])
   await run(`shield-${f}`, { who: "Keren", skills: ["Psychic Shield"], foe: O.shieldFoe ?? "Imp", rounds: 2, force: ["Psychic Shield"], dice: [[f, 8, f, 8]],
-    scripts: [{ caster: pc("Keren").uuid, skill: "Guard", targets: "self", once: false }],
+    scripts: [{ caster: pc("Keren").uuid, skill: "Guard", guard: true, targets: "self", once: false },
+      { caster: O.shieldFoe ?? "Imp", skill: "Attack", attack: true, targets: "enemy", once: false }],
     before: (a, res) => { res.def = { def: a.system.props.defense, mdef: a.system.props.magic_defense, wlp: a.system.props.wlp_current }; } });
 // Psychic Backlash on an Opposed Check: mid-battle the foe wins a contest against Keren (the emitter ONI.Contest uses).
 await run("backlash-opposed", { who: "Keren", skills: ["Psychic Backlash"], force: ["Psychic Backlash"], picks: ["Dazed"], rounds: 1,
