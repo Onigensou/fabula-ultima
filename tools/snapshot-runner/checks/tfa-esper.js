@@ -69,7 +69,7 @@ async function run(label, o) {
     SM.recordDeclaration = (k, s) => { const f = o.dice ?? [[9, 12, 8, 12]]; const x = f[Math.min(n, f.length - 1)]; n++; if (x) SM.armDice(x[0], x[1], x[2], x[3]); (res.decl ??= []).push(String(k).slice(0, 40)); return orig(k, s); };
     const picks = [...(o.picks ?? [])]; const otake = SM.takePickHint.bind(SM); SM.takePickHint = () => { const p = picks.shift(); (res.pickLog ??= []).push(p ?? "-"); return p ? { label: p } : otake(); };
     const L = []; const RX = /pg_|ps_|cv_|pb_|lt_|Psychic|kinesis|Brainwave|adjust_defense|observer|Grounded|clairvoy|opposed|threw|hit targets/i;
-    const onote = SM.note.bind(SM); SM.note = (k, t, ...z) => { if (O.logAll || RX.test(t)) L.push((k + ": " + t).slice(0, 240)); return onote(k, t, ...z); };
+    const onote = SM.note.bind(SM); SM.note = (k, t, ...z) => { if (O.logAll || RX.test(t)) L.push((k + ": " + t).slice(0, O.logAll ? 900 : 240)); return onote(k, t, ...z); };
     const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e); if ((O.logAll || RX.test(t)) && !/Suppressed|watcher|Snapshot computed/.test(t)) L.push(t.slice(0, 240)); } return push(...x); };
     const mine = (act, who) => act?.name === who || act?.name?.startsWith?.(who + " [SIM]");
     const mp = {}, hp = {}, made = [];
