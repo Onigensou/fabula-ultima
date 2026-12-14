@@ -66,7 +66,7 @@ const grantAe = (name, value) => ({ name, img: "icons/svg/wing.svg", transfer: t
 export const SPEC = {
   "Personal Vehicle": {
     props: { isReaction: true, implementation_note: "Automated: your vehicle (frame, name, colour, look, modules) is set up on the Party Menu's Garage page. In battle: Board is an Objective action (asked once before the Initiative Check if the vehicle is here), Leave is free on your turn. While you drive, the weapon modules take your hands and the armor module your armor slot." },
-    reactions: [{ reaction_effect_ref: "pv_start", reaction_trigger: "conflict_start", reaction_passive_mode: "force", reaction_source: "self" }],
+    reactions: [{ reaction_effect_ref: "pv_start", reaction_trigger: "conflict_start", reaction_passive_mode: "force", reaction_source: "" }],
     effects: [{ effect_label: "pv_start", effect_kind: "pilot_battle_start" }],
     aes: [grantAe("Pilot Vehicle Actions", "pilot_board, pilot_leave")],
   },
