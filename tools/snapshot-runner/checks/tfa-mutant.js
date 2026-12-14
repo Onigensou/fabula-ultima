@@ -141,7 +141,7 @@ if (f) {
   ok("greater: the extra action ran (Arpaktida's first hit spent)", f.made.includes("Arpaktida Spent"), f.made);
 }
 // Genoclepsis: a hit on the Hellhound reveals Beast; the GM picks; "Manifest now?" (the sim says yes) pays HP.
-f = await fight("geno", { skills: [["Theriomorphosis", 1], ["Genoclepsis", 2], ["Akromorphosis", 3]], rounds: 1, picks: ["Arcane", "Tachytheria", "Dynamotheria"],
+f = await fight("geno", { skills: [["Theriomorphosis", 1], ["Genoclepsis", 2], ["Akromorphosis", 3]], rounds: 1, picks: ["Arcane", "Tachytheria", "Dynamotheria"], dice: [[9, 12, 8, 12]],
   scripts: (A) => [{ caster: A.uuid, skill: "Attack", attack: true, targets: "enemy" }] });
 if (f) {
   ok("geno: Species revealed", f.notes.some((t) => /Hellhound is a Beast/.test(t)), f.notes);
