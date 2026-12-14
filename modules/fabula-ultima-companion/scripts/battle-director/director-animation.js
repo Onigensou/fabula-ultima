@@ -121,8 +121,9 @@ export async function resolveAnimationSpec(ar, { allowDefault = false } = {}) {
         const turn = item.flags?.[ANIM_NS]?.animSolo?.turn ?? null;
         if (turn === "none") return spec;
         if (turn) {
-          const borne = await soloSpec(item, turn);
-          if (borne) return { ...spec, hasScript: true, script: borne.script, claimsImpact: true, variant: borne.variant };
+          const borne = await soloSpec(item, turn, ar);
+          // a take may name its own board (Gadgets' Alchemy: the potion's picked targets; a phantasm move: + the field's phantasms)
+          if (borne) return { ...spec, hasScript: true, script: borne.script, claimsImpact: true, variant: borne.variant, ...(Array.isArray(borne.targetTokenUuids) ? { targetTokenUuids: borne.targetTokenUuids } : {}) };
         }
         if (!allowDefault) return spec;
         return (await _defaultSpec(ar, { skillItem: item })) ?? spec;

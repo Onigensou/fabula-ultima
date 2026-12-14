@@ -535,6 +535,9 @@ export function resolveVirtualAttacks(actor) {
       imageUrl: profile.imageUrl ?? profile.img ?? ae.icon ?? null,
       sourceAeId: ae.id,
       sourceAeName: ae.name,
+      // the AE's own item carries a module-borne move (flags.animSolo: Gadgets' Magicannon): the attack plays that item's
+      // animation (director-animation reads weapon.animationItemUuid, as for a carrier attack)
+      animationItemUuid: ae.parent?.documentName === "Item" && ae.parent?.flags?.[FLAG_NS]?.animSolo ? ae.parent.uuid : null,
     }));
   }
 

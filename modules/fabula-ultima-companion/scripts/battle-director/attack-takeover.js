@@ -135,12 +135,14 @@ export async function impactSpec(item, picks) {
 
 /** A move that plays alone from an item (Hawkeye's aim): flags.animSolo = { move, take }. A play_animation row may pick the take:
  *  "<skill>#<n>" (Volcano#1 = every enemy, Predictable!#2 = the Objective seal); "snap" = Hawkeye's take 1. */
-export async function soloSpec(item, variant = null) {
+export async function soloSpec(item, variant = null, ar = null) {
   const f = item?.flags?.[NS]?.animSolo;
   if (!f?.move) return null;
   // another family's module-borne moves (Chimerist: Consume, Pathogenesis)
   if (f.family === "chimerist") return (await import("../chimerist/mimic-anim.js")).soloSpec(f);
   if (f.family === "reaper") return (await import("../reaper/reaper-anim.js")).soloSpec(f, variant);
+  // Illusionist / Orator / Tinkerer: the action's own picks (ar: pre-activate menus, rolls, targets) choose the take
+  if (f.family === "ilt") return (await import("../ilt/ilt-anim.js")).soloSpec(f, variant, ar, item);
   return { script: await scriptFor([f.move], null), variant: JSON.stringify({ solo: f.move, take: variant === "snap" ? 1 : /^\d+$/.test(String(variant ?? "")) ? Number(variant) : Number(f.take ?? 0) }) };
 }
 
