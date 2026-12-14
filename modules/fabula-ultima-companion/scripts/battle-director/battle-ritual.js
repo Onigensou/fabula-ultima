@@ -292,7 +292,7 @@ async function beginRitual(actor, vars, ctx) {
   if (disc.id === "chimerism" && useAlt != null && chimerismAltChoice(actor) == null) {
     const skill = ritualChimerismSkill(actor);
     if (skill) {
-      try { await skill.update({ "system.props.rolled_atr1": useAlt ? "MIG" : "INS", "system.props.rolled_atr2": "WLP" }); }
+      try { await skill.setFlag(NS, "ritualPair", useAlt ? "MIG" : "INS"); }
       catch (e) { warn("battle_ritual.begin: could not store the Ritual Chimerism pick", e); }
     }
   }

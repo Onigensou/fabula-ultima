@@ -6,7 +6,7 @@
 // the piece worth unit-testing.
 // ============================================================================
 
-import { POTENCY, AREA, RITUAL_MP_PROP, discountForRarity, disciplineById } from "./ritual-const.js";
+import { POTENCY, AREA, RITUAL_MP_PROP, discountForRarity, disciplineById, RITUAL_MODULE_ID } from "./ritual-const.js";
 
 function potencyById(id) { return Object.values(POTENCY).find((p) => p.id === id) ?? null; }
 function areaById(id)    { return Object.values(AREA).find((a) => a.id === id) ?? null; }
@@ -76,15 +76,16 @@ export function attrsFor(disciplineId, { useAlt = false } = {}) {
 
 /**
  * Ritual Chimerism (core book, Chimerist class): "When you acquire this Skill, choose INS + WLP
- * or MIG + WLP." The pick lives on the actor's own copy of the skill, in its
- * check attribute fields (rolled_atr1 / rolled_atr2).
+ * or MIG + WLP." The pick lives on the actor's own copy of the skill, as
+ * flags[NS].ritualPair = "INS" | "MIG" (the sheet's check fields default to a
+ * value, so they cannot tell "not chosen" apart).
  * @returns true = MIG + WLP, false = INS + WLP, null = not chosen yet (or no skill).
  */
 export function ritualChimerismSkill(actor) {
   return actor?.items?.find?.((i) => String(i?.name ?? "").trim().toLowerCase() === "ritual chimerism") ?? null;
 }
 export function chimerismAltChoice(actor) {
-  const a1 = String(ritualChimerismSkill(actor)?.system?.props?.rolled_atr1 ?? "").trim().toUpperCase();
+  const a1 = String(ritualChimerismSkill(actor)?.flags?.[RITUAL_MODULE_ID]?.ritualPair ?? "").trim().toUpperCase();
   return a1 === "MIG" ? true : a1 === "INS" ? false : null;
 }
 

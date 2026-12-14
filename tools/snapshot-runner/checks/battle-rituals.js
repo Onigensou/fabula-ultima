@@ -72,7 +72,7 @@ async function run(label, o) {
       if (o.weakAtFull && clock.value >= clock.sections) for (const t of canvas.scene.tokens) if (isMe(t.actor)) t.actor.update({ "system.props.ins_current": 6, "system.props.wlp_current": 6, "system.props.ins_base": 6, "system.props.wlp_base": 6 });
     })]);
     res.chimPick = [];
-    hooks.push(["updateItem", Hooks.on("updateItem", (it, d) => { const v = foundry.utils.getProperty(d, "system.props.rolled_atr1"); if (v != null && it.name === "Ritual Chimerism" && isMe(it.parent)) res.chimPick.push(`${v}+${foundry.utils.getProperty(d, "system.props.rolled_atr2")}`); })]);
+    hooks.push(["updateItem", Hooks.on("updateItem", (it, d) => { const v = foundry.utils.getProperty(d, `flags.${NS}.ritualPair`); if (v != null && it.name === "Ritual Chimerism" && isMe(it.parent)) res.chimPick.push(String(v)); })]);
     hooks.push(["createChatMessage", Hooks.on("createChatMessage", (m) => { const c = String(m.content ?? ""); if (/oni-ritual-card/.test(c)) res.cards.push(c.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300)); })]);
     hooks.push(["updateActor", Hooks.on("updateActor", (act, d) => { const v = foundry.utils.getProperty(d, "system.props.current_mp"); if (v != null && isMe(act)) res.mp.push(Number(v)); })]);
 
@@ -103,8 +103,8 @@ await run("broke", { who: "Keren", picks: ["(free action)", "Ritualism", "Major"
 // Roll pairs (user 12-14): Arcanism pushes WLP + WLP; Chimerism follows Ritual Chimerism's pick (asked once, then kept).
 const RP = ["(free action)"];
 await run("arcanism", { who: "Keren", skills: ["Ritual Arcanism"], picks: [...RP, "Arcanism", "Medium", "Individual"], dice: [GOOD, GOOD, GOOD] });
-await run("chim-first", { who: "Keren", skills: ["Ritual Chimerism"], skillProps: { "Ritual Chimerism": { "system.props.rolled_atr1": "-", "system.props.rolled_atr2": "-" } },
+await run("chim-first", { who: "Keren", skills: ["Ritual Chimerism"], skillProps: { "Ritual Chimerism": { [`flags.${NS}.-=ritualPair`]: null } },
   picks: [...RP, "Chimerism (MIG + WLP)", "Medium", "Individual"], dice: [GOOD, GOOD, GOOD] });
-await run("chim-kept", { who: "Keren", skills: ["Ritual Chimerism"], skillProps: { "Ritual Chimerism": { "system.props.rolled_atr1": "MIG", "system.props.rolled_atr2": "WLP" } },
+await run("chim-kept", { who: "Keren", skills: ["Ritual Chimerism"], skillProps: { "Ritual Chimerism": { [`flags.${NS}.ritualPair`]: "MIG" } },
   picks: [...RP, "Chimerism", "Medium", "Individual"], dice: [GOOD, GOOD, GOOD] });
 return out;
