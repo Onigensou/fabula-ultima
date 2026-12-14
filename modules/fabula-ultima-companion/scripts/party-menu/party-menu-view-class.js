@@ -54,13 +54,15 @@ export const classView = {
   render(ctx) {
     const { actor, v, pages, page, tabs } = ensureEntered(ctx);
     if (!actor) return `<div class="pm-win pm-empty">That character is gone.</div>`;
-    let body;
+    let body, bodyClass = "";
     if (!page) {
       body = `<div class="pm-win pm-skills pm-bwide"><div class="pm-empty">${esc(actor.name)} has no class page yet. Classes with something to manage (a Pantry, a deck, a grimoire) get one here.</div></div>`;
     } else {
       const api = apiOf(ctx, actor, v);
       const pageRow = pages.length > 1 ? pages.map((p) => `<span class="pm-tab pm-hit ${p.id === page.id ? "is-on" : ""}" data-action="cls-page" data-id="${esc(p.id)}">${esc(p.label)}</span>`).join("") : "";
       const tabRow = `<div class="pm-tabs">${pageRow}${tabs.map((t) => `<span class="pm-tab pm-hit ${t.id === v.tab ? "is-on" : ""}" data-action="cls-tab" data-id="${esc(t.id)}">${esc(t.label)}</span>`).join("")}${tabs.length > 1 ? kbd("Tab") : ""}</div>`;
+      // A page may draw its whole body (several windows: the Pilot Garage) in place of the list + detail pair.
+      if (page.body) { body = page.body(api); bodyClass = page.bodyClass?.(api) ?? ""; } else
       body = `<div class="pm-win pm-skills fu-cls-${esc(page.id)}">${tabRow}<div class="pm-skill-list" style="display:block">${page.left(api)}</div></div>
         <div class="pm-win pm-detail fu-cls-${esc(page.id)}"><div class="pm-scroll" data-key="cls|${esc(actor.id)}|${esc(v.tab ?? "")}|${esc(page.detailKey?.(api) ?? "")}">${page.right(api)}</div></div>`;
       const over = page.overlay?.(api);
@@ -72,7 +74,7 @@ export const classView = {
       <div class="pm-ability">
         ${ctx.nav()}
         ${who(ctx, actor, "Class")}
-        <div class="pm-ability-body">${body}</div>
+        <div class="pm-ability-body${bodyClass ? ` ${esc(bodyClass)}` : ""}">${body}</div>
       </div>`;
   },
 
