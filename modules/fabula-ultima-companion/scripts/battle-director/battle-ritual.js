@@ -113,6 +113,7 @@ export function ritualCheckOverride(objectiveId, actor) {
   if (!r) return null;
   const [a1, a2] = (Array.isArray(r.attrs) && r.attrs.length === 2) ? r.attrs : ritualPairFor(actor, r.discipline);
   const p = potencyById(r.potency);
+  log(`battle_ritual.complete: Magic Check ${a1} + ${a2} vs DL ${p?.dl ?? 0}`);
   return { rolledA1: a1, rolledA2: a2, dl: p?.dl ?? 0 };
 }
 
