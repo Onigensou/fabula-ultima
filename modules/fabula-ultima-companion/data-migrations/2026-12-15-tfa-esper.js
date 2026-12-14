@@ -71,10 +71,10 @@ const self = (label) => ({ effect_label: label, effect_kind: "targeting", candid
 
 // The kinesis gifts: element pairs, the gift that grants them, the anim hook.
 const KIN = [
-  { gift: "Thermokinesis", els: ["fire", "ice"] },
-  { gift: "Atmokinesis", els: ["air", "bolt"] },
-  { gift: "Gravitokinesis", els: ["earth", "physical"], land: true },
-  { gift: "Photokinesis", els: ["dark", "light"] },
+  { gift: "Thermokinesis", els: ["fire", "ice"], take: "es_thermo" },
+  { gift: "Atmokinesis", els: ["air", "bolt"], take: "es_atmo" },
+  { gift: "Gravitokinesis", els: ["earth", "physical"], land: true, take: "es_gravito" },
+  { gift: "Photokinesis", els: ["dark", "light"], take: "es_photo" },
 ];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const has = (gift) => `HAS_SKILL_${gift.toUpperCase()}`;
@@ -99,8 +99,8 @@ function kinesisRows() {
     rows.push({ effect_label: `pg_k_${e}`, effect_kind: "chain", menu_label: cap(e), condition_formula: `${has(k.gift)} >= 1`,
       chain_steps: ["pg_pay", `pg_el_${e}`, "pg_bonus", ...(k.land ? ["pg_land"] : []), `pg_anim_${e}`, "pg_fill"].join(", ") });
     rows.push({ effect_label: `pg_el_${e}`, effect_kind: "change_damage_element", change_element: e });
-    // Anim hook: the gift's own animation, take "<element>" (payload.variant), on the creatures hit.
-    rows.push({ effect_label: `pg_anim_${e}`, effect_kind: "play_animation", action_ref: `${k.gift}#${e}`, target_ref: "hit_action_targets" });
+    // Anim hook: the gift's take in the TFA family (scripts/tfa/tfa-anim.js "<skill>#<take>:<element>"), on the creatures hit.
+    rows.push({ effect_label: `pg_anim_${e}`, effect_kind: "play_animation", action_ref: `${k.gift}#${k.take}:${e}`, target_ref: "hit_action_targets" });
   }
   return rows;
 }
@@ -151,7 +151,7 @@ export const SPEC = {
       { effect_label: "ps_raise", effect_kind: "adjust_defense", defense_operation: "raise_to", defense_amount: SHIELD_VALUE },
       { effect_label: "ps_raise_all", effect_kind: "adjust_defense", defense_operation: "raise_to", defense_amount: SHIELD_VALUE, defense_slot: "ally_targets" },
       pay("ps_pay"),
-      { effect_label: "ps_anim", effect_kind: "play_animation", action_ref: "Psychic Shield", target_ref: "self" },
+      { effect_label: "ps_anim", effect_kind: "play_animation", action_ref: "Psychic Shield#es_shield", target_ref: "self" },
       fill("ps_fill", "ps_self"),
       self("ps_self"),
     ],
@@ -173,7 +173,7 @@ export const SPEC = {
     effects: [
       { effect_label: "cv_go", effect_kind: "chain", chain_steps: "cv_pay, cv_ask, cv_anim, cv_fill" },
       { effect_label: "cv_ask", effect_kind: "clairvoyance_ask" },
-      { effect_label: "cv_anim", effect_kind: "play_animation", action_ref: "Clairvoyance", target_ref: "trigger_subject" },
+      { effect_label: "cv_anim", effect_kind: "play_animation", action_ref: "Clairvoyance#es_clair", target_ref: "trigger_subject" },
     ],
     reactionKey: byRef,
   },
@@ -187,7 +187,7 @@ export const SPEC = {
     effects: [
       { effect_label: "pb_go_dazed", effect_kind: "chain", chain_steps: "pb_pay, pb_drain, pb_dazed, pb_anim, pb_fill" },
       { effect_label: "pb_go_shaken", effect_kind: "chain", chain_steps: "pb_pay, pb_drain, pb_shaken, pb_anim, pb_fill" },
-      { effect_label: "pb_anim", effect_kind: "play_animation", action_ref: "Psychic Backlash", target_ref: "cause_actor" },
+      { effect_label: "pb_anim", effect_kind: "play_animation", action_ref: "Psychic Backlash#es_backlash", target_ref: "cause_actor" },
     ],
     reactionKey: byRefTrigger,
   },
@@ -211,7 +211,7 @@ export const SPEC = {
   "Reassuring Presence": {
     effects: [
       { effect_label: "rp_go", effect_kind: "chain", chain_steps: "rp_pay, rp_anim, rp_mp, rp_cure, rp_fill" },
-      { effect_label: "rp_anim", effect_kind: "play_animation", action_ref: "Reassuring Presence", target_ref: "action_targets" },
+      { effect_label: "rp_anim", effect_kind: "play_animation", action_ref: "Reassuring Presence#es_reassure", target_ref: "action_targets" },
     ],
   },
 
