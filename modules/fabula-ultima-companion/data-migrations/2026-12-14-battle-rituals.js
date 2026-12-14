@@ -39,6 +39,7 @@ const BEGIN = {
     objectiveScope: "pc",
     objectiveGate: "RITUAL_DISCIPLINE_COUNT > 0 && RITUAL_IN_PROGRESS == 0",
     objectiveGateReason: "You need a Ritual discipline, and only one Ritual at a time",
+    animSolo: { family: "ritual", move: "begin", turn: "begin" },
   },
   props: {
     skill_type: "Active",
@@ -80,6 +81,7 @@ const CHANNEL = {
     objectiveScope: "pc",
     objectiveGate: "RITUAL_CLOCK_COUNT > 0",
     objectiveGateReason: "No Ritual is being gathered",
+    animSolo: { family: "ritual", move: "channel", turn: "channel" },
   },
   props: {
     skill_type: "Active",
@@ -113,6 +115,7 @@ const COMPLETE = {
     objectiveScope: "pc",
     objectiveGate: "RITUAL_READY == 1",
     objectiveGateReason: "Your Ritual Clock isn't full yet",
+    animSolo: { family: "ritual", move: "complete", turn: "complete" },
   },
   props: {
     skill_type: "Active",
