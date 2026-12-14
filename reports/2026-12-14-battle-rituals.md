@@ -12,9 +12,9 @@ effect is the in-battle Ritual Clock, was text only, and it was the last gap on 
 ## What changed for the table
 Three new Objective options (core p.121):
 - **Begin Ritual** (party members who know a Ritual discipline, one Ritual at a time): pick discipline, potency and
-  area before the roll. A Ritual Clock appears (Minor 4, Medium 6, Major 6, Extreme 8) and this INS + WLP check
+  area before the roll. A Ritual Clock appears (Minor 4, Medium 6, Major 6, Extreme 8) and this check
   fills the first sections (DL 10, normal clock margins). Nothing is paid yet.
-- **Channel Ritual** (anyone, while a Ritual Clock is on the field): an INS + WLP check fills it. Clock Interaction no
+- **Channel Ritual** (anyone, while a Ritual Clock is on the field): a check fills it. Clock Interaction no
   longer lists Ritual Clocks, and players can't click the clock panel for free during battle.
 - **Complete Ritual** (the caster, once the clock is full): offer a material or none. Rows you can't afford are greyed,
   so if you can't pay you drop back to the menu with nothing spent. The check is the discipline's Magic Check against
@@ -22,6 +22,14 @@ Three new Objective options (core p.121):
   On a failure the GM narrates how it twists.
 - **Fast Ritual**: the caster's clock is 2 sections smaller, never below 4 (Medium and Major 4, Extreme 6). The menu
   shows "Clock 6 → 4 (Fast Rituals)".
+- **Roll pairs** (added 12-14, v1.0.803; the book leaves the push Attributes to the GM, user ruling): every roll of a
+  Ritual uses its discipline's Magic Check pair. Arcanism is WLP + WLP, the rest INS + WLP. Chimerism uses the pair
+  the Chimerist chose for Ritual Chimerism ("when you acquire this Skill, choose INS + WLP or MIG + WLP"). Their
+  first Begin Ritual offers "Chimerism (INS + WLP)" and "Chimerism (MIG + WLP)", and the pick is kept on their copy of the
+  skill (`flags.fabula-ultima-companion.ritualPair` = INS | MIG). From then on the menu shows one Chimerism row, and the
+  out-of-battle Ritual window starts on that pair (its switch still flips it). Code: `ritualPairFor` /
+  `chimerismAltChoice` (ritual-cost.js), `ritualPushPair` (battle-ritual.js), applied in state-handlers.js just
+  before the Skill COMPUTE roll; the clock's own `check` carries the pair for Channel.
 - A battle that ends before the cast removes the clock (lifecycle "combat") and costs nothing.
 
 ## Checked
@@ -32,11 +40,13 @@ Snapshot runner, real fight flow (`tools/snapshot-runner/checks/battle-rituals.j
 - With Mystic Horn: 24 MP, the horn is used up, and the card shows the discount.
 - 5 MP at the cast: the material menu is all greyed, the action is cancelled, nothing is spent.
 - Migration run twice: three items, the second run changes nothing.
+- Roll pairs: Arcanism pushes and casts WLP + WLP (clock check WLP + WLP); a first Chimerism ritual picking MIG + WLP
+  stores "MIG" and rolls MIG + WLP throughout; a stored MIG shows one Chimerism row and rolls MIG + WLP.
 - Gates: Zarg (no discipline) 0, Hina 4 disciplines; the Elementalist sheet (has Fast Ritual) gets Medium 4, Extreme 6.
 
 ## Known
-- Begin and Channel always roll INS + WLP. That is the Magic Check pair of every discipline except Arcanism (WLP + WLP);
-  Complete Ritual uses the right pair for all of them.
+- A Ritual Chimerism pick can only be changed by clearing that flag (no sheet field for it).
+- Sim pick hints match whole words, so a label ending in ")" never matches; the check asks for "MIG + WLP".
 - Party members only (scope "pc"). Enemy rituals stay hand-made GM clocks.
 - No camp-buff MP question in the sim (`SimMode.active`); at the table Meditate is still asked.
 - The new options need a full page reload (battle-ritual.js is a plain static import).
