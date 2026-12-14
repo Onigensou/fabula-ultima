@@ -1154,6 +1154,10 @@
     {
       "key": "2026-12-14-ilt-anims",
       "path": "data-migrations/2026-12-14-ilt-anims.js"
+    },
+    {
+      "key": "2026-12-14-hfa-heroics",
+      "path": "data-migrations/2026-12-14-hfa-heroics.js"
     }
   ]
 }

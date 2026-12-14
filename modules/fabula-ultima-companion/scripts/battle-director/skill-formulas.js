@@ -2305,6 +2305,19 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
           const v = k ? fl[k] : 0;
           return v === true ? 1 : (Number(v) || 0);
         }
+        // USED_WEAPON_DAMAGE_BONUS — the swung weapon's OWN damage (its sheet
+        // `damage_bonus`, the "+N" in "HR + N"), without the skill/AE extras the
+        // sheet folds into weapon1_damage. 0 with no weapon threaded. Pulverizing
+        // Strike (2026-12-14): Breach on a heavy weapon deals HR + extras, "ignore the
+        // damage dealt by the weapon" → an outgoing subtract of this.
+        if (name === "USED_WEAPON_DAMAGE_BONUS") {
+          const uuid = String(payload?.weaponUuid ?? "").trim();
+          if (!uuid) return 0;
+          let item = null;
+          try { item = foundry.utils.fromUuidSync?.(uuid) ?? fromUuidSync?.(uuid) ?? null; } catch (_e) { item = null; }
+          const n = Number(String(item?.system?.props?.damage_bonus ?? "0").replace(/[^0-9.-]/g, ""));
+          return Number.isFinite(n) ? n : 0;
+        }
         if (name === "USED_WEAPON_IS_EQUIPPED") {
           const uuid = String(payload?.weaponUuid ?? "").trim();
           if (!uuid) return 0;
