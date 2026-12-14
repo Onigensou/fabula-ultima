@@ -94,6 +94,7 @@ import { initDominationCrest } from "./domination-crest.js";
 import { initEntranceConfig } from "./boss-entrance-config.js";
 import { initDefeatFx } from "./defeat-fx.js";
 import { initAspectAura } from "./aspect-aura.js";
+import { initTfaLayers } from "../tfa/tfa-layers.js";
 import { initTokenTint } from "./token-tint.js";
 import { initStatusCues } from "./status-cues.js";
 import { initSpellFencerGlow } from "./spell-fencer-glow.js";
@@ -2149,6 +2150,10 @@ Hooks.once("ready", () => {
   // Elemental Aspect Aura — same AE-replication pattern as the crest above.
   try { initAspectAura(); }
   catch (e) { warn("initAspectAura on ready threw", e); }
+
+  // Esper / Mutant / Pilot persistent battler layers (flags tfaVehicle / tfaForms) — same pattern.
+  try { initTfaLayers(); }
+  catch (e) { warn("initTfaLayers on ready threw", e); }
 
   // AE-driven token body tint (flags.<ns>.tokenTint) — same pattern again.
   try { initTokenTint(); }

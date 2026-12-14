@@ -6047,12 +6047,14 @@ async function applyPlayAnimationEffect(row, ctx) {
       import("./domination-crest.js"),
       import("./aspect-aura.js"),
       import("./brand-mark.js"),
+      import("../tfa/tfa-layers.js"),
     ]);
-    const [crest, aura, mark] = mods;
+    const [crest, aura, mark, tfa] = mods;
     const set = (hidden) => {
       try { crest.emitCrestsHidden(hidden); } catch {}
       try { aura.emitAurasHidden(hidden); } catch {}
       try { mark.emitMarksHidden(hidden); } catch {}
+      try { tfa.emitTfaLayersHidden(hidden); } catch {}
     };
     set(true);
     restoreOverlays = () => set(false);

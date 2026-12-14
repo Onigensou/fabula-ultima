@@ -1202,6 +1202,10 @@
     {
       "key": "2026-12-15-tfa-pilot",
       "path": "data-migrations/2026-12-15-tfa-pilot.js"
+    },
+    {
+      "key": "2026-12-15-tfa-anims",
+      "path": "data-migrations/2026-12-15-tfa-anims.js"
     }
   ]
 }

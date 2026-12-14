@@ -153,6 +153,12 @@ export async function resolveAnimationSpec(ar, { allowDefault = false } = {}) {
           f.animOwnsImpact === true,
         );
         if (!allowDefault) return spec;
+        // a module-borne move for the weapon's attack (flags.animSolo.turn: the Mutant's form strike, a Pilot's module);
+        // the family says null when it has no take for this attacker → the takeover / default below as before
+        if (!spec.hasScript && f.animSolo?.turn && f.animSolo.turn !== "none") {
+          const borne = await soloSpec(item, f.animSolo.turn, ar);
+          if (borne) return { ...spec, hasScript: true, script: borne.script, claimsImpact: true, variant: borne.variant, ...(Array.isArray(borne.targetTokenUuids) ? { targetTokenUuids: borne.targetTokenUuids } : {}) };
+        }
         const took = await resolveAttackTakeover(ar, { ownCinematic: spec.hasScript });
         if (took && took.mode !== "impact") return _takeoverSpec(took);
         const keep = spec.hasScript ? spec : ((await _defaultSpec(ar, { weaponItem: item })) ?? spec);
@@ -996,7 +1002,9 @@ export async function playSkillAnimation({ skillUuid, casterTokenUuid, targetTok
     const it = await fromUuid(skillUuid).catch(() => null);
     const borne = impactPicks !== undefined ? await impactSpec(it, impactPicks) : spec.hasScript ? null : await soloSpec(it, variant);
     if (impactPicks !== undefined && !borne) return { played: false, reason: "no-impact" };
-    if (borne) { spec = { hasScript: true, script: borne.script, timingMode: "default", timingOffset: 0 }; variant = borne.variant; }
+    if (borne) { spec = { hasScript: true, script: borne.script, timingMode: "default", timingOffset: 0 }; variant = borne.variant;
+      // a take may name its own board (TFA kinesis: the creatures hit + the ally who dealt the damage)
+      if (Array.isArray(borne.targetTokenUuids)) targetTokenUuids = borne.targetTokenUuids; }
   }
   if (!spec.hasScript) return { played: false, reason: "no-script" };
 
