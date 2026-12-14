@@ -34,6 +34,7 @@ const EXTRA_CSS = `
 #${ROOT_ID} { position: fixed; inset: 0; z-index: 97; pointer-events: none; font-family: Inter, Signika, sans-serif; color: #3a3228; }
 #${ROOT_ID} .pv-dock { position: absolute; left: 924px; bottom: 186px; width: 616px; transform-origin: 0 100%; pointer-events: auto; }
 #${ROOT_ID}.closing .pv-dock { pointer-events: none; }
+#${ROOT_ID} button, #fud-party-menu .pvs-hangar button { width: auto; flex: 0 0 auto; margin: 0; line-height: normal; }
 #${ROOT_ID}.closing .pv-panel { animation: pvSink .26s ease-in both; }
 @keyframes pvSink { to { transform: translateY(40px) scaleY(.4); opacity: 0; } }
 `;
