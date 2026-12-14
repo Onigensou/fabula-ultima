@@ -88,10 +88,11 @@ async function fight(label, o) {
   const res = { err: null };
   const A = await mk(`TFM ${label}`, o.skills);
   const mine = (act) => act?.name === A.name || act?.name?.startsWith?.(A.name + " [SIM]");
-  const made = [], gone = [], hp = [], mp = [], foes = [], notes = [];
+  const made = [], gone = [], hp = [], mp = [], foes = [], notes = [], flag = [];
   const h1 = Hooks.on("createActiveEffect", (e) => { if (mine(e.parent)) made.push(e.name); else if (/Hellhound/.test(e.parent?.name ?? "")) foes.push("+" + e.name); });
   const h2 = Hooks.on("deleteActiveEffect", (e) => { if (mine(e.parent)) gone.push(e.name); });
-  const h3 = Hooks.on("updateActor", (act, d) => { if (!mine(act)) return; const h = foundry.utils.getProperty(d, "system.props.current_hp"), m = foundry.utils.getProperty(d, "system.props.current_mp"); if (h != null) hp.push(h); if (m != null) mp.push(m); });
+  const h3 = Hooks.on("updateActor", (act, d) => { if (!mine(act)) return; const h = foundry.utils.getProperty(d, "system.props.current_hp"), m = foundry.utils.getProperty(d, "system.props.current_mp"); if (h != null) hp.push(h); if (m != null) mp.push(m);
+    const fl = d?.flags?.[NS]; if (fl && ("tfaForms" in fl || "-=tfaForms" in fl)) flag.push(fl.tfaForms ? fl.tfaForms.forms.join("+") : "-"); });
   const picks = [...(o.picks ?? [])]; const otake = SM.takePickHint.bind(SM);
   SM.takePickHint = () => { const p = picks.shift(); if (p == null) return otake(); return Array.isArray(p) ? { labels: p } : { label: p }; };
   const onote = SM.note.bind(SM); SM.note = (k, t, ...z) => { if (/therio|geno|species|biophag|ecdys|form|Pyrophora|Polypoda|Placophora|Pterotheria|Dynamotheria|Tachytheria|choice|Hellhound is/i.test(`${k} ${t}`)) notes.push(`${k}: ${t}`.slice(0, 200)); return onote(k, t, ...z); };
@@ -104,7 +105,7 @@ async function fight(label, o) {
       enemies: [{ uuid: hound.uuid, quantity: o.foes ?? 1 }], party: [A.uuid], scripts: o.scripts(A) }), wait(170000).then(() => "TIMEOUT")]);
   } catch (e) { res.err = String(e?.stack ?? e).slice(0, 400); }
   SM.takePickHint = otake; SM.note = onote; SM.recordDeclaration = orec; Hooks.off("createActiveEffect", h1); Hooks.off("deleteActiveEffect", h2); Hooks.off("updateActor", h3);
-  Object.assign(res, { outcome: typeof r === "string" ? r : r?.outcome ?? null, made, gone, hp, mp, foes, notes: notes.slice(0, 30) });
+  Object.assign(res, { outcome: typeof r === "string" ? r : r?.outcome ?? null, made, gone, hp, mp, foes, flag, notes: notes.slice(0, 30) });
   out.fights[label] = res;
   try { await A.delete(); } catch {}
   return res;
@@ -119,6 +120,7 @@ let f = await fight("therio", { skills: [["Theriomorphosis", 3], ["Pyrophora"], 
 if (f) {
   ok("therio: two forms manifested", f.made.includes("Pyrophora") && f.made.includes("Polypoda") && !f.made.includes("Placophora"), f);
   ok("therio: a third of the HP paid", f.hp.length > 0, f.hp);
+  ok("therio: tfaForms flag names the forms", f.flag.includes("polypoda+pyrophora"), f.flag);
   ok("therio: battle end keeps the forms for 10 MP", f.made.includes("Forms Kept"), { made: f.made, mp: f.mp });
 }
 // Guard ends the forms.
@@ -127,6 +129,7 @@ f = await fight("guard", { skills: [["Theriomorphosis", 2], ["Pterotheria"]], ro
 if (f) {
   ok("pterotheria: form + Flying", f.made.includes("Pterotheria") && f.made.includes("Flying"), f.made);
   ok("guard: the forms end (Flying too)", f.gone.includes("Pterotheria") && f.gone.includes("Flying"), f.gone);
+  ok("guard: tfaForms flag cleared", f.flag.at(-1) === "-", f.flag);
 }
 // Greater Theriomorphosis: up to 3 forms on your turn, then one more action.
 f = await fight("greater", { skills: [["Theriomorphosis", 3], ["Greater Theriomorphosis"], ["Dynamotheria"], ["Tachytheria"], ["Arpaktida"]], rounds: 1,

@@ -67,6 +67,30 @@ export function buildTherioformMenuOptions(row, ctx, findRow) {
   return { options, optionRows };
 }
 
+// ── The lasting-look flag (animation port, scripts/tfa/tfa-flags.js FLAG_FORMS) ──────────────────────────
+// actor.flags[NS].tfaForms = { forms: [form id] } mirrors the live form AEs. Every way a form starts or ends (the
+// Theriomorphosis / Genoclepsis chains, Guard, KO, the battle-end fade, the 10 MP carry keeping them) goes through
+// the AEs, so the flag follows the AEs: one active GM rewrites it whenever a tfaForm AE appears or goes.
+const FLAG_FORMS = "tfaForms";
+async function syncFormsFlag(actor) {
+  if (!actor || !game.user?.isGM || (game.users?.activeGM && !game.users.activeGM.isSelf)) return;
+  const forms = [...new Set(manifestedForms(actor).map((f) => f.id))].sort();
+  const have = actor.flags?.[NS]?.[FLAG_FORMS]?.forms ?? [];
+  if (JSON.stringify([...have].sort()) === JSON.stringify(forms)) return;
+  try {
+    if (forms.length) await actor.setFlag(NS, FLAG_FORMS, { forms });
+    else if (actor.flags?.[NS]?.[FLAG_FORMS] !== undefined) await actor.unsetFlag(NS, FLAG_FORMS);
+  } catch (e) { console.warn("[mutant-forms] tfaForms flag sync failed", e); }
+}
+const isFormAe = (e) => !!e?.flags?.[NS]?.tfaForm && e.parent?.documentName === "Actor";
+if (!globalThis.__fuMutantFormsHooks) {
+  globalThis.__fuMutantFormsHooks = true;
+  Hooks.on("createActiveEffect", (e) => { if (isFormAe(e)) syncFormsFlag(e.parent); });
+  Hooks.on("deleteActiveEffect", (e) => { if (isFormAe(e)) syncFormsFlag(e.parent); });
+  Hooks.on("updateActiveEffect", (e, d) => { if (isFormAe(e) && "disabled" in (d ?? {})) syncFormsFlag(e.parent); });
+}
+export { syncFormsFlag };
+
 /** The Species reveal line(s) for show_species: "{w:Name} is a Beast." */
 export function speciesLines(tokens) {
   const lines = [];
