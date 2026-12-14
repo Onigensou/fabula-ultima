@@ -458,6 +458,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hfa",
+        "move": "bishop",
+        "turn": "bishop"
+      }
     }
   },
   "folder": "V1GQFKpiCOrYGH1x",
@@ -567,6 +574,7 @@
       "name": "Bishop's Edict",
       "on_activate_effect_ref": "edict_menu",
       "optional_params": {},
+      "pre_activate_effect_ref": "edict_menu",
       "reaction_config_table": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",

@@ -31,6 +31,7 @@
       "description": "<p>You gain the ability to perform Rituals of the <strong>Ritualism</strong> discipline; additionally, you may use <strong>Ritualism</strong> to create <strong>hearing-based illusions.</strong></p>",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated: you can perform Ritualism Rituals (Begin Ritual, in and out of battle). Hearing-based illusions are a story tool.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

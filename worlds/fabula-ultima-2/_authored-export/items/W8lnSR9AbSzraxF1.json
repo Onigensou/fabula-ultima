@@ -30,15 +30,38 @@
       "damage_bonus": "0",
       "description": "<p>The MP costs for your <strong>【💥Bishop’s Edict】, 【💥Charging Cavalry】 </strong>and<strong>【💥King's Castle</strong>】 are halved</p>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "cost_amount": "0.5",
+          "cost_operation": "multiply",
+          "cost_resource": "mp",
+          "effect_kind": "adjust_cost",
+          "effect_label": "cb_half"
+        }
+      },
       "heroic_requirement": "you must have mastered the Commander Class.",
+      "implementation_note": "Automated: Bishop's Edict, Charging Cavalry and King's Castle cost half their MP. With Tithe also active the doubling is counted first, so they cost their printed amount.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "Ceaseless Battlefield",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "ACTION_COST_MP > 0",
+          "reaction_effect_ref": "cb_half",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_source_skill": "Bishop's Edict, Charging Cavalry, King's Castle",
+          "reaction_trigger": "creature_performs_action"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

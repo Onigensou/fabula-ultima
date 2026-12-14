@@ -375,6 +375,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "yeti",
+            "turn": "yeti"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -904,10 +911,10 @@
               "to_resource": ""
             },
             "2": {
-              "consume_amount": "10",
+              "consume_amount": "10 * (1 - HAS_STATUS_CRISIS * HAS_SKILL_PASO_DOBLE)",
               "consume_resource": "mp",
               "consume_self": false,
-              "cost_amount": "10",
+              "cost_amount": "10 * (1 - HAS_STATUS_CRISIS * HAS_SKILL_PASO_DOBLE)",
               "cost_operation": "add",
               "cost_resource": "mp",
               "effect_kind": "adjust_cost",
@@ -1154,6 +1161,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "phoenix",
+            "turn": "phoenix"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -1490,9 +1504,9 @@
               "effect_label": "bd_perform"
             },
             "4": {
-              "consume_amount": "10 - 5 * (AE_COUNT_DANCING > 0) * (AE_FLAG('Dancing', 'rememberedAction') != PERFORMED_SKILL)",
+              "consume_amount": "(10 - 5 * (AE_COUNT_DANCING > 0) * (AE_FLAG('Dancing', 'rememberedAction') != PERFORMED_SKILL)) * (AE_COUNT_SPOTLIGHT == 0)",
               "consume_resource": "mp",
-              "cost_amount": "10 - 5 * (AE_COUNT_DANCING > 0) * (AE_FLAG('Dancing', 'rememberedAction') != PERFORMED_SKILL)",
+              "cost_amount": "(10 - 5 * (AE_COUNT_DANCING > 0) * (AE_FLAG('Dancing', 'rememberedAction') != PERFORMED_SKILL)) * (AE_COUNT_SPOTLIGHT == 0)",
               "cost_operation": "add",
               "cost_resource": "mp",
               "effect_kind": "adjust_cost",
@@ -1527,14 +1541,14 @@
               "reaction_trigger": "turn_start"
             },
             "1": {
-              "condition_formula": "AE_COUNT_DANCE > 0 && HAS_MARTIAL_ARMOR == 0",
+              "condition_formula": "AE_COUNT_DANCE > 0 && HAS_MARTIAL_ARMOR == 0 && AE_COUNT_CURTAIN_CALL == 0",
               "reaction_effect_ref": "dance_free",
               "reaction_passive_mode": "ask",
               "reaction_source": "self",
               "reaction_trigger": "turn_start"
             },
             "2": {
-              "condition_formula": "AE_COUNT_DANCE > 0 && HAS_MARTIAL_ARMOR == 0",
+              "condition_formula": "AE_COUNT_DANCE > 0 && HAS_MARTIAL_ARMOR == 0 && AE_COUNT_CURTAIN_CALL == 0",
               "reaction_effect_ref": "dance_free",
               "reaction_passive_mode": "ask",
               "reaction_source": "self",

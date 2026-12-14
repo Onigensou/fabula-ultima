@@ -31,6 +31,7 @@
       "description": "<p>After you sing a verse with <strong>low</strong> or <strong>medium volume</strong>, you may perform a <strong>free attack</strong> with a weapon you have equipped; treat your <strong>High Roll (HR)</strong> as 0 when calculating damage dealt by this attack.</p>",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated: after a Low or Medium verse you get a free attack with an equipped weapon; High Roll counts as 0 for its damage.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

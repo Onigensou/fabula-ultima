@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hfa",
+        "move": "tabula",
+        "turn": "none"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -33,23 +40,69 @@
       "description": "<p>After you use <strong>【💥Bishop’s Edict】</strong> or <strong>【💥King's Castle</strong>】 Skills, if you are in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you may have every enemy creature present on the scene lose <strong>10 Hit Points.</strong></p>\n<hr>\n<p><strong>Skill Enhancement Lv. 20 ― </strong>The amount of Hit Points lost increases to <strong>20</strong>.</p>\n<p><strong>Skill Enhancement Lv. 40 ― </strong>The amount of Hit Points lost increases to <strong>30</strong>.</p>",
       "details_roller": "Show",
       "duration": "",
-      "effect_table": {},
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "tr_foes, tr_anim, tr_loss",
+          "effect_kind": "chain",
+          "effect_label": "tr_do",
+          "menu_description": "Every enemy loses HP (not damage).",
+          "menu_label": "Tabula Rasa"
+        },
+        "1": {
+          "$deleted": false,
+          "allow_empty": true,
+          "auto_target": "skip",
+          "candidate_source": "combat",
+          "category": "enemy",
+          "effect_kind": "targeting",
+          "effect_label": "tr_foes",
+          "mode": "all",
+          "target_filter": "CUR_HP > 0"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "grant",
+          "effect_label": "tr_loss",
+          "grant_amount": "-(10 + 10 * (CHAR_LEVEL >= 20) + 10 * (CHAR_LEVEL >= 40))",
+          "grant_resource": "hp",
+          "target_ref": "tr_foes"
+        },
+        "3": {
+          "$deleted": false,
+          "action_ref": "Tabula Rasa#tabula",
+          "effect_kind": "play_animation",
+          "effect_label": "tr_anim",
+          "target_ref": "tr_foes"
+        }
+      },
       "heroic_requirement": "you must have mastered the Commander Class.",
       "id": "dFWnup5lNBi9iwa3",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/BLU/white_knight%27s_tour.png",
+      "implementation_note": "Automated: after Bishop's Edict or King's Castle (a free one from Queen's Gambit too) while you are in Crisis, you're asked. Yes: every enemy loses 10 HP (20 at level 20, 30 at level 40). It is HP loss, not damage.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
       "isOffensiveSpell": false,
-      "isReaction": false,
+      "isReaction": true,
       "isZeroPower": false,
       "level": "1",
       "max_level": "1",
       "name": "Tabula Rasa",
       "on_activate_effect_ref": "",
       "optional_params": {},
-      "reaction_config_table": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "HAS_STATUS_CRISIS == 1",
+          "reaction_effect_ref": "tr_do",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "self",
+          "reaction_source_skill": "Bishop's Edict, King's Castle",
+          "reaction_trigger": "creature_performs_action"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

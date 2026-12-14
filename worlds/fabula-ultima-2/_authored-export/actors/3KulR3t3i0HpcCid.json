@@ -29,6 +29,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "tabula",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -48,15 +55,64 @@
           "damage_bonus": "0",
           "description": "<p>After you use <strong>【💥Bishop’s Edict】</strong> or <strong>【💥King's Castle</strong>】 Skills, if you are in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you may have every enemy creature present on the scene lose <strong>10 Hit Points.</strong></p><hr contenteditable=\"false\"><p><strong>Skill Enhancement Lv. 20 ― </strong>The amount of Hit Points lost increases to <strong>20</strong>.</p><p><strong>Skill Enhancement Lv. 40 ― </strong>The amount of Hit Points lost increases to <strong>30</strong>.</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "tr_foes, tr_anim, tr_loss",
+              "effect_kind": "chain",
+              "effect_label": "tr_do",
+              "menu_description": "Every enemy loses HP (not damage).",
+              "menu_label": "Tabula Rasa"
+            },
+            "1": {
+              "$deleted": false,
+              "allow_empty": true,
+              "auto_target": "skip",
+              "candidate_source": "combat",
+              "category": "enemy",
+              "effect_kind": "targeting",
+              "effect_label": "tr_foes",
+              "mode": "all",
+              "target_filter": "CUR_HP > 0"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "grant",
+              "effect_label": "tr_loss",
+              "grant_amount": "-(10 + 10 * (CHAR_LEVEL >= 20) + 10 * (CHAR_LEVEL >= 40))",
+              "grant_resource": "hp",
+              "target_ref": "tr_foes"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "Tabula Rasa#tabula",
+              "effect_kind": "play_animation",
+              "effect_label": "tr_anim",
+              "target_ref": "tr_foes"
+            }
+          },
           "heroic_requirement": "you must have mastered the Commander Class.",
+          "implementation_note": "Automated: after Bishop's Edict or King's Castle (a free one from Queen's Gambit too) while you are in Crisis, you're asked. Yes: every enemy loses 10 HP (20 at level 20, 30 at level 40). It is HP loss, not damage.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Tabula Rasa",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "HAS_STATUS_CRISIS == 1",
+              "reaction_effect_ref": "tr_do",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_source_skill": "Bishop's Edict, King's Castle",
+              "reaction_trigger": "creature_performs_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
@@ -85,6 +141,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "bishop",
+            "turn": "bishop"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -194,6 +257,7 @@
           "name": "Bishop's Edict",
           "on_activate_effect_ref": "edict_menu",
           "optional_params": {},
+          "pre_activate_effect_ref": "edict_menu",
           "reaction_config_table": {},
           "rolled_atr1": "-",
           "rolled_atr2": "-",
@@ -329,6 +393,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "cavalry",
+            "turn": "cavalry"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -403,6 +474,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "gambit",
+            "turn": "gambit"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -459,13 +537,13 @@
             "5": {
               "effect_kind": "open_action_menu",
               "effect_label": "qg_menu",
-              "menu_option_refs": "qg_heal, qg_skill",
+              "menu_option_refs": "qg_heal, qg_cmd",
               "menu_pick_count": "1",
               "menu_subtitle": "Choose one",
               "menu_title": "Queen's Gambit"
             },
             "6": {
-              "chain_steps": "qg_pick, qg_heal_do",
+              "chain_steps": "qg_pick, qg_heal_anim, qg_heal_do",
               "effect_kind": "chain",
               "effect_label": "qg_heal",
               "menu_description": "One ally recovers Hit Points.",
@@ -500,6 +578,31 @@
               "disabled_reason": "You have none of Bishop's Edict, Charging Cavalry or King's Castle",
               "effect_kind": "free_action",
               "effect_label": "qg_skill",
+              "menu_description": "Use Bishop's Edict, Charging Cavalry or King's Castle now (pay its MP).",
+              "menu_label": "Command"
+            },
+            "10": {
+              "$deleted": false,
+              "action_ref": "Queen's Gambit#gambit_heal",
+              "effect_kind": "play_animation",
+              "effect_label": "qg_heal_anim",
+              "target_ref": "qg_pick"
+            },
+            "11": {
+              "$deleted": false,
+              "action_ref": "Queen's Gambit#gambit_cmd",
+              "effect_kind": "play_animation",
+              "effect_label": "qg_cmd_anim",
+              "target_ref": "self"
+            },
+            "12": {
+              "$deleted": false,
+              "chain_steps": "qg_cmd_anim, qg_skill",
+              "condition_formula": "OWN_SKILL_TAG_COUNT_COMMAND >= 1",
+              "disable_ui_type": "dim",
+              "disabled_reason": "You have none of Bishop's Edict, Charging Cavalry or King's Castle",
+              "effect_kind": "chain",
+              "effect_label": "qg_cmd",
               "menu_description": "Use Bishop's Edict, Charging Cavalry or King's Castle now (pay its MP).",
               "menu_label": "Command"
             }
@@ -562,6 +665,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "castle",
+            "turn": "castle"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -662,6 +772,7 @@
           "name": "King's Castle",
           "on_activate_effect_ref": "castle_menu",
           "optional_params": {},
+          "pre_activate_effect_ref": "castle_menu",
           "reaction_config_table": {},
           "rolled_atr1": "-",
           "rolled_atr2": "-",
@@ -1236,15 +1347,38 @@
           "damage_bonus": "0",
           "description": "<p>The MP costs for your <strong>【💥Bishop’s Edict】, 【💥Charging Cavalry】 </strong>and<strong>【💥King's Castle</strong>】 are halved</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "cost_amount": "0.5",
+              "cost_operation": "multiply",
+              "cost_resource": "mp",
+              "effect_kind": "adjust_cost",
+              "effect_label": "cb_half"
+            }
+          },
           "heroic_requirement": "you must have mastered the Commander Class.",
+          "implementation_note": "Automated: Bishop's Edict, Charging Cavalry and King's Castle cost half their MP. With Tithe also active the doubling is counted first, so they cost their printed amount.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Ceaseless Battlefield",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "ACTION_COST_MP > 0",
+              "reaction_effect_ref": "cb_half",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_source_skill": "Bishop's Edict, Charging Cavalry, King's Castle",
+              "reaction_trigger": "creature_performs_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",

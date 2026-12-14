@@ -49,6 +49,7 @@
           "description": "<p>While you are in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, you ignore the MP cost for your <strong>【💥Follow My Lead】</strong> Skill.</p>",
           "duration": "",
           "heroic_requirement": "you must have mastered the Dancer Class, and must have acquired the Follow My Lead Skill.",
+          "implementation_note": "Automated: while you are in Crisis, Follow my lead costs no MP (the discount is on Follow my lead's own cost row).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -485,6 +486,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "kraken",
+            "turn": "kraken"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -1151,6 +1159,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "phoenix",
+            "turn": "phoenix"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -1268,11 +1283,18 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "maenad",
+            "turn": "maenad"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/DNC/technical_finish.png",
-      "name": "Meanad Dance",
+      "name": "Maenad Dance",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
         "default": 0
@@ -1311,7 +1333,7 @@
           "isReaction": false,
           "level": "1",
           "max_level": "1",
-          "name": "Meanad Dance",
+          "name": "Maenad Dance",
           "on_activate_effect_ref": "meanad_drain",
           "optional_params": {},
           "reaction_config_table": null,
@@ -1497,9 +1519,9 @@
               "effect_label": "bd_perform"
             },
             "4": {
-              "consume_amount": "10 - 5 * (AE_COUNT_DANCING > 0) * (AE_FLAG('Dancing', 'rememberedAction') != PERFORMED_SKILL)",
+              "consume_amount": "(10 - 5 * (AE_COUNT_DANCING > 0) * (AE_FLAG('Dancing', 'rememberedAction') != PERFORMED_SKILL)) * (AE_COUNT_SPOTLIGHT == 0)",
               "consume_resource": "mp",
-              "cost_amount": "10 - 5 * (AE_COUNT_DANCING > 0) * (AE_FLAG('Dancing', 'rememberedAction') != PERFORMED_SKILL)",
+              "cost_amount": "(10 - 5 * (AE_COUNT_DANCING > 0) * (AE_FLAG('Dancing', 'rememberedAction') != PERFORMED_SKILL)) * (AE_COUNT_SPOTLIGHT == 0)",
               "cost_operation": "add",
               "cost_resource": "mp",
               "effect_kind": "adjust_cost",
@@ -1534,14 +1556,14 @@
               "reaction_trigger": "turn_start"
             },
             "1": {
-              "condition_formula": "AE_COUNT_DANCE > 0 && HAS_MARTIAL_ARMOR == 0",
+              "condition_formula": "AE_COUNT_DANCE > 0 && HAS_MARTIAL_ARMOR == 0 && AE_COUNT_CURTAIN_CALL == 0",
               "reaction_effect_ref": "dance_free",
               "reaction_passive_mode": "ask",
               "reaction_source": "self",
               "reaction_trigger": "turn_start"
             },
             "2": {
-              "condition_formula": "AE_COUNT_DANCE > 0 && HAS_MARTIAL_ARMOR == 0",
+              "condition_formula": "AE_COUNT_DANCE > 0 && HAS_MARTIAL_ARMOR == 0 && AE_COUNT_CURTAIN_CALL == 0",
               "reaction_effect_ref": "dance_free",
               "reaction_passive_mode": "ask",
               "reaction_source": "self",
@@ -2209,6 +2231,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "peacock",
+            "turn": "peacock"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -2329,10 +2358,10 @@
               "to_resource": ""
             },
             "2": {
-              "consume_amount": "10",
+              "consume_amount": "10 * (1 - HAS_STATUS_CRISIS * HAS_SKILL_PASO_DOBLE)",
               "consume_resource": "mp",
               "consume_self": false,
-              "cost_amount": "10",
+              "cost_amount": "10 * (1 - HAS_STATUS_CRISIS * HAS_SKILL_PASO_DOBLE)",
               "cost_operation": "add",
               "cost_resource": "mp",
               "effect_kind": "adjust_cost",
@@ -2524,6 +2553,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "nightmare",
+            "turn": "nightmare"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -2849,6 +2885,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "hydra",
+            "turn": "hydra"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -3138,6 +3181,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "satyr",
+            "turn": "satyr"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -3365,6 +3415,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "yeti",
+            "turn": "yeti"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -4172,6 +4229,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "banshee",
+            "turn": "banshee"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -4248,9 +4312,243 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "bJ7SLsqwh7ygxcqq",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797267441698,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "bJ7SLsqwh7ygxcqq",
+              "originalParentId": "Zm6lcbKMa1l5nOPa",
+              "originalUuid": "Actor.FhdBo2hgm9Psq2SY.Item.Zm6lcbKMa1l5nOPa.ActiveEffect.bJ7SLsqwh7ygxcqq"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "conflictScoped": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/DNC/Dance_of_the_Dawn.png",
+          "name": "Spotlight II",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "k4us6b45DUp2jkZT",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797267441698,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "k4us6b45DUp2jkZT",
+              "originalParentId": "Zm6lcbKMa1l5nOPa",
+              "originalUuid": "Actor.FhdBo2hgm9Psq2SY.Item.Zm6lcbKMa1l5nOPa.ActiveEffect.k4us6b45DUp2jkZT"
+            },
+            "fabula-ultima-companion": {
+              "category": "debuff",
+              "charges": 2,
+              "lifetimeMode": "target_turn_start",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/DNC/Last_Dance.png",
+          "name": "Curtain Call",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "TpTZi7qMlcMryZWa",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797267441698,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "TpTZi7qMlcMryZWa",
+              "originalParentId": "Zm6lcbKMa1l5nOPa",
+              "originalUuid": "Actor.FhdBo2hgm9Psq2SY.Item.Zm6lcbKMa1l5nOPa.ActiveEffect.TpTZi7qMlcMryZWa"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "conflictScoped": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/DNC/Dance_of_the_Dawn.png",
+          "name": "Spotlight I",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "U6TxR8QlwwrGfrtv",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797267441698,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "U6TxR8QlwwrGfrtv",
+              "originalParentId": "Zm6lcbKMa1l5nOPa",
+              "originalUuid": "Actor.FhdBo2hgm9Psq2SY.Item.Zm6lcbKMa1l5nOPa.ActiveEffect.U6TxR8QlwwrGfrtv"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "chargeKey": "spotlight",
+              "charges": 3,
+              "chargesMax": 3,
+              "conflictScoped": true,
+              "directorPermanent": true,
+              "hidden": true,
+              "lifetimeMode": "persistent_counter",
+              "uncleansable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/DNC/Dance_of_the_Dawn.png",
+          "name": "Spotlight",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "hfa",
+            "move": "show",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -4270,15 +4568,176 @@
           "damage_bonus": "0",
           "description": "<p>At the start of your turn during a conflict, if you have no <strong>martial armor</strong> equipped, you may spend 1 Fabula Point to immediately perform <strong>up to three different dances</strong> among those you know, in the order you prefer and without paying their MP cost. If you do, you <strong>cannot perform dances in any way until the end of your next turn</strong>.</p>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "ss_fp, ss_lock, ss_arm, ss_open_anim, ss_first",
+              "effect_kind": "chain",
+              "effect_label": "ss_go"
+            },
+            "1": {
+              "$deleted": false,
+              "consume_amount": "1",
+              "consume_resource": "fp",
+              "effect_kind": "consume_resource",
+              "effect_label": "ss_fp",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "2": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "2",
+              "ae_lifetime_mode": "target_turn_start",
+              "ae_template_ref": "Curtain Call",
+              "effect_kind": "apply_ae",
+              "effect_label": "ss_lock",
+              "target_ref": "self"
+            },
+            "3": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_initial_charges": "3",
+              "ae_initial_charges_max": "3",
+              "ae_template_ref": "Spotlight",
+              "effect_kind": "apply_ae",
+              "effect_label": "ss_arm",
+              "target_ref": "self"
+            },
+            "4": {
+              "$deleted": false,
+              "action_ref": "Skill",
+              "allowed_skill_refs": "tag:dance",
+              "effect_kind": "free_action",
+              "effect_label": "ss_first",
+              "menu_description": "Showstopper: perform a dance (no MP). 3 left.",
+              "menu_label": "Showstopper"
+            },
+            "5": {
+              "$deleted": false,
+              "chain_steps": "ss_m1, ss_m2, ss_dec, ss_next",
+              "effect_kind": "chain",
+              "effect_label": "ss_step"
+            },
+            "6": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_remember_action": true,
+              "ae_template_ref": "Spotlight I",
+              "condition_formula": "AE_CHARGES_SPOTLIGHT == 3",
+              "effect_kind": "apply_ae",
+              "effect_label": "ss_m1",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "7": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_remember_action": true,
+              "ae_template_ref": "Spotlight II",
+              "condition_formula": "AE_CHARGES_SPOTLIGHT == 2",
+              "effect_kind": "apply_ae",
+              "effect_label": "ss_m2",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            },
+            "8": {
+              "$deleted": false,
+              "charge_ae_name": "Spotlight",
+              "charge_amount": "1",
+              "charge_max": "3",
+              "charge_operation": "subtract",
+              "effect_kind": "adjust_charges",
+              "effect_label": "ss_dec",
+              "target_ref": "self"
+            },
+            "9": {
+              "$deleted": false,
+              "action_ref": "Skill",
+              "allowed_skill_refs": "tag:dance",
+              "condition_formula": "AE_CHARGES_SPOTLIGHT > 0",
+              "effect_kind": "free_action",
+              "effect_label": "ss_next",
+              "exclude_skill_refs": "remembered:Spotlight I, remembered:Spotlight II",
+              "menu_description": "Showstopper: perform a different dance (no MP).",
+              "menu_label": "Showstopper",
+              "on_condition_fail": "skip"
+            },
+            "10": {
+              "$deleted": false,
+              "ae_template_ref": "Spotlight, Spotlight I, Spotlight II",
+              "count": "all",
+              "effect_kind": "remove_ae",
+              "effect_label": "ss_end",
+              "include_persistent": true,
+              "target_ref": "self"
+            },
+            "11": {
+              "$deleted": false,
+              "action_ref": "Showstopper#show_open",
+              "effect_kind": "play_animation",
+              "effect_label": "ss_open_anim",
+              "target_ref": "self"
+            },
+            "12": {
+              "$deleted": false,
+              "action_ref": "Showstopper#show_close",
+              "effect_kind": "play_animation",
+              "effect_label": "ss_close_anim",
+              "target_ref": "self"
+            },
+            "13": {
+              "$deleted": false,
+              "chain_steps": "ss_close_anim, ss_end",
+              "effect_kind": "chain",
+              "effect_label": "ss_close"
+            }
+          },
           "heroic_requirement": "you must have mastered the Dancer Class.",
+          "implementation_note": "Automated: at the start of your turn (no martial armor, 1 Fabula Point) you're asked. Yes: spend 1 FP and gain Curtain Call, then perform up to 3 different dances you know, one after another in your order, at no dance MP cost. After-dance skills still trigger, and Follow my lead still costs its MP. Curtain Call: no dancing in any way until the end of your next turn.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Showstopper",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "CUR_FP >= 1 && HAS_MARTIAL_ARMOR == 0 && AE_COUNT_CURTAIN_CALL == 0",
+              "reaction_effect_ref": "ss_go",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_trigger": "turn_start"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "SKILL_HAS_TAG_DANCE == 1 && SKILL_HAS_TAG_MANAGED == 1 && AE_CHARGES_SPOTLIGHT > 0",
+              "reaction_effect_ref": "ss_step",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_performs_action"
+            },
+            "2": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_SPOTLIGHT > 0",
+              "reaction_effect_ref": "ss_close",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "turn_end"
+            },
+            "3": {
+              "$deleted": false,
+              "condition_formula": "AE_COUNT_SPOTLIGHT > 0",
+              "reaction_effect_ref": "ss_close",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "turn_end"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",

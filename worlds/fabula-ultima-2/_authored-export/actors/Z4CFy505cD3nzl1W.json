@@ -2576,10 +2576,10 @@
             },
             "2": {
               "condition_formula": "",
-              "consume_amount": "10",
+              "consume_amount": "10 * (1 - HAS_STATUS_CRISIS * HAS_SKILL_PASO_DOBLE)",
               "consume_resource": "mp",
               "consume_self": false,
-              "cost_amount": "10",
+              "cost_amount": "10 * (1 - HAS_STATUS_CRISIS * HAS_SKILL_PASO_DOBLE)",
               "cost_operation": "add",
               "cost_resource": "mp",
               "count": "",
@@ -10370,10 +10370,10 @@
             },
             "4": {
               "condition_formula": "",
-              "consume_amount": "10 - 5 * (AE_COUNT_DANCING > 0) * (AE_FLAG('Dancing', 'rememberedAction') != PERFORMED_SKILL)",
+              "consume_amount": "(10 - 5 * (AE_COUNT_DANCING > 0) * (AE_FLAG('Dancing', 'rememberedAction') != PERFORMED_SKILL)) * (AE_COUNT_SPOTLIGHT == 0)",
               "consume_resource": "mp",
               "consume_self": false,
-              "cost_amount": "10 - 5 * (AE_COUNT_DANCING > 0) * (AE_FLAG('Dancing', 'rememberedAction') != PERFORMED_SKILL)",
+              "cost_amount": "(10 - 5 * (AE_COUNT_DANCING > 0) * (AE_FLAG('Dancing', 'rememberedAction') != PERFORMED_SKILL)) * (AE_COUNT_SPOTLIGHT == 0)",
               "cost_operation": "add",
               "cost_resource": "mp",
               "count": "",
@@ -10494,7 +10494,7 @@
               "requires_skill": ""
             },
             "1": {
-              "condition_formula": "AE_COUNT_DANCE > 0 && HAS_MARTIAL_ARMOR == 0",
+              "condition_formula": "AE_COUNT_DANCE > 0 && HAS_MARTIAL_ARMOR == 0 && AE_COUNT_CURTAIN_CALL == 0",
               "reaction_action_intent": "",
               "reaction_action_kind": "",
               "reaction_action_target": "",
@@ -10520,7 +10520,7 @@
               "requires_skill": ""
             },
             "2": {
-              "condition_formula": "AE_COUNT_DANCE > 0 && HAS_MARTIAL_ARMOR == 0",
+              "condition_formula": "AE_COUNT_DANCE > 0 && HAS_MARTIAL_ARMOR == 0 && AE_COUNT_CURTAIN_CALL == 0",
               "reaction_action_intent": "",
               "reaction_action_kind": "",
               "reaction_action_target": "",

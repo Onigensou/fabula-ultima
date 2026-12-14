@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hfa",
+        "move": "nightmare",
+        "turn": "nightmare"
+      }
     }
   },
   "folder": "Sib3z5oIZYXxnVQJ",

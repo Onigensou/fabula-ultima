@@ -38,6 +38,7 @@
       "id": "sYUtWCY8RgNmITF9",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/DNC/tillana.png",
+      "implementation_note": "Automated: while you are in Crisis, Follow my lead costs no MP (the discount is on Follow my lead's own cost row).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,

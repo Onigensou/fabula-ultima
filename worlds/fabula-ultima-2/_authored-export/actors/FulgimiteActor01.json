@@ -690,6 +690,7 @@
           "id": "${item.id}",
           "ignore_hr": false,
           "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Epic%207/show%20-%202025-07-20T213946.309.png",
+          "implementation_note": "Automated: after a verse that affected an enemy, with an arcane weapon equipped, choose Rally (your allies deal SL extra damage to those enemies) or Echo (you recover SL MP each time one of them suffers damage), until the start of your next turn.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,

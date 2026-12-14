@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hfa",
+        "move": "verse",
+        "turn": "verse"
+      }
     }
   },
   "folder": "wfhbB1TfqBSosGCC",
@@ -26,11 +33,93 @@
     "props": {
       "check_bonus": "0",
       "class": "Chanter",
-      "cost": "",
+      "cost": "Verse",
       "damage_bonus": "0",
       "description": "<p>On your turn during a conflict scene, you may use an action and spend a variable amount of MP to weave voice and music into a magical effect known as a <strong>verse.</strong></p><p>You may only sing <strong>one verse</strong> per turn, even if you have access to multiple actions; the full rules for <strong>verses</strong> can be found starting on the next page.</p><p>When you first acquire this Skill, you learn <strong>all three volumes</strong>, plus <strong>one key</strong> and <strong>one tone</strong> (see class mechanic). Whenever you acquire this Skill again, you may learn <strong>one key</strong> or <strong>one tone</strong> (your choice).</p>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "mc_compose, mc_low, mc_med, mc_high, mc_mp, mc_fp, mc_sing",
+          "effect_kind": "chain",
+          "effect_label": "mc_go"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "chanter_compose",
+          "effect_label": "mc_compose"
+        },
+        "2": {
+          "$deleted": false,
+          "auto_confirm_when_obvious": false,
+          "candidate_source": "combat",
+          "category": "creature",
+          "condition_formula": "VAR_MC_VOL == 1",
+          "count": "1",
+          "effect_kind": "targeting",
+          "effect_label": "mc_low",
+          "exclude_self": false,
+          "mode": "exact",
+          "on_condition_fail": "skip",
+          "target_prompt": "Sing to"
+        },
+        "3": {
+          "$deleted": false,
+          "allow_empty": true,
+          "auto_target": "skip",
+          "candidate_source": "combat",
+          "category": "ally",
+          "condition_formula": "VAR_MC_VOL == 2",
+          "effect_kind": "targeting",
+          "effect_label": "mc_med",
+          "exclude_self": true,
+          "mode": "all",
+          "on_condition_fail": "skip",
+          "target_filter": "CUR_HP > 0"
+        },
+        "4": {
+          "$deleted": false,
+          "allow_empty": true,
+          "auto_target": "skip",
+          "candidate_source": "combat",
+          "category": "enemy",
+          "condition_formula": "VAR_MC_VOL == 3",
+          "effect_kind": "targeting",
+          "effect_label": "mc_high",
+          "mode": "all",
+          "on_condition_fail": "skip",
+          "target_filter": "CUR_HP > 0"
+        },
+        "5": {
+          "$deleted": false,
+          "condition_formula": "VAR_MC_MP > 0",
+          "consume_amount": "VAR_MC_MP",
+          "consume_resource": "mp",
+          "effect_kind": "consume_resource",
+          "effect_label": "mc_mp",
+          "on_condition_fail": "skip",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "6": {
+          "$deleted": false,
+          "condition_formula": "VAR_MC_FP > 0",
+          "consume_amount": "VAR_MC_FP",
+          "consume_resource": "fp",
+          "effect_kind": "consume_resource",
+          "effect_label": "mc_fp",
+          "on_condition_fail": "skip",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "7": {
+          "$deleted": false,
+          "effect_kind": "chanter_sing",
+          "effect_label": "mc_sing"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated (chanter/chanter-verse.js): Sing a Verse opens the Verse composer (volume, key, tone). Keys and tones are the ones on the sheet's Chanter tab; learn new ones on the Songbook page (Party Menu → Class). One verse per turn. Medium = every ally (not you), High = every enemy, Low = one creature.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
@@ -38,13 +127,15 @@
       "level": "1",
       "max_level": "10",
       "name": "Magichant",
+      "on_activate_effect_ref": "mc_go",
       "optional_params": {},
+      "pre_activate_effect_ref": "mc_go",
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
-      "skill_range": "",
-      "skill_target": "",
-      "skill_type": "Other",
+      "skill_range": "Any",
+      "skill_target": "Self",
+      "skill_type": "Active",
       "type_damage": "",
       "use_optional_params": false
     },

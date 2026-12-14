@@ -13,7 +13,7 @@
       "_id": "tz6REmaNrStU0v3d",
       "_stats": {
         "compendiumSource": null,
-        "coreVersion": "12.331",
+        "coreVersion": "12.343",
         "createdTime": 1753898541454,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
@@ -28,7 +28,7 @@
         }
       ],
       "description": "<p>After you sing a verse with <strong>medium</strong> or <strong>high</strong> volume, all <strong>physical</strong> damage you suffer until the start of your next turn is reduced by <strong>【SL】</strong> (applied <strong>before</strong> Affinities).</p>",
-      "disabled": false,
+      "disabled": true,
       "duration": {
         "combat": null,
         "rounds": null,
@@ -69,7 +69,7 @@
         ]
       },
       "tint": "#ffffff",
-      "transfer": true,
+      "transfer": false,
       "type": "base"
     }
   ],
@@ -96,6 +96,7 @@
       "description": "<p>After you sing a verse with <strong>medium</strong> or <strong>high</strong> volume, all <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a> damage you suffer until the start of your next turn is reduced by <strong>【SL】</strong> (applied <strong>before</strong> Affinities).</p>",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated: after you sing a Medium or High verse, physical damage you suffer is reduced by your Skill Level (before Affinities) until the start of your next turn.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

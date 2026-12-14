@@ -9179,6 +9179,12 @@
         "effects": 0
       },
       {
+        "id": "ydVLZINWsTRWUIIx",
+        "name": "Maenad Dance",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "LovcBRnMztRvrtVw",
         "name": "Mage Emblem",
         "type": "equippableItem",
@@ -9535,12 +9541,6 @@
       {
         "id": "ZpMatMead0000000",
         "name": "Mead",
-        "type": "equippableItem",
-        "effects": 0
-      },
-      {
-        "id": "ydVLZINWsTRWUIIx",
-        "name": "Meanad Dance",
         "type": "equippableItem",
         "effects": 0
       },
@@ -12530,7 +12530,7 @@
         "id": "3MNeIsOwgLMGRJli",
         "name": "Showstopper",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 4
       },
       {
         "id": "tJiWXfzVWVwf6WKJ",
@@ -18460,6 +18460,10 @@
             "name": "Magic Tent"
           },
           {
+            "id": "L1CvgoUfRG9sJeu4",
+            "name": "Magichant"
+          },
+          {
             "id": "dOozWVyz2K7LmPZY",
             "name": "Melee Weapon Mastery"
           },
@@ -18728,7 +18732,7 @@
           },
           {
             "id": "bY4zxVewlT2q7Off",
-            "name": "Meanad Dance"
+            "name": "Maenad Dance"
           },
           {
             "id": "2bAU0PFLqXo3z35U",

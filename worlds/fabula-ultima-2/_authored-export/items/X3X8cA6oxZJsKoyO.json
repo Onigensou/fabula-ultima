@@ -38,6 +38,7 @@
       "id": "X3X8cA6oxZJsKoyO",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/11_BRD/the_wanderer%27s_minuet.png",
+      "implementation_note": "Automated: the Verse composer's Power Chord switch (Medium / High): pay double MP or 1 Fabula Point. You and every ally: any doubles on an Accuracy Check is a critical (not a fumble) until the start of your next turn.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
