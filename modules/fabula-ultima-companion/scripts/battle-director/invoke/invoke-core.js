@@ -34,12 +34,17 @@ export function getInvokeCapability(actor) {
 export function canPay(actor) {
   const { key, label } = getPointResource(actor);
   const cur = Number(actor?.system?.props?.[key] ?? 0) || 0;
-  return { ok: cur >= 1, key, label, cur };
+  // For a Better Future (Merchant): Trade Points may pay a Fabula Point.
+  return { ok: cur >= 1 || (key === "fabula_point" && !!globalThis.FUCompanion?.api?.merchant?.canPayFabula?.(actor, 1)), key, label, cur };
 }
 
 export async function payPoint(actor) {
   const { key, label } = getPointResource(actor);
   const cur = Number(actor?.system?.props?.[key] ?? 0) || 0;
+  if (key === "fabula_point") {
+    try { if (await globalThis.FUCompanion?.api?.merchant?.fabulaPay?.(actor, 1, { what: "an invoke" })) return { ok: true, key, label, cur, paidWith: "trade" }; }
+    catch (e) { console.warn("[BD][Invoke] For a Better Future failed:", e); }
+  }
   if (cur < 1) return { ok: false, key, label, cur };
   try {
     await actor.update({ [`system.props.${key}`]: cur - 1 });

@@ -97,7 +97,10 @@ export async function executeCraft({ bookId, blueprintId, place, actorId, qty = 
       if (tc?.adjustZenit) await tc.adjustZenit({ actorUuid: actor.uuid, delta: -ev.cost.zenit, requestedByUserId: requester?.id ?? null });
       else await actor.update({ "system.props.zenit": Math.max(0, ev.zenit - ev.cost.zenit) });
     }
-    if (ev.cost.ip > 0) await actor.update({ "system.props.current_ip": Math.max(0, readIp(actor).cur - ev.cost.ip) });
+    // Private Stock (Merchant): a Merchant may pay a small IP cost with 1 Trade Point.
+    let ipWaived = false;
+    if (ev.cost.ip > 0) { try { ipWaived = !!(await globalThis.FUCompanion?.api?.merchant?.privateStock?.(actor, ev.cost.ip)); } catch (e) { console.warn(TAG, "Private Stock failed", e); } }
+    if (ev.cost.ip > 0 && !ipWaived) await actor.update({ "system.props.current_ip": Math.max(0, readIp(actor).cur - ev.cost.ip) });
     // 3. Outputs.
     const outputs = [];
     for (const o of bp.outputs) {

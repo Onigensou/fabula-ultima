@@ -114,7 +114,9 @@ export class ShopWindowApp {
   static _buyerMult(actor) {
     if (!actor) return 1;
     const v = Number(gp(actor, "system.props.shop_buy_multiplier", 100));
-    return (Number.isFinite(v) && v > 0) ? v / 100 : 1;
+    // For a Better Future (Merchant): prosperity 10+ in this area halves zenit costs (same factor as the purchase handler).
+    const town = Number(globalThis.FUCompanion?.api?.merchant?.zenitFactor?.(game.scenes?.active)) || 1;
+    return ((Number.isFinite(v) && v > 0) ? v / 100 : 1) * town;
   }
 
   static _sellerMult(actor) {

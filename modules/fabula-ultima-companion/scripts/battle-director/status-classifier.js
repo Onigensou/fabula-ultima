@@ -51,6 +51,7 @@ export const DEBUFF_SLUGS = new Set([
   "turbulence", "weak", "wet", "wither", "zombie",
   "sleep", "frozen", "provoked", "stunned",
   "crisis",   // public in FU; enemy passives (Predator) key off it
+  "napping",  // Power Nap (NFA Heroic, 2026-12-15): DEF / M.DEF 5, can't hear or see
 ]);
 
 // Tactical states from the status hub that help their bearer.
@@ -81,6 +82,7 @@ export const STATUS_CUES = Object.freeze({
   // four gold shields circling the waist while the protection lasts.
   "aegis field": "aegis",
   "next spell": "sfspell", "next attack": "sfattack", "rhapsody turn": "sfbraid",
+  napping: "sleep",         // Power Nap: the sleep look while the nap lasts
 });
 
 // `dispellable` = a spell's buff (Elemental Weapon, Mirror…); dances are buffs.

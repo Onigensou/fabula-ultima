@@ -1731,6 +1731,7 @@ export function analyzeChainCost(effectTable, startLabel, actor, skill = null, p
     if (!def) continue;
     const current = Number(actor.system?.props?.[def.prop] ?? 0) || 0;
     if (resource === "ip" && bearsSymbol(actor, "creation") && inBattle()) continue;   // Symbol of Creation can pay it
+    if (resource === "fp" && globalThis.FUCompanion?.api?.merchant?.canPayFabula?.(actor, required)) continue;   // For a Better Future: Trade Points
     if (current < required) {
       out.shortfalls.push({ kind: "resource", resource, required, current });
       out.sufficient = false;
@@ -7556,6 +7557,22 @@ async function grantApply(row, ctx, { resource, targetRef, amount }) {
     return { ok: true, kind: "grant", applied: [], reason: "zero-amount" };
   }
 
+  // Expiration Date (Merchant): a healing potion / delicacy the Merchant created may deal poison damage instead.
+  // The amount is the skill's own (half level + SL x 10, halved on 2+ targets); poison can't be retyped.
+  if (resource === "hp" && amount > 0 && ctx?.mode !== "preview" && !ctx?.captureMode) {
+    let exp = null;
+    try { exp = await globalThis.FUCompanion?.api?.merchant?.expiredFor?.(ctx, tokens); }
+    catch (e) { warn("skill-effects.grant: Expiration Date ask threw", e); }
+    if (exp?.amount > 0) {
+      const expRow = { effect_label: `${row.effect_label}_expired`, effect_kind: "deal_damage", damage_amount: String(exp.amount),
+        damage_element: "poison", damage_element_locked: true, damage_cause: "damage", attacker_name: "Expiration Date", target_ref: "__me_expired" };
+      const expCtx = { ...ctx, resolvedTargets: new Map([...(ctx.resolvedTargets ?? new Map()), ["__me_expired", { ok: true, tokens }]]) };
+      const r = await EFFECT_KIND_DISPATCH.deal_damage(expRow, expCtx);
+      log(`skill-effects.grant: Expiration Date turned "${row.effect_label}" into ${exp.amount} poison damage`);
+      return { ...(r ?? {}), ok: r?.ok !== false, kind: "grant", expired: true, applied: r?.applied ?? [] };
+    }
+  }
+
   const applied = [];
   const suppressSelfHpHeal = !!ctx.payload?.vismagusHpPaid
     && resource === "hp"
@@ -7899,7 +7916,7 @@ async function ruleDealDamageForVictim(row, d, ctx, { actor, applierActor = null
   let element = d.isVar ? (d.resolvedElement ?? "elementless") : d.resolvedElement;
   // Menacing (Chanter tone): the bearer's first damage before the singer's next turn becomes the key's type (HP damage
   // only; the AE consumes itself on creature_takes_damage). Twin of the attack path in action-profile.buildPerTarget.
-  if (d.damageResource !== "mp") {
+  if (d.damageResource !== "mp" && row?.damage_element_locked !== true) {   // a locked type (Expiration Date's poison) never changes
     const men = String(actor?.flags?.["fabula-ultima-companion"]?.menacing_element ?? "").trim().toLowerCase();
     if (men) element = men;
   }
@@ -8545,6 +8562,18 @@ async function consumeResourceApply(row, ctx, { resource, targetRef, amount }) {
     if (resource === "ip" && isSpend && !ctx?.captureMode && bearsSymbol(actor, "creation")
         && await (await import("./symbols.js")).payWithCreation(actor, effAmount)) {
       applied.push({ actorUuid: actor.uuid, resource, amount: 0, waivedBy: "Symbol of Creation" });
+      continue;
+    }
+    // Private Stock (Merchant): a Merchant may pay a small IP spend with 1 Trade Point.
+    if (resource === "ip" && isSpend && !ctx?.captureMode && ctx?.mode !== "preview"
+        && await globalThis.FUCompanion?.api?.merchant?.privateStock?.(actor, effAmount)) {
+      applied.push({ actorUuid: actor.uuid, resource, amount: 0, waivedBy: "Private Stock" });
+      continue;
+    }
+    // For a Better Future (Merchant): Trade Points may pay Fabula Points.
+    if (resource === "fp" && isSpend && !ctx?.captureMode && ctx?.mode !== "preview"
+        && await globalThis.FUCompanion?.api?.merchant?.fabulaPay?.(actor, effAmount, { what: ctx?.skill?.name ?? "" })) {
+      applied.push({ actorUuid: actor.uuid, resource, amount: 0, waivedBy: "For a Better Future" });
       continue;
     }
     // An HP loss on a creature whose damage-reaction chain is still pending

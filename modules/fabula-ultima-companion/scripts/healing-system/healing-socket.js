@@ -219,6 +219,12 @@ async function applyHeal(payload, requesterUserId = game.user?.id, onHold = null
 
   const applied = [];
 
+  // Private Stock (Merchant): a Merchant may pay a small IP cost with 1 Trade Point.
+  if (isCreate && ipCost > 0) {
+    try { if (await globalThis.FUCompanion?.api?.merchant?.privateStock?.(caster, ipCost)) ipCost = 0; }
+    catch (e) { console.warn(HEAL_TAG, "Private Stock failed", e); }
+  }
+
   if (isCleanse) {
     // Cleanse = embedded ActiveEffect deletes (can't fold into an actor update).
     const perTarget = await Promise.all(targets.map((target) =>

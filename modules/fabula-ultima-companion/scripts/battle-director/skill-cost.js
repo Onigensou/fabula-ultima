@@ -190,6 +190,7 @@ export function checkAffordable(actor, costMap) {
   for (const [resource, need] of costMap) {
     const has = readCurrent(actor, resource) ?? 0;
     if (resource === "ip" && bearsSymbol(actor, "creation") && inBattle()) continue;   // Symbol of Creation can pay it
+    if (resource === "fp" && globalThis.FUCompanion?.api?.merchant?.canPayFabula?.(actor, need)) continue;   // For a Better Future: Trade Points
     if (has < need) {
       missing.push({
         resource,

@@ -337,6 +337,8 @@
     row.useSpecial = row.useSpecial === true;
     row.storeVar = String(row.storeVar ?? "").trim();
     row.action = CHECK_ACTIONS.some(([key]) => key === row.action) ? row.action : "";
+    // I've Heard of It! (Merchant): a check that examines a creature, item or place.
+    row.examine = row.examine === true;
 
     const targets = (Array.isArray(row.targets) ? row.targets : [])
       .filter(t => isKind(t?.kind))
@@ -387,7 +389,9 @@
       postChat: true,
       hiddenDl: row.hiddenDl,
       // Gear that boosts this kind of check (check_buff_action) adds its bonus.
-      checkBuffActions: row.action ? [row.action] : []
+      checkBuffActions: row.action ? [row.action] : [],
+      // I've Heard of It! (Merchant) offers its bonus on examine checks.
+      examine: row.examine === true || row.action === "study"
     };
 
     f?.hold?.(sourceId);
@@ -500,6 +504,7 @@
       useSpecial: false,
       storeVar: "",
       action: "",
+      examine: false,
       successRows: [],
       failureRows: [],
       critRows: [],
@@ -535,7 +540,8 @@
           "Counts as",
           `<select class="oni-check-action">${kit.options(CHECK_ACTIONS, row.action ?? "")}</select>`,
           `Optional. Gear that boosts this kind of check (Stealth, Study...) adds its bonus,
-           the same as the action tag on Request Check.`
+           the same as the action tag on Request Check.
+           <label><input type="checkbox" class="oni-check-examine" ${row.examine ? "checked" : ""} /> examines a creature, item or place</label>`
         ),
         kit.field(
           "Who rolls",
@@ -626,6 +632,7 @@
       useSpecial: !!kit.own(rowEl, ".oni-check-special")?.checked,
       storeVar: kit.readText(rowEl, ".oni-check-store", "").trim(),
       action: kit.readText(rowEl, ".oni-check-action", ""),
+      examine: !!kit.own(rowEl, ".oni-check-examine")?.checked,
       successRows: kit.readSubList(rowEl, "success"),
       failureRows: kit.readSubList(rowEl, "failure"),
       // Kept even while hidden, so turning the checkbox off and on loses nothing.

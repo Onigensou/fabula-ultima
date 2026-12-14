@@ -38,6 +38,9 @@
         // Added 2026-11-27: Stunned (turn-start MIG+WLP DL 10 recovery check; AE
         // seeded by data-migrations/2026-11-27-stunned-sleep.js).
         { id: 'StunnedStatId001', name: 'Stunned',     img: BUFF + 'Stun.png',                    linkedEffectId: 'StunnedAE0000001' },
+        // Added 2026-12-15: Napping (Power Nap, NFA Heroic; AE seeded by
+        // data-migrations/2026-12-15-nfa-merchant.js).
+        { id: 'NappingStatId001', name: 'Napping',     img: BUFF + 'Sleep.png',                   linkedEffectId: 'NappingAE0000001' },
     ];
 
     Hooks.once('setup', () => {
