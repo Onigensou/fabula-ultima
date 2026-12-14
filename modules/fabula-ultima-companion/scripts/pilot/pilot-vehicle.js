@@ -63,12 +63,26 @@ const rowT = (rows) => Object.fromEntries(rows.map((r, i) => [String(i), { $dele
 function counterRows(level) {
   const amt = 10 + 5 * (level >= 20) + 5 * (level >= 40);
   return {
-    reactions: [{ reaction_effect_ref: "pv_cs", reaction_trigger: "creature_takes_damage", reaction_passive_mode: "ask", reaction_source: "self",
-      condition_formula: "ATTACK_IS_RANGED == 1 && DAMAGE_IS_HP == 1" }],
+    // "after a creature aboard is hit by a ranged attack": the post-resolve hit trigger (creature_takes_damage AE rows are HP-write reducers only)
+    reactions: [{ reaction_effect_ref: "pv_cs", reaction_trigger: "creature_hit_by_action", reaction_passive_mode: "ask", reaction_source: "self",
+      condition_formula: "ATTACK_IS_RANGED == 1" }],
     effects: [
       { effect_label: "pv_cs", effect_kind: "chain", chain_steps: "pv_cs_ip, pv_cs_hit", menu_label: "Counterstrike", menu_description: `Spend 1 IP: the attacker suffers ${amt} physical damage.` },
       { effect_label: "pv_cs_ip", effect_kind: "consume_resource", consume_resource: "ip", consume_amount: "1", on_empty: "abort", target_ref: "ae_applier" },
-      { effect_label: "pv_cs_hit", effect_kind: "deal_damage", damage_amount: String(amt), damage_element: "physical", damage_cause: "damage", damage_resource: "hp", target_ref: "trigger_attacker" },
+      { effect_label: "pv_cs_hit", effect_kind: "deal_damage", damage_amount: String(amt), damage_element: "physical", damage_cause: "damage", damage_resource: "hp", target_ref: "cause_actor" },
+    ],
+  };
+}
+/** Overload Burst rides the Driving marker: a lethal hit while driving → ask → the hit stops at 1 HP (the HP-write reducer path),
+ *  then the burst runs as the chain's follow-up. Once per scene (Overload Spent). */
+function overloadRows() {
+  return {
+    reactions: [{ reaction_effect_ref: "ob_go", reaction_trigger: "creature_takes_damage", reaction_passive_mode: "ask", reaction_source: "self",
+      reaction_damage_outcome: "would_reduce_to_zero", condition_formula: "AE_COUNT_OVERLOAD_SPENT == 0" }],
+    effects: [
+      { effect_label: "ob_go", effect_kind: "chain", chain_steps: "ob_cap, ob_burst", menu_label: "Overload Burst", menu_description: "Stay at 1 HP: eject, the vehicle disappears, Crisis-score damage to one creature." },
+      { effect_label: "ob_cap", effect_kind: "adjust_damage", damage_stage: "incoming", damage_operation: "cap", damage_amount: "CUR_HP - 1" },
+      { effect_label: "ob_burst", effect_kind: "pilot_overload" },
     ],
   };
 }
@@ -96,7 +110,8 @@ function drivingAe(actor, v) {
   const ch = supportChanges(v);
   if (v.en.includes("targeting")) ch.push({ key: "check_mod_accuracy", mode: 2, priority: 20, value: "2" });
   const lvl = Number(actor.system?.props?.level) || 1;
-  const react = merge(v.en.includes("counterstrike") ? counterRows(lvl) : null, v.en.includes("magistatic") ? magistaticRows() : null);
+  const react = merge(v.en.includes("counterstrike") ? counterRows(lvl) : null, v.en.includes("magistatic") ? magistaticRows() : null,
+    R.hasSkill(actor, "Overload Burst") ? overloadRows() : null);
   return markerAe(NAMES.driving, ch, { pilotFrame: v.frame, directorAppliedBy: applierOf(actor) }, react);
 }
 function aboardAe(pilot, v) {
@@ -406,7 +421,8 @@ const overdriveTpl = (n) => ({ [NAMES.overdrive]: { name: NAMES.overdrive, img: 
   flags: { [NS]: { category: "buff", pilotMarker: NAMES.overdrive, reactionConfig: {
     reaction_config_table: rowT([
       { reaction_effect_ref: "od_add", reaction_trigger: "creature_will_deal_damage", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "DAMAGE_IS_HP == 1" },
-      { reaction_effect_ref: "od_end", reaction_trigger: "creature_completes_action", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "ACTION_TOTAL_DAMAGE > 0" }]),
+      // creature_completes_action fires only after an action made someone lose HP
+      { reaction_effect_ref: "od_end", reaction_trigger: "creature_completes_action", reaction_passive_mode: "force", reaction_source: "self" }]),
     effect_table: rowT([{ effect_label: "od_add", effect_kind: "adjust_damage", damage_operation: "add", damage_stage: "outgoing", damage_amount: String(n) },
       { effect_label: "od_end", effect_kind: "remove_ae", ae_template_ref: NAMES.overdrive, count: "all", include_persistent: true, target_ref: "self" }]) } } } } });
 const braceTpl = (n) => ({ [NAMES.brace]: { name: NAMES.brace, img: "icons/svg/shield.svg", transfer: false, disabled: false, changes: [], statuses: [], system: { tags: ["buff"] },
@@ -474,7 +490,8 @@ const witchTpls = () => ({
     flags: { [NS]: { category: "buff", lifetimeMode: "persistent_counter", conflictScoped: true, pilotMarker: NAMES.witchSpark, reactionConfig: {
       reaction_config_table: rowT([
         { reaction_effect_ref: "ws_add", reaction_trigger: "creature_will_deal_damage", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "ACTION_IS_SPELL == 1 && DAMAGE_IS_HP == 1" },
-        { reaction_effect_ref: "ws_end", reaction_trigger: "creature_completes_spell", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "ACTION_TOTAL_DAMAGE > 0" }]),
+        // spent by the first spell that makes someone lose HP (completes_spell is pre-resolve: no damage known yet)
+        { reaction_effect_ref: "ws_end", reaction_trigger: "creature_completes_action", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "ACTION_IS_SPELL == 1" }]),
       effect_table: rowT([{ effect_label: "ws_add", effect_kind: "adjust_damage", damage_operation: "add", damage_stage: "outgoing", damage_amount: "5" },
         { effect_label: "ws_end", effect_kind: "remove_ae", ae_template_ref: NAMES.witchSpark, count: "all", include_persistent: true, target_ref: "self" }]) } } } },
   [NAMES.witchMend]: { name: NAMES.witchMend, img: "icons/svg/heal.svg", transfer: false, disabled: false, changes: [], statuses: [], system: { tags: ["buff"] },

@@ -96,14 +96,8 @@ export const SPEC = {
     effects: [{ effect_label: "sw_go", effect_kind: "pilot_witch" }],
   },
   "Overload Burst": {
-    props: { isReaction: true, implementation_note: "Automated: the first time in a scene a hit would drop you to 0 HP while driving, you're asked. Yes: 1 HP, everyone leaves the vehicle, it disappears, and one creature you pick suffers damage equal to your Crisis score (the type set on the Garage page). Your next Call Vehicle costs 1 more Fabula Point." },
-    reactions: [{ reaction_effect_ref: "ob_go", reaction_trigger: "creature_takes_damage", reaction_passive_mode: "ask", reaction_source: "self",
-      reaction_resource_filter: "hp", condition_formula: `${DRIVING} && AE_COUNT_OVERLOAD_SPENT == 0 && INCOMING_DAMAGE >= CUR_HP && CUR_HP > 0` }],
-    effects: [
-      { effect_label: "ob_go", effect_kind: "chain", chain_steps: "ob_cap, ob_burst", menu_label: "Overload Burst", menu_description: "Stay at 1 HP: eject, the vehicle disappears, Crisis-score damage to one creature." },
-      { effect_label: "ob_cap", effect_kind: "adjust_damage", damage_stage: "incoming", damage_operation: "cap", damage_amount: "CUR_HP - 1" },
-      { effect_label: "ob_burst", effect_kind: "pilot_overload" },
-    ],
+    // the reaction rides the Driving marker (pilot-vehicle.js overloadRows): a lethal-hit save is an HP-write reducer, AE-carried only
+    props: { implementation_note: "Automated: the first time in a scene a hit would drop you to 0 HP while driving, you're asked. Yes: 1 HP, everyone leaves the vehicle, it disappears, and one creature you pick suffers damage equal to your Crisis score (the type set on the Garage page). Your next Call Vehicle costs 1 more Fabula Point." },
   },
   "Dynamic Synchronization": {
     props: { isReaction: true, implementation_note: "Automated: at the start of your turn while driving, you may synchronize with a PC who drives their own vehicle or rides yours. Both deal extra damage equal to your two Bond strengths, and at the end of your turn they may act right after you. Ends when either leaves a vehicle, syncs with someone else, or the conflict ends." },

@@ -57,11 +57,14 @@ async function run(label, o) {
       const h = foundry.utils.getProperty(d, "system.props.current_hp"), m = foundry.utils.getProperty(d, "system.props.current_mp"), i = foundry.utils.getProperty(d, "system.props.current_ip");
       if (h != null) (hp[who] ??= []).push(h); if (m != null) (mp[who] ??= []).push(m); if (i != null) (ip[who] ??= []).push(i); });
     const dmg = []; const hk4 = Hooks.on("fuDamageNumberEmitted", (p) => dmg.push(`${p?.targetName ?? p?.name ?? "?"} ${p?.amount ?? p?.value ?? "?"} ${p?.element ?? p?.damageType ?? ""}`));
+    // the sim clones at full HP: set the scenario HP on the clone as it appears
+    const hk5 = o.simHp ? Hooks.on("createActor", (act) => { if (act.name?.startsWith?.(o.who + " [SIM]")) setTimeout(() => act.update({ "system.props.current_hp": o.simHp }), 0); }) : null;
     let r = null;
     try { r = await sim.run({ enemies: [{ uuid: game.actors.getName(o.foe ?? "Death Gazer").uuid, quantity: o.foes ?? 1 }], party: party.map((x) => x.uuid), pace: O.pace,
       maxRounds: o.rounds ?? 1, expectedRounds: o.rounds ?? 1, guests: false, forceReactions: o.force ?? [], scripts: o.scripts ?? [] }); }
     catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
     SM.recordDeclaration = orig; SM.note = onote; SM.takePickHint = otake; if (lg) lg.push = push;
+    if (hk5) Hooks.off("createActor", hk5);
     for (const [h, f] of [["fuPilotVehicle", hk], ["createActiveEffect", hk2], ["deleteActiveEffect", hk2b], ["updateActor", hk3], ["fuDamageNumberEmitted", hk4]]) Hooks.off(h, f);
     Object.assign(res, { simOk: !!r, outcome: r?.outcome ?? r?.result ?? null, ops, made, gone, hp, mp, ip, dmg: dmg.slice(0, 16), log: L.slice(0, O.logN ?? 50) });
   } catch (e) { res.err = String(e?.stack ?? e).slice(0, 400); }
@@ -81,10 +84,10 @@ const uu = (n) => pc(n).uuid;
 
 // Overload Burst: Keren drives at 3 HP, guards; the archer's hit would drop her → ask (forced yes) → 1 HP, ejected, stowed, burst on a foe.
 await run("overload", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Overload Burst"], picks: ["Board now"],
-  pilots: { "Test Pilot": { hp: 3 } }, foe: "Elite Bandit", scripts: [{ caster: uu("Test Pilot"), skill: "Guard", guard: true, once: true }, { caster: game.actors.getName("Elite Bandit").uuid, skill: "The Strap", targets: "enemy" }] });
+  simHp: 3, foe: "Elite Bandit", scripts: [{ caster: uu("Test Pilot"), skill: "Guard", guard: true, once: true }, { caster: game.actors.getName("Elite Bandit").uuid, skill: "The Strap", targets: "enemy" }] });
 // Steel Witch: Keren drives and casts; picks "+5 damage" after the first spell.
-await run("witch-spark", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Steel Witch"], picks: ["Board now", "Death Gazer", "+5 damage", "+5 damage", "+5 damage"], scripts: [{ caster: uu("Test Pilot"), skill: "Fire Bolt", targets: "enemy" }] });
-await run("witch-swap", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Steel Witch"], picks: ["Board now", "Death Gazer", "Swap a module"], scripts: [{ caster: uu("Test Pilot"), skill: "Fire Bolt", targets: "enemy", once: true }] });
+await run("witch-spark", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Steel Witch"], picks: ["Board now", "Death Gazer", "extra damage", "extra damage", "extra damage"], scripts: [{ caster: uu("Test Pilot"), skill: "Fire Bolt", targets: "enemy" }] });
+await run("witch-swap", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Steel Witch"], picks: ["Board now", "Death Gazer", "Swap a module", "Swap a module"], scripts: [{ caster: uu("Test Pilot"), skill: "Fire Bolt", targets: "enemy", once: true }] });
 // Flexible Configuration on Guard: the swap (sim auto-pick: last enabled support out, first disabled in).
 await run("flex-guard", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Flexible Configuration"], picks: ["Board now"],
   scripts: [{ caster: uu("Test Pilot"), skill: "Guard", guard: true, once: true }] });
