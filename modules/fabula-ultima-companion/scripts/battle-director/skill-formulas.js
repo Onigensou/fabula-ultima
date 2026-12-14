@@ -47,7 +47,7 @@ import { bossStage, bossCycle } from "./boss-rules/boss-rules.js";
 import { companionOf } from "../shared/companion-rule.js";
 import { wornItem } from "../shared/equipped-gear.js";
 import { skillLevelOf } from "../shared/skill-level.js";
-import { UNARMED_STRIKE_ID, isUnarmedUuid, unarmedShape, followsUnarmed, countsAsUnarmed, hasUnarmedStrike } from "../shared/unarmed.js";
+import { UNARMED_STRIKE_ID, isUnarmedUuid, unarmedShape, followsUnarmed, countsAsUnarmed, hasUnarmedStrike, unarmedTargetText } from "../shared/unarmed.js";
 
 // snapshot.getBlockedActionLabels, registered by snapshot.js at load (it already
 // imports this module, so a static import back would be a cycle). Read by the
@@ -1959,7 +1959,9 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       case "ATTACK_MULTI": {
         const wu = payload?.weaponUuid ?? null;
         let w = null; try { w = wu ? fromUuidSync(wu) : null; } catch { w = null; }
-        return multiFromText(w?.system?.props?.skill_target, (expr) => evaluateFormula(expr, buildSkillResolver({ actor, payload, skill, round, vars }), 1));
+        // An unarmed strike under Polypoda reads its multi (3) (shared/unarmed.js).
+        const wText = isUnarmedUuid(wu) ? unarmedTargetText(actor, w?.system?.props?.skill_target) : w?.system?.props?.skill_target;
+        return multiFromText(wText, (expr) => evaluateFormula(expr, buildSkillResolver({ actor, payload, skill, round, vars }), 1));
       }
       case "ATTACK_IS_MELEE": {
         const wr = String(payload?.weaponRange ?? "").toLowerCase();

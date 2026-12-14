@@ -279,9 +279,12 @@ export function energeticExtra(clock, actorUuid) {
   if (!actor?.effects) return 0;
   const pair = [clock.check.attrA, clock.check.attrB].map((a) => String(a ?? "").toUpperCase()).filter(Boolean);
   if (!pair.length) return 0;
-  const has = (actor.effects.contents ?? [...actor.effects]).some((e) => !e.disabled
-    && pair.includes(String(e.flags?.["fabula-ultima-companion"]?.energeticAttr ?? "").toUpperCase()));
-  return has ? 1 : 0;
+  const effs = (actor.effects.contents ?? [...actor.effects]).filter((e) => !e.disabled);
+  const hits = (flag) => effs.some((e) => pair.includes(String(e.flags?.["fabula-ultima-companion"]?.[flag] ?? "").toUpperCase()));
+  // Mutant therioforms (Dynamotheria MIG / Tachytheria DEX, 2026-12-15): "When you succeed on a Check to advance or
+  // turn back a Clock, if that Check includes <Attribute>, you may fill or erase 1 additional section". The form AE
+  // carries flags.fabula-ultima-companion.clockBonusAttr; it stacks with Energetic (a different source).
+  return (hits("energeticAttr") ? 1 : 0) + (hits("clockBonusAttr") ? 1 : 0);
 }
 function withExtra(clock, spec) {
   if (spec?.extraSections != null) return spec;

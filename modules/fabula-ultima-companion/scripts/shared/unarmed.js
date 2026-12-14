@@ -13,6 +13,8 @@
 // Greater Akromorphosis rides two more rule keys on the skill's own AE:
 //   unarmed_targets_insight     value  "arcane, brawling, dagger, thrown"   DEF counts as the target's INS die
 //   unarmed_reach_flying        value  "flail, spear"                       may target Flying creatures
+// Polypoda (Mutant therioform): "Your attacks with unarmed strikes gain multi (3)."
+//   unarmed_multi               value  "3"                                  the strike targets up to N creatures
 import { resolveWornSlots } from "./equipped-gear.js";
 import { isTwoHandedFor } from "./hand-slots.js";
 import { getActorKind } from "../battle-director/actor-shape.js";
@@ -52,6 +54,18 @@ export function unarmedCategory(actor) {
 export function unarmedShape(actor) {
   const category = unarmedCategory(actor);
   return { category, range: RANGED_CATEGORIES.has(category) ? "Ranged" : "Melee" };
+}
+
+/** Multi (N) the actor's unarmed strikes gain from a live AE (Polypoda), 0 without one. Highest wins. */
+export function unarmedMulti(actor) {
+  const n = liveValues(actor, "unarmed_multi").map((v) => Math.floor(Number(v))).filter((v) => Number.isFinite(v) && v > 1);
+  return n.length ? Math.max(...n) : 0;
+}
+
+/** The targeting text of an unarmed strike: as authored, or "Up to N creatures" under unarmed_multi. */
+export function unarmedTargetText(actor, authored) {
+  const n = unarmedMulti(actor);
+  return n > 1 ? `Up to ${n} creatures` : String(authored ?? "").trim();
 }
 
 /** Greater Akromorphosis on an attack that counts as an unarmed strike. */
