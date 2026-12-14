@@ -215,4 +215,15 @@ export const ctxOf = (actor) => ({ pvSL: pvSL(actor), dualShield: hasSkill(actor
 export const ownModuleItems = (actor) => itemsOf(actor).filter((i) => i.flags?.[NS]?.pilotModule);
 export const ownModuleItem = (actor, id) => ownModuleItems(actor).find((i) => i.flags[NS].pilotModule === id) ?? null;
 export const DRIVING_AE = "Driving";
+/**
+ * The animation port's mirror (scripts/tfa/tfa-flags.js FLAG_VEHICLE, feat/tfa-anims): actor.flags[NS].tfaVehicle =
+ * { driving, frame, look: { [frame]: { img, size } } }, img "" = the class art, size in % (100 = as drawn).
+ * Written with every vehicle save (pilot-vehicle.saveVehicle); the source of truth stays flags[NS].pilot.
+ */
+export const ANIM_FLAG = "tfaVehicle";
+export function animFlagOf(v) {
+  const look = {};
+  for (const f of FRAME_IDS) { const l = v.look?.[f]; look[f] = { img: l?.img ?? "", size: Math.round((Number(l?.size) || 1) * 100) }; }
+  return { driving: !!(v.aboard && v.frame), frame: v.frame ?? null, look };
+}
 export const isDriving = (actor) => !!readVehicle(actor).aboard;

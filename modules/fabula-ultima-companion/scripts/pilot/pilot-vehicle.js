@@ -34,8 +34,12 @@ export async function saveVehicle(actor, v) {
   n.hands = { main: n.hands.main ?? null, off: n.hands.off ?? null };
   n.opt = { antielement: n.opt.antielement ?? null, secondary: n.opt.secondary ?? null };
   n.look = { exo: n.look.exo ?? null, mecha: n.look.mecha ?? null, steed: n.look.steed ?? null };
-  await actor.update({ [`flags.${NS}.${R.FLAG}`]: n });
+  await actor.update({ [`flags.${NS}.${R.FLAG}`]: n, [`flags.${NS}.${R.ANIM_FLAG}`]: R.animFlagOf(n) });
   return n;
+}
+/** The animation side's flag (scripts/tfa/tfa-flags.js FLAG_VEHICLE), written ahead of a board / call so the take sees it. */
+async function mirrorDriving(actor, v, driving) {
+  await actor.update({ [`flags.${NS}.${R.ANIM_FLAG}`]: R.animFlagOf({ ...v, aboard: driving }) });
 }
 
 /** The Pilot's own copies of the module items (world "Module: X"), created on first need. */
@@ -168,6 +172,7 @@ export async function board(actor, { quiet = false } = {}) {
   if (!v.frame) return { ok: false, why: "No vehicle yet: pick a frame in the Garage." };
   if (v.aboard) return { ok: false, why: "Already aboard." };
   if (!v.present) return { ok: false, why: "Your vehicle is stowed. Call it with Compression Tech." };
+  await mirrorDriving(actor, v, true);
   await takeover(actor, v);
   v.aboard = true;
   await setMarkers(actor, [drivingAe(actor, v), ...flyingAe(v.en.includes("aerial"))]);
@@ -338,6 +343,10 @@ export async function runLeave(row, ctx) {
 export async function runCall(row, ctx) {
   const a = ctx.reactorActor; if (!a) return fail("pilot_call", "");
   const r = await call(a); return r.ok ? done("pilot_call") : fail("pilot_call", r.why);
+}
+export async function runStow(row, ctx) {
+  const a = ctx.reactorActor; if (!a) return fail("pilot_stow", "");
+  const r = await stow(a); return r.ok ? done("pilot_stow") : fail("pilot_stow", r.why);
 }
 export async function runRide(row, ctx) {
   const a = ctx.reactorActor; if (!a) return fail("pilot_ride", "");
