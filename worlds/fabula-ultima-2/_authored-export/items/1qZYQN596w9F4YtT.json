@@ -11,6 +11,9 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "reaper": "authored"
     }
   },
   "folder": "AYqJLwzAu9WvlJ5C",
@@ -33,19 +36,40 @@
       "cost": "-",
       "damage_bonus": "5",
       "defense_target_type": "def",
-      "description": "<p>When you reduce a creature to 0 HP, you gain <strong>【SL】</strong>MP</p>",
+      "description": "<ul><li><p>When you reduce a creature to 0 HP, recover <strong>【SL × 5】</strong> MP.</p></li></ul>",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "effect_kind": "grant",
+          "effect_label": "se_mp",
+          "grant_amount": "SL * 5",
+          "grant_resource": "mp",
+          "target_ref": "self"
+        }
+      },
       "heroic_requirement": "",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": true,
-      "isReaction": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "5",
       "name": "Soul Eater",
       "optional_params": {},
-      "reaction_config_table": {},
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "CAUSE_IS_SELF == 1 && SUBJECT_IS_SELF == 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "se_mp",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "",
+          "reaction_trigger": "creature_defeated"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_default": "",

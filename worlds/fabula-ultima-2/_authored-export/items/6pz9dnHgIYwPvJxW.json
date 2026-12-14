@@ -11,6 +11,14 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "reaper",
+        "move": "corpse",
+        "turn": "none"
+      },
+      "reaper": "authored"
     }
   },
   "folder": "LcGWIU52iFC3redB",
@@ -24,24 +32,94 @@
   "system": {
     "container": null,
     "props": {
+      "availability_formula": "0",
+      "availability_reason": "Only right after you reduce an enemy to 0 HP",
       "check_bonus": "0",
       "class": "Reaper",
       "cost": "1 Collected Soul",
       "damage_bonus": "0",
-      "description": "<p>Deals <strong>10 </strong><a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a>&nbsp;damage to all enemies.</p><p>You may perform this <strong>Skill </strong>as a <strong>Free Action </strong>whenever you reduce a creature to 0 HP.</p>",
+      "description": "<ul><li><p>When you reduce an enemy to 0 HP, you may perform this as a free action. Deals <strong>【15】</strong> <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> damage to all enemies.</p></li><li><p>Once per turn.</p></li><li><p>Skill Enhancement Lv. 30 ― Damage becomes <strong>【25】</strong>.</p></li><li><p>Skill Enhancement Lv. 40 ― Damage becomes <strong>【35】</strong>.</p></li></ul>",
       "duration": "Instantaneous",
-      "heroic_requirement": "You must have mastered the Reaper Class.",
+      "effect_table": {
+        "0": {
+          "chain_steps": "ce_pay, ce_anim, ce_dmg",
+          "effect_kind": "chain",
+          "effect_label": "ce_go"
+        },
+        "1": {
+          "charge_key": "collected_soul",
+          "count": "1",
+          "effect_kind": "consume_charge",
+          "effect_label": "ce_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "2": {
+          "action_ref": "Corpse Explosion#corpse",
+          "effect_kind": "play_animation",
+          "effect_label": "ce_anim",
+          "target_ref": "ce_field"
+        },
+        "3": {
+          "allow_empty": true,
+          "auto_confirm_when_obvious": true,
+          "candidate_source": "combat",
+          "category": "enemy",
+          "effect_kind": "targeting",
+          "effect_label": "ce_field",
+          "exclude_defeated": false,
+          "mode": "all"
+        },
+        "4": {
+          "attacker_name": "Corpse Explosion",
+          "damage_amount": "15 + (CASTER_LEVEL >= 30) * 10 + (CASTER_LEVEL >= 40) * 10",
+          "damage_cause": "damage",
+          "damage_element": "dark",
+          "effect_kind": "deal_damage",
+          "effect_label": "ce_dmg",
+          "target_ref": "ce_all"
+        },
+        "5": {
+          "allow_empty": true,
+          "auto_confirm_when_obvious": true,
+          "candidate_source": "combat",
+          "category": "enemy",
+          "effect_kind": "targeting",
+          "effect_label": "ce_all",
+          "exclude_defeated": true,
+          "mode": "all",
+          "target_filter": "CUR_HP > 0"
+        }
+      },
+      "heroic_requirement": "",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "Corpse Explosion",
+      "on_activate_effect_ref": "",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "CAUSE_IS_SELF == 1 && SUBJECT_IS_SELF == 0 && SUBJECT_IS_ENEMY == 1 && AE_CHARGES_COLLECTED_SOUL >= 1",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "ce_go",
+          "reaction_max_per_round": "1",
+          "reaction_max_scope": "turn",
+          "reaction_passive_mode": "ask",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "",
+          "reaction_trigger": "creature_defeated"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
-      "skill_target": "All Enemies",
+      "skill_tags": "dirge",
+      "skill_target": "All enemies",
       "skill_type": "Active",
       "type_damage": "",
       "use_optional_params": false

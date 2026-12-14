@@ -11,6 +11,14 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "reaper",
+        "move": "scythe",
+        "turn": "scythe"
+      },
+      "reaper": "authored"
     }
   },
   "folder": "LcGWIU52iFC3redB",
@@ -24,24 +32,88 @@
   "system": {
     "container": null,
     "props": {
+      "availability_formula": "AE_CHARGES_COLLECTED_SOUL >= 3",
+      "availability_reason": "Needs 3 Collected Souls",
       "check_bonus": "0",
       "class": "Reaper",
-      "cost": "1 Collected Soul",
+      "cost": "3 Collected Soul",
       "damage_bonus": "0",
-      "description": "<p>Perform a <strong>Free Attack, </strong>on hit, inflicts <a class=\"content-link\" data-uuid=\"JournalEntry.Do0VLf6wW9uCSLwD\" data-id=\"Do0VLf6wW9uCSLwD\" data-type=\"JournalEntry\">Doom</a>&nbsp;on the target, if the target is already affected with <strong>Doom, </strong>decrease its duration by 1 instead.</p>",
+      "description": "<ul><li><p>Inflicts <a class=\"content-link\" data-uuid=\"JournalEntry.Do0VLf6wW9uCSLwD\" data-id=\"Do0VLf6wW9uCSLwD\" data-type=\"JournalEntry\">Doom</a>. If the target already has <a class=\"content-link\" data-uuid=\"JournalEntry.Do0VLf6wW9uCSLwD\" data-id=\"Do0VLf6wW9uCSLwD\" data-type=\"JournalEntry\">Doom</a>, its countdown drops by 1 instead.</p></li></ul>",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "chain_steps": "sc_pay, sc_shorten, sc_floor, sc_doom",
+          "effect_kind": "chain",
+          "effect_label": "sc_go"
+        },
+        "1": {
+          "charge_key": "collected_soul",
+          "count": "3",
+          "effect_kind": "consume_charge",
+          "effect_label": "sc_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "2": {
+          "allow_empty": true,
+          "auto_confirm_when_obvious": true,
+          "candidate_source": "action_targets",
+          "effect_kind": "targeting",
+          "effect_label": "sc_doomed",
+          "mode": "all",
+          "target_filter": "AE_COUNT_DOOMED > 0"
+        },
+        "3": {
+          "allow_empty": true,
+          "auto_confirm_when_obvious": true,
+          "candidate_source": "action_targets",
+          "effect_kind": "targeting",
+          "effect_label": "sc_fresh",
+          "mode": "all",
+          "target_filter": "AE_COUNT_DOOMED == 0"
+        },
+        "4": {
+          "charge_ae_name": "Doomed",
+          "charge_amount": "1",
+          "charge_operation": "subtract",
+          "effect_kind": "adjust_charges",
+          "effect_label": "sc_shorten",
+          "on_empty": "skip",
+          "target_ref": "sc_doomed"
+        },
+        "5": {
+          "charge_ae_name": "Doomed",
+          "charge_amount": "1",
+          "charge_operation": "floor",
+          "effect_kind": "adjust_charges",
+          "effect_label": "sc_floor",
+          "on_empty": "skip",
+          "target_ref": "sc_doomed"
+        },
+        "6": {
+          "ae_duplicate_mode": "replace_same_status",
+          "ae_template_ref": "Doomed",
+          "effect_kind": "apply_ae",
+          "effect_label": "sc_doom",
+          "on_empty": "skip",
+          "target_ref": "sc_fresh"
+        }
+      },
       "heroic_requirement": "",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
+      "isReaction": false,
       "level": "1",
       "max_level": "1",
       "name": "Reaper's Scythe",
+      "on_activate_effect_ref": "sc_go",
       "optional_params": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
-      "skill_target": "Self",
+      "skill_tags": "dirge",
+      "skill_target": "One creature",
       "skill_type": "Active",
       "type_damage": "",
       "use_optional_params": false

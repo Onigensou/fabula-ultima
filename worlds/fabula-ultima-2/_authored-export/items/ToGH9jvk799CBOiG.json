@@ -11,6 +11,14 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "reaper",
+        "move": "keeper",
+        "turn": "none"
+      },
+      "reaper": "authored"
     }
   },
   "folder": "AYqJLwzAu9WvlJ5C",
@@ -28,17 +36,117 @@
       "class": "Reaper",
       "cost": "30 MP",
       "damage_bonus": "0",
-      "description": "<p>At the start of <strong>Conflicts,</strong> you may summon <strong>3</strong> <strong>Lost Soul </strong>to the enemy side.</p><p>As a <strong>Action, </strong>You may spend 30 MP to summon <strong>3</strong> <strong>Lost Soul </strong>to the enemy side.</p>",
+      "description": "<ul><li><p>At the start of each conflict, you may summon <strong>1</strong> <a class=\"content-link\" data-uuid=\"JournalEntry.RprLostSoulKwd01\" data-id=\"RprLostSoulKwd01\" data-type=\"JournalEntry\">Lost Soul</a> on the enemy side.</p></li><li><p>As an action, you may spend <strong>【30】</strong> MP to summon <a class=\"content-link\" data-uuid=\"JournalEntry.RprLostSoulKwd01\" data-id=\"RprLostSoulKwd01\" data-type=\"JournalEntry\">Lost Souls</a> equal to this skill's SL (up to <strong>3</strong>) on the enemy side.</p></li></ul>",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "chain_steps": "kp_s0, kp_a0",
+          "effect_kind": "chain",
+          "effect_label": "kp_start"
+        },
+        "1": {
+          "effect_kind": "summon",
+          "effect_label": "kp_s0",
+          "summon_act_this_round": "false",
+          "summon_actor": "Actor.RprLostSoulAct01",
+          "summon_at": "formation",
+          "summon_count": "1",
+          "summon_overrides": "{\"max_hp\":\"1\",\"current_hp\":\"1\"}",
+          "summon_side": "enemy",
+          "summon_turns_per_round": "0"
+        },
+        "2": {
+          "action_ref": "Keeper of the Dead#keeper_start",
+          "effect_kind": "play_animation",
+          "effect_label": "kp_a0",
+          "target_ref": "kp_foes"
+        },
+        "3": {
+          "chain_steps": "kp_s1, kp_s2, kp_s3, kp_a1",
+          "effect_kind": "chain",
+          "effect_label": "kp_go"
+        },
+        "4": {
+          "condition_formula": "SL <= 1",
+          "effect_kind": "summon",
+          "effect_label": "kp_s1",
+          "on_condition_fail": "skip",
+          "summon_act_this_round": "false",
+          "summon_actor": "Actor.RprLostSoulAct01",
+          "summon_at": "formation",
+          "summon_count": "1",
+          "summon_overrides": "{\"max_hp\":\"1\",\"current_hp\":\"1\"}",
+          "summon_side": "enemy",
+          "summon_turns_per_round": "0"
+        },
+        "5": {
+          "condition_formula": "SL == 2",
+          "effect_kind": "summon",
+          "effect_label": "kp_s2",
+          "on_condition_fail": "skip",
+          "summon_act_this_round": "false",
+          "summon_actor": "Actor.RprLostSoulAct01",
+          "summon_at": "formation",
+          "summon_count": "2",
+          "summon_overrides": "{\"max_hp\":\"1\",\"current_hp\":\"1\"}",
+          "summon_side": "enemy",
+          "summon_turns_per_round": "0"
+        },
+        "6": {
+          "condition_formula": "SL >= 3",
+          "effect_kind": "summon",
+          "effect_label": "kp_s3",
+          "on_condition_fail": "skip",
+          "summon_act_this_round": "false",
+          "summon_actor": "Actor.RprLostSoulAct01",
+          "summon_at": "formation",
+          "summon_count": "3",
+          "summon_overrides": "{\"max_hp\":\"1\",\"current_hp\":\"1\"}",
+          "summon_side": "enemy",
+          "summon_turns_per_round": "0"
+        },
+        "7": {
+          "action_ref": "Keeper of the Dead#keeper",
+          "effect_kind": "play_animation",
+          "effect_label": "kp_a1",
+          "target_ref": "kp_foes"
+        },
+        "8": {
+          "allow_empty": true,
+          "auto_confirm_when_obvious": true,
+          "candidate_source": "combat",
+          "category": "enemy",
+          "effect_kind": "targeting",
+          "effect_label": "kp_foes",
+          "exclude_defeated": true,
+          "mode": "all",
+          "target_filter": "CUR_HP > 0"
+        }
+      },
       "heroic_requirement": "You must have mastered the Reaper Class.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
-      "isOffensiveSpell": true,
+      "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
-      "max_level": "1",
+      "max_level": 3,
       "name": "Keeper of the Dead",
+      "on_activate_effect_ref": "kp_go",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "kp_start",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "ask",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "",
+          "reaction_trigger": "conflict_start"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

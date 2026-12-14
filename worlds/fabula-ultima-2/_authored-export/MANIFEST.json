@@ -4256,7 +4256,7 @@
         "id": "0rfKFWTyPt7TfUvl",
         "name": "Buff",
         "type": "activeEffectContainer",
-        "effects": 11
+        "effects": 23
       },
       {
         "id": "g1Sq9oZngBkRUW0f",
@@ -5234,7 +5234,7 @@
         "id": "XVOWOq9oUmEECGrU",
         "name": "Debuff",
         "type": "activeEffectContainer",
-        "effects": 65
+        "effects": 71
       },
       {
         "id": "ZnzHJ5RiISPz0Bll",
@@ -12629,6 +12629,12 @@
         "effects": 0
       },
       {
+        "id": "gmSkillfulDosage",
+        "name": "Skillful Dosage",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "hPNGofTLZQVvhtbf",
         "name": "Skull Orb",
         "type": "equippableItem",
@@ -12908,7 +12914,7 @@
         "id": "uVzENlp8IxhPNE75",
         "name": "Soulkeeper’s Rite",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "lY3yHlUGfobc7nZv",
@@ -13736,7 +13742,7 @@
         "id": "ueXM3rkOpzD5hBKq",
         "name": "Tempered Soul",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 3
       },
       {
         "id": "zhgbWslDKK1nb1G6",
@@ -21302,6 +21308,10 @@
             "name": "Salt and Pepper"
           },
           {
+            "id": "76bALplkyGjCPu3k",
+            "name": "Skillful Dosage"
+          },
+          {
             "id": "OmvNzJFSS1mdUwKh",
             "name": "Specialty of the House"
           },
@@ -24381,10 +24391,21 @@
             "name": "Quick Assessment"
           },
           {
+            "id": "9yLIrj4tgUJXbODh",
+            "name": "Skillful Dosage"
+          },
+          {
             "id": "vZYqlSDlwQPhc0H5",
             "name": "Trained Memory"
           }
         ],
+        "effects": 0
+      },
+      {
+        "id": "RprLostSoulAct01",
+        "name": "Lost Soul",
+        "type": "character",
+        "items": [],
         "effects": 0
       },
       {
@@ -24615,6 +24636,10 @@
           {
             "id": "V1zrvAZhevaX0oiv",
             "name": "Real Treasure"
+          },
+          {
+            "id": "G4ZShBKLODiS27c9",
+            "name": "Skillful Dosage"
           },
           {
             "id": "GfpLiDUhpe33vJrj",
@@ -25492,7 +25517,7 @@
         "name": "Orc Bandit",
         "type": "character",
         "items": [],
-        "effects": 1
+        "effects": 0
       },
       {
         "id": "qCD5Sbs7lIGJiLYM",
@@ -28371,6 +28396,10 @@
           {
             "id": "LluXCDdz8P0uGTeE",
             "name": "Secret Formula"
+          },
+          {
+            "id": "aO4JW8zuCqX5KY6o",
+            "name": "Skillful Dosage"
           },
           {
             "id": "snuG4D47MnMvAW7o",

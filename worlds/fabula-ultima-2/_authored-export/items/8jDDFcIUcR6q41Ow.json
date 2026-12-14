@@ -11,6 +11,9 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "reaper": "authored"
     }
   },
   "folder": "AYqJLwzAu9WvlJ5C",
@@ -28,7 +31,7 @@
       "class": "Reaper",
       "cost": "",
       "damage_bonus": "0",
-      "description": "<p>You may perform Rituals of the <strong>Spiritism</strong> discipline, and you may perform a <strong>Ritual </strong>to <strong>Speak with the Dead, </strong>if the spirit you're trying to called is hostile towards you, they may choose to not appear</p><p>You gain 【SL】Bonus to <strong>Checks</strong> that involve <strong>Gathering information from Dead Bodies</strong></p>",
+      "description": "<ul><li><p>You can perform Spiritism Rituals, including Speak with the Dead. A hostile spirit may refuse to appear.</p></li><li><p><strong>+【SL】</strong> to checks that gather information from dead bodies.</p></li></ul>",
       "duration": "",
       "heroic_requirement": "",
       "isCheck": false,

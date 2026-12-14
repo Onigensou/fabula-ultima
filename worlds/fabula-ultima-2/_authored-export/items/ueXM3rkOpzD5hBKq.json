@@ -8,9 +8,191 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "RprTemperSklAE01",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797219199749,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "RprTemperSklAE01",
+          "originalParentId": "ueXM3rkOpzD5hBKq",
+          "originalUuid": "Item.ueXM3rkOpzD5hBKq.ActiveEffect.RprTemperSklAE01"
+        },
+        "fabula-ultima-companion": {
+          "conflictScoped": false,
+          "crossScene": true,
+          "directorPermanent": true,
+          "hidden": true,
+          "lifetimeMode": "persistent_counter",
+          "reaper": "template",
+          "uncleansable": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/RPR/tempered_soul.png",
+      "name": "Tempered Skills",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "RprTemperSplAE01",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797219199733,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "RprTemperSplAE01",
+          "originalParentId": "ueXM3rkOpzD5hBKq",
+          "originalUuid": "Item.ueXM3rkOpzD5hBKq.ActiveEffect.RprTemperSplAE01"
+        },
+        "fabula-ultima-companion": {
+          "conflictScoped": false,
+          "crossScene": true,
+          "directorPermanent": true,
+          "hidden": true,
+          "lifetimeMode": "persistent_counter",
+          "reaper": "template",
+          "uncleansable": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/RPR/tempered_soul.png",
+      "name": "Tempered Spells",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "RprTemperWpnAE01",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797219199704,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "RprTemperWpnAE01",
+          "originalParentId": "ueXM3rkOpzD5hBKq",
+          "originalUuid": "Item.ueXM3rkOpzD5hBKq.ActiveEffect.RprTemperWpnAE01"
+        },
+        "fabula-ultima-companion": {
+          "conflictScoped": false,
+          "crossScene": true,
+          "directorPermanent": true,
+          "hidden": true,
+          "lifetimeMode": "persistent_counter",
+          "reaper": "template",
+          "uncleansable": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/RPR/tempered_soul.png",
+      "name": "Tempered Weapons",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "reaper": "authored"
     }
   },
   "folder": "AYqJLwzAu9WvlJ5C",
@@ -28,16 +210,169 @@
       "class": "Reaper",
       "cost": "",
       "damage_bonus": "0",
-      "description": "<p>Each time you acquire this Skill, <strong>Choose</strong> one of the following effects:</p><ul><li><p>Your 【⚔️<strong>Attack】 </strong>with <strong>Arcane </strong>and <strong>Heavy </strong>weapons deals <strong>【Your Collected Soul】 </strong>bonus damage.</p></li><li><p>Your 【⚡️<strong>Offensive Spells】</strong> deals <strong>【Your Collected Soul】 </strong>bonus damage.</p></li><li><p>Your 【💥<strong>Skills】 </strong>deals <strong>【Your Collected Soul】 </strong>bonus damage.</p></li></ul><p>You gain the <strong>chosen </strong>effects. <em>(You may not choose the same option twice)</em></p>",
+      "description": "<ul><li><p>Each SL: choose one. Each can be chosen once.</p></li><li><p>Attacks with Arcane or Heavy weapons deal <strong>【your Collected Souls】</strong> extra damage.</p></li><li><p>Offensive Spells deal <strong>【your Collected Souls】</strong> extra damage.</p></li><li><p>Skills deal <strong>【your Collected Souls】</strong> extra damage.</p></li></ul>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "chain_steps": "ts_m3, ts_mSK, ts_mWK, ts_mWS, ts_lW, ts_lS, ts_lK",
+          "effect_kind": "chain",
+          "effect_label": "ts_go"
+        },
+        "1": {
+          "condition_formula": "(AE_COUNT_TEMPERED_WEAPONS + AE_COUNT_TEMPERED_SPELLS + AE_COUNT_TEMPERED_SKILLS) == 0 && (AE_COUNT_TEMPERED_WEAPONS + AE_COUNT_TEMPERED_SPELLS + AE_COUNT_TEMPERED_SKILLS) < SL",
+          "effect_kind": "open_action_menu",
+          "effect_label": "ts_m3",
+          "menu_option_labels": "Arcane and Heavy weapon attacks|Offensive Spells|Skills",
+          "menu_option_refs": "ts_w, ts_s, ts_k",
+          "menu_pick_count": "1",
+          "menu_subtitle": "Choose what your Collected Souls empower. Each can be chosen once.",
+          "menu_title": "Tempered Soul",
+          "on_condition_fail": "skip"
+        },
+        "2": {
+          "condition_formula": "AE_COUNT_TEMPERED_WEAPONS == 1 && AE_COUNT_TEMPERED_SPELLS == 0 && AE_COUNT_TEMPERED_SKILLS == 0 && (AE_COUNT_TEMPERED_WEAPONS + AE_COUNT_TEMPERED_SPELLS + AE_COUNT_TEMPERED_SKILLS) < SL",
+          "effect_kind": "open_action_menu",
+          "effect_label": "ts_mSK",
+          "menu_option_labels": "Offensive Spells|Skills",
+          "menu_option_refs": "ts_s, ts_k",
+          "menu_pick_count": "1",
+          "menu_subtitle": "Choose what your Collected Souls empower. Each can be chosen once.",
+          "menu_title": "Tempered Soul",
+          "on_condition_fail": "skip"
+        },
+        "3": {
+          "condition_formula": "AE_COUNT_TEMPERED_SPELLS == 1 && AE_COUNT_TEMPERED_WEAPONS == 0 && AE_COUNT_TEMPERED_SKILLS == 0 && (AE_COUNT_TEMPERED_WEAPONS + AE_COUNT_TEMPERED_SPELLS + AE_COUNT_TEMPERED_SKILLS) < SL",
+          "effect_kind": "open_action_menu",
+          "effect_label": "ts_mWK",
+          "menu_option_labels": "Arcane and Heavy weapon attacks|Skills",
+          "menu_option_refs": "ts_w, ts_k",
+          "menu_pick_count": "1",
+          "menu_subtitle": "Choose what your Collected Souls empower. Each can be chosen once.",
+          "menu_title": "Tempered Soul",
+          "on_condition_fail": "skip"
+        },
+        "4": {
+          "condition_formula": "AE_COUNT_TEMPERED_SKILLS == 1 && AE_COUNT_TEMPERED_WEAPONS == 0 && AE_COUNT_TEMPERED_SPELLS == 0 && (AE_COUNT_TEMPERED_WEAPONS + AE_COUNT_TEMPERED_SPELLS + AE_COUNT_TEMPERED_SKILLS) < SL",
+          "effect_kind": "open_action_menu",
+          "effect_label": "ts_mWS",
+          "menu_option_labels": "Arcane and Heavy weapon attacks|Offensive Spells",
+          "menu_option_refs": "ts_w, ts_s",
+          "menu_pick_count": "1",
+          "menu_subtitle": "Choose what your Collected Souls empower. Each can be chosen once.",
+          "menu_title": "Tempered Soul",
+          "on_condition_fail": "skip"
+        },
+        "5": {
+          "ae_duplicate_mode": "skip",
+          "ae_template_ref": "Tempered Weapons",
+          "condition_formula": "AE_COUNT_TEMPERED_WEAPONS == 0 && (AE_COUNT_TEMPERED_WEAPONS + AE_COUNT_TEMPERED_SPELLS + AE_COUNT_TEMPERED_SKILLS) == 2 && (AE_COUNT_TEMPERED_WEAPONS + AE_COUNT_TEMPERED_SPELLS + AE_COUNT_TEMPERED_SKILLS) < SL",
+          "effect_kind": "apply_ae",
+          "effect_label": "ts_lW",
+          "on_condition_fail": "skip",
+          "target_ref": "self"
+        },
+        "6": {
+          "ae_duplicate_mode": "skip",
+          "ae_template_ref": "Tempered Spells",
+          "condition_formula": "AE_COUNT_TEMPERED_SPELLS == 0 && (AE_COUNT_TEMPERED_WEAPONS + AE_COUNT_TEMPERED_SPELLS + AE_COUNT_TEMPERED_SKILLS) == 2 && (AE_COUNT_TEMPERED_WEAPONS + AE_COUNT_TEMPERED_SPELLS + AE_COUNT_TEMPERED_SKILLS) < SL",
+          "effect_kind": "apply_ae",
+          "effect_label": "ts_lS",
+          "on_condition_fail": "skip",
+          "target_ref": "self"
+        },
+        "7": {
+          "ae_duplicate_mode": "skip",
+          "ae_template_ref": "Tempered Skills",
+          "condition_formula": "AE_COUNT_TEMPERED_SKILLS == 0 && (AE_COUNT_TEMPERED_WEAPONS + AE_COUNT_TEMPERED_SPELLS + AE_COUNT_TEMPERED_SKILLS) == 2 && (AE_COUNT_TEMPERED_WEAPONS + AE_COUNT_TEMPERED_SPELLS + AE_COUNT_TEMPERED_SKILLS) < SL",
+          "effect_kind": "apply_ae",
+          "effect_label": "ts_lK",
+          "on_condition_fail": "skip",
+          "target_ref": "self"
+        },
+        "8": {
+          "ae_duplicate_mode": "skip",
+          "ae_template_ref": "Tempered Weapons",
+          "effect_kind": "apply_ae",
+          "effect_label": "ts_w",
+          "target_ref": "self"
+        },
+        "9": {
+          "ae_duplicate_mode": "skip",
+          "ae_template_ref": "Tempered Spells",
+          "effect_kind": "apply_ae",
+          "effect_label": "ts_s",
+          "target_ref": "self"
+        },
+        "10": {
+          "ae_duplicate_mode": "skip",
+          "ae_template_ref": "Tempered Skills",
+          "effect_kind": "apply_ae",
+          "effect_label": "ts_k",
+          "target_ref": "self"
+        },
+        "11": {
+          "damage_amount": "AE_CHARGES_COLLECTED_SOUL",
+          "damage_operation": "add",
+          "damage_stage": "outgoing",
+          "effect_kind": "adjust_damage",
+          "effect_label": "ts_dmg"
+        }
+      },
       "heroic_requirement": "",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "3",
       "name": "Tempered Soul",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "(AE_COUNT_TEMPERED_WEAPONS + AE_COUNT_TEMPERED_SPELLS + AE_COUNT_TEMPERED_SKILLS) < SL",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "ts_go",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "",
+          "reaction_trigger": "conflict_start"
+        },
+        "1": {
+          "condition_formula": "AE_COUNT_TEMPERED_WEAPONS > 0 && ACTION_IS_ATTACK == 1 && (USED_WEAPON_CATEGORY_IS_ARCANE == 1 || USED_WEAPON_CATEGORY_IS_HEAVY == 1) && DAMAGE_IS_HP == 1 && AE_CHARGES_COLLECTED_SOUL > 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "ts_dmg",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "on",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_will_deal_damage"
+        },
+        "2": {
+          "condition_formula": "AE_COUNT_TEMPERED_SPELLS > 0 && ACTION_IS_OFFENSIVE_SPELL == 1 && DAMAGE_IS_HP == 1 && AE_CHARGES_COLLECTED_SOUL > 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "ts_dmg",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "on",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_will_deal_damage"
+        },
+        "3": {
+          "condition_formula": "AE_COUNT_TEMPERED_SKILLS > 0 && ACTION_IS_SKILL == 1 && ACTION_IS_OFFENSIVE_SPELL == 0 && DAMAGE_IS_HP == 1 && AE_CHARGES_COLLECTED_SOUL > 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "ts_dmg",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "on",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_will_deal_damage"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

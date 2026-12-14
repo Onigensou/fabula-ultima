@@ -11,6 +11,14 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "reaper",
+        "move": "cleaver",
+        "turn": "none"
+      },
+      "reaper": "authored"
     }
   },
   "folder": "LcGWIU52iFC3redB",
@@ -24,24 +32,53 @@
   "system": {
     "container": null,
     "props": {
+      "availability_formula": "AE_CHARGES_COLLECTED_SOUL >= 3",
+      "availability_reason": "Needs 3 Collected Souls",
       "check_bonus": "0",
       "class": "Reaper",
       "cost": "3 Collected Soul",
       "damage_bonus": "0",
-      "description": "<p>Perform a <strong>Free Attack, </strong>this attack  gains <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a><strong><span style=\"text-decoration: underline;\"> 3,</span></strong> its damage type becomes <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a>&nbsp;and deals 13 bonus damage.</p>",
+      "description": "<ul><li><p>Perform a free attack with Multi <strong>3</strong>. It deals <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> damage and <strong>【13】</strong> extra damage.</p></li></ul>",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "chain_steps": "cl_pay, cl_atk",
+          "effect_kind": "chain",
+          "effect_label": "cl_go"
+        },
+        "1": {
+          "charge_key": "collected_soul",
+          "count": "3",
+          "effect_kind": "consume_charge",
+          "effect_label": "cl_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "2": {
+          "action_ref": "Attack",
+          "damage_bonus_formula": "13",
+          "effect_kind": "free_action",
+          "effect_label": "cl_atk",
+          "element_override": "dark",
+          "free_anim_ref": "self#cleaver",
+          "free_multi": "3"
+        }
+      },
       "heroic_requirement": "",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
+      "isReaction": false,
       "level": "1",
       "max_level": "1",
       "name": "Spirit Cleaver",
+      "on_activate_effect_ref": "cl_go",
       "optional_params": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
-      "skill_target": "Up to three creatures",
+      "skill_tags": "dirge",
+      "skill_target": "Self",
       "skill_type": "Active",
       "type_damage": "",
       "use_optional_params": false

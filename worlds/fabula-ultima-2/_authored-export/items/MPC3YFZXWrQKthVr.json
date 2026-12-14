@@ -11,6 +11,14 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "reaper",
+        "move": "requiem",
+        "turn": "none"
+      },
+      "reaper": "authored"
     }
   },
   "folder": "LcGWIU52iFC3redB",
@@ -24,24 +32,77 @@
   "system": {
     "container": null,
     "props": {
+      "availability_formula": "AE_CHARGES_COLLECTED_SOUL >= 6",
+      "availability_reason": "Needs 6 Collected Souls",
       "check_bonus": "0",
       "class": "Reaper",
       "cost": "6 Collected Soul",
       "damage_bonus": "0",
-      "description": "<p>Revive all <strong>KO</strong> allies to full HP, then inflict <a class=\"content-link\" data-uuid=\"JournalEntry.RZIAnKw95vY6yh2W\" data-id=\"RZIAnKw95vY6yh2W\" data-type=\"JournalEntry\">Zombie</a> on them.</p>",
+      "description": "<ul><li><p>Revives all KO'd allies at full HP. They become <a class=\"content-link\" data-uuid=\"JournalEntry.RZIAnKw95vY6yh2W\" data-id=\"RZIAnKw95vY6yh2W\" data-type=\"JournalEntry\">Zombie</a> until the end of the scene.</p></li></ul>",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "chain_steps": "rq_pay, rq_anim, rq_up, rq_z",
+          "effect_kind": "chain",
+          "effect_label": "rq_go"
+        },
+        "1": {
+          "charge_key": "collected_soul",
+          "count": "6",
+          "effect_kind": "consume_charge",
+          "effect_label": "rq_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "2": {
+          "action_ref": "Twilight Requiem#requiem",
+          "effect_kind": "play_animation",
+          "effect_label": "rq_anim",
+          "target_ref": "rq_ko"
+        },
+        "3": {
+          "allow_empty": true,
+          "auto_confirm_when_obvious": true,
+          "candidate_source": "combat",
+          "category": "ally",
+          "effect_kind": "targeting",
+          "effect_label": "rq_ko",
+          "exclude_defeated": false,
+          "exclude_self": true,
+          "mode": "all",
+          "target_filter": "CUR_HP <= 0"
+        },
+        "4": {
+          "effect_kind": "set_resource",
+          "effect_label": "rq_up",
+          "grant_amount": "MAX_HP",
+          "grant_resource": "hp",
+          "target_ref": "rq_ko"
+        },
+        "5": {
+          "ae_duplicate_mode": "replace",
+          "ae_duration_rounds": "scene",
+          "ae_template_ref": "Zombie",
+          "effect_kind": "apply_ae",
+          "effect_label": "rq_z",
+          "target_ref": "rq_ko"
+        }
+      },
       "heroic_requirement": "",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
+      "isReaction": false,
       "level": "1",
       "max_level": "1",
       "name": "Twilight Requiem",
+      "on_activate_effect_ref": "rq_go",
       "optional_params": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
-      "skill_target": "All ally",
+      "skill_tags": "dirge",
+      "skill_target": "Self",
       "skill_type": "Active",
       "type_damage": "",
       "use_optional_params": false

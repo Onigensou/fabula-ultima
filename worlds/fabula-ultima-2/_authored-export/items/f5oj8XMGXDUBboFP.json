@@ -11,6 +11,14 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "reaper",
+        "move": "strike",
+        "turn": "strike"
+      },
+      "reaper": "authored"
     }
   },
   "folder": "LcGWIU52iFC3redB",
@@ -24,26 +32,54 @@
   "system": {
     "container": null,
     "props": {
+      "availability_formula": "AE_CHARGES_COLLECTED_SOUL >= 1",
+      "availability_reason": "Needs 1 Collected Soul",
       "check_bonus": "0",
       "class": "Reaper",
       "cost": "1 Collected Soul",
-      "damage_bonus": "0",
-      "description": "<p>Shoot out departed soul at the target, Deal <strong>【HR + 5】</strong><a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a>&nbsp;damage, this attack deals <a class=\"content-link\" data-uuid=\"JournalEntry.XYQUsuXPU0CQjEYa\" data-id=\"XYQUsuXPU0CQjEYa\" data-type=\"JournalEntry\">Magic Damage</a>, then, you gain a <strong>Free Action, </strong>this action must be used to perform a <strong>Reaper's Dirge</strong> other than 【💥Soul Strike】</p>",
+      "damage_bonus": "5 + (CHAR_LEVEL >= 30) * 5 + (CHAR_LEVEL >= 40) * 5",
+      "defense_target_type": "mdef",
+      "description": "<ul><li><p>Fires a departed soul. Deals <strong>【HR + 5】</strong> <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> damage.</p></li><li><p>Then perform another <a class=\"content-link\" data-uuid=\"JournalEntry.RprDirgeKwd00001\" data-id=\"RprDirgeKwd00001\" data-type=\"JournalEntry\">Reaper's Dirge</a> as a free action. It can't be Soul Strike.</p></li><li><p>Skill Enhancement Lv. 30 ― Damage becomes <strong>【HR + 10】</strong>.</p></li><li><p>Skill Enhancement Lv. 40 ― Damage becomes <strong>【HR + 15】</strong>.</p></li></ul>",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "chain_steps": "st_pay, st_free",
+          "effect_kind": "chain",
+          "effect_label": "st_go"
+        },
+        "1": {
+          "charge_key": "collected_soul",
+          "count": "1",
+          "effect_kind": "consume_charge",
+          "effect_label": "st_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "2": {
+          "action_ref": "Skill",
+          "allowed_skill_refs": "tag:dirge",
+          "effect_kind": "free_action",
+          "effect_label": "st_free",
+          "exclude_skill_refs": "Soul Strike, Corpse Explosion"
+        }
+      },
       "heroic_requirement": "",
       "isCheck": true,
       "isFacet": true,
       "isHeroic": false,
+      "isReaction": false,
       "level": "1",
       "max_level": "1",
       "name": "Soul Strike",
+      "on_activate_effect_ref": "st_go",
       "optional_params": {},
       "rolled_atr1": "INS",
       "rolled_atr2": "WLP",
       "skill_animation_mode": "default",
-      "skill_target": "Self",
+      "skill_tags": "dirge",
+      "skill_target": "One creature",
       "skill_type": "Active",
-      "type_damage": "",
+      "type_damage": "Dark",
       "use_optional_params": false
     },
     "template": "j0F5Msw5RZ8aIB3j",

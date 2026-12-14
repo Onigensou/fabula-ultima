@@ -11,6 +11,14 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "reaper",
+        "move": "convert",
+        "turn": "convert"
+      },
+      "reaper": "authored"
     }
   },
   "folder": "LcGWIU52iFC3redB",
@@ -24,23 +32,50 @@
   "system": {
     "container": null,
     "props": {
+      "availability_formula": "AE_CHARGES_COLLECTED_SOUL >= 3",
+      "availability_reason": "Needs 3 Collected Souls",
       "check_bonus": "0",
       "class": "Reaper",
-      "cost": "Up to 3 Collected Soul",
+      "cost": "3 Collected Soul",
       "damage_bonus": "0",
-      "description": "<p>Spend up to <strong>3 Collected Soul, </strong>For each soul you spent this way, you gain <strong>10 </strong><a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a>&nbsp;<a class=\"content-link\" data-uuid=\"JournalEntry.wrw2ENSwzCBjztvt\" data-id=\"wrw2ENSwzCBjztvt\" data-type=\"JournalEntry\">Shield</a></p>",
+      "description": "<ul><li><p>Gain <strong>【40】</strong> <a class=\"content-link\" data-uuid=\"JournalEntry.wrw2ENSwzCBjztvt\" data-id=\"wrw2ENSwzCBjztvt\" data-type=\"JournalEntry\">Shield</a>.</p></li><li><p>Skill Enhancement Lv. 30 ― Shield becomes <strong>【60】</strong>.</p></li><li><p>Skill Enhancement Lv. 40 ― Shield becomes <strong>【90】</strong>.</p></li></ul>",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "chain_steps": "cv_pay, cv_shield",
+          "effect_kind": "chain",
+          "effect_label": "cv_go"
+        },
+        "1": {
+          "charge_key": "collected_soul",
+          "count": "3",
+          "effect_kind": "consume_charge",
+          "effect_label": "cv_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "2": {
+          "effect_kind": "set_resource",
+          "effect_label": "cv_shield",
+          "grant_amount": "40 + (CASTER_LEVEL >= 30) * 20 + (CASTER_LEVEL >= 40) * 30",
+          "grant_resource": "shield",
+          "target_ref": "self"
+        }
+      },
       "heroic_requirement": "",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
+      "isReaction": false,
       "level": "1",
       "max_level": "1",
       "name": "Soul Conversion",
+      "on_activate_effect_ref": "cv_go",
       "optional_params": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
+      "skill_tags": "dirge",
       "skill_target": "Self",
       "skill_type": "Active",
       "type_damage": "",

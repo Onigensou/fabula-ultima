@@ -8,9 +8,83 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "RprCollSoulAE001",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797219199656,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<ul><li><p>Fill 1 section when you reduce a creature to 0 HP. Max <strong>6</strong>.</p></li><li><p>Spent by <strong>Reaper's Dirges</strong>. Kept between conflicts.</p></li></ul>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "RprCollSoulAE001",
+          "originalParentId": "uVzENlp8IxhPNE75",
+          "originalUuid": "Item.uVzENlp8IxhPNE75.ActiveEffect.RprCollSoulAE001"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "chargeKey": "collected_soul",
+          "charges": 0,
+          "chargesMax": 6,
+          "conflictScoped": false,
+          "crossScene": true,
+          "directorPermanent": true,
+          "hudResourceColor": "#b45cff",
+          "lifetimeMode": "persistent_counter",
+          "reaper": "template",
+          "uncleansable": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/RPR/arcane_circle.png",
+      "name": "Collected Soul",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": [
+          "resource"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "reaper",
+        "move": "soulgain"
+      },
+      "reaper": "authored"
     }
   },
   "folder": "AYqJLwzAu9WvlJ5C",
@@ -28,17 +102,89 @@
       "class": "Reaper",
       "cost": "",
       "damage_bonus": "0",
-      "description": "<p>When the acquire this skill for the <strong>first time, </strong>gain a <strong>6-section Collected Soul clock, </strong>When you reduce a creature to 0 HP, increase your <strong>Collected Soul </strong>clock by 1. Your <strong>Collected Soul </strong>clock resets at the ends of each scene.</p><p>Each time you acquire this Skill, learn one <strong>Reaper's Dirge</strong> (see Facet).</p>",
+      "description": "<ul><li><p>Gain a <strong>6</strong>-section <a class=\"content-link\" data-uuid=\"JournalEntry.RprCollSoulKwd01\" data-id=\"RprCollSoulKwd01\" data-type=\"JournalEntry\">Collected Soul</a> clock.</p></li><li><p>When you reduce a creature to 0 HP, fill 1 section.</p></li><li><p>Each SL: learn one <a class=\"content-link\" data-uuid=\"JournalEntry.RprDirgeKwd00001\" data-id=\"RprDirgeKwd00001\" data-type=\"JournalEntry\">Reaper's Dirge</a>.</p></li></ul>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "chain_steps": "rt_souls, rt_anim",
+          "effect_kind": "chain",
+          "effect_label": "rt_gain"
+        },
+        "1": {
+          "chain_steps": "rt_soul_add, rt_soul_new",
+          "effect_kind": "chain",
+          "effect_label": "rt_souls"
+        },
+        "2": {
+          "charge_ae_name": "Collected Soul",
+          "charge_amount": "1",
+          "charge_max": "6",
+          "charge_operation": "add",
+          "condition_formula": "AE_COUNT_COLLECTED_SOUL > 0",
+          "effect_kind": "adjust_charges",
+          "effect_label": "rt_soul_add",
+          "target_ref": "self"
+        },
+        "3": {
+          "ae_duplicate_mode": "replace",
+          "ae_initial_charges": "1",
+          "ae_initial_charges_max": "6",
+          "ae_template_ref": "Collected Soul",
+          "condition_formula": "AE_COUNT_COLLECTED_SOUL == 0",
+          "effect_kind": "apply_ae",
+          "effect_label": "rt_soul_new",
+          "target_ref": "self"
+        },
+        "4": {
+          "action_ref": "Soulkeeper's Rite#soulgain",
+          "effect_kind": "play_animation",
+          "effect_label": "rt_anim",
+          "target_ref": "trigger_subject"
+        },
+        "5": {
+          "ae_duplicate_mode": "skip",
+          "ae_initial_charges": "0",
+          "ae_initial_charges_max": "6",
+          "ae_template_ref": "Collected Soul",
+          "effect_kind": "apply_ae",
+          "effect_label": "rt_seed",
+          "target_ref": "self"
+        }
+      },
       "heroic_requirement": "",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": true,
+      "isReaction": true,
       "level": "1",
       "max_level": "10",
       "name": "Soulkeeper’s Rite",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "CAUSE_IS_SELF == 1 && SUBJECT_IS_SELF == 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "rt_gain",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "",
+          "reaction_trigger": "creature_defeated"
+        },
+        "1": {
+          "condition_formula": "AE_COUNT_COLLECTED_SOUL == 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "rt_seed",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "",
+          "reaction_trigger": "conflict_start"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

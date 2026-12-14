@@ -63,6 +63,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "reaper",
+        "move": "beyond"
+      },
+      "reaper": "authored"
     }
   },
   "folder": "AYqJLwzAu9WvlJ5C",
@@ -77,23 +84,155 @@
     "container": null,
     "props": {
       "check_bonus": "0",
-      "class": "Repaer",
+      "class": "Reaper",
       "cost": "",
       "damage_bonus": "0",
-      "description": "<p><strong data-start=\"116\" data-end=\"140\">When reduced to 0 HP</strong>, you may spend <strong data-start=\"156\" data-end=\"176\">6 Collected Soul</strong> to enter <strong data-start=\"186\" data-end=\"204\">【Beyond Death】</strong>.<br data-start=\"205\" data-end=\"208\">While in this state, you act normally on your next turn, gain <strong data-start=\"272\" data-end=\"304\">1 additional turn activation</strong>, but cannot be healed.<br data-start=\"327\" data-end=\"330\">If you bring a non-undead creature to 0 HP during this state, your HP becomes your <strong data-start=\"415\" data-end=\"425\">Crisis</strong> score.<br data-start=\"432\" data-end=\"435\">If you are still at 0 HP after your next turn, you must choose to <strong data-start=\"503\" data-end=\"516\">Surrender</strong> or <strong data-start=\"520\" data-end=\"533\">Sacrifice</strong> as normal.</p>",
+      "description": "<ul><li><p>When you fall to 0 HP, you may spend <strong>6</strong> <a class=\"content-link\" data-uuid=\"JournalEntry.RprCollSoulKwd01\" data-id=\"RprCollSoulKwd01\" data-type=\"JournalEntry\">Collected Souls</a> to gain <a class=\"content-link\" data-uuid=\"JournalEntry.RprBeyondDthKw01\" data-id=\"RprBeyondDthKw01\" data-type=\"JournalEntry\">Beyond Death</a>.</p></li></ul>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "chain_steps": "bd_pay, bd_anim, bd_up, bd_state, bd_turn",
+          "effect_kind": "chain",
+          "effect_label": "bd_go"
+        },
+        "1": {
+          "charge_key": "collected_soul",
+          "count": "6",
+          "effect_kind": "consume_charge",
+          "effect_label": "bd_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "2": {
+          "action_ref": "Beyond Death#beyond",
+          "effect_kind": "play_animation",
+          "effect_label": "bd_anim"
+        },
+        "3": {
+          "effect_kind": "set_resource",
+          "effect_label": "bd_up",
+          "grant_amount": "1",
+          "grant_resource": "hp",
+          "target_ref": "self"
+        },
+        "4": {
+          "ae_duplicate_mode": "replace",
+          "ae_initial_charges": "2",
+          "ae_initial_charges_max": "2",
+          "ae_template_ref": "Beyond Death",
+          "effect_kind": "apply_ae",
+          "effect_label": "bd_state",
+          "target_ref": "self"
+        },
+        "5": {
+          "effect_kind": "modify_turns",
+          "effect_label": "bd_turn",
+          "target_ref": "self",
+          "turns_delta": "1",
+          "turns_floor": "0"
+        },
+        "6": {
+          "chain_steps": "bd_dec, bd_off, bd_fall",
+          "effect_kind": "chain",
+          "effect_label": "bd_tick"
+        },
+        "7": {
+          "charge_ae_name": "Beyond Death",
+          "charge_amount": "1",
+          "charge_operation": "subtract",
+          "effect_kind": "adjust_charges",
+          "effect_label": "bd_dec",
+          "target_ref": "self"
+        },
+        "8": {
+          "ae_template_ref": "Beyond Death",
+          "condition_formula": "AE_CHARGES_BEYOND_DEATH <= 0",
+          "effect_kind": "remove_ae",
+          "effect_label": "bd_off",
+          "include_persistent": true,
+          "on_condition_fail": "skip",
+          "target_ref": "self"
+        },
+        "9": {
+          "attacker_name": "Beyond Death",
+          "condition_formula": "AE_COUNT_BEYOND_DEATH == 0",
+          "damage_amount": "CUR_HP + 9999",
+          "damage_cause": "damage",
+          "damage_element": "physical",
+          "damage_ignore_affinity": true,
+          "effect_kind": "deal_damage",
+          "effect_label": "bd_fall",
+          "on_condition_fail": "skip",
+          "target_ref": "self"
+        },
+        "10": {
+          "chain_steps": "bd_off2, bd_crisis",
+          "effect_kind": "chain",
+          "effect_label": "bd_save"
+        },
+        "11": {
+          "ae_template_ref": "Beyond Death",
+          "effect_kind": "remove_ae",
+          "effect_label": "bd_off2",
+          "include_persistent": true,
+          "target_ref": "self"
+        },
+        "12": {
+          "effect_kind": "set_resource",
+          "effect_label": "bd_crisis",
+          "grant_amount": "floor(MAX_HP / 2)",
+          "grant_resource": "hp",
+          "target_ref": "self"
+        }
+      },
       "heroic_requirement": "You must have mastered the Reaper Class.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "Beyond Death",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "AE_CHARGES_COLLECTED_SOUL >= 6 && AE_COUNT_BEYOND_DEATH == 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "bd_go",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "ask",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_knocked_out"
+        },
+        "1": {
+          "condition_formula": "AE_COUNT_BEYOND_DEATH > 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "bd_tick",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_trigger": "turn_end"
+        },
+        "2": {
+          "condition_formula": "CAUSE_IS_SELF == 1 && SUBJECT_IS_SELF == 0 && AE_COUNT_BEYOND_DEATH > 0 && TARGET_SPECIES_IS_UNDEAD == 0",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "bd_save",
+          "reaction_max_per_round": "",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "",
+          "reaction_trigger": "creature_defeated"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
-      "skill_target": "",
+      "skill_target": "Self",
       "skill_type": "Passive",
       "type_damage": "",
       "use_optional_params": false

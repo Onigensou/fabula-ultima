@@ -2971,7 +2971,7 @@
           "weapon_range": "Melee"
         },
         "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": null,
+        "templateSystemUniqueVersion": 3202566307,
         "unique": false
       },
       "type": "equippableItem"
@@ -15126,7 +15126,12 @@
           "version": "4.6.4"
         },
         "fabula-ultima-companion": {
-          "levelupGrant": true
+          "animSolo": {
+            "family": "reaper",
+            "move": "crossreap"
+          },
+          "levelupGrant": true,
+          "reaper": "authored"
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -15144,16 +15149,50 @@
           "class": "Reaper",
           "cost": "",
           "damage_bonus": "0",
-          "description": "<p>When you reduce a creature to 0 HP, you may perform a <strong>Free Attack, </strong>this attack cannot gain <a class=\"content-link\" data-uuid=\"JournalEntry.Gm3upxgpUVoLSK5u\" data-id=\"Gm3upxgpUVoLSK5u\" data-type=\"JournalEntry\">Multi</a>, treat your <strong>High Roll </strong>as 0 when calculating damage dealt by this attack. This effect may trigger up to <strong>【SL】 </strong>times per turn.</p>",
+          "description": "<ul><li><p>When you reduce a creature to 0 HP, perform a free attack. It cannot gain Multi, and its High Roll counts as 0.</p></li><li><p>Up to <strong>【SL】</strong> times per turn.</p></li></ul>",
           "duration": "",
-          "heroic_requirement": "You must have mastered the Reaper Class.",
+          "effect_table": {
+            "0": {
+              "chain_steps": "cr_anim, cr_atk",
+              "effect_kind": "chain",
+              "effect_label": "cr_go"
+            },
+            "1": {
+              "action_ref": "Cross Reaping#crossreap",
+              "effect_kind": "play_animation",
+              "effect_label": "cr_anim"
+            },
+            "2": {
+              "action_ref": "Attack",
+              "effect_kind": "free_action",
+              "effect_label": "cr_atk",
+              "free_hr_as_zero": true,
+              "free_no_multi": true
+            }
+          },
+          "heroic_requirement": "",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
+          "isReaction": true,
           "level": 2,
           "max_level": "3",
           "name": "Cross Reaping",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "condition_formula": "CAUSE_IS_SELF == 1 && SUBJECT_IS_SELF == 0",
+              "reaction_cause_filter": "",
+              "reaction_effect_ref": "cr_go",
+              "reaction_max_per_round": "SL",
+              "reaction_max_scope": "turn",
+              "reaction_passive_mode": "ask",
+              "reaction_requires_weapon_used": false,
+              "reaction_resource_filter": "",
+              "reaction_source": "",
+              "reaction_trigger": "creature_defeated"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td data-colwidth=\"79\"><p><strong>Level</strong></p></td><td data-colwidth=\"148\"><p><strong>Trigger</strong></p></td></tr><tr><td data-colwidth=\"79\"><p>1</p></td><td data-colwidth=\"148\"><p>1</p></td></tr><tr><td data-colwidth=\"79\"><p>2</p></td><td data-colwidth=\"148\"><p>2</p></td></tr><tr><td data-colwidth=\"79\"><p>3</p></td><td data-colwidth=\"148\"><p>3</p></td></tr></tbody></table>",

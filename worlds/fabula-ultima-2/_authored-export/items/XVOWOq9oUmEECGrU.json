@@ -10,6 +10,80 @@
   },
   "effects": [
     {
+      "_id": "1eNI1TtGsJxMROIA",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797219197339,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.damage_taken_increased_fire",
+          "mode": 2,
+          "priority": 20,
+          "value": "5"
+        }
+      ],
+      "description": "<p>Takes 5 extra damage from fire.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": 2,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "isPredefined": true,
+          "originalId": "1eNI1TtGsJxMROIA",
+          "originalParentId": "XVOWOq9oUmEECGrU",
+          "originalUuid": "Item.XVOWOq9oUmEECGrU.ActiveEffect.1eNI1TtGsJxMROIA"
+        },
+        "dfreds-convenient-effects": {
+          "ceEffectId": "ce-marinated-(fire)",
+          "isBackup": false,
+          "isConvenient": true,
+          "isDynamic": false,
+          "isTemporary": false,
+          "isViewable": true
+        },
+        "fabula-ultima-companion": {
+          "charges": 2,
+          "chargesMax": 2,
+          "gourmet": "marinate",
+          "lifetimeMode": "applier_turn_end"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Burn.png",
+      "name": "Marinated (Fire)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": [
+          "debuff"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
       "_id": "1saLf7CqPfHzhjTn",
       "_stats": {
         "compendiumSource": null,
@@ -275,6 +349,80 @@
       "statuses": [],
       "system": {
         "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "51Qan7xfanjkdVGk",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797219197264,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.damage_taken_increased_air",
+          "mode": 2,
+          "priority": 20,
+          "value": "5"
+        }
+      ],
+      "description": "<p>Takes 5 extra damage from air.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": 2,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "isPredefined": true,
+          "originalId": "51Qan7xfanjkdVGk",
+          "originalParentId": "XVOWOq9oUmEECGrU",
+          "originalUuid": "Item.XVOWOq9oUmEECGrU.ActiveEffect.51Qan7xfanjkdVGk"
+        },
+        "dfreds-convenient-effects": {
+          "ceEffectId": "ce-marinated-(air)",
+          "isBackup": false,
+          "isConvenient": true,
+          "isDynamic": false,
+          "isTemporary": false,
+          "isViewable": true
+        },
+        "fabula-ultima-companion": {
+          "charges": 2,
+          "chargesMax": 2,
+          "gourmet": "marinate",
+          "lifetimeMode": "applier_turn_end"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Wind.png",
+      "name": "Marinated (Air)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": [
+          "debuff"
+        ]
       },
       "tint": "#ffffff",
       "transfer": false,
@@ -672,6 +820,80 @@
       "type": "base"
     },
     {
+      "_id": "8K9SLBC45gFTKTbw",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797219197315,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.damage_taken_increased_earth",
+          "mode": 2,
+          "priority": 20,
+          "value": "5"
+        }
+      ],
+      "description": "<p>Takes 5 extra damage from earth.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": 2,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "isPredefined": true,
+          "originalId": "8K9SLBC45gFTKTbw",
+          "originalParentId": "XVOWOq9oUmEECGrU",
+          "originalUuid": "Item.XVOWOq9oUmEECGrU.ActiveEffect.8K9SLBC45gFTKTbw"
+        },
+        "dfreds-convenient-effects": {
+          "ceEffectId": "ce-marinated-(earth)",
+          "isBackup": false,
+          "isConvenient": true,
+          "isDynamic": false,
+          "isTemporary": false,
+          "isViewable": true
+        },
+        "fabula-ultima-companion": {
+          "charges": 2,
+          "chargesMax": 2,
+          "gourmet": "marinate",
+          "lifetimeMode": "applier_turn_end"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Earth.png",
+      "name": "Marinated (Earth)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": [
+          "debuff"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
       "_id": "8ZULwuHoGlBsToW0",
       "_stats": {
         "compendiumSource": null,
@@ -785,6 +1007,80 @@
       "statuses": [
         "7VDl6ac5Rzr2Rpya"
       ],
+      "system": {
+        "tags": [
+          "debuff"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "96mAxfWWqYc9cG98",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797219197387,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.damage_taken_increased_poison",
+          "mode": 2,
+          "priority": 20,
+          "value": "5"
+        }
+      ],
+      "description": "<p>Takes 5 extra damage from poison.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": 2,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "isPredefined": true,
+          "originalId": "96mAxfWWqYc9cG98",
+          "originalParentId": "XVOWOq9oUmEECGrU",
+          "originalUuid": "Item.XVOWOq9oUmEECGrU.ActiveEffect.96mAxfWWqYc9cG98"
+        },
+        "dfreds-convenient-effects": {
+          "ceEffectId": "ce-marinated-(poison)",
+          "isBackup": false,
+          "isConvenient": true,
+          "isDynamic": false,
+          "isTemporary": false,
+          "isViewable": true
+        },
+        "fabula-ultima-companion": {
+          "charges": 2,
+          "chargesMax": 2,
+          "gourmet": "marinate",
+          "lifetimeMode": "applier_turn_end"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Poison.png",
+      "name": "Marinated (Poison)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
       "system": {
         "tags": [
           "debuff"
@@ -1662,6 +1958,154 @@
       "statuses": [
         "t2C3LKukW6LPUImk"
       ],
+      "system": {
+        "tags": [
+          "debuff"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "Ft6oqgDe3cJPAmD6",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797219197360,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.damage_taken_increased_ice",
+          "mode": 2,
+          "priority": 20,
+          "value": "5"
+        }
+      ],
+      "description": "<p>Takes 5 extra damage from ice.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": 2,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "isPredefined": true,
+          "originalId": "Ft6oqgDe3cJPAmD6",
+          "originalParentId": "XVOWOq9oUmEECGrU",
+          "originalUuid": "Item.XVOWOq9oUmEECGrU.ActiveEffect.Ft6oqgDe3cJPAmD6"
+        },
+        "dfreds-convenient-effects": {
+          "ceEffectId": "ce-marinated-(ice)",
+          "isBackup": false,
+          "isConvenient": true,
+          "isDynamic": false,
+          "isTemporary": false,
+          "isViewable": true
+        },
+        "fabula-ultima-companion": {
+          "charges": 2,
+          "chargesMax": 2,
+          "gourmet": "marinate",
+          "lifetimeMode": "applier_turn_end"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Freeze.png",
+      "name": "Marinated (Ice)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": [
+          "debuff"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "g3z5ptNEa6SdJSj7",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797219197289,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.damage_taken_increased_bolt",
+          "mode": 2,
+          "priority": 20,
+          "value": "5"
+        }
+      ],
+      "description": "<p>Takes 5 extra damage from bolt.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": 2,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "isPredefined": true,
+          "originalId": "g3z5ptNEa6SdJSj7",
+          "originalParentId": "XVOWOq9oUmEECGrU",
+          "originalUuid": "Item.XVOWOq9oUmEECGrU.ActiveEffect.g3z5ptNEa6SdJSj7"
+        },
+        "dfreds-convenient-effects": {
+          "ceEffectId": "ce-marinated-(bolt)",
+          "isBackup": false,
+          "isConvenient": true,
+          "isDynamic": false,
+          "isTemporary": false,
+          "isViewable": true
+        },
+        "fabula-ultima-companion": {
+          "charges": 2,
+          "chargesMax": 2,
+          "gourmet": "marinate",
+          "lifetimeMode": "applier_turn_end"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Shock.png",
+      "name": "Marinated (Bolt)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
       "system": {
         "tags": [
           "debuff"

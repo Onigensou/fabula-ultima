@@ -11,6 +11,14 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "reaper",
+        "move": "rip",
+        "turn": "rip"
+      },
+      "reaper": "authored"
     }
   },
   "folder": "LcGWIU52iFC3redB",
@@ -24,24 +32,40 @@
   "system": {
     "container": null,
     "props": {
-      "check_bonus": "4",
+      "action_keywords": "benign",
+      "availability_formula": "AE_CHARGES_COLLECTED_SOUL >= 3",
+      "availability_reason": "Needs 3 Collected Souls",
+      "check_bonus": "0",
       "class": "Reaper",
       "cost": "3 Collected Soul",
-      "damage_bonus": "35",
-      "description": "<ul><li><p><a class=\"content-link\" data-uuid=\"JournalEntry.N1c190b6J1kKS6Vf\" data-id=\"N1c190b6J1kKS6Vf\" data-type=\"JournalEntry\">Benign</a></p></li></ul><p>Deal <strong>【HR + 35】</strong><a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a>&nbsp;damage to a target</p>",
+      "damage_bonus": "40 + (CHAR_LEVEL >= 30) * 15 + (CHAR_LEVEL >= 40) * 20",
+      "description": "<ul><li><p>Deals <strong>【HR + 40】</strong> <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> damage. <a class=\"content-link\" data-uuid=\"JournalEntry.N1c190b6J1kKS6Vf\" data-id=\"N1c190b6J1kKS6Vf\" data-type=\"JournalEntry\">Benign</a>.</p></li><li><p>Skill Enhancement Lv. 30 ― Damage becomes <strong>【HR + 55】</strong>.</p></li><li><p>Skill Enhancement Lv. 40 ― Damage becomes <strong>【HR + 75】</strong>.</p></li></ul>",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "charge_key": "collected_soul",
+          "count": "3",
+          "effect_kind": "consume_charge",
+          "effect_label": "rp_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        }
+      },
       "heroic_requirement": "",
       "isCheck": true,
       "isFacet": true,
       "isHeroic": false,
+      "isReaction": false,
       "level": "1",
       "max_level": "1",
       "name": "Rest in Peace",
+      "on_activate_effect_ref": "rp_pay",
       "optional_params": {},
       "rolled_atr1": "INS",
       "rolled_atr2": "WLP",
       "skill_animation_mode": "default",
-      "skill_target": "One Creature",
+      "skill_tags": "dirge",
+      "skill_target": "One creature",
       "skill_type": "Active",
       "type_damage": "Dark",
       "use_optional_params": false

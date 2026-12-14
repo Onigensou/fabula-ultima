@@ -11,6 +11,14 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "reaper",
+        "move": "shadow",
+        "turn": "shadow"
+      },
+      "reaper": "authored"
     }
   },
   "folder": "LcGWIU52iFC3redB",
@@ -24,24 +32,73 @@
   "system": {
     "container": null,
     "props": {
-      "check_bonus": "13",
+      "availability_formula": "AE_CHARGES_COLLECTED_SOUL >= 6",
+      "availability_reason": "Needs 6 Collected Souls",
+      "check_bonus": "0",
       "class": "Reaper",
       "cost": "6 Collected Soul",
-      "damage_bonus": "60",
-      "description": "<p>Unleash a strike embodying death itself, Deals <strong>【HR + 60】</strong><a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a>&nbsp;damage to a target, if this Skill reduce a creature to 0 HP, inflicts <a class=\"content-link\" data-uuid=\"JournalEntry.TOF8epes1eGHwx5J\" data-id=\"TOF8epes1eGHwx5J\" data-type=\"JournalEntry\">Frightened</a>&nbsp;to all other enemies.</p>",
+      "damage_bonus": "100 + (CHAR_LEVEL >= 30) * 40 + (CHAR_LEVEL >= 40) * 50",
+      "description": "<ul><li><p>Unleashes death itself. Deals <strong>【HR + 100】</strong> <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> damage.</p></li><li><p>If this reduces the target to 0 HP, all other enemies become <a class=\"content-link\" data-uuid=\"JournalEntry.TOF8epes1eGHwx5J\" data-id=\"TOF8epes1eGHwx5J\" data-type=\"JournalEntry\">Frightened</a>.</p></li><li><p>Skill Enhancement Lv. 30 ― Damage becomes <strong>【HR + 140】</strong>.</p></li><li><p>Skill Enhancement Lv. 40 ― Damage becomes <strong>【HR + 190】</strong>.</p></li></ul>",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "charge_key": "collected_soul",
+          "count": "6",
+          "effect_kind": "consume_charge",
+          "effect_label": "sh_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "1": {
+          "ae_duplicate_mode": "skip",
+          "ae_template_ref": "Frightened",
+          "effect_kind": "apply_ae",
+          "effect_label": "sh_fear",
+          "on_empty": "skip",
+          "target_ref": "sh_others"
+        },
+        "2": {
+          "allow_empty": true,
+          "auto_confirm_when_obvious": true,
+          "candidate_source": "combat",
+          "category": "enemy",
+          "effect_kind": "targeting",
+          "effect_label": "sh_others",
+          "exclude_defeated": true,
+          "mode": "all",
+          "target_filter": "CUR_HP > 0"
+        }
+      },
       "heroic_requirement": "",
       "isCheck": true,
       "isFacet": true,
       "isHeroic": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "Death's Shadow",
+      "on_activate_effect_ref": "sh_pay",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "TARGET_CURRENT_HP <= 0 && DAMAGE_IS_HP == 1",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "sh_fear",
+          "reaction_max_per_round": "1",
+          "reaction_max_scope": "action",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_source": "self",
+          "reaction_source_skill": "Death's Shadow",
+          "reaction_trigger": "creature_deals_damage"
+        }
+      },
       "rolled_atr1": "MIG",
       "rolled_atr2": "WLP",
       "skill_animation_mode": "default",
-      "skill_target": "One Creature",
+      "skill_tags": "dirge",
+      "skill_target": "One creature",
       "skill_type": "Active",
       "type_damage": "Dark",
       "use_optional_params": false

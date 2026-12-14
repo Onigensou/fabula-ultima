@@ -11,6 +11,14 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "reaper",
+        "move": "gallow",
+        "turn": "none"
+      },
+      "reaper": "authored"
     }
   },
   "folder": "LcGWIU52iFC3redB",
@@ -24,23 +32,51 @@
   "system": {
     "container": null,
     "props": {
+      "availability_formula": "AE_CHARGES_COLLECTED_SOUL >= 2",
+      "availability_reason": "Needs 2 Collected Souls",
       "check_bonus": "0",
       "class": "Reaper",
       "cost": "2 Collected Soul",
       "damage_bonus": "0",
-      "description": "<p>Perform a <strong>Free Attack, </strong>This attack gains <a class=\"content-link\" data-uuid=\"JournalEntry.KHCaZjNmClkp7yfM\" data-id=\"KHCaZjNmClkp7yfM\" data-type=\"JournalEntry\">Execute</a>&nbsp;and its type becomes <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a></p>",
+      "description": "<ul><li><p>Perform a free attack. It gains <a class=\"content-link\" data-uuid=\"JournalEntry.KHCaZjNmClkp7yfM\" data-id=\"KHCaZjNmClkp7yfM\" data-type=\"JournalEntry\">Execute</a> and deals <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> damage.</p></li></ul>",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "chain_steps": "ga_pay, ga_atk",
+          "effect_kind": "chain",
+          "effect_label": "ga_go"
+        },
+        "1": {
+          "charge_key": "collected_soul",
+          "count": "2",
+          "effect_kind": "consume_charge",
+          "effect_label": "ga_pay",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "2": {
+          "action_ref": "Attack",
+          "effect_kind": "free_action",
+          "effect_label": "ga_atk",
+          "element_override": "dark",
+          "free_action_keywords": "execute",
+          "free_anim_ref": "self#gallow"
+        }
+      },
       "heroic_requirement": "",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
+      "isReaction": false,
       "level": "1",
       "max_level": "1",
       "name": "Executioner's Gallow",
+      "on_activate_effect_ref": "ga_go",
       "optional_params": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
+      "skill_tags": "dirge",
       "skill_target": "Self",
       "skill_type": "Active",
       "type_damage": "",

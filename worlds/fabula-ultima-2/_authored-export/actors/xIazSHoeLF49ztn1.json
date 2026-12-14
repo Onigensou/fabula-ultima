@@ -540,7 +540,7 @@
       "condition_delayed": "NA",
       "condition_despair": "NA",
       "condition_disarmed": "NA",
-      "condition_doom": "NA",
+      "condition_doom": "IM",
       "condition_enraged": "NA",
       "condition_envenomed": "IM",
       "condition_fatigue": "NA",
