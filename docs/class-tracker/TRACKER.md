@@ -11,15 +11,16 @@ Nothing claimed right now. See PIPELINE.md to claim a class.
 
 ## Summary
 
-- 🟢 **Complete** (16): Chimerist, Fury, Gourmet, Guardian, Illusionist, Loremaster, Orator, Reaper, Rogue, Sharpshooter, Spell Fencer, Symbolist, Tinkerer, Universal, Wayfarer, Weaponmaster
+- 🟢 **Complete** (17): Chanter, Chimerist, Fury, Gourmet, Guardian, Illusionist, Loremaster, Orator, Reaper, Rogue, Sharpshooter, Spell Fencer, Symbolist, Tinkerer, Universal, Wayfarer, Weaponmaster
 - 🔵 **Anims owed** (1): Elementalist
 - 🟡 **Partial** (15): Arcanist, Arcanist (Variant), Berserker, Commander, Dancer, Darkblade, Entropist, Esper, Hexer, Invoker, Matador, Necromancer, Revolver, Slayer, Spiritist
-- 🔴 **Mostly text-only** (11): Ace of Cards, Chanter, Floralist, Hunter, Merchant, Monk, Mutant, Pilot, Pirate, Tailor, Tamer
+- 🔴 **Mostly text-only** (10): Ace of Cards, Floralist, Hunter, Merchant, Monk, Mutant, Pilot, Pirate, Tailor, Tamer
 
 ## Live classes
 
 | | Class | Tier | Stage | Logic | Anims | Party copies | Owner | Branch | Notes |
 |---|---|---|---|---|---|---|---|---|---|
+| 🟢 | Chanter | Book | Complete | 7/7 | – | 2 | Onigensou |  | Shipped 2026-12-14 (v1.0.805): verse engine, docked Wheel composer HUD (+ spectator copy), Stave gauge, Songbook, every skill and Heroic, verse + Theme anims. Owed: real-table look, multi-client composer, live Menacing / Rally / Echo, Level Up pick. |
 | 🟢 | Chimerist | Book | Complete | 9/9 | – | 1 |  |  |  |
 | 🟢 | Fury | Book | Complete | 12/12 | 1/1 | 5 |  |  |  |
 | 🟢 | Gourmet | Book | Complete | 8/8 | 1/1 | 0 | Onigensou |  | Shipped 2026-12-14 (v1.0.799). Owed: real-table look, player-client test, Level Up Dosage pick. |
@@ -40,8 +41,8 @@ Nothing claimed right now. See PIPELINE.md to claim a class.
 | 🟡 | Arcanist | Book | Partial | 5/6 | 0/1 | 3 |  |  |  |
 | 🟡 | Arcanist (Variant) | Book | Partial | 5/6 | 1/1 | 4 |  |  |  |
 | 🟡 | Berserker | Custom | Partial | 6/7 | 0/3 | 0 |  |  |  |
-| 🟡 | Commander | Book | Partial | 8/10 | 0/4 | 1 |  |  |  |
-| 🟡 | Dancer | Book | Partial | 24/26 | 8/17 | 16 |  |  |  |
+| 🟡 | Commander | Book | Partial | 8/10 | 0/4 | 1 | Onigensou |  | Shipped 2026-12-14 (v1.0.805): Ceaseless Battlefield, Tabula Rasa, Queen's Gambit split, 6 move-engine anims. Owed: real-table look, player-client test, Level Up pick. |
+| 🟡 | Dancer | Book | Partial | 24/26 | 8/17 | 16 | Onigensou |  | Shipped 2026-12-14 (v1.0.805): Paso Doble, Showstopper (+ Curtain Call / Spotlight), 9 dance anims. Owed: real-table look, player-client test, Level Up pick. |
 | 🟡 | Darkblade | Book | Partial | 8/9 | 0/1 | 6 |  |  |  |
 | 🟡 | Entropist | Book | Partial | 21/22 | 8/15 | 14 |  |  |  |
 | 🟡 | Esper | Book | Partial | 15/16 | 2/9 | 9 |  |  |  |
@@ -53,7 +54,6 @@ Nothing claimed right now. See PIPELINE.md to claim a class.
 | 🟡 | Slayer | Custom | Partial | 7/8 | 1/1 | 2 |  |  |  |
 | 🟡 | Spiritist | Book | Partial | 20/21 | 4/14 | 16 |  |  |  |
 | 🔴 | Ace of Cards | Book | Mostly text-only | 1/9 | 0/2 | 0 |  |  |  |
-| 🔴 | Chanter | Book | Mostly text-only | 3/7 | – | 2 |  |  |  |
 | 🔴 | Floralist | Book | Mostly text-only | 0/27 | 0/20 | 0 |  |  |  |
 | 🔴 | Hunter | Custom | Mostly text-only | 6/25 | 2/17 | 0 |  |  |  |
 | 🔴 | Merchant | Book | Mostly text-only | 1/7 | – | 0 |  |  |  |
@@ -159,9 +159,6 @@ Heroics that are text-only on more than one class sheet. One fix ticks every cla
 ### Ace of Cards · Mostly text-only
 - [ ] Logic: Black & White (H) *(shared)*, Card Vanguard (H), Double or Nothing, Forbidden Monarch (H) *(shared)*, High or Low, Magic Cards, Mulligan, Trap Card
 - [ ] Anims: Card Vanguard (H), Magic Cards
-
-### Chanter · Mostly text-only
-- [ ] Logic: Magichant, Power Chord (H), Siren's Song, Vibrato
 
 ### Floralist · Mostly text-only
 - [ ] Logic: Arctic Narcissus, Battle Gardening, Blazing Chrysanthemum, Chrolomancy, Desert Dahlia, Golden Ginkgo, Graft, Grave Asphodel, Greater Chloromancy (H), Green Thumb (H), Hermit Iris, Hookleaf Nightshade, Horned Hawthorn, Lunar Magnolia, Ocean Lotus, Pilgrim Gazalia, Prancing Dandelion, Regal Protea, Remedy Lily, Serrated Rose, Silver Strelitzia, Star Peony, Striped Orchid, Tree of Life, Verdant Sway, Wardwattle, Wrathful Carnation
