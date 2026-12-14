@@ -14,6 +14,7 @@
  */
 import * as R from "./gourmet-rules.js";
 import { TASTE_ICON, TASTE_COLOR } from "./gourmet-bag.js";
+import { sendKitchenWatch } from "./gourmet-kitchen-watch.js";   // sent in order, at once (the watcher imports this file lazily)
 
 const ROOT_ID = "fu-gk-root";
 const CSS_ID = "fu-gk-style";
@@ -171,7 +172,7 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
   document.getElementById(ROOT_ID)?.remove();
   // mirror: this copy is the one the cook plays in; every change goes to the other players.
   const mid = mirror ? (foundry.utils?.randomID?.() ?? `gk-${Date.now()}`) : null;
-  const send = (msg) => { if (mid) import("./gourmet-kitchen-watch.js").then((m) => m.sendKitchenWatch({ ...msg, id: mid })).catch(() => {}); };
+  const send = (msg) => { if (mid) sendKitchenWatch({ ...msg, id: mid }); };
   let lastSig = "";
 
   const base = R.normalize(spec.state);
