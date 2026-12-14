@@ -95,7 +95,8 @@ await run("flex-guard", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicl
 await run("sync", { who: "Test Pilot", party: ["Test Pilot", "Test Rider"], rounds: 2, force: ["Personal Vehicle", "Dynamic Synchronization", "Synchronized"], picks: ["Board now", "Board now", "Test Rider"],
   pilots: { "Test Pilot": {}, "Test Rider": { skills: ["Personal Vehicle"] } }, scripts: [{ caster: uu("Test Pilot"), skill: "Guard", guard: true, once: true }] });
 // Counterstrike: Keren drives (Counterstrike on), guards; the archer's ranged hit → 1 IP → 10 back.
-await run("counter", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Driving"], picks: ["Board now"], foe: "Elite Bandit", scripts: [{ caster: uu("Test Pilot"), skill: "Guard", guard: true, once: true }, { caster: game.actors.getName("Elite Bandit").uuid, skill: "The Strap", targets: "enemy" }] });
+// (no Guard here: Flexible Configuration would swap Counterstrike out)
+await run("counter", { who: "Test Pilot", rounds: 2, force: ["Personal Vehicle", "Driving"], picks: ["Board now"], foe: "Elite Bandit", scripts: [{ caster: game.actors.getName("Elite Bandit").uuid, skill: "The Strap", targets: "enemy" }] });
 
 console.error = oerr;
 out.errors = out.errors.filter((e) => /pilot|Pilot/i.test(e)).slice(0, 20);
