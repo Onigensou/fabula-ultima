@@ -6,7 +6,8 @@
  *  1. the action's own fields: ar.preActivateVars.tfa_plan (JSON) set by the skill's chain → wins over everything below
  *  2. what this file reads itself: the caster's targets (foes / allies), its Pilot vehicle (tfaVehicle flag: frame + look),
  *     its Mutant therioforms (tfaForms flag), the element / branch picked in a pre-activate menu
- *  3. a play_animation row "<skill>#<key>[:<opt>]" (no ar) names another take of the family, e.g. "#pi_board:1" (leave)
+ *  3. a play_animation row "<skill>#<key>[:<opt>|:<el>]" (no ar) names a take of the family, e.g. "#pi_board:1" (leave),
+ *     "Thermokinesis#es_thermo:fire"; the row's own targets play (the take's one list)
  * The plan names its lists as [from, to) ranges into the targets it hands over (plan.L): allies, foes, dealer.
  */
 import { PLAN_VAR, vehicleOf, formsOf } from "./tfa-flags.js";
@@ -50,13 +51,14 @@ const ALLY_TAKES = new Set(["es_reassure", "pi_sync"]);
 export async function soloSpec(f, variant = null, ar = null, item = null) {
   const A = await anims();
   const v = String(variant ?? "");
-  const named = /^([a-z_]+)(?::(\d+))?$/.exec(v);
+  const named = /^([a-z_]+)(?::([a-z0-9]+))?$/.exec(v);
   const move = named && TAKES.includes(named[1]) ? named[1] : String(f?.move ?? "");
   if (!TAKES.includes(move)) return null;
   const { tokUuid, actor } = casterOf(ar, item);
   const own = (ar?.targets ?? []).map((t) => t?.tokenUuid).filter((u) => u && u !== tokUuid);
   const plan = { m: move };
-  if (named?.[2] != null) plan.opt = Number(named[2]);
+  // "<key>:<n>" = the take's option, "<key>:<word>" = its element (a row in an element's chain: "Thermokinesis#es_thermo:fire")
+  if (named?.[2] != null) { if (/^\d+$/.test(named[2])) plan.opt = Number(named[2]); else plan.el = named[2]; }
 
   // ── what the take can read off the board and the caster
   const P = picks(ar).map((s) => s.toLowerCase());
@@ -75,6 +77,9 @@ export async function soloSpec(f, variant = null, ar = null, item = null) {
   }
   // ── the action's own fields (its chain): win
   try { const own2 = JSON.parse(chainVar(ar, PLAN_VAR) ?? "null"); if (own2 && typeof own2 === "object") Object.assign(plan, own2, { m: move }); } catch { /* no plan var */ }
+
+  // ── a play_animation row (no action result): the row's own targets play, all of them in the one list the take reads
+  if (!ar) { plan.L = { [ALLY_TAKES.has(move) ? "allies" : "foes"]: [0, 99] }; return { script: A.TFA_SCRIPT, variant: JSON.stringify(plan) }; }
 
   // ── the targets: foes = the action's targets; the ally takes put the ally first; a kinesis on an ally's hit names the dealer
   let lists;

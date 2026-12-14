@@ -8,7 +8,8 @@
 //   L      the target lists, as [from, to) ranges into the game's targets: { allies, foes, dealer } → TF_GAME
 //   the class files' own fields, read straight from the same JSON (ES_GV / MU_GV / PI_GV):
 //     Esper   el, sec (Brainwave sections 0-4), ally, land, st, lvl, field, focus
-//     Mutant  forms [form keys], greater
+//     Mutant  forms [form keys], greater; the strike: form (a form key) or el, dmg; Ecdysis: el, greater
+//     any other page tune by name: cfg { key: number }
 //     Pilot   frame ("steed" | "exo" | "mecha"), opt, el, partner, swaps, dmg
 //   Pilot custom look (this file): look (image URL of the character's own art for that frame, blank = the class art),
 //     lk (its size %, = the page's "Vehicle size" slider)
@@ -21,7 +22,16 @@ const TF_BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAA
 if (TF_GV.look && /^(steed|exo|mecha)$/.test(String(TF_GV.frame || ""))) {
   const f = String(TF_GV.frame), url = String(TF_GV.look);
   if (f === "exo") { M.sprites.pilot_exo_front = url; M.sprites.pilot_exo_back = TF_BLANK; } else M.sprites["pilot_" + f] = url; }
-const tfBoard = () => ({ name: "the board", run: async (C) => { if (Number(TF_GV.lk) > 0) C.cfg.vsize = Math.max(40, Math.min(250, Number(TF_GV.lk))); } });
+// the page pickers the class files read straight from the tunes (tv), set from the variant: Mutant strike's form / damage,
+// Ecdysis' damage type / Greater; any other tune by name through cfg {}
+const tfPick = (C) => {
+  const m = String(TF_GV.m || ""), ix = (list, v) => list.indexOf(v);
+  if (m === "mu_strike") { const f = String(TF_GV.form || "").toLowerCase(), el = String(TF_GV.el || "").toLowerCase();
+    const i = MU_STRIKE.findIndex((s) => (f && s[0].toLowerCase().startsWith(f)) || (!f && el && s[1] === el)); if (i >= 0) C.cfg.form = i; }
+  if (m === "mu_ecdysis") { const i = ix(MU_ECD_EL, String(TF_GV.el || "").toLowerCase()); if (i >= 0) C.cfg.el = i; if (TF_GV.greater != null) C.cfg.gr = TF_GV.greater ? 1 : 0; }
+  if (Number(TF_GV.dmg) > 0) C.cfg.dmg = Number(TF_GV.dmg);
+  if (TF_GV.cfg && typeof TF_GV.cfg === "object") for (const [k, v] of Object.entries(TF_GV.cfg)) if (typeof v === "number") C.cfg[k] = v; };
+const tfBoard = () => ({ name: "the board", run: async (C) => { if (Number(TF_GV.lk) > 0) C.cfg.vsize = Math.max(40, Math.min(250, Number(TF_GV.lk))); tfPick(C); } });
 const tfStrip = (beats) => (beats || []).filter((b) => !/^Stand-in · /.test(String((b && b.name) || "")));
 const tfT = (key) => { const S = SK[key]; if (!S) return null; return { ...S, name: S.name + " (game)", beats: [tfBoard(), ...tfStrip(S.beats)] }; };
 const TF_KEYS = ["es_atmo", "es_gravito", "es_photo", "es_thermo", "es_clair", "es_backlash", "es_shield", "es_reassure",

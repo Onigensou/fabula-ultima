@@ -25,7 +25,9 @@ const PLANS = [
   ["mu_therio greater 3", { m: "mu_therio", forms: ["amphibia", "electrophora", "tachytheria"], greater: true }, 1, null, 1],
   ...["arpaktida", "dynamotheria", "neurophagodia", "placophora", "pneumophora", "polypoda", "toxicophora"].map((f) => ["mu_therio " + f, { m: "mu_therio", forms: [f] }, 1, null, 1]),
   ["mu_geno", { m: "mu_geno", forms: ["arpaktida", "toxicophora"] }, 1, hit(1), 1], ["mu_ecdysis", { m: "mu_ecdysis", el: "fire" }, 1, null, 1],
-  ["mu_biophagy", { m: "mu_biophagy" }, 1, hit(1), 1], ["mu_strike", { m: "mu_strike", forms: ["electrophora"] }, 3, hit(3), 1],
+  ["mu_biophagy", { m: "mu_biophagy" }, 1, hit(1), 1], ["mu_strike bolt", { m: "mu_strike", el: "bolt", dmg: 24 }, 1, hit(1), 1],
+  ["mu_strike pyro 9", { m: "mu_strike", form: "pyrophora", dmg: 9 }, 1, hit(1), 1], ["mu_strike polypoda", { m: "mu_strike", form: "polypoda", L: { foes: [0, 3] } }, 3, hit(3), 1],
+  ["mu_ecdysis greater ice", { m: "mu_ecdysis", el: "ice", greater: true }, 1, null, 1],
   ...["steed", "exo", "mecha"].flatMap((f) => [
     ["pi_summon " + f, { m: "pi_summon", frame: f }, 1, null, 1], ["pi_board in " + f, { m: "pi_board", frame: f, opt: 0 }, 1, null, 1], ["pi_board out " + f, { m: "pi_board", frame: f, opt: 1 }, 1, null, 1],
     ["pi_overload " + f, { m: "pi_overload", frame: f, el: "fire", dmg: 27 }, 1, hit(1), 1], ["pi_atk_mg " + f, { m: "pi_atk_mg", frame: f, L: { foes: [0, 2] } }, 2, hit(2), 1]]),
