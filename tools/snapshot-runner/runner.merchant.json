@@ -1,0 +1,4 @@
+{ "_comment": "NFA Merchant 12-15, feat/nfa-merchant: Training Ground battle + the party and the Merchant / Guardian / Wayfarer class sheets",
+  "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField"], "folders": [],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg", "Cradle", "Chiyo", "Merchant", "Guardian", "Wayfarer", "Gourmet"] } }

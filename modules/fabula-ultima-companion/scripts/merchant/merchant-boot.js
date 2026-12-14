@@ -182,9 +182,10 @@ const tagsOf = (it) => String(it?.system?.props?.skill_tags ?? "").toLowerCase()
 export async function expiredFor(ctx, tokens) {
   const user = ctx?.reactorActor;
   const m = worldActorOf(user);
-  if (!m || !Store.isMerchant(m) && !Store.skillItem(m, "expire")) return null;
+  if (!m) return null;
   const sl = Store.skillsOf(m).expire;
-  if (!sl || !ctx?.director && !globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.()) return null;
+  const inConflict = !!ctx?.director || !!globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.() || globalThis.__FU_MERCHANT_TEST__?.inBattle === true;
+  if (!sl || !inConflict) return null;
   const ar = ctx.actionResult ?? null;
   let dish = false;
   if (Store.idKey(ctx.skill?.name) === "cooking" && ctx.runtimeEffectTable) {
