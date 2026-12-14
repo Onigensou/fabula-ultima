@@ -738,7 +738,8 @@ export const EFFECT_TABLE_REQUIRED_COLUMNS = [
   selectCol("cost_operation", "Cost Op", [
     { key: "add", value: "Add" },
     { key: "subtract", value: "Subtract" },
-  ], { tooltip: "adjust_cost: how Cost Amount combines with the action's cost. Default Add.", vis: ADJUST_COST_VIS, defaultValue: "add" }),
+    { key: "multiply", value: "Multiply" },
+  ], { tooltip: "adjust_cost: how Cost Amount combines with the action's cost. Default Add. Multiply = a factor (0.5 halves), applied after every Add/Subtract.", vis: ADJUST_COST_VIS, defaultValue: "add" }),
 
   // substitute_cost — "pay X instead of Y" (Vismagus). Whole kind was data-only.
   // ⚠ These two are ALREADY columns, and ungated — they render on all 2221 rows

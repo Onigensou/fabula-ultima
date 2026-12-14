@@ -1650,10 +1650,20 @@ async function applyAdjustCostMutation(ctx, cand, row) {
   // The operand is a signed delta added to the cost (a discount is negative).
   let delta = 0;
   try { delta = Number(evaluateFormula(amountFormula, resolver, 0)) || 0; } catch { delta = 0; }
+  const via = cand?.carrierName ?? cand?.reactorActorName ?? "reaction";
+  // multiply: a FACTOR (Ceaseless Battlefield 0.5), applied after every additive delta.
+  if (op === "multiply") {
+    const { composeCostFactor } = await import("./skill-cost.js");
+    if (delta === 1 || delta < 0) return "skipped";
+    ctx.costOverride = composeCostFactor(ctx.costOverride, {
+      resource, factor: delta, source: via, label: String(row.effect_label ?? "").trim() || null,
+      isFreeCast: cand?.payloadAtFire?.actionIsFreeCast === true,
+    });
+    return "applied";
+  }
   if (op === "subtract") delta = -Math.abs(delta);
   else if (op !== "add") warn(`adjust_cost: unsupported cost_operation "${op}" — treating as add`);
   if (delta === 0) return "skipped";
-  const via = cand?.carrierName ?? cand?.reactorActorName ?? "reaction";
   // Arithmetic lives in skill-cost.composeCostDelta — the SAME composer the
   // resolve-time chain handler uses, so `adjust_cost` cannot mean two different
   // things depending on where it was authored.

@@ -1,0 +1,4 @@
+{ "_comment": "HFA classes (Commander, Dancer, Chanter) 12-14, feat/hfa-classes: Training Ground battle + the party, Cradle, Chiyo and the three class sheets",
+  "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField"], "folders": [],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg", "Cradle", "Chiyo", "Commander", "Dancer", "Chanter", "Imp"] } }

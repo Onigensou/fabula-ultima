@@ -172,6 +172,8 @@ const KW_EXTRA = [
   // High Fantasy / Dark Fantasy Heroics (2026-12-14; journals by data-migrations/2026-12-14-hfa-heroics.js).
   ["Bravery Point", "HfaBraveryKwd001", "07_MNK/meditation.png"],
   ["Weak Point",    "HfaWeakPtKwd0001", "11_BRD/foe_requiem.png"],
+  // Showstopper (Dancer Heroic, 2026-12-14; journal by data-migrations/2026-12-14-hfa-classes.js).
+  ["Curtain Call",  "HfaCurtainKwd001", "DNC/Last_Dance.png"],
   ["Strike Damage", "ZunRGiMDSgAapm5G", null],
   ["Magic Damage",  "XYQUsuXPU0CQjEYa", null],
   ["Melee",         "10LjF01NAYNKpRvn", null],
@@ -307,6 +309,7 @@ const DESC = {
   "RprBeyondDthKw01": "<ul><li><p>You stand at <strong>1</strong> HP and gain <strong>1</strong> extra turn.</p></li><li><p>You can't recover HP.</p></li><li><p>When you reduce a non-undead creature to 0 HP, your HP becomes your Crisis score and this ends.</p></li><li><p>Ends after your next turn, and you fall to 0 HP.</p></li></ul>",
   "RprLostSoulKwd01": "<ul><li><p>An undead spirit on the enemy side. <strong>1</strong> HP. Takes no turns.</p></li><li><p>When it falls, it counts as a creature you reduced to 0 HP.</p></li></ul>",
   "HfaBraveryKwd001": "<ul><li><p>Gain 1 when you make a melee attack with a <strong>brawling</strong> weapon while wearing no martial armor and no shield.</p></li><li><p>Your brawling melee attacks deal extra damage equal to your Bravery Points.</p></li><li><p>With <strong>5</strong> or more at the end of your turn, or at the end of the conflict, spend them all: recover <strong>10</strong> HP and MP.</p></li></ul>",
+  "HfaCurtainKwd001": "<ul><li><p>You can't perform dances in any way.</p></li><li><p>Ends at the end of your next turn.</p></li></ul>",
   "HfaWeakPtKwd0001": "<ul><li><p>The next ally who hits this creature may spend <strong>10</strong> MP: <strong>15</strong> extra damage (<strong>25</strong> at level 40) and Dazed, Shaken, Slow or Weak, their choice.</p></li><li><p>Lasts until the end of the conflict.</p></li></ul>",
   "SpFnNextAttack01": "<ul><li><p>Your last action was an <strong>【⚡Offensive Spell】</strong>.</p></li><li><p>Make a weapon attack next to gain 1 <strong>Resonance</strong>.</p></li></ul>",
   "ZunRGiMDSgAapm5G":"<ul><li>Any damage that targeted the target's Defense is consider \"Strike Damage\"</li></ul>",

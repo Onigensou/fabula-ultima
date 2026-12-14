@@ -1162,6 +1162,10 @@
     {
       "key": "2026-12-14-battle-rituals",
       "path": "data-migrations/2026-12-14-battle-rituals.js"
+    },
+    {
+      "key": "2026-12-14-hfa-classes",
+      "path": "data-migrations/2026-12-14-hfa-classes.js"
     }
   ]
 }

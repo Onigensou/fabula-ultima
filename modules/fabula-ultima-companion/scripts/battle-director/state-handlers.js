@@ -803,8 +803,9 @@ async function resolveAction(director, ar, opts = {}) {
   //     how the overcharge spends the BUDGET instead of the caster's MP.
   if (!skipCost && !_chainAborted && casterActor) {
     try {
-      const { sumCostParts, settleCostDelta } = await import("./skill-cost.js");
+      const { sumCostParts, multCostParts, settleCostDelta } = await import("./skill-cost.js");
       const added = sumCostParts(ctx.costOverride, _costPartsMark);
+      const addedMult = multCostParts(ctx.costOverride, _costPartsMark);
       // Merge the chain's deltas into the CONFIRM-time override and re-run the
       // one canonical calc, rather than doing arithmetic here. That is not
       // tidiness — computeEffectiveCost accumulates every delta raw and clamps
@@ -815,6 +816,10 @@ async function resolveAction(director, ar, opts = {}) {
       const merged = { ...(ar.costOverride ?? {}) };
       for (const [res, amt] of Object.entries(added)) {
         merged[res] = (Number(merged[res]) || 0) + (Number(amt) || 0);
+      }
+      if (Object.keys(addedMult).length) {
+        merged._mult = { ...(merged._mult ?? {}) };
+        for (const [res, f] of Object.entries(addedMult)) merged._mult[res] = (Number.isFinite(Number(merged._mult[res])) ? Number(merged._mult[res]) : 1) * f;
       }
       const finalCost = computeEffectiveCost(ar.costSerialized, merged);
       const delta = {};

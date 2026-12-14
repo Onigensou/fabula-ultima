@@ -1571,7 +1571,7 @@ export function analyzeChainCost(effectTable, startLabel, actor, skill = null, p
     }
     // A surcharge folded into the ACTION's cost is still the reactor's own spend.
     if (k === "adjust_cost") {
-      return String(r.cost_operation ?? "add").trim().toLowerCase() !== "subtract"
+      return !["subtract", "multiply"].includes(String(r.cost_operation ?? "add").trim().toLowerCase())
         && !!RESOURCE_PROPS[String(r.cost_resource ?? "mp").trim().toLowerCase()];
     }
     if (k === "consume_charge") return String(r.on_empty ?? "abort").toLowerCase() === "abort" && !!String(r.charge_key ?? "").trim();
@@ -1621,6 +1621,8 @@ export function analyzeChainCost(effectTable, startLabel, actor, skill = null, p
       const resource = String(row.cost_resource ?? "mp").trim().toLowerCase();
       const def = RESOURCE_PROPS[resource];
       if (!def) return;
+      // A factor (multiply, e.g. Ceaseless Battlefield's halving) is not a debit of its own.
+      if (String(row.cost_operation ?? "add").trim().toLowerCase() === "multiply") return;
       let amount = Number(evaluateFormula(row.cost_amount, resolver, 0)) || 0;
       if (String(row.cost_operation ?? "add").trim().toLowerCase() === "subtract") amount = -Math.abs(amount);
       if (resource === "ip" && amount > 0) amount = ipReducedAmount(amount, actor);
@@ -4418,6 +4420,14 @@ async function applyAdjustCostEffect(row, ctx) {
   }
   let delta = 0;
   try { delta = Number(evaluateFormula(amountFormula, resolver, 0)) || 0; } catch { delta = 0; }
+  if (op === "multiply") {
+    const { composeCostFactor } = await import("./skill-cost.js");
+    ctx.costOverride = composeCostFactor(ctx.costOverride ?? null, {
+      resource, factor: delta, source: ctx.skill?.name ?? "chain", label: String(row.effect_label ?? "").trim() || null,
+      isFreeCast: ctx.payload?.actionIsFreeCast === true,
+    });
+    return { ok: true, kind: "adjust_cost", applied: [{ resource, factor: delta }], reason: "composed-into-cost-override" };
+  }
   if (op === "subtract") delta = -Math.abs(delta);
   else if (op !== "add") warn(`skill-effects.adjust_cost: unsupported cost_operation "${op}" on "${row.effect_label}" — treating as add`);
   if (delta === 0) return { ok: true, kind: "adjust_cost", applied: [], reason: "zero-delta" };

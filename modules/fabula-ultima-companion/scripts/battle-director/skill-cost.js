@@ -228,8 +228,7 @@ export function checkAffordable(actor, costMap) {
 // can't conjure one: a discount / waive's inert −MAX on an uncharged resource
 // remains the no-op it always was. `override` shape:
 //   { <res>: <additiveSum>, _mult?: { <res>: <productFactor> }, _parts?: [...] }
-// `_mult` is reserved for future multiplicative cost ops; today cost is additive
-// only, so the multiplicative branch is a no-op.
+// `_mult` is written by composeCostFactor (adjust_cost cost_operation "multiply").
 export function computeEffectiveCost(base, override) {
   const out = {};
   const b = base || {};
@@ -308,6 +307,45 @@ export function composeCostDelta(override, { resource, delta, source = "reaction
   return ov;
 }
 
+// ── The ONE place a cost FACTOR enters an override map ────────────────────
+// `adjust_cost` with cost_operation "multiply" (Ceaseless Battlefield: "the MP
+// costs ... are halved"). computeEffectiveCost applies every additive delta
+// FIRST, then the product of the factors, so a Tithe (+printed cost) and a
+// halving compose the way the book reads them: (10 + 10) × 0.5 = 10, in either
+// order. Factors multiply together; the part is logged in `_parts` with a
+// `factor` (and no `amount`, so sumCostParts ignores it) for provenance + the
+// same (source,label) dedup. A factor < 1 is a discount: dropped on a free cast.
+export function composeCostFactor(override, { resource, factor, source = "reaction", label = null, isFreeCast = false } = {}) {
+  const res = String(resource ?? "mp").trim().toLowerCase();
+  const f = Number(factor);
+  if (!RESOURCES[res] || !Number.isFinite(f) || f < 0 || f === 1) return override;
+  if (isFreeCast && f < 1) {
+    log(`composeCostFactor: free cast — dropping ${res} ×${f} (via ${source}${label ? `/${label}` : ""})`);
+    return override;
+  }
+  const ov = override ?? { _parts: [] };
+  if (!Array.isArray(ov._parts)) ov._parts = [];
+  if (label != null && ov._parts.some((p) => p?.label === label && p?.source === source)) return ov;
+  ov._mult = { ...(ov._mult ?? {}) };
+  ov._mult[res] = (Number.isFinite(Number(ov._mult[res])) ? Number(ov._mult[res]) : 1) * f;
+  ov._parts.push({ source, label, resource: res, factor: f });
+  log(`composeCostFactor: ${res} ×${f} (via ${source}${label ? `/${label}` : ""}) — running ×${ov._mult[res]}`);
+  return ov;
+}
+
+// Product of the factors a chain ADDED since `sinceIndex` (the resolve-time
+// settlement folds these into the CONFIRM-time `_mult`).
+export function multCostParts(override, sinceIndex = 0) {
+  const out = {};
+  const parts = Array.isArray(override?._parts) ? override._parts : [];
+  for (let i = Math.max(0, sinceIndex); i < parts.length; i += 1) {
+    const p = parts[i];
+    if (!p?.resource || p.factor == null) continue;
+    out[p.resource] = (out[p.resource] ?? 1) * Number(p.factor);
+  }
+  return out;
+}
+
 // Render an effective-cost map as the card's cost bullet ("50 MP", "10 MP · 2 IP",
 // "Free"). Lives here so the bullet, the picker badge and any future cost readout
 // can't drift — action-card's formatCardCost delegates to this.
@@ -334,8 +372,13 @@ export function mergeCostOverrides(base, extra) {
   // action simply stopped after the cost reaction, no budget, no card.
   let out = { ...base, _parts: [...(Array.isArray(base._parts) ? base._parts : [])] };
   const parts = Array.isArray(extra._parts) ? extra._parts : [];
+  const hasFactorParts = parts.some((p) => p?.factor != null);
   if (parts.length) {
     for (const p of parts) {
+      if (p?.factor != null) {
+        out = composeCostFactor(out, { resource: p.resource, factor: p.factor, source: p?.source, label: p?.label ?? null });
+        continue;
+      }
       out = composeCostDelta(out, {
         resource: p?.resource, delta: p?.amount, source: p?.source, label: p?.label ?? null,
       });
@@ -348,7 +391,8 @@ export function mergeCostOverrides(base, extra) {
       out = composeCostDelta(out, { resource: res, delta: amt, source: "unlabelled", label: null });
     }
   }
-  if (extra._mult) out._mult = { ...(out._mult ?? {}), ...extra._mult };
+  // Factors with provenance were replayed above (deduped); only a bare `_mult` (no parts) is folded raw.
+  if (extra._mult && !hasFactorParts) out._mult = { ...(out._mult ?? {}), ...extra._mult };
   return out;
 }
 
