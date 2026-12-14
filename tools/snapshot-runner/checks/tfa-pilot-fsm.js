@@ -46,7 +46,7 @@ async function run(label, o) {
     const SM = sim.mode, orig = SM.recordDeclaration.bind(SM); let n = 0;
     SM.recordDeclaration = (k, s) => { const f = o.dice ?? [[9, 12, 8, 12]]; const x = f[Math.min(n, f.length - 1)]; n++; if (x) SM.armDice(x[0], x[1], x[2], x[3]); (res.decl ??= []).push(String(k).slice(0, 40)); return orig(k, s); };
     const picks = [...(o.picks ?? [])]; const otake = SM.takePickHint.bind(SM); SM.takePickHint = () => { const p = picks.shift(); (res.pickLog ??= []).push(p ?? "-"); return p ? { label: p } : otake(); };
-    const L = []; const RX = /pilot|pv_|hie_|fc_|sw_|ob_|dsy_|sy_|Driving|Vehicle|Overload|Witch|Synchron|Counterstrike|Flexible|take_turn|Guard/i;
+    const L = []; const RX = /pilot|pv_|hie_|fc_|sw_|ob_|dsy_|sy_|Driving|Vehicle|Overload|Witch|Synchron|Counterstrike|Flexible|take_turn|Guard|applied \d+ dmg|pass \d/i;
     const onote = SM.note.bind(SM); SM.note = (k, t, ...z) => { if (O.logAll || RX.test(t)) L.push((k + ": " + t).slice(0, 240)); return onote(k, t, ...z); };
     const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e); if (RX.test(t) && !/Suppressed|watcher|Snapshot computed/.test(t)) L.push(t.slice(0, 240)); } return push(...x); };
     const ops = []; const hk = Hooks.on("fuPilotVehicle", (e) => ops.push(`${e.op}:${game.actors.get(e.actorId)?.name ?? e.actorId}`));
@@ -74,7 +74,7 @@ async function run(label, o) {
 // A quiet test pilot: Keren's sheet with only her worn gear + Fire Bolt and Heal (her own skills open menus that eat pick hints).
 async function makeTestPilot(name, from) {
   const old = game.actors.getName(name); if (old) await old.delete();
-  const d = pc(from).toObject(); delete d._id; d.name = name; d.flags = {}; d.effects = [];
+  const d = pc(from).toObject(); delete d._id; d.name = name; d.flags = {}; d.effects = []; Object.assign(d.system.props, { main_hand: "", off_hand: "", off_attrib_1: "", off_attrib_2: "" }); // no stale hand labels
   const keep = () => false; // no worn gear: Keren's robe passive shields 90 HP
   d.items = d.items.filter(keep).concat(["Fire Bolt", "Heal"].map((n) => { const x = game.items.find((i) => i.name === n && String(i.system?.props?.skill_type).toLowerCase() === "spell").toObject(); delete x._id; return x; }));
   return Actor.create(d);
