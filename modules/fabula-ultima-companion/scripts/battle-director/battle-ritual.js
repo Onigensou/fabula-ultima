@@ -184,8 +184,9 @@ export function buildRitualMenuOptions(source, row, ctx) {
     for (const d of disciplinesForActor(actor)) {
       // Chimerism before its Ritual Chimerism pick: offer both pairs; the one
       // taken is kept on the skill from then on (the book's "when you acquire").
-      if (d.id === "chimerism" && d.altAttrs && chimerismAltChoice(actor) == null) {
-        for (const [alt, pair] of [[false, d.attrs], [true, d.altAttrs]]) {
+      const full = disciplineById(d.id);   // the actor list carries id/label only
+      if (d.id === "chimerism" && full?.altAttrs && chimerismAltChoice(actor) == null) {
+        for (const [alt, pair] of [[false, full.attrs], [true, full.altAttrs]]) {
           options.push({ label: `${d.label} (${pair.join(" + ")})`, description: `Magic Check ${pair.join(" + ")} • Ritual Chimerism keeps this pair from now on`, icon: d.icon ?? null, disabled: false });
           optionRows.push(setRow(base, "rit_disc", `${d.id}|${alt ? "alt" : "std"}`));
         }
