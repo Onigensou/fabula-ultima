@@ -23,6 +23,9 @@
   "sharedHeroics": {},
   "classes": {
     "Gourmet": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-14 (v1.0.799). Owed: real-table look, player-client test, Level Up Dosage pick." },
+    "Commander": { "owner": "Onigensou", "branch": "feat/hfa-classes", "stage": "In progress", "note": "Plan approved 2026-12-14 (HFA classes page): Ceaseless Battlefield, Tabula Rasa + 4 action anims." },
+    "Dancer": { "owner": "Onigensou", "branch": "feat/hfa-classes", "stage": "In progress", "note": "Plan approved 2026-12-14 (HFA classes page): Paso Doble, Showstopper + 9 dance anims." },
+    "Chanter": { "owner": "Onigensou", "branch": "feat/hfa-classes", "stage": "In progress", "note": "Plan approved 2026-12-14 (HFA classes page): verse engine + composer HUD, Songbook, every skill and Heroic, anims." },
     "Reaper": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-14 (v1.0.800): all skills + Heroic automated, 15 move-engine anims. Owed: real-table look, player-client Beyond Death edge, Level Up pick. Zarg holds Cross Reaping." },
     "Illusionist": { "note": "Anims shipped 2026-12-14 (v1.0.801, approved mockup ported). Owed: real-table look." },
     "Orator": { "note": "Anims shipped 2026-12-14 (v1.0.801, approved mockup ported). Owed: real-table look." },
