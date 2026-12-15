@@ -5,7 +5,7 @@
 //     --port 30371 --code feat/necromancer --fast --eval <this file> --dump out.json
 // globalThis.__NEC = { only: ["bell-dmg", …], logAll: true } picks scenarios (default: all).
 const NS = "fabula-ultima-companion", BD = "/modules/fabula-ultima-companion/scripts/battle-director/";
-const O = Object.assign({ only: null, pace: "fast" }, globalThis.__NEC ?? {});
+const O = Object.assign({ only: null, pace: "fast", logN: 400 }, globalThis.__NEC ?? {});
 const want = (k) => !O.only || O.only.includes(k);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 for (let i = 0; i < 240 && !FUCompanion.api.experimental?.sim?.mode; i++) await wait(250);
