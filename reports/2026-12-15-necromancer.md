@@ -43,7 +43,7 @@ Script and backups: save-backups/2026-12-15-necromancer/.
 - Slot 2: holds no Necromancer data, untouched.
 
 ## Owed
-- Speak with the Dead has no animation (none was proposed). The class tracker shows Necromancer as "Anims owed" for it.
+- ~~Speak with the Dead has no animation~~: done in round 4 below (v1.0.811).
 - Side-by-side proof shots (mockup vs game, 1920x1080, sidebar collapsed) on a separate sandbox port.
 - Real-table look: the Languages block, the question box on a player client, the GM token-HUD button, the Rondo chip, the Rondo wave timing, the KO-sprite death save, Fear's cap in battle.
 
