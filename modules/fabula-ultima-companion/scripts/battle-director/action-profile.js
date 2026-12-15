@@ -318,6 +318,7 @@ function describePrimary({ view, ar, weapon, liveAttacker, resolver, grant = nul
   const isSpell = String(ar?.skillType ?? "").toLowerCase() === "spell";
   const element = isMpDamage
     ? nativeDt
+    : ar?.elementLocked ? nativeDt   // Rondo of Nightmare: "its type cannot change"
     : String(resolveDamageElementOverride({ actor: liveAttacker, scope: "spell", native: nativeDt }) ?? nativeDt).toLowerCase();
   const isElemental = !!element && !NON_ELEMENTAL_DT.has(element) && !isMpDamage;
   const hasDamage = isMpDamage || isElemental;
@@ -896,7 +897,8 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
           d = next;
         }
         rawDamage = Math.max(0, Math.floor(d));
-        if (elementOp) reactionElement = elementOp.element;
+        // Rondo of Nightmare locks the element ("its type cannot change"): later retypes are skipped.
+        if (elementOp && !ar?.elementLocked) reactionElement = elementOp.element;
         if (kwSet.size) reactionKeywords = [...kwSet];
         reactionBreakdown = {
           ops: numericOps, from: fromRaw, to: rawDamage, baseBonus: rawDamage - fromRaw,

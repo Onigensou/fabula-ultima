@@ -116,8 +116,10 @@ export async function applyRolledSkillSpread({
   if (gateAddTargetCost && !await gateAddTargetCost(newSnaps.length)) return fail("unaffordable");
 
   const element = String(sink.elementOverride ?? "").trim().toLowerCase() || null;
+  // lock_element on the change_damage_element row (Rondo of Nightmare): the new element can't change again.
+  const elementLocked = !!(element && sink.elementLock);
   const allSnaps = replace ? pickedSnaps : [...(baseAr.targets ?? []), ...newSnaps];
-  const arForRecompute = { ...baseAr, targets: allSnaps, ...(element ? { damageType: element } : {}) };
+  const arForRecompute = { ...baseAr, targets: allSnaps, ...(element ? { damageType: element } : {}), ...(elementLocked ? { elementLocked: true } : {}) };
   const delta = await recomputeActionProfile({ ar: arForRecompute, targets: allSnaps, round: director.dCombat?.round ?? 0 });
   const rows = delta?.perTargetResults ?? [];
   if (rows.length !== allSnaps.length) return fail(`recompute returned ${rows.length} row(s) for ${allSnaps.length} target(s)`);
@@ -128,6 +130,7 @@ export async function applyRolledSkillSpread({
   director.ctx.actionResult = freezeActionResult({
     ...baseAr,
     ...(element ? { damageType: element } : {}),
+    ...(elementLocked ? { elementLocked: true, elementLockNote: `${sink.elementLockSource || "Locked"}: locked to ${element}` } : {}),
     targets: allSnaps, perTargetResults: rows, hitTokenUuids,
     ...(delta?.damage ? { damage: delta.damage } : {}),
   });
@@ -141,6 +144,7 @@ export async function applyRolledSkillSpread({
     ok: true, replaceRows: rows, damage: delta?.damage,
     targets: allSnaps.map((s) => ({ name: s.name, actorUuid: s.actorUuid, tokenUuid: s.tokenUuid, tokenImg: s.tokenImg, disposition: s.disposition })),
     element, added: newSnaps.map((s) => s.tokenUuid),
+    ...(elementLocked ? { elementLockNote: `${sink.elementLockSource || "Locked"}: locked to ${element}` } : {}),
   };
 }
 

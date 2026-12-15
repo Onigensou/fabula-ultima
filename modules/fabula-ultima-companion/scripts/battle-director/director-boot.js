@@ -95,6 +95,7 @@ import { initEntranceConfig } from "./boss-entrance-config.js";
 import { initDefeatFx } from "./defeat-fx.js";
 import { initAspectAura } from "./aspect-aura.js";
 import { initTfaLayers } from "../tfa/tfa-layers.js";
+import { initNecroPulseCue } from "../necro/necro-pulse-cue.js";
 import { initTokenTint } from "./token-tint.js";
 import { initStatusCues } from "./status-cues.js";
 import { initSpellFencerGlow } from "./spell-fencer-glow.js";
@@ -2154,6 +2155,10 @@ Hooks.once("ready", () => {
   // Esper / Mutant / Pilot persistent battler layers (flags tfaVehicle / tfaForms) — same pattern.
   try { initTfaLayers(); }
   catch (e) { warn("initTfaLayers on ready threw", e); }
+
+  // Necromancer: Pulse of the Maggots on / off cue when Grave Points cross 0 (one GM plays it).
+  try { initNecroPulseCue(); }
+  catch (e) { warn("initNecroPulseCue on ready threw", e); }
 
   // AE-driven token body tint (flags.<ns>.tokenTint) — same pattern again.
   try { initTokenTint(); }

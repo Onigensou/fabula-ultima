@@ -22,6 +22,7 @@ import { lookupTerm } from "../battle-director/keyword-registry.js";
 import { sumEquippedCheckBuffs } from "../battle-director/skill-effects.js";
 import { wornItem } from "../shared/equipped-gear.js";
 import { castSpeedOf, castFocusOf } from "../battle-director/cast-x.js";
+import { languageSources } from "../necromancer/necro-languages.js";
 import { die, sumChanges, SPEED_KEY, SPEED_MIN, SPEED_MAX, SPEED_DICE_STANDARD, SPEED_PER_DIE_POINT } from "../battle-director/cast-x-rules.js";
 
 export const STAT_TABS = [
@@ -470,5 +471,26 @@ export function socTab(actor) {
       tipNote: t === "any" ? "Added to every tagged check." : `Added when the GM tags a check as ${label}.` };
   });
   return scroller(`${split("Check bonuses", "fa-comments", rows, { row: socRow, cols: `<span></span><span class="pm-btcol">Bonus</span>` })}
-    <div class="pm-btnote">Bonuses from equipped gear, added when the GM tags a check (Request Check). Rows include Any. Hover a row to see where it comes from.</div>`);
+    <div class="pm-btnote">Bonuses from equipped gear, added when the GM tags a check (Request Check). Rows include Any. Hover a row to see where it comes from.</div>
+    ${languagesBlock(actor)}`);
+}
+
+// Languages (necro-languages.js): one row per tongue, its sources on hover. Children of the Grave adds the
+// "Speak with the Dead" button (necro-speak.js listens for data-fu-speak-dead).
+const FROM_WORD = { Everyone: "Everyone", Species: "Species", Own: "Learned" };
+function languagesBlock(actor) {
+  const by = new Map();
+  for (const s of languageSources(actor)) {
+    const k = s.name.toLowerCase();
+    const from = FROM_WORD[s.from] ?? s.from;
+    if (!by.has(k)) by.set(k, { name: s.name, srcs: [] });
+    if (!by.get(k).srcs.some((x) => x.name === from)) by.get(k).srcs.push({ name: from, kind: "base", img: s.img ?? null, icon: "fa-language" });
+  }
+  const rows = [...by.values()].map((l) => ({ label: l.name, icon: "fa-language", span: l.srcs.map((x) => x.name).join(", "), srcs: l.srcs,
+    tipNote: `You understand ${esc(l.name)}.` }));
+  const speak = [...(actor.items ?? [])].some((i) => i.name === "Children of the Grave");
+  const btn = speak && actor.isOwner
+    ? `<button type="button" class="pm-btn pm-swd" data-fu-speak-dead="${esc(actor.uuid)}"><i class="fas fa-skull"></i> Speak with the Dead</button>` : "";
+  return `${split("Languages", "fa-language", rows, { n: 1 })}
+    <div class="pm-btnote">The tongues you understand. Hover a row to see where each comes from.${speak ? " Once per scene, one undead must answer your question truthfully." : ""}</div>${btn}`;
 }

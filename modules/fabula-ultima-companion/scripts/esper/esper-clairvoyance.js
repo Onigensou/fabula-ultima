@@ -51,14 +51,20 @@ async function fillClock(a) {
   if (now < max) await ae.update({ [`flags.${NS}.charges`]: now + 1 });
 }
 
-/** The question box, whispered to the Esper's owners (and the GM). */
-export async function postPrompt(esper, npc) {
+/**
+ * The question box, whispered to the asker's owners (and the GM). Shared: Clairvoyance (default) and the Necromancer's
+ * Speak with the Dead (o.title / o.intro / o.voice: the answer is spoken as the NPC / o.hint / o.source).
+ */
+export async function postPrompt(esper, npc, o = {}) {
   const whisper = [...new Set([...ownerIds(esper), ...gmIds()])];
+  const title = o.title ?? `Clairvoyance: ${npc?.name ?? ""}`;
+  const intro = o.intro ?? `Ask the GM one question about ${npc?.name ?? ""}. They must answer truthfully.`;
   return ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor: esper }),
     whisper,
-    content: `<div class="fu-cv-card"><h3>Clairvoyance: ${esc(npc?.name)}</h3><p>Ask the GM one question about ${esc(npc?.name)}. They must answer truthfully.</p><div class="fu-cv-slot"></div></div>`,
-    flags: { [NS]: { clairvoyance: { kind: "prompt", esperUuid: esper.uuid, esperName: esper.name, npcUuid: npc?.uuid ?? null, npcName: npc?.name ?? "" } } },
+    content: `<div class="fu-cv-card"><h3>${esc(title)}</h3><p>${esc(intro)}</p><div class="fu-cv-slot"></div></div>`,
+    flags: { [NS]: { clairvoyance: { kind: "prompt", esperUuid: esper.uuid, esperName: esper.name, npcUuid: npc?.uuid ?? null, npcName: npc?.name ?? "",
+      title, voice: !!o.voice, hint: o.hint ?? null, source: o.source ?? "Clairvoyance" } } },
   });
 }
 
@@ -72,7 +78,7 @@ export async function ask(promptMsgId, text) {
   return ChatMessage.create({
     speaker: { alias: f.esperName },
     whisper: [...new Set([...gmIds(), game.user.id])],
-    content: `<div class="fu-cv-card"><h3>Clairvoyance: ${esc(f.npcName)}</h3><p><b>${esc(f.esperName)} asks:</b> ${esc(q)}</p><div class="fu-cv-slot"></div></div>`,
+    content: `<div class="fu-cv-card"><h3>${esc(f.title ?? `Clairvoyance: ${f.npcName}`)}</h3><p><b>${esc(f.esperName)} asks:</b> ${esc(q)}</p><div class="fu-cv-slot"></div></div>`,
     flags: { [NS]: { clairvoyance: { ...f, kind: "question", promptId: promptMsgId, question: q, askerId: game.user.id } } },
   });
 }
@@ -87,9 +93,11 @@ export async function answer(questionMsgId, text) {
   const esper = await fromUuid(f.esperUuid).catch(() => null);
   const whisper = [...new Set([...ownerIds(esper), f.askerId, ...gmIds()].filter(Boolean))];
   return ChatMessage.create({
-    speaker: { alias: "Clairvoyance" },
+    speaker: { alias: f.voice ? f.npcName : (f.source ?? "Clairvoyance") },
     whisper,
-    content: `<div class="fu-cv-card"><h3>Clairvoyance: ${esc(f.npcName)}</h3><p><b>Q:</b> ${esc(f.question)}</p><p><b>A:</b> ${esc(a)}</p><p class="fu-cv-hint">Describe the sensation that revealed this to you.</p></div>`,
+    content: f.voice
+      ? `<div class="fu-cv-card fu-cv-voice"><h3>${esc(f.title ?? f.npcName)}</h3><p><b>Q:</b> ${esc(f.question)}</p><p class="fu-cv-line"><b>${esc(f.npcName)}:</b> “${esc(a)}”</p>${f.hint ? `<p class="fu-cv-hint">${esc(f.hint)}</p>` : ""}</div>`
+      : `<div class="fu-cv-card"><h3>${esc(f.title ?? `Clairvoyance: ${f.npcName}`)}</h3><p><b>Q:</b> ${esc(f.question)}</p><p><b>A:</b> ${esc(a)}</p><p class="fu-cv-hint">${esc(f.hint ?? "Describe the sensation that revealed this to you.")}</p></div>`,
     flags: { [NS]: { clairvoyance: { ...f, kind: "answer", questionId: questionMsgId, answer: a } } },
   });
 }

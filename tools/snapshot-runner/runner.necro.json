@@ -1,0 +1,4 @@
+{ "_comment": "Necromancer 12-15, feat/necromancer: Training Ground battle + Keren (test Necromancer), the Bandit Zombie (undead), the Bandit (humanoid, for Birth of the Cruel) and the Necromancer / Entropist class sheets",
+  "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField"], "folders": [],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Keren", "Hina", "Necromancer", "Entropist", "Bandit Zombie", "Bandit"] } }

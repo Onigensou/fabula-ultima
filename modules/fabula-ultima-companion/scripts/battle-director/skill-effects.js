@@ -1407,6 +1407,24 @@ async function passesMatchFilters(row, item, reactorActor, payload) {
 //   - ok=false → formula evaluated falsy. Row exists for the trigger
 //                (matched the hard gates) but is not currently usable —
 //                surfaces as a disabled blade with badge.
+// A reaction row's own blade label (reaction_offer_label), with {{FORMULA}} slots evaluated
+// against the same resolver as its condition_formula. For an "ask" offer whose blade must
+// say what it does, e.g. For Whom the Bell Tolls: "Spend 1 Grave Point: +{{SL * 2 + TARGET_STATUS_COUNT}} damage".
+// The skill name stays as carrierOwnName.
+async function offerLabelFields(row, reactorActor, payload, item) {
+  const raw = String(row?.reaction_offer_label ?? "").trim();
+  if (!raw) return {};
+  try {
+    const { evaluateFormula, buildSkillResolver } = await getSkillFormulas();
+    const resolver = buildSkillResolver({ actor: reactorActor, payload, skill: item, round: Number(payload?.round ?? 0) || 0 });
+    const name = raw.replace(/\{\{([^}]+)\}\}/g, (m, expr) => {
+      const v = evaluateFormula(expr.trim(), resolver, 0);
+      return Number.isFinite(+v) ? String(Math.round(+v)) : String(v ?? "");
+    });
+    return { carrierName: name, carrierOwnName: item?.name ?? null };
+  } catch (e) { warn(`offer label ${item?.name ?? "?"}: ${e?.message ?? e}`); return {}; }
+}
+
 async function evaluateConditionFormula(row, reactorActor, payload, item) {
   const condRaw = String(row.condition_formula ?? "").trim();
   if (!condRaw) return { ok: true, raw: "", value: null };
@@ -2681,6 +2699,7 @@ export async function findPassiveCandidates({ casterActor, trigger, payload, inc
         carrierName: item.name,
         carrierImg:  item.img,
         carrierDescription: item.system?.props?.description ?? "",
+        ...(await offerLabelFields(row, casterActor, payload, item)),
         rowKey: key,
         kind: kindForMode(mode),
         mode,
@@ -6465,6 +6484,8 @@ const EFFECT_KIND_DISPATCH = {
   chanter_hypercog:    (row, ctx) => chanterVerse().then((m) => m.runHypercog(row, ctx)),
   // Esper's Clairvoyance (esper/esper-clairvoyance.js): mark the NPC, post the question box (whispered to the GM).
   clairvoyance_ask:    (row, ctx) => import("../esper/esper-clairvoyance.js").then((m) => m.runAsk(row, ctx)),
+  // Necromancer's Children of the Grave (necromancer/necro-speak.js): once per scene, one undead answers one question.
+  speak_with_dead:     (row, ctx) => import("../necromancer/necro-speak.js").then((m) => m.runSpeak(row, ctx)),
   // Floralist's garden (floralist/floralist-garden.js): seed pick (capture) → plant / graft; turn end; scene clear; Brambleheart fill.
   floralist_pick: (row, ctx) => floralistGarden().then((m) => m.run("floralist_pick", row, ctx)),
   floralist_plant: (row, ctx) => floralistGarden().then((m) => m.run("floralist_plant", row, ctx)),
@@ -6532,6 +6553,8 @@ const EFFECT_KIND_DISPATCH = {
     if (/^var_/i.test(rawEl)) element = String(ctx?.payload?._chainVars?.[rawEl.slice(4).toLowerCase().trim()] ?? "").trim().toLowerCase();
     if (!element) return { ok: true, kind: "change_damage_element", applied: [], reason: "no-element" };
     sink.elementOverride = element;
+    const lk = row.lock_element;
+    if (lk === true || lk === 1 || lk === "true" || lk === "1") { sink.elementLock = true; sink.elementLockSource = String(row.lock_label ?? "").trim() || ctx?.carrierName || ctx?.item?.name || "Locked"; }
     log(`skill-effects.change_damage_element: queued element "${element}" for the add_target window`);
     return { ok: true, kind: "change_damage_element", applied: [], element };
   },
@@ -6679,6 +6702,7 @@ export const EFFECT_KIND_LABELS = {
   chanter_noop:        "Chanter No-op (a prompt's 'not now' option)",
   chanter_hypercog:    "Chanter Hypercognition (Esper: the verse's MP drops by SL, or SL × 2 when your focus is its only target)",
   clairvoyance_ask:    "Clairvoyance question (Esper: marks the NPC as used, posts the question box; the GM's answer is whispered back)",
+  speak_with_dead:     "Speak with the Dead (Necromancer: once per scene, an undead target answers one question in its own voice; the Clairvoyance question box)",
   pilot_board: "Pilot Board (Objective: enter your vehicle; modules take your hand/armor slots; Rapid Interface's extra action)",
   pilot_leave: "Pilot Leave (free: leave your vehicle, or a passenger leaves theirs; your own gear comes back)",
   pilot_stow: "Pilot Stow (Compression Tech: the vehicle disappears; nobody aboard)",
@@ -6942,6 +6966,7 @@ const EFFECT_KIND_PREVIEW = {
   chanter_noop: () => null,
   chanter_hypercog: () => null,
   clairvoyance_ask: () => null,
+  speak_with_dead: () => null,
   pilot_board: () => null,
   pilot_leave: () => null,
   pilot_call: () => null,
@@ -9876,7 +9901,7 @@ async function applyApplyAeEffect(row, ctx) {
         // whole point. Only absolute overrides (Guard's "RS to all") must
         // yield to a native IM/AB.
         // aeAffinityCap (Anomaly: "reduced to Neutral") exists to reach IM/AB too.
-        if (/\baeAffinity(?:Step|Cap|Strip)\s*\(/i.test(String(c?.value ?? ""))) return true;
+        if (/\baeAffinity(?:Step|Cap|Strip|Lock)\s*\(/i.test(String(c?.value ?? ""))) return true;
         const native = String(nativeProps[m[1]] ?? "").trim().toUpperCase();
         if (native === "IM" || native === "AB") {
           log(`apply_ae: ${actor.name} natively ${native} on ${m[1]} — dropping "${data.name}" affinity override (preserve IM/AB)`);
