@@ -81,8 +81,8 @@ async function bellRetarget(it) {
 }
 
 // ── Drain Spirit / Drain Vigor / Harvester of Sorrow ───────────────────────
-export const DRAIN_SPIRIT_AMOUNT = "MP_DEALT / (2 - HAS_SKILL_HARVESTER_OF_SORROW)";
-export const DRAIN_VIGOR_AMOUNT = "HP_DEALT / (2 - HAS_SKILL_HARVESTER_OF_SORROW)";
+export const DRAIN_SPIRIT_AMOUNT = "floor(MP_DEALT / (2 - HAS_SKILL_HARVESTER_OF_SORROW))";
+export const DRAIN_VIGOR_AMOUNT = "floor(HP_DEALT / (2 - HAS_SKILL_HARVESTER_OF_SORROW))";
 const drainRows = (res, amount) => [
   { effect_label: "drain_recover", effect_kind: "grant", grant_resource: res, grant_amount: amount, target_ref: "ds_self" },
   { effect_label: "ds_self", effect_kind: "targeting", category: "", auto_confirm_when_obvious: true, skip_when_passive: true, iteration_mode: "together",

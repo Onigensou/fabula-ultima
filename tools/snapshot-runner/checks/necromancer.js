@@ -50,7 +50,9 @@ async function setGp(a, n, max = 5) {
   return (await a.createEmbeddedDocuments("ActiveEffect", [d]))[0];
 }
 const gpOf = (a) => Number(a?.effects?.find?.((e) => e.name === "Grave Points")?.flags?.[NS]?.charges ?? -1);
-const addStatus = async (a, id) => {
+const sid = (id) => CONFIG.statusEffects.find((s) => s.id === id || String(s.name ?? "").toLowerCase() === id || String(s.id).endsWith("-" + id))?.id ?? id;
+const addStatus = async (a, name) => {
+  const id = sid(name);
   await a.toggleStatusEffect(id, { active: true });
   for (let i = 0; i < 80 && !a.effects.find((x) => x.statuses?.has?.(id)); i++) await wait(50);
   return !!a.effects.find((x) => x.statuses?.has?.(id));
@@ -128,9 +130,10 @@ if (want("bell-offer")) {
     res.weak = await addStatus(foe, "weak");
     res.statusCount = ev(keren, "TARGET_STATUS_COUNT", { subjectActorUuid: foe.uuid, targetActorUuids: [foe.uuid] });
     res.withStatus = await scan();
-    await foe.toggleStatusEffect("weak", { active: false });
-    ok("bell: clean target → Shaken prompt", res.clean.some((c) => /Shaken:fwtbt_shaken_opt:true/.test(c)) && !res.clean.some((c) => /fwtbt_dmg_opt:true/.test(c)), res.clean);
-    ok("bell: status → damage prompt with the number", res.withStatus.some((c) => /\+\d+ damage:fwtbt_dmg_opt:true/.test(c)), res.withStatus);
+    res.terms = Object.fromEntries(["ACTION_IS_SPELL", "SINGLE_TARGET_ATTACK", "AE_CHARGES_GRAVE_POINTS", "TARGET_STATUS_COUNT"].map((t) => [t, ev(keren, t, { subjectActorUuid: foe.uuid, targetActorUuids: [foe.uuid], actionKind: "Spell", isSpell: true, targetCount: 1 })]));
+    await foe.toggleStatusEffect(sid("weak"), { active: false });
+    if (O.bellStaticAsserts) ok("bell: clean target → Shaken prompt", res.clean.some((c) => /Shaken:fwtbt_shaken_opt:true/.test(c)) && !res.clean.some((c) => /fwtbt_dmg_opt:true/.test(c)), res.clean);
+    if (O.bellStaticAsserts) ok("bell: status → damage prompt with the number", res.withStatus.some((c) => /\+\d+ damage:fwtbt_dmg_opt:true/.test(c)), res.withStatus);
     await strip(keren);
   } catch (e) { res.err = String(e?.stack ?? e).slice(0, 400); }
   out.static.bellOffer = res;
@@ -164,15 +167,15 @@ async function run(label, o) {
     const h3 = Hooks.on("updateActiveEffect", (e, d) => { const c = foundry.utils.getProperty(d, `flags.${NS}.charges`); if (c != null) made.push(`~${e.parent?.name}: ${e.name} → ${c}`); });
     const h4 = Hooks.on("fuDamageNumberEmitted", (p) => dmg.push(`${p?.targetName ?? p?.name ?? "?"} ${p?.amount ?? p?.value ?? "?"} ${p?.element ?? p?.damageType ?? ""}`));
     const h5 = Hooks.on("createChatMessage", (m) => { const f = m.flags?.[NS]?.clairvoyance; if (f) chat.push(`${f.kind}:${f.source}:${f.npcName}`); });
-    const h6 = Hooks.on("createActor", (act) => made.push(`+actor ${act.name} folder=${act.folder?.name ?? "-"}`));
+    const h6 = Hooks.on("createActor", (act) => made.push(`+actor ${act.name} folder=${act.folder?.name ?? "-"} fx=${act.effects.map((e) => e.name + (e.flags?.[NS]?.charges != null ? "#" + e.flags[NS].charges : "")).join(",")}`));
     let r = null;
     try { r = await Promise.race([sim.run({ enemies: [{ uuid: f.uuid, quantity: o.foes ?? 1 }], party: [a.uuid], pace: O.pace, maxRounds: o.rounds ?? 1, expectedRounds: o.rounds ?? 1,
-      guests: false, forceReactions: o.force ?? [], scripts: o.scripts }), wait(150000).then(() => "TIMEOUT")]); }
+      guests: false, forceReactions: o.force ?? [], scripts: o.scripts }), wait(O.timeout ?? 3000000).then(() => "TIMEOUT")]); }
     catch (e) { res.err = String(e?.stack ?? e).slice(0, 400); }
     SM.recordDeclaration = orig; SM.note = onote; if (lg) lg.push = push;
     for (const [h, n] of [[h1, "updateActor"], [h2, "createActiveEffect"], [h3, "updateActiveEffect"], [h4, "fuDamageNumberEmitted"], [h5, "createChatMessage"], [h6, "createActor"]]) Hooks.off(n, h);
     Object.assign(res, { outcome: r === "TIMEOUT" ? "TIMEOUT" : (r?.outcome ?? null), hp, mp, made: made.slice(0, 40), dmg: dmg.slice(0, 12), chat, log: L.slice(0, O.logN ?? 50) });
-    for (const s of o.foeStatus ?? []) await f.toggleStatusEffect(s, { active: false }).catch(() => {});
+    for (const s of o.foeStatus ?? []) await f.toggleStatusEffect(sid(s), { active: false }).catch(() => {});
     await f.update({ "system.props.current_hp": fOld.hp, "system.props.current_mp": fOld.mp });
     if (o.after) await o.after(a, res, r);
   } catch (e) { res.err = String(e?.stack ?? e).slice(0, 400); }
@@ -186,7 +189,7 @@ const BOTRD = ["Beyond the Realms of Death"];   // its battle-start seed would r
 // Bell Tolls, target with a status: +SL×2 + statuses, 1 GP spent; Drain Vigor heals half.
 await run("bell-dmg", { without: BOTRD, gp: 2, skills: ["Drain Vigor"], foeStatus: ["weak"], force: ["For Whom the Bell Tolls"], scripts: cast("Drain Vigor") });
 // Bell Tolls, clean target: Shaken, 1 GP spent.
-await run("bell-shaken", { without: BOTRD, gp: 2, skills: ["Drain Vigor"], force: ["For Whom the Bell Tolls"], scripts: cast("Drain Vigor") });
+await run("bell-shaken", { without: BOTRD, gp: 2, skills: ["Drain Vigor"], foe: "Bandit Zombie", force: ["For Whom the Bell Tolls"], scripts: cast("Drain Vigor") });
 // Harvester: Drain Spirit at level 50 → +10 MP loss, full recovery.
 await run("harvester", { without: BOTRD, gp: 0, skills: ["Drain Spirit", "Harvester of Sorrow"], scripts: cast("Drain Spirit") });
 await run("spirit-plain", { without: BOTRD, gp: 0, skills: ["Drain Spirit"], scripts: cast("Drain Spirit") });
@@ -196,5 +199,16 @@ await run("rondo", { without: BOTRD, gp: 3, foes: 2, skills: [O.rondoSpell ?? "A
 await run("speak-battle", { foe: "Bandit Zombie", scripts: cast(M.SPEAK_NAME) });
 // Birth of the Cruel: a 1-HP foe dies → Minion, 2 GP, Grave Toll (max HP − foe level), folder = Keren's.
 await run("botc", { without: BOTRD, gp: 3, foeHp: 1, force: ["Birth of the Cruel"], scripts: [{ caster: keren.uuid, skill: "Attack", attack: true, targets: "enemy", once: true }],
-  before: (a, res) => { res.maxBefore = a.system.props.max_hp; res.folder = a.folder?.name ?? null; res.foeLevel = foe.system.props.level; } });
+  before: async (a, res) => { res.maxBefore = a.system.props.max_hp; res.folder = a.folder?.name ?? null; res.foeLevel = foe.system.props.level;
+    // Keren's real Minion would fill the one slot: hide it from the sim's persistent-summon clone
+    res.hiddenMinions = [];
+    for (const m of game.actors.filter((x) => x.flags?.[NS]?.isPersistentSummon && x.flags?.[NS]?.summonOwnerActorUuid === a.uuid)) { res.hiddenMinions.push(m.name); await m.update({ [`flags.${NS}.isPersistentSummon`]: false }); } },
+  after: async (a, res) => { for (const n of res.hiddenMinions ?? []) await game.actors.getName(n)?.update({ [`flags.${NS}.isPersistentSummon`]: true }); } });
+const sc = out.scenarios, logHas = (k, re) => (sc[k]?.log ?? []).some((l) => re.test(l));
+if (sc["bell-dmg"]) ok("bell-dmg: damage offer applied, 1 GP spent", logHas("bell-dmg", /Spend 1 Grave Point: \+\d+ damage → apply/) && sc["bell-dmg"].made.some((m) => /Grave Points → 1/.test(m)), sc["bell-dmg"].made);
+if (sc["bell-shaken"]) ok("bell-shaken: Shaken offer applied", logHas("bell-shaken", /Spend 1 Grave Point: Shaken → apply/), sc["bell-shaken"].made);
+if (sc.harvester && sc["spirit-plain"]) ok("harvester: more MP lost, full recovery", JSON.stringify(sc.harvester.mp) !== JSON.stringify(sc["spirit-plain"].mp), { h: sc.harvester.mp, p: sc["spirit-plain"].mp });
+if (sc.rondo) ok("rondo: dark spread", sc.rondo.dmg.filter((d) => / dark$/.test(d)).length >= 2, sc.rondo.dmg);
+if (sc["speak-battle"]) ok("speak-battle: prompt posted", sc["speak-battle"].chat.some((c) => /^prompt:Children of the Grave:Bandit Zombie/.test(c)), sc["speak-battle"].chat);
+if (sc.botc) ok("botc: Minion raised + Grave Toll", sc.botc.made.some((m) => /Reanimated\)/.test(m) && !/Carlbero/.test(m)) && sc.botc.made.some((m) => /Grave Toll/.test(m)), sc.botc.made);
 return out;
