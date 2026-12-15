@@ -1206,6 +1206,10 @@
     {
       "key": "2026-12-15-tfa-anims",
       "path": "data-migrations/2026-12-15-tfa-anims.js"
+    },
+    {
+      "key": "2026-12-15-necromancer-anims",
+      "path": "data-migrations/2026-12-15-necromancer-anims.js"
     }
   ]
 }
