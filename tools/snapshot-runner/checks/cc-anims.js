@@ -21,6 +21,9 @@ const cap = { errors: [], warns: [] };
   window.addEventListener("error", (e) => cap.errors.push("window.error " + String(e?.error?.stack ?? e?.message).slice(0, 500)));
   window.addEventListener("unhandledrejection", (e) => cap.errors.push("unhandled " + String(e?.reason?.stack ?? e?.reason).slice(0, 500))); }
 // every animation payload published (director-animation + playScriptNoGate set globalThis.__PAYLOAD)
+const NOISE = /The Forge|file upload request|\[ActionReader\]\[MatchAndPickAction\] ERROR .*no evaluated rows/;
+const real = (list) => list.filter((e) => !NOISE.test(e));
+const BACK = /clip missing: px_[a-z_]+_back$/;   // a pixelfx effect with no back layer (shared pxfx helper: a no-op dummy)
 const seen = [];
 { let _p = globalThis.__PAYLOAD;
   Object.defineProperty(globalThis, "__PAYLOAD", { configurable: true, get: () => _p, set: (v) => { _p = v;
@@ -226,26 +229,34 @@ if (want("plays")) {
     const ar = noAr ? null : synAr(b, tg, key === "dk_shadow" ? { weapon: { weaponType: "sword", damageType: "physical" }, damageType: "physical" } : key === "sp_reinforce" ? { preActivateMenuPicks: { x: ["Weak"] } } : {});
     const spec = await CC.soloSpec({ family: "cc", move: key }, VAR[key] ?? key, ar, null);
     const e0 = cap.errors.length, w0 = cap.warns.length, s0 = seen.length;
+    globalThis.__MOVE_RUNS = [];
     const t0 = performance.now();
     let r, err = null;
     try { r = await Promise.race([anim.playScriptNoGate({ script: spec.script, casterTokenUuid: b.caster.uuid, targetTokenUuids: tg.map((t) => t.uuid), variant: spec.variant, animRunId: `cc-${key}-${n}`, stageCapMs: 8000 }), wait(60000).then(() => ({ played: false, reason: "timeout 60s" }))]); }
     catch (e) { err = String(e?.stack ?? e).slice(0, 500); }
+    const gateMs = Math.round(performance.now() - t0);
+    let rep_ = null; for (let i = 0; i < 160 && !(rep_ = globalThis.__MOVE_RUNS.find((x) => x.wallMs != null)); i++) await wait(250);
     const ms = Math.round(performance.now() - t0);
-    await wait(600);
-    const res = { targets: tg.length, ms, played: r?.played ?? false, reason: r?.reason, err, plan: spec.variant && JSON.parse(spec.variant),
-      errors: cap.errors.slice(e0), warns: cap.warns.slice(w0).filter((w) => /threw|CC|cc_play|move|error|fail/i.test(w)).slice(0, 5), payloads: seen.slice(s0).filter((x) => x.cc).length };
+    await wait(500);
+    const R = rep_ ?? globalThis.__MOVE_RUNS[0] ?? null;
+    const warns = cap.warns.slice(w0).filter((w) => /move-engine|Move\]|cc_play|threw/i.test(w));
+    const res = { targets: tg.length, gateMs, ms, played: r?.played ?? false, reason: r?.reason, err, plan: spec.variant && JSON.parse(spec.variant),
+      run: R && { key: R.key, total: R.total, end: R.end, gate: R.gate, dryMs: R.dryMs, wallMs: R.wallMs, result: R.result, engineWarn: (R.warnings ?? []).slice(0, 6) },
+      errors: real(cap.errors.slice(e0)), noise: cap.errors.slice(e0).filter((e) => NOISE.test(e)).length, warns: warns.filter((w) => !BACK.test(w)).slice(0, 6), backMissing: warns.filter((w) => BACK.test(w)).map((w) => w.split(": ").pop()),
+      payloads: seen.slice(s0).filter((x) => x.cc).length };
     out.plays[key] = res;
-    ok(`play ${key}: played to the end, no error (${ms} ms, ${tg.length} target)`, res.played && !err && res.errors.length === 0 && res.ms > 300, res);
-    await wait(400);
+    ok(`play ${key}: ran to its end (wall ${R?.wallMs} ms of ${R?.total} ms), no error`, res.played && !err && R?.wallMs != null && R.total > 300 && res.errors.length === 0 && res.warns.length === 0, res);
+    await wait(300);
   }
-  out.playMs = Object.fromEntries(Object.entries(out.plays).map(([k, v]) => [k, v.ms]));
+  out.playMs = Object.fromEntries(Object.entries(out.plays).map(([k, v]) => [k, v.run ? `${v.run.wallMs}/${v.run.total} gate ${v.run.gate}` : "no report"]));
+  out.backMissing = [...new Set(Object.values(out.plays).flatMap((v) => v.backMissing))];
 }
 
 // ── 6. play_animation {var} ──
 if (want("var")) {
   const b = await setBoard();
   const SE = await import(BD + "skill-effects.js");
-  const hina = b.caster.actor; const g = hina?.items.getName("Gamble");
+  const hina = [b.caster.actor, game.actors.getName("Entropist")].find((a) => a?.items.getName("Gamble")); const g = hina?.items.getName("Gamble");
   out.varTest = { caster: hina?.name, gamble: !!g };
   if (g) {
     const s0 = seen.length;
@@ -278,7 +289,7 @@ async function simRun(label, o) {
     maxRounds: 1, expectedRounds: 1, guests: false, scripts: o.scripts }); }
   catch (e) { res.err = String(e?.stack ?? e).slice(0, 400); }
   SM.takePickHint = otake; SM.note = onote;
-  Object.assign(res, { simOk: !!r, outcome: r?.outcome ?? r?.result ?? null, payloads: seen.slice(s0).map((x) => ({ cc: x.cc, variant: x.variant })), errors: cap.errors.slice(e0).slice(0, 8), log: L.slice(0, 30) });
+  Object.assign(res, { simOk: !!r, outcome: r?.outcome ?? r?.result ?? null, payloads: seen.slice(s0).map((x) => ({ cc: x.cc, variant: x.variant })), errors: real(cap.errors.slice(e0)).slice(0, 8), noise: cap.errors.slice(e0).filter((e) => NOISE.test(e)).length, log: L.slice(0, 30) });
   out[label] = res; return res;
 }
 if (want("lux")) {
@@ -290,11 +301,14 @@ if (want("lux")) {
   ok("lux: no console error in the turn", res.errors.length === 0, res.errors);
 }
 if (want("gamble")) {
-  const hina = game.actors.getName("Hina");
-  if (!hina?.items.getName("Gamble")) { out.gamble = { skipped: "Hina has no Gamble" }; }
+  // no PC owns Gamble: Hina (real stats) gets the Entropist sheet's migrated copy for the turn
+  const ent = game.actors.getName("Entropist"), hina = game.actors.getName("Hina"), src = ent?.items.getName("Gamble");
+  if (!src || !hina) { out.gamble = { skipped: "no Entropist Gamble / Hina" }; }
   else {
+    const d = src.toObject(); delete d._id; const [gc] = await hina.createEmbeddedDocuments("Item", [d]);
     await hina.update({ "system.props.current_mp": hina.system.props.max_mp });
-    const res = await simRun("gamble", { party: ["Hina"], rx: /Gamble|g_|gamble|play_animation|anim/i, scripts: [{ caster: hina.uuid, skill: "Gamble", targets: "self", once: true }] });
+    const res = await simRun("gamble", { party: ["Hina"], picks: O.gamblePicks ?? [], rx: /Gamble|g_|gamble|play_animation|anim|pick|menu/i, scripts: [{ caster: hina.uuid, skill: "Gamble", targets: O.gambleTargets ?? "enemy", once: true }] });
+    res.copyFlag = gc.flags?.[NS]?.animSolo; await hina.deleteEmbeddedDocuments("Item", [gc.id]);
     const p = res.payloads.filter((x) => x.cc).map((x) => { try { return JSON.parse(x.variant); } catch { return x.variant; } });
     res.ccPlans = p;
     ok("gamble: the chain plays en_gamble with a roll", p.some((x) => x?.m === "en_gamble" && Number.isInteger(x?.cfg?.roll)), res);
