@@ -20,6 +20,7 @@ const PLANS = [
   ["nc_rondo 2", { m: "nc_rondo" }, 2, hit(2), 1], ["nc_rondo 6", { m: "nc_rondo" }, 6, hit(6), 1],
   ["nc_bell dmg", { m: "nc_bell", opt: 0 }, 1, hit(1), 1], ["nc_bell shaken", { m: "nc_bell", opt: 1 }, 1, hit(1), 1],
   ["nc_pulse on", { m: "nc_pulse", mode: 0 }, 0, null, 1], ["nc_pulse off", { m: "nc_pulse", mode: 1 }, 0, null, 1],
+  ["nc_speak", { m: "nc_speak" }, 1, null, 1],
   ["none", { m: "none" }, 0, null, 0], ["unknown", { m: "zzz" }, 0, null, 0],
 ];
 globalThis.Image = class { constructor() { this.complete = false; } set src(v) { this._s = v; } get src() { return this._s; } };

@@ -27,6 +27,7 @@ p = plan(await R.soloSpec(F("nc_bell"), "nc_bell:1", null, item(keren))); ok("be
 p = plan(await R.soloSpec(F("nc_bell"), "nc_bell:0", null, item(keren))); ok("bell opt 0", p.opt === 0);
 p = plan(await R.soloSpec(F("nc_pulse"), "nc_pulse:off", null, item(keren))); ok("pulse off", p.mode === 1);
 p = plan(await R.soloSpec(F("nc_pulse"), "nc_pulse:on", null, item(keren))); ok("pulse on", p.mode === 0);
+p = plan(await R.soloSpec({ family: "necro", move: "nc_speak", turn: "nc_speak" }, "nc_speak", null, item(keren))); ok("speak take", p.m === "nc_speak");
 p = plan(await R.soloSpec(F("nc_gain"), "nc_gain", null, item(keren))); ok("gain beyond", p.src == null);
 LIVE = { attacker: { tokenUuid: "Tok.keren", actorUuid: "Actor.keren" }, hitTokenUuids: ["Tok.orc", "Tok.weak"] };
 s = await R.soloSpec(F("nc_gain"), "nc_gain:fear", null, item(keren)); p = plan(s);
