@@ -46,3 +46,10 @@ Script and backups: save-backups/2026-12-15-necromancer/.
 - Speak with the Dead has no animation (none was proposed). The class tracker shows Necromancer as "Anims owed" for it.
 - Side-by-side proof shots (mockup vs game, 1920x1080, sidebar collapsed) on a separate sandbox port.
 - Real-table look: the Languages block, the question box on a player client, the GM token-HUD button, the Rondo chip, the Rondo wave timing, the KO-sprite death save, Fear's cap in battle.
+
+## Round 4: Speak with the Dead animation (v1.0.811)
+- Approved mockup take nc_speak (plan page r4). Migration 2026-12-15-necromancer-speak-anim sets flags.animSolo { family: "necro", move: "nc_speak", turn: "nc_speak" } on every copy of "Children of the Grave: Speak with the Dead", so it plays as the action's own animation and the question box opens on the ◆ gate.
+- Difference from the mockup: the spirit sinks back when the take's listen hold ends, not when the GM answers (the box is a chat prompt with no fixed answer time).
+- Checks: dry run nc_speak (gate 520 ms), router test 21/21, runner check speak / speak-battle / speak-anim no failures, real GM boot "1 ran, 0 failed", world export 3 modified 0 removed.
+- Slots 1 and 3: Keren's Speak with the Dead copy rebuilt (backups save-backups/2026-12-15-necro-speak/); slot 2 untouched.
+- Class tracker: Necromancer Complete.

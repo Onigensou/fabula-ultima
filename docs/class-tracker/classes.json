@@ -52,7 +52,7 @@
     "Darkblade": { "note": "Anims shipped 2026-12-15 (v1.0.810, family cc, approved mockup ported): Shadow Strike plays with its free attack. Owed: real-table look." },
     "Spell Fencer": { "note": "Built 2026-11-23 (Keren). Owed: real-table look." },
     "Symbolist": { "note": "Waves 1-3 shipped 2026-11-30 (Zarg); anims code-played. Owed: real-table look, Fafnir MP gates vs Forbiddance." },
-    "Necromancer": { "note": "Built 2026-12-15 v1.0.809 (Keren): all skills + 6 anims; Speak with the Dead has no anim yet (none proposed). Owed: real-table look (Languages block, question box on a player client, Rondo chip, Rondo wave timing, KO-sprite death save)." },
+    "Necromancer": { "note": "Built 2026-12-15 v1.0.809 (Keren): all skills + 7 anims (Speak with the Dead v1.0.811). Owed: real-table look (Languages block, question box on a player client, Rondo chip, Rondo wave timing, KO-sprite death save)." },
     "Pyromancer": { "owner": "Onigensou", "stage": "Design", "note": "Design page round 3 awaiting review; Burn rule decision open." },
     "Sniper": { "stage": "Design", "note": "v2 text in world; v3 decisions not written; Guard-vs-Hidden Focus source deferred." },
     "Tactician": { "stage": "Idea", "note": "Text only." }
