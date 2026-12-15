@@ -49,6 +49,13 @@
  *                                            The Chanter's Haunting tone: "loses Resistance
  *                                            (if they have it)" — IM / AB / VU untouched.
  *
+ *   aeChargesWhen("key>=n", value)       — active while the bearer has an effect whose charge counter
+ *                                            (flags.fabula-ultima-companion.chargeKey = key) holds n+ charges
+ *                                            (Grave Points: aeChargesWhen("grave>=1", "IM")).
+ *   aeAffinityLock("key>=n", value)       — affinity_N only (mode 5): while the charge test passes, the key
+ *                                            IS value: it beats every grant, step, cap and the native value
+ *                                            (Pulse of the Maggots: "overwrite any other Affinity, cannot be
+ *                                            altered"). Inactive = grants nothing.
  *   aeAttrCap(prop)                        — single-arg. CAPS the attribute number being
  *                                            patched (dex_current) at another prop of the
  *                                            same actor (dex_base): Symbol of Binding.
@@ -78,7 +85,7 @@
   const TRACE_TAG = "[ONI][AE-Gate][TRACE]";
   const VERSION = "6.6.0-affinity-ladder-2026-11-26";
 
-  const HELPERS = ["aeWhen", "aeUuidWhen", "aeStatusWhen", "aeEquippedWhen", "aeNotEquippedWhen", "aeSlotEquippedWhen", "aeAffinityFloor", "aeAffinityStep", "aeAffinityCap", "aeAffinityStrip", "aeSceneSpellWhen", "aeClassCount", "aeBuffDebuffWhen", "aeAttrCap"];
+  const HELPERS = ["aeWhen", "aeUuidWhen", "aeStatusWhen", "aeEquippedWhen", "aeNotEquippedWhen", "aeSlotEquippedWhen", "aeAffinityFloor", "aeAffinityStep", "aeAffinityCap", "aeAffinityStrip", "aeSceneSpellWhen", "aeClassCount", "aeBuffDebuffWhen", "aeAttrCap", "aeChargesWhen", "aeAffinityLock"];
 
   const PATCH_FLAGS = {
     actorPatched: "__oniAeConditionalGateActorPatched",
@@ -287,7 +294,7 @@
 
   function hasGateSyntax(value) {
     return typeof value === "string"
-      && /\b(?:aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeAffinityStrip|aeSceneSpellWhen|aeClassCount|aeBuffDebuffWhen|aeAttrCap)\s*\(/i.test(value);
+      && /\b(?:aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeAffinityStrip|aeSceneSpellWhen|aeClassCount|aeBuffDebuffWhen|aeAttrCap|aeChargesWhen|aeAffinityLock)\s*\(/i.test(value);
   }
 
   // Does the actor have any equipped item matching the requested type
@@ -907,7 +914,7 @@ function hasEffectStatus(actor, statusId, currentEffect = null) {
 
     // Two-arg helpers: (query, value).
     const match2 = text.match(
-      /^\s*(?:\$\{\s*)?(aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen)\s*\(\s*(['"])(.*?)\2\s*,\s*(?:(['"])(.*?)\4|([^)]*?))\s*\)\s*(?:\}\$)?\s*$/i
+      /^\s*(?:\$\{\s*)?(aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeChargesWhen|aeAffinityLock)\s*\(\s*(['"])(.*?)\2\s*,\s*(?:(['"])(.*?)\4|([^)]*?))\s*\)\s*(?:\}\$)?\s*$/i
     );
 
     if (match2) {
@@ -996,6 +1003,21 @@ function hasSceneSpellEffect(actor) {
   return false;
 }
 
+// "key>=n" (or just "key", = 1+) against the bearer's charge-counter effects (Grave Points, Brainwave Clock...).
+function chargesPass(actor, query) {
+  const m = /^\s*([\w-]+)\s*(?:>=\s*(\d+))?\s*$/.exec(String(query ?? ""));
+  if (!m || !actor) return false;
+  const key = m[1].toLowerCase(), min = m[2] != null ? Number(m[2]) : 1;
+  let total = 0;
+  for (const e of (actor.effects?.contents ?? Array.from(actor.effects ?? []))) {
+    if (e?.disabled) continue;
+    const fl = e?.flags?.["fabula-ultima-companion"] ?? {};
+    if (String(fl.chargeKey ?? "").toLowerCase() !== key) continue;
+    total += Number(fl.charges ?? 0) || 0;
+  }
+  return total >= min;
+}
+
 function evaluateGate(rawValue, actor, effect = null, change = null) {
   const parsed = parseGateSyntax(rawValue);
 
@@ -1039,6 +1061,8 @@ if (helperNorm === "aewhen") {
   // Grammar: "slot:type" pairs joined by `&` (AND) or `,` (OR).
   // RAW use: Hoplite's "weapon in main AND shield in off".
   active = isSlotSpecActive(actor, parsed.query);
+} else if (helperNorm === "aechargeswhen" || helperNorm === "aeaffinitylock") {
+  active = chargesPass(actor, parsed.query);
 } else if (helperNorm === "aeaffinityfloor") {
   // ALWAYS apply a value on the affinity_N key being patched. Preserve the
   // current value if it's already "IM" or "AB" (immune / absorb) so a
@@ -1389,9 +1413,10 @@ function getBaseValueForChange(actor, change) {
   // Combine grants per core p.92, then apply the modifiers. Exported for tests.
   function resolveAffinityLadder(base, entries) {
     const grants = [affinityCode(base) ?? "NA"];
-    let up = 0, down = 0, cap = null;
+    let up = 0, down = 0, cap = null, lock = null;
     const strip = new Set();
     for (const e of entries) {
+      if (e.kind === "lock") { const c = affinityCode(e.value); if (c) lock = c; continue; }
       if (e.kind === "grant") { const c = affinityCode(e.value); if (c) grants.push(c); }
       else if (e.kind === "step") { if (e.n > 0) up += e.n; else down += e.n; }
       else if (e.kind === "strip") { const c = affinityCode(e.value); if (c) strip.add(c); }
@@ -1405,7 +1430,7 @@ function getBaseValueForChange(actor, change) {
     i = clamp(i + up);
     if (cap !== null) i = Math.min(i, cap);
     i = clamp(i + down);
-    return AFF_LADDER[i];
+    return lock ?? AFF_LADDER[i];
   }
 
   // Handles an affinity OVERRIDE / CUSTOM change; returns { handled, result }.
@@ -1433,6 +1458,9 @@ function getBaseValueForChange(actor, change) {
       entry = { kind: "strip", value: parsed.trueValue };
     } else if (helper === "aeaffinityfloor") {
       entry = { kind: "grant", value: parsed.trueValue };
+    } else if (helper === "aeaffinitylock") {
+      // Pulse of the Maggots: while the charge test passes the value wins outright; off = grants nothing.
+      entry = chargesPass(actor, parsed.query) ? { kind: "lock", value: parsed.trueValue } : { kind: "grant", value: "NA" };
     } else if (parsed?.ok) {
       const d = withActorCache(actor, () => evaluateGate(raw, actor, effect, pristine));
       entry = { kind: "grant", value: d.recognized && d.active ? d.value : "NA" };

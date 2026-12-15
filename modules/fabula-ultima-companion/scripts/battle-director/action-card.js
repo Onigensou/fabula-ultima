@@ -9609,6 +9609,8 @@ export async function postActionCard({ director, kind, payload }) {
             log(`recordPillDecision: add_target apply ${res?.cancelled ? "cancelled" : "failed"} for ${rowKey}:${carrierUuid} — pill stays pending`);
             return;
           }
+          // Rondo of Nightmare: the element lock reads as a chip in the Effects panel.
+          if (res.elementLockNote) addTargetCand.previewEffects = [{ kind: "keyword", keyword: "element-lock", label: res.elementLockNote }];
           if (Array.isArray(res.replaceRows)) {
             // Potion Rain heal-spread: the WHOLE result changed (headline restore
             // halved + per-target rows added/halved). Update the payload from the
