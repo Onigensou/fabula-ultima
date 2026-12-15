@@ -150,6 +150,7 @@ export async function soloSpec(item, variant = null, ar = null) {
   // Esper / Mutant / Pilot (Techno Fantasy Atlas): the chain's tfa_plan, the caster's vehicle / therioforms, the targets
   if (f.family === "tfa") return (await import("../tfa/tfa-anim.js")).soloSpec(f, variant, ar, item);
   // Begin / Channel / Complete Ritual: the discipline's colour and the roll's result come from the action and the ritual's clock
+  if (f.family === "cc") return (await import("../core-classes/cc-anim.js")).soloSpec(f, variant, ar, item);
   if (f.family === "ritual") return (await import("../ritual-system/ritual-anim.js")).soloSpec(f, variant, ar, item);
   return { script: await scriptFor([f.move], null), variant: JSON.stringify({ solo: f.move, take: variant === "snap" ? 1 : /^\d+$/.test(String(variant ?? "")) ? Number(variant) : Number(f.take ?? 0) }) };
 }
