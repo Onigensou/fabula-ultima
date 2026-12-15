@@ -1210,6 +1210,10 @@
     {
       "key": "2026-12-15-necromancer",
       "path": "data-migrations/2026-12-15-necromancer.js"
+    },
+    {
+      "key": "2026-12-15-necromancer-anims",
+      "path": "data-migrations/2026-12-15-necromancer-anims.js"
     }
   ]
 }
