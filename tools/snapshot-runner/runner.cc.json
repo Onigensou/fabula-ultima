@@ -1,0 +1,4 @@
+{ "_comment": "core-class anims 12-15, feat/core-class-anims: Training Ground + test dummies, PCs owning the core spells, class sheets, an NPC copy (Pyro Gorger) and Geist's own Shadow Strike",
+  "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template", "character"], "flags": ["isField"], "folders": [],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Keren", "Hina", "Zarg", "Blanche", "Fjord", "⭐️ Geist", "Pyro Gorger", "Elementalist", "Entropist", "Spiritist", "Arcanist", "Darkblade", "Imp"] } }
