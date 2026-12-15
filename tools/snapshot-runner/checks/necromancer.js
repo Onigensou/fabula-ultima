@@ -163,7 +163,8 @@ async function run(label, o) {
     const hp = {}, mp = {}, made = [], dmg = [], chat = [];
     const h1 = Hooks.on("updateActor", (act, d) => { const m = foundry.utils.getProperty(d, "system.props.current_mp"), h = foundry.utils.getProperty(d, "system.props.current_hp"), mx = foundry.utils.getProperty(d, "system.props.max_hp");
       const who = String(act?.name ?? "?").replace(/ \[SIM\].*$/, ""); if (m != null) (mp[who] ??= []).push(m); if (h != null) (hp[who] ??= []).push(h); if (mx != null) made.push(`${who}: max_hp ${mx}`); });
-    const h2 = Hooks.on("createActiveEffect", (e) => { if (TEST_AES.test(e.name) || /Zombie|Toll/.test(e.name)) made.push(`+${e.parent?.name}: ${e.name}`); });
+    const h2 = Hooks.on("createActiveEffect", (e) => { if (TEST_AES.test(e.name) || /Zombie|Toll/.test(e.name)) made.push(`+${e.parent?.name}: ${e.name}`);
+      if (e.name === "Grave Toll") { const p = e.parent; made.push(`toll changes ${JSON.stringify(e.changes.map((c) => c.value))}`); setTimeout(() => made.push(`${p?.name} max_hp ${p?.system?.props?.max_hp} max_mp ${p?.system?.props?.max_mp}`), 400); } });
     const h3 = Hooks.on("updateActiveEffect", (e, d) => { const c = foundry.utils.getProperty(d, `flags.${NS}.charges`); if (c != null) made.push(`~${e.parent?.name}: ${e.name} → ${c}`); });
     const h4 = Hooks.on("fuDamageNumberEmitted", (p) => dmg.push(`${p?.targetName ?? p?.name ?? "?"} ${p?.amount ?? p?.value ?? "?"} ${p?.element ?? p?.damageType ?? ""}`));
     const h5 = Hooks.on("createChatMessage", (m) => { const f = m.flags?.[NS]?.clairvoyance; if (f) chat.push(`${f.kind}:${f.source}:${f.npcName}`); });
@@ -198,8 +199,9 @@ await run("rondo", { without: BOTRD, gp: 3, foes: 2, skills: [O.rondoSpell ?? "A
 // Speak with the Dead in battle (free action) vs the Bandit Zombie.
 await run("speak-battle", { foe: "Bandit Zombie", scripts: cast(M.SPEAK_NAME) });
 // Birth of the Cruel: a 1-HP foe dies → Minion, 2 GP, Grave Toll (max HP − foe level), folder = Keren's.
-await run("botc", { without: BOTRD, gp: 3, foe: "Bandit", foeHp: 1, force: ["Birth of the Cruel"], scripts: [{ caster: keren.uuid, skill: "Attack", attack: true, targets: "enemy", once: true }],
+await run("botc", { without: BOTRD, gp: 3, foe: "Bandit", foes: 2, foeHp: 1, force: ["Birth of the Cruel"], scripts: [{ caster: keren.uuid, skill: "Attack", attack: true, targets: "enemy", once: true }],
   before: async (a, res) => { res.maxBefore = a.system.props.max_hp; res.folder = a.folder?.name ?? null; res.foeLevel = game.actors.getName("Bandit")?.system.props.level;
+    res.mpBefore = a.system.props.max_mp;
     // Keren's real Minion would fill the one slot: hide it from the sim's persistent-summon clone
     res.hiddenMinions = [];
     for (const m of game.actors.filter((x) => x.flags?.[NS]?.isPersistentSummon && x.flags?.[NS]?.summonOwnerActorUuid === a.uuid)) { res.hiddenMinions.push(m.name); await m.update({ [`flags.${NS}.isPersistentSummon`]: false }); } },
@@ -216,4 +218,5 @@ if (sc.harvester && sc["spirit-plain"]) {
 if (sc.rondo) ok("rondo: dark spread", sc.rondo.dmg.filter((d) => / dark$/.test(d)).length >= 2, sc.rondo.dmg);
 if (sc["speak-battle"]) ok("speak-battle: prompt posted", sc["speak-battle"].chat.some((c) => /^prompt:Children of the Grave:Bandit Zombie/.test(c)), sc["speak-battle"].chat);
 if (sc.botc) ok("botc: Minion raised + Grave Toll", sc.botc.made.some((m) => /Reanimated\)/.test(m) && !/Carlbero/.test(m)) && sc.botc.made.some((m) => /Grave Toll/.test(m)), sc.botc.made);
+if (sc.botc) ok("botc: Grave Toll = −foe level to max HP and MP", sc.botc.made.some((m) => m.endsWith(`max_hp ${sc.botc.maxBefore - Number(sc.botc.foeLevel)} max_mp ${sc.botc.mpBefore - Number(sc.botc.foeLevel)}`)), sc.botc.made);
 return out;
