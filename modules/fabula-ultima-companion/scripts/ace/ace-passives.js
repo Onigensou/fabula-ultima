@@ -124,6 +124,9 @@ export async function vanguardFor({ target, damage, element } = {}) {
 // ── Double or Nothing (armed on the plate chip; spent by the next Attack, offensive spell or Clock check roll) ──
 /** "a Check to advance or turn back a Clock": an action whose check pushes a clock (Objective, Begin Ritual). */
 function isClockCheck(sk) {
+  // Objective options that push a clock (Clock Interaction builds its clock row at runtime from the live clocks).
+  const core = String(sk?.flags?.[MOD]?.coreAction ?? "");
+  if (["objective:clock", "objective:ritual_begin", "objective:ritual_channel"].includes(core)) return true;
   const t = sk?.system?.props?.effect_table ?? {};
   return Object.values(t).some((r) => r && r.$deleted !== true && (
     (String(r.effect_kind ?? "") === "clock_advance" && String(r.clock_mode ?? "roll").trim().toLowerCase() !== "fixed")

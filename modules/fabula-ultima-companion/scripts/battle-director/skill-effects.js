@@ -5497,7 +5497,7 @@ async function applyClockAdvanceEffect(row, ctx) {
     cause,
   });
   log(`skill-effects.clock_advance: "${clock.name}" rolled ${result} vs DL `
-    + `${clock.check?.dl ?? "?"} — ${res ? "applied" : "refused"}`);
+    + `${clock.check?.dl ?? "?"}${p.isCrit ? " (crit)" : ""}${p.doubleOrNothing ? " double or nothing" : ""} — ${res ? "applied" : "refused"}`);
   return { ok: !!res, kind: "clock_advance", applied: res ? [clockId] : [] };
 }
 

@@ -32,7 +32,7 @@ async function run(label, o) {
     const docs = SKILLS.map(([n, sl]) => { const x = w(n).toObject(); delete x._id; x.system.props.level = sl; foundry.utils.setProperty(x, `flags.${NS}.aceTest`, true); return x; });
     const made = await a.createEmbeddedDocuments("Item", docs);
     if (o.trapMode) { const t = made.find((i) => i.name === "Trap Card"); const rc = foundry.utils.deepClone(t.system.props.reaction_config_table); for (const k of Object.keys(rc)) if (rc[k]?.reaction_effect_ref === "ac_trap") rc[k].reaction_passive_mode = o.trapMode; await t.update({ "system.props.reaction_config_table": rc }); }
-    let clock = null; if (o.clock) { const C = FUCompanion.api.clocks; clock = await C.create(C.preset.progress({ name: "Ace Test Clock", sections: 12, lifecycle: C.LIFECYCLE.COMBAT, check: { attrA: "INS", attrB: "WLP", dl: 10, hiddenDl: false } })); res.clockId = clock?.id; }
+    let clock = null; if (o.clock) { const C = FUCompanion.api.clocks; clock = await C.create(C.preset.progress({ name: "Ace Test Clock", sections: 12, lifecycle: C.LIFECYCLE.COMBAT, requiresAction: true, check: { attrA: "INS", attrB: "WLP", dl: 10, hiddenDl: false } })); res.clockId = clock?.id; }
     await a.update({ "system.props.current_mp": a.system.props.max_mp, [`flags.${NS}.aceDeck`]: null });
     if (o.hpPct) await a.update({ "system.props.current_hp": Math.round(a.system.props.max_hp * o.hpPct) });
     globalThis.__FU_ACE_TEST_MODE = o.testMode ?? undefined; const rnd0 = CONFIG.Dice.randomUniform; if (o.maxDice) { let di = 0; CONFIG.Dice.randomUniform = o.maxDice === "plain" ? () => (di++ % 2 ? 0.05 : 0.3) : () => (o.maxDice === "fumble" ? 0.999 : 0.0001); }
@@ -60,7 +60,7 @@ async function run(label, o) {
     let r = null;
     try { r = await sim.run({ enemies: o.imp ? [{ uuid: game.actors.getName("Imp").uuid, quantity: 2 }] : [{ uuid: foeA.uuid, quantity: 2 }], party: [a.uuid, ...(o.allies ?? []).map((n) => pc(n).uuid)], pace: O.pace,
       maxRounds: o.rounds ?? O.rounds, expectedRounds: o.rounds ?? O.rounds, guests: false,
-      scripts: (o.casts ?? ["Magic Cards", "Magic Cards"]).map((sk) => ({ caster: a.uuid, skill: sk, attack: false, targets: "self", once: true })).concat(o.objective ? [{ caster: a.uuid, objective: o.objective, once: true }] : []).concat(o.foeHits ? [{ caster: game.actors.getName("Imp").uuid, skill: "Pitchfork", targets: ["Hina"] }] : []) }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
+      scripts: (o.casts ?? ["Magic Cards", "Magic Cards"]).map((sk) => ({ caster: a.uuid, skill: sk, attack: false, targets: "self", once: true })).concat(o.objective ? [{ caster: a.uuid, skill: "Objective", objective: o.objective, once: true }] : []).concat(o.foeHits ? [{ caster: game.actors.getName("Imp").uuid, skill: "Pitchfork", targets: ["Hina"] }] : []) }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
     CONFIG.Dice.randomUniform = rnd0; delete globalThis.__FU_ACE_TEST_MODE;
     console.warn = ow; console.error = oe; console.log = ol; Hooks.off("updateActor", h1); Hooks.off("preUpdateActor", h1p); Hooks.off("fu-director-started", h0); Hooks.off("fu-director-stopped", hz); if (hInj) Hooks.off("fu-director-started", hInj); res.probe = probe; if (lg) lg.push = push; res.bd = L.filter((t) => !/source filter failed/.test(t)).slice(0, 120);
     res.simOk = !!r; res.ops = ops; res.cons = cons.slice(0, 50); res.hp = hpLog.slice(0, 40);
