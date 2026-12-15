@@ -187,4 +187,24 @@ export function installAcePassives() {
   Hooks.on("fu-director-stopped", () => { battleEnd().catch((e) => console.warn(TAG, e)); });
   Hooks.on("deleteCombat", () => { battleEnd().catch((e) => console.warn(TAG, e)); });
   Hooks.on("updateActor", (actor, diff) => { if (touchesState(diff) && isActingGM()) syncRite(actor).catch((e) => console.warn(TAG, "rite sync", e)); });
+  // High or Low on the checks the Battle Director's own action roll doesn't cover (that one rides the
+  // creature_finishes_action row): Check Requester checks (saves, Open / Group checks, clock rolls) and contests.
+  Hooks.on("oni:checkResolved", (p) => { for (const r of p?.results ?? []) holFromCheck(r, "check"); });
+  Hooks.on("oni:contestResolved", (res) => { for (const r of res?.sides ?? []) holFromCheck(r, "contest"); });
+}
+
+// "Your deck, your hand, and your discard pile are only available during conflict scenes": a live battle only.
+let holQueue = Promise.resolve();
+const holSeen = new Set();
+function holFromCheck(r, src) {
+  if (!r || !(r.isCrit || r.isFumble) || !r.actorUuid || !isActingGM()) return;
+  const d = director(); if (!d) return;
+  let actor = null; try { actor = fromUuidSync(r.actorUuid); } catch { actor = null; }
+  if (actor?.actor) actor = actor.actor;
+  if (!actor || !isAce(actor)) return;
+  const k = `${src}:${r.slotId ?? r.index ?? ""}:${actor.uuid}:${r.total ?? ""}:${Math.floor(Date.now() / 2000)}`;
+  if (holSeen.has(k)) return; holSeen.add(k); if (holSeen.size > 64) holSeen.delete(holSeen.values().next().value);
+  console.log(TAG, `${actor.name} High or Low from a ${src} (${r.isFumble ? "fumble" : "critical"})`);
+  holQueue = holQueue.then(() => runHighLow(null, { reactorActor: actor, director: d, dCombat: d.dCombat ?? null, payload: { isCrit: !!r.isCrit, isFumble: !!r.isFumble } }))
+    .catch((e) => console.warn(TAG, "High or Low (check) threw", e));
 }

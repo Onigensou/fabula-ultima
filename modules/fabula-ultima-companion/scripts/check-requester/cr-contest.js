@@ -394,6 +394,8 @@
     await idle();
     const done = C; C = null;
     await afterEffects(done, result);
+    // Listeners that react to a side's crit / fumble (Ace of Cards' High or Low). Fired where the contest ran.
+    try { Hooks.callAll("oni:contestResolved", result); } catch (e) { console.warn(TAG, "oni:contestResolved listener threw", e); }
     done.resolve(result);
   }
 
