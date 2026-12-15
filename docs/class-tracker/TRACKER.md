@@ -7,13 +7,14 @@ Measured from `worlds/fabula-ultima-2/_authored-export` (last export commit 8345
 
 ## Currently working on
 
-Nothing claimed right now. See PIPELINE.md to claim a class.
+- 🟣 **Necromancer** (Onigensou, `feat/necromancer`): Logic build: Bell Tolls gates, Drain Vigor heal, Harvester, Pulse lock, Rondo element lock, Children of the Grave (Speak with the Dead + languages); anims on feat/necromancer-anims.
 
 ## Summary
 
 - 🟢 **Complete** (25): Chanter, Chimerist, Commander, Dancer, Esper, Floralist, Fury, Gourmet, Guardian, Illusionist, Invoker, Loremaster, Merchant, Mutant, Orator, Pilot, Reaper, Rogue, Sharpshooter, Spell Fencer, Symbolist, Tinkerer, Universal, Wayfarer, Weaponmaster
 - 🔵 **Anims owed** (1): Elementalist
-- 🟡 **Partial** (11): Arcanist, Arcanist (Variant), Berserker, Darkblade, Entropist, Hexer, Matador, Necromancer, Revolver, Slayer, Spiritist
+- 🟣 **In progress** (1): Necromancer
+- 🟡 **Partial** (10): Arcanist, Arcanist (Variant), Berserker, Darkblade, Entropist, Hexer, Matador, Revolver, Slayer, Spiritist
 - 🔴 **Mostly text-only** (6): Ace of Cards, Hunter, Monk, Pirate, Tailor, Tamer
 
 ## Live classes
@@ -46,6 +47,7 @@ Nothing claimed right now. See PIPELINE.md to claim a class.
 | 🟢 | Wayfarer | Book | Complete | 9/9 | 1/1 | 4 |  |  |  |
 | 🟢 | Weaponmaster | Book | Complete | 16/16 | 1/1 | 8 |  |  |  |
 | 🔵 | Elementalist | Book | Anims owed | 24/24 | 7/16 | 20 |  |  |  |
+| 🟣 | Necromancer | Book | In progress | 7/9 | 1/1 | 6 | Onigensou | feat/necromancer | Logic build: Bell Tolls gates, Drain Vigor heal, Harvester, Pulse lock, Rondo element lock, Children of the Grave (Speak with the Dead + languages); anims on feat/necromancer-anims. |
 | 🟡 | Arcanist | Book | Partial | 5/6 | 0/1 | 3 |  |  |  |
 | 🟡 | Arcanist (Variant) | Book | Partial | 5/6 | 1/1 | 4 |  |  |  |
 | 🟡 | Berserker | Custom | Partial | 6/7 | 0/3 | 0 |  |  |  |
@@ -53,7 +55,6 @@ Nothing claimed right now. See PIPELINE.md to claim a class.
 | 🟡 | Entropist | Book | Partial | 22/23 | 8/15 | 14 |  |  |  |
 | 🟡 | Hexer | Custom | Partial | 17/20 | 1/13 | 0 |  |  |  |
 | 🟡 | Matador | Custom | Partial | 17/18 | 6/11 | 12 |  |  |  |
-| 🟡 | Necromancer | Book | Partial | 7/9 | 1/1 | 6 |  |  |  |
 | 🟡 | Revolver | Custom | Partial | 13/22 | 0/2 | 0 |  |  |  |
 | 🟡 | Slayer | Custom | Partial | 7/8 | 1/1 | 2 |  |  |  |
 | 🟡 | Spiritist | Book | Partial | 20/21 | 4/14 | 16 |  |  |  |
@@ -97,6 +98,9 @@ Heroics that are text-only on more than one class sheet. One fix ticks every cla
 ### Elementalist · Anims owed
 - [ ] Anims: Flare *(only Kiki's copy has one)*, Ignis, Rift, Soaring Strike, Terra, Thunderbolt, Ventus, Vortex, Wind Wall
 
+### Necromancer · In progress
+- [ ] Logic: Harvester of Sorrow (H), Pulse of the Maggots (H)
+
 ### Arcanist · Partial
 - [ ] Logic: Forbidden Monarch (H) *(shared)*
 - [ ] Anims: Bind and Summon
@@ -125,9 +129,6 @@ Heroics that are text-only on more than one class sheet. One fix ticks every cla
 ### Matador · Partial
 - [ ] Logic: Crowd Favorite (H)
 - [ ] Anims: Corrida Finale, Faena, Festivities, Ole!, Triumphal Salute
-
-### Necromancer · Partial
-- [ ] Logic: Harvester of Sorrow (H), Pulse of the Maggots (H)
 
 ### Revolver · Partial
 - [ ] Logic: Fastest Finger, Magic Bullet, Quick Draw, Six Shooter, Six-Iron Saint (H), Sluglord (H), Sniping Bullet, Standoff, Twin Irons
