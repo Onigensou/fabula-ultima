@@ -58,6 +58,7 @@
   // Track volume, as a playlist sound would have it: matched by loudness to the
   // game's BGM (this file averages -13.1 dB; Love_Serenade -11.4 dB plays at 0.13).
   const TRACK_VOL = 0.13;
+  const SONG_WAIT_MS = 6000;  // in-game only: wait this long at most for the song to buffer before the clock starts
   const SKIP_HOLD_MS = 1200;  // GM holds Esc this long to stop the credits for everyone
   const OUT_FADE_MS = 1000;   // in-game only: the black lifts off the scene at the very end
 
@@ -109,6 +110,7 @@
 ${R}{position:fixed;inset:0;z-index:100000;background:#000;overflow:hidden;cursor:none;user-select:none;opacity:1}
 ${R} .stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#000;overflow:hidden;font-family:Signika,"Noto Sans JP","Yu Gothic","Meiryo",sans-serif;color:#fff;line-height:normal;text-align:left}
 ${R} .stage > *{position:absolute}
+${R} img,${R} video{border:0;border-radius:0;max-width:none;max-height:none;box-shadow:none}
 ${R} .full{inset:0}
 ${R} .title{background:center/cover;opacity:0}
 ${R} .logo{left:50%;top:50%;width:900px;transform:translate(-50%,-55%);opacity:0}
@@ -245,6 +247,17 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
     } catch (e) { console.warn(TAG, "Web Audio unavailable; plain volume fade instead.", e); }
     return N;
   }
+  function songReady(el, from) {
+    return new Promise((resolve) => {
+      let done = false;
+      const ok = () => { if (done) return; done = true; clearTimeout(timer); el.removeEventListener("canplaythrough", ok); el.removeEventListener("error", ok); resolve(); };
+      const timer = setTimeout(ok, SONG_WAIT_MS);
+      el.addEventListener("canplaythrough", ok);
+      el.addEventListener("error", ok);
+      try { if (from > 0) el.currentTime = from; } catch {}
+      if (el.readyState >= 4) ok();
+    });
+  }
   function setP(N, param, v) { try { param.setTargetAtTime(v, N.ctx.currentTime, 0.03); } catch { param.value = v; } }
 
   function sfx(src) {
@@ -256,9 +269,11 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
 
   // ── Run ───────────────────────────────────────────────────────────────────
   let run = null;
+  let pending = null; // id of a start still loading (data, art, song buffer)
 
-  async function start({ from = 0, id = foundry.utils.randomID() } = {}) {
+  async function start({ from = 0, id = foundry.utils.randomID(), catchUp = false } = {}) {
     if (run) stopLocal("restart");
+    pending = id;
     let data;
     try { data = await loadData(); } catch (e) { console.error(TAG, "Could not load the credits data.", e); ui.notifications?.error("Ending credits: data file failed to load."); return; }
     const S = schedule(data.cast.length);
@@ -266,6 +281,17 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
     const song = makeSong(forge(data.assets.song));
     try { await song.ctx?.resume(); } catch {}
     holdFoundryMusic();
+    // Black until the song can play, so its opening is never skipped.
+    const w0 = performance.now();
+    if (from < MEND) await songReady(song.el, from);
+    if (pending !== id) { // stopped (or restarted) while loading
+      try { song.el.pause(); song.ctx?.close(); } catch {}
+      root.remove(); releaseFoundryMusic();
+      return;
+    }
+    pending = null;
+    // A late joiner rejoins where everyone else is now, not where it was told.
+    if (catchUp) from += (performance.now() - w0) / 1000;
 
     const q = (s) => root.querySelector(s);
     const els = {
@@ -435,6 +461,7 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
     console.log(TAG, "Finished.");
   }
   function stopLocal(reason = "stop") {
+    pending = null;
     const me = run;
     if (!me) return false;
     run = null;
@@ -457,12 +484,15 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
     if (msg?.type !== MSG) return;
     switch (msg.op) {
       case "start": start({ from: Number(msg.from) || 0, id: msg.id }); break;
-      case "stop": if (run && (!msg.id || run.id === msg.id)) stopLocal("gm"); break;
+      case "stop":
+        if (pending && (!msg.id || pending === msg.id)) pending = null;
+        if (run && (!msg.id || run.id === msg.id)) stopLocal("gm");
+        break;
       case "query":
         if (isLeadGM() && run && !run.local) emit({ op: "state", to: msg.from, id: run.id, at: run.t });
         break;
       case "state":
-        if (msg.to === game.user?.id && !run) start({ from: Number(msg.at) || 0, id: msg.id });
+        if (msg.to === game.user?.id && !run && !pending) start({ from: Number(msg.at) || 0, id: msg.id, catchUp: true });
         break;
     }
   }
@@ -477,9 +507,10 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
     return true;
   }
   function stop() {
-    if (!run) return false;
-    if (!run.local && game.user?.isGM) emit({ op: "stop", id: run.id });
-    return stopLocal("api");
+    if (!run && !pending) return false;
+    if (game.user?.isGM && (run ? !run.local : true)) emit({ op: "stop", id: run?.id ?? pending });
+    stopLocal("api");
+    return true;
   }
   async function totalSeconds() {
     const data = await loadData();
@@ -498,7 +529,8 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
     isPlaying: () => !!run,
     elapsed: () => run?.t ?? null,
     // for tests
-    _spec: { T, MEND, schedule, mgain }
+    _spec: { T, MEND, schedule, mgain },
+    _debug: () => run && { t: run.t, local: !!run.local, ctx: run.song.ctx?.state ?? null, paused: run.song.el.paused, songTime: run.song.el.currentTime, ready: run.song.el.readyState, master: run.song.master?.gain.value ?? null, dry: run.song.dry?.gain.value ?? null, lp: run.song.lp?.frequency.value ?? null, wet: run.song.wet?.gain.value ?? null, foundryMusic: game.audio?.music?.gainNode?.gain.value ?? null }
   };
   console.debug(TAG, "Installed.");
 })();
