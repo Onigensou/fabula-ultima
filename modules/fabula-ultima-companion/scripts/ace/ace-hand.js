@@ -120,14 +120,14 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   const send = (msg) => { if (mid) sendHandWatch({ ...msg, id: mid }); };
   let lastSig = "";
 
-  const VIEW_OF = { play: "play", mull: "mull", hol: "hol", holDrop: "holDrop", vanguard: "vg", reveal: "block" };
+  const VIEW_OF = { play: "play", mull: "mull", hol: "hol", holDrop: "holDrop", vanguard: "vg", reveal: "block", trap: "trap" };
   const pairing = { ...R.DEFAULT_PAIRING, ...(spec.pairing || {}) };
   const has = spec.has || {};
   const H = {
     mode: spec.mode || "play", view: VIEW_OF[spec.mode] || "play", ro: !!watch,
     sl: Number(spec.sl) || 1, mullSl: Number(spec.mullSl) || 0, lv: Number(spec.level) || 0, mp: Number(spec.mp) || 0,
     deck: (spec.deck || []).slice(), hand: (spec.hand || []).slice(), disc: (spec.discard || []).slice(), vg: (spec.vanguard || []).slice(),
-    trapSuit: spec.trapSuit || "H", foes: spec.foes || [], damage: spec.damage || null, name: spec.name || "The Ace", why: spec.why || "crit",
+    trapSuit: spec.trapSuit || "H", trapCap: Number(spec.trapCap) || 0, trapSl: Number(spec.trapSl) || 0, foes: spec.foes || [], damage: spec.damage || null, name: spec.name || "The Ace", why: spec.why || "crit",
     sel: [], drops: [], fresh: new Set(spec.drawn || []), jsel: null, jdrop: null, choice: null, jover: {}, oddsOpen: false, sideRise: false,
     busy: false, readyPop: false, bannerPop: false, rise: true, newId: spec.mode === "holDrop" ? spec.newCard || null : null, element: null, statuses: null, curMatch: null,
   };
@@ -228,8 +228,9 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     holDrop: ["High or Low", "Pick 1 card to drop"],
     vg: ["Card Vanguard", "Set a card face down as a shield"],
     block: ["Card Vanguard", "Damage incoming · reveal a vanguard?"],
+    trap: ["Trap Card", "An enemy acted · declare a suit?"],
   };
-  const ICON_OF = { play: ICON.magic, mull: ICON.mull, hol: ICON.hol, holDrop: ICON.hol, vg: ICON.vanguard, block: ICON.vanguard };
+  const ICON_OF = { play: ICON.magic, mull: ICON.mull, hol: ICON.hol, holDrop: ICON.hol, vg: ICON.vanguard, block: ICON.vanguard, trap: ICON.trap };
   function topHTML() {
     const ro = H.ro, [t, sub] = TITLE[H.view] || TITLE.play;
     const odds = oddsViews() && !ro ? (() => { const n = chaseList().length; return `<button type="button" class="ac-oddsb" data-acz="odds" aria-pressed="${!!H.oddsOpen}" aria-label="Draw odds"${tipA("Draw odds", [n ? `You're one card away from <b>${n}</b> better set${n > 1 ? "s" : ""}.` : "No better set is one card away.", "Opens a panel with the odds on your next draw and with a Mulligan, and the best suit for Trap Card."], ICON.mull)}><img src="${ICON.mull}" alt="">${n ? `<b>${n}</b>` : ""}</button>`; })() : "";
@@ -250,6 +251,8 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     const ro = H.ro; H.curMatch = null;
     if (H.view === "mull") { const n = H.drops.length; return `<div class="ac-banner"><div class="bn"><b class="${n ? "" : "none"}">${n ? "Send back " + n + " card" + (n > 1 ? "s" : "") : "Click the cards you don't want"}</b><span>Up to ${H.mullSl} (Mulligan SL ${H.mullSl}). You draw the same number. Enter keeps your hand.</span></div></div>`; }
     if (H.view === "hol") return `<div class="ac-banner"><div class="bn"><b>Draw 1 card?</b><span>${H.why === "fumble" ? "Your check came up a fumble." : "Your check came up a critical."} High or Low lets you draw 1, then you drop 1 (it can be the new card).</span></div></div>`;
+    if (H.view === "trap") { const S = SUIT(H.trapSuit), D = H.deck.length, n = H.deck.filter((id) => R.isJoker(id) || R.card(id).s === H.trapSuit).length;
+      return `<div class="ac-banner"><div class="bn"><b>Trap armed: ${S.g} ${S.el}</b><span>Springs on a ${S.el} card or a joker: ${n} of ${D}${D ? " (" + pct(n / D) + ")" : ""}. Then a free spell of up to ${H.trapCap} MP (Trap Card SL ${H.trapSl}). Once per round.</span></div></div>`; }
     if (H.view === "holDrop") return `<div class="ac-banner"><div class="bn"><b>${H.drops.length ? "Drop " + lbl(H.drops[0]) : "Now pick 1 card to drop"}</b><span>The new card is marked NEW.</span></div></div>`;
     if (H.view === "vg") { const id = H.sel[0]; const c = id && R.card(id); return `<div class="ac-banner"><div class="bn"><b class="${id ? "" : "none"}">${id ? "Set " + lbl(id) + " face down" : "Pick 1 card to set as a vanguard"}</b><span>${id ? (c.v ? `It will block ${SUIT(c.s).el} damage` : "A joker blocks any type") + " (you gain that much MP). Then you draw 1." : "It blocks damage of its suit's type. You can hold 3."} ${H.vg.length}/3 in play.</span></div></div>`; }
     if (H.view === "block") { const d = H.damage || {}; return `<div class="ac-banner big"><div class="bn"><b>${d.amount ?? "?"} ${R.EL_LABEL[d.element] || ""} damage incoming</b><span>A lit vanguard matches: reveal it and take no damage, gain ${d.amount ?? 0} MP.</span></div></div>`; }
@@ -292,7 +295,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     const dropMode = H.view === "mull" || H.view === "holDrop";
     return `<div class="ac-hand${live ? " live" : ""}${setok ? " setok" : ""}" data-hand="1">${H.hand.map((id, i) => { const h = hint(id);
       const cmb = h && h.length ? `<span class="ac-cmb">${h.slice(0, 3).map((x) => `<span class="${x.now ? "now" : "way"}"${hintTip(id, x)}>${setIcon(x.id)}</span>`).join("")}</span>` : "";
-      return cardHTML(id, { extra: cmb, i, n, tab: !ro && H.view !== "block" && H.view !== "hol", cls: (h && !h.length ? " nomatch" : "") + (H.sel.includes(id) ? " sel" : "") + (H.jsel === id ? " jsel" : "") + (H.jdrop === id ? " jdrop" : "") + (dropMode && H.drops.includes(id) ? " drop" : "") + (H.newId === id ? " new" : "") + (H.view === "block" || H.view === "hol" ? " dim" : "") }); }).join("")}</div>`;
+      return cardHTML(id, { extra: cmb, i, n, tab: !ro && H.view !== "block" && H.view !== "hol" && H.view !== "trap", cls: (h && !h.length ? " nomatch" : "") + (H.sel.includes(id) ? " sel" : "") + (H.jsel === id ? " jsel" : "") + (H.jdrop === id ? " jdrop" : "") + (dropMode && H.drops.includes(id) ? " drop" : "") + (H.newId === id ? " new" : "") + (H.view === "block" || H.view === "hol" || H.view === "trap" ? " dim" : "") }); }).join("")}</div>`;
   }
   const VG_TEXT = [
     "During a conflict, if you have two or fewer vanguard cards in play, you can use an action to choose 1 card from your hand and place it face down as a vanguard card; if you do, draw 1 card from your deck.",
@@ -314,6 +317,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     if (H.ro) return `<div class="ac-foot"><span class="ac-hint">The party sees ${esc(H.name)}'s hand: plan your turn around it.</span></div>`;
     if (H.view === "mull") return `<div class="ac-foot"><span class="ac-hint">Tab + Enter works too.</span><button type="button" class="ac-btn" data-acz="keep">Keep hand</button><button type="button" class="ac-btn go" data-acz="redraw"${H.drops.length ? "" : " disabled"}>Redraw ${H.drops.length || ""}</button></div>`;
     if (H.view === "hol") return `<div class="ac-foot"><span class="ac-hint"></span><button type="button" class="ac-btn" data-acz="skip">Skip</button><button type="button" class="ac-btn go" data-acz="holdraw">Draw 1</button></div>`;
+    if (H.view === "trap") return `<div class="ac-foot"><span class="ac-hint">Declare:</span>${R.SUITS.map((x) => { const S = SUIT(x); return `<button type="button" class="ac-btn suit" data-acsuit="${x}" aria-pressed="${H.trapSuit === x}" style="color:var(--${S.c})"${tipA(`Declare ${S.g} ${S.el}`, [`Trap Card springs on a ${S.el} card or a joker.`], ICON.trap)}>${S.g}</button>`; }).join("")}<span style="flex:1"></span><button type="button" class="ac-btn" data-acz="trappass">Pass</button><button type="button" class="ac-btn go" data-acz="trapflip">Flip ▶</button></div>`;
     if (H.view === "holDrop") return `<div class="ac-foot"><span class="ac-hint">Click a card to pick it.</span><button type="button" class="ac-btn go" data-acz="holdrop"${H.drops.length ? "" : " disabled"}>Drop it</button></div>`;
     if (H.view === "vg") return `<div class="ac-foot"><button type="button" class="ac-btn back" data-acz="back"${tipA("Back", [H.mode === "play" ? "Return to your sets without setting a vanguard." : "Close without setting a vanguard."])}>◂ Back</button><span class="ac-hint">Click a card to pick it.</span><button type="button" class="ac-btn go" data-acz="vgset"${H.sel.length === 1 && H.vg.length <= 2 ? "" : " disabled"}>Set face down</button></div>`;
     if (H.view === "block") return `<div class="ac-foot"><span class="ac-spells">${H.vg.map((id) => `<button type="button" class="ac-btn${vgMatch(id) ? " go" : ""}" data-acvg="${id}">Reveal ${lbl(id)}${vgMatch(id) ? " · blocks" : ""}</button>`).join("") || '<span class="ac-hint">No vanguards in play.</span>'}</span><span style="flex:1"></span><button type="button" class="ac-btn" data-acz="take">Take the hit</button></div>`;
@@ -517,6 +521,8 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     if (k === "keep") { finish({ ids: [] }); return; }
     if (k === "redraw") { finish({ ids: H.drops.slice(0, H.mullSl) }); return; }
     if (k === "skip") { finish({ draw: false }); return; }
+    if (k === "trappass") { finish({ suit: null }); return; }
+    if (k === "trapflip") { finish({ suit: H.trapSuit }); return; }
     if (k === "holdraw") { finish({ draw: true }); return; }
     if (k === "holdrop") { if (H.drops[0]) finish({ drop: H.drops[0] }); return; }
     if (k === "vgset") { const id = H.sel[0]; if (!id || H.vg.length > 2) return; finish(H.mode === "play" ? { action: "vanguard", id } : { id }); return; }
@@ -531,7 +537,8 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   });
   function onKey(e) {
     if (H.ro || done) return;
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(H.view === "mull" ? { ids: [] } : null); return; }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(H.view === "mull" ? { ids: [] } : H.view === "trap" ? { suit: null } : null); return; }
+    if (e.key === "Enter" && H.view === "trap" && !e.target.closest?.("button")) { e.preventDefault(); e.stopPropagation(); finish({ suit: H.trapSuit }); return; }
     if (e.key === "Enter" && H.view === "mull" && !e.target.closest?.(".ac-slot[data-c], button")) { e.preventDefault(); e.stopPropagation(); finish({ ids: [] }); }
   }
   if (!watch) window.addEventListener("keydown", onKey, true);

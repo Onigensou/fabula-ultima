@@ -12,7 +12,7 @@
  *   Forbidden Rite: one Active Effect whose Resistances follow the discard pile's top card (a joker: all four).
  */
 import * as R from "./ace-rules.js";
-import { skillsOf, stateOf, op as storeOp, skillItem, isAce, MOD, touchesState } from "./ace-store.js";
+import { skillsOf, stateOf, op as storeOp, skillItem, isAce, MOD, touchesState, combatKey } from "./ace-store.js";
 import { askHand, handSpec, combatTokens } from "./ace-play.js";
 
 const TAG = "[FU Ace]";
@@ -40,11 +40,26 @@ async function playTake(actor, skillKey, take, targets = []) {
 }
 
 // ── Trap Card ────────────────────────────────────────────────────────────
+/** The Trap Card copy's own reaction mode (Passive Manager): "ask" (default) | "on" | "off". */
+function trapMode(actor) {
+  const it = skillItem(actor, "trap"); const rc = it?.system?.props?.reaction_config_table ?? {};
+  const row = Object.values(rc).find((r) => r && !r.$deleted && String(r.reaction_effect_ref ?? "") === "ac_trap");
+  return String(row?.reaction_passive_mode ?? "ask").trim().toLowerCase();
+}
 export async function runTrap(row, ctx) {
   const actor = ctx.reactorActor;
   if (!actor || !isAce(actor)) return { ok: true, kind: "ace_trap", skipped: true };
   const sk = skillsOf(actor), st = stateOf(actor);
   if (!sk.trap || !st.active) return { ok: true, kind: "ace_trap", skipped: true };
+  // Passive mode "ask" (the book's "you may declare", the default): the Card Hand asks for a suit; "on" (Auto, set in the
+  // Passive Manager) flips with the armed suit, no prompt.
+  if (trapMode(actor) !== "on") {
+    const key = combatKey();
+    if (key && st.trapUsedRound === key) return { ok: true, kind: "ace_trap", skipped: true, reason: "used" };
+    const pick = await askHand(handSpec(actor, "trap", { trapCap: sk.trap * 5, trapSl: sk.trap }), withPrompt(actor, ctx), { timeoutValue: { suit: null } });
+    if (!pick?.suit || !R.SUITS.includes(pick.suit)) return { ok: true, kind: "ace_trap", skipped: true, reason: "passed" };
+    if (pick.suit !== stateOf(actor).trapSuit) await storeOp(actor, "setTrapSuit", { suit: pick.suit });
+  }
   const res = await storeOp(actor, "trap", {});
   if (!res?.ok) return { ok: true, kind: "ace_trap", skipped: true, reason: res?.reason };
   const subject = ctx.payload?.sourceTokenUuid ?? ctx.payload?.casterTokenUuid ?? null;

@@ -56,7 +56,7 @@ export function effectCtx(actor, st = stateOf(actor)) {
   const sk = skillsOf(actor);
   return { level: levelOf(actor), pairing: st.pairing, bw: sk.bw > 0, rite: sk.rite > 0, duel: sk.duel > 0, discardJoker: R.discardHasJoker(st) };
 }
-const combatKey = () => { try { const c = game.combat; return c ? `${c.id}:${c.round ?? 0}` : null; } catch { return null; } };
+export const combatKey = () => { try { const c = game.combat; return c ? `${c.id}:${c.round ?? 0}` : null; } catch { return null; } };
 const logPush = (st, entry) => ({ ...st, log: (st.log || []).concat([{ t: Date.now(), ...entry }]).slice(-20) });
 
 // ── the GM-side ops ────────────────────────────────────────────────────────
