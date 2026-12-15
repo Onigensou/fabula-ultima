@@ -17,7 +17,8 @@
   },
   "countOnlyIn": {
     "Black & White": { "class": "Ace of Cards", "why": "Ace of Cards bonus Heroic: needs the Magic Cards skill; built with Ace of Cards (user, 2026-12-15)" },
-    "Forbidden Monarch": { "class": "Ace of Cards", "why": "Ace of Cards bonus Heroic: needs the Magic Cards skill; built with Ace of Cards (user, 2026-12-15)" }
+    "Forbidden Monarch": { "class": "Ace of Cards", "why": "Ace of Cards bonus Heroic: needs the Magic Cards skill; built with Ace of Cards (user, 2026-12-15)" },
+    "Forbidden Rite": { "class": "Ace of Cards", "why": "Forbidden Monarch renamed by the Ace of Cards build (user, 2026-12-16)" }
   },
   "spellListHolders": ["Elemental Magic", "Entropic Magic", "Illusionist Magic", "Spiritual Magic"],
   "codeAnimations": {
@@ -34,6 +35,7 @@
     "Floralist": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-15 (v1.0.806): the garden (Chloromancy, Graft, Growth Clock, 20 magiseeds), Garden panel, Brambleheart. Owed: real-table look, player-client test, Level Up magiseed pick; Hookleaf bite + Brambleheart not sim-driven." },
     "Invoker": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-15 (v1.0.806): Strength of the Five Wellsprings, Bend Magic, per-wellspring anims. Owed: real-table look, Bend Magic live test." },
     "Merchant": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-15 (v1.0.806): Trade Points, Private Stock, Expiration Date, Power Nap. Owed: real-table look, Trade Points for Fabula-point skills (partial)." },
+    "Ace of Cards": { "owner": "Onigensou", "branch": "feat/ace-of-cards", "note": "Built 2026-12-16, not pushed: card deck + Card Hand HUD (spectator copy), plate chip, Party Menu page, every skill + Black & White / Forbidden Rite (renamed; Forbidden Monarch capped at 25% boss max HP), 15 anims. Owed: real-table look, player-client hand, Level Up pick." },
     "Gourmet": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-14 (v1.0.799). Owed: real-table look, player-client test, Level Up Dosage pick." },
     "Commander": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-14 (v1.0.805): Ceaseless Battlefield, Tabula Rasa, Queen's Gambit split, 6 move-engine anims. Owed: real-table look, player-client test, Level Up pick." },
     "Dancer": { "owner": "Onigensou", "branch": "", "note": "Shipped 2026-12-14 (v1.0.805): Paso Doble, Showstopper (+ Curtain Call / Spotlight), 9 dance anims. Owed: real-table look, player-client test, Level Up pick." },

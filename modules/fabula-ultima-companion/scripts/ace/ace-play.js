@@ -81,6 +81,9 @@ export function autoPlan(spec) {
     if (Array.isArray(forced) && !forced.length) delete globalThis.__FU_ACE_TEST_PLAN;
     if (p) return JSON.parse(JSON.stringify(p));
   }
+  // Test seam: __FU_ACE_TEST_MODE = { mull: { ids: "all" }, hol: { draw: true } } pins the other asks.
+  const pin = globalThis.__FU_ACE_TEST_MODE?.[spec.mode];
+  if (pin) return pin.ids === "all" ? { ids: spec.hand.slice() } : JSON.parse(JSON.stringify(pin));
   if (spec.mode === "mull") return { ids: [] };
   if (spec.mode === "hol") return { draw: false };
   if (spec.mode === "holDrop") return { drop: spec.newCard };

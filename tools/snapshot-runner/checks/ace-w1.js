@@ -3,7 +3,7 @@
 //   cd tools/fvtt-playwright && FVTT_HEADLESS=true FVTT_CANVAS=off node ../snapshot-runner/bin/run.mjs --snapshot snap-ace --port 30366 \
 //     --fast --eval ../snapshot-runner/checks/ace-w1.js --dump ace-out.json
 const NS = "fabula-ultima-companion";
-const O = Object.assign({ only: null, pace: "fast", rounds: 3 }, globalThis.__ACE ?? {}); O.only = O.only ?? ["auto"];
+const O = Object.assign({ only: null, pace: "fast", rounds: 3 }, globalThis.__ACE ?? {});
 const want = (k) => !O.only || O.only.includes(k);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 for (let i = 0; i < 240 && !FUCompanion.api.experimental?.sim?.mode; i++) await wait(250);
@@ -40,6 +40,8 @@ async function run(label, o) {
     const docs = SKILLS.map(([n, sl]) => { const x = w(n).toObject(); delete x._id; x.system.props.level = sl; foundry.utils.setProperty(x, `flags.${NS}.aceTest`, true); return x; });
     await a.createEmbeddedDocuments("Item", docs);
     await a.update({ "system.props.current_mp": a.system.props.max_mp, [`flags.${NS}.aceDeck`]: null });
+    if (o.hpPct) await a.update({ "system.props.current_hp": Math.round(a.system.props.max_hp * o.hpPct) });
+    globalThis.__FU_ACE_TEST_MODE = o.testMode ?? undefined; const rnd0 = Math.random; if (o.maxDice) Math.random = () => 0.999;
     if (o.foe) await foeA.update(Object.fromEntries(Object.entries(o.foe).map(([k, v]) => [`system.props.${k}`, v])));
     const ops = [], cons = [], hpLog = []; const probe = [];
     const h0 = Hooks.on("fu-director-started", () => { probe.push("started:" + (game.combat?.combatants?.contents ?? []).map((c) => `${c.actor?.name}:${!!FUCompanion.api.ace.isAce(c.actor)}`).join(",") + " gm=" + game.user.isGM + " active=" + (game.users.activeGM?.id === game.user.id)); });
@@ -61,6 +63,7 @@ async function run(label, o) {
     try { r = await sim.run({ enemies: o.imp ? [{ uuid: game.actors.getName("Imp").uuid, quantity: 2 }] : [{ uuid: foeA.uuid, quantity: 2 }], party: [a.uuid, ...(o.allies ?? []).map((n) => pc(n).uuid)], pace: O.pace,
       maxRounds: o.rounds ?? O.rounds, expectedRounds: o.rounds ?? O.rounds, guests: false,
       scripts: (o.casts ?? ["Magic Cards", "Magic Cards"]).map((sk) => ({ caster: a.uuid, skill: sk, attack: false, targets: "self", once: true })) }); } catch (e) { res.err = String(e?.stack ?? e).slice(0, 300); }
+    Math.random = rnd0; delete globalThis.__FU_ACE_TEST_MODE;
     console.warn = ow; console.error = oe; console.log = ol; Hooks.off("updateActor", h1); Hooks.off("fu-director-started", h0); Hooks.off("fu-director-stopped", hz); res.probe = probe; if (lg) lg.push = push; res.bd = L.slice(0, 40);
     res.simOk = !!r; res.ops = ops; res.cons = cons.slice(0, 50); res.hp = hpLog.slice(0, 40);
     res.endDeck = (() => { const s = (game.actors.find((x) => String(x.name).startsWith(o.who) && x.flags?.[NS]?.aceDeck?.log?.length) ?? a).flags?.[NS]?.aceDeck; return s ? { active: s.active, hand: s.hand?.length, log: (s.log || []).map((l) => `${l.op}${l.set ? ":" + l.set : ""}${l.sprung !== undefined ? ":" + l.sprung : ""}${l.blocks !== undefined ? ":" + l.blocks : ""}`) } : null; })();
@@ -76,4 +79,11 @@ await run("monarch", { who: "Hina", allies: ["Blanche"], hand: ["D7", "C7", "H7"
   plans: [{ ids: ["D7", "C7", "H7", "S7", "J1"], set: "monarch", faces: {} }], casts: ["Magic Cards"], rounds: 2 });
 await run("pair", { who: "Hina", allies: ["Blanche"], hand: ["D5", "C5", "H6", "S6", "H2"], don: true,
   plans: [{ ids: ["D5", "C5"], set: "pair", faces: {}, element: "air" }, { ids: ["H6", "S6", "H2"], set: null, faces: {} }], casts: ["Magic Cards", "Magic Cards"], rounds: 3 });
+await run("vanguard", { who: "Hina", allies: [], imp: true, hand: ["D1", "C2", "H3", "S4", "D5"], vanguard: ["J2", "H4", "S1"], casts: [], rounds: 3 });
+await run("mull", { who: "Hina", allies: [], imp: true, hand: ["D1", "C2", "H3", "S4", "D6"], testMode: { mull: { ids: "all" } }, casts: ["Magic Cards"], rounds: 2,
+  plans: [{ ids: ["D1", "C2"], set: null, faces: {} }] });
+await run("hol", { who: "Hina", allies: ["Blanche"], imp: true, hand: ["D1", "C2", "H3", "S4", "D6"], testMode: { hol: { draw: true } }, maxDice: true, casts: [], rounds: 2 });
+await run("triple", { who: "Hina", allies: ["Blanche"], hpPct: 0.3, hand: ["D3", "C3", "H3", "S6", "H5"], plans: [{ ids: ["D3", "C3", "H3"], set: "triple", faces: {} }], casts: ["Magic Cards"], rounds: 2 });
+await run("jackpot", { who: "Hina", allies: ["Blanche"], hpPct: 0.3, hand: ["D7", "C7", "H7", "S7", "H1"], plans: [{ ids: ["D7", "C7", "H7", "S7"], set: "jackpot", faces: {} }], casts: ["Magic Cards"], rounds: 2 });
+await run("full", { who: "Hina", allies: ["Blanche"], hand: ["D7", "C7", "H7", "S2", "H2"], plans: [{ ids: ["D7", "C7", "H7", "S2", "H2"], set: "full", faces: {}, statuses: ["slow", "weak"] }], casts: ["Magic Cards"], rounds: 2 });
 return out;
