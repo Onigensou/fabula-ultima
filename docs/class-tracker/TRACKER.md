@@ -11,15 +11,16 @@ Nothing claimed right now. See PIPELINE.md to claim a class.
 
 ## Summary
 
-- 🟢 **Complete** (25): Chanter, Chimerist, Commander, Dancer, Esper, Floralist, Fury, Gourmet, Guardian, Illusionist, Invoker, Loremaster, Merchant, Mutant, Orator, Pilot, Reaper, Rogue, Sharpshooter, Spell Fencer, Symbolist, Tinkerer, Universal, Wayfarer, Weaponmaster
-- 🔵 **Anims owed** (2): Elementalist, Necromancer
-- 🟡 **Partial** (10): Arcanist, Arcanist (Variant), Berserker, Darkblade, Entropist, Hexer, Matador, Revolver, Slayer, Spiritist
+- 🟢 **Complete** (26): Arcanist (Variant), Chanter, Chimerist, Commander, Dancer, Esper, Floralist, Fury, Gourmet, Guardian, Illusionist, Invoker, Loremaster, Merchant, Mutant, Orator, Pilot, Reaper, Rogue, Sharpshooter, Spell Fencer, Symbolist, Tinkerer, Universal, Wayfarer, Weaponmaster
+- 🔵 **Anims owed** (6): Arcanist, Darkblade, Elementalist, Entropist, Necromancer, Spiritist
+- 🟡 **Partial** (5): Berserker, Hexer, Matador, Revolver, Slayer
 - 🔴 **Mostly text-only** (6): Ace of Cards, Hunter, Monk, Pirate, Tailor, Tamer
 
 ## Live classes
 
 | | Class | Tier | Stage | Logic | Anims | Party copies | Owner | Branch | Notes |
 |---|---|---|---|---|---|---|---|---|---|
+| 🟢 | Arcanist (Variant) | Book | Complete | 5/5 | 1/1 | 4 |  |  |  |
 | 🟢 | Chanter | Book | Complete | 7/7 | 1/1 | 3 | Onigensou |  | Shipped 2026-12-14 (v1.0.805): verse engine, docked Wheel composer HUD (+ spectator copy), Stave gauge, Songbook, every skill and Heroic, verse + Theme anims. Owed: real-table look, multi-client composer, live Menacing / Rally / Echo, Level Up pick. |
 | 🟢 | Chimerist | Book | Complete | 9/9 | – | 1 |  |  |  |
 | 🟢 | Commander | Book | Complete | 10/10 | 4/4 | 1 | Onigensou |  | Shipped 2026-12-14 (v1.0.805): Ceaseless Battlefield, Tabula Rasa, Queen's Gambit split, 6 move-engine anims. Owed: real-table look, player-client test, Level Up pick. |
@@ -45,18 +46,17 @@ Nothing claimed right now. See PIPELINE.md to claim a class.
 | 🟢 | Universal | Universal | Complete | 5/5 | – | 0 |  |  |  |
 | 🟢 | Wayfarer | Book | Complete | 9/9 | 1/1 | 4 |  |  |  |
 | 🟢 | Weaponmaster | Book | Complete | 16/16 | 1/1 | 8 |  |  |  |
+| 🔵 | Arcanist | Book | Anims owed | 5/5 | 0/1 | 3 |  |  |  |
+| 🔵 | Darkblade | Book | Anims owed | 9/9 | 0/1 | 6 |  |  |  |
 | 🔵 | Elementalist | Book | Anims owed | 24/24 | 7/16 | 20 |  |  |  |
+| 🔵 | Entropist | Book | Anims owed | 22/22 | 8/15 | 14 |  |  |  |
 | 🔵 | Necromancer | Book | Anims owed | 10/10 | 1/2 | 6 |  |  | Built 2026-12-15 v1.0.809 (Keren): all skills + 6 anims; Speak with the Dead has no anim yet (none proposed). Owed: real-table look (Languages block, question box on a player client, Rondo chip, Rondo wave timing, KO-sprite death save). |
-| 🟡 | Arcanist | Book | Partial | 5/6 | 0/1 | 3 |  |  |  |
-| 🟡 | Arcanist (Variant) | Book | Partial | 5/6 | 1/1 | 4 |  |  |  |
+| 🔵 | Spiritist | Book | Anims owed | 20/20 | 4/14 | 16 |  |  |  |
 | 🟡 | Berserker | Custom | Partial | 6/7 | 0/3 | 0 |  |  |  |
-| 🟡 | Darkblade | Book | Partial | 9/10 | 0/1 | 6 |  |  |  |
-| 🟡 | Entropist | Book | Partial | 22/23 | 8/15 | 14 |  |  |  |
 | 🟡 | Hexer | Custom | Partial | 17/20 | 1/13 | 0 |  |  |  |
 | 🟡 | Matador | Custom | Partial | 17/18 | 6/11 | 12 |  |  |  |
 | 🟡 | Revolver | Custom | Partial | 13/22 | 0/2 | 0 |  |  |  |
 | 🟡 | Slayer | Custom | Partial | 7/8 | 1/1 | 2 |  |  |  |
-| 🟡 | Spiritist | Book | Partial | 20/21 | 4/14 | 16 |  |  |  |
 | 🔴 | Ace of Cards | Book | Mostly text-only | 1/9 | 0/2 | 0 |  |  |  |
 | 🔴 | Hunter | Custom | Mostly text-only | 6/25 | 2/17 | 0 |  |  |  |
 | 🔴 | Monk | Custom | Mostly text-only | 1/7 | 0/4 | 0 |  |  |  |
@@ -83,10 +83,12 @@ Heroics that are text-only on more than one class sheet. One fix ticks every cla
 
 | Heroic | Blocks | Owner |
 |---|---|---|
-| Black & White | Ace of Cards, Darkblade, Entropist, Spiritist |  |
-| Forbidden Monarch | Ace of Cards, Arcanist, Arcanist (Variant) |  |
 
 ## Per-class gaps
+
+### Arcanist (Variant) · Complete
+- Not counted (narrative/GM): Arcane Echoes (H), Grand Summoning (H), Revelation (H)
+- Counted under another class: Forbidden Monarch (H) → Ace of Cards
 
 ### Symbolist · Complete
 - Not counted (narrative/GM): Ritual Seal (H), Symbolic Connection
@@ -94,32 +96,32 @@ Heroics that are text-only on more than one class sheet. One fix ticks every cla
 ### Tinkerer · Complete
 - Not counted (narrative/GM): Upgrade (H)
 
+### Arcanist · Anims owed
+- [ ] Anims: Bind and Summon
+- Not counted (narrative/GM): Arcane Echoes (H), Grand Summoning (H), Revelation (H)
+- Counted under another class: Forbidden Monarch (H) → Ace of Cards
+
+### Darkblade · Anims owed
+- [ ] Anims: Shadow Strike *(only ⭐️ Geist's copy has one)*
+- Counted under another class: Black & White (H) → Ace of Cards
+
 ### Elementalist · Anims owed
 - [ ] Anims: Flare *(only Kiki's copy has one)*, Ignis, Rift, Soaring Strike, Terra, Thunderbolt, Ventus, Vortex, Wind Wall
+
+### Entropist · Anims owed
+- [ ] Anims: Anomaly, Dark Weapon, Drain Vigor, Gamble, Mirror, Stolen Time, Umbra
+- Counted under another class: Black & White (H) → Ace of Cards
 
 ### Necromancer · Anims owed
 - [ ] Anims: Children of the Grave: Speak with the Dead
 
-### Arcanist · Partial
-- [ ] Logic: Forbidden Monarch (H) *(shared)*
-- [ ] Anims: Bind and Summon
-- Not counted (narrative/GM): Arcane Echoes (H), Grand Summoning (H), Revelation (H)
-
-### Arcanist (Variant) · Partial
-- [ ] Logic: Forbidden Monarch (H) *(shared)*
-- Not counted (narrative/GM): Arcane Echoes (H), Grand Summoning (H), Revelation (H)
+### Spiritist · Anims owed
+- [ ] Anims: Aura, Awaken, Barrier, Enrage, Hallucination, Lux, Mercy, Reinforce, Soul Weapon, Torpor
+- Counted under another class: Black & White (H) → Ace of Cards
 
 ### Berserker · Partial
 - [ ] Logic: Inner Rage (H)
 - [ ] Anims: Berserk, Berserker Showdown (H), Rumble!
-
-### Darkblade · Partial
-- [ ] Logic: Black & White (H) *(shared)*
-- [ ] Anims: Shadow Strike *(only ⭐️ Geist's copy has one)*
-
-### Entropist · Partial
-- [ ] Logic: Black & White (H) *(shared)*
-- [ ] Anims: Anomaly, Dark Weapon, Drain Vigor, Gamble, Mirror, Stolen Time, Umbra
 
 ### Hexer · Partial
 - [ ] Logic: Abyss (H), Contagion (H), Lethal Dosage (H)
@@ -136,12 +138,8 @@ Heroics that are text-only on more than one class sheet. One fix ticks every cla
 ### Slayer · Partial
 - [ ] Logic: Protective Strike (H)
 
-### Spiritist · Partial
-- [ ] Logic: Black & White (H) *(shared)*
-- [ ] Anims: Aura, Awaken, Barrier, Enrage, Hallucination, Lux, Mercy, Reinforce, Soul Weapon, Torpor
-
 ### Ace of Cards · Mostly text-only
-- [ ] Logic: Black & White (H) *(shared)*, Card Vanguard (H), Double or Nothing, Forbidden Monarch (H) *(shared)*, High or Low, Magic Cards, Mulligan, Trap Card
+- [ ] Logic: Black & White (H), Card Vanguard (H), Double or Nothing, Forbidden Monarch (H), High or Low, Magic Cards, Mulligan, Trap Card
 - [ ] Anims: Card Vanguard (H), Magic Cards
 
 ### Hunter · Mostly text-only

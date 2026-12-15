@@ -6025,8 +6025,11 @@ async function applyPlayAnimationEffect(row, ctx) {
   const rawRef = String(row.action_ref ?? "").trim();
   const hashAt = rawRef.indexOf("#");
   const ref = hashAt >= 0 ? rawRef.slice(0, hashAt).trim() : rawRef;
-  const variant = hashAt >= 0 ? rawRef.slice(hashAt + 1).trim() || null : null;
-  let skillUuid = /Item\./.test(ref) ? ref : null;
+  // {var} in the variant = that chain var (Gamble: "self#en_gamble:r9:e{gelem}"), like free_anim_ref
+  const cv = ctx.payload?._chainVars ?? {};
+  const variant = hashAt >= 0 ? rawRef.slice(hashAt + 1).replace(/\{([a-z0-9_]+)\}/gi, (_m, k) => String(cv[k] ?? cv[k.toLowerCase()] ?? "")).trim() || null : null;
+  // "self" = the skill running this chain (the move plays its own take at this point of the chain)
+  let skillUuid = ref === "self" ? (ctx.skill?.uuid ?? null) : /Item\./.test(ref) ? ref : null;
   if (!skillUuid && ref && reactor) skillUuid = reactor.items?.getName?.(ref)?.uuid ?? null;
   if (!skillUuid) return { ok: true, kind: "play_animation", skipped: true, reason: "no-skill-ref" };
 
