@@ -317,6 +317,8 @@ export function noHumanToAsk(ctx) {
 // Lazy: the rules are imported statically above, the asking only when a buff is there.
 const campBuffs = () => import("../camp-system/camp-buffs.js");
 const gourmetCook = () => import("../gourmet/gourmet-cook.js");
+const acePlay = () => import("../ace/ace-play.js");
+const acePassives = () => import("../ace/ace-passives.js");
 const chanterVerse = () => import("../chanter/chanter-verse.js");
 const floralistGarden = () => import("../floralist/floralist-garden.js");
 const pilotVehicle = () => import("../pilot/pilot-vehicle.js");
@@ -612,6 +614,17 @@ export async function resolveDamageReactions({ target, curHp, rawDamage, sourceA
       result.fired.push({ aeId: null, aeName: "Daydream", op: "set", amount: to, from: dmg, to });
       dmg = to;
     }
+  }
+  // Card Vanguard (Ace of Cards): the Ace may reveal a vanguard; a joker or the damage's type → no damage, that much MP.
+  if (dmg > 0) {
+    try {
+      const vg = await acePassives().then((m) => m.vanguardFor({ target, damage: dmg, element }));
+      if (vg?.blocked) {
+        log(`damage-reaction: ${target.name} Card Vanguard → damage ${dmg} → 0 (+${vg.mp} MP)`);
+        result.fired.push({ aeId: null, aeName: "Card Vanguard", op: "set", amount: 0, from: dmg, to: 0 });
+        dmg = 0;
+      }
+    } catch (e) { warn("resolveDamageReactions: Card Vanguard threw", e); }
   }
   // Symbol of Sacrifice: the Symbolist may take what is left of the hit. Asked last, of the Symbolist's own player.
   if (dmg > 0) {
@@ -6477,6 +6490,17 @@ const EFFECT_KIND_DISPATCH = {
   gourmet_serve:       (row, ctx) => gourmetCook().then((m) => m.runServe(row, ctx)),
   gourmet_anim:        (row, ctx) => gourmetCook().then((m) => m.runAnim(row, ctx)),
   gourmet_dish:        (row, ctx) => gourmetCook().then((m) => m.runDish(row, ctx)),
+  // Ace of Cards (ace/ace-play.js): Card Hand capture → pay → animation → set effect; Magic Pair's free attack;
+  // Card Vanguard's own action; the Mulligan ask at the end of the Ace's turn.
+  ace_hand:            (row, ctx) => acePlay().then((m) => m.runHand(row, ctx)),
+  ace_pay:             (row, ctx) => acePlay().then((m) => m.runPay(row, ctx)),
+  ace_anim:            (row, ctx) => acePlay().then((m) => m.runAnim(row, ctx)),
+  ace_resolve:         (row, ctx) => acePlay().then((m) => m.runResolve(row, ctx)),
+  ace_pair:            (row, ctx) => acePlay().then((m) => m.runPair(row, ctx)),
+  ace_vanguard:        (row, ctx) => acePlay().then((m) => m.runVanguardPick(row, ctx)),
+  ace_turn_end:        (row, ctx) => acePlay().then((m) => m.runTurnEnd(row, ctx)),
+  ace_trap:            (row, ctx) => acePassives().then((m) => m.runTrap(row, ctx)),
+  ace_hol:             (row, ctx) => acePassives().then((m) => m.runHighLow(row, ctx)),
   // Chanter's Magichant (chanter/chanter-verse.js): verse capture → sing (+ the after-verse skills), and the prompts' options.
   chanter_compose:     (row, ctx) => chanterVerse().then((m) => m.runCompose(row, ctx)),
   chanter_sing:        (row, ctx) => chanterVerse().then((m) => m.runSing(row, ctx)),
@@ -6690,6 +6714,15 @@ export const EFFECT_KIND_LABELS = {
   gourmet_serve:       "Gourmet Serve (the cooked dish's effects on target_ref)",
   gourmet_anim:        "Gourmet Animation (the approved move for the cooked plan on target_ref; a Strike leaves its hit half to the free attack)",
   gourmet_dish:        "Gourmet Dish (the cooked dish's effects on each creature hit, for a free attack's on_hit_effect_refs)",
+  ace_hand:            "Ace Card Hand (pre_activate: the Ace's Card Hand; sets VAR_AC_MODE 1 all-enemy damage / 2 Double Trouble / 3 recover / 4 Full Status / 5 Magic Pair / 6 dig / 7 vanguard, VAR_AC_MP)",
+  ace_pay:             "Ace Pay (re-check the cards, discard + draw; abort if the hand changed)",
+  ace_anim:            "Ace Animation (the approved take for the played set)",
+  ace_resolve:         "Ace Resolve (the set's effect: damage / recovery / statuses)",
+  ace_pair:            "Ace Magic Pair (the free attack in the pair's type; Duel Master rider)",
+  ace_vanguard:        "Ace Card Vanguard (pre_activate: pick a hand card to set face down)",
+  ace_turn_end:        "Ace Mulligan (turn end: discard up to SL cards, draw that many)",
+  ace_trap:            "Ace Trap Card (after an enemy acts: flip the deck's bottom card; a joker or the armed suit → a free spell up to SL × 5 MP)",
+  ace_hol:             "Ace High or Low (your check crit / fumbled: draw 1, then drop 1)",
   floralist_pick: "Floralist pick (floralist/floralist-garden.js)",
   floralist_plant: "Floralist plant (floralist/floralist-garden.js)",
   floralist_turn_end: "Floralist turn end (floralist/floralist-garden.js)",
@@ -6954,6 +6987,15 @@ const EFFECT_KIND_PREVIEW = {
   gourmet_serve: () => null,
   gourmet_anim: () => null,
   gourmet_dish: () => null,
+  ace_hand: () => null,
+  ace_pay: () => null,
+  ace_anim: () => null,
+  ace_resolve: () => null,
+  ace_pair: () => null,
+  ace_vanguard: () => null,
+  ace_turn_end: () => null,
+  ace_trap: () => null,
+  ace_hol: () => null,
   chanter_compose: () => null,
   floralist_pick: () => null,
   floralist_plant: () => null,
@@ -7193,7 +7235,7 @@ export async function applyEffectRow(row, ctx) {
     // `targeting` is capturable too: it PROMPTS the pick pre-card and records the
     // chosen tokens (so a no-eligible-target case aborts back to the Action Menu
     // before the card is built). applyTargetingEffect handles the capture branch.
-    const CAPTURE_KINDS = new Set(["chain", "prompt_element", "prompt_number", "open_action_menu", "remove_tagged_ae", "remove_ae", "targeting", "roll_dice", "gourmet_kitchen", "chanter_compose", "floralist_pick"]);
+    const CAPTURE_KINDS = new Set(["chain", "prompt_element", "prompt_number", "open_action_menu", "remove_tagged_ae", "remove_ae", "targeting", "roll_dice", "gourmet_kitchen", "chanter_compose", "floralist_pick", "ace_hand", "ace_vanguard"]);
     if (!CAPTURE_KINDS.has(kind)) {
       return { ok: true, kind, applied: [], skipped: true, reason: "capture-mode-noop" };
     }
@@ -7254,6 +7296,9 @@ function clearCapturedForStep(row, ctx) {
   } else if (kind === "gourmet_kitchen") {
     // Back from the target pick re-opens the Kitchen with a clean plan.
     if (ctx?.payload?._chainVars) for (const v of ["ck_plan", "ck_mode", "ck_n", "ck_ip", "ck_mp"]) delete ctx.payload._chainVars[v];
+  } else if (kind === "ace_hand" || kind === "ace_vanguard") {
+    // Back from the Double Trouble target pick re-opens the Card Hand with a clean plan.
+    if (ctx?.payload?._chainVars) for (const v of ["ac_plan", "ac_mode", "ac_mp", "ac_n"]) delete ctx.payload._chainVars[v];
   } else if (kind === "floralist_pick") {
     if (ctx?.payload?._chainVars) for (const v of ["fl_seed", "fl_mode"]) delete ctx.payload._chainVars[v];
   } else if (kind === "chanter_compose") {

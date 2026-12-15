@@ -1603,7 +1603,9 @@ async function resolveAction(director, ar, opts = {}) {
         if (_srcSkill) {
           const riderCtx = {
             director, skill: _srcSkill, reactorActor: casterActor,
-            reactorToken: ar.attacker?.tokenUuid ? { uuid: ar.attacker.tokenUuid } : null,
+            // The real TokenDocument: a bare { uuid } has no actor, so a rider row with
+            // target_ref "self" (Duel Master's MP) resolved to nobody.
+            reactorToken: ar.attacker?.tokenUuid ? (fromUuidSync(ar.attacker.tokenUuid) ?? { uuid: ar.attacker.tokenUuid }) : null,
             hitActionTargetUuids: _hitTokenUuids,
             payload: { hitTargets: _hitTokenUuids, targetTokenUuids: _hitTokenUuids, ...(ar.freeActionGrant?.carryVars ? { _chainVars: { ...ar.freeActionGrant.carryVars } } : {}) },
           };
@@ -1811,6 +1813,17 @@ async function resolveAction(director, ar, opts = {}) {
       },
     });
   }
+
+  // 7c-ace. creature_finishes_action: ONCE per action of any kind (Attack / Spell / Skill / Item / Guard...),
+  //     hit or miss, HP lost or not. Observer-aware (instance-settle LEDGER_FAMILY): an onlooker reacts to
+  //     ANOTHER creature finishing an action (Ace of Cards' Trap Card: "after an enemy you can see performs an
+  //     action"), the acting creature reacts to its own (High or Low: the check crit or fumbled → ATTACK_IS_CRIT /
+  //     ATTACK_IS_FUMBLE read the payload). Subject = the actor. No row used it before 2026-12-16.
+  queuePostResolveTrigger(director, {
+    casterActor,
+    trigger: "creature_finishes_action",
+    payload: { ...payloadForPassives, isCrit: !!ar.roll?.isCrit, isFumble: !!ar.roll?.isFumble, actionKind: payloadForPassives?.actionKind ?? ar.kind ?? null },
+  });
 
   // Symbol of Revenge: a creature in Crisis that hits a bearer recovers 5 HP and 5 MP. The bearers were noted before the action.
   // Arcane Mark: the next offensive spell spends it, whoever it was aimed at.
@@ -6135,6 +6148,7 @@ const Compute = {
           arForProfile = { ...arForProfile, rolledA1: ritualPair[0], rolledA2: ritualPair[1] };
           log(`Skill COMPUTE: ritual push rolls ${ritualPair[0]} + ${ritualPair[1]}`);
         }
+        try { if (await (await import("../ace/ace-passives.js")).spendDoubleOrNothing(liveActor, { kind: ar.kind, skillUuid: ar.skillUuid ?? null, targets: (Array.isArray(allTargets) ? allTargets : []).map((t) => t?.tokenUuid) })) arForProfile = { ...arForProfile, doubleOrNothing: true }; } catch (e) { warn("Double or Nothing threw", e); }
         const c = await rollCheck({ actor: liveActor, A1: arForProfile.rolledA1 || "INS", A2: arForProfile.rolledA2 || "INS", allowDieSwap: true, director, actionPayload: dieSwapPayload });
         dice = { rA: c.rA, rB: c.rB };
         if (c.dieSwap) {
@@ -6182,7 +6196,7 @@ const Compute = {
         // menuPicks scopes the preview to the CHOSEN open_action_menu option (the
         // picks aren't on `ar` yet — written to the actionResult below), so the card
         // reflects the pick. DISPLAY-ONLY (never sets hasDamage / applies damage).
-        ctx: { round: director.dCombat?.round ?? 0, chainVars: preActivateVars, menuPicks: preActivateMenuPicks, grant: arForProfile.freeActionGrant ?? null },
+        ctx: { round: director.dCombat?.round ?? 0, chainVars: preActivateVars, menuPicks: preActivateMenuPicks, grant: arForProfile.freeActionGrant ?? null, doubleOrNothing: !!arForProfile.doubleOrNothing },
       });
       let skillProj = projectProfileToActionResult(profile, arForProfile, allTargets);
       // Surface the check_die_swap note on the roll so the accuracy card shows it.
@@ -6343,10 +6357,13 @@ const Compute = {
         log(`Attack COMPUTE: applied ${attackGrant.sourceLabel} grant (+${attackGrant.checkBonus ?? 0} check / +${attackGrant.damageBonus ?? 0} dmg)`);
         freeActions.clear(attackerActorIdForGrant);
       }
+      // Double or Nothing (Ace of Cards): armed on the Ace's plate chip, declared before this roll, spent by it.
+      let _aceDon = false;
       {
         // Roll via the shared check primitive (computeActionProfile re-derives
         // crit/fumble from these dice). Last of the BD's raw roll sites unified.
         const liveActor = await fromUuid(attacker.actorUuid).catch(() => null);
+        try { _aceDon = await (await import("../ace/ace-passives.js")).spendDoubleOrNothing(liveActor, { kind: "Attack", targets: (targetSnapshots ?? []).map((t) => t?.tokenUuid) }); } catch (e) { warn("Double or Nothing threw", e); }
         const c = await rollCheck({ actor: liveActor, A1: weapon.A1, A2: weapon.A2, allowDieSwap: true, director });
         // Psychokinesis check_die_swap: a swapped attribute rolls (and displays)
         // off the new die — override the weapon's accuracy attrs for the profile.
@@ -6354,7 +6371,7 @@ const Compute = {
         const profile = await computeActionProfile({
           view: { kind: "Attack", check_mode: "opposed", effect_table: {}, fire_points: {}, source: null },
           attacker, weapon: weaponEff, targets: targetSnapshots, dice: { rA: c.rA, rB: c.rB },
-          ctx: { round: director.dCombat?.round ?? 0, attackMode: director.ctx.attackMode, multiAttackKeepHr: !!director.ctx.multiAttackKeepHr, grant: attackGrant },
+          ctx: { round: director.dCombat?.round ?? 0, attackMode: director.ctx.attackMode, multiAttackKeepHr: !!director.ctx.multiAttackKeepHr, grant: attackGrant, doubleOrNothing: _aceDon },
         });
         let delta = projectProfileToActionResult(profile, null, targetSnapshots);
         // An NPC attack item can print a cost (Asura's 30 MP Overflow, Tempered
@@ -6391,7 +6408,7 @@ const Compute = {
           const vProfile = await computeActionProfile({
             view: { kind: "Attack", check_mode: "opposed", effect_table: {}, fire_points: {}, source: null },
             attacker, weapon: weaponEff, targets: targetSnapshots, dice: { rA: c.rA, rB: c.rB },
-            ctx: { round: director.dCombat?.round ?? 0, attackMode: director.ctx.attackMode, multiAttackKeepHr: !!director.ctx.multiAttackKeepHr, grant: attackGrant,
+            ctx: { round: director.dCombat?.round ?? 0, attackMode: director.ctx.attackMode, multiAttackKeepHr: !!director.ctx.multiAttackKeepHr, grant: attackGrant, doubleOrNothing: _aceDon,
               volley: volleyShotContext(_chainDraw.spec, 1) },
           });
           delta = projectProfileToActionResult(vProfile, null, targetSnapshots);
@@ -6425,6 +6442,7 @@ const Compute = {
           // it straight off the weapon snapshot.
           defenseTargetType: weapon?.defenseTargetType ?? "",
           attackMode: director.ctx.attackMode ?? "main",
+          doubleOrNothing: _aceDon,
           // Kept on the card so every recompute (and a reload) sees it — the
           // profile's ctx fallback reads ar.multiAttackKeepHr. Without it a
           // keep-HR multi-attack had its HR zeroed the moment the card recomputed.

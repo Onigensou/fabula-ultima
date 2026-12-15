@@ -23,6 +23,7 @@ import { tabAlert, tabAlertClear } from "./tab-alert.js";
 // What the other players' plates say while one player answers ("choosing a target").
 function waitLabelOf(kind, spec) {
   if (kind === REMOTE_PICK_KINDS.GOURMET_KITCHEN) return "cooking in the Kitchen";
+  if (kind === REMOTE_PICK_KINDS.ACE_HAND) return spec?.mode === "mull" ? "shuffling the hand" : spec?.mode === "reveal" ? "deciding on a vanguard" : "picking cards";
   if (kind === REMOTE_PICK_KINDS.CHANTER_VERSE) return "composing a verse";
   if (kind === REMOTE_PICK_KINDS.FLORALIST_GARDEN) return "tending the garden";
   if (kind === REMOTE_PICK_KINDS.PILOT_PANEL) return spec?.mode === "heart" ? "choosing Heart in the Engine" : "reconfiguring the vehicle";
@@ -41,6 +42,7 @@ export const REMOTE_PICK_KINDS = Object.freeze({
   GOURMET_KITCHEN: "reaction-pick-gourmet-kitchen", // gourmet-kitchen.openKitchen (Cooking's pre_activate)
   CHANTER_VERSE: "reaction-pick-chanter-verse",     // chanter-composer.openComposer (Magichant's pre_activate)
   FLORALIST_GARDEN: "reaction-pick-floralist-garden", // floralist-hud.openGarden (Chloromancy / Graft, the garden's asks)
+  ACE_HAND: "reaction-pick-ace-hand",               // ace-hand.openHand (Magic Cards, Card Vanguard, Mulligan, High or Low, the vanguard reveal)
   PILOT_PANEL: "reaction-pick-pilot-panel",         // pilot-hud.openPanelPick (Heart in the Engine, Flexible Configuration, Steel Witch swap)
 });
 
@@ -117,6 +119,11 @@ async function renderLocalPick({ kind, spec = {}, externalCancel = null }) {
     // The cook's own copy sends every change to the other players (gourmet-kitchen-watch.js);
     // the GM's racing copy stays quiet so the cook never gets a watcher window over theirs.
     return await openKitchen({ spec, externalCancel, mirror: !game.user?.isGM });
+  }
+  if (kind === REMOTE_PICK_KINDS.ACE_HAND) {
+    const { openHand } = await import("../ace/ace-hand.js");
+    // The Ace's own copy mirrors to the other players (ace-hand-watch.js); the GM's racing copy stays quiet.
+    return await openHand({ spec, externalCancel, mirror: !game.user?.isGM });
   }
   if (kind === REMOTE_PICK_KINDS.FLORALIST_GARDEN) {
     const { openGarden } = await import("../floralist/floralist-hud.js");

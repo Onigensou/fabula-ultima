@@ -1,0 +1,4 @@
+{ "_comment": "Ace of Cards 12-16, feat/ace-of-cards: Training Ground battle + the party and the class sheets the Ace's Heroics sit on",
+  "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField"], "folders": [],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg", "Chiyo", "Ace of Cards", "Arcanist", "Arcanist (Variant)", "Darkblade", "Entropist", "Spiritist", "Fury", "Rogue", "Sharpshooter", "Weaponmaster", "Imp"] } }
