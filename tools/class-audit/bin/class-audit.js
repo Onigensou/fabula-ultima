@@ -61,6 +61,7 @@ function ownAnim(doc) {
 const hand = fs.existsSync(HAND_FILE) ? rd(HAND_FILE) : { notCounted: {}, spellListHolders: [], codeAnimations: {}, classes: {} };
 const NOT_COUNTED = new Set(Object.keys(hand.notCounted || {}));
 const HOLDERS = new Set(hand.spellListHolders || []);
+const COUNT_ONLY_IN = hand.countOnlyIn || {}; // skill -> { class, why }: counted only under that class, "deferred" elsewhere
 const CODE_ANIM = Object.fromEntries(Object.entries(hand.codeAnimations || {}).map(([k, v]) => [k, new RegExp(v.pattern)]));
 
 // party PCs: who owns which master, and which party copies carry their own animation
@@ -91,7 +92,7 @@ for (const a of actors) {
       partyOwners: m && owners[mid] ? [...owners[mid]] : [],
       partyAnimOnly: m && ownerAnim[mid] ? [...ownerAnim[mid]] : [],
     };
-    s.bucket = HOLDERS.has(s.name) ? "holder" : NOT_COUNTED.has(s.name) ? "notCounted" : "counted";
+    s.bucket = HOLDERS.has(s.name) ? "holder" : NOT_COUNTED.has(s.name) ? "notCounted" : (COUNT_ONLY_IN[s.name] && COUNT_ONLY_IN[s.name].class !== a.name) ? "deferred" : "counted";
     s.needsAnim = s.bucket === "counted" && /Active|Spell/.test(s.type);
     skills.push(s);
   }
@@ -189,12 +190,14 @@ L("## Per-class gaps");
 L();
 for (const r of [...liveRows, ...protoRows]) {
   const notCounted = r.c.skills.filter((s) => s.bucket === "notCounted");
-  if (!r.logicGap.length && !r.animGap.length && !notCounted.length) continue;
+  const deferred = r.c.skills.filter((s) => s.bucket === "deferred");
+  if (!r.logicGap.length && !r.animGap.length && !notCounted.length && !deferred.length) continue;
   const nm = (s) => s.name + (s.heroic ? " (H)" : "") + (sharedNames.has(s.name) ? " *(shared)*" : "");
   L(`### ${r.c.name} · ${r.stage}`);
   if (r.logicGap.length) L(`- [ ] Logic: ${r.logicGap.map(nm).join(", ")}`);
   if (r.animGap.length) L(`- [ ] Anims: ${r.animGap.map((s) => nm(s) + (s.partyAnimOnly.length ? ` *(only ${s.partyAnimOnly.join("/")}'s copy has one)*` : "")).join(", ")}`);
   if (notCounted.length) L(`- Not counted (narrative/GM): ${notCounted.map(nm).join(", ")}`);
+  if (deferred.length) L(`- Counted under another class: ${deferred.map((s) => nm(s) + " → " + COUNT_ONLY_IN[s.name].class).join(", ")}`);
   L();
 }
 const md = out.join("\n");

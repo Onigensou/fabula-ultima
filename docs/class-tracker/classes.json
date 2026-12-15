@@ -15,6 +15,10 @@
     "Symbolic Connection": "narrative: kept as text (Symbolist wave plan, 2026-11-29)",
     "Ritual Seal": "narrative: kept as text (Symbolist wave plan, 2026-11-29)"
   },
+  "countOnlyIn": {
+    "Black & White": { "class": "Ace of Cards", "why": "Ace of Cards bonus Heroic: needs the Magic Cards skill; built with Ace of Cards (user, 2026-12-15)" },
+    "Forbidden Monarch": { "class": "Ace of Cards", "why": "Ace of Cards bonus Heroic: needs the Magic Cards skill; built with Ace of Cards (user, 2026-12-15)" }
+  },
   "spellListHolders": ["Elemental Magic", "Entropic Magic", "Illusionist Magic", "Spiritual Magic"],
   "codeAnimations": {
     "Symbolist": { "pattern": "^Symbol", "where": "battle-director/symbols.js plays SymbolistFx00001/2 for every symbol" },
