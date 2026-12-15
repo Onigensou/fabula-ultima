@@ -8,6 +8,63 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "okY7NaNlPGQcGtim",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797324765055,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "okY7NaNlPGQcGtim",
+          "originalParentId": "G6zwbm2sfECSKpDM",
+          "originalUuid": "Item.G6zwbm2sfECSKpDM.ActiveEffect.okY7NaNlPGQcGtim"
+        },
+        "fabula-ultima-companion": {
+          "category": "marker",
+          "grantsLanguages": [
+            "Undead"
+          ],
+          "hidden": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/stalwart_soul.png",
+      "name": "Speaks with the Dead",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
@@ -29,6 +86,7 @@
       "animation_damage_timing_options": "default",
       "check_bonus": "0",
       "class": "Necromancer",
+      "companion_skills": "Children of the Grave: Speak with the Dead",
       "cost": "",
       "damage_bonus": "0",
       "defense_target_type": "def",
@@ -40,7 +98,7 @@
       "id": "G6zwbm2sfECSKpDM",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/stalwart_soul.png",
-      "implementation_note": "GM-adjudicated, no automation: you can always speak with undead, and once per scene one undead must answer a single question truthfully.",
+      "implementation_note": "Automated: you understand Undead (Party Menu, Languages). Once per scene you may ask an undead one question: in battle with the free skill Speak with the Dead, outside battle with the Party Menu button. The GM answers in the undead's voice.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

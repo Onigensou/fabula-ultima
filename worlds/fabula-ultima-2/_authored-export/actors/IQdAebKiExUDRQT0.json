@@ -103,6 +103,75 @@
       "type": "equippableItem"
     },
     {
+      "_id": "FRs4mKQaN758k9H3",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797324766512,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "2OplVa9fwLYbzD8b",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/stalwart_soul.png",
+      "name": "Children of the Grave: Speak with the Dead",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "animation_preload_urls": "",
+          "animation_script": "",
+          "availability_formula": "AE_COUNT_SPOKE_WITH_THE_DEAD == 0",
+          "availability_reason": "You already asked an undead a question this scene",
+          "class": "Necromancer",
+          "cost": "",
+          "description": "<p>Ask an undead creature a single question. They are compelled to answer truthfully. <strong>Free</strong>, once per scene.</p>",
+          "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "speak_with_dead",
+              "effect_label": "cg_speak",
+              "target_ref": "action_targets"
+            }
+          },
+          "heroic_requirement": "",
+          "id": "NecroSpeakDead01",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/stalwart_soul.png",
+          "implementation_note": "Automated: pick an undead. A question box opens for you; the GM answers in the undead's own voice. Once per scene (a battle counts as its own scene). Outside battle, use the button on the Party Menu's Languages block.",
+          "isHeroic": false,
+          "level": 1,
+          "max_level": 1,
+          "name": "Children of the Grave: Speak with the Dead",
+          "on_activate_effect_ref": "cg_speak",
+          "reaction_config_table": {},
+          "skill_animation_mode": "",
+          "skill_free_action": true,
+          "skill_skip_action_card": false,
+          "skill_target": "One creature",
+          "skill_type": "Active",
+          "target_eligibility": "SPECIES_IS_UNDEAD == 1",
+          "uuid": "Item.NecroSpeakDead01"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "NecroSpeakDead01"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "gC4dIre6omZJ2yPl",
       "_stats": {
         "compendiumSource": "Item.G6zwbm2sfECSKpDM",
@@ -112,6 +181,63 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "HNy9G6SZ12je4SnJ",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797324765299,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "HNy9G6SZ12je4SnJ",
+              "originalParentId": "gC4dIre6omZJ2yPl",
+              "originalUuid": "Actor.IQdAebKiExUDRQT0.Item.gC4dIre6omZJ2yPl.ActiveEffect.HNy9G6SZ12je4SnJ"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "grantsLanguages": [
+                "Undead"
+              ],
+              "hidden": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/stalwart_soul.png",
+          "name": "Speaks with the Dead",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
@@ -130,12 +256,13 @@
         "props": {
           "check_bonus": "0",
           "class": "Necromancer",
+          "companion_skills": "Children of the Grave: Speak with the Dead",
           "cost": "",
           "damage_bonus": "0",
           "description": "<p>You can always communicate verbally with <strong>undead</strong> creatures. <strong>Once per scene</strong>, you may ask an <strong>undead</strong> a single question; they are compelled to answer truthfully.</p>\n",
           "duration": "",
           "heroic_requirement": "",
-          "implementation_note": "GM-adjudicated, no automation: you can always speak with undead, and once per scene one undead must answer a single question truthfully.",
+          "implementation_note": "Automated: you understand Undead (Party Menu, Languages). Once per scene you may ask an undead one question: in battle with the free skill Speak with the Dead, outside battle with the Party Menu button. The GM answers in the undead's voice.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -172,6 +299,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "necro",
+            "move": "nc_rondo",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -217,7 +351,9 @@
             "3": {
               "change_element": "dark",
               "effect_kind": "change_damage_element",
-              "effect_label": "rondo_dark"
+              "effect_label": "rondo_dark",
+              "lock_element": true,
+              "lock_label": "Rondo"
             },
             "4": {
               "charge_key": "grave",
@@ -226,6 +362,19 @@
               "effect_label": "rondo_gp",
               "on_empty": "abort",
               "target_ref": "self"
+            },
+            "5": {
+              "$deleted": false,
+              "action_ref": "Rondo of Nightmare#nc_rondo",
+              "effect_kind": "play_animation",
+              "effect_label": "rondo_wave_anim",
+              "target_ref": "hit_action_targets"
+            },
+            "6": {
+              "$deleted": false,
+              "chain_steps": "rondo_wave_anim",
+              "effect_kind": "chain",
+              "effect_label": "rondo_wave"
             }
           },
           "heroic_requirement": "",
@@ -246,6 +395,15 @@
               "reaction_passive_mode": "ask",
               "reaction_source": "self",
               "reaction_trigger": "creature_performs_action"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "ACTION_IS_OFFENSIVE_SPELL == 1 && ACTION_TARGET_TEXT_IS_ONE == 1 && ACTION_TARGET_COUNT > 1",
+              "reaction_effect_ref": "rondo_wave",
+              "reaction_passive_mode": "force",
+              "reaction_passive_target": "self",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_action"
             }
           },
           "rolled_atr1": "-",
@@ -299,21 +457,41 @@
           "defense_target_type": "def",
           "description": "<p>When you cast <strong>Drain Spirit</strong> or <strong>Drain Vigor</strong>, the amount of MP or HP you recover is <strong>equal to the MP or HP loss suffered by the target</strong>, respectively (<em>instead of being halved</em>).</p>\n<hr>\n<p><strong>Skill Enhancement Lv. 20 ―</strong> Your <strong>Drain Spirit</strong> causes the target to lose <strong>[HR + 20]</strong> Mind Points.</p>\n<p><strong>Skill Enhancement Lv. 40 ―</strong> Your <strong>Drain Spirit</strong> causes the target to lose <strong>[HR + 25]</strong> Mind Points.</p>",
           "duration": "",
-          "effect_table": {},
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "damage_amount": "5 + 5 * (CHAR_LEVEL >= 40)",
+              "damage_operation": "add",
+              "damage_stage": "outgoing",
+              "effect_kind": "adjust_damage",
+              "effect_label": "hos_mp",
+              "target_ref": "trigger_subject"
+            }
+          },
           "heroic_requirement": "you must have mastered one or more Classes among Entropist and Necromancer, and must have learned both the Drain Spirit and Drain Vigor spells.",
           "ignore_hr": false,
+          "implementation_note": "Automated: Drain Spirit and Drain Vigor recover the full amount lost. Drain Spirit drains 5 more MP from level 20, 10 more from level 40.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
-          "isReaction": false,
+          "isReaction": true,
           "isZeroPower": false,
           "level": "1",
           "max_level": "1",
           "name": "Harvester of Sorrow",
           "on_activate_effect_ref": "",
           "optional_params": {},
-          "reaction_config_table": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "SKILL_HAS_TAG_DRAINSPIRIT == 1 && CHAR_LEVEL >= 20",
+              "reaction_effect_ref": "hos_mp",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_animation_default": "",
@@ -342,9 +520,95 @@
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
+      "effects": [
+        {
+          "_id": "d8UsMlxZaTD8qmJX",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797324764578,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_4",
+              "mode": 5,
+              "priority": 95,
+              "value": "aeAffinityLock(\"grave>=1\", \"IM\")"
+            },
+            {
+              "key": "affinity_9",
+              "mode": 5,
+              "priority": 95,
+              "value": "aeAffinityLock(\"grave>=1\", \"IM\")"
+            },
+            {
+              "key": "affinity_1",
+              "mode": 5,
+              "priority": 95,
+              "value": "aeAffinityLock(\"grave>=1\", \"RS\")"
+            },
+            {
+              "key": "affinity_8",
+              "mode": 5,
+              "priority": 95,
+              "value": "aeAffinityLock(\"grave>=1\", \"VU\")"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "d8UsMlxZaTD8qmJX",
+              "originalParentId": "OSzkxbBTw4RhRqrL",
+              "originalUuid": "Actor.IQdAebKiExUDRQT0.Item.OSzkxbBTw4RhRqrL.ActiveEffect.d8UsMlxZaTD8qmJX"
+            },
+            "fabula-ultima-companion": {
+              "category": "marker",
+              "hidden": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/carve_and_spit.png",
+          "name": "Pulse of the Maggots",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "necro",
+            "move": "nc_pulse",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -365,6 +629,7 @@
           "description": "<p>As long as you have <strong>at least 1 Grave Point</strong>, you gain <strong>Immunity</strong> to \n  <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> and \n  <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage, <strong>Resistance</strong> to \n  <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a> damage, and <strong>Vulnerability</strong> to \n  <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a> damage. These Affinities <strong>overwrite</strong> any other Affinity for those damage types, and cannot be altered <strong>in any way</strong> as long as you have at least 1 Grave Point.</p>\n",
           "duration": "",
           "heroic_requirement": "you must have mastered the Necromancer Class",
+          "implementation_note": "Automated: while you have at least 1 Grave Point you are Immune to dark and poison, Resistant to physical and Vulnerable to light, and nothing can change these four.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -469,6 +734,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "necro",
+            "move": "nc_raise",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -492,7 +764,7 @@
           "duration": "",
           "effect_table": {
             "0": {
-              "chain_steps": "botc_summon,botc_cost,botc_toll",
+              "chain_steps": "botc_anim, botc_summon, botc_cost, botc_toll",
               "consume_self": false,
               "effect_kind": "chain",
               "effect_label": "botc_chain",
@@ -537,7 +809,7 @@
               "summon_clone_suffix": "(Reanimated)",
               "summon_clone_target": "true",
               "summon_count": "1",
-              "summon_folder": "Blue's PC",
+              "summon_folder": "",
               "summon_kind": "minion",
               "summon_max": "1",
               "summon_overrides": "{\"species\":\"UNDEAD\",\"npc_rank\":\"soldier\",\"affinity_4\":\"IM\",\"affinity_8\":\"VU\",\"affinity_9\":\"IM\",\"max_hp\":\"=RANK_IS_SOLDIER*MAX_HP + (1-RANK_IS_SOLDIER)*(2*CHAR_LEVEL + 5*MIG_BASE_DIE)\",\"current_hp\":\"=RANK_IS_SOLDIER*MAX_HP + (1-RANK_IS_SOLDIER)*(2*CHAR_LEVEL + 5*MIG_BASE_DIE)\",\"current_mp\":\"=MAX_MP\"}",
@@ -630,6 +902,13 @@
               "menu_label": "",
               "performer_ref": "own_minions",
               "to_resource": ""
+            },
+            "12": {
+              "$deleted": false,
+              "action_ref": "Birth of the Cruel#nc_raise",
+              "effect_kind": "play_animation",
+              "effect_label": "botc_anim",
+              "target_ref": "trigger_subject"
             }
           },
           "heroic_requirement": "you must have mastered the Necromancer Class.",
@@ -853,6 +1132,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "necro",
+            "move": "nc_gain",
+            "turn": "none"
+          }
         }
       },
       "folder": null,
@@ -889,7 +1175,7 @@
             },
             "1": {
               "$deleted": false,
-              "chain_steps": "fk_gp, fk_hp, fk_mp",
+              "chain_steps": "fk_anim, fk_gp, fk_hp, fk_mp",
               "effect_kind": "chain",
               "effect_label": "fk_do"
             },
@@ -897,6 +1183,7 @@
               "$deleted": false,
               "ae_duplicate_mode": "add_charges",
               "ae_initial_charges": "1",
+              "ae_initial_charges_max": "SL_BEYOND_THE_REALMS_OF_DEATH + 1",
               "ae_template_ref": "Grave Points",
               "effect_kind": "apply_ae",
               "effect_label": "fk_gp",
@@ -917,10 +1204,18 @@
               "grant_amount": "SL * 2",
               "grant_resource": "mp",
               "target_ref": "fk_self"
+            },
+            "5": {
+              "$deleted": false,
+              "action_ref": "Fear Is the Key#nc_gain:fear",
+              "effect_kind": "play_animation",
+              "effect_label": "fk_anim",
+              "target_ref": "hit_action_targets"
             }
           },
           "heroic_requirement": "",
           "ignore_hr": false,
+          "implementation_note": "Automated: after your action makes enemies lose HP, if one of them is Shaken or Weak: +1 Grave Point (up to your Beyond the Realms of Death limit) and you recover SL × 2 HP and MP. Needs Beyond the Realms of Death.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -1017,7 +1312,7 @@
                     "effect_label": "bortd_self"
                   },
                   "1": {
-                    "chain_steps": "bortd_cap, bortd_heal, bortd_zero",
+                    "chain_steps": "bortd_cap, bortd_anim, bortd_heal, bortd_zero",
                     "effect_kind": "chain",
                     "effect_label": "bortd_death"
                   },
@@ -1048,6 +1343,13 @@
                     "charge_operation": "set",
                     "effect_kind": "adjust_charges",
                     "effect_label": "bortd_zero",
+                    "target_ref": "self"
+                  },
+                  "5": {
+                    "$deleted": false,
+                    "action_ref": "Beyond the Realms of Death#nc_save",
+                    "effect_kind": "play_animation",
+                    "effect_label": "bortd_anim",
                     "target_ref": "self"
                   },
                   "bortd_cap": {
@@ -1189,6 +1491,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "necro",
+            "move": "nc_save",
+            "turn": "none"
+          }
         }
       },
       "folder": null,
@@ -1256,6 +1565,19 @@
               "effect_kind": "apply_ae",
               "effect_label": "bortd_seed_mark",
               "target_ref": "bortd_self"
+            },
+            "5": {
+              "$deleted": false,
+              "action_ref": "Beyond the Realms of Death#nc_gain",
+              "effect_kind": "play_animation",
+              "effect_label": "bortd_gain_anim",
+              "target_ref": "trigger_subject"
+            },
+            "6": {
+              "$deleted": false,
+              "chain_steps": "bortd_gain_anim, bortd_gain",
+              "effect_kind": "chain",
+              "effect_label": "bortd_gain_go"
             }
           },
           "heroic_requirement": "",
@@ -1280,7 +1602,7 @@
               "reaction_damage_type": "",
               "reaction_debuff_count_min": "",
               "reaction_debuff_count_target": "",
-              "reaction_effect_ref": "bortd_gain",
+              "reaction_effect_ref": "bortd_gain_go",
               "reaction_isPassive": false,
               "reaction_max_per_round": "1",
               "reaction_max_scope": "target_action",
@@ -1312,7 +1634,7 @@
               "reaction_damage_type": "",
               "reaction_debuff_count_min": "",
               "reaction_debuff_count_target": "",
-              "reaction_effect_ref": "bortd_gain",
+              "reaction_effect_ref": "bortd_gain_go",
               "reaction_isPassive": false,
               "reaction_max_per_round": "1",
               "reaction_max_scope": "target_action",
@@ -1355,6 +1677,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "necro",
+            "move": "nc_bell",
+            "turn": "none"
+          }
         }
       },
       "folder": null,
@@ -1405,7 +1734,7 @@
               "to_resource": ""
             },
             "1": {
-              "chain_steps": "fwtbt_cost, fwtbt_dmg",
+              "chain_steps": "fwtbt_cost, fwtbt_anim_dmg, fwtbt_dmg",
               "consume_self": false,
               "effect_kind": "chain",
               "effect_label": "fwtbt_dmg_opt",
@@ -1414,7 +1743,7 @@
               "to_resource": ""
             },
             "2": {
-              "chain_steps": "fwtbt_cost, fwtbt_shaken",
+              "chain_steps": "fwtbt_cost, fwtbt_anim_shaken, fwtbt_shaken",
               "condition_formula": "TARGET_AE_COUNT_SHAKEN == 0",
               "consume_self": false,
               "disable_ui_type": "disabled",
@@ -1463,6 +1792,20 @@
               "menu_label": "",
               "target_ref": "trigger_subject",
               "to_resource": ""
+            },
+            "6": {
+              "$deleted": false,
+              "action_ref": "For Whom the Bell Tolls#nc_bell:0",
+              "effect_kind": "play_animation",
+              "effect_label": "fwtbt_anim_dmg",
+              "target_ref": "trigger_subject"
+            },
+            "7": {
+              "$deleted": false,
+              "action_ref": "For Whom the Bell Tolls#nc_bell:1",
+              "effect_kind": "play_animation",
+              "effect_label": "fwtbt_anim_shaken",
+              "target_ref": "trigger_subject"
             }
           },
           "gadget_alchemy_tier": "",
@@ -1472,6 +1815,7 @@
           "id": "tPUSz4m5MNDTbBrV",
           "ignore_hr": false,
           "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/blackblood.png",
+          "implementation_note": "Automated: when your spell is about to damage only one creature and you have a Grave Point, you're asked once. If the creature has a status effect: extra damage, the exact amount on the prompt. If it has none: it becomes Shaken.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -1486,12 +1830,13 @@
           "pre_activate_effect_ref": "",
           "reaction_config_table": {
             "0": {
-              "condition_formula": "ACTION_IS_SPELL == 1 && SINGLE_TARGET_ATTACK && AE_CHARGES_GRAVE_POINTS >= 1",
+              "condition_formula": "ACTION_IS_SPELL == 1 && SINGLE_TARGET_ATTACK && AE_CHARGES_GRAVE_POINTS >= 1 && TARGET_STATUS_COUNT >= 1",
               "reaction_action_kind": "",
               "reaction_action_target": "enemy",
               "reaction_cause_filter": "",
-              "reaction_effect_ref": "fwtbt_offer",
+              "reaction_effect_ref": "fwtbt_dmg_opt",
               "reaction_max_per_round": "",
+              "reaction_offer_label": "Spend 1 Grave Point: +{{SL * 2 + TARGET_STATUS_COUNT}} damage",
               "reaction_origin_filter": "",
               "reaction_passive_mode": "ask",
               "reaction_requires_weapon_used": false,
@@ -1502,6 +1847,16 @@
               "reaction_status_filter": "",
               "reaction_trigger": "creature_will_deal_damage",
               "requires_skill": ""
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "ACTION_IS_SPELL == 1 && SINGLE_TARGET_ATTACK && AE_CHARGES_GRAVE_POINTS >= 1 && TARGET_STATUS_COUNT == 0",
+              "reaction_action_target": "enemy",
+              "reaction_effect_ref": "fwtbt_shaken_opt",
+              "reaction_offer_label": "Spend 1 Grave Point: Shaken",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
             }
           },
           "rolled_atr1": "-",

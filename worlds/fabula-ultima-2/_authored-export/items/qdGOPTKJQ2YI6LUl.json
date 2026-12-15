@@ -52,7 +52,7 @@
                 "effect_label": "bortd_self"
               },
               "1": {
-                "chain_steps": "bortd_cap, bortd_heal, bortd_zero",
+                "chain_steps": "bortd_cap, bortd_anim, bortd_heal, bortd_zero",
                 "effect_kind": "chain",
                 "effect_label": "bortd_death"
               },
@@ -83,6 +83,13 @@
                 "charge_operation": "set",
                 "effect_kind": "adjust_charges",
                 "effect_label": "bortd_zero",
+                "target_ref": "self"
+              },
+              "5": {
+                "$deleted": false,
+                "action_ref": "Beyond the Realms of Death#nc_save",
+                "effect_kind": "play_animation",
+                "effect_label": "bortd_anim",
                 "target_ref": "self"
               },
               "bortd_cap": {
@@ -224,6 +231,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "necro",
+        "move": "nc_save",
+        "turn": "none"
+      }
     }
   },
   "folder": "o96A4KbgobOXBh9e",
@@ -291,6 +305,19 @@
           "effect_kind": "apply_ae",
           "effect_label": "bortd_seed_mark",
           "target_ref": "bortd_self"
+        },
+        "5": {
+          "$deleted": false,
+          "action_ref": "Beyond the Realms of Death#nc_gain",
+          "effect_kind": "play_animation",
+          "effect_label": "bortd_gain_anim",
+          "target_ref": "trigger_subject"
+        },
+        "6": {
+          "$deleted": false,
+          "chain_steps": "bortd_gain_anim, bortd_gain",
+          "effect_kind": "chain",
+          "effect_label": "bortd_gain_go"
         }
       },
       "heroic_requirement": "",
@@ -315,7 +342,7 @@
           "reaction_damage_type": "",
           "reaction_debuff_count_min": "",
           "reaction_debuff_count_target": "",
-          "reaction_effect_ref": "bortd_gain",
+          "reaction_effect_ref": "bortd_gain_go",
           "reaction_isPassive": false,
           "reaction_max_per_round": "1",
           "reaction_max_scope": "target_action",
@@ -347,7 +374,7 @@
           "reaction_damage_type": "",
           "reaction_debuff_count_min": "",
           "reaction_debuff_count_target": "",
-          "reaction_effect_ref": "bortd_gain",
+          "reaction_effect_ref": "bortd_gain_go",
           "reaction_isPassive": false,
           "reaction_max_per_round": "1",
           "reaction_max_scope": "target_action",

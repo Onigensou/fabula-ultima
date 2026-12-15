@@ -79,6 +79,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "necro",
+        "move": "nc_gain",
+        "turn": "none"
+      }
     }
   },
   "folder": "o96A4KbgobOXBh9e",
@@ -115,7 +122,7 @@
         },
         "1": {
           "$deleted": false,
-          "chain_steps": "fk_gp, fk_hp, fk_mp",
+          "chain_steps": "fk_anim, fk_gp, fk_hp, fk_mp",
           "effect_kind": "chain",
           "effect_label": "fk_do"
         },
@@ -123,6 +130,7 @@
           "$deleted": false,
           "ae_duplicate_mode": "add_charges",
           "ae_initial_charges": "1",
+          "ae_initial_charges_max": "SL_BEYOND_THE_REALMS_OF_DEATH + 1",
           "ae_template_ref": "Grave Points",
           "effect_kind": "apply_ae",
           "effect_label": "fk_gp",
@@ -143,10 +151,18 @@
           "grant_amount": "SL * 2",
           "grant_resource": "mp",
           "target_ref": "fk_self"
+        },
+        "5": {
+          "$deleted": false,
+          "action_ref": "Fear Is the Key#nc_gain:fear",
+          "effect_kind": "play_animation",
+          "effect_label": "fk_anim",
+          "target_ref": "hit_action_targets"
         }
       },
       "heroic_requirement": "",
       "ignore_hr": false,
+      "implementation_note": "Automated: after your action makes enemies lose HP, if one of them is Shaken or Weak: +1 Grave Point (up to your Beyond the Realms of Death limit) and you recover SL × 2 HP and MP. Needs Beyond the Realms of Death.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

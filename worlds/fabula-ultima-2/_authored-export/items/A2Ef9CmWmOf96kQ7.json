@@ -30,15 +30,38 @@
       "damage_bonus": "0",
       "description": "<p>When you cast <strong>Drain Spirit</strong> or <strong>Drain Vigor</strong>, the amount of MP or HP you recover is <strong>equal to the MP or HP loss suffered by the target</strong>, respectively (<em>instead of being halved</em>).</p>\n<hr>\n<p><strong>Skill Enhancement Lv. 20 ―</strong> Your <strong>Drain Spirit</strong> causes the target to lose <strong>[HR + 20]</strong> Mind Points.</p>\n<p><strong>Skill Enhancement Lv. 40 ―</strong> Your <strong>Drain Spirit</strong> causes the target to lose <strong>[HR + 25]</strong> Mind Points.</p>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "damage_amount": "5 + 5 * (CHAR_LEVEL >= 40)",
+          "damage_operation": "add",
+          "damage_stage": "outgoing",
+          "effect_kind": "adjust_damage",
+          "effect_label": "hos_mp",
+          "target_ref": "trigger_subject"
+        }
+      },
       "heroic_requirement": "you must have mastered one or more Classes among Entropist and Necromancer, and must have learned both the Drain Spirit and Drain Vigor spells.",
+      "implementation_note": "Automated: Drain Spirit and Drain Vigor recover the full amount lost. Drain Spirit drains 5 more MP from level 20, 10 more from level 40.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "Harvester of Sorrow",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "SKILL_HAS_TAG_DRAINSPIRIT == 1 && CHAR_LEVEL >= 20",
+          "reaction_effect_ref": "hos_mp",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_will_deal_damage"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

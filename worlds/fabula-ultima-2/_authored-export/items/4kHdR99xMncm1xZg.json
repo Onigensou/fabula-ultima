@@ -8,9 +8,95 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "vYIQFEzsrewcCAnP",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797324764507,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "affinity_4",
+          "mode": 5,
+          "priority": 95,
+          "value": "aeAffinityLock(\"grave>=1\", \"IM\")"
+        },
+        {
+          "key": "affinity_9",
+          "mode": 5,
+          "priority": 95,
+          "value": "aeAffinityLock(\"grave>=1\", \"IM\")"
+        },
+        {
+          "key": "affinity_1",
+          "mode": 5,
+          "priority": 95,
+          "value": "aeAffinityLock(\"grave>=1\", \"RS\")"
+        },
+        {
+          "key": "affinity_8",
+          "mode": 5,
+          "priority": 95,
+          "value": "aeAffinityLock(\"grave>=1\", \"VU\")"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "vYIQFEzsrewcCAnP",
+          "originalParentId": "4kHdR99xMncm1xZg",
+          "originalUuid": "Item.4kHdR99xMncm1xZg.ActiveEffect.vYIQFEzsrewcCAnP"
+        },
+        "fabula-ultima-companion": {
+          "category": "marker",
+          "hidden": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/carve_and_spit.png",
+      "name": "Pulse of the Maggots",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "necro",
+        "move": "nc_pulse",
+        "turn": "none"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -38,6 +124,7 @@
       "id": "4kHdR99xMncm1xZg",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/03_DRK/carve_and_spit.png",
+      "implementation_note": "Automated: while you have at least 1 Grave Point you are Immune to dark and poison, Resistant to physical and Vulnerable to light, and nothing can change these four.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,

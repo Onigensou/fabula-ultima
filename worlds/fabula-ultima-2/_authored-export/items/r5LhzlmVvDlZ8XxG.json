@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "necro",
+        "move": "nc_rondo",
+        "turn": "none"
+      }
     }
   },
   "folder": "o96A4KbgobOXBh9e",
@@ -56,7 +63,9 @@
         "3": {
           "change_element": "dark",
           "effect_kind": "change_damage_element",
-          "effect_label": "rondo_dark"
+          "effect_label": "rondo_dark",
+          "lock_element": true,
+          "lock_label": "Rondo"
         },
         "4": {
           "charge_key": "grave",
@@ -65,6 +74,19 @@
           "effect_label": "rondo_gp",
           "on_empty": "abort",
           "target_ref": "self"
+        },
+        "5": {
+          "$deleted": false,
+          "action_ref": "Rondo of Nightmare#nc_rondo",
+          "effect_kind": "play_animation",
+          "effect_label": "rondo_wave_anim",
+          "target_ref": "hit_action_targets"
+        },
+        "6": {
+          "$deleted": false,
+          "chain_steps": "rondo_wave_anim",
+          "effect_kind": "chain",
+          "effect_label": "rondo_wave"
         }
       },
       "heroic_requirement": "",
@@ -85,6 +107,15 @@
           "reaction_passive_mode": "ask",
           "reaction_source": "self",
           "reaction_trigger": "creature_performs_action"
+        },
+        "1": {
+          "$deleted": false,
+          "condition_formula": "ACTION_IS_OFFENSIVE_SPELL == 1 && ACTION_TARGET_TEXT_IS_ONE == 1 && ACTION_TARGET_COUNT > 1",
+          "reaction_effect_ref": "rondo_wave",
+          "reaction_passive_mode": "force",
+          "reaction_passive_target": "self",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_completes_action"
         }
       },
       "rolled_atr1": "-",

@@ -79,6 +79,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "necro",
+        "move": "nc_raise",
+        "turn": "none"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -106,7 +113,7 @@
       "duration": "",
       "effect_table": {
         "0": {
-          "chain_steps": "botc_summon,botc_cost,botc_toll",
+          "chain_steps": "botc_anim, botc_summon, botc_cost, botc_toll",
           "consume_self": false,
           "effect_kind": "chain",
           "effect_label": "botc_chain",
@@ -151,7 +158,7 @@
           "summon_clone_suffix": "(Reanimated)",
           "summon_clone_target": "true",
           "summon_count": "1",
-          "summon_folder": "Blue's PC",
+          "summon_folder": "",
           "summon_kind": "minion",
           "summon_max": "1",
           "summon_overrides": "{\"species\":\"UNDEAD\",\"npc_rank\":\"soldier\",\"affinity_4\":\"IM\",\"affinity_8\":\"VU\",\"affinity_9\":\"IM\",\"max_hp\":\"=RANK_IS_SOLDIER*MAX_HP + (1-RANK_IS_SOLDIER)*(2*CHAR_LEVEL + 5*MIG_BASE_DIE)\",\"current_hp\":\"=RANK_IS_SOLDIER*MAX_HP + (1-RANK_IS_SOLDIER)*(2*CHAR_LEVEL + 5*MIG_BASE_DIE)\",\"current_mp\":\"=MAX_MP\"}",
@@ -244,6 +251,13 @@
           "menu_label": "",
           "performer_ref": "own_minions",
           "to_resource": ""
+        },
+        "12": {
+          "$deleted": false,
+          "action_ref": "Birth of the Cruel#nc_raise",
+          "effect_kind": "play_animation",
+          "effect_label": "botc_anim",
+          "target_ref": "trigger_subject"
         }
       },
       "gadget_alchemy_tier": "",

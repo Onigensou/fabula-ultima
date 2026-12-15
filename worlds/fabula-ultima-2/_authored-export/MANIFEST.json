@@ -4640,6 +4640,12 @@
         "id": "G6zwbm2sfECSKpDM",
         "name": "Children of the Grave",
         "type": "equippableItem",
+        "effects": 1
+      },
+      {
+        "id": "NecroSpeakDead01",
+        "name": "Children of the Grave: Speak with the Dead",
+        "type": "equippableItem",
         "effects": 0
       },
       {
@@ -11336,7 +11342,7 @@
         "id": "4kHdR99xMncm1xZg",
         "name": "Pulse of the Maggots",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "y0E31msoT18TffJT",
@@ -23692,6 +23698,10 @@
             "name": "Children of the Grave"
           },
           {
+            "id": "1fmbXCqMltgRo37X",
+            "name": "Children of the Grave: Speak with the Dead"
+          },
+          {
             "id": "5tXrNNrw9DvVgKpX",
             "name": "Clear Liquid"
           },
@@ -25050,6 +25060,10 @@
           {
             "id": "gC4dIre6omZJ2yPl",
             "name": "Children of the Grave"
+          },
+          {
+            "id": "FRs4mKQaN758k9H3",
+            "name": "Children of the Grave: Speak with the Dead"
           },
           {
             "id": "rW8tMlWchCAV9OCP",

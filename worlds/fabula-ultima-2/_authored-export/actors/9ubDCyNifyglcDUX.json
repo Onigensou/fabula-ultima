@@ -204,7 +204,7 @@
                     "effect_label": "bortd_self"
                   },
                   "1": {
-                    "chain_steps": "bortd_cap, bortd_heal, bortd_zero",
+                    "chain_steps": "bortd_cap, bortd_anim, bortd_heal, bortd_zero",
                     "effect_kind": "chain",
                     "effect_label": "bortd_death"
                   },
@@ -235,6 +235,13 @@
                     "charge_operation": "set",
                     "effect_kind": "adjust_charges",
                     "effect_label": "bortd_zero",
+                    "target_ref": "self"
+                  },
+                  "5": {
+                    "$deleted": false,
+                    "action_ref": "Beyond the Realms of Death#nc_save",
+                    "effect_kind": "play_animation",
+                    "effect_label": "bortd_anim",
                     "target_ref": "self"
                   },
                   "bortd_cap": {
@@ -376,6 +383,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "necro",
+            "move": "nc_save",
+            "turn": "none"
+          }
         }
       },
       "folder": null,
@@ -443,6 +457,19 @@
               "effect_kind": "apply_ae",
               "effect_label": "bortd_seed_mark",
               "target_ref": "bortd_self"
+            },
+            "5": {
+              "$deleted": false,
+              "action_ref": "Beyond the Realms of Death#nc_gain",
+              "effect_kind": "play_animation",
+              "effect_label": "bortd_gain_anim",
+              "target_ref": "trigger_subject"
+            },
+            "6": {
+              "$deleted": false,
+              "chain_steps": "bortd_gain_anim, bortd_gain",
+              "effect_kind": "chain",
+              "effect_label": "bortd_gain_go"
             }
           },
           "heroic_requirement": "",
@@ -467,7 +494,7 @@
               "reaction_damage_type": "",
               "reaction_debuff_count_min": "",
               "reaction_debuff_count_target": "",
-              "reaction_effect_ref": "bortd_gain",
+              "reaction_effect_ref": "bortd_gain_go",
               "reaction_isPassive": false,
               "reaction_max_per_round": "1",
               "reaction_max_scope": "target_action",
@@ -499,7 +526,7 @@
               "reaction_damage_type": "",
               "reaction_debuff_count_min": "",
               "reaction_debuff_count_target": "",
-              "reaction_effect_ref": "bortd_gain",
+              "reaction_effect_ref": "bortd_gain_go",
               "reaction_isPassive": false,
               "reaction_max_per_round": "1",
               "reaction_max_scope": "target_action",
@@ -637,7 +664,7 @@
               "$deleted": false,
               "effect_kind": "grant",
               "effect_label": "drain_recover",
-              "grant_amount": "MP_DEALT / 2",
+              "grant_amount": "floor(MP_DEALT / (2 - HAS_SKILL_HARVESTER_OF_SORROW))",
               "grant_resource": "mp",
               "target_ref": "ds_self"
             },
@@ -656,6 +683,7 @@
           },
           "heroic_requirement": "",
           "ignore_hr": false,
+          "implementation_note": "Automated: you recover half the MP the target loses (all of it with Harvester of Sorrow).",
           "isCheck": true,
           "isFacet": true,
           "isHeroic": false,
@@ -666,13 +694,19 @@
           "max_level": "1",
           "name": "Drain Spirit",
           "optional_params": {},
+          "post_damage_effect_ref": "drain_recover",
           "reaction_config_table": {},
+          "recipe": "drain",
+          "recipe_amount": "floor(MP_DEALT / (2 - HAS_SKILL_HARVESTER_OF_SORROW))",
+          "recipe_resource": "mp",
+          "recipe_target": "self",
           "rolled_atr1": "INS",
           "rolled_atr2": "WLP",
           "skill_animation_default": "",
           "skill_animation_mode": "default",
           "skill_information": "",
           "skill_range": "Range",
+          "skill_tags": "drainspirit",
           "skill_target": "One creature",
           "skill_type": "Spell",
           "type_damage": "MP",
@@ -766,6 +800,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "necro",
+            "move": "nc_gain",
+            "turn": "none"
+          }
         }
       },
       "folder": null,
@@ -802,7 +843,7 @@
             },
             "1": {
               "$deleted": false,
-              "chain_steps": "fk_gp, fk_hp, fk_mp",
+              "chain_steps": "fk_anim, fk_gp, fk_hp, fk_mp",
               "effect_kind": "chain",
               "effect_label": "fk_do"
             },
@@ -810,6 +851,7 @@
               "$deleted": false,
               "ae_duplicate_mode": "add_charges",
               "ae_initial_charges": "1",
+              "ae_initial_charges_max": "SL_BEYOND_THE_REALMS_OF_DEATH + 1",
               "ae_template_ref": "Grave Points",
               "effect_kind": "apply_ae",
               "effect_label": "fk_gp",
@@ -830,10 +872,18 @@
               "grant_amount": "SL * 2",
               "grant_resource": "mp",
               "target_ref": "fk_self"
+            },
+            "5": {
+              "$deleted": false,
+              "action_ref": "Fear Is the Key#nc_gain:fear",
+              "effect_kind": "play_animation",
+              "effect_label": "fk_anim",
+              "target_ref": "hit_action_targets"
             }
           },
           "heroic_requirement": "",
           "ignore_hr": false,
+          "implementation_note": "Automated: after your action makes enemies lose HP, if one of them is Shaken or Weak: +1 Grave Point (up to your Beyond the Realms of Death limit) and you recover SL × 2 HP and MP. Needs Beyond the Realms of Death.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -889,6 +939,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "necro",
+            "move": "nc_bell",
+            "turn": "none"
+          }
         }
       },
       "folder": null,
@@ -913,13 +970,13 @@
               "menu_title": "For Whom the Bell Tolls"
             },
             "1": {
-              "chain_steps": "fwtbt_cost, fwtbt_dmg",
+              "chain_steps": "fwtbt_cost, fwtbt_anim_dmg, fwtbt_dmg",
               "effect_kind": "chain",
               "effect_label": "fwtbt_dmg_opt",
               "menu_label": "Deal extra damage"
             },
             "2": {
-              "chain_steps": "fwtbt_cost, fwtbt_shaken",
+              "chain_steps": "fwtbt_cost, fwtbt_anim_shaken, fwtbt_shaken",
               "condition_formula": "TARGET_AE_COUNT_SHAKEN == 0",
               "disable_ui_type": "disabled",
               "disabled_reason": "Already Shaken",
@@ -949,17 +1006,43 @@
               "effect_kind": "apply_ae",
               "effect_label": "fwtbt_shaken",
               "target_ref": "trigger_subject"
+            },
+            "6": {
+              "$deleted": false,
+              "action_ref": "For Whom the Bell Tolls#nc_bell:0",
+              "effect_kind": "play_animation",
+              "effect_label": "fwtbt_anim_dmg",
+              "target_ref": "trigger_subject"
+            },
+            "7": {
+              "$deleted": false,
+              "action_ref": "For Whom the Bell Tolls#nc_bell:1",
+              "effect_kind": "play_animation",
+              "effect_label": "fwtbt_anim_shaken",
+              "target_ref": "trigger_subject"
             }
           },
+          "implementation_note": "Automated: when your spell is about to damage only one creature and you have a Grave Point, you're asked once. If the creature has a status effect: extra damage, the exact amount on the prompt. If it has none: it becomes Shaken.",
           "isReaction": true,
           "level": "1",
           "max_level": "3",
           "name": "For Whom the Bell Tolls",
           "reaction_config_table": {
             "0": {
-              "condition_formula": "ACTION_IS_SPELL == 1 && SINGLE_TARGET_ATTACK && AE_CHARGES_GRAVE_POINTS >= 1",
+              "condition_formula": "ACTION_IS_SPELL == 1 && SINGLE_TARGET_ATTACK && AE_CHARGES_GRAVE_POINTS >= 1 && TARGET_STATUS_COUNT >= 1",
               "reaction_action_target": "enemy",
-              "reaction_effect_ref": "fwtbt_offer",
+              "reaction_effect_ref": "fwtbt_dmg_opt",
+              "reaction_offer_label": "Spend 1 Grave Point: +{{SL * 2 + TARGET_STATUS_COUNT}} damage",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_will_deal_damage"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "ACTION_IS_SPELL == 1 && SINGLE_TARGET_ATTACK && AE_CHARGES_GRAVE_POINTS >= 1 && TARGET_STATUS_COUNT == 0",
+              "reaction_action_target": "enemy",
+              "reaction_effect_ref": "fwtbt_shaken_opt",
+              "reaction_offer_label": "Spend 1 Grave Point: Shaken",
               "reaction_passive_mode": "ask",
               "reaction_source": "self",
               "reaction_trigger": "creature_will_deal_damage"
@@ -1271,7 +1354,30 @@
           "defense_target_type": "mdef",
           "description": "<p>You steal another creature's life force. The target suffers <strong>【HR + 15】</strong><a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> damage. Then, you recover an amount of Hit Points equal to half the Hit Points loss they suffered (if the loss was reduced to 0 in some way, you recover none)</p>",
           "duration": "Instantaneous",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "grant",
+              "effect_label": "drain_recover",
+              "grant_amount": "floor(HP_DEALT / (2 - HAS_SKILL_HARVESTER_OF_SORROW))",
+              "grant_resource": "hp",
+              "target_ref": "ds_self"
+            },
+            "1": {
+              "$deleted": false,
+              "auto_confirm_when_obvious": true,
+              "candidate_source": "self",
+              "category": "",
+              "count": 1,
+              "effect_kind": "targeting",
+              "effect_label": "ds_self",
+              "iteration_mode": "together",
+              "mode": "exact",
+              "skip_when_passive": true
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: you recover half the HP the target loses (all of it with Harvester of Sorrow).",
           "isCheck": true,
           "isFacet": true,
           "isHeroic": false,
@@ -1281,6 +1387,11 @@
           "max_level": "1",
           "name": "Drain Vigor",
           "optional_params": {},
+          "post_damage_effect_ref": "drain_recover",
+          "recipe": "drain",
+          "recipe_amount": "floor(HP_DEALT / (2 - HAS_SKILL_HARVESTER_OF_SORROW))",
+          "recipe_resource": "hp",
+          "recipe_target": "self",
           "rolled_atr1": "INS",
           "rolled_atr2": "WLP",
           "skill_animation_default": "",
