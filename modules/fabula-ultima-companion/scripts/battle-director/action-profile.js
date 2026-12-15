@@ -685,6 +685,8 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
     // The GM's own verdict still wins (only fills an empty override).
     if (hitOverride == null && primary?.autoHitAllies && attacker?.disposition != null && e?.disposition != null
       && Number(e.disposition) === Number(attacker.disposition) && e?.tokenUuid !== attacker?.tokenUuid) hitOverride = true;
+    // Double or Nothing (Ace of Cards, declared before the roll): any success that isn't a critical success is a failure.
+    if (hitOverride == null && ctx?.doubleOrNothing && !check.isCrit && !isPreRoll) hitOverride = false;
     const { hit, pierceMiss, outcome } = resolveTargetOutcome({ check, kind, primary, defStat, rolled, isPreRoll, hitOverride });
 
     const effects = [];
@@ -853,6 +855,12 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
             const before = rawDamage;
             rawDamage = Math.floor(rawDamage * cm);
             damageModParts.push({ source: `${weapon?.name ?? "Attack"}: Critical ×${cm}`, amount: rawDamage - before });
+          }
+          // Double or Nothing (Ace of Cards): a critical success doubles the damage. Last step on the hit itself.
+          if (ctx?.doubleOrNothing) {
+            const before = rawDamage;
+            rawDamage = rawDamage * 2;
+            damageModParts.push({ source: "Double or Nothing ×2", amount: rawDamage - before });
           }
         }
       }
@@ -1899,7 +1907,7 @@ export async function recomputeActionProfile({ ar, targets = null, acceptedReact
       // damage to the un-granted base (header keeps the COMPUTE value, so only
       // the per-target rows drift) and its hit/miss to the un-granted total.
       // Re-derives from the same dice, so the grant folds once — no double-count.
-      ctx: { damageOverrides, round: ar.round ?? round ?? 0, attackMode: attackMode ?? ar.attackMode ?? null, grant: ar.freeActionGrant ?? null },
+      ctx: { damageOverrides, round: ar.round ?? round ?? 0, attackMode: attackMode ?? ar.attackMode ?? null, grant: ar.freeActionGrant ?? null, doubleOrNothing: !!ar.doubleOrNothing },
       acceptedReactions, accuracyOverride, gmHitOverrides, gmDamage, defenseOverrides,
     });
     const delta = projectProfileToActionResult(profile, ar, snaps);

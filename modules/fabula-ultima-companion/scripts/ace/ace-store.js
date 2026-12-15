@@ -49,7 +49,7 @@ export function stateOf(actor) {
   const b = R.blank(raw || {});
   if (!raw) return b;
   const arr = (x) => (Array.isArray(x) ? x.filter((id) => R.card(id)) : []);
-  return { ...b, deck: arr(raw.deck), hand: arr(raw.hand), discard: arr(raw.discard), vanguard: arr(raw.vanguard), active: !!raw.active, trapUsedRound: raw.trapUsedRound ?? null, combatId: raw.combatId ?? null };
+  return { ...b, deck: arr(raw.deck), hand: arr(raw.hand), discard: arr(raw.discard), vanguard: arr(raw.vanguard), active: !!raw.active, trapUsedRound: raw.trapUsedRound ?? null, combatId: raw.combatId ?? null, donArmed: !!raw.donArmed };
 }
 /** what the set effects need from the actor + state */
 export function effectCtx(actor, st = stateOf(actor)) {
@@ -117,6 +117,8 @@ const OPS = {
     if (!r.cardId) return { error: "empty" };
     return { state: logPush({ ...r.state, trapUsedRound: roundKey }, { op: "trap", ids: [r.cardId], sprung: r.sprung }), result: { cardId: r.cardId, sprung: r.sprung } };
   },
+  /** Double or Nothing: armed on the plate chip, spent by the next Attack / offensive spell roll */
+  setDon: (actor, st, { on } = {}) => (st.active && skillsOf(actor).don ? { state: { ...st, donArmed: !!on }, result: { on: !!on } } : { error: "no-don" }),
   setTrapSuit: (actor, st, { suit } = {}) => (R.SUITS.includes(suit) ? { state: { ...st, trapSuit: suit }, result: {} } : { error: "bad-suit" }),
   /** Deck tab: suit pairing (out of battle only), card back, Trap ask mode */
   setPairing: (actor, st, { pairing } = {}) => {

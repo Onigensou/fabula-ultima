@@ -105,6 +105,22 @@ export async function vanguardFor({ target, damage, element } = {}) {
   return { blocked: true, cardId: pick.id, mp: to - cur };
 }
 
+// ── Double or Nothing (armed on the plate chip; spent by the next Attack or offensive spell roll) ──
+/** COMPUTE, before the roll: true = this roll is declared double or nothing (the arm is spent). */
+export async function spendDoubleOrNothing(actor, { kind = "Attack", skillUuid = null } = {}) {
+  if (!actor || !isAce(actor)) return false;
+  const st = stateOf(actor);
+  if (!st.active || !st.donArmed || !skillsOf(actor).don) return false;
+  if (kind !== "Attack") {
+    let sk = null; try { sk = skillUuid ? await fromUuid(skillUuid) : null; } catch { sk = null; }
+    const off = sk?.system?.props?.isOffensiveSpell;
+    if (!(off === true || String(off).toLowerCase() === "true")) return false;
+  }
+  await storeOp(actor, "setDon", { on: false });
+  console.log(TAG, `${actor.name} declares Double or Nothing`);
+  return true;
+}
+
 // ── Forbidden Rite: Resistance from the discard top ──────────────────────
 const RITE_AE = "Forbidden Rite";
 const AFF_KEY = { physical: 1, air: 2, bolt: 3, dark: 4, earth: 5, fire: 6, ice: 7, light: 8, poison: 9 };

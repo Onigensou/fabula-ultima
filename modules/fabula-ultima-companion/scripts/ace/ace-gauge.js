@@ -25,11 +25,12 @@ function plate(actor) {
   if (!st.active) return `<div class="dhud-ritem fu-ac" data-ace-gauge role="button" data-tooltip="Magic Cards: your deck shuffles when a battle starts."><span class="fu-ac-back"><b>–</b></span><span class="dhud-lbl">Magic Cards</span></div>`;
   const rite = sk.rite && R.discardTop(st);
   const trap = sk.trap ? `<span class="fu-ac-sep"></span><span class="dhud-lbl">Trap</span><span class="fu-ac-pip" style="--sc:${SUITC[st.trapSuit]}">${R.GLYPH[st.trapSuit]}</span>` : "";
+  const don = sk.don ? `<span class="fu-ac-sep"></span><button type="button" class="fu-ac-don${st.donArmed ? " on" : ""}" data-ace-don data-tooltip="Double or Nothing: ${st.donArmed ? "ARMED for your next Attack or offensive spell (click to disarm). A critical success doubles the damage; any other success fails." : "click to arm it for your next Attack or offensive spell."}">×2</button>` : "";
   const vg = sk.vanguard && st.vanguard.length ? `<span class="fu-ac-vg">${st.vanguard.map(() => "<i></i>").join("")}</span>` : "";
   return `<div class="dhud-ritem fu-ac" data-ace-gauge role="button" data-tooltip="${esc(tip(st, sk))}">`
     + `<span class="fu-ac-back"><b>${st.hand.length}</b></span>`
     + `<span class="fu-ac-col"><span class="fu-ac-name">Magic Cards</span><span class="fu-ac-row"><span class="dhud-lbl">Deck</span><span class="v">${st.deck.length}</span>`
-    + `<span class="dhud-lbl">Discard</span><span class="fu-ac-disc${rite ? " rite" : ""}">${topChip(R.discardTop(st))}</span>${trap}${vg}</span></span></div>`;
+    + `<span class="dhud-lbl">Discard</span><span class="fu-ac-disc${rite ? " rite" : ""}">${topChip(R.discardTop(st))}</span>${trap}${vg}${don}</span></span></div>`;
 }
 function card(actor) {
   const st = stateOf(actor);
@@ -54,6 +55,8 @@ const CSS = `
 .fu-ac-pip { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: #fbf6e8; border: 1.5px solid var(--sc); color: var(--sc); font: 900 10px sans-serif; }
 .fu-ac-vg { display: inline-flex; gap: 2px; margin-left: 3px; }
 .fu-ac-vg i { width: 7px; height: 10px; border-radius: 2px; background: #24356a; border: 1px solid #c99a3c; }
+.fu-ac-don { width: 26px; height: 20px; padding: 0; border-radius: 10px; border: 1.5px solid rgba(122,106,85,.55); background: rgba(255,255,255,.5); font: 900 10px var(--dhud-ui, Inter, sans-serif); color: #7a6a55; cursor: pointer; }
+.fu-ac-don.on { border-color: #7a5418; color: #2a1a08; background: linear-gradient(#f3dc94, #c99a3c); box-shadow: 0 0 6px rgba(201,154,60,.6); }
 .fu-ac-mini { position: relative; display: inline-block; pointer-events: auto; }
 `;
 
@@ -61,10 +64,15 @@ export function installGauge() {
   registerClassGauge({
     id: "ace",
     applies: (actor) => isAce(actor),
-    sig: (actor) => { const st = stateOf(actor); return [st.active, st.hand.length, st.deck.length, st.discard.length, R.discardTop(st), st.trapSuit, st.vanguard.length, skillsOf(actor).rite]; },
+    sig: (actor) => { const st = stateOf(actor); return [st.active, st.hand.length, st.deck.length, st.discard.length, R.discardTop(st), st.trapSuit, st.vanguard.length, skillsOf(actor).rite, st.donArmed]; },
     plate, card, css: CSS,
     touches: (diff) => touchesState(diff),
     mount(host, actor) {
+      host.querySelectorAll("[data-ace-don]").forEach((el) => el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!actor.isOwner) return;
+        globalThis.FUCompanion?.api?.ace?.op?.(actor, "setDon", { on: !stateOf(actor).donArmed });
+      }));
       host.querySelectorAll("[data-ace-gauge]").forEach((el) => el.addEventListener("click", (e) => {
         e.stopPropagation();
         globalThis.FUCompanion?.api?.ace?.openClassPage?.(actor);

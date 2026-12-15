@@ -140,7 +140,7 @@ export function freshBattle(prev = {}, rnd = Math.random) {
 }
 export function blank(prev = {}) {
   return { pairing: { ...DEFAULT_PAIRING, ...(prev.pairing || {}) }, trapSuit: SUITS.includes(prev.trapSuit) ? prev.trapSuit : "H", back: prev.back || "navy",
-    deck: [], hand: [], discard: [], vanguard: [], active: false, log: Array.isArray(prev.log) ? prev.log.slice(-20) : [], trapUsedRound: null, askTrap: !!prev.askTrap };
+    deck: [], hand: [], discard: [], vanguard: [], active: false, log: Array.isArray(prev.log) ? prev.log.slice(-20) : [], trapUsedRound: null, askTrap: !!prev.askTrap, donArmed: false };
 }
 /** Book: draw from the deck; if it runs out, shuffle the discard pile into it and keep drawing. → { state, drawn } */
 export function draw(st, n, rnd = Math.random) {
