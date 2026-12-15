@@ -1,0 +1,374 @@
+{
+ "_about": "Ending credits content for The Legend of Dragonslayer. Paths are Forge asset paths. Approved mockup r5: https://claude.ai/artifact/8mxT2HVq6LTfvTyiiCJ2tg . Roles starting with '#' are section headings; a name line in brackets is a small italic note.",
+ "assets": {
+  "song": "Campaign/The Legend of Dragonslayer/OST/A_Moment_All_Alone.mp3",
+  "title": "Campaign/The Legend of Dragonslayer/Image/Map/Title.png",
+  "logo": "Campaign/The Legend of Dragonslayer/Image/UI/DRG_LoadingLogo.webp",
+  "hako": "Character/Hako/Hako Standard.png",
+  "sfx": {
+   "hop": "Sound/Soundboard/Jump1.ogg",
+   "bump": "Sound/BattleCursor_2.wav",
+   "ding": "Sound/Soundboard/Bell3.ogg"
+  }
+ },
+ "company": {
+  "name": "ONIGASHIMA",
+  "jp": "鬼ヶ島",
+  "copyright": "Onigensou™ © 2025–2026 ONIGASHIMA"
+ },
+ "cast": [
+  {
+   "id": "C1",
+   "name": "Hina",
+   "sub": "",
+   "by": "Rinri",
+   "portrait": "Character/Hina/Portrait/Hina_Portrait001.png",
+   "walk": "Character/Hina/Hina_Walking_PLACEHOLDER.webm",
+   "zoom": 1.7,
+   "fx": 48,
+   "fy": 58
+  },
+  {
+   "id": "C2",
+   "name": "Keren",
+   "sub": "",
+   "by": "Blumairwen",
+   "portrait": "Character/Keren/Portrait/Keren_Portrait001.png",
+   "walk": "Character/Keren/Keren_Walking_PLACEHOLDER.webm?v=2",
+   "zoom": 1.5,
+   "fx": 42,
+   "fy": 55
+  },
+  {
+   "id": "C3",
+   "name": "Zarg",
+   "sub": "",
+   "by": "Trinio",
+   "portrait": "Character/Zarg/Portrait/Zarg_Portrait.png",
+   "walk": "Character/Zarg/Zarg_Walking_PLACEHOLDER.webm",
+   "zoom": 1.2,
+   "fx": 45,
+   "fy": 40
+  },
+  {
+   "id": "C4",
+   "name": "Blanche",
+   "sub": "",
+   "by": "Silryantish",
+   "portrait": "Character/Blanche/Portrait/Blanche_Portrait001.png",
+   "walk": "Character/Blanche/Blanche_Walking_PLACEHOLDER.webm",
+   "zoom": 1.5,
+   "fx": 47,
+   "fy": 52
+  }
+ ],
+ "stills": [
+  "Campaign/The Legend of Dragonslayer/Image/Scene/Intro_Scene001.png",
+  "Campaign/The Legend of Dragonslayer/Image/Scene/Ruhig_Scene001.png",
+  "Campaign/The Legend of Dragonslayer/Image/Scene/Eisendrache_Scene001.png",
+  "Campaign/The Legend of Dragonslayer/Image/Scene/Vastwind_Scene001.png",
+  "Campaign/The Legend of Dragonslayer/Image/Scene/Eisendrache_Scene003.png",
+  "Campaign/The Legend of Dragonslayer/Image/Scene/Wyrmwood_Scene001.png",
+  "Campaign/The Legend of Dragonslayer/Image/Scene/Hideout_Scene001.png",
+  "Campaign/The Legend of Dragonslayer/Image/Scene/Valley_Scene001.png",
+  "Campaign/The Legend of Dragonslayer/Image/Scene/Valley_Scene004.png",
+  "Campaign/The Legend of Dragonslayer/Image/Map/Game Map/Fafnir_Castle_Bridge.webp"
+ ],
+ "rows": [
+  {
+   "id": "H1",
+   "role": "# The Legend of Dragonslayer — Staff",
+   "names": ""
+  },
+  {
+   "id": "S1",
+   "role": "Executive Producer",
+   "names": "Onigensou"
+  },
+  {
+   "id": "S2",
+   "role": "Producer",
+   "names": "Onigensou"
+  },
+  {
+   "id": "S3",
+   "role": "Director / Game Master",
+   "names": "Onigensou"
+  },
+  {
+   "id": "S4",
+   "role": "Scenario",
+   "names": "Onigensou"
+  },
+  {
+   "id": "S5",
+   "role": "Event Planner",
+   "names": "Claude Code\n(every cutscene, one Event row at a time)"
+  },
+  {
+   "id": "S6",
+   "role": "NPC Dialogue",
+   "names": "Claude Code"
+  },
+  {
+   "id": "S7",
+   "role": "Dialogue Supervisor",
+   "names": "Onigensou\n(deleted the adjectives)"
+  },
+  {
+   "id": "H2",
+   "role": "# Program",
+   "names": ""
+  },
+  {
+   "id": "S8",
+   "role": "Lead Programmer",
+   "names": "Nougat"
+  },
+  {
+   "id": "S9",
+   "role": "Battle Programmer",
+   "names": "Claude Code"
+  },
+  {
+   "id": "S10",
+   "role": "Event System Programmer",
+   "names": "Claude Code"
+  },
+  {
+   "id": "S11",
+   "role": "UI Programmer",
+   "names": "Claude Code"
+  },
+  {
+   "id": "S12",
+   "role": "Network Programmer",
+   "names": "Claude Code"
+  },
+  {
+   "id": "S13",
+   "role": "Save System Programmer",
+   "names": "Claude Code"
+  },
+  {
+   "id": "S14",
+   "role": "Tools Programmer",
+   "names": "Claude Code"
+  },
+  {
+   "id": "H3",
+   "role": "# Game Design",
+   "names": ""
+  },
+  {
+   "id": "S15",
+   "role": "Battle Planner",
+   "names": "Claude Code"
+  },
+  {
+   "id": "S16",
+   "role": "Monster Balance",
+   "names": "Claude Code\n(ran the numbers)"
+  },
+  {
+   "id": "S17",
+   "role": "Balance Verdicts Overruled By",
+   "names": "Onigensou"
+  },
+  {
+   "id": "S18",
+   "role": "Class Design",
+   "names": "Claude Code"
+  },
+  {
+   "id": "H4",
+   "role": "# Graphics",
+   "names": ""
+  },
+  {
+   "id": "S19",
+   "role": "Lead Artist",
+   "names": "Onigensou"
+  },
+  {
+   "id": "S20",
+   "role": "Character Design",
+   "names": "Onigensou"
+  },
+  {
+   "id": "S21",
+   "role": "Field Graphics",
+   "names": "ChatGPT"
+  },
+  {
+   "id": "S22",
+   "role": "Event CG",
+   "names": "ChatGPT"
+  },
+  {
+   "id": "S23",
+   "role": "Sprite Animation",
+   "names": "ChatGPT\n(every in-between frame)"
+  },
+  {
+   "id": "S50",
+   "role": "Pixel Animation",
+   "names": "PixelLab\n(the Pixel Lab workflow, run by Claude Code)\n(feet planted, tails uncropped)"
+  },
+  {
+   "id": "S24",
+   "role": "Effects",
+   "names": "Claude Code"
+  },
+  {
+   "id": "S25",
+   "role": "Battle Motion",
+   "names": "Claude Code"
+  },
+  {
+   "id": "S26",
+   "role": "Motion Approval",
+   "names": "Onigensou\n(round 6 of 6)"
+  },
+  {
+   "id": "S27",
+   "role": "UI Design",
+   "names": "Claude Code"
+  },
+  {
+   "id": "S28",
+   "role": "Parchment Supervisor",
+   "names": "Onigensou"
+  },
+  {
+   "id": "H5",
+   "role": "# Sound",
+   "names": ""
+  },
+  {
+   "id": "S29",
+   "role": "Sound Director",
+   "names": "Onigensou"
+  },
+  {
+   "id": "S30",
+   "role": "Ending Theme",
+   "names": "\"A moment all alone\"\n(一人きりの一幕)\n禊 -misogi-"
+  },
+  {
+   "id": "S43",
+   "role": "Music",
+   "names": "FINAL FANTASY XIV\nRagnarok Online\n禊 -misogi-\nPeritune\nなぐもりずの音楽室"
+  },
+  {
+   "id": "S44",
+   "role": "Additional Music",
+   "names": "Fabula Ultima official soundtracks\nPersona 4 Arena\nKlonoa"
+  },
+  {
+   "id": "S45",
+   "role": "Sound Effects",
+   "names": "RPG Maker MV\nRagnarok Online\nFINAL FANTASY XIV"
+  },
+  {
+   "id": "S31",
+   "role": "Sound Effects Placement",
+   "names": "Claude Code\n(it was always DashA)"
+  },
+  {
+   "id": "H6",
+   "role": "# Localization & Debug",
+   "names": ""
+  },
+  {
+   "id": "S32",
+   "role": "Text Style",
+   "names": "Claude Code"
+  },
+  {
+   "id": "S33",
+   "role": "Debug",
+   "names": "Claude Code\n(and its test runner)"
+  },
+  {
+   "id": "S34",
+   "role": "Real-Table Debug",
+   "names": "Rinri\nBlumairwen\nTrinio\nSilryantish"
+  },
+  {
+   "id": "S35",
+   "role": "Memory Management",
+   "names": "Claude Code\n(remembered it so you didn't have to)"
+  },
+  {
+   "id": "H7",
+   "role": "# Production",
+   "names": ""
+  },
+  {
+   "id": "S36",
+   "role": "Project Manager",
+   "names": "Onigensou\n(typed \"go ahead\")"
+  },
+  {
+   "id": "S37",
+   "role": "Mascots",
+   "names": "Hako\nMomonga"
+  },
+  {
+   "id": "H9",
+   "role": "# Borrowed With Love From",
+   "names": ""
+  },
+  {
+   "id": "S38",
+   "role": "Item Icons",
+   "names": "Story of Seasons\nFINAL FANTASY XIV\nFinal Fantasy Brave Exvius\nElsword\nPokémon\nGenshin Impact\nWuthering Waves\nValkyrie Connect\nYs\nFantasy Life i\nEiyuu Senki\nSword of Convallaria\nGoddess of Victory: NIKKE\nDoraemon\nNEO: The World Ends with You\nRagnarok Online"
+  },
+  {
+   "id": "S46",
+   "role": "Skill & Status Icons",
+   "names": "FINAL FANTASY XIV\nElsword\nCLOSERS\nEpic Seven\nGranblue Fantasy\nTree of Savior\nSymbolist"
+  },
+  {
+   "id": "S47",
+   "role": "Battle Effects",
+   "names": "Disgaea 4\nDisgaea 5\nGuilty Gear -Strive-\nRagnarok Online\nRPG Maker MV\nJB2A\npixelfx"
+  },
+  {
+   "id": "S48",
+   "role": "Emotes",
+   "names": "Ragnarok Online"
+  },
+  {
+   "id": "S49",
+   "role": "",
+   "names": "(every borrowed asset belongs to its owners)"
+  },
+  {
+   "id": "H8",
+   "role": "# Special Thanks",
+   "names": ""
+  },
+  {
+   "id": "S39",
+   "role": "Based on",
+   "names": "Fabula Ultima\nby Emanuele Galletto"
+  },
+  {
+   "id": "S40",
+   "role": "Played on",
+   "names": "Foundry Virtual Tabletop"
+  },
+  {
+   "id": "S41",
+   "role": "Our Players",
+   "names": "Rinri\nBlumairwen\nTrinio\nSilryantish"
+  },
+  {
+   "id": "S42",
+   "role": "",
+   "names": "And You"
+  }
+ ]
+}
