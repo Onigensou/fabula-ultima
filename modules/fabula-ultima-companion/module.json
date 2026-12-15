@@ -378,6 +378,7 @@
     "scripts/event-system/event-rows-lightning.js",
     "scripts/event-system/event-rows-banner.js",
     "scripts/event-system/event-rows-title.js",
+    "scripts/event-system/event-rows-credits.js",
     "scripts/event-system/event-rows-creature.js",
     "scripts/event-system/event-rows-skill-anim.js",
     "scripts/event-system/event-rows-fabula.js",
@@ -477,6 +478,7 @@
     "scripts/title-screen/title-quit-ui.js",
     "scripts/title-screen/title-ui.js",
     "scripts/title-screen/title-bootstrap.js",
+    "scripts/credits/credits-roll.js",
     "scripts/battle-director/rewind-button.js"
   ],
   "esmodules": [
