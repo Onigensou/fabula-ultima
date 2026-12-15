@@ -93,6 +93,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "cc",
+        "move": "el_vortex",
+        "turn": "el_vortex"
+      }
     }
   },
   "folder": "gx1Q3p8LBCYYEzQv",

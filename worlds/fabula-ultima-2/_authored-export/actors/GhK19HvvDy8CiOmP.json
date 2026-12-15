@@ -343,6 +343,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "dk_shadow",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -413,6 +420,7 @@
               "effect_kind": "free_action",
               "effect_label": "ss_freeattack",
               "element_override": "dark",
+              "free_anim_ref": "self#dk_shadow",
               "free_of_cost": false,
               "from_resource": "",
               "menu_label": "",
@@ -501,6 +509,7 @@
               "effect_kind": "free_action",
               "effect_label": "ss_freeattack_p",
               "element_override": "poison",
+              "free_anim_ref": "self#dk_shadow",
               "free_of_cost": false,
               "on_hit_effect_refs": ""
             }

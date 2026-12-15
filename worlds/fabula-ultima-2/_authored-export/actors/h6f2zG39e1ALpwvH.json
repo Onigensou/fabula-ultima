@@ -283,6 +283,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "sp_aura",
+            "turn": "sp_aura"
+          }
         }
       },
       "folder": null,
@@ -410,6 +417,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "sp_soulweapon",
+            "turn": "sp_soulweapon"
+          }
         }
       },
       "folder": null,
@@ -673,6 +687,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "sp_awaken",
+            "turn": "sp_awaken"
+          }
         }
       },
       "folder": null,
@@ -1010,6 +1031,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "sp_mercy",
+            "turn": "sp_mercy"
+          }
         }
       },
       "folder": null,
@@ -1090,6 +1118,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "sp_torpor",
+            "turn": "sp_torpor"
+          }
         }
       },
       "folder": null,
@@ -1473,6 +1508,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "sp_lux",
+            "turn": "sp_lux"
+          }
         }
       },
       "folder": null,
@@ -1630,6 +1672,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "sp_barrier",
+            "turn": "sp_barrier"
+          }
         }
       },
       "folder": null,
@@ -1936,6 +1985,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "sp_reinforce",
+            "turn": "sp_reinforce"
+          }
         }
       },
       "folder": null,
@@ -2472,6 +2528,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "sp_enrage",
+            "turn": "sp_enrage"
+          }
         }
       },
       "folder": null,
@@ -2551,6 +2614,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "3.2.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "sp_hallucination",
+            "turn": "sp_hallucination"
+          }
         }
       },
       "folder": null,

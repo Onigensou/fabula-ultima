@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "cc",
+        "move": "sp_enrage",
+        "turn": "sp_enrage"
+      }
     }
   },
   "folder": "yM3fFwZeUWnk2S35",

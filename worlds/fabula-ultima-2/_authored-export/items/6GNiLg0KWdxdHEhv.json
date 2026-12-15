@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "3.2.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "cc",
+        "move": "sp_hallucination",
+        "turn": "sp_hallucination"
+      }
     }
   },
   "folder": "yM3fFwZeUWnk2S35",

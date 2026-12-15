@@ -353,6 +353,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "3.2.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "en_drain",
+            "turn": "en_drain"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",

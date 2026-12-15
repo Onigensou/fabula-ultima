@@ -162,6 +162,13 @@
         },
         "custom-system-builder": {
           "version": "3.2.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "en_umbra",
+            "turn": "en_umbra"
+          }
         }
       },
       "folder": "qpw46aFVTAeQSyTP",

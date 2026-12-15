@@ -266,6 +266,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "el_vortex",
+            "turn": "el_vortex"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -508,6 +515,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "el_flare",
+            "turn": "el_flare"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -573,6 +587,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "el_ventus",
+            "turn": "el_ventus"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -716,6 +737,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "el_rift",
+            "turn": "el_rift"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -1855,6 +1883,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "el_thunder",
+            "turn": "el_thunder"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -2172,6 +2207,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "el_terra",
+            "turn": "el_terra"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -2500,6 +2542,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "el_soar",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -2546,6 +2595,7 @@
               "condition_formula": "HAS_MELEE_WEAPON == 1",
               "effect_kind": "free_action",
               "effect_label": "sst_free",
+              "free_anim_ref": "self#el_soar",
               "free_of_cost": false,
               "free_weapon_range": "melee",
               "menu_description": "Free attack with an equipped melee weapon. On hitting a Flying target you may force it to land.",
@@ -2957,6 +3007,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "el_ignis",
+            "turn": "el_ignis"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -3114,6 +3171,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "el_windwall",
+            "turn": "el_windwall"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",

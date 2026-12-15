@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "cc",
+        "move": "en_stolen",
+        "turn": "none"
+      }
     }
   },
   "folder": "tX9WPMEGfOLF9j97",
@@ -43,7 +50,7 @@
           "menu_title": "Stolen Time"
         },
         "1": {
-          "chain_steps": "st_slow_pick, st_pay1, st_slow_ae",
+          "chain_steps": "st_slow_pick, st_pay1, st_a_slow, st_slow_ae",
           "effect_kind": "chain",
           "effect_label": "st_slow"
         },
@@ -71,7 +78,7 @@
           "target_ref": "st_slow_pick"
         },
         "5": {
-          "chain_steps": "st_unslow_pick, st_pay2, st_unslow_rm",
+          "chain_steps": "st_unslow_pick, st_pay2, st_a_unslow, st_unslow_rm",
           "effect_kind": "chain",
           "effect_label": "st_unslow"
         },
@@ -99,7 +106,7 @@
           "target_ref": "st_unslow_pick"
         },
         "9": {
-          "chain_steps": "st_equip_pick, st_pay3, st_equip_free",
+          "chain_steps": "st_equip_pick, st_pay3, st_a_equip, st_equip_free",
           "effect_kind": "chain",
           "effect_label": "st_equip"
         },
@@ -126,7 +133,7 @@
           "performer_ref": "st_equip_pick"
         },
         "13": {
-          "chain_steps": "st_turn_pick, st_pay4, st_turn_next",
+          "chain_steps": "st_turn_pick, st_pay4, st_a_next, st_turn_next",
           "effect_kind": "chain",
           "effect_label": "st_turn"
         },
@@ -152,6 +159,34 @@
         "16": {
           "effect_kind": "take_turn_next",
           "effect_label": "st_turn_next",
+          "target_ref": "st_turn_pick"
+        },
+        "17": {
+          "$deleted": false,
+          "action_ref": "Stolen Time#en_stolen:slow",
+          "effect_kind": "play_animation",
+          "effect_label": "st_a_slow",
+          "target_ref": "st_slow_pick"
+        },
+        "18": {
+          "$deleted": false,
+          "action_ref": "Stolen Time#en_stolen:unslow",
+          "effect_kind": "play_animation",
+          "effect_label": "st_a_unslow",
+          "target_ref": "st_unslow_pick"
+        },
+        "19": {
+          "$deleted": false,
+          "action_ref": "Stolen Time#en_stolen:equip",
+          "effect_kind": "play_animation",
+          "effect_label": "st_a_equip",
+          "target_ref": "st_equip_pick"
+        },
+        "20": {
+          "$deleted": false,
+          "action_ref": "Stolen Time#en_stolen:next",
+          "effect_kind": "play_animation",
+          "effect_label": "st_a_next",
           "target_ref": "st_turn_pick"
         }
       },

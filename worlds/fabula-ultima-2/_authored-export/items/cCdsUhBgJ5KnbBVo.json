@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "cc",
+        "move": "en_gamble",
+        "turn": "none"
+      }
     }
   },
   "folder": "R0PCsFNhITXDoTPR",
@@ -77,7 +84,7 @@
           "effect_label": "g_menu",
           "menu_hide_disabled": true,
           "menu_option_labels": "1 — lose half HP & MP|2–3 — everyone Poisoned|4–6 — everyone Slow|7–8 — up to three recover 50 HP & all statuses|9+ — any number suffer 30 damage of a random type",
-          "menu_option_refs": "g_b1, g_b23, g_b46, g_b78, g_b9",
+          "menu_option_refs": "g_k1, g_k23, g_k46, g_b78, g_b9",
           "menu_pick_count": "1",
           "menu_subtitle": "Only the results you rolled are offered",
           "menu_title": "Gamble — keep one die"
@@ -121,7 +128,7 @@
           "target_ref": "all_combatants"
         },
         "11": {
-          "chain_steps": "g_b78_pick, g_b78_heal, g_b78_clean",
+          "chain_steps": "g_b78_pick, g_a78, g_b78_heal, g_b78_clean",
           "condition_formula": "(VAR_G1 >= 7 && VAR_G1 <= 8) || (VAR_G2 >= 7 && VAR_G2 <= 8)",
           "effect_kind": "chain",
           "effect_label": "g_b78"
@@ -149,7 +156,7 @@
           "target_ref": "g_b78_pick"
         },
         "15": {
-          "chain_steps": "g_b9_pick, g_b9_el, g_b9_air, g_b9_bolt, g_b9_dark, g_b9_earth, g_b9_fire, g_b9_poison",
+          "chain_steps": "g_b9_pick, g_b9_el, g_a9, g_b9_air, g_b9_bolt, g_b9_dark, g_b9_earth, g_b9_fire, g_b9_poison",
           "condition_formula": "VAR_G1 >= 9 || VAR_G2 >= 9",
           "effect_kind": "chain",
           "effect_label": "g_b9"
@@ -222,6 +229,62 @@
           "damage_element": "poison",
           "effect_kind": "deal_damage",
           "effect_label": "g_b9_poison",
+          "target_ref": "g_b9_pick"
+        },
+        "24": {
+          "$deleted": false,
+          "action_ref": "Gamble#en_gamble:r1",
+          "effect_kind": "play_animation",
+          "effect_label": "g_a1",
+          "target_ref": "self"
+        },
+        "25": {
+          "$deleted": false,
+          "chain_steps": "g_a1, g_b1",
+          "condition_formula": "VAR_G1 == 1 || VAR_G2 == 1",
+          "effect_kind": "chain",
+          "effect_label": "g_k1"
+        },
+        "26": {
+          "$deleted": false,
+          "action_ref": "Gamble#en_gamble:r2",
+          "effect_kind": "play_animation",
+          "effect_label": "g_a23",
+          "target_ref": "all_combatants"
+        },
+        "27": {
+          "$deleted": false,
+          "chain_steps": "g_a23, g_b23",
+          "condition_formula": "(VAR_G1 >= 2 && VAR_G1 <= 3) || (VAR_G2 >= 2 && VAR_G2 <= 3)",
+          "effect_kind": "chain",
+          "effect_label": "g_k23"
+        },
+        "28": {
+          "$deleted": false,
+          "action_ref": "Gamble#en_gamble:r4",
+          "effect_kind": "play_animation",
+          "effect_label": "g_a46",
+          "target_ref": "all_combatants"
+        },
+        "29": {
+          "$deleted": false,
+          "chain_steps": "g_a46, g_b46",
+          "condition_formula": "(VAR_G1 >= 4 && VAR_G1 <= 6) || (VAR_G2 >= 4 && VAR_G2 <= 6)",
+          "effect_kind": "chain",
+          "effect_label": "g_k46"
+        },
+        "30": {
+          "$deleted": false,
+          "action_ref": "Gamble#en_gamble:r7",
+          "effect_kind": "play_animation",
+          "effect_label": "g_a78",
+          "target_ref": "g_b78_pick"
+        },
+        "31": {
+          "$deleted": false,
+          "action_ref": "Gamble#en_gamble:r9:e{gelem}",
+          "effect_kind": "play_animation",
+          "effect_label": "g_a9",
           "target_ref": "g_b9_pick"
         }
       },

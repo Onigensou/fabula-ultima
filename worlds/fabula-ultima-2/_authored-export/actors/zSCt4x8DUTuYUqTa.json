@@ -704,6 +704,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "3.2.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "en_umbra",
+            "turn": "en_umbra"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -1234,6 +1241,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.4.2"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "en_anomaly",
+            "turn": "en_anomaly"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -1297,6 +1311,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.4.2"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "cc",
+            "move": "sp_enrage",
+            "turn": "sp_enrage"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",

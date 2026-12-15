@@ -78,6 +78,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "cc",
+        "move": "sp_soulweapon",
+        "turn": "sp_soulweapon"
+      }
     }
   },
   "folder": "yM3fFwZeUWnk2S35",
