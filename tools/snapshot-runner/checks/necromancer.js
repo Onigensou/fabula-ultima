@@ -217,6 +217,13 @@ if (sc.harvester && sc["spirit-plain"]) {
 }
 if (sc.rondo) ok("rondo: dark spread", sc.rondo.dmg.filter((d) => / dark$/.test(d)).length >= 2, sc.rondo.dmg);
 if (sc["speak-battle"]) ok("speak-battle: prompt posted", sc["speak-battle"].chat.some((c) => /^prompt:Children of the Grave:Bandit Zombie/.test(c)), sc["speak-battle"].chat);
+if (want("speak-anim")) {
+  try { const DA = await import(BD + "director-animation.js"), it = keren.items.getName(M.SPEAK_NAME);
+    const spec = await DA.resolveAnimationSpec({ skillUuid: it?.uuid }, { allowDefault: true });
+    out.speakAnim = { solo: it?.flags?.[NS]?.animSolo ?? null, hasScript: !!spec?.hasScript, claims: !!spec?.claimsImpact, variant: spec?.variant ?? null };
+    ok("speak-anim: Speak with the Dead plays nc_speak as the action's take", spec?.hasScript && JSON.parse(spec.variant || "{}").m === "nc_speak", out.speakAnim);
+  } catch (e) { ok("speak-anim: resolve", false, String(e)); }
+}
 if (sc.botc) ok("botc: Minion raised + Grave Toll", sc.botc.made.some((m) => /Reanimated\)/.test(m) && !/Carlbero/.test(m)) && sc.botc.made.some((m) => /Grave Toll/.test(m)), sc.botc.made);
 if (sc.botc) ok("botc: Grave Toll = −foe level to max HP and MP", sc.botc.made.some((m) => m.endsWith(`max_hp ${sc.botc.maxBefore - Number(sc.botc.foeLevel)} max_mp ${sc.botc.mpBefore - Number(sc.botc.foeLevel)}`)), sc.botc.made);
 return out;
