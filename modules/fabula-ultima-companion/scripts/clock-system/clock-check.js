@@ -236,7 +236,10 @@ export function previewRoll(clock, spec = {}) {
   const intended = spec.direction === POLE.LOW ? POLE.LOW : POLE.HIGH;
   const inactive = clock.state !== CLOCK_STATE.ACTIVE;
 
-  const passed = outcome === OUTCOME.SUCCESS;
+  // Double or Nothing (Ace of Cards, declared before the check): a critical success doubles the sections filled /
+  // erased; any other success becomes a failure (the clock's failure policy then applies). A fumble stays a failure.
+  const don = !!spec.doubleOrNothing;
+  const passed = outcome === OUTCOME.SUCCESS && !(don && !spec.isCritical);
   const policy = clock.failure ?? { mode: FAILURE_MODE.NONE, sections: 1 };
 
   let direction = intended;
@@ -248,6 +251,7 @@ export function previewRoll(clock, spec = {}) {
     // The store fills spec.extraSections from the roller's state; the pure math only adds it.
     const extra = Math.max(0, Math.floor(Number(spec.extraSections) || 0));
     if (extra) tally = { ...tally, sections: tally.sections + extra, extraSections: extra };
+    if (don && spec.isCritical) tally = { ...tally, sections: tally.sections * 2, doubled: true };
   } else if (policy.mode === FAILURE_MODE.ERASE) {
     // The miss costs ground: a fixed section count, the other way. Deliberately
     // NOT margin-scaled — the clock's author sets the price of failure.
@@ -270,6 +274,7 @@ export function previewRoll(clock, spec = {}) {
     clockName: clock.name,
     outcome, margin, opposed,
     passed,
+    doubleOrNothing: don,
     intended,
     direction,
     failureMode: policy.mode,

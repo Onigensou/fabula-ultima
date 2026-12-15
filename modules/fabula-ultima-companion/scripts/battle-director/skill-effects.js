@@ -5492,6 +5492,7 @@ async function applyClockAdvanceEffect(row, ctx) {
     difficulty: clock.check?.dl ?? clocks.DL_DEFAULT,
     isCritical: !!(p.isCrit ?? nested?.isCrit),
     isFumble: !!(p.isFumble ?? nested?.isFumble),
+    doubleOrNothing: !!p.doubleOrNothing,
     actorUuid: ctx.reactorActor?.uuid ?? null,
     cause,
   });

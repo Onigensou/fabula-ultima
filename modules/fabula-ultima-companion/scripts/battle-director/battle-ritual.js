@@ -264,6 +264,7 @@ function rollOf(ctx) {
     total: Number(p.total ?? nested?.total ?? NaN),
     isCrit: !!(p.isCrit ?? nested?.isCrit),
     isFumble: !!(p.isFumble ?? nested?.isFumble),
+    doubleOrNothing: !!p.doubleOrNothing,
   };
 }
 
@@ -320,7 +321,7 @@ async function beginRitual(actor, vars, ctx) {
   if (Number.isFinite(roll.total) && roll.total > 0) {
     const res = await clocks.applyRoll(clock.id, {
       direction: clocks.POLE.HIGH, result: roll.total, difficulty: CHANNEL_DL,
-      isCritical: roll.isCrit, isFumble: roll.isFumble,
+      isCritical: roll.isCrit, isFumble: roll.isFumble, doubleOrNothing: roll.doubleOrNothing,
       actorUuid: actor.uuid, cause: `${actor.name}: Begin Ritual`,
     });
     const now = clocks.get(clock.id);

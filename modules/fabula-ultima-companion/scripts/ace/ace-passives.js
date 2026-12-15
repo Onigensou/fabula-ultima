@@ -120,7 +120,14 @@ export async function vanguardFor({ target, damage, element } = {}) {
   return { blocked: true, cardId: pick.id, mp: to - cur };
 }
 
-// ── Double or Nothing (armed on the plate chip; spent by the next Attack or offensive spell roll) ──
+// ── Double or Nothing (armed on the plate chip; spent by the next Attack, offensive spell or Clock check roll) ──
+/** "a Check to advance or turn back a Clock": an action whose check pushes a clock (Objective, Begin Ritual). */
+function isClockCheck(sk) {
+  const t = sk?.system?.props?.effect_table ?? {};
+  return Object.values(t).some((r) => r && r.$deleted !== true && (
+    (String(r.effect_kind ?? "") === "clock_advance" && String(r.clock_mode ?? "roll").trim().toLowerCase() !== "fixed")
+    || (String(r.effect_kind ?? "") === "battle_ritual" && String(r.ritual_op ?? "").trim().toLowerCase() === "begin")));
+}
 /** COMPUTE, before the roll: true = this roll is declared double or nothing (the arm is spent). */
 export async function spendDoubleOrNothing(actor, { kind = "Attack", skillUuid = null, targets = [] } = {}) {
   if (!actor || !isAce(actor)) return false;
@@ -129,7 +136,7 @@ export async function spendDoubleOrNothing(actor, { kind = "Attack", skillUuid =
   if (kind !== "Attack") {
     let sk = null; try { sk = skillUuid ? await fromUuid(skillUuid) : null; } catch { sk = null; }
     const off = sk?.system?.props?.isOffensiveSpell;
-    if (!(off === true || String(off).toLowerCase() === "true")) return false;
+    if (!(off === true || String(off).toLowerCase() === "true") && !isClockCheck(sk)) return false;
   }
   await storeOp(actor, "setDon", { on: false });
   console.log(TAG, `${actor.name} declares Double or Nothing`);

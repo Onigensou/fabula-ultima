@@ -202,6 +202,21 @@ eq("roll: crit opportunity adds 2 on a pass", r.preview.sections, 3);
 r = applyRoll(prog, { direction: "high", result: 10, difficulty: 10, isFumble: true, spendOpportunity: true });
 eq("roll: a fumble's opportunity cannot be spent on a pass", r.preview.sections, 1);
 
+// Double or Nothing (Ace of Cards): crit doubles, any other success fails, a fumble stays a failure
+const big = preset.progress({ id: "dn", name: "Big", sections: 12 });
+r = applyRoll(big, { direction: "high", result: 16, difficulty: 10, isCritical: true, doubleOrNothing: true });
+eq("DoN: a crit doubles the sections (1 + 2 margin → 6)", [r.preview.sections, r.preview.doubled, r.clock.value], [6, true, 6]);
+r = applyRoll(big, { direction: "high", result: 10, difficulty: 10, isCritical: true, spendOpportunity: true, doubleOrNothing: true });
+eq("DoN: the crit's opportunity is doubled too (3 → 6)", r.preview.sections, 6);
+r = applyRoll(big, { direction: "high", result: 18, difficulty: 10, doubleOrNothing: true });
+eq("DoN: a plain success becomes a failure", [r.preview.passed, r.noop], [false, true]);
+r = applyRoll(riskyMid, { direction: "high", result: 18, difficulty: 10, doubleOrNothing: true });
+eq("DoN: ...and the clock's failure policy applies", [r.preview.direction, r.clock.value], ["low", 2]);
+r = applyRoll(big, { direction: "high", result: 2, difficulty: 10, isFumble: true, doubleOrNothing: true });
+eq("DoN: a fumble stays a failure", r.preview.passed, false);
+r = applyRoll(big, { direction: "high", result: 13, difficulty: 10 });
+eq("no DoN: unchanged (1 + 1 margin)", [r.preview.sections, r.preview.doubleOrNothing], [2, false]);
+
 eq("roll: a resolved clock ignores rolls", applyRoll({ ...prog, state: "resolved" }, { direction: "high", result: 20, difficulty: 10 }).noop, true);
 eq("previewRoll writes nothing", (previewRoll(prog, { direction: "high", result: 20, difficulty: 10 }), prog.value), 0);
 

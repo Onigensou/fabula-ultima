@@ -133,7 +133,7 @@ async function gmAdjust(clock, click) {
 
 // ── The player path: ask the GM to run the check ────────────────────────────
 
-function requestRollFromGM(clock, click) {
+async function requestRollFromGM(clock, click) {
   const actor = actorForUser(game.user);
   if (!actor) {
     ui.notifications?.warn("Clocks: you have no character to roll with.");
@@ -145,12 +145,19 @@ function requestRollFromGM(clock, click) {
   }
 
   const direction = directionForClick(clock, click, false);
+  // Double or Nothing (Ace of Cards): declared BEFORE the check, on the roller's own client.
+  let don = false;
+  try {
+    const ace = globalThis.FUCompanion?.api?.ace;
+    if (ace?.canDeclareDon?.(actor)) don = !!(await ace.askDon(actor));
+  } catch (e) { console.warn(CLOCK_TAG, "Double or Nothing prompt failed", e); }
   game.socket.emit(CLOCK_CHANNEL, {
     type: CLOCK_SOCKET.ROLL_REQ,
     clockId: clock.id,
     direction,
     actorUuid: actor.uuid,
     userId: game.user.id,
+    don,
   });
 }
 
@@ -159,7 +166,7 @@ function requestRollFromGM(clock, click) {
  * result. Authorisation happens HERE, not on the requesting client: the user
  * must actually own the actor they asked us to roll with.
  */
-async function runRollForPlayer({ clockId, direction, actorUuid, userId }) {
+async function runRollForPlayer({ clockId, direction, actorUuid, userId, don = false }) {
   if (!store.isActiveGM()) return;          // exactly one GM answers
 
   const clock = store.get(clockId);
@@ -200,8 +207,9 @@ async function runRollForPlayer({ clockId, direction, actorUuid, userId }) {
       difficulty: result.dl ?? clock.check.dl,
       isCritical: Boolean(result.isCrit),
       isFumble: Boolean(result.isFumble),
+      doubleOrNothing: Boolean(don),
       actorUuid: actor.uuid,
-      cause: `${actor.name}: ${label(clock, direction)}`,
+      cause: `${actor.name}: ${label(clock, direction)}${don ? " (double or nothing)" : ""}`,
     });
   } catch (e) {
     console.warn(CLOCK_TAG, "GM-side clock roll failed", e);
@@ -242,7 +250,7 @@ export async function onPanelClick(clockId, click) {
 
   try {
     if (game.user.isGM) await gmAdjust(clock, click);
-    else requestRollFromGM(clock, click);
+    else await requestRollFromGM(clock, click);
   } catch (e) {
     console.warn(CLOCK_TAG, "panel click failed", e);
   } finally {
