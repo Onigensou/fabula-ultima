@@ -26,25 +26,32 @@ const curMp = (actor) => Number(actor?.system?.props?.current_mp ?? 0) || 0;
 const dCombatOf = (ctx) => ctx?.dCombat ?? ctx?.director?.dCombat ?? null;
 
 // ── who is who on the field ──────────────────────────────────────────────
-const isPcActor = (a) => a?.type === "character" && !String(a?.system?.props?.npc_rank ?? "").trim();
-function combatTokens() {
+const activeDirector = () => { try { return globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.() ?? null; } catch { return null; } };
+/** The battle's combatants: Battle Director's own list (no Foundry Combat needed), else game.combat.
+ *  → [{ doc (TokenDocument), actor, side: "party"|"enemy", defeated, dc (DirectorCombatant|null) }] */
+export function combatTokens() {
+  const d = activeDirector(), list = d?.dCombat?.combatants ?? d?.combatants ?? null;
+  if (Array.isArray(list) && list.length) return list.filter((c) => c?.tokenDoc && c?.actorDoc).map((c) => ({ doc: c.tokenDoc, actor: c.actorDoc, side: c.side ?? (Number(c.disposition) === -1 ? "enemy" : "party"), defeated: !!c.defeated, dc: c }));
   const out = [];
-  for (const c of game.combat?.combatants ?? []) { const t = c.token?.object ?? canvas?.tokens?.get?.(c.tokenId) ?? null; const doc = c.token ?? t?.document; if (doc && c.actor) out.push({ doc, actor: c.actor, combatant: c }); }
+  for (const c of game.combat?.combatants ?? []) { const doc = c.token; if (doc && c.actor) out.push({ doc, actor: c.actor, side: Number(doc.disposition) === -1 ? "enemy" : "party", defeated: !!c.defeated, dc: null }); }
   return out;
 }
-/** Enemies of the Ace on the field (hostile disposition vs the Ace's), not defeated. */
+const sideOf = (actor) => combatTokens().find((x) => x.actor === actor || x.actor?.id === actor?.id)?.side ?? (actor?.hasPlayerOwner ? "party" : "enemy");
+const hpOf = (a) => Number(a?.system?.props?.current_hp ?? 1);
+/** Enemies of the Ace on the field, not defeated. */
 export function enemiesOf(actor) {
-  const mine = Number(actor?.getActiveTokens?.()?.[0]?.document?.disposition ?? 1);
-  return combatTokens().filter((x) => Number(x.doc.disposition) !== mine && Number(x.doc.disposition) !== 0 && !x.combatant.defeated
-    && (Number(x.actor.system?.props?.current_hp ?? 1) > 0));
+  const mine = sideOf(actor);
+  return combatTokens().filter((x) => x.side !== mine && !x.defeated && hpOf(x.actor) > 0);
 }
-/** The Ace and every ally (same disposition), KO'd ones included (Jackpot stands them up). */
+/** The Ace and every ally, KO'd ones included on request (Jackpot stands them up). */
 export function partyOf(actor, { withKo = false } = {}) {
-  const mine = Number(actor?.getActiveTokens?.()?.[0]?.document?.disposition ?? 1);
-  return combatTokens().filter((x) => Number(x.doc.disposition) === mine && (withKo || Number(x.actor.system?.props?.current_hp ?? 1) > 0));
+  const mine = sideOf(actor);
+  return combatTokens().filter((x) => x.side === mine && (withKo || hpOf(x.actor) > 0));
 }
 /** Boss test (decision boss-def "wide"): champion, villain, the boss flag, or 2+ turns a round. */
-export function isBossActor(actor, combatant = null) {
+export function isBossActor(actor, entry = null) {
+  const dc = entry?.dc ?? null;
+  if (dc) return R.isBossLike({ rank: dc.rank, villain: dc.isVillain, bossFlag: dc.isBoss, turns: dc.turnsPerRound });
   const p = actor?.system?.props ?? {};
   const turns = Number(p.activation ?? 1) + Number(p.bonus_activation ?? 0);
   const truthy = (v) => v === true || v === 1 || String(v).toLowerCase() === "true";
@@ -60,15 +67,20 @@ export function handSpec(actor, mode = "play", extra = {}) {
     hand: st.hand, deck: st.deck.slice().sort(), discard: st.discard, vanguard: st.vanguard, trapSuit: st.trapSuit, pairing: st.pairing,
     sl: sk.magic || 1, mullSl: sk.mull, mp: curMp(actor), level: levelOf(actor),
     has: { rite: sk.rite > 0, bw: sk.bw > 0, duel: sk.duel > 0, vanguard: sk.vanguard > 0, trap: sk.trap > 0, hol: sk.hol > 0 },
-    foes: enemiesOf(actor).map((x) => ({ name: x.doc.name ?? x.actor.name, maxHp: maxHpOf(x.actor), boss: isBossActor(x.actor, x.combatant) })),
+    foes: enemiesOf(actor).map((x) => ({ name: x.doc.name ?? x.actor.name, maxHp: maxHpOf(x.actor), boss: isBossActor(x.actor, x) })),
     drawn: [], ...extra,
   };
 }
 
 /** The computer's pick (sims / no human): the best playable set, else dig the two lowest cards. Test seam: __FU_ACE_TEST_PLAN. */
 export function autoPlan(spec) {
+  // Test seam (runner checks): a queue of fixed plays (play mode only), used one per Magic Cards.
   const forced = globalThis.__FU_ACE_TEST_PLAN;
-  if (forced) return JSON.parse(JSON.stringify(forced));
+  if (forced && spec.mode === "play") {
+    const p = Array.isArray(forced) ? forced.shift() : forced;
+    if (Array.isArray(forced) && !forced.length) delete globalThis.__FU_ACE_TEST_PLAN;
+    if (p) return JSON.parse(JSON.stringify(p));
+  }
   if (spec.mode === "mull") return { ids: [] };
   if (spec.mode === "hol") return { draw: false };
   if (spec.mode === "holDrop") return { drop: spec.newCard };
@@ -183,7 +195,7 @@ export function rowsFor(effect, actor) {
     case "damage": {
       const foes = effect.targets === "two" ? null : enemiesOf(actor);
       if (effect.monarch) {
-        for (const f of foes) add({ effect_kind: "deal_damage", damage_amount: String(R.monarchDamageFor(isBossActor(f.actor, f.combatant), maxHpOf(f.actor))), damage_element: effect.element, damage_cause: "damage", target_ref: "action_targets", _all: [f.doc.uuid], ...(effect.ignoreAffinity ? IGNORE : {}) });
+        for (const f of foes) add({ effect_kind: "deal_damage", damage_amount: String(R.monarchDamageFor(isBossActor(f.actor, f), maxHpOf(f.actor))), damage_element: effect.element, damage_cause: "damage", target_ref: "action_targets", _all: [f.doc.uuid], ...(effect.ignoreAffinity ? IGNORE : {}) });
       } else {
         add({ effect_kind: "deal_damage", damage_amount: String(effect.amount), damage_element: effect.element, damage_cause: "damage", target_ref: effect.targets === "two" ? "ac_tgt" : "action_targets", ...(effect.ignoreAffinity ? IGNORE : {}), _all: !foes ? null : foes.map((f) => f.doc.uuid) });
       }

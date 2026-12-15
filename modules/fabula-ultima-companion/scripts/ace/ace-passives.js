@@ -13,7 +13,7 @@
  */
 import * as R from "./ace-rules.js";
 import { skillsOf, stateOf, op as storeOp, skillItem, isAce, MOD, touchesState } from "./ace-store.js";
-import { askHand, handSpec } from "./ace-play.js";
+import { askHand, handSpec, combatTokens } from "./ace-play.js";
 
 const TAG = "[FU Ace]";
 const SE = () => import("../battle-director/skill-effects.js");
@@ -58,7 +58,7 @@ export async function runTrap(row, ctx) {
   const { applyEffectByLabel } = await SE();
   const c = withPrompt(actor, ctx);
   try {
-    await applyEffectByLabel("ac_trapfree", { director: c.director, dCombat: c.dCombat ?? c.director?.dCombat ?? null, reactorActor: actor, reactorToken: tokOf(actor)?.document ?? null, skill,
+    await applyEffectByLabel("ac_trapfree", { director: c.director, dCombat: c.dCombat ?? c.director?.dCombat ?? null, reactorActor: actor, reactorToken: ctx.reactorToken ?? combatTokens().find((x) => x.actor === actor || x.actor?.uuid === actor.uuid)?.doc ?? tokOf(actor)?.document ?? null, skill,
       payload: { _chainVars: {} }, runtimeEffectTable: table, effect_table: table, actionTargetUuids: [], hitActionTargetUuids: [], sourceLabel: "Trap Card", sourceUuid: skill?.uuid ?? null, remotePrompt: c.remotePrompt });
   } catch (e) { console.warn(TAG, "Trap Card free spell threw", e); }
   return { ok: true, kind: "ace_trap", applied: [res.cardId], sprung: true };
@@ -146,12 +146,12 @@ export async function syncRite(actor) {
 // ── the deck's life cycle ────────────────────────────────────────────────
 function aceActorsInCombat() {
   const seen = new Set(), out = [];
-  for (const c of game.combat?.combatants ?? []) { const a = c.actor; if (a && !seen.has(a.id) && isAce(a)) { seen.add(a.id); out.push(a); } }
+  for (const { actor: a } of combatTokens()) if (a && !seen.has(a.uuid) && isAce(a)) { seen.add(a.uuid); out.push(a); }
   return out;
 }
-export async function battleStart() {
+export async function battleStart(d = null) {
   if (!isActingGM()) return;
-  const combatId = game.combat?.id ?? null;
+  const combatId = d?.combatId ?? director()?.combatId ?? game.combat?.id ?? null;
   for (const a of aceActorsInCombat()) {
     try { const r = await storeOp(a, "start", { combatId }); if (r?.ok && !r.resumed) console.log(TAG, `${a.name} shuffles the deck and draws 5`); await syncRite(a); }
     catch (e) { console.warn(TAG, "battle start", a.name, e); }
@@ -168,7 +168,7 @@ export async function battleEnd() {
 let installed = false;
 export function installAcePassives() {
   if (installed) return; installed = true;
-  Hooks.on("fu-director-started", () => { battleStart().catch((e) => console.warn(TAG, e)); });
+  Hooks.on("fu-director-started", (d) => { battleStart(d).catch((e) => console.warn(TAG, e)); });
   Hooks.on("fu-director-stopped", () => { battleEnd().catch((e) => console.warn(TAG, e)); });
   Hooks.on("deleteCombat", () => { battleEnd().catch((e) => console.warn(TAG, e)); });
   Hooks.on("updateActor", (actor, diff) => { if (touchesState(diff) && isActingGM()) syncRite(actor).catch((e) => console.warn(TAG, "rite sync", e)); });
