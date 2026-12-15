@@ -59,6 +59,8 @@
   // game's BGM (this file averages -13.1 dB; Love_Serenade -11.4 dB plays at 0.13).
   const TRACK_VOL = 0.13;
   const SONG_WAIT_MS = 6000;  // in-game only: wait this long at most for the song to buffer before the clock starts
+  const BEAT_MS = 5000;       // in-game only: the lead GM tells everyone where the credits are this often
+  const RESYNC_S = 0.4;       // a client further off than this snaps to the GM
   const SKIP_HOLD_MS = 1200;  // GM holds Esc this long to stop the credits for everyone
   const OUT_FADE_MS = 1000;   // in-game only: the black lifts off the scene at the very end
 
@@ -226,38 +228,50 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
     foundryMusic((ctx, g) => { g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(playlistVolume(), ctx.currentTime, 0.7); });
   }
 
+  // The song is decoded whole into memory (as Foundry's own playlist does):
+  // the Forge CDN ignores Range requests, so a media element can't seek past
+  // what it has downloaded, and a late joiner would be stuck at 0:00.
   function makeSong(src) {
-    const el = new Audio();
-    el.crossOrigin = "anonymous";
-    el.preload = "auto";
-    el.src = src;
-    const N = { el, ctx: null };
+    const N = { ctx: null, buffer: null, source: null, startCtx: 0, offset: 0, ready: Promise.resolve() };
     try {
       const ctx = new AudioContext();
-      const node = ctx.createMediaElementSource(el);
       N.lp = ctx.createBiquadFilter(); N.lp.type = "lowpass"; N.lp.frequency.value = 18000;
       N.dry = ctx.createGain(); N.wet = ctx.createGain(); N.wet.gain.value = 0; N.master = ctx.createGain();
       N.conv = ctx.createConvolver();
       const len = ctx.sampleRate * 3.2, ir = ctx.createBuffer(2, len, ctx.sampleRate);
       for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
       N.conv.buffer = ir;
-      node.connect(N.lp); N.lp.connect(N.dry); N.dry.connect(N.master);
+      N.lp.connect(N.dry); N.dry.connect(N.master);
       N.lp.connect(N.wet); N.wet.connect(N.conv); N.conv.connect(N.master); N.master.connect(ctx.destination);
       N.ctx = ctx;
-    } catch (e) { console.warn(TAG, "Web Audio unavailable; plain volume fade instead.", e); }
+      N.ready = fetch(src)
+        .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); })
+        .then((ab) => ctx.decodeAudioData(ab))
+        .then((b) => { N.buffer = b; })
+        .catch((e) => { N.err = String(e?.message ?? e); console.error(TAG, "The ending song failed to load; the credits run silent.", e); });
+    } catch (e) { console.error(TAG, "Web Audio unavailable; the credits run silent.", e); }
     return N;
   }
-  function songReady(el, from) {
-    return new Promise((resolve) => {
-      let done = false;
-      const ok = () => { if (done) return; done = true; clearTimeout(timer); el.removeEventListener("canplaythrough", ok); el.removeEventListener("error", ok); resolve(); };
-      const timer = setTimeout(ok, SONG_WAIT_MS);
-      el.addEventListener("canplaythrough", ok);
-      el.addEventListener("error", ok);
-      try { if (from > 0) el.currentTime = from; } catch {}
-      if (el.readyState >= 4) ok();
-    });
+  function songReady(N) {
+    return Promise.race([N.ready, new Promise((r) => setTimeout(r, SONG_WAIT_MS))]);
   }
+  function songPos(N) {
+    return N.source ? N.offset + (N.ctx.currentTime - N.startCtx) : null;
+  }
+  function stopSource(N) {
+    if (!N.source) return;
+    try { N.source.stop(); N.source.disconnect(); } catch {}
+    N.source = null;
+  }
+  function playAt(N, t) {
+    stopSource(N);
+    const s = N.ctx.createBufferSource();
+    s.buffer = N.buffer;
+    s.connect(N.lp);
+    s.start(0, Math.max(0, t));
+    N.source = s; N.startCtx = N.ctx.currentTime; N.offset = Math.max(0, t);
+  }
+  function closeSong(N) { stopSource(N); try { N.ctx?.close(); } catch {} }
   function setP(N, param, v) { try { param.setTargetAtTime(v, N.ctx.currentTime, 0.03); } catch { param.value = v; } }
 
   function sfx(src) {
@@ -271,7 +285,7 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
   let run = null;
   let pending = null; // id of a start still loading (data, art, song buffer)
 
-  async function start({ from = 0, id = foundry.utils.randomID(), catchUp = false } = {}) {
+  async function start({ from = 0, id = foundry.utils.randomID(), catchUp = false, local = false } = {}) {
     if (run) stopLocal("restart");
     pending = id;
     let data;
@@ -283,9 +297,9 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
     holdFoundryMusic();
     // Black until the song can play, so its opening is never skipped.
     const w0 = performance.now();
-    if (from < MEND) await songReady(song.el, from);
+    if (from < MEND) await songReady(song);
     if (pending !== id) { // stopped (or restarted) while loading
-      try { song.el.pause(); song.ctx?.close(); } catch {}
+      closeSong(song);
       root.remove(); releaseFoundryMusic();
       return;
     }
@@ -306,7 +320,7 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
     ];
     const fired = new Set(cues.filter(([, at]) => at < from - 0.05).map(([k]) => k));
 
-    const me = { id, root, els, S, song, cues, fired, t: from, last: performance.now(), frame: 0, ending: false, holdStart: 0 };
+    const me = { id, local, root, els, S, song, cues, fired, t: from, last: performance.now(), frame: 0, ending: false, holdStart: 0 };
     run = me;
 
     const fit = () => {
@@ -322,7 +336,6 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
     document.addEventListener("keydown", me.onKey, true);
     document.addEventListener("keyup", me.onKeyUp, true);
 
-    if (from < MEND) { try { song.el.currentTime = from; } catch {} song.el.play().catch((e) => console.warn(TAG, "song play blocked", e)); }
     me.frame = requestAnimationFrame((now) => tick(now, me));
     Hooks.callAll("oniCreditsStarted", { id, from, total: S.total });
     console.log(TAG, `Started at ${from.toFixed(1)} s of ${S.total.toFixed(1)} s.`);
@@ -330,9 +343,9 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
 
   function tick(now, me) {
     if (run !== me) return;
-    const el = me.song.el;
     // Follow the song while it plays (mockup clock); otherwise wall time.
-    if (me.t < MEND && !el.paused && el.readyState > 2 && Math.abs(el.currentTime - me.t) < 0.3) me.t = el.currentTime;
+    const pos = me.song.ctx?.state === "running" ? songPos(me.song) : null;
+    if (me.t < MEND && pos !== null && Math.abs(pos - me.t) < 0.3) me.t = pos;
     else me.t += (now - me.last) / 1000;
     me.last = now;
     const t = me.t;
@@ -345,23 +358,24 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
       if (p >= 1) { me.holdStart = 0; requestStop(); return; }
     }
     if (t >= me.S.total) { finish(me); return; }
+    if (!me.local && isLeadGM() && now - (me.beat || 0) > BEAT_MS) { me.beat = now; emit({ op: "beat", id: me.id, at: t }); }
     me.frame = requestAnimationFrame((n) => tick(n, me));
   }
 
   function syncSong(me) {
-    const t = me.t, N = me.song, el = N.el;
-    const vm = TRACK_VOL * playlistVolume();
+    const t = me.t, N = me.song;
+    if (!N.ctx) return;
+    // Audio may still be locked (a reload before any click): keep asking.
+    if (N.ctx.state === "suspended" && !me.resuming) { me.resuming = true; N.ctx.resume().catch(() => {}).finally(() => { me.resuming = false; }); }
     const g = mgain(t), x = cl((t - (MEND - T.fadeSec)) / T.fadeSec);
-    if (N.ctx) {
-      el.volume = 1;
-      setP(N, N.master.gain, vm); setP(N, N.dry.gain, g);
-      setP(N, N.lp.frequency, 18000 * Math.pow(900 / 18000, Math.pow(x, 1.5)));
-      setP(N, N.wet.gain, x > 0 ? 0.6 * Math.sqrt(g) : 0);
-    } else el.volume = cl(vm * g);
+    setP(N, N.master.gain, TRACK_VOL * playlistVolume()); setP(N, N.dry.gain, g);
+    setP(N, N.lp.frequency, 18000 * Math.pow(900 / 18000, Math.pow(x, 1.5)));
+    setP(N, N.wet.gain, x > 0 ? 0.6 * Math.sqrt(g) : 0);
+    if (N.ctx.state !== "running" || !N.buffer) return;
     if (t < MEND) {
-      if (Math.abs(el.currentTime - t) > 0.3 && el.readyState > 0) { try { el.currentTime = t; } catch {} }
-      if (el.paused) el.play().catch(() => {});
-    } else if (!el.paused) el.pause();
+      const pos = songPos(N);
+      if (pos === null || Math.abs(pos - t) > 0.3) playAt(N, t);
+    } else stopSource(N); // the reverb tail keeps ringing on its own
   }
 
   // ── Render: the mockup's render(), stateless from t ───────────────────────
@@ -444,8 +458,8 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
     removeEventListener("resize", me.onResize);
     document.removeEventListener("keydown", me.onKey, true);
     document.removeEventListener("keyup", me.onKeyUp, true);
-    try { me.song.el.pause(); } catch {}
-    const closeCtx = () => { try { me.song.ctx?.close(); } catch {} };
+    stopSource(me.song);
+    const closeCtx = () => closeSong(me.song);
     releaseFoundryMusic();
     if (fadeMs > 0) {
       me.root.style.transition = `opacity ${fadeMs}ms linear`;
@@ -488,6 +502,12 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
         if (pending && (!msg.id || pending === msg.id)) pending = null;
         if (run && (!msg.id || run.id === msg.id)) stopLocal("gm");
         break;
+      case "beat":
+        if (run && run.id === msg.id && !isLeadGM() && Math.abs(run.t - Number(msg.at)) > RESYNC_S) {
+          console.debug(TAG, `resync ${run.t.toFixed(2)} -> ${Number(msg.at).toFixed(2)}`);
+          run.t = Number(msg.at);
+        }
+        break;
       case "query":
         if (isLeadGM() && run && !run.local) emit({ op: "state", to: msg.from, id: run.id, at: run.t });
         break;
@@ -502,8 +522,7 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
     if (!local && !game.user?.isGM) { ui.notifications?.warn("Only the GM can start the ending credits for everyone."); return false; }
     const id = foundry.utils.randomID();
     if (!local) emit({ op: "start", id, from });
-    await start({ from, id });
-    if (run && run.id === id) run.local = local;
+    await start({ from, id, local });
     return true;
   }
   function stop() {
@@ -530,7 +549,7 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
     elapsed: () => run?.t ?? null,
     // for tests
     _spec: { T, MEND, schedule, mgain },
-    _debug: () => run && { t: run.t, local: !!run.local, ctx: run.song.ctx?.state ?? null, paused: run.song.el.paused, songTime: run.song.el.currentTime, ready: run.song.el.readyState, master: run.song.master?.gain.value ?? null, dry: run.song.dry?.gain.value ?? null, lp: run.song.lp?.frequency.value ?? null, wet: run.song.wet?.gain.value ?? null, foundryMusic: game.audio?.music?.gainNode?.gain.value ?? null }
+    _debug: () => run && { t: run.t, local: !!run.local, ctx: run.song.ctx?.state ?? null, decoded: !!run.song.buffer, err: run.song.err ?? null, songTime: songPos(run.song), locked: game.audio?.locked, master: run.song.master?.gain.value ?? null, dry: run.song.dry?.gain.value ?? null, lp: run.song.lp?.frequency.value ?? null, wet: run.song.wet?.gain.value ?? null, foundryMusic: game.audio?.music?.gainNode?.gain.value ?? null }
   };
   console.debug(TAG, "Installed.");
 })();
