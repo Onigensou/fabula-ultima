@@ -31,6 +31,7 @@
       "description": "<p>At the end of your turn during a conflict, you may discard up to <strong>[SL]</strong> cards from your <strong>hand</strong>. If you do, draw that many cards from your <strong>deck</strong>.</p>\n<div class=\"tableWrapper\"></div>",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated: at the end of your turn in a battle, the Card Hand opens in Mulligan mode: click up to SL cards, then Redraw. Keep hand (Enter) closes it.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

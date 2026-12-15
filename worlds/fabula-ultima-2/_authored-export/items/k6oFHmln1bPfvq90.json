@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "ace",
+        "move": "ac_draw",
+        "turn": "none"
+      }
     }
   },
   "folder": "jrKIkae1l6fNLgRS",
@@ -26,11 +33,86 @@
     "props": {
       "check_bonus": "0",
       "class": "Ace of Cards",
-      "cost": "X MP",
+      "cost": "-",
       "damage_bonus": "0",
       "description": "<p>You gain a <strong>deck</strong>, a <strong>hand</strong> and a <strong>discard pile</strong> (see Unique Mechanic).</p>\n<p>During a conflict, you may <strong>use an action</strong> and spend up to <strong>[10 + (SL × 5)]</strong> Mind Points (minimum 10). If you do, <strong>resolve 1 card from your hand for every 5 MP</strong> spent this way (to a maximum of <strong>5</strong> cards; these cards form a <strong>set</strong>). After you resolve the effect of the set (if any), <strong>discard</strong> these cards and <strong>draw</strong> that many cards from your deck.</p>\n<details style=\"border:2px solid #b3002d; border-radius:10px; overflow:hidden; margin-top:10px;\">\n    <summary style=\"cursor:pointer; background:#b3002d; color:#fff; padding:8px 12px; font-weight:700; font-family:Signika, sans-serif; letter-spacing:.3px;\"><span style=\"font-family: Signika, sans-serif\"><strong>♠ ♥ ♦ ♣ Card Set Effects (click to expand)</strong></span></summary>\n    <div class=\"tableWrapper\" style=\"background:#fff;\">\n        <table style=\"width:100%; border-collapse:separate; border-spacing:0; text-align:left;\">\n            <tbody><tr style=\"background:#b3002d; color:#fff;\">\n                    <td style=\"padding:6px; border-right:1px solid #a00027;\">\n                        <p><strong>Effect</strong></p>\n                    </td>\n                    <td style=\"padding:6px; border-right:1px solid #a00027;\">\n                        <p><strong>Set Requirements</strong></p>\n                    </td>\n                    <td style=\"padding:6px;\">\n                        <p><strong>Resolve</strong></p>\n                    </td>\n</tr><tr>\n                    <td colspan=\"3\" style=\"background:#fff5f7; border-bottom:2px solid #b3002d; padding:8px;\">\n                        <p style=\"margin: 0\"><em>Note:</em> <strong>Blinding Flush</strong>, <strong>Double Trouble</strong>, and <strong>Magic Flush</strong> deal <strong>+10</strong> extra damage if you are <strong>level 20+</strong>, or <strong>+20</strong> if you are <strong>level 40+</strong>.</p>\n                        <p style=\"margin: 6px 0 0 0\">If you use a classic poker deck, the recommended suit types are: <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a> (♦), <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a> (♣), <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> (♥), and <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> (♠).</p>\n                    </td>\n</tr><tr>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p><strong>Jackpot</strong></p>\n                    </td>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p>4 cards of the same value, none is a joker</p>\n                    </td>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p>You and every ally present on the scene recover <strong>777</strong> Hit Points and <strong>777</strong> Mind Points; any PCs who have <strong>surrendered</strong> but are still part of the scene immediately regain consciousness (this does not cancel the effects of their Surrender).</p>\n                    </td>\n</tr><tr>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p><strong>Magic Flush</strong></p>\n                    </td>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p>4 cards of consecutive values and of the same suit</p>\n                    </td>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p>Deal damage equal to <strong>[25 + the total value of the resolved cards]</strong> to each enemy present on the scene; the type of this damage matches the <strong>suit</strong> of the resolved cards.</p>\n                    </td>\n</tr><tr>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p><strong>Blinding Flush</strong></p>\n                    </td>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p>4 cards of consecutive values</p>\n                    </td>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p>Deal damage equal to <strong>[15 + the total value of the resolved cards]</strong> to each enemy present on the scene; the type of this damage is <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a> if the highest value among those cards is even, or <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> if that value is odd.</p>\n                    </td>\n</tr><tr>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p><strong>Full Status</strong></p>\n                    </td>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p>3 cards of the same value + 2 cards of the same value</p>\n                    </td>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p>Choose two status effects among <a class=\"content-link\" data-uuid=\"JournalEntry.3nmUvPei3zrOJkEt\" data-id=\"3nmUvPei3zrOJkEt\" data-type=\"JournalEntry\">Dazed</a>, <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\">Shaken</a>, <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a>, and <a class=\"content-link\" data-uuid=\"JournalEntry.KYehgac3Pw1fKC9S\" data-id=\"KYehgac3Pw1fKC9S\" data-type=\"JournalEntry\">Weak</a>. If the highest value among the resolved cards is even, you and every ally present on the scene recover from the chosen status effects; if odd, each enemy present on the scene suffers them.</p>\n                    </td>\n</tr><tr>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p><strong>Triple Support</strong></p>\n                    </td>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p>3 cards of the same value</p>\n                    </td>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p>You and every ally present on the scene regain an amount of Hit Points and Mind Points equal to <strong>[the total value of the resolved cards × 3]</strong>.</p>\n                    </td>\n</tr><tr>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p><strong>Double Trouble</strong></p>\n                    </td>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p>2 cards of the same value + 2 cards of the same value</p>\n                    </td>\n                    <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">\n                        <p>Deal damage equal to <strong>[10 + the highest value among resolved cards]</strong> to each of up to <strong>two</strong> different enemies you can see that are present on the scene; the type of this damage is one of your choice among those matching the <strong>suits</strong> of the resolved cards.</p>\n                    </td>\n</tr><tr>\n                    <td style=\"padding:8px;\">\n                        <p><strong>Magic Pair</strong></p>\n                    </td>\n                    <td style=\"padding:8px;\">\n                        <p>2 cards of the same value</p>\n                    </td>\n                    <td style=\"padding:8px;\">\n                        <p>Perform a <strong>free attack</strong> with a weapon you have equipped. If this attack deals damage, choose a <strong>suit</strong> among those of the resolved cards; all damage dealt by the attack becomes the type matching that suit.</p>\n                    </td>\n</tr></tbody>\n        </table>\n    </div>\n</details>",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "ac_hand, ac_tgt, ac_pay, ac_mp, ac_anim, ac_resolve, ac_pairatk",
+          "effect_kind": "chain",
+          "effect_label": "ac_go"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "ace_hand",
+          "effect_label": "ac_hand"
+        },
+        "2": {
+          "$deleted": false,
+          "auto_confirm_when_obvious": false,
+          "candidate_source": "combat",
+          "category": "enemy",
+          "condition_formula": "VAR_AC_MODE == 2",
+          "count": "2",
+          "effect_kind": "targeting",
+          "effect_label": "ac_tgt",
+          "mode": "up_to",
+          "on_condition_fail": "skip",
+          "target_prompt": "Double Trouble: up to 2 enemies"
+        },
+        "3": {
+          "$deleted": false,
+          "effect_kind": "ace_pay",
+          "effect_label": "ac_pay"
+        },
+        "4": {
+          "$deleted": false,
+          "condition_formula": "VAR_AC_MP > 0",
+          "consume_amount": "VAR_AC_MP",
+          "consume_resource": "mp",
+          "effect_kind": "consume_resource",
+          "effect_label": "ac_mp",
+          "on_condition_fail": "skip",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "5": {
+          "$deleted": false,
+          "effect_kind": "ace_anim",
+          "effect_label": "ac_anim"
+        },
+        "6": {
+          "$deleted": false,
+          "effect_kind": "ace_resolve",
+          "effect_label": "ac_resolve"
+        },
+        "7": {
+          "$deleted": false,
+          "condition_formula": "VAR_AC_MODE == 5",
+          "effect_kind": "ace_pair",
+          "effect_label": "ac_pairatk",
+          "on_condition_fail": "skip"
+        },
+        "8": {
+          "$deleted": false,
+          "effect_kind": "ace_turn_end",
+          "effect_label": "ac_mull"
+        },
+        "9": {
+          "$deleted": false,
+          "condition_formula": "VAR_AC_DUEL_MP > 0",
+          "effect_kind": "grant",
+          "effect_label": "ac_duel",
+          "grant_amount": "VAR_AC_DUEL_MP",
+          "grant_resource": "mp",
+          "on_condition_fail": "skip",
+          "target_ref": "self"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated (scripts/ace): your deck shuffles when a battle starts and you draw 5. Magic Cards opens the Card Hand above your plate: click cards (or a set from the list) and Play. 5 MP a card, at least 10; SL 1 plays up to 3 cards, SL 2 up to 4, SL 3 all 5. Cards that make no set can still be played to dig. Set damage needs no check. Mulligan asks at the end of your turn.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
@@ -38,13 +120,25 @@
       "level": "1",
       "max_level": "3",
       "name": "Magic Cards",
+      "on_activate_effect_ref": "ac_go",
       "optional_params": {},
+      "pre_activate_effect_ref": "ac_go",
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "HAS_SKILL_MULLIGAN == 1",
+          "reaction_effect_ref": "ac_mull",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "turn_end"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
       "skill_information": "<table style=\"width:100%; text-align:center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>MP Spend Cap</strong></p></td><td><p><strong>Max Cards Resolved</strong></p></td></tr><tr><td><p>1</p></td><td><p>15</p></td><td><p>3</p></td></tr><tr><td><p>2</p></td><td><p>20</p></td><td><p>4</p></td></tr><tr><td><p>3</p></td><td><p>25</p></td><td><p>5</p></td></tr></tbody></table><p style=\"font-size: 12px; margin-top: 4px; text-align: center\">(MP cap = <em>10 + 5 × SL</em>; cards resolved = <em>⌊MP spent ÷ 5⌋</em>, max 5.)</p>",
       "skill_range": "Range",
-      "skill_target": "Special",
+      "skill_target": "Self",
       "skill_type": "Active",
       "type_damage": "",
       "use_optional_params": false

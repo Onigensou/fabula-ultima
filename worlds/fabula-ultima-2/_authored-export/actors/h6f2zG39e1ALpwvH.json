@@ -2490,6 +2490,7 @@
           "description": "<p>When you resolve the <strong>Double Trouble</strong> effect, you may have all of its damage become <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a> or <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> (instead of being a type of damage matching the suits of the resolved cards).</p><p>Additionally, as long as there is a <strong>joker</strong> in your <strong>discard pile</strong>, all damage dealt by your 【💥<strong>Blinding Flush】</strong>, 【💥<strong>Double Trouble】</strong>, and 【💥<strong>Magic Flush】</strong> effects <strong>ignores Immunities and Resistances</strong>.</p>",
           "duration": "",
           "heroic_requirement": "you must have mastered one or more Classes among Ace of Cards, Darkblade, Entropist, and Spiritist, and you must have acquired the Magic Cards Skill",
+          "implementation_note": "Automated: Double Trouble's type pick also offers Light and Dark. While a joker is in your discard pile, Blinding Flush, Double Trouble and Magic Flush damage ignores Resistance and Immunity.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,

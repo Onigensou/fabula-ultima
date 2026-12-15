@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "ace",
+        "move": "ac_don",
+        "turn": "none"
+      }
     }
   },
   "folder": "jrKIkae1l6fNLgRS",
@@ -41,6 +48,7 @@
       "id": "bak1ZvBM8KSZCD75",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/06_AST/Oracle.png",
+      "implementation_note": "Automated: click ×2 on your plate chip to arm it for your next Attack or offensive spell (declared before the roll). A critical success doubles the damage; any other success becomes a failure; a fumble stays a fumble. The Clock part is still run by the GM.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

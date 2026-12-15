@@ -29,6 +29,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "ace",
+            "move": "ac_don",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -49,6 +56,7 @@
           "description": "<p>Before you perform an <strong>Accuracy Check</strong>, a <strong>Magic Check</strong> for an offensive spell, or a Check to advance or turn back a Clock, you may declare:</p><blockquote><p> 💬<strong>\"double or nothing\"</strong></p></blockquote><p>If you do and the Check triggers a <strong>critical success</strong>, double the damage dealt by that attack or spell, or the filled/erased sections of that Clock, respectively; however, any other kind of success becomes a <strong>failure</strong> instead.</p>",
           "duration": "",
           "heroic_requirement": "",
+          "implementation_note": "Automated: click ×2 on your plate chip to arm it for your next Attack or offensive spell (declared before the roll). A critical success doubles the damage; any other success becomes a failure; a fumble stays a fumble. The Clock part is still run by the GM.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -85,6 +93,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "ace",
+            "move": "ac_trap",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -104,15 +119,35 @@
           "damage_bonus": "0",
           "description": "<p>After an enemy you can see performs an action during a conflict, you may declare one of your deck’s <strong>suits</strong> (after the action has been resolved) and put the <strong>top card</strong> of your deck into your <strong>discard pile</strong>, face up. If that card is a <strong>joker</strong> or its suit matches the one you declared, you may immediately perform the <strong>Spell</strong> action <em>for free</em>, casting a spell with a total Mind Point cost equal to or lower than <strong>[SL × 5]</strong> (you must still pay its MP cost).</p>\n<div class=\"tableWrapper\"></div>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "ace_trap",
+              "effect_label": "ac_trap"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: arm a suit on the Card Hand (Draw odds → Trap Card suit; a pip shows on your plate chip). Once a round, after an enemy finishes an action, the bottom card of your deck flips face up into the discard pile: a joker or your suit opens a free Spell action with spells up to SL × 5 MP (you pay their MP).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "4",
           "name": "Trap Card",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "reaction_effect_ref": "ac_trap",
+              "reaction_max_per_round": "1",
+              "reaction_max_scope": "round",
+              "reaction_passive_mode": "force",
+              "reaction_source": "enemy",
+              "reaction_trigger": "creature_finishes_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width:100%; text-align:center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>Max Spell Cost</strong></p></td></tr><tr><td><p>1</p></td><td><p>5</p></td></tr><tr><td><p>2</p></td><td><p>10</p></td></tr><tr><td><p>3</p></td><td><p>15</p></td></tr><tr><td><p>4</p></td><td><p>20</p></td></tr></tbody></table><p style=\"font-size: 12px; margin-top: 4px; text-align: center\">(Max spell MP cost = <em>5 × SL</em>.)</p>",
@@ -146,7 +181,7 @@
       },
       "folder": "ft3358qUh5ZDldYQ",
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lithia/CynicalSneerSkill4.png",
-      "name": "Forbidden Monarch",
+      "name": "Forbidden Rite",
       "ownership": {
         "JQGNzKpDPHJmcUIW": 3,
         "default": 3
@@ -159,16 +194,17 @@
           "class": "Ace of Cards",
           "cost": "",
           "damage_bonus": "0",
-          "description": "<p>As long as there are <strong>one or more cards</strong> in your <strong>discard pile</strong>, you have <strong>Resistance</strong> to the damage type matching the <strong>suit</strong> of the card on top of your discard pile (if that card is a <strong>joker</strong>, you have <strong>Resistance</strong> to all four damage types: <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a>, <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a>, <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a>, and <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a>).</p><p>You also add the following <strong>effect</strong> to your list of <strong>sets</strong>:</p><details open=\"\" style=\"border:2px solid #b3002d; border-radius:10px; overflow:hidden; margin-top:10px;\"><summary style=\"cursor:pointer; background:#b3002d; color:#fff; padding:8px 12px; font-weight:700; font-family:Signika, sans-serif; letter-spacing:.3px;\"><span style=\"font-family: Signika, sans-serif\"><strong>♠ ♥ ♦ ♣ Additional Set Effect (click to hide)</strong></span></summary><div class=\"tableWrapper\" style=\"background:#fff;\"><div class=\"tableWrapper\"><table style=\"min-width: 75px;\"><colgroup><col contenteditable=\"false\"><col contenteditable=\"false\"><col contenteditable=\"false\"></colgroup><tbody><tr style=\"background:#b3002d; color:#fff;\"><td style=\"padding:6px; border-right:1px solid #a00027;\"><p><strong>Effect</strong></p></td><td style=\"padding:6px; border-right:1px solid #a00027;\"><p><strong>Set Requirements</strong></p></td><td style=\"padding:6px;\"><p><strong>Resolve</strong></p></td></tr><tr><td style=\"padding:8px; border-bottom:1px solid #e9d6da;\"><p><strong>Forbidden Monarch</strong></p></td><td style=\"padding:8px; border-bottom:1px solid #e9d6da;\"><p>4 cards of the same value, none of which is a <strong>joker</strong> + 1 <strong>joker</strong></p></td><td style=\"padding:8px; border-bottom:1px solid #e9d6da;\"><p>You deal <strong>777</strong> damage to each enemy present on the scene; the type of this damage is <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a> if 【<strong>the common value of the 4 cards】</strong> is <strong>even</strong>, or <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> if that total is <strong>odd</strong>.</p><p>If there is a <strong>joker</strong> in your <strong>discard pile</strong>, the damage dealt by this effect <strong>ignores Immunities and Resistances</strong>.</p></td></tr></tbody></table></div></div></details>",
+          "description": "<p>As long as there are <strong>one or more cards</strong> in your <strong>discard pile</strong>, you have <strong>Resistance</strong> to the damage type matching the <strong>suit</strong> of the card on top of your discard pile (if that card is a <strong>joker</strong>, you have <strong>Resistance</strong> to all four damage types: <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a>, <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a>, <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a>, and <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a>).</p><p>You also add the following <strong>effect</strong> to your list of <strong>sets</strong>:</p><details open=\"\" style=\"border:2px solid #b3002d; border-radius:10px; overflow:hidden; margin-top:10px;\"><summary style=\"cursor:pointer; background:#b3002d; color:#fff; padding:8px 12px; font-weight:700; font-family:Signika, sans-serif; letter-spacing:.3px;\"><span style=\"font-family: Signika, sans-serif\"><strong>♠ ♥ ♦ ♣ Additional Set Effect (click to hide)</strong></span></summary><div class=\"tableWrapper\" style=\"background:#fff;\"><div class=\"tableWrapper\"><table style=\"min-width: 75px;\"><colgroup><col contenteditable=\"false\"><col contenteditable=\"false\"><col contenteditable=\"false\"></colgroup><tbody><tr style=\"background:#b3002d; color:#fff;\"><td style=\"padding:6px; border-right:1px solid #a00027;\"><p><strong>Effect</strong></p></td><td style=\"padding:6px; border-right:1px solid #a00027;\"><p><strong>Set Requirements</strong></p></td><td style=\"padding:6px;\"><p><strong>Resolve</strong></p></td></tr><tr><td style=\"padding:8px; border-bottom:1px solid #e9d6da;\"><p><strong>Forbidden Monarch</strong></p></td><td style=\"padding:8px; border-bottom:1px solid #e9d6da;\"><p>4 cards of the same value, none of which is a <strong>joker</strong> + 1 <strong>joker</strong></p></td><td style=\"padding:8px; border-bottom:1px solid #e9d6da;\"><p>You deal <strong>777</strong> damage to each enemy present on the scene; the type of this damage is <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a> if 【<strong>the common value of the 4 cards】</strong> is <strong>even</strong>, or <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> if that total is <strong>odd</strong>.</p><p>If there is a <strong>joker</strong> in your <strong>discard pile</strong>, the damage dealt by this effect <strong>ignores Immunities and Resistances</strong>.</p></td></tr></tbody></table></div></div></details><p><em>House rule:</em> against a <strong>Boss</strong> (a champion, a villain, or a creature that acts 2 or more times a round), Forbidden Monarch deals at most 25% of its maximum Hit Points.</p>",
           "duration": "",
           "heroic_requirement": "you must have mastered one or more Classes among Ace of Cards and Arcanist, and you must have acquired 3 Skill Levels in the Magic Cards Skill.",
+          "implementation_note": "Automated: while your discard pile has cards, you are Resistant to the damage type of its top card (a joker: Air, Earth, Fire and Ice); the effect \"Forbidden Rite\" shows it. Forbidden Monarch joins your sets: 777 to every enemy, capped at 25% of a Boss's max HP (house rule).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
           "level": "1",
           "max_level": "1",
-          "name": "Forbidden Monarch",
+          "name": "Forbidden Rite",
           "optional_params": {},
           "rolled_atr1": "-",
           "rolled_atr2": "-",
@@ -218,6 +254,7 @@
           "description": "<p>When you resolve the <strong>Magic Pair</strong> effect, if you attack with a weapon belonging to the <strong>arcane</strong> or <strong>thrown</strong> Category, you deal extra damage equal to <strong>[the common value of the resolved cards]</strong> and regain <strong>[twice the common value of the resolved cards]</strong> Mind Points (for instance, resolving a pair of 5s allows you to deal <strong>5</strong> extra damage and regain <strong>10</strong> Mind Points).</p>\n",
           "duration": "",
           "heroic_requirement": "you must have mastered one or more Classes among Ace of Cards, Fury, Rogue, Sharpshooter, and Weaponmaster, and you must have acquired the Magic Cards Skill.",
+          "implementation_note": "Automated: Magic Pair's free attack with an Arcane or Thrown weapon deals + the pair's value and you regain twice that in MP.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -254,6 +291,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "ace",
+            "move": "ac_draw",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -269,11 +313,86 @@
         "props": {
           "check_bonus": "0",
           "class": "Ace of Cards",
-          "cost": "X MP",
+          "cost": "-",
           "damage_bonus": "0",
           "description": "<p>You gain a <strong>deck</strong>, a <strong>hand</strong> and a <strong>discard pile</strong> (see Unique Mechanic).</p>\n<p>During a conflict, you may <strong>use an action</strong> and spend up to <strong>[10 + (SL × 5)]</strong> Mind Points (minimum 10). If you do, <strong>resolve 1 card from your hand for every 5 MP</strong> spent this way (to a maximum of <strong>5</strong> cards; these cards form a <strong>set</strong>). After you resolve the effect of the set (if any), <strong>discard</strong> these cards and <strong>draw</strong> that many cards from your deck.</p>\n\n<details style=\"border:2px solid #b3002d; border-radius:10px; overflow:hidden; margin-top:10px;\">\n  <summary style=\"cursor:pointer; background:#b3002d; color:#fff; padding:8px 12px; font-weight:700; font-family:Signika, sans-serif; letter-spacing:.3px;\">\n    ♠ ♥ ♦ ♣ Card Set Effects (click to expand)\n  </summary>\n  <div class=\"tableWrapper\" style=\"background:#fff;\">\n    <table style=\"width:100%; border-collapse:separate; border-spacing:0; text-align:left;\">\n      <tbody>\n        <tr style=\"background:#b3002d; color:#fff;\">\n          <td style=\"padding:6px; border-right:1px solid #a00027;\"><strong>Effect</strong></td>\n          <td style=\"padding:6px; border-right:1px solid #a00027;\"><strong>Set Requirements</strong></td>\n          <td style=\"padding:6px;\"><strong>Resolve</strong></td>\n        </tr>\n\n        <!-- Note row -->\n        <tr>\n          <td colspan=\"3\" style=\"background:#fff5f7; border-bottom:2px solid #b3002d; padding:8px;\">\n            <p style=\"margin:0;\"><em>Note:</em> <strong>Blinding Flush</strong>, <strong>Double Trouble</strong>, and <strong>Magic Flush</strong> deal <strong>+10</strong> extra damage if you are <strong>level 20+</strong>, or <strong>+20</strong> if you are <strong>level 40+</strong>.</p>\n            <p style=\"margin:6px 0 0 0;\">If you use a classic poker deck, the recommended suit types are:\n              <a class=\"content-link\" data-uuid=\"Item.imkMQLnCLaFbaS6Y\" data-id=\"imkMQLnCLaFbaS6Y\" data-type=\"Item\">Air</a> (♦),\n              <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a> (♣),\n              <a class=\"content-link\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\">Fire</a> (♥), and\n              <a class=\"content-link\" data-uuid=\"Item.Osq3NN3QCtiW7otU\" data-id=\"Osq3NN3QCtiW7otU\" data-type=\"Item\">Ice</a> (♠).\n            </p>\n          </td>\n        </tr>\n\n        <!-- Jackpot -->\n        <tr>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\"><strong>Jackpot</strong></td>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">4 cards of the same value, none is a joker</td>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">You and every ally present on the scene recover <strong>777</strong> Hit Points and <strong>777</strong> Mind Points; any PCs who have <strong>surrendered</strong> but are still part of the scene immediately regain consciousness (this does not cancel the effects of their Surrender).</td>\n        </tr>\n\n        <!-- Magic Flush -->\n        <tr>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\"><strong>Magic Flush</strong></td>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">4 cards of consecutive values and of the same suit</td>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">Deal damage equal to <strong>[25 + the total value of the resolved cards]</strong> to each enemy present on the scene; the type of this damage matches the <strong>suit</strong> of the resolved cards.</td>\n        </tr>\n\n        <!-- Blinding Flush -->\n        <tr>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\"><strong>Blinding Flush</strong></td>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">4 cards of consecutive values</td>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">Deal damage equal to <strong>[15 + the total value of the resolved cards]</strong> to each enemy present on the scene; the type of this damage is \n            <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a> if the highest value among those cards is even, or \n            <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> if that value is odd.</td>\n        </tr>\n\n        <!-- Full Status -->\n        <tr>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\"><strong>Full Status</strong></td>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">3 cards of the same value + 2 cards of the same value</td>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">Choose two status effects among \n            <a class=\"content-link\" data-uuid=\"JournalEntry.3nmUvPei3zrOJkEt\" data-id=\"3nmUvPei3zrOJkEt\" data-type=\"JournalEntry\">Dazed</a>, \n            <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\">Shaken</a>, \n            <a class=\"content-link\" data-uuid=\"JournalEntry.HHmYmj7xffQMqtzT\" data-id=\"HHmYmj7xffQMqtzT\" data-type=\"JournalEntry\">Slow</a>, and \n            <a class=\"content-link\" data-uuid=\"JournalEntry.KYehgac3Pw1fKC9S\" data-id=\"KYehgac3Pw1fKC9S\" data-type=\"JournalEntry\">Weak</a>. If the highest value among the resolved cards is even, you and every ally present on the scene recover from the chosen status effects; if odd, each enemy present on the scene suffers them.</td>\n        </tr>\n\n        <!-- Triple Support -->\n        <tr>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\"><strong>Triple Support</strong></td>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">3 cards of the same value</td>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">You and every ally present on the scene regain an amount of Hit Points and Mind Points equal to <strong>[the total value of the resolved cards × 3]</strong>.</td>\n        </tr>\n\n        <!-- Double Trouble -->\n        <tr>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\"><strong>Double Trouble</strong></td>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">2 cards of the same value + 2 cards of the same value</td>\n          <td style=\"padding:8px; border-bottom:1px solid #e9d6da;\">Deal damage equal to <strong>[10 + the highest value among resolved cards]</strong> to each of up to <strong>two</strong> different enemies you can see that are present on the scene; the type of this damage is one of your choice among those matching the <strong>suits</strong> of the resolved cards.</td>\n        </tr>\n\n        <!-- Magic Pair -->\n        <tr>\n          <td style=\"padding:8px;\"><strong>Magic Pair</strong></td>\n          <td style=\"padding:8px;\">2 cards of the same value</td>\n          <td style=\"padding:8px;\">Perform a <strong>free attack</strong> with a weapon you have equipped. If this attack deals damage, choose a <strong>suit</strong> among those of the resolved cards; all damage dealt by the attack becomes the type matching that suit.</td>\n        </tr>\n\n      </tbody>\n    </table>\n  </div>\n</details>\n",
           "duration": "Instantaneous",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "ac_hand, ac_tgt, ac_pay, ac_mp, ac_anim, ac_resolve, ac_pairatk",
+              "effect_kind": "chain",
+              "effect_label": "ac_go"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "ace_hand",
+              "effect_label": "ac_hand"
+            },
+            "2": {
+              "$deleted": false,
+              "auto_confirm_when_obvious": false,
+              "candidate_source": "combat",
+              "category": "enemy",
+              "condition_formula": "VAR_AC_MODE == 2",
+              "count": "2",
+              "effect_kind": "targeting",
+              "effect_label": "ac_tgt",
+              "mode": "up_to",
+              "on_condition_fail": "skip",
+              "target_prompt": "Double Trouble: up to 2 enemies"
+            },
+            "3": {
+              "$deleted": false,
+              "effect_kind": "ace_pay",
+              "effect_label": "ac_pay"
+            },
+            "4": {
+              "$deleted": false,
+              "condition_formula": "VAR_AC_MP > 0",
+              "consume_amount": "VAR_AC_MP",
+              "consume_resource": "mp",
+              "effect_kind": "consume_resource",
+              "effect_label": "ac_mp",
+              "on_condition_fail": "skip",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "5": {
+              "$deleted": false,
+              "effect_kind": "ace_anim",
+              "effect_label": "ac_anim"
+            },
+            "6": {
+              "$deleted": false,
+              "effect_kind": "ace_resolve",
+              "effect_label": "ac_resolve"
+            },
+            "7": {
+              "$deleted": false,
+              "condition_formula": "VAR_AC_MODE == 5",
+              "effect_kind": "ace_pair",
+              "effect_label": "ac_pairatk",
+              "on_condition_fail": "skip"
+            },
+            "8": {
+              "$deleted": false,
+              "effect_kind": "ace_turn_end",
+              "effect_label": "ac_mull"
+            },
+            "9": {
+              "$deleted": false,
+              "condition_formula": "VAR_AC_DUEL_MP > 0",
+              "effect_kind": "grant",
+              "effect_label": "ac_duel",
+              "grant_amount": "VAR_AC_DUEL_MP",
+              "grant_resource": "mp",
+              "on_condition_fail": "skip",
+              "target_ref": "self"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated (scripts/ace): your deck shuffles when a battle starts and you draw 5. Magic Cards opens the Card Hand above your plate: click cards (or a set from the list) and Play. 5 MP a card, at least 10; SL 1 plays up to 3 cards, SL 2 up to 4, SL 3 all 5. Cards that make no set can still be played to dig. Set damage needs no check. Mulligan asks at the end of your turn.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -281,12 +400,24 @@
           "level": "1",
           "max_level": "3",
           "name": "Magic Cards",
+          "on_activate_effect_ref": "ac_go",
           "optional_params": {},
+          "pre_activate_effect_ref": "ac_go",
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "HAS_SKILL_MULLIGAN == 1",
+              "reaction_effect_ref": "ac_mull",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "turn_end"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width:100%; text-align:center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>MP Spend Cap</strong></p></td><td><p><strong>Max Cards Resolved</strong></p></td></tr><tr><td><p>1</p></td><td><p>15</p></td><td><p>3</p></td></tr><tr><td><p>2</p></td><td><p>20</p></td><td><p>4</p></td></tr><tr><td><p>3</p></td><td><p>25</p></td><td><p>5</p></td></tr></tbody></table><p style=\"font-size: 12px; margin-top: 4px; text-align: center\">(MP cap = <em>10 + 5 × SL</em>; cards resolved = <em>⌊MP spent ÷ 5⌋</em>, max 5.)</p>",
           "skill_range": "Range",
-          "skill_target": "Special",
+          "skill_target": "Self",
           "skill_type": "Active",
           "type_damage": "",
           "use_optional_params": false
@@ -311,6 +442,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "ace",
+            "move": "ac_vg_set",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -330,7 +468,31 @@
           "damage_bonus": "0",
           "description": "<p>During a conflict, if you have <strong>two or fewer</strong> <em>vanguard cards</em> in play, you may <strong>use an action</strong> to choose <strong>1</strong> card from your <strong>hand</strong> and place it face down as a <em>vanguard card</em>; if you do, <strong>draw 1</strong> card from your <strong>deck</strong>.</p>\n<p>When you suffer damage, if you have <strong>one or more</strong> <em>vanguard cards</em> in play, you may reveal one of them and place it on top of your <strong>discard pile</strong>: if you do and that card is a <strong>joker</strong> or its suit matches the type of the damage you suffered, you instead suffer <strong>no damage</strong> and regain an equal amount of <strong>Mind Points</strong>.</p>\n<p>At the end of each conflict, if you have <strong>one or more</strong> <em>vanguard cards</em> in play, shuffle them back into your <strong>deck</strong>.</p>\n",
           "duration": "Scene",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "vg_pick, vg_pay, vg_anim",
+              "effect_kind": "chain",
+              "effect_label": "vg_go"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "ace_vanguard",
+              "effect_label": "vg_pick"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "ace_pay",
+              "effect_label": "vg_pay"
+            },
+            "3": {
+              "$deleted": false,
+              "effect_kind": "ace_anim",
+              "effect_label": "vg_anim"
+            }
+          },
           "heroic_requirement": "you must have mastered the Ace of Cards Class, and must have acquired the Magic Cards Skill.",
+          "implementation_note": "Automated: an action while you have 2 or fewer vanguard cards in play. The Card Hand opens: pick a card; it goes face down as a vanguard and you draw 1. When damage is about to hit you, the game asks \"Reveal a vanguard?\": a joker or the damage's type blocks it and you regain that much MP; any other card goes on top of your discard pile. Vanguards shuffle back into the deck after the battle.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -338,11 +500,13 @@
           "level": "1",
           "max_level": "1",
           "name": "Card Vanguard",
+          "on_activate_effect_ref": "vg_go",
           "optional_params": {},
+          "pre_activate_effect_ref": "vg_go",
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Any",
-          "skill_target": "Special",
+          "skill_target": "Self",
           "skill_type": "Active",
           "type_damage": "",
           "use_optional_params": false
@@ -386,15 +550,34 @@
           "damage_bonus": "0",
           "description": "<p>When you generate a <strong>critical success</strong> or a <strong>fumble</strong>, you may draw <strong>1</strong> card from your <strong>deck</strong>. If you do, discard <strong>1</strong> card from your <strong>hand</strong>.</p>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "ace_hol",
+              "effect_label": "ac_hol"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: when an Attack or spell check of yours is a critical success or a fumble, the Card Hand asks \"Draw 1?\". If you draw, the new card slides in and you drop 1 card (it can be the new one).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "High or Low",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "ATTACK_IS_CRIT + ATTACK_IS_FUMBLE > 0",
+              "reaction_effect_ref": "ac_hol",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_finishes_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
@@ -443,6 +626,7 @@
           "description": "<p>At the end of your turn during a conflict, you may discard up to <strong>[SL]</strong> cards from your <strong>hand</strong>. If you do, draw that many cards from your <strong>deck</strong>.</p>\n<div class=\"tableWrapper\"></div>",
           "duration": "",
           "heroic_requirement": "",
+          "implementation_note": "Automated: at the end of your turn in a battle, the Card Hand opens in Mulligan mode: click up to SL cards, then Redraw. Keep hand (Enter) closes it.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -500,6 +684,7 @@
           "description": "<p>When you resolve the <strong>Double Trouble</strong> effect, you may have all of its damage become <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a> or <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> (instead of being a type of damage matching the suits of the resolved cards).</p><p>Additionally, as long as there is a <strong>joker</strong> in your <strong>discard pile</strong>, all damage dealt by your 【💥<strong>Blinding Flush】</strong>, 【💥<strong>Double Trouble】</strong>, and 【💥<strong>Magic Flush】</strong> effects <strong>ignores Immunities and Resistances</strong>.</p>",
           "duration": "",
           "heroic_requirement": "you must have mastered one or more Classes among Ace of Cards, Darkblade, Entropist, and Spiritist, and you must have acquired the Magic Cards Skill",
+          "implementation_note": "Automated: Double Trouble's type pick also offers Light and Dark. While a joker is in your discard pile, Blinding Flush, Double Trouble and Magic Flush damage ignores Resistance and Immunity.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,

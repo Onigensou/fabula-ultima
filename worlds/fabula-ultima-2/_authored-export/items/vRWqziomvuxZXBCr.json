@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "ace",
+        "move": "ac_vg_set",
+        "turn": "none"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -30,7 +37,31 @@
       "damage_bonus": "0",
       "description": "<p>During a conflict, if you have <strong>two or fewer</strong> <em>vanguard cards</em> in play, you may <strong>use an action</strong> to choose <strong>1</strong> card from your <strong>hand</strong> and place it face down as a <em>vanguard card</em>; if you do, <strong>draw 1</strong> card from your <strong>deck</strong>.</p>\n<p>When you suffer damage, if you have <strong>one or more</strong> <em>vanguard cards</em> in play, you may reveal one of them and place it on top of your <strong>discard pile</strong>: if you do and that card is a <strong>joker</strong> or its suit matches the type of the damage you suffered, you instead suffer <strong>no damage</strong> and regain an equal amount of <strong>Mind Points</strong>.</p>\n<p>At the end of each conflict, if you have <strong>one or more</strong> <em>vanguard cards</em> in play, shuffle them back into your <strong>deck</strong>.</p>\n",
       "duration": "Scene",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "vg_pick, vg_pay, vg_anim",
+          "effect_kind": "chain",
+          "effect_label": "vg_go"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "ace_vanguard",
+          "effect_label": "vg_pick"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "ace_pay",
+          "effect_label": "vg_pay"
+        },
+        "3": {
+          "$deleted": false,
+          "effect_kind": "ace_anim",
+          "effect_label": "vg_anim"
+        }
+      },
       "heroic_requirement": "you must have mastered the Ace of Cards Class, and must have acquired the Magic Cards Skill.",
+      "implementation_note": "Automated: an action while you have 2 or fewer vanguard cards in play. The Card Hand opens: pick a card; it goes face down as a vanguard and you draw 1. When damage is about to hit you, the game asks \"Reveal a vanguard?\": a joker or the damage's type blocks it and you regain that much MP; any other card goes on top of your discard pile. Vanguards shuffle back into the deck after the battle.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
@@ -38,12 +69,14 @@
       "level": "1",
       "max_level": "1",
       "name": "Card Vanguard",
+      "on_activate_effect_ref": "vg_go",
       "optional_params": {},
+      "pre_activate_effect_ref": "vg_go",
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
       "skill_range": "Any",
-      "skill_target": "Special",
+      "skill_target": "Self",
       "skill_type": "Active",
       "type_damage": "",
       "use_optional_params": false
