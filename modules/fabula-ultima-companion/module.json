@@ -553,6 +553,8 @@
     "scripts/merchant/merchant-boot.js",
     "scripts/chanter/chanter-boot.js",
     "scripts/esper/esper-clairvoyance.js",
+    "scripts/necromancer/necro-languages.js",
+    "scripts/necromancer/necro-speak.js",
     "scripts/nfa/nfa-anim.js",
     "scripts/floralist/floralist-boot.js",
     "scripts/pilot/pilot-boot.js",

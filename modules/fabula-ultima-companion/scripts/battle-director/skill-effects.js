@@ -6484,6 +6484,8 @@ const EFFECT_KIND_DISPATCH = {
   chanter_hypercog:    (row, ctx) => chanterVerse().then((m) => m.runHypercog(row, ctx)),
   // Esper's Clairvoyance (esper/esper-clairvoyance.js): mark the NPC, post the question box (whispered to the GM).
   clairvoyance_ask:    (row, ctx) => import("../esper/esper-clairvoyance.js").then((m) => m.runAsk(row, ctx)),
+  // Necromancer's Children of the Grave (necromancer/necro-speak.js): once per scene, one undead answers one question.
+  speak_with_dead:     (row, ctx) => import("../necromancer/necro-speak.js").then((m) => m.runSpeak(row, ctx)),
   // Floralist's garden (floralist/floralist-garden.js): seed pick (capture) → plant / graft; turn end; scene clear; Brambleheart fill.
   floralist_pick: (row, ctx) => floralistGarden().then((m) => m.run("floralist_pick", row, ctx)),
   floralist_plant: (row, ctx) => floralistGarden().then((m) => m.run("floralist_plant", row, ctx)),
@@ -6700,6 +6702,7 @@ export const EFFECT_KIND_LABELS = {
   chanter_noop:        "Chanter No-op (a prompt's 'not now' option)",
   chanter_hypercog:    "Chanter Hypercognition (Esper: the verse's MP drops by SL, or SL × 2 when your focus is its only target)",
   clairvoyance_ask:    "Clairvoyance question (Esper: marks the NPC as used, posts the question box; the GM's answer is whispered back)",
+  speak_with_dead:     "Speak with the Dead (Necromancer: once per scene, an undead target answers one question in its own voice; the Clairvoyance question box)",
   pilot_board: "Pilot Board (Objective: enter your vehicle; modules take your hand/armor slots; Rapid Interface's extra action)",
   pilot_leave: "Pilot Leave (free: leave your vehicle, or a passenger leaves theirs; your own gear comes back)",
   pilot_stow: "Pilot Stow (Compression Tech: the vehicle disappears; nobody aboard)",
@@ -6963,6 +6966,7 @@ const EFFECT_KIND_PREVIEW = {
   chanter_noop: () => null,
   chanter_hypercog: () => null,
   clairvoyance_ask: () => null,
+  speak_with_dead: () => null,
   pilot_board: () => null,
   pilot_leave: () => null,
   pilot_call: () => null,
