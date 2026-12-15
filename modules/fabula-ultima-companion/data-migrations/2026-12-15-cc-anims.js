@@ -11,7 +11,8 @@
  *     - Gamble: the kept die's branch plays the take with that roll (g_k1 / g_k23 / g_k46 wrap g_b1 / g_b23 / g_b46 with
  *       their own condition; g_b78 / g_b9 get the step after their targeting, g_b9 after the element roll)
  *     - Stolen Time: each option plays the take on its pick, after the MP is paid
- * Copies: the world items, the class sheets and the player characters (actors of type character); NPC / monster copies
+ * Copies: the world items, the class sheets and the player characters (player-owned actors: Classes/ sheets and PCs; every actor here is of
+ * type character, monsters too, so the owner decides); NPC / monster copies (Pyro Gorger, Roselie, Geist (Overworld)…)
  * keep their own look. A copy with an animation script of its own (Geist's Shadow Strike, Hina's Bind and Summon
  * (variant) is another name) is left alone. Updates only, idempotent.
  */
@@ -85,7 +86,7 @@ function hookRows(it, upd) {
 function copies(names) {
   const want = new Set(names), out = [];
   for (const i of game.items) if (want.has(i.name)) out.push(i);
-  for (const a of game.actors) if (a.type === "character") out.push(...a.items.filter((i) => want.has(i.name)));
+  for (const a of game.actors) if (a.type === "character" && a.hasPlayerOwner) out.push(...a.items.filter((i) => want.has(i.name)));
   return out.filter((i) => !["weapon", "armor", "shield", "accessory", "consumable"].includes(String(i.system?.props?.item_type ?? "").toLowerCase()));
 }
 const where = (it) => `${it.parent ? `${it.parent.name} / ` : ""}${it.name} (${it.id})`;
