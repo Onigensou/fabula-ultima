@@ -59,9 +59,9 @@ async function run(label, o) {
     const keep = (t) => /\bAce\b|ace-|ace_|Card Vanguard|Trap Card|Magic Cards|Forbidden|Double or Nothing|High or Low|Mulligan/.test(t);
     console.warn = (...x) => { const t = x.map((v) => { try { return typeof v === "object" ? JSON.stringify(v) : String(v); } catch { return String(v); } }).join(" "); if (keep(t)) cons.push("W " + t.slice(0, 260)); return ow(...x); };
     console.error = (...x) => { const t = x.map(String).join(" "); if (keep(t) || /TypeError|ReferenceError/.test(t)) cons.push("E " + t.slice(0, 300)); return oe(...x); };
-    console.log = (...x) => { const t = x.map(String).join(" "); if (/\[FU Ace\]|damage-reaction|Double or Nothing/.test(t)) cons.push(t.slice(0, 220)); return ol(...x); };
+    console.log = (...x) => { const t = x.map(String).join(" "); if (/\[FU Ace\]|damage-reaction|Double or Nothing|Test Target Enemy/.test(t)) cons.push(t.slice(0, 300)); return ol(...x); };
     const L = []; const lg = globalThis.__bdLog, push = lg?.push?.bind(lg); if (lg) lg.push = (...x) => { for (const e of x) { const t = typeof e === "string" ? e : e?.msg ?? e?.text ?? JSON.stringify(e);
-      if (/finishes_action|ace_|Trap Card|Vanguard|High or Low|creature_finishes|Double or Nothing|Magic Pair|free_action|damage-reaction|holDraw|ac_duel|RESOLVE|\bhit\b|miss|struck|apply-damage|Electro|RESOLVE: free-action|grant|Attack .*applied|deal_damage|acx|FREE_ACTION_WINDOW: starting|Imp.*(damage|HP)/i.test(t)) L.push(t.slice(0, 240)); } return push(...x); };
+      if (/Test Target Enemy|acx|ignore|halv|affin|ace_|Trap Card|Vanguard|High or Low|creature_finishes|Double or Nothing|Magic Pair|free_action|damage-reaction|holDraw|ac_duel|RESOLVE|\bhit\b|miss|struck|apply-damage|Electro|RESOLVE: free-action|grant|Attack .*applied|deal_damage|acx|FREE_ACTION_WINDOW: starting|Imp.*(damage|HP)/i.test(t)) L.push(t.slice(0, 240)); } return push(...x); };
     let r = null;
     try { r = await sim.run({ enemies: o.imp ? [{ uuid: game.actors.getName("Imp").uuid, quantity: 2 }] : [{ uuid: foeA.uuid, quantity: 2 }], party: [a.uuid, ...(o.allies ?? []).map((n) => pc(n).uuid)], pace: O.pace,
       maxRounds: o.rounds ?? O.rounds, expectedRounds: o.rounds ?? O.rounds, guests: false,
@@ -85,7 +85,7 @@ await run("pair", { who: "Hina", allies: ["Blanche"], maxDice: true, hand: ["D5"
 await run("vanguard", { who: "Hina", allies: [], imp: true, foeHits: true, hand: ["D1", "C2", "H3", "S4", "D5"], vanguard: ["J2", "H4", "S1"], casts: [], rounds: 3 });
 await run("mull", { who: "Hina", allies: [], imp: true, hand: ["D1", "C2", "H3", "S4", "D6"], testMode: { mull: { ids: "all" } }, casts: ["Magic Cards"], rounds: 2,
   plans: [{ ids: ["D1", "C2"], set: null, faces: {} }] });
-await run("hol", { who: "Hina", allies: ["Blanche"], imp: true, hand: ["D1", "C2", "H3", "S4", "D6"], testMode: { hol: { draw: true } }, maxDice: true, casts: [], rounds: 2 });
+await run("hol", { who: "Hina", allies: ["Blanche"], imp: true, hand: ["D1", "C2", "H3", "S4", "D6"], testMode: { hol: { draw: true } }, maxDice: "fumble", casts: [], rounds: 2 });
 await run("triple", { who: "Hina", allies: ["Blanche"], hpPct: 0.3, hand: ["D3", "C3", "H3", "S6", "H5"], plans: [{ ids: ["D3", "C3", "H3"], set: "triple", faces: {} }], casts: ["Magic Cards"], rounds: 2 });
 await run("jackpot", { who: "Hina", allies: ["Blanche"], hpPct: 0.3, hand: ["D7", "C7", "H7", "S7", "H1"], plans: [{ ids: ["D7", "C7", "H7", "S7"], set: "jackpot", faces: {} }], casts: ["Magic Cards"], rounds: 2 });
 await run("full", { who: "Hina", allies: ["Blanche"], hand: ["D7", "C7", "H7", "S2", "H2"], plans: [{ ids: ["D7", "C7", "H7", "S2", "H2"], set: "full", faces: {}, statuses: ["slow", "weak"] }], casts: ["Magic Cards"], rounds: 2 });
