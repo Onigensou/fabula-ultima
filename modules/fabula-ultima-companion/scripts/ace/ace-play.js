@@ -160,7 +160,7 @@ export async function runPay(row, ctx) {
   const effect = chk.effect ? { ...chk.effect, element: plan.element && chk.effect.elements?.includes(plan.element) ? plan.element : chk.effect.elements?.[0] ?? null, statuses: plan.statuses ?? [] } : null;
   // Duel Master: Magic Pair with an Arcane or Thrown weapon
   if (effect?.kind === "attack" && effect.duel && !duelWeapon(actor)) effect.duel = null;
-  v.ac_done = JSON.stringify({ effect, ids: plan.ids, drawn: res.drawn ?? [] });
+  v.ac_done = JSON.stringify({ effect, ids: plan.ids, faces: plan.faces ?? {}, drawn: res.drawn ?? [] });
   v.ac_duel_dmg = effect?.duel?.dmg ?? 0; v.ac_duel_mp = effect?.duel?.mp ?? 0;
   return { ok: true, kind: "ace_pay", applied: [], set: plan.set ?? null };
 }
@@ -255,7 +255,7 @@ export async function runPair(row, ctx) {
   const table = {
     acpair: { effect_label: "acpair", effect_kind: "free_action", action_ref: "Attack", element_override: e.element || "", menu_label: "Magic Pair",
       menu_description: `A free attack with your weapon, as ${R.EL_LABEL[e.element] ?? e.element}.`,
-      ...(e.duel ? { damage_bonus_formula: String(e.duel.dmg), on_hit_effect_refs: "acduel" } : {}), free_anim_ref: "self#{ac_anim_hit}" },
+      ...(e.duel ? { damage_bonus_formula: String(e.duel.dmg), on_hit_effect_refs: "acduel" } : {}) },
     acduel: { effect_label: "acduel", effect_kind: "grant", grant_resource: "mp", grant_amount: String(e.duel?.mp ?? 0), target_ref: "self" },
   };
   const { applyEffectByLabel } = await SE();
@@ -271,10 +271,10 @@ export async function runAnim(row, ctx) {
   const done = parse(v.ac_done), actor = ctx.reactorActor;
   if (!done) return { ok: true, kind: "ace_anim", skipped: true };
   const e = done.effect;
-  const take = done.vanguard ? { m: "ac_vg_set", c: [done.vanguard] }
-    : !e ? { m: "ac_draw", c: done.ids }
-    : { m: "ac_" + e.id, c: done.ids, el: e.element ?? null, mode: e.mode ?? null };
-  if (e?.kind === "attack") { v.ac_anim_hit = JSON.stringify({ m: "ac_pair", c: done.ids, el: e.element, half: "hit" }); take.half = "open"; }
+  // the plan ace-anim.js reads (tools/move-engine/moves/ace/game.js): m, cards, faces, elem, mode, st
+  const take = done.vanguard ? { m: "ac_vg_set", cards: [done.vanguard] }
+    : !e ? { m: "ac_draw", cards: done.ids }
+    : { m: "ac_" + e.id, cards: done.ids, faces: done.faces ?? {}, elem: e.element ?? null, ...(e.kind === "status" ? { mode: e.mode, st: e.statuses ?? [] } : {}) };
   const skill = skillItem(actor, done.vanguard ? "vanguard" : "magic") ?? ctx.skill ?? null;
   if (!skill?.system?.props?.animation_script && !skill?.flags?.["fabula-ultima-companion"]?.animSolo) return { ok: true, kind: "ace_anim", skipped: true, reason: "no-script" };
   const foes = e?.targets === "two" ? (await (async () => { const { resolveTargetRef } = await import("../battle-director/skill-targeting.js"); const r = await resolveTargetRef("ac_tgt", ctx); return (r?.tokens ?? []).map((t) => t?.uuid ?? t?.document?.uuid).filter(Boolean); })())

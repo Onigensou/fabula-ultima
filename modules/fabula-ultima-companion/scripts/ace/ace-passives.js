@@ -35,7 +35,7 @@ function ownerPrompt(actor, ctx) {
 const withPrompt = (actor, ctx) => ({ ...(ctx ?? {}), director: ctx?.director ?? director(), remotePrompt: ownerPrompt(actor, ctx) });
 
 async function playTake(actor, skillKey, take, targets = []) {
-  try { const m = await import("./ace-anim.js"); return await m.playAceTake({ actor, skill: skillItem(actor, skillKey)?.name, take, targets }); }
+  try { const m = await import("./ace-anim.js"); return await m.playAceTake({ actor, plan: take, targets }); }
   catch (e) { console.warn(TAG, "take did not play", take?.m, e); return null; }
 }
 
@@ -48,7 +48,7 @@ export async function runTrap(row, ctx) {
   const res = await storeOp(actor, "trap", {});
   if (!res?.ok) return { ok: true, kind: "ace_trap", skipped: true, reason: res?.reason };
   const subject = ctx.payload?.sourceTokenUuid ?? ctx.payload?.casterTokenUuid ?? null;
-  await playTake(actor, "trap", { m: "ac_trap", c: [res.cardId], sprung: !!res.sprung }, subject ? [subject] : []);
+  await playTake(actor, "trap", { m: "ac_trap", cards: [res.cardId], sprung: !!res.sprung }, subject ? [subject] : []);
   console.log(TAG, `${actor.name} Trap Card: ${R.label(res.cardId)} → ${res.sprung ? "sprung" : "miss"}`);
   if (!res.sprung) return { ok: true, kind: "ace_trap", applied: [], sprung: false };
   const cap = sk.trap * 5;
@@ -96,7 +96,7 @@ export async function vanguardFor({ target, damage, element } = {}) {
   const res = await storeOp(target, "vanguardReveal", { id: pick.id, element: el });
   if (!res?.ok) return null;
   const att = null;
-  await playTake(target, "vanguard", { m: "ac_vg_block", c: [pick.id], el, blocked: !!res.blocks }, att ? [att] : []);
+  await playTake(target, "vanguard", { m: "ac_vg_block", cards: [pick.id], elem: el, blocks: !!res.blocks }, att ? [att] : []);
   if (!res.blocks) return { blocked: false, cardId: pick.id, mp: 0 };
   const p = target.system?.props ?? {}, cur = Number(p.current_mp ?? 0) || 0, max = Number(p.max_mp ?? cur) || cur;
   const to = Math.min(max, cur + damage);
@@ -107,7 +107,7 @@ export async function vanguardFor({ target, damage, element } = {}) {
 
 // ── Double or Nothing (armed on the plate chip; spent by the next Attack or offensive spell roll) ──
 /** COMPUTE, before the roll: true = this roll is declared double or nothing (the arm is spent). */
-export async function spendDoubleOrNothing(actor, { kind = "Attack", skillUuid = null } = {}) {
+export async function spendDoubleOrNothing(actor, { kind = "Attack", skillUuid = null, targets = [] } = {}) {
   if (!actor || !isAce(actor)) return false;
   const st = stateOf(actor);
   if (!st.active || !st.donArmed || !skillsOf(actor).don) return false;
@@ -118,6 +118,7 @@ export async function spendDoubleOrNothing(actor, { kind = "Attack", skillUuid =
   }
   await storeOp(actor, "setDon", { on: false });
   console.log(TAG, `${actor.name} declares Double or Nothing`);
+  await playTake(actor, "don", { m: "ac_don_coin" }, (targets ?? []).filter(Boolean));
   return true;
 }
 

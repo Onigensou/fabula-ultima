@@ -6146,7 +6146,7 @@ const Compute = {
           arForProfile = { ...arForProfile, rolledA1: ritualPair[0], rolledA2: ritualPair[1] };
           log(`Skill COMPUTE: ritual push rolls ${ritualPair[0]} + ${ritualPair[1]}`);
         }
-        try { if (await (await import("../ace/ace-passives.js")).spendDoubleOrNothing(liveActor, { kind: ar.kind, skillUuid: ar.skillUuid ?? null })) arForProfile = { ...arForProfile, doubleOrNothing: true }; } catch (e) { warn("Double or Nothing threw", e); }
+        try { if (await (await import("../ace/ace-passives.js")).spendDoubleOrNothing(liveActor, { kind: ar.kind, skillUuid: ar.skillUuid ?? null, targets: (Array.isArray(allTargets) ? allTargets : []).map((t) => t?.tokenUuid) })) arForProfile = { ...arForProfile, doubleOrNothing: true }; } catch (e) { warn("Double or Nothing threw", e); }
         const c = await rollCheck({ actor: liveActor, A1: arForProfile.rolledA1 || "INS", A2: arForProfile.rolledA2 || "INS", allowDieSwap: true, director, actionPayload: dieSwapPayload });
         dice = { rA: c.rA, rB: c.rB };
         if (c.dieSwap) {
@@ -6361,7 +6361,7 @@ const Compute = {
         // Roll via the shared check primitive (computeActionProfile re-derives
         // crit/fumble from these dice). Last of the BD's raw roll sites unified.
         const liveActor = await fromUuid(attacker.actorUuid).catch(() => null);
-        try { _aceDon = await (await import("../ace/ace-passives.js")).spendDoubleOrNothing(liveActor, { kind: "Attack" }); } catch (e) { warn("Double or Nothing threw", e); }
+        try { _aceDon = await (await import("../ace/ace-passives.js")).spendDoubleOrNothing(liveActor, { kind: "Attack", targets: (targetSnapshots ?? []).map((t) => t?.tokenUuid) }); } catch (e) { warn("Double or Nothing threw", e); }
         const c = await rollCheck({ actor: liveActor, A1: weapon.A1, A2: weapon.A2, allowDieSwap: true, director });
         // Psychokinesis check_die_swap: a swapped attribute rolls (and displays)
         // off the new die — override the weapon's accuracy attrs for the profile.
