@@ -148,3 +148,24 @@ def("nc_pulse", { status: "approved", who: "keren", boss: "nec", foes: 0, name: 
           glow(c, x, y, 9 * a.s, rgb, .75 * al); c.fillStyle = `rgba(${NC_PALE},${.8 * al})`; c.fillRect(x - 1.5, y - 3, 3, 6); } }); }
       await wait(L); } },
   ] });
+
+// ───────── 7. Children of the Grave: Speak with the Dead (r4)
+// a pale copy of the undead lifts out of its body: afterimages read a.lift when they are made, so the lift is set for the copy and put back at once
+function ncSpirit(t, h, { op = .42, ms = 260 } = {}) { const l0 = t.lift || 0; t.lift = l0 + h; afterimage(t, { opacity: op, ms, filter: "grayscale(1) brightness(1.9) sepia(.35) hue-rotate(60deg)" }); t.lift = l0; }
+def("nc_speak", { status: "approved", who: "keren", boss: "nec", foes: 1, name: "Children of the Grave · Speak with the Dead", icon: "ic_Shadowed_Vigil", tag: "Once per scene · ask an undead one question · the GM answers in its voice",
+  intro: "Keren reaches out: a pale green thread runs from her to the undead and grave runes turn under it. Its spirit lifts a little out of the body, a pale copy that hangs and listens. The question box opens on the ◆ beat. When the GM's answer is sent, the spirit sinks back and the runes fade.",
+  rules: "Plays in battle only (the Speak with the Dead skill). Outside battle the Party Menu and token-HUD buttons open the question box with no animation. No words on the field: the question and answer stay in the box.",
+  tune: [T("lift", "Spirit lift (px)", 46, 20, 100, 2), T("listen", "Listen hold (ms)", 900, 400, 2000, 20), T("sink", "Sink back (ms)", 520, 250, 1000, 20)],
+  beats: [
+    ...ncSI("an undead foe (the orc, tinted)", async (C) => { const t = ncFoe(); ncReset(t); t.media.style.filter = NC_UNDEAD; await wait(120); }),
+    { name: "The calling", note: "a pale thread from Keren to the undead; runes turn under it", run: async (C) => { const a = NC(), t = ncFoe(); sfx("Magic2", .22);
+      flashActor(a, "#b8f080", 280).catch(() => {}); twinkles(ncHead(a), { n: 4, r: 18 * a.s, rgb: NC_GRAVE });
+      ncRunes(t, 900 + tv(C, "listen") + tv(C, "sink"), { r: .9 }); await ncWisp(ncHead(a), ncHead(t), { ms: 520, arc: 50, s: a.s * .8 }); } },
+    { name: "The spirit listens", gate: true, note: "a pale copy lifts out of the body and hangs; the question box opens here", run: async (C) => { const t = ncFoe(), H = tv(C, "lift") * t.s, L = tv(C, "listen");
+      markGate(); sfx("Absorb1", .25); sfx("Darkness2", .14); flashActor(t, "#d6f0aa", 300).catch(() => {});
+      for (let i = 1; i <= 6; i++) { ncSpirit(t, H * i / 6, { op: .18 + i * .04, ms: 300 }); await wait(60); }
+      const end = L; for (let ms = 0; ms < end; ms += 70) { ncSpirit(t, H + Math.sin(ms / 260) * 4 * t.s, { op: .32, ms: 240 }); if (ms % 420 === 0) twinkles(ncHead(t), { n: 2, r: 16 * t.s, rgb: NC_SOUL }); await wait(70); } } },
+    { name: "Back to rest", note: "after the answer: the spirit sinks back into the body", run: async (C) => { const t = ncFoe(), H = tv(C, "lift") * t.s, S = tv(C, "sink"), n = Math.max(3, Math.round(S / 70));
+      sfx("Magic1", .14); for (let i = n; i >= 0; i--) { ncSpirit(t, H * i / n, { op: .14 + .26 * i / n, ms: 240 }); await wait(S / n); }
+      twinkles(ncChest(t), { n: 3, r: 14 * t.s, rgb: NC_GRAVE }); await wait(300); } },
+  ] });

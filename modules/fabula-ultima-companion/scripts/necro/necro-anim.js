@@ -12,7 +12,7 @@ let _anims = null;
 const anims = () => (_anims ??= import("./necro-anims.js"));
 
 export const NS = "fabula-ultima-companion";
-export const TAKES = ["nc_raise", "nc_save", "nc_gain", "nc_rondo", "nc_bell", "nc_pulse"];
+export const TAKES = ["nc_raise", "nc_save", "nc_gain", "nc_rondo", "nc_bell", "nc_pulse", "nc_speak"];
 export const GRAVE_AE = "Grave Points";
 export const PULSE_SKILL = "Pulse of the Maggots";
 
