@@ -198,8 +198,8 @@ await run("rondo", { without: BOTRD, gp: 3, foes: 2, skills: [O.rondoSpell ?? "A
 // Speak with the Dead in battle (free action) vs the Bandit Zombie.
 await run("speak-battle", { foe: "Bandit Zombie", scripts: cast(M.SPEAK_NAME) });
 // Birth of the Cruel: a 1-HP foe dies → Minion, 2 GP, Grave Toll (max HP − foe level), folder = Keren's.
-await run("botc", { without: BOTRD, gp: 3, foeHp: 1, force: ["Birth of the Cruel"], scripts: [{ caster: keren.uuid, skill: "Attack", attack: true, targets: "enemy", once: true }],
-  before: async (a, res) => { res.maxBefore = a.system.props.max_hp; res.folder = a.folder?.name ?? null; res.foeLevel = foe.system.props.level;
+await run("botc", { without: BOTRD, gp: 3, foe: "Bandit", foeHp: 1, force: ["Birth of the Cruel"], scripts: [{ caster: keren.uuid, skill: "Attack", attack: true, targets: "enemy", once: true }],
+  before: async (a, res) => { res.maxBefore = a.system.props.max_hp; res.folder = a.folder?.name ?? null; res.foeLevel = game.actors.getName("Bandit")?.system.props.level;
     // Keren's real Minion would fill the one slot: hide it from the sim's persistent-summon clone
     res.hiddenMinions = [];
     for (const m of game.actors.filter((x) => x.flags?.[NS]?.isPersistentSummon && x.flags?.[NS]?.summonOwnerActorUuid === a.uuid)) { res.hiddenMinions.push(m.name); await m.update({ [`flags.${NS}.isPersistentSummon`]: false }); } },
@@ -207,7 +207,12 @@ await run("botc", { without: BOTRD, gp: 3, foeHp: 1, force: ["Birth of the Cruel
 const sc = out.scenarios, logHas = (k, re) => (sc[k]?.log ?? []).some((l) => re.test(l));
 if (sc["bell-dmg"]) ok("bell-dmg: damage offer applied, 1 GP spent", logHas("bell-dmg", /Spend 1 Grave Point: \+\d+ damage → apply/) && sc["bell-dmg"].made.some((m) => /Grave Points → 1/.test(m)), sc["bell-dmg"].made);
 if (sc["bell-shaken"]) ok("bell-shaken: Shaken offer applied", logHas("bell-shaken", /Spend 1 Grave Point: Shaken → apply/), sc["bell-shaken"].made);
-if (sc.harvester && sc["spirit-plain"]) ok("harvester: more MP lost, full recovery", JSON.stringify(sc.harvester.mp) !== JSON.stringify(sc["spirit-plain"].mp), { h: sc.harvester.mp, p: sc["spirit-plain"].mp });
+const mpHit = (k) => { const l = (sc[k]?.log ?? []).find((x) => /Drain Spirit: applied \d+ MP damage/.test(x)); return l ? Number(/applied (\d+) MP/.exec(l)[1]) : null; };
+const mpGot = (k) => { const l = (sc[k]?.log ?? []).find((x) => /row "drain_recover" applied \d+ mp/.test(x)); return l ? Number(/applied (\d+) mp/.exec(l)[1]) : null; };
+if (sc.harvester && sc["spirit-plain"]) {
+  out.drain = { harvester: [mpHit("harvester"), mpGot("harvester")], plain: [mpHit("spirit-plain"), mpGot("spirit-plain")] };
+  ok("harvester: +10 MP lost at level 50, full recovery", out.drain.harvester[0] - out.drain.plain[0] === 10 && out.drain.harvester[1] === out.drain.harvester[0] && out.drain.plain[1] === Math.floor(out.drain.plain[0] / 2), out.drain);
+}
 if (sc.rondo) ok("rondo: dark spread", sc.rondo.dmg.filter((d) => / dark$/.test(d)).length >= 2, sc.rondo.dmg);
 if (sc["speak-battle"]) ok("speak-battle: prompt posted", sc["speak-battle"].chat.some((c) => /^prompt:Children of the Grave:Bandit Zombie/.test(c)), sc["speak-battle"].chat);
 if (sc.botc) ok("botc: Minion raised + Grave Toll", sc.botc.made.some((m) => /Reanimated\)/.test(m) && !/Carlbero/.test(m)) && sc.botc.made.some((m) => /Grave Toll/.test(m)), sc.botc.made);
