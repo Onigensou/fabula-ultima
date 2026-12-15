@@ -181,7 +181,7 @@ function spWing(c, sh, side, R, open, wrap, a) { const n = 7;
   for (let i = 0; i < n; i++) { const v = i / (n - 1), base = -Math.PI / 2 + side * (.25 + v * 1.25) * open, ang = lerp(base, Math.PI / 2 - side * .4, wrap * (.35 + v * .5)), len = R * (.55 + .45 * Math.sin(v * Math.PI * .9 + .3));
     glow(c, sh.x + Math.cos(ang) * len * .5, sh.y + Math.sin(ang) * len * .5, len * .35, SP_GOLD, .18 * a); spFeather(c, sh.x, sh.y, len, ang, a * (.75 + .25 * v)); } }
 // ───────── Mercy: 20 MP · Scene · the next blow that would drop the target to 0 HP leaves them at 1 HP
-def("sp_mercy", { who: "blanche", boss: "spi", side: "ally", foes: 1, name: "Mercy", icon: "ic_mercy", tag: "Spell · 20 MP · Scene · the next blow that would drop the target to 0 HP leaves 1 HP",
+def("sp_mercy", { status: "approved", who: "blanche", boss: "spi", side: "ally", foes: 1, name: "Mercy", icon: "ic_mercy", tag: "Spell · 20 MP · Scene · the next blow that would drop the target to 0 HP leaves 1 HP",
   intro: "Blanche's soul rises and drifts to the ally. Behind the ally two angelic wings of white-gold feathers unfold, glow, then fold forward round them like an embrace and burst into loose feathers. The feathers rock slowly down around the ally, a quiet promise that it will hold once.",
   rules: "The ◆ beat is where the wings close round the ally (the game adds the Mercy status there). The sinking feathers are the hold; the status icon carries it after that.",
   tune: [SP_TUNE_OUT(), SP_TUNE_FLY(), T("spread", "Wings unfold (ms)", 460, 200, 1000, 10), T("fold", "Wings fold round (ms)", 320, 150, 700, 10), T("wing", "Wing size (%)", 125, 60, 180, 5), T("hold", "Feathers sink (ms)", 1000, 300, 2000, 20)],

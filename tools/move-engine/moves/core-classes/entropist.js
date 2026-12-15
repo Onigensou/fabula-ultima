@@ -50,7 +50,7 @@ function enPoison(C, t) { statusBeat(t); clip("059_poison", center(t), { scale: 
   for (let i = 0; i < nP(C, 8); i++) addP("hit", { x: OX(t) + rnd(-.3, .3) * wid(t), y: OY(t) - rnd(.2, .7) * hgt(t), vy: rnd(-.08, -.03), life: rnd(700, 1100), r: rnd(4, 8) * t.s, draw: (c, p, u) => { c.strokeStyle = `rgba(${EN_EL_RGB.poison},${.9 * (1 - u)})`; c.lineWidth = 2; c.beginPath(); c.arc(p.x, p.y, p.r * (.6 + u * .6), 0, Math.PI * 2); c.stroke(); } }); }
 
 // ───────── Umbra: HR + 15 dark to each target hit · opportunity: Weak
-def("en_umbra", { who: "hina", boss: "ent", foes: 3, name: "Umbra", icon: "ic_umbra", tag: "Offensive spell · up to three targets · HR + 15 dark · opportunity: Weak",
+def("en_umbra", { status: "approved", who: "hina", boss: "ent", foes: 3, name: "Umbra", icon: "ic_umbra", tag: "Offensive spell · up to three targets · HR + 15 dark · opportunity: Weak",
   intro: "Hina's sigil turns and dark motes pour into her hand. She sweeps it out: a storm of black energy erupts under every target at once, and what it touches flakes away into drifting ash. With the opportunity, each target hit sags as Weak sets in.",
   rules: "The ◆ beat is the first eruption: the damage numbers land there. A missed target gets only a thin wisp and MISS. The Weak cue plays only with the opportunity.",
   tune: [T("n", "Targets", 3, 1, 3, 1), TO("res", "Result", RES_MULTI, 0), TO("opp", "Opportunity: Weak", ["No", "Yes"], 0), T("cast", "Cast (ms)", 520, 250, 1000, 10),

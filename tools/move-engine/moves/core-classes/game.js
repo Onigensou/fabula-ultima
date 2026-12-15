@@ -17,8 +17,8 @@ const ccPick = (C) => { if (CC_GV.cfg && typeof CC_GV.cfg === "object") for (con
 const ccBoard = () => ({ name: "the board", run: async (C) => { ccPick(C); } });
 const ccStrip = (beats) => (beats || []).filter((b) => !/^Stand-in · /.test(String((b && b.name) || "")));
 const ccT = (key) => { const S = SK[key]; if (!S) return null; return { ...S, name: S.name + " (game)", beats: [ccBoard(), ...ccStrip(S.beats)] }; };
-// approved takes (r1 review rmxoe1ry6, 2026-12-15); el_soar, sp_mercy (reworked in r2) and en_umbra (no mark yet) join when approved
-const CC_KEYS = ["ar_bind", "dk_shadow", "el_flare", "el_ignis", "el_rift", "el_thunder", "el_terra", "el_ventus", "el_vortex", "el_windwall",
-  "en_drain", "en_anomaly", "en_mirror", "en_darkweapon", "en_gamble", "en_stolen",
-  "sp_aura", "sp_barrier", "sp_reinforce", "sp_awaken", "sp_soulweapon", "sp_lux", "sp_torpor", "sp_hallucination", "sp_enrage"];
+// approved takes (r1 review rmxoe1ry6, 2026-12-15; el_soar r3 rmxoikj88 + sp_mercy r2 + en_umbra approved by the user 2026-12-15)
+const CC_KEYS = ["ar_bind", "dk_shadow", "el_flare", "el_ignis", "el_rift", "el_thunder", "el_terra", "el_ventus", "el_vortex", "el_windwall", "el_soar",
+  "en_drain", "en_anomaly", "en_mirror", "en_darkweapon", "en_gamble", "en_stolen", "en_umbra",
+  "sp_aura", "sp_barrier", "sp_reinforce", "sp_awaken", "sp_soulweapon", "sp_lux", "sp_torpor", "sp_hallucination", "sp_enrage", "sp_mercy"];
 def("cc_play", (() => { const m = String(CC_GV.m || ""); return (CC_KEYS.includes(m) && ccT(m)) || { name: "nothing (game)", beats: [] }; })());

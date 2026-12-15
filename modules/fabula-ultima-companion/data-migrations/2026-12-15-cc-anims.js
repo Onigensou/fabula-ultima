@@ -2,11 +2,12 @@
  * Migration: 2026-12-15-cc-anims  (core rulebook classes: Elementalist · Entropist · Spiritist · Arcanist · Darkblade)
  * ---------------------------------------------------------------------------
  * Approved mockups: artifact a0b90cbf "Core classes · animations" (class-design/core-classes/anim), review r1 rmxoe1ry6
- * 2026-12-15 (25 takes approved; Soaring Strike, Mercy and Umbra wait for round 2). Animation only, no rule change.
+ * 2026-12-15 (25 takes), plus Soaring Strike (r3 rmxoikj88), Mercy (r2) and Umbra, approved by the user 2026-12-15. Animation only, no rule change.
  *  1. flags.animSolo { family: "cc", move, turn } (scripts/core-classes/cc-anim.js routes it) on the skills in MOVES.
  *     turn = the take the action's own ANIMATION plays; "none" = the take plays from a row (ROWS).
  *  2. ROWS (the takes that need what RESOLVE decides):
  *     - Shadow Strike: its free attack plays the take (free_anim_ref on ss_freeattack / ss_freeattack_p)
+ *     - Soaring Strike: its free attack plays the take (free_anim_ref on sst_free)
  *     - Dark Weapon: cast on her own weapon, the free attack plays imbue + strike (free_anim_ref on dw_free)
  *     - Gamble: the kept die's branch plays the take with that roll (g_k1 / g_k23 / g_k46 wrap g_b1 / g_b23 / g_b46 with
  *       their own condition; g_b78 / g_b9 get the step after their targeting, g_b9 after the element roll)
@@ -17,7 +18,7 @@
  * (variant) is another name) is left alone. Updates only, idempotent.
  */
 export const key = "2026-12-15-cc-anims";
-export const description = "Core-class animations (Elementalist, Entropist, Spiritist, Arcanist Bind and Summon, Darkblade Shadow Strike): module-borne moves on the skills; Gamble / Stolen Time / Shadow Strike / Dark Weapon play theirs from their rows.";
+export const description = "Core-class animations (Elementalist, Entropist, Spiritist, Arcanist Bind and Summon, Darkblade Shadow Strike): module-borne moves on the skills; Gamble / Stolen Time / Shadow Strike / Soaring Strike / Dark Weapon play theirs from their rows.";
 
 const M = "fabula-ultima-companion";
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -26,12 +27,12 @@ const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const MOVES = {
   "Bind and Summon": ["ar_bind", "ar_bind"], "Shadow Strike": ["dk_shadow", "none"],
   "Flare": ["el_flare", "el_flare"], "Ignis": ["el_ignis", "el_ignis"], "Rift": ["el_rift", "el_rift"], "Thunderbolt": ["el_thunder", "el_thunder"],
-  "Terra": ["el_terra", "el_terra"], "Ventus": ["el_ventus", "el_ventus"], "Vortex": ["el_vortex", "el_vortex"], "Wind Wall": ["el_windwall", "el_windwall"],
+  "Terra": ["el_terra", "el_terra"], "Ventus": ["el_ventus", "el_ventus"], "Vortex": ["el_vortex", "el_vortex"], "Wind Wall": ["el_windwall", "el_windwall"], "Soaring Strike": ["el_soar", "none"],
   "Drain Vigor": ["en_drain", "en_drain"], "Anomaly": ["en_anomaly", "en_anomaly"], "Mirror": ["en_mirror", "en_mirror"], "Dark Weapon": ["en_darkweapon", "en_darkweapon"],
-  "Gamble": ["en_gamble", "none"], "Stolen Time": ["en_stolen", "none"],
+  "Gamble": ["en_gamble", "none"], "Stolen Time": ["en_stolen", "none"], "Umbra": ["en_umbra", "en_umbra"],
   "Aura": ["sp_aura", "sp_aura"], "Barrier": ["sp_barrier", "sp_barrier"], "Reinforce": ["sp_reinforce", "sp_reinforce"], "Awaken": ["sp_awaken", "sp_awaken"],
   "Soul Weapon": ["sp_soulweapon", "sp_soulweapon"], "Lux": ["sp_lux", "sp_lux"], "Torpor": ["sp_torpor", "sp_torpor"], "Hallucination": ["sp_hallucination", "sp_hallucination"],
-  "Enrage": ["sp_enrage", "sp_enrage"],
+  "Enrage": ["sp_enrage", "sp_enrage"], "Mercy": ["sp_mercy", "sp_mercy"],
 };
 
 const rowsOf = (it) => { const t = it.system?.props?.effect_table ?? {}; return Object.keys(t).filter((k) => t[k] && typeof t[k] === "object" && t[k].$deleted !== true).map((k) => [k, t[k]]); };
@@ -57,6 +58,7 @@ function hookRows(it, upd) {
   if (it.name === "Shadow Strike" && need(["ss_freeattack"])) {
     for (const l of ["ss_freeattack", "ss_freeattack_p"]) if (rowBy(it, l)) rows.push({ effect_label: l, free_anim_ref: "self#dk_shadow" });
   }
+  if (it.name === "Soaring Strike" && need(["sst_free"])) rows.push({ effect_label: "sst_free", free_anim_ref: "self#el_soar" });
   if (it.name === "Dark Weapon" && need(["dw_free"])) rows.push({ effect_label: "dw_free", free_anim_ref: "self#en_darkweapon:atk" });
   if (it.name === "Gamble" && need(["g_menu", "g_b1", "g_b23", "g_b46", "g_b78", "g_b78_pick", "g_b9", "g_b9_el"])) {
     // 1 / 2-3 / 4-6: a wrapper chain (the take, then the branch) with the branch's own condition, so the menu still offers

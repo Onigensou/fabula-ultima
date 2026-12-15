@@ -35,12 +35,12 @@ const A = await import(MOD + "scripts/core-classes/cc-anims.js");
 const MOVES = {
   "Bind and Summon": ["ar_bind", "ar_bind"], "Shadow Strike": ["dk_shadow", "none"],
   "Flare": ["el_flare", "el_flare"], "Ignis": ["el_ignis", "el_ignis"], "Rift": ["el_rift", "el_rift"], "Thunderbolt": ["el_thunder", "el_thunder"],
-  "Terra": ["el_terra", "el_terra"], "Ventus": ["el_ventus", "el_ventus"], "Vortex": ["el_vortex", "el_vortex"], "Wind Wall": ["el_windwall", "el_windwall"],
+  "Terra": ["el_terra", "el_terra"], "Ventus": ["el_ventus", "el_ventus"], "Vortex": ["el_vortex", "el_vortex"], "Wind Wall": ["el_windwall", "el_windwall"], "Soaring Strike": ["el_soar", "none"],
   "Drain Vigor": ["en_drain", "en_drain"], "Anomaly": ["en_anomaly", "en_anomaly"], "Mirror": ["en_mirror", "en_mirror"], "Dark Weapon": ["en_darkweapon", "en_darkweapon"],
-  "Gamble": ["en_gamble", "none"], "Stolen Time": ["en_stolen", "none"],
+  "Gamble": ["en_gamble", "none"], "Stolen Time": ["en_stolen", "none"], "Umbra": ["en_umbra", "en_umbra"],
   "Aura": ["sp_aura", "sp_aura"], "Barrier": ["sp_barrier", "sp_barrier"], "Reinforce": ["sp_reinforce", "sp_reinforce"], "Awaken": ["sp_awaken", "sp_awaken"],
   "Soul Weapon": ["sp_soulweapon", "sp_soulweapon"], "Lux": ["sp_lux", "sp_lux"], "Torpor": ["sp_torpor", "sp_torpor"], "Hallucination": ["sp_hallucination", "sp_hallucination"],
-  "Enrage": ["sp_enrage", "sp_enrage"],
+  "Enrage": ["sp_enrage", "sp_enrage"], "Mercy": ["sp_mercy", "sp_mercy"],
 };
 const GEAR = ["weapon", "armor", "shield", "accessory", "consumable"];
 const isGear = (i) => GEAR.includes(String(i.system?.props?.item_type ?? "").toLowerCase());
@@ -103,6 +103,7 @@ if (want("rows")) {
     counts.ss = (counts.ss ?? 0) + 1;
     for (const l of ["ss_freeattack", "ss_freeattack_p"]) { const r = row(it, l); if (r && r.free_anim_ref !== "self#dk_shadow") fails.push(`${where(it)} ${l}: ${r.free_anim_ref}`); if (!r && l === "ss_freeattack") fails.push(`${where(it)} no ${l}`); }
   }
+  for (const it of copies("Soaring Strike")) { counts.sst = (counts.sst ?? 0) + 1; const r = row(it, "sst_free"); if (r?.free_anim_ref !== "self#el_soar") fails.push(`${where(it)} sst_free: ${r?.free_anim_ref}`); }
   for (const it of copies("Dark Weapon")) { counts.dw = (counts.dw ?? 0) + 1; const r = row(it, "dw_free"); if (r?.free_anim_ref !== "self#en_darkweapon:atk") fails.push(`${where(it)} dw_free: ${r?.free_anim_ref}`); }
   out.gambleRows = null;
   for (const it of copies("Gamble")) {
@@ -135,7 +136,7 @@ if (want("rows")) {
     out.stolenRows ??= Object.fromEntries(["st_slow", "st_unslow", "st_equip", "st_turn"].map((c) => [c, row(it, c)?.chain_steps]));
   }
   out.rowCounts = counts;
-  ok("rows: Shadow Strike / Dark Weapon / Gamble / Stolen Time rows as specified on every copy", fails.length === 0, fails.slice(0, 30));
+  ok("rows: Shadow Strike / Soaring Strike / Dark Weapon / Gamble / Stolen Time rows as specified on every copy", fails.length === 0, fails.slice(0, 30));
   ok("rows: each of the 4 skills has >=1 copy checked", ["ss", "dw", "g", "st"].every((k) => counts[k] > 0), counts);
 }
 
@@ -195,6 +196,8 @@ if (want("plans")) {
   P.ssWpn = await plan({ family: "cc", move: "dk_shadow" }, "dk_shadow", { weapon: { weaponType: "sword", damageType: "physical" }, damageType: "physical", attacker: synAr(b, []).attacker });
   P.ssBow = await plan({ family: "cc", move: "dk_shadow" }, "dk_shadow", { weapon: { weaponType: "bow", damageType: "physical" }, damageType: "physical", attacker: synAr(b, []).attacker });
   ok("plans: Shadow Strike with a weapon → wpn present", !!P.ssWpn?.wpn, P.ssWpn);
+  P.sstWpn = await plan({ family: "cc", move: "el_soar" }, "el_soar", { weapon: { weaponType: "spear", damageType: "physical" }, damageType: "physical", attacker: synAr(b, []).attacker });
+  ok("plans: Soaring Strike free attack → wpn present", P.sstWpn?.m === "el_soar" && !!P.sstWpn?.wpn, P.sstWpn);
   P.stolen = await plan({ family: "cc", move: "en_stolen" }, "en_stolen:equip", null);
   ok("plans: Stolen Time row equip → cfg.equip 1, others 0", P.stolen?.cfg?.equip === 1 && P.stolen?.cfg?.slow === 0 && P.stolen?.cfg?.next === 0, P.stolen);
   P.ignis3 = await plan({ family: "cc", move: "el_ignis" }, "el_ignis", synAr(b, b.foes));
@@ -219,7 +222,7 @@ if (want("plays")) {
   const VAR = { en_gamble: "en_gamble:r4", en_stolen: "en_stolen:slow", en_darkweapon: "en_darkweapon" };
   out.plays = {};
   const keys = O.keys ?? A.TAKES;
-  ok("plays: build carries 25 takes", A.TAKES.length === 25, A.TAKES);
+  ok("plays: build carries 28 takes", A.TAKES.length === 28, A.TAKES);
   let n = 0;
   for (const key of keys) {
     n++;

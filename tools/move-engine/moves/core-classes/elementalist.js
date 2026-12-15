@@ -237,11 +237,11 @@ def("el_windwall", { status: "approved", who: "keren", boss: "ele", foes: 1, nam
   ] });
 
 // ───────── Soaring Strike: the wind carries a free melee attack across the field (ONE animation: the attack's own run-up is replaced)
-def("el_soar", { who: "keren", boss: "ele", foes: 1, name: "Soaring Strike", icon: "ic_soaring-strike", tag: "Spell · 10 MP · a free attack with a melee weapon · reaches anyone · brawling / spear +5 · a Flying foe hit lands",
-  intro: "Wind gathers under Keren's feet; she crouches, and a gust launches her into a high leap. She rushes across the field in one big jump arc (speed lines, afterimages), dives on the foe from above and strikes, her weapon trailing a green wind crescent. If the foe was flying and the blow lands, the gust drives it into the ground. Then she drops down and floats back.",
+def("el_soar", { status: "approved", who: "keren", boss: "ele", foes: 1, name: "Soaring Strike", icon: "ic_soaring-strike", tag: "Spell · 10 MP · a free attack with a melee weapon · reaches anyone · brawling / spear +5 · a Flying foe hit lands",
+  intro: "Wind gathers under Keren's feet; she crouches, and a gust launches her into a high leap. She rushes across the field in one big jump arc (speed lines, afterimages), flips in mid-air, dives on the foe from above and strikes, her weapon trailing a green wind crescent. If the foe was flying and the blow lands, the gust drives it into the ground. Then she drops down and floats back.",
   rules: "One attack = one run-up: this replaces the weapon's normal attack animation (same rule as the core martial takeovers). The ◆ beat is the blow: hit, critical or MISS are the game's roll. Brawling or spear: +5 damage (in the number). The landing cue plays only on a flying foe that was hit.",
   tune: [TO("wpn", "Weapon (the game reads the swung weapon)", BB_MELEE.map((w) => w.name), 0), TO("res", "Result", RES_ONE, 0), TO("flyer", "Page: the foe is flying", ["No", "Yes"], 0),
-    T("cast", "Gust gathers (ms)", 380, 200, 900, 20), T("crouch", "Crouch (ms)", 150, 60, 400, 10), T("glide", "Jump arc rush (ms)", 560, 300, 1000, 10), T("lift", "Jump arc height (px)", 190, 80, 320, 5), T("dmg", "Page number (+5 with a spear)", 18, 5, 60, 1)],
+    T("cast", "Gust gathers (ms)", 380, 200, 900, 20), T("crouch", "Crouch (ms)", 150, 60, 400, 10), T("glide", "Jump arc rush (ms)", 560, 300, 1000, 10), T("lift", "Jump arc height (px)", 190, 80, 320, 5), T("flips", "Mid-air flips", 1, 1, 3, 1), T("flipMs", "Flip time (ms)", 380, 200, 900, 10), T("dmg", "Page number (+5 with a spear)", 18, 5, 60, 1)],
   beats: [
     ...ccSI("the foe is flying", async (C) => { if (tv(C, "flyer") === 1) await liftTo(elFoe(), 110 * elFoe().s, 260); else await wait(10); }),
     { name: "Gust", note: "a wind ring gathers, she crouches into the jump", run: async (C) => { const a = WA(); await elCast(C, EL_AIR, ["Wind2", .3], { k: .8 });
@@ -251,7 +251,10 @@ def("el_soar", { who: "keren", boss: "ele", foes: 1, name: "Soaring Strike", ico
       sfx("SE_BTL_HighJump", .4); sfx("DashA", .45); sfx("Wind4", .3); squash(a, .88, 1.16, 120).then(() => squash(a, 1, 1, 220)).catch(() => {});
       dustBurst(feet(a), { n: 12, s: a.s, rgb: "200,235,210" }); ring(feet(a), { rgb: EL_AIR, r1: 120, ms: 420, s: a.s });
       speedLines(true, { angle: Math.atan2(p.y - OY(a), p.x - OX(a)), color: EL_AIR, alpha: .35 });
-      (async () => { await liftTo(a, H + land * .5, up, EASE.outCubic); lean(a, 16 * a.baseFlip, 160).catch(() => {}); await liftTo(a, land + 20 * a.s, L - up, EASE.inCubic); })().catch(() => {});
+      // r3: forward somersault(s) through the rise and apex, then she levels out into the dive
+      const nF = tv(C, "flips"), fMs = Math.min(tv(C, "flipMs") * nF, L * .75);
+      (async () => { await wait(30); sfx("Wind3", .3); await lean(a, 360 * nF * a.baseFlip, fMs, EASE.sine); a.rot = 0; setPos(a, a.dx, a.dy); lean(a, 16 * a.baseFlip, 120).catch(() => {}); })().catch(() => {});
+      (async () => { await liftTo(a, H + land * .5, up, EASE.outCubic); await liftTo(a, land + 20 * a.s, L - up, EASE.inCubic); })().catch(() => {});
       for (let i = 0; i < 6; i++) windWisps({ x: lerp(OX(a), p.x, i / 6), y: lerp(OY(a), p.y, i / 6) - Math.sin(i / 6 * Math.PI) * H }, { n: 2, r: 40 * a.s, rgb: EL_AIR, ms: 360 });
       await trailMove(a, p.x, p.y, L); speedLines(false); } },
     { name: "Strike", gate: true, note: "the blow from the air with a green wind crescent", run: async (C) => { const a = WA(), t = elFoe(), w = bbMelee(C), [r] = bbResults(C, [t], false), c0 = center(t);
