@@ -49,7 +49,7 @@ export function stateOf(actor) {
   const b = R.blank(raw || {});
   if (!raw) return b;
   const arr = (x) => (Array.isArray(x) ? x.filter((id) => R.card(id)) : []);
-  return { ...b, deck: arr(raw.deck), hand: arr(raw.hand), discard: arr(raw.discard), vanguard: arr(raw.vanguard), active: !!raw.active, trapUsedRound: raw.trapUsedRound ?? null };
+  return { ...b, deck: arr(raw.deck), hand: arr(raw.hand), discard: arr(raw.discard), vanguard: arr(raw.vanguard), active: !!raw.active, trapUsedRound: raw.trapUsedRound ?? null, combatId: raw.combatId ?? null };
 }
 /** what the set effects need from the actor + state */
 export function effectCtx(actor, st = stateOf(actor)) {
@@ -62,9 +62,12 @@ const logPush = (st, entry) => ({ ...st, log: (st.log || []).concat([{ t: Date.n
 // ── the GM-side ops ────────────────────────────────────────────────────────
 const OPS = {
   /** battle start: shuffle 30, draw 5 (vanguards and the old hand fold back in) */
-  start: (actor, st) => ({ state: logPush({ ...R.freshBattle(st), log: [] }, { op: "start" }), result: {} }),
+  start: (actor, st, { combatId = null } = {}) => {
+    if (st.active && combatId && st.combatId === combatId) return { state: st, result: { resumed: true } };   // fu-director-started also fires on resume
+    return { state: logPush({ ...R.freshBattle(st), log: [], combatId }, { op: "start" }), result: { resumed: false } };
+  },
   /** battle end: everything shuffles back (book); the deck is put away */
-  end: (actor, st) => ({ state: { ...R.blank(st), log: st.log }, result: {} }),
+  end: (actor, st) => ({ state: { ...R.blank(st), log: st.log, combatId: null }, result: {} }),
   /** Magic Cards: discard the played cards (set or not), draw that many. args { ids, set, faces } */
   play: (actor, st, { ids = [], set = null } = {}) => {
     if (!st.active) return { error: "no-deck" };

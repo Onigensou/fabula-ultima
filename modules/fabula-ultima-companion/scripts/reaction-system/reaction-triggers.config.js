@@ -525,7 +525,7 @@ Hooks.once("ready", () => {
       "creature_deals_damage", "creature_will_deal_damage", "creature_takes_damage",
       "creature_takes_vulnerable_damage", "creature_takes_weak_damage",
       "creature_resists_damage", "creature_absorbs_damage", "creature_immune_damage",
-      "creature_completes_action", "creature_completes_skill", "creature_completes_attack",
+      "creature_completes_action", "creature_finishes_action", "creature_completes_skill", "creature_completes_attack",
       "creature_completes_spell", "creature_completes_item", "creature_uses_item",
       // A Zero Power is a thing a creature DID, so "when anyone unleashes <name>"
       // must stay scopable by reaction_source_skill.

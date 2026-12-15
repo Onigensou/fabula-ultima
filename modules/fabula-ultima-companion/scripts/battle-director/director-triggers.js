@@ -67,6 +67,9 @@ export const DIRECTOR_NATIVE_TRIGGERS = new Set([
   // targetTokenUuids) so ACTION_IS_SPELL and ANY_TARGET_HAS_<STATUS> resolve.
   // First consumers: Consume (spell + weapon loadout) and Fear Is the Key.
   "creature_completes_action",
+  // Fires ONCE per action of ANY kind (hit or miss, damage or not), observer-aware: Trap Card ("after an enemy
+  // performs an action") and High or Low (your check crit / fumbled, ATTACK_IS_CRIT / ATTACK_IS_FUMBLE).
+  "creature_finishes_action",
   // "A specific skill (or reaction) completed" hook — fires when a NAMED skill
   // resolves, so follow-up combos ("after you use <Skill>, you may …") are
   // authorable as DATA via the `reaction_source_skill` name filter. Generic:
@@ -331,6 +334,7 @@ export const TRIGGER_PHASE = Object.freeze({
   "creature_completes_attack":  "post-resolve",
   "creature_completes_item":    "post-resolve",
   "creature_completes_action":  "post-resolve",
+  "creature_finishes_action":   "post-resolve",
   "creature_takes_damage":      "post-resolve",
   // Resource-ledger family (post-commit, subject = the changed creature).
   "creature_lose_resource":     "post-resolve",

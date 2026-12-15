@@ -1812,6 +1812,17 @@ async function resolveAction(director, ar, opts = {}) {
     });
   }
 
+  // 7c-ace. creature_finishes_action: ONCE per action of any kind (Attack / Spell / Skill / Item / Guard...),
+  //     hit or miss, HP lost or not. Observer-aware (instance-settle LEDGER_FAMILY): an onlooker reacts to
+  //     ANOTHER creature finishing an action (Ace of Cards' Trap Card: "after an enemy you can see performs an
+  //     action"), the acting creature reacts to its own (High or Low: the check crit or fumbled → ATTACK_IS_CRIT /
+  //     ATTACK_IS_FUMBLE read the payload). Subject = the actor. No row used it before 2026-12-16.
+  queuePostResolveTrigger(director, {
+    casterActor,
+    trigger: "creature_finishes_action",
+    payload: { ...payloadForPassives, isCrit: !!ar.roll?.isCrit, isFumble: !!ar.roll?.isFumble, actionKind: payloadForPassives?.actionKind ?? ar.kind ?? null },
+  });
+
   // Symbol of Revenge: a creature in Crisis that hits a bearer recovers 5 HP and 5 MP. The bearers were noted before the action.
   // Arcane Mark: the next offensive spell spends it, whoever it was aimed at.
   try { await (await import("./symbols.js")).spendArcaneMark(ar, casterActor); } catch (e) { warn("Arcane Mark: spending it threw", e); }

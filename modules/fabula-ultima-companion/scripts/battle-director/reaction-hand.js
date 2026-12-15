@@ -324,6 +324,7 @@ const TRIGGER_TEXT = {
   creature_miss_action: { self: "When your action misses", other: "When an action misses" },
   creature_completes_attack: { self: "After you attack", other: "After a creature attacks" },
   creature_completes_action: { self: "After you act", other: "After a creature acts" },
+  creature_finishes_action: { self: "After you act", other: "After a creature acts" },
   creature_completes_spell: { self: "After you cast a spell", other: "After a creature casts a spell" },
   creature_completes_skill: { self: "After you use a skill", other: "After a creature uses a skill" },
   creature_uses_item: { self: "When you use an item", other: "When a creature uses an item" },

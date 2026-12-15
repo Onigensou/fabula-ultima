@@ -62,6 +62,9 @@ const LEDGER_FAMILY = new Set([
   // Consumable, use a copy of it"). Subject = the item user. No authored row used
   // this trigger before (2026-11-25), so nothing over-fires.
   "creature_completes_item",
+  // creature_finishes_action (any action, once): an onlooker reacts to another creature acting (Trap Card),
+  // the actor to its own (High or Low). New 2026-12-16; nothing else listens to it.
+  "creature_finishes_action",
   // creature_starts_casting (Cast X, declared): an onlooker may answer it.
   "creature_starts_casting",
 ]);

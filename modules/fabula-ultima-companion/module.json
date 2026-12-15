@@ -552,6 +552,7 @@
     "scripts/ritual-system/ritual-api.js",
     "scripts/chimerist/mimic-grimoire.js",
     "scripts/gourmet/gourmet-boot.js",
+    "scripts/ace/ace-boot.js",
     "scripts/merchant/merchant-boot.js",
     "scripts/chanter/chanter-boot.js",
     "scripts/esper/esper-clairvoyance.js",

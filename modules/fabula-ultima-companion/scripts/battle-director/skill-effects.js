@@ -318,6 +318,7 @@ export function noHumanToAsk(ctx) {
 const campBuffs = () => import("../camp-system/camp-buffs.js");
 const gourmetCook = () => import("../gourmet/gourmet-cook.js");
 const acePlay = () => import("../ace/ace-play.js");
+const acePassives = () => import("../ace/ace-passives.js");
 const chanterVerse = () => import("../chanter/chanter-verse.js");
 const floralistGarden = () => import("../floralist/floralist-garden.js");
 const pilotVehicle = () => import("../pilot/pilot-vehicle.js");
@@ -613,6 +614,17 @@ export async function resolveDamageReactions({ target, curHp, rawDamage, sourceA
       result.fired.push({ aeId: null, aeName: "Daydream", op: "set", amount: to, from: dmg, to });
       dmg = to;
     }
+  }
+  // Card Vanguard (Ace of Cards): the Ace may reveal a vanguard; a joker or the damage's type → no damage, that much MP.
+  if (dmg > 0) {
+    try {
+      const vg = await acePassives().then((m) => m.vanguardFor({ target, damage: dmg, element }));
+      if (vg?.blocked) {
+        log(`damage-reaction: ${target.name} Card Vanguard → damage ${dmg} → 0 (+${vg.mp} MP)`);
+        result.fired.push({ aeId: null, aeName: "Card Vanguard", op: "set", amount: 0, from: dmg, to: 0 });
+        dmg = 0;
+      }
+    } catch (e) { warn("resolveDamageReactions: Card Vanguard threw", e); }
   }
   // Symbol of Sacrifice: the Symbolist may take what is left of the hit. Asked last, of the Symbolist's own player.
   if (dmg > 0) {
@@ -6487,6 +6499,8 @@ const EFFECT_KIND_DISPATCH = {
   ace_pair:            (row, ctx) => acePlay().then((m) => m.runPair(row, ctx)),
   ace_vanguard:        (row, ctx) => acePlay().then((m) => m.runVanguardPick(row, ctx)),
   ace_turn_end:        (row, ctx) => acePlay().then((m) => m.runTurnEnd(row, ctx)),
+  ace_trap:            (row, ctx) => acePassives().then((m) => m.runTrap(row, ctx)),
+  ace_hol:             (row, ctx) => acePassives().then((m) => m.runHighLow(row, ctx)),
   // Chanter's Magichant (chanter/chanter-verse.js): verse capture → sing (+ the after-verse skills), and the prompts' options.
   chanter_compose:     (row, ctx) => chanterVerse().then((m) => m.runCompose(row, ctx)),
   chanter_sing:        (row, ctx) => chanterVerse().then((m) => m.runSing(row, ctx)),
@@ -6707,6 +6721,8 @@ export const EFFECT_KIND_LABELS = {
   ace_pair:            "Ace Magic Pair (the free attack in the pair's type; Duel Master rider)",
   ace_vanguard:        "Ace Card Vanguard (pre_activate: pick a hand card to set face down)",
   ace_turn_end:        "Ace Mulligan (turn end: discard up to SL cards, draw that many)",
+  ace_trap:            "Ace Trap Card (after an enemy acts: flip the deck's bottom card; a joker or the armed suit → a free spell up to SL × 5 MP)",
+  ace_hol:             "Ace High or Low (your check crit / fumbled: draw 1, then drop 1)",
   floralist_pick: "Floralist pick (floralist/floralist-garden.js)",
   floralist_plant: "Floralist plant (floralist/floralist-garden.js)",
   floralist_turn_end: "Floralist turn end (floralist/floralist-garden.js)",
@@ -6978,6 +6994,8 @@ const EFFECT_KIND_PREVIEW = {
   ace_pair: () => null,
   ace_vanguard: () => null,
   ace_turn_end: () => null,
+  ace_trap: () => null,
+  ace_hol: () => null,
   chanter_compose: () => null,
   floralist_pick: () => null,
   floralist_plant: () => null,
