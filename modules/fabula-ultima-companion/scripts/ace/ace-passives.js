@@ -56,6 +56,7 @@ export async function runTrap(row, ctx) {
   if (trapMode(actor) !== "on") {
     const key = combatKey();
     if (key && st.trapUsedRound === key) return { ok: true, kind: "ace_trap", skipped: true, reason: "used" };
+    console.log(TAG, `${actor.name} Trap Card: asking for a suit`);
     const pick = await askHand(handSpec(actor, "trap", { trapCap: sk.trap * 5, trapSl: sk.trap }), withPrompt(actor, ctx), { timeoutValue: { suit: null } });
     if (!pick?.suit || !R.SUITS.includes(pick.suit)) return { ok: true, kind: "ace_trap", skipped: true, reason: "passed" };
     if (pick.suit !== stateOf(actor).trapSuit) await storeOp(actor, "setTrapSuit", { suit: pick.suit });
