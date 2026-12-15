@@ -99,7 +99,17 @@ export async function soloSpec(f, variant = null, ar = null, _item = null) {
   return { script: A.ACE_SCRIPT, variant: JSON.stringify(v), ...(targets ? { targetTokenUuids: targets } : {}) };
 }
 
-const tokenOf = (actor) => { try { return (actor?.getActiveTokens?.(true, true) ?? [])[0]?.uuid ?? actor?.token?.uuid ?? null; } catch { return null; } };
+const tokenOf = (actor) => {
+  try {
+    const t = (actor?.getActiveTokens?.(true, true) ?? [])[0]?.uuid ?? actor?.token?.uuid ?? null;
+    if (t) return t;
+    // Battle Director tokens (sim clones, unlinked copies): the director's own combatant list.
+    const d = globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.();
+    const list = d?.dCombat?.combatants?.contents ?? d?.dCombat?.combatants ?? [];
+    const hit = [...list].find((c) => c?.actorDoc === actor || (actor?.uuid && c?.actorDoc?.uuid === actor.uuid));
+    return hit?.tokenDoc?.uuid ?? null;
+  } catch { return null; }
+};
 const itemsOf = (actor) => actor?.items?.contents ?? [...(actor?.items ?? [])];
 const allyTake = (v) => ALLY_TAKES.has(v.m) || (v.m === "ac_full" && v.mode === "cleanse");
 

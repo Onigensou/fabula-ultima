@@ -1603,7 +1603,9 @@ async function resolveAction(director, ar, opts = {}) {
         if (_srcSkill) {
           const riderCtx = {
             director, skill: _srcSkill, reactorActor: casterActor,
-            reactorToken: ar.attacker?.tokenUuid ? { uuid: ar.attacker.tokenUuid } : null,
+            // The real TokenDocument: a bare { uuid } has no actor, so a rider row with
+            // target_ref "self" (Duel Master's MP) resolved to nobody.
+            reactorToken: ar.attacker?.tokenUuid ? (fromUuidSync(ar.attacker.tokenUuid) ?? { uuid: ar.attacker.tokenUuid }) : null,
             hitActionTargetUuids: _hitTokenUuids,
             payload: { hitTargets: _hitTokenUuids, targetTokenUuids: _hitTokenUuids, ...(ar.freeActionGrant?.carryVars ? { _chainVars: { ...ar.freeActionGrant.carryVars } } : {}) },
           };

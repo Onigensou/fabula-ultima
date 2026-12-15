@@ -63,6 +63,9 @@ export const MAGIC_ROWS = [
   { effect_label: "ac_resolve", effect_kind: "ace_resolve" },
   { effect_label: "ac_pairatk", effect_kind: "ace_pair", condition_formula: "VAR_AC_MODE == 5", on_condition_fail: "skip" },
   { effect_label: "ac_mull", effect_kind: "ace_turn_end" },
+  // Duel Master: the Magic Pair free attack's on-hit rider (runs from the stored table; the chain vars ride along)
+  { effect_label: "ac_duel", effect_kind: "grant", grant_resource: "mp", grant_amount: "VAR_AC_DUEL_MP", target_ref: "self",
+    condition_formula: "VAR_AC_DUEL_MP > 0", on_condition_fail: "skip" },
 ];
 const MAGIC = {
   props: {

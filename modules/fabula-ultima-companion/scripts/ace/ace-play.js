@@ -182,8 +182,8 @@ export async function runPay(row, ctx) {
 /** the equipped main weapon is Arcane or Thrown (Duel Master) */
 function duelWeapon(actor) {
   const items = actor?.items?.contents ?? [];
-  const w = items.find((i) => i.system?.props?.isEquipped && /weapon/i.test(String(i.system?.props?.item_type ?? i.type ?? "")))
-    ?? items.find((i) => i.system?.props?.isEquipped && String(i.system?.props?.category ?? "").trim());
+  // Only a real weapon counts: every CSB item carries category "Arcane" by default (armor and shields too).
+  const w = items.find((i) => i.system?.props?.isEquipped && String(i.system?.props?.item_type ?? "").trim().toLowerCase() === "weapon");
   const cat = String(w?.system?.props?.category ?? w?.system?.props?.weapon_category ?? "").toLowerCase();
   return /arcane|thrown/.test(cat);
 }
@@ -270,8 +270,8 @@ export async function runPair(row, ctx) {
   const table = {
     acpair: { effect_label: "acpair", effect_kind: "free_action", action_ref: "Attack", element_override: e.element || "", menu_label: "Magic Pair",
       menu_description: `A free attack with your weapon, as ${R.EL_LABEL[e.element] ?? e.element}.`,
-      ...(e.duel ? { damage_bonus_formula: String(e.duel.dmg), on_hit_effect_refs: "acduel" } : {}) },
-    acduel: { effect_label: "acduel", effect_kind: "grant", grant_resource: "mp", grant_amount: String(e.duel?.mp ?? 0), target_ref: "self" },
+      // Duel Master MP: the stored "ac_duel" row on Magic Cards (on-hit riders read the source skill's own table)
+      ...(e.duel ? { damage_bonus_formula: String(e.duel.dmg), on_hit_effect_refs: "ac_duel" } : {}) },
   };
   const { applyEffectByLabel } = await SE();
   try {
