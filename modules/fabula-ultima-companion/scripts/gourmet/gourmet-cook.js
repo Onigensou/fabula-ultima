@@ -40,7 +40,7 @@ const resOf = (actor, key) => Number(actor?.system?.props?.[key] ?? 0) || 0;
 /** What the Kitchen needs to draw (JSON-safe). */
 export function kitchenSpec(actor, { conflict = true, sceneKey = null } = {}) {
   return {
-    title: "Kitchen", actorName: actor?.name ?? "", actorImg: actor?.img ?? "",
+    title: "Kitchen", actorName: actor?.name ?? "", actorImg: actor?.img ?? "", actorUuid: actor?.uuid ?? null,
     state: stateOf(actor), skills: skillsOf(actor), lv: levelOf(actor), conflict,
     ip: resOf(actor, "current_ip"), mp: resOf(actor, "current_mp"), sceneKey,
   };

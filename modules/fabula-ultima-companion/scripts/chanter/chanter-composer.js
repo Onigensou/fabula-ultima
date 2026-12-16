@@ -13,6 +13,7 @@
  * Keys: Enter = Sing, Esc = Cancel, 1/2/3 = volume, ←/→ = key, ↑/↓ = tone.
  */
 import * as R from "./chanter-rules.js";
+import { hostClassHud } from "../shared/class-hud-host.js";
 import { esc, gem, staffSVG, play, SND, DYN, TONE_SHORT, toneText, wheelKeys, ensureCss } from "./chanter-ui.js";
 
 const ROOT_ID = "fu-ch-cz-root";
@@ -359,7 +360,7 @@ function paintRings(root, spec, H) {
 }
 function paint(root, spec, H, opts) {
   const host = root.querySelector(".host");
-  placeHost(root);
+  if (root.__hudHost) root.__hudHost.place(); else placeHost(root);
   if (!host.firstChild) host.innerHTML = view(spec, H, opts);
   else morphInto(host, view(spec, H, opts));
   paintRings(root, spec, H);
@@ -375,6 +376,9 @@ export async function openComposer({ spec = {}, externalCancel = null, mirror = 
   ensureStyles();
   const root = mountRoot(false);
   const H = initialState(spec);
+  // Owner: above the plate. GM: docked in the desk, following the singer's picks while on Watch (class-hud-host.js).
+  root.__hudHost = hostClassHud({ root, host: root.querySelector(".host"), kind: "chanter", actorRef: spec.actorUuid, watch: false, ownerPlace: placeHost, label: "Verse Wheel",
+    apply: (state = {}) => { if (done) return; for (const g of ["vol", "key", "tone", "chord"]) if (state[g] != null && state[g] !== H[g]) { H[g] = state[g]; H.fx = g; } render(); } });
   const id = foundry.utils?.randomID?.() ?? String(Date.now());
   const W = mirror ? await import("./chanter-watch.js").catch(() => null) : null;
   const send = (msg) => { try { W?.sendWatch?.({ id, ...msg }); } catch { /* best effort */ } };
@@ -389,6 +393,7 @@ export async function openComposer({ spec = {}, externalCancel = null, mirror = 
     document.removeEventListener("pointermove", onMove, true);
     document.removeEventListener("pointerup", onUp, true);
     send({ op: "close", sung: !!val, plan: val });
+    root.__hudHost?.release();
     root.classList.add("closing");
     setTimeout(() => root.remove(), 280);
     resolveFn(val);
@@ -426,7 +431,7 @@ export async function openComposer({ spec = {}, externalCancel = null, mirror = 
     if (setPick(z, b.dataset.v)) render();
   });
   function onKey(ev) {
-    if (done) return;
+    if (done || root.__hudHost?.locked) return;
     const tag = ev.target?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA") return;
     const k = ev.key;
@@ -490,6 +495,8 @@ export async function watchComposer({ spec = {} } = {}) {
   ensureStyles();
   const root = mountRoot(true);
   const H = initialState(spec);
+  // Watchers: above the singer's party card. A GM's watch copy docks in the desk.
+  root.__hudHost = hostClassHud({ root, host: root.querySelector(".host"), kind: "chanter", actorRef: spec.actorUuid, watch: true, ownerPlace: placeHost, label: "Verse Wheel" });
   const render = () => paint(root, spec, H, { spectate: true });
   render();
   return {
@@ -498,6 +505,7 @@ export async function watchComposer({ spec = {} } = {}) {
       render();
     },
     close() {
+      root.__hudHost?.release();
       root.classList.add("closing");
       setTimeout(() => root.remove(), 280);
     },

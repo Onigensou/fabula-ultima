@@ -91,7 +91,8 @@ const D = {
   turnStatus: null,
   locked: true,
   cardOpen: false,
-  z: { step: 0, take: 0, react: 0 }, seq: 0,
+  z: { step: 0, take: 0, react: 0, class: 0 }, seq: 0,
+  classHud: null,            // a class HUD docked in the console (deskDockClassHud): { root, host, actorId, label, kind, watch, onLock, ro, fitT }
   take: null,                // { entries, pick, cur, side }
   rx: new Map(),             // key → reaction entry
   rxOrder: [],
@@ -594,6 +595,15 @@ function ensureStyles() {
 .gmd .gmd-adopt .fud-app-btn-row { justify-content: flex-end; }
 .gmd .gmd-adopt .fud-passive-mgr-list { max-height: none !important; overflow: visible !important; }
 
+/* A class HUD (Ace hand, Chanter wheel, …) docked as it is, scaled to fit the console (class-hud-host.js). */
+.gmd-classhud .gmd-chh-box { grid-column: 1 / 4; grid-row: 2; position: relative; min-height: 0; overflow: visible; }
+.gmd-classhud .gmd-chh-box > * { position: absolute !important; inset: 0 !important; z-index: auto !important; width: auto !important; height: auto !important;
+  background: none !important; transform: none !important; pointer-events: none; animation: none !important; }
+.gmd-classhud .gmd-chh-box > * > .gmd-chh-host { position: absolute !important; right: auto !important; top: auto !important; transform-origin: 0 100% !important; margin: 0 !important; }
+.gmd-classhud.is-locked .gmd-chh-box * { pointer-events: none !important; }
+.gmd-classhud .gmd-chh-box > * > :not(.gmd-chh-host) { display: none !important; }   /* field rings etc. belong to the board, not the desk */
+.gmd-classhud .gmd-foot { grid-area: foot; }
+
 /* A player's menu, live (Watch). */
 .gmd-mirror .is-cur, .gmd-mirror .is-cursor { background: linear-gradient(180deg, #eef5ff, #d3e4fb) !important; box-shadow: 0 0 0 1px rgba(31,90,160,.5) inset, inset 3px 0 0 var(--pc) !important; }
 .gmd-mirror .dhv-foot .dhv-btn, .gmd-mirror .dhv-foot .dhv-hints, .gmd-mirror .cmd-foot { display: none !important; }
@@ -677,6 +687,7 @@ export function buildDesk(partyIds = []) {
         <div class="gmd-layer is-off" data-layer="take"></div>
         <div class="gmd-layer is-off" data-layer="react"><div class="gmd-work"></div><div class="gmd-detail"></div></div>
         <div class="gmd-layer gmd-mirror is-off" data-layer="mirror"></div>
+        <div class="gmd-layer gmd-classhud is-off" data-layer="class"><div class="gmd-chh-box"></div><div class="gmd-foot"><span class="gmd-sum"></span></div></div>
         <div class="gmd-layer" data-layer="idle"></div>
       </div>
     </section>`;
@@ -1557,6 +1568,7 @@ function decisionSig() {
   if (layer === "react") return `react|${D.rxCur ?? ""}`;
   if (layer === "take") return `take|${(D.take?.entries ?? []).map((e) => e.combatantId).join(",")}`;
   if (layer === "step") return `step|${D.step?.holdActorId ?? ""}`;
+  if (layer === "class") return `class|${D.classHud?.kind ?? ""}|${D.classHud?.actorId ?? ""}`;
   return layer;
 }
 function onSizeClick(e) {
@@ -1604,6 +1616,7 @@ function toggleLock() {
   // "Waiting" from D.locked: repaint it, or ACT keeps showing rows with no
   // Skip / Apply (Dragon's Gate playtest 2026-12-11). Then the safety net the
   // spawn runs: a creature the GM now answers with nothing left to answer passes.
+  try { D.classHud?.onLock?.(D.locked); } catch { /* */ }
   if (srxEntries().length) {
     paintSrxView();
     for (const e of srxEntries()) {
@@ -1622,11 +1635,13 @@ function stepLive() {
   return [...s.cmdsEl.children, ...s.workEl.children].some((n) => !n.inert);
 }
 function reactLive() { return !!D.rxCur && D.rx.has(D.rxCur); }
+function classLive() { return !!(D.classHud && D.classHud.root.isConnected); }
 function activeLayer() {
   const cands = [];
   if (stepLive()) cands.push(["step", D.z.step]);
   if (D.take) cands.push(["take", D.z.take]);
   if (reactLive()) cands.push(["react", D.z.react]);
+  if (classLive()) cands.push(["class", D.classHud.passive ? -1 : D.z.class]);   // a passive display yields to every decision
   if (!cands.length) return D.cardOpen ? "card" : "idle";
   cands.sort((a, b) => b[1] - a[1]);
   return cands[0][0];
@@ -1679,6 +1694,13 @@ function render() {
     const e = D.rx.get(D.rxCur);
     const owner = liveOwnerOf(e?.actor);
     if (owner) { locked = D.locked; if (locked) mirrorFor = baseActorOf(e.actor)?.id; else forPlayer = owner; }
+  } else if (layer === "class") {
+    // A watch copy is read-only; a playable copy follows the player while Watch is on.
+    const c = D.classHud;
+    const owner = liveOwnerOf(game.actors?.get(c.actorId));
+    locked = c.watch || (!!owner && D.locked);
+    if (!locked && owner) forPlayer = owner;
+    paintClassFoot(owner, locked);
   }
   const mirror = mirrorFor ? D.mirror.get(mirrorFor) : null;
   const showMirror = !!(mirror?.open && mirror.html);
@@ -1711,7 +1733,7 @@ function render() {
   if (layer === "react") paintRxDetail();
   // A decision for THIS GM: the desk unfolds by itself, and an away window's tab calls.
   const mine = (layer === "take" && D.take?.entries.some((e) => takeEnabled(e)))
-    || (layer === "react" && !locked) || (layer === "step" && !locked);
+    || (layer === "react" && !locked) || (layer === "step" && !locked) || (layer === "class" && !locked && !D.classHud?.passive);
   const fold = D.folded && (!mine || D.foldAck === decisionSig());
   if (fold !== D.foldShown) {
     const root = D.root;
@@ -1814,6 +1836,15 @@ function paintHeader(layer, { locked, forPlayer, mirror }) {
     h = a ? whoHTML({ img: unitFace(u ?? {}, a), name: u?.name ?? a.name, sub: `${esc(crumb)} <span class="c">· ${ctl}</span>`, actor: unitActor(u ?? {}) ?? a })
       : `<div class="gmd-who"><div><div class="n">${esc(crumb)}</div><div class="s">GM</div></div></div>`;
     h += `<span class="gmd-grow"></span>${owner ? lockHTML() : ""}`;
+  } else if (layer === "class") {
+    const c = D.classHud;
+    const a = game.actors?.get(c.actorId) ?? null;
+    const owner = liveOwnerOf(a);
+    const u = a ? unitForActorId(a.id) : null;
+    const ctl = owner ? `${esc(owner.name)} plays` : "GM";
+    h = a ? whoHTML({ img: unitFace(u ?? {}, a), name: u?.name ?? a.name, sub: `${esc(c.label || "Class")} <span class="c">· ${ctl}</span>`, actor: unitActor(u ?? {}) ?? a })
+      : `<div class="gmd-who"><div><div class="n">${esc(c.label || "Class")}</div><div class="s">GM</div></div></div>`;
+    h += `<span class="gmd-grow"></span>${owner && !c.watch ? lockHTML() : c.watch ? `<span class="gmd-chip plain">Watching</span>` : ""}`;
   } else if (layer === "take") {
     const t = D.take;
     const party = t.side !== "enemy";
@@ -2865,6 +2896,69 @@ export function deskConfirm({ title, message, buttons, cancelLabel }) {
     { primary: esc(cancelLabel ?? "Cancel"), value: "__cancel__", tooltip: tip }];
   const { promise } = pickDocked(host, { title: tip.name, crumb: tip.name, groups: [{ items }], cancelLabel: cancelLabel ?? "Cancel", onDone: () => host.release() });
   return promise.then((v) => (v == null || v === "__cancel__" ? null : v));
+}
+
+// ── class HUDs (shared/class-hud-host.js) ─────────────────────────────────────
+/**
+ * A class's own HUD moves into the console as its "class" layer, scaled to fit.
+ * Returns { release(), isLocked() } or null without a desk. It leaves when its
+ * own code removes root, or on release(). Watch | Act: isLocked() is true while
+ * the desk watches the creature's online player (or for a read-only watch copy).
+ */
+export function deskDockClassHud({ root, host, actorId = null, label = "", kind = "", watch = false, onLock = null, passive = false } = {}) {
+  if (!deskActive() || !root || !host) return null;
+  const box = D.layers.class?.querySelector(".gmd-chh-box");
+  if (!box) return null;
+  // One class HUD at a time; a newer one replaces an older one's slot (its own code still owns it).
+  if (D.classHud && D.classHud.root !== root) { const old = D.classHud; undockClassHud(old); if (old.root.isConnected) document.body.appendChild(old.root); }
+  const c = { root, host, actorId: actorId ? String(actorId) : null, label, kind, watch: !!watch, passive: !!passive, onLock, fitT: null, ro: null, mo: null, home: root.parentElement };
+  D.classHud = c;
+  host.classList.add("gmd-chh-host");
+  box.replaceChildren(root);
+  const fit = () => fitClassHud(c, box);
+  c.ro = new ResizeObserver(fit);
+  c.ro.observe(box); c.ro.observe(host);
+  c.fitT = setInterval(fit, 400);
+  c.mo = new MutationObserver(() => { if (!root.isConnected || root.parentElement !== box) { undockClassHud(c); render(); } });
+  c.mo.observe(box, { childList: true });
+  fit();
+  if (!c.passive) bump("class");
+  render();
+  return {
+    isLocked: () => D.classHud === c && (c.watch || (!!liveOwnerOf(game.actors?.get(c.actorId)) && D.locked)),
+    release() { if (D.classHud === c) { undockClassHud(c); render(); } },
+  };
+}
+function undockClassHud(c) {
+  try { c.ro?.disconnect(); c.mo?.disconnect(); clearInterval(c.fitT); } catch { /* */ }
+  c.host?.classList.remove("gmd-chh-host");
+  if (D.classHud === c) D.classHud = null;
+}
+function fitClassHud(c, box) {
+  const host = c.host;
+  if (!host?.isConnected) return;
+  const bw = box.clientWidth, bh = box.clientHeight;
+  const w = host.offsetWidth, h = host.offsetHeight;
+  if (!bw || !bh || !w || !h) return;
+  const s = Math.min(1, (bw - 16) / w, (bh - 8) / h);
+  const left = Math.max(4, (bw - w * s) / 2);
+  const bottom = Math.max(2, (bh - h * s) / 2);
+  const sig = `${s.toFixed(4)}|${left | 0}|${bottom | 0}`;
+  if (host._chh === sig) return;
+  host._chh = sig;
+  host.style.scale = s.toFixed(4);
+  host.style.left = `${Math.round(left)}px`;
+  host.style.bottom = `${Math.round(bottom)}px`;
+}
+function paintClassFoot(owner, locked) {
+  const c = D.classHud, el = D.layers.class?.querySelector(".gmd-foot .gmd-sum");
+  if (!el || !c) return;
+  const who = esc(game.actors?.get(c.actorId)?.name ?? "The player");
+  const h = c.watch ? `Watching <b>${esc(owner?.name ?? who)}</b> live. It closes when they finish.`
+    : locked ? `Watching <b>${esc(owner.name)}</b> play live. Switch to <b>Act</b> to play for them.`
+    : owner ? `You are playing for <b>${esc(owner.name)}</b>. The first one to finish wins.`
+    : `The GM plays for <b>${who}</b>.`;
+  if (el._h !== h) { el.innerHTML = h; el._h = h; }
 }
 
 // ── turn status (director-player-hud.js applyTurnStatus) ──────────────────────

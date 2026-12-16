@@ -10,6 +10,7 @@
  * owner's copy mirrors every draft to the other players (socket FU_PILOT_PANEL_WATCH); the GM's racing copy is quiet.
  */
 import * as R from "./pilot-rules.js";
+import { hostClassHud, gmRoute, watchAudience } from "../shared/class-hud-host.js";
 import { PILOT_CSS } from "./pilot-hud-css.js";
 import { panelHTML, morphInto, attachInteractions, hideTip } from "./pilot-hud-view.js";
 
@@ -117,22 +118,28 @@ let S = null;
 function paint() {
   if (!S) return;
   const root = mountRoot();
-  placeHost(root);
   const host = root.querySelector(".pv-dock");
+  // Owner: above the plate. Other players: above the Pilot's party card. GM: docked in the desk; the passive turn
+  // panel only when nothing else is up there (class-hud-host.js).
+  if (!S.hud) {
+    const watching = S.mode === "watch" || (S.mode === "show" && !!S.M.readOnly);
+    S.hud = hostClassHud({ root, host, kind: "pilot", actorRef: S.actorId, watch: watching, ownerPlace: placeHost, apply: S.follow ?? null, label: "Vehicle", passive: S.mode === "show" });
+  }
+  S.hud.place();
   if (!host.firstChild) host.innerHTML = panelHTML(S.M); else morphInto(host, panelHTML(S.M));
   S.M.landed = null; S.M.bad = null;
   attachInteractions(root, {
     model: () => S?.M ?? {},
-    canDrag: () => !!S && S.mode === "pick" && S.M.view === "flex" && !S.M.readOnly,
+    canDrag: () => !!S && S.mode === "pick" && S.M.view === "flex" && !S.M.readOnly && !S.hud?.locked,
     drop: (id, dest) => S?.onMove?.(id, dest),
-    onTap: (id, e) => { if (S?.mode === "pick" && S.M.view === "flex" && !S.M.readOnly && e.target.closest(".pvs-panel")) S.onMove?.(id, S.M.v.en.includes(id) ? "dis" : "en"); },
+    onTap: (id, e) => { if (S?.mode === "pick" && S.M.view === "flex" && !S.M.readOnly && !S.hud?.locked && e.target.closest(".pvs-panel")) S.onMove?.(id, S.M.v.en.includes(id) ? "dis" : "en"); },
   });
   if (!root.__pvc) {
     root.__pvc = true;
-    root.addEventListener("click", (e) => { const z = e.target.closest?.("[data-pvz]"); if (z && !z.disabled) S?.onClick?.(z.dataset.pvz, z); });
+    root.addEventListener("click", (e) => { const z = e.target.closest?.("[data-pvz]"); if (z && !z.disabled && !S?.hud?.locked) S?.onClick?.(z.dataset.pvz, z); });
   }
 }
-function setS(next) { if (S?.cleanup) try { S.cleanup(); } catch { /* gone */ } S = next; if (S) paint(); else closeRoot(); }
+function setS(next) { if (S?.cleanup) try { S.cleanup(); } catch { /* gone */ } try { S?.hud?.release(); } catch { /* gone */ } S = next; if (S) paint(); else closeRoot(); }
 
 // ── passive display on a Pilot's turn
 let _turnActorId = null;
@@ -199,11 +206,14 @@ export async function openPanelPick({ spec = {}, externalCancel = null, mirror =
     if (z === "flex-ok") { const f = R.flexCount(base, M.v); if (f.out || f.in) finish({ en: M.v.en, hands: M.v.hands, opt: M.v.opt }); return; }
   };
   const onKey = (e) => {
+    if (S?.hud?.locked) return;
     if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); finish(null); }
     if (e.key === "Enter" && M.view === "flex") { e.stopPropagation(); e.preventDefault(); onClick("flex-ok"); }
   };
   window.addEventListener("keydown", onKey, true);
-  setS({ actorId: actor.id, mode: "pick", M, onMove, onClick, cleanup: () => {} });
+  // A GM's docked copy follows the Pilot's drafts while the desk is on Watch.
+  const follow = (st = {}) => { if (done || !st.v) return; M.v = R.normVehicle({ ...base, ...st.v }); M.msg = st.msg ?? ""; paint(); };
+  setS({ actorId: actor.id, mode: "pick", M, onMove, onClick, follow, cleanup: () => {} });
   send({ op: "open", view: M.view, v: M.v, flexSL: M.sl.flex, label: spec.label ?? null, heartSL: M.sl.heart, steedFree: M.steedFree });
   return result;
 }
@@ -221,12 +231,14 @@ function ensureSocket() {
   return _socket;
 }
 function sendWatch(msg) {
-  const to = (game.users?.contents ?? []).filter((u) => u.active && !u.isGM && u.id !== game.user?.id).map((u) => u.id);
+  const to = watchAudience();
   if (!to.length) return;
   try { ensureSocket()?.executeForUsers(WATCH, to, msg); } catch (e) { console.warn(TAG, "watch send failed", e); }
 }
 function receiveWatch(msg) {
-  if (game.user?.isGM || !msg?.actorId) return;
+  if (!msg?.actorId) return;
+  // GM: a playable pick docked on the desk follows the Pilot (Watch); otherwise the watch copy docks there.
+  if (gmRoute("pilot", { op: msg.op, state: msg })) return;
   const actor = game.actors?.get(msg.actorId);
   if (!actor) return;
   if (msg.op === "close") { if (S?.mode === "watch") { setS(null); if (_turnActorId) setTimeout(() => showTurnPanel(_turnActorId), 300); } return; }
@@ -266,5 +278,5 @@ export function installHud() {
     if (foundry.utils.hasProperty(diff, `flags.${NS}.${R.FLAG}`) || foundry.utils.hasProperty(diff, "system.props")) refreshTurnPanel();
   });
   Hooks.on("deleteCombat", () => { _turnActorId = null; if (S?.mode === "show") setS(null); });
-  window.addEventListener("resize", () => { const r = document.getElementById(ROOT_ID); if (r) placeHost(r); });
+  window.addEventListener("resize", () => { const r = document.getElementById(ROOT_ID); if (r && !S?.hud) placeHost(r); });
 }

@@ -25,6 +25,7 @@
  */
 import * as R from "./ace-rules.js";
 import { sendHandWatch } from "./ace-hand-watch.js";
+import { hostClassHud } from "../shared/class-hud-host.js";
 
 const ROOT_ID = "fu-ace-root";
 const CSS_ID = "fu-ace-css";
@@ -360,9 +361,8 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   root.innerHTML = `<div class="host"></div>`;
   document.body.appendChild(root);
   const host = root.querySelector(".host");
-  placeHost(root);
-  const onResize = () => placeHost(root);
-  window.addEventListener("resize", onResize);
+  // Owner: above this client's plate. Watchers: above the Ace's party card. GM: docked in the desk (class-hud-host.js).
+  const hudHost = hostClassHud({ root, host, kind: "ace", actorRef: spec.actorUuid, watch, ownerPlace: placeHost, apply: (st) => apply(st), label: "Card Hand" });
 
   function stateOut() {
     return { view: H.view, sel: H.sel, drops: H.drops, jover: H.jover, choice: H.choice, hand: H.hand, deck: H.deck, disc: H.disc, vg: H.vg, trapSuit: H.trapSuit, newId: H.newId, element: H.element, statuses: H.statuses };
@@ -423,7 +423,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   const result = new Promise((r) => { resolveFn = r; });
   function teardown() {
     window.removeEventListener("keydown", onKey, true);
-    window.removeEventListener("resize", onResize);
+    hudHost.release();
     hideTip(); root.remove();
   }
   const finish = (val) => {
@@ -496,7 +496,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   }
 
   host.addEventListener("click", (e) => {
-    if (H.ro || done) return;
+    if (H.ro || done || hudHost.locked) return;
     if (e.target.closest("select")) return;
     const setb = e.target.closest("[data-acset]");
     if (setb) { const ids = setb.dataset.acset.split(",");
@@ -536,7 +536,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); const id = c.dataset.c; toggleSel(id); host.querySelector(`.ac-hand .ac-slot[data-c="${id}"]`)?.focus(); }
   });
   function onKey(e) {
-    if (H.ro || done) return;
+    if (H.ro || done || hudHost.locked) return;
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(H.view === "mull" ? { ids: [] } : H.view === "trap" ? { suit: null } : null); return; }
     if (e.key === "Enter" && H.view === "trap" && !e.target.closest?.("button")) { e.preventDefault(); e.stopPropagation(); finish({ suit: H.trapSuit }); return; }
     if (e.key === "Enter" && H.view === "mull" && !e.target.closest?.(".ac-slot[data-c], button")) { e.preventDefault(); e.stopPropagation(); finish({ ids: [] }); }

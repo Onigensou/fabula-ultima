@@ -19,6 +19,7 @@
  * decision mk-resonant "auto"). Tooltips are our own panel (data-tip), never title=.
  */
 import * as R from "./monk-rules.js";
+import { hostClassHud } from "../shared/class-hud-host.js";
 import { ICON, esc, KIND, optIcon, optName, optPool, ELCOL, ST_TEXT, elIcon, stringHTML, slotsOf, ensureBeadCss, alliesOf, recipsShown, skillLines } from "./monk-panel-shared.js";
 import { sendPanelWatch } from "./monk-panel-watch.js";
 
@@ -362,9 +363,8 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
   root.innerHTML = `<div class="host"><div class="mk-in"></div><div class="mk-tip" role="tooltip"></div></div>`;
   document.body.appendChild(root);
   const host = root.querySelector(".host"), inEl = root.querySelector(".mk-in"), tipEl = root.querySelector(".mk-tip");
-  placeHost(root);
-  const onResize = () => placeHost(root);
-  window.addEventListener("resize", onResize);
+  // Owner: above the plate. Watchers: above the Monk's party card. GM: docked in the desk (class-hud-host.js).
+  const hudHost = hostClassHud({ root, host, kind: "monk", actorRef: spec.actorUuid, watch, ownerPlace: placeHost, apply: (st) => apply(st), label: "Soul Beads" });
 
   function showTip(el) {
     const html = tipHTML(el.dataset.tip);
@@ -409,7 +409,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
   let hookId = null;
   function teardown() {
     window.removeEventListener("keydown", onKey, true);
-    window.removeEventListener("resize", onResize);
+    hudHost.release();
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onCancelDrag);
@@ -535,7 +535,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
     const t = e.target.closest("[data-mkdrop]"); if (t && !e.target.closest("[data-mkpick]")) { addPick(t.dataset.mkdrop); return; }
   });
   host.addEventListener("keydown", (e) => {
-    if (H.watch || done) return;
+    if (H.watch || done || hudHost.locked) return;
     const t = e.target;
     if (t.dataset?.mkdrop) {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); if (t.dataset.mkdrop.startsWith("w:")) pickWeapon(t.dataset.mkdrop.slice(2)); else addPick(t.dataset.mkdrop); }
@@ -546,7 +546,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
     if (t.dataset?.mkpick && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); togglePick(+t.dataset.mkpick); }
   });
   function onKey(e) {
-    if (H.watch || done) return;
+    if (H.watch || done || hudHost.locked) return;
     if (e.target?.closest?.("input, textarea, select, [contenteditable='true']")) return;
     if (e.key === "Escape") {
       if (H.picker >= 0) { H.picker = -1; paint(); } else finish(null);

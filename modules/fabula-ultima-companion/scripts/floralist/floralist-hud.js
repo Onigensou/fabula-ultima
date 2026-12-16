@@ -12,6 +12,7 @@
  * Plant sprites: assets/floralist/plant-<seedId>.png, 5 frames of 48 × 48 (just planted, T 1 sprout, T 2 leaves, T 3 bud, T 4 open).
  */
 const MODULE_ID = "fabula-ultima-companion";
+import { hostClassHud, gmRoute, watchAudience } from "../shared/class-hud-host.js";
 const ROOT_ID = "fu-floralist-garden";
 const CSS_ID = "fu-floralist-garden-css";
 const ACTION = "FU_FLORALIST_GARDEN_WATCH";
@@ -191,12 +192,14 @@ function ensureSocket() {
   return _socket;
 }
 function sendWatch(msg) {
-  const to = (game.users?.contents ?? []).filter((u) => u.active && !u.isGM && u.id !== game.user?.id).map((u) => u.id);
+  const to = watchAudience();
   if (!to.length) return;
   try { ensureSocket()?.executeForUsers(ACTION, to, msg); } catch (e) { console.warn(TAG, "garden watch send failed", e); }
 }
 async function receive(msg, { force = false } = {}) {
-  if (!msg?.id || (game.user?.isGM && !force)) return;
+  if (!msg?.id) return;
+  // GM: a playable garden docked on the desk follows the Floralist (Watch); otherwise the watch copy docks there.
+  if (!force && gmRoute("floralist", msg)) return;
   if (msg.op === "open") {
     for (const v of _views.values()) v.close?.();
     _views.clear();
@@ -251,6 +254,8 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
   root.innerHTML = `<div class="host"></div>`;
   document.body.appendChild(root);
   const host = root.querySelector(".host");
+  // Owner: above the plate. Watchers: above the Floralist's party card. GM: docked in the desk (class-hud-host.js).
+  const hudHost = hostClassHud({ root, host, kind: "floralist", actorRef: spec.actorUuid, watch, ownerPlace: placeHost, apply: (st) => apply(st), label: "Garden" });
 
   let done = false, resolveFn;
   const result = new Promise((r) => { resolveFn = r; });
@@ -260,7 +265,7 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
     window.removeEventListener("pointermove", onMove, true);
     window.removeEventListener("pointerup", onUp, true);
     window.removeEventListener("keydown", onEsc, true);
-    window.removeEventListener("resize", onResize);
+    hudHost.release();
     drag?.ghost?.remove();
     root.remove();
     send({ op: "close" });
@@ -317,7 +322,7 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
 
   function paint() {
     morphInto(host, bedHTML());
-    placeHost(root);
+    hudHost.place();
     H.pop = false;
     if (mid) send({ op: "state", state: { G, ask: !!H.ask, hover: H.hover } });
   }
@@ -335,7 +340,7 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
   }
 
   host.addEventListener("click", (e) => {
-    if (H.ro) return;
+    if (H.ro || hudHost.locked) return;
     const pl = e.target.closest("[data-drop]"); if (pl && H.hover) { drop(H.hover); return; }
     const z = e.target.closest("[data-flz]"); if (!z) return;
     const k = z.dataset.flz;
@@ -346,10 +351,8 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
   });
   // keyboard: Enter / Space on a packet selects it (the click path without a mouse)
   host.addEventListener("keydown", (e) => { const k = e.target.closest?.("[data-seed]"); if (!k || (e.key !== "Enter" && e.key !== " ")) return; e.preventDefault(); H.hover = H.hover === k.dataset.seed ? null : k.dataset.seed; paint(); });
-  const onEsc = (e) => { if (e.key === "Escape" && !H.ro && !H.ask) { e.stopPropagation(); finish(null); } };
+  const onEsc = (e) => { if (e.key === "Escape" && !H.ro && !H.ask && !hudHost.locked) { e.stopPropagation(); finish(null); } };
   window.addEventListener("keydown", onEsc, true);
-  const onResize = () => placeHost(root);
-  window.addEventListener("resize", onResize);
 
   // drag a seed packet onto the plot (a press with no move = the click path)
   let drag = null;

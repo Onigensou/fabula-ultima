@@ -9,6 +9,7 @@
  * to the other active players, who see the same panel read-only (watchPanel). GMs never get it: the GM has the racing copy.
  * The ace-hand-watch.js pattern, its own socketlib action. Test seam: FUCompanion.api.monkPanelWatch = { receive(msg), views() }.
  */
+import { gmRoute, watchAudience } from "../shared/class-hud-host.js";
 const MODULE_ID = "fabula-ultima-companion";
 const ACTION = "FU_MONK_PANEL_WATCH";
 const TAG = "[FU Monk]";
@@ -28,14 +29,16 @@ function ensureSocket() {
 
 /** The Monk's copy → every other active player. */
 export function sendPanelWatch(msg) {
-  const to = (game.users?.contents ?? []).filter((u) => u.active && !u.isGM && u.id !== game.user?.id).map((u) => u.id);
+  const to = watchAudience();
   if (!to.length) return;
   try { ensureSocket()?.executeForUsers(ACTION, to, msg); }
   catch (e) { console.warn(TAG, "panel watch send failed", e); }
 }
 
 async function receive(msg, { force = false } = {}) {
-  if (!msg?.id || (game.user?.isGM && !force)) return;
+  if (!msg?.id) return;
+  // GM: a playable panel docked on the desk follows the Monk (Watch); otherwise the watch copy docks there.
+  if (!force && gmRoute("monk", msg)) return;
   if (msg.op === "open") {
     const old = [..._views.values()];
     _views.clear();

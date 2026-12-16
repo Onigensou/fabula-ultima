@@ -12,6 +12,7 @@
  * GMs never get it: the GM has the racing copy or the Battle Desk.
  * A player who reloads mid-cook sees it again from the next Kitchen on.
  */
+import { gmRoute, watchAudience } from "../shared/class-hud-host.js";
 const MODULE_ID = "fabula-ultima-companion";
 const ACTION = "FU_GOURMET_KITCHEN_WATCH";
 const TAG = "[FU Gourmet]";
@@ -31,14 +32,16 @@ function ensureSocket() {
 
 /** The cook's copy → every other active player. */
 export function sendKitchenWatch(msg) {
-  const to = (game.users?.contents ?? []).filter((u) => u.active && !u.isGM && u.id !== game.user?.id).map((u) => u.id);
+  const to = watchAudience();
   if (!to.length) return;
   try { ensureSocket()?.executeForUsers(ACTION, to, msg); }
   catch (e) { console.warn(TAG, "kitchen watch send failed", e); }
 }
 
 async function receive(msg, { force = false } = {}) {
-  if (!msg?.id || (game.user?.isGM && !force)) return;
+  if (!msg?.id) return;
+  // GM: a playable Kitchen docked on the desk follows the cook (Watch); otherwise the watch copy docks there.
+  if (!force && gmRoute("gourmet", msg)) return;
   if (msg.op === "open") {
     const old = [..._views.values()];
     _views.clear();

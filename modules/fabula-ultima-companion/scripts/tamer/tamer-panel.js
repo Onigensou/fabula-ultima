@@ -15,6 +15,7 @@
  */
 import * as R from "./tamer-rules.js";
 import { stateOf, liveView, op as storeOp, skillsOf, levelOf, MOD } from "./tamer-store.js";
+import { hostClassHud, gmRoute } from "../shared/class-hud-host.js";
 
 const ROOT_ID = "fu-tamer-root";
 const CSS_ID = "fu-tamer-panel-css";
@@ -44,7 +45,7 @@ function ensureStyles() {
 }
 
 // ───────── state (one window per client)
-const H = { root: null, actorUuid: null, view: "closed", tab: "stock", sel: null, ro: false, pick: null, msg: "", resolve: null, id: null, watchers: false, drag: null };
+const H = { root: null, actorUuid: null, view: "closed", tab: "stock", sel: null, ro: false, pick: null, msg: "", resolve: null, id: null, watchers: false, drag: null, hud: null, hudSig: "" };
 
 // ───────── dock above this client's plate (the Ace / Monk rule)
 function placeHost() {
@@ -59,6 +60,27 @@ function placeHost() {
   }
   left = Math.max(8, Math.min(left, window.innerWidth - (616 * s + 16)));
   host.style.left = `${Math.round(left)}px`; host.style.bottom = `${Math.round(bottom)}px`; host.style.scale = s === 1 ? "" : String(s);
+}
+
+// Where the open window sits (class-hud-host.js): the owner above their plate (placeHost), a watcher above the
+// Tamer's party card, a GM docked in the desk (its pick follows the player's while the desk is on Watch).
+function placeTm() {
+  const host = H.root?.querySelector(".tm-dock"); if (!host) return;
+  const sig = `${H.ro}|${H.actorUuid}`;
+  if (!H.hud || H.hudSig !== sig) {
+    H.hud?.release();
+    H.hud = hostClassHud({ root: H.root, host, kind: "tamer", actorRef: H.actorUuid, watch: H.ro, ownerPlace: placeHost, apply: gmFollow, label: "Tamer" });
+    H.hudSig = sig;
+  }
+  H.hud.place();
+}
+function releaseTm() { H.hud?.release(); H.hud = null; H.hudSig = ""; }
+/** A GM's docked copy takes the player's live window state while the desk watches them. */
+function gmFollow(s) {
+  if (!s || H.ro || H.view === "closed") return;
+  H.view = s.view ?? H.view; H.tab = s.tab ?? H.tab; H.sel = s.sel ?? null; H.msg = s.msg ?? "";
+  if (s.pick && H.pick) H.pick = { ...s.pick, spec: H.pick.spec };
+  paint();
 }
 
 // ───────── markup (the mockup's)
@@ -205,17 +227,17 @@ function ensureRoot() {
     root.addEventListener("dragover", (ev) => { if (H.drag && ev.target.closest?.("[data-tmdrop],[data-tmc]")) ev.preventDefault(); });
     root.addEventListener("drop", (ev) => { ev.preventDefault(); const k = H.drag; H.drag = null; if (!k) return; const t = ev.target.closest?.("[data-tmdrop]")?.dataset.tmdrop ?? (ev.target.closest?.("[data-tmc]") ? `card:${ev.target.closest("[data-tmc]").dataset.tmc}` : null); if (t) dropOn(k, t); });
     bindTips(root);
-    window.addEventListener("resize", placeHost);
+    window.addEventListener("resize", () => { if (!H.hud) placeHost(); });
     H.root = root;
   }
   return root;
 }
 export function paint() {
-  if (H.view === "closed") { H.root?.querySelector(".tm-dock")?.replaceChildren(); tipEl?.remove(); return; }
+  if (H.view === "closed") { releaseTm(); H.root?.querySelector(".tm-dock")?.replaceChildren(); tipEl?.remove(); return; }
   const V = viewModel(); if (!V) { close(); return; }
   ensureRoot();
   H.root.querySelector(".tm-dock").innerHTML = panelHTML(V);
-  placeHost(); sendWatch("state");
+  placeTm(); sendWatch("state");
 }
 function dropOn(k, target) {
   const P = H.pick;
@@ -224,7 +246,7 @@ function dropOn(k, target) {
 }
 function toggleRelease(key) { const P = H.pick; const r = new Set(P.release ?? []); if (r.has(key)) r.delete(key); else r.add(key); P.release = [...r]; H.msg = ""; paint(); }
 async function onClick(ev) {
-  if (H.ro) return;
+  if (H.ro || H.hud?.locked) return;
   const el = ev.target.closest?.("[data-tmz],[data-tmtab],[data-tmc],[data-tmpick],[data-tmpar],[data-tmat],[data-tmdrop]"); if (!el) return;
   const d = el.dataset, actor = actorOf(H.actorUuid), V = viewModel();
   if (d.tmtab) { H.view = d.tmtab === "talks" ? "talks" : d.tmtab === "detail" ? "detail" : "stock"; H.tab = d.tmtab; paint(); return; }
@@ -294,18 +316,21 @@ function sock() {
 }
 function snapshot() { const P = H.pick ? { ...H.pick, spec: H.pick.spec } : null; return { actorUuid: H.actorUuid, view: H.view, tab: H.tab, sel: H.sel, msg: H.msg, pick: P }; }
 function sendWatch(op) {
-  if (H.ro || !game.combat?.started) return;
-  const to = (game.users?.contents ?? []).filter((u) => u.active && !u.isGM && u.id !== game.user?.id).map((u) => u.id);
+  // The GM's racing copy stays quiet (as every class HUD's): the players watch the Tamer's own window.
+  if (H.ro || game.user?.isGM || !game.combat?.started) return;
+  const to = (game.users?.contents ?? []).filter((u) => u.active && u.id !== game.user?.id).map((u) => u.id);
   if (!to.length) return;
   try { sock()?.executeForUsers(ACTION, to, { op, id: H.id, state: op === "close" ? null : snapshot() }); } catch (e) { console.warn(TAG, "watch send", e); }
 }
 export function receiveWatch(m = {}, { force = false } = {}) {
-  if (game.user?.isGM && !force) return;
+  // GM: a docked racing copy follows the Tamer's window (Watch); otherwise the watch copy docks in the desk.
+  if (!force && m.op !== "close" && gmRoute("tamer", { op: "state", state: m.state })) return;
+  if (!force && m.op === "close" && game.user?.isGM && H.hud && !H.ro) return;
   if (!H.ro && H.view !== "closed") return;   // this client has its own window up: keep it
   if (m.op === "close") { if (H.ro && H.id === m.id) { H.view = "closed"; paint(); H.ro = false; } return; }
   const s = m.state ?? {}; if (!s.actorUuid) return;
   H.ro = true; H.id = m.id; H.actorUuid = s.actorUuid; H.view = s.view; H.tab = s.tab; H.sel = s.sel; H.msg = s.msg ?? ""; H.pick = s.pick ?? null;
-  const V = viewModel(); if (!V) return; ensureRoot(); H.root.querySelector(".tm-dock").innerHTML = panelHTML(V); placeHost();
+  const V = viewModel(); if (!V) return; ensureRoot(); H.root.querySelector(".tm-dock").innerHTML = panelHTML(V); placeTm();
 }
 export function installPanel() {
   Hooks.once("ready", () => {

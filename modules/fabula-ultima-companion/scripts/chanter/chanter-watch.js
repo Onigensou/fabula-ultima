@@ -10,6 +10,7 @@
  * racing copy or the Battle Desk). Also: the "now playing" card on every client when a theme song starts.
  */
 import { NS, THEME_AE } from "./chanter-rules.js";
+import { gmRoute, watchAudience } from "../shared/class-hud-host.js";
 import { showNowPlaying, themeColour } from "./chanter-ui.js";
 
 const ACTION = "FU_CHANTER_COMPOSER_WATCH";
@@ -29,13 +30,15 @@ function ensureSocket() {
 
 /** The singer's copy → every other active player. */
 export function sendWatch(msg) {
-  const to = (game.users?.contents ?? []).filter((u) => u.active && !u.isGM && u.id !== game.user?.id).map((u) => u.id);
+  const to = watchAudience();
   if (!to.length) return;
   try { ensureSocket()?.executeForUsers(ACTION, to, msg); } catch (e) { console.warn(TAG, "composer watch send failed", e); }
 }
 
 async function receive(msg) {
-  if (!msg?.id || game.user?.isGM) return;
+  if (!msg?.id) return;
+  // GM: a playable composer docked on the desk follows the singer (Watch); otherwise the watch copy docks there.
+  if (gmRoute("chanter", msg)) return;
   if (msg.op === "open") {
     const old = [..._views.values()];
     _views.clear();

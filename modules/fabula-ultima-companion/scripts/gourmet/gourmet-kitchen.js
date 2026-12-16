@@ -14,7 +14,8 @@
  */
 import * as R from "./gourmet-rules.js";
 import { TASTE_ICON, TASTE_COLOR } from "./gourmet-bag.js";
-import { sendKitchenWatch } from "./gourmet-kitchen-watch.js";   // sent in order, at once (the watcher imports this file lazily)
+import { sendKitchenWatch } from "./gourmet-kitchen-watch.js";
+import { hostClassHud } from "../shared/class-hud-host.js";   // sent in order, at once (the watcher imports this file lazily)
 
 const ROOT_ID = "fu-gk-root";
 const CSS_ID = "fu-gk-style";
@@ -198,6 +199,11 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
   root.id = ROOT_ID;
   if (watch) root.classList.add("is-watch");
   document.body.appendChild(root);
+  // A stable host the Kitchen renders into. Owner: the centred Kitchen, as before. Watchers: above the cook's party
+  // card. GM: docked in the desk, following the cook while on Watch (class-hud-host.js).
+  root.innerHTML = `<div class="host"></div>`;
+  const host = root.firstChild;
+  const hudHost = hostClassHud({ root, host, kind: "gourmet", actorRef: spec.actorUuid, watch, ownerPlace: null, apply: (st) => apply(st), label: "Kitchen" });
 
   let done = false, resolveFn;
   const result = new Promise((r) => { resolveFn = r; });
@@ -208,6 +214,7 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
     document.removeEventListener("pointermove", onMove, true);
     document.removeEventListener("pointerup", onUp, true);
     DR?.g?.remove();
+    hudHost.release();
     root.remove();
     send({ op: "close", cooked: !!val, name: val?.name ?? "" });
     resolveFn(val);
@@ -294,7 +301,7 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
     const bar = watch
       ? `<div class="bar"><span class="cost">${cost}</span><span class="watching">${K.pending ? "Rolling a new pair…" : `${esc(spec.actorName || "The cook")} is cooking…`}</span></div>`
       : `<div class="bar"><span class="cost">${cost}</span><button type="button" class="btn" data-cancel>Cancel</button><button type="button" class="btn cook" data-cook ${p.ok && !K.pending ? "" : "disabled"}>Cook</button></div>`;
-    root.innerHTML = `<div class="gk" role="dialog" aria-label="Kitchen">${hdr}
+    host.innerHTML = `<div class="gk" role="dialog" aria-label="Kitchen">${hdr}
       <div><div class="lbl">Pantry · click or drag a jar to the counter</div><div class="jars" data-drop="pantry">${jars}</div></div>
       ${dishes}
       <div><div class="lbl">Counter</div><div class="counter" data-drop="counter">${ch}</div></div>
@@ -390,7 +397,7 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
     render();
   });
   function onKey(ev) {
-    if (watch) return;
+    if (watch || hudHost.locked) return;
     if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); if (K.pending) return; finish(null); }
     else if (ev.key === "Enter" && !K.pending) { const b = root.querySelector("[data-cook]"); if (b && !b.disabled) { ev.preventDefault(); ev.stopPropagation(); b.click(); } }
   }
@@ -471,7 +478,7 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
   render();
   // Watcher side: the cook's state replaces this copy's; the close holds a short "Cooking X!" when a dish was made.
   const apply = (st = {}) => {
-    if (done || !watch) return;
+    if (done) return;   // a watch copy, or a GM's docked copy on Watch (class-hud-host.js gmRoute)
     for (const k of ["pantry", "counter", "season", "order", "off", "mode", "extra", "knife", "spec", "specOn", "learned", "pending", "picks", "pickTo"]) if (k in st) K[k] = st[k];
     K.fx = st.fx ?? {};
     render();

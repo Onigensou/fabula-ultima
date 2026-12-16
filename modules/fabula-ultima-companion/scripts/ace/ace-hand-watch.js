@@ -6,9 +6,11 @@
  *   { op: "open",  id, spec }     the table opened (the spec: hand, piles, mode; the hand is open to the party)
  *   { op: "state", id, state }    every change (picks, drops, joker faces, the set chosen, the odds panel)
  *   { op: "close", id, played }   Play / Redraw / Set / Reveal, or a cancel
- * to the other players, who see the same table read-only (watchHand). GMs never get it: the GM has the racing copy.
+ * to every other client, who see the same table read-only (watchHand). A GM's docked racing copy takes it as a live mirror
+ * while the desk is on Watch (class-hud-host.js gmRoute).
  * Gourmet's kitchen-watch pattern, its own socketlib action.
  */
+import { gmRoute, watchAudience } from "../shared/class-hud-host.js";
 const MODULE_ID = "fabula-ultima-companion";
 const ACTION = "FU_ACE_HAND_WATCH";
 const TAG = "[FU Ace]";
@@ -28,14 +30,16 @@ function ensureSocket() {
 
 /** The Ace's copy → every other active player. */
 export function sendHandWatch(msg) {
-  const to = (game.users?.contents ?? []).filter((u) => u.active && !u.isGM && u.id !== game.user?.id).map((u) => u.id);
+  const to = watchAudience();
   if (!to.length) return;
   try { ensureSocket()?.executeForUsers(ACTION, to, msg); }
   catch (e) { console.warn(TAG, "hand watch send failed", e); }
 }
 
 async function receive(msg, { force = false } = {}) {
-  if (!msg?.id || (game.user?.isGM && !force)) return;
+  if (!msg?.id) return;
+  // GM: a playable copy docked on the desk follows the player's live picks (Watch); otherwise the watch copy docks there.
+  if (!force && gmRoute("ace", msg)) return;
   if (msg.op === "open") {
     const old = [..._views.values()];
     _views.clear();
