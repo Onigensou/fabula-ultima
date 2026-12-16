@@ -221,7 +221,9 @@ function splitDamageWords(root, changes) {
 /**
  * @returns {{ html: string, changed: boolean, codes: string[], dangling: string[], review: string[] }}
  */
-export function convertHtml(input, { unlinkDangling = false } = {}) {
+// `notStatus`: status names that are NOT the status in this item's text (Monk items: "Clarity" is the Monk's skill,
+// not the Clarity status; decision mk-name), never linked or flagged for review.
+export function convertHtml(input, { unlinkDangling = false, notStatus = null } = {}) {
   const src = String(input ?? "");
   // Plain-text fields are never touched: CSB placeholders like "<Set Name>" and
   // notes like "Bane Oils: <Species>" look like tags and would be parsed into
@@ -304,6 +306,7 @@ export function convertHtml(input, { unlinkDangling = false } = {}) {
     const [statusRe, reviewRe, listRe] = statusRegexes();
     for (const node of textNodes(root)) {
       if (splitReplace(node, statusRe, (m) => {
+        if (notStatus?.includes(m[2])) return null;
         const term = lookupTerm(m[2]);
         return term ? [m[1], linkEl(term.key, term.label)] : null;
       })) changes.add("STATUS_WORD");
@@ -328,6 +331,7 @@ export function convertHtml(input, { unlinkDangling = false } = {}) {
       reviewRe.lastIndex = 0;
       let m;
       while ((m = reviewRe.exec(node.textContent))) {
+        if (notStatus?.includes(m[1])) continue;
         const t = node.textContent;
         review.push(`…${t.slice(Math.max(0, m.index - 30), m.index)}[${m[1]}]${t.slice(m.index + m[1].length, m.index + m[1].length + 30)}…`);
       }
@@ -501,7 +505,7 @@ function itemChanges(item, opts) {
     const setCode = set.codes[path];
     const value = path in set.ops ? set.ops[path] : orig;
     const r = /[<@]/.test(value)
-      ? convertHtml(value, opts)
+      ? convertHtml(value, /monk/i.test(String(item.system?.props?.class ?? "")) ? { ...opts, notStatus: ["Clarity"] } : opts)
       : { html: value, changed: false, codes: [], dangling: [], review: [], repointed: [] };
     const final = r.html;
     if (final !== orig) { update[`system.props.${path}`] = final; old[`system.props.${path}`] = orig; }

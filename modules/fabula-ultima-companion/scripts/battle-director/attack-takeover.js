@@ -70,6 +70,8 @@ async function carriersOf(ar) {
  */
 export async function resolveAttackTakeover(ar, { ownCinematic = false } = {}) {
   if (!ar || ar.kind !== "Attack" || ar.negated) return null;
+  // Tamer: the All-Out Attack accepted on this attack takes the whole shot over (tm_allout, camera carrier)
+  if ((ar.acceptedCardReactions ?? []).length) { const ao = await (await import("../tamer/tamer-anim.js")).allOutTakeover(ar); if (ao) return ao; }
   let carriers = [];
   try { carriers = await carriersOf(ar); } catch (e) { warn("[Takeover] reading the carriers threw", e); return null; }
   if (!carriers.length) return null;
@@ -151,11 +153,20 @@ export async function soloSpec(item, variant = null, ar = null) {
   if (f.family === "tfa") return (await import("../tfa/tfa-anim.js")).soloSpec(f, variant, ar, item);
   // Necromancer (Bonus 01): the row names the take; the caster's Grave Points / the action's Shaken-or-Weak hit fill the plan
   if (f.family === "necro") return (await import("../necro/necro-anim.js")).soloSpec(f, variant, ar, item);
+  // Hunter (Low Fantasy Atlas): the hunter_anim row's plan (targets, contest losers, flyers) or the Track rider (ar = the struck prey)
+  if (f.family === "hun") return (await import("../hunter/hunter-anim.js")).soloSpec(f, variant, ar, item);
   // Ace of Cards (bonus class): the row's plan (JSON) or bare take picks the take; the cards, type and outcomes ride in it
   if (f.family === "ace") return (await import("../ace/ace-anim.js")).soloSpec(f, variant, ar, item);
+  if (f.family === "monk") return (await import("../monk/monk-anim.js")).soloSpec(f, variant, ar, item);
+  // Tamer (Dark Fantasy Atlas): a creature attack (tm_strike from the hidden attack item) or a code-played take (JSON plan)
+  if (f.family === "tamer") return (await import("../tamer/tamer-anim.js")).soloSpec(f, variant, ar, item);
   // Begin / Channel / Complete Ritual: the discipline's colour and the roll's result come from the action and the ritual's clock
   if (f.family === "cc") return (await import("../core-classes/cc-anim.js")).soloSpec(f, variant, ar, item);
+  // Hexer (Dark Fantasy Atlas): the action's picks / the row's token choose the take; Abyss plays on the camera carrier
+  if (f.family === "hexer") return (await import("../hexer/hexer-anim.js")).soloSpec(f, variant, ar, item);
   if (f.family === "ritual") return (await import("../ritual-system/ritual-anim.js")).soloSpec(f, variant, ar, item);
+  // Slayer (Dark Fantasy Atlas): the slayer_anim row's plan or the Weak Point rider (ar = the rider's foe / hitter / amount)
+  if (f.family === "sly") return (await import("../slayer/slayer-anim.js")).soloSpec(f, variant, ar, item);
   return { script: await scriptFor([f.move], null), variant: JSON.stringify({ solo: f.move, take: variant === "snap" ? 1 : /^\d+$/.test(String(variant ?? "")) ? Number(variant) : Number(f.take ?? 0) }) };
 }
 

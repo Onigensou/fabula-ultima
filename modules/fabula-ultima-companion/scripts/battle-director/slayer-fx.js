@@ -15,6 +15,8 @@
 //   flags.fabula-ultima-companion.aeCue = { kind: "oilDrip", rgb: "236,140,48" }   oiled weapon: wet stroke, drips, glint
 //                                       = { kind: "chainRing" }                     a slow chain ring at the feet;
 //                                                                                    breaks apart when the AE ends
+//                                       = { kind: "weakNotch" }                     Weak Point: a slow crimson crosshair on
+//                                                                                    the struck spot until it is cashed in
 // Body-anchored drawing sits in canvas.primary on the unit mesh's own depth keys
 // (back half a hair before the mesh, front half a hair after), placed on the mesh's
 // rendered rect every frame, so the 3D stage's displaced, rescaled battler carries it.
@@ -581,7 +583,7 @@ const _flaring = new Set();
 // ═════════ LINGERING CUES (aeCue flag)
 const CUES = new Map();      // `${tokenId}|${kind}` -> cue
 let _hidden = false, _installed = false;
-const DELAY = { oilDrip: 150, chainRing: 0 };
+const DELAY = { oilDrip: 150, chainRing: 0, weakNotch: 0 };
 
 function cueSpecs(actor) {
   const out = [];
@@ -589,7 +591,7 @@ function cueSpecs(actor) {
     for (const e of actor?.appliedEffects ?? actor?.effects ?? []) {
       if (e?.disabled) continue;
       const spec = e.flags?.[NS]?.aeCue;
-      if (!spec?.kind || !DELAY[spec.kind]) continue;
+      if (!spec?.kind || !(spec.kind in DELAY)) continue;   // DELAY 0 is a real kind (chainRing was skipped by a falsy check)
       out.push({ kind: spec.kind, spec, aeId: e.id });
     }
   } catch { /* */ }
@@ -616,6 +618,33 @@ function makeCue(token, s) {
         const a = (tt < 0.12 ? tt / 0.12 : tt > 0.94 ? (1 - tt) / 0.06 : 0.95) * fade;
         drawDrop(G.front, o.x, o.y + fall * e, R.k, rgb, a, tt < 0.12 ? 0.5 + tt / 0.24 : 1);
       }
+    });
+  } else if (s.kind === "weakNotch") {
+    // Weak Point's lasting mark (Dark/Low plan, sl_weakpt "Lasting mark", slayer.js slNotch): a small crimson crosshair on
+    // the struck spot (the front side, chest height), pulsing slowly (one breath = 4 s, no blinking). The take traces it
+    // in and hands over; this cue fades in under it and stays until the mark is cashed in (the AE goes).
+    const PERIOD = 4000;
+    H.layers.push((G, R, dt, now) => {
+      if (!R) return;
+      const on = battleActive() && !_hidden && meshShown(token);
+      if (!on) return;
+      const fade = cueAlpha(cue, now), pulse = 0.78 + 0.22 * Math.cos(((now - cue.born) / PERIOD) * Math.PI * 2), A = fade * pulse;
+      if (!(A > 0.01)) return;
+      // the front side = the side facing the other team (the mockup face(): a foe faces the party, +x on this board)
+      const face = Number(tokOf(token)?.document?.disposition ?? 1) === -1 ? 1 : -1;
+      // the take draws its notch at 15 x the body's depth scale: on the board that is ~0.17 of the drawn body height
+      // (measured on the take's own frames), so the lasting cue picks up at the size the take leaves it
+      const k = (R.h * 0.17) / 15;
+      const q = { x: R.cx + face * R.w * 0.14, y: R.feet - R.h * 0.58 }, r = 15 * k, g = G.front;
+      glow(g, q.x, q.y, r * 2.2, CRIMSON, 0.28 * A);
+      g.lineStyle({ width: 2.6 * k, color: hex(CRIMSON), alpha: 0.95 * A, cap: PIXI.LINE_CAP.ROUND });
+      for (let i = 0; i < 4; i++) { const a0 = -Math.PI / 4 + i * Math.PI / 2 + 0.26, a1 = a0 + (Math.PI / 2 - 0.52);
+        g.moveTo(q.x + Math.cos(a0) * r, q.y + Math.sin(a0) * r); g.arc(q.x, q.y, r, a0, a1); }
+      g.lineStyle({ width: 2.6 * k, color: hex(STEEL), alpha: 0.9 * A, cap: PIXI.LINE_CAP.ROUND });
+      for (let i = 0; i < 4; i++) { const an = i * Math.PI / 2;
+        g.moveTo(q.x + Math.cos(an) * r * 1.85, q.y + Math.sin(an) * r * 1.85); g.lineTo(q.x + Math.cos(an) * r * 1.2, q.y + Math.sin(an) * r * 1.2); }
+      g.lineStyle(0);
+      g.beginFill(hex("255,235,238"), A); g.drawPolygon([q.x, q.y - r * 0.32, q.x + r * 0.2, q.y, q.x, q.y + r * 0.32, q.x - r * 0.2, q.y]); g.endFill();
     });
   } else {
     const rings = ringsState().map((Rg, i) => Object.assign(Rg, { h: i * 0.012, k: 1.3 + i * 0.08, a: 0 }));

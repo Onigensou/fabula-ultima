@@ -83,6 +83,8 @@
 
   const WELL_TRAVELED   = Object.freeze({ name: "Well-Traveled",   id: "E1dOu3pYQKL60blD", maxSl: 1 });
   const TREASURE_HUNTER = Object.freeze({ name: "Treasure Hunter", id: "zgb1ZKLnw50WNjlG", maxSl: 2 });
+  // Hexer (Dark Fantasy Atlas, 2026-12-16): the travel die's MAX result is a danger AND a discovery.
+  const WHERE_EVIL_TREADS = Object.freeze({ name: "Where Evil Treads", id: "wNayI5VpmV0Y3gyS", maxSl: 1 });
 
   // The danger band starts at 6. Canonical Treasure Hunter caps at SL 2, so the
   // threshold can never exceed 3 — this clamp only stops a mis-authored max_level
@@ -231,6 +233,21 @@
     return best;
   }
 
+  // Not cumulative: one holder is enough.
+  function getWhereEvilTreadsHolder(members) {
+    for (const actor of members ?? []) {
+      const skill = findSkillOnActor(actor, WHERE_EVIL_TREADS);
+      if (skill && hasRank(skill, WHERE_EVIL_TREADS)) return { actor, skill };
+    }
+    return null;
+  }
+
+  // The die's maximum face ("1d8" → 8); 0 for anything else.
+  function dieMax(formula) {
+    const m = /^\s*1d(\d+)\s*$/i.exec(String(formula ?? ""));
+    return m ? Number(m[1]) : 0;
+  }
+
   // Clamped ONCE here so the chat card, the returned result and getOutcome can
   // never disagree about which threshold was actually applied.
   function discoveryThresholdFor(holder) {
@@ -330,6 +347,7 @@
     const members    = await resolvePartyMembers();
     const wellTravel = getWellTraveledHolder(members);
     const treasure   = getTreasureHunterHolder(members);
+    const evilTreads = getWhereEvilTreadsHolder(members);
 
     const formula = wellTravel ? reduceDieOneSize(baseFormula) : baseFormula;
     const discoveryThreshold = discoveryThresholdFor(treasure);
@@ -337,6 +355,9 @@
     const skillNotes = [];
     if (wellTravel && formula !== baseFormula) {
       skillNotes.push(`Well-Traveled (${wellTravel.actor.name}): ${baseFormula} &rarr; ${formula}`);
+    }
+    if (evilTreads) {
+      skillNotes.push(`Where Evil Treads (${evilTreads.actor.name}): a ${dieMax(formula) || "max"} is also a discovery`);
     }
     if (treasure) {
       skillNotes.push(`Treasure Hunter (${treasure.actor.name}): discovery on ${discoveryThreshold} or lower`);
@@ -420,6 +441,9 @@
       // that did not fire.
       wellTraveledBy:   (wellTravel && formula !== baseFormula) ? wellTravel.actor.name : null,
       treasureHunterBy: treasure?.actor?.name ?? null,
+      // Where Evil Treads: the die showed its max → the danger stands AND the group makes a discovery (dp-travel runs both)
+      alsoDiscovery: !!evilTreads && finalOutcome === "danger" && dieMax(formula) > 0 && finalRoll.total === dieMax(formula),
+      whereEvilTreadsBy: evilTreads?.actor?.name ?? null,
     };
 
     Hooks.callAll("oni.travelRoll.completed", result);
@@ -441,6 +465,8 @@
     resolvePartyMembers,
     getWellTraveledHolder,
     getTreasureHunterHolder,
+    getWhereEvilTreadsHolder,
+    dieMax,
     THREAT_DIE,
     THREAT_LABEL,
     DIE_LADDER,

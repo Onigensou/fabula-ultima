@@ -208,7 +208,7 @@ export const DISCIPLINE = Object.freeze({
     id: "chimerism", label: "Chimerism", attrs: ["INS", "WLP"], altAttrs: ["MIG", "WLP"],
     icon: `${_ICON}beast.png`,
     itemIds: ["4itLjWpw5cQKLgYt"],
-    itemNames: ["Ritual Chimerism"],
+    itemNames: ["Ritual Chimerism", "Unleash"],   // Unleash (Tamer): Chimerism rituals, and the Unleash ritual itself
     blurb: "Enhance your senses, see through the eyes of an animal, quell the fury of a monster.",
   },
   ELEMENTALISM: {
@@ -231,7 +231,7 @@ export const DISCIPLINE = Object.freeze({
     // Symbolist: Mirage · Chanter: Siren's Song (HFA, 2026-12-14: "perform Rituals of the Ritualism discipline")
     // Floralist: Verdant Sway (NFA, 2026-12-15)
     itemIds: ["w50zzYCM5b4AVuF3", "jiKXCq3f2WeTxnwG"], itemNames: ["Mirage", "Siren's Song", "Verdant Sway"],
-    classes: ["Chimerist", "Elementalist", "Entropist", "Spiritist"],
+    classes: ["Chimerist", "Elementalist", "Entropist", "Spiritist", "Hexer"],   // Hexer: class free benefit (DFA, 2026-12-16)
     blurb: "Extract magic from an object, activate a soul circuit, sense the presence of magic.",
   },
   SPIRITISM: {

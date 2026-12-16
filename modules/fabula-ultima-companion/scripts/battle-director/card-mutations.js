@@ -479,7 +479,12 @@ async function applyRedirectTargetMutation(ctx, cand, row) {
   // slot (target-owned reaction). resolveRedirectSubjects caches the pick so a
   // re-recompute pass doesn't re-prompt.
   let sourceActorUuids;
-  if (targetRef) {
+  // redirect_source "all_targets" (Soul Mirror, Hunter): EVERY slot of the action moves to the destination (with
+  // redirect_merge: the performer's own spell lands on itself once). The candidate is the performer's own
+  // (creature_performs_action); Phase 1 hands it in with the performer as its reactor.
+  if (String(row?.redirect_source ?? "").trim().toLowerCase() === "all_targets") {
+    sourceActorUuids = [...new Set((ctx.targets ?? []).map((t) => t?.actorUuid).filter(Boolean))];
+  } else if (targetRef) {
     cand._pickerCancelled = false;
     sourceActorUuids = await resolveRedirectSubjects({ cand, row, reactor, reactorTok, ctx });
     if (cand._pickerCancelled) return "cancelled";
@@ -1529,6 +1534,36 @@ function recordCarrierConsume(ctx, cand, row) {
   log(`carrier consume queued: ${cand?.carrierName ?? uuid} (commits at CONFIRM)`);
 }
 
+// Spiritual Fortress (Monk): the apply click stored the split on the payload's chain vars (mk_fort = [{ tokenUuid, n }],
+// mk_per = SL × 2). Each chosen target gets op "reduce" (n × per) on its damageOverride.ops: the recompute folds it into
+// resolveIncomingReduction, so it lands BEFORE affinities (book). Re-entrant: a second pass replaces its own op.
+async function applyMonkFortressMutation(ctx, cand) {
+  const v = cand?.payloadAtFire?._chainVars ?? {};
+  let split = null;
+  try { split = typeof v.mk_fort === "string" ? JSON.parse(v.mk_fort) : v.mk_fort; } catch { split = null; }
+  if (!Array.isArray(split) || !split.length) return "skipped";
+  const per = Math.max(0, Number(v.mk_per) || 0);
+  const { applyAdjustOp } = await import("./skill-formulas.js");
+  let n = 0;
+  for (const s of split) {
+    const idx = ctx.targets.findIndex((t) => t?.tokenUuid === s.tokenUuid);
+    const pt = idx >= 0 ? ctx.perTargets[idx] : null;
+    if (!pt) continue;
+    const amount = Math.max(0, Number(s.n) || 0) * per;
+    if (!amount) continue;
+    const prior = pt.damageOverride ?? null;
+    const priorOps = (Array.isArray(prior?.ops) ? prior.ops : []).filter((o) => o?.via !== "Spiritual Fortress");
+    const oldDmg = Math.max(0, Number(pt.damage ?? 0) || 0);
+    const newDmg = Math.max(0, Math.floor(applyAdjustOp(oldDmg, "reduce", amount)));
+    const baseFrom = prior ? Number(prior.from ?? oldDmg) : oldDmg;
+    ctx.perTargets[idx] = { ...pt, damage: newDmg,
+      damageOverride: { from: baseFrom, to: newDmg, op: "reduce", amount, ops: [...priorOps, { op: "reduce", amount, via: "Spiritual Fortress" }], via: "Spiritual Fortress", reactorName: cand?.reactorActorName ?? null } };
+    log(`monk_fortress: −${amount} (before affinities) on ${pt.name ?? s.tokenUuid}`);
+    n++;
+  }
+  return n ? "applied" : "skipped";
+}
+
 async function applyAdjustDamageMutation(ctx, cand, row) {
   const { readAdjustment, applyAdjustOp } = await import("./skill-formulas.js");
   const { op, amountFormula, stage } = readAdjustment(row, "damage");
@@ -2576,12 +2611,27 @@ export async function applyAcceptedCardMutations(arSnapshot, acceptedCardReactio
   // picker short-circuits the whole pipeline so the caller can revert
   // the provisional pill decision.
   for (const cand of acceptedCardReactions ?? []) {
-    if (!cand?.reactorActorUuid) continue;
+    // A performer-side reflect (Soul Mirror: the bearer's own offensive spell turns on itself) carries no
+    // reactorActorUuid: its redirect_source "all_targets" rows run with the performer as the reactor; nothing else does.
+    let selfReflect = false;
+    if (!cand?.reactorActorUuid) {
+      const perf = ctx.ar?.attackerActorRef ?? ctx.ar?.attacker?.actorUuid ?? null;
+      const t0 = perf ? await readEffectTableForCandidate(cand) : null;
+      if (!t0 || !expandEffectChain(t0, cand.ref).some((r) => String(r?.effect_kind ?? "").trim().toLowerCase() === "redirect_target"
+        && String(r?.redirect_source ?? "").trim().toLowerCase() === "all_targets")) continue;
+      selfReflect = true;
+    }
     const effectTable = await readEffectTableForCandidate(cand);
     if (!effectTable) continue;
     const rows = expandEffectChain(effectTable, cand.ref);
     for (const row of rows) {
       const kind = String(row.effect_kind ?? "").trim().toLowerCase();
+      if (selfReflect) {
+        if (kind !== "redirect_target" || String(row?.redirect_source ?? "").trim().toLowerCase() !== "all_targets") continue;
+        const result = await applyRedirectTargetMutation(ctx, { ...cand, reactorActorUuid: ctx.ar?.attackerActorRef ?? ctx.ar?.attacker?.actorUuid }, row);
+        if (result === "applied") mutationsApplied += 1;
+        continue;
+      }
       if (kind === "redirect_target") {
         const result = await applyRedirectTargetMutation(ctx, cand, row);
         if (result === "applied") mutationsApplied += 1;
@@ -2663,6 +2713,10 @@ export async function applyAcceptedCardMutations(arSnapshot, acceptedCardReactio
         // per-resource delta on ctx.costOverride; consumed at RESOLVE by the
         // consume_resource + native-cost debit paths.
         const result = await applyAdjustCostMutation(ctx, cand, row);
+        if (result === "applied") mutationsApplied += 1;
+      } else if (kind === "monk_fortress") {
+        // Spiritual Fortress: a flat cut per bead on each creature the Monk split beads onto, before affinities.
+        const result = await applyMonkFortressMutation(ctx, cand);
         if (result === "applied") mutationsApplied += 1;
       }
     }

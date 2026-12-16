@@ -1,0 +1,68 @@
+{
+ "note": "Hexer anims: Forge HEAD said 404 for these 15 files; UPLOADED 2026-12-16 by the Hexer build (upload.forge-vtt.com, each CDN download cmp-identical to the pixelfx export). --assets now lists 0 missing. The Data/forge-mirror copy is NOT made (Data/ is off-limits to the worktree build): copy them into Data/forge-mirror/610d918102e7ac281373ffcb/<forge> at ship.",
+ "uploaded": "2026-12-16",
+ "count": 15,
+ "bytes": 1689436,
+ "files": [
+  {
+   "forge": "Animation/pixelfx/pxfx_dark_aura_big_back.webm",
+   "bytes": 301204
+  },
+  {
+   "forge": "Animation/pixelfx/pxfx_dark_aura_big_front.webm",
+   "bytes": 90416
+  },
+  {
+   "forge": "Animation/pixelfx/pxfx_dark_aura_big_light.webm",
+   "bytes": 4479
+  },
+  {
+   "forge": "Animation/pixelfx/pxfx_hex_geyser_dark_back.webm",
+   "bytes": 138257
+  },
+  {
+   "forge": "Animation/pixelfx/pxfx_hex_geyser_dark_front.webm",
+   "bytes": 293412
+  },
+  {
+   "forge": "Animation/pixelfx/pxfx_hex_geyser_dark_light.webm",
+   "bytes": 11804
+  },
+  {
+   "forge": "Animation/pixelfx/pxfx_hex_geyser_poison_back.webm",
+   "bytes": 143452
+  },
+  {
+   "forge": "Animation/pixelfx/pxfx_hex_geyser_poison_front.webm",
+   "bytes": 340746
+  },
+  {
+   "forge": "Animation/pixelfx/pxfx_hex_geyser_poison_light.webm",
+   "bytes": 15727
+  },
+  {
+   "forge": "Animation/pixelfx/pxfx_nox_acid_back.webm",
+   "bytes": 23649
+  },
+  {
+   "forge": "Animation/pixelfx/pxfx_nox_acid_front.webm",
+   "bytes": 129565
+  },
+  {
+   "forge": "Animation/pixelfx/pxfx_nox_acid_light.webm",
+   "bytes": 10945
+  },
+  {
+   "forge": "Animation/pixelfx/pxfx_nox_puddle_back.webm",
+   "bytes": 42223
+  },
+  {
+   "forge": "Animation/pixelfx/pxfx_nox_puddle_front.webm",
+   "bytes": 126407
+  },
+  {
+   "forge": "Animation/pixelfx/pxfx_nox_puddle_light.webm",
+   "bytes": 17150
+  }
+ ]
+}

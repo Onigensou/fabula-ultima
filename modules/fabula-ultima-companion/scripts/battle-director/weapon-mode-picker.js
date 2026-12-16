@@ -362,7 +362,16 @@ export async function pickWeaponMode({ director, mainWeapon, offWeapon, thirdWea
       ...(blockOf(`virtual:${i}`, va) ?? {}),
     });
     const indexed = virtualAttacks.map((va, i) => [va, i]);
-    const synthesised = indexed.filter(([va]) => va?.hand !== "versatile");
+    const synthesised = indexed.filter(([va]) => va?.hand !== "versatile" && va?.hand !== "creature");
+    // Tamer: the stock's creature attacks (10 MP each; a spent creature or too little MP stamps the row)
+    const creatures = indexed.filter(([va]) => va?.hand === "creature");
+    if (creatures.length) {
+      sections.push({
+        label: "Creatures",
+        hint: "10 MP · your Attributes",
+        items: creatures.map(([va, i]) => ({ ...row(va, i), ...(va.blocked ? { disabled: true, stamp: escapeHtml(va.blocked) } : {}) })),
+      });
+    }
     const versatile = indexed.filter(([va]) => va?.hand === "versatile");
     if (synthesised.length) {
       sections.push({

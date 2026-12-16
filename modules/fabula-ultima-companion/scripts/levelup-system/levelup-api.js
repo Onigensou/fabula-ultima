@@ -415,7 +415,7 @@ export function getState(actorUuid) {
       }),
       facets: cls.facets.map((f) => ({
         uuid: f.uuid, key: f.key, name: f.name, img: f.img,
-        description: f.description, cost: f.cost,
+        description: f.description, cost: f.cost, tier: f.tier ?? 0,
         held: held.has(f.key),
         // Facet swap (12-07): the Heroic that granted this spell (Extra Spells), and gear-granted copies, which the
         // window does not offer to swap.
@@ -547,6 +547,10 @@ async function applySpend({ actorUuid, classKey, skillUuid, benefit, facetUuids,
   const grant = cls.facets.length ? skill.facetGrant : 0;
   if (Array.isArray(facetUuids) && new Set(facetUuids).size > grant) {
     return fail("facet_count", { need: grant });
+  }
+  // Tiered facets (Hunter traps): a level teaches only facets of the tier it opens.
+  if (Array.isArray(facetUuids) && facetUuids.some((u) => { const t = cls.facets.find((f) => f.uuid === u)?.tier ?? 0; return t > 0 && t !== v.skillLevel + 1; })) {
+    return fail("facet_tier", { tier: v.skillLevel + 1 });
   }
 
   // Everything that can fail to resolve is resolved BEFORE the first write. This

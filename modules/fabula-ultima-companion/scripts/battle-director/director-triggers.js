@@ -118,6 +118,10 @@ export const DIRECTOR_NATIVE_TRIGGERS = new Set([
   // (when present) so `target_ref: "action_targets"` in the apply_ae chain
   // resolves cleanly.
   "creature_guards",
+  // A cover WITHOUT the Guard action (Protective Strike: "cover an ally as though you took the Guard action"). Fired
+  // on the coverer (slayer/slayer-rows.js runCover), same payload shape as creature_guards (didCoverAlly, the covered
+  // ally in targets). Guard itself does NOT fire it, so a row on both never doubles. First consumer: Paladin Armor.
+  "creature_covers",
   // Cast X: a Cast was declared (cost paid, targets locked). The going-off moment
   // has no hook of its own: it is a normal action with the normal hooks.
   "creature_starts_casting",
@@ -329,6 +333,7 @@ export const TRIGGER_PHASE = Object.freeze({
   // its UI phase is pre-resolve. Was mis-declared post-resolve until 2026-08-02.
   "creature_guards":            "pre-resolve",
   "creature_starts_casting":    "post-resolve",
+  "creature_covers":            "post-resolve",
   // Post-resolve — token-anchored menu, fires after action commits.
   "creature_deals_damage":      "post-resolve",
   "creature_completes_attack":  "post-resolve",

@@ -318,7 +318,10 @@ export function noHumanToAsk(ctx) {
 const campBuffs = () => import("../camp-system/camp-buffs.js");
 const gourmetCook = () => import("../gourmet/gourmet-cook.js");
 const acePlay = () => import("../ace/ace-play.js");
+const hexerPlay = () => import("../hexer/hexer-play.js");
+const tamerPlay = () => import("../tamer/tamer-play.js");
 const acePassives = () => import("../ace/ace-passives.js");
+const monkPlay = () => import("../monk/monk-play.js");
 const chanterVerse = () => import("../chanter/chanter-verse.js");
 const floralistGarden = () => import("../floralist/floralist-garden.js");
 const pilotVehicle = () => import("../pilot/pilot-vehicle.js");
@@ -3407,7 +3410,10 @@ export async function computeSenderDamageBonuses({
               // in-flight bonus to its carrier (e.g. Bite's +50%-vs-Grappled) instead
               // of silently folding it into the per-target total. See action-profile
               // projectProfileToActionResult / buildPerTarget.
-              ops.push({ op, amount, source: cand.carrierName || carrierSkill?.name || "Reaction" });
+              // damage_to_action_targets: a performer-side (creature_performs_action, self) row whose subject is the
+              // attacker: the bonus lands on the action's targets (Tamer All-Out Attack "+damage" option)
+              const toTargets = row.damage_to_action_targets === true || String(row.damage_to_action_targets ?? "").toLowerCase() === "true";
+              ops.push({ op, amount, source: cand.carrierName || carrierSkill?.name || "Reaction", ...(toTargets ? { toTargets: true } : {}) });
             } else if (kind === "apply_action_keyword") {
               // Tag the hit with an action keyword (pierce, …). Carried as a
               // non-numeric op so recomputePerTargetDamages can apply its damage-calc
@@ -3458,6 +3464,14 @@ export async function computeSenderDamageBonuses({
                   const lbl = (optLabels[oi] && optLabels[oi] !== "")
                     ? optLabels[oi] : String(orow?.menu_label ?? orow?.effect_label ?? oref);
                   labelToRef.set(String(lbl).trim().toLowerCase(), oref);
+                  // picks hold the DISPLAYED label: a "${...}" option (Tamer All-Out "+${2 * TAMER_ATTITUDE_MAX} damage")
+                  // also matches by its interpolated text, the same context card-mutations Phase 2b uses
+                  if (String(lbl).includes("${")) {
+                    try {
+                      const shown = interpolateMenuText(lbl, { reactorActor: formulaActor, payload: cand.payloadAtFire ?? null, skill: carrierSkill, dCombat: dCombat ?? { round: 0 } });
+                      labelToRef.set(String(shown).trim().toLowerCase(), oref);
+                    } catch { /* raw match only */ }
+                  }
                 }
                 for (const pk of picks) {
                   const oref = labelToRef.get(String(pk).trim().toLowerCase());
@@ -3470,6 +3484,20 @@ export async function computeSenderDamageBonuses({
         } catch (e) {
           warn(`computeSenderDamageBonuses: adjust_damage eval threw on ${cand.carrierName}`, e);
           ops.length = 0;
+        }
+      }
+      // damage_to_action_targets ops move from the attacker to each target of the action (actor-keyed, token alias)
+      if (ops.some((o) => o.toTargets)) {
+        const moved = ops.filter((o) => o.toTargets).map(({ toTargets, ...o }) => o);
+        const kept = ops.filter((o) => !o.toTargets);
+        ops.length = 0; ops.push(...kept);
+        for (const tk of (cand.payloadAtFire?.targetTokenUuids ?? cand.payloadAtFire?.targets ?? [])) {
+          let au = null;
+          try { const td = fromUuidSync(tk); au = td?.actor?.uuid ?? (td?.documentName === "Actor" ? td.uuid : null); } catch { au = null; }
+          if (!au) continue;
+          out.set(au, (out.get(au) ?? []).concat(moved.map((o) => ({ ...o }))));
+          if (tk !== au && !tokenAlias.has(au)) tokenAlias.set(au, tk);
+          if (Number.isFinite(candBaseRaw) && !subjectBaseRaw.has(au)) subjectBaseRaw.set(au, candBaseRaw);
         }
       }
       if (!ops.length) continue;
@@ -6499,8 +6527,27 @@ const EFFECT_KIND_DISPATCH = {
   ace_pair:            (row, ctx) => acePlay().then((m) => m.runPair(row, ctx)),
   ace_vanguard:        (row, ctx) => acePlay().then((m) => m.runVanguardPick(row, ctx)),
   ace_turn_end:        (row, ctx) => acePlay().then((m) => m.runTurnEnd(row, ctx)),
+  hexer_hex_rec:       (row, ctx) => hexerPlay().then((m) => m.runHexRec(row, ctx)),
+  hexer_hex_burst:     (row, ctx) => hexerPlay().then((m) => m.runHexBurst(row, ctx)),
   ace_trap:            (row, ctx) => acePassives().then((m) => m.runTrap(row, ctx)),
   ace_hol:             (row, ctx) => acePassives().then((m) => m.runHighLow(row, ctx)),
+  // Slayer (slayer/slayer-rows.js): Protective Strike's cover (one per Slayer, stamped, announced), the approved takes at a
+  // chain's ◆ beat, Exploit's invoked Trait in the System Message.
+  slayer_cover:        (row, ctx) => import("../slayer/slayer-rows.js").then((m) => m.runCover(row, ctx)),
+  slayer_anim:         (row, ctx) => import("../slayer/slayer-rows.js").then((m) => m.runAnim(row, ctx)),
+  slayer_trait:        (row, ctx) => import("../slayer/slayer-rows.js").then((m) => m.runTrait(row, ctx)),
+  // Monk's Soul Beads (monk/monk-play.js): the bead split (capture) → spend → take → effect; Spiritual Fortress; the turn tick.
+  monk_split:          (row, ctx) => monkPlay().then((m) => m.runSplit(row, ctx)),
+  monk_pay:            (row, ctx) => monkPlay().then((m) => m.runPay(row, ctx)),
+  monk_anim:           (row, ctx) => monkPlay().then((m) => m.runAnim(row, ctx)),
+  monk_resolve:        (row, ctx) => monkPlay().then((m) => m.runResolve(row, ctx)),
+  monk_fortress:       (row, ctx) => monkPlay().then((m) => m.runFortress(row, ctx)),
+  monk_turn_start:     (row, ctx) => monkPlay().then((m) => m.runTurnStart(row, ctx)),
+  monk_turn_end:       (row, ctx) => monkPlay().then((m) => m.runTurnEnd(row, ctx)),
+  // Tamer (tamer/tamer-play.js): Negotiate / Help Negotiate (clock, price, Pay / Refuse, recruit), Interceptor's spend, Rapid Hybridization.
+  tamer_talk:          (row, ctx) => tamerPlay().then((m) => m.runTalk(row, ctx)),
+  tamer_intercept:     (row, ctx) => tamerPlay().then((m) => m.runIntercept(row, ctx)),
+  tamer_rapid:         (row, ctx) => tamerPlay().then((m) => m.runRapid(row, ctx)),
   // Chanter's Magichant (chanter/chanter-verse.js): verse capture → sing (+ the after-verse skills), and the prompts' options.
   chanter_compose:     (row, ctx) => chanterVerse().then((m) => m.runCompose(row, ctx)),
   chanter_sing:        (row, ctx) => chanterVerse().then((m) => m.runSing(row, ctx)),
@@ -6540,6 +6587,8 @@ const EFFECT_KIND_DISPATCH = {
   pilot_sync_with: (row, ctx) => pilotVehicle().then((m) => m.runSyncWith(row, ctx)),
   pilot_sync_next: (row, ctx) => pilotVehicle().then((m) => m.runSyncNext(row, ctx)),
   pilot_noop: (row, ctx) => pilotVehicle().then((m) => m.runNoop(row, ctx)),
+  // Hunter (hunter/hunter-rows.js): one kind, the op in `hunter_op` (trap pre/anim/split/lose_action/ae, Lock-On, Throw Trap, Track).
+  hunter:              (row, ctx) => import("../hunter/hunter-rows.js").then((m) => m.run(row, ctx)),
   deal_damage:         dealDamageRun,        // UNIFIED (see dealDamageRun)
   equip_swap:          applyEquipSwapEffect,
   hide_item:           applyHideItemEffect,
@@ -6714,6 +6763,9 @@ export const EFFECT_KIND_LABELS = {
   gourmet_serve:       "Gourmet Serve (the cooked dish's effects on target_ref)",
   gourmet_anim:        "Gourmet Animation (the approved move for the cooked plan on target_ref; a Strike leaves its hit half to the free attack)",
   gourmet_dish:        "Gourmet Dish (the cooked dish's effects on each creature hit, for a free attack's on_hit_effect_refs)",
+  tamer_talk:          "Tamer Negotiate (tamer_op negotiate | help: the Negotiation Clock, the price, Pay / Refuse, the recruit)",
+  tamer_intercept:     "Tamer Interceptor (spend the guarding creature for the scene; the reduction is the chain's adjust_damage)",
+  tamer_rapid:         "Tamer Rapid Hybridization (tamer_op pick: the fusion pick; else fuse + wear the new affinities)",
   ace_hand:            "Ace Card Hand (pre_activate: the Ace's Card Hand; sets VAR_AC_MODE 1 all-enemy damage / 2 Double Trouble / 3 recover / 4 Full Status / 5 Magic Pair / 6 dig / 7 vanguard, VAR_AC_MP)",
   ace_pay:             "Ace Pay (re-check the cards, discard + draw; abort if the hand changed)",
   ace_anim:            "Ace Animation (the approved take for the played set)",
@@ -6721,8 +6773,20 @@ export const EFFECT_KIND_LABELS = {
   ace_pair:            "Ace Magic Pair (the free attack in the pair's type; Duel Master rider)",
   ace_vanguard:        "Ace Card Vanguard (pre_activate: pick a hand card to set face down)",
   ace_turn_end:        "Ace Mulligan (turn end: discard up to SL cards, draw that many)",
+  hexer_hex_rec:       "Hexer Encroaching Hex: record one instance (target_ref pick + damage_element dark/poison)",
+  hexer_hex_burst:     "Hexer Encroaching Hex: the burst take (row hex_anim) then each instance via hex_dmg_dark / hex_dmg_poison on hex_cur",
   ace_trap:            "Ace Trap Card (after an enemy acts: flip the deck's bottom card; a joker or the armed suit → a free spell up to SL × 5 MP)",
   ace_hol:             "Ace High or Low (your check crit / fumbled: draw 1, then drop 1)",
+  slayer_cover:        "Slayer Cover (Protective Strike: cover target_ref as though you Guarded; one cover per coverer; fires creature_covers)",
+  slayer_anim:         "Slayer Animation (the approved take action_ref on the trigger subject / target_ref, gated)",
+  slayer_trait:        "Slayer Trait (Exploit: names the invoked Trait in the System Message)",
+  monk_split:          "Monk bead split (pre_activate: the Bead panel; monk_mode renewal / shot / beaded; sets VAR_MK_N, VAR_MK_MP)",
+  monk_pay:            "Monk spend (re-check + release the beads, Core first)",
+  monk_anim:           "Monk animation (the approved take)",
+  monk_resolve:        "Monk resolve (Soul Renewal heals / Spirit Shot damage / Beaded Weapon overlay)",
+  monk_fortress:       "Monk Spiritual Fortress (apply click: the split; card: flat cut before affinities; RESOLVE: spend + take)",
+  monk_turn_start:     "Monk turn start (+2 Resolve beads after the first release)",
+  monk_turn_end:       "Monk turn end (the Clarity loadout locks)",
   floralist_pick: "Floralist pick (floralist/floralist-garden.js)",
   floralist_plant: "Floralist plant (floralist/floralist-garden.js)",
   floralist_turn_end: "Floralist turn end (floralist/floralist-garden.js)",
@@ -6757,6 +6821,7 @@ export const EFFECT_KIND_LABELS = {
   pilot_sync_with: "Pilot Sync With (pilot_sync's menu option: synchronize with the picked PC)",
   pilot_sync_next: "Pilot Sync Next (turn end: the partner may act right after you)",
   pilot_noop: "Pilot No-op (a prompt's 'not now' option)",
+  hunter:              "Hunter (hunter_op: pre | anim | split | lose_action | ae | lock | lock_end | relock | throw | track_start | pursuit_* | track_end)",
   deal_damage:         "Deal Damage",
   equip_swap:          "Equip Swap",
   hide_item:           "Hide Item (unequip + vanish from inventory until battle end — Encyclopedia)",
@@ -6988,14 +7053,29 @@ const EFFECT_KIND_PREVIEW = {
   gourmet_anim: () => null,
   gourmet_dish: () => null,
   ace_hand: () => null,
+  tamer_talk: () => null,
+  tamer_intercept: () => null,
+  tamer_rapid: () => null,
   ace_pay: () => null,
   ace_anim: () => null,
   ace_resolve: () => null,
   ace_pair: () => null,
   ace_vanguard: () => null,
   ace_turn_end: () => null,
+  hexer_hex_rec: () => null,
+  hexer_hex_burst: () => null,
   ace_trap: () => null,
   ace_hol: () => null,
+  slayer_cover: () => null,
+  slayer_anim: () => null,
+  slayer_trait: () => null,
+  monk_split: () => null,
+  monk_pay: () => null,
+  monk_anim: () => null,
+  monk_resolve: () => null,
+  monk_fortress: () => null,
+  monk_turn_start: () => null,
+  monk_turn_end: () => null,
   chanter_compose: () => null,
   floralist_pick: () => null,
   floralist_plant: () => null,
@@ -7030,6 +7110,7 @@ const EFFECT_KIND_PREVIEW = {
   pilot_sync_with: () => null,
   pilot_sync_next: () => null,
   pilot_noop: () => null,
+  hunter: () => null,
   polymorph_revert: () => null,
   destroy_summon: () => null,
 
@@ -7235,7 +7316,7 @@ export async function applyEffectRow(row, ctx) {
     // `targeting` is capturable too: it PROMPTS the pick pre-card and records the
     // chosen tokens (so a no-eligible-target case aborts back to the Action Menu
     // before the card is built). applyTargetingEffect handles the capture branch.
-    const CAPTURE_KINDS = new Set(["chain", "prompt_element", "prompt_number", "open_action_menu", "remove_tagged_ae", "remove_ae", "targeting", "roll_dice", "gourmet_kitchen", "chanter_compose", "floralist_pick", "ace_hand", "ace_vanguard"]);
+    const CAPTURE_KINDS = new Set(["chain", "prompt_element", "prompt_number", "open_action_menu", "remove_tagged_ae", "remove_ae", "targeting", "roll_dice", "gourmet_kitchen", "chanter_compose", "floralist_pick", "ace_hand", "ace_vanguard", "monk_split"]);
     if (!CAPTURE_KINDS.has(kind)) {
       return { ok: true, kind, applied: [], skipped: true, reason: "capture-mode-noop" };
     }
@@ -7301,6 +7382,8 @@ function clearCapturedForStep(row, ctx) {
     if (ctx?.payload?._chainVars) for (const v of ["ac_plan", "ac_mode", "ac_mp", "ac_n"]) delete ctx.payload._chainVars[v];
   } else if (kind === "floralist_pick") {
     if (ctx?.payload?._chainVars) for (const v of ["fl_seed", "fl_mode"]) delete ctx.payload._chainVars[v];
+  } else if (kind === "monk_split") {
+    if (ctx?.payload?._chainVars) for (const v of ["mk_plan", "mk_n", "mk_mp", "defense_by_target"]) delete ctx.payload._chainVars[v];
   } else if (kind === "chanter_compose") {
     // Back from the Low-volume target pick re-opens the Verse composer.
     if (ctx?.payload?._chainVars) for (const v of ["mc_plan", "mc_vol", "mc_mp", "mc_fp"]) delete ctx.payload._chainVars[v];
@@ -7452,7 +7535,15 @@ async function applyTargetingEffect(row, ctx) {
     const toks = result?.tokens ?? [];
     // allow_empty: an empty set is a legitimate answer, not "no eligible target".
     // Nothing is recorded, so RESOLVE re-resolves it fresh.
-    if (result?.ok && !toks.length && row.allow_empty) return { ok: true, kind: "targeting", applied: [], captured: 0 };
+    // An "up to N" pick answered with none is the player's answer, recorded as such
+    // (RESOLVE must not ask again: Acid Splash's splash targets).
+    if (result?.ok && !toks.length && row.allow_empty) {
+      if (String(row.mode ?? "").trim().toLowerCase() === "up_to") {
+        if (!ctx.payload._capturedTargets) ctx.payload._capturedTargets = {};
+        ctx.payload._capturedTargets[label] = [];
+      }
+      return { ok: true, kind: "targeting", applied: [], captured: 0 };
+    }
     if (!result?.ok || !toks.length) {
       // no eligible target — hard abort (back to menu regardless of wizard step)
       return { ok: true, kind: "targeting", abort: true, reason: "no-candidates" };
@@ -8125,7 +8216,10 @@ async function ruleDealDamageForVictim(row, d, ctx, { actor, applierActor = null
     payload: ctx.payload,
     skill: ctx.skill,
     round: ctx.dCombat?.round ?? 0,
-    vars: { CASTER_LEVEL: casterLevel, CASTER_SHIELD: casterShield, ...(vars ?? {}) },
+    // APPLIER_LEVEL (Hexer's Aura of Decay, 2026-12-16): the level of the creature that APPLIED the AE carrying this
+    // row (a "cast on an ally, scales with MY level" aura). CASTER_LEVEL there reads the bearer; off an AE it is the caster.
+    vars: { CASTER_LEVEL: casterLevel, CASTER_SHIELD: casterShield,
+      APPLIER_LEVEL: Number(applierActor?.system?.props?.level ?? NaN) || casterLevel, ...(vars ?? {}) },
   });
   let amount = Math.floor(Number(evaluateFormula(amountFormula, resolver, 0)) || 0);
   // Conflict-event status-damage multiplier (Sylphid Blaze: Burn ×1.1). Keyed
@@ -9120,6 +9214,21 @@ const refreshIsNoop = (existing, data) => aeRefreshIsNoop(existing, data, FLAG_N
 
 async function applyApplyAeEffect(row, ctx) {
   let aeRef = String(row.ae_template_ref ?? "").trim();
+  // "TRIGGER_STATUS" = the status whose application fired this reaction (a creature_status_applied payload's
+  // `status`): "the same status on another creature", through apply_ae so condition immunity still holds (Contagion).
+  if (aeRef.toUpperCase() === "TRIGGER_STATUS") {
+    aeRef = String(ctx?.payload?.status ?? "").trim();
+    if (!aeRef) return { ok: true, kind: "apply_ae", applied: [], reason: "no-trigger-status" };
+    // Not a library status (a spell's own effect, e.g. Muddle): the template on the skill that applied it.
+    if (!(await resolveAeTemplate(aeRef, ctx))) {
+      try {
+        const cause = ctx.payload.causeActorUuid ? await fromUuid(ctx.payload.causeActorUuid) : null;
+        const src = cause?.items?.getName?.(String(ctx.payload.sourceSkillName ?? "")) ?? null;
+        const eff = (src?.effects?.contents ?? []).find((e) => e.name === aeRef);
+        if (eff) aeRef = eff.uuid;
+      } catch (e) { warn("skill-effects.apply_ae: TRIGGER_STATUS source template lookup failed", e); }
+    }
+  }
   // Dynamic ref: resolve the debuff name from the action's picked status
   // (Hinder). Done before the empty-check so a missing pick fails cleanly.
   if (aeRef === "status_value" || aeRef === "{status_value}") {
@@ -9521,7 +9630,7 @@ async function applyApplyAeEffect(row, ctx) {
       // No existing AE — fall through to create a new one below.
     } else if (baseMode === "replace_same_status") {
       const existingSame = findSameStatusAe(actor, template);
-      if (existingSame) { try { await existingSame.delete(); } catch (e) { warn("apply_ae replace_same_status delete failed", e); } }
+      if (existingSame) { try { await existingSame.delete({ fuReplace: true }); } catch (e) { warn("apply_ae replace_same_status delete failed", e); } }   // fuReplace: a re-cast, not a recovery (Deteriorate)
       // fall through to create the fresh instance
     } else if (baseMode === "replace_family") {
       // "Only a single effect of its kind on a creature." Match by the AE's
@@ -9538,7 +9647,7 @@ async function applyApplyAeEffect(row, ctx) {
       if (family) {
         const fam = findFamilyAes(actor, family, isPerCaster ? casterUuid : null);
         for (const ex of fam) {
-          try { await ex.delete(); } catch (e) { warn("apply_ae replace_family delete failed", e); }
+          try { await ex.delete({ fuReplace: true }); } catch (e) { warn("apply_ae replace_family delete failed", e); }
         }
       } else {
         // No family resolvable — degrade to a plain by-name replace so the row
@@ -9656,6 +9765,12 @@ async function applyApplyAeEffect(row, ctx) {
         },
         round: ctx.dCombat?.round ?? 0,
       });
+      // APPLIER_LEVEL: at apply time the applier is the caster (Aura of Decay's bite, 10/15/20 by the Hexer's level).
+      const baseBake = bakeResolver;
+      const applierLv = Number(ctx.reactorActor?.system?.props?.level ?? NaN);
+      if (typeof baseBake === "function" && Number.isFinite(applierLv)) {
+        bakeResolver = (name, ...rest) => (name === "APPLIER_LEVEL" ? applierLv : baseBake(name, ...rest));
+      }
       return bakeResolver;
     }
 
@@ -9676,6 +9791,8 @@ async function applyApplyAeEffect(row, ctx) {
       casterTokenUuid: () => ctx.reactorToken?.uuid ?? "",
       targetActorUuid: () => actor?.uuid ?? "",
       targetTokenUuid: () => token?.uuid ?? "",
+      // every OTHER creature this row lands on (Hexer's Abyss, Dread: "cannot target the other chosen creatures")
+      otherTargetActorUuids: () => tokens.map((t) => t?.actor?.uuid).filter((u) => u && u !== actor?.uuid).join(","),
     };
     if (Array.isArray(data.changes) && data.changes.length) {
       for (const ch of data.changes) {
@@ -9903,7 +10020,9 @@ async function applyApplyAeEffect(row, ctx) {
     // guard_cover row targets it). Stamp the guarder so endGuardCoverProvidedBy
     // can find + remove this cover (and its riders) when the guarder becomes
     // Grappled. The guarder keeps its own self-Guard (a separate AE on itself).
-    if (row?.target_ref === "cover_target" && ctx.reactorActor?.uuid) {
+    // `ae_cover_marker` (opt-in): a cover given WITHOUT the Guard action (Protective Strike) carries the same stamp,
+    // so Grappled ends it like a Guard cover.
+    if ((row?.target_ref === "cover_target" || row?.ae_cover_marker === true || String(row?.ae_cover_marker ?? "") === "true") && ctx.reactorActor?.uuid) {
       data.flags[FLAG_NS].guardCoverBy = ctx.reactorActor.uuid;
     }
     // Action-memory marker (opt-in via `ae_remember_action`). Stamps the NAME of
@@ -10104,6 +10223,10 @@ async function applyApplyAeEffect(row, ctx) {
               // The skill whose row applied it (PERFORMED_SKILL) — lets a
               // reactor scope to "when YOUR Hinder lands" (Fell Resonance).
               sourceSkillName: ctx.skill?.name ?? null,
+              // The action this status rode in on — reaction_max_scope "action"
+              // keys on it ("once per action", Contagion). Null outside an action.
+              damageInstance: (!ctx?.isPassive && director.state === "RESOLVE")
+                ? (director.ctx?.actionResult?._instanceId ?? null) : null,
             },
           });
         }
@@ -11240,6 +11363,8 @@ function buildMenuOptions(row, ctx) {
   // `subject_actions` → one option per basic attack / spell of the trigger
   // SUBJECT (Lockdown: "choose one of the target's basic attacks or spells").
   if (dynSource === "subject_actions") return buildSubjectActionMenuOptions(row, ctx);
+  // `subject_traits` → the single target's Traits when known, else "A Trait you can see" (Exploit).
+  if (dynSource === "subject_traits") return buildSubjectTraitMenuOptions(row, ctx);
   // `therioforms` → Genoclepsis: the authored form options, the trigger subject's Species suggestions first and
   // highlighted (mutant-forms.js).
   if (dynSource === "therioforms") return buildTherioformMenuOptions(row, ctx, (l) => findEffectRow(ctx, l));
@@ -11803,6 +11928,7 @@ export async function previewReactionMenu({ casterActor, candidate, payload, dCo
   const menuRows = [];
   const numberRows = [];   // prompt_number amount pickers reachable from candidate.ref
   const rollRows = [];     // INTERACTIVE roll_dice cost rolls reachable from candidate.ref
+  const monkRows = [];     // Spiritual Fortress: the bead split (monk/monk-play.js previewFortress)
   let damageNullified = false;   // chain zeroes outgoing damage (Warning Shot)
   const seen = new Set();
   // A row whose condition_formula is already false here will be SKIPPED at
@@ -11829,6 +11955,8 @@ export async function previewReactionMenu({ casterActor, candidate, payload, dCo
       menuRows.push(r);
     } else if (kind === "prompt_number") {
       numberRows.push(r);
+    } else if (kind === "monk_fortress") {
+      monkRows.push(r);
     } else if (kind === "roll_dice" && (r.roll_interactive === true || String(r.roll_interactive ?? "").trim().toLowerCase() === "true")) {
       rollRows.push(r);
     } else if (kind === "adjust_damage") {
@@ -11846,7 +11974,15 @@ export async function previewReactionMenu({ casterActor, candidate, payload, dCo
   // VAR_<NAME> onto ctx.payload._chainVars, the bag the reaction's adjust_cost /
   // adjust_damage read back at RESOLVE (Cataclysm's overcharge → MP cost + damage).
   // A dismissed number dialog picks the min (not a cancel, unlike a menu).
-  const numberChips = [];
+  // Spiritual Fortress: the Monk splits beads among the threatened creatures; the split rides the payload's chain vars
+  // (mk_fort) to the card mutation (the flat cut) and to RESOLVE (the spend). Cancelling the panel cancels the reaction.
+  const monkChips = [];
+  for (const mRow of monkRows) {
+    const res = await (await import("../monk/monk-play.js")).previewFortress(mRow, ctx);
+    if (res?.abort) return { ok: true, cancelled: true, hasMenu: true, picks: [], effects: [], damageNullified };
+    if (res?.beads) monkChips.push({ kind: "keyword", keyword: "fortress", label: `${res.beads} Soul Bead${res.beads === 1 ? "" : "s"}: −${res.perBead} damage a bead` });
+  }
+  const numberChips = [...monkChips];
   for (const numRow of numberRows) {
     const res = await applyPromptNumberEffect(numRow, ctx);
     // Cancelling the amount picker aborts the whole reaction — report cancelled so
@@ -11881,7 +12017,7 @@ export async function previewReactionMenu({ casterActor, candidate, payload, dCo
 
   // Nothing interactive to resolve — still report damageNullified so the card can
   // strike the damage panel for a no-menu "deal no damage" reaction.
-  if (!menuRows.length && !numberRows.length && !rollRows.length) return { ok: true, cancelled: false, hasMenu: false, picks: [], effects: [], damageNullified };
+  if (!menuRows.length && !numberRows.length && !rollRows.length) return { ok: true, cancelled: false, hasMenu: false, picks: [], effects: monkChips, damageNullified };
 
   const chosenLabels = [];
   const effects = [...numberChips, ...rollChips];
@@ -12119,6 +12255,52 @@ function buildClockMenuOptions(row, ctx) {
 // to the item's NAME, so an `ae_remember_action` apply_ae records the PICKED
 // action instead of the action that triggered the reaction. The action list is
 // runtime data on another creature, so it cannot be authored as refs.
+// `menu_dynamic_source: "subject_traits"` — one option per Trait of the action's
+// single target (Exploit: "invoke one of the target's Traits"). The Traits show
+// when the party knows them: the target is not a monster (no npc_rank), or its
+// Monster Encyclopedia page reached the Identity tier (Study 7+). Otherwise, or
+// when it has none written, one option "A Trait you can see". Each option is a
+// shallow clone of the FIRST `menu_option_refs` row with `trait_name` set (the
+// Slayer's slayer_trait row names it in the System Message at RESOLVE).
+function buildSubjectTraitMenuOptions(row, ctx) {
+  const options = [];
+  const optionRows = [];
+  const baseRef = parseEffectRefList(row.menu_option_refs)[0] ?? "";
+  const baseRow = baseRef ? findEffectRow(ctx, baseRef) : null;
+  if (!baseRow) {
+    warn(`skill-effects.open_action_menu: menu_dynamic_source "subject_traits" needs menu_option_refs naming the row to run per pick (got "${row.menu_option_refs ?? ""}")`);
+    return { options, optionRows };
+  }
+  const p = ctx?.payload ?? {};
+  const tokUuid = String((p.targetTokenUuids ?? p.targets ?? [])[0] ?? p.subjectTokenUuid ?? "").trim();
+  let tok = null;
+  try { tok = tokUuid ? fromUuidSync(tokUuid) : null; } catch { tok = null; }
+  const actor = tok?.actor ?? (p.subjectActorUuid ? _resolveActorByUuidSyncSE(String(p.subjectActorUuid)) : null);
+  const raw = String(actor?.system?.props?.traits ?? "");
+  const traits = raw.replace(/<[^>]*>/g, ",").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
+  let known = !String(actor?.system?.props?.npc_rank ?? "").trim();
+  if (!known && actor) {
+    const world = tok?.actorId ? game.actors?.get?.(tok.actorId) : null;
+    const enc = globalThis.FUCompanion?.api?.encyclopedia;
+    for (const u of [world?.uuid, actor.uuid].filter(Boolean)) {
+      const page = enc?.getPageForActor?.(u);
+      const best = Number(page?.flags?.[FLAG_NS]?.encyclopedia?.bestResult ?? 0) || 0;
+      if (best >= 7) { known = true; break; }
+    }
+  }
+  const base = baseRow.effect_label ?? "trait";
+  if (known && traits.length) {
+    traits.forEach((t, i) => {
+      options.push({ label: t, description: `${actor?.name ?? "The target"}'s Trait`, icon: null, color: null, disabled: false, badge: null });
+      optionRows.push({ ...baseRow, trait_name: t, effect_label: `${base}:${i}` });
+    });
+  } else {
+    options.push({ label: "A Trait you can see", description: "Name it out loud; Study reveals the Traits.", icon: null, color: null, disabled: false, badge: null });
+    optionRows.push({ ...baseRow, trait_name: "", effect_label: `${base}:seen` });
+  }
+  return { options, optionRows };
+}
+
 function buildSubjectActionMenuOptions(row, ctx) {
   const options = [];
   const optionRows = [];

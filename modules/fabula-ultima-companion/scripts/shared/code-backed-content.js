@@ -90,6 +90,11 @@ const ENTRIES = [
     note: "Wayfarer: travel-roll discovery on SL+1 or lower instead of only on a 1. Live via world-map Travel tiles (tile-event-travel.js).",
   },
   {
+    name: "Where Evil Treads", kind: "skill", match: "id+name",
+    module: "scripts/travel-roll/travel-roll-api.js", symbol: "getWhereEvilTreadsHolder",
+    note: "Hexer: the travel die's max result is a danger AND a discovery (dp-travel.js resolves the discovery, then the danger).",
+  },
+  {
     name: "Dual Shieldbearer", kind: "skill", match: "exact",
     module: "scripts/battle-director/equipment-swap.js", symbol: "DUAL_SHIELDBEARER_NAME",
     note: "Guardian: permits a shield in the MAIN hand (UI filter + apply-side gate).",
