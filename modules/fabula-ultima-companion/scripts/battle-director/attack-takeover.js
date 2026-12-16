@@ -155,6 +155,8 @@ export async function soloSpec(item, variant = null, ar = null) {
   if (f.family === "ace") return (await import("../ace/ace-anim.js")).soloSpec(f, variant, ar, item);
   // Begin / Channel / Complete Ritual: the discipline's colour and the roll's result come from the action and the ritual's clock
   if (f.family === "cc") return (await import("../core-classes/cc-anim.js")).soloSpec(f, variant, ar, item);
+  // Hexer (Dark Fantasy Atlas): the action's picks / the row's token choose the take; Abyss plays on the camera carrier
+  if (f.family === "hexer") return (await import("../hexer/hexer-anim.js")).soloSpec(f, variant, ar, item);
   if (f.family === "ritual") return (await import("../ritual-system/ritual-anim.js")).soloSpec(f, variant, ar, item);
   return { script: await scriptFor([f.move], null), variant: JSON.stringify({ solo: f.move, take: variant === "snap" ? 1 : /^\d+$/.test(String(variant ?? "")) ? Number(variant) : Number(f.take ?? 0) }) };
 }
