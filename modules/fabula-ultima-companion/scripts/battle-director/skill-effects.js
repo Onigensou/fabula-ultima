@@ -3459,6 +3459,14 @@ export async function computeSenderDamageBonuses({
                   const lbl = (optLabels[oi] && optLabels[oi] !== "")
                     ? optLabels[oi] : String(orow?.menu_label ?? orow?.effect_label ?? oref);
                   labelToRef.set(String(lbl).trim().toLowerCase(), oref);
+                  // picks hold the DISPLAYED label: a "${...}" option (Tamer All-Out "+${2 * TAMER_ATTITUDE_MAX} damage")
+                  // also matches by its interpolated text, the same context card-mutations Phase 2b uses
+                  if (String(lbl).includes("${")) {
+                    try {
+                      const shown = interpolateMenuText(lbl, { reactorActor: formulaActor, payload: cand.payloadAtFire ?? null, skill: carrierSkill, dCombat: dCombat ?? { round: 0 } });
+                      labelToRef.set(String(shown).trim().toLowerCase(), oref);
+                    } catch { /* raw match only */ }
+                  }
                 }
                 for (const pk of picks) {
                   const oref = labelToRef.get(String(pk).trim().toLowerCase());

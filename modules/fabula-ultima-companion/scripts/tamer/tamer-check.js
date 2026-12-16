@@ -11,6 +11,8 @@ import { stateOf, skillsOf, expandedOf, levelOf, MOD } from "./tamer-store.js";
 export const OBJ_NEGOTIATE = "tamer_negotiate";
 export const OBJ_HELP = "tamer_help";
 
+// CSB makes every actor the same type: an NPC carries npc_rank or species (status-classifier isNpcActor)
+export const isNpcProps = (p) => !!(String(p?.npc_rank ?? "").trim() || String(p?.species ?? "").trim());
 const truthy = (v) => v === true || v === 1 || String(v).toLowerCase() === "true";
 const docOf = (uuid) => { try { return uuid ? fromUuidSync(uuid) : null; } catch { return null; } };
 const actorOfTok = (doc) => doc?.actor ?? (doc?.documentName === "Actor" ? doc : null);
@@ -41,7 +43,7 @@ export function creatureInfo(tokOrUuid) {
     summon: !!(tokF.isSummon || tokF.summonedBy || tokF.isPhantasm), isBoss: truthy(p.isBoss), isVillain: truthy(p.isVillain),
     defeated: (Number(p.current_hp ?? 1) || 0) <= 0, affinities: R.affinitiesFromProps(p),
     img: p.sprite_standard || actor.img || null, battler: p.sprite_battle || doc?.texture?.src || actor.prototypeToken?.texture?.src || null,
-    isPC: actor.type === "character" || !!actor.hasPlayerOwner,
+    isPC: !isNpcProps(p),
   };
 }
 /** the Tamer's side of the eligibility test */

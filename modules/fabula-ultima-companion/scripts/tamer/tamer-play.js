@@ -24,7 +24,16 @@ import { guardFor, incomingElement, readyCreatures, sceneKeyNow, tamerFormula, R
 
 const TAG = "[FU Tamer]";
 const SE = () => import("../battle-director/skill-effects.js");
-const vars = (ctx) => { if (!ctx.payload) ctx.payload = {}; if (!ctx.payload._chainVars) ctx.payload._chainVars = {}; return ctx.payload._chainVars; };
+// chain-local vars (pre_activate pick → on_activate fuse); a reaction payload can be frozen → a side table keyed by it
+const SIDE_VARS = new WeakMap();
+const vars = (ctx) => {
+  const P = ctx.payload && typeof ctx.payload === "object" ? ctx.payload : null;
+  if (P && Object.isExtensible(P) && !P._chainVars) P._chainVars = {};
+  if (P?._chainVars && Object.isExtensible(P._chainVars)) return P._chainVars;
+  const key = P ?? ctx;
+  if (!SIDE_VARS.has(key)) SIDE_VARS.set(key, { ...(P?._chainVars ?? {}) });
+  return SIDE_VARS.get(key);
+};
 const parse = (s) => { try { return typeof s === "string" ? JSON.parse(s) : (s ?? null); } catch { return null; } };
 const props = (a) => a?.system?.props ?? {};
 const activeDirector = () => { try { return globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.() ?? null; } catch { return null; } };
@@ -179,7 +188,7 @@ export function onRelease({ hook, ans } = {}) {
 async function pay(tamer, price) {
   if (price.res === "hp") { await tamer.update({ "system.props.current_hp": Math.max(1, (Number(props(tamer).current_hp) || 0) - price.amount) }); return; }
   const { debitCost } = await import("../battle-director/skill-cost.js");
-  await debitCost(tamer, { [price.res]: price.amount });
+  await debitCost(tamer, new Map([[price.res, price.amount]]));
 }
 async function recruitFlow(tamer, talk, info, price, ctx) {
   const st = stateOf(tamer);

@@ -21,7 +21,7 @@ export function poolFor(actor) {
   const cap = R.unleashCap(levelOf(actor), slOf(actor));
   const out = [];
   for (const a of game.actors?.contents ?? []) {
-    if (a.type === "character" || a.hasPlayerOwner) continue;
+    if (a.hasPlayerOwner || !(String(props(a).npc_rank ?? "").trim() || String(props(a).species ?? "").trim())) continue;   // NPCs only (CSB: one actor type)
     const p = props(a), tf = a.flags?.[MOD]?.tamer ?? {};
     if (a.flags?.[MOD]?.isSummon || a.flags?.[MOD]?.tamerUnleashed) continue;
     const e = { species: p.species, rank: p.npc_rank, level: p.level, never: truthy(tf.never), isBoss: truthy(p.isBoss), isVillain: truthy(p.isVillain) };

@@ -1,0 +1,55 @@
+// Tamer proof frames (1920x1080, sidebar collapsed): every tm_* take played in the real client (GPU) on Training Ground's 3D stage,
+// the dl-hexer-shots way (tokens on the board, director-animation play). Shots land in <snapshot>/shots/tm-*.png.
+//   cd tools/fvtt-playwright && FVTT_HEADLESS=false FVTT_GPU=true node ../snapshot-runner/bin/run.mjs --snapshot snap-tamer --port 30392 \
+//     --canvas full --viewport 1920x1080 --eval ../snapshot-runner/checks/dl-tamer-shots.js --dump tamer-shots.json
+// globalThis.__TMS = { only: ["allout", ...], shots: false } (shots false = play only, the headless no-error pass).
+const NS = "fabula-ultima-companion", BD = `/modules/${NS}/scripts/battle-director/`, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const O = Object.assign({ only: null, shots: true }, globalThis.__TMS ?? {});
+for (let i = 0; i < 240 && !FUCompanion?.api?.animStudio?.preview; i++) await wait(250);
+if (game.paused) await game.togglePause(false, true);
+for (let i = 0; i < 160 && !game.items.get("6KYKZzM1SB9qbGOi")?.getFlag(NS, "animSolo"); i++) await wait(250);
+try { ui.sidebar?.collapse?.(); } catch { /* */ }
+const T = await import(BD + "attack-takeover.js"), DA = await import(BD + "director-animation.js");
+const sc = game.scenes.getName("Training Ground"); await sc.view(); for (let i = 0; i < 80 && !canvas?.ready; i++) await wait(250); await wait(1500);
+const mk = async (name) => { const a = game.actors.find((x) => x.name === name && (x.hasPlayerOwner || /Test|Imp/.test(name))) ?? game.actors.getName(name), d = (await a.getTokenDocument()).toObject(); d.x = 500; d.y = 500; d.hidden = false; const [t] = await sc.createEmbeddedDocuments("Token", [d]); for (let i = 0; i < 40 && !t.object; i++) await wait(100); return t.object ?? t; };
+const k = await mk("Keren"), b = await mk("Blanche"), e = await mk("Imp"), f = await mk("Imp");
+const sr = canvas?.dimensions?.sceneRect, put = (t, fx, fy) => (sr ? t.document.update({ x: Math.round(sr.x + sr.width * fx), y: Math.round(sr.y + sr.height * fy) }, { animate: false }) : null);
+await put(k, .62, .46); await put(b, .66, .62); await put(e, .38, .46); await put(f, .34, .64); await wait(1000);
+const hush = () => { try { document.querySelectorAll("#notifications > *").forEach((n) => n.remove()); } catch { /* */ } };
+const hushIv = setInterval(hush, 100);
+const imp = game.actors.getName("Imp"), ip = imp.system.props;
+const art = { src: ip.sprite_battle || imp.prototypeToken?.texture?.src || imp.img, nat: -1, hb: 202 };
+const v = (plan) => JSON.stringify({ m: plan.m, cfg: plan.cfg ?? {}, ...(plan.L ? { L: plan.L } : {}), art: { a: art, b: art, fused: art }, name: "Imp" });
+const tok = (t) => t.document?.uuid ?? t.uuid;
+const out = { stage3d: !!globalThis.__ONI_BATTLE_STAGE_3D__?.cameraLive?.(), moves: {}, shots: [] };
+const CASES = {
+  negotiate: { item: "yRQsyxvsol3UGPlO", variant: v({ m: "tm_negotiate", cfg: { att: 0, out: 0, before: 1 } }), c: k, t: [e], at: [800, 2000, 3200, 4400, 5600, 7000] },
+  recruit: { item: "yRQsyxvsol3UGPlO", variant: v({ m: "tm_recruit", cfg: { att: 0, out: 0 } }), c: k, t: [e], at: [500, 1200, 2000, 2800] },
+  refused: { item: "yRQsyxvsol3UGPlO", variant: v({ m: "tm_recruit", cfg: { att: 1, out: 1 } }), c: k, t: [e], at: [500, 1200, 2000, 2800] },
+  strike: { item: "yRQsyxvsol3UGPlO", variant: v({ m: "tm_strike", cfg: { att: 1, res: 0, el: 1, rs: 1 }, L: { foes: [0, 1] } }), c: k, t: [e], at: [400, 900, 1400, 2000] },
+  allout: { item: "6KYKZzM1SB9qbGOi", variant: v({ m: "tm_allout", cfg: { n: 3 }, L: { foes: [0, 2] } }), c: k, t: [e, f], at: [600, 1500, 2500, 3500, 4500, 5500, 6500] },
+  intercept: { item: "msqh4FjpgblLItfH", variant: v({ m: "tm_intercept", cfg: { att: 2, el: 0, x2: 1 }, L: { allies: [0, 1], foes: [1, 2] } }), c: k, t: [b, e], at: [300, 800, 1300, 1900] },
+  rapidfuse: { item: "9zrcJqNtJtnU3SdY", variant: v({ m: "tm_rapidfuse", cfg: {} }), c: k, t: [], at: [500, 1200, 2000, 2800, 3600] },
+  unleash: { item: "4YMpZKGyDjAKW6hG", variant: v({ m: "tm_unleash", cfg: {} }), c: k, t: [], at: [600, 1500, 2500, 3500, 4500] },
+};
+for (const [key, q] of Object.entries(CASES)) {
+  if (O.only && !O.only.includes(key)) continue;
+  const spec = await T.soloSpec(game.items.get(q.item), q.variant);
+  if (!spec?.script) { out.moves[key] = { none: true }; continue; }
+  globalThis.__MOVE_LAST = null;
+  const errs = []; const oe = console.error; console.error = (...x) => { errs.push(x.map((y) => (y instanceof Error ? y.stack : String(y))).join(" ").slice(0, 300)); return oe(...x); };
+  const t0 = performance.now();
+  if (O.shots) for (const ms of q.at) setTimeout(async () => { try { out.shots.push(await window.__runnerShot?.(`tm-${key}-${ms}`)); } catch (x) { out.shots.push(String(x)); } }, ms);
+  const director = { ctx: { actionResult: null }, dispatch() {}, send() {} }; let err = null;
+  try { await Promise.race([DA.playDirectorAnimation({ spec: { script: spec.script, variant: spec.variant, timingMode: "default", timingOffset: 0 }, director, casterTokenUuid: tok(q.c), targetTokenUuids: q.t.map(tok) }), wait(20000)]); } catch (x) { err = String(x?.stack ?? x).slice(0, 300); }
+  for (let i = 0; i < 150 && globalThis.__MOVE_LAST?.wallMs == null; i++) await wait(100);
+  await wait(Math.max(0, Math.max(...q.at) - (performance.now() - t0)) + 800);
+  console.error = oe;
+  const r = globalThis.__MOVE_LAST;
+  out.moves[key] = { err, gate: r?.gate, total: r?.total, wall: r?.wallMs, warn: r?.warnings, errors: errs.slice(0, 6) };
+  try { document.querySelector("#fu-tamer-msg")?.remove(); } catch { /* */ }
+  await wait(1200);
+}
+await sc.deleteEmbeddedDocuments("Token", [k, b, e, f].map((t) => t.document?.id ?? t.id));
+clearInterval(hushIv);
+return out;

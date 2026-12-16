@@ -1,0 +1,4 @@
+{ "_comment": "Tamer (DFA) 12-16, feat/dl-tamer: Training Ground battle + the Tamer class sheet + creatures to talk to",
+  "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField"], "folders": [],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg", "Chiyo", "Tamer", "Imp"] } }
