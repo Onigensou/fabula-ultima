@@ -121,10 +121,14 @@ export async function specFor(actor, mode = "clarity", extra = {}) {
     level: num(p.level), ...extra };
 }
 /** The plate chip: open the Clarity peek, or close it when it is already open. */
-export async function peekPanel(actor) {
+export async function peekPanel(actor, { readOnly = false } = {}) {
+  if (_cur && _cur.peek && _cur.actorUuid === actor?.uuid) { _cur.cancel(); return null; }   // second click closes the look
   if (_cur && !_cur.watch && _cur.mode === "clarity" && _cur.actorUuid === actor?.uuid) { _cur.cancel(); return null; }
   if (_cur && !_cur.watch && _cur.mode !== "clarity") return null;   // a bead skill is being placed: never replace it
+  if (_cur && _cur.watch && !_cur.peek) return null;                  // someone's live panel is being watched: leave it
   const spec = await specFor(actor, "clarity");
+  // class gauge peek rule (user 12-17): an ally's chip = a read-only look above their card (GM: the desk), not mirrored
+  if (readOnly) { const h = await mount({ spec, watch: true }); if (_cur) _cur.peek = true; return h.result; }
   return openBeadPanel({ spec, mirror: !game.user?.isGM && !!actor?.isOwner });
 }
 

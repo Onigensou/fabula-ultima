@@ -6,7 +6,7 @@
  */
 import * as R from "./tamer-rules.js";
 import { isTamer, liveView, touchesState } from "./tamer-store.js";
-import { registerClassGauge } from "../shared/class-gauges.js";
+import { registerClassGauge, peekReadOnly } from "../shared/class-gauges.js";
 
 const TAG = "[FU Tamer]";
 const CSS_ID = "fu-tamer-panel-css";
@@ -46,8 +46,8 @@ const CSS = `
 .fu-tmg.tm-cheads { align-self: center; padding-left: 6px; cursor: pointer; }
 .fu-tmg.tm-cheads .tm-hd { width: 16px; height: 16px; } .fu-tmg.tm-cheads .tm-hd img { width: 26px; height: 26px; }
 `;
-async function toggle(actor) {
-  try { (await import("./tamer-panel.js")).toggle(actor.uuid); } catch (e) { console.warn(TAG, "open", e); }
+async function toggle(actor, kind) {
+  try { (await import("./tamer-panel.js")).toggle(actor.uuid, { readOnly: peekReadOnly(actor, kind) }); } catch (e) { console.warn(TAG, "open", e); }
 }
 export function installGauge() {
   registerClassGauge({
@@ -56,10 +56,10 @@ export function installGauge() {
     sig: (actor) => { const v = liveView(actor); return [v.used, v.cap, v.creatures.map((c) => `${c.key}:${c.spentNow ? 1 : 0}:${c.attitude}`), v.talk ? `${v.talk.name}:${v.talk.filled}` : null, v.lend?.key ?? null]; },
     plate, card, css: CSS,
     touches: (diff) => touchesState(diff),
-    mount(host, actor) {
+    mount(host, actor, kind) {
       host.querySelectorAll("[data-tamer-gauge]").forEach((el) => {
-        el.addEventListener("click", (e) => { e.stopPropagation(); toggle(actor); });
-        el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); toggle(actor); } });
+        el.addEventListener("click", (e) => { e.stopPropagation(); toggle(actor, kind); });
+        el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); toggle(actor, kind); } });
       });
     },
   });

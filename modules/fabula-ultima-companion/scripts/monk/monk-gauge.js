@@ -8,7 +8,7 @@
  * on the owning player's client (a GM-only client only when no active player owns the Monk).
  */
 import { isMonk, viewOf, touchesState } from "./monk-store.js";
-import { registerClassGauge } from "../shared/class-gauges.js";
+import { registerClassGauge, peekReadOnly } from "../shared/class-gauges.js";
 import { ICON, esc, KIND, optIcon, optName, stringHTML, ensureBeadCss } from "./monk-panel-shared.js";
 import * as R from "./monk-rules.js";
 
@@ -71,8 +71,8 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .fu-mkg.mk-chip.pop .mk-string { animation: none; } }
 `;
 
-async function peek(actor) {
-  try { await (await import("./monk-panel.js")).peekPanel(actor); }
+async function peek(actor, kind) {
+  try { await (await import("./monk-panel.js")).peekPanel(actor, { readOnly: peekReadOnly(actor, kind) }); }
   catch (e) { console.warn(TAG, "peek failed", e); }
 }
 
@@ -105,10 +105,10 @@ export function installGauge() {
     sig: (actor) => { const v = viewOf(actor); return [v.active, v.core, v.resolve, v.limit, v.lit.map((p) => `${p.k}:${p.v}`), v.crystal, v.beaded?.weaponId ?? null]; },
     plate, card, css: CSS,
     touches: (diff) => touchesState(diff),
-    mount(host, actor) {
+    mount(host, actor, kind) {
       host.querySelectorAll("[data-monk-gauge]").forEach((el) => {
-        el.addEventListener("click", (e) => { e.stopPropagation(); peek(actor); });
-        el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); peek(actor); } });
+        el.addEventListener("click", (e) => { e.stopPropagation(); peek(actor, kind); });
+        el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); peek(actor, kind); } });
       });
     },
   });

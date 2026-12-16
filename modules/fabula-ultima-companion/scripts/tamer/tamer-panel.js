@@ -106,7 +106,7 @@ const help = (text, right = "", bad = false) => `<div class="tm-help"><b class="
 const ask = (icon, title, sub) => `<div class="tm-ask"><img src="${icon}" alt=""><span><b>${title}</b><small>${sub}</small></span></div>`;
 function head(V, title, { tabs = false, x = true, sub = "" } = {}) {
   const tb = tabs ? `<span class="tm-tabs" role="tablist">${[["stock", "Stock"], ["detail", "Detail"]].map(([k, n]) => `<button type="button" role="tab" class="tm-tab${H.tab === k ? " on" : ""}" data-tmtab="${k}">${n}</button>`).join("")}${V.talk ? `<button type="button" role="tab" class="tm-tab${H.view === "talks" ? " on" : ""}" data-tmtab="talks">Talks</button>` : ""}</span>` : "";
-  const watch = H.ro ? `<span class="tm-watch"><img src="${esc(V.actorImg)}" alt="">Watching · ${esc(V.actorName)}</span>` : x ? '<button type="button" class="tm-x" data-tmz="x" aria-label="Close">×</button>' : "";
+  const watch = H.ro ? `<span class="tm-watch"><img src="${esc(V.actorImg)}" alt="">${H.peekRo ? "Looking" : "Watching"} · ${esc(V.actorName)}</span>${H.peekRo ? '<button type="button" class="tm-x" data-tmz="x" aria-label="Close">×</button>' : ""}` : x ? '<button type="button" class="tm-x" data-tmz="x" aria-label="Close">×</button>' : "";
   return `<div class="tm-head"><span class="tm-slab"><span class="tm-seal"><img src="${SEAL_ICON}" alt=""></span><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span>${tb}
     <span class="tm-count"><small>Stock</small><b>${V.used}<i>/</i>${V.cap}</b></span>${watch}</div>`;
 }
@@ -256,6 +256,15 @@ function dropOn(k, target) {
 }
 function toggleRelease(key) { const P = H.pick; const r = new Set(P.release ?? []); if (r.has(key)) r.delete(key); else r.add(key); P.release = [...r]; H.msg = ""; paint(); }
 async function onClick(ev) {
+  // a read-only PEEK (an ally's chip) can browse and close; a mirrored watch copy follows its owner and takes no clicks
+  if (H.peekRo && !H.hud?.locked) {
+    const e = ev.target.closest?.("[data-tmz],[data-tmtab],[data-tmc]"); if (!e) return;
+    const d = e.dataset;
+    if (d.tmz === "x") { close(); return; }
+    if (d.tmtab) { H.view = d.tmtab === "talks" ? "talks" : d.tmtab === "detail" ? "detail" : "stock"; H.tab = d.tmtab; paint(); return; }
+    if (d.tmc && d.tmc !== "__new") { H.sel = d.tmc; H.view = "detail"; H.tab = "detail"; paint(); }
+    return;
+  }
   if (H.ro || H.hud?.locked) return;
   const el = ev.target.closest?.("[data-tmz],[data-tmtab],[data-tmc],[data-tmpick],[data-tmpar],[data-tmat],[data-tmdrop]"); if (!el) return;
   const d = el.dataset, actor = actorOf(H.actorUuid), V = viewModel();
@@ -296,11 +305,13 @@ function onChange(ev) { const i = ev.target.closest?.("[data-tmname]"); if (i &&
 function finish(val) { const r = H.resolve; H.resolve = null; H.pick = null; H.msg = ""; H.view = "stock"; close(); r?.(val); }
 
 // ───────── open / close
-export function open({ actorUuid, view = "stock" } = {}) {
+// readOnly (class gauge peek rule, user 12-17): an ally's chip / a GM = a look at that Tamer's stock above their card
+// (GM: the desk); nothing can be released, renamed or guarded from it, and it isn't mirrored.
+export function open({ actorUuid, view = "stock", readOnly = false } = {}) {
   if (!actorUuid) return;
   if (H.resolve) return;   // a pick is up
-  H.actorUuid = actorUuid; H.view = view; H.tab = view === "detail" ? "detail" : "stock"; H.ro = false; H.msg = "";
-  H.id = foundry.utils.randomID(8); sendWatch("open"); paint(); Hooks.callAll("fuTamerPanel", { open: true, actorUuid });
+  H.actorUuid = actorUuid; H.view = view; H.tab = view === "detail" ? "detail" : "stock"; H.ro = !!readOnly; H.peekRo = !!readOnly; H.ask = null; H.msg = "";
+  H.id = foundry.utils.randomID(8); if (!H.ro) sendWatch("open"); paint(); Hooks.callAll("fuTamerPanel", { open: true, actorUuid });
 }
 export function close() {
   if (H.resolve) { const r = H.resolve; H.resolve = null; H.pick = null; r(null); }
@@ -309,12 +320,12 @@ export function close() {
 }
 export const isOpen = () => H.view !== "closed";
 export const openActor = () => (H.view !== "closed" ? H.actorUuid : null);
-export function toggle(actorUuid) { if (isOpen() && H.actorUuid === actorUuid && !H.resolve) close(); else open({ actorUuid }); }
+export function toggle(actorUuid, { readOnly = false } = {}) { if (isOpen() && H.actorUuid === actorUuid && !H.resolve) close(); else open({ actorUuid, readOnly }); }
 /** a pick in the window (TAMER_PANEL remote pick or local): resolves the pick object or null */
 export function openPanelPick({ spec = {}, externalCancel = null } = {}) {
   return new Promise((resolve) => {
     if (H.resolve) { const r = H.resolve; H.resolve = null; r(null); }
-    H.actorUuid = spec.actorUuid; H.ro = false; H.msg = ""; H.id = foundry.utils.randomID(8);
+    H.actorUuid = spec.actorUuid; H.ro = false; H.peekRo = false; H.msg = ""; H.id = foundry.utils.randomID(8);
     if (spec.mode === "recruit") { H.view = "recruit"; H.pick = { spec, rs: spec.rsOpts?.length === 1 ? spec.rsOpts[0] : null, vu: spec.vuOpts?.length === 1 ? spec.vuOpts[0] : null, release: [] }; }
     else { H.view = "fuse"; H.pick = { spec, sock: [null, null], parent: 0, atks: [], name: "" }; }
     H.resolve = resolve;
@@ -347,7 +358,7 @@ export function receiveWatch(m = {}, { force = false } = {}) {
   if (!H.ro && H.view !== "closed") return;   // this client has its own window up: keep it
   if (m.op === "close") { if (H.ro && H.id === m.id) { H.view = "closed"; paint(); H.ro = false; } return; }
   const s = m.state ?? {}; if (!s.actorUuid) return;
-  H.ro = true; H.id = m.id; H.actorUuid = s.actorUuid; H.view = s.view; H.tab = s.tab; H.sel = s.sel; H.msg = s.msg ?? ""; H.pick = s.pick ?? null;
+  H.ro = true; H.peekRo = false; H.id = m.id; H.actorUuid = s.actorUuid; H.view = s.view; H.tab = s.tab; H.sel = s.sel; H.msg = s.msg ?? ""; H.pick = s.pick ?? null;
   const V = viewModel(); if (!V) return; ensureRoot(); H.root.querySelector(".tm-dock").innerHTML = panelHTML(V); placeTm();
 }
 export function installPanel() {

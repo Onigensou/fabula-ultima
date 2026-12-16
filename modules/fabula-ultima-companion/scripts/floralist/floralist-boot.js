@@ -7,7 +7,7 @@
  * API: FUCompanion.api.floralist = { rules, gardenOf, openGarden, peek, clear, anim }
  */
 import * as R from "./floralist-rules.js";
-import { registerClassGauge } from "../shared/class-gauges.js";
+import { registerClassGauge, peekReadOnly } from "../shared/class-gauges.js";
 import "./floralist-hud.js";   // the watch socket registers on ready
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -60,12 +60,28 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .fl-gpot, .fl-gpot .seg { animation: none !important; } }
 `;
 
-/** Peek: open the panel read-only on this client (no answer). A second click closes it. */
-export async function peek(actor) {
+/**
+ * Peek (class gauge rule, user 12-17): a between-turns look at the garden and its clocks on this client (no answer,
+ * not mirrored). Your own chip: above your plate. An ally's chip (or a GM): read only, above their card / in the desk.
+ * A second click closes it. A real Garden (a plant pick, a watched turn) is never closed or replaced by a peek.
+ */
+let _peek = null;   // { root, close }
+export async function peek(actor, { readOnly = false } = {}) {
   const hud = await import("./floralist-hud.js");
-  if (hud.isOpen()) { hud.closeGarden(); return; }
+  const cur = document.getElementById("fu-floralist-garden");
+  if (_peek && _peek.root === cur && cur?.isConnected) { const p = _peek; _peek = null; p.close(); return; }
+  _peek = null;
+  if (hud.isOpen()) return;
   const { baseSpec } = await import("./floralist-garden.js");
-  hud.openGarden({ spec: { ...baseSpec(actor), mode: "peek" }, mirror: false });
+  const spec = { ...baseSpec(actor), mode: "peek" };
+  if (readOnly) {
+    const h = await hud.watchGarden({ spec });
+    _peek = { root: document.getElementById("fu-floralist-garden"), close: () => h.close() };
+  } else {
+    const p = hud.openGarden({ spec, mirror: false });
+    _peek = { root: document.getElementById("fu-floralist-garden"), close: () => hud.closeGarden() };
+    p.finally?.(() => { _peek = null; });
+  }
 }
 
 Hooks.once("init", () => {
@@ -75,8 +91,8 @@ Hooks.once("init", () => {
     sig: (actor) => { const g = R.gardenOf(actor); return [g.seed, g.t, g.thumbSpent]; },
     plate, card, css: CSS,
     touches: (diff) => !!diff?.flags?.[R.NS] && ("garden" in diff.flags[R.NS] || "garden_t" in diff.flags[R.NS]),
-    mount(host, actor) {
-      host.querySelectorAll("[data-floralist-gauge]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); peek(actor).catch((err) => console.warn("[FU Floralist] peek", err)); }));
+    mount(host, actor, kind) {
+      host.querySelectorAll("[data-floralist-gauge]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); peek(actor, { readOnly: peekReadOnly(actor, kind) }).catch((err) => console.warn("[FU Floralist] peek", err)); }));
     },
   });
   globalThis.FUCompanion = globalThis.FUCompanion ?? {};
