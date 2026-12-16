@@ -141,7 +141,7 @@ export async function runHand(row, ctx) {
   const st = stateOf(actor);
   if (!st.active) { ui.notifications?.warn("Your deck only exists in a battle."); return { ok: true, kind: "ace_hand", applied: [], reason: "no-deck", abort: true }; }
   const plan = await askHand(handSpec(actor, "play"), ctx);
-  const clear = () => { for (const k of ["ac_plan", "ac_mode", "ac_mp", "ac_n", "card_title", "card_img", "card_desc"]) delete v[k]; };
+  const clear = () => { for (const k of ["ac_plan", "ac_mode", "ac_mp", "ac_n", "card_title", "card_img", "card_desc", "card_targets"]) delete v[k]; };
   if (!plan) { clear(); return { ok: true, kind: "ace_hand", applied: [], reason: "cancelled", abort: true }; }
   if (plan.action === "vanguard") {
     if (!skillsOf(actor).vanguard || st.vanguard.length > 2 || !st.hand.includes(plan.id)) { clear(); return { ok: true, kind: "ace_hand", reason: "invalid", abort: true }; }
@@ -157,13 +157,22 @@ export async function runHand(row, ctx) {
   v.ac_plan = JSON.stringify(plan);
   v.ac_mode = !chk.effect ? 6 : chk.effect.id === "trouble" ? 2 : MODE_OF[chk.effect.kind];
   v.ac_mp = chk.mp; v.ac_n = chk.n;
-  if (chk.effect) { v.card_title = R.NAME[chk.effect.id] ?? "Magic Cards"; if (R.SET_ICON[chk.effect.id]) v.card_img = forgeUrl(R.SET_ICON[chk.effect.id]); v.card_desc = cardText(chk.effect, plan, chk); }
+  if (chk.effect) { v.card_title = R.NAME[chk.effect.id] ?? "Magic Cards"; if (R.SET_ICON[chk.effect.id]) v.card_img = forgeUrl(R.SET_ICON[chk.effect.id]); v.card_desc = cardText(chk.effect, plan, chk); const ct = cardTargets(chk.effect, actor); if (ct) v.card_targets = ct; }
   else v.card_desc = `<p>No set: discards <strong>${plan.ids.map(R.label).join(" ")}</strong> and draws as many.</p><p><strong>${chk.mp}</strong> MP</p>`;
   console.log(TAG, `${actor.name} plays ${plan.set ? R.NAME[plan.set] : "a dig"} (${plan.ids.map(R.label).join(" ")}, ${chk.mp} MP)`);
   return { ok: true, kind: "ace_hand", applied: [], value: v.ac_mode };
 }
 
 // ── the action card names the play (user 12-16: "show the set name and its effect, as if it were an action") ──
+/** Engagement row (user 12-16: "show the real target"): every enemy, the party, or the Double Trouble pick. Magic Pair's
+ *  free attack picks its own target later, so it keeps the caster. */
+function cardTargets(e, actor) {
+  const ids = (xs) => JSON.stringify(xs.map((x) => x.doc?.uuid).filter(Boolean));
+  if (e.kind === "damage") return e.targets === "two" ? "@ac_tgt" : ids(enemiesOf(actor));
+  if (e.kind === "status") return e.mode === "inflict" ? ids(enemiesOf(actor)) : ids(partyOf(actor));
+  if (e.kind === "recover") return ids(partyOf(actor, { withKo: !!e.revive }));
+  return null;
+}
 // Display only: the BD card header / Effect read chain vars card_title / card_img / card_desc (state-handlers.js);
 // the skill stays "Magic Cards" for the log, reactions and passives.
 const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";

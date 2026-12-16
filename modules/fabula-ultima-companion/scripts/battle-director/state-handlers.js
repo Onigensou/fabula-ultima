@@ -6264,6 +6264,21 @@ const Compute = {
       const _pv = (k) => (typeof preActivateVars?.[k] === "string" && preActivateVars[k].trim() ? preActivateVars[k].trim() : null);
       const cardTitle = _pv("card_title"), cardImg = _pv("card_img");
       if (_pv("card_desc")) descriptionHtml = _pv("card_desc");
+      // card_targets (display only, the Engagement row): who the pick really affects when the skill itself targets
+      // the caster. A JSON list of token uuids, or "@label" = that pre_activate targeting row's capture.
+      let cardTargets = null;
+      try {
+        const _ct = _pv("card_targets");
+        const _ids = !_ct ? [] : _ct.startsWith("@") ? (preActivateTargets?.[_ct.slice(1)] ?? []) : JSON.parse(_ct);
+        if (Array.isArray(_ids) && _ids.length) {
+          const _snap = new Map((director.ctx.eligibleTargets ?? []).map((e) => [e.tokenUuid, e]));
+          cardTargets = (await Promise.all(_ids.map(async (u) => {
+            if (_snap.has(u)) return _snap.get(u);
+            const td = await fromUuid(u).catch(() => null); if (!td) return null;
+            return { tokenUuid: u, actorUuid: td.actor?.uuid ?? null, name: td.name ?? td.actor?.name ?? "?", disposition: td.disposition ?? 0 };
+          }))).filter(Boolean);
+        }
+      } catch (e) { warn("COMPUTE: card_targets unreadable", e); }
       // Chain N (`chain N` in action_keywords): one card, N strikes, each with
       // its own Check and damage — planned when the card is confirmed
       // (chain-plan.js). Random mode draws each strike's target NOW, so the
@@ -6301,7 +6316,7 @@ const Compute = {
         ...(_chainNarrow ? { targets: _chainNarrow.targets, perTargetResults: _chainNarrow.perTargetResults, hitTokenUuids: _chainNarrow.hitTokenUuids } : {}),
         ...(_chainDraw ? { chain: _chainDraw.spec } : {}),
         descriptionHtml,
-        ...(cardTitle ? { cardTitle } : {}), ...(cardImg ? { cardImg } : {}),
+        ...(cardTitle ? { cardTitle } : {}), ...(cardImg ? { cardImg } : {}), ...(cardTargets?.length ? { cardTargets } : {}),
         // Persist the captured pre_activate picks so RESOLVE replays them.
         preActivateVars, preActivateMenuPicks, preActivateTargets, preActivateDone: true,
         ...(defenseByTarget ? { defenseByTarget } : {}),

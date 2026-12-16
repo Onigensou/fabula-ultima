@@ -6147,7 +6147,7 @@ function buildSkillCard(payload) {
     attacker, skillName, skillImg, skillType, skillRange,
     damageType, hasDamage, hasHealing, rawCost, targets, roll, damage,
     perTargetResults, descriptionHtml, defenseTargetType, timedStrikes,
-    actionWeaponCategory, effectDamagePreview, cardTitle, cardImg,
+    actionWeaponCategory, effectDamagePreview, cardTitle, cardImg, cardTargets,
   } = payload ?? {};
 
   // Visual identity (title icon, subtitle, "Spell" label) — driven by
@@ -6244,7 +6244,7 @@ function buildSkillCard(payload) {
       attacker, perTargetResults: portraitInput,
     })),
     body: `
-      ${tryBuild("skillAttacker", () => buildAttackerHTML({ attacker, targets }))}
+      ${tryBuild("skillAttacker", () => buildAttackerHTML({ attacker, targets: Array.isArray(cardTargets) && cardTargets.length ? cardTargets : targets }))}
       ${accuracyHTML}
       ${damageHTML}
       ${timedHTML}
@@ -6354,7 +6354,7 @@ const ACTION_CARD_RENDER_KEYS = [
   "skillTarget", "damageType", "hasDamage", "hasHealing", "rawCost",
   "costSerialized", "descriptionHtml", "timedStrikes",
   // A pre_activate pick's own name / icon for the card header (display only; Ace of Cards' set played).
-  "cardTitle", "cardImg",
+  "cardTitle", "cardImg", "cardTargets",
   // Ultima actions (Domination / Escape / Recovery):
   "ultimaCost", "dominanceCost",
   "reason",
