@@ -139,9 +139,34 @@ export async function watchHand({ spec = {} } = {}) {
 // draw. Once per Ace per battle on this client; the Ace's copy sends the same deal to its watchers.
 const _firstDealt = new Set();
 
+/**
+ * Between turns (user 12-17: "player should be able to view their hand in between turns so they can plan"): the plate
+ * chip toggles a read-only look at this player's own hand: the "In hand" set tags (hover lights their cards), Draw odds,
+ * the Trap Card suit, a Deck page button. A party member's card chip shows that Ace's hand the same way (read-only;
+ * GM: docked in the desk). Not mirrored to anyone (a planning look, not a play). Any real table replaces it.
+ */
+let _peek = null;   // { actorId, close }
+export const peekOpenFor = (actorId) => !!_peek && _peek.actorId === actorId;
+export async function peekHand(actor, { readOnly = false } = {}) {
+  if (!actor) return null;
+  if (_peek?.actorId === actor.id) { const p = _peek; _peek = null; p.close(); return null; }
+  if (!_peek && document.getElementById(ROOT_ID)) return null;   // a real table (or a watched one) is up: leave it
+  if (_peek) { const p = _peek; _peek = null; p.close(); }
+  const { handSpec } = await import("./ace-play.js");
+  const h = await mountHand({ spec: handSpec(actor, "peek"), watch: !!readOnly });
+  const me = { actorId: actor.id, close: () => h.close() };
+  _peek = me;
+  const r = await h.result;
+  if (_peek === me) _peek = null;
+  if (r?.deckpage) globalThis.FUCompanion?.api?.ace?.openClassPage?.(actor);
+  return r;
+}
+
 async function mountHand({ spec = {}, externalCancel = null, mirror = false, watch = false, result: isResult = false, holdMs = 2200 } = {}) {
   ensureStyles();
   sndInit();
+  // a real table (a prompt, a result, someone's play) replaces an open peek cleanly
+  if (_peek && spec.mode !== "peek") { const p = _peek; _peek = null; try { p.close(); } catch { /* gone */ } }
   // a watcher's copy never replaces a table this client is playing at
   if (watch && document.querySelector(`#${ROOT_ID}:not(.is-watch)`)) return { result: Promise.resolve(null), apply: () => {}, close: () => {} };
   document.getElementById(ROOT_ID)?.remove();
@@ -157,7 +182,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     if (!(spec.drawn || []).length && (spec.hand || []).length) { spec = { ...spec, drawn: spec.hand.slice() }; firstDeal = spec.drawn.slice(); }
   }
 
-  const VIEW_OF = { redrew: "redrew", drew: "drew", trapflip: "trapflip", play: "play", mull: "mull", hol: "hol", holDrop: "holDrop", vanguard: "vg", reveal: "block", trap: "trap" };
+  const VIEW_OF = { redrew: "redrew", drew: "drew", trapflip: "trapflip", play: "play", mull: "mull", hol: "hol", holDrop: "holDrop", vanguard: "vg", reveal: "block", trap: "trap", peek: "peek" };
   const pairing = { ...R.DEFAULT_PAIRING, ...(spec.pairing || {}) };
   const has = spec.has || {};
   const H = {
@@ -231,7 +256,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   const outsTxt = (ids) => { const u = [...new Set(ids)], j = u.filter(R.isJoker).length, n = u.filter((id) => !R.isJoker(id)); return (n.length > 8 ? cl(n.slice(0, 8)) + " …" : cl(n)) + (j ? (n.length ? ", " : "") + (j > 1 ? "Joker ×" + j : "Joker") : ""); };
   const bestPlay = () => handSets().find((x) => x.ids.length <= maxCards() && H.mp >= R.mpCost(x.ids.length));
   const spareCard = (best, ch) => H.hand.filter((id) => !(best ? best.ids : []).includes(id) && !(ch || []).some((c) => c.keep.includes(id)) && !R.isJoker(id)).sort((x, y) => R.card(x).v - R.card(y).v)[0];
-  const oddsViews = () => H.view === "play" || H.view === "mull";
+  const oddsViews = () => H.view === "play" || H.view === "mull" || H.view === "peek";
   const chaseList = () => { const best = bestPlay(); return chases().filter((c) => !best || ORDER.indexOf(c.id) < ORDER.indexOf(best.m.id)).slice(0, 3); };
   const vgMatch = (id) => !!H.damage && R.vanguardBlocks({ pairing }, id, H.damage.element);
 
@@ -276,8 +301,9 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     redrew: ["Mulligan", `End of turn · redrew ${H.newIds.length} card${H.newIds.length === 1 ? "" : "s"}`],
     drew: ["Magic Cards", `Replacement draw · ${H.newIds.length} card${H.newIds.length === 1 ? "" : "s"}`],
     trapflip: ["Trap Card", "An enemy acted · the bottom card flips"],
+    peek: [H.ro ? `${esc(H.name)}'s hand` : "Your hand", "Between turns · plan your next play"],
   };
-  const ICON_OF = { play: ICON.magic, mull: ICON.mull, hol: ICON.hol, holDrop: ICON.hol, vg: ICON.vanguard, block: ICON.vanguard, trap: ICON.trap, redrew: ICON.mull, drew: ICON.magic, trapflip: ICON.trap };
+  const ICON_OF = { peek: ICON.magic, play: ICON.magic, mull: ICON.mull, hol: ICON.hol, holDrop: ICON.hol, vg: ICON.vanguard, block: ICON.vanguard, trap: ICON.trap, redrew: ICON.mull, drew: ICON.magic, trapflip: ICON.trap };
   function topHTML() {
     const ro = H.ro, [t, sub] = TITLE[H.view] || TITLE.play;
     const odds = oddsViews() && !ro ? (() => { const n = chaseList().length; return `<button type="button" class="ac-oddsb" data-acz="odds" aria-pressed="${!!H.oddsOpen}" aria-label="Draw odds"${tipA("Draw odds", [n ? `You're one card away from <b>${n}</b> better set${n > 1 ? "s" : ""}.` : "No better set is one card away.", "Opens a panel with the odds on your next draw and with a Mulligan, and the best suit for Trap Card."], ICON.mull)}><img src="${ICON.mull}" alt="">${n ? `<b>${n}</b>` : ""}</button>`; })() : "";
@@ -285,7 +311,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     const td = topDisc(), tc = td && R.card(td);
     return `<div class="ac-top"><img src="${ICON_OF[H.view] || ICON.magic}" alt="">
       <div class="ac-title"><b>${t}</b><small>${esc(sub)}</small></div>
-      ${ro && !RESULT_VIEWS.has(H.view) ? `<span class="ac-pill">${esc(H.name)} is choosing…</span>` : ""}
+      ${ro && !RESULT_VIEWS.has(H.view) && H.view !== "peek" ? `<span class="ac-pill">${esc(H.name)} is choosing…</span>` : ""}
       ${odds}
       <div class="ac-piles">${vgs}
         <div class="ac-pile"${tipA("Deck", [`<b>${H.deck.length}</b> cards left. When it runs out, your discard pile is shuffled back in.`])}><span class="pc back">${H.deck.length}</span>Deck</div>
@@ -299,6 +325,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     if (H.view === "mull") { const n = H.drops.length; return `<div class="ac-banner"><div class="bn"><b class="${n ? "" : "none"}">${n ? "Send back " + n + " card" + (n > 1 ? "s" : "") : "Click the cards you don't want"}</b><span>Up to ${H.mullSl} (Mulligan SL ${H.mullSl}). You draw the same number. Enter keeps your hand.</span></div></div>`; }
     if (H.view === "drew") return `<div class="ac-banner"><div class="bn"><b>Played ${cl(H.returned)} → drew ${cl(H.newIds)}</b><span>${esc(H.name)}'s new hand.</span></div></div>`;
     if (H.view === "trapflip") return trapBanner();
+    if (H.view === "peek") return "";
     if (H.view === "redrew") return `<div class="ac-banner"><div class="bn"><b>Sent back ${cl(H.returned)} → drew ${cl(H.newIds)}</b><span>${esc(H.name)}'s new hand.</span></div></div>`;
     if (H.view === "hol") return `<div class="ac-banner"><div class="bn"><b>Draw 1 card?</b><span>${H.why === "fumble" ? "Your check came up a fumble." : "Your check came up a critical."} High or Low lets you draw 1, then you drop 1 (it can be the new card).</span></div></div>`;
     if (H.view === "trap") { const S = SUIT(H.trapSuit), D = H.deck.length, n = H.deck.filter((id) => R.isJoker(id) || R.card(id).s === H.trapSuit).length;
@@ -345,7 +372,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     const dropMode = H.view === "mull" || H.view === "holDrop";
     return `<div class="ac-hand${live ? " live" : ""}${setok ? " setok" : ""}" data-hand="1">${H.hand.map((id, i) => { const h = hint(id);
       const cmb = h && h.length ? `<span class="ac-cmb">${h.slice(0, 3).map((x) => `<span class="${x.now ? "now" : "way"}"${hintTip(id, x)}>${setIcon(x.id)}</span>`).join("")}</span>` : "";
-      return cardHTML(id, { extra: cmb, i, n, tab: !ro && H.view !== "block" && H.view !== "hol" && H.view !== "trap", cls: (h && !h.length ? " nomatch" : "") + (H.sel.includes(id) ? " sel" : "") + (H.jsel === id ? " jsel" : "") + (H.jdrop === id ? " jdrop" : "") + (dropMode && H.drops.includes(id) ? " drop" : "") + (H.newId === id ? " new" : "") + (H.view === "block" || H.view === "hol" || H.view === "trap" ? " dim" : "") }); }).join("")}</div>`;
+      return cardHTML(id, { extra: cmb, i, n, tab: !ro && H.view !== "block" && H.view !== "hol" && H.view !== "trap" && H.view !== "peek", cls: (h && !h.length ? " nomatch" : "") + (H.sel.includes(id) ? " sel" : "") + (H.jsel === id ? " jsel" : "") + (H.jdrop === id ? " jdrop" : "") + (dropMode && H.drops.includes(id) ? " drop" : "") + (H.newId === id ? " new" : "") + (H.view === "block" || H.view === "hol" || H.view === "trap" ? " dim" : "") }); }).join("")}</div>`;
   }
   const VG_TEXT = [
     "During a conflict, if you have two or fewer vanguard cards in play, you can use an action to choose 1 card from your hand and place it face down as a vanguard card; if you do, draw 1 card from your deck.",
@@ -356,7 +383,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   const setTip = (x, off) => tipA(NAME[x.m.id], [esc(x.e.line), `Cards: <b>${cl(x.ids)}</b> · ${R.mpCost(x.ids.length)} MP`, off ? `Needs Magic Cards SL ${x.ids.length - 2}.` : "", H.view === "mull" ? "Click to send back every other card." : "Click to pick these cards; click again to clear."], setImg(x.m.id));
   function setsHTML() {
     // set shortcuts only where a set can be played (user 12-16: at Mulligan they read as a play you can't make)
-    if (H.view === "mull") return mullSetsHTML();   // watchers see them too (information only)
+    if (H.view === "mull" || H.view === "peek") return mullSetsHTML();   // watchers see them too (information only)
     if (H.view !== "play" || H.ro) return "";
     const list = handSets(), mull = H.view === "mull", key = H.sel.slice().sort().join(",");
     const vgOk = !mull && has.vanguard && H.vg.length <= 2;
@@ -380,6 +407,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   const playOk = () => { const n = H.sel.length; return n >= 2 && n <= maxCards() && H.mp >= R.mpCost(n); };
   function footHTML() {
     if (RESULT_VIEWS.has(H.view)) return `<div class="ac-foot"><span class="ac-hint">Click to close.</span></div>`;
+    if (H.view === "peek") return `<div class="ac-foot"><span class="ac-hint">${H.ro ? `${esc(H.name)}'s hand between turns.` : "Sets light up on hover. Your turn plays them."}</span>${H.ro ? "" : '<button type="button" class="ac-btn" data-acz="deckpage">Deck page</button>'}<button type="button" class="ac-btn" data-acz="close">Close</button></div>`;
     if (H.ro) return `<div class="ac-foot"><span class="ac-hint">The party sees ${esc(H.name)}'s hand: plan your turn around it.</span></div>`;
     if (H.view === "mull") return `<div class="ac-foot"><span class="ac-hint">Tab + Enter works too.</span><button type="button" class="ac-btn" data-acz="keep">Keep hand</button><button type="button" class="ac-btn go" data-acz="redraw"${H.drops.length ? "" : " disabled"}>Redraw ${H.drops.length || ""}</button></div>`;
     if (H.view === "hol") return `<div class="ac-foot"><span class="ac-hint"></span><button type="button" class="ac-btn" data-acz="skip">Skip</button><button type="button" class="ac-btn go" data-acz="holdraw">Draw 1</button></div>`;
@@ -498,7 +526,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     if (H.ro) return;
     const s = e.target.closest?.(".ac-hand .ac-slot[data-c]");
     const b = !s && H.view === "trap" ? e.target.closest?.(".ac-foot [data-acsuit], .ac-foot [data-acz]") : null;
-    const key = s && !s.classList.contains("ro") ? "c:" + s.dataset.c : b && !b.disabled ? "b:" + (b.dataset.acsuit || b.dataset.acz) : null;
+    const key = s && (!s.classList.contains("ro") || H.view === "peek") ? "c:" + s.dataset.c : b && !b.disabled ? "b:" + (b.dataset.acsuit || b.dataset.acz) : null;
     if (!key || key === hoverCard) return;
     hoverCard = key;
     const now = performance.now(); if (now - hoverAt < 45) return; hoverAt = now;
@@ -592,6 +620,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
 
   host.addEventListener("click", (e) => {
     if (RESULT_VIEWS.has(H.view) && !done) { finish(null); return; }
+    if (H.view === "peek" && !done && e.target.closest('[data-acz="close"]')) { finish(null); return; }   // a watcher's peek closes too
     if (H.ro || done || hudHost.locked) return;
     if (e.target.closest("select")) return;
     const setb = e.target.closest("[data-acset]");
@@ -611,6 +640,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     const card = e.target.closest(".ac-slot[data-c]"); if (card && !card.classList.contains("ro")) { toggleSel(card.dataset.c); return; }
     const z = e.target.closest("[data-acz]"); if (!z) return; const k = z.dataset.acz;
     if (k === "close") { finish(H.view === "mull" ? { ids: [] } : null); return; }
+    if (k === "deckpage") { finish({ deckpage: true }); return; }
     if (k === "odds") { H.oddsOpen = !H.oddsOpen; H.sideRise = H.oddsOpen; paint(); return; }
     if (k === "clear") { if (H.busy) return; if (H.sel.length) sfx("cursor", { vol: .5 }); H.sel = []; H.jover = {}; H.choice = null; H.element = null; paint(); return; }
     if (k === "play") { play(); return; }

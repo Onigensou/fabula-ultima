@@ -6,7 +6,7 @@
  */
 import * as R from "./ace-rules.js";
 import { isAce, stateOf, skillsOf, touchesState } from "./ace-store.js";
-import { registerClassGauge } from "../shared/class-gauges.js";
+import { registerClassGauge, peekReadOnly } from "../shared/class-gauges.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const SUITC = { D: "#3fae86", C: "#a07a2c", H: "#d5452f", S: "#3f86c8", J: "#c99a3c" };
@@ -23,7 +23,7 @@ function tip(st, sk) {
   if (sk.trap) parts.push(`Trap ${R.GLYPH[st.trapSuit]} ${R.EL_LABEL[st.pairing[st.trapSuit]]}`);
   if (sk.vanguard) parts.push(`Vanguards ${st.vanguard.length}/3`);
   if (sk.rite && top) parts.push(`Forbidden Rite: Resistance to ${R.riteResistances(st).map((e) => R.EL_LABEL[e]).join(", ")}`);
-  return parts.join(" · ");
+  return parts.join(" · ") + " · Click: look at the hand";
 }
 function plate(actor) {
   const st = stateOf(actor), sk = skillsOf(actor);
@@ -77,15 +77,18 @@ export function installGauge() {
     sig: (actor) => { const st = stateOf(actor); return [st.active, st.hand.length, st.deck.length, st.discard.length, R.discardTop(st), st.trapSuit, st.vanguard.length, skillsOf(actor).rite, st.donArmed, lastTrap(st)?.t ?? 0]; },
     plate, card, css: CSS,
     touches: (diff) => touchesState(diff),
-    mount(host, actor) {
+    mount(host, actor, kind) {
       host.querySelectorAll("[data-ace-don]").forEach((el) => el.addEventListener("click", (e) => {
         e.stopPropagation();
         if (!actor.isOwner) return;
         globalThis.FUCompanion?.api?.ace?.op?.(actor, "setDon", { on: !stateOf(actor).donArmed });
       }));
+      // Between turns (user 12-17): the chip peeks at the hand (own = above the plate, an ally's = read only above their card);
+      // outside a battle (no deck dealt) it opens the Deck page as before.
       host.querySelectorAll("[data-ace-gauge]").forEach((el) => el.addEventListener("click", (e) => {
         e.stopPropagation();
-        globalThis.FUCompanion?.api?.ace?.openClassPage?.(actor);
+        if (!stateOf(actor).active) { globalThis.FUCompanion?.api?.ace?.openClassPage?.(actor); return; }
+        import("./ace-hand.js").then((H) => H.peekHand(actor, { readOnly: peekReadOnly(actor, kind) })).catch((err) => console.warn("[FU Ace] peek", err));
       }));
     },
   });

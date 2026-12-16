@@ -14,7 +14,15 @@
  *     touches(diff) → bool,     an updateActor diff that changes the gauge (flag writes do not re-render cards)
  *     mount?(hostEl, actor, kind)  wire clicks after a draw
  *   })
+ *
+ * Between-turns peek (user 12-17, universal for every class with state worth planning around: Ace hand, Floralist
+ * garden clocks, Monk beads, Tamer stock, Hunter traps…): clicking a gauge chip opens the class HUD as a LOOK, never a
+ * play. Your own plate chip = your own state (above your plate; anything that is a decision stays on your turn). A
+ * party member's card chip = that ally's state, read only, above their card (a GM: docked in the desk, read only).
+ * A peek is a local look (not mirrored to the other clients) and any real prompt replaces it.
  */
+/** True when a peek from this chip must be read only (an ally's card, or a hero this client doesn't play). */
+export function peekReadOnly(actor, kind) { return kind !== "plate" || !actor?.isOwner || !!game.user?.isGM; }
 const gauges = new Map();
 
 export function registerClassGauge(g) {
