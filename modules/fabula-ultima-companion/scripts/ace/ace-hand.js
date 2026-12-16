@@ -114,7 +114,7 @@ export async function openHand({ spec = {}, externalCancel = null, mirror = fals
  * gold outline, a line names both, and the table closes by itself (or on a click). spec = handSpec after the redraw,
  * plus returned / drawn. watch = not this client's own Ace (placement: above the Ace's party card; GM: the desk).
  */
-export async function showRedraw({ spec = {}, watch = true, holdMs = 2200 } = {}) {
+export async function showRedraw({ spec = {}, watch = true, holdMs = null } = {}) {
   return showResult({ spec, kind: "redrew", watch, holdMs });
 }
 /**
@@ -122,8 +122,10 @@ export async function showRedraw({ spec = {}, watch = true, holdMs = 2200 } = {}
  * poker table"). kind: "redrew" (Mulligan) | "drew" (Magic Cards' replacement draw: spec.returned = the played cards) |
  * "trapflip" (Trap Card: spec.trap = { cardId, sprung, cap }; spec.hand / deck / discard are AFTER the flip).
  */
-export async function showResult({ spec = {}, kind = "redrew", watch = true, holdMs = 2200 } = {}) {
-  const h = await mountHand({ spec: { ...spec, mode: kind }, watch, result: true, holdMs });
+export async function showResult({ spec = {}, kind = "redrew", watch = true, holdMs = null } = {}) {
+  // the draws hold ~4 s so the new hand can be read (user 12-16: "hold the menu a bit longer after redraw"); a click closes early
+  const hold = holdMs ?? (kind === "trapflip" ? 2200 : 4000);
+  const h = await mountHand({ spec: { ...spec, mode: kind }, watch, result: true, holdMs: hold });
   return h.result;
 }
 /** The other players' read-only table, fed the Ace's live state. → { apply(state), close({ played }) } */
