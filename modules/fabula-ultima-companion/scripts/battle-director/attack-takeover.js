@@ -151,6 +151,8 @@ export async function soloSpec(item, variant = null, ar = null) {
   if (f.family === "tfa") return (await import("../tfa/tfa-anim.js")).soloSpec(f, variant, ar, item);
   // Necromancer (Bonus 01): the row names the take; the caster's Grave Points / the action's Shaken-or-Weak hit fill the plan
   if (f.family === "necro") return (await import("../necro/necro-anim.js")).soloSpec(f, variant, ar, item);
+  // Hunter (Low Fantasy Atlas): the hunter_anim row's plan (targets, contest losers, flyers) or the Track rider (ar = the struck prey)
+  if (f.family === "hun") return (await import("../hunter/hunter-anim.js")).soloSpec(f, variant, ar, item);
   // Ace of Cards (bonus class): the row's plan (JSON) or bare take picks the take; the cards, type and outcomes ride in it
   if (f.family === "ace") return (await import("../ace/ace-anim.js")).soloSpec(f, variant, ar, item);
   if (f.family === "monk") return (await import("../monk/monk-anim.js")).soloSpec(f, variant, ar, item);

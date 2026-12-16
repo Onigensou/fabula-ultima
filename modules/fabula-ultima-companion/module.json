@@ -554,6 +554,7 @@
     "scripts/gourmet/gourmet-boot.js",
     "scripts/ace/ace-boot.js",
     "scripts/monk/monk-boot.js",
+    "scripts/hunter/hunter-boot.js",
     "scripts/merchant/merchant-boot.js",
     "scripts/chanter/chanter-boot.js",
     "scripts/esper/esper-clairvoyance.js",

@@ -479,7 +479,12 @@ async function applyRedirectTargetMutation(ctx, cand, row) {
   // slot (target-owned reaction). resolveRedirectSubjects caches the pick so a
   // re-recompute pass doesn't re-prompt.
   let sourceActorUuids;
-  if (targetRef) {
+  // redirect_source "all_targets" (Soul Mirror, Hunter): EVERY slot of the action moves to the destination (with
+  // redirect_merge: the performer's own spell lands on itself once). The candidate is the performer's own
+  // (creature_performs_action); Phase 1 hands it in with the performer as its reactor.
+  if (String(row?.redirect_source ?? "").trim().toLowerCase() === "all_targets") {
+    sourceActorUuids = [...new Set((ctx.targets ?? []).map((t) => t?.actorUuid).filter(Boolean))];
+  } else if (targetRef) {
     cand._pickerCancelled = false;
     sourceActorUuids = await resolveRedirectSubjects({ cand, row, reactor, reactorTok, ctx });
     if (cand._pickerCancelled) return "cancelled";
@@ -2606,12 +2611,27 @@ export async function applyAcceptedCardMutations(arSnapshot, acceptedCardReactio
   // picker short-circuits the whole pipeline so the caller can revert
   // the provisional pill decision.
   for (const cand of acceptedCardReactions ?? []) {
-    if (!cand?.reactorActorUuid) continue;
+    // A performer-side reflect (Soul Mirror: the bearer's own offensive spell turns on itself) carries no
+    // reactorActorUuid: its redirect_source "all_targets" rows run with the performer as the reactor; nothing else does.
+    let selfReflect = false;
+    if (!cand?.reactorActorUuid) {
+      const perf = ctx.ar?.attackerActorRef ?? ctx.ar?.attacker?.actorUuid ?? null;
+      const t0 = perf ? await readEffectTableForCandidate(cand) : null;
+      if (!t0 || !expandEffectChain(t0, cand.ref).some((r) => String(r?.effect_kind ?? "").trim().toLowerCase() === "redirect_target"
+        && String(r?.redirect_source ?? "").trim().toLowerCase() === "all_targets")) continue;
+      selfReflect = true;
+    }
     const effectTable = await readEffectTableForCandidate(cand);
     if (!effectTable) continue;
     const rows = expandEffectChain(effectTable, cand.ref);
     for (const row of rows) {
       const kind = String(row.effect_kind ?? "").trim().toLowerCase();
+      if (selfReflect) {
+        if (kind !== "redirect_target" || String(row?.redirect_source ?? "").trim().toLowerCase() !== "all_targets") continue;
+        const result = await applyRedirectTargetMutation(ctx, { ...cand, reactorActorUuid: ctx.ar?.attackerActorRef ?? ctx.ar?.attacker?.actorUuid }, row);
+        if (result === "applied") mutationsApplied += 1;
+        continue;
+      }
       if (kind === "redirect_target") {
         const result = await applyRedirectTargetMutation(ctx, cand, row);
         if (result === "applied") mutationsApplied += 1;

@@ -6557,6 +6557,8 @@ const EFFECT_KIND_DISPATCH = {
   pilot_sync_with: (row, ctx) => pilotVehicle().then((m) => m.runSyncWith(row, ctx)),
   pilot_sync_next: (row, ctx) => pilotVehicle().then((m) => m.runSyncNext(row, ctx)),
   pilot_noop: (row, ctx) => pilotVehicle().then((m) => m.runNoop(row, ctx)),
+  // Hunter (hunter/hunter-rows.js): one kind, the op in `hunter_op` (trap pre/anim/split/lose_action/ae, Lock-On, Throw Trap, Track).
+  hunter:              (row, ctx) => import("../hunter/hunter-rows.js").then((m) => m.run(row, ctx)),
   deal_damage:         dealDamageRun,        // UNIFIED (see dealDamageRun)
   equip_swap:          applyEquipSwapEffect,
   hide_item:           applyHideItemEffect,
@@ -6786,6 +6788,7 @@ export const EFFECT_KIND_LABELS = {
   pilot_sync_with: "Pilot Sync With (pilot_sync's menu option: synchronize with the picked PC)",
   pilot_sync_next: "Pilot Sync Next (turn end: the partner may act right after you)",
   pilot_noop: "Pilot No-op (a prompt's 'not now' option)",
+  hunter:              "Hunter (hunter_op: pre | anim | split | lose_action | ae | lock | lock_end | relock | throw | track_start | pursuit_* | track_end)",
   deal_damage:         "Deal Damage",
   equip_swap:          "Equip Swap",
   hide_item:           "Hide Item (unequip + vanish from inventory until battle end — Encyclopedia)",
@@ -7071,6 +7074,7 @@ const EFFECT_KIND_PREVIEW = {
   pilot_sync_with: () => null,
   pilot_sync_next: () => null,
   pilot_noop: () => null,
+  hunter: () => null,
   polymorph_revert: () => null,
   destroy_summon: () => null,
 

@@ -1,0 +1,34 @@
+// node modules/fabula-ultima-companion/scripts/hunter/hunter-rules.test.mjs
+import * as R from "./hunter-rules.js";
+let pass = 0, fail = 0;
+const eq = (name, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); ok ? pass++ : fail++; if (!ok) console.log("FAIL", name, JSON.stringify(a), "!=", JSON.stringify(b)); };
+
+eq("15 traps", R.TRAPS.length, 15);
+eq("3 per tier", [1, 2, 3, 4, 5].map((t) => R.trapsOfTier(t).length), [3, 3, 3, 3, 3]);
+eq("unique keys", new Set(R.TRAPS.map((t) => t.key)).size, 15);
+eq("icons on forge", R.TRAPS.every((t) => t.icon.startsWith("https://assets.forge-vtt.com/") && t.icon.includes("Skill%20Icon")), true);
+eq("by name", R.trapByName(" bear trap ")?.key, "bear");
+eq("by name miss", R.trapByName("Bear"), null);
+eq("mp", [R.trapMp(1), R.trapMp(2), R.trapMp(3), R.trapMp(9), R.trapMp(0)], [5, 10, 15, 15, 5]);
+eq("ip", [1, 2, 3, 4, 5].map((t) => R.trapIp(t)), [1, 2, 3, 4, 5]);
+eq("ip master", [1, 2, 3, 4, 5].map((t) => R.trapIp(t, true)), [1, 1, 2, 3, 4]);
+eq("cost", R.trapCost(4, 2), { ip: 4, mp: 10 });
+eq("cost pursuit", R.trapCost(4, 2, { noCheck: true, masterTrapper: true }), { ip: 3, mp: 0 });
+eq("teach tier 2", R.teachableTraps(2, []).map((t) => t.key), ["snare", "blind", "mocking"]);
+eq("teach tier 2 held", R.teachableTraps(2, ["Snare Net Trap", "Tripwire Trap"]).map((t) => t.key), ["blind", "mocking"]);
+eq("teach tier 6", R.teachableTraps(6, []), []);
+eq("lock weak", [R.lockEndsWeak(1, 0), R.lockEndsWeak(2, 1), R.lockEndsWeak(0, 0)], [true, false, false]);
+eq("lock bonus", [R.lockBonus(false), R.lockBonus(true)], [2, 4]);
+eq("track bonus", [R.trackBonus(2), R.trackBonus(2, true), R.trackBonus(0)], [2, 4, 0]);
+eq("track wins", [R.trackWins(12, 11), R.trackWins(11, 11)], [true, false]);
+eq("stored", R.normStored({ key: "venom", size: 7, at: 5 }), { key: "venom", size: 3, at: 5 });
+eq("stored bad", R.normStored({ key: "nope" }), null);
+eq("prey", R.normPrey({ name: " Wolf ", sl: 2 }), { actorId: null, name: "Wolf", img: null, sl: 2, at: 0 });
+eq("prey empty", R.normPrey({ name: "" }), null);
+eq("isPrey id", R.isPrey({ name: "Wolf", actorId: "A1" }, { baseActorId: "A1", name: "Wolf B" }), true);
+eq("isPrey id miss", R.isPrey({ name: "Wolf", actorId: "A1" }, { actorId: "A2", name: "Wolf" }), false);
+eq("isPrey gm name", R.isPrey({ name: "Wolf" }, { name: "Wolf B" }), true);
+eq("isPrey gm name sim", R.isPrey({ name: "Wolf" }, { name: "Wolf [SIM]" }), true);
+eq("isPrey none", R.isPrey(null, { name: "Wolf" }), false);
+console.log(`hunter-rules: ${pass}/${pass + fail}`);
+if (fail) process.exit(1);
