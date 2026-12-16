@@ -8476,6 +8476,12 @@ const Confirm = {
       // earlier this window may have already spliced extra targets into it.
       // Basing the recompute on the stale captured `ar` would drop them.
       const liveAr = director.ctx.actionResult ?? ar;
+      // A target that may cancel an accepted pill (Exploit: a Villain pays 2 Ultima Points; slayer/slayer-confirm.js) is
+      // asked now, before the pills fold in: a cancelled pill becomes "skip" (no cost, no bonus).
+      try {
+        const { vetoPills } = await import("../slayer/slayer-confirm.js");
+        await vetoPills({ director, ar: liveAr, decisions: result.reactionDecisions, cardReactions });
+      } catch (e) { warn("CONFIRM: pill veto threw", e); }
       const acceptedDecisions = result.reactionDecisions.filter((d) => d?.decision === "apply");
       const candFor = (d) => (cardReactions ?? []).find(
         (p) => p.rowKey === d.rowKey && p.carrierUuid === d.carrierUuid);

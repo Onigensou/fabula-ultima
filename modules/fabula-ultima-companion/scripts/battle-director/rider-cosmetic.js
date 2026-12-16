@@ -60,6 +60,17 @@ export async function playRiderCosmetics({ attackerActor, attackerTokenUuid, row
       if (!c) continue;
       const item = await scriptItemOf(c);
       if (!item) continue;
+      // A module-borne move (flags.animSolo, no animation_script): its family builds the take from the rider's
+      // foe, hitter and amount (Weak Point's cash-in, slayer-anim.js).
+      if (item.flags?.[NS]?.animSolo && !String(item.system?.props?.animation_script ?? "").replace(/<[^>]+>/g, "").trim()) {
+        const { soloSpec } = await import("./attack-takeover.js");
+        const spec = await soloSpec(item, c.spec?.variant ?? null, {
+          targets: [row.tokenUuid], attacker: { tokenUuid: attackerTokenUuid, actorUuid: attackerActor?.uuid ?? null }, riderAmount: amount });
+        const res = spec ? await anim.playScriptNoGate({ script: spec.script, casterTokenUuid: attackerTokenUuid,
+          targetTokenUuids: spec.targetTokenUuids ?? [row.tokenUuid], variant: spec.variant, extra: { amount } }) : { played: false, reason: "no-take" };
+        log(`[rider-cosmetic] ${source} → ${row.name ?? row.tokenUuid} (${amount}): ${res?.played ? "played (module move)" : res?.reason}`);
+        continue;
+      }
       const res = await anim.playCarrierAnimation({
         item, casterTokenUuid: attackerTokenUuid, targetTokenUuids: [row.tokenUuid],
         variant: c.spec?.variant ?? null, amount,

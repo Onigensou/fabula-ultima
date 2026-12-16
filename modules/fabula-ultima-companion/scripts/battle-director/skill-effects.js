@@ -6501,6 +6501,11 @@ const EFFECT_KIND_DISPATCH = {
   ace_turn_end:        (row, ctx) => acePlay().then((m) => m.runTurnEnd(row, ctx)),
   ace_trap:            (row, ctx) => acePassives().then((m) => m.runTrap(row, ctx)),
   ace_hol:             (row, ctx) => acePassives().then((m) => m.runHighLow(row, ctx)),
+  // Slayer (slayer/slayer-rows.js): Protective Strike's cover (one per Slayer, stamped, announced), the approved takes at a
+  // chain's ◆ beat, Exploit's invoked Trait in the System Message.
+  slayer_cover:        (row, ctx) => import("../slayer/slayer-rows.js").then((m) => m.runCover(row, ctx)),
+  slayer_anim:         (row, ctx) => import("../slayer/slayer-rows.js").then((m) => m.runAnim(row, ctx)),
+  slayer_trait:        (row, ctx) => import("../slayer/slayer-rows.js").then((m) => m.runTrait(row, ctx)),
   // Chanter's Magichant (chanter/chanter-verse.js): verse capture → sing (+ the after-verse skills), and the prompts' options.
   chanter_compose:     (row, ctx) => chanterVerse().then((m) => m.runCompose(row, ctx)),
   chanter_sing:        (row, ctx) => chanterVerse().then((m) => m.runSing(row, ctx)),
@@ -6723,6 +6728,9 @@ export const EFFECT_KIND_LABELS = {
   ace_turn_end:        "Ace Mulligan (turn end: discard up to SL cards, draw that many)",
   ace_trap:            "Ace Trap Card (after an enemy acts: flip the deck's bottom card; a joker or the armed suit → a free spell up to SL × 5 MP)",
   ace_hol:             "Ace High or Low (your check crit / fumbled: draw 1, then drop 1)",
+  slayer_cover:        "Slayer Cover (Protective Strike: cover target_ref as though you Guarded; one cover per coverer; fires creature_covers)",
+  slayer_anim:         "Slayer Animation (the approved take action_ref on the trigger subject / target_ref, gated)",
+  slayer_trait:        "Slayer Trait (Exploit: names the invoked Trait in the System Message)",
   floralist_pick: "Floralist pick (floralist/floralist-garden.js)",
   floralist_plant: "Floralist plant (floralist/floralist-garden.js)",
   floralist_turn_end: "Floralist turn end (floralist/floralist-garden.js)",
@@ -6996,6 +7004,9 @@ const EFFECT_KIND_PREVIEW = {
   ace_turn_end: () => null,
   ace_trap: () => null,
   ace_hol: () => null,
+  slayer_cover: () => null,
+  slayer_anim: () => null,
+  slayer_trait: () => null,
   chanter_compose: () => null,
   floralist_pick: () => null,
   floralist_plant: () => null,
@@ -9903,7 +9914,9 @@ async function applyApplyAeEffect(row, ctx) {
     // guard_cover row targets it). Stamp the guarder so endGuardCoverProvidedBy
     // can find + remove this cover (and its riders) when the guarder becomes
     // Grappled. The guarder keeps its own self-Guard (a separate AE on itself).
-    if (row?.target_ref === "cover_target" && ctx.reactorActor?.uuid) {
+    // `ae_cover_marker` (opt-in): a cover given WITHOUT the Guard action (Protective Strike) carries the same stamp,
+    // so Grappled ends it like a Guard cover.
+    if ((row?.target_ref === "cover_target" || row?.ae_cover_marker === true || String(row?.ae_cover_marker ?? "") === "true") && ctx.reactorActor?.uuid) {
       data.flags[FLAG_NS].guardCoverBy = ctx.reactorActor.uuid;
     }
     // Action-memory marker (opt-in via `ae_remember_action`). Stamps the NAME of
@@ -11240,6 +11253,8 @@ function buildMenuOptions(row, ctx) {
   // `subject_actions` → one option per basic attack / spell of the trigger
   // SUBJECT (Lockdown: "choose one of the target's basic attacks or spells").
   if (dynSource === "subject_actions") return buildSubjectActionMenuOptions(row, ctx);
+  // `subject_traits` → the single target's Traits when known, else "A Trait you can see" (Exploit).
+  if (dynSource === "subject_traits") return buildSubjectTraitMenuOptions(row, ctx);
   // `therioforms` → Genoclepsis: the authored form options, the trigger subject's Species suggestions first and
   // highlighted (mutant-forms.js).
   if (dynSource === "therioforms") return buildTherioformMenuOptions(row, ctx, (l) => findEffectRow(ctx, l));
@@ -12119,6 +12134,52 @@ function buildClockMenuOptions(row, ctx) {
 // to the item's NAME, so an `ae_remember_action` apply_ae records the PICKED
 // action instead of the action that triggered the reaction. The action list is
 // runtime data on another creature, so it cannot be authored as refs.
+// `menu_dynamic_source: "subject_traits"` — one option per Trait of the action's
+// single target (Exploit: "invoke one of the target's Traits"). The Traits show
+// when the party knows them: the target is not a monster (no npc_rank), or its
+// Monster Encyclopedia page reached the Identity tier (Study 7+). Otherwise, or
+// when it has none written, one option "A Trait you can see". Each option is a
+// shallow clone of the FIRST `menu_option_refs` row with `trait_name` set (the
+// Slayer's slayer_trait row names it in the System Message at RESOLVE).
+function buildSubjectTraitMenuOptions(row, ctx) {
+  const options = [];
+  const optionRows = [];
+  const baseRef = parseEffectRefList(row.menu_option_refs)[0] ?? "";
+  const baseRow = baseRef ? findEffectRow(ctx, baseRef) : null;
+  if (!baseRow) {
+    warn(`skill-effects.open_action_menu: menu_dynamic_source "subject_traits" needs menu_option_refs naming the row to run per pick (got "${row.menu_option_refs ?? ""}")`);
+    return { options, optionRows };
+  }
+  const p = ctx?.payload ?? {};
+  const tokUuid = String((p.targetTokenUuids ?? p.targets ?? [])[0] ?? p.subjectTokenUuid ?? "").trim();
+  let tok = null;
+  try { tok = tokUuid ? fromUuidSync(tokUuid) : null; } catch { tok = null; }
+  const actor = tok?.actor ?? (p.subjectActorUuid ? _resolveActorByUuidSyncSE(String(p.subjectActorUuid)) : null);
+  const raw = String(actor?.system?.props?.traits ?? "");
+  const traits = raw.replace(/<[^>]*>/g, ",").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
+  let known = !String(actor?.system?.props?.npc_rank ?? "").trim();
+  if (!known && actor) {
+    const world = tok?.actorId ? game.actors?.get?.(tok.actorId) : null;
+    const enc = globalThis.FUCompanion?.api?.encyclopedia;
+    for (const u of [world?.uuid, actor.uuid].filter(Boolean)) {
+      const page = enc?.getPageForActor?.(u);
+      const best = Number(page?.flags?.[FLAG_NS]?.encyclopedia?.bestResult ?? 0) || 0;
+      if (best >= 7) { known = true; break; }
+    }
+  }
+  const base = baseRow.effect_label ?? "trait";
+  if (known && traits.length) {
+    traits.forEach((t, i) => {
+      options.push({ label: t, description: `${actor?.name ?? "The target"}'s Trait`, icon: null, color: null, disabled: false, badge: null });
+      optionRows.push({ ...baseRow, trait_name: t, effect_label: `${base}:${i}` });
+    });
+  } else {
+    options.push({ label: "A Trait you can see", description: "Name it out loud; Study reveals the Traits.", icon: null, color: null, disabled: false, badge: null });
+    optionRows.push({ ...baseRow, trait_name: "", effect_label: `${base}:seen` });
+  }
+  return { options, optionRows };
+}
+
 function buildSubjectActionMenuOptions(row, ctx) {
   const options = [];
   const optionRows = [];
