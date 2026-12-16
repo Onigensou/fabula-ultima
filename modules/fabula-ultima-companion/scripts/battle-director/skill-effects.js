@@ -9123,6 +9123,12 @@ const refreshIsNoop = (existing, data) => aeRefreshIsNoop(existing, data, FLAG_N
 
 async function applyApplyAeEffect(row, ctx) {
   let aeRef = String(row.ae_template_ref ?? "").trim();
+  // "TRIGGER_STATUS" = the status whose application fired this reaction (a creature_status_applied payload's
+  // `status`): "the same status on another creature", through apply_ae so condition immunity still holds (Contagion).
+  if (aeRef.toUpperCase() === "TRIGGER_STATUS") {
+    aeRef = String(ctx?.payload?.status ?? "").trim();
+    if (!aeRef) return { ok: true, kind: "apply_ae", applied: [], reason: "no-trigger-status" };
+  }
   // Dynamic ref: resolve the debuff name from the action's picked status
   // (Hinder). Done before the empty-check so a missing pick fails cleanly.
   if (aeRef === "status_value" || aeRef === "{status_value}") {
@@ -9679,6 +9685,8 @@ async function applyApplyAeEffect(row, ctx) {
       casterTokenUuid: () => ctx.reactorToken?.uuid ?? "",
       targetActorUuid: () => actor?.uuid ?? "",
       targetTokenUuid: () => token?.uuid ?? "",
+      // every OTHER creature this row lands on (Hexer's Abyss, Dread: "cannot target the other chosen creatures")
+      otherTargetActorUuids: () => tokens.map((t) => t?.actor?.uuid).filter((u) => u && u !== actor?.uuid).join(","),
     };
     if (Array.isArray(data.changes) && data.changes.length) {
       for (const ch of data.changes) {

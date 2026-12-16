@@ -36,7 +36,7 @@ import { isNoxServant } from "./nox-servant.js";
 import { classifyActionIntent } from "./skill-intent.js";
 import { requestTargeting as requestBdTargetPicker } from "./target-picker.js";
 import { isGrappled, tokensGrappledBy } from "./grappled.js";
-import { getAllegianceOverrides, applyAllegianceOverride, hasUnconditionalTargetBlock, getTargetSideBlocks, isTargetBlockedFor } from "./snapshot.js";
+import { getAllegianceOverrides, applyAllegianceOverride, hasUnconditionalTargetBlock, getTargetSideBlocks, isTargetBlockedFor, getCannotTargetUuids } from "./snapshot.js";
 import { actionIgnoresProvoke } from "./provoke-bypass.js";
 
 // Reserved strings that expand to inline targeting rows. Authoring sugar
@@ -520,6 +520,16 @@ async function resolveTargetingRow(row, ctx) {
   // 2. Category filter (disposition vs reactor).
   if (category) {
     pool = pool.filter((t) => matchesCategory(t, category, ctx));
+  }
+
+  // 2b. "Cannot target X" (cannot_target_uuids: Vanish, Hexer's Abyss "cannot choose the other chosen creatures as
+  // targets for effects") reaches the effect-row PICKS too, not only the action's own target list. Only a choice
+  // (mode exact / up_to) from the broad combat pool: an "all" row chooses nobody.
+  if (candidateSource === "combat" && mode !== "all" && ctx.reactorActor) {
+    try {
+      const blocked = getCannotTargetUuids(ctx.reactorActor);
+      if (blocked.size) pool = pool.filter((t) => !blocked.has(t?.actor?.uuid));
+    } catch (e) { warn("targeting: cannot_target_uuids filter threw — pool left unfiltered", e); }
   }
 
   // 3. exclude_self.
