@@ -31,6 +31,30 @@ tmMsg = ((orig) => function (name, att, clock = 0) { const S = orig(name, att, c
       if (u) try { oni.sfx(u, { volume: .225 }); } catch (e) {} });
     await wait(480); };
   return S; })(tmMsg);
+// All-Out's dust cloud keeps a LIVE state object S that the beats change while it plays (swell, off, popAt) and that its own
+// draw writes back (R, ms; the stars / streaks read them to sit on its edge). The game runs every beat in the dry pass first
+// and draws later, so a plain S would be read at playback already in its END state (off = true: the cloud never shows).
+// Here S keeps a timeline: what a beat sets is logged at its virtual time and the draw reads the value as of the frame it paints;
+// R / ms read during the dry pass are worked out from the clock with the mockup's own formula. The drawing code is untouched.
+tmDustCloud = ((orig) => function (cx, cy, S) {
+  if (TF_PAGE || !S || typeof S !== "object") return orig(cx, cy, S);
+  const t0 = VT, cur = {}, log = {}, raw = {}, live = {}; let now = null;
+  for (const k of ["off", "popAt", "swell"]) { cur[k] = S[k]; log[k] = [];
+    Object.defineProperty(S, k, { configurable: true, enumerable: true,
+      // a tween replayed at playback (swell) sets it live: that value wins from its first frame on
+      get: () => { if (PHASE === "dry" || now == null || live[k]) return cur[k]; let v = init[k];
+        for (const [t, x] of log[k]) { if (t <= now) v = x; else break; } return v; },
+      set: (v) => { cur[k] = v; if (PHASE === "dry") log[k].push([VT, v]); else live[k] = true; } }); }
+  const init = { off: cur.off, popAt: cur.popAt, swell: cur.swell };
+  const dryMs = () => VT - t0;
+  const dryR = () => { const ms = dryMs(), pop = cur.popAt != null ? Math.min(1, (ms - cur.popAt) / 280) : 0;
+    return lerp(S.R0, S.R1, EASE.outCubic(Math.min(1, ms / S.grow))) * (1 + (cur.swell || 0)) * (1 + pop * .5); };
+  Object.defineProperty(S, "ms", { configurable: true, enumerable: true, get: () => (PHASE === "dry" ? dryMs() : raw.ms), set: (v) => { raw.ms = v; } });
+  Object.defineProperty(S, "R", { configurable: true, enumerable: true, get: () => (PHASE === "dry" ? dryR() : raw.R), set: (v) => { raw.R = v; } });
+  const n0 = ME_PARTS.length; orig(cx, cy, S);
+  const e = ME_PARTS[ME_PARTS.length - 1];
+  if (ME_PARTS.length > n0 && e && e.p && typeof e.p.draw === "function") { const d = e.p.draw; e.p.draw = (c, p, u) => { now = e.t0 + p.t; return d(c, p, u); }; }
+})(tmDustCloud);
 const tmPick = (C) => { if (TM_GV.cfg && typeof TM_GV.cfg === "object") for (const [k, v] of Object.entries(TM_GV.cfg)) if (typeof v === "number") C.cfg[k] = v;
   if (C.cfg.n != null) C.cfg.n = Math.max(1, Math.min(4, C.cfg.n)); };
 const tmBoard = () => ({ name: "the board", run: async (C) => { tmPick(C); } });

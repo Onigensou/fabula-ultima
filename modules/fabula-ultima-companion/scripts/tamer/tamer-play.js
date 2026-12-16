@@ -154,7 +154,8 @@ export async function runTalk(row, ctx) {
     before: full ? 3 : add > 0 ? Math.max(0, Math.min(3, filled - 1)) : Math.min(3, before), name: talk.name, art: { a: artOf(talk) }, hold,
     price: price ? { res: price.res, amount: price.amount, label: price.label } : null };
   const caster = tokenOf(performer);
-  const anim = await play(tamer, plan, { caster, targets: [talk.targetTokenUuid] });
+  // the camera isolates the talk: everyone else on the field rides along as extra targets so the move can fade them (tmDimOthers)
+  const anim = await play(tamer, plan, { caster, targets: [talk.targetTokenUuid, ...fieldOthers([caster, talk.targetTokenUuid])] });
   if (!full) { await anim?.endPromise?.catch?.(() => {}); return { ok: true, kind: "tamer_talk", add, filled }; }
 
   // clock full: the price is asked in the message window (the Tamer pays, even when a helper filled it)
@@ -168,6 +169,11 @@ export async function runTalk(row, ctx) {
   const pay = !!ans?.pay && can.ok;
   if (pay) return await recruitFlow(tamer, talk, info, price, ctx);
   return await refuseFlow(tamer, talk, info, ctx, can.ok ? "refused" : "cannot-pay");
+}
+/** every other battler token on the field (the director's roster), for the moves that fade the rest of the field */
+function fieldOthers(skip = []) {
+  try { return (activeDirector()?.dCombat?.combatants ?? []).filter((c) => !c?.defeated).map((c) => c?.tokenDoc?.uuid ?? c?.tokenUuid ?? null).filter((u) => u && !skip.includes(u)); }
+  catch { return []; }
 }
 async function rollD6() {
   const forced = Number(seam().die); if (forced >= 1 && forced <= 6) return forced;
