@@ -86,6 +86,7 @@ export function autoPlan(spec) {
   if (pin) return pin.ids === "all" ? { ids: spec.hand.slice() } : JSON.parse(JSON.stringify(pin));
   if (spec.mode === "mull") return { ids: [] };
   if (spec.mode === "hol") return { draw: false };
+  if (spec.mode === "trap") return { suit: spec.trapSuit || "H" };
   if (spec.mode === "holDrop") return { drop: spec.newCard };
   if (spec.mode === "reveal") { const id = spec.vanguard.find((v) => R.vanguardBlocks({ pairing: spec.pairing }, v, spec.damage?.element)); return { id: id ?? null }; }
   if (spec.mode === "vanguard") return { id: spec.hand.slice().sort((a, b) => (R.card(a).v || 9) - (R.card(b).v || 9))[0] ?? null };

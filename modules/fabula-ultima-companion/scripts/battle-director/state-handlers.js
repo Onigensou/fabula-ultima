@@ -689,6 +689,8 @@ async function resolveAction(director, ar, opts = {}) {
     isCrit: !!ar.roll?.isCrit,
     isFumble: !!ar.roll?.isFumble,
     total: ar.roll?.total ?? 0,
+    // Double or Nothing declared on this check (Ace of Cards): a Clock push doubles on a crit, fails otherwise.
+    doubleOrNothing: !!ar.doubleOrNothing,
     actionIntent: ar.actionIntent,
     // Surfaces Vismagus's HP-alt-payment flag to chain consumers so the
     // grant effect can suppress caster self-heal.

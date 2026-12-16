@@ -12,7 +12,7 @@
  *   Forbidden Rite: one Active Effect whose Resistances follow the discard pile's top card (a joker: all four).
  */
 import * as R from "./ace-rules.js";
-import { skillsOf, stateOf, op as storeOp, skillItem, isAce, MOD, touchesState } from "./ace-store.js";
+import { skillsOf, stateOf, op as storeOp, skillItem, isAce, MOD, touchesState, combatKey } from "./ace-store.js";
 import { askHand, handSpec, combatTokens } from "./ace-play.js";
 
 const TAG = "[FU Ace]";
@@ -40,11 +40,27 @@ async function playTake(actor, skillKey, take, targets = []) {
 }
 
 // ── Trap Card ────────────────────────────────────────────────────────────
+/** The Trap Card copy's own reaction mode (Passive Manager): "ask" (default) | "on" | "off". */
+function trapMode(actor) {
+  const it = skillItem(actor, "trap"); const rc = it?.system?.props?.reaction_config_table ?? {};
+  const row = Object.values(rc).find((r) => r && !r.$deleted && String(r.reaction_effect_ref ?? "") === "ac_trap");
+  return String(row?.reaction_passive_mode ?? "ask").trim().toLowerCase();
+}
 export async function runTrap(row, ctx) {
   const actor = ctx.reactorActor;
   if (!actor || !isAce(actor)) return { ok: true, kind: "ace_trap", skipped: true };
   const sk = skillsOf(actor), st = stateOf(actor);
   if (!sk.trap || !st.active) return { ok: true, kind: "ace_trap", skipped: true };
+  // Passive mode "ask" (the book's "you may declare", the default): the Card Hand asks for a suit; "on" (Auto, set in the
+  // Passive Manager) flips with the armed suit, no prompt.
+  if (trapMode(actor) !== "on") {
+    const key = combatKey();
+    if (key && st.trapUsedRound === key) return { ok: true, kind: "ace_trap", skipped: true, reason: "used" };
+    console.log(TAG, `${actor.name} Trap Card: asking for a suit`);
+    const pick = await askHand(handSpec(actor, "trap", { trapCap: sk.trap * 5, trapSl: sk.trap }), withPrompt(actor, ctx), { timeoutValue: { suit: null } });
+    if (!pick?.suit || !R.SUITS.includes(pick.suit)) return { ok: true, kind: "ace_trap", skipped: true, reason: "passed" };
+    if (pick.suit !== stateOf(actor).trapSuit) await storeOp(actor, "setTrapSuit", { suit: pick.suit });
+  }
   const res = await storeOp(actor, "trap", {});
   if (!res?.ok) return { ok: true, kind: "ace_trap", skipped: true, reason: res?.reason };
   const subject = ctx.payload?.sourceTokenUuid ?? ctx.payload?.casterTokenUuid ?? null;
@@ -105,7 +121,17 @@ export async function vanguardFor({ target, damage, element } = {}) {
   return { blocked: true, cardId: pick.id, mp: to - cur };
 }
 
-// ── Double or Nothing (armed on the plate chip; spent by the next Attack or offensive spell roll) ──
+// ── Double or Nothing (armed on the plate chip; spent by the next Attack, offensive spell or Clock check roll) ──
+/** "a Check to advance or turn back a Clock": an action whose check pushes a clock (Objective, Begin Ritual). */
+function isClockCheck(sk) {
+  // Objective options that push a clock (Clock Interaction builds its clock row at runtime from the live clocks).
+  const core = String(sk?.flags?.[MOD]?.coreAction ?? "");
+  if (["objective:clock", "objective:ritual_begin", "objective:ritual_channel"].includes(core)) return true;
+  const t = sk?.system?.props?.effect_table ?? {};
+  return Object.values(t).some((r) => r && r.$deleted !== true && (
+    (String(r.effect_kind ?? "") === "clock_advance" && String(r.clock_mode ?? "roll").trim().toLowerCase() !== "fixed")
+    || (String(r.effect_kind ?? "") === "battle_ritual" && String(r.ritual_op ?? "").trim().toLowerCase() === "begin")));
+}
 /** COMPUTE, before the roll: true = this roll is declared double or nothing (the arm is spent). */
 export async function spendDoubleOrNothing(actor, { kind = "Attack", skillUuid = null, targets = [] } = {}) {
   if (!actor || !isAce(actor)) return false;
@@ -114,7 +140,7 @@ export async function spendDoubleOrNothing(actor, { kind = "Attack", skillUuid =
   if (kind !== "Attack") {
     let sk = null; try { sk = skillUuid ? await fromUuid(skillUuid) : null; } catch { sk = null; }
     const off = sk?.system?.props?.isOffensiveSpell;
-    if (!(off === true || String(off).toLowerCase() === "true")) return false;
+    if (!(off === true || String(off).toLowerCase() === "true") && !isClockCheck(sk)) return false;
   }
   await storeOp(actor, "setDon", { on: false });
   console.log(TAG, `${actor.name} declares Double or Nothing`);
@@ -172,4 +198,24 @@ export function installAcePassives() {
   Hooks.on("fu-director-stopped", () => { battleEnd().catch((e) => console.warn(TAG, e)); });
   Hooks.on("deleteCombat", () => { battleEnd().catch((e) => console.warn(TAG, e)); });
   Hooks.on("updateActor", (actor, diff) => { if (touchesState(diff) && isActingGM()) syncRite(actor).catch((e) => console.warn(TAG, "rite sync", e)); });
+  // High or Low on the checks the Battle Director's own action roll doesn't cover (that one rides the
+  // creature_finishes_action row): Check Requester checks (saves, Open / Group checks, clock rolls) and contests.
+  Hooks.on("oni:checkResolved", (p) => { for (const r of p?.results ?? []) holFromCheck(r, "check"); });
+  Hooks.on("oni:contestResolved", (res) => { for (const r of res?.sides ?? []) holFromCheck(r, "contest"); });
+}
+
+// "Your deck, your hand, and your discard pile are only available during conflict scenes": a live battle only.
+let holQueue = Promise.resolve();
+const holSeen = new Set();
+function holFromCheck(r, src) {
+  if (!r || !(r.isCrit || r.isFumble) || !r.actorUuid || !isActingGM()) return;
+  const d = director(); if (!d) return;
+  let actor = null; try { actor = fromUuidSync(r.actorUuid); } catch { actor = null; }
+  if (actor?.actor) actor = actor.actor;
+  if (!actor || !isAce(actor)) return;
+  const k = `${src}:${r.slotId ?? r.index ?? ""}:${actor.uuid}:${r.total ?? ""}:${Math.floor(Date.now() / 2000)}`;
+  if (holSeen.has(k)) return; holSeen.add(k); if (holSeen.size > 64) holSeen.delete(holSeen.values().next().value);
+  console.log(TAG, `${actor.name} High or Low from a ${src} (${r.isFumble ? "fumble" : "critical"})`);
+  holQueue = holQueue.then(() => runHighLow(null, { reactorActor: actor, director: d, dCombat: d.dCombat ?? null, payload: { isCrit: !!r.isCrit, isFumble: !!r.isFumble } }))
+    .catch((e) => console.warn(TAG, "High or Low (check) threw", e));
 }

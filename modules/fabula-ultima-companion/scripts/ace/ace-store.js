@@ -56,7 +56,7 @@ export function effectCtx(actor, st = stateOf(actor)) {
   const sk = skillsOf(actor);
   return { level: levelOf(actor), pairing: st.pairing, bw: sk.bw > 0, rite: sk.rite > 0, duel: sk.duel > 0, discardJoker: R.discardHasJoker(st) };
 }
-const combatKey = () => { try { const c = game.combat; return c ? `${c.id}:${c.round ?? 0}` : null; } catch { return null; } };
+export const combatKey = () => { try { const c = game.combat; return c ? `${c.id}:${c.round ?? 0}` : null; } catch { return null; } };
 const logPush = (st, entry) => ({ ...st, log: (st.log || []).concat([{ t: Date.now(), ...entry }]).slice(-20) });
 
 // ── the GM-side ops ────────────────────────────────────────────────────────
@@ -117,7 +117,7 @@ const OPS = {
     if (!r.cardId) return { error: "empty" };
     return { state: logPush({ ...r.state, trapUsedRound: roundKey }, { op: "trap", ids: [r.cardId], sprung: r.sprung }), result: { cardId: r.cardId, sprung: r.sprung } };
   },
-  /** Double or Nothing: armed on the plate chip, spent by the next Attack / offensive spell roll */
+  /** Double or Nothing: armed on the plate chip, spent by the next Attack / offensive spell / Clock check roll */
   setDon: (actor, st, { on } = {}) => (st.active && skillsOf(actor).don ? { state: { ...st, donArmed: !!on }, result: { on: !!on } } : { error: "no-don" }),
   setTrapSuit: (actor, st, { suit } = {}) => (R.SUITS.includes(suit) ? { state: { ...st, trapSuit: suit }, result: {} } : { error: "bad-suit" }),
   /** Deck tab: suit pairing (out of battle only), card back, Trap ask mode */

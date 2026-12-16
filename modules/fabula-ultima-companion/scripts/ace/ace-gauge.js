@@ -25,7 +25,7 @@ function plate(actor) {
   if (!st.active) return `<div class="dhud-ritem fu-ac" data-ace-gauge role="button" data-tooltip="Magic Cards: your deck shuffles when a battle starts."><span class="fu-ac-back"><b>–</b></span><span class="dhud-lbl">Magic Cards</span></div>`;
   const rite = sk.rite && R.discardTop(st);
   const trap = sk.trap ? `<span class="fu-ac-sep"></span><span class="dhud-lbl">Trap</span><span class="fu-ac-pip" style="--sc:${SUITC[st.trapSuit]}">${R.GLYPH[st.trapSuit]}</span>` : "";
-  const don = sk.don ? `<span class="fu-ac-sep"></span><button type="button" class="fu-ac-don${st.donArmed ? " on" : ""}" data-ace-don data-tooltip="Double or Nothing: ${st.donArmed ? "ARMED for your next Attack or offensive spell (click to disarm). A critical success doubles the damage; any other success fails." : "click to arm it for your next Attack or offensive spell."}">×2</button>` : "";
+  const don = sk.don ? `<span class="fu-ac-sep"></span><button type="button" class="fu-ac-don${st.donArmed ? " on" : ""}" data-ace-don data-tooltip="Double or Nothing: ${st.donArmed ? "ARMED for your next Attack, offensive spell or Clock check (click to disarm). A critical success doubles the damage or the sections; any other success fails." : "click to arm it for your next Attack, offensive spell or Clock check."}">×2</button>` : "";
   const vg = sk.vanguard && st.vanguard.length ? `<span class="fu-ac-vg">${st.vanguard.map(() => "<i></i>").join("")}</span>` : "";
   return `<div class="dhud-ritem fu-ac" data-ace-gauge role="button" data-tooltip="${esc(tip(st, sk))}">`
     + `<span class="fu-ac-back"><b>${st.hand.length}</b></span>`

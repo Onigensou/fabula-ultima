@@ -17,6 +17,9 @@ function registerApi() {
     rules: R,
     stateOf: Store.stateOf, skillsOf: Store.skillsOf, isAce: Store.isAce, op: Store.op,
     openClassPage, battleStart, battleEnd, syncRite,
+    /** Double or Nothing before a clock roll (clock-interaction): has the skill / ask (or spend the ×2 arm) */
+    canDeclareDon: (actor) => Store.skillsOf(actor).don > 0,
+    askDon: async (actor) => (await import("./ace-don-prompt.js")).askDon(actor),
     /** open the Card Hand read-only-ish for a look (GM tool / tests) */
     openHand: async (actor, mode = "play") => (await import("./ace-hand.js")).openHand({ spec: (await import("./ace-play.js")).handSpec(actor, mode) }),
   };

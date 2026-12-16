@@ -1254,6 +1254,10 @@
     {
       "key": "2026-12-16-swirling-swarm-ae-off",
       "path": "data-migrations/2026-12-16-swirling-swarm-ae-off.js"
+    },
+    {
+      "key": "2026-12-16-ace-extras",
+      "path": "data-migrations/2026-12-16-ace-extras.js"
     }
   ]
 }

@@ -5520,11 +5520,12 @@ async function applyClockAdvanceEffect(row, ctx) {
     difficulty: clock.check?.dl ?? clocks.DL_DEFAULT,
     isCritical: !!(p.isCrit ?? nested?.isCrit),
     isFumble: !!(p.isFumble ?? nested?.isFumble),
+    doubleOrNothing: !!p.doubleOrNothing,
     actorUuid: ctx.reactorActor?.uuid ?? null,
     cause,
   });
   log(`skill-effects.clock_advance: "${clock.name}" rolled ${result} vs DL `
-    + `${clock.check?.dl ?? "?"} — ${res ? "applied" : "refused"}`);
+    + `${clock.check?.dl ?? "?"}${p.isCrit ? " (crit)" : ""}${p.doubleOrNothing ? " double or nothing" : ""} — ${res ? "applied" : "refused"}`);
   return { ok: !!res, kind: "clock_advance", applied: res ? [clockId] : [] };
 }
 
