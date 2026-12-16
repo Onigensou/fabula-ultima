@@ -346,3 +346,13 @@
 #fu-ace-root .ac-tface .ac-card { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; transform: none; animation: none; }
 #fu-ace-root .ac-tfly .ac-tf .ac-card { box-shadow: 0 0 0 2px var(--gold), 0 14px 26px rgba(0,0,0,.6); }
 #fu-ace-root .ac-tfly.glow .ac-tf .ac-card { box-shadow: 0 0 0 2.5px var(--gold2), 0 0 0 4px #2a1a10, 0 0 26px 8px rgba(255,214,120,.75), 0 14px 26px rgba(0,0,0,.6); }
+
+/* Mulligan: the sets in hand as read-only tags (no pill, no hover fill, default cursor): information, not a quick path */
+#fu-ace-root .ac-intags { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 2px 14px 0; font: 700 11px Inter, sans-serif; color: rgba(255,240,215,.82); }
+#fu-ace-root .ac-intag-h { display: inline-flex; align-items: center; gap: 5px; font: 800 9.5px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,225,170,.6); }
+#fu-ace-root .ac-intag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 0; border-bottom: 1px dotted rgba(255,214,140,.45); cursor: default; transition: opacity .25s, color .25s; }
+#fu-ace-root .ac-intag .ac-ic { transform: scale(.82); }
+#fu-ace-root .ac-intag.off { opacity: .55; }
+#fu-ace-root .ac-intag.lost { opacity: .4; text-decoration: line-through; text-decoration-color: rgba(255,120,120,.8); }
+#fu-ace-root .ac-intag.none { border: 0; font-style: italic; opacity: .6; }
+#fu-ace-root .ac-intag:focus-visible { outline: 1px dashed rgba(255,214,140,.7); outline-offset: 2px; }

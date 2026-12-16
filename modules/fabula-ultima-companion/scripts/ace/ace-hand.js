@@ -354,12 +354,26 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   const setTip = (x, off) => tipA(NAME[x.m.id], [esc(x.e.line), `Cards: <b>${cl(x.ids)}</b> · ${R.mpCost(x.ids.length)} MP`, off ? `Needs Magic Cards SL ${x.ids.length - 2}.` : "", H.view === "mull" ? "Click to send back every other card." : "Click to pick these cards; click again to clear."], setImg(x.m.id));
   function setsHTML() {
     // set shortcuts only where a set can be played (user 12-16: at Mulligan they read as a play you can't make)
+    if (H.view === "mull") return mullSetsHTML();   // watchers see them too (information only)
     if (H.view !== "play" || H.ro) return "";
     const list = handSets(), mull = H.view === "mull", key = H.sel.slice().sort().join(",");
     const vgOk = !mull && has.vanguard && H.vg.length <= 2;
     const vgb = vgOk ? (() => { const sp = spareCard(bestPlay(), chaseList()); return `<button type="button" class="ac-set vgb" data-acvgpick="${sp || ""}"${vgTip(sp)}><img src="${ICON.vanguard}" alt="">Vanguard</button>`; })() : "";
     if (!list.length) return `<div class="ac-sets"><div class="ls"><span class="ac-set off">No set in this hand · ${mull ? "send back what you won't use" : "Mulligan or dig"}</span></div>${vgb}</div>`;
     return `<div class="ac-sets" aria-label="Sets in your hand: click one to assemble it"><div class="ls">${list.map((x) => { const off = x.ids.length > maxCards(), on = !mull && x.ids.slice().sort().join(",") === key; return `<button type="button" class="ac-set${x.e.big ? " big" : ""}${off ? " off" : ""}${on ? " on" : ""}" aria-pressed="${on}" data-acset="${x.ids.join(",")}" data-acid="${x.m.id}"${setTip(x, off)}>${setIcon(x.m.id)}${NAME[x.m.id]}${x.e.num ? ` <small>${x.e.num}</small>` : ""}${off ? " <small>SL " + (x.ids.length - 2) + "</small>" : ""}</button>`; }).join("")}</div>${vgb}</div>`;
+  }
+  // Mulligan (user 12-16: "I do want to know what sets are in my hand, but not as a clickable quick path"): read-only tags,
+  // no button look; a set that a picked card would break turns grey and struck through.
+  function mullSetsHTML() {
+    const list = handSets(), drops = new Set(H.drops ?? []);
+    const head = `<span class="ac-intag-h"><i class="fa-solid fa-eye" aria-hidden="true"></i>In hand</span>`;
+    if (!list.length) return `<div class="ac-intags" aria-label="Sets in your hand">${head}<span class="ac-intag none">No set yet</span></div>`;
+    return `<div class="ac-intags" aria-label="Sets in your hand (information only)">${head}${list.map((x) => {
+      const lost = x.ids.some((id) => drops.has(id)), off = x.ids.length > maxCards();
+      const tip = tipA(NAME[x.m.id], [esc(x.e.line), `Cards: <b>${cl(x.ids)}</b>`, off ? `Needs Magic Cards SL ${x.ids.length - 2}.` : "",
+        lost ? "<em>Sending back a card you picked breaks this set.</em>" : "<em>In your hand now. Keep its cards to play it next turn.</em>"].filter(Boolean));
+      return `<span class="ac-intag${lost ? " lost" : ""}${off ? " off" : ""}" tabindex="0"${tip}>${setIcon(x.m.id)}${NAME[x.m.id]}</span>`;
+    }).join("")}</div>`;
   }
   const playOk = () => { const n = H.sel.length; return n >= 2 && n <= maxCards() && H.mp >= R.mpCost(n); };
   function footHTML() {

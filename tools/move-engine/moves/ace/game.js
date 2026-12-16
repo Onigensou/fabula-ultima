@@ -60,7 +60,30 @@ const acPairWrap = { name: "Wrap", gate: true, note: "the cards slap together ov
 const acVgFlipOnly = { name: "Flip (no match)", gate: true, note: "it flips; no match, so it fades and the hit lands", run: async (C) => { const k = C.k; C.vgOn = false;
   sfx("passive_card", .35); await acTo(k, { f: 1 }, tv(C, "flip"), EASE.sine); markGate(); sfx("Book1", .3); await acTo(k, { a: 0, s: k.s * .8 }, 300); acDone(C); } };
 
-const acT = (key, edit) => { const S = SK[key]; if (!S) return null; let beats = acStrip(S.beats); if (edit) beats = edit(beats); return { ...S, name: S.name + " (game)", beats: [acBoardCfg(), ...beats] }; };
+// The game runs every beat in a silent dry pass first and draws afterwards (runtime.js), so the card board (acBoard: one
+// particle that reads C.cards / C.cdone every frame) saw only the END state: every card already faded (a = 0) and the board
+// already done, so no card was ever drawn (user 12-16: "the used cards over the caster's head never show"). acRec records C
+// and every plain object / array reached from it like the runtime records an actor: a write outside a tween becomes a timed
+// step (replayed at its virtual ms), tweens replay themselves, and when playback starts each object goes back to its state
+// when acRec first saw it (a card: the moment it is put on the board), keys written later to their value before that first
+// write (an ME_PROPS entry that is never drawn: t0 = Infinity); a key first set to an object keeps it. ace.js is untouched
+// (the Hexer fix, hexer-game.js hxRec).
+const AC_REC = new WeakMap();
+const acPlain = (v) => v && typeof v === "object" && !ME_RAW.has(v) && (Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype);
+const acRec = (o) => { if (NF_PAGE || !acPlain(o)) return o; const had = AC_REC.get(o); if (had) return had;
+  const init = {}, seen = new Set();
+  if (PHASE === "dry") { for (const [k, v] of Object.entries(o)) if (typeof v !== "function" && (v === null || typeof v !== "object")) { init[k] = v; seen.add(k); }
+    if (Array.isArray(o)) { init.length = o.length; seen.add("length"); }
+    ME_PROPS.push({ t0: Infinity, raw: o, init }); }
+  const p = new Proxy(o, {
+    get(r, k) { const v = r[k]; return typeof k === "string" && acPlain(v) ? acRec(v) : v; },
+    set(r, k, v) { if (acPlain(v)) v = acRec(v);
+      // a key that holds an object (C.cards, C.ks, C.seal) keeps it: only plain values rewind (a late setTimeout reads C.seal)
+      if (PHASE === "dry") { if (!seen.has(k)) { seen.add(k); if (!(v && typeof v === "object")) init[k] = r[k]; } if (REC_ON && !IN_TW) STEPS.push({ at: VT, o: r, k, v }); }
+      r[k] = v; return true; } });
+  AC_REC.set(o, p); AC_REC.set(p, p); return p; };
+const acT = (key, edit) => { const S = SK[key]; if (!S) return null; let beats = acStrip(S.beats); if (edit) beats = edit(beats);
+  return { ...S, name: S.name + " (game)", beats: [acBoardCfg(), ...beats].map((b) => ({ ...b, run: (C) => b.run(acRec(C)) })) }; };
 const acAfter = (beats, name, add) => { const i = beats.findIndex((b) => b.name === name); return i < 0 ? beats : [...beats.slice(0, i + 1), add, ...beats.slice(i + 1)]; };
 const AC_TAKES = {
   ac_pair: () => acT("ac_pair", AC_ELEM && !["fire", "ice"].includes(AC_ELEM) ? (b) => b.map((x) => (x.name === "Wrap" ? acPairWrap : x)) : null),
