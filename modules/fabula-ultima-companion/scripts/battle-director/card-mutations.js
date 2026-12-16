@@ -1529,6 +1529,36 @@ function recordCarrierConsume(ctx, cand, row) {
   log(`carrier consume queued: ${cand?.carrierName ?? uuid} (commits at CONFIRM)`);
 }
 
+// Spiritual Fortress (Monk): the apply click stored the split on the payload's chain vars (mk_fort = [{ tokenUuid, n }],
+// mk_per = SL × 2). Each chosen target gets op "reduce" (n × per) on its damageOverride.ops: the recompute folds it into
+// resolveIncomingReduction, so it lands BEFORE affinities (book). Re-entrant: a second pass replaces its own op.
+async function applyMonkFortressMutation(ctx, cand) {
+  const v = cand?.payloadAtFire?._chainVars ?? {};
+  let split = null;
+  try { split = typeof v.mk_fort === "string" ? JSON.parse(v.mk_fort) : v.mk_fort; } catch { split = null; }
+  if (!Array.isArray(split) || !split.length) return "skipped";
+  const per = Math.max(0, Number(v.mk_per) || 0);
+  const { applyAdjustOp } = await import("./skill-formulas.js");
+  let n = 0;
+  for (const s of split) {
+    const idx = ctx.targets.findIndex((t) => t?.tokenUuid === s.tokenUuid);
+    const pt = idx >= 0 ? ctx.perTargets[idx] : null;
+    if (!pt) continue;
+    const amount = Math.max(0, Number(s.n) || 0) * per;
+    if (!amount) continue;
+    const prior = pt.damageOverride ?? null;
+    const priorOps = (Array.isArray(prior?.ops) ? prior.ops : []).filter((o) => o?.via !== "Spiritual Fortress");
+    const oldDmg = Math.max(0, Number(pt.damage ?? 0) || 0);
+    const newDmg = Math.max(0, Math.floor(applyAdjustOp(oldDmg, "reduce", amount)));
+    const baseFrom = prior ? Number(prior.from ?? oldDmg) : oldDmg;
+    ctx.perTargets[idx] = { ...pt, damage: newDmg,
+      damageOverride: { from: baseFrom, to: newDmg, op: "reduce", amount, ops: [...priorOps, { op: "reduce", amount, via: "Spiritual Fortress" }], via: "Spiritual Fortress", reactorName: cand?.reactorActorName ?? null } };
+    log(`monk_fortress: −${amount} (before affinities) on ${pt.name ?? s.tokenUuid}`);
+    n++;
+  }
+  return n ? "applied" : "skipped";
+}
+
 async function applyAdjustDamageMutation(ctx, cand, row) {
   const { readAdjustment, applyAdjustOp } = await import("./skill-formulas.js");
   const { op, amountFormula, stage } = readAdjustment(row, "damage");
@@ -2663,6 +2693,10 @@ export async function applyAcceptedCardMutations(arSnapshot, acceptedCardReactio
         // per-resource delta on ctx.costOverride; consumed at RESOLVE by the
         // consume_resource + native-cost debit paths.
         const result = await applyAdjustCostMutation(ctx, cand, row);
+        if (result === "applied") mutationsApplied += 1;
+      } else if (kind === "monk_fortress") {
+        // Spiritual Fortress: a flat cut per bead on each creature the Monk split beads onto, before affinities.
+        const result = await applyMonkFortressMutation(ctx, cand);
         if (result === "applied") mutationsApplied += 1;
       }
     }

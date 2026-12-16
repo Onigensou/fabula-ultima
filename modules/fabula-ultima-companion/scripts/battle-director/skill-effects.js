@@ -319,6 +319,7 @@ const campBuffs = () => import("../camp-system/camp-buffs.js");
 const gourmetCook = () => import("../gourmet/gourmet-cook.js");
 const acePlay = () => import("../ace/ace-play.js");
 const acePassives = () => import("../ace/ace-passives.js");
+const monkPlay = () => import("../monk/monk-play.js");
 const chanterVerse = () => import("../chanter/chanter-verse.js");
 const floralistGarden = () => import("../floralist/floralist-garden.js");
 const pilotVehicle = () => import("../pilot/pilot-vehicle.js");
@@ -6501,6 +6502,14 @@ const EFFECT_KIND_DISPATCH = {
   ace_turn_end:        (row, ctx) => acePlay().then((m) => m.runTurnEnd(row, ctx)),
   ace_trap:            (row, ctx) => acePassives().then((m) => m.runTrap(row, ctx)),
   ace_hol:             (row, ctx) => acePassives().then((m) => m.runHighLow(row, ctx)),
+  // Monk's Soul Beads (monk/monk-play.js): the bead split (capture) → spend → take → effect; Spiritual Fortress; the turn tick.
+  monk_split:          (row, ctx) => monkPlay().then((m) => m.runSplit(row, ctx)),
+  monk_pay:            (row, ctx) => monkPlay().then((m) => m.runPay(row, ctx)),
+  monk_anim:           (row, ctx) => monkPlay().then((m) => m.runAnim(row, ctx)),
+  monk_resolve:        (row, ctx) => monkPlay().then((m) => m.runResolve(row, ctx)),
+  monk_fortress:       (row, ctx) => monkPlay().then((m) => m.runFortress(row, ctx)),
+  monk_turn_start:     (row, ctx) => monkPlay().then((m) => m.runTurnStart(row, ctx)),
+  monk_turn_end:       (row, ctx) => monkPlay().then((m) => m.runTurnEnd(row, ctx)),
   // Chanter's Magichant (chanter/chanter-verse.js): verse capture → sing (+ the after-verse skills), and the prompts' options.
   chanter_compose:     (row, ctx) => chanterVerse().then((m) => m.runCompose(row, ctx)),
   chanter_sing:        (row, ctx) => chanterVerse().then((m) => m.runSing(row, ctx)),
@@ -6723,6 +6732,13 @@ export const EFFECT_KIND_LABELS = {
   ace_turn_end:        "Ace Mulligan (turn end: discard up to SL cards, draw that many)",
   ace_trap:            "Ace Trap Card (after an enemy acts: flip the deck's bottom card; a joker or the armed suit → a free spell up to SL × 5 MP)",
   ace_hol:             "Ace High or Low (your check crit / fumbled: draw 1, then drop 1)",
+  monk_split:          "Monk bead split (pre_activate: the Bead panel; monk_mode renewal / shot / beaded; sets VAR_MK_N, VAR_MK_MP)",
+  monk_pay:            "Monk spend (re-check + release the beads, Core first)",
+  monk_anim:           "Monk animation (the approved take)",
+  monk_resolve:        "Monk resolve (Soul Renewal heals / Spirit Shot damage / Beaded Weapon overlay)",
+  monk_fortress:       "Monk Spiritual Fortress (apply click: the split; card: flat cut before affinities; RESOLVE: spend + take)",
+  monk_turn_start:     "Monk turn start (+2 Resolve beads after the first release)",
+  monk_turn_end:       "Monk turn end (the Clarity loadout locks)",
   floralist_pick: "Floralist pick (floralist/floralist-garden.js)",
   floralist_plant: "Floralist plant (floralist/floralist-garden.js)",
   floralist_turn_end: "Floralist turn end (floralist/floralist-garden.js)",
@@ -6996,6 +7012,13 @@ const EFFECT_KIND_PREVIEW = {
   ace_turn_end: () => null,
   ace_trap: () => null,
   ace_hol: () => null,
+  monk_split: () => null,
+  monk_pay: () => null,
+  monk_anim: () => null,
+  monk_resolve: () => null,
+  monk_fortress: () => null,
+  monk_turn_start: () => null,
+  monk_turn_end: () => null,
   chanter_compose: () => null,
   floralist_pick: () => null,
   floralist_plant: () => null,
@@ -7235,7 +7258,7 @@ export async function applyEffectRow(row, ctx) {
     // `targeting` is capturable too: it PROMPTS the pick pre-card and records the
     // chosen tokens (so a no-eligible-target case aborts back to the Action Menu
     // before the card is built). applyTargetingEffect handles the capture branch.
-    const CAPTURE_KINDS = new Set(["chain", "prompt_element", "prompt_number", "open_action_menu", "remove_tagged_ae", "remove_ae", "targeting", "roll_dice", "gourmet_kitchen", "chanter_compose", "floralist_pick", "ace_hand", "ace_vanguard"]);
+    const CAPTURE_KINDS = new Set(["chain", "prompt_element", "prompt_number", "open_action_menu", "remove_tagged_ae", "remove_ae", "targeting", "roll_dice", "gourmet_kitchen", "chanter_compose", "floralist_pick", "ace_hand", "ace_vanguard", "monk_split"]);
     if (!CAPTURE_KINDS.has(kind)) {
       return { ok: true, kind, applied: [], skipped: true, reason: "capture-mode-noop" };
     }
@@ -7301,6 +7324,8 @@ function clearCapturedForStep(row, ctx) {
     if (ctx?.payload?._chainVars) for (const v of ["ac_plan", "ac_mode", "ac_mp", "ac_n"]) delete ctx.payload._chainVars[v];
   } else if (kind === "floralist_pick") {
     if (ctx?.payload?._chainVars) for (const v of ["fl_seed", "fl_mode"]) delete ctx.payload._chainVars[v];
+  } else if (kind === "monk_split") {
+    if (ctx?.payload?._chainVars) for (const v of ["mk_plan", "mk_n", "mk_mp", "defense_by_target"]) delete ctx.payload._chainVars[v];
   } else if (kind === "chanter_compose") {
     // Back from the Low-volume target pick re-opens the Verse composer.
     if (ctx?.payload?._chainVars) for (const v of ["mc_plan", "mc_vol", "mc_mp", "mc_fp"]) delete ctx.payload._chainVars[v];
@@ -11803,6 +11828,7 @@ export async function previewReactionMenu({ casterActor, candidate, payload, dCo
   const menuRows = [];
   const numberRows = [];   // prompt_number amount pickers reachable from candidate.ref
   const rollRows = [];     // INTERACTIVE roll_dice cost rolls reachable from candidate.ref
+  const monkRows = [];     // Spiritual Fortress: the bead split (monk/monk-play.js previewFortress)
   let damageNullified = false;   // chain zeroes outgoing damage (Warning Shot)
   const seen = new Set();
   // A row whose condition_formula is already false here will be SKIPPED at
@@ -11829,6 +11855,8 @@ export async function previewReactionMenu({ casterActor, candidate, payload, dCo
       menuRows.push(r);
     } else if (kind === "prompt_number") {
       numberRows.push(r);
+    } else if (kind === "monk_fortress") {
+      monkRows.push(r);
     } else if (kind === "roll_dice" && (r.roll_interactive === true || String(r.roll_interactive ?? "").trim().toLowerCase() === "true")) {
       rollRows.push(r);
     } else if (kind === "adjust_damage") {
@@ -11846,7 +11874,15 @@ export async function previewReactionMenu({ casterActor, candidate, payload, dCo
   // VAR_<NAME> onto ctx.payload._chainVars, the bag the reaction's adjust_cost /
   // adjust_damage read back at RESOLVE (Cataclysm's overcharge → MP cost + damage).
   // A dismissed number dialog picks the min (not a cancel, unlike a menu).
-  const numberChips = [];
+  // Spiritual Fortress: the Monk splits beads among the threatened creatures; the split rides the payload's chain vars
+  // (mk_fort) to the card mutation (the flat cut) and to RESOLVE (the spend). Cancelling the panel cancels the reaction.
+  const monkChips = [];
+  for (const mRow of monkRows) {
+    const res = await (await import("../monk/monk-play.js")).previewFortress(mRow, ctx);
+    if (res?.abort) return { ok: true, cancelled: true, hasMenu: true, picks: [], effects: [], damageNullified };
+    if (res?.beads) monkChips.push({ kind: "keyword", keyword: "fortress", label: `${res.beads} Soul Bead${res.beads === 1 ? "" : "s"}: −${res.perBead} damage a bead` });
+  }
+  const numberChips = [...monkChips];
   for (const numRow of numberRows) {
     const res = await applyPromptNumberEffect(numRow, ctx);
     // Cancelling the amount picker aborts the whole reaction — report cancelled so
@@ -11881,7 +11917,7 @@ export async function previewReactionMenu({ casterActor, candidate, payload, dCo
 
   // Nothing interactive to resolve — still report damageNullified so the card can
   // strike the damage panel for a no-menu "deal no damage" reaction.
-  if (!menuRows.length && !numberRows.length && !rollRows.length) return { ok: true, cancelled: false, hasMenu: false, picks: [], effects: [], damageNullified };
+  if (!menuRows.length && !numberRows.length && !rollRows.length) return { ok: true, cancelled: false, hasMenu: false, picks: [], effects: monkChips, damageNullified };
 
   const chosenLabels = [];
   const effects = [...numberChips, ...rollChips];
