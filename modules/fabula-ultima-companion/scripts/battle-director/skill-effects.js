@@ -318,6 +318,7 @@ export function noHumanToAsk(ctx) {
 const campBuffs = () => import("../camp-system/camp-buffs.js");
 const gourmetCook = () => import("../gourmet/gourmet-cook.js");
 const acePlay = () => import("../ace/ace-play.js");
+const hexerPlay = () => import("../hexer/hexer-play.js");
 const acePassives = () => import("../ace/ace-passives.js");
 const chanterVerse = () => import("../chanter/chanter-verse.js");
 const floralistGarden = () => import("../floralist/floralist-garden.js");
@@ -6499,6 +6500,8 @@ const EFFECT_KIND_DISPATCH = {
   ace_pair:            (row, ctx) => acePlay().then((m) => m.runPair(row, ctx)),
   ace_vanguard:        (row, ctx) => acePlay().then((m) => m.runVanguardPick(row, ctx)),
   ace_turn_end:        (row, ctx) => acePlay().then((m) => m.runTurnEnd(row, ctx)),
+  hexer_hex_rec:       (row, ctx) => hexerPlay().then((m) => m.runHexRec(row, ctx)),
+  hexer_hex_burst:     (row, ctx) => hexerPlay().then((m) => m.runHexBurst(row, ctx)),
   ace_trap:            (row, ctx) => acePassives().then((m) => m.runTrap(row, ctx)),
   ace_hol:             (row, ctx) => acePassives().then((m) => m.runHighLow(row, ctx)),
   // Chanter's Magichant (chanter/chanter-verse.js): verse capture → sing (+ the after-verse skills), and the prompts' options.
@@ -6721,6 +6724,8 @@ export const EFFECT_KIND_LABELS = {
   ace_pair:            "Ace Magic Pair (the free attack in the pair's type; Duel Master rider)",
   ace_vanguard:        "Ace Card Vanguard (pre_activate: pick a hand card to set face down)",
   ace_turn_end:        "Ace Mulligan (turn end: discard up to SL cards, draw that many)",
+  hexer_hex_rec:       "Hexer Encroaching Hex: record one instance (target_ref pick + damage_element dark/poison)",
+  hexer_hex_burst:     "Hexer Encroaching Hex: the burst take (row hex_anim) then each instance via hex_dmg_dark / hex_dmg_poison on hex_cur",
   ace_trap:            "Ace Trap Card (after an enemy acts: flip the deck's bottom card; a joker or the armed suit → a free spell up to SL × 5 MP)",
   ace_hol:             "Ace High or Low (your check crit / fumbled: draw 1, then drop 1)",
   floralist_pick: "Floralist pick (floralist/floralist-garden.js)",
@@ -6994,6 +6999,8 @@ const EFFECT_KIND_PREVIEW = {
   ace_pair: () => null,
   ace_vanguard: () => null,
   ace_turn_end: () => null,
+  hexer_hex_rec: () => null,
+  hexer_hex_burst: () => null,
   ace_trap: () => null,
   ace_hol: () => null,
   chanter_compose: () => null,
@@ -9530,7 +9537,7 @@ async function applyApplyAeEffect(row, ctx) {
       // No existing AE — fall through to create a new one below.
     } else if (baseMode === "replace_same_status") {
       const existingSame = findSameStatusAe(actor, template);
-      if (existingSame) { try { await existingSame.delete(); } catch (e) { warn("apply_ae replace_same_status delete failed", e); } }
+      if (existingSame) { try { await existingSame.delete({ fuReplace: true }); } catch (e) { warn("apply_ae replace_same_status delete failed", e); } }   // fuReplace: a re-cast, not a recovery (Deteriorate)
       // fall through to create the fresh instance
     } else if (baseMode === "replace_family") {
       // "Only a single effect of its kind on a creature." Match by the AE's
@@ -9547,7 +9554,7 @@ async function applyApplyAeEffect(row, ctx) {
       if (family) {
         const fam = findFamilyAes(actor, family, isPerCaster ? casterUuid : null);
         for (const ex of fam) {
-          try { await ex.delete(); } catch (e) { warn("apply_ae replace_family delete failed", e); }
+          try { await ex.delete({ fuReplace: true }); } catch (e) { warn("apply_ae replace_family delete failed", e); }
         }
       } else {
         // No family resolvable — degrade to a plain by-name replace so the row
@@ -10115,6 +10122,10 @@ async function applyApplyAeEffect(row, ctx) {
               // The skill whose row applied it (PERFORMED_SKILL) — lets a
               // reactor scope to "when YOUR Hinder lands" (Fell Resonance).
               sourceSkillName: ctx.skill?.name ?? null,
+              // The action this status rode in on — reaction_max_scope "action"
+              // keys on it ("once per action", Contagion). Null outside an action.
+              damageInstance: (!ctx?.isPassive && director.state === "RESOLVE")
+                ? (director.ctx?.actionResult?._instanceId ?? null) : null,
             },
           });
         }
