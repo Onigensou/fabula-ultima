@@ -356,3 +356,9 @@
 #fu-ace-root .ac-intag.lost { opacity: .4; text-decoration: line-through; text-decoration-color: rgba(255,120,120,.8); }
 #fu-ace-root .ac-intag.none { border: 0; font-style: italic; opacity: .6; }
 #fu-ace-root .ac-intag:focus-visible { outline: 1px dashed rgba(255,214,140,.7); outline-offset: 2px; }
+
+/* Mulligan: hovering a set tag lights its cards (gold), a picked send-back card in it red; the rest dim a little */
+#fu-ace-root .ac-hand.ac-hl-on .ac-slot .ac-card { transition: filter .16s, opacity .16s, transform .16s; }
+#fu-ace-root .ac-hand.ac-hl-on .ac-slot:not(.ac-hl) .ac-card { filter: brightness(.6) saturate(.7); opacity: .75; }
+#fu-ace-root .ac-hand.ac-hl-on .ac-slot.ac-hl .ac-card { --ty: -10px; box-shadow: 0 0 0 2.5px var(--gold2), 0 0 0 4px #2a1a10, 0 0 12px 2px rgba(255,205,110,.6); }
+#fu-ace-root .ac-hand.ac-hl-on .ac-slot.ac-hl.ac-hl-bad .ac-card { --ty: -18px; box-shadow: 0 0 0 2.5px #ff5a4a, 0 0 0 4px #2a1a10, 0 0 14px 3px rgba(255,90,70,.75); }
