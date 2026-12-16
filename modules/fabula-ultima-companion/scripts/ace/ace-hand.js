@@ -476,7 +476,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     const minX = -((hr.left) / k) + 8, maxX = (window.innerWidth - hr.left) / k - w - 8;
     let x = Math.max(minX, Math.min(maxX, cx - w / 2)), y = top - h - 10, below = false;
     // a Mulligan set tag lights cards ABOVE it: its tooltip opens below, so it never covers them
-    if (hr.top + y * k < 4 || el.classList.contains("ac-intag")) { y = (r.bottom - hr.top) / k + 10; below = true; }
+    if (hr.top + y * k < 4 || el.matches(".ac-intag, .ac-set[data-acset]")) { y = (r.bottom - hr.top) / k + 10; below = true; }
     tipEl.style.left = x + "px"; tipEl.style.top = y + "px"; tipEl.style.setProperty("--ax", Math.max(14, Math.min(w - 14, cx - x)) + "px"); if (below) tipEl.classList.add("below");
   }
   host.addEventListener("mouseover", (e) => { const t = e.target.closest("[data-tip]"); if (t && t.dataset.tip) { if (!tipEl || tipEl._for !== t) { showTip(t); if (tipEl) tipEl._for = t; } } else hideTip(); });
@@ -485,26 +485,31 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   // back, it breaks the set) and dims the rest. Local only: a reading aid, never sent to other screens.
   const tagLight = (tag) => {
     const hand = host.querySelector(".ac-hand"); if (!hand) return;
-    const ids = new Set(tag ? String(tag.dataset.acids || "").split(",").filter(Boolean) : []);
+    const ids = new Set(tag ? String(tag.dataset.acids || tag.dataset.acset || "").split(",").filter(Boolean) : []);
     hand.classList.toggle("ac-hl-on", ids.size > 0);
     for (const s of hand.querySelectorAll(".ac-slot[data-c]")) { const on = ids.has(s.dataset.c), c = s.querySelector(".ac-card");
       s.classList.toggle("ac-hl", on); s.classList.toggle("ac-hl-bad", on && !!c?.classList.contains("drop")); } };
-  host.addEventListener("mouseover", (e) => { const t = e.target.closest?.(".ac-intag[data-acids]"); if (t) tagLight(t); });
-  // BattleCursor_4 as the cursor moves from card to card (mouse or keyboard focus); playable copies only, once per new card
+  const HL_TAG = ".ac-intag[data-acids], .ac-set[data-acset]";   // Mulligan tags + the Magic Cards set shortcuts (user 12-17)
+  host.addEventListener("mouseover", (e) => { const t = e.target.closest?.(HL_TAG); if (t) tagLight(t); });
+  // BattleCursor_4 as the cursor moves from card to card (mouse or keyboard focus); playable copies only, once per new item.
+  // The Trap Card prompt uses the same scheme on its suit chips and Pass / Flip (user 12-17).
   let hoverCard = null, hoverAt = 0;
   const cardCursor = (e) => {
+    if (H.ro) return;
     const s = e.target.closest?.(".ac-hand .ac-slot[data-c]");
-    if (!s || s.classList.contains("ro") || H.ro || s.dataset.c === hoverCard) return;
-    hoverCard = s.dataset.c;
+    const b = !s && H.view === "trap" ? e.target.closest?.(".ac-foot [data-acsuit], .ac-foot [data-acz]") : null;
+    const key = s && !s.classList.contains("ro") ? "c:" + s.dataset.c : b && !b.disabled ? "b:" + (b.dataset.acsuit || b.dataset.acz) : null;
+    if (!key || key === hoverCard) return;
+    hoverCard = key;
     const now = performance.now(); if (now - hoverAt < 45) return; hoverAt = now;
     sfx("hover", { vol: .35 });
   };
   host.addEventListener("mouseover", cardCursor);
   host.addEventListener("focusin", cardCursor);
   host.addEventListener("mouseleave", () => { hoverCard = null; });
-  host.addEventListener("mouseout", (e) => { const t = e.target.closest?.(".ac-intag[data-acids]"); if (t && !t.contains(e.relatedTarget)) tagLight(null); });
-  host.addEventListener("focusout", (e) => { if (e.target.closest?.(".ac-intag[data-acids]")) tagLight(null); });
-  host.addEventListener("focusin", (e) => { const tg = e.target.closest?.(".ac-intag[data-acids]"); if (tg) tagLight(tg); });
+  host.addEventListener("mouseout", (e) => { const t = e.target.closest?.(HL_TAG); if (t && !t.contains(e.relatedTarget)) tagLight(null); });
+  host.addEventListener("focusout", (e) => { if (e.target.closest?.(HL_TAG)) tagLight(null); });
+  host.addEventListener("focusin", (e) => { const tg = e.target.closest?.(HL_TAG); if (tg) tagLight(tg); });
   host.addEventListener("focusin", (e) => { const t = e.target.closest("[data-tip]"); if (t) { showTip(t); if (tipEl) tipEl._for = t; } });
   host.addEventListener("focusout", hideTip);
 
