@@ -61,11 +61,15 @@ export async function runTrap(row, ctx) {
     if (!pick?.suit || !R.SUITS.includes(pick.suit)) return { ok: true, kind: "ace_trap", skipped: true, reason: "passed" };
     if (pick.suit !== stateOf(actor).trapSuit) await storeOp(actor, "setTrapSuit", { suit: pick.suit });
   }
+  const armed = stateOf(actor);   // the suit the flip is checked against, for the callout
   const res = await storeOp(actor, "trap", {});
   if (!res?.ok) return { ok: true, kind: "ace_trap", skipped: true, reason: res?.reason };
   const subject = ctx.payload?.sourceTokenUuid ?? ctx.payload?.casterTokenUuid ?? null;
   await playTake(actor, "trap", { m: "ac_trap", cards: [res.cardId], sprung: !!res.sprung }, subject ? [subject] : []);
   console.log(TAG, `${actor.name} Trap Card: ${R.label(res.cardId)} → ${res.sprung ? "sprung" : "miss"}`);
+  // Every client sees which suit was declared, which card came up and what it did (ace-callout.js).
+  try { (await import("./ace-callout.js")).showTrapCallout({ actor, suit: armed.trapSuit, pairing: armed.pairing, cardId: res.cardId, sprung: !!res.sprung, cap: sk.trap * 5, icon: skillItem(actor, "trap")?.img ?? null }); }
+  catch (e) { console.warn(TAG, "Trap Card callout failed", e); }
   if (!res.sprung) return { ok: true, kind: "ace_trap", applied: [], sprung: false };
   const cap = sk.trap * 5;
   const table = { ac_trapfree: { effect_label: "ac_trapfree", effect_kind: "free_action", action_ref: "Spell", max_mp_cost: String(cap), source_label: "Trap Card",

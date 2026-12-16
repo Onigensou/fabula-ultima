@@ -9,6 +9,7 @@ import { installGauge } from "./ace-gauge.js";
 import { openClassPage } from "./ace-classpage.js";
 import { installAcePassives, battleStart, battleEnd, syncRite } from "./ace-passives.js";
 import "./ace-hand-watch.js";   // the other players watch the Card Hand (socket on ready)
+import "./ace-callout.js";      // the Trap Card result callout on every client (socket on ready)
 
 function registerApi() {
   globalThis.FUCompanion = globalThis.FUCompanion ?? {};

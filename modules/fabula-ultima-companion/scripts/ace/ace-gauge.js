@@ -12,6 +12,11 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const SUITC = { D: "#3fae86", C: "#a07a2c", H: "#d5452f", S: "#3f86c8", J: "#c99a3c" };
 const topChip = (id) => { const c = R.card(id); if (!c) return `<span class="fu-ac-top none">–</span>`;
   return c.v ? `<span class="fu-ac-top" style="--sc:${SUITC[c.s]}">${c.v}${R.GLYPH[c.s]}</span>` : `<span class="fu-ac-top j" style="--sc:${SUITC.J}">★</span>`; };
+/** The newest Trap Card flip of this battle's log: { id, sprung } or null. */
+function lastTrap(st) {
+  const e = (st.log || []).slice().reverse().find((x) => x?.op === "trap");
+  return e?.ids?.[0] ? { id: e.ids[0], sprung: !!e.sprung, t: e.t ?? 0 } : null;
+}
 function tip(st, sk) {
   const top = R.discardTop(st);
   const parts = [`Hand ${st.hand.length}`, `Deck ${st.deck.length}`, `Discard ${st.discard.length}${top ? ` (top ${R.label(top)})` : ""}`];
@@ -24,7 +29,9 @@ function plate(actor) {
   const st = stateOf(actor), sk = skillsOf(actor);
   if (!st.active) return `<div class="dhud-ritem fu-ac" data-ace-gauge role="button" data-tooltip="Magic Cards: your deck shuffles when a battle starts."><span class="fu-ac-back"><b>–</b></span><span class="dhud-lbl">Magic Cards</span></div>`;
   const rite = sk.rite && R.discardTop(st);
-  const trap = sk.trap ? `<span class="fu-ac-sep"></span><span class="dhud-lbl">Trap</span><span class="fu-ac-pip" style="--sc:${SUITC[st.trapSuit]}">${R.GLYPH[st.trapSuit]}</span>` : "";
+  const last = sk.trap ? lastTrap(st) : null;
+  const lastChip = last ? `<span class="fu-ac-last ${last.sprung ? "hit" : "miss"}" data-tooltip="Last Trap Card flip: ${esc(R.label(last.id))}, ${last.sprung ? "sprung" : "no match"}.">${topChip(last.id)}<b>${last.sprung ? "✓" : "✗"}</b></span>` : "";
+  const trap = sk.trap ? `<span class="fu-ac-sep"></span><span class="dhud-lbl">Trap</span><span class="fu-ac-pip" style="--sc:${SUITC[st.trapSuit]}">${R.GLYPH[st.trapSuit]}</span>${lastChip}` : "";
   const don = sk.don ? `<span class="fu-ac-sep"></span><button type="button" class="fu-ac-don${st.donArmed ? " on" : ""}" data-ace-don data-tooltip="Double or Nothing: ${st.donArmed ? "ARMED for your next Attack, offensive spell or Clock check (click to disarm). A critical success doubles the damage or the sections; any other success fails." : "click to arm it for your next Attack, offensive spell or Clock check."}">×2</button>` : "";
   const vg = sk.vanguard && st.vanguard.length ? `<span class="fu-ac-vg">${st.vanguard.map(() => "<i></i>").join("")}</span>` : "";
   return `<div class="dhud-ritem fu-ac" data-ace-gauge role="button" data-tooltip="${esc(tip(st, sk))}">`
@@ -52,6 +59,9 @@ const CSS = `
 .fu-ac-top.none { border-color: rgba(122,106,85,.4); color: #9a8f7c; }
 .fu-ac-disc.rite .fu-ac-top { box-shadow: 0 0 0 1px rgba(201,154,60,.4), 0 0 6px rgba(201,154,60,.55); }
 .fu-ac-sep { width: 1px; align-self: stretch; background: rgba(122,106,85,.4); margin: 0 2px; }
+.fu-ac-last { display: inline-flex; align-items: center; gap: 2px; margin-left: 2px; }
+.fu-ac-last b { font: 900 10px sans-serif; }
+.fu-ac-last.hit b { color: #c99a3c; } .fu-ac-last.miss b { color: #9a8f7c; }
 .fu-ac-pip { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: #fbf6e8; border: 1.5px solid var(--sc); color: var(--sc); font: 900 10px sans-serif; }
 .fu-ac-vg { display: inline-flex; gap: 2px; margin-left: 3px; }
 .fu-ac-vg i { width: 7px; height: 10px; border-radius: 2px; background: #24356a; border: 1px solid #c99a3c; }
@@ -64,7 +74,7 @@ export function installGauge() {
   registerClassGauge({
     id: "ace",
     applies: (actor) => isAce(actor),
-    sig: (actor) => { const st = stateOf(actor); return [st.active, st.hand.length, st.deck.length, st.discard.length, R.discardTop(st), st.trapSuit, st.vanguard.length, skillsOf(actor).rite, st.donArmed]; },
+    sig: (actor) => { const st = stateOf(actor); return [st.active, st.hand.length, st.deck.length, st.discard.length, R.discardTop(st), st.trapSuit, st.vanguard.length, skillsOf(actor).rite, st.donArmed, lastTrap(st)?.t ?? 0]; },
     plate, card, css: CSS,
     touches: (diff) => touchesState(diff),
     mount(host, actor) {
