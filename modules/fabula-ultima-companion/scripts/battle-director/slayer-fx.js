@@ -630,13 +630,17 @@ function makeCue(token, s) {
       if (!on) return;
       const fade = cueAlpha(cue, now), pulse = 0.78 + 0.22 * Math.cos(((now - cue.born) / PERIOD) * Math.PI * 2), A = fade * pulse;
       if (!(A > 0.01)) return;
-      const face = Number(tokOf(token)?.document?.disposition ?? 1) === -1 ? -1 : 1;
-      const q = { x: R.cx + face * R.w * 0.14, y: R.feet - R.h * 0.58 }, r = 15 * R.k, g = G.front;
+      // the front side = the side facing the other team (the mockup face(): a foe faces the party, +x on this board)
+      const face = Number(tokOf(token)?.document?.disposition ?? 1) === -1 ? 1 : -1;
+      // the take draws its notch at 15 x the body's depth scale: on the board that is ~0.17 of the drawn body height
+      // (measured on the take's own frames), so the lasting cue picks up at the size the take leaves it
+      const k = (R.h * 0.17) / 15;
+      const q = { x: R.cx + face * R.w * 0.14, y: R.feet - R.h * 0.58 }, r = 15 * k, g = G.front;
       glow(g, q.x, q.y, r * 2.2, CRIMSON, 0.28 * A);
-      g.lineStyle({ width: 2.6 * R.k, color: hex(CRIMSON), alpha: 0.95 * A, cap: PIXI.LINE_CAP.ROUND });
+      g.lineStyle({ width: 2.6 * k, color: hex(CRIMSON), alpha: 0.95 * A, cap: PIXI.LINE_CAP.ROUND });
       for (let i = 0; i < 4; i++) { const a0 = -Math.PI / 4 + i * Math.PI / 2 + 0.26, a1 = a0 + (Math.PI / 2 - 0.52);
         g.moveTo(q.x + Math.cos(a0) * r, q.y + Math.sin(a0) * r); g.arc(q.x, q.y, r, a0, a1); }
-      g.lineStyle({ width: 2.6 * R.k, color: hex(STEEL), alpha: 0.9 * A, cap: PIXI.LINE_CAP.ROUND });
+      g.lineStyle({ width: 2.6 * k, color: hex(STEEL), alpha: 0.9 * A, cap: PIXI.LINE_CAP.ROUND });
       for (let i = 0; i < 4; i++) { const an = i * Math.PI / 2;
         g.moveTo(q.x + Math.cos(an) * r * 1.85, q.y + Math.sin(an) * r * 1.85); g.lineTo(q.x + Math.cos(an) * r * 1.2, q.y + Math.sin(an) * r * 1.2); }
       g.lineStyle(0);

@@ -23,7 +23,9 @@ slNotch = ((orig) => function (t, o) {
   for (const k of ["a", "fl", "dead"]) { cur[k] = init[k] = ctl[k]; log[k] = [];
     Object.defineProperty(ctl, k, { configurable: true, enumerable: true,
       get: () => { if (PHASE === "dry" || now == null || live[k]) return cur[k]; let v = init[k]; for (const [at, x] of log[k]) { if (at <= now) v = x; else break; } return v; },
-      set: (v) => { cur[k] = v; if (PHASE === "dry") log[k].push([VT, v]); else live[k] = true; } }); }
+      set: (v) => { cur[k] = v; if (PHASE === "dry") { log[k].push([VT, v]);
+        // the notch is a 600 s particle that ends on this flag: its life ends here, so the take is not held open for nothing
+        if (k === "dead" && v) e.p.life = Math.max(1, VT - e.t0); } else live[k] = true; } }); }
   const d = e.p.draw; e.p.draw = (c, p, u) => { now = e.t0 + p.t; return d(c, p, u); };
   return ctl; })(slNotch);
 const SL_GV = (() => { try { const v = JSON.parse(moveVariant() || "null"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } })();
