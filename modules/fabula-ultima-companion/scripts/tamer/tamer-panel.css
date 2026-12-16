@@ -408,3 +408,8 @@ body.tm-dragging, body.tm-dragging * { cursor: grabbing !important; }
 .fu-tm .tm-name-in { width: 180px; padding: 3px 8px; font: 700 14px Inter, sans-serif; color: var(--txt); background: #0d0b12; border: 1.5px solid var(--gold); border-radius: 5px; }
 .fu-tm-tip2 { position: fixed; z-index: 101; max-width: 300px; padding: 8px 11px; background: rgba(14,10,20,.97); border: 1.5px solid #3ee6c5; color: #ece8f4; font: 500 13px/1.4 Inter, Signika, sans-serif; pointer-events: none; }
 .fu-tm-tip2 b { color: #fff; } .fu-tm-tip2 .rs { color: #4fd67a; } .fu-tm-tip2 .vu { color: #ff5a4e; } .fu-tm-tip2 .mp { color: #6ab8ff; } .fu-tm-tip2 .dmg { color: #ff6a55; }
+/* Release / Rename confirm inside the detail pane (user 12-17: no centred dialog) */
+.fu-tm .tm-fo.tm-confirm { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--gold); animation: tmConfirmIn .28s cubic-bezier(.3,1.5,.5,1) both; }
+.fu-tm .tm-fo.tm-confirm > .tm-lbl { min-width: 0; flex: 1 1 auto; }
+@keyframes tmConfirmIn { 0% { opacity: 0; transform: scale(.96, 1.06); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fu-tm .tm-fo.tm-confirm { animation: none; } }

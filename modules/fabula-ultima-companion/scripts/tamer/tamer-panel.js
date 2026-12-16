@@ -122,7 +122,12 @@ function detailPane(V, c) {
   const aff = R.ELEMENTS.map((el) => { const m = c.rs === el ? "rs" : c.vu === el ? "vu" : ""; return `<span class="tm-afc ${m}" data-tmtipx="aff:${el}:${m}">${elImg(el)}<b>${m ? m.toUpperCase() : "–"}</b></span>`; }).join("");
   const atks = (c.attacks ?? []).map((x) => `<div class="tm-atk" style="--ec:${EL_COL[x.element] ?? "#ccc"}">${elImg(x.element)}<span><b>${esc(x.name)}</b><small>【${esc(x.A1)} + ${esc(x.A2)}】 <span class="tm-dmg">HR + ${R.creatureDamageBonus(V.level)}</span> ${elW(x.element)} · ${esc(x.range)}</small></span></div>`).join("");
   const guard = V.guardKey === c.key;
-  const tools = H.ro ? "" : `<div class="tm-fo"><button type="button" class="tm-btn ghost" data-tmz="rename">Rename</button>${V.hasIntercept ? `<button type="button" class="tm-btn ghost${guard ? " on" : ""}" data-tmz="guard">${guard ? "Guarding first" : "Guard first"}</button>` : ""}<button type="button" class="tm-btn ghost" data-tmz="release">Release</button></div>`;
+  // Release / Rename ask inside the panel (user 12-17: no window in the middle of the screen)
+  const ask = !H.ro && H.ask?.key === c.key ? H.ask.kind : null;
+  const askRow = ask === "release" ? `<div class="tm-fo tm-confirm"><span class="tm-lbl">Release <b>${esc(c.name)}</b>? It leaves your stock for good.</span><button type="button" class="tm-btn" data-tmz="releaseok">Release</button><button type="button" class="tm-btn ghost" data-tmz="askno">Keep</button></div>`
+    : ask === "rename" ? `<div class="tm-fo tm-confirm"><span class="tm-lbl">New name</span><input class="tm-name-in" data-tmrename maxlength="40" value="${esc(c.name)}"><button type="button" class="tm-btn" data-tmz="renameok">Save</button><button type="button" class="tm-btn ghost" data-tmz="askno">Cancel</button></div>`
+    : "";
+  const tools = H.ro ? "" : askRow || `<div class="tm-fo"><button type="button" class="tm-btn ghost" data-tmz="rename">Rename</button>${V.hasIntercept ? `<button type="button" class="tm-btn ghost${guard ? " on" : ""}" data-tmz="guard">${guard ? "Guarding first" : "Guard first"}</button>` : ""}<button type="button" class="tm-btn ghost" data-tmz="release">Release</button></div>`;
   return `<div class="tm-detl" style="--ac:${ATT_C[c.attitude] ?? "#ccc"}">
     <div class="tm-dport"><img src="${esc(portOf(c))}" alt=""><span class="tm-catt">${esc(R.ATT_LABEL[c.attitude] ?? "")}</span>${R.slotsOf(c) === 2 ? '<span class="tm-celite">Elite · 2 slots</span>' : ""}
       <span class="tm-dlv">Lv<b>${Number(c.level) || 0}</b></span><span class="tm-dname"><small>${esc(cap1(c.species))}${c.from ? ` · ${esc(c.from.join(" + "))}` : ""}</small><b>${esc(c.name)}</b></span>
@@ -223,6 +228,11 @@ function ensureRoot() {
     root = document.createElement("div"); root.id = ROOT_ID; root.className = "fu-tm";
     root.innerHTML = '<div class="tm-dock"></div>'; document.body.appendChild(root);
     root.addEventListener("click", onClick); root.addEventListener("change", onChange);
+    root.addEventListener("keydown", (ev) => {   // inline Rename: Enter saves, Esc cancels
+      if (!ev.target.closest?.("[data-tmrename]")) return;
+      if (ev.key === "Enter") { ev.preventDefault(); ev.stopPropagation(); saveRename(actorOf(H.actorUuid), viewModel()); }
+      else if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); H.ask = null; paint(); }
+    });
     root.addEventListener("dragstart", (ev) => { const k = ev.target.closest?.("[data-tmd]")?.dataset.tmd; if (!k || H.ro) return; H.drag = k; ev.dataTransfer?.setData("text/plain", k); });
     root.addEventListener("dragover", (ev) => { if (H.drag && ev.target.closest?.("[data-tmdrop],[data-tmc]")) ev.preventDefault(); });
     root.addEventListener("drop", (ev) => { ev.preventDefault(); const k = H.drag; H.drag = null; if (!k) return; const t = ev.target.closest?.("[data-tmdrop]")?.dataset.tmdrop ?? (ev.target.closest?.("[data-tmc]") ? `card:${ev.target.closest("[data-tmc]").dataset.tmc}` : null); if (t) dropOn(k, t); });
@@ -258,7 +268,7 @@ async function onClick(ev) {
     if (H.view === "recruit") { if (d.tmc !== "__new" && V?.creatures.some((c) => c.key === d.tmc)) toggleRelease(d.tmc); return; }
     if (H.view === "fuse") { const c = V?.creatures.find((x) => x.key === d.tmc); if (c?.spentNow) { H.msg = "Spent creatures can't be fused."; paint(); return; }
       const P = H.pick; if (!P.sock[0]) dropOn(d.tmc, "sock:0"); else if (!P.sock[1] && P.sock[0] !== d.tmc) dropOn(d.tmc, "sock:1"); else { H.sel = d.tmc; paint(); } return; }
-    H.sel = d.tmc; if (H.view === "stock") { H.view = "detail"; H.tab = "detail"; } paint(); return;
+    H.sel = d.tmc; H.ask = null; if (H.view === "stock") { H.view = "detail"; H.tab = "detail"; } paint(); return;
   }
   const z = d.tmz;
   if (z === "x") { close(); return; }
@@ -267,12 +277,20 @@ async function onClick(ev) {
   if (z === "fuse") { const P = H.pick; finish({ a: P.sock[0], b: P.sock[1], parent: P.parent, attacks: P.atks, name: (H.root.querySelector("[data-tmname]")?.value ?? P.name ?? "").trim() }); return; }
   if (!actor || !H.sel) return;
   if (z === "guard") { const on = V.guardKey === H.sel; await storeOp(actor, "setGuard", { key: on ? null : H.sel }); paint(); return; }
-  if (z === "release") { const c = V.creatures.find((x) => x.key === H.sel); if (!c) return;
-    const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: "Release" }, content: `<p>Release <b>${esc(c.name)}</b>? It leaves your stock for good.</p>` }).catch(() => false);
-    if (ok) { await storeOp(actor, "release", { key: c.key }); H.sel = null; paint(); } return; }
-  if (z === "rename") { const c = V.creatures.find((x) => x.key === H.sel); if (!c) return;
-    const nm = await foundry.applications.api.DialogV2.prompt({ window: { title: "Rename" }, content: `<input name="n" maxlength="40" value="${esc(c.name)}" autofocus>`, ok: { callback: (_e, b) => b.form.elements.n.value } }).catch(() => null);
-    if (nm && nm.trim()) { await storeOp(actor, "rename", { key: c.key, name: nm.trim() }); paint(); } }
+  // Release / Rename: asked inside the panel's detail pane (no centred dialog)
+  if (z === "release" || z === "rename") { if (!V.creatures.some((x) => x.key === H.sel)) return; H.ask = { kind: z, key: H.sel }; paint();
+    if (z === "rename") { const i = H.root?.querySelector("[data-tmrename]"); i?.focus(); i?.select(); } return; }
+  if (z === "askno") { H.ask = null; paint(); return; }
+  if (z === "releaseok") { const c = V.creatures.find((x) => x.key === H.ask?.key); H.ask = null; if (!c) { paint(); return; }
+    await storeOp(actor, "release", { key: c.key }); H.sel = null; paint(); return; }
+  if (z === "renameok") { await saveRename(actor, V); return; }
+}
+async function saveRename(actor, V) {
+  const c = V?.creatures.find((x) => x.key === H.ask?.key);
+  const nm = String(H.root?.querySelector("[data-tmrename]")?.value ?? "").trim();
+  H.ask = null;
+  if (c && nm) await storeOp(actor, "rename", { key: c.key, name: nm });
+  paint();
 }
 function onChange(ev) { const i = ev.target.closest?.("[data-tmname]"); if (i && H.pick) H.pick.name = i.value; }
 function finish(val) { const r = H.resolve; H.resolve = null; H.pick = null; H.msg = ""; H.view = "stock"; close(); r?.(val); }
