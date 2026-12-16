@@ -377,7 +377,7 @@ export async function openComposer({ spec = {}, externalCancel = null, mirror = 
   const root = mountRoot(false);
   const H = initialState(spec);
   // Owner: above the plate. GM: docked in the desk, following the singer's picks while on Watch (class-hud-host.js).
-  root.__hudHost = hostClassHud({ root, host: root.querySelector(".host"), kind: "chanter", actorRef: spec.actorUuid, watch: false, ownerPlace: placeHost, label: "Verse Wheel",
+  root.__hudHost = hostClassHud({ root, host: root.querySelector(".host"), kind: "chanter", actorRef: spec.actorUuid, watch: false, ownerPlace: placeHost, label: "Verse Wheel", sfx: { sel: "[data-hz],[data-drag],button" },
     apply: (state = {}) => { if (done) return; for (const g of ["vol", "key", "tone", "chord"]) if (state[g] != null && state[g] !== H[g]) { H[g] = state[g]; H.fx = g; } render(); } });
   const id = foundry.utils?.randomID?.() ?? String(Date.now());
   const W = mirror ? await import("./chanter-watch.js").catch(() => null) : null;
@@ -496,7 +496,7 @@ export async function watchComposer({ spec = {} } = {}) {
   const root = mountRoot(true);
   const H = initialState(spec);
   // Watchers: above the singer's party card. A GM's watch copy docks in the desk.
-  root.__hudHost = hostClassHud({ root, host: root.querySelector(".host"), kind: "chanter", actorRef: spec.actorUuid, watch: true, ownerPlace: placeHost, label: "Verse Wheel" });
+  root.__hudHost = hostClassHud({ root, host: root.querySelector(".host"), kind: "chanter", actorRef: spec.actorUuid, watch: true, ownerPlace: placeHost, label: "Verse Wheel", sfx: { sel: "[data-hz],[data-drag],button" } });
   const render = () => paint(root, spec, H, { spectate: true });
   render();
   return {

@@ -29,6 +29,23 @@ async function linker() {
   try { _linked = (await import("../linked-text/lt-render.js")).renderLinkedText; } catch { _linked = (s) => s; }
   return _linked;
 }
+/** In battle the owner's Kitchen sits above their own plate like every class HUD; outside one it stays centred. */
+function placeHost(root) {
+  const host = root.querySelector(".host"); if (!host) return;
+  const unit = document.querySelector(".dhud-plate-root .dhud-unit");
+  const r = unit?.getBoundingClientRect?.();
+  if (!r?.width) { root.classList.remove("is-docked"); host.style.left = host.style.bottom = host.style.scale = ""; return; }
+  root.classList.add("is-docked");
+  const m = /matrix\(([^,]+)/.exec(getComputedStyle(unit.closest(".dhud-plate-root")).transform ?? "");
+  const s = m ? Number(m[1]) || 1 : 1;
+  let left = r.left + 66 * s;
+  const bottom = window.innerHeight - r.bottom + 164 * s;
+  left = Math.max(8, Math.min(left, window.innerWidth - (720 * s + 16)));
+  host.style.left = `${Math.round(left)}px`;
+  host.style.bottom = `${Math.round(bottom)}px`;
+  host.style.scale = s === 1 ? "" : String(s);
+}
+
 /** Effect text with its status words as hover links (the game's tooltip; never inline explanations). */
 const fx = (text) => (_linked ?? ((s) => s))(esc(text).replace(STATUS_RE, "@Status[$1]"));
 
@@ -105,6 +122,8 @@ function ensureStyles() {
 #${ROOT_ID} .step button { width: 24px; height: 24px; border-radius: 6px; border: 1px solid #7a6a55; background: #f2e8d3; cursor: pointer; padding: 0; line-height: 1; }
 #${ROOT_ID} .step output { min-width: 18px; text-align: center; font-weight: 800; }
 #${ROOT_ID}.is-watch { background: transparent; pointer-events: none; }
+#${ROOT_ID}.is-docked { background: transparent; pointer-events: none; display: block; }
+#${ROOT_ID}.is-docked .host { position: absolute; pointer-events: auto; transform-origin: 0 100%; }
 #${ROOT_ID}.is-watch .gk { box-shadow: 0 12px 36px rgba(0,0,0,.5), 0 0 0 3px rgba(213,182,122,.7); }
 #${ROOT_ID} .bar .watching { margin-left: auto; padding: 5px 12px; border-radius: 999px; background: #6b5d4b; color: #f6f1e6; font: 800 12px Inter, sans-serif; letter-spacing: .04em; }
 #${ROOT_ID} .bar .watching.ok { background: #2f6d3a; }
@@ -203,7 +222,8 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
   // card. GM: docked in the desk, following the cook while on Watch (class-hud-host.js).
   root.innerHTML = `<div class="host"></div>`;
   const host = root.firstChild;
-  const hudHost = hostClassHud({ root, host, kind: "gourmet", actorRef: spec.actorUuid, watch, ownerPlace: null, apply: (st) => apply(st), label: "Kitchen" });
+  const hudHost = hostClassHud({ root, host, kind: "gourmet", actorRef: spec.actorUuid, watch, ownerPlace: placeHost, apply: (st) => apply(st), label: "Kitchen",
+    sfx: { sel: "button,[data-pick],[data-season],[data-mode],[data-dish],[data-dpick],[data-jar],[data-ex],[data-up],[data-dn],[data-off],[data-slot],[data-drag],[data-cook],[data-cancel]" } });
 
   let done = false, resolveFn;
   const result = new Promise((r) => { resolveFn = r; });

@@ -364,7 +364,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
   document.body.appendChild(root);
   const host = root.querySelector(".host"), inEl = root.querySelector(".mk-in"), tipEl = root.querySelector(".mk-tip");
   // Owner: above the plate. Watchers: above the Monk's party card. GM: docked in the desk (class-hud-host.js).
-  const hudHost = hostClassHud({ root, host, kind: "monk", actorRef: spec.actorUuid, watch, ownerPlace: placeHost, apply: (st) => apply(st), label: "Soul Beads" });
+  const hudHost = hostClassHud({ root, host, kind: "monk", actorRef: spec.actorUuid, watch, ownerPlace: placeHost, apply: (st) => apply(st), label: "Soul Beads", sfx: { sel: "[data-mkz],[data-mkpick],[data-mkopt],[data-mkminus],[data-mkbead],button" } });
 
   function showTip(el) {
     const html = tipHTML(el.dataset.tip);

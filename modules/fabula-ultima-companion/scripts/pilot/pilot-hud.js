@@ -123,7 +123,8 @@ function paint() {
   // panel only when nothing else is up there (class-hud-host.js).
   if (!S.hud) {
     const watching = S.mode === "watch" || (S.mode === "show" && !!S.M.readOnly);
-    S.hud = hostClassHud({ root, host, kind: "pilot", actorRef: S.actorId, watch: watching, ownerPlace: placeHost, apply: S.follow ?? null, label: "Vehicle", passive: S.mode === "show" });
+    S.hud = hostClassHud({ root, host, kind: "pilot", actorRef: S.actorId, watch: watching, ownerPlace: placeHost, apply: S.follow ?? null, label: "Vehicle", passive: S.mode === "show",
+      sfx: { sel: "[data-pvz],[data-pvd],[data-pvact],[data-pvopt],[data-pvsel]", noClick: '[data-pvz="heart"]' } });
   }
   S.hud.place();
   if (!host.firstChild) host.innerHTML = panelHTML(S.M); else morphInto(host, panelHTML(S.M));

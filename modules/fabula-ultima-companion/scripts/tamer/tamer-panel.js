@@ -15,7 +15,7 @@
  */
 import * as R from "./tamer-rules.js";
 import { stateOf, liveView, op as storeOp, skillsOf, levelOf, MOD } from "./tamer-store.js";
-import { hostClassHud, gmRoute } from "../shared/class-hud-host.js";
+import { inBattle, hostClassHud, gmRoute } from "../shared/class-hud-host.js";
 
 const ROOT_ID = "fu-tamer-root";
 const CSS_ID = "fu-tamer-panel-css";
@@ -69,7 +69,7 @@ function placeTm() {
   const sig = `${H.ro}|${H.actorUuid}`;
   if (!H.hud || H.hudSig !== sig) {
     H.hud?.release();
-    H.hud = hostClassHud({ root: H.root, host, kind: "tamer", actorRef: H.actorUuid, watch: H.ro, ownerPlace: placeHost, apply: gmFollow, label: "Tamer" });
+    H.hud = hostClassHud({ root: H.root, host, kind: "tamer", actorRef: H.actorUuid, watch: H.ro, ownerPlace: placeHost, apply: gmFollow, label: "Tamer", sfx: { sel: "[data-tmz],[data-tmtab],[data-tmc],[data-tmpick],[data-tmpar],[data-tmat]" } });
     H.hudSig = sig;
   }
   H.hud.place();
@@ -317,7 +317,7 @@ function sock() {
 function snapshot() { const P = H.pick ? { ...H.pick, spec: H.pick.spec } : null; return { actorUuid: H.actorUuid, view: H.view, tab: H.tab, sel: H.sel, msg: H.msg, pick: P }; }
 function sendWatch(op) {
   // The GM's racing copy stays quiet (as every class HUD's): the players watch the Tamer's own window.
-  if (H.ro || game.user?.isGM || !game.combat?.started) return;
+  if (H.ro || game.user?.isGM || !inBattle()) return;
   const to = (game.users?.contents ?? []).filter((u) => u.active && u.id !== game.user?.id).map((u) => u.id);
   if (!to.length) return;
   try { sock()?.executeForUsers(ACTION, to, { op, id: H.id, state: op === "close" ? null : snapshot() }); } catch (e) { console.warn(TAG, "watch send", e); }

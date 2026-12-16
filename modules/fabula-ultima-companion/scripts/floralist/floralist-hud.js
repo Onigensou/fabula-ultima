@@ -255,7 +255,7 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
   document.body.appendChild(root);
   const host = root.querySelector(".host");
   // Owner: above the plate. Watchers: above the Floralist's party card. GM: docked in the desk (class-hud-host.js).
-  const hudHost = hostClassHud({ root, host, kind: "floralist", actorRef: spec.actorUuid, watch, ownerPlace: placeHost, apply: (st) => apply(st), label: "Garden" });
+  const hudHost = hostClassHud({ root, host, kind: "floralist", actorRef: spec.actorUuid, watch, ownerPlace: placeHost, apply: (st) => apply(st), label: "Garden", sfx: { sel: "[data-flz],[data-seed],button" } });
 
   let done = false, resolveFn;
   const result = new Promise((r) => { resolveFn = r; });

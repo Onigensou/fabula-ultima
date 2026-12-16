@@ -29,6 +29,7 @@
 // ============================================================================
 import { hudScale } from "../battle-director/director-player-hud.js";
 import { deskDockClassHud } from "../battle-director/gm-desk.js";
+import { playUiHoverSfx, playUiClickSfx, playUiOpenSfx } from "../battle-director/director-ui-sfx.js";
 
 const TICK_MS = 400;
 const gmCopies = new Map();   // kind → { apply, actorId, watch, last, handle }
@@ -44,7 +45,28 @@ export function baseActorId(ref) {
 
 const allyCard = (actorId) => actorId
   ? document.querySelector(`.dhud-root .dhud-card[data-actor-id="${CSS.escape(String(actorId))}"]`) : null;
-const inBattle = () => !!document.querySelector(".dhud-root");
+export const inBattle = () => !!document.querySelector(".dhud-root");
+
+/**
+ * Basic menu sounds for a class HUD (user 12-16): the battle menus' own cues
+ * (director-ui-sfx.js). hover = cursor blip on a new control, click = confirm,
+ * open = the panel arriving. Only a playable copy makes sound (the owner, or a
+ * GM's copy on Act); watch copies stay silent. HUDs with their own sound set
+ * (Ace) pass no sfx. sfx = { sel, noClick } : sel = the HUD's controls,
+ * noClick = controls that already play their own pick sound.
+ */
+function wireSfx(root, sfx, playable) {
+  if (!sfx?.sel || !root || root.__classSfx) return () => {};
+  root.__classSfx = true;
+  let last = null;
+  const ctl = (t) => { const el = t?.closest?.(sfx.sel); if (!el || !root.contains(el)) return null;
+    if (el.disabled || el.classList?.contains("is-disabled") || el.classList?.contains("is-off") || el.getAttribute?.("aria-disabled") === "true") return null; return el; };
+  const over = (e) => { const el = ctl(e.target); if (el === last) return; last = el; if (el && playable()) playUiHoverSfx(); };
+  const click = (e) => { const el = ctl(e.target); if (!el || !playable()) return; if (sfx.noClick && el.matches(sfx.noClick)) return; playUiClickSfx(); };
+  root.addEventListener("pointerover", over, true);
+  root.addEventListener("click", click, true);
+  return () => { root.removeEventListener("pointerover", over, true); root.removeEventListener("click", click, true); delete root.__classSfx; };
+}
 
 /** Above the acting ally's compact card (ally-watch.js anchor), never over this player's own plate. */
 function anchorWatch(host, actorId) {
@@ -71,7 +93,7 @@ function anchorWatch(host, actorId) {
   return true;
 }
 
-export function hostClassHud({ root, host, kind, actorRef = null, watch = false, ownerPlace = null, apply = null, label = "", passive = false } = {}) {
+export function hostClassHud({ root, host, kind, actorRef = null, watch = false, ownerPlace = null, apply = null, label = "", passive = false, sfx = null } = {}) {
   const actorId = baseActorId(actorRef);
   let mode = game.user?.isGM ? "gm" : watch ? "watch" : "owner";
   let released = false, tick = null, handle = null;
@@ -97,6 +119,9 @@ export function hostClassHud({ root, host, kind, actorRef = null, watch = false,
     place();
     if (mode === "watch") tick = setInterval(place, TICK_MS);
   }
+  const playable = () => !released && !watch && (mode === "owner" || (mode === "gm" && !handle?.isLocked?.()));
+  const unSfx = wireSfx(root, sfx, playable);
+  if (sfx?.sel && !passive && playable()) playUiOpenSfx();
 
   return {
     get mode() { return mode; },
@@ -108,6 +133,7 @@ export function hostClassHud({ root, host, kind, actorRef = null, watch = false,
       released = true;
       window.removeEventListener("resize", onResize);
       if (tick) clearInterval(tick);
+      unSfx();
       if (kind && gmCopies.get(kind)?.handle === handle) gmCopies.delete(kind);
       try { handle?.release?.(); } catch { /* gone */ }
     },
