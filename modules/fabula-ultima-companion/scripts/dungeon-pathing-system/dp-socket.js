@@ -485,8 +485,8 @@
      * Ask the GM to resolve a Travel tile after this client rolled.
      * Resolves { ok, day?, resolved?, launched?, error? } — see DP.Travel.resolve().
      */
-    async requestTravel(scene, tileId, tokenId, { outcome, level } = {}) {
-      const args = { sceneId: scene.id, tileId, tokenId, userId: game.user?.id ?? null, outcome, level };
+    async requestTravel(scene, tileId, tokenId, { outcome, level, alsoDiscovery = false } = {}) {
+      const args = { sceneId: scene.id, tileId, tokenId, userId: game.user?.id ?? null, outcome, level, alsoDiscovery };
       if (game.user?.isGM) {
         if (!DP.Travel?.resolve) { console.warn(TAG, "Travel not loaded"); return { ok: false, error: "Travel not loaded" }; }
         return DP.Travel.resolve(args);

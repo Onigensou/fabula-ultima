@@ -155,6 +155,8 @@ export async function soloSpec(item, variant = null, ar = null) {
   if (f.family === "ace") return (await import("../ace/ace-anim.js")).soloSpec(f, variant, ar, item);
   // Begin / Channel / Complete Ritual: the discipline's colour and the roll's result come from the action and the ritual's clock
   if (f.family === "cc") return (await import("../core-classes/cc-anim.js")).soloSpec(f, variant, ar, item);
+  // Hexer (Dark Fantasy Atlas): the action's picks / the row's token choose the take; Abyss plays on the camera carrier
+  if (f.family === "hexer") return (await import("../hexer/hexer-anim.js")).soloSpec(f, variant, ar, item);
   if (f.family === "ritual") return (await import("../ritual-system/ritual-anim.js")).soloSpec(f, variant, ar, item);
   // Slayer (Dark Fantasy Atlas): the slayer_anim row's plan or the Weak Point rider (ar = the rider's foe / hitter / amount)
   if (f.family === "sly") return (await import("../slayer/slayer-anim.js")).soloSpec(f, variant, ar, item);
