@@ -1,0 +1,4 @@
+{ "_comment": "Hunter 12-16, feat/dl-hunter: Training Ground battle + the party, the Hunter class sheet (traps, Throw Trap copy)",
+  "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField"], "folders": [],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg", "Chiyo", "Hunter", "Imp"] } }

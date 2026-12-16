@@ -7,7 +7,7 @@
 import * as R from "./hunter-rules.js";
 import "./hunter-anim.js";
 import * as Store from "./hunter-store.js";
-import { countLockChecks, memory, setPending, stateOf } from "./hunter-rows.js";
+import { memory, setPending, stateOf } from "./hunter-rows.js";
 import { installHud } from "./hunter-hud.js";
 import { openClassPage } from "./hunter-classpage.js";
 
@@ -17,4 +17,4 @@ function registerApi() {
   globalThis.FUCompanion.api.hunter = { rules: R, store: Store, memory, setPending, stateOf, openClassPage };
 }
 Hooks.once("init", () => { registerApi(); installHud(); });
-Hooks.on("fu-director-trigger", ({ trigger, payload } = {}) => { try { countLockChecks(trigger, payload); } catch (e) { console.warn("[FU Hunter] lock count", e); } });
+// the Lock-On hit / miss count rides the "Locked On" AE's own creature_finishes_action row (hunter op "count")

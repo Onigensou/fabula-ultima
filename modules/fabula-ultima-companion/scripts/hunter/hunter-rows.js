@@ -136,9 +136,12 @@ export function aeTemplate(key, { sl = 1, bonus = 2, img = null } = {}) {
       system: { tags: ["debuff"] }, duration: { rounds: 1 },
       description: `<p>Locked on: attacks and offensive spells against it get <strong>+${bonus}</strong> to their Check until the start of the Hunter's next turn. If every one of them hits, it suffers Weak.</p>`,
       flags: { [NS]: { category: "debuff", hunterLock: { bonus }, reactionConfig: { name: "Locked On",
-        effect_table: { 0: { effect_label: "lo_acc", effect_kind: "adjust_accuracy", accuracy_amount: String(bonus), accuracy_operation: "add" } },
+        effect_table: { 0: { effect_label: "lo_acc", effect_kind: "adjust_accuracy", accuracy_amount: String(bonus), accuracy_operation: "add" },
+          1: { effect_label: "lo_count", effect_kind: "hunter", hunter_op: "count" } },
         reaction_config_table: { 0: { reaction_trigger: "creature_targeted_by_action", reaction_passive_mode: "force", reaction_source: "self",
-          reaction_effect_ref: "lo_acc", condition_formula: "ACTION_IS_ATTACK + ACTION_IS_OFFENSIVE_SPELL >= 1" } } } }, statuscounter: { value: 1, visible: false } } };
+          reaction_effect_ref: "lo_acc", condition_formula: "ACTION_IS_ATTACK + ACTION_IS_OFFENSIVE_SPELL >= 1" },
+          // the hit / miss count (creature_finishes_action is observer-dispatched, so the marked creature hears every action)
+          1: { reaction_trigger: "creature_finishes_action", reaction_passive_mode: "force", reaction_source: "all", reaction_effect_ref: "lo_count" } } } }, statuscounter: { value: 1, visible: false } } };
     case "tracked": return { name: "Tracked", img: img ?? ACC_ICON, type: "base", transfer: false, disabled: false, statuses: [],
       system: { tags: ["marker"] }, duration: { rounds: null },
       description: "<p>The Hunter followed its trail here. The Hunter's first Accuracy Check against it gets a bonus; on a hit, extra damage.</p>",
@@ -340,17 +343,26 @@ async function opRelock(row, ctx) {
   const res = await markLock(ctx, me, toks, old?.bonus ?? 2, { keepWindow: true });
   return { ...res, kind: "hunter", op: "relock" };
 }
-/** Count the checks made against a marked creature (fu-director-trigger observer, creature_finishes_action). */
-export function countLockChecks(trigger, payload) {
-  if (trigger !== "creature_finishes_action" || !MEM.locks.size || !payload?.actionCanMiss) return;
+/** Count the checks made against a marked creature (creature_finishes_action; onlyToken = the marked creature hearing it). */
+export function countLockChecks(trigger, payload, onlyToken = null) {
+  if (trigger !== "creature_finishes_action" || !MEM.locks.size || !payload?.actionCanMiss) return 0;
   const targets = payload.targetTokenUuids ?? payload.targets ?? [];
   const hit = new Set(payload.hitTargetTokenUuids ?? payload.hitTargets ?? []);
+  let n = 0;
   for (const [hunterUuid, st] of MEM.locks.entries()) {
+    if (onlyToken && st.tokenUuid !== onlyToken) continue;
     if (!targets.includes(st.tokenUuid)) continue;
+    n += 1;
     if (hit.has(st.tokenUuid)) st.hits += 1; else st.misses += 1;
     mirrorLock(hunterUuid, st);
     note({ op: "count", target: st.name, hits: st.hits, misses: st.misses });
   }
+  return n;
+}
+function opCount(row, ctx) {
+  const tok = ctx?.reactorToken ? tokUuid(ctx.reactorToken) : null;
+  const n = tok ? countLockChecks("creature_finishes_action", ctx?.payload, tok) : 0;
+  return { ok: true, kind: "hunter", op: "count", n };
 }
 async function opLockEnd(row, ctx) {
   if (ctx?.mode === "preview") return skip("lock_end", "preview");
@@ -464,7 +476,7 @@ async function opTrackEnd(row, ctx) {
 
 const OPS = {
   pre: opPre, anim: opAnim, split: opSplit, lose_action: opLoseAction, ae: opAe,
-  lock_bonus: opLockBonus, lock: opLock, relock: opRelock, lock_end: opLockEnd,
+  lock_bonus: opLockBonus, lock: opLock, relock: opRelock, lock_end: opLockEnd, count: opCount,
   throw: opThrow,
   track_start: opTrackStart, pursuit_lock: opPursuitLock, pursuit_trap: opPursuitTrap, track_end: opTrackEnd,
   noop: async () => ({ ok: true, kind: "hunter", op: "noop", applied: [] }),

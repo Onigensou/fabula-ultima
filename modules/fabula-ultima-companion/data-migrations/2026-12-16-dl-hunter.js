@@ -218,7 +218,7 @@ const TRACK = {
     hun("tk_fall", "track_end", { hunter_value: "fell" }),
   ],
   reactions: [
-    { reaction_effect_ref: "tk_start", reaction_trigger: "conflict_start", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "FLAG_HUNTER_TRACKING == 1" },
+    { reaction_effect_ref: "tk_start", reaction_trigger: "conflict_start", reaction_passive_mode: "force", reaction_source: "", condition_formula: "FLAG_HUNTER_TRACKING == 1" },
     { reaction_effect_ref: "tk_acc", reaction_trigger: "creature_performs_action", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "ANY_TARGET_HAS_MY_TRACKED == 1 && ACTION_ROLLS_ACCURACY == 1" },
     { reaction_effect_ref: "tk_dmg", reaction_trigger: "creature_will_deal_damage", reaction_passive_mode: "on", reaction_passive_target: "self", reaction_source: "self", condition_formula: "TARGET_HAS_MY_TRACKED == 1 && ACTION_ROLLS_ACCURACY == 1" },
     { reaction_effect_ref: "tk_end", reaction_trigger: "creature_finishes_action", reaction_passive_mode: "force", reaction_source: "self", condition_formula: "ANY_TARGET_HAS_MY_TRACKED == 1 && ACTION_ROLLS_ACCURACY == 1" },
