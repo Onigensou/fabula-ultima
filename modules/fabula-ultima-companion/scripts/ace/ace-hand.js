@@ -616,13 +616,13 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   function trapShow() {
     const t = H.trap || {}; if (!t.cardId) { setTimeout(() => finish(null), 600); return; }
     const panel = host.querySelector(".ac-panel"); if (!panel) return;
-    const k = hostScale(), hr = host.getBoundingClientRect();
-    const local = (r) => ({ x: (r.left - hr.left) / k, y: (r.top - hr.top) / k, w: r.width / k, h: r.height / k });
+    // layout boxes inside the host (offsets, not screen rects: the table is still rising in when this starts)
+    const local = (el) => { let x = 0, y = 0, e = el; while (e && e !== host) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { x, y, w: el.offsetWidth, h: el.offsetHeight }; };
     const piles = host.querySelectorAll(".ac-piles .ac-pile .pc"), deckEl = piles[0], discEl = piles[piles.length - 1];
     const sample = host.querySelector(".ac-hand .ac-card");
     const cw = sample?.offsetWidth || 86, ch = sample?.offsetHeight || 120;
-    const P = local(panel.getBoundingClientRect()), D = deckEl ? local(deckEl.getBoundingClientRect()) : { x: P.x + P.w - 60, y: P.y + 10, w: 30, h: 40 };
-    const X = discEl ? local(discEl.getBoundingClientRect()) : D;
+    const P = local(panel), D = deckEl ? local(deckEl) : { x: P.x + P.w - 60, y: P.y + 10, w: 30, h: 40 };
+    const X = discEl ? local(discEl) : D;
     const g = document.createElement("div"); g.innerHTML = cardHTML(t.cardId, { i: 0, n: 1, tab: false });
     const face = g.querySelector(".ac-card")?.outerHTML ?? "";
     const fly = document.createElement("div"); fly.className = "ac-tfly" + (t.sprung ? " hit" : "");
