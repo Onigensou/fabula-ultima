@@ -12,6 +12,7 @@
 import * as R from "./hunter-rules.js";
 import { readState, isHunter, skillItem, slOf } from "./hunter-store.js";
 import { registerClassGauge } from "../shared/class-gauges.js";
+import { hostClassHud } from "../shared/class-hud-host.js";
 
 const NS = R.NS;
 const ROOT_ID = "fu-hunter-card";
@@ -113,6 +114,21 @@ function cardHTML(actor, ro) {
 // ── open / close (one card at a time on this client)
 let _open = null;   // { actorId, ro, watched }
 function isOpenFor(actor) { return !!_open && _open.actorId === actor?.id; }
+// Placement (user 12-17, class HUD host): the owner's card above their own plate; a watcher's copy above the Hunter's
+// party card (never over the watcher's own plate); a GM's copy docked in the desk as a passive display.
+let _hud = null;   // { key, h: hostClassHud handle }
+function releaseHud() { try { _hud?.h?.release(); } catch { /* gone */ } _hud = null; }
+function placeOwner(root) {
+  const host = root.querySelector(".hn-host"); if (!host) return;
+  const a = anchor();
+  host.style.left = `${a.left}px`; host.style.bottom = `${a.bottom}px`;
+}
+// The Battle Director runs no Foundry Combat (deleteCombat never fires): close when the battle HUD goes away.
+let _battleWatch = null;
+function watchBattleEnd(on) {
+  clearInterval(_battleWatch); _battleWatch = null;
+  if (on) _battleWatch = setInterval(() => { if (!document.querySelector(".dhud-root")) closeCard(); }, 1000);
+}
 function anchor() {
   const chip = document.querySelector(".dhud-plate [data-hn-chip]") ?? document.querySelector(".dhud-plate");
   const r = chip?.getBoundingClientRect?.();
@@ -121,12 +137,13 @@ function anchor() {
 }
 function draw() {
   let root = document.getElementById(ROOT_ID);
-  if (!_open) { root?.remove(); hideTip(); return; }
+  if (!_open) { releaseHud(); root?.remove(); hideTip(); return; }
   const actor = game.actors?.get(_open.actorId);
-  if (!actor) { _open = null; root?.remove(); return; }
+  if (!actor) { _open = null; releaseHud(); root?.remove(); return; }
   if (!root) {
     root = document.createElement("div");
     root.id = ROOT_ID;
+    root.innerHTML = `<div class="hn-host"></div>`;
     document.body.appendChild(root);
     root.addEventListener("click", (e) => {
       if (e.target.closest("[data-hn-close]")) { closeCard(); return; }
@@ -137,19 +154,27 @@ function draw() {
     root.addEventListener("pointerover", (e) => { const t = e.target.closest("[data-hn-tip]"); if (t) showTip(t); else hideTip(); });
     root.addEventListener("pointerleave", hideTip);
   }
-  const a = anchor();
-  root.innerHTML = `<div class="hn-host" style="left:${a.left}px;bottom:${a.bottom}px">${cardHTML(actor, _open.ro)}</div>`;
+  const host = root.querySelector(".hn-host");
+  host.innerHTML = cardHTML(actor, _open.ro);
+  const key = `${actor.id}|${_open.ro}`;
+  if (_hud?.key !== key) {
+    releaseHud();
+    _hud = { key, h: hostClassHud({ root, host, kind: "hunter", actorRef: actor.uuid, watch: !!_open.ro, ownerPlace: placeOwner, passive: true, label: "Hunter",
+      sfx: { sel: "[data-hn-close], [data-hn-hint]" } }) };
+  } else _hud.h.place();
 }
 export function openCard(actor, { ro = !actor?.isOwner, watched = false } = {}) {
   if (!actor) return;
   _open = { actorId: actor.id, ro: !!ro, watched };
   draw();
+  watchBattleEnd(!!document.querySelector(".dhud-root"));
   if (!ro && !watched) send({ actorId: actor.id, open: true });
   refreshChips();
 }
 export function closeCard() {
   const was = _open;
   _open = null;
+  watchBattleEnd(false);
   draw();
   if (was && !was.ro && !was.watched) send({ actorId: was.actorId, open: false });
   refreshChips();
@@ -307,5 +332,6 @@ export function installHud() {
   // the open card follows the actor (stored trap thrown, lock counted, prey changed) and goes when the conflict ends
   Hooks.on("updateActor", (a) => { if (_open && a?.id === _open.actorId) draw(); });
   Hooks.on("deleteCombat", () => { if (_open) closeCard(); });
+  Hooks.on("fu-director-stopped", () => { if (_open) closeCard(); });
   Hooks.once("ready", () => ensureSocket());
 }
