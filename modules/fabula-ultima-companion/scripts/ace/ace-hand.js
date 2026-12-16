@@ -151,7 +151,8 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   let firstDeal = [];
 
   const dealKey = spec.combatId && spec.actorUuid ? `${spec.actorUuid}|${spec.combatId}` : null;
-  if (!watch && !isResult && dealKey && !_firstDealt.has(dealKey)) {
+  // only the first Magic Cards table deals; reaction prompts (Trap Card, High or Low) and Mulligan show the hand as it is (user 12-17)
+  if (!watch && !isResult && dealKey && (spec.mode || "play") === "play" && !_firstDealt.has(dealKey)) {
     _firstDealt.add(dealKey);
     if (!(spec.drawn || []).length && (spec.hand || []).length) { spec = { ...spec, drawn: spec.hand.slice() }; firstDeal = spec.drawn.slice(); }
   }
