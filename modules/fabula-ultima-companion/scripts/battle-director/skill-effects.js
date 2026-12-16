@@ -7459,7 +7459,15 @@ async function applyTargetingEffect(row, ctx) {
     const toks = result?.tokens ?? [];
     // allow_empty: an empty set is a legitimate answer, not "no eligible target".
     // Nothing is recorded, so RESOLVE re-resolves it fresh.
-    if (result?.ok && !toks.length && row.allow_empty) return { ok: true, kind: "targeting", applied: [], captured: 0 };
+    // An "up to N" pick answered with none is the player's answer, recorded as such
+    // (RESOLVE must not ask again: Acid Splash's splash targets).
+    if (result?.ok && !toks.length && row.allow_empty) {
+      if (String(row.mode ?? "").trim().toLowerCase() === "up_to") {
+        if (!ctx.payload._capturedTargets) ctx.payload._capturedTargets = {};
+        ctx.payload._capturedTargets[label] = [];
+      }
+      return { ok: true, kind: "targeting", applied: [], captured: 0 };
+    }
     if (!result?.ok || !toks.length) {
       // no eligible target — hard abort (back to menu regardless of wizard step)
       return { ok: true, kind: "targeting", abort: true, reason: "no-candidates" };

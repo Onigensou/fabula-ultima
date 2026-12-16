@@ -233,6 +233,12 @@ export async function resolveTargetRef(targetRef, ctx) {
   // the ctx at RESOLVE), return those tokens instead of re-prompting. Lets
   // Detonate pick the Phantasm once, before the card, then reuse it.
   const captured = ctx?.payload?._capturedTargets?.[key];
+  // An empty capture = an "up to N" pick answered with none (applyTargetingEffect).
+  if (Array.isArray(captured) && !captured.length) {
+    const none = { ok: true, tokens: [] };
+    ctx.resolvedTargets.set(key, none);
+    return none;
+  }
   if (Array.isArray(captured) && captured.length) {
     const toks = await uuidsToTokens(captured);
     const result = { ok: toks.length > 0, tokens: toks, reason: toks.length ? undefined : "captured-gone" };
