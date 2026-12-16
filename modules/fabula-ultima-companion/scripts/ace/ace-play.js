@@ -333,5 +333,10 @@ export async function runTurnEnd(row, ctx) {
   const ids = (pick?.ids ?? []).filter((id) => st.hand.includes(id)).slice(0, sk.mull);
   if (!ids.length) return { ok: true, kind: "ace_turn_end", applied: [], kept: true };
   const res = await storeOp(actor, "mulligan", { ids });
+  // Nobody wonders what came in: every client sees the callout and the hand replay the redraw (ace-callout.js).
+  if (res?.ok && (res.drawn ?? []).length) {
+    try { (await import("./ace-callout.js")).showMullResult({ actor, st: stateOf(actor), returned: ids, drawn: res.drawn, icon: skillItem(actor, "mull")?.img ?? null }); }
+    catch (e) { console.warn("[FU Ace] Mulligan result failed", e); }
+  }
   return { ok: !!res?.ok, kind: "ace_turn_end", applied: [], redrew: ids.length };
 }

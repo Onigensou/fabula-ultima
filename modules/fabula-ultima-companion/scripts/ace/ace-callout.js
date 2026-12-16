@@ -56,6 +56,10 @@ const CSS = `
 #${ROOT_ID} .card .face.jk b { font-size: 24px; }
 #${ROOT_ID} .res { text-align: center; font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 10px; animation: accPop .45s .75s cubic-bezier(.3,1.6,.5,1) both; }
 #${ROOT_ID} .res.miss { background: rgba(255,255,255,.08); color: #d8d2c4; }
+#${ROOT_ID} .cards { display: flex; gap: 6px; }
+#${ROOT_ID} .cards .card:nth-child(2) { animation-delay: .4s; } #${ROOT_ID} .cards .card:nth-child(3) { animation-delay: .55s; }
+#${ROOT_ID} .cards.gone .card { animation: none; transform: rotateY(180deg); opacity: .55; filter: grayscale(.3); }
+#${ROOT_ID} .cards.new .card .face { box-shadow: 0 0 0 2px var(--sc), 0 0 0 4px #f3dc94, 0 6px 12px rgba(0,0,0,.4); }
 #${ROOT_ID} .res.hit { background: linear-gradient(180deg, #f3dc94, #d9b45a); color: #3a2a08; box-shadow: 0 0 14px rgba(243,220,148,.55); }
 @keyframes accIn { 0% { opacity: 0; transform: translateY(-16px) scale(.85, 1.1); } 60% { opacity: 1; transform: translateY(3px) scale(1.05, .96); } 100% { transform: none; } }
 @keyframes accOut { to { opacity: 0; transform: translateY(-10px) scale(.94); } }
@@ -100,13 +104,49 @@ export function drawTrapCallout(msg = {}) {
   setTimeout(() => { box.classList.add("out"); setTimeout(() => box.remove(), 380); }, HOLD_MS);
 }
 
+const cardsRow = (ids, pairing, cls) => `<div class="cards ${cls}">${(ids || []).map((id) => `<div class="cardwrap"><div class="card"><div class="back"></div>${cardFace(id, pairing)}</div></div>`).join("")}</div>`;
+
+/** Draw one Mulligan callout on this client. msg = { actorName, icon, pairing, returned, drawn } */
+export function drawMullCallout(msg = {}) {
+  if (typeof document === "undefined") return;
+  const n = (msg.drawn || []).length;
+  const box = document.createElement("div");
+  box.className = "acc";
+  box.innerHTML = `<div class="hd">${msg.icon ? `<img src="${esc(msg.icon)}" alt="">` : ""}<div><b>Mulligan</b><span>${esc(msg.actorName)}</span></div></div>`
+    + `<div class="row"><div class="slot"><span class="lbl">Sent back</span>${cardsRow(msg.returned, msg.pairing, "gone")}</div><span class="arrow">→</span>`
+    + `<div class="slot"><span class="lbl">Drew</span>${cardsRow(msg.drawn, msg.pairing, "new")}</div></div>`
+    + `<div class="res miss">Redrew ${n} card${n === 1 ? "" : "s"}.</div>`;
+  rootEl().appendChild(box);
+  setTimeout(() => { box.classList.add("out"); setTimeout(() => box.remove(), 380); }, HOLD_MS);
+}
+
+/** The hand itself replays the redraw on this client (ace-hand.js showRedraw): the Ace's player above their plate, the
+ *  others above the Ace's party card, the GM in the desk. */
+async function showRedrawHere(msg) {
+  const actor = msg.actorUuid ? fromUuidSync(msg.actorUuid) : null;
+  if (!actor) return;
+  const [{ handSpec }, { showRedraw }] = await Promise.all([import("./ace-play.js"), import("./ace-hand.js")]);
+  const spec = { ...handSpec(actor, "redrew"), hand: msg.hand ?? [], deck: msg.deck ?? [], discard: msg.discard ?? [], returned: msg.returned ?? [], drawn: msg.drawn ?? [] };
+  const own = !game.user?.isGM && actor.isOwner;
+  await showRedraw({ spec, watch: !own });
+}
+
+function receive(msg = {}) {
+  if (msg.kind === "mull") {
+    try { drawMullCallout(msg); } catch (e) { console.warn(TAG, "mulligan callout failed", e); }
+    showRedrawHere(msg).catch((e) => console.warn(TAG, "mulligan replay failed", e));
+    return;
+  }
+  drawTrapCallout(msg);
+}
+
 let _socket = null;
 function ensureSocket() {
   if (_socket) return _socket;
   if (!game.modules?.get("socketlib")?.active || !window.socketlib) return null;
   try {
     _socket = window.socketlib.registerModule(MODULE_ID);
-    _socket.register(ACTION, (msg) => { try { drawTrapCallout(msg); } catch (e) { console.warn(TAG, "callout failed", e); } });
+    _socket.register(ACTION, (msg) => { try { receive(msg); } catch (e) { console.warn(TAG, "callout failed", e); } });
   } catch (e) { console.warn(TAG, "callout socket failed", e); _socket = null; }
   return _socket;
 }
@@ -117,6 +157,15 @@ export function showTrapCallout({ actor, suit, pairing, cardId, sprung, cap, ico
   const s = ensureSocket();
   try { if (s) return void s.executeForEveryone(ACTION, msg); } catch (e) { console.warn(TAG, "callout send failed", e); }
   drawTrapCallout(msg);
+}
+
+/** After a Mulligan: every client sees the callout and the hand replay the redraw. */
+export function showMullResult({ actor, st, returned, drawn, icon = null } = {}) {
+  const msg = { kind: "mull", actorName: actor?.name ?? "", actorUuid: actor?.uuid ?? null, icon, pairing: st?.pairing ?? null,
+    returned, drawn, hand: st?.hand ?? [], deck: (st?.deck ?? []).slice().sort(), discard: st?.discard ?? [] };
+  const s = ensureSocket();
+  try { if (s) return void s.executeForEveryone(ACTION, msg); } catch (e) { console.warn(TAG, "mulligan send failed", e); }
+  receive(msg);
 }
 
 Hooks.once("ready", () => { ensureSocket(); });

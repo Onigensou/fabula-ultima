@@ -328,3 +328,7 @@
 #fu-ace-root .ac-card.jk .as select { width: 100%; font: 800 10.5px Inter, sans-serif; background: #2a1a10; color: var(--gold2); border: 0; border-radius: 6px; }
 #fu-ace-root .ac-mini { display: inline-grid; place-items: center; width: 16px; height: 21px; border-radius: 3px; background: var(--ivory); box-shadow: 0 0 0 1px #8a7457; font: 900 10px/1 Inter, sans-serif; }
 @media (prefers-reduced-motion: reduce) { #fu-ace-root *, #fu-ace-root .ac-panel { animation: none !important; } }
+/* Mulligan result (user 12-16): the new cards wear a gold outline; the sent-back cards fly to the discard pile. */
+#fu-ace-root .ac-card.acnew { box-shadow: 0 0 0 2.5px var(--gold2), 0 0 0 4px #2a1a10, 0 0 14px 3px rgba(255,214,120,.6), 0 8px 14px rgba(0,0,0,.45); }
+#fu-ace-root .ac-ghost { position: absolute; z-index: 30; pointer-events: none; margin: 0; }
+#fu-ace-root .ac-ghost .ac-card { position: relative; }
