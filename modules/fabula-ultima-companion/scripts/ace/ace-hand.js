@@ -351,7 +351,8 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   const vgTip = (sp) => tipA("Card Vanguard", ["<i>Heroic Skill</i>", ...VG_TEXT.map(esc), `<em>${H.vg.length}/3 in play.${sp ? ` Suggested: <b>${lbl(sp)}</b> (${SUIT(R.card(sp).s).el}), a card your sets don't need.` : ""}</em>`], ICON.vanguard);
   const setTip = (x, off) => tipA(NAME[x.m.id], [esc(x.e.line), `Cards: <b>${cl(x.ids)}</b> · ${R.mpCost(x.ids.length)} MP`, off ? `Needs Magic Cards SL ${x.ids.length - 2}.` : "", H.view === "mull" ? "Click to send back every other card." : "Click to pick these cards; click again to clear."], setImg(x.m.id));
   function setsHTML() {
-    if ((H.view !== "play" && H.view !== "mull") || H.ro) return "";
+    // set shortcuts only where a set can be played (user 12-16: at Mulligan they read as a play you can't make)
+    if (H.view !== "play" || H.ro) return "";
     const list = handSets(), mull = H.view === "mull", key = H.sel.slice().sort().join(",");
     const vgOk = !mull && has.vanguard && H.vg.length <= 2;
     const vgb = vgOk ? (() => { const sp = spareCard(bestPlay(), chaseList()); return `<button type="button" class="ac-set vgb" data-acvgpick="${sp || ""}"${vgTip(sp)}><img src="${ICON.vanguard}" alt="">Vanguard</button>`; })() : "";
