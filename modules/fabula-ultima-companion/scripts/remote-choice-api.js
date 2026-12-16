@@ -97,6 +97,8 @@
    * the question opens in the list picker, which docks into this player's plate drawer (or the GM desk's drawer).
    * Outside a battle, or if the picker can't load, it falls back to the Dialog below.
    */
+  const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+
   async function openDockedChoice(cfg, envelope, requestId) {
     let LP;
     try { LP = await import(foundry.utils.getRoute("modules/fabula-ultima-companion/scripts/battle-director/list-picker.js")); }
@@ -107,7 +109,10 @@
     try {
       const v = await LP.pickFromList({
         title: str(cfg?.title, "Choose"), subtitle: String(cfg?.bodyHtml ?? "") || null,
-        options: choices.map((c) => ({ label: String(c.label ?? c.id), value: c.id })),
+        options: choices.map((c) => ({ primary: escapeHtml(String(c.label ?? c.id)), value: c.id })),
+        // The docked drawer shows no subtitle; the question text rides as the
+        // context card every row points at.
+        contextCard: cfg?.bodyHtml ? { name: str(cfg?.title, "Choose"), body: String(cfg.bodyHtml) } : null,
         cancelLabel: str(cfg?.cancelLabel, "Cancel"), externalCancel, dock: true,
       });
       const c = choices.find((x) => x.id === v);
