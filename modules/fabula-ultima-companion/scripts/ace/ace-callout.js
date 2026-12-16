@@ -58,7 +58,8 @@ const CSS = `
 #${ROOT_ID} .res.miss { background: rgba(255,255,255,.08); color: #d8d2c4; }
 #${ROOT_ID} .cards { display: flex; gap: 6px; }
 #${ROOT_ID} .cards .card:nth-child(2) { animation-delay: .4s; } #${ROOT_ID} .cards .card:nth-child(3) { animation-delay: .55s; }
-#${ROOT_ID} .cards.gone .card { animation: none; transform: rotateY(180deg); opacity: .55; filter: grayscale(.3); }
+#${ROOT_ID} .cards.gone .card { animation: none; transform: rotateY(180deg); }
+#${ROOT_ID} .cards.gone .cardwrap { opacity: .6; }
 #${ROOT_ID} .cards.new .card .face { box-shadow: 0 0 0 2px var(--sc), 0 0 0 4px #f3dc94, 0 6px 12px rgba(0,0,0,.4); }
 #${ROOT_ID} .res.hit { background: linear-gradient(180deg, #f3dc94, #d9b45a); color: #3a2a08; box-shadow: 0 0 14px rgba(243,220,148,.55); }
 @keyframes accIn { 0% { opacity: 0; transform: translateY(-16px) scale(.85, 1.1); } 60% { opacity: 1; transform: translateY(3px) scale(1.05, .96); } 100% { transform: none; } }
