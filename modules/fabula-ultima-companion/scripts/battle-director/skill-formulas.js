@@ -2219,7 +2219,7 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // Player Character" is `IS_NPC == 0` (Commander's Crushing Chariot).
       // Tamer (Dark Fantasy Atlas): the stock's counts, Interceptor's reduction, the live talks (tamer-formulas.js)
       case "TAMER_STOCK": case "TAMER_STOCK_READY": case "TAMER_ATTITUDES": case "TAMER_ATTITUDE_MAX":
-      case "TAMER_INTERCEPT": case "TAMER_FUSE_READY": case "TAMER_TALK_LIVE":
+      case "TAMER_INTERCEPT": case "TAMER_FUSE_READY": case "TAMER_TALK_LIVE": case "TAMER_NEGOTIATE": case "TAMER_UNLEASH":
         return tamerFormula(name, actor, payload);
       case "IS_NPC": {
         const sp = actor?.system?.props ?? {};

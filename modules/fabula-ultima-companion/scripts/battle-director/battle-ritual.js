@@ -311,7 +311,9 @@ async function beginRitual(actor, vars, ctx) {
   const clock = await clocks.create(spec);
   if (!clock?.id) return { ok: false, kind: "battle_ritual", reason: "clock-refused" };
 
-  await actor.setFlag(NS, FLAG, { clockId: clock.id, discipline: disc.id, potency: pot.id, area: area.id, sections, attrs: [a1, a2] });
+  // Tamer Unleash (rit_disc "chimerism||unleash"): a fixed Medium / Individual Chimerism ritual whose success calls a creature
+  const unleash = String(vars.rit_disc ?? "").split("|")[2] === "unleash";
+  await actor.setFlag(NS, FLAG, { clockId: clock.id, discipline: disc.id, potency: pot.id, area: area.id, sections, attrs: [a1, a2], ...(unleash ? { unleash: true } : {}) });
   log(`battle_ritual.begin: ${actor.name} — ${pot.label} ${disc.label} (${area.label}), clock ${sections}${hasFastRituals(actor) ? " (Fast Rituals)" : ""}`);
   SimMode.note?.("ritual", `${actor.name} begins a ${pot.label} ${disc.label} Ritual — clock ${sections}`);
 
@@ -380,5 +382,8 @@ async function castRitual(actor, vars, ctx) {
   await actor.unsetFlag(NS, FLAG);
   log(`battle_ritual.cast: ${actor.name} — ${disc.label} ${pot.label}, paid ${pay} MP${material ? ` + ${material.name}` : ""}, ${roll.total} vs DL ${pot.dl} → ${pass ? "SUCCESS" : "FAIL"}`);
   SimMode.note?.("ritual", `${actor.name} completes the Ritual: ${roll.total} vs DL ${pot.dl} → ${pass ? "success" : "twisted"} (paid ${pay} MP)`);
+  if (pass && r.unleash) {
+    try { await (await import("../tamer/tamer-unleash.js")).unleash(actor, ctx); } catch (e) { warn("battle_ritual.cast: Unleash threw", e); }
+  }
   return { ok: true, kind: "battle_ritual", applied: [actor.uuid], pass };
 }

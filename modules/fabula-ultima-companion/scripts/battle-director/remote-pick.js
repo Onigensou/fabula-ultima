@@ -26,6 +26,8 @@ function waitLabelOf(kind, spec) {
   if (kind === REMOTE_PICK_KINDS.ACE_HAND) return spec?.mode === "mull" ? "shuffling the hand" : spec?.mode === "reveal" ? "deciding on a vanguard" : "picking cards";
   if (kind === REMOTE_PICK_KINDS.CHANTER_VERSE) return "composing a verse";
   if (kind === REMOTE_PICK_KINDS.FLORALIST_GARDEN) return "tending the garden";
+  if (kind === REMOTE_PICK_KINDS.TAMER_PAY) return "answering the creature";
+  if (kind === REMOTE_PICK_KINDS.TAMER_PANEL) return spec?.mode === "fuse" ? "fusing two creatures" : "taking in a creature";
   if (kind === REMOTE_PICK_KINDS.PILOT_PANEL) return spec?.mode === "heart" ? "choosing Heart in the Engine" : "reconfiguring the vehicle";
   const t = String(spec?.title ?? spec?.label ?? "").replace(/<[^>]*>/g, "").trim();
   if (t) return t.length > 48 ? `${t.slice(0, 47)}…` : t;
@@ -44,6 +46,8 @@ export const REMOTE_PICK_KINDS = Object.freeze({
   FLORALIST_GARDEN: "reaction-pick-floralist-garden", // floralist-hud.openGarden (Chloromancy / Graft, the garden's asks)
   ACE_HAND: "reaction-pick-ace-hand",               // ace-hand.openHand (Magic Cards, Card Vanguard, Mulligan, High or Low, the vanguard reveal)
   PILOT_PANEL: "reaction-pick-pilot-panel",         // pilot-hud.openPanelPick (Heart in the Engine, Flexible Configuration, Steel Witch swap)
+  TAMER_PAY: "reaction-pick-tamer-pay",             // tamer-msg.askChoice (Negotiate: Pay / Refuse in the stage message window)
+  TAMER_PANEL: "reaction-pick-tamer-panel",         // tamer-panel.openPanelPick (recruit keep + release, Rapid Hybridization fusion)
 });
 
 // Every kind renderLocalPick knows how to draw. The player-side responder
@@ -119,6 +123,14 @@ async function renderLocalPick({ kind, spec = {}, externalCancel = null }) {
     // The cook's own copy sends every change to the other players (gourmet-kitchen-watch.js);
     // the GM's racing copy stays quiet so the cook never gets a watcher window over theirs.
     return await openKitchen({ spec, externalCancel, mirror: !game.user?.isGM });
+  }
+  if (kind === REMOTE_PICK_KINDS.TAMER_PAY) {
+    const { askChoice } = await import("../tamer/tamer-msg.js");
+    return await askChoice({ spec, externalCancel });
+  }
+  if (kind === REMOTE_PICK_KINDS.TAMER_PANEL) {
+    const { openPanelPick } = await import("../tamer/tamer-panel.js");
+    return await openPanelPick({ spec, externalCancel, mirror: !game.user?.isGM });
   }
   if (kind === REMOTE_PICK_KINDS.ACE_HAND) {
     const { openHand } = await import("../ace/ace-hand.js");

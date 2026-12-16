@@ -39,6 +39,8 @@ export function tamerFormula(name, actor, payload) {
       case "TAMER_ATTITUDE_MAX": return R.attitudeMax(stockOf(actor), sceneKeyNow());
       case "TAMER_INTERCEPT": { const el = incomingElement(payload), g = guardFor(actor, el); return g ? R.interceptAmount(slOf(actor, "Interceptor"), g, el) : 0; }
       case "TAMER_FUSE_READY": return readyCreatures(actor).length >= 2 ? 1 : 0;
+      case "TAMER_NEGOTIATE": return slOf(actor, "Negotiate");
+      case "TAMER_UNLEASH": return slOf(actor, "Unleash");
       case "TAMER_TALK_LIVE": {
         const list = director()?.dCombat?.combatants ?? [];
         return list.some((c) => c?.actorDoc?.flags?.[MOD]?.tamerStock?.talk) ? 1 : 0;
@@ -47,4 +49,4 @@ export function tamerFormula(name, actor, payload) {
   } catch (e) { console.warn("[FU Tamer] formula", name, e); }
   return 0;
 }
-export const TAMER_IDS = Object.freeze(["TAMER_STOCK", "TAMER_STOCK_READY", "TAMER_ATTITUDES", "TAMER_ATTITUDE_MAX", "TAMER_INTERCEPT", "TAMER_FUSE_READY", "TAMER_TALK_LIVE"]);
+export const TAMER_IDS = Object.freeze(["TAMER_STOCK", "TAMER_STOCK_READY", "TAMER_ATTITUDES", "TAMER_ATTITUDE_MAX", "TAMER_INTERCEPT", "TAMER_FUSE_READY", "TAMER_TALK_LIVE", "TAMER_NEGOTIATE", "TAMER_UNLEASH"]);

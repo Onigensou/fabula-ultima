@@ -318,6 +318,7 @@ export function noHumanToAsk(ctx) {
 const campBuffs = () => import("../camp-system/camp-buffs.js");
 const gourmetCook = () => import("../gourmet/gourmet-cook.js");
 const acePlay = () => import("../ace/ace-play.js");
+const tamerPlay = () => import("../tamer/tamer-play.js");
 const acePassives = () => import("../ace/ace-passives.js");
 const chanterVerse = () => import("../chanter/chanter-verse.js");
 const floralistGarden = () => import("../floralist/floralist-garden.js");
@@ -6501,6 +6502,10 @@ const EFFECT_KIND_DISPATCH = {
   ace_turn_end:        (row, ctx) => acePlay().then((m) => m.runTurnEnd(row, ctx)),
   ace_trap:            (row, ctx) => acePassives().then((m) => m.runTrap(row, ctx)),
   ace_hol:             (row, ctx) => acePassives().then((m) => m.runHighLow(row, ctx)),
+  // Tamer (tamer/tamer-play.js): Negotiate / Help Negotiate (clock, price, Pay / Refuse, recruit), Interceptor's spend, Rapid Hybridization.
+  tamer_talk:          (row, ctx) => tamerPlay().then((m) => m.runTalk(row, ctx)),
+  tamer_intercept:     (row, ctx) => tamerPlay().then((m) => m.runIntercept(row, ctx)),
+  tamer_rapid:         (row, ctx) => tamerPlay().then((m) => m.runRapid(row, ctx)),
   // Chanter's Magichant (chanter/chanter-verse.js): verse capture → sing (+ the after-verse skills), and the prompts' options.
   chanter_compose:     (row, ctx) => chanterVerse().then((m) => m.runCompose(row, ctx)),
   chanter_sing:        (row, ctx) => chanterVerse().then((m) => m.runSing(row, ctx)),
@@ -6714,6 +6719,9 @@ export const EFFECT_KIND_LABELS = {
   gourmet_serve:       "Gourmet Serve (the cooked dish's effects on target_ref)",
   gourmet_anim:        "Gourmet Animation (the approved move for the cooked plan on target_ref; a Strike leaves its hit half to the free attack)",
   gourmet_dish:        "Gourmet Dish (the cooked dish's effects on each creature hit, for a free attack's on_hit_effect_refs)",
+  tamer_talk:          "Tamer Negotiate (tamer_op negotiate | help: the Negotiation Clock, the price, Pay / Refuse, the recruit)",
+  tamer_intercept:     "Tamer Interceptor (spend the guarding creature for the scene; the reduction is the chain's adjust_damage)",
+  tamer_rapid:         "Tamer Rapid Hybridization (tamer_op pick: the fusion pick; else fuse + wear the new affinities)",
   ace_hand:            "Ace Card Hand (pre_activate: the Ace's Card Hand; sets VAR_AC_MODE 1 all-enemy damage / 2 Double Trouble / 3 recover / 4 Full Status / 5 Magic Pair / 6 dig / 7 vanguard, VAR_AC_MP)",
   ace_pay:             "Ace Pay (re-check the cards, discard + draw; abort if the hand changed)",
   ace_anim:            "Ace Animation (the approved take for the played set)",
@@ -6988,6 +6996,9 @@ const EFFECT_KIND_PREVIEW = {
   gourmet_anim: () => null,
   gourmet_dish: () => null,
   ace_hand: () => null,
+  tamer_talk: () => null,
+  tamer_intercept: () => null,
+  tamer_rapid: () => null,
   ace_pay: () => null,
   ace_anim: () => null,
   ace_resolve: () => null,
