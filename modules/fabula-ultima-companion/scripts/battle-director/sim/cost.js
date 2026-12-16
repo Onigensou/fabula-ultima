@@ -40,6 +40,7 @@ export function parseCost(costText) {
     raw
       .replace(/\d+/g, " ")
       .replace(/\bx\s*t\b/gi, " ")   // "x T" per-target multiplier
+      .replace(/\bper\s+[a-z][a-z ]*$/i, " ")   // "2 MP per Bead": the price of one unit (Monk) — was read as a resource "mp per bead" nobody holds
       .replace(/[^a-z ]/gi, " ")
   );
 

@@ -446,9 +446,11 @@ export async function scriptedBundleFor(director, snap) {
   try {
     const af = String(item.system?.props?.availability_formula ?? "").trim();
     if (af) {
-      const { buildSkillResolver, evaluateFormula } = await import("../skill-formulas.js");
-      if (!evaluateFormula(af, buildSkillResolver({ actor: actorDoc, payload: null, skill: item, round: 0 }), 1)) {
-        SimMode.note("scripted", `${baseName(actorDoc.name)} can't use "${item.name}" (${String(item.system?.props?.availability_reason ?? "").trim() || "unavailable"}) — brain decides`);
+      // the picker's own gate (its reason reads live numbers: "{{MONK_BEADS}} / {{MONK_BEAD_LIMIT}}")
+      const { evaluateSkillAvailability } = await import("../skill-formulas.js");
+      const av = evaluateSkillAvailability({ actor: actorDoc, skill: item });
+      if (av && av.available === false) {
+        SimMode.note("scripted", `${baseName(actorDoc.name)} can't use "${item.name}" (${av.reason || "unavailable"}) — brain decides`);
         return null;
       }
     }

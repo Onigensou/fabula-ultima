@@ -78,6 +78,9 @@ export function recipientsOf(monk, st = stateOf(monk)) {
   const allies = [];
   const mine = combatTokens().find((x) => x.actor === monk || x.actor?.uuid === monk.uuid)?.side ?? "party";
   for (const x of combatTokens()) if (x.side === mine && !x.defeated && hpOf(x.actor) > 0 && x.actor.uuid !== monk.uuid && !allies.includes(x.actor)) allies.push(x.actor);
+  // the auto pick favours the player characters over summons, pets and guests
+  const pcFirst = (a) => (a.type === "character" && a.hasPlayerOwner ? 0 : a.type === "character" ? 1 : 2);
+  allies.sort((a, b) => pcFirst(a) - pcFirst(b));
   if (Array.isArray(st.recips)) {
     // a pick matches the battle copy of that character too (sim clones / unlinked tokens keep the base actor's id)
     const baseId = (u) => String(u).split(".").pop();

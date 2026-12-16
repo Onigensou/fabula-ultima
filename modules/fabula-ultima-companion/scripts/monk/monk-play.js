@@ -23,6 +23,9 @@ import { skillsOf, stateOf, levelOf, op as storeOp, skillItem, isMonk, viewOf, l
 const TAG = "[FU Monk]";
 const SE = () => import("../battle-director/skill-effects.js");
 const vars = (ctx) => { if (!ctx.payload) ctx.payload = {}; if (!ctx.payload._chainVars) ctx.payload._chainVars = {}; return ctx.payload._chainVars; };
+/** read-only view of the chain vars (a reaction's RESOLVE payload is a frozen snapshot) */
+const peekVars = (ctx) => ctx?.payload?._chainVars ?? {};
+const paidFortress = new WeakSet();   // one spend per accepted Spiritual Fortress, keyed on its (frozen) chain vars
 const parse = (s) => { try { return typeof s === "string" ? JSON.parse(s) : (s ?? null); } catch { return null; } };
 const dCombatOf = (ctx) => ctx?.dCombat ?? ctx?.director?.dCombat ?? null;
 const num = (x, d = 0) => { const n = Number(x); return Number.isFinite(n) ? n : d; };
@@ -227,7 +230,7 @@ async function playTake(take, skill, uuids, ctx, kind) {
   const table = { mkanimx: { effect_label: "mkanimx", effect_kind: "play_animation", action_ref: `${skill.uuid}#${JSON.stringify(take)}`, target_ref: "action_targets" } };
   const { applyEffectByLabel } = await SE();
   const inner = { director: ctx.director ?? null, dCombat: dCombatOf(ctx), reactorActor: ctx.reactorActor, reactorToken: ctx.reactorToken ?? null, skill,
-    payload: { _chainVars: { ...vars(ctx) } }, runtimeEffectTable: table, effect_table: table, actionTargetUuids: uuids, hitActionTargetUuids: uuids,
+    payload: { _chainVars: { ...peekVars(ctx) } }, runtimeEffectTable: table, effect_table: table, actionTargetUuids: uuids, hitActionTargetUuids: uuids,
     sourceLabel: skill.name, sourceUuid: skill.uuid, menuPicks: ctx.menuPicks ?? null };
   try {
     const res = await applyEffectByLabel("mkanimx", inner);
@@ -317,14 +320,14 @@ export async function previewFortress(row, ctx) {
 }
 /** RESOLVE: spend the beads + MP, play the take. The cut itself is the card mutation (card-mutations.js). */
 export async function runFortress(row, ctx) {
-  const v = vars(ctx), actor = ctx.reactorActor;
+  const v = peekVars(ctx), actor = ctx.reactorActor;
   const split = parse(v.mk_fort);
   if (!actor || !Array.isArray(split) || !split.length) return { ok: true, kind: "monk_fortress", skipped: true, reason: "no-split" };
-  if (v.mk_done) return { ok: true, kind: "monk_fortress", reused: true };
+  if (paidFortress.has(v)) return { ok: true, kind: "monk_fortress", reused: true };
+  paidFortress.add(v);
   const beads = R.splitTotal(split), mp = R.mpFor(beads);
   const res = await storeOp(actor, "spend", { n: beads, why: "fortress" });
   if (!res?.ok) { console.warn(TAG, `Spiritual Fortress: the beads changed (${res?.reason})`); return { ok: false, kind: "monk_fortress", reason: res?.reason ?? "spend-failed" }; }
-  v.mk_done = JSON.stringify({ kinds: res.kinds ?? "", n: beads });
   try { await actor.update({ "system.props.current_mp": Math.max(0, curMp(actor) - mp) }); } catch (e) { console.warn(TAG, "Spiritual Fortress MP", e); }
   const skill = skillItem(actor, "fortress") ?? ctx.skill ?? null;
   if (skill?.flags?.[MOD]?.animSolo) {
