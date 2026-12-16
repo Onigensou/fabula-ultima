@@ -24,7 +24,7 @@ import {
 } from "./skill-formulas.js";
 import { applyAffinityToDamage, attrDieSize, readWeaponEfficiency, snapshotTargetForToken, resolvesVsMagicDefense,
          attackerHitRuleInverted } from "./snapshot.js";
-import { applyClassAffinityAndMult, applyKeywordAffinity, hasCrush, hasExpose,
+import { applyClassAffinityAndMult, applyKeywordAffinity, scopeKeywords, hasCrush, hasExpose,
   aeOutgoingActionKeywords } from "./damage-ruleset.js";
 import { resolveResourceDef } from "./resources.js";
 import { deriveCheck, decideHit, buildCheckDistribution, checkHitChance } from "./check.js";
@@ -603,9 +603,14 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
     const ins = a ? Number(attrDieSize(a, "INS")) : 0;
     return ins > 0 ? ins : (e.defense ?? 0);
   };
+  // Per-target DEF/MDEF (ar.defenseByTarget { tokenUuid: "def"|"mdef" }, a pre_activate pick: Spirit Shot's
+  // beads aimed at HP go vs Defense, at MP vs Magic Defense). Unset = the action's one selector.
+  const defByTarget = (ar?.defenseByTarget && typeof ar.defenseByTarget === "object") ? ar.defenseByTarget : null;
   const pickDef = (e) => exploits
     ? Math.min(defOf(e), e.magicDefense ?? 0)
-    : (vsMDef ? (e.magicDefense ?? 0) : defOf(e));
+    : (defByTarget?.[e.tokenUuid] === "mdef" ? (e.magicDefense ?? 0)
+      : defByTarget?.[e.tokenUuid] === "def" ? defOf(e)
+      : (vsMDef ? (e.magicDefense ?? 0) : defOf(e)));
 
   // Inherent action keywords for THIS action (item prop + weapon prop + the
   // primary's own set) — action-level, so resolved once; Execute / Cripple then
@@ -742,7 +747,7 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
       // Crush (RS/IM/AB → NE) → Expose (one rung down, NE → VU) → "ignores
       // Resistances" clamps (Iceberg). Same helper the effect ruleset uses, so
       // the previewed number and the dealt number cannot drift.
-      return withKeywords ? applyKeywordAffinity(aff, primary.keywords) : aff;
+      return withKeywords ? applyKeywordAffinity(aff, scopeKeywords(primary.keywords, primary.element)) : aff;
     };
 
     if (primary.mode === "damage" && isPreRoll) {
@@ -835,11 +840,15 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
         const pctIn = (Array.isArray(_ovIn?.ops) ? _ovIn.ops : [])
           .filter((o) => String(o?.op) === "percent")
           .reduce((s, o) => s - (Number(o.amount) || 0), 0);
+        // A reaction-carried flat cut BEFORE affinities (adjust op "reduce", Spiritual Fortress) joins the flat
+        // damage-reduction family here; the override re-applies below skip it (counted here).
+        const reduceOps = (Array.isArray(_ovIn?.ops) ? _ovIn.ops : []).filter((o) => String(o?.op) === "reduce");
+        const flatIn = reduceOps.reduce((s, o) => s + (Number(o.amount) || 0), 0);
         const red = crushHit
           ? { value: rawDamage, parts: [] }
           : resolveIncomingReduction({
               actor: liveTarget, elementType: primary.element, range: primary.rangeKind ?? null, raw: rawDamage,
-              extraPct: pctIn,
+              extraPct: pctIn, extraFlat: flatIn, extraFlatLabel: reduceOps[0]?.via ?? null,
             });
         rawDamage = red.value;
         damageModParts.push(...red.parts);
@@ -960,7 +969,7 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
       // ONE keyword pass (Crush → Expose → clamps) over inherent/AE-granted +
       // reaction-granted keywords, AFTER a reaction element override so it
       // covers the replaced element too. MP damage stays NE.
-      if (!primary.isMpDamage) affinityCode = applyKeywordAffinity(affinityCode, hitKeywords);
+      if (!primary.isMpDamage) affinityCode = applyKeywordAffinity(affinityCode, scopeKeywords(hitKeywords, reactionElement || primary.element));
       damageVal = applyAffinityToDamage(rawDamage, affinityCode);
 
       // Damage-class affinity (strike/magic) + universal damage_taken_mult — the
@@ -1002,7 +1011,7 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
           (v.tokenUuid && v.tokenUuid === e.tokenUuid) || (v.actorUuid && v.actorUuid === e.actorUuid));
         if (soak) {
           const soakOps = Array.isArray(soak.ops) && soak.ops.length ? soak.ops : [{ op: soak.op ?? "set", amount: soak.amount ?? 0 }];
-          for (const s of soakOps) { if (String(s.op) === "percent") continue; predictedDamage = applyAdjustOp(predictedDamage, String(s.op ?? "set"), Number(s.amount) || 0); }
+          for (const s of soakOps) { if (String(s.op) === "percent" || String(s.op) === "reduce") continue; predictedDamage = applyAdjustOp(predictedDamage, String(s.op ?? "set"), Number(s.amount) || 0); }
           predictedDamage = Math.max(0, Math.floor(predictedDamage));
         }
         const finalResolver = buildSkillResolver({
@@ -2009,7 +2018,7 @@ export async function recomputeActionProfile({ ar, targets = null, acceptedReact
           : [{ op: ov.op ?? "set", amount: ov.amount ?? 0 }];
         let d = oldDmg;
         // "percent" already joined the damage-reduction % family in buildPerTarget.
-        for (const o of ops) { if (String(o.op) === "percent") continue; d = applyAdjustOp(d, String(o.op ?? "set"), Number(o.amount) || 0); }
+        for (const o of ops) { if (String(o.op) === "percent" || String(o.op) === "reduce") continue; d = applyAdjustOp(d, String(o.op ?? "set"), Number(o.amount) || 0); }
         const newDmg = Math.max(0, Math.floor(d));
         let newRaw = Math.max(0, Number(row.rawDamage ?? 0) || 0);
         if (newDmg <= 0) newRaw = 0;

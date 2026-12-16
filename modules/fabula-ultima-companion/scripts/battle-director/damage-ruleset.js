@@ -199,6 +199,19 @@ export function aeOutgoingActionKeywords(actor) {
   return [...out];
 }
 
+// Element-scoped keywords: "ignore_resistance@fire" counts as "ignore_resistance" on a fire hit and is dropped on any
+// other (Monk's Clarity: "your attacks or spells of a chosen damage type ignore Resistances"). Unscoped ones pass.
+export function scopeKeywords(keywords, element) {
+  const el = String(element ?? "").trim().toLowerCase();
+  const out = [];
+  for (const k of normalizeKeywords(keywords)) {
+    const at = k.indexOf("@");
+    if (at < 0) { out.push(k); continue; }
+    if (el && k.slice(at + 1) === el) out.push(k.slice(0, at));
+  }
+  return out;
+}
+
 // Shared normaliser for the three keyword sources above.
 function normalizeKeywords(keywords) {
   if (!keywords) return [];

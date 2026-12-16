@@ -377,7 +377,9 @@ export function evaluateSkillAvailability({ actor = null, skill = null } = {}) {
   try {
     const resolver = buildSkillResolver({ actor, payload: null, skill, round: 0 });
     if (!evaluateFormula(formula, resolver, 1)) {
-      return { available: false, reason: String(p.availability_reason ?? "").trim() || "Unavailable" };
+      // {{FORMULA}} slots in the reason read live numbers (Beaded Weapon: "{{MONK_BEADS}} / {{MONK_BEAD_LIMIT}} beads")
+      const why = String(p.availability_reason ?? "").trim().replace(/\{\{([^}]+)\}\}/g, (m, ex) => { const v = evaluateFormula(ex.trim(), resolver, 0); return Number.isFinite(+v) ? String(Math.round(+v)) : String(v ?? ""); });
+      return { available: false, reason: why || "Unavailable" };
     }
   } catch (e) {
     warn("skill-formulas: availability_formula threw — treated as available", e);
@@ -740,6 +742,13 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // skills that scale on the caster's overall power (Heal's
       // "Skill Enhancement Lv. 20 → 50 / Lv. 40 → 60" tiers, e.g.).
       case "CHAR_LEVEL": return Number(actor?.system?.props?.level ?? actor?.system?.level ?? 0) || 0;
+      // Monk Soul Beads (scripts/monk): beads held (Core + Resolve), Resolve alone, the limit (half the WLP die, 3-6).
+      case "MONK_BEADS": case "MONK_RESOLVE": case "MONK_BEAD_LIMIT": {
+        const mb = actor?.flags?.["fabula-ultima-companion"]?.monkBeads ?? null;
+        if (name === "MONK_BEAD_LIMIT") { const d = Number(actor?.system?.props?.wlp_current) || Number(actor?.system?.props?.wlp_base) || 6; return Math.max(3, Math.min(6, Math.floor(d / 2))); }
+        if (!mb?.active) return 0;
+        return name === "MONK_RESOLVE" ? (Number(mb.resolve) || 0) : (Number(mb.core) || 0) + (Number(mb.resolve) || 0);
+      }
       // Number of DISTINCT classes the caster owns — reads the CSB `class_list`
       // dynamic table (rows { $deleted, class_name, level }), unioning class_name
       // case-insensitively. Backs Ring of Onions ("+2 max HP/MP per distinct
@@ -4979,6 +4988,9 @@ export function applyAdjustOp(base, op, value) {
     // defender's damage-reduction % before the curve (shared/stat-rules.js). This
     // multiply is only the fallback for a path that doesn't know the families.
     case "percent":  return base * Math.max(0, 1 + value / 100);
+    // A flat cut BEFORE affinities (Spiritual Fortress). The damage fold routes it into resolveIncomingReduction;
+    // this subtract is only the fallback for a path that doesn't know the stages.
+    case "reduce":   return base - value;
     default:         return base;
   }
 }
@@ -5092,10 +5104,10 @@ export function applyCritDamage({ raw, props = null, actor = null } = {}) {
 // where parts carry NEGATIVE amounts (they subtract from damage).
 // `extraPct`: a reaction-carried reduction % for THIS hit (adjust_damage op "percent",
 // incoming — Dullahan Armor), summed into the family before the curve.
-export function resolveIncomingReduction({ actor = null, props = null, elementType = null, range = null, raw = 0, extraPct = 0 } = {}) {
+export function resolveIncomingReduction({ actor = null, props = null, elementType = null, range = null, raw = 0, extraPct = 0, extraFlat = 0, extraFlatLabel = null } = {}) {
   const parts = [];
   const base = _mnum(raw);
-  const p = props ?? actor?.system?.props ?? ((Number(extraPct) || 0) ? {} : null);
+  const p = props ?? actor?.system?.props ?? ((Number(extraPct) || 0) || (Number(extraFlat) || 0) ? {} : null);
   if (!p) return { value: base, parts };
   const r = normalizeModRange(range);
   const el = String(elementType ?? "").toLowerCase();
@@ -5108,6 +5120,8 @@ export function resolveIncomingReduction({ actor = null, props = null, elementTy
     if (v !== 0) { flat += v; parts.push(...attributeModParts({ actor, key, total: v, label, sign: -1 })); }
   };
   addFlat("damage_receiving_mod_all", "Reduction (All)");
+  // a reaction's flat cut for THIS hit (adjust op "reduce": Spiritual Fortress), before affinities like the rest
+  if (_mnum(extraFlat) > 0) { flat += _mnum(extraFlat); parts.push({ source: extraFlatLabel || "Reduction", amount: -_mnum(extraFlat) }); }
   if (r === "melee")  addFlat("damage_receiving_mod_melee", "Reduction (Melee)");
   if (r === "ranged") addFlat("damage_receiving_mod_range", "Reduction (Ranged)");
   if (el && !isNullElement(el)) addFlat(`damage_receiving_mod_${el}`, `Reduction (${_capWord(el)})`);

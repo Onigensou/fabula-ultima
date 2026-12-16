@@ -1232,6 +1232,10 @@
       "path": "data-migrations/2026-12-16-dl-hexer.js"
     },
     {
+      "key": "2026-12-16-dl-monk",
+      "path": "data-migrations/2026-12-16-dl-monk.js"
+    },
+    {
       "key": "2026-12-16-dl-slayer",
       "path": "data-migrations/2026-12-16-dl-slayer.js"
     }

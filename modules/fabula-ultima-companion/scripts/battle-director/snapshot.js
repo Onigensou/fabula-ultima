@@ -344,6 +344,14 @@ export function resolveAttackerWeapon(actor, { which = "main" } = {}) {
   if (dtOverride) damageType = dtOverride;
   const wtOverride = String(weaponItem?.flags?.[FLAG_NS]?.weaponTypeOverride ?? "").trim();
   if (wtOverride) weaponType = wtOverride;
+  // A temporary overlay a skill stamps on ONE weapon (Monk's Beaded Weapon: +3 Accuracy, its damage ignores
+  // Resistances, a melee weapon becomes ranged), cleared by that skill at scene end / unequip:
+  //   flags.<NS>.weaponOverlay = { checkBonus, range, keywords, source }
+  const wOverlay = weaponItem?.flags?.[FLAG_NS]?.weaponOverlay ?? null;
+  if (wOverlay && typeof wOverlay === "object") {
+    checkBonus += Number(wOverlay.checkBonus) || 0;
+    if (String(wOverlay.range ?? "").trim()) range = String(wOverlay.range).trim();
+  }
 
   // Therion Ripper: always the category (and range) of the wielder's unarmed strikes,
   // and it benefits from Greater Akromorphosis as one (shared/unarmed.js).
@@ -396,7 +404,7 @@ export function resolveAttackerWeapon(actor, { which = "main" } = {}) {
     // (parity with a skill's inherent keywords). This is how a weapon carries a
     // mechanical action keyword like Pierce (Windpiercer) — no bespoke per-quality
     // boolean; a future benign weapon is just action_keywords:"benign".
-    actionKeywords: String(weaponItem?.system?.props?.action_keywords ?? ""),
+    actionKeywords: [String(weaponItem?.system?.props?.action_keywords ?? ""), String(wOverlay?.keywords ?? "")].filter((x) => x.trim()).join(", "),
     // Ally whip (Velvet Tyrant's Discipline, 2026-12-07): this weapon's 【Attack】 may target an ally
     // (compose-action adds the allies to the pool) and hits an ally automatically (action-profile).
     ...(weaponItem?.flags?.[FLAG_NS]?.attacksAllies === true ? { attacksAllies: true } : {}),
