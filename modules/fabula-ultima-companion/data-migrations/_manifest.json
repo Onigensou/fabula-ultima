@@ -1246,6 +1246,10 @@
     {
       "key": "2026-12-16-dl-tamer",
       "path": "data-migrations/2026-12-16-dl-tamer.js"
+    },
+    {
+      "key": "2026-12-16-dl-tamer-folder",
+      "path": "data-migrations/2026-12-16-dl-tamer-folder.js"
     }
   ]
 }
