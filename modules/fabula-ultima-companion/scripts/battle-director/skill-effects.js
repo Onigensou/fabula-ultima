@@ -9143,6 +9143,15 @@ async function applyApplyAeEffect(row, ctx) {
   if (aeRef.toUpperCase() === "TRIGGER_STATUS") {
     aeRef = String(ctx?.payload?.status ?? "").trim();
     if (!aeRef) return { ok: true, kind: "apply_ae", applied: [], reason: "no-trigger-status" };
+    // Not a library status (a spell's own effect, e.g. Muddle): the template on the skill that applied it.
+    if (!(await resolveAeTemplate(aeRef, ctx))) {
+      try {
+        const cause = ctx.payload.causeActorUuid ? await fromUuid(ctx.payload.causeActorUuid) : null;
+        const src = cause?.items?.getName?.(String(ctx.payload.sourceSkillName ?? "")) ?? null;
+        const eff = (src?.effects?.contents ?? []).find((e) => e.name === aeRef);
+        if (eff) aeRef = eff.uuid;
+      } catch (e) { warn("skill-effects.apply_ae: TRIGGER_STATUS source template lookup failed", e); }
+    }
   }
   // Dynamic ref: resolve the debuff name from the action's picked status
   // (Hinder). Done before the empty-check so a missing pick fails cleanly.
@@ -9680,6 +9689,12 @@ async function applyApplyAeEffect(row, ctx) {
         },
         round: ctx.dCombat?.round ?? 0,
       });
+      // APPLIER_LEVEL: at apply time the applier is the caster (Aura of Decay's bite, 10/15/20 by the Hexer's level).
+      const baseBake = bakeResolver;
+      const applierLv = Number(ctx.reactorActor?.system?.props?.level ?? NaN);
+      if (typeof baseBake === "function" && Number.isFinite(applierLv)) {
+        bakeResolver = (name, ...rest) => (name === "APPLIER_LEVEL" ? applierLv : baseBake(name, ...rest));
+      }
       return bakeResolver;
     }
 

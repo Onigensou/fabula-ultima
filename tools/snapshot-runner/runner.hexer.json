@@ -1,0 +1,4 @@
+{ "_comment": "Hexer (DFA) 12-16, feat/dl-hexer: Training Ground battle + the Hexer class sheet",
+  "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField"], "folders": [],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg", "Chiyo", "Hexer", "Imp"] } }

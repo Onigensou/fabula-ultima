@@ -107,6 +107,7 @@ const SYMPTOM = {
   props: { on_activate_effect_ref: "ss_root",
     implementation_note: "Automated: pick the creature that takes the sickness before the card. On cast, choose ONE status on the target: it passes to that creature, and the target recovers from all its other statuses." },
   effects: [
+    { effect_label: "ss_dest", effect_kind: "targeting", exclude: "action_targets", target_filter: "CUR_HP >= 1" },
     { effect_label: "ss_root", effect_kind: "chain", chain_steps: "ss_move,ss_cure" },
     { effect_label: "ss_move", effect_kind: "transfer_ae", count: "1", filter_tag: "debuff", from_ref: "action_targets", target_ref: "ss_dest",
       menu_title: "Symptom Shift: pass which status?", menu_subtitle: "It moves to the creature you chose. The target recovers from the rest." },
@@ -158,7 +159,7 @@ const CONTAGION = {
   effects: [
     { effect_label: "cg_root", effect_kind: "chain", chain_steps: "cg_pick,cg_anim,cg_copy" },
     { effect_label: "cg_pick", effect_kind: "targeting", candidate_source: "combat", mode: "exact", count: "1", exclude: "trigger_subject",
-      target_filter: "CUR_HP >= 1", target_prompt: "Contagion: who else suffers it?" },
+      target_filter: "CUR_HP >= 1", target_prompt: "Contagion: who else suffers it?", skip_when_passive: false },
     { effect_label: "cg_anim", effect_kind: "play_animation", action_ref: "self#hx_contagion", target_ref: "trigger_subject,cg_pick" },
     { effect_label: "cg_copy", effect_kind: "apply_ae", ae_template_ref: "TRIGGER_STATUS", ae_duplicate_mode: "replace_same_status", target_ref: "cg_pick" },
   ],
@@ -206,7 +207,8 @@ export async function migrate(game, log = () => {}) {
       if (!ex) { await it.createEmbeddedDocuments("ActiveEffect", [BOUND_AE]); out.push(`+ ${where(it)}: AE ${BOUND_AE.name}`); }
       else {
         const upd = {};
-        if (!same(ex.changes, BOUND_AE.changes)) upd.changes = BOUND_AE.changes;
+        const norm = (cs) => (cs ?? []).map((c) => [c.key, String(c.value), Number(c.mode), Number(c.priority)]);
+        if (!same(norm(ex.changes), norm(BOUND_AE.changes))) upd.changes = BOUND_AE.changes;
         if (ex.flags?.[NS]?.lifetimeMode !== "round_end") upd[`flags.${NS}.lifetimeMode`] = "round_end";
         if (Object.keys(upd).length) { await ex.update(upd); out.push(`~ ${where(it)}: AE ${BOUND_AE.name}`); }
       }

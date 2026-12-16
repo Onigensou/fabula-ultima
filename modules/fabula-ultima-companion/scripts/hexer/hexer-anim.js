@@ -62,7 +62,10 @@ export async function soloSpec(f, variant = null, ar = null, item = null) {
   if (!TAKE_SET.has(m) || !A.TAKES.includes(m)) return null;
   const toks = TAKE_SET.has(parts[0]) ? parts.slice(1) : [];
   const plan = { m, cfg: {} };
-  const out = (extra = {}) => ({ script: m === "hx_abyss" ? A.HEX_CAM_SCRIPT : A.HEX_SCRIPT, variant: JSON.stringify(plan), ...extra });
+  const out = (extra = {}) => {
+    globalThis.__FU_HEXER_ANIM_LOG?.push?.({ m: plan.m, variant: String(variant ?? ""), plan: JSON.stringify(plan), targets: extra.targetTokenUuids?.length ?? null });   // runner seam
+    return { script: m === "hx_abyss" ? A.HEX_CAM_SCRIPT : A.HEX_SCRIPT, variant: JSON.stringify(plan), ...extra };
+  };
   const casterUuid = ar?.attacker?.tokenUuid ?? null;
   const targets = (ar?.targets ?? []).map(uuidOf).filter(Boolean);
 
