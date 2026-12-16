@@ -332,3 +332,4 @@
 #fu-ace-root .ac-hand .ac-slot .ac-card.acnew, #fu-ace-root .ac-hand .ac-slot.ro .ac-card.acnew { outline: 3px solid var(--gold2); outline-offset: 2px; box-shadow: 0 0 0 2.5px var(--gold2), 0 0 0 4px #2a1a10, 0 0 14px 3px rgba(255,214,120,.6), 0 8px 14px rgba(0,0,0,.45); }
 #fu-ace-root .ac-ghost { position: absolute; z-index: 30; pointer-events: none; margin: 0; }
 #fu-ace-root .ac-ghost .ac-card { position: relative; }
+#fu-ace-root .ac-hand .ac-slot .ac-card.acnew::after { content: "NEW"; position: absolute; left: 50%; top: -12px; transform: translateX(-50%); padding: 2px 7px; border-radius: 7px; background: linear-gradient(180deg, #f3dc94, #d9b45a); color: #3a2a08; font: 900 10px/1.2 Inter, sans-serif; letter-spacing: .08em; box-shadow: 0 0 0 1.5px #2a1a10, 0 3px 6px rgba(0,0,0,.4); z-index: 3; }
