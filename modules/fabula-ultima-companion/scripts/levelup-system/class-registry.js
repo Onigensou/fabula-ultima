@@ -159,6 +159,8 @@ export function readSkill(item) {
     requirement: p.heroic_requirement ?? "",
     isHeroic: p.isHeroic === true,
     isFacet: p.isFacet === true,
+    // A tiered facet (Hunter traps: flags.facetTier 1-5): only the level that opens its tier can teach it.
+    tier: Math.max(0, Math.floor(Number(item.flags?.["fabula-ultima-companion"]?.facetTier ?? 0)) || 0),
     // Companions this skill brings with it when granted (idKeys; usually empty).
     companions: companionKeysOf(item),
   };

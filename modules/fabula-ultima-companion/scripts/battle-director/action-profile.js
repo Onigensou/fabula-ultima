@@ -199,6 +199,16 @@ function targetIsInCrisis(target) {
   return false;
 }
 
+// Fatal Precision (Hunter): flags.<ns>.attackKeywordsVsCrisis on any item the attacker holds ("pierce").
+function attackerPiercesCrisis(actor) {
+  try {
+    for (const i of actor?.items ?? []) {
+      if (/\bpierce\b/i.test(String(i?.flags?.["fabula-ultima-companion"]?.attackKeywordsVsCrisis ?? ""))) return true;
+    }
+  } catch (_e) { /* no items */ }
+  return false;
+}
+
 export function crisisKeywordOps(keywords, inCrisis) {
   const list = Array.isArray(keywords) ? keywords : [];
   const ops = [];
@@ -687,7 +697,11 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
       && Number(e.disposition) === Number(attacker.disposition) && e?.tokenUuid !== attacker?.tokenUuid) hitOverride = true;
     // Double or Nothing (Ace of Cards, declared before the roll): any success that isn't a critical success is a failure.
     if (hitOverride == null && ctx?.doubleOrNothing && !check.isCrit && !isPreRoll) hitOverride = false;
-    const { hit, pierceMiss, outcome } = resolveTargetOutcome({ check, kind, primary, defStat, rolled, isPreRoll, hitOverride });
+    // Crisis-only attack keyword (Fatal Precision, Hunter): an item on the attacker flagged
+    // attackKeywordsVsCrisis "pierce" gives its Attacks Pierce against a target in Crisis, decided per target.
+    const _primaryT = (kind === "Attack" && !primary.pierce && attackerPiercesCrisis(liveAttacker) && targetIsInCrisis(e))
+      ? { ...primary, pierce: true } : primary;
+    const { hit, pierceMiss, outcome } = resolveTargetOutcome({ check, kind, primary: _primaryT, defStat, rolled, isPreRoll, hitOverride });
 
     const effects = [];
     let damageVal = 0, rawDamage = 0, affinityCode = "NE", damageRange = null;

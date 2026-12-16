@@ -2375,9 +2375,17 @@ const LevelUpApp = {
       // staged Facet swaps: what comes in is taken, what goes out is already leaving
       ...this._pending.filter((p) => p.op === "swap" && p.kind === "facet").map((p) => (act === "spend" ? p.inUuid : p.outUuid)),
     ]);
-    const pool = cls.facets.filter((f) =>
+    let pool = cls.facets.filter((f) =>
       (act === "spend" ? !f.held : f.held) && !spoken.has(f.uuid)
     );
+    // Tiered facets (Hunter traps, decision hn-facet): a new level teaches only the tier it opens (level 2 → the three
+    // tier-2 traps), and a level given back returns that level's tier. Staged levels of the same skill count.
+    if (pool.some((f) => Number(f.tier) > 0)) {
+      const before = this._pending.filter((p, i) => (editIndex < 0 || i < editIndex) && i !== editIndex && p.op === act && p.skillUuid === skillUuid).length;
+      const tier = act === "spend" ? (Number(skill.level) || 0) + 1 + before : (Number(skill.level) || 0) - before;
+      const tiered = pool.filter((f) => Number(f.tier) === tier);
+      if (tiered.length || act === "spend") pool = tiered;
+    }
     if (!pool.length) return false;
 
     // Same count both ways: a level gives back everything it granted.
