@@ -1242,6 +1242,10 @@
     {
       "key": "2026-12-16-dl-slayer",
       "path": "data-migrations/2026-12-16-dl-slayer.js"
+    },
+    {
+      "key": "2026-12-16-dl-tamer",
+      "path": "data-migrations/2026-12-16-dl-tamer.js"
     }
   ]
 }

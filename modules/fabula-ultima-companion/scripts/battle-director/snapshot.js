@@ -15,6 +15,7 @@ import { actedThisRound } from "./take-turn-next-rules.js";
 import { tokensGrappledBy, grapplerOf } from "./grappled.js";
 import { wornItem, itemAttackBonuses } from "../shared/equipped-gear.js";
 import { canWieldInArmorSlot } from "../shared/hand-slots.js";
+import { resolveCreatureAttacks } from "../tamer/tamer-attacks.js";
 import { UNARMED_STRIKE_ID, unarmedStrikeItem, unarmedShape, unarmedAttackRules, followsUnarmed, isEmptyHand, unarmedTargetText } from "../shared/unarmed.js";
 
 const FLAG_NS = "fabula-ultima-companion";
@@ -898,7 +899,7 @@ function buildWeaponBundle(actor) {
   // still emitting the shared index.
   let virtualAttacks = Object.freeze([]);
   try {
-    const merged = [...resolveVirtualAttacks(actor), ...resolveVersatileWeapons(actor)];
+    const merged = [...resolveVirtualAttacks(actor), ...resolveVersatileWeapons(actor), ...resolveCreatureAttacks(actor)];   // Tamer: the stock's creature attacks
     virtualAttacks = Object.freeze(merged.map((v, i) => Object.freeze({ ...v, virtualIndex: i })));
   } catch (e) { warn("buildWeaponBundle: virtual/versatile resolve threw", e); }
 

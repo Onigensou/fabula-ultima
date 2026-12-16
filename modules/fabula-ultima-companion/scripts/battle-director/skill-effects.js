@@ -319,6 +319,7 @@ const campBuffs = () => import("../camp-system/camp-buffs.js");
 const gourmetCook = () => import("../gourmet/gourmet-cook.js");
 const acePlay = () => import("../ace/ace-play.js");
 const hexerPlay = () => import("../hexer/hexer-play.js");
+const tamerPlay = () => import("../tamer/tamer-play.js");
 const acePassives = () => import("../ace/ace-passives.js");
 const monkPlay = () => import("../monk/monk-play.js");
 const chanterVerse = () => import("../chanter/chanter-verse.js");
@@ -3409,7 +3410,10 @@ export async function computeSenderDamageBonuses({
               // in-flight bonus to its carrier (e.g. Bite's +50%-vs-Grappled) instead
               // of silently folding it into the per-target total. See action-profile
               // projectProfileToActionResult / buildPerTarget.
-              ops.push({ op, amount, source: cand.carrierName || carrierSkill?.name || "Reaction" });
+              // damage_to_action_targets: a performer-side (creature_performs_action, self) row whose subject is the
+              // attacker: the bonus lands on the action's targets (Tamer All-Out Attack "+damage" option)
+              const toTargets = row.damage_to_action_targets === true || String(row.damage_to_action_targets ?? "").toLowerCase() === "true";
+              ops.push({ op, amount, source: cand.carrierName || carrierSkill?.name || "Reaction", ...(toTargets ? { toTargets: true } : {}) });
             } else if (kind === "apply_action_keyword") {
               // Tag the hit with an action keyword (pierce, …). Carried as a
               // non-numeric op so recomputePerTargetDamages can apply its damage-calc
@@ -3460,6 +3464,14 @@ export async function computeSenderDamageBonuses({
                   const lbl = (optLabels[oi] && optLabels[oi] !== "")
                     ? optLabels[oi] : String(orow?.menu_label ?? orow?.effect_label ?? oref);
                   labelToRef.set(String(lbl).trim().toLowerCase(), oref);
+                  // picks hold the DISPLAYED label: a "${...}" option (Tamer All-Out "+${2 * TAMER_ATTITUDE_MAX} damage")
+                  // also matches by its interpolated text, the same context card-mutations Phase 2b uses
+                  if (String(lbl).includes("${")) {
+                    try {
+                      const shown = interpolateMenuText(lbl, { reactorActor: formulaActor, payload: cand.payloadAtFire ?? null, skill: carrierSkill, dCombat: dCombat ?? { round: 0 } });
+                      labelToRef.set(String(shown).trim().toLowerCase(), oref);
+                    } catch { /* raw match only */ }
+                  }
                 }
                 for (const pk of picks) {
                   const oref = labelToRef.get(String(pk).trim().toLowerCase());
@@ -3472,6 +3484,20 @@ export async function computeSenderDamageBonuses({
         } catch (e) {
           warn(`computeSenderDamageBonuses: adjust_damage eval threw on ${cand.carrierName}`, e);
           ops.length = 0;
+        }
+      }
+      // damage_to_action_targets ops move from the attacker to each target of the action (actor-keyed, token alias)
+      if (ops.some((o) => o.toTargets)) {
+        const moved = ops.filter((o) => o.toTargets).map(({ toTargets, ...o }) => o);
+        const kept = ops.filter((o) => !o.toTargets);
+        ops.length = 0; ops.push(...kept);
+        for (const tk of (cand.payloadAtFire?.targetTokenUuids ?? cand.payloadAtFire?.targets ?? [])) {
+          let au = null;
+          try { const td = fromUuidSync(tk); au = td?.actor?.uuid ?? (td?.documentName === "Actor" ? td.uuid : null); } catch { au = null; }
+          if (!au) continue;
+          out.set(au, (out.get(au) ?? []).concat(moved.map((o) => ({ ...o }))));
+          if (tk !== au && !tokenAlias.has(au)) tokenAlias.set(au, tk);
+          if (Number.isFinite(candBaseRaw) && !subjectBaseRaw.has(au)) subjectBaseRaw.set(au, candBaseRaw);
         }
       }
       if (!ops.length) continue;
@@ -6518,6 +6544,10 @@ const EFFECT_KIND_DISPATCH = {
   monk_fortress:       (row, ctx) => monkPlay().then((m) => m.runFortress(row, ctx)),
   monk_turn_start:     (row, ctx) => monkPlay().then((m) => m.runTurnStart(row, ctx)),
   monk_turn_end:       (row, ctx) => monkPlay().then((m) => m.runTurnEnd(row, ctx)),
+  // Tamer (tamer/tamer-play.js): Negotiate / Help Negotiate (clock, price, Pay / Refuse, recruit), Interceptor's spend, Rapid Hybridization.
+  tamer_talk:          (row, ctx) => tamerPlay().then((m) => m.runTalk(row, ctx)),
+  tamer_intercept:     (row, ctx) => tamerPlay().then((m) => m.runIntercept(row, ctx)),
+  tamer_rapid:         (row, ctx) => tamerPlay().then((m) => m.runRapid(row, ctx)),
   // Chanter's Magichant (chanter/chanter-verse.js): verse capture → sing (+ the after-verse skills), and the prompts' options.
   chanter_compose:     (row, ctx) => chanterVerse().then((m) => m.runCompose(row, ctx)),
   chanter_sing:        (row, ctx) => chanterVerse().then((m) => m.runSing(row, ctx)),
@@ -6733,6 +6763,9 @@ export const EFFECT_KIND_LABELS = {
   gourmet_serve:       "Gourmet Serve (the cooked dish's effects on target_ref)",
   gourmet_anim:        "Gourmet Animation (the approved move for the cooked plan on target_ref; a Strike leaves its hit half to the free attack)",
   gourmet_dish:        "Gourmet Dish (the cooked dish's effects on each creature hit, for a free attack's on_hit_effect_refs)",
+  tamer_talk:          "Tamer Negotiate (tamer_op negotiate | help: the Negotiation Clock, the price, Pay / Refuse, the recruit)",
+  tamer_intercept:     "Tamer Interceptor (spend the guarding creature for the scene; the reduction is the chain's adjust_damage)",
+  tamer_rapid:         "Tamer Rapid Hybridization (tamer_op pick: the fusion pick; else fuse + wear the new affinities)",
   ace_hand:            "Ace Card Hand (pre_activate: the Ace's Card Hand; sets VAR_AC_MODE 1 all-enemy damage / 2 Double Trouble / 3 recover / 4 Full Status / 5 Magic Pair / 6 dig / 7 vanguard, VAR_AC_MP)",
   ace_pay:             "Ace Pay (re-check the cards, discard + draw; abort if the hand changed)",
   ace_anim:            "Ace Animation (the approved take for the played set)",
@@ -7020,6 +7053,9 @@ const EFFECT_KIND_PREVIEW = {
   gourmet_anim: () => null,
   gourmet_dish: () => null,
   ace_hand: () => null,
+  tamer_talk: () => null,
+  tamer_intercept: () => null,
+  tamer_rapid: () => null,
   ace_pay: () => null,
   ace_anim: () => null,
   ace_resolve: () => null,

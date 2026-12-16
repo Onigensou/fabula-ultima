@@ -208,7 +208,7 @@ export const DISCIPLINE = Object.freeze({
     id: "chimerism", label: "Chimerism", attrs: ["INS", "WLP"], altAttrs: ["MIG", "WLP"],
     icon: `${_ICON}beast.png`,
     itemIds: ["4itLjWpw5cQKLgYt"],
-    itemNames: ["Ritual Chimerism"],
+    itemNames: ["Ritual Chimerism", "Unleash"],   // Unleash (Tamer): Chimerism rituals, and the Unleash ritual itself
     blurb: "Enhance your senses, see through the eyes of an animal, quell the fury of a monster.",
   },
   ELEMENTALISM: {

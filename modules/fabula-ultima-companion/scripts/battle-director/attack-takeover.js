@@ -70,6 +70,8 @@ async function carriersOf(ar) {
  */
 export async function resolveAttackTakeover(ar, { ownCinematic = false } = {}) {
   if (!ar || ar.kind !== "Attack" || ar.negated) return null;
+  // Tamer: the All-Out Attack accepted on this attack takes the whole shot over (tm_allout, camera carrier)
+  if ((ar.acceptedCardReactions ?? []).length) { const ao = await (await import("../tamer/tamer-anim.js")).allOutTakeover(ar); if (ao) return ao; }
   let carriers = [];
   try { carriers = await carriersOf(ar); } catch (e) { warn("[Takeover] reading the carriers threw", e); return null; }
   if (!carriers.length) return null;
@@ -156,6 +158,8 @@ export async function soloSpec(item, variant = null, ar = null) {
   // Ace of Cards (bonus class): the row's plan (JSON) or bare take picks the take; the cards, type and outcomes ride in it
   if (f.family === "ace") return (await import("../ace/ace-anim.js")).soloSpec(f, variant, ar, item);
   if (f.family === "monk") return (await import("../monk/monk-anim.js")).soloSpec(f, variant, ar, item);
+  // Tamer (Dark Fantasy Atlas): a creature attack (tm_strike from the hidden attack item) or a code-played take (JSON plan)
+  if (f.family === "tamer") return (await import("../tamer/tamer-anim.js")).soloSpec(f, variant, ar, item);
   // Begin / Channel / Complete Ritual: the discipline's colour and the roll's result come from the action and the ritual's clock
   if (f.family === "cc") return (await import("../core-classes/cc-anim.js")).soloSpec(f, variant, ar, item);
   // Hexer (Dark Fantasy Atlas): the action's picks / the row's token choose the take; Abyss plays on the camera carrier

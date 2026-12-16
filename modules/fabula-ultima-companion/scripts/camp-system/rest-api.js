@@ -279,6 +279,12 @@
         catch (e) { console.warn(TAG, "Spell Mimic rest retries failed:", e); }
         await markRest("rest:mimic");
       }
+      // Tamer: Hybridization's fusion comes back (one per rest).
+      if (!restDone("rest:tamer")) {
+        try { await globalThis.FUCompanion?.api?.tamer?.onRest?.(actors); }
+        catch (e) { console.warn(TAG, "Tamer rest failed:", e); }
+        await markRest("rest:tamer");
+      }
 
       // 5 — Battle Director: the `party_rested` reaction window.
       //
