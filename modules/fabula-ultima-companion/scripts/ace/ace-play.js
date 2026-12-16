@@ -100,7 +100,9 @@ export function autoPlan(spec) {
 /** Ask the Ace's player (remotePick racer), or open locally (GM-run Ace / offline), or auto (sims). */
 export async function askHand(spec, ctx, { timeoutValue = null } = {}) {
   const { noHumanToAsk } = await SE();
-  if (noHumanToAsk(ctx)) return autoPlan(spec);
+  // Reactions run with ctx.isPassive (no human by default), but Trap Card's suit and High or Low's draw/drop are the
+  // Ace's own choices: ask the player (or the GM for an offline / GM-run Ace). Only sims / headless runs auto-pick.
+  if (noHumanToAsk({ ...(ctx ?? {}), isPassive: false })) return autoPlan(spec);
   if (ctx?.remotePrompt?.channel && ctx.remotePrompt.targetUserId) {
     const { remotePick, REMOTE_PICK_KINDS } = await import("../battle-director/remote-pick.js");
     return await remotePick({
