@@ -141,8 +141,9 @@ async function run(label, o) {
 await run("negotiate", { skills: [["Negotiate", 2]], casts: [{ objective: "tamer_negotiate" }], rounds: 1, u: 0.0001, hintFoe: true, seam: { die: 2, pay: true } });
 // Angry imp: 6 on the price die = 30 HP, paid from 60
 await run("pay_hp", { skills: [["Negotiate", 2]], casts: [{ objective: "tamer_negotiate" }], rounds: 1, u: 0.0001, hintFoe: true, impFlag: { attitude: "angry" }, seam: { die: 6, pay: true } });
-// Angry ELITE imp (Elite Recruitment): 6 × 5 × 2 = 60 HP, Keren has at most 60 → Pay greyed (never into 0 HP) → refused, leaves, no EXP for it
-await run("cannot_pay", { skills: [["Negotiate", 2], ["Elite Recruitment", 1]], casts: [{ objective: "tamer_negotiate" }], rounds: 1, u: 0.0001, hintFoe: true, impRank: "elite", impFlag: { attitude: "angry" }, seam: { die: 6, pay: true } });
+// Angry ELITE imp (Elite Recruitment): 6 × 5 × 2 = 60 HP (the sim heals its copy to full, so "can't pay" is proven by the unit
+// canPayHp check + the greyed Pay row in dl-tamer-shots.js; the refuse flow by "help")
+await run("elite_pay", { skills: [["Negotiate", 2], ["Elite Recruitment", 1]], casts: [{ objective: "tamer_negotiate" }], rounds: 1, u: 0.0001, hintFoe: true, impRank: "elite", impFlag: { attitude: "angry" }, seam: { die: 6, pay: true } });
 // a partial talk (d10s on 5: 10 vs DL 10 → 1 section), then Blanche helps (Help Negotiate) in the same round
 await run("help", { skills: [["Negotiate", 2]], allies: ["Blanche"], allyProps: { Blanche: Object.fromEntries(D10) },
   casts: [{ objective: "tamer_negotiate" }, { caster: "Blanche", objective: "tamer_help" }], rounds: 2, u: 0.5, hintFoe: true, seam: { die: 1, pay: false } });
@@ -152,9 +153,12 @@ await run("never", { skills: [["Negotiate", 2]], casts: [{ objective: "tamer_neg
 await run("creature_attack", { skills: [["Negotiate", 2]], stock: [["Imp", "eager", "fire", "ice"]], casts: [{ attack: true, creature: 0 }], rounds: 2, imps: 1 });
 // All-Out Attack: 3 ready (eager, eager, angry): +2 accuracy or +4 damage, 10 MP
 await run("allout_acc", { skills: [["Negotiate", 3], ["All-Out Attack", 1]], stock: [["Imp A", "eager", "fire", "ice"], ["Imp B", "eager", "dark", "light"], ["Imp C", "angry", "earth", "air"]],
-  casts: [{ attack: true, attackMode: "main" }], rounds: 1, imps: 1, hints: ["Accuracy"] });
+  casts: [{ attack: true, attackMode: "main" }], rounds: 1, imps: 1, u: 0.5, hints: ["Accuracy"] });
 await run("allout_dmg", { skills: [["Negotiate", 3], ["All-Out Attack", 1]], stock: [["Imp A", "eager", "fire", "ice"], ["Imp B", "eager", "dark", "light"], ["Imp C", "angry", "earth", "air"]],
-  casts: [{ attack: true, attackMode: "main" }], rounds: 1, imps: 1, hints: ["damage"] });
+  casts: [{ attack: true, attackMode: "main" }], rounds: 1, imps: 1, u: 0.5, hints: ["damage"] });
+// the same swing without All-Out (the damage baseline for allout_dmg)
+await run("allout_none", { skills: [["Negotiate", 3]], stock: [["Imp A", "eager", "fire", "ice"], ["Imp B", "eager", "dark", "light"], ["Imp C", "angry", "earth", "air"]],
+  casts: [{ attack: true, attackMode: "main" }], rounds: 1, imps: 1, u: 0.5 });
 // Interceptor SL 2: an imp's Pitchfork (physical) at Blanche; guard = the physical-RS creature → 16 off, it is spent
 await run("intercept", { skills: [["Negotiate", 2], ["Interceptor", 2]], allies: ["Blanche"], stock: [["Imp A", "eager", "fire", "ice"], ["Imp B", "scared", "physical", "dark"]],
   casts: [{ caster: IMP, skill: "Pitchfork", targets: ["Blanche"] }], rounds: 1, imps: 1 });

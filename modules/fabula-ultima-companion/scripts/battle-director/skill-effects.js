@@ -3408,7 +3408,10 @@ export async function computeSenderDamageBonuses({
               // in-flight bonus to its carrier (e.g. Bite's +50%-vs-Grappled) instead
               // of silently folding it into the per-target total. See action-profile
               // projectProfileToActionResult / buildPerTarget.
-              ops.push({ op, amount, source: cand.carrierName || carrierSkill?.name || "Reaction" });
+              // damage_to_action_targets: a performer-side (creature_performs_action, self) row whose subject is the
+              // attacker: the bonus lands on the action's targets (Tamer All-Out Attack "+damage" option)
+              const toTargets = row.damage_to_action_targets === true || String(row.damage_to_action_targets ?? "").toLowerCase() === "true";
+              ops.push({ op, amount, source: cand.carrierName || carrierSkill?.name || "Reaction", ...(toTargets ? { toTargets: true } : {}) });
             } else if (kind === "apply_action_keyword") {
               // Tag the hit with an action keyword (pierce, …). Carried as a
               // non-numeric op so recomputePerTargetDamages can apply its damage-calc
@@ -3479,6 +3482,20 @@ export async function computeSenderDamageBonuses({
         } catch (e) {
           warn(`computeSenderDamageBonuses: adjust_damage eval threw on ${cand.carrierName}`, e);
           ops.length = 0;
+        }
+      }
+      // damage_to_action_targets ops move from the attacker to each target of the action (actor-keyed, token alias)
+      if (ops.some((o) => o.toTargets)) {
+        const moved = ops.filter((o) => o.toTargets).map(({ toTargets, ...o }) => o);
+        const kept = ops.filter((o) => !o.toTargets);
+        ops.length = 0; ops.push(...kept);
+        for (const tk of (cand.payloadAtFire?.targetTokenUuids ?? cand.payloadAtFire?.targets ?? [])) {
+          let au = null;
+          try { const td = fromUuidSync(tk); au = td?.actor?.uuid ?? (td?.documentName === "Actor" ? td.uuid : null); } catch { au = null; }
+          if (!au) continue;
+          out.set(au, (out.get(au) ?? []).concat(moved.map((o) => ({ ...o }))));
+          if (tk !== au && !tokenAlias.has(au)) tokenAlias.set(au, tk);
+          if (Number.isFinite(candBaseRaw) && !subjectBaseRaw.has(au)) subjectBaseRaw.set(au, candBaseRaw);
         }
       }
       if (!ops.length) continue;

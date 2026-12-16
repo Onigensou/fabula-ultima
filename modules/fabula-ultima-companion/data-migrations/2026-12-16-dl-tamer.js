@@ -131,7 +131,7 @@ const ALLOUT = {
     { effect_label: "ao_acc", effect_kind: "chain", chain_steps: "ao_acc_add, ao_cost", menu_label: "+${TAMER_ATTITUDES} Accuracy", menu_description: "+1 per different attitude in your stock" },
     { effect_label: "ao_dmg", effect_kind: "chain", chain_steps: "ao_dmg_add, ao_cost", menu_label: "+${2 * TAMER_ATTITUDE_MAX} damage", menu_description: "+2 per creature of your biggest attitude group" },
     { effect_label: "ao_acc_add", effect_kind: "adjust_accuracy", accuracy_operation: "add", accuracy_amount: "TAMER_ATTITUDES" },
-    { effect_label: "ao_dmg_add", effect_kind: "adjust_damage", damage_operation: "add", damage_stage: "outgoing", damage_amount: "2 * TAMER_ATTITUDE_MAX" },
+    { effect_label: "ao_dmg_add", effect_kind: "adjust_damage", damage_operation: "add", damage_stage: "outgoing", damage_amount: "2 * TAMER_ATTITUDE_MAX", damage_to_action_targets: true },
     { effect_label: "ao_cost", effect_kind: "adjust_cost", cost_resource: "mp", cost_operation: "add", cost_amount: "10" },
   ],
 };

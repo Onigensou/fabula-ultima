@@ -50,6 +50,37 @@ for (const [key, q] of Object.entries(CASES)) {
   try { document.querySelector("#fu-tamer-msg")?.remove(); } catch { /* */ }
   await wait(1200);
 }
+// the Tether Seal stock window, the Pay / Refuse message window and the class page, with a seeded stock (restored after)
+if (!O.only || O.only.includes("hud")) {
+  const R = await import(`/modules/${NS}/scripts/tamer/tamer-rules.js`), CK = await import(`/modules/${NS}/scripts/tamer/tamer-check.js`);
+  const ka = k.actor ?? game.actors.getName("Keren"), save = ka.getFlag(NS, "tamerStock") ?? null, api = FUCompanion.api.tamer;
+  const made = await ka.createEmbeddedDocuments("Item", ["yRQsyxvsol3UGPlO", "DFPmC0P4Kz07z0kv", "msqh4FjpgblLItfH"].map((id) => { const x = game.items.get(id).toObject(); delete x._id; x.system.props.level = 3; foundry.utils.setProperty(x, `flags.${NS}.tmTest`, true); return x; }));
+  const hud = { errors: [] }; const oe = console.error; console.error = (...x) => { hud.errors.push(x.map(String).join(" ").slice(0, 300)); return oe(...x); };
+  try {
+    await ka.unsetFlag(NS, "tamerStock");
+    for (const [n, att, rs, vu] of [["Imp", "eager", "fire", "ice"], ["Gremlin", "sneaky", "dark", "light"], ["Bogey", "angry", "earth", "air"]])
+      await api.op(ka, "recruit", { creature: { key: R.newKey(), name: n, species: "demon", rank: "soldier", level: 30, attitude: att, rs, vu, attacks: CK.basicAttacksOf(imp), img: imp.img, battler: art.src, sourceUuid: imp.uuid, spent: null, source: "negotiate" }, release: [] });
+    await api.openPanel(ka, "stock"); await wait(1200); out.shots.push(await window.__runnerShot?.("tm-hud-stock"));
+    hud.panel = !!document.querySelector("#fu-tamer-root .fu-tm");
+    const c0 = (ka.getFlag(NS, "tamerStock")?.creatures ?? [])[0];
+    if (c0) { await api.openPanel(ka, "detail"); await wait(800); out.shots.push(await window.__runnerShot?.("tm-hud-detail")); }
+    (await import(`/modules/${NS}/scripts/tamer/tamer-panel.js`)).close();
+    api.stageMsg("open", { name: "Imp", att: "angry", clock: 4 }); api.stageMsg("say", { text: "You want ME? Pay up first." });
+    const ask = (await import(`/modules/${NS}/scripts/tamer/tamer-msg.js`)).askChoice({ spec: { tamer: "Keren", creature: "Imp", attitude: "angry", price: { res: "hp", amount: 60, label: "Hit Points" }, can: false, reason: "Paying 60 HP would drop you to 0.", opts: ["Pay", "Refuse"] } });
+    await wait(1000); out.shots.push(await window.__runnerShot?.("tm-hud-pay-greyed"));
+    const rowsEl = [...document.querySelectorAll("#fu-tamer-msg .tm-row")];
+    hud.payDisabled = rowsEl[0]?.classList.contains("off") ?? null;
+    rowsEl[0]?.click(); await wait(300); hud.afterPayClick = rowsEl[0]?.classList.contains("picked") ?? null;   // greyed: the click does nothing
+    rowsEl[1]?.click();
+    hud.ans = await Promise.race([ask, wait(3000).then(() => "timeout")]);
+    api.stageMsg("close");
+    api.openClassPage(ka); await wait(1500); out.shots.push(await window.__runnerShot?.("tm-classpage"));
+    hud.classPage = !!document.querySelector(".fu-cls-tm");
+  } catch (x) { hud.err = String(x?.stack ?? x).slice(0, 300); }
+  console.error = oe;
+  try { await ka.deleteEmbeddedDocuments("Item", ka.items.filter((i) => i.getFlag(NS, "tmTest") || i.flags?.[NS]?.tamerAttack).map((i) => i.id)); if (save) await ka.setFlag(NS, "tamerStock", save); else await ka.unsetFlag(NS, "tamerStock"); } catch { /* */ }
+  out.hud = hud;
+}
 await sc.deleteEmbeddedDocuments("Token", [k, b, e, f].map((t) => t.document?.id ?? t.id));
 clearInterval(hushIv);
 return out;
