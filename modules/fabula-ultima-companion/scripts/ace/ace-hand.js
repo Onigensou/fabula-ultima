@@ -111,6 +111,10 @@ export async function watchHand({ spec = {} } = {}) {
   return { apply: h.apply, close: h.close };
 }
 
+// The battle's first look at the hand deals it in (user 12-16): the 5 opening cards slide from the deck with Book1, like any
+// draw. Once per Ace per battle on this client; the Ace's copy sends the same deal to its watchers.
+const _firstDealt = new Set();
+
 async function mountHand({ spec = {}, externalCancel = null, mirror = false, watch = false } = {}) {
   ensureStyles();
   sndInit();
@@ -120,6 +124,13 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   const mid = mirror ? (foundry.utils?.randomID?.() ?? `ah-${Date.now()}`) : null;
   const send = (msg) => { if (mid) sendHandWatch({ ...msg, id: mid }); };
   let lastSig = "";
+  let firstDeal = [];
+
+  const dealKey = spec.combatId && spec.actorUuid ? `${spec.actorUuid}|${spec.combatId}` : null;
+  if (!watch && dealKey && !_firstDealt.has(dealKey)) {
+    _firstDealt.add(dealKey);
+    if (!(spec.drawn || []).length && (spec.hand || []).length) { spec = { ...spec, drawn: spec.hand.slice() }; firstDeal = spec.drawn.slice(); }
+  }
 
   const VIEW_OF = { play: "play", mull: "mull", hol: "hol", holDrop: "holDrop", vanguard: "vg", reveal: "block", trap: "trap" };
   const pairing = { ...R.DEFAULT_PAIRING, ...(spec.pairing || {}) };
@@ -434,7 +445,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     resolveFn(val);
   };
   externalCancel?.then?.(() => finish(null));
-  if (mid) send({ op: "open", spec: { ...spec, drawn: [] } });
+  if (mid) send({ op: "open", spec: { ...spec, drawn: firstDeal } });
 
   // ───────── actions
   const formed = () => { if (H.sel.length < 2) return null; const ms = det(H.sel); return ms.length ? (ms.find((m) => m.id === H.choice) || ms[0]).id : null; };

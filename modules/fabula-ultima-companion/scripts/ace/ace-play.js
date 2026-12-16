@@ -68,7 +68,7 @@ export function handSpec(actor, mode = "play", extra = {}) {
     sl: sk.magic || 1, mullSl: sk.mull, mp: curMp(actor), level: levelOf(actor),
     has: { rite: sk.rite > 0, bw: sk.bw > 0, duel: sk.duel > 0, vanguard: sk.vanguard > 0, trap: sk.trap > 0, hol: sk.hol > 0 },
     foes: enemiesOf(actor).map((x) => ({ name: x.doc.name ?? x.actor.name, maxHp: maxHpOf(x.actor), boss: isBossActor(x.actor, x) })),
-    drawn: [], ...extra,
+    drawn: [], combatId: st.combatId ?? null, ...extra,
   };
 }
 
