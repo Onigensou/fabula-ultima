@@ -44,7 +44,10 @@ const ICON = {
 const SND_SRC = {
   book1: forge("Sound/Soundboard/Book1.ogg"), cursor: forge("Sound/BattleCursor_2.wav"),
   bond1: forge("Sound/bond_level_1.wav"), bond2: forge("Sound/bond_level_2.wav"), bond3: forge("Sound/bond_level_3.wav"),
+  bell3: forge("Sound/Soundboard/Bell3.ogg"),
 };
+/** result views (read-only, close by themselves): the table shows what a deck mechanic just did (user 12-16). */
+const RESULT_VIEWS = new Set(["redrew", "drew", "trapflip"]);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const setIcon = (id) => `<img class="ac-ic" src="${forge(R.SET_ICON[id])}" alt="">`;
 const NAME = R.NAME, ORDER = R.ORDER;
@@ -112,7 +115,15 @@ export async function openHand({ spec = {}, externalCancel = null, mirror = fals
  * plus returned / drawn. watch = not this client's own Ace (placement: above the Ace's party card; GM: the desk).
  */
 export async function showRedraw({ spec = {}, watch = true, holdMs = 2200 } = {}) {
-  const h = await mountHand({ spec: { ...spec, mode: "redrew" }, watch, result: true, holdMs });
+  return showResult({ spec, kind: "redrew", watch, holdMs });
+}
+/**
+ * Every deck result plays out on the table itself, never in a window of its own (user 12-16: "think of the HUD like a
+ * poker table"). kind: "redrew" (Mulligan) | "drew" (Magic Cards' replacement draw: spec.returned = the played cards) |
+ * "trapflip" (Trap Card: spec.trap = { cardId, sprung, cap }; spec.hand / deck / discard are AFTER the flip).
+ */
+export async function showResult({ spec = {}, kind = "redrew", watch = true, holdMs = 2200 } = {}) {
+  const h = await mountHand({ spec: { ...spec, mode: kind }, watch, result: true, holdMs });
   return h.result;
 }
 /** The other players' read-only table, fed the Ace's live state. → { apply(state), close({ played }) } */
@@ -142,18 +153,24 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     if (!(spec.drawn || []).length && (spec.hand || []).length) { spec = { ...spec, drawn: spec.hand.slice() }; firstDeal = spec.drawn.slice(); }
   }
 
-  const VIEW_OF = { redrew: "redrew", play: "play", mull: "mull", hol: "hol", holDrop: "holDrop", vanguard: "vg", reveal: "block", trap: "trap" };
+  const VIEW_OF = { redrew: "redrew", drew: "drew", trapflip: "trapflip", play: "play", mull: "mull", hol: "hol", holDrop: "holDrop", vanguard: "vg", reveal: "block", trap: "trap" };
   const pairing = { ...R.DEFAULT_PAIRING, ...(spec.pairing || {}) };
   const has = spec.has || {};
   const H = {
     mode: spec.mode || "play", view: VIEW_OF[spec.mode] || "play", ro: !!watch || isResult,
-    returned: (spec.returned || []).slice(), newIds: (spec.drawn || []).slice(),
+    returned: (spec.returned || []).slice(), newIds: (spec.drawn || []).slice(), trap: spec.trap || null, trapStage: 0, trapAfter: null,
     sl: Number(spec.sl) || 1, mullSl: Number(spec.mullSl) || 0, lv: Number(spec.level) || 0, mp: Number(spec.mp) || 0,
     deck: (spec.deck || []).slice(), hand: (spec.hand || []).slice(), disc: (spec.discard || []).slice(), vg: (spec.vanguard || []).slice(),
     trapSuit: spec.trapSuit || "H", trapCap: Number(spec.trapCap) || 0, trapSl: Number(spec.trapSl) || 0, foes: spec.foes || [], damage: spec.damage || null, name: spec.name || "The Ace", why: spec.why || "crit",
     sel: [], drops: [], fresh: new Set(spec.drawn || []), jsel: null, jdrop: null, choice: null, jover: {}, oddsOpen: false, sideRise: false,
     busy: false, readyPop: false, bannerPop: false, rise: true, newId: spec.mode === "holDrop" ? spec.newCard || null : null, element: null, statuses: null, curMatch: null,
   };
+  // Trap Card result: the table starts as it was BEFORE the flip (the card still on the deck), then lands it in the discard.
+  if (H.view === "trapflip" && H.trap?.cardId) {
+    H.trapAfter = { deck: H.deck.slice(), disc: H.disc.slice() };
+    const i = H.disc.lastIndexOf(H.trap.cardId); if (i >= 0) H.disc.splice(i, 1);
+    H.deck = H.deck.concat([H.trap.cardId]);
+  }
   const SUIT = (s) => ({ g: R.GLYPH[s], c: pairing[s], el: R.EL_LABEL[pairing[s]] });
   const lbl = (id) => R.label(id);
   const cl = (ids) => ids.map(lbl).join(" ");
@@ -253,8 +270,10 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     block: ["Card Vanguard", "Damage incoming · reveal a vanguard?"],
     trap: ["Trap Card", "An enemy acted · declare a suit?"],
     redrew: ["Mulligan", `End of turn · redrew ${H.newIds.length} card${H.newIds.length === 1 ? "" : "s"}`],
+    drew: ["Magic Cards", `Replacement draw · ${H.newIds.length} card${H.newIds.length === 1 ? "" : "s"}`],
+    trapflip: ["Trap Card", "An enemy acted · the bottom card flips"],
   };
-  const ICON_OF = { play: ICON.magic, mull: ICON.mull, hol: ICON.hol, holDrop: ICON.hol, vg: ICON.vanguard, block: ICON.vanguard, trap: ICON.trap, redrew: ICON.mull };
+  const ICON_OF = { play: ICON.magic, mull: ICON.mull, hol: ICON.hol, holDrop: ICON.hol, vg: ICON.vanguard, block: ICON.vanguard, trap: ICON.trap, redrew: ICON.mull, drew: ICON.magic, trapflip: ICON.trap };
   function topHTML() {
     const ro = H.ro, [t, sub] = TITLE[H.view] || TITLE.play;
     const odds = oddsViews() && !ro ? (() => { const n = chaseList().length; return `<button type="button" class="ac-oddsb" data-acz="odds" aria-pressed="${!!H.oddsOpen}" aria-label="Draw odds"${tipA("Draw odds", [n ? `You're one card away from <b>${n}</b> better set${n > 1 ? "s" : ""}.` : "No better set is one card away.", "Opens a panel with the odds on your next draw and with a Mulligan, and the best suit for Trap Card."], ICON.mull)}><img src="${ICON.mull}" alt="">${n ? `<b>${n}</b>` : ""}</button>`; })() : "";
@@ -262,7 +281,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     const td = topDisc(), tc = td && R.card(td);
     return `<div class="ac-top"><img src="${ICON_OF[H.view] || ICON.magic}" alt="">
       <div class="ac-title"><b>${t}</b><small>${esc(sub)}</small></div>
-      ${ro && H.view !== "redrew" ? `<span class="ac-pill">${esc(H.name)} is choosing…</span>` : ""}
+      ${ro && !RESULT_VIEWS.has(H.view) ? `<span class="ac-pill">${esc(H.name)} is choosing…</span>` : ""}
       ${odds}
       <div class="ac-piles">${vgs}
         <div class="ac-pile"${tipA("Deck", [`<b>${H.deck.length}</b> cards left. When it runs out, your discard pile is shuffled back in.`])}><span class="pc back">${H.deck.length}</span>Deck</div>
@@ -274,6 +293,8 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   function bannerRaw() {
     const ro = H.ro; H.curMatch = null;
     if (H.view === "mull") { const n = H.drops.length; return `<div class="ac-banner"><div class="bn"><b class="${n ? "" : "none"}">${n ? "Send back " + n + " card" + (n > 1 ? "s" : "") : "Click the cards you don't want"}</b><span>Up to ${H.mullSl} (Mulligan SL ${H.mullSl}). You draw the same number. Enter keeps your hand.</span></div></div>`; }
+    if (H.view === "drew") return `<div class="ac-banner"><div class="bn"><b>Played ${cl(H.returned)} → drew ${cl(H.newIds)}</b><span>${esc(H.name)}'s new hand.</span></div></div>`;
+    if (H.view === "trapflip") return trapBanner();
     if (H.view === "redrew") return `<div class="ac-banner"><div class="bn"><b>Sent back ${cl(H.returned)} → drew ${cl(H.newIds)}</b><span>${esc(H.name)}'s new hand.</span></div></div>`;
     if (H.view === "hol") return `<div class="ac-banner"><div class="bn"><b>Draw 1 card?</b><span>${H.why === "fumble" ? "Your check came up a fumble." : "Your check came up a critical."} High or Low lets you draw 1, then you drop 1 (it can be the new card).</span></div></div>`;
     if (H.view === "trap") { const S = SUIT(H.trapSuit), D = H.deck.length, n = H.deck.filter((id) => R.isJoker(id) || R.card(id).s === H.trapSuit).length;
@@ -339,7 +360,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   }
   const playOk = () => { const n = H.sel.length; return n >= 2 && n <= maxCards() && H.mp >= R.mpCost(n); };
   function footHTML() {
-    if (H.view === "redrew") return `<div class="ac-foot"><span class="ac-hint">Click to close.</span></div>`;
+    if (RESULT_VIEWS.has(H.view)) return `<div class="ac-foot"><span class="ac-hint">Click to close.</span></div>`;
     if (H.ro) return `<div class="ac-foot"><span class="ac-hint">The party sees ${esc(H.name)}'s hand: plan your turn around it.</span></div>`;
     if (H.view === "mull") return `<div class="ac-foot"><span class="ac-hint">Tab + Enter works too.</span><button type="button" class="ac-btn" data-acz="keep">Keep hand</button><button type="button" class="ac-btn go" data-acz="redraw"${H.drops.length ? "" : " disabled"}>Redraw ${H.drops.length || ""}</button></div>`;
     if (H.view === "hol") return `<div class="ac-foot"><span class="ac-hint"></span><button type="button" class="ac-btn" data-acz="skip">Skip</button><button type="button" class="ac-btn go" data-acz="holdraw">Draw 1</button></div>`;
@@ -521,7 +542,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   }
 
   host.addEventListener("click", (e) => {
-    if (H.view === "redrew" && !done) { finish(null); return; }
+    if (RESULT_VIEWS.has(H.view) && !done) { finish(null); return; }
     if (H.ro || done || hudHost.locked) return;
     if (e.target.closest("select")) return;
     const setb = e.target.closest("[data-acset]");
@@ -578,8 +599,68 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
   const close = () => { if (done) return; done = true; teardown(); resolveFn(null); };
 
   paint();
-  if (H.view === "redrew") redrewShow();
+  if (H.view === "redrew" || H.view === "drew") redrewShow();
+  if (H.view === "trapflip") trapShow();
   return { result, apply, close };
+
+  // ── Trap Card on the table: the bottom card leaves the deck, flies to the middle of the felt over a dimmed table, flips,
+  //    the banner names it, then it goes to the discard pile.
+  function trapBanner() {
+    const S = SUIT(H.trapSuit), t = H.trap || {}, c = R.card(t.cardId);
+    const flipped = !H.trapStage ? "" : c ? (c.v ? `${c.v}${R.GLYPH[c.s]}` : "Joker") : "?";
+    const head = !H.trapStage ? `Declared ${S.g} ${S.el}` : t.sprung ? `${flipped} · ${R.isJoker(t.cardId) ? "Joker!" : "Sprung!"}` : `${flipped} · no match`;
+    const sub = !H.trapStage ? "Flipping the bottom card of the deck…"
+      : t.sprung ? `Cast a spell for free (up to ${Number(t.cap) || 0} MP).` : `Declared ${S.g} ${S.el}. It goes to the discard.`;
+    return `<div class="ac-banner ac-trapbn${H.trapStage && t.sprung ? " hit" : ""}"><div class="bn"><b>${head}</b><span>${sub}</span></div></div>`;
+  }
+  function trapShow() {
+    const t = H.trap || {}; if (!t.cardId) { setTimeout(() => finish(null), 600); return; }
+    const panel = host.querySelector(".ac-panel"); if (!panel) return;
+    const k = hostScale(), hr = host.getBoundingClientRect();
+    const local = (r) => ({ x: (r.left - hr.left) / k, y: (r.top - hr.top) / k, w: r.width / k, h: r.height / k });
+    const piles = host.querySelectorAll(".ac-piles .ac-pile .pc"), deckEl = piles[0], discEl = piles[piles.length - 1];
+    const sample = host.querySelector(".ac-hand .ac-card");
+    const cw = sample?.offsetWidth || 86, ch = sample?.offsetHeight || 120;
+    const P = local(panel.getBoundingClientRect()), D = deckEl ? local(deckEl.getBoundingClientRect()) : { x: P.x + P.w - 60, y: P.y + 10, w: 30, h: 40 };
+    const X = discEl ? local(discEl.getBoundingClientRect()) : D;
+    const g = document.createElement("div"); g.innerHTML = cardHTML(t.cardId, { i: 0, n: 1, tab: false });
+    const face = g.querySelector(".ac-card")?.outerHTML ?? "";
+    const fly = document.createElement("div"); fly.className = "ac-tfly" + (t.sprung ? " hit" : "");
+    fly.style.width = cw + "px"; fly.style.height = ch + "px";
+    fly.innerHTML = `<div class="ac-tin"><div class="ac-tface ac-tb"><div class="ac-card back"></div></div><div class="ac-tface ac-tf">${face}</div></div>`;
+    const cx = P.x + P.w / 2 - cw / 2, cy = P.y + P.h / 2 - ch / 2 - 6;
+    fly.style.left = cx + "px"; fly.style.top = cy + "px";
+    panel.classList.add("trapping");
+    const dim = document.createElement("div"); dim.className = "ac-dim"; panel.appendChild(dim);
+    host.appendChild(fly);
+    const inn = fly.querySelector(".ac-tin");
+    const from = `translate(${D.x + D.w / 2 - (cx + cw / 2)}px, ${D.y + D.h / 2 - (cy + ch / 2)}px) scale(.32) rotate(-12deg)`;
+    const to = `translate(${X.x + X.w / 2 - (cx + cw / 2)}px, ${X.y + X.h / 2 - (cy + ch / 2)}px) scale(.3) rotate(18deg)`;
+    const still = reduced();
+    sfx("book1", { vol: .45 });
+    if (!still) fly.animate([{ transform: from, offset: 0 }, { transform: "translateY(-18px) scale(1.42)", offset: .7 }, { transform: "scale(1.34)", offset: 1 }],
+      { duration: 650, easing: "cubic-bezier(.3,.8,.4,1)", fill: "forwards" });
+    else fly.style.transform = "scale(1.34)";
+    setTimeout(() => {
+      if (done) return;
+      if (!still) inn.animate([{ transform: "rotateY(0)" }, { transform: "rotateY(200deg) scale(1.08)", offset: .7 }, { transform: "rotateY(180deg)" }], { duration: 480, easing: "cubic-bezier(.3,1.3,.5,1)", fill: "forwards" });
+      else inn.style.transform = "rotateY(180deg)";
+      setTimeout(() => {
+        if (done) return;
+        H.trapStage = 1;
+        const bn = host.querySelector(".ac-trapbn"); if (bn) { bn.outerHTML = kw(trapBanner()); host.querySelector(".ac-trapbn")?.classList.add("pop"); }
+        if (t.sprung) { sfx("bell3", { vol: .55 }); fly.classList.add("glow"); }
+      }, still ? 0 : 420);
+    }, still ? 0 : 680);
+    setTimeout(() => {
+      if (done) return;
+      const leave = still ? null : fly.animate([{ transform: "scale(1.34)" }, { transform: to, opacity: .2 }], { duration: 560, easing: "cubic-bezier(.5,0,.6,1)", fill: "forwards" });
+      dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" });
+      const land = () => { if (done) return; fly.remove(); dim.remove(); panel.classList.remove("trapping"); H.deck = (H.trapAfter?.deck ?? H.deck); H.disc = (H.trapAfter?.disc ?? H.disc); paint(); };
+      if (leave) leave.onfinish = land; else land();
+    }, still ? 1800 : 3000);
+    setTimeout(() => finish(null), (still ? 1800 : 3000) + holdMs);
+  }
 
   // the Mulligan result: gold outline on the new cards, the sent-back cards fly to the discard, then close by itself
   function redrewShow() {

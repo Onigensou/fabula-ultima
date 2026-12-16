@@ -67,9 +67,11 @@ export async function runTrap(row, ctx) {
   const subject = ctx.payload?.sourceTokenUuid ?? ctx.payload?.casterTokenUuid ?? null;
   await playTake(actor, "trap", { m: "ac_trap", cards: [res.cardId], sprung: !!res.sprung }, subject ? [subject] : []);
   console.log(TAG, `${actor.name} Trap Card: ${R.label(res.cardId)} → ${res.sprung ? "sprung" : "miss"}`);
-  // Every client sees which suit was declared, which card came up and what it did (ace-callout.js).
-  try { (await import("./ace-callout.js")).showTrapCallout({ actor, suit: armed.trapSuit, pairing: armed.pairing, cardId: res.cardId, sprung: !!res.sprung, cap: sk.trap * 5, icon: skillItem(actor, "trap")?.img ?? null }); }
-  catch (e) { console.warn(TAG, "Trap Card callout failed", e); }
+  // Every client sees it on the Card Hand table: declared suit, the card flying from the deck and flipping, the result (ace-callout.js).
+  try { (await import("./ace-callout.js")).showTrapResult({ actor, st: stateOf(actor), suit: armed.trapSuit, cardId: res.cardId, sprung: !!res.sprung, cap: sk.trap * 5 }); }
+  catch (e) { console.warn(TAG, "Trap Card result failed", e); }
+  // a sprung trap: let the table show it before the free spell's menu opens
+  if (res.sprung) await new Promise((r) => setTimeout(r, 2600));
   if (!res.sprung) return { ok: true, kind: "ace_trap", applied: [], sprung: false };
   const cap = sk.trap * 5;
   const table = { ac_trapfree: { effect_label: "ac_trapfree", effect_kind: "free_action", action_ref: "Spell", max_mp_cost: String(cap), source_label: "Trap Card",

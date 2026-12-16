@@ -244,6 +244,12 @@ export async function runResolve(row, ctx) {
   const v = vars(ctx);
   const done = parse(v.ac_done), actor = ctx.reactorActor;
   if (!done || !actor) return { ok: false, kind: "ace_resolve", reason: "not-paid" };
+  // The replacement draw after the play's animation: every client sees the new cards dealt in on the table (ace-callout.js).
+  if (!v.ac_drawShown && !done.vanguard && (done.drawn ?? []).length) {
+    v.ac_drawShown = 1;
+    try { (await import("./ace-callout.js")).showDrawResult({ actor, st: stateOf(actor), returned: done.ids ?? [], drawn: done.drawn }); }
+    catch (e) { console.warn(TAG, "Magic Cards draw result failed", e); }
+  }
   const e = done.effect;
   if (!e || e.kind === "attack") return { ok: true, kind: "ace_resolve", applied: [], reason: e ? "free-attack-row" : "dig" };
   const skill = skillItem(actor, "magic") ?? ctx.skill ?? null;
@@ -335,7 +341,7 @@ export async function runTurnEnd(row, ctx) {
   const res = await storeOp(actor, "mulligan", { ids });
   // Nobody wonders what came in: every client sees the callout and the hand replay the redraw (ace-callout.js).
   if (res?.ok && (res.drawn ?? []).length) {
-    try { (await import("./ace-callout.js")).showMullResult({ actor, st: stateOf(actor), returned: ids, drawn: res.drawn, icon: skillItem(actor, "mull")?.img ?? null }); }
+    try { (await import("./ace-callout.js")).showMullResult({ actor, st: stateOf(actor), returned: ids, drawn: res.drawn }); }
     catch (e) { console.warn("[FU Ace] Mulligan result failed", e); }
   }
   return { ok: !!res?.ok, kind: "ace_turn_end", applied: [], redrew: ids.length };
