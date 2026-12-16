@@ -76,6 +76,7 @@
       cancelLabel: str(cfg?.cancelLabel, "Cancel"),
       timeoutMs: Math.max(1000, toInt(cfg?.timeoutMs, 120000)),
       width: Math.max(280, toInt(cfg?.width, 420)),
+      dock: cfg?.dock === true,
       metadata: deepClone(cfg?.metadata ?? {}, {})
     };
   }
@@ -91,8 +92,35 @@
     game.socket.emit(SOCKET_NAME, payload);
   }
 
+  /**
+   * dock: true (opt-in, user 12-17: no window in the middle of the screen during a battle): while the battle HUD is up,
+   * the question opens in the list picker, which docks into this player's plate drawer (or the GM desk's drawer).
+   * Outside a battle, or if the picker can't load, it falls back to the Dialog below.
+   */
+  async function openDockedChoice(cfg, envelope, requestId) {
+    let LP;
+    try { LP = await import(foundry.utils.getRoute("modules/fabula-ultima-companion/scripts/battle-director/list-picker.js")); }
+    catch (e) { warn("docked choice: list-picker failed to load", e); return undefined; }
+    const choices = sanitizeChoices(cfg?.choices);
+    let cancel; const externalCancel = new Promise((r) => (cancel = r));
+    state.openDialogs.set(requestId, { close: () => cancel() });
+    try {
+      const v = await LP.pickFromList({
+        title: str(cfg?.title, "Choose"), subtitle: String(cfg?.bodyHtml ?? "") || null,
+        options: choices.map((c) => ({ label: String(c.label ?? c.id), value: c.id })),
+        cancelLabel: str(cfg?.cancelLabel, "Cancel"), externalCancel, dock: true,
+      });
+      const c = choices.find((x) => x.id === v);
+      return c ? { id: c.id, label: String(c.label ?? c.id), value: c.value } : null;
+    } finally { state.openDialogs.delete(requestId); }
+  }
+
   async function openLocalChoiceDialog(cfg = {}, envelope = {}) {
     const requestId = str(envelope?.requestId, buildRequestId("LOCAL"));
+    if (cfg?.dock === true && document.querySelector(".dhud-root")) {
+      const r = await openDockedChoice(cfg, envelope, requestId);
+      if (r !== undefined) return r;
+    }
     const title = str(cfg?.title, "Choose");
     const bodyHtml = String(cfg?.bodyHtml ?? "");
     const choices = sanitizeChoices(cfg?.choices);

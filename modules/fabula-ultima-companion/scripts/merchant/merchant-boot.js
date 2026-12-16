@@ -51,7 +51,7 @@ export async function ask({ kind, userId, title, body = "", choices, timeoutMs =
   const target = userId ?? game.user.id;
   const timer = new Promise((r) => setTimeout(() => r(null), timeoutMs + 250));
   const res = await Promise.race([
-    RC.requestChoice({ userId: target, title, bodyHtml: body, choices: choices.map((c) => ({ id: c.id, label: c.label, value: c.id })), cancelLabel: "Skip", timeoutMs }).catch(() => null),
+    RC.requestChoice({ userId: target, title, bodyHtml: body, choices: choices.map((c) => ({ id: c.id, label: c.label, value: c.id })), cancelLabel: "Skip", timeoutMs, dock: true }).catch(() => null),   // in battle: the plate / desk drawer, not a centred dialog (user 12-17)
     timer,
   ]);
   return res?.id ?? fallback;
