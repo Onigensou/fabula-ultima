@@ -123,6 +123,7 @@ import {
 } from "./domination.js";
 import { collectObjectives, validateObjectivePick, findObjectiveItem } from "./objectives.js";
 import { ritualCheckOverride, ritualPushPair } from "./battle-ritual.js";
+import { tamerCheckOverride } from "../tamer/tamer-check.js";
 import { polymorphItemInPlay } from "../polymorph/polymorph-gates.js";
 import { potionTargetText, isPolymorphPotion, findFormActor, formNameForItem } from "../polymorph/polymorph-potions.js";
 import { canPay as canPayUltima, payPoint as payUltimaPoint } from "./invoke/invoke-core.js";
@@ -1825,6 +1826,11 @@ async function resolveAction(director, ar, opts = {}) {
     payload: { ...payloadForPassives, isCrit: !!ar.roll?.isCrit, isFumble: !!ar.roll?.isFumble, actionKind: payloadForPassives?.actionKind ?? ar.kind ?? null },
   });
 
+  // Tamer: after a creature attack (hit or miss) the Tamer's affinities match the creature's until its next turn starts
+  if (director.ctx?.tamerCreatureAttack && casterActor) {
+    const tca = director.ctx.tamerCreatureAttack; director.ctx.tamerCreatureAttack = null;
+    try { await (await import("../tamer/tamer-play.js")).afterCreatureAttack(casterActor, tca, director); } catch (e) { warn("Tamer: creature attack affinity threw", e); }
+  }
   // Symbol of Revenge: a creature in Crisis that hits a bearer recovers 5 HP and 5 MP. The bearers were noted before the action.
   // Arcane Mark: the next offensive spell spends it, whoever it was aimed at.
   try { await (await import("./symbols.js")).spendArcaneMark(ar, casterActor); } catch (e) { warn("Arcane Mark: spending it threw", e); }
@@ -5201,7 +5207,9 @@ const Target = {
 
       director.ctx.pickedTargetUuids = [...objTargeting.targetUuids];
       // Complete Ritual rolls the caster's discipline pair vs the potency DL.
-      const ritualCk = ritualCheckOverride(row.id, attackerActor);
+      const ritualCk = ritualCheckOverride(row.id, attackerActor) ?? tamerCheckOverride(row.id, attackerActor, objTargeting.targetUuids);
+      // Tamer Negotiate / Help Negotiate: the creature's attitude pair vs its DL; an ineligible creature goes back to the pick
+      if (ritualCk?.error) { ui.notifications?.warn(ritualCk.error); director.enqueue({ type: INTENTS.TARGET_BACK }); return; }
       director.ctx.actionResult = freezeActionResult({
         kind: "Objective",
         attacker: attackerSnap,
@@ -6388,6 +6396,11 @@ const Compute = {
             attackCostSerialized = serializeCostMap(resolveCost(parseSkillCost(printedCost), { actor: liveActor, targetCount: targetSnapshots.length }));
             attackRawCost = printedCost;   // the card's cost bullet, as for a Skill
           }
+        } else if (weapon?.tamerCost && !attackGrant?.freeOfCost) {
+          // Tamer: a creature attack costs 10 MP; after it (hit or miss) the Tamer's affinities change (tamer-play afterCreatureAttack)
+          attackCostSerialized = serializeCostMap(resolveCost(parseSkillCost(weapon.tamerCost), { actor: liveActor, targetCount: targetSnapshots.length }));
+          attackRawCost = weapon.tamerCost;
+          director.ctx.tamerCreatureAttack = { actorUuid: liveActor?.uuid ?? null, key: weapon.tamerKey, name: weapon.tamerName, rs: weapon.tamerRs, vu: weapon.tamerVu, itemUuid: weapon.uuid };
         }
         // Chain N on the weapon (`chain N` in its action_keywords): one card, N
         // strikes — see the Skill branch. A two-weapon pass keeps its own pass

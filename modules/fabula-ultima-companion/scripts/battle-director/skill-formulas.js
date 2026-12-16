@@ -47,6 +47,7 @@ import { bossStage, bossCycle } from "./boss-rules/boss-rules.js";
 import { companionOf } from "../shared/companion-rule.js";
 import { wornItem } from "../shared/equipped-gear.js";
 import { skillLevelOf } from "../shared/skill-level.js";
+import { tamerFormula } from "../tamer/tamer-formulas.js";
 import { UNARMED_STRIKE_ID, isUnarmedUuid, unarmedShape, followsUnarmed, countsAsUnarmed, hasUnarmedStrike, unarmedTargetText } from "../shared/unarmed.js";
 
 // snapshot.getBlockedActionLabels, registered by snapshot.js at load (it already
@@ -2216,6 +2217,10 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // an NPC carries `npc_rank` or `species`, a PC neither). In a targeting
       // row's target_filter the resolver actor is the CANDIDATE, so "another
       // Player Character" is `IS_NPC == 0` (Commander's Crushing Chariot).
+      // Tamer (Dark Fantasy Atlas): the stock's counts, Interceptor's reduction, the live talks (tamer-formulas.js)
+      case "TAMER_STOCK": case "TAMER_STOCK_READY": case "TAMER_ATTITUDES": case "TAMER_ATTITUDE_MAX":
+      case "TAMER_INTERCEPT": case "TAMER_FUSE_READY": case "TAMER_TALK_LIVE":
+        return tamerFormula(name, actor, payload);
       case "IS_NPC": {
         const sp = actor?.system?.props ?? {};
         return (String(sp.npc_rank ?? "").trim() || String(sp.species ?? "").trim()) ? 1 : 0;
