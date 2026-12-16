@@ -28,7 +28,20 @@ const hxPick = (C) => { if (HX_GV.cfg && typeof HX_GV.cfg === "object") for (con
   if (TARGETS.length && C.cfg.n != null) C.cfg.n = Math.max(1, Math.min(TARGETS.length, C.cfg.n)); };
 const hxBoard = () => ({ name: "the board", run: async (C) => { hxPick(C); } });
 const hxStrip = (beats) => (beats || []).filter((b) => !/^Stand-in · /.test(String((b && b.name) || "")));
-const hxT = (key) => { const S = SK[key]; if (!S) return null; return { ...S, name: S.name + " (game)", beats: [hxBoard(), ...hxStrip(S.beats)] }; };
+// The game runs every beat in a silent dry pass first and draws afterwards, so the move's own context C (and the Deteriorate
+// rune C.ru) would be read by the particles at its END state: Abyss's clock and rift draw nothing (C.ckDone / C.rdone are
+// already true), the rune is branded from its first frame. hxRec records C like the runtime records an actor: a write outside
+// a tween becomes a timed step (replayed at its virtual ms), tweens replay themselves, and each key goes back to the value it
+// had before its first write when playback starts (an ME_PROPS entry that is never drawn: t0 = Infinity). hexer.js is untouched.
+const HX_REC = new WeakMap(), HX_REC_NEST = new Set(["ru"]);
+const hxRec = (o) => { if (TF_PAGE || !o || typeof o !== "object") return o; const had = HX_REC.get(o); if (had) return had;
+  const init = {}, seen = new Set(); ME_PROPS.push({ t0: Infinity, raw: o, init });
+  const p = new Proxy(o, { set(r, k, v) { if (HX_REC_NEST.has(k)) v = hxRec(v);
+    if (PHASE === "dry") { if (!seen.has(k)) { seen.add(k); init[k] = r[k]; } if (REC_ON && !IN_TW) STEPS.push({ at: VT, o: r, k, v }); }
+    r[k] = v; return true; } });
+  HX_REC.set(o, p); HX_REC.set(p, p); return p; };
+const hxT = (key) => { const S = SK[key]; if (!S) return null;
+  return { ...S, name: S.name + " (game)", beats: [hxBoard(), ...hxStrip(S.beats)].map((b) => ({ ...b, run: (C) => b.run(hxRec(C)) })) }; };
 const HX_KEYS = ["hx_acid", "hx_decay", "hx_blind", "hx_det", "hx_muddle", "hx_plague", "hx_press", "hx_blight", "hx_mask", "hx_life", "hx_venom",
   "hx_abyss", "hx_contagion", "hx_lethal", "hx_hexfill", "hx_hexburst"];
 def("hx_play", (() => { const m = String(HX_GV.m || ""); return (HX_KEYS.includes(m) && hxT(m)) || { name: "nothing (game)", beats: [] }; })());
