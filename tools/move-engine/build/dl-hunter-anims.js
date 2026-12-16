@@ -9,6 +9,7 @@
 // The family head is the Dark/Low mockup's own head.js (moves/dl/head.js), byte for byte.
 const fs = require("fs"), path = require("path");
 const GB = require("./game-build.js");
+const XF = require("./dl-hunter-xform.js");   // the game-only closure-flag transform of hunter.js (see that file)
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(ROOT, "..", "..", "modules", "fabula-ultima-companion", "scripts", "hunter", "hunter-anims.js");
 const ANIM = "E:/Art(New Com)/DND/Fabula Ultima/Resource/Animation", PXOUT = path.join(ANIM, "pixelfx/foundry/out");
@@ -53,7 +54,7 @@ for (const k of ["basic", "teal", "buff", "magenta", "darkblue"]) { const rel = 
 const SB = "Sound/Soundboard/";
 const CORE = require("../moves/core-wave3/page.js").SFX;
 const SRC = { ...CORE, ...PAGE.SFX, ...(ASSETS.sfx || {}), Bell3: SB + "Bell3.ogg", wblow: SB + "SE_BTL_HitBlowS.ogg", el_fire: SB + "SE_BTL_HitFire.ogg", el_ice: SB + "SE_BTL_HitIce_1.mp3", el_bolt: SB + "SE_BTL_HitElectric.ogg", dash: "Sound/DashA.wav", DashA: "Sound/DashA.wav", Poison: SB + "Poison.ogg", shing: SONIC.sfxSrc.shing };
-const files = [["core-martial", "head"], ["core-martial", "takeover"], ...SPEC.map((f) => ["dl", f]), ["dl", "hunter-game"]].map(([fam, f]) => ({ name: "moves/" + fam + "/" + f + ".js", text: rd(path.join(ROOT, "moves", fam, f + ".js")) }));
+const files = [["core-martial", "head"], ["core-martial", "takeover"], ...SPEC.map((f) => ["dl", f]), ["dl", "hunter-game"]].map(([fam, f]) => ({ name: "moves/" + fam + "/" + f + ".js", text: (fam === "dl" && f === "hunter" ? XF.hunterGameText : (s) => s)(rd(path.join(ROOT, "moves", fam, f + ".js"))) }));
 const text = files.map((f) => f.text).join("\n");
 // every sound a move names: sfx("X") calls + any string literal that is a sound key
 const named = new Set([...text.matchAll(/\bsfx\("([a-zA-Z0-9_]+)"/g)].map((m) => m[1]).concat([...text.matchAll(/"([a-zA-Z0-9_]+)"/g)].map((m) => m[1]).filter((k) => k in SRC)));
