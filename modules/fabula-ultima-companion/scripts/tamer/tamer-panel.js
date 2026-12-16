@@ -308,7 +308,11 @@ export function receiveWatch(m = {}, { force = false } = {}) {
   const V = viewModel(); if (!V) return; ensureRoot(); H.root.querySelector(".tm-dock").innerHTML = panelHTML(V); placeHost();
 }
 export function installPanel() {
-  Hooks.once("ready", () => sock());
+  Hooks.once("ready", () => {
+    sock();
+    // warm the element icons (a card painted before they load shows an empty RS / VU slot)
+    try { for (const n of Object.values(EL_ICON)) { const i = new Image(); i.src = `${FORGE}Buff%20Icon/${n}.png`; } } catch { /* */ }
+  });
   // the stock / talk changed: repaint an open window (the owner's and a watcher's)
   Hooks.on("updateActor", (a, diff) => { if (H.view !== "closed" && a?.uuid === H.actorUuid && foundry.utils.hasProperty(diff ?? {}, `flags.${MOD}.tamerStock`)) { if (H.ro) receiveWatch({ op: "state", id: H.id, state: snapshot() }, { force: true }); else paint(); } });
   Hooks.on("fu-director-stopped", () => { if (H.view !== "closed" && !H.resolve) close(); });

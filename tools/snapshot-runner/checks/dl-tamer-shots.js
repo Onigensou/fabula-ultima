@@ -67,6 +67,7 @@ if (!O.only || O.only.includes("hud")) {
     (await import(`/modules/${NS}/scripts/tamer/tamer-panel.js`)).close();
     api.stageMsg("open", { name: "Imp", att: "angry", clock: 4 }); api.stageMsg("say", { text: "You want ME? Pay up first." });
     const ask = (await import(`/modules/${NS}/scripts/tamer/tamer-msg.js`)).askChoice({ spec: { tamer: "Keren", creature: "Imp", attitude: "angry", price: { res: "hp", amount: 60, label: "Hit Points" }, can: false, reason: "Paying 60 HP would drop you to 0.", opts: ["Pay", "Refuse"] } });
+    api.stageMsg("choice", { opts: ["Pay", "Refuse"] });   // the move shows the rows at its choice beat
     await wait(1000); out.shots.push(await window.__runnerShot?.("tm-hud-pay-greyed"));
     const rowsEl = [...document.querySelectorAll("#fu-tamer-msg .tm-row")];
     hud.payDisabled = rowsEl[0]?.classList.contains("off") ?? null;
