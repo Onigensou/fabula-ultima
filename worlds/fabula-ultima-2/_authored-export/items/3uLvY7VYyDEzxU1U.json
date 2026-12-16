@@ -11,6 +11,14 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "sly",
+        "move": "sl_exploit",
+        "turn": "none"
+      },
+      "villainCancelUp": 2
     }
   },
   "folder": "Jn1IfMC7vhZcZM4A",
@@ -33,7 +41,7 @@
       "effect_table": {
         "0": {
           "$deleted": false,
-          "chain_steps": "ex_cost, ex_acc",
+          "chain_steps": "ex_cost, ex_acc, ex_trait",
           "effect_kind": "chain",
           "effect_label": "ex_root",
           "menu_description": "Spend 1 Fabula Point and invoke one of the target's Traits: +SL to this Check against it.",
@@ -53,10 +61,25 @@
           "accuracy_operation": "add",
           "effect_kind": "adjust_accuracy",
           "effect_label": "ex_acc"
+        },
+        "3": {
+          "$deleted": false,
+          "effect_kind": "open_action_menu",
+          "effect_label": "ex_trait",
+          "menu_dynamic_source": "subject_traits",
+          "menu_option_refs": "ex_named",
+          "menu_pick_count": "1",
+          "menu_subtitle": "Which of the target's Traits do you invoke?",
+          "menu_title": "Exploit"
+        },
+        "4": {
+          "$deleted": false,
+          "effect_kind": "slayer_trait",
+          "effect_label": "ex_named"
         }
       },
       "heroic_requirement": "",
-      "implementation_note": "Offered on Attack / Skill / Spell Checks (not Study), and only on a single-target Check (on a multi-target Check the bonus would apply to every target), and not on a free cast (its Fabula Point surcharge could not be charged). If a target is ADDED to the Check after Exploit is accepted (Barrage, a Grappled splash), the GM applies Exploit's bonus only against the original target. Name the Trait you invoke. Contested Checks outside the action card are resolved at the table. A Villain may spend 2 Ultima Points to cancel Exploit: the GM says so before Confirm and the player un-toggles the pill (no Fabula Point is spent); the GM deducts the Ultima Points on the villain's sheet.",
+      "implementation_note": "Automated: on a single-target Attack, Skill or Spell Check (not a free cast), the action card offers Exploit: pay 1 Fabula Point and pick the Trait you invoke (the target's Traits once Study has revealed them, else \"A Trait you can see\"): +SL to this Check. A Villain with 2 Ultima Points may cancel it: the GM is asked on Confirm, and a cancelled Exploit costs nothing. Contested Checks outside the action card are resolved at the table.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

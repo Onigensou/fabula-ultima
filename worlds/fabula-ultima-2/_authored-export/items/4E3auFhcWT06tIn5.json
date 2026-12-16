@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hun",
+        "move": "hn_lockon",
+        "turn": "none"
+      }
     }
   },
   "folder": "97p1xGjGPYztDsVo",
@@ -29,8 +36,93 @@
       "cost": "10 MP",
       "damage_bonus": "0",
       "description": "<p>You may perform an action and spend 10 MP to lock onto a target. During the next turn, any action performed by an ally against this target gains a <strong>+2 bonus</strong> to associated Checks.</p>\n<p>If all performed Checks against the target during this time are successful, the target also suffers \n  \n    <a class=\"content-link\" data-uuid=\"JournalEntry.KYehgac3Pw1fKC9S\" data-id=\"KYehgac3Pw1fKC9S\" data-type=\"JournalEntry\">Weak</a>\n  .\n</p>\n<p>If the target is reduced to 0 Hit Points (HP) while under the effect of this Skill, you may immediately mark another target at no additional MP cost.</p>\n",
-      "duration": "2 Turns",
+      "duration": "Until your next turn",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "lo_focus, lo_anim, lo_mark",
+          "effect_kind": "chain",
+          "effect_label": "lo_root"
+        },
+        "1": {
+          "$deleted": false,
+          "condition_formula": "HAS_SKILL_UNERRING_FOCUS == 1",
+          "effect_kind": "open_action_menu",
+          "effect_label": "lo_focus",
+          "menu_option_descriptions": "The usual lock.|Spend 10 more MP: the bonus becomes +4.",
+          "menu_option_labels": "10 MP · +2|20 MP · +4",
+          "menu_option_refs": "lo_f2, lo_f4",
+          "menu_pick_count": "1",
+          "menu_subtitle": "How hard do you focus?",
+          "menu_title": "Unerring Focus"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "lo_f2",
+          "hunter_op": "lock_bonus",
+          "hunter_value": "2"
+        },
+        "3": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "lo_f4",
+          "hunter_op": "lock_bonus",
+          "hunter_pay_mp": "10",
+          "hunter_value": "4"
+        },
+        "4": {
+          "$deleted": false,
+          "action_ref": "hn_lockon",
+          "effect_kind": "hunter",
+          "effect_label": "lo_anim",
+          "hunter_op": "anim",
+          "target_ref": "action_targets"
+        },
+        "5": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "lo_mark",
+          "hunter_op": "lock",
+          "target_ref": "action_targets"
+        },
+        "6": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "lo_end",
+          "hunter_op": "lock_end"
+        },
+        "7": {
+          "$deleted": false,
+          "chain_steps": "lo_re_pick, lo_re_do",
+          "effect_kind": "chain",
+          "effect_label": "lo_re",
+          "menu_description": "Your mark fell: lock onto another creature for free.",
+          "menu_label": "Lock-On"
+        },
+        "8": {
+          "$deleted": false,
+          "allow_empty": true,
+          "candidate_source": "combat",
+          "category": "enemy",
+          "count": "1",
+          "effect_kind": "targeting",
+          "effect_label": "lo_re_pick",
+          "mode": "exact",
+          "skip_when_passive": false,
+          "target_filter": "CUR_HP >= 1",
+          "target_prompt": "Lock-On: mark another creature"
+        },
+        "9": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "lo_re_do",
+          "hunter_op": "relock",
+          "target_ref": "lo_re_pick"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: an action, 10 MP. The target is Locked On until the start of your next turn: attacks and offensive spells against it get +2 to their Check. If at least one was made and none missed, it suffers Weak when the mark ends. If it falls to 0 HP while marked, you may mark another creature for free. With Unerring Focus you choose 10 MP (+2) or 20 MP (+4).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
@@ -38,10 +130,28 @@
       "level": "1",
       "max_level": "1",
       "name": "Lock-On",
+      "on_activate_effect_ref": "lo_root",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "reaction_effect_ref": "lo_end",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "turn_start"
+        },
+        "1": {
+          "$deleted": false,
+          "condition_formula": "SUBJECT_MARKED_LOCKON == 1 && SUBJECT_IS_SELF == 0",
+          "reaction_effect_ref": "lo_re",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "all",
+          "reaction_trigger": "creature_defeated"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
-      "skill_animation_mode": "default",
+      "skill_animation_mode": "custom",
       "skill_range": "Range",
       "skill_target": "One creature",
       "skill_type": "Active",

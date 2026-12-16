@@ -2,11 +2,11 @@
   "_id": "OUDsxqNtx0deG1z8",
   "_stats": {
     "compendiumSource": null,
-    "coreVersion": "12.331",
+    "coreVersion": "12.343",
     "createdTime": 1758078746805,
     "duplicateSource": null,
     "systemId": "custom-system-builder",
-    "systemVersion": "4.8.4"
+    "systemVersion": "4.8.5"
   },
   "flags": {
     "custom-system-builder": {
@@ -29,6 +29,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tamer",
+            "move": "tm_intercept",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -48,15 +55,49 @@
           "damage_bonus": "0",
           "description": "<p>When another creature you can see would take damage, you may use one of your recruited creatures to reduce that damage by <strong>[SL × 4]</strong>. If the recruited creature has Resistance to the damage, the reduction it provides is doubled. When you use a recruited creature this way, you lose all access to it until the end of the scene.</p>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "ic_cut, ic_spend",
+              "effect_kind": "chain",
+              "effect_label": "ic_go"
+            },
+            "1": {
+              "$deleted": false,
+              "damage_amount": "TAMER_INTERCEPT",
+              "damage_operation": "subtract",
+              "damage_stage": "incoming",
+              "effect_kind": "adjust_damage",
+              "effect_label": "ic_cut"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "tamer_intercept",
+              "effect_label": "ic_spend"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: when an ally is about to take damage from a harmful action, the game asks. One ready creature steps in: − SL × 4 damage, doubled if it resists that damage type. It's spent until the scene ends (no attacks, no fusion, not counted for All-Out Attack). A creature resisting the hit goes first; otherwise the one you marked \"Guard first\" on your stock window.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "6",
           "name": "Interceptor",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "TAMER_STOCK_READY > 0 && TAMER_INTERCEPT > 0",
+              "reaction_action_intent": "harmful",
+              "reaction_effect_ref": "ic_go",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "ally",
+              "reaction_trigger": "creature_targeted_by_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>SL</strong></p></td><td><p><strong>Damage Reduced</strong></p></td></tr><tr><td><p>1</p></td><td><p>4</p></td></tr><tr><td><p>2</p></td><td><p>8</p></td></tr><tr><td><p>3</p></td><td><p>12</p></td></tr><tr><td><p>4</p></td><td><p>16</p></td></tr><tr><td><p>5</p></td><td><p>20</p></td></tr><tr><td><p>6</p></td><td><p>24</p></td></tr></tbody></table>",
@@ -106,6 +147,7 @@
           "description": "<p>When you rest, you can combine two of your recruited creatures into a single creature. The new creature has the attitude and damage Affinities of one of the original creatures and any combination of up to two basic attacks from the original creatures.</p>\n",
           "duration": "",
           "heroic_requirement": "",
+          "implementation_note": "Automated: once per rest, on the Party Menu's Tamer page (Fusion tab): two creatures become one. Pick the parent (its attitude, Resistance and Vulnerability) and up to two of their attacks, then name it. With Elite Recruitment and an elite parent: three attacks, and the result is elite.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -329,6 +371,7 @@
           "description": "<p>Choose a Species from among:</p><ul><li><strong>beast</strong></li><li><strong>construct</strong></li><li><strong>plant</strong></li></ul><p>You may negotiate with creatures from the chosen Species. Additionally, the maximum number of creatures you can recruit is <strong>increased by 1</strong>.</p><p>This Heroic Skill may be acquired up to twice.</p>",
           "duration": "",
           "heroic_requirement": "You must have mastered the Tamer Class",
+          "implementation_note": "Automated: pick the extra species (Beast, Construct or Plant, one per level) on the Party Menu's Tamer page; you can Negotiate with them and your stock grows by 1 per level.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -365,6 +408,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tamer",
+            "move": "tm_allout",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -384,15 +434,79 @@
           "damage_bonus": "0",
           "description": "<p>When you perform an attack, you may spend 10 Mind Points to choose one option:</p>\n<ul>\n  <li>you gain a bonus to your Accuracy Check equal to <strong>[the number of different attitudes among your recruited creatures]</strong>;</li>\n  <li>or the attack deals extra damage equal to <strong>[2 × the highest number of recruited creatures that have the same attitude]</strong>.</li>\n</ul>\n",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "open_action_menu",
+              "effect_label": "ao_menu",
+              "menu_option_refs": "ao_acc, ao_dmg",
+              "menu_subtitle": "10 MP · your creatures pile in",
+              "menu_title": "All-Out Attack"
+            },
+            "1": {
+              "$deleted": false,
+              "chain_steps": "ao_acc_add, ao_cost",
+              "effect_kind": "chain",
+              "effect_label": "ao_acc",
+              "menu_description": "+1 per different attitude in your stock",
+              "menu_label": "+${TAMER_ATTITUDES} Accuracy"
+            },
+            "2": {
+              "$deleted": false,
+              "chain_steps": "ao_dmg_add, ao_cost",
+              "effect_kind": "chain",
+              "effect_label": "ao_dmg",
+              "menu_description": "+2 per creature of your biggest attitude group",
+              "menu_label": "+${2 * TAMER_ATTITUDE_MAX} damage"
+            },
+            "3": {
+              "$deleted": false,
+              "accuracy_amount": "TAMER_ATTITUDES",
+              "accuracy_operation": "add",
+              "effect_kind": "adjust_accuracy",
+              "effect_label": "ao_acc_add"
+            },
+            "4": {
+              "$deleted": false,
+              "damage_amount": "2 * TAMER_ATTITUDE_MAX",
+              "damage_operation": "add",
+              "damage_stage": "outgoing",
+              "damage_to_action_targets": true,
+              "effect_kind": "adjust_damage",
+              "effect_label": "ao_dmg_add"
+            },
+            "5": {
+              "$deleted": false,
+              "cost_amount": "10",
+              "cost_operation": "add",
+              "cost_resource": "mp",
+              "effect_kind": "adjust_cost",
+              "effect_label": "ao_cost"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: when you attack with 10 MP and a ready creature, the game asks: +1 Accuracy per different attitude in your stock, or +2 damage per creature of your biggest attitude group. Spent creatures don't count.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "All-Out Attack",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "TAMER_STOCK_READY > 0 && CUR_MP >= 10",
+              "reaction_action_kind": "Attack",
+              "reaction_effect_ref": "ao_menu",
+              "reaction_passive_mode": "ask",
+              "reaction_passive_target": "self",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_performs_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
@@ -421,6 +535,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tamer",
+            "move": "tm_unleash",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -441,6 +562,7 @@
           "description": "<p>You gain the ability to perform Rituals of the Chimerism discipline. Additionally, you may use Chimerism to summon a creature of the GM’s choosing from the demon, elemental, monster, or undead Species to your location. The level of the summoned creature may be up to <strong>[SL × 5]</strong>.</p>\n<p>The creature is controlled by the GM and may not be Negotiated with during the same scene in which it was summoned. It’s already doing you a favor by showing up!</p>\n",
           "duration": "",
           "heroic_requirement": "",
+          "implementation_note": "Automated: Objective → Unleash begins a Medium / Individual Chimerism Ritual (Ritual Clock). Complete Ritual (30 MP, DL 10): a random demon, elemental, monster or undead soldier of level (your level − 20 + SL × 5, at least SL × 5) or lower joins your side until the scene ends; the GM drives it and may reroll it. You can also perform Chimerism Rituals.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -478,6 +600,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tamer",
+            "move": "tm_rapidfuse",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -497,19 +626,63 @@
           "damage_bonus": "0",
           "description": "<p>When you would take damage, or as an action on your turn, you may spend <strong>1 Fabula Point</strong> to combine two of your creatures using Hybridization. Your damage Affinities automatically change to match the new creature’s Affinities.</p>\n",
           "duration": "Special",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "tamer_rapid",
+              "effect_label": "rh_pick",
+              "tamer_op": "pick"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "tamer_rapid",
+              "effect_label": "rh_do"
+            },
+            "2": {
+              "$deleted": false,
+              "chain_steps": "rh_fp, rh_do",
+              "effect_kind": "chain",
+              "effect_label": "rh_react"
+            },
+            "3": {
+              "$deleted": false,
+              "consume_amount": "1",
+              "consume_resource": "fp",
+              "effect_kind": "consume_resource",
+              "effect_label": "rh_fp",
+              "on_empty": "abort",
+              "target_ref": "self"
+            }
+          },
           "heroic_requirement": "You must have mastered the Tamer Class, and must have acquired the Hybridization Skill",
+          "implementation_note": "Automated: as an action (1 FP), or when a harmful action targets you (the game asks; 1 FP). Pick two ready creatures, the parent and the attacks on the stock window; they fuse at once (no rest needed) and your affinities match the new creature until your next turn starts.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Rapid Hybridization",
+          "on_activate_effect_ref": "rh_do",
           "optional_params": {},
+          "pre_activate_effect_ref": "rh_pick",
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "TAMER_FUSE_READY == 1 && CUR_FP >= 1",
+              "reaction_action_intent": "harmful",
+              "reaction_effect_ref": "rh_react",
+              "reaction_passive_mode": "ask",
+              "reaction_passive_target": "self",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_targeted_by_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Any",
-          "skill_target": "Special",
+          "skill_target": "Self",
           "skill_type": "Active",
           "type_damage": "",
           "use_optional_params": false
@@ -554,6 +727,7 @@
           "description": "<p>You may negotiate with elite-rank creatures. When you do, <strong>the cost to complete negotiation is doubled</strong> and the creature counts as two creatures for the purposes of determining how many creatures you have recruited.</p><p>If you use the <strong>【📜 Hybridization】</strong> Skill using an elite creature, the new creature is also an elite and may have an additional basic attack.</p>",
           "duration": "",
           "heroic_requirement": "You must have mastered the Tamer Class",
+          "implementation_note": "Automated: you can Negotiate with elite creatures (2 stock slots, double price) and fuse with an elite parent (three attacks).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -590,6 +764,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tamer",
+            "move": "tm_negotiate",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -610,6 +791,7 @@
           "description": "<p>You may use the <strong>【❗️Objective】</strong> action to attempt to recruit a soldier-rank creature of the demon, elemental, monster, or undead Species to join you as an ally. The full rules for negotiation and recruitment can be found on the next page. If you take this Skill at character creation, you begin play with one level 5 creature already recruited.</p>",
           "duration": "Special",
           "heroic_requirement": "",
+          "implementation_note": "Automated: Objective → Negotiate on a soldier creature (demon, elemental, monster or undead; Expanded Party adds its species). Its attitude (Eager DEX + INS, Angry MIG + WLP, Sneaky INS + WLP, Scared DEX + WLP) sets the check and the price; DL 10 + its level − yours, at least 7. Success fills 1 section of its Negotiation Clock (+1 at a margin of 3, +2 at 6; a critical fills 2). Allies use Help Negotiate. Clock full: 1d6 × 5 MP / 5 HP / 50 zenit / 1 IP (× 2 for an elite); Pay or Refuse in the message window. Paid: keep one Resistance and one Vulnerability, make room if the stock is full; the creature leaves the battle (counts as defeated: EXP, no loot). Refused: it leaves, nothing gained. Its basic attacks join your Attack command (Creatures: 10 MP, your Attributes).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -884,7 +1066,7 @@
     "props": {
       "also_text": "Trainer, Devil Summoner, Handler",
       "benefit_dropdown": "mp_benefit",
-      "classMechanic_text": "<h1 style=\"font-family: Signika, sans-serif; letter-spacing:.5px; color:#295b8a; text-align:center; border-bottom:3px solid #9ec3e8; padding-bottom:.25rem;\"><span style=\"font-family: Signika, sans-serif\">TAMER MECHANIC — </span><span style=\"color:#1f69b5;\"><span style=\"font-family: Signika, sans-serif\">NEGOTIATION</span></span></h1><p style=\"font-style: italic; color: #295b8a; text-align: center\"><em>“Win them over, earn their trust, and let their fangs fight alongside yours.”</em></p><div style=\"display:grid; gap:.75rem; grid-template-columns:1fr;\"><section style=\"border:1px solid #cfe0f5; background:#f7fbff; padding:.75rem; border-radius:.5rem;\"><h2 style=\"margin:.25rem 0; color:#295b8a;\">What Negotiation Does</h2><ul style=\"margin:.25rem 0 .5rem 1rem;\"><li>Using the <strong>Negotiation Skill</strong> to recruit a creature creates a <strong>4-section Negotiation Clock</strong>. You can track only one Clock at a time.</li><li><strong>Objective</strong> actions (yours and allies’) make Checks to fill sections. The <strong>Attributes</strong> and final <strong>cost</strong> depend on the creature’s <strong>attitude</strong>.</li><li>Fill the last section → the creature <strong>demands a cost</strong>. <strong>Pay</strong> it to recruit; <strong>refuse</strong> and it leaves the scene.</li><li>On recruit, record its sheet and pick <strong>one Resistance</strong> and <strong>one Vulnerability</strong> (no Immunities/Absorptions).</li><li>You can keep up to <strong>[SL]</strong> recruited creatures; release one first if you’re at the limit.</li><li>In conflict, on your <strong>Attack</strong> you may spend <strong>10 MP</strong> to use a recruited creature’s <em>basic attack</em> and temporarily <strong>adopt its Affinities</strong> until your next turn.</li></ul><div style=\"display:grid; grid-template-columns:1fr 1fr; gap:.5rem;\"><div style=\"border:1px dashed #b8d0f0; border-radius:.5rem; padding:.5rem;\"><p style=\"margin: 0; color: #295b8a\"><strong>Negotiation Difficulty</strong></p><p style=\"margin: .25rem 0 0 0\">Roll vs <strong>10 + the creature’s level − your level</strong> (<em>minimum 7</em>).</p></div><div style=\"border:1px dashed #b8d0f0; border-radius:.5rem; padding:.5rem;\"><p style=\"margin: 0; color: #295b8a\"><strong>Only One Clock</strong></p><p style=\"margin: .25rem 0 0 0\">Starting talks with a different creature immediately <em>erases</em> the current Clock and begins a new one.</p></div></div></section><section style=\"border:1px solid #cfe0f5; background:#ffffff; padding:.75rem; border-radius:.5rem;\"><h2 style=\"margin:.25rem 0; color:#295b8a;\">Negotiation — Step-by-Step</h2><ol style=\"margin:.25rem 0 .5rem 1.25rem;\"><li><strong>Begin Negotiation.</strong> Use the <strong>Objective</strong> action to start and create a <strong>4-section Clock</strong>.</li><li><strong>Choose Attitude.</strong> The GM picks the creature’s <strong>attitude</strong> from the table below based on its traits; this sets the <strong>Check Attributes</strong> and eventual <strong>cost</strong>.</li><li><strong>Fill the Clock.</strong> Each Objective action (including allies’) attempts the Check vs the difficulty above. On a success, fill sections as your rules specify.</li><li><strong>Close the Deal.</strong> When the last section is filled, the creature demands the <strong>cost</strong>. Pay it to recruit; otherwise it leaves the scene.</li></ol><div style=\"border-left:4px solid #9ec3e8; background:#f2f7ff; padding:.5rem; border-radius:.25rem;\"><p style=\"margin: .25rem 0\"><strong>Note:</strong> You decide whether to pay <em>after</em> rolling and seeing the final cost, and <strong>you</strong> must pay it—even if an ally filled the final section.</p></div></section><section style=\"border:1px solid #cfe0f5; background:#f9fbff; padding:.75rem; border-radius:.5rem;\"><h2 style=\"margin:.25rem 0; color:#295b8a;\">Attitudes & Costs</h2><div class=\"tableWrapper\" style=\"margin:.25rem 0;\"><table style=\"width:100%; border-collapse:separate; border-spacing:0; font-family: Signika, sans-serif; font-size:15.25px; line-height:1.35; color:#1f2737;\"><colgroup><col style=\"width:140px;\"><col><col style=\"width:170px;\"><col style=\"width:140px;\"></colgroup><thead><tr style=\"background:#e6f0fb; color:#163760;\"><th style=\"text-align:left; padding:.6rem .65rem; font-weight:800; border-top:2px solid #cfe0f5; border-bottom:2px solid #cfe0f5; border-top-left-radius:.4rem;\"><span style=\"font-family: Signika, sans-serif\"><strong>Attitude</strong></span></th><th style=\"text-align:left; padding:.6rem .65rem; font-weight:800; border-top:2px solid #cfe0f5; border-bottom:2px solid #cfe0f5;\"><span style=\"font-family: Signika, sans-serif\"><strong>Example Traits</strong></span></th><th style=\"text-align:left; padding:.6rem .65rem; font-weight:800; border-top:2px solid #cfe0f5; border-bottom:2px solid #cfe0f5;\"><span style=\"font-family: Signika, sans-serif\"><strong>Check Attributes</strong></span></th><th style=\"text-align:left; padding:.6rem .65rem; font-weight:800; border-top:2px solid #cfe0f5; border-bottom:2px solid #cfe0f5; border-top-right-radius:.4rem;\"><span style=\"font-family: Signika, sans-serif\"><strong>Cost</strong></span></th></tr></thead><tbody><tr style=\"background:#ffffff;\"><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\"><strong>Eager</strong></span></td><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\">Playful, excitable, fast, etc.</span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[DEX + INS]</strong></span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[1d6 × 5]</strong> MP</span></td></tr><tr style=\"background:#f7fbff;\"><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\"><strong>Angry</strong></span></td><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\">Tough, destructive, hungry, etc.</span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[MIT + WLP]</strong></span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[1d6 × 5]</strong> HP</span></td></tr><tr style=\"background:#ffffff;\"><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\"><strong>Sneaky</strong></span></td><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\">Clever, curious, silent, etc.</span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[INS + WLP]</strong></span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[1d6 × 50]</strong> zenit</span></td></tr><tr style=\"background:#f7fbff;\"><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\"><strong>Scared</strong></span></td><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\">Wary, cold, defensive, etc.</span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[DEX + WLP]</strong></span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[1d6]</strong> IP</span></td></tr></tbody></table></div></section><section style=\"border:1px solid #cfe0f5; background:#ffffff; padding:.75rem; border-radius:.5rem;\"><h2 style=\"margin:.25rem 0; color:#295b8a;\">Closing Negotiation</h2><ul style=\"margin:.25rem 0 .5rem 1rem;\"><li>When the final section is filled, the creature <strong>demands the cost</strong> shown by its attitude.</li><li>If you pay, you <strong>recruit</strong> the creature; if you can’t or won’t, it leaves the scene.</li><li>On recruit, write its details and pick exactly <strong>one Resistance</strong> and <strong>one Vulnerability</strong> (no Immunities/Absorptions).</li><li>You may have up to <strong>[SL]</strong> creatures recruited at once. If full, <strong>release one</strong> before adding a new ally.</li></ul></section><section style=\"border:1px solid #cfe0f5; background:#f9fbff; padding:.75rem; border-radius:.5rem;\"><h2 style=\"margin:.25rem 0; color:#295b8a;\">Using Recruited Creatures</h2><p style=\"margin: .25rem 0\">When you take the <strong>Attack</strong> action, you may spend <strong>10 MP</strong> to use one of your recruited creature’s basic attacks instead of a weapon, using your own Attributes for Accuracy.</p><p style=\"margin: .25rem 0\">After that attack (hit or miss), your damage <strong>Affinities</strong> change to match those chosen for the creature when recruited until the start of your next turn. They cannot be altered again until this ends; other effects that would change them are suppressed but resume afterward.</p><div style=\"border-left:4px solid #9ec3e8; background:#f2f7ff; padding:.55rem; border-radius:.25rem;\"><p style=\"margin: .25rem 0\"><strong>Example:</strong> If an effect makes you Vulnerable to <span style=\"text-decoration: underline;\"><span style=\"font-family: Signika, sans-serif\"><a class=\"content-link\" draggable=\"true\" data-link=\"\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\" data-tooltip=\"Equippable Item Item\" aria-describedby=\"tooltip\" style=\"box-sizing: border-box; user-select: text; scrollbar-width: thin; scrollbar-color: rgb(93, 20, 43) rgba(0, 0, 0, 0); cursor: pointer; --content-link-background: rgba(0, 0, 0, 0.1); background-image: none !important; background-position: initial !important; background-size: initial !important; background-repeat: initial !important; background-attachment: initial !important; background-origin: initial !important; background-clip: initial !important; background-color: rgb(102, 102, 102); padding: 0px !important; border: none !important; border-radius: 2px; white-space: nowrap; word-break: break-all; color: inherit; font-weight: bold; text-decoration: underline; display: inline-flex; align-items: center; position: relative; top: 2px; text-shadow: rgb(255, 174, 0) 0px 0px 4px; font-family: Signika, sans-serif; font-size: 14px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px;\"><strong><span style=\"text-decoration: underline;\">Fire</span></strong></a></span></span>, but you attack using a recruited creature with <em>Resistance</em> to <span style=\"text-decoration: underline;\"><span style=\"font-family: Signika, sans-serif\"><a class=\"content-link\" draggable=\"true\" data-link=\"\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\" data-tooltip=\"Equippable Item Item\" aria-describedby=\"tooltip\" style=\"box-sizing: border-box; user-select: text; scrollbar-width: thin; scrollbar-color: rgb(93, 20, 43) rgba(0, 0, 0, 0); cursor: pointer; --content-link-background: rgba(0, 0, 0, 0.1); background-image: none !important; background-position: initial !important; background-size: initial !important; background-repeat: initial !important; background-attachment: initial !important; background-origin: initial !important; background-clip: initial !important; background-color: rgb(102, 102, 102); padding: 0px !important; border: none !important; border-radius: 2px; white-space: nowrap; word-break: break-all; color: inherit; font-weight: bold; text-decoration: underline; display: inline-flex; align-items: center; position: relative; top: 2px; text-shadow: rgb(255, 174, 0) 0px 0px 4px; font-family: Signika, sans-serif; font-size: 14px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px;\"><strong><span style=\"text-decoration: underline;\">Fire</span></strong></a></span></span>, your Vulnerability is replaced with Resistance until your next turn. If you don’t attack with that creature next turn and the other effect remains, you revert to Vulnerability.</p></div></section><section style=\"border:2px dashed #9ec3e8; background:linear-gradient(180deg,#f7fbff,#ffffff); padding:.75rem; border-radius:.75rem;\"><h2 style=\"margin:.25rem 0; color:#295b8a;\">Quick Negotiation Card</h2><ol style=\"margin:.25rem 0 .5rem 1.25rem;\"><li><strong>Start</strong> negotiation (Objective) → make a 4-section Clock.</li><li><strong>GM sets Attitude</strong> (see table) → this sets your <strong>Check</strong> and the <strong>cost</strong>.</li><li><strong>Fill the Clock</strong> with Objective checks vs <strong>10 + foe LV − your LV</strong> (min 7).</li><li><strong>Pay cost?</strong> If yes, recruit and record Resistance & Vulnerability. If no, the creature leaves.</li><li>During combat, on <strong>Attack</strong> you can spend <strong>10 MP</strong> to use its basic attack and adopt its Affinities until your next turn.</li></ol></section></div>",
+      "classMechanic_text": "<h1 style=\"font-family: Signika, sans-serif; letter-spacing:.5px; color:#295b8a; text-align:center; border-bottom:3px solid #9ec3e8; padding-bottom:.25rem;\"><span style=\"font-family: Signika, sans-serif\">TAMER MECHANIC — </span><span style=\"color:#1f69b5;\"><span style=\"font-family: Signika, sans-serif\">NEGOTIATION</span></span></h1><p style=\"font-style: italic; color: #295b8a; text-align: center\"><em>“Win them over, earn their trust, and let their fangs fight alongside yours.”</em></p><div style=\"display:grid; gap:.75rem; grid-template-columns:1fr;\"><section style=\"border:1px solid #cfe0f5; background:#f7fbff; padding:.75rem; border-radius:.5rem;\"><h2 style=\"margin:.25rem 0; color:#295b8a;\">What Negotiation Does</h2><ul style=\"margin:.25rem 0 .5rem 1rem;\"><li>Using the <strong>Negotiation Skill</strong> to recruit a creature creates a <strong>4-section Negotiation Clock</strong>. You can track only one Clock at a time.</li><li><strong>Objective</strong> actions (yours and allies’) make Checks to fill sections. The <strong>Attributes</strong> and final <strong>cost</strong> depend on the creature’s <strong>attitude</strong>.</li><li>Fill the last section → the creature <strong>demands a cost</strong>. <strong>Pay</strong> it to recruit; <strong>refuse</strong> and it leaves the scene.</li><li>On recruit, record its sheet and pick <strong>one Resistance</strong> and <strong>one Vulnerability</strong> (no Immunities/Absorptions).</li><li>You can keep up to <strong>[SL]</strong> recruited creatures; release one first if you’re at the limit.</li><li>In conflict, on your <strong>Attack</strong> you may spend <strong>10 MP</strong> to use a recruited creature’s <em>basic attack</em> and temporarily <strong>adopt its Affinities</strong> until your next turn.</li></ul><div style=\"display:grid; grid-template-columns:1fr 1fr; gap:.5rem;\"><div style=\"border:1px dashed #b8d0f0; border-radius:.5rem; padding:.5rem;\"><p style=\"margin: 0; color: #295b8a\"><strong>Negotiation Difficulty</strong></p><p style=\"margin: .25rem 0 0 0\">Roll vs <strong>10 + the creature’s level − your level</strong> (<em>minimum 7</em>).</p></div><div style=\"border:1px dashed #b8d0f0; border-radius:.5rem; padding:.5rem;\"><p style=\"margin: 0; color: #295b8a\"><strong>Only One Clock</strong></p><p style=\"margin: .25rem 0 0 0\">Starting talks with a different creature immediately <em>erases</em> the current Clock and begins a new one.</p></div></div></section><section style=\"border:1px solid #cfe0f5; background:#ffffff; padding:.75rem; border-radius:.5rem;\"><h2 style=\"margin:.25rem 0; color:#295b8a;\">Negotiation — Step-by-Step</h2><ol style=\"margin:.25rem 0 .5rem 1.25rem;\"><li><strong>Begin Negotiation.</strong> Use the <strong>Objective</strong> action to start and create a <strong>4-section Clock</strong>.</li><li><strong>Choose Attitude.</strong> The GM picks the creature’s <strong>attitude</strong> from the table below based on its traits; this sets the <strong>Check Attributes</strong> and eventual <strong>cost</strong>.</li><li><strong>Fill the Clock.</strong> Each Objective action (including allies’) attempts the Check vs the difficulty above. On a success, fill sections as your rules specify.</li><li><strong>Close the Deal.</strong> When the last section is filled, the creature demands the <strong>cost</strong>. Pay it to recruit; otherwise it leaves the scene.</li></ol><div style=\"border-left:4px solid #9ec3e8; background:#f2f7ff; padding:.5rem; border-radius:.25rem;\"><p style=\"margin: .25rem 0\"><strong>Note:</strong> You decide whether to pay <em>after</em> rolling and seeing the final cost, and <strong>you</strong> must pay it—even if an ally filled the final section.</p></div></section><section style=\"border:1px solid #cfe0f5; background:#f9fbff; padding:.75rem; border-radius:.5rem;\"><h2 style=\"margin:.25rem 0; color:#295b8a;\">Attitudes & Costs</h2><div class=\"tableWrapper\" style=\"margin:.25rem 0;\"><table style=\"width:100%; border-collapse:separate; border-spacing:0; font-family: Signika, sans-serif; font-size:15.25px; line-height:1.35; color:#1f2737;\"><colgroup><col style=\"width:140px;\"><col><col style=\"width:170px;\"><col style=\"width:140px;\"></colgroup><thead><tr style=\"background:#e6f0fb; color:#163760;\"><th style=\"text-align:left; padding:.6rem .65rem; font-weight:800; border-top:2px solid #cfe0f5; border-bottom:2px solid #cfe0f5; border-top-left-radius:.4rem;\"><span style=\"font-family: Signika, sans-serif\"><strong>Attitude</strong></span></th><th style=\"text-align:left; padding:.6rem .65rem; font-weight:800; border-top:2px solid #cfe0f5; border-bottom:2px solid #cfe0f5;\"><span style=\"font-family: Signika, sans-serif\"><strong>Example Traits</strong></span></th><th style=\"text-align:left; padding:.6rem .65rem; font-weight:800; border-top:2px solid #cfe0f5; border-bottom:2px solid #cfe0f5;\"><span style=\"font-family: Signika, sans-serif\"><strong>Check Attributes</strong></span></th><th style=\"text-align:left; padding:.6rem .65rem; font-weight:800; border-top:2px solid #cfe0f5; border-bottom:2px solid #cfe0f5; border-top-right-radius:.4rem;\"><span style=\"font-family: Signika, sans-serif\"><strong>Cost</strong></span></th></tr></thead><tbody><tr style=\"background:#ffffff;\"><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\"><strong>Eager</strong></span></td><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\">Playful, excitable, fast, etc.</span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[DEX + INS]</strong></span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[1d6 × 5]</strong> MP</span></td></tr><tr style=\"background:#f7fbff;\"><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\"><strong>Angry</strong></span></td><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\">Tough, destructive, hungry, etc.</span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[MIG + WLP]</strong></span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[1d6 × 5]</strong> HP</span></td></tr><tr style=\"background:#ffffff;\"><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\"><strong>Sneaky</strong></span></td><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\">Clever, curious, silent, etc.</span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[INS + WLP]</strong></span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[1d6 × 50]</strong> zenit</span></td></tr><tr style=\"background:#f7fbff;\"><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\"><strong>Scared</strong></span></td><td style=\"padding:.6rem .7rem;\"><span style=\"font-family: Signika, sans-serif\">Wary, cold, defensive, etc.</span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[DEX + WLP]</strong></span></td><td style=\"padding:.6rem .7rem; white-space:nowrap;\"><span style=\"font-family: Signika, sans-serif\"><strong>[1d6]</strong> IP</span></td></tr></tbody></table></div></section><section style=\"border:1px solid #cfe0f5; background:#ffffff; padding:.75rem; border-radius:.5rem;\"><h2 style=\"margin:.25rem 0; color:#295b8a;\">Closing Negotiation</h2><ul style=\"margin:.25rem 0 .5rem 1rem;\"><li>When the final section is filled, the creature <strong>demands the cost</strong> shown by its attitude.</li><li>If you pay, you <strong>recruit</strong> the creature; if you can’t or won’t, it leaves the scene.</li><li>On recruit, write its details and pick exactly <strong>one Resistance</strong> and <strong>one Vulnerability</strong> (no Immunities/Absorptions).</li><li>You may have up to <strong>[SL]</strong> creatures recruited at once. If full, <strong>release one</strong> before adding a new ally.</li></ul></section><section style=\"border:1px solid #cfe0f5; background:#f9fbff; padding:.75rem; border-radius:.5rem;\"><h2 style=\"margin:.25rem 0; color:#295b8a;\">Using Recruited Creatures</h2><p style=\"margin: .25rem 0\">When you take the <strong>Attack</strong> action, you may spend <strong>10 MP</strong> to use one of your recruited creature’s basic attacks instead of a weapon, using your own Attributes for Accuracy.</p><p style=\"margin: .25rem 0\">After that attack (hit or miss), your damage <strong>Affinities</strong> change to match those chosen for the creature when recruited until the start of your next turn. They cannot be altered again until this ends; other effects that would change them are suppressed but resume afterward.</p><div style=\"border-left:4px solid #9ec3e8; background:#f2f7ff; padding:.55rem; border-radius:.25rem;\"><p style=\"margin: .25rem 0\"><strong>Example:</strong> If an effect makes you Vulnerable to <span style=\"text-decoration: underline;\"><span style=\"font-family: Signika, sans-serif\"><a class=\"content-link\" draggable=\"true\" data-link=\"\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\" data-tooltip=\"Equippable Item Item\" aria-describedby=\"tooltip\" style=\"box-sizing: border-box; user-select: text; scrollbar-width: thin; scrollbar-color: rgb(93, 20, 43) rgba(0, 0, 0, 0); cursor: pointer; --content-link-background: rgba(0, 0, 0, 0.1); background-image: none !important; background-position: initial !important; background-size: initial !important; background-repeat: initial !important; background-attachment: initial !important; background-origin: initial !important; background-clip: initial !important; background-color: rgb(102, 102, 102); padding: 0px !important; border: none !important; border-radius: 2px; white-space: nowrap; word-break: break-all; color: inherit; font-weight: bold; text-decoration: underline; display: inline-flex; align-items: center; position: relative; top: 2px; text-shadow: rgb(255, 174, 0) 0px 0px 4px; font-family: Signika, sans-serif; font-size: 14px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px;\"><strong><span style=\"text-decoration: underline;\">Fire</span></strong></a></span></span>, but you attack using a recruited creature with <em>Resistance</em> to <span style=\"text-decoration: underline;\"><span style=\"font-family: Signika, sans-serif\"><a class=\"content-link\" draggable=\"true\" data-link=\"\" data-uuid=\"Item.0sFCVCoM6FRrQP2f\" data-id=\"0sFCVCoM6FRrQP2f\" data-type=\"Item\" data-tooltip=\"Equippable Item Item\" aria-describedby=\"tooltip\" style=\"box-sizing: border-box; user-select: text; scrollbar-width: thin; scrollbar-color: rgb(93, 20, 43) rgba(0, 0, 0, 0); cursor: pointer; --content-link-background: rgba(0, 0, 0, 0.1); background-image: none !important; background-position: initial !important; background-size: initial !important; background-repeat: initial !important; background-attachment: initial !important; background-origin: initial !important; background-clip: initial !important; background-color: rgb(102, 102, 102); padding: 0px !important; border: none !important; border-radius: 2px; white-space: nowrap; word-break: break-all; color: inherit; font-weight: bold; text-decoration: underline; display: inline-flex; align-items: center; position: relative; top: 2px; text-shadow: rgb(255, 174, 0) 0px 0px 4px; font-family: Signika, sans-serif; font-size: 14px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px;\"><strong><span style=\"text-decoration: underline;\">Fire</span></strong></a></span></span>, your Vulnerability is replaced with Resistance until your next turn. If you don’t attack with that creature next turn and the other effect remains, you revert to Vulnerability.</p></div></section><section style=\"border:2px dashed #9ec3e8; background:linear-gradient(180deg,#f7fbff,#ffffff); padding:.75rem; border-radius:.75rem;\"><h2 style=\"margin:.25rem 0; color:#295b8a;\">Quick Negotiation Card</h2><ol style=\"margin:.25rem 0 .5rem 1.25rem;\"><li><strong>Start</strong> negotiation (Objective) → make a 4-section Clock.</li><li><strong>GM sets Attitude</strong> (see table) → this sets your <strong>Check</strong> and the <strong>cost</strong>.</li><li><strong>Fill the Clock</strong> with Objective checks vs <strong>10 + foe LV − your LV</strong> (min 7).</li><li><strong>Pay cost?</strong> If yes, recruit and record Resistance & Vulnerability. If no, the creature leaves.</li><li>During combat, on <strong>Attack</strong> you can spend <strong>10 MP</strong> to use its basic attack and adopt its Affinities until your next turn.</li></ol></section></div>",
       "class_facet": {
         "01cCr4tmv9I79qTi": {
           "facet_cost": "",

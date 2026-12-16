@@ -26,11 +26,13 @@
     "props": {
       "check_bonus": "0",
       "class": "Monk",
+      "companion_skills": "Soul Beads",
       "cost": "-",
       "damage_bonus": "0",
       "description": "<p>For each pair of active <strong>Resolve Soul Beads</strong> you possess, choose one of these cumulative benefits:</p>\n<ul>\n  <li><strong>Immunity</strong> to a chosen status effect.</li>\n  <li>Your attacks or spells of a chosen damage type <strong>ignore Resistances</strong>.</li>\n  <li>You gain <strong>Resistance</strong> to a chosen damage type.</li>\n</ul>\n<p>The number of bonuses you can have active at any given moment is equal to <strong>[SL]</strong>. You cannot select the same benefit more than once.</p>\n",
       "duration": "-",
       "heroic_requirement": "",
+      "implementation_note": "Automated: set your Clarity loadout on the Party Menu class page or the Bead panel (one Immunity, one Ignore Resistances, one Resistance; the order says which lights first). Each pair of Resolve beads lights one, up to SL. You can change it at the start of your turn.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

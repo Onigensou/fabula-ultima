@@ -11,10 +11,18 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hun",
+        "move": "hn_moth",
+        "turn": "none"
+      },
+      "facetTier": 4
     }
   },
   "folder": "Zwr7mqVgf9W12ewC",
-  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Tree%20of%20Savior/Sapper/icon_arch_detonatetraps.png",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Tree%20of%20Savior/Swordsman/icon_warri_butterfly.png",
   "name": "Moth Trap",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
@@ -24,26 +32,86 @@
   "system": {
     "container": null,
     "props": {
+      "action_intent": "harmful",
+      "availability_formula": "SL_SET_TRAP >= 4",
+      "availability_reason": "Requires Set Trap SL 4",
       "check_bonus": "0",
       "class": "Hunter",
-      "cost": "4 IP",
+      "cost": "4 IP + 5 x T MP",
       "damage_bonus": "0",
       "description": "<p><strong>Requirement:</strong> Set Trap (SL 4+)</p><p>This trap releases a searing flash of intense radiance upon activation. Affected creatures suffer 【 HR + 15 】 <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a> damage and a penalty of 【 SL 】 to all its Accuracy Checks within a full round. If the target has already taken any turn during the round the trap was deployed, the effect begins at the start of the next round.</p>",
-      "duration": "Special",
+      "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "tr_pre, tr_contest, tr_anim, mt_dmg, mt_ae",
+          "effect_kind": "chain",
+          "effect_label": "tr_root"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "tr_pre",
+          "hunter_op": "pre"
+        },
+        "2": {
+          "$deleted": false,
+          "condition_formula": "VAR_HUNTER_NOCHECK == 0",
+          "contest_attr1": "dex",
+          "contest_attr2": "ins",
+          "contest_bonus": "SL_SET_TRAP",
+          "contest_max_rerolls": "5",
+          "effect_kind": "contest_check",
+          "effect_label": "tr_contest",
+          "save_attr1": "dex",
+          "save_attr2": "ins",
+          "save_mode": "interactive",
+          "target_ref": "action_targets"
+        },
+        "3": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "tr_anim",
+          "hunter_op": "anim",
+          "target_ref": "action_targets"
+        },
+        "4": {
+          "$deleted": false,
+          "damage_amount": "VAR_CONTEST_HR + 15",
+          "damage_cause": "damage",
+          "damage_element": "light",
+          "damage_resource": "hp",
+          "effect_kind": "deal_damage",
+          "effect_label": "mt_dmg",
+          "target_ref": "contest_lost_targets"
+        },
+        "5": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "mt_ae",
+          "hunter_ae": "moth",
+          "hunter_op": "ae",
+          "target_ref": "contest_lost_targets"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated. Caught creatures take 【HR + 15】 light damage and suffer −(Set Trap SL) to Accuracy Checks until the end of their next turn. Set Trap deploys it at the start of a conflict; Master Trapper can also store it at camp and throw it in battle.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
       "isOffensiveSpell": false,
       "level": "1",
       "max_level": "1",
+      "menu_hidden": true,
       "name": "Moth Trap",
+      "on_activate_effect_ref": "tr_root",
       "optional_params": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",
-      "skill_animation_mode": "default",
+      "skill_animation_mode": "custom",
       "skill_range": "Any",
-      "skill_target": "Special",
+      "skill_tags": "trap, trap4",
+      "skill_target": "Up to three enemies",
       "skill_type": "Active",
       "type_damage": "",
       "use_optional_params": false

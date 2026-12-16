@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tamer",
+        "move": "tm_negotiate",
+        "turn": "none"
+      }
     }
   },
   "folder": "VIOEoJCJMxZPFOxA",
@@ -31,6 +38,7 @@
       "description": "<p>You may use the <strong>【❗️Objective】</strong> action to attempt to recruit a soldier-rank creature of the demon, elemental, monster, or undead Species to join you as an ally. The full rules for negotiation and recruitment can be found on the next page. If you take this Skill at character creation, you begin play with one level 5 creature already recruited.</p>",
       "duration": "Special",
       "heroic_requirement": "",
+      "implementation_note": "Automated: Objective → Negotiate on a soldier creature (demon, elemental, monster or undead; Expanded Party adds its species). Its attitude (Eager DEX + INS, Angry MIG + WLP, Sneaky INS + WLP, Scared DEX + WLP) sets the check and the price; DL 10 + its level − yours, at least 7. Success fills 1 section of its Negotiation Clock (+1 at a margin of 3, +2 at 6; a critical fills 2). Allies use Help Negotiate. Clock full: 1d6 × 5 MP / 5 HP / 50 zenit / 1 IP (× 2 for an elite); Pay or Refuse in the message window. Paid: keep one Resistance and one Vulnerability, make room if the stock is full; the creature leaves the battle (counts as defeated: EXP, no loot). Refused: it leaves, nothing gained. Its basic attacks join your Attack command (Creatures: 10 MP, your Attributes).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

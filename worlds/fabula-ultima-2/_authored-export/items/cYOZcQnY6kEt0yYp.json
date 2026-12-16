@@ -31,6 +31,7 @@
       "description": "<p>Your Track Check bonus is now <strong>[SL] + 2</strong>.</p><p>If a conflict is initiated, choose one option:</p><ul><li>the target is immediately affected by the <strong>【💥Lock-On】</strong> Skill</li><li>the target immediately triggers a chosen trap, with no Opposed Check required (IP requirement remains as normal).</li></ul>",
       "duration": "-",
       "heroic_requirement": "You must have mastered the Hunter Class.",
+      "implementation_note": "Automated: your Track bonus is SL + 2. At the start of a conflict where your prey is, choose: it is Locked On for free, or a trap you know springs on it with no Opposed Check (you pay the trap's IP, no MP).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,

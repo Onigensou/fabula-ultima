@@ -1,0 +1,109 @@
+{
+  "_id": "pAQVfcb1bY52p6I2",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1797416175481,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hun",
+        "move": "hn_set",
+        "turn": "none"
+      }
+    }
+  },
+  "folder": "2OplVa9fwLYbzD8b",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Tree%20of%20Savior/Sapper/icon_arch_detonatetraps.png",
+  "name": "Throw Trap",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 3
+  },
+  "sort": 2300000,
+  "system": {
+    "container": null,
+    "props": {
+      "action_intent": "harmful",
+      "active_effect_config_table": {},
+      "availability_formula": "FLAG_HUNTER_STORED_SIZE >= 1",
+      "availability_reason": "No trap stored (prepare one at camp)",
+      "check_bonus": "0",
+      "class": "Hunter",
+      "companion_skills": "",
+      "cost": "-",
+      "damage_bonus": "0",
+      "defense_target_type": "def",
+      "description": "<p>Throw the trap you stored at camp at up to as many creatures as its size. They perform the Opposed DEX + INS Check against you as usual. No IP or MP: you paid when you made it.</p>",
+      "details_roller": "Show",
+      "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "tt_pick, tt_go",
+          "effect_kind": "chain",
+          "effect_label": "tt_root"
+        },
+        "1": {
+          "$deleted": false,
+          "candidate_source": "combat",
+          "category": "enemy",
+          "count": "FLAG_HUNTER_STORED_SIZE",
+          "effect_kind": "targeting",
+          "effect_label": "tt_pick",
+          "mode": "up_to",
+          "skip_when_passive": false,
+          "target_filter": "CUR_HP >= 1",
+          "target_prompt": "Throw Trap: who?"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "tt_go",
+          "hunter_op": "throw",
+          "target_ref": "tt_pick"
+        }
+      },
+      "heroic_requirement": "",
+      "id": "MBbqLKpQZa3UiPtg",
+      "ignore_hr": false,
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Tree%20of%20Savior/Sapper/icon_arch_arch7.png",
+      "implementation_note": "Automated (Master Trapper): shows while a trap is stored. Pick the targets; the trap then runs as a free action at no cost, and the store is empty.",
+      "isCheck": false,
+      "isFacet": false,
+      "isHeroic": false,
+      "isOffensiveSpell": false,
+      "isReaction": false,
+      "isZeroPower": false,
+      "level": "1",
+      "max_level": "1",
+      "menu_hidden": false,
+      "name": "Throw Trap",
+      "on_activate_effect_ref": "tt_root",
+      "optional_params": {},
+      "reaction_config_table": {},
+      "rolled_atr1": "-",
+      "rolled_atr2": "-",
+      "skill_animation_mode": "custom",
+      "skill_information": "",
+      "skill_range": "Any",
+      "skill_target": "Special",
+      "skill_type": "Active",
+      "type_damage": "",
+      "use_optional_params": false,
+      "uuid": "Item.MBbqLKpQZa3UiPtg"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "pAQVfcb1bY52p6I2"
+  },
+  "type": "equippableItem"
+}

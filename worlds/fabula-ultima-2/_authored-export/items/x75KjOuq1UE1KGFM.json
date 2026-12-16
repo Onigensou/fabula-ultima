@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hexer",
+        "move": "hx_contagion",
+        "turn": "none"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -30,15 +37,64 @@
       "damage_bonus": "0",
       "description": "<p>When an action you take causes one or more creatures to suffer a status effect, an additional creature of your choice suffers the same status effect.</p>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "cg_pick,cg_anim,cg_copy",
+          "effect_kind": "chain",
+          "effect_label": "cg_root"
+        },
+        "1": {
+          "$deleted": false,
+          "candidate_source": "combat",
+          "count": "1",
+          "effect_kind": "targeting",
+          "effect_label": "cg_pick",
+          "exclude": "trigger_subject",
+          "mode": "exact",
+          "skip_when_passive": false,
+          "target_filter": "CUR_HP >= 1",
+          "target_prompt": "Contagion: who else suffers it?"
+        },
+        "2": {
+          "$deleted": false,
+          "action_ref": "self#hx_contagion",
+          "effect_kind": "play_animation",
+          "effect_label": "cg_anim",
+          "target_ref": "trigger_subject,cg_pick"
+        },
+        "3": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace_same_status",
+          "ae_template_ref": "TRIGGER_STATUS",
+          "effect_kind": "apply_ae",
+          "effect_label": "cg_copy",
+          "target_ref": "cg_pick"
+        }
+      },
       "heroic_requirement": "You must have mastered the Hexer Class.",
+      "implementation_note": "Automated: once per action, when your action gives a creature a status, the game asks to pass the same status to one more creature of your choice.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "Contagion",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "CAUSE_IS_SELF == 1 && STATUS_HAS_TAG_DEBUFF == 1 && PERFORMED_SKILL != \"Contagion\"",
+          "reaction_effect_ref": "cg_root",
+          "reaction_max_per_round": "1",
+          "reaction_max_scope": "action",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "all",
+          "reaction_trigger": "creature_status_applied"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

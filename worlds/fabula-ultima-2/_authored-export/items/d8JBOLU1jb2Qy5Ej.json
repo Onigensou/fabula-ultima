@@ -1,0 +1,94 @@
+{
+  "_id": "d8JBOLU1jb2Qy5Ej",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1797416180770,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "ritual",
+        "move": "begin",
+        "turn": "begin"
+      },
+      "coreAction": "objective:tamer_unleash",
+      "objectiveGate": "TAMER_UNLEASH > 0 && RITUAL_IN_PROGRESS == 0",
+      "objectiveGateReason": "You need Unleash, and only one Ritual at a time",
+      "objectiveScope": "pc"
+    }
+  },
+  "folder": null,
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lu/LuCielSkill13.png",
+  "name": "Unleash",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "check_difficulty_level": "10",
+      "cost": "",
+      "description": "<p>Begin a Medium Chimerism Ritual with an Individual area. When you complete it (30 MP, DL 10), a random demon, elemental, monster or undead soldier joins your side until the scene ends.</p>",
+      "details_roller": "Show",
+      "effect_table": {
+        "0": {
+          "chain_steps": "tu_disc, tu_pot, tu_area, tu_begin",
+          "effect_kind": "chain",
+          "effect_label": "tu_go"
+        },
+        "1": {
+          "effect_kind": "battle_ritual",
+          "effect_label": "tu_disc",
+          "ritual_key": "rit_disc",
+          "ritual_op": "set",
+          "ritual_value": "chimerism||unleash"
+        },
+        "2": {
+          "effect_kind": "battle_ritual",
+          "effect_label": "tu_pot",
+          "ritual_key": "rit_pot",
+          "ritual_op": "set",
+          "ritual_value": "medium"
+        },
+        "3": {
+          "effect_kind": "battle_ritual",
+          "effect_label": "tu_area",
+          "ritual_key": "rit_area",
+          "ritual_op": "set",
+          "ritual_value": "individual"
+        },
+        "4": {
+          "effect_kind": "battle_ritual",
+          "effect_label": "tu_begin",
+          "ritual_op": "begin"
+        }
+      },
+      "id": "d8JBOLU1jb2Qy5Ej",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lu/LuCielSkill13.png",
+      "isCheck": true,
+      "isReaction": false,
+      "max_level": "1",
+      "name": "Unleash",
+      "on_activate_effect_ref": "tu_go",
+      "pre_activate_effect_ref": "",
+      "rolled_atr1": "INS",
+      "rolled_atr2": "WLP",
+      "skill_target": "Self",
+      "skill_type": "Active",
+      "uuid": "Item.d8JBOLU1jb2Qy5Ej"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": true,
+    "uniqueId": "d8JBOLU1jb2Qy5Ej"
+  },
+  "type": "equippableItem"
+}

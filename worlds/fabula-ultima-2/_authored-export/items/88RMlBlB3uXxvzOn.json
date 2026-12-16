@@ -88,6 +88,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hexer",
+        "move": "hx_mask",
+        "turn": "hx_mask"
+      }
     }
   },
   "folder": "QSU5T1V4cEJ856gJ",

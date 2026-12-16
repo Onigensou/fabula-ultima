@@ -142,6 +142,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "sly",
+            "move": "sl_harvest",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -164,7 +171,7 @@
           "effect_table": {
             "0": {
               "$deleted": false,
-              "chain_steps": "hv_pick, hv_ip",
+              "chain_steps": "hv_pick, hv_anim, hv_ip",
               "effect_kind": "chain",
               "effect_label": "hv_do"
             },
@@ -178,7 +185,9 @@
               "effect_label": "hv_pick",
               "exclude_self": false,
               "mode": "exact",
-              "target_filter": "MAX_IP >= 1 && CUR_IP < MAX_IP"
+              "skip_when_passive": false,
+              "target_filter": "MAX_IP >= 1 && CUR_IP < MAX_IP",
+              "target_prompt": "Harvester: who recovers 1 IP?"
             },
             "2": {
               "$deleted": false,
@@ -187,10 +196,17 @@
               "grant_amount": "1",
               "grant_resource": "ip",
               "target_ref": "hv_pick"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "sl_harvest",
+              "effect_kind": "slayer_anim",
+              "effect_label": "hv_anim",
+              "target_ref": "hv_pick"
             }
           },
           "heroic_requirement": "You must have mastered one or more Classes among the following: Loremaster, Slayer, or Wayfarer",
-          "implementation_note": "Automated: after an attack whose Accuracy Check is a critical success, choose yourself or an ally missing IP: they recover 1 IP.",
+          "implementation_note": "Automated: after an attack whose Accuracy Check is a critical success, choose yourself or an ally missing IP: a pouch pops off the target and they recover 1 IP (once per check). Everyone at full IP: nothing happens.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,

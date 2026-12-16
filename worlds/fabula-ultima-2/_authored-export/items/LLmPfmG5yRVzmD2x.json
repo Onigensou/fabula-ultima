@@ -8,9 +8,78 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "zJC1v5aVjwVPMSpj",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797416158193,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "cannot_target_uuids",
+          "mode": 2,
+          "priority": 10,
+          "value": "${otherTargetActorUuids}$"
+        }
+      ],
+      "description": "<p>Cannot target the other creatures the Abyss bound with it until the end of the round.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "zJC1v5aVjwVPMSpj",
+          "originalParentId": "LLmPfmG5yRVzmD2x",
+          "originalUuid": "Item.LLmPfmG5yRVzmD2x.ActiveEffect.zJC1v5aVjwVPMSpj"
+        },
+        "fabula-ultima-companion": {
+          "lifetimeMode": "round_end"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/Encroaching_Well_Stage3.png",
+      "name": "Bound by the Abyss",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hexer",
+        "move": "hx_abyss",
+        "turn": "none"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -34,11 +103,115 @@
       "description": "<p>You open a rift filled with malice, dread, and disease, condemning those pulled into it to overwhelming darkness. <strong>Choose one option</strong>:</p><ul><li><p>One creature you can see suffers <strong>50</strong> <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage and becomes <a class=\"content-link\" data-uuid=\"JournalEntry.JltwIqzHbBKhkD45\" data-id=\"JltwIqzHbBKhkD45\" data-type=\"JournalEntry\">Poisoned</a></p></li><li><p>You choose any number of creatures you can see, and each of them suffers <strong>30</strong> <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> damage and cannot choose any of the other chosen creatures as targets for effects this round.</p></li></ul><p>This spell ignores damage Resistances and Immunities, as well as condition immunities.</p><hr class=\"\" contenteditable=\"false\"><p><strong>Skill Enhancement Lv. 20</strong> ― This damage increase by <strong>5</strong></p><p><strong>Skill Enhancement Lv. 40</strong> ― This damage increase by <strong>10</strong></p>",
       "details_roller": "Show",
       "duration": "Instantaneous",
-      "effect_table": {},
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "aby_menu",
+          "effect_kind": "chain",
+          "effect_label": "aby_go"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "open_action_menu",
+          "effect_label": "aby_menu",
+          "menu_option_labels": "Rift of Disease|Rift of Dread",
+          "menu_option_refs": "aby_dis,aby_dread",
+          "menu_pick_count": "1",
+          "menu_subtitle": "Choose the rift.",
+          "menu_title": "Abyss"
+        },
+        "2": {
+          "$deleted": false,
+          "chain_steps": "aby_dis_pick,aby_dis_anim,aby_dis_dmg,aby_dis_psn",
+          "effect_kind": "chain",
+          "effect_label": "aby_dis"
+        },
+        "3": {
+          "$deleted": false,
+          "candidate_source": "combat",
+          "count": "1",
+          "effect_kind": "targeting",
+          "effect_label": "aby_dis_pick",
+          "mode": "exact",
+          "target_filter": "CUR_HP >= 1",
+          "target_prompt": "Rift of Disease: one creature"
+        },
+        "4": {
+          "$deleted": false,
+          "action_ref": "self#hx_abyss:dis",
+          "effect_kind": "play_animation",
+          "effect_label": "aby_dis_anim",
+          "target_ref": "aby_dis_pick"
+        },
+        "5": {
+          "$deleted": false,
+          "damage_amount": "50 + 5 * (CASTER_LEVEL >= 20) + 5 * (CASTER_LEVEL >= 40)",
+          "damage_cause": "damage",
+          "damage_element": "poison",
+          "damage_keywords": "ignore_immunity",
+          "damage_resource": "hp",
+          "effect_kind": "deal_damage",
+          "effect_label": "aby_dis_dmg",
+          "target_ref": "aby_dis_pick"
+        },
+        "6": {
+          "$deleted": false,
+          "ae_template_ref": "Poisoned",
+          "effect_kind": "apply_ae",
+          "effect_label": "aby_dis_psn",
+          "ignore_condition_immunity": true,
+          "target_ref": "aby_dis_pick"
+        },
+        "7": {
+          "$deleted": false,
+          "chain_steps": "aby_dread_pick,aby_dread_anim,aby_dread_dmg,aby_dread_bind",
+          "effect_kind": "chain",
+          "effect_label": "aby_dread"
+        },
+        "8": {
+          "$deleted": false,
+          "candidate_source": "combat",
+          "category": "enemy",
+          "count": "12",
+          "effect_kind": "targeting",
+          "effect_label": "aby_dread_pick",
+          "mode": "up_to",
+          "target_filter": "CUR_HP >= 1",
+          "target_prompt": "Rift of Dread: any number of enemies"
+        },
+        "9": {
+          "$deleted": false,
+          "action_ref": "self#hx_abyss:dread",
+          "effect_kind": "play_animation",
+          "effect_label": "aby_dread_anim",
+          "target_ref": "aby_dread_pick"
+        },
+        "10": {
+          "$deleted": false,
+          "damage_amount": "30 + 5 * (CASTER_LEVEL >= 20) + 5 * (CASTER_LEVEL >= 40)",
+          "damage_cause": "damage",
+          "damage_element": "dark",
+          "damage_keywords": "ignore_immunity",
+          "damage_resource": "hp",
+          "effect_kind": "deal_damage",
+          "effect_label": "aby_dread_dmg",
+          "target_ref": "aby_dread_pick"
+        },
+        "11": {
+          "$deleted": false,
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Bound by the Abyss",
+          "effect_kind": "apply_ae",
+          "effect_label": "aby_dread_bind",
+          "ignore_condition_immunity": true,
+          "target_ref": "aby_dread_pick"
+        }
+      },
       "heroic_requirement": "You must have mastered the Hexer Class.",
       "id": "LLmPfmG5yRVzmD2x",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Aisha/Encroaching_Well_Stage3.png",
+      "implementation_note": "Automated: choose the rift before the card. Rift of Disease: one creature takes 50 poison damage and becomes poisoned. Rift of Dread: any number of enemies take 30 dark damage and cannot target each other until the end of the round. +5 at level 20, +10 at level 40. Ignores Resistances, Immunities and condition immunities.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
@@ -48,8 +221,9 @@
       "level": "1",
       "max_level": "1",
       "name": "Abyss",
-      "on_activate_effect_ref": "",
+      "on_activate_effect_ref": "aby_go",
       "optional_params": {},
+      "pre_activate_effect_ref": "aby_go",
       "reaction_config_table": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",
@@ -57,7 +231,7 @@
       "skill_animation_mode": "default",
       "skill_information": "",
       "skill_range": "Range",
-      "skill_target": "Special",
+      "skill_target": "Self",
       "skill_type": "Spell",
       "type_damage": "",
       "use_optional_params": false,

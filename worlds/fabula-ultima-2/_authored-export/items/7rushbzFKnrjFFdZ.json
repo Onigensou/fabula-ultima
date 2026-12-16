@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hexer",
+        "move": "hx_acid",
+        "turn": "hx_acid"
+      }
     }
   },
   "folder": "QSU5T1V4cEJ856gJ",
@@ -34,11 +41,35 @@
       "description": "<p>You hurl a globule of caustic muck that splatters on impact. A target hit by this spell takes <strong>[HR+15]</strong> <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a>.</p><p>Whether the spell <strong>hits or misses</strong>, up to two creatures other than the initial target each take <strong>5</strong> <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage.</p>",
       "details_roller": "Show",
       "duration": "Instantaneous",
-      "effect_table": {},
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "allow_empty": true,
+          "candidate_source": "combat",
+          "count": "2",
+          "effect_kind": "targeting",
+          "effect_label": "acid_splash",
+          "exclude": "action_targets,self",
+          "mode": "up_to",
+          "target_filter": "CUR_HP >= 1",
+          "target_prompt": "Acid Splash: up to 2 other creatures"
+        },
+        "1": {
+          "$deleted": false,
+          "damage_amount": "5",
+          "damage_cause": "damage",
+          "damage_element": "poison",
+          "damage_resource": "hp",
+          "effect_kind": "deal_damage",
+          "effect_label": "acid_dmg",
+          "target_ref": "acid_splash"
+        }
+      },
       "heroic_requirement": "",
       "id": "7rushbzFKnrjFFdZ",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/14_SMN/bio.png",
+      "implementation_note": "Automated: before the card, pick up to 2 other creatures (or none). Hit or miss, each of them takes 5 poison damage.",
       "isCheck": true,
       "isFacet": true,
       "isHeroic": false,
@@ -48,7 +79,9 @@
       "level": "1",
       "max_level": "1",
       "name": "Acid Splash",
+      "on_activate_effect_ref": "acid_dmg",
       "optional_params": {},
+      "pre_activate_effect_ref": "acid_splash",
       "reaction_config_table": {},
       "rolled_atr1": "INS",
       "rolled_atr2": "WLP",

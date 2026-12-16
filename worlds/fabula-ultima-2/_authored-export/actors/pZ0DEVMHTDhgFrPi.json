@@ -1610,6 +1610,133 @@
       "type": "equippableItem"
     },
     {
+      "_id": "LJM74pzEH4KwKdw6",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797416178472,
+        "duplicateSource": "Item.K36wz3QkVDODDnfv",
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "sly",
+            "move": "sl_protect",
+            "turn": "none"
+          }
+        }
+      },
+      "folder": "2OplVa9fwLYbzD8b",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/01_PLD/passage_of_arms.png",
+      "name": "Protective Strike",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 3
+      },
+      "sort": 8600000,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "animation_script": "",
+          "check_bonus": "0",
+          "class": "Guardian",
+          "cost": "",
+          "damage_bonus": "0",
+          "defense_target_type": "def",
+          "description": "<p>When you <strong>hit</strong> with a <a class=\"content-link\" data-uuid=\"JournalEntry.10LjF01NAYNKpRvn\" data-id=\"10LjF01NAYNKpRvn\" data-type=\"JournalEntry\">Melee</a> attack, you may choose to cover an ally as though you took the 【🛡️Guard】 action. This does not provide any of the other benefits of the 【🛡️Guard】 action.</p>",
+          "details_roller": "Show",
+          "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "ps_pick, ps_anim, ps_cover",
+              "effect_kind": "chain",
+              "effect_label": "ps_do",
+              "menu_description": "Cover an ally as though you took the Guard action.",
+              "menu_label": "Protective Strike"
+            },
+            "1": {
+              "$deleted": false,
+              "allow_empty": true,
+              "candidate_source": "combat",
+              "category": "ally",
+              "count": "1",
+              "effect_kind": "targeting",
+              "effect_label": "ps_pick",
+              "exclude_self": true,
+              "mode": "exact",
+              "skip_when_passive": false,
+              "target_filter": "CUR_HP >= 1",
+              "target_prompt": "Protective Strike: cover an ally"
+            },
+            "2": {
+              "$deleted": false,
+              "action_ref": "sl_protect",
+              "effect_kind": "slayer_anim",
+              "effect_label": "ps_anim",
+              "target_ref": "ps_pick"
+            },
+            "3": {
+              "$deleted": false,
+              "effect_kind": "slayer_cover",
+              "effect_label": "ps_cover",
+              "target_ref": "ps_pick"
+            }
+          },
+          "heroic_requirement": "You must have mastered one or more Classes among the following: Guardian or Slayer.",
+          "id": "vrCJoVQmhvdVrWxQ",
+          "ignore_hr": false,
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/01_PLD/passage_of_arms.png",
+          "implementation_note": "Automated: after a melee attack of yours hits, the game asks \"Protective Strike?\" (not while you are Grappled). Pick an ally: they are Covered as if you had Guarded (melee can't target them) until the start of your next turn. You don't gain Guard's other benefits, and Guard riders (Bodyguard, Hawkeye) stay off. One cover per Slayer: a new strike moves it. Paladin Armor counts it as a Cover.",
+          "isCheck": false,
+          "isFacet": false,
+          "isHeroic": true,
+          "isOffensiveSpell": false,
+          "isReaction": true,
+          "isZeroPower": false,
+          "level": "1",
+          "max_level": "1",
+          "name": "Protective Strike",
+          "on_activate_effect_ref": "",
+          "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "ATTACK_IS_MELEE == 1 && HIT_COUNT > 0 && HAS_STATUS_GRAPPLED == 0",
+              "reaction_effect_ref": "ps_do",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_completes_attack"
+            }
+          },
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_default": "",
+          "skill_animation_mode": "default",
+          "skill_information": "",
+          "skill_range": "",
+          "skill_target": "",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "use_optional_params": false,
+          "uuid": "Item.vrCJoVQmhvdVrWxQ"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "vrCJoVQmhvdVrWxQ"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "QDJ3HMqlgMQqmnOR",
       "_stats": {
         "compendiumSource": null,

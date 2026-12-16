@@ -32,7 +32,7 @@
       "duration": "",
       "effect_table": {
         "0": {
-          "damage_amount": "DEX_CURRENT_DIE * (TARGET_CURRENT_HP > TARGET_CRISIS_HP) * (TARGET_CURRENT_HP + TARGET_CUR_SHIELD - PREDICTED_DAMAGE <= TARGET_CRISIS_HP)",
+          "damage_amount": "(DEX_CURRENT_DIE + 5 * HAS_SKILL_FATAL_PRECISION) * (TARGET_CURRENT_HP > TARGET_CRISIS_HP) * (TARGET_CURRENT_HP + TARGET_CUR_SHIELD - PREDICTED_DAMAGE <= TARGET_CRISIS_HP)",
           "damage_operation": "add",
           "damage_stage": "final",
           "effect_kind": "adjust_damage",
@@ -40,6 +40,7 @@
         }
       },
       "heroic_requirement": "",
+      "implementation_note": "Automated (table version): when your Attack hits a creature above Crisis and the damage would put it in Crisis, it takes extra damage equal to your Dexterity die size (Fatal Precision: + 5).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

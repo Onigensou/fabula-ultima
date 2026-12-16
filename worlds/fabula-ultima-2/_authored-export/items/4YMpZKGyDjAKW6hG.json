@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tamer",
+        "move": "tm_unleash",
+        "turn": "none"
+      }
     }
   },
   "folder": "VIOEoJCJMxZPFOxA",
@@ -31,6 +38,7 @@
       "description": "<p>You gain the ability to perform Rituals of the Chimerism discipline. Additionally, you may use Chimerism to summon a creature of the GM’s choosing from the demon, elemental, monster, or undead Species to your location. The level of the summoned creature may be up to <strong>[SL × 5]</strong>.</p>\n<p>The creature is controlled by the GM and may not be Negotiated with during the same scene in which it was summoned. It’s already doing you a favor by showing up!</p>\n",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated: Objective → Unleash begins a Medium / Individual Chimerism Ritual (Ritual Clock). Complete Ritual (30 MP, DL 10): a random demon, elemental, monster or undead soldier of level (your level − 20 + SL × 5, at least SL × 5) or lower joins your side until the scene ends; the GM drives it and may reroll it. You can also perform Chimerism Rituals.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

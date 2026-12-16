@@ -31,6 +31,7 @@
       "description": "<p>You may negotiate with elite-rank creatures. When you do, <strong>the cost to complete negotiation is doubled</strong> and the creature counts as two creatures for the purposes of determining how many creatures you have recruited.</p><p>If you use the <strong>【📜 Hybridization】</strong> Skill using an elite creature, the new creature is also an elite and may have an additional basic attack.</p>",
       "duration": "",
       "heroic_requirement": "You must have mastered the Tamer Class",
+      "implementation_note": "Automated: you can Negotiate with elite creatures (2 stock slots, double price) and fuse with an elite parent (three attacks).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,

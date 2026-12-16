@@ -57,6 +57,9 @@
               "originalUuid": "Actor.cBDhTXQcItSRZZpu.Item.2jHtZwFAlxykWhZ8.ActiveEffect.VRnbx8kfPYugnGnw"
             },
             "fabula-ultima-companion": {
+              "aeCue": {
+                "kind": "weakNotch"
+              },
               "category": "debuff",
               "conflictScoped": true,
               "directorPermanent": true,
@@ -205,6 +208,9 @@
                   }
                 }
               },
+              "riderCosmetic": {
+                "variant": "sl_weakhit"
+              },
               "uncleansable": true
             },
             "statuscounter": {
@@ -350,6 +356,9 @@
                   }
                 }
               },
+              "riderCosmetic": {
+                "variant": "sl_weakhit"
+              },
               "uncleansable": true
             },
             "statuscounter": {
@@ -375,6 +384,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "sly",
+            "move": "sl_weakpt",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -399,7 +415,7 @@
           "effect_table": {
             "0": {
               "$deleted": false,
-              "chain_steps": "wp_pay, wp_mark, wp_team, wp_spot, wp_spot40",
+              "chain_steps": "wp_pay, wp_anim, wp_mark, wp_team, wp_spot, wp_spot40",
               "effect_kind": "chain",
               "effect_label": "wp_do"
             },
@@ -451,10 +467,16 @@
               "effect_label": "wp_spot40",
               "on_condition_fail": "skip",
               "target_ref": "wp_team"
+            },
+            "6": {
+              "$deleted": false,
+              "action_ref": "sl_weakpt",
+              "effect_kind": "slayer_anim",
+              "effect_label": "wp_anim"
             }
           },
           "heroic_requirement": "You must have mastered one or more Classes among the following: Sharpshooter or Slayer.",
-          "implementation_note": "Automated: on a ranged hit you may spend 10 MP to mark the target until the conflict ends. The next ally (you included) who hits it may spend 10 MP: 15 extra damage (25 if you are level 40+) and Dazed, Shaken, Slow or Weak, their choice. The mark is then gone.",
+          "implementation_note": "Automated: after a ranged attack of yours hits, the game asks \"Weak Point?\": pay 10 MP to mark the target (a small crimson crosshair stays on it). The next ally (you included) who hits it may pay 10 MP: 15 extra damage (25 if the Slayer who marked it is level 40+) and Dazed, Shaken, Slow or Weak, their choice. The mark stays until someone pays, for the rest of the conflict.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -467,12 +489,12 @@
           "reaction_config_table": {
             "0": {
               "$deleted": false,
-              "condition_formula": "ATTACK_IS_RANGED == 1 && CUR_MP >= 10 && TARGET_AE_COUNT_WEAK_POINT == 0",
+              "condition_formula": "ATTACK_IS_RANGED == 1 && CUR_MP >= 10 && TARGET_AE_COUNT_WEAK_POINT == 0 && TARGET_CURRENT_HP > 0",
               "reaction_action_kind": "Attack",
               "reaction_effect_ref": "wp_do",
               "reaction_passive_mode": "ask",
               "reaction_source": "self",
-              "reaction_trigger": "creature_will_deal_damage"
+              "reaction_trigger": "creature_deals_damage"
             }
           },
           "rolled_atr1": "-",
@@ -532,6 +554,9 @@
               "originalUuid": "Actor.cBDhTXQcItSRZZpu.Item.83o1ZTGZFg3KVaBF.ActiveEffect.b2gyOQGFmdqTCWlq"
             },
             "fabula-ultima-companion": {
+              "aeCue": {
+                "kind": "weakNotch"
+              },
               "category": "debuff",
               "conflictScoped": true,
               "directorPermanent": true,
@@ -680,6 +705,9 @@
                   }
                 }
               },
+              "riderCosmetic": {
+                "variant": "sl_weakhit"
+              },
               "uncleansable": true
             },
             "statuscounter": {
@@ -825,6 +853,9 @@
                   }
                 }
               },
+              "riderCosmetic": {
+                "variant": "sl_weakhit"
+              },
               "uncleansable": true
             },
             "statuscounter": {
@@ -850,6 +881,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "sly",
+            "move": "sl_weakpt",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -874,7 +912,7 @@
           "effect_table": {
             "0": {
               "$deleted": false,
-              "chain_steps": "wp_pay, wp_mark, wp_team, wp_spot, wp_spot40",
+              "chain_steps": "wp_pay, wp_anim, wp_mark, wp_team, wp_spot, wp_spot40",
               "effect_kind": "chain",
               "effect_label": "wp_do"
             },
@@ -926,10 +964,16 @@
               "effect_label": "wp_spot40",
               "on_condition_fail": "skip",
               "target_ref": "wp_team"
+            },
+            "6": {
+              "$deleted": false,
+              "action_ref": "sl_weakpt",
+              "effect_kind": "slayer_anim",
+              "effect_label": "wp_anim"
             }
           },
           "heroic_requirement": "You must have mastered one or more Classes among the following: Sharpshooter or Slayer.",
-          "implementation_note": "Automated: on a ranged hit you may spend 10 MP to mark the target until the conflict ends. The next ally (you included) who hits it may spend 10 MP: 15 extra damage (25 if you are level 40+) and Dazed, Shaken, Slow or Weak, their choice. The mark is then gone.",
+          "implementation_note": "Automated: after a ranged attack of yours hits, the game asks \"Weak Point?\": pay 10 MP to mark the target (a small crimson crosshair stays on it). The next ally (you included) who hits it may pay 10 MP: 15 extra damage (25 if the Slayer who marked it is level 40+) and Dazed, Shaken, Slow or Weak, their choice. The mark stays until someone pays, for the rest of the conflict.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -942,12 +986,12 @@
           "reaction_config_table": {
             "0": {
               "$deleted": false,
-              "condition_formula": "ATTACK_IS_RANGED == 1 && CUR_MP >= 10 && TARGET_AE_COUNT_WEAK_POINT == 0",
+              "condition_formula": "ATTACK_IS_RANGED == 1 && CUR_MP >= 10 && TARGET_AE_COUNT_WEAK_POINT == 0 && TARGET_CURRENT_HP > 0",
               "reaction_action_kind": "Attack",
               "reaction_effect_ref": "wp_do",
               "reaction_passive_mode": "ask",
               "reaction_source": "self",
-              "reaction_trigger": "creature_will_deal_damage"
+              "reaction_trigger": "creature_deals_damage"
             }
           },
           "rolled_atr1": "-",

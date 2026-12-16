@@ -11932,6 +11932,14 @@
                     "reaction_passive_mode": "ask",
                     "reaction_source": "self",
                     "reaction_trigger": "creature_guards"
+                  },
+                  "2": {
+                    "$deleted": false,
+                    "condition_formula": "DID_COVER_ALLY == 1",
+                    "reaction_effect_ref": "paladin_spell_covered",
+                    "reaction_passive_mode": "ask",
+                    "reaction_source": "self",
+                    "reaction_trigger": "creature_covers"
                   }
                 }
               }

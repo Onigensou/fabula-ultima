@@ -11,10 +11,18 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hun",
+        "move": "hn_mirror",
+        "turn": "none"
+      },
+      "facetTier": 5
     }
   },
   "folder": "Zwr7mqVgf9W12ewC",
-  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Tree%20of%20Savior/Sapper/icon_arch_detonatetraps.png",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Ara/Reflect.png",
   "name": "Soul Mirror Trap",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
@@ -24,26 +32,76 @@
   "system": {
     "container": null,
     "props": {
+      "action_intent": "harmful",
+      "availability_formula": "SL_SET_TRAP >= 5",
+      "availability_reason": "Requires Set Trap SL 5",
       "check_bonus": "0",
       "class": "Hunter",
-      "cost": "5 IP",
+      "cost": "5 IP + 5 x T MP",
       "damage_bonus": "0",
       "description": "<p><strong>Requirement:</strong> Set Trap (SL 5+)</p><p>You craft a reflective contraption laced with ritualistic runes that shimmers brightly when triggered. Affected creatures suffer a magical backlash as their next <strong>【⚡Offensive Spell】</strong> is redirected toward them.</p>",
-      "duration": "Special",
+      "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "tr_pre, tr_contest, tr_anim, mr_ae",
+          "effect_kind": "chain",
+          "effect_label": "tr_root"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "tr_pre",
+          "hunter_op": "pre"
+        },
+        "2": {
+          "$deleted": false,
+          "condition_formula": "VAR_HUNTER_NOCHECK == 0",
+          "contest_attr1": "dex",
+          "contest_attr2": "ins",
+          "contest_bonus": "SL_SET_TRAP",
+          "contest_max_rerolls": "5",
+          "effect_kind": "contest_check",
+          "effect_label": "tr_contest",
+          "save_attr1": "dex",
+          "save_attr2": "ins",
+          "save_mode": "interactive",
+          "target_ref": "action_targets"
+        },
+        "3": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "tr_anim",
+          "hunter_op": "anim",
+          "target_ref": "action_targets"
+        },
+        "4": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "mr_ae",
+          "hunter_ae": "mirror",
+          "hunter_op": "ae",
+          "target_ref": "contest_lost_targets"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated. Caught creatures carry a Soul Mirror: their next offensive spell is turned back on themselves (once, whatever it targeted). Set Trap deploys it at the start of a conflict; Master Trapper can also store it at camp and throw it in battle.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
       "isOffensiveSpell": false,
       "level": "1",
       "max_level": "1",
+      "menu_hidden": true,
       "name": "Soul Mirror Trap",
+      "on_activate_effect_ref": "tr_root",
       "optional_params": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",
-      "skill_animation_mode": "default",
+      "skill_animation_mode": "custom",
       "skill_range": "Any",
-      "skill_target": "Special",
+      "skill_tags": "trap, trap5",
+      "skill_target": "Up to three enemies",
       "skill_type": "Active",
       "type_damage": "",
       "use_optional_params": false

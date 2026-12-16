@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tamer",
+        "move": "tm_allout",
+        "turn": "none"
+      }
     }
   },
   "folder": "VIOEoJCJMxZPFOxA",
@@ -30,15 +37,79 @@
       "damage_bonus": "0",
       "description": "<p>When you perform an attack, you may spend 10 Mind Points to choose one option:</p>\n<ul>\n  <li>you gain a bonus to your Accuracy Check equal to <strong>[the number of different attitudes among your recruited creatures]</strong>;</li>\n  <li>or the attack deals extra damage equal to <strong>[2 × the highest number of recruited creatures that have the same attitude]</strong>.</li>\n</ul>\n",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "effect_kind": "open_action_menu",
+          "effect_label": "ao_menu",
+          "menu_option_refs": "ao_acc, ao_dmg",
+          "menu_subtitle": "10 MP · your creatures pile in",
+          "menu_title": "All-Out Attack"
+        },
+        "1": {
+          "$deleted": false,
+          "chain_steps": "ao_acc_add, ao_cost",
+          "effect_kind": "chain",
+          "effect_label": "ao_acc",
+          "menu_description": "+1 per different attitude in your stock",
+          "menu_label": "+${TAMER_ATTITUDES} Accuracy"
+        },
+        "2": {
+          "$deleted": false,
+          "chain_steps": "ao_dmg_add, ao_cost",
+          "effect_kind": "chain",
+          "effect_label": "ao_dmg",
+          "menu_description": "+2 per creature of your biggest attitude group",
+          "menu_label": "+${2 * TAMER_ATTITUDE_MAX} damage"
+        },
+        "3": {
+          "$deleted": false,
+          "accuracy_amount": "TAMER_ATTITUDES",
+          "accuracy_operation": "add",
+          "effect_kind": "adjust_accuracy",
+          "effect_label": "ao_acc_add"
+        },
+        "4": {
+          "$deleted": false,
+          "damage_amount": "2 * TAMER_ATTITUDE_MAX",
+          "damage_operation": "add",
+          "damage_stage": "outgoing",
+          "damage_to_action_targets": true,
+          "effect_kind": "adjust_damage",
+          "effect_label": "ao_dmg_add"
+        },
+        "5": {
+          "$deleted": false,
+          "cost_amount": "10",
+          "cost_operation": "add",
+          "cost_resource": "mp",
+          "effect_kind": "adjust_cost",
+          "effect_label": "ao_cost"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: when you attack with 10 MP and a ready creature, the game asks: +1 Accuracy per different attitude in your stock, or +2 damage per creature of your biggest attitude group. Spent creatures don't count.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "1",
       "name": "All-Out Attack",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "TAMER_STOCK_READY > 0 && CUR_MP >= 10",
+          "reaction_action_kind": "Attack",
+          "reaction_effect_ref": "ao_menu",
+          "reaction_passive_mode": "ask",
+          "reaction_passive_target": "self",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_performs_action"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "monk",
+        "move": "mk_beaded",
+        "turn": "none"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -25,19 +32,59 @@
     "container": null,
     "props": {
       "active_effect_config_table": {},
+      "availability_formula": "MONK_BEAD_LIMIT > 0 && MONK_BEADS >= MONK_BEAD_LIMIT",
+      "availability_reason": "Needs a full set of Soul Beads ({{MONK_BEADS}} / {{MONK_BEAD_LIMIT}}).",
       "check_bonus": "0",
       "class": "Monk",
+      "companion_skills": "Soul Beads",
       "cost": "40 MP",
       "damage_bonus": "0",
       "defense_target_type": "def",
       "description": "<p>At any moment, if you have a full set of <strong>Soul Beads</strong>, you may spend <strong>40 MP</strong> and imbue one equipped weapon with them. Until this effect ends, the weapon gains a <strong>+3 bonus</strong> to <strong>Accuracy Checks</strong>, and its damage <strong>ignores Resistances</strong>.</p>\n<p>If it’s a <em>melee</em> weapon, it also becomes a <em>ranged</em> weapon, and its attacks can be launched from afar. If you have that weapon equipped while activating this effect, you may perform a free 【⚔️ Attack】 with it as part of the same action.</p>\n<p>You lose access to the <strong>Soul Beads</strong> used, and they don’t count toward the <strong>Clarity</strong> Skill while imbued in your weapon. You can generate <strong>Soul Beads</strong> as normal from the next turn onwards. Only one weapon can benefit from this Skill at a time.</p>\n",
       "details_roller": "Show",
       "duration": "Scene",
-      "effect_table": {},
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "mk_split, mk_pay, mk_anim, mk_resolve, mk_atk",
+          "effect_kind": "chain",
+          "effect_label": "mk_go"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "monk_split",
+          "effect_label": "mk_split",
+          "monk_mode": "beaded"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "monk_pay",
+          "effect_label": "mk_pay"
+        },
+        "3": {
+          "$deleted": false,
+          "effect_kind": "monk_anim",
+          "effect_label": "mk_anim"
+        },
+        "4": {
+          "$deleted": false,
+          "effect_kind": "monk_resolve",
+          "effect_label": "mk_resolve"
+        },
+        "5": {
+          "$deleted": false,
+          "action_ref": "Attack",
+          "effect_kind": "free_action",
+          "effect_label": "mk_atk",
+          "menu_description": "A free attack with your beaded weapon.",
+          "menu_label": "Beaded Weapon"
+        }
+      },
       "heroic_requirement": "You must have mastered the Monk Class",
       "id": "OW0ZWEJNhBtMwdc9",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/07_MNK/masterful_blitz.png",
+      "implementation_note": "Automated: once your bead string is full, pick an equipped weapon. All your beads go into it: +3 Accuracy, its damage ignores Resistances, a melee weapon attacks as ranged. Then a free 【Attack】. Lasts the battle, or until you unequip it. New Resolve beads start again next turn.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
@@ -47,15 +94,16 @@
       "level": "1",
       "max_level": "1",
       "name": "Beaded Weapon",
-      "on_activate_effect_ref": "",
+      "on_activate_effect_ref": "mk_go",
       "optional_params": {},
+      "pre_activate_effect_ref": "mk_go",
       "reaction_config_table": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
       "skill_information": "",
       "skill_range": "Any",
-      "skill_target": "One weapon",
+      "skill_target": "Self",
       "skill_type": "Active",
       "type_damage": "",
       "use_optional_params": false,

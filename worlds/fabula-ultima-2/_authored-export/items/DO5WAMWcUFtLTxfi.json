@@ -73,6 +73,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hexer",
+        "move": "hx_hexfill",
+        "turn": "none"
+      }
     }
   },
   "folder": "QfTUK4kRvO3ww1hK",
@@ -112,7 +119,7 @@
           "target_ref": "hex_self"
         },
         "2": {
-          "chain_steps": "hex_fill_cost,hex_fill_add",
+          "chain_steps": "hex_fill_cost,hex_fill_add,hex_fill_anim",
           "effect_kind": "chain",
           "effect_label": "hex_fill"
         },
@@ -133,7 +140,7 @@
           "target_ref": "hex_self"
         },
         "5": {
-          "chain_steps": "hex_mp,hex_mp_pay,hex_loop",
+          "chain_steps": "hex_mp,hex_mp_pay,hex_loop,hex_go",
           "effect_kind": "chain",
           "effect_label": "hex_burst"
         },
@@ -174,7 +181,7 @@
           "effect_kind": "open_action_menu",
           "effect_label": "hex_el_menu",
           "menu_option_labels": "Dark|Poison",
-          "menu_option_refs": "hex_dmg_dark,hex_dmg_poison",
+          "menu_option_refs": "hex_rec_dark,hex_rec_poison",
           "menu_pick_count": "1",
           "menu_subtitle": "SL×2 damage to the creature you chose.",
           "menu_title": "Encroaching Hex: damage type"
@@ -186,7 +193,7 @@
           "damage_resource": "hp",
           "effect_kind": "deal_damage",
           "effect_label": "hex_dmg_dark",
-          "target_ref": "hex_pick"
+          "target_ref": "hex_cur"
         },
         "12": {
           "damage_amount": "SL * 2",
@@ -195,10 +202,44 @@
           "damage_resource": "hp",
           "effect_kind": "deal_damage",
           "effect_label": "hex_dmg_poison",
+          "target_ref": "hex_cur"
+        },
+        "13": {
+          "$deleted": false,
+          "action_ref": "self#hx_hexfill",
+          "effect_kind": "play_animation",
+          "effect_label": "hex_fill_anim",
+          "target_ref": "self"
+        },
+        "14": {
+          "$deleted": false,
+          "damage_element": "dark",
+          "effect_kind": "hexer_hex_rec",
+          "effect_label": "hex_rec_dark",
           "target_ref": "hex_pick"
+        },
+        "15": {
+          "$deleted": false,
+          "damage_element": "poison",
+          "effect_kind": "hexer_hex_rec",
+          "effect_label": "hex_rec_poison",
+          "target_ref": "hex_pick"
+        },
+        "16": {
+          "$deleted": false,
+          "effect_kind": "hexer_hex_burst",
+          "effect_label": "hex_go"
+        },
+        "17": {
+          "$deleted": false,
+          "action_ref": "self#{hex_variant}",
+          "effect_kind": "play_animation",
+          "effect_label": "hex_anim",
+          "target_ref": "hex_all"
         }
       },
       "heroic_requirement": "",
+      "implementation_note": "Automated: the Hex Clock (4 sections) starts empty each battle. After your arcane-weapon attack or offensive spell, the game asks to pay 10 HP to fill a section (not at 10 HP or less). At the start of your turn it asks how much MP to spend (5 per filled section at most); for every 5 MP pick a creature and Dark or Poison, then the hex erupts under each pick and deals SL × 2 per instance. The clock does not empty after a burst.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

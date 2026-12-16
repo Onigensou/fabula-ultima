@@ -43,7 +43,7 @@
             "effect_table": {
               "0": {
                 "consume_self": false,
-                "damage_amount": "10",
+                "damage_amount": "10 + 5 * (APPLIER_LEVEL >= 20) + 5 * (APPLIER_LEVEL >= 40)",
                 "damage_cause": "damage",
                 "damage_element": "poison",
                 "damage_resource": "hp",
@@ -107,6 +107,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hexer",
+        "move": "hx_decay",
+        "turn": "hx_decay"
+      }
     }
   },
   "folder": "QSU5T1V4cEJ856gJ",
@@ -148,6 +155,7 @@
         }
       },
       "heroic_requirement": "",
+      "implementation_note": "Automated: while the aura lasts, a creature that targets its bearer with a melee attack takes 10 poison damage, hit or miss (15 if the Hexer who cast it is level 20+, 20 at level 40+).",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,

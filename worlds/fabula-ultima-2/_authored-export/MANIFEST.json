@@ -2558,7 +2558,7 @@
         "id": "LLmPfmG5yRVzmD2x",
         "name": "Abyss",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "CkV2DarkSalty000",
@@ -7805,6 +7805,12 @@
         "effects": 0
       },
       {
+        "id": "3BjHi81QIeeRjuW9",
+        "name": "Help Negotiate",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "Un1qD1shHerba1T0",
         "name": "Herbal Tea",
         "type": "equippableItem",
@@ -10445,6 +10451,12 @@
         "effects": 0
       },
       {
+        "id": "6PSnVyZ8ixrJsMyF",
+        "name": "Negotiate",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "yRQsyxvsol3UGPlO",
         "name": "Negotiate",
         "type": "equippableItem",
@@ -12899,6 +12911,12 @@
         "effects": 0
       },
       {
+        "id": "MonkSoulBeads001",
+        "name": "Soul Beads",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "fRGcZSraJ5IznPgU",
         "name": "Soul Conversion",
         "type": "equippableItem",
@@ -14009,6 +14027,12 @@
         "effects": 1
       },
       {
+        "id": "pAQVfcb1bY52p6I2",
+        "name": "Throw Trap",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "D71aZv6yXgETGeIB",
         "name": "Throwing Axe",
         "type": "equippableItem",
@@ -14538,6 +14562,12 @@
       },
       {
         "id": "4YMpZKGyDjAKW6hG",
+        "name": "Unleash",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "d8JBOLU1jb2Qy5Ej",
         "name": "Unleash",
         "type": "equippableItem",
         "effects": 0
@@ -21452,6 +21482,10 @@
             "name": "Protect"
           },
           {
+            "id": "LJM74pzEH4KwKdw6",
+            "name": "Protective Strike"
+          },
+          {
             "id": "4CIpL9IX1SR0j5ys",
             "name": "Rampart"
           },
@@ -22932,6 +22966,10 @@
           {
             "id": "FpupPMzKFXb6N8o4",
             "name": "Sting Thing Trap"
+          },
+          {
+            "id": "btnIOaJPeUeLMIu1",
+            "name": "Throw Trap"
           },
           {
             "id": "CuOYNO2Vwd4nXter",
@@ -24873,6 +24911,10 @@
           {
             "id": "sBv11bMc227Xeile",
             "name": "Resonant Clarity"
+          },
+          {
+            "id": "VpJFCAmsY1ZX8rOO",
+            "name": "Soul Beads"
           },
           {
             "id": "DbxJECHhTAKZA5P2",

@@ -26,11 +26,13 @@
     "props": {
       "check_bonus": "0",
       "class": "Monk",
+      "companion_skills": "Soul Beads",
       "cost": "-",
       "damage_bonus": "0",
       "description": "<p>Your unwavering resolve and mental clarity radiate outward, reaching your companions. For each <strong>[SL]</strong>, you can share one of your active benefits from the <strong>Clarity</strong> Skill, up to three creatures.</p>\n",
       "duration": "-",
       "heroic_requirement": "",
+      "implementation_note": "Automated: tick Share on up to SL of your Clarity picks. While lit, they also go to up to 3 allies (the ones you pick on the class page, else the first 3).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

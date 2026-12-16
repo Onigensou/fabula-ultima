@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hexer",
+        "move": "hx_lethal",
+        "turn": "none"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -33,23 +40,69 @@
       "description": "<p>When you deal <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> or <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a> damage and it reduces a creature to 0 Hit Points, each other enemy takes 10 <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage, which can cause this Heroic Skill to trigger again.</p><hr contenteditable=\"false\"><p><strong>Skill Enhancement Lv. 20</strong> ― This damage becomes 15 <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a>.</p><p><strong>Skill Enhancement Lv. 40</strong> ― This damage becomes 20 <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a>.</p>",
       "details_roller": "Show",
       "duration": "",
-      "effect_table": {},
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "ld_others,ld_anim,ld_dmg",
+          "effect_kind": "chain",
+          "effect_label": "ld_root"
+        },
+        "1": {
+          "$deleted": false,
+          "allow_empty": true,
+          "auto_target": "skip",
+          "candidate_source": "combat",
+          "category": "enemy",
+          "effect_kind": "targeting",
+          "effect_label": "ld_others",
+          "exclude": "trigger_subject",
+          "mode": "all",
+          "target_filter": "CUR_HP >= 1"
+        },
+        "2": {
+          "$deleted": false,
+          "action_ref": "self#hx_lethal",
+          "effect_kind": "play_animation",
+          "effect_label": "ld_anim",
+          "target_ref": "trigger_subject,ld_others"
+        },
+        "3": {
+          "$deleted": false,
+          "damage_amount": "10 + 5 * (CASTER_LEVEL >= 20) + 5 * (CASTER_LEVEL >= 40)",
+          "damage_cause": "damage",
+          "damage_element": "poison",
+          "damage_resource": "hp",
+          "effect_kind": "deal_damage",
+          "effect_label": "ld_dmg",
+          "target_ref": "ld_others"
+        }
+      },
       "heroic_requirement": "You must have mastered the Hexer Class.",
       "id": "kPMIUSuEpQ8Az5HK",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/CLOSERS/Aeri/Special_Skill_Poison_Recharging.webp",
+      "implementation_note": "Automated: when your poison or dark damage drops a creature to 0 HP, every other enemy takes 10 poison damage (15 at level 20, 20 at level 40). A creature this drops to 0 sets it off again.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
       "isOffensiveSpell": false,
-      "isReaction": false,
+      "isReaction": true,
       "isZeroPower": false,
       "level": "1",
       "max_level": "1",
       "name": "Lethal Dosage",
       "on_activate_effect_ref": "",
       "optional_params": {},
-      "reaction_config_table": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "CAUSE_IS_SELF == 1 && (TRIGGER_DAMAGE_IS_POISON == 1 || TRIGGER_DAMAGE_IS_DARK == 1)",
+          "reaction_effect_ref": "ld_root",
+          "reaction_passive_mode": "force",
+          "reaction_source": "all",
+          "reaction_trigger": "creature_defeated"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

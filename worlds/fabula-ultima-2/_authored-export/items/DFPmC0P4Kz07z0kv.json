@@ -31,6 +31,7 @@
       "description": "<p>When you rest, you can combine two of your recruited creatures into a single creature. The new creature has the attitude and damage Affinities of one of the original creatures and any combination of up to two basic attacks from the original creatures.</p>\n",
       "duration": "",
       "heroic_requirement": "",
+      "implementation_note": "Automated: once per rest, on the Party Menu's Tamer page (Fusion tab): two creatures become one. Pick the parent (its attitude, Resistance and Vulnerability) and up to two of their attacks, then name it. With Elite Recruitment and an elite parent: three attacks, and the result is elite.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

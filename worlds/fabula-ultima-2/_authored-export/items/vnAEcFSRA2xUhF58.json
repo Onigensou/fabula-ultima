@@ -82,6 +82,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hexer",
+        "move": "hx_venom",
+        "turn": "hx_venom"
+      }
     }
   },
   "folder": "QSU5T1V4cEJ856gJ",
@@ -125,6 +132,7 @@
           "effect_kind": "free_action",
           "effect_label": "vw_free",
           "element_override": "poison",
+          "free_anim_ref": "self#hx_venom:atk",
           "menu_description": "Free attack with the weapon you just imbued. Its damage is poison.",
           "menu_label": "Venomous Weapon: free attack"
         }

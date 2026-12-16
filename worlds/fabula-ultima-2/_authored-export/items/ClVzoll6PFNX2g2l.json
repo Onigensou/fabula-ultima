@@ -198,6 +198,7 @@
       "description": "<p>Choose a Species from among:</p><ul><li><strong>beast</strong></li><li><strong>construct</strong></li><li><strong>plant</strong></li></ul><p>You may negotiate with creatures from the chosen Species. Additionally, the maximum number of creatures you can recruit is <strong>increased by 1</strong>.</p><p>This Heroic Skill may be acquired up to twice.</p>",
       "duration": "",
       "heroic_requirement": "You must have mastered the Tamer Class",
+      "implementation_note": "Automated: pick the extra species (Beast, Construct or Plant, one per level) on the Party Menu's Tamer page; you can Negotiate with them and your stock grows by 1 per level.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,

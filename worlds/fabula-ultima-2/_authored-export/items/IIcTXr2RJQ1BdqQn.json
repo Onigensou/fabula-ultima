@@ -11,6 +11,16 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hun",
+        "move": "hn_track",
+        "turn": "none"
+      },
+      "riderCosmetic": {
+        "variant": "hn_track"
+      }
     }
   },
   "folder": "97p1xGjGPYztDsVo",
@@ -30,18 +40,137 @@
       "damage_bonus": "0",
       "description": "<p>You may spend 10 MP to track prey that is not currently in the scene and whose leads can be followed through conventional, hunter-related means.</p>\n<p>The target must perform an Opposed <strong>WLP (Willpower) + INS (Insight)</strong> Check against you, and you gain a bonus equal to <strong>[SL]</strong> on this Check.</p>\n<p>If the tracking is successful, you arrive at the prey’s location. If a conflict begins, your first Accuracy Check gains a bonus of <strong>[SL]</strong> against the prey. If successful, it deals an additional <strong>[HR (High Roll) + 15]</strong> damage.</p>\n<p>This ability ends if you are reduced to 0 HP, 【⚔️ Attack】 the prey, choose to track another target, or by Game Master ruling.</p>\n",
       "duration": "Special",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "tk_mark, tk_menu",
+          "effect_kind": "chain",
+          "effect_label": "tk_start"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "tk_mark",
+          "hunter_op": "track_start"
+        },
+        "2": {
+          "$deleted": false,
+          "condition_formula": "HAS_SKILL_RELENTLESS_PURSUIT == 1 && VAR_PREY_HERE >= 1",
+          "effect_kind": "open_action_menu",
+          "effect_label": "tk_menu",
+          "menu_option_descriptions": "Your prey is Locked On right away.|Pick a trap you know: it springs on your prey with no Opposed Check. You pay its IP only.|Keep it for later.",
+          "menu_option_labels": "Lock-On (free)|Spring a trap (no check)|Not now",
+          "menu_option_refs": "tk_p_lock, tk_p_trap, tk_p_none",
+          "menu_pick_count": "1",
+          "menu_subtitle": "Your prey is here.",
+          "menu_title": "Relentless Pursuit"
+        },
+        "3": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "tk_p_lock",
+          "hunter_op": "pursuit_lock"
+        },
+        "4": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "tk_p_trap",
+          "hunter_op": "pursuit_trap"
+        },
+        "5": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "tk_p_none",
+          "hunter_op": "noop"
+        },
+        "6": {
+          "$deleted": false,
+          "accuracy_amount": "SL",
+          "accuracy_operation": "add",
+          "effect_kind": "adjust_accuracy",
+          "effect_label": "tk_acc"
+        },
+        "7": {
+          "$deleted": false,
+          "damage_amount": "HR + 15",
+          "damage_operation": "add",
+          "damage_stage": "outgoing",
+          "effect_kind": "adjust_damage",
+          "effect_label": "tk_dmg"
+        },
+        "8": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "tk_end",
+          "hunter_op": "track_end",
+          "hunter_value": "attacked"
+        },
+        "9": {
+          "$deleted": false,
+          "effect_kind": "hunter",
+          "effect_label": "tk_fall",
+          "hunter_op": "track_end",
+          "hunter_value": "fell"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: out of a conflict, open the Party Menu → Class → Hunter → Track. Pick a creature you have met (Bestiary) or ask the GM to name one, pay 10 MP; the GM confirms the trail, then an Opposed Check: your INS + WLP + SL against its WLP + INS. On a success it is your prey. In a conflict with it, your first Accuracy Check against it gets +SL and, on a hit, deals 【HR + 15】 extra damage. Tracking ends when you attack it, fall to 0 HP or track another creature (or the GM says so).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": false,
       "level": "1",
       "max_level": "5",
+      "menu_hidden": true,
       "name": "Track",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "FLAG_HUNTER_TRACKING == 1",
+          "reaction_effect_ref": "tk_start",
+          "reaction_passive_mode": "force",
+          "reaction_source": "",
+          "reaction_trigger": "conflict_start"
+        },
+        "1": {
+          "$deleted": false,
+          "condition_formula": "ANY_TARGET_HAS_MY_TRACKED == 1 && ACTION_ROLLS_ACCURACY == 1",
+          "reaction_effect_ref": "tk_acc",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_performs_action"
+        },
+        "2": {
+          "$deleted": false,
+          "condition_formula": "TARGET_HAS_MY_TRACKED == 1 && ACTION_ROLLS_ACCURACY == 1",
+          "reaction_effect_ref": "tk_dmg",
+          "reaction_passive_mode": "on",
+          "reaction_passive_target": "self",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_will_deal_damage"
+        },
+        "3": {
+          "$deleted": false,
+          "condition_formula": "ANY_TARGET_HAS_MY_TRACKED == 1 && ACTION_ROLLS_ACCURACY == 1",
+          "reaction_effect_ref": "tk_end",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_finishes_action"
+        },
+        "4": {
+          "$deleted": false,
+          "condition_formula": "SUBJECT_IS_SELF == 1 && FLAG_HUNTER_TRACKING == 1",
+          "reaction_effect_ref": "tk_fall",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_defeated",
+          "reaction_works_while_ko": true
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
-      "skill_animation_mode": "default",
+      "skill_animation_mode": "custom",
       "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>SL</strong></p></td><td><p><strong>Opposed Check Bonus</strong></p></td><td><p><strong>First Accuracy Check Bonus</strong></p></td></tr><tr><td><p>1</p></td><td><p>+1</p></td><td><p>+1</p></td></tr><tr><td><p>2</p></td><td><p>+2</p></td><td><p>+2</p></td></tr><tr><td><p>3</p></td><td><p>+3</p></td><td><p>+3</p></td></tr><tr><td><p>4</p></td><td><p>+4</p></td><td><p>+4</p></td></tr><tr><td><p>5</p></td><td><p>+5</p></td><td><p>+5</p></td></tr></tbody></table>",
       "skill_range": "Range",
       "skill_target": "One creature",

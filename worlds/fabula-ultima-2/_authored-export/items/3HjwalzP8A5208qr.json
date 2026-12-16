@@ -38,6 +38,7 @@
       "id": "3HjwalzP8A5208qr",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Rena/Vitalpointpiercing.png",
+      "implementation_note": "Automated: when you use Lock-On, a menu asks 10 MP (+2) or 20 MP (+4).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,

@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "monk",
+        "move": "mk_renewal",
+        "turn": "none"
+      }
     }
   },
   "folder": "yYTqxeiZBgJ0wAv0",
@@ -24,13 +31,57 @@
   "system": {
     "container": null,
     "props": {
+      "availability_formula": "MONK_BEADS >= 1",
+      "availability_reason": "You have no Soul Beads (they only exist in a battle).",
       "check_bonus": "0",
       "class": "Monk",
+      "companion_skills": "Soul Beads",
       "cost": "2 MP per Bead",
       "damage_bonus": "0",
       "description": "<p>Choose up to three creatures. As an action, release your <strong>Soul Beads</strong> towards them, spending <strong>2 MP per Bead</strong>. Each delivered Bead restores <strong>10 HP or MP</strong>, at your discretion. Each Bead released in this way is destroyed.</p>\n<hr>\n<p><strong>Skill Enhancement Lv. 20</strong> ― <em>Regeneration per Bead</em> increases to <strong>12 HP/MP</strong>.</p>\n<p><strong>Skill Enhancement Lv. 40</strong> ― <em>Regeneration per Bead</em> increases to <strong>15 HP/MP</strong>.</p>\n",
       "duration": "Instantaneous",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "mk_split, mk_pay, mk_mp, mk_anim, mk_resolve",
+          "effect_kind": "chain",
+          "effect_label": "mk_go"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "monk_split",
+          "effect_label": "mk_split",
+          "monk_mode": "renewal"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "monk_pay",
+          "effect_label": "mk_pay"
+        },
+        "3": {
+          "$deleted": false,
+          "condition_formula": "VAR_MK_MP > 0",
+          "consume_amount": "VAR_MK_MP",
+          "consume_resource": "mp",
+          "effect_kind": "consume_resource",
+          "effect_label": "mk_mp",
+          "on_condition_fail": "skip",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "4": {
+          "$deleted": false,
+          "effect_kind": "monk_anim",
+          "effect_label": "mk_anim"
+        },
+        "5": {
+          "$deleted": false,
+          "effect_kind": "monk_resolve",
+          "effect_label": "mk_resolve"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: pick up to 3 creatures (you can pick yourself), then the Bead panel opens: drop beads on each one and choose HP or MP per bead. 2 MP a bead; Core beads go first. Each bead restores 10 (12 from level 20, 15 from level 40).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
@@ -38,7 +89,9 @@
       "level": "1",
       "max_level": "1",
       "name": "Soul Renewal",
+      "on_activate_effect_ref": "mk_go",
       "optional_params": {},
+      "pre_activate_effect_ref": "mk_go",
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

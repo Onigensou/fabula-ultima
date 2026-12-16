@@ -68,6 +68,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "hexer",
+        "move": "hx_det",
+        "turn": "hx_det"
+      }
     }
   },
   "folder": "QSU5T1V4cEJ856gJ",
@@ -146,7 +153,7 @@
         }
       },
       "heroic_requirement": "",
-      "implementation_note": "Automated: the chosen Slow/Dazed/Weak/Shaken on a hit, plus a scene-long Deteriorate marker. NOT automated: the retain clause (when the target would recover from statuses, you pick one to keep and the spell ends). The engine has no single status-removal choke point (cleanse, remove_tagged_ae, transfer, charge expiry, rest). GM adjudicates while the Deteriorate marker is on the token.",
+      "implementation_note": "Automated: pick Slow, Dazed, Weak or Shaken before the card. While the spell lasts, when the target would recover from statuses (a cure, a transfer, Plague / Seething Blight, or the turn countdown running out), you choose one it keeps; then the spell ends.",
       "isCheck": true,
       "isFacet": true,
       "isHeroic": false,

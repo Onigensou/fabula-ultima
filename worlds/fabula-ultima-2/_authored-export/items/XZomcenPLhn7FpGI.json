@@ -39,7 +39,7 @@
         }
       },
       "heroic_requirement": "",
-      "implementation_note": "At the start of each conflict you may deploy ONE trap you have learned (Set Trap SL must be at least the trap's tier). Cost = the trap's IP + 5 MP per creature (max 3). Learning: two trap docs per Set Trap SL. Out-of-conflict uses are narrated with the GM.",
+      "implementation_note": "Automated: at the start of a conflict you are asked \"Set Trap?\". Pick one trap you know (your Set Trap SL opens its tier) and up to three enemies, and pay its IP and 5 MP per creature. Every target makes an Opposed DEX + INS Check against your DEX + INS + SL; the losers are caught. Each new level of this skill teaches two of the three traps of that tier (Level Up asks which).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,

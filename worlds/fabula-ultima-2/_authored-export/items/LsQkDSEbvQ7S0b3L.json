@@ -44,23 +44,40 @@
           "count": 1,
           "effect_kind": "targeting",
           "effect_label": "ss_dest",
+          "exclude": "action_targets",
           "menu_subtitle": "Choose another creature you can see",
           "menu_title": "Symptom Shift — pass the sickness to?",
-          "mode": "exact"
+          "mode": "exact",
+          "target_filter": "CUR_HP >= 1"
         },
         "1": {
           "$deleted": false,
-          "count": "all",
+          "count": "1",
           "effect_kind": "transfer_ae",
           "effect_label": "ss_move",
           "filter_tag": "debuff",
           "from_ref": "action_targets",
-          "menu_subtitle": "These status effects move to the chosen creature",
-          "menu_title": "Symptom Shift — passing these on",
+          "menu_subtitle": "It moves to the creature you chose. The target recovers from the rest.",
+          "menu_title": "Symptom Shift: pass which status?",
           "target_ref": "ss_dest"
+        },
+        "2": {
+          "$deleted": false,
+          "chain_steps": "ss_move,ss_cure",
+          "effect_kind": "chain",
+          "effect_label": "ss_root"
+        },
+        "3": {
+          "$deleted": false,
+          "count": "all",
+          "effect_kind": "remove_ae",
+          "effect_label": "ss_cure",
+          "filter_tag": "debuff",
+          "target_ref": "action_targets"
         }
       },
       "heroic_requirement": "",
+      "implementation_note": "Automated: pick the creature that takes the sickness before the card. On cast, choose ONE status on the target: it passes to that creature, and the target recovers from all its other statuses.",
       "isCheck": false,
       "isFacet": true,
       "isHeroic": false,
@@ -69,7 +86,7 @@
       "level": "1",
       "max_level": "1",
       "name": "Symptom Shift",
-      "on_activate_effect_ref": "ss_move",
+      "on_activate_effect_ref": "ss_root",
       "optional_params": {},
       "pre_activate_effect_ref": "ss_dest",
       "rolled_atr1": "-",

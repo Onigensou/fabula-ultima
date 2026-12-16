@@ -1,0 +1,62 @@
+{
+  "_id": "3BjHi81QIeeRjuW9",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1797416179815,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "coreAction": "objective:tamer_help",
+      "objectiveGate": "TAMER_TALK_LIVE > 0",
+      "objectiveGateReason": "Nobody is negotiating right now",
+      "objectiveScope": "pc"
+    }
+  },
+  "folder": null,
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lu/LuCielSkill22.png",
+  "name": "Help Negotiate",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "cost": "",
+      "description": "<p>Back up an ally's talks. You roll the creature's own pair, and a success fills the same <strong>Negotiation Clock</strong>.</p>",
+      "details_roller": "Show",
+      "effect_table": {
+        "0": {
+          "effect_kind": "tamer_talk",
+          "effect_label": "th_go",
+          "tamer_op": "help"
+        }
+      },
+      "id": "3BjHi81QIeeRjuW9",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lu/LuCielSkill22.png",
+      "isCheck": true,
+      "isReaction": false,
+      "max_level": "1",
+      "name": "Help Negotiate",
+      "on_activate_effect_ref": "th_go",
+      "pre_activate_effect_ref": "",
+      "rolled_atr1": "DEX",
+      "rolled_atr2": "INS",
+      "skill_target": "Self",
+      "skill_type": "Active",
+      "uuid": "Item.3BjHi81QIeeRjuW9"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": true,
+    "uniqueId": "3BjHi81QIeeRjuW9"
+  },
+  "type": "equippableItem"
+}

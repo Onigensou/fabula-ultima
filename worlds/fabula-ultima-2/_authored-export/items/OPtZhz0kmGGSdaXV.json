@@ -31,6 +31,7 @@
       "description": "<p>The <strong>【📜Wild Reflexes】</strong> Skill now gives you a bonus to your <strong>Defense</strong> equal to <strong>[SL] + 1</strong>.</p><p>Instead of treating your <strong>HR</strong> as <strong>0</strong> when calculating the damage dealt by its counterattack, use <strong>HR</strong> as normal.</p>",
       "duration": "-",
       "heroic_requirement": "You must have mastered the Hunter Class.",
+      "implementation_note": "Automated: Wild Reflexes gives Defense SL + 1, and its counterattack uses your High Roll as normal.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,

@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tamer",
+        "move": "tm_intercept",
+        "turn": "none"
+      }
     }
   },
   "folder": "VIOEoJCJMxZPFOxA",
@@ -30,15 +37,49 @@
       "damage_bonus": "0",
       "description": "<p>When another creature you can see would take damage, you may use one of your recruited creatures to reduce that damage by <strong>[SL × 4]</strong>. If the recruited creature has Resistance to the damage, the reduction it provides is doubled. When you use a recruited creature this way, you lose all access to it until the end of the scene.</p>\n",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "ic_cut, ic_spend",
+          "effect_kind": "chain",
+          "effect_label": "ic_go"
+        },
+        "1": {
+          "$deleted": false,
+          "damage_amount": "TAMER_INTERCEPT",
+          "damage_operation": "subtract",
+          "damage_stage": "incoming",
+          "effect_kind": "adjust_damage",
+          "effect_label": "ic_cut"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "tamer_intercept",
+          "effect_label": "ic_spend"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: when an ally is about to take damage from a harmful action, the game asks. One ready creature steps in: − SL × 4 damage, doubled if it resists that damage type. It's spent until the scene ends (no attacks, no fusion, not counted for All-Out Attack). A creature resisting the hit goes first; otherwise the one you marked \"Guard first\" on your stock window.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "6",
       "name": "Interceptor",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "TAMER_STOCK_READY > 0 && TAMER_INTERCEPT > 0",
+          "reaction_action_intent": "harmful",
+          "reaction_effect_ref": "ic_go",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "ally",
+          "reaction_trigger": "creature_targeted_by_action"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

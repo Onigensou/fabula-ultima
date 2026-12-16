@@ -24,7 +24,7 @@
           "key": "bonus_defense",
           "mode": 2,
           "priority": 20,
-          "value": "SL"
+          "value": "SL + HAS_SKILL_PREDATORS_REFLEXES"
         }
       ],
       "description": "<p><em>Wild Reflexes:</em> bonus to Defense; an enemy attack that misses you lets you counterattack.</p>",
@@ -112,6 +112,13 @@
           "effect_label": "wr_counter",
           "free_hr_as_zero": true,
           "target_ref": "trigger_attacker"
+        },
+        "2": {
+          "$deleted": false,
+          "action_ref": "Attack",
+          "effect_kind": "free_action",
+          "effect_label": "wr_counter_full",
+          "target_ref": "trigger_attacker"
         }
       },
       "heroic_requirement": "",
@@ -134,9 +141,19 @@
           "reaction_trigger": "creature_guards"
         },
         "1": {
-          "condition_formula": "ACTION_IS_ATTACK == 1 && AE_COUNT_WILD_REFLEXES >= 1 && AE_CHARGES_COUNTER_PASS == 0 && HAS_STATUS_OLETAUNT == 0 && (HAS_SKILL_COUNTERATTACK == 0 || ATTACK_IS_MELEE == 0 || ATTACK_CHECK_RESULT % 2 == 1)",
+          "condition_formula": "ACTION_IS_ATTACK == 1 && AE_COUNT_WILD_REFLEXES >= 1 && AE_CHARGES_COUNTER_PASS == 0 && HAS_STATUS_OLETAUNT == 0 && (HAS_SKILL_COUNTERATTACK == 0 || ATTACK_IS_MELEE == 0 || ATTACK_CHECK_RESULT % 2 == 1) && HAS_SKILL_PREDATORS_REFLEXES == 0",
           "reaction_action_intent": "harmful",
           "reaction_effect_ref": "wr_counter",
+          "reaction_passive_mode": "ask",
+          "reaction_passive_target": "self",
+          "reaction_source": "enemy",
+          "reaction_trigger": "creature_miss_action"
+        },
+        "2": {
+          "$deleted": false,
+          "condition_formula": "ACTION_IS_ATTACK == 1 && AE_COUNT_WILD_REFLEXES >= 1 && AE_CHARGES_COUNTER_PASS == 0 && HAS_STATUS_OLETAUNT == 0 && (HAS_SKILL_COUNTERATTACK == 0 || ATTACK_IS_MELEE == 0 || ATTACK_CHECK_RESULT % 2 == 1) && HAS_SKILL_PREDATORS_REFLEXES == 1",
+          "reaction_action_intent": "harmful",
+          "reaction_effect_ref": "wr_counter_full",
           "reaction_passive_mode": "ask",
           "reaction_passive_target": "self",
           "reaction_source": "enemy",

@@ -11,6 +11,9 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "attackKeywordsVsCrisis": "pierce"
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -38,6 +41,7 @@
       "id": "9q3AhAOv7sHJ8sib",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/11_BRD/empyreal_arrow.png",
+      "implementation_note": "Automated: Vital Strike adds 5 more damage when it fires. Your Attacks against a creature in Crisis have Pierce (a miss still deals half damage).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
