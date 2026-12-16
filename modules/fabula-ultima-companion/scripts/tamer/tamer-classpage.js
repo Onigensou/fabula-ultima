@@ -7,7 +7,7 @@
  *           Fuse → the stock changes, then tm_fuse plays in the right window (tamer-fuse.js)
  */
 import * as R from "./tamer-rules.js";
-import { isTamer, liveView, skillsOf, levelOf, op as storeOp } from "./tamer-store.js";
+import { isTamer, liveView, skillsOf, levelOf, op as storeOp, expandedOf, MOD } from "./tamer-store.js";
 import { registerClassPage } from "../shared/class-pages.js";
 import { elImg } from "./tamer-panel.js";
 
@@ -43,9 +43,15 @@ function row(c, on, extra = "") {
     <img class="p" src="${esc(port(c))}" alt=""><span><b>${esc(c.name)}</b><small>Lv ${Number(c.level) || 0} · ${esc(cap1(c.species))}${R.slotsOf(c) === 2 ? " · elite" : ""}${c.spentNow ? " · spent" : ""}</small></span>
     <span>${c.rs ? elImg(c.rs) : ""}${c.vu ? elImg(c.vu) : ""}${extra}</span></button>`;
 }
+function expandedHTML(P) {
+  if (!(P.sk.expanded > 0)) return "";
+  const have = expandedOf(P.a);
+  return `<div class="tm-h">Expanded Party · ${have.length}/${P.sk.expanded}</div><div class="tm-btns">${R.EXTRA_SPECIES.map((s) => { const on = have.includes(s);
+    return `<button type="button" class="${on ? "on" : ""}" data-action="tm-exp" data-id="${s}"${!P.canEdit || (!on && have.length >= P.sk.expanded) ? " disabled" : ""}>${cap1(s)}</button>`; }).join("")}</div>`;
+}
 function stockLeft(api, P) {
-  if (!P.v.creatures.length) return `<div class="fu-cls-tm"><div class="tm-h">Tether Seal · 0/${P.v.cap}</div><p>Your stock is empty. In battle, use <b>Negotiate</b> (an Objective) on a soldier creature to recruit it.</p></div>`;
-  return `<div class="fu-cls-tm"><div class="tm-h">Tether Seal · ${P.v.used}/${P.v.cap}</div>${P.v.creatures.map((c) => row(c, api.pv.sel === c.key, P.v.guard === c.key ? " <span class='tm-at' style='--ac:#3ee6c5'>Guard</span>" : "")).join("")}</div>`;
+  if (!P.v.creatures.length) return `<div class="fu-cls-tm"><div class="tm-h">Tether Seal · 0/${P.v.cap}</div><p>Your stock is empty. In battle, use <b>Negotiate</b> (an Objective) on a soldier creature to recruit it.</p>${expandedHTML(P)}</div>`;
+  return `<div class="fu-cls-tm"><div class="tm-h">Tether Seal · ${P.v.used}/${P.v.cap}</div>${P.v.creatures.map((c) => row(c, api.pv.sel === c.key, P.v.guard === c.key ? " <span class='tm-at' style='--ac:#3ee6c5'>Guard</span>" : "")).join("")}${expandedHTML(P)}</div>`;
 }
 function stockRight(api, P) {
   const c = P.v.creatures.find((x) => x.key === api.pv.sel);
@@ -100,6 +106,7 @@ registerClassPage({
     if (action === "tm-par") { F.parent = Number(id) || 0; F.name = ""; api.render(); return; }
     if (action === "tm-atk") { const [p, i] = String(id).split(":").map(Number); const j = F.atks.findIndex((x) => x[0] === p && x[1] === i); if (j >= 0) F.atks.splice(j, 1); else F.atks.push([p, i]); api.render(); return; }
     if (!P.canEdit) return;
+    if (action === "tm-exp") { const on = expandedOf(P.a).includes(id); await P.a.update({ [`flags.${MOD}.expanded_party_${id}`]: !on }); api.render(); return; }
     if (action === "tm-guard") { await storeOp(P.a, "setGuard", { key: P.v.guard === id ? null : id }); api.render(); return; }
     if (action === "tm-release") {
       const c = P.v.creatures.find((x) => x.key === id); if (!c) return;

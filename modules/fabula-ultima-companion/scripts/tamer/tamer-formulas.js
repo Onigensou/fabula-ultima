@@ -29,6 +29,8 @@ export function guardFor(actor, element) {
   return ready.find((c) => c.key === g) ?? ready[0];
 }
 export const incomingElement = (payload) => payload?.element ?? payload?.damageType ?? null;
+/** Interceptor: the amount fixed when the guard was spent (the chain's adjust_damage may read the formula after the spend) */
+export const RECENT_INTERCEPT = new Map();   // actorUuid → { amount, at }
 
 export function tamerFormula(name, actor, payload) {
   try {
@@ -37,7 +39,8 @@ export function tamerFormula(name, actor, payload) {
       case "TAMER_STOCK_READY": return readyCreatures(actor).length;
       case "TAMER_ATTITUDES": return R.attitudesCount(stockOf(actor), sceneKeyNow());
       case "TAMER_ATTITUDE_MAX": return R.attitudeMax(stockOf(actor), sceneKeyNow());
-      case "TAMER_INTERCEPT": { const el = incomingElement(payload), g = guardFor(actor, el); return g ? R.interceptAmount(slOf(actor, "Interceptor"), g, el) : 0; }
+      case "TAMER_INTERCEPT": { const r = RECENT_INTERCEPT.get(actor?.uuid); if (r && Date.now() - r.at < 20000) return r.amount;
+        const el = incomingElement(payload), g = guardFor(actor, el); return g ? R.interceptAmount(slOf(actor, "Interceptor"), g, el) : 0; }
       case "TAMER_FUSE_READY": return readyCreatures(actor).length >= 2 ? 1 : 0;
       case "TAMER_NEGOTIATE": return slOf(actor, "Negotiate");
       case "TAMER_UNLEASH": return slOf(actor, "Unleash");

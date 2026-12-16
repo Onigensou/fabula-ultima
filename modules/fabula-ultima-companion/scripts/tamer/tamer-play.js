@@ -20,7 +20,7 @@
 import * as R from "./tamer-rules.js";
 import { stateOf, skillsOf, skillItem, levelOf, op as storeOp, MOD } from "./tamer-store.js";
 import { creatureInfo, attitudeFor, basicAttacksOf, liveTalk } from "./tamer-check.js";
-import { guardFor, incomingElement, readyCreatures, sceneKeyNow } from "./tamer-formulas.js";
+import { guardFor, incomingElement, readyCreatures, sceneKeyNow, tamerFormula, RECENT_INTERCEPT } from "./tamer-formulas.js";
 
 const TAG = "[FU Tamer]";
 const SE = () => import("../battle-director/skill-effects.js");
@@ -288,6 +288,9 @@ export async function runIntercept(row, ctx) {
   const actor = ctx.reactorActor, P = ctx.payload ?? {};
   const el = incomingElement(P), g = guardFor(actor, el);
   if (!g) return { ok: true, kind: "tamer_intercept", reason: "none-ready" };
+  const amount = Number(tamerFormula("TAMER_INTERCEPT", actor, P)) || 0;
+  RECENT_INTERCEPT.set(actor.uuid, { amount, at: Date.now() });
+  setTimeout(() => { if (RECENT_INTERCEPT.get(actor.uuid)?.amount === amount) RECENT_INTERCEPT.delete(actor.uuid); }, 20000);
   await storeOp(actor, "spend", { key: g.key, sceneKey: sceneKeyNow() });
   const ally = P.subjectTokenUuid ?? null, foe = P.attackerTokenUuid ?? null;
   const x2 = !!(g.rs && R.normElement(el) === g.rs);
