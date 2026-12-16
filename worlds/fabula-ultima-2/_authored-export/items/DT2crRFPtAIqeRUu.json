@@ -45,7 +45,7 @@
         }
       },
       "heroic_requirement": "",
-      "implementation_note": "Automated: arm a suit on the Card Hand (Draw odds → Trap Card suit; a pip shows on your plate chip). Once a round, after an enemy finishes an action, the bottom card of your deck flips face up into the discard pile: a joker or your suit opens a free Spell action with spells up to SL × 5 MP (you pay their MP).",
+      "implementation_note": "Automated: after an enemy acts (once a round), you're asked to declare a suit on the Card Hand (the armed suit is picked; Enter flips). The bottom card of your deck flips into the discard; your suit or a joker springs it: a free Spell action up to SL × 5 MP (you pay its MP). Passive Manager: Asks (default) / Auto (flips with the armed suit, no prompt) / Off.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
@@ -61,7 +61,7 @@
           "reaction_effect_ref": "ac_trap",
           "reaction_max_per_round": "1",
           "reaction_max_scope": "round",
-          "reaction_passive_mode": "force",
+          "reaction_passive_mode": "ask",
           "reaction_source": "enemy",
           "reaction_trigger": "creature_finishes_action"
         }

@@ -56,7 +56,7 @@
           "description": "<p>Before you perform an <strong>Accuracy Check</strong>, a <strong>Magic Check</strong> for an offensive spell, or a Check to advance or turn back a Clock, you may declare:</p><blockquote><p> 💬<strong>\"double or nothing\"</strong></p></blockquote><p>If you do and the Check triggers a <strong>critical success</strong>, double the damage dealt by that attack or spell, or the filled/erased sections of that Clock, respectively; however, any other kind of success becomes a <strong>failure</strong> instead.</p>",
           "duration": "",
           "heroic_requirement": "",
-          "implementation_note": "Automated: click ×2 on your plate chip to arm it for your next Attack or offensive spell (declared before the roll). A critical success doubles the damage; any other success becomes a failure; a fumble stays a fumble. The Clock part is still run by the GM.",
+          "implementation_note": "Automated: click ×2 on your plate chip to arm it for your next Attack, offensive spell or Clock check (Objective, Ritual), declared before the roll. Clicking a clock to roll asks \"Double or nothing?\" first (in or out of battle). A critical success doubles the damage or the sections filled / erased; any other success becomes a failure; a fumble stays a fumble.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -127,7 +127,7 @@
             }
           },
           "heroic_requirement": "",
-          "implementation_note": "Automated: arm a suit on the Card Hand (Draw odds → Trap Card suit; a pip shows on your plate chip). Once a round, after an enemy finishes an action, the bottom card of your deck flips face up into the discard pile: a joker or your suit opens a free Spell action with spells up to SL × 5 MP (you pay their MP).",
+          "implementation_note": "Automated: after an enemy acts (once a round), you're asked to declare a suit on the Card Hand (the armed suit is picked; Enter flips). The bottom card of your deck flips into the discard; your suit or a joker springs it: a free Spell action up to SL × 5 MP (you pay its MP). Passive Manager: Asks (default) / Auto (flips with the armed suit, no prompt) / Off.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -143,7 +143,7 @@
               "reaction_effect_ref": "ac_trap",
               "reaction_max_per_round": "1",
               "reaction_max_scope": "round",
-              "reaction_passive_mode": "force",
+              "reaction_passive_mode": "ask",
               "reaction_source": "enemy",
               "reaction_trigger": "creature_finishes_action"
             }
@@ -558,7 +558,7 @@
             }
           },
           "heroic_requirement": "",
-          "implementation_note": "Automated: when an Attack or spell check of yours is a critical success or a fumble, the Card Hand asks \"Draw 1?\". If you draw, the new card slides in and you drop 1 card (it can be the new one).",
+          "implementation_note": "Automated: when a check of yours during a conflict is a critical success or a fumble (actions, saves, Check Requester checks, contests, clock rolls), the Card Hand asks \"Draw 1?\". If you draw, the new card slides in and you drop 1 card (it can be the new one). Outside a conflict you have no hand, so it doesn't ask.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,

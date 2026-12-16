@@ -48,7 +48,7 @@
       "id": "bak1ZvBM8KSZCD75",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/FFXIVIcons%20Battle(PvE)/06_AST/Oracle.png",
-      "implementation_note": "Automated: click ×2 on your plate chip to arm it for your next Attack or offensive spell (declared before the roll). A critical success doubles the damage; any other success becomes a failure; a fumble stays a fumble. The Clock part is still run by the GM.",
+      "implementation_note": "Automated: click ×2 on your plate chip to arm it for your next Attack, offensive spell or Clock check (Objective, Ritual), declared before the roll. Clicking a clock to roll asks \"Double or nothing?\" first (in or out of battle). A critical success doubles the damage or the sections filled / erased; any other success becomes a failure; a fumble stays a fumble.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
