@@ -96,7 +96,7 @@ const NON_ELEMENTAL_DT = new Set(["", "none", "healing", "heal", "hp", "recovery
 // party has Studied them to Identity tier. Mirrors COMPUTE's checkStudied.
 // The rule lives in heal-warning.js (speciesKnown) so the target picker's "Heal hurts"
 // chip reads the same gate (Identity also reveals Species). Behaviour unchanged.
-function makeStudiedGate(attacker) {
+export function makeStudiedGate(attacker) {
   const encApi = globalThis.FUCompanion?.api?.encyclopedia;
   return (target) => speciesKnown({
     casterDisposition: attacker?.disposition, targetDisposition: target.disposition,

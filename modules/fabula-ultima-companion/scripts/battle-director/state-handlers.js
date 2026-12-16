@@ -145,7 +145,7 @@ async function getSkillEffectsExtras() {
   return _seExtraModule;
 }
 import { getRuntimeSkillView, getRuntimeActionView } from "./skill-recipes.js";
-import { computeActionProfile, projectProfileToActionResult, resolveChosenChainRows, actionKeywordsForActionResult } from "./action-profile.js";
+import { computeActionProfile, projectProfileToActionResult, resolveChosenChainRows, actionKeywordsForActionResult, makeStudiedGate } from "./action-profile.js";
 import { classifyActionIntent, resolveActionTags, INVENTORY_ACTION_TAG } from "./skill-intent.js";
 import { isAutopilotEnabled, isAiControlledDeclarer, isAiControlledCombatant, autopilotPickCombatant, autopilotDecideAction } from "./enemy-autopilot.js";
 import { isSummonAutopilotEnabled, isAutomatedSummon, isAutomatedSummonTurn, summonVetoMs, isGuestActor } from "./summon-autopilot.js";
@@ -6279,6 +6279,29 @@ const Compute = {
           }))).filter(Boolean);
         }
       } catch (e) { warn("COMPUTE: card_targets unreadable", e); }
+      // card_fx (display only): the pick's damage rows (deal_damage, JSON; a row's _for = one target's token uuid), read
+      // against each card target through previewEffectDamage, the same ruling the hit commits -> the Result section.
+      // card_cost: what the pick will debit ("20 MP"), printed in the subtitle's cost spot.
+      let cardFxPreview = null;
+      const cardCost = _pv("card_cost");
+      try {
+        const _fx = _pv("card_fx") ? JSON.parse(_pv("card_fx")) : null;
+        if (Array.isArray(_fx) && _fx.length && cardTargets?.length) {
+          const _caster = attacker?.actorUuid ? await fromUuid(attacker.actorUuid).catch(() => null) : null;
+          const _gate = makeStudiedGate(attacker);
+          cardFxPreview = [];
+          for (const t of cardTargets) {
+            const mine = _fx.filter((r) => !r._for || r._for === t.tokenUuid);
+            if (!mine.length) continue;
+            const table = { cardfx: { effect_label: "cardfx", effect_kind: "chain", chain_steps: mine.map((_, i) => `cfx${i}`).join(", ") } };
+            mine.forEach((r, i) => { const { _for, ...row } = r; table[`cfx${i}`] = { ...row, effect_label: `cfx${i}`, target_ref: "action_targets" }; });
+            const rows = await SE().previewEffectDamage({ effectTable: table, startRef: "cardfx", targets: [t], casterActor: _caster, skill,
+              round: director.dCombat?.round ?? 0, chainVars: preActivateVars });
+            for (const r of rows ?? []) { r.studied = _gate(t) !== false; cardFxPreview.push(r); }
+          }
+          if (!cardFxPreview.length) cardFxPreview = null;
+        }
+      } catch (e) { warn("COMPUTE: card_fx preview threw", e); cardFxPreview = null; }
       // Chain N (`chain N` in action_keywords): one card, N strikes, each with
       // its own Check and damage — planned when the card is confirmed
       // (chain-plan.js). Random mode draws each strike's target NOW, so the
@@ -6316,7 +6339,7 @@ const Compute = {
         ...(_chainNarrow ? { targets: _chainNarrow.targets, perTargetResults: _chainNarrow.perTargetResults, hitTokenUuids: _chainNarrow.hitTokenUuids } : {}),
         ...(_chainDraw ? { chain: _chainDraw.spec } : {}),
         descriptionHtml,
-        ...(cardTitle ? { cardTitle } : {}), ...(cardImg ? { cardImg } : {}), ...(cardTargets?.length ? { cardTargets } : {}),
+        ...(cardTitle ? { cardTitle } : {}), ...(cardImg ? { cardImg } : {}), ...(cardTargets?.length ? { cardTargets } : {}), ...(cardFxPreview ? { effectDamagePreview: cardFxPreview } : {}),
         // Persist the captured pre_activate picks so RESOLVE replays them.
         preActivateVars, preActivateMenuPicks, preActivateTargets, preActivateDone: true,
         ...(defenseByTarget ? { defenseByTarget } : {}),
@@ -6340,6 +6363,7 @@ const Compute = {
         // The summon debits at RESOLVE, so nothing above knows its price: the
         // picked option says it (Bind and Summon: "Skill • 30 MP").
         ...(dynamicPickCost && !preCostOverride && !arForProfile.rawCost ? { rawCost: dynamicPickCost } : {}),
+        ...(cardCost ? { rawCost: cardCost } : {}),
       });
       if (_chainDraw) await attachChainPreview(director);
       director.enqueue({ type: INTENTS.INTERNAL_DONE });

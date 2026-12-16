@@ -141,7 +141,7 @@ export async function runHand(row, ctx) {
   const st = stateOf(actor);
   if (!st.active) { ui.notifications?.warn("Your deck only exists in a battle."); return { ok: true, kind: "ace_hand", applied: [], reason: "no-deck", abort: true }; }
   const plan = await askHand(handSpec(actor, "play"), ctx);
-  const clear = () => { for (const k of ["ac_plan", "ac_mode", "ac_mp", "ac_n", "card_title", "card_img", "card_desc", "card_targets"]) delete v[k]; };
+  const clear = () => { for (const k of ["ac_plan", "ac_mode", "ac_mp", "ac_n", "card_title", "card_img", "card_desc", "card_targets", "card_fx", "card_cost"]) delete v[k]; };
   if (!plan) { clear(); return { ok: true, kind: "ace_hand", applied: [], reason: "cancelled", abort: true }; }
   if (plan.action === "vanguard") {
     if (!skillsOf(actor).vanguard || st.vanguard.length > 2 || !st.hand.includes(plan.id)) { clear(); return { ok: true, kind: "ace_hand", reason: "invalid", abort: true }; }
@@ -157,8 +157,9 @@ export async function runHand(row, ctx) {
   v.ac_plan = JSON.stringify(plan);
   v.ac_mode = !chk.effect ? 6 : chk.effect.id === "trouble" ? 2 : MODE_OF[chk.effect.kind];
   v.ac_mp = chk.mp; v.ac_n = chk.n;
-  if (chk.effect) { v.card_title = R.NAME[chk.effect.id] ?? "Magic Cards"; if (R.SET_ICON[chk.effect.id]) v.card_img = forgeUrl(R.SET_ICON[chk.effect.id]); v.card_desc = cardText(chk.effect, plan, chk); const ct = cardTargets(chk.effect, actor); if (ct) v.card_targets = ct; }
-  else v.card_desc = `<p>No set: discards <strong>${plan.ids.map(R.label).join(" ")}</strong> and draws as many.</p><p><strong>${chk.mp}</strong> MP</p>`;
+  if (chk.mp > 0) v.card_cost = `${chk.mp} MP`;
+  if (chk.effect) { v.card_title = R.NAME[chk.effect.id] ?? "Magic Cards"; if (R.SET_ICON[chk.effect.id]) v.card_img = forgeUrl(R.SET_ICON[chk.effect.id]); v.card_desc = cardText(chk.effect, plan, chk); const ct = cardTargets(chk.effect, actor); if (ct) v.card_targets = ct; const fx = cardFx(chk.effect, actor); if (fx) v.card_fx = fx; }
+  else v.card_desc = `<p>No set: discards <strong>${plan.ids.map(R.label).join(" ")}</strong> and draws as many.</p>`;
   console.log(TAG, `${actor.name} plays ${plan.set ? R.NAME[plan.set] : "a dig"} (${plan.ids.map(R.label).join(" ")}, ${chk.mp} MP)`);
   return { ok: true, kind: "ace_hand", applied: [], value: v.ac_mode };
 }
@@ -166,6 +167,13 @@ export async function runHand(row, ctx) {
 // ── the action card names the play (user 12-16: "show the set name and its effect, as if it were an action") ──
 /** Engagement row (user 12-16: "show the real target"): every enemy, the party, or the Double Trouble pick. Magic Pair's
  *  free attack picks its own target later, so it keeps the caster. */
+/** Result section (user 12-16: "show the damage preview"): the set's damage rows, ruled per target by the BD preview. */
+function cardFx(e, actor) {
+  if (e.kind !== "damage") return null;
+  const base = { effect_kind: "deal_damage", damage_element: e.element, damage_cause: "damage", ...(e.ignoreAffinity ? IGNORE : {}) };
+  if (e.monarch) return JSON.stringify(enemiesOf(actor).map((f) => ({ ...base, damage_amount: String(R.monarchDamageFor(isBossActor(f.actor, f), maxHpOf(f.actor))), _for: f.doc.uuid })));
+  return JSON.stringify([{ ...base, damage_amount: String(e.amount) }]);
+}
 function cardTargets(e, actor) {
   const ids = (xs) => JSON.stringify(xs.map((x) => x.doc?.uuid).filter(Boolean));
   if (e.kind === "damage") return e.targets === "two" ? "@ac_tgt" : ids(enemiesOf(actor));
@@ -198,7 +206,7 @@ function cardText(e, plan, chk) {
     case "pair": line = `A free attack with your weapon, dealing ${Dmg(el)} damage.${e.duel ? ` <strong>Duel Master</strong>: ${B("+" + e.duel.dmg)} damage and ${B("+" + e.duel.mp)} MP.` : ""}`; break;
     default: line = "";
   }
-  return `<p>${line}</p><p>Cards: <strong>${plan.ids.map(R.label).join(" ")}</strong> · ${B(chk.mp)} MP</p>`;
+  return `<p>${line}</p><p>Cards: <strong>${plan.ids.map(R.label).join(" ")}</strong></p>`;
 }
 
 // ── ace_pay ──────────────────────────────────────────────────────────────
