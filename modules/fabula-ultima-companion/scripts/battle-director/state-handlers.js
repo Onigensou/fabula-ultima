@@ -6117,6 +6117,10 @@ const Compute = {
           log(`Skill COMPUTE: ${dt} → "${arForProfile.damageType}" (pre_activate pick)`);
         }
       }
+      // Per-target DEF/MDEF (pre_activate var defense_by_target = JSON { tokenUuid: "def"|"mdef" }): Spirit Shot.
+      let defenseByTarget = ar.defenseByTarget ?? null;
+      try { const raw = preActivateVars?.defense_by_target; const o = typeof raw === "string" ? JSON.parse(raw) : raw; if (o && typeof o === "object") defenseByTarget = o; } catch { /* malformed: none */ }
+      if (defenseByTarget) arForProfile = { ...arForProfile, defenseByTarget };
       if (ar.isCheck) {
         // Roll via the shared check primitive (computeActionProfile re-derives
         // crit/fumble from these dice). Last of the BD's raw roll sites unified.
@@ -6283,6 +6287,7 @@ const Compute = {
         descriptionHtml,
         // Persist the captured pre_activate picks so RESOLVE replays them.
         preActivateVars, preActivateMenuPicks, preActivateTargets, preActivateDone: true,
+        ...(defenseByTarget ? { defenseByTarget } : {}),
         // Tags applying to this action + the "also an Inventory action" flag.
         actionTags, countsAsItem,
         // Pre-composed own-chain cost (above). Merged, not assigned: an override
