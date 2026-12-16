@@ -156,6 +156,8 @@ export async function soloSpec(item, variant = null, ar = null) {
   // Begin / Channel / Complete Ritual: the discipline's colour and the roll's result come from the action and the ritual's clock
   if (f.family === "cc") return (await import("../core-classes/cc-anim.js")).soloSpec(f, variant, ar, item);
   if (f.family === "ritual") return (await import("../ritual-system/ritual-anim.js")).soloSpec(f, variant, ar, item);
+  // Slayer (Dark Fantasy Atlas): the slayer_anim row's plan or the Weak Point rider (ar = the rider's foe / hitter / amount)
+  if (f.family === "sly") return (await import("../slayer/slayer-anim.js")).soloSpec(f, variant, ar, item);
   return { script: await scriptFor([f.move], null), variant: JSON.stringify({ solo: f.move, take: variant === "snap" ? 1 : /^\d+$/.test(String(variant ?? "")) ? Number(variant) : Number(f.take ?? 0) }) };
 }
 

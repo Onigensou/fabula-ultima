@@ -330,6 +330,7 @@ const TRIGGER_TEXT = {
   creature_uses_item: { self: "When you use an item", other: "When a creature uses an item" },
   creature_starts_casting: { self: "When you start casting", other: "When a creature starts casting" },
   creature_guards: { self: "When you Guard", other: "When a creature Guards" },
+  creature_covers: { self: "When you cover an ally", other: "When a creature covers an ally" },
   creature_performs_check: { self: "When you make a Check", other: "When a creature makes a Check" },
   creature_check_adjusted: { self: "When your Check is adjusted", other: "When a Check is adjusted" },
   creature_status_applied: { self: "When you gain a status effect", other: "When a creature gains a status effect" },

@@ -562,6 +562,7 @@
     "scripts/floralist/floralist-boot.js",
     "scripts/pilot/pilot-boot.js",
     "scripts/reaper/reaper-edge.js",
+    "scripts/slayer/slayer-boot.js",
     "scripts/battle-director/skillful-dosage.js",
     "scripts/levelup-system/levelup-api.js",
     "scripts/levelup-system/levelup-app.js",
