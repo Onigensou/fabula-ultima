@@ -56,7 +56,15 @@ export function effectCtx(actor, st = stateOf(actor)) {
   const sk = skillsOf(actor);
   return { level: levelOf(actor), pairing: st.pairing, bw: sk.bw > 0, rite: sk.rite > 0, duel: sk.duel > 0, discardJoker: R.discardHasJoker(st) };
 }
-export const combatKey = () => { try { const c = game.combat; return c ? `${c.id}:${c.round ?? 0}` : null; } catch { return null; } };
+// The Battle Director runs no Foundry Combat: its live combat comes first (game.combat only as a fallback), so the
+// once-per-round limits (Trap Card) hold in our battles.
+export const combatKey = () => {
+  try {
+    const d = globalThis.__fudActiveDCombat;
+    if (d?.id && d.started !== false && !d.ended) return `${d.id}:${d.round ?? 0}`;
+    const c = game.combat; return c ? `${c.id}:${c.round ?? 0}` : null;
+  } catch { return null; }
+};
 const logPush = (st, entry) => ({ ...st, log: (st.log || []).concat([{ t: Date.now(), ...entry }]).slice(-20) });
 
 // ── the GM-side ops ────────────────────────────────────────────────────────
