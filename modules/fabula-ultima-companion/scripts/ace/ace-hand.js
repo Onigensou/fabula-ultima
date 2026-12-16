@@ -43,6 +43,7 @@ const ICON = {
 };
 const SND_SRC = {
   book1: forge("Sound/Soundboard/Book1.ogg"), cursor: forge("Sound/BattleCursor_2.wav"),
+  hover: forge("Sound/BattleCursor_4.wav"),   // hover cycling between cards, no click (user 12-17)
   bond1: forge("Sound/bond_level_1.wav"), bond2: forge("Sound/bond_level_2.wav"), bond3: forge("Sound/bond_level_3.wav"),
   bell3: forge("Sound/Soundboard/Bell3.ogg"),
 };
@@ -488,6 +489,18 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     for (const s of hand.querySelectorAll(".ac-slot[data-c]")) { const on = ids.has(s.dataset.c), c = s.querySelector(".ac-card");
       s.classList.toggle("ac-hl", on); s.classList.toggle("ac-hl-bad", on && !!c?.classList.contains("drop")); } };
   host.addEventListener("mouseover", (e) => { const t = e.target.closest?.(".ac-intag[data-acids]"); if (t) tagLight(t); });
+  // BattleCursor_4 as the cursor moves from card to card (mouse or keyboard focus); playable copies only, once per new card
+  let hoverCard = null, hoverAt = 0;
+  const cardCursor = (e) => {
+    const s = e.target.closest?.(".ac-hand .ac-slot[data-c]");
+    if (!s || s.classList.contains("ro") || H.ro || s.dataset.c === hoverCard) return;
+    hoverCard = s.dataset.c;
+    const now = performance.now(); if (now - hoverAt < 45) return; hoverAt = now;
+    sfx("hover", { vol: .35 });
+  };
+  host.addEventListener("mouseover", cardCursor);
+  host.addEventListener("focusin", cardCursor);
+  host.addEventListener("mouseleave", () => { hoverCard = null; });
   host.addEventListener("mouseout", (e) => { const t = e.target.closest?.(".ac-intag[data-acids]"); if (t && !t.contains(e.relatedTarget)) tagLight(null); });
   host.addEventListener("focusout", (e) => { if (e.target.closest?.(".ac-intag[data-acids]")) tagLight(null); });
   host.addEventListener("focusin", (e) => { const tg = e.target.closest?.(".ac-intag[data-acids]"); if (tg) tagLight(tg); });
