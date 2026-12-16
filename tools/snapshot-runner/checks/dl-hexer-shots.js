@@ -20,7 +20,7 @@ const out = { stage3d: !!globalThis.__ONI_BATTLE_STAGE_3D__?.cameraLive?.(), mov
 const CASES = {
   dread: { item: "LLmPfmG5yRVzmD2x", variant: "hx_abyss:dread", t: [e, f], at: [4600, 6500, 7500, 8500, 9500, 10500, 11500] },
   disease: { item: "LLmPfmG5yRVzmD2x", variant: "hx_abyss:dis", t: [e], at: [4600, 6000, 7000, 8000, 9000, 10000] },
-  burst: { item: "DO5WAMWcUFtLTxfi", variant: "hx_hexburst:h0p1d0d:mp15:a10", t: [e, f], at: [200, 400, 600, 900, 1200, 1600, 2200] },
+  burst: { item: "DO5WAMWcUFtLTxfi", variant: "hx_hexburst:h0p1d0d:mp15:a10", t: [e, f], at: [300, 450, 550, 650, 750, 900, 1100, 1600] },
 };
 for (const [k, q] of Object.entries(CASES)) {
   const spec = await T.soloSpec(game.items.get(q.item), q.variant);
