@@ -10,6 +10,22 @@
 //   st     sl_weakhit: the picked status (dazed | shaken | slow | weak) → the page's "Status picked"
 //   cfg    any page tune by name: { lvl: 0 | 1 (+15 / +25), ... }
 // The page's stand-in beats ("Stand-in · …": the attack, the ally's swing) never play here (ccSI drops them in the game).
+// The Weak Point notch keeps a LIVE control object (a = fade, fl = flare, dead) that the beats change while it plays (end() fades it
+// and then sets dead; kill() sets dead). The game runs every beat in the dry pass first and draws later, so a plain object would be
+// read at playback in its END state (dead = true, a = 0: the notch never shows). Here those keys keep a timeline: a beat's write is
+// logged at its virtual ms and the draw reads the value as of the frame it paints; a tween replayed at playback (end / flare) sets
+// its key live from its first frame on. The mockup's drawing code is untouched (slayer.js stays byte-identical).
+slNotch = ((orig) => function (t, o) {
+  if (TF_PAGE) return orig(t, o);
+  const n0 = ME_PARTS.length, ctl = orig(t, o), e = ME_PARTS.length > n0 ? ME_PARTS[ME_PARTS.length - 1] : null;
+  if (!ctl || !e || !e.p || typeof e.p.draw !== "function") return ctl;
+  const cur = {}, init = {}, log = {}, live = {}; let now = null;
+  for (const k of ["a", "fl", "dead"]) { cur[k] = init[k] = ctl[k]; log[k] = [];
+    Object.defineProperty(ctl, k, { configurable: true, enumerable: true,
+      get: () => { if (PHASE === "dry" || now == null || live[k]) return cur[k]; let v = init[k]; for (const [at, x] of log[k]) { if (at <= now) v = x; else break; } return v; },
+      set: (v) => { cur[k] = v; if (PHASE === "dry") log[k].push([VT, v]); else live[k] = true; } }); }
+  const d = e.p.draw; e.p.draw = (c, p, u) => { now = e.t0 + p.t; return d(c, p, u); };
+  return ctl; })(slNotch);
 const SL_GV = (() => { try { const v = JSON.parse(moveVariant() || "null"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } })();
 { const L = SL_GV.L || {}, cut = (r) => (Array.isArray(r) ? TARGETS.slice(Math.max(0, r[0] | 0), Math.max(0, r[1] | 0)) : null);
   TF_GAME = { allies: cut(L.allies), foes: cut(L.foes), variant: SL_STATUS.includes(String(SL_GV.st || "")) ? String(SL_GV.st) : null }; }
