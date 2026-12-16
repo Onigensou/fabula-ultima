@@ -147,7 +147,7 @@ export async function runHand(row, ctx) {
     if (!skillsOf(actor).vanguard || st.vanguard.length > 2 || !st.hand.includes(plan.id)) { clear(); return { ok: true, kind: "ace_hand", reason: "invalid", abort: true }; }
     v.ac_plan = JSON.stringify(plan); v.ac_mode = 7; v.ac_mp = 0; v.ac_n = 0;
     v.card_title = "Card Vanguard"; v.card_img = forgeUrl(VG_ICON);
-    v.card_desc = `<p>Sets ${R.label(plan.id)} face down as a vanguard, then draws 1 card.</p>`;
+    v.card_desc = `<p>Sets <strong>${R.label(plan.id)}</strong> face down as a vanguard, then draws <strong>1</strong> card.</p>`;
     return { ok: true, kind: "ace_hand", applied: [], value: 7 };
   }
   const chk = checkPlan(actor, plan, st);
@@ -158,7 +158,7 @@ export async function runHand(row, ctx) {
   v.ac_mode = !chk.effect ? 6 : chk.effect.id === "trouble" ? 2 : MODE_OF[chk.effect.kind];
   v.ac_mp = chk.mp; v.ac_n = chk.n;
   if (chk.effect) { v.card_title = R.NAME[chk.effect.id] ?? "Magic Cards"; if (R.SET_ICON[chk.effect.id]) v.card_img = forgeUrl(R.SET_ICON[chk.effect.id]); v.card_desc = cardText(chk.effect, plan, chk); }
-  else v.card_desc = `<p>No set: discards ${plan.ids.map(R.label).join(" ")} and draws as many.</p><p>${chk.mp} MP</p>`;
+  else v.card_desc = `<p>No set: discards <strong>${plan.ids.map(R.label).join(" ")}</strong> and draws as many.</p><p><strong>${chk.mp}</strong> MP</p>`;
   console.log(TAG, `${actor.name} plays ${plan.set ? R.NAME[plan.set] : "a dig"} (${plan.ids.map(R.label).join(" ")}, ${chk.mp} MP)`);
   return { ok: true, kind: "ace_hand", applied: [], value: v.ac_mode };
 }
@@ -170,24 +170,26 @@ const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
 const forgeUrl = (rel) => FORGE + String(rel).split("/").map(encodeURIComponent).join("/");
 const VG_ICON = "Skill Icon/CLOSERS/Harpy/Draw.webp";
 const cap = (s) => String(s ?? "").replace(/^./, (c) => c.toUpperCase());
+// House effect-text formatting (as the other skills' cards): numbers in <strong>, damage types @Dmg[…] and statuses
+// @Status[…] short tags, which the action card turns into its coloured, hoverable chips (linked-text).
 function cardText(e, plan, chk) {
-  const El = (x) => R.EL_LABEL[x] ?? cap(x);
+  const Dmg = (x) => `@Dmg[${R.EL_LABEL[x] ?? cap(x)}]`, B = (n) => `<strong>${n}</strong>`;
   const el = plan.element && e.elements?.includes(plan.element) ? plan.element : e.elements?.[0];
-  const ign = e.ignoreAffinity ? " It ignores Resistance and Immunity." : "";
-  const st = (plan.statuses ?? []).map(cap);
-  const stTxt = st.length === 2 ? `${st[0]} and ${st[1]}` : st[0] ?? "2 statuses";
+  const ign = e.ignoreAffinity ? " It ignores <strong>Resistance</strong> and <strong>Immunity</strong>." : "";
+  const st = (plan.statuses ?? []).map((s) => `@Status[${cap(s)}]`);
+  const stTxt = st.length === 2 ? `${st[0]} and ${st[1]}` : st[0] ?? "<strong>2</strong> statuses";
   let line;
   switch (e.id) {
-    case "monarch": line = `Deals 777 ${El(el)} damage to every enemy (a Boss takes at most 25% of its max HP).${ign}`; break;
-    case "jackpot": line = "You and every ally recover 777 HP and 777 MP. KO'd allies get back up."; break;
-    case "mflush": case "bflush": line = `Deals ${e.amount} ${El(el)} damage to every enemy.${ign}`; break;
+    case "monarch": line = `Deals ${B(777)} ${Dmg(el)} damage to every enemy (a <strong>Boss</strong> takes at most ${B("25%")} of its max HP).${ign}`; break;
+    case "jackpot": line = `You and every ally recover ${B(777)} HP and ${B(777)} MP. KO'd allies get back up.`; break;
+    case "mflush": case "bflush": line = `Deals ${B(e.amount)} ${Dmg(el)} damage to every enemy.${ign}`; break;
     case "full": line = e.mode === "inflict" ? `Every enemy suffers ${stTxt}.` : `You and every ally recover from ${stTxt}.`; break;
-    case "triple": line = `You and every ally recover ${e.hp} HP and ${e.mp} MP.`; break;
-    case "trouble": line = `Deals ${e.amount} ${El(el)} damage to up to 2 enemies.${ign}`; break;
-    case "pair": line = `A free attack with your weapon, dealing ${El(el)} damage.${e.duel ? ` Duel Master: +${e.duel.dmg} damage and +${e.duel.mp} MP.` : ""}`; break;
+    case "triple": line = `You and every ally recover ${B(e.hp)} HP and ${B(e.mp)} MP.`; break;
+    case "trouble": line = `Deals ${B(e.amount)} ${Dmg(el)} damage to up to ${B(2)} enemies.${ign}`; break;
+    case "pair": line = `A free attack with your weapon, dealing ${Dmg(el)} damage.${e.duel ? ` <strong>Duel Master</strong>: ${B("+" + e.duel.dmg)} damage and ${B("+" + e.duel.mp)} MP.` : ""}`; break;
     default: line = "";
   }
-  return `<p>${line}</p><p>Cards: ${plan.ids.map(R.label).join(" ")} · ${chk.mp} MP</p>`;
+  return `<p>${line}</p><p>Cards: <strong>${plan.ids.map(R.label).join(" ")}</strong> · ${B(chk.mp)} MP</p>`;
 }
 
 // ── ace_pay ──────────────────────────────────────────────────────────────

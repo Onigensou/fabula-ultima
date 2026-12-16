@@ -164,7 +164,7 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     sl: Number(spec.sl) || 1, mullSl: Number(spec.mullSl) || 0, lv: Number(spec.level) || 0, mp: Number(spec.mp) || 0,
     deck: (spec.deck || []).slice(), hand: (spec.hand || []).slice(), disc: (spec.discard || []).slice(), vg: (spec.vanguard || []).slice(),
     trapSuit: spec.trapSuit || "H", trapCap: Number(spec.trapCap) || 0, trapSl: Number(spec.trapSl) || 0, foes: spec.foes || [], damage: spec.damage || null, name: spec.name || "The Ace", why: spec.why || "crit",
-    sel: [], drops: [], fresh: new Set(spec.drawn || []), jsel: null, jdrop: null, choice: null, jover: {}, oddsOpen: false, sideRise: false,
+    sel: [], drops: [], fresh: new Set(spec.mode === "redrew" ? [] : spec.drawn || []), jsel: null, jdrop: null, choice: null, jover: {}, oddsOpen: false, sideRise: false,
     busy: false, readyPop: false, bannerPop: false, rise: true, newId: spec.mode === "holDrop" ? spec.newCard || null : null, element: null, statuses: null, curMatch: null,
   };
   // Trap Card result: the table starts as it was BEFORE the flip (the card still on the deck), then lands it in the discard.
@@ -682,6 +682,54 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
           { duration: 720, delay: i * 120, easing: "cubic-bezier(.4,.1,.5,1)", fill: "both" }).onfinish = () => el.remove();
       });
     }
+    if (H.view === "redrew" && !reduced() && H.newIds.length) { revealNew(); return; }
+    if (H.view === "redrew") dealIn(H.newIds.slice());
     setTimeout(() => finish(null), holdMs + H.newIds.length * 140);
+  }
+
+  // ── Mulligan: the redraw first (user 12-16): the new cards fly from the deck to the middle of the dimmed felt, flip
+  //    face up over everything and hold, then slide into their places in the hand. The Trap Card flight, reused.
+  function revealNew() {
+    const boxIn = (el) => { let x = 0, y = 0, e = el; while (e && e !== host) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { x, y, w: el.offsetWidth, h: el.offsetHeight }; };
+    const panel = host.querySelector(".ac-panel"); if (!panel) return;
+    const piles = host.querySelectorAll(".ac-piles .ac-pile .pc"), deckEl = piles[0];
+    const sample = host.querySelector(".ac-hand .ac-card"), cw = sample?.offsetWidth || 86, ch = sample?.offsetHeight || 120;
+    const P = boxIn(panel), D = deckEl ? boxIn(deckEl) : { x: P.x + P.w - 60, y: P.y + 10, w: 30, h: 40 };
+    const S = 1.3, n = H.newIds.length, step = cw * S + 18;
+    panel.classList.add("trapping");
+    const dim = document.createElement("div"); dim.className = "ac-dim"; panel.appendChild(dim);
+    const T0 = 420, HOLD_AT = T0 + 680 + n * 120 + 1100;
+    const flights = H.newIds.map((id, i) => {
+      const slotCard = host.querySelector(`.ac-hand .ac-slot[data-c="${id}"] .ac-card`);
+      if (slotCard) slotCard.style.visibility = "hidden";
+      const g = document.createElement("div"); g.innerHTML = cardHTML(id, { i: 0, n: 1, tab: false });
+      const fly = document.createElement("div"); fly.className = "ac-tfly";
+      fly.style.width = cw + "px"; fly.style.height = ch + "px";
+      fly.innerHTML = `<div class="ac-tin"><div class="ac-tface ac-tb"><div class="ac-card back"></div></div><div class="ac-tface ac-tf">${g.querySelector(".ac-card")?.outerHTML ?? ""}</div></div>`;
+      const cx = P.x + P.w / 2 - cw / 2 + (i - (n - 1) / 2) * step, cy = P.y + P.h / 2 - ch / 2 - 6;
+      fly.style.left = cx + "px"; fly.style.top = cy + "px"; fly.style.opacity = "0";
+      host.appendChild(fly);
+      const delay = T0 + i * 120;
+      fly.animate([{ opacity: 1, transform: `translate(${D.x + D.w / 2 - (cx + cw / 2)}px, ${D.y + D.h / 2 - (cy + ch / 2)}px) scale(.32) rotate(-12deg)`, offset: 0 },
+        { opacity: 1, transform: `translateY(-16px) scale(${S + .08})`, offset: .7 }, { opacity: 1, transform: `scale(${S})`, offset: 1 }],
+        { duration: 650, delay, easing: "cubic-bezier(.3,.8,.4,1)", fill: "forwards" });
+      fly.querySelector(".ac-tin").animate([{ transform: "rotateY(0)" }, { transform: "rotateY(200deg) scale(1.08)", offset: .7 }, { transform: "rotateY(180deg)" }],
+        { duration: 480, delay: delay + 680, easing: "cubic-bezier(.3,1.3,.5,1)", fill: "forwards" });
+      return { fly, slotCard, cx, cy };
+    });
+    setTimeout(() => { if (!done) sfx("book1", { vol: .45 }); }, T0);
+    setTimeout(() => {
+      if (done) return;
+      dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: "forwards" }).onfinish = () => { dim.remove(); panel.classList.remove("trapping"); };
+      flights.forEach(({ fly, slotCard, cx, cy }, i) => {
+        const B = slotCard ? boxIn(slotCard.closest(".ac-slot") ?? slotCard) : null;
+        const rot = parseFloat(slotCard?.closest(".ac-slot")?.style.getPropertyValue("--rot")) || 0;
+        const to = B ? `translate(${B.x + B.w / 2 - (cx + cw / 2)}px, ${B.y + B.h / 2 - (cy + ch / 2)}px) rotate(${rot}deg) scale(1)` : "scale(.4)";
+        fly.animate([{ transform: `scale(${S})`, opacity: 1 }, { transform: to, opacity: 1 }], { duration: 520, delay: i * 90, easing: "cubic-bezier(.5,0,.4,1)", fill: "forwards" })
+          .onfinish = () => { if (slotCard) { slotCard.style.visibility = ""; slotCard.animate([{ transform: "scale(1.08,.94)" }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.3,1.6,.5,1)" }); } fly.remove(); };
+      });
+      setTimeout(() => { if (!done) sfx("cursor", { vol: .45 }); }, 520);
+    }, HOLD_AT);
+    setTimeout(() => finish(null), HOLD_AT + 600 + 2600);
   }
 }
