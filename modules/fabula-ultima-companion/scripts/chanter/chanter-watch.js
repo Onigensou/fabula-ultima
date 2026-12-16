@@ -6,8 +6,9 @@
  *   { op: "open",  id, spec }          the composer opened
  *   { op: "state", id, state }         every pick (volume, key, tone, Power Chord)
  *   { op: "close", id, sung, plan }    Sing or Cancel
- * to the other active players, who see the same panel read-only (watchComposer). GMs never get it (the GM has the
- * racing copy or the Battle Desk). Also: the "now playing" card on every client when a theme song starts.
+ * to every other active user (watchAudience), who see the same panel read-only (watchComposer). A GM gets it too: it
+ * feeds the GM's docked copy on the Battle Desk (gmRoute) or opens a read-only copy docked there (class-hud-host.js).
+ * Also: the "now playing" card on every client when a theme song starts.
  */
 import { NS, THEME_AE } from "./chanter-rules.js";
 import { gmRoute, watchAudience } from "../shared/class-hud-host.js";

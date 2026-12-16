@@ -25,10 +25,10 @@ function ensureCss() {
   const st = document.createElement("style");
   st.id = CSS_ID;
   st.textContent = `
-#${ID} { position: fixed; left: 50%; bottom: 190px; z-index: 105; transform: translateX(-50%) translateY(14px) scale(.92); opacity: 0;
+#${ID} { position: fixed; right: 24px; bottom: 186px; z-index: 105; transform: translateY(14px) scale(.92); opacity: 0; transform-origin: 100% 100%;
   transition: transform 260ms cubic-bezier(.3,1.6,.5,1), opacity 180ms ease-out; pointer-events: auto; font-family: "Signika", sans-serif; }
-#${ID}.in { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
-#${ID}.out { transform: translateX(-50%) translateY(10px) scale(.94); opacity: 0; transition-duration: 160ms; }
+#${ID}.in { transform: translateY(0) scale(1); opacity: 1; }
+#${ID}.out { transform: translateY(10px) scale(.94); opacity: 0; transition-duration: 160ms; }
 #${ID} .card { display: flex; gap: 12px; align-items: center; min-width: 380px; max-width: 460px; padding: 12px 14px;
   background: radial-gradient(120% 140% at 30% 0%, #6b1a2c 0%, #4a0f1d 55%, #2c0814 100%), #4a0f1d; color: #fbf6ea;
   border: 2px solid #d9b45a; border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.55), inset 0 0 0 1px rgba(243,220,148,.25); }
