@@ -87,7 +87,7 @@ const PS = {
   effects: [
     { effect_label: "ps_do", effect_kind: "chain", chain_steps: "ps_pick, ps_anim, ps_cover", menu_label: "Protective Strike", menu_description: "Cover an ally as though you took the Guard action." },
     { effect_label: "ps_pick", effect_kind: "targeting", candidate_source: "combat", category: "ally", count: "1", mode: "exact", exclude_self: true,
-      target_filter: "CUR_HP >= 1", allow_empty: true, target_prompt: "Protective Strike: cover an ally" },
+      target_filter: "CUR_HP >= 1", allow_empty: true, skip_when_passive: false, target_prompt: "Protective Strike: cover an ally" },
     { effect_label: "ps_anim", effect_kind: "slayer_anim", action_ref: "sl_protect", target_ref: "ps_pick" },
     { effect_label: "ps_cover", effect_kind: "slayer_cover", target_ref: "ps_pick" },
   ],
@@ -129,6 +129,8 @@ const HV = {
   props: { implementation_note: "Automated: after an attack whose Accuracy Check is a critical success, choose yourself or an ally missing IP: a pouch pops off the target and they recover 1 IP (once per check). Everyone at full IP: nothing happens." },
   effects: [
     { effect_label: "hv_do", effect_kind: "chain", chain_steps: "hv_pick, hv_anim, hv_ip" },
+    // a reaction ctx is passive: without this the pick took EVERY ally missing IP (book: "you or an ally")
+    { effect_label: "hv_pick", skip_when_passive: false, target_prompt: "Harvester: who recovers 1 IP?" },
     { effect_label: "hv_anim", effect_kind: "slayer_anim", action_ref: "sl_harvest", target_ref: "hv_pick" },
   ],
   flags: anim("sl_harvest"),
@@ -171,8 +173,12 @@ export async function migrate(game, log = () => {}) {
 
   // Paladin Armor: "When you Cover ... an ally" also hears Protective Strike's cover (creature_covers)
   const PAL_ROW = { $deleted: false, condition_formula: "DID_COVER_ALLY == 1", reaction_effect_ref: "paladin_spell_covered", reaction_passive_mode: "ask", reaction_source: "self", reaction_trigger: "creature_covers" };
-  for (const it of copies("Paladin Armor", { gear: true })) {
-    const ae = (it.effects ?? []).find((e) => e.flags?.[NS]?.reactionConfig?.reaction_config_table);
+  // every copy, upgraded ones too ("+5 Paladin Armor" on Blanche)
+  const paladins = [...game.items.filter((i) => !i.parent), ...game.actors.contents.flatMap((a) => a.items.contents),
+    ...game.scenes.contents.flatMap((s) => s.tokens.contents.filter((t) => !t.actorLink && t.actor).flatMap((t) => t.actor.items.contents))]
+    .filter((i) => /^(\+\d+\s+)?Paladin Armor$/.test(String(i.name ?? "").trim()));
+  for (const it of paladins) {
+    const ae = [...(it.effects ?? [])].find((e) => { const t = e.flags?.[NS]?.reactionConfig?.reaction_config_table; return live(t).some((k) => t[k].reaction_effect_ref === "paladin_spell_covered"); });
     if (!ae) continue;
     const t = ae.flags[NS].reactionConfig.reaction_config_table;
     if (live(t).some((k) => t[k].reaction_trigger === "creature_covers")) continue;

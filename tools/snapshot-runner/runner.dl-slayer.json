@@ -1,0 +1,4 @@
+{ "_comment": "Slayer 12-16, feat/dl-slayer: Training Ground battle + the party, the class sheets the Slayer skills sit on (Slayer, Guardian, Sharpshooter, Loremaster, Wayfarer)",
+  "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField"], "folders": [],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg", "Chiyo", "Slayer", "Guardian", "Sharpshooter", "Loremaster", "Wayfarer", "Imp"] } }
