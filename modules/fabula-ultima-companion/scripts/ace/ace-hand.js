@@ -473,7 +473,8 @@ async function mountHand({ spec = {}, externalCancel = null, mirror = false, wat
     const w = tipEl.offsetWidth, h = tipEl.offsetHeight, cx = (r.left + r.width / 2 - hr.left) / k, top = (r.top - hr.top) / k;
     const minX = -((hr.left) / k) + 8, maxX = (window.innerWidth - hr.left) / k - w - 8;
     let x = Math.max(minX, Math.min(maxX, cx - w / 2)), y = top - h - 10, below = false;
-    if (hr.top + y * k < 4) { y = (r.bottom - hr.top) / k + 10; below = true; }
+    // a Mulligan set tag lights cards ABOVE it: its tooltip opens below, so it never covers them
+    if (hr.top + y * k < 4 || el.classList.contains("ac-intag")) { y = (r.bottom - hr.top) / k + 10; below = true; }
     tipEl.style.left = x + "px"; tipEl.style.top = y + "px"; tipEl.style.setProperty("--ax", Math.max(14, Math.min(w - 14, cx - x)) + "px"); if (below) tipEl.classList.add("below");
   }
   host.addEventListener("mouseover", (e) => { const t = e.target.closest("[data-tip]"); if (t && t.dataset.tip) { if (!tipEl || tipEl._for !== t) { showTip(t); if (tipEl) tipEl._for = t; } } else hideTip(); });
