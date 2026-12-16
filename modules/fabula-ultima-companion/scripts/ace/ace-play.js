@@ -141,11 +141,13 @@ export async function runHand(row, ctx) {
   const st = stateOf(actor);
   if (!st.active) { ui.notifications?.warn("Your deck only exists in a battle."); return { ok: true, kind: "ace_hand", applied: [], reason: "no-deck", abort: true }; }
   const plan = await askHand(handSpec(actor, "play"), ctx);
-  const clear = () => { for (const k of ["ac_plan", "ac_mode", "ac_mp", "ac_n"]) delete v[k]; };
+  const clear = () => { for (const k of ["ac_plan", "ac_mode", "ac_mp", "ac_n", "card_title", "card_img", "card_desc"]) delete v[k]; };
   if (!plan) { clear(); return { ok: true, kind: "ace_hand", applied: [], reason: "cancelled", abort: true }; }
   if (plan.action === "vanguard") {
     if (!skillsOf(actor).vanguard || st.vanguard.length > 2 || !st.hand.includes(plan.id)) { clear(); return { ok: true, kind: "ace_hand", reason: "invalid", abort: true }; }
     v.ac_plan = JSON.stringify(plan); v.ac_mode = 7; v.ac_mp = 0; v.ac_n = 0;
+    v.card_title = "Card Vanguard"; v.card_img = forgeUrl(VG_ICON);
+    v.card_desc = `<p>Sets ${R.label(plan.id)} face down as a vanguard, then draws 1 card.</p>`;
     return { ok: true, kind: "ace_hand", applied: [], value: 7 };
   }
   const chk = checkPlan(actor, plan, st);
@@ -155,8 +157,37 @@ export async function runHand(row, ctx) {
   v.ac_plan = JSON.stringify(plan);
   v.ac_mode = !chk.effect ? 6 : chk.effect.id === "trouble" ? 2 : MODE_OF[chk.effect.kind];
   v.ac_mp = chk.mp; v.ac_n = chk.n;
+  if (chk.effect) { v.card_title = R.NAME[chk.effect.id] ?? "Magic Cards"; if (R.SET_ICON[chk.effect.id]) v.card_img = forgeUrl(R.SET_ICON[chk.effect.id]); v.card_desc = cardText(chk.effect, plan, chk); }
+  else v.card_desc = `<p>No set: discards ${plan.ids.map(R.label).join(" ")} and draws as many.</p><p>${chk.mp} MP</p>`;
   console.log(TAG, `${actor.name} plays ${plan.set ? R.NAME[plan.set] : "a dig"} (${plan.ids.map(R.label).join(" ")}, ${chk.mp} MP)`);
   return { ok: true, kind: "ace_hand", applied: [], value: v.ac_mode };
+}
+
+// ── the action card names the play (user 12-16: "show the set name and its effect, as if it were an action") ──
+// Display only: the BD card header / Effect read chain vars card_title / card_img / card_desc (state-handlers.js);
+// the skill stays "Magic Cards" for the log, reactions and passives.
+const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
+const forgeUrl = (rel) => FORGE + String(rel).split("/").map(encodeURIComponent).join("/");
+const VG_ICON = "Skill Icon/CLOSERS/Harpy/Draw.webp";
+const cap = (s) => String(s ?? "").replace(/^./, (c) => c.toUpperCase());
+function cardText(e, plan, chk) {
+  const El = (x) => R.EL_LABEL[x] ?? cap(x);
+  const el = plan.element && e.elements?.includes(plan.element) ? plan.element : e.elements?.[0];
+  const ign = e.ignoreAffinity ? " It ignores Resistance and Immunity." : "";
+  const st = (plan.statuses ?? []).map(cap);
+  const stTxt = st.length === 2 ? `${st[0]} and ${st[1]}` : st[0] ?? "2 statuses";
+  let line;
+  switch (e.id) {
+    case "monarch": line = `Deals 777 ${El(el)} damage to every enemy (a Boss takes at most 25% of its max HP).${ign}`; break;
+    case "jackpot": line = "You and every ally recover 777 HP and 777 MP. KO'd allies get back up."; break;
+    case "mflush": case "bflush": line = `Deals ${e.amount} ${El(el)} damage to every enemy.${ign}`; break;
+    case "full": line = e.mode === "inflict" ? `Every enemy suffers ${stTxt}.` : `You and every ally recover from ${stTxt}.`; break;
+    case "triple": line = `You and every ally recover ${e.hp} HP and ${e.mp} MP.`; break;
+    case "trouble": line = `Deals ${e.amount} ${El(el)} damage to up to 2 enemies.${ign}`; break;
+    case "pair": line = `A free attack with your weapon, dealing ${El(el)} damage.${e.duel ? ` Duel Master: +${e.duel.dmg} damage and +${e.duel.mp} MP.` : ""}`; break;
+    default: line = "";
+  }
+  return `<p>${line}</p><p>Cards: ${plan.ids.map(R.label).join(" ")} · ${chk.mp} MP</p>`;
 }
 
 // ── ace_pay ──────────────────────────────────────────────────────────────

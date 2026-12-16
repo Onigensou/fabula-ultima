@@ -6147,7 +6147,7 @@ function buildSkillCard(payload) {
     attacker, skillName, skillImg, skillType, skillRange,
     damageType, hasDamage, hasHealing, rawCost, targets, roll, damage,
     perTargetResults, descriptionHtml, defenseTargetType, timedStrikes,
-    actionWeaponCategory, effectDamagePreview,
+    actionWeaponCategory, effectDamagePreview, cardTitle, cardImg,
   } = payload ?? {};
 
   // Visual identity (title icon, subtitle, "Spell" label) — driven by
@@ -6162,7 +6162,7 @@ function buildSkillCard(payload) {
   // Title icon — skill image if provided, else a themed fallback icon.
   // Uses the same `fud-bf-title-icon` class as buildAttackCard so the
   // header visual is identical.
-  const safeImg = safeImgUrl(skillImg);
+  const safeImg = safeImgUrl(cardImg || skillImg);
   const fallbackIcon = isSpellish
     ? `<i class="fa-solid fa-wand-sparkles" style="font-size:20px; color:#a04acb;"></i>`
     : `<i class="fa-solid fa-sparkles" style="font-size:20px; color:#5ab3d4;"></i>`;
@@ -6170,7 +6170,7 @@ function buildSkillCard(payload) {
     ? `<img class="fud-bf-title-icon" src="${escapeHtml(safeImg)}" alt="">`
     : fallbackIcon;
 
-  const titleText = skillName ?? (isSpellish ? "Spell" : "Skill");
+  const titleText = cardTitle || skillName || (isSpellish ? "Spell" : "Skill");
   const subtitle = buildSkillSubtitleHTML({ skillType, skillRange, rawCost, isSpellish, weaponCategory: actionWeaponCategory ?? null });
 
   // Damage / Heal preview — fires for both elemental damage AND
@@ -6353,6 +6353,8 @@ const ACTION_CARD_RENDER_KEYS = [
   "skillName", "skillImg", "skillType", "defenseTargetType", "skillRange",
   "skillTarget", "damageType", "hasDamage", "hasHealing", "rawCost",
   "costSerialized", "descriptionHtml", "timedStrikes",
+  // A pre_activate pick's own name / icon for the card header (display only; Ace of Cards' set played).
+  "cardTitle", "cardImg",
   // Ultima actions (Domination / Escape / Recovery):
   "ultimaCost", "dominanceCost",
   "reason",

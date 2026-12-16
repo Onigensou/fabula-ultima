@@ -6258,6 +6258,12 @@ const Compute = {
         }
         if (parts.length) descriptionHtml = parts.join("");
       }
+      // A pre_activate pick can name the card for what was actually chosen (display only: ar.skillName stays the
+      // skill's own name for the log, reactions and passives). Ace of Cards: the set played ("Double Trouble", its
+      // icon and its effect for the cards / element picked). chain vars card_title / card_img / card_desc.
+      const _pv = (k) => (typeof preActivateVars?.[k] === "string" && preActivateVars[k].trim() ? preActivateVars[k].trim() : null);
+      const cardTitle = _pv("card_title"), cardImg = _pv("card_img");
+      if (_pv("card_desc")) descriptionHtml = _pv("card_desc");
       // Chain N (`chain N` in action_keywords): one card, N strikes, each with
       // its own Check and damage — planned when the card is confirmed
       // (chain-plan.js). Random mode draws each strike's target NOW, so the
@@ -6295,6 +6301,7 @@ const Compute = {
         ...(_chainNarrow ? { targets: _chainNarrow.targets, perTargetResults: _chainNarrow.perTargetResults, hitTokenUuids: _chainNarrow.hitTokenUuids } : {}),
         ...(_chainDraw ? { chain: _chainDraw.spec } : {}),
         descriptionHtml,
+        ...(cardTitle ? { cardTitle } : {}), ...(cardImg ? { cardImg } : {}),
         // Persist the captured pre_activate picks so RESOLVE replays them.
         preActivateVars, preActivateMenuPicks, preActivateTargets, preActivateDone: true,
         ...(defenseByTarget ? { defenseByTarget } : {}),
