@@ -29,13 +29,18 @@ async function linker() {
   try { _linked = (await import("../linked-text/lt-render.js")).renderLinkedText; } catch { _linked = (s) => s; }
   return _linked;
 }
-/** In battle the owner's Kitchen sits above their own plate like every class HUD; outside one it stays centred. */
+/** In battle the owner's Kitchen sits above their own plate like every class HUD. Outside one (no plate) it takes the
+ *  class HUDs' shared lower-right spot, never a dimmed window in the middle of the screen (user 12-17). */
 function placeHost(root) {
   const host = root.querySelector(".host"); if (!host) return;
   const unit = document.querySelector(".dhud-plate-root .dhud-unit");
   const r = unit?.getBoundingClientRect?.();
-  if (!r?.width) { root.classList.remove("is-docked"); host.style.left = host.style.bottom = host.style.scale = ""; return; }
   root.classList.add("is-docked");
+  if (!r?.width) {
+    host.style.left = `${Math.round(Math.max(8, Math.min(924, window.innerWidth - 736)))}px`;
+    host.style.bottom = "186px"; host.style.scale = "";
+    return;
+  }
   const m = /matrix\(([^,]+)/.exec(getComputedStyle(unit.closest(".dhud-plate-root")).transform ?? "");
   const s = m ? Number(m[1]) || 1 : 1;
   let left = r.left + 66 * s;
@@ -124,6 +129,7 @@ function ensureStyles() {
 #${ROOT_ID}.is-watch { background: transparent; pointer-events: none; }
 #${ROOT_ID}.is-docked { background: transparent; pointer-events: none; display: block; }
 #${ROOT_ID}.is-docked .host { position: absolute; pointer-events: auto; transform-origin: 0 100%; }
+#${ROOT_ID}.is-docked .gk { max-height: calc(100vh - 200px); }
 #${ROOT_ID}.is-watch .gk { box-shadow: 0 12px 36px rgba(0,0,0,.5), 0 0 0 3px rgba(213,182,122,.7); }
 #${ROOT_ID} .bar .watching { margin-left: auto; padding: 5px 12px; border-radius: 999px; background: #6b5d4b; color: #f6f1e6; font: 800 12px Inter, sans-serif; letter-spacing: .04em; }
 #${ROOT_ID} .bar .watching.ok { background: #2f6d3a; }

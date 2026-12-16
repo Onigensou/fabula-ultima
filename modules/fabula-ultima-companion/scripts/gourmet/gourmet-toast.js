@@ -12,7 +12,7 @@ const WHY = { travel: "Traveling Cook", rest: "A rest in town", start: "First in
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 const CSS = `
-#${ROOT_ID} { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 9000; display: grid; gap: 8px; justify-items: center; pointer-events: none; }
+#${ROOT_ID} { position: fixed; right: 24px; bottom: 186px; z-index: 9000; display: grid; gap: 8px; justify-items: end; pointer-events: none; }
 #${ROOT_ID} .gt { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 10px; border-radius: 14px; background: rgba(47,40,31,.94); color: #f6f1e6;
   box-shadow: 0 0 0 2px #d5b67a, 0 8px 22px rgba(0,0,0,.4); font: 600 13px Inter, Signika, "Segoe UI", sans-serif; animation: gtIn .45s cubic-bezier(.3,1.6,.5,1) both; }
 #${ROOT_ID} .gt.out { animation: gtOut .35s ease-in both; }
@@ -39,6 +39,13 @@ function root() {
   return el;
 }
 
+/** Lower right with the class HUDs, above this player's plate when one is up (user 12-17: nothing in the middle). */
+function placeToasts(el) {
+  const unit = document.querySelector(".dhud-plate-root .dhud-unit")?.getBoundingClientRect?.();
+  el.style.bottom = unit?.width ? `${Math.round(window.innerHeight - unit.top + 16)}px` : "";
+  el.style.right = unit?.width ? `${Math.round(Math.max(8, window.innerWidth - unit.right))}px` : "";
+}
+
 /** One toast: { name, got: [taste], lost, why }. Exported for the runner / GM preview. */
 export function showGainToast({ name, got = [], lost = 0, why = "gain" } = {}) {
   const count = {};
@@ -47,7 +54,7 @@ export function showGainToast({ name, got = [], lost = 0, why = "gain" } = {}) {
   const el = document.createElement("div");
   el.className = "gt";
   el.innerHTML = `<span class="who"><b>${esc(WHY[why] ?? WHY.gain)}</b><span>${esc(name)}${got.length ? ` · +${got.length} to the Pantry` : " · the Pantry is full"}</span></span>${jars}${lost ? `<span class="lost">${lost} lost</span>` : ""}`;
-  root().appendChild(el);
+  const r = root(); placeToasts(r); r.appendChild(el);
   const life = 3200 + got.length * 120;
   setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 400); }, life);
   return el;
