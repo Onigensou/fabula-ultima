@@ -39,7 +39,7 @@
       let res = null;
       try {
         res = await DP.Socket.requestTravel(scene, tileDoc?.id, tokenDoc?.id,
-                                            { outcome: roll.outcome, level: roll.level });
+                                            { outcome: roll.outcome, level: roll.level, alsoDiscovery: !!roll.alsoDiscovery });
       } catch (e) {
         console.error(TAG, "requestTravel failed:", e);
         return;

@@ -301,7 +301,7 @@
    * Never throws — it sits inside the player's turn loop.
    * @returns {Promise<{ok:boolean, day?:number, resolved?:string, launched?:boolean, error?:string}>}
    */
-  async function resolve({ sceneId, tileId, tokenId, userId, outcome, level } = {}) {
+  async function resolve({ sceneId, tileId, tokenId, userId, outcome, level, alsoDiscovery = false } = {}) {
     try {
       if (!game.user?.isGM) return { ok: false, error: "Not GM" };
       const scene = game.scenes?.get?.(sceneId);
@@ -312,6 +312,13 @@
       const areaName = tileDoc ? (DP.Areas?.areaAt?.(scene, { tile: tileDoc })?.region?.name ?? null) : null;
       log(`day ${day}: ${outcome} (${level}) on ${scene.name}${areaName ? ` / ${areaName}` : ""}`);
 
+      // Hexer's Where Evil Treads (the die's max): a discovery AND the danger. The discovery resolves FIRST, because a
+      // danger fight tears the map down and nothing after it could still run.
+      if (outcome === "danger" && alsoDiscovery) {
+        const found = await resolveDiscovery({ scene, tileId, tokenId, userId, day, areaName });
+        const danger = await resolveDanger({ scene, tileId, level, day, areaName });
+        return { day, ...danger, discovery: found?.resolved ?? null };
+      }
       if (outcome === "danger")    return { day, ...(await resolveDanger({ scene, tileId, level, day, areaName })) };
       if (outcome === "discovery") return { day, ...(await resolveDiscovery({ scene, tileId, tokenId, userId, day, areaName })) };
       return { ok: true, day, resolved: "safe" };

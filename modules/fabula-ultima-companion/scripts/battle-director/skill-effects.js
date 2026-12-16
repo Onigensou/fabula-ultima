@@ -8125,7 +8125,10 @@ async function ruleDealDamageForVictim(row, d, ctx, { actor, applierActor = null
     payload: ctx.payload,
     skill: ctx.skill,
     round: ctx.dCombat?.round ?? 0,
-    vars: { CASTER_LEVEL: casterLevel, CASTER_SHIELD: casterShield, ...(vars ?? {}) },
+    // APPLIER_LEVEL (Hexer's Aura of Decay, 2026-12-16): the level of the creature that APPLIED the AE carrying this
+    // row (a "cast on an ally, scales with MY level" aura). CASTER_LEVEL there reads the bearer; off an AE it is the caster.
+    vars: { CASTER_LEVEL: casterLevel, CASTER_SHIELD: casterShield,
+      APPLIER_LEVEL: Number(applierActor?.system?.props?.level ?? NaN) || casterLevel, ...(vars ?? {}) },
   });
   let amount = Math.floor(Number(evaluateFormula(amountFormula, resolver, 0)) || 0);
   // Conflict-event status-damage multiplier (Sylphid Blaze: Burn ×1.1). Keyed

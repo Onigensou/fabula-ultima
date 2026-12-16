@@ -127,5 +127,16 @@ check(T.threatFor(wtile(100, 100), mapScene) === "high",          "threat: area 
 check(T.threatFor(wtile(100, 100, "minimal"), mapScene) === "minimal", "threat: tile's own beats the area");
 check(T.threatFor(wtile(9000, 50), mapScene) === "low",           "threat: no area → scene");
 
+// ── Where Evil Treads (Hexer): the die's max face is a danger AND a discovery ──
+console.log("\nWhere Evil Treads:");
+check(TR.dieMax("1d8") === 8 && TR.dieMax("1d20") === 20 && TR.dieMax("2d6") === 0, "dieMax reads the single die's top face");
+{
+  const SKILL_TPL = "j0F5Msw5RZ8aIB3j";
+  const holder = { name: "Hina", items: [{ name: "Where Evil Treads", system: { template: SKILL_TPL, props: { level: 1, max_level: 1 } } }] };
+  const nobody = { name: "Zarg", items: [{ name: "Where Evil Treads", system: { template: SKILL_TPL, props: { level: 0 } } }] };
+  check(TR.getWhereEvilTreadsHolder([nobody, holder])?.actor?.name === "Hina", "holder found (a level-0 copy does not count)");
+  check(TR.getWhereEvilTreadsHolder([nobody]) === null, "no holder without a rank");
+}
+
 console.log(failures ? `\n${failures} FAILED` : "\nall checks passed");
 process.exit(failures ? 1 : 0);
