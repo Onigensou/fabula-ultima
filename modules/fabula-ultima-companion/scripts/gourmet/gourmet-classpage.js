@@ -2,7 +2,7 @@
  * Gourmet — the Party Menu class page (approved mockup r2, decisions 1, 6, 10, 11, 12).
  *   Pantry    the five taste jars + Pick, the cap bar, and the bag's ingredients: drag one onto the Pantry (or pick
  *             it and press Enter) to put it in, one way (decision 1).
- *   Cookbook  the 15 pairs: found ones with their effect, the rest "???".
+ *   Cookbook  the flavour grid (mockup r3): the 15 pairs as a taste-by-taste chart, coloured by Serve / Strike / Either.
  *   Dishes    saved dishes: rename, choose a Forge food icon (Item Icon/Food/, a tab per folder), delete; the last
  *             unsaved cook waits on top with Save as dish (the Kitchen closes on Cook, so the save lives here).
  *   House     Specialty of the House: the recipe and its effects; set once here when the Heroic is learned.
@@ -94,14 +94,61 @@ function pantryRight(api, P) {
   return `<div class="pm-empty">Pick a jar or a bag ingredient.</div>`;
 }
 
-// ── Cookbook ──
+// ── Cookbook: the flavour grid (approved mockup r3, 12-17) ──
+// A type chart of the 15 pairs: tastes on both edges (with the Pantry count), one cell per pair in the upper half,
+// two words per cell, coloured by who you use it on. Spec = class-design/gourmet app.js bookGrid(); keep in step.
+const SIDE = Object.freeze({ 1: "serve", 3: "serve", 4: "serve", 10: "serve", 11: "serve", 2: "strike", 5: "strike", 6: "strike", 7: "strike", 8: "strike", 9: "strike", 12: "either" });
+const SIDES = Object.freeze(["serve", "strike", "either", "unk"]);
+const SIDE_TXT = Object.freeze({ serve: "Serve", strike: "Strike", either: "Either", unk: "Not found" });
+const SIDE_HINT = Object.freeze({ serve: "use on allies", strike: "use on enemies", either: "allies or enemies", unk: "cook it to find out" });
+const ATTR_ABBR = Object.freeze({ Dexterity: "DEX", Insight: "INS", Might: "MIG", Willpower: "WLP" });
+const cap1 = (s) => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1);
+const sideOf = (e) => (e ? SIDE[e.roll] ?? "either" : "unk");
+/** Two words for a cell: [what, detail]. */
+function shortFx(e, lv) {
+  const hi = lv >= 30, p = cap1(e.pick);
+  switch (e.roll) {
+    case 1: return ["Cure", p]; case 2: return ["Inflict", p];
+    case 3: return ["Heal HP", `+${hi ? 50 : 40}`]; case 4: return ["Heal MP", `+${hi ? 50 : 40}`];
+    case 5: return ["Damage", `${hi ? 30 : 20} ${p}`]; case 6: return ["Marinate", `${p} +5`];
+    case 7: return ["No Guard", "next turn"]; case 8: return ["No Spell", "next turn"]; case 9: return ["No Skill", "next turn"];
+    case 10: return ["Resist", p]; case 11: return [`${ATTR_ABBR[e.pick] ?? p} up`, "+1 die"]; default: return ["Season", `all ${p}`];
+  }
+}
+/** Can the Pantry cook this pair right now? (Pick ingredients are not counted: their taste isn't set yet.) */
+const canCook = (st, a, b) => (a === b ? st.pantry[a] >= 2 : st.pantry[a] >= 1 && st.pantry[b] >= 1);
+const pairCell = (r, c) => R.pairKey(r, c);
+
 function bookLeft(api, P) {
-  const { st, dots, esc } = P;
-  const sel = curSel(api, P);
-  return `<div class="pm-section"><span>Pairs found</span><b>${Object.keys(st.book).length} / 15</b></div><div class="cp-list">${R.allPairs().map((k) => {
-    const ts = k.split("+"), e = st.book[k];
-    return `<div class="pm-skill pm-hit${sel === k ? " is-sel is-cursor" : ""}" data-action="gc-sel" data-sel="${k}">${dots(ts).replace('class="tz"', 'class="tz lead"')}<span class="pm-skill-name">${ts.map((t) => TN[t]).join(" + ")}</span><span class="pm-skill-cost${e ? "" : " unk"}">${e ? esc(R.D12[e.roll].name) : "???"}</span></div>`;
-  }).join("")}</div>`;
+  const { st, esc } = P;
+  const sel = curSel(api, P) ?? "", [sa, sb] = sel.split("+"), filt = api.pv.side || "";
+  const cnt = { serve: 0, strike: 0, either: 0, unk: 0 };
+  R.allPairs().forEach((k) => { cnt[sideOf(st.book[k])]++; });
+  const seg = SIDES.filter((s) => cnt[s]).map((s) => `<span class="kb-seg s-${s}" style="flex:${cnt[s]}" data-tooltip="${cnt[s]} ${SIDE_TXT[s]}"><b>${cnt[s]}</b></span>`).join("");
+  const legend = SIDES.map((s) => `<button type="button" class="kb-chip pm-hit s-${s}${filt === s ? " is-on" : ""}" data-action="gc-side" data-side="${s}" aria-pressed="${filt === s}"><i></i><b>${cnt[s]}</b>${SIDE_TXT[s]}<small>${SIDE_HINT[s]}</small></button>`).join("");
+  const head = (t, cls) => `<div class="fg-h ${cls}${t === sa || t === sb ? " is-hl" : ""}" style="--tc:${tc(t)}" data-tooltip="${TN[t]}: ${st.pantry[t]} in the Pantry"><img src="${TASTE_ICON[t]}" alt=""><span>${TN[t]}</span><em>${st.pantry[t]}</em></div>`;
+  let g = `<div class="fg-corner">Solid = you can cook it now</div>` + T.map((t) => head(t, "top")).join("");
+  T.forEach((r, i) => {
+    g += head(r, "side");
+    T.forEach((c, j) => {
+      if (j < i) { g += `<div class="fg-x"></div>`; return; }
+      const k = pairCell(r, c), e = st.book[k], side = sideOf(e), f = e ? shortFx(e, P.lv) : ["?", "new pair"];
+      const ready = canCook(st, r, c), dim = filt && filt !== side;
+      const tip = `${TN[r]} + ${TN[c]}: ${e ? esc(R.effectText(e, P.lv)) : "not found yet"}${ready ? "" : " (not enough in the Pantry)"}`;
+      g += `<button type="button" class="fg-c pm-hit s-${side}${ready ? "" : " far"}${sel === k ? " is-sel" : ""}${dim ? " dim" : ""}" data-action="gc-sel" data-sel="${k}" data-tooltip="${tip}"><b>${esc(f[0])}</b><small>${esc(f[1])}</small></button>`;
+    });
+  });
+  return `<div class="fg">${g}</div><div class="kb"><div class="kb-top"><span class="pm-label">Your kit</span><b>${15 - cnt.unk} / 15 pairs found</b></div><div class="kb-bar">${seg}</div><div class="kb-legend">${legend}</div></div>`;   // the chart first, the summary under it (user 12-17)
+}
+/** Arrow keys walk the grid like the board it is: left/right along the row, up/down along the column (upper half only). */
+function gridStep(k, key) {
+  const [a, b] = (k || "bitter+bitter").split("+");
+  let i = T.indexOf(a), j = T.indexOf(b);
+  if (key === "ArrowLeft") j = Math.max(i, j - 1);
+  else if (key === "ArrowRight") j = Math.min(4, j + 1);
+  else if (key === "ArrowUp") i = Math.max(0, i - 1);
+  else if (key === "ArrowDown") i = Math.min(j, i + 1);
+  return pairCell(T[i], T[j]);
 }
 function bookRight(api, P) {
   const { st, fx, chip, esc } = P;
@@ -110,7 +157,7 @@ function bookRight(api, P) {
   const e = st.book[k], ts = k.split("+"), uses = st.dishes.filter((d) => R.pairsOf(d.tastes).includes(k));
   const icon = skillItem(api.actor, "cooking")?.img ?? "";
   return `<div class="pm-detail-head">${icon ? `<img src="${esc(icon)}" alt="">` : ""}<div><div class="pm-detail-name">${ts.map((t) => TN[t]).join(" + ")}</div><div class="pm-sub">${e ? `d12 = ${e.roll} · ${esc(R.D12[e.roll].name)}` : "Not found yet"}</div></div></div>
-    <div class="cp-detail"><div class="row">${ts.map(chip).join("")}</div><p>${e ? fx(R.effectText(e, P.lv)) : "Cook these two tastes together to roll its effect."}</p>${uses.length ? `<p><b>In your dishes:</b> ${uses.map((d) => esc(d.name)).join(", ")}</p>` : ""}</div>`;
+    <div class="cp-detail"><div class="row">${ts.map(chip).join("")}</div><p class="fg-side s-${sideOf(e)}"><i></i><b>${SIDE_TXT[sideOf(e)]}</b> · ${SIDE_HINT[sideOf(e)]}</p><p>${e ? fx(R.effectText(e, P.lv)) : "Cook these two tastes together to roll its effect."}</p><p class="pm-sub">${canCook(st, ts[0], ts[1]) ? "You can cook it now." : `Not enough in the Pantry right now (needs ${ts[0] === ts[1] ? `2 ${TN[ts[0]]}` : `${TN[ts[0]]} and ${TN[ts[1]]}`}).`}</p>${uses.length ? `<p><b>In your dishes:</b> ${uses.map((d) => esc(d.name)).join(", ")}</p>` : ""}</div>`;
 }
 
 // ── Dishes ──
@@ -305,6 +352,54 @@ const CSS = `
 .fu-cls-gourmet :is(.cpj, .ic, .cp-bigicon):active { transform: scale(1.1, .86); transition: transform .07s; }
 .fu-cls-gourmet .cp-pick > .pm-win { animation: gcIn .35s ease; }
 @media (prefers-reduced-motion: reduce) { .fu-cls-gourmet *, .fu-gc-ghost { animation: none !important; transition: none !important; } }
+/* r3: Cookbook flavour grid. Side colours validated on parchment #efdfc3 (dataviz validator: all checks pass; contrast WARN relieved by text in every cell + 2px edge). */
+.fu-cls-gourmet { --s-serve: #257de0; --s-strike: #f47230; --s-either: #00b894; --s-unk: #9a8f7c; }
+.fu-cls-gourmet .s-serve { --sc: var(--s-serve); } .fu-cls-gourmet .s-strike { --sc: var(--s-strike); } .fu-cls-gourmet .s-either { --sc: var(--s-either); } .fu-cls-gourmet .s-unk { --sc: var(--s-unk); }
+.fu-cls-gourmet .kb { padding: 12px 8px 4px 28px; margin-top: 10px; border-top: 1px solid rgba(90,70,45,.18); }
+.fu-cls-gourmet .kb-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.fu-cls-gourmet .kb-top b { font: 700 16px Signika, sans-serif; color: var(--ink); }
+.fu-cls-gourmet .kb-bar { display: flex; gap: 2px; height: 18px; border-radius: 6px; overflow: hidden; }
+.fu-cls-gourmet .kb-seg { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 4px; min-width: 0; overflow: hidden; white-space: nowrap; font: 600 13px Signika, sans-serif; color: #2b241b;
+  background: color-mix(in srgb, var(--sc) 28%, #fffaf0); box-shadow: inset 0 -3px 0 var(--sc); }
+.fu-cls-gourmet .kb-seg b { font: 800 12px Inter, sans-serif; }
+.fu-cls-gourmet .kb-seg.s-unk { background: repeating-linear-gradient(135deg, rgba(120,105,85,.18) 0 6px, rgba(255,250,240,.5) 6px 12px); box-shadow: none; }
+.fu-cls-gourmet .kb-legend { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.fu-cls-gourmet .kb-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; border: 1px solid rgba(90,70,45,.3); background: rgba(255,250,240,.55);
+  font: 700 13px Signika, sans-serif; color: var(--ink); cursor: pointer; }
+.fu-cls-gourmet .kb-chip small { font: 400 12px Signika, sans-serif; color: #6b5c47; }
+.fu-cls-gourmet .kb-chip i { width: 13px; height: 13px; border-radius: 3px; border: 2px solid var(--sc); background: color-mix(in srgb, var(--sc) 28%, #fffaf0); }
+.fu-cls-gourmet .kb-chip.s-unk i { border-style: dashed; background: transparent; }
+.fu-cls-gourmet .kb-chip.is-on { border-color: var(--sc); background: color-mix(in srgb, var(--sc) 20%, #fffaf0); box-shadow: 0 0 0 1px var(--sc); }
+.fu-cls-gourmet .fg { display: grid; grid-template-columns: 116px repeat(5, minmax(0, 1fr)); gap: 3px; padding: 0 8px 0 28px; }
+.fu-cls-gourmet .fg-corner { font: 600 12px/1.25 Signika, sans-serif; color: #7d6e58; align-self: end; padding: 0 4px 6px 0; }
+.fu-cls-gourmet .fg-h { display: flex; align-items: center; gap: 5px; padding: 3px 5px; border-radius: 7px; font: 700 13.5px Signika, sans-serif; color: var(--ink); }
+.fu-cls-gourmet .fg-h.top { flex-direction: column; justify-content: flex-end; gap: 1px; padding: 2px 1px; font-size: 12.5px; }
+.fu-cls-gourmet .fg-h.top em { font-size: 10.5px; }
+.fu-cls-gourmet button.kb-chip, .fu-cls-gourmet button.fg-c { width: auto; margin: 0; line-height: normal; min-height: 0; box-shadow: none; flex: none; }
+.fu-cls-gourmet button.fg-c { width: 100%; }
+.fu-cls-gourmet button.kb-chip.is-on { box-shadow: 0 0 0 1px var(--sc); }
+.fu-cls-gourmet button.fg-c.is-sel { outline: 3px solid #3a3228; outline-offset: 1px; }
+.fu-cls-gourmet .fg-h img { width: 20px; height: 20px; object-fit: contain; }
+.fu-cls-gourmet .fg-h.side span { flex: 1; min-width: 0; }
+.fu-cls-gourmet .fg-h em { font: 800 11px Inter, sans-serif; font-style: normal; min-width: 20px; padding: 1px 5px; border-radius: 9px; text-align: center; color: #fff; background: var(--tc); }
+.fu-cls-gourmet .fg-h.is-hl { background: color-mix(in srgb, var(--tc) 20%, transparent); box-shadow: inset 0 -3px 0 var(--tc); }
+.fu-cls-gourmet .fg-c { height: 41px; display: grid; align-content: center; justify-items: center; gap: 1px; padding: 2px 4px; border-radius: 8px; cursor: pointer; text-align: center;
+  border: 2px solid var(--sc); background: color-mix(in srgb, var(--sc) 24%, #fffaf0); color: #2b241b; font-family: Signika, sans-serif; transition: transform .12s, opacity .15s; }
+.fu-cls-gourmet .fg-c b { font: 700 13.5px/1.05 Signika, sans-serif; }
+.fu-cls-gourmet .fg-c small { font: 600 11.5px/1.1 Signika, sans-serif; color: #5a4a36; }
+.fu-cls-gourmet .fg-c.s-unk { border-style: dashed; background: rgba(255,250,240,.35); }
+.fu-cls-gourmet .fg-c.s-unk b { font-size: 15px; color: #8a7d68; } .fu-cls-gourmet .fg-c.s-unk small { color: #8a7d68; font-weight: 400; }
+.fu-cls-gourmet .fg-c.far { opacity: .5; filter: saturate(.55); }
+.fu-cls-gourmet .fg-c.dim { opacity: .16; }
+.fu-cls-gourmet .fg-c.is-sel { outline: 3px solid #3a3228; outline-offset: 1px; opacity: 1; }
+.fu-cls-gourmet .fg-c:hover { transform: translateY(-1px); }
+.fu-cls-gourmet .fg-side { display: flex; align-items: center; gap: 7px; }
+.fu-cls-gourmet .fg-side i { width: 14px; height: 14px; border-radius: 3px; border: 2px solid var(--sc); background: color-mix(in srgb, var(--sc) 28%, #fffaf0); }
+.fu-cls-gourmet .fg-side.s-unk i { border-style: dashed; background: transparent; }
+@media (prefers-reduced-motion: reduce) { .fu-cls-gourmet .fg-c { transition: none; } .fu-cls-gourmet .fg-c:hover { transform: none; } }
+
+.fu-cls-gourmet .kb-chip b { font: 800 13px Inter, sans-serif; }
+.fu-cls-gourmet .fg-corner { font-size: 11.5px; }
 `;
 
 // ── drag (pointer events; bag → Pantry) ──
@@ -415,6 +510,11 @@ registerClassPage({
     if (k !== "Enter") pv.confirmHouse = false;
     if (k === "ArrowUp" || k === "ArrowDown" || k === "ArrowLeft" || k === "ArrowRight") {
       if (api.tab === "house" && !P.st.house) return true;
+      if (api.tab === "book") {
+        const nx = gridStep(curSel(api, P), k);
+        if (nx !== pv.sel.book) { pv.sel.book = nx; api.play(api.SND.move, 0.4); api.render(); }
+        return true;
+      }
       const list = selList(api, P);
       if (!list.length) return true;
       const i = list.indexOf(curSel(api, P));
@@ -450,6 +550,7 @@ registerClassPage({
     const sel = curSel(api, P) ?? "";
     switch (a) {
       case "gc-sel": if (pv.sel[api.tab] !== el.dataset.sel) { pv.sel[api.tab] = el.dataset.sel; pv.confirmDel = null; api.play(api.SND.move, 0.4); api.render(); } return;
+      case "gc-side": pv.side = pv.side === el.dataset.side ? "" : el.dataset.side; api.play(api.SND.move, 0.4); api.render(); return;
       case "gc-put": return putFromBag(api, el.dataset.id, false);
       case "gc-putall": return putFromBag(api, el.dataset.id, true);
       case "gc-save": return saveLast(api);
