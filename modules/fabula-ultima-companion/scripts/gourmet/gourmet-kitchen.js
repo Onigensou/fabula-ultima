@@ -22,12 +22,13 @@ const ROOT_ID = "fu-gk-root";
 const CSS_ID = "fu-gk-style";
 const T = R.TASTES, TN = R.TNAME;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const STATUS_RE = /\b(Dazed|Enraged|Poisoned|Shaken|Slow|Weak)\b/g;
+const STATUS_RE = /\b(Dazed|Enraged|Poisoned|Shaken|Slow|Weak)\b/gi;   // picks are stored lower-case
 
-let _linked = null;
+let _linked = null, _tag = null, _gxCss = "";
 async function linker() {
   if (_linked) return _linked;
   try { _linked = (await import("../linked-text/lt-render.js")).renderLinkedText; } catch { _linked = (s) => s; }
+  try { const g = await import("./gourmet-fxtext.js"); _tag = g.tagEffect; _gxCss = g.GX_CSS; } catch { _tag = null; }
   return _linked;
 }
 /** In battle the owner's Kitchen sits above their own plate like every class HUD. Outside one (no plate) it takes the
@@ -53,7 +54,7 @@ function placeHost(root) {
 }
 
 /** Effect text with its status words as hover links (the game's tooltip; never inline explanations). */
-const fx = (text) => (_linked ?? ((s) => s))(esc(text).replace(STATUS_RE, "@Status[$1]"));
+const fx = (text) => (_linked ?? ((s) => s))((_tag ?? ((s) => s))(esc(text).replace(STATUS_RE, "@Status[$1]")));   // + element / attribute eye-catch (user 12-17)
 
 function ensureStyles() {
   if (document.getElementById(CSS_ID)) return;
@@ -171,7 +172,7 @@ function ensureStyles() {
 #${ROOT_ID} .jar.bump { animation: gkPop .5s ease; }
 #${ROOT_ID} .btn.cook:not(:disabled) { animation: gkBreathe 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { #${ROOT_ID} *, #${ROOT_ID} .gk { animation: none !important; } }
-`;
+` + _gxCss.replace(/^\./gm, `#${ROOT_ID} .`);
   document.head.appendChild(s);
 }
 

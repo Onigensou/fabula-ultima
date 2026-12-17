@@ -15,9 +15,10 @@ import { isGourmet, stateOf, capFor, skillsOf, skillItem, levelOf, op } from "./
 import { registerClassPage } from "../shared/class-pages.js";
 import { renderLinkedText } from "../linked-text/lt-render.js";
 import { playPickupSfx, playDropSfx } from "./gourmet-sfx.js";
+import { tagEffect, attrChip, elemChip, GX_CSS } from "./gourmet-fxtext.js";
 
 const T = R.TASTES, TN = R.TNAME;
-const STATUS_RE = /\b(Dazed|Enraged|Poisoned|Shaken|Slow|Weak)\b/g;
+const STATUS_RE = /\b(Dazed|Enraged|Poisoned|Shaken|Slow|Weak)\b/gi;   // picks are stored lower-case
 const tc = (t) => TASTE_COLOR[t] ?? TASTE_COLOR.pick;
 
 let ICONS = null;   // { folders: [{ name, files }] } | { error } — fetched once per client
@@ -32,7 +33,7 @@ function tabsOf(actor) {
 function page(api) {
   const { actor, esc } = api;
   const st = stateOf(actor), cap = capFor(actor), lv = levelOf(actor);
-  const fx = (text) => renderLinkedText(esc(text).replace(STATUS_RE, "@Status[$1]"));
+  const fx = (text) => renderLinkedText(tagEffect(esc(text).replace(STATUS_RE, "@Status[$1]")));
   const kb = api.kbd;
   const dots = (ts) => `<span class="tz">${ts.map((t) => `<i style="--tc:${tc(t)}"></i>`).join("")}</span>`;
   const chip = (t) => `<span class="tl2" style="--tc:${tc(t)}"><i></i>${TN[t]}</span>`;
@@ -104,17 +105,33 @@ const SIDE_HINT = Object.freeze({ serve: "use on allies", strike: "use on enemie
 const ATTR_ABBR = Object.freeze({ Dexterity: "DEX", Insight: "INS", Might: "MIG", Willpower: "WLP" });
 const cap1 = (s) => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1);
 const sideOf = (e) => (e ? SIDE[e.roll] ?? "either" : "unk");
-/** Two words for a cell: [what, detail]. */
+/** What KIND of effect a d12 result is, with an icon, so a cell reads at a glance (user 12-17). */
+const CAT = Object.freeze({
+  heal:    { icon: "fa-heart-pulse",       name: "Recovery",      hint: "restores HP or MP" },
+  cure:    { icon: "fa-kit-medical",       name: "Cure",          hint: "removes a status" },
+  resist:  { icon: "fa-shield-halved",     name: "Resistance",    hint: "resist one element" },
+  boost:   { icon: "fa-circle-up",         name: "Attribute up",  hint: "one attribute +1 die size" },
+  status:  { icon: "fa-skull-crossbones",  name: "Status",        hint: "inflicts a status" },
+  damage:  { icon: "fa-burst",             name: "Damage",        hint: "deals damage" },
+  weak:    { icon: "fa-bullseye",          name: "Weakness",      hint: "Marinate: more damage of one type" },
+  lock:    { icon: "fa-ban",               name: "Lock",          hint: "blocks an action next turn" },
+  element: { icon: "fa-wand-magic-sparkles", name: "Element shift", hint: "all their damage becomes one type" },
+  unk:     { icon: "fa-question",          name: "Not found",     hint: "cook it to find out" },
+});
+const CAT_OF = Object.freeze({ 1: "cure", 2: "status", 3: "heal", 4: "heal", 5: "damage", 6: "weak", 7: "lock", 8: "lock", 9: "lock", 10: "resist", 11: "boost", 12: "element" });
+const catOf = (e) => CAT[e ? CAT_OF[e.roll] ?? "element" : "unk"];
+/** Two short HTML lines for a cell: [what, detail]. Elements wear their damage colour, attributes the sheet's die icon (user 12-17). */
 function shortFx(e, lv) {
-  const hi = lv >= 30, p = cap1(e.pick);
+  const hi = lv >= 30, p = escH(cap1(e.pick)), el = elemChip(escH(e.pick));
   switch (e.roll) {
     case 1: return ["Cure", p]; case 2: return ["Inflict", p];
     case 3: return ["Heal HP", `+${hi ? 50 : 40}`]; case 4: return ["Heal MP", `+${hi ? 50 : 40}`];
-    case 5: return ["Damage", `${hi ? 30 : 20} ${p}`]; case 6: return ["Marinate", `${p} +5`];
+    case 5: return ["Damage", `${hi ? 30 : 20} ${el}`]; case 6: return ["Marinate", `${el} +5`];
     case 7: return ["No Guard", "next turn"]; case 8: return ["No Spell", "next turn"]; case 9: return ["No Skill", "next turn"];
-    case 10: return ["Resist", p]; case 11: return [`${ATTR_ABBR[e.pick] ?? p} up`, "+1 die"]; default: return ["Season", `all ${p}`];
+    case 10: return ["Resist", el]; case 11: return [attrChip(e.pick, 1), "die size +1"]; default: return ["Season", `all ${el}`];
   }
 }
+const escH = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 /** Can the Pantry cook this pair right now? (Pick ingredients are not counted: their taste isn't set yet.) */
 const canCook = (st, a, b) => (a === b ? st.pantry[a] >= 2 : st.pantry[a] >= 1 && st.pantry[b] >= 1);
 const pairCell = (r, c) => R.pairKey(r, c);
@@ -134,8 +151,9 @@ function bookLeft(api, P) {
       if (j < i) { g += `<div class="fg-x"></div>`; return; }
       const k = pairCell(r, c), e = st.book[k], side = sideOf(e), f = e ? shortFx(e, P.lv) : ["?", "new pair"];
       const ready = canCook(st, r, c), dim = filt && filt !== side;
-      const tip = `${TN[r]} + ${TN[c]}: ${e ? esc(R.effectText(e, P.lv)) : "not found yet"}${ready ? "" : " (not enough in the Pantry)"}`;
-      g += `<button type="button" class="fg-c pm-hit s-${side}${ready ? "" : " far"}${sel === k ? " is-sel" : ""}${dim ? " dim" : ""}" data-action="gc-sel" data-sel="${k}" data-tooltip="${tip}"><b>${esc(f[0])}</b><small>${esc(f[1])}</small></button>`;
+      const cat = catOf(e);
+      const tip = `${TN[r]} + ${TN[c]}: ${e ? cat.name + " · " : ""}${e ? esc(R.effectText(e, P.lv)) : "not found yet"}${ready ? "" : " (not enough in the Pantry)"}`;
+      g += `<button type="button" class="fg-c pm-hit s-${side}${ready ? "" : " far"}${sel === k ? " is-sel" : ""}${dim ? " dim" : ""}" data-action="gc-sel" data-sel="${k}" data-tooltip="${tip}"><b>${e?.roll === 11 ? "" : `<i class="fa-solid ${cat.icon}" aria-hidden="true"></i>`}${e ? f[0] : "?"}</b><small>${e ? f[1] : "new pair"}</small></button>`;
     });
   });
   return `<div class="fg">${g}</div><div class="kb"><div class="kb-top"><span class="pm-label">Your kit</span><b>${15 - cnt.unk} / 15 pairs found</b></div><div class="kb-bar">${seg}</div><div class="kb-legend">${legend}</div></div>`;   // the chart first, the summary under it (user 12-17)
@@ -157,7 +175,7 @@ function bookRight(api, P) {
   const e = st.book[k], ts = k.split("+"), uses = st.dishes.filter((d) => R.pairsOf(d.tastes).includes(k));
   const icon = skillItem(api.actor, "cooking")?.img ?? "";
   return `<div class="pm-detail-head">${icon ? `<img src="${esc(icon)}" alt="">` : ""}<div><div class="pm-detail-name">${ts.map((t) => TN[t]).join(" + ")}</div><div class="pm-sub">${e ? `d12 = ${e.roll} · ${esc(R.D12[e.roll].name)}` : "Not found yet"}</div></div></div>
-    <div class="cp-detail"><div class="row">${ts.map(chip).join("")}</div><p class="fg-side s-${sideOf(e)}"><i></i><b>${SIDE_TXT[sideOf(e)]}</b> · ${SIDE_HINT[sideOf(e)]}</p><p>${e ? fx(R.effectText(e, P.lv)) : "Cook these two tastes together to roll its effect."}</p><p class="pm-sub">${canCook(st, ts[0], ts[1]) ? "You can cook it now." : `Not enough in the Pantry right now (needs ${ts[0] === ts[1] ? `2 ${TN[ts[0]]}` : `${TN[ts[0]]} and ${TN[ts[1]]}`}).`}</p>${uses.length ? `<p><b>In your dishes:</b> ${uses.map((d) => esc(d.name)).join(", ")}</p>` : ""}</div>`;
+    <div class="cp-detail"><div class="row">${ts.map(chip).join("")}</div><p class="fg-side s-${sideOf(e)}"><i></i><b>${SIDE_TXT[sideOf(e)]}</b> · ${SIDE_HINT[sideOf(e)]}</p>${e ? `<p class="fg-cat"><i class="fa-solid ${catOf(e).icon}" aria-hidden="true"></i><b>${catOf(e).name}</b> · ${catOf(e).hint}</p>` : ""}<p>${e ? fx(R.effectText(e, P.lv)) : "Cook these two tastes together to roll its effect."}</p><p class="pm-sub">${canCook(st, ts[0], ts[1]) ? "You can cook it now." : `Not enough in the Pantry right now (needs ${ts[0] === ts[1] ? `2 ${TN[ts[0]]}` : `${TN[ts[0]]} and ${TN[ts[1]]}`}).`}</p>${uses.length ? `<p><b>In your dishes:</b> ${uses.map((d) => esc(d.name)).join(", ")}</p>` : ""}</div>`;
 }
 
 // ── Dishes ──
@@ -386,6 +404,10 @@ const CSS = `
 .fu-cls-gourmet .fg-c { height: 41px; display: grid; align-content: center; justify-items: center; gap: 1px; padding: 2px 4px; border-radius: 8px; cursor: pointer; text-align: center;
   border: 2px solid var(--sc); background: color-mix(in srgb, var(--sc) 24%, #fffaf0); color: #2b241b; font-family: Signika, sans-serif; transition: transform .12s, opacity .15s; }
 .fu-cls-gourmet .fg-c b { font: 700 13.5px/1.05 Signika, sans-serif; }
+.fu-cls-gourmet .fg-c b i { font-size: 11px; margin-right: 4px; color: #3a3228; opacity: .78; }
+.fu-cls-gourmet .fg-c.s-unk b i { display: none; }
+.fu-cls-gourmet .fg-cat { display: flex; align-items: center; gap: 7px; margin-top: -4px; }
+.fu-cls-gourmet .fg-cat i { width: 14px; text-align: center; color: #3a3228; }
 .fu-cls-gourmet .fg-c small { font: 600 11.5px/1.1 Signika, sans-serif; color: #5a4a36; }
 .fu-cls-gourmet .fg-c.s-unk { border-style: dashed; background: rgba(255,250,240,.35); }
 .fu-cls-gourmet .fg-c.s-unk b { font-size: 15px; color: #8a7d68; } .fu-cls-gourmet .fg-c.s-unk small { color: #8a7d68; font-weight: 400; }
@@ -445,10 +467,11 @@ function mountDrag(api) {
   });
 }
 
+const CSS_ALL = CSS + GX_CSS.replace(/^\./gm, ".fu-cls-gourmet .");
 registerClassPage({
   id: "gourmet",
   label: "Gourmet",
-  css: CSS,
+  css: CSS_ALL,
   applies: (actor) => actor?.type === "character" && isGourmet(actor),
   tabs: (actor) => tabsOf(actor),
   enter(api) { api.pv.sel = {}; api.pv.draft = {}; },
