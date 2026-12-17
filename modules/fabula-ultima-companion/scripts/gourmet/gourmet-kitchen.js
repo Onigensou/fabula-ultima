@@ -33,13 +33,19 @@ async function linker() {
 }
 /** In battle the owner's Kitchen sits above their own plate like every class HUD. Outside one (no plate) it takes the
  *  class HUDs' shared lower-right spot, never a dimmed window in the middle of the screen (user 12-17). */
+/** The right edge a docked window may reach: the open chat sidebar, else the window. */
+function rightEdge() {
+  const sb = document.getElementById("sidebar");
+  const r = sb && !sb.classList.contains("collapsed") ? sb.getBoundingClientRect() : null;
+  return r?.width && r.left > 0 ? Math.min(window.innerWidth, r.left) : window.innerWidth;
+}
 function placeHost(root) {
   const host = root.querySelector(".host"); if (!host) return;
   const unit = document.querySelector(".dhud-plate-root .dhud-unit");
   const r = unit?.getBoundingClientRect?.();
   root.classList.add("is-docked");
   if (!r?.width) {
-    host.style.left = `${Math.round(Math.max(8, Math.min(924, window.innerWidth - 736)))}px`;
+    host.style.left = `${Math.round(Math.max(8, Math.min(924, rightEdge() - 736)))}px`;
     host.style.bottom = "186px"; host.style.scale = "";
     return;
   }
@@ -47,7 +53,7 @@ function placeHost(root) {
   const s = m ? Number(m[1]) || 1 : 1;
   let left = r.left + 66 * s;
   const bottom = window.innerHeight - r.bottom + 164 * s;
-  left = Math.max(8, Math.min(left, window.innerWidth - (720 * s + 16)));
+  left = Math.max(8, Math.min(left, rightEdge() - (720 * s + 16)));
   host.style.left = `${Math.round(left)}px`;
   host.style.bottom = `${Math.round(bottom)}px`;
   host.style.scale = s === 1 ? "" : String(s);

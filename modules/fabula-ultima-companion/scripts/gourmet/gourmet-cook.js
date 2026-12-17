@@ -83,21 +83,20 @@ async function askKitchen(spec, ctx) {
 /** Who a Serve dish can go to, for the Cooking menu's own ally step (same pool as ck_tgt: the combat's allies). */
 async function servePool(ctx, actor) {
   try {
-    const { tokenMatchesTargetCategory } = await import("../battle-director/skill-targeting.js");
-    const reactorToken = ctx.reactorToken ?? actor.getActiveTokens?.()?.[0]?.document ?? null;
-    const combat = game.combat;
-    const docs = combat ? combat.combatants.contents.map((c) => c.token).filter(Boolean) : [];
+    // The Director's own pool (it runs its own combat, not game.combat): ck_tgt's row as "all", resolved on a scratch ctx.
+    const { resolveTargetRef } = await import("../battle-director/skill-targeting.js");
+    const scratch = Object.create(ctx);
+    scratch.resolvedTargets = new Map();
+    scratch.payload = { ...(ctx.payload ?? {}), _capturedTargets: {} };
+    const r = await resolveTargetRef({ candidate_source: "combat", category: "ally", mode: "all", auto_target: "skip", exclude_defeated: true, allow_empty: true }, scratch);
     const out = [], seen = new Set();
-    for (const t of docs) {
-      if (!t?.actor || seen.has(t.uuid)) continue;
-      if (!tokenMatchesTargetCategory(t, "ally", { reactorToken, reactorActor: actor })) continue;
-      const hp = resOf(t.actor, "current_hp"), max = resOf(t.actor, "max_hp");
-      if (max > 0 && hp <= 0) continue;   // knocked out: food can't reach them
+    for (const tk of r?.tokens ?? []) {
+      const t = tk?.document ?? tk;
+      if (!t?.actor || !t.uuid || seen.has(t.uuid)) continue;
       seen.add(t.uuid);
-      out.push({ uuid: t.uuid, name: t.name ?? t.actor.name, img: t.actor.img ?? t.texture?.src ?? "", hp, max });
+      out.push({ uuid: t.uuid, name: t.name ?? t.actor.name, img: t.actor.img ?? t.texture?.src ?? "", hp: resOf(t.actor, "current_hp"), max: resOf(t.actor, "max_hp") });
     }
-    // the cook first, then the rest in turn order
-    const me = out.findIndex((u) => fromUuidSync(u.uuid)?.actor?.id === actor.id);
+    const me = out.findIndex((u) => fromUuidSync(u.uuid)?.actor?.id === actor.id);   // the cook first
     if (me > 0) out.unshift(out.splice(me, 1)[0]);
     return out;
   } catch (e) { console.warn(TAG, "serve pool failed; the skill's own picker will ask", e); return []; }

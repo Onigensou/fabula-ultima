@@ -41,6 +41,7 @@ function ensureStyles() {
   st.textContent = `
 .gm-menu .dhv-chip.mcats { display: inline-flex; align-items: center; gap: 5px; padding: 0 6px; }
 .gm-menu .dhv-chip.mcats i { font-size: 10px; }
+.gm-menu .gx-cat-img, .dhv-sface .gx-cat-img { width: 13px; height: 13px; border: 0; object-fit: contain; vertical-align: middle; flex: none; }
 .gm-menu .dhv-chip.mcats.s-serve { background: rgba(37,125,224,.14); color: #1d5fa8; }
 .gm-menu .dhv-chip.mcats.s-strike { background: rgba(244,114,48,.17); color: #a44a14; }
 .gm-menu .mcost-row { display: inline-flex; align-items: center; gap: 3px; }
@@ -177,12 +178,12 @@ function listStep(host, spec, actorId) {
     const rs = rows(); cur = Math.max(0, Math.min(cur, rs.length - 1));
     const r = rs[cur], miss = r.kitchen ? "" : missingOf(spec, r);
     const tabs = `<span class="dhv-tabs">${["serve", "strike"].map((t) => `<span class="dhv-tab${tab === t ? " is-on" : ""}" data-tab="${t}">${t === "serve" ? "Serve" : "Strike"}<span class="n">${count[t]}</span></span>`).join("")}`
-      + `${canKnife(r) ? `<span class="dhv-tab is-knife${knife ? " is-on" : ""}" data-knife="1" data-tooltip="Knife and Fork: this Strike deals damage (HR 0)">Knife and Fork${knife ? " ✓" : ""}</span>` : ""}</span>`;
+      + `${canKnife(r) ? `<span class="dhv-tab is-knife${knife ? " is-on" : ""}" data-knife="1" data-tooltip="Knife and Fork (K): this Strike deals damage (HR 0)"><i class="fa-solid fa-utensils"></i> K&amp;F${knife ? " ✓" : ""}</span>` : ""}</span>`;
     const text = r.kitchen ? "Open the Kitchen: any ingredients, new pairs, Season, All You Can Eat"
       : miss ? `<span class="bad">${esc(miss)}</span>`
       : `Uses <span class="cnt">${esc(usesText(r))}</span> · ${effectsOf(spec, r).map((e) => esc(R.effectText(e, spec.lv))).join(" · ")}`;
     view.innerHTML = `<div class="dhv-main"><div class="dhv-list${rs.length > 6 ? " is-more" : ""}"><div class="dhv-sec">${tab === "serve" ? "Serve" : "Strike"}<span class="h">${tab === "serve" ? "· on you or allies" : "· a free attack; every enemy hit gets the dish"}</span></div>${rs.map(rowHTML).join("")}</div></div>`
-      + footerHTML({ tabs, text, hints: "Tab", back: "Back", go: r.kitchen ? "Open" : "Cook", goOk: r.kitchen || !miss });
+      + footerHTML({ tabs, text, hints: canKnife(r) ? "" : "Tab", back: "Back", go: r.kitchen ? "Open" : "Cook", goOk: r.kitchen || !miss });
     view.querySelector(".dhv-row.is-cur")?.scrollIntoView({ block: "nearest" });
     host.setCard?.(r.kitchen ? kitchenCard(spec) : dishCard(spec, r, { knife: canKnife(r) && knife }), { quiet: true });
     previewGaugeCost(actorId, r.kitchen ? null : needOf(r.tastes));
