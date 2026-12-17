@@ -186,7 +186,7 @@ Hooks.once("ready", () => {
     }
   });
 
-  ui.notifications?.info?.("BattleEnd FX Listener installed on this client ✅");
+  // install notice lives in the console only (console-style boot, 12-17)
   log("Installed. Listening on:", SOCKET_CHANNEL);
 });
 

@@ -2,7 +2,7 @@
   "id": "fabula-ultima-companion",
   "title": "FabulaUltimaCompanion",
   "description": "Adds custom hooks and cool functionality.",
-  "version": "1.0.816",
+  "version": "1.0.817",
   "compatibility": {
     "minimum": "12",
     "verified": "12"
@@ -16,6 +16,7 @@
   "socket": true,
   "scripts": [
     "scripts/_console-tap.js",
+    "scripts/console-boot.js",
     "scripts/_module-boot.js",
     "scripts/perf/pixi-stable-shader-names.js",
     "scripts/perf/client-setting-memo.js",
