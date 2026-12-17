@@ -613,7 +613,7 @@ function ensureStyles() {
 /* A view with nothing to describe (choice tiles without text) takes the detail column too. */
 .gmd-cbody.l-step:has(> .gmd-layer:not(.is-off):is([data-layer="step"], [data-layer="mirror"]) > .gmd-detail:empty),
 .gmd-cbody.l-react:has(> .gmd-layer:not(.is-off):is([data-layer="react"], [data-layer="mirror"]) > .gmd-detail:empty) { grid-template-columns: 0px minmax(0,1fr) 0px; }
-.gmd-cbody.l-step.has-cmds:not(.has-targets):not(:has(.dhv-tcols)):has(> .gmd-layer:not(.is-off):is([data-layer="step"], [data-layer="mirror"]) > .gmd-detail:empty) { grid-template-columns: 222px minmax(0,1fr) 0px; }
+.gmd-cbody.l-step.has-cmds:not(.has-targets):not(:has(> .gmd-layer:not(.is-off) .dhv-tcols)):has(> .gmd-layer:not(.is-off):is([data-layer="step"], [data-layer="mirror"]) > .gmd-detail:empty) { grid-template-columns: 222px minmax(0,1fr) 0px; }
 .gmd .dhv-tile .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
 /* The number wheel stacks (value over strip): the middle column is narrower than the plate's drawer. */
 .gmd .dhv-num { grid-template-columns: minmax(0,1fr); row-gap: 8px; align-content: center; }
