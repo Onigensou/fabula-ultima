@@ -10247,7 +10247,8 @@ export async function postActionCard({ director, kind, payload }) {
             // than receiving a pre-rendered `.fud-bf-body` dump.
             delta.surfaces = {
               attacker: toWireSafe(payload?.attacker ?? arSnapshot.attacker ?? null),
-              targets: projectRowsForWire(mutTargets),
+              // The engagement row names who the pick really affects when the card carries a card_targets list.
+              targets: projectRowsForWire(Array.isArray(director?.ctx?.actionResult?.cardTargets) && director.ctx.actionResult.cardTargets.length ? director.ctx.actionResult.cardTargets : mutTargets),
               perTargetResults: projectRowsForWire(rowsSrc),
               element: arSnapshot.damage?.element ?? null,
               roll: toWireSafe(arSnapshot.roll ?? null),

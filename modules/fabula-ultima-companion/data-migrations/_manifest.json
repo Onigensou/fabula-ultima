@@ -1258,6 +1258,10 @@
     {
       "key": "2026-12-16-ace-extras",
       "path": "data-migrations/2026-12-16-ace-extras.js"
+    },
+    {
+      "key": "2026-12-17-gourmet-made-with-love",
+      "path": "data-migrations/2026-12-17-gourmet-made-with-love.js"
     }
   ]
 }

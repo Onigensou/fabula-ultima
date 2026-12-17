@@ -112,7 +112,7 @@ export async function runKitchen(row, ctx) {
   if (spec.conflict) spec.allies = await servePool(ctx, actor);
   const plan = await askKitchen(spec, ctx);
   if (!plan || !Array.isArray(plan.counter)) {
-    for (const k of ["ck_plan", "ck_mode", "ck_n", "ck_ip", "ck_mp"]) delete v[k];
+    for (const k of ["ck_plan", "ck_mode", "ck_n", "ck_ip", "ck_mp", "card_targets", "card_title", "card_img"]) delete v[k];
     return { ok: true, kind: "gourmet_kitchen", applied: [], reason: "cancelled", abort: true };
   }
   const check = R.planCook({ ...planArgs(plan, spec), state: stateAfter(spec.state, plan) });
@@ -121,18 +121,19 @@ export async function runKitchen(row, ctx) {
     return { ok: true, kind: "gourmet_kitchen", applied: [], reason: "invalid", abort: true };
   }
   // A Serve dish from the Cooking menu already picked who eats it: hand those to ck_tgt (replayed, no second picker).
-  const picked = check.mode === "serve" && Array.isArray(plan.targets) ? plan.targets.filter((u) => (spec.allies ?? []).some((a) => a.uuid === u)) : null;
+  // (one eater: more allies are Made with Love's card reaction, 2026-12-17-gourmet-made-with-love)
+  const picked = check.mode === "serve" && Array.isArray(plan.targets) ? plan.targets.filter((u) => (spec.allies ?? []).some((a) => a.uuid === u)).slice(0, 1) : null;
   if (picked?.length) {
-    plan.extra = picked.length - 1;
     if (!ctx.payload._capturedTargets) ctx.payload._capturedTargets = {};
     ctx.payload._capturedTargets.ck_tgt = picked;
-    const re = R.planCook({ ...planArgs(plan, spec), state: stateAfter(spec.state, plan) });
-    if (!re.ok) { ui.notifications?.warn(re.errors[0] ?? "That dish can't be cooked."); delete ctx.payload._capturedTargets.ck_tgt; return { ok: true, kind: "gourmet_kitchen", applied: [], reason: "invalid", abort: true }; }
-    Object.assign(check, { extra: re.extra, cost: re.cost });
   }
+  // The action card names the dish and, on a Serve, who eats it (the skill itself targets the cook).
+  v.card_title = String(plan.name || "Cooking");
+  if (plan.icon) v.card_img = String(plan.icon); else delete v.card_img;
+  if (check.mode === "serve") v.card_targets = "@ck_tgt"; else delete v.card_targets;
   v.ck_plan = JSON.stringify(plan);
   v.ck_mode = check.mode === "serve" ? 1 : check.knife ? 3 : 2;
-  v.ck_n = 1 + (check.mode === "serve" ? check.extra : 0);
+  v.ck_n = 1;
   v.ck_ip = check.cost.ip;
   v.ck_mp = check.cost.mp;
   console.log(TAG, `${actor.name} plans ${plan.name} (${check.mode}, ${plan.counter.join("+")})`);

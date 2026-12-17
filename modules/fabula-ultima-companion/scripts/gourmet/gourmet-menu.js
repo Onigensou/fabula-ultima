@@ -135,7 +135,7 @@ function dishCard(spec, d, { knife = false } = {}) {
   const fx = effectsOf(spec, d).map((e) => `<p class="mfx"><span class="mfx-ic">${catIconHTML(e)}</span><span>${fxHTML(spec, e)}</span></p>`).join("");
   const two = d.tastes.length === 2, hasKnife = (spec.skills?.knife ?? 0) > 0;
   const enh = serve
-    ? ((spec.skills?.love ?? 0) > 0 ? `Made with Love: up to ${spec.skills.love} extra serving${spec.skills.love > 1 ? "s" : ""}, 10 MP each.` : "")
+    ? ((spec.skills?.love ?? 0) > 0 ? `Made with Love: on the action card, add up to ${spec.skills.love} more ${spec.skills.love > 1 ? "allies" : "ally"}, 10 MP each.` : "")
     : `A free attack with your weapon; every enemy it hits gets the dish. The attack itself deals no damage${two && hasKnife ? (knife ? ". Knife and Fork is ON: it deals damage (HR 0)" : " unless you switch on Knife and Fork (K)") : ""}; the dish's own effects still land.`;
   return {
     key: `gourmet-dish|${d.id}|${knife ? 1 : 0}|${miss}`, kind: "Cooking", from: `Cooking · ${serve ? "Serve" : "Strike"}`, name: d.name,
@@ -230,7 +230,7 @@ function listStep(host, spec, actorId) {
 function serveStep(host, spec, actorId, d) {
   const allies = spec.allies ?? [];
   const love = Math.max(0, Number(spec.skills?.love) || 0);
-  const maxPick = 1 + Math.min(love, Math.floor((Number(spec.mp) || 0) / 10));
+  const maxPick = 1;   // Made with Love adds more allies on the action card (a reaction, like Barrage)
   let cur = 0, picked = [], done = false, resolveFn;
   const promise = new Promise((r) => { resolveFn = r; });
   const view = document.createElement("div");
@@ -245,7 +245,7 @@ function serveStep(host, spec, actorId, d) {
     }).join("") || `<div class="none">No one to serve.</div>`;
     const names = picked.map((id) => allies.find((u) => u.uuid === id)?.name).filter(Boolean);
     const text = names.length ? `${esc(d.name)} → ${esc(names.join(", "))} · ${names.length} serving${names.length > 1 ? "s" : ""}${mp ? ` · <span class="cnt">${mp} MP</span>` : ""}` : "Pick who eats it";
-    const head = `Allies<span class="h">${maxPick > 1 ? `· Made with Love: up to ${maxPick - 1} extra serving${maxPick > 2 ? "s" : ""}, 10 MP each` : "· one serving"}</span>`;
+    const head = `Allies<span class="h">${love ? `· Made with Love: add up to ${love} more on the action card, 10 MP each` : "· who eats it"}</span>`;
     view.innerHTML = `<div class="dhv-main"><div class="dhv-tcols"><div class="dhv-tcol"><div class="dhv-sec">${head}</div>${rows}</div></div></div>`
       + footerHTML({ text, hints: maxPick > 1 ? `Space · up to ${maxPick}` : "", back: "Back", go: "Serve", goOk: picked.length > 0 });
     previewPlateCost(actorId, mp ? { mp } : null);

@@ -7344,6 +7344,10 @@ const Confirm = {
             skillUuid: ar.skillUuid ?? null,
             // ATTACK_IS_RANGED gate reads this.
             weaponRange: ar.weapon?.range ?? ar.weapon?.weapon_range ?? null,
+            // The performed skill's pre_activate chain vars (VAR_<NAME> in a performer-side reaction's
+            // condition_formula: Made with Love shows on a Serve cook only, VAR_CK_MODE == 1). Rides
+            // payloadAtFire too, so the card's re-gate (computeStaleReactions) reads the same values.
+            ...(ar.preActivateVars ? { _chainVars: { ...ar.preActivateVars } } : {}),
         };
         const cands = await findPassiveCandidates({
           casterActor: attackerActor,
@@ -8309,6 +8313,10 @@ const Confirm = {
                 targets: [...existingB], targetTokenUuids: [...existingB],
                 actionIntent: "beneficial", actionKind: "Skill",
                 actionName: baseArB.skillName ?? "Skill", _preRoll: sinkB,
+                // The performed skill's pre-card picks and vars: an add_target row may read them
+                // (Made with Love: exclude "ck_tgt" = the ally already eating; VAR_CK_MODE re-checked).
+                _capturedTargets: { ...(baseArB.preActivateTargets ?? {}) },
+                _chainVars: { ...(baseArB.preActivateVars ?? {}) },
               };
               const { firePreAcceptedCandidate } = await getSkillEffectsExtras();
               let resB = null;
@@ -8358,6 +8366,8 @@ const Confirm = {
               director.ctx.actionResult = freezeActionResult({
                 ...baseArB,
                 targets: [...(baseArB.targets ?? []), ...newSnapsB],
+                // A display-only card_targets list (Cooking: who eats, the skill itself targets the cook) grows with the picks.
+                ...(Array.isArray(baseArB.cardTargets) && baseArB.cardTargets.length ? { cardTargets: [...baseArB.cardTargets, ...newSnapsB] } : {}),
                 perTargetResults: [...(baseArB.perTargetResults ?? []), ...addedRowsB],
                 hitTokenUuids: [...(baseArB.hitTokenUuids ?? []), ...newSnapsB.map((s) => s.tokenUuid)],
               });
