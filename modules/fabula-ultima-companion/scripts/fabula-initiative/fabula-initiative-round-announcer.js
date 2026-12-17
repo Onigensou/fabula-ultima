@@ -250,7 +250,7 @@
       }
     });
 
-    ui.notifications?.info("[FabulaUltimaCompanion] End of Round announcer installed.");
+    // install notice lives in the console only (console-style boot, 12-17)
     dlog("INSTALL", "Installed hooks", {
       localUserId: game.user?.id ?? null,
       isGM: !!game.user?.isGM,

@@ -16,6 +16,7 @@
   "socket": true,
   "scripts": [
     "scripts/_console-tap.js",
+    "scripts/console-boot.js",
     "scripts/_module-boot.js",
     "scripts/perf/pixi-stable-shader-names.js",
     "scripts/perf/client-setting-memo.js",
