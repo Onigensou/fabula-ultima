@@ -30,7 +30,7 @@ import { playUiHoverSfx, playUiClickSfx } from "../battle-director/director-ui-s
 const TAG = "[FU Gourmet menu]";
 const STYLE_ID = "fu-gourmet-menu-styles";
 const STATUS_RE = /\b(Dazed|Enraged|Poisoned|Shaken|Slow|Weak)\b/gi;
-let lastTab = "serve";   // per client: the tab you used last opens first
+let lastTab = "all";   // per client: the tab you used last opens first (All by default, user 12-17)
 
 // ── styles: menu.css of the mockup (the drawer classes come from drawer-views.js) ──
 function ensureStyles() {
@@ -155,12 +155,13 @@ const kitchenCard = (spec) => ({
 function listStep(host, spec, actorId) {
   const st = R.normalize(spec.state);
   const dishes = st.dishes.map((d) => ({ ...d, side: R.sideOfDish(st, d) }));
-  const count = { serve: dishes.filter((d) => d.side === "serve").length, strike: dishes.filter((d) => d.side === "strike").length };
-  let tab = count[lastTab] ? lastTab : count.serve ? "serve" : "strike";
+  const count = { all: dishes.length, serve: dishes.filter((d) => d.side === "serve").length, strike: dishes.filter((d) => d.side === "strike").length };
+  const TABS = ["all", "serve", "strike"], TAB_NAME = { all: "All", serve: "Serve", strike: "Strike" };
+  let tab = count[lastTab] ? lastTab : "all";
   let cur = 0, knife = false, done = false, resolveFn;
   const promise = new Promise((r) => { resolveFn = r; });
   const rows = () => {
-    const list = dishes.filter((d) => d.side === tab);
+    const list = tab === "all" ? [...dishes.filter((d) => d.side === "serve"), ...dishes.filter((d) => d.side === "strike")] : dishes.filter((d) => d.side === tab);
     const ok = list.filter((d) => !missingOf(spec, d)), no = list.filter((d) => missingOf(spec, d));
     return [...ok, ...no, { id: "__kitchen", kitchen: true, name: "Free cooking (Kitchen)…" }];
   };
@@ -177,12 +178,12 @@ function listStep(host, spec, actorId) {
   const paint = () => {
     const rs = rows(); cur = Math.max(0, Math.min(cur, rs.length - 1));
     const r = rs[cur], miss = r.kitchen ? "" : missingOf(spec, r);
-    const tabs = `<span class="dhv-tabs">${["serve", "strike"].map((t) => `<span class="dhv-tab${tab === t ? " is-on" : ""}" data-tab="${t}">${t === "serve" ? "Serve" : "Strike"}<span class="n">${count[t]}</span></span>`).join("")}`
+    const tabs = `<span class="dhv-tabs">${TABS.map((t) => `<span class="dhv-tab${tab === t ? " is-on" : ""}" data-tab="${t}">${TAB_NAME[t]}<span class="n">${count[t]}</span></span>`).join("")}`
       + `${canKnife(r) ? `<span class="dhv-tab is-knife${knife ? " is-on" : ""}" data-knife="1" data-tooltip="Knife and Fork (K): this Strike deals damage (HR 0)"><i class="fa-solid fa-utensils"></i> K&amp;F${knife ? " ✓" : ""}</span>` : ""}</span>`;
     const text = r.kitchen ? "Open the Kitchen: any ingredients, new pairs, Season, All You Can Eat"
       : miss ? `<span class="bad">${esc(miss)}</span>`
       : `Uses <span class="cnt">${esc(usesText(r))}</span> · ${effectsOf(spec, r).map((e) => esc(R.effectText(e, spec.lv))).join(" · ")}`;
-    view.innerHTML = `<div class="dhv-main"><div class="dhv-list${rs.length > 6 ? " is-more" : ""}"><div class="dhv-sec">${tab === "serve" ? "Serve" : "Strike"}<span class="h">${tab === "serve" ? "· on you or allies" : "· a free attack; every enemy hit gets the dish"}</span></div>${rs.map(rowHTML).join("")}</div></div>`
+    view.innerHTML = `<div class="dhv-main"><div class="dhv-list${rs.length > 6 ? " is-more" : ""}"><div class="dhv-sec">${TAB_NAME[tab]}<span class="h">${tab === "all" ? "· blue = Serve (allies), orange = Strike (enemies)" : tab === "serve" ? "· on you or allies" : "· a free attack; every enemy hit gets the dish"}</span></div>${rs.map(rowHTML).join("")}</div></div>`
       + footerHTML({ tabs, text, hints: canKnife(r) ? "" : "Tab", back: "Back", go: r.kitchen ? "Open" : "Cook", goOk: r.kitchen || !miss });
     view.querySelector(".dhv-row.is-cur")?.scrollIntoView({ block: "nearest" });
     host.setCard?.(r.kitchen ? kitchenCard(spec) : dishCard(spec, r, { knife: canKnife(r) && knife }), { quiet: true });
@@ -210,7 +211,7 @@ function listStep(host, spec, actorId) {
   const offKeys = onKeys(view, (k) => {
     if (k === "Escape" || k === "x" || k === "X") { playUiClickSfx(); finish(null); return true; }
     if (k === "Enter" || k === "z" || k === "Z" || k === " ") { choose(); return true; }
-    if (k === "Tab" || k === "q" || k === "Q" || k === "e" || k === "E") { setTab(tab === "serve" ? "strike" : "serve"); return true; }
+    if (k === "Tab" || k === "q" || k === "Q" || k === "e" || k === "E") { setTab(TABS[(TABS.indexOf(tab) + 1) % TABS.length]); return true; }
     if (k === "k" || k === "K") { if (canKnife(rows()[cur])) { knife = !knife; playUiHoverSfx(); paint(); } return true; }
     if (k === "ArrowLeft") { setCur(cur - 1); return true; }
     if (k === "ArrowRight") { setCur(cur + 1); return true; }
