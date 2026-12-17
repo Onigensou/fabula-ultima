@@ -14,6 +14,7 @@ import { TASTE_ICON, TASTE_COLOR, bagIngredients } from "./gourmet-bag.js";
 import { isGourmet, stateOf, capFor, skillsOf, skillItem, levelOf, op } from "./gourmet-store.js";
 import { registerClassPage } from "../shared/class-pages.js";
 import { renderLinkedText } from "../linked-text/lt-render.js";
+import { playPickupSfx, playDropSfx } from "./gourmet-sfx.js";
 
 const T = R.TASTES, TN = R.TNAME;
 const STATUS_RE = /\b(Dazed|Enraged|Poisoned|Shaken|Slow|Weak)\b/g;
@@ -326,6 +327,7 @@ function mountDrag(api) {
         const im = src.querySelector("img");
         if (im) ghost.innerHTML = `<img src="${im.src}" alt="">`;
         document.body.appendChild(ghost);
+        playPickupSfx();
       }
       ghost.style.left = `${e.clientX}px`; ghost.style.top = `${e.clientY}px`;
       const z = zoneAt(e.clientX, e.clientY);
@@ -341,7 +343,7 @@ function mountDrag(api) {
       const eat = (c) => { c.stopPropagation(); c.preventDefault(); };
       window.addEventListener("click", eat, { capture: true, once: true });
       setTimeout(() => window.removeEventListener("click", eat, true), 0);
-      if (zoneAt(e.clientX, e.clientY) && root.isConnected) putFromBag(api, id, false);
+      if (zoneAt(e.clientX, e.clientY) && root.isConnected) { playDropSfx(); putFromBag(api, id, false); }
     };
     window.addEventListener("pointermove", move, true);
     window.addEventListener("pointerup", up, true);

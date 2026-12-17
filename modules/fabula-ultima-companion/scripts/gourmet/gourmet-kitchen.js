@@ -15,7 +15,8 @@
 import * as R from "./gourmet-rules.js";
 import { TASTE_ICON, TASTE_COLOR } from "./gourmet-bag.js";
 import { sendKitchenWatch } from "./gourmet-kitchen-watch.js";
-import { hostClassHud } from "../shared/class-hud-host.js";   // sent in order, at once (the watcher imports this file lazily)
+import { hostClassHud } from "../shared/class-hud-host.js";
+import { playPickupSfx, playDropSfx, warmIngredientSfx } from "./gourmet-sfx.js";   // sent in order, at once (the watcher imports this file lazily)
 
 const ROOT_ID = "fu-gk-root";
 const CSS_ID = "fu-gk-style";
@@ -63,7 +64,8 @@ function ensureStyles() {
 #${ROOT_ID} .gk { --ink:#3a3228; --soft:#6b5d4b; --g1:#d5b67a; --g2:#b7935a; width: 720px; max-width: 96vw; max-height: 94vh; overflow: auto;
   padding: 14px 16px 12px; border: 2px solid #7a6a55; border-radius: 14px; background: linear-gradient(180deg,#f6f1e6,#ebe3d0);
   box-shadow: 0 16px 48px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.5) inset; color: var(--ink);
-  font-family: Inter, Signika, "Segoe UI", system-ui, sans-serif; display: grid; gap: 10px; animation: gkIn .42s both; }
+  font-family: Inter, Signika, "Segoe UI", system-ui, sans-serif; display: grid; gap: 10px; }
+#${ROOT_ID} .gk.intro { animation: gkIn .42s both; }
 #${ROOT_ID} .gk * { box-sizing: border-box; }
 #${ROOT_ID} .hd { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #7a6a55; padding-bottom: 8px; }
 #${ROOT_ID} .hd img { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; }
@@ -140,10 +142,12 @@ function ensureStyles() {
   border: 2px solid #7a6a55; background: linear-gradient(180deg,#f7ecd9,#e7d8b6); color: var(--ink); box-shadow: 0 2px 0 rgba(24,28,41,.55); }
 #${ROOT_ID} .btn.cook { color: #fff3e6; border-color: #e2c27e; background: linear-gradient(180deg,#c4473a,#8e2d24); padding: 9px 24px; font-size: 14px; }
 #${ROOT_ID} .btn:disabled { filter: grayscale(.9); opacity: .55; cursor: not-allowed; box-shadow: none; animation: none !important; }
-#${ROOT_ID} .disc { padding: 10px; border-radius: 10px; background: #2f281f; color: #f6f1e6; display: grid; gap: 8px; animation: gkIn .45s both; }
+#${ROOT_ID} .disc { padding: 10px; border-radius: 10px; background: #2f281f; color: #f6f1e6; display: grid; gap: 8px; }
+#${ROOT_ID} .disc.intro { animation: gkIn .45s both; }
 #${ROOT_ID} .disc .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 #${ROOT_ID} .disc .die { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: #f6f1e6; color: #3a3228;
-  font: 900 20px Inter, sans-serif; box-shadow: 0 0 0 2px #d5b67a; animation: gkSpin .6s ease-out; }
+  font: 900 20px Inter, sans-serif; box-shadow: 0 0 0 2px #d5b67a; }
+#${ROOT_ID} .disc.intro .die { animation: gkSpin .6s ease-out; }
 #${ROOT_ID} .disc .opt { cursor: pointer; padding: 6px 11px; border-radius: 7px; border: 1px solid #d5b67a; background: #4a3d2c; color: #f6f1e6; font: 600 13px Inter, sans-serif; }
 #${ROOT_ID} .disc .opt:hover:not(:disabled) { background: #6a5838; }
 #${ROOT_ID} .disc .opt:disabled { opacity: .35; text-decoration: line-through; cursor: not-allowed; }
@@ -200,6 +204,7 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
   const mid = mirror ? (foundry.utils?.randomID?.() ?? `gk-${Date.now()}`) : null;
   const send = (msg) => { if (mid) sendKitchenWatch({ ...msg, id: mid }); };
   let lastSig = "";
+  let painted = false, discKey = "";   // entry animations: first paint / a new discovery only
 
   const base = R.normalize(spec.state);
   const sk = spec.skills ?? {};
@@ -327,7 +332,8 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
     const bar = watch
       ? `<div class="bar"><span class="cost">${cost}</span><span class="watching">${K.pending ? "Rolling a new pair…" : `${esc(spec.actorName || "The cook")} is cooking…`}</span></div>`
       : `<div class="bar"><span class="cost">${cost}</span><button type="button" class="btn" data-cancel>Cancel</button><button type="button" class="btn cook" data-cook ${p.ok && !K.pending ? "" : "disabled"}>Cook</button></div>`;
-    host.innerHTML = `<div class="gk" role="dialog" aria-label="Kitchen">${hdr}
+    const intro = !painted; painted = true;
+    host.innerHTML = `<div class="gk${intro ? " intro" : ""}" role="dialog" aria-label="Kitchen">${hdr}
       <div><div class="lbl">Pantry · click or drag a jar to the counter</div><div class="jars" data-drop="pantry">${jars}</div></div>
       ${dishes}
       <div><div class="lbl">Counter</div><div class="counter" data-drop="counter">${ch}</div></div>
@@ -349,7 +355,8 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
   }
   function discHTML() {
     const pd = K.pending, d = R.D12[pd.roll];
-    return `<div class="disc"><div class="row"><span class="die">${pd.roll}</span><div><b>New pair: ${pairChip(pd.k)}</b><br><small>d12 = ${pd.roll} · ${esc(d.name)}${pd.rerolls ? ` (rolled again ${pd.rerolls}× because those options were taken)` : ""}</small></div></div>
+    const key = `${pd.k}|${pd.roll}`, fresh = key !== discKey; discKey = key;
+    return `<div class="disc${fresh ? " intro" : ""}"><div class="row"><span class="die">${pd.roll}</span><div><b>New pair: ${pairChip(pd.k)}</b><br><small>d12 = ${pd.roll} · ${esc(d.name)}${pd.rerolls ? ` (rolled again ${pd.rerolls}× because those options were taken)` : ""}</small></div></div>
       <div class="row">${d.choice ? d.choice.map((c) => `<button type="button" class="opt" data-dpick="${esc(c)}" ${pd.free.includes(c) ? "" : "disabled"}>${esc(c)}</button>`).join("") : `<button type="button" class="opt" data-dpick="">Write it in the Cookbook</button>`}</div>
       ${d.choice ? "<small>Pick one. Greyed options belong to another pair already.</small>" : ""}</div>`;
   }
@@ -468,6 +475,7 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
       if (tc) g.style.setProperty("--tc", tc);
       g.innerHTML = img ? `<img src="${esc(img.getAttribute("src"))}" alt="">` : `<b>${esc((DR.src.textContent || "?").trim().slice(0, 2))}</b>`;
       document.body.appendChild(g); DR.g = g; DR.src.classList.add("drag-src");
+      playPickupSfx();
     }
     e.preventDefault();
     const vx = e.clientX - DR.lx; DR.lx = e.clientX;
@@ -496,10 +504,12 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
       o.splice(o.indexOf(to) + (K.order.indexOf(d.val) < K.order.indexOf(to) ? 1 : 0), 0, d.val);
       K.order = o;
     }
+    playDropSfx();
     render();
   }
   document.addEventListener("pointermove", onMove, { capture: true, passive: false });
   document.addEventListener("pointerup", onUp, true);
+  if (!watch) warmIngredientSfx();
 
   render();
   // Watcher side: the cook's state replaces this copy's; the close holds a short "Cooking X!" when a dish was made.
