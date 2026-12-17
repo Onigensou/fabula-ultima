@@ -136,6 +136,51 @@ function ensureStyles() {
 #${ROOT_ID} .step { display: inline-flex; gap: 4px; align-items: center; }
 #${ROOT_ID} .step button { width: 24px; height: 24px; border-radius: 6px; border: 1px solid #7a6a55; background: #f2e8d3; cursor: pointer; padding: 0; line-height: 1; }
 #${ROOT_ID} .step output { min-width: 18px; text-align: center; font-weight: 800; }
+/* compact (user 12-17) */
+#${ROOT_ID}#${ROOT_ID} .gk { padding: 8px 12px 9px; gap: 7px; }
+#${ROOT_ID}#${ROOT_ID} .hd { gap: 8px; padding-bottom: 5px; }
+#${ROOT_ID}#${ROOT_ID} .hd img { width: 24px; height: 24px; border-radius: 6px; }
+#${ROOT_ID}#${ROOT_ID} .hd b { font-size: 13px; }
+#${ROOT_ID}#${ROOT_ID} .hd .who { font-size: 12px; }
+#${ROOT_ID}#${ROOT_ID} .hd .cap { font-size: 11.5px; white-space: nowrap; }
+#${ROOT_ID}#${ROOT_ID} .fold { cursor: pointer; border: 1px solid rgba(122,106,85,.55); background: #f2e8d3; border-radius: 6px; font: 800 11px Inter, sans-serif; color: var(--soft);
+  width: auto; margin: 0; padding: 2px 8px; line-height: 16px; display: inline-flex; align-items: center; gap: 5px; }
+#${ROOT_ID}#${ROOT_ID} .fold:hover { background: #fff8ea; color: var(--ink); }
+#${ROOT_ID}#${ROOT_ID} .hd .fold { width: 24px; height: 22px; padding: 0; justify-content: center; font-size: 12px; }
+#${ROOT_ID}#${ROOT_ID} .gk.is-folded > :not(.hd):not(.bar) { display: none; }
+#${ROOT_ID}#${ROOT_ID} .gk.is-folded .bar { border-top: 0; padding-top: 0; }
+#${ROOT_ID}#${ROOT_ID} .row1 { display: flex; align-items: center; gap: 10px; padding: 2px 0 8px; }
+#${ROOT_ID}#${ROOT_ID} .row1 .to { font: 900 16px Inter, sans-serif; color: var(--soft); }
+#${ROOT_ID}#${ROOT_ID} .jars { gap: 5px; flex-wrap: nowrap; }
+#${ROOT_ID}#${ROOT_ID} .jar { display: inline-flex; align-items: center; gap: 3px; width: auto; min-width: 46px; padding: 4px 6px; border-radius: 8px; }
+#${ROOT_ID}#${ROOT_ID} .jar img { width: 22px; height: 22px; }
+#${ROOT_ID}#${ROOT_ID} .jar .n { font-size: 14px; }
+#${ROOT_ID}#${ROOT_ID} .jar .tn { display: none; }
+#${ROOT_ID}#${ROOT_ID} .counter { gap: 5px; padding: 0; flex-wrap: nowrap; }
+#${ROOT_ID}#${ROOT_ID} .plus { font-size: 13px; }
+#${ROOT_ID}#${ROOT_ID} .slot { width: 50px; height: 50px; border-radius: 9px; gap: 0; }
+#${ROOT_ID}#${ROOT_ID} .slot img { width: 26px; height: 26px; }
+#${ROOT_ID}#${ROOT_ID} .slot .tn { font-size: 8.5px; }
+#${ROOT_ID}#${ROOT_ID} .slot .e { font-size: 10px; line-height: 1.1; }
+#${ROOT_ID}#${ROOT_ID} .slot .x { top: 0; right: 4px; }
+#${ROOT_ID}#${ROOT_ID} .slot .sp { bottom: -9px; font-size: 8.5px; padding: 0 5px; }
+#${ROOT_ID}#${ROOT_ID} .dishrow { display: grid; gap: 5px; }
+#${ROOT_ID}#${ROOT_ID} .dishrow .fold { justify-self: start; }
+#${ROOT_ID}#${ROOT_ID} .dish { padding: 2px 9px 2px 3px; font-size: 12px; }
+#${ROOT_ID}#${ROOT_ID} .dish img { width: 20px; height: 20px; }
+#${ROOT_ID}#${ROOT_ID} .lbl { margin-bottom: 3px; font-size: 10px; }
+#${ROOT_ID}#${ROOT_ID} .pairs { gap: 4px; }
+#${ROOT_ID}#${ROOT_ID} .pair { padding: 3px 6px; gap: 6px; font-size: 12.5px; grid-template-columns: 18px 150px minmax(0,1fr) auto; }
+#${ROOT_ID}#${ROOT_ID} .pair .ctl button { width: 22px; height: 22px; }
+#${ROOT_ID}#${ROOT_ID} .opts { font-size: 12px; gap: 8px; }
+#${ROOT_ID}#${ROOT_ID} .bar { gap: 8px; padding-top: 7px; flex-wrap: nowrap; }
+#${ROOT_ID}#${ROOT_ID} .cost { font-size: 12px; flex: 1 1 auto; min-width: 0; }
+#${ROOT_ID}#${ROOT_ID} .seg { display: inline-flex; border: 2px solid #7a6a55; border-radius: 8px; overflow: hidden; flex: none; }
+#${ROOT_ID}#${ROOT_ID} .seg button { width: auto; margin: 0; line-height: 1.2; cursor: pointer; border: 0; padding: 5px 11px; background: #f2e8d3; color: var(--ink); font: 900 11px Inter, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+#${ROOT_ID}#${ROOT_ID} .seg button + button { border-left: 1px solid #7a6a55; }
+#${ROOT_ID}#${ROOT_ID} .seg button[aria-pressed="true"] { background: #3a3228; color: #ffd479; }
+#${ROOT_ID}#${ROOT_ID} .btn { padding: 6px 13px; font-size: 12px; flex: none; width: auto; margin: 0; line-height: 1.2; }
+#${ROOT_ID}#${ROOT_ID} .btn.cook { padding: 7px 20px; font-size: 13px; }
 #${ROOT_ID}.is-watch { background: transparent; pointer-events: none; }
 #${ROOT_ID}.is-docked { background: transparent; pointer-events: none; display: block; }
 #${ROOT_ID}.is-docked .host { position: absolute; pointer-events: auto; transform-origin: 0 100%; }
@@ -291,20 +336,23 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
     return K.order.slice();
   };
 
+  const FOLD_KEY = "fu-gk-fold";
+  const fold = (() => { try { return JSON.parse(localStorage.getItem(FOLD_KEY)) || {}; } catch { return {}; } })();
+  const saveFold = () => { try { localStorage.setItem(FOLD_KEY, JSON.stringify(fold)); } catch { /* private mode */ } };
   function render() {
     const p = plan();
     const held = R.heldOf({ pantry: K.pantry }) + K.counter.length;
     const cap = R.capOf(sk.cooking);
-    const hdr = `<div class="hd">${spec.actorImg ? `<img src="${esc(spec.actorImg)}" alt="">` : ""}<div><b>${esc(spec.title ?? "Kitchen")}</b><div class="who">${esc(spec.actorName ?? "")}</div></div>
-      <span class="cap">Pantry ${held} / ${cap}<br>IP ${Number(spec.ip) || 0} · MP ${Number(spec.mp) || 0}</span></div>`;
+    const hdr = `<div class="hd">${spec.actorImg ? `<img src="${esc(spec.actorImg)}" alt="">` : ""}<b>${esc(spec.title ?? "Kitchen")}</b><span class="who">${esc(spec.actorName ?? "")}</span>
+      <span class="cap">Pantry ${held}/${cap} · IP ${Number(spec.ip) || 0} · MP ${Number(spec.mp) || 0}</span><button type="button" class="fold" data-fold="all" title="${fold.all ? "Expand the Kitchen" : "Collapse the Kitchen"}">${fold.all ? "▸" : "▾"}</button></div>`;
     const jars = T.map((t) => {
       const can = K.pantry[t] > 0 && K.counter.length < slots() && !K.pending;
       return `<button type="button" class="jar${K.fx.jar === t ? " bump" : ""}" data-jar="${t}" data-drop="jar:${t}" ${can ? `data-drag="jar:${t}"` : "disabled"} style="--tc:${TASTE_COLOR[t]}" title="${TN[t]}: ${K.pantry[t]}"><img src="${TASTE_ICON[t]}" alt=""><span class="n">${K.pantry[t]}</span><span class="tn">${TN[t]}</span></button>`;
     }).join("") + (K.pantry.pick > 0 ? `<div class="jar" data-drag="pick" style="--tc:${TASTE_COLOR.pick};cursor:grab" title="Drag onto a taste, or use the chips"><span class="n" style="font-size:20px;margin-top:6px">?</span><span class="n">${K.pantry.pick}</span><span class="tn">Pick</span><span class="pm">${T.map((t) => `<span data-pick="${t}" title="Make it ${TN[t]}" style="background:${TASTE_COLOR[t]}">${TN[t].slice(0, 2)}</span>`).join("")}</span></div>` : "");
-    const dishes = base.dishes.length ? `<div><div class="lbl">My dishes · click or drag one to the counter</div><div class="dishes">${base.dishes.map((d) => {
+    const dishes = !base.dishes.length ? "" : !fold.dishesOpen ? `<div class="dishrow"><button type="button" class="fold" data-fold="dishes">▸ My dishes (${base.dishes.length})</button></div>` : `<div class="dishrow"><button type="button" class="fold" data-fold="dishes">▾ My dishes · click or drag one to the counter</button><div class="dishes">${base.dishes.map((d) => {
       const miss = dishMissing(d);
       return `<span class="dish${miss ? " no" : ""}" data-dish="${esc(d.id)}" ${miss ? "" : `data-drag="dish:${esc(d.id)}"`} title="${esc(d.name)}: ${d.tastes.map((t) => TN[t]).join(" + ")}${miss ? (miss === "room" ? " · needs All You Can Eat" : ` · not enough ${esc(miss)}`) : ""}">${d.icon ? `<img src="${esc(d.icon)}" alt="">` : ""}<span>${esc(d.name)}</span><span class="dots">${d.tastes.map((t) => `<i style="--tc:${TASTE_COLOR[t]}"></i>`).join("")}</span></span>`;
-    }).join("")}</div></div>` : "";
+    }).join("")}</div></div>`;
     const e = eff();
     let ch = "";
     for (let i = 0; i < slots(); i++) {
@@ -328,9 +376,10 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
         else ph += `<div class="pair${a?.why ? " off" : ""}" data-drop="pair:${k}"><span class="ord" data-drag="pair:${k}" title="Drag to reorder" style="cursor:grab">${idx + 1}</span><span class="pt">${pairChip(k)}</span><span class="ef">${fx(R.effectText(en, lv))}${a?.why && a.why !== "left out" ? ` <small>(${esc(a.why)})</small>` : ""}</span><span class="ctl"><button type="button" data-up="${k}" ${idx ? "" : "disabled"} aria-label="Earlier">▲</button><button type="button" data-dn="${k}" ${idx < ps.length - 1 ? "" : "disabled"} aria-label="Later">▼</button><button type="button" data-off="${k}" class="${K.off[k] ? "" : "on"}" aria-label="Use this effect">${K.off[k] ? "–" : "✓"}</button></span></div>`;
       });
     }
-    const modes = `<div class="modes"><button type="button" class="mbtn" data-mode="serve" aria-pressed="${K.mode === "serve"}"><b>Serve</b><small>You or an ally you can see</small></button><button type="button" class="mbtn" data-mode="strike" aria-pressed="${K.mode === "strike"}"><b>Strike</b><small>Free attack, no damage, the dish lands on each enemy hit</small></button></div>`;
+    const modes = `<span class="seg" role="group" aria-label="Serve or Strike"><button type="button" data-mode="serve" aria-pressed="${K.mode === "serve"}" data-tooltip="Serve: you or an ally you can see eats it${sk.love ? ` · Made with Love: add up to ${sk.love} more on the action card, 10 MP each` : ""}">Serve${K.mode === "serve" && sk.love ? ` <i class="fa-solid fa-heart" style="color:#d4607a"></i>+${sk.love}` : ""}</button><button type="button" data-mode="strike" aria-pressed="${K.mode === "strike"}" data-tooltip="Strike: a free attack, no damage; the dish lands on each enemy hit">Strike</button></span>`;
     let o = "";
-    if (K.mode === "serve" && sk.love) { K.extra = Math.min(K.extra, sk.love); o += `<span>Extra servings (Made with Love)</span><span class="step"><button type="button" data-ex="-1" aria-label="Fewer">−</button><output>${K.extra}</output><button type="button" data-ex="1" aria-label="More">+</button></span><span class="cost">10 MP each, up to ${sk.love}</span>`; }
+    // Made with Love is a card reaction now (2026-12-17-gourmet-made-with-love): more allies are added on the action card.
+    K.extra = 0;
     if (K.mode === "strike" && sk.knife) { const ok = K.counter.length <= 2; if (!ok) K.knife = false; o += `<label${ok ? "" : ' style="opacity:.5"'}><input type="checkbox" data-knife ${K.knife ? "checked" : ""} ${ok ? "" : "disabled"}><span>Deal damage (Knife and Fork, HR 0)${ok ? "" : " · 2 ingredients or fewer"}</span></label>`; }
     if (p.houseReady) o += `<label><input type="checkbox" data-spec ${K.spec ? "checked" : ""}><span>Specialty of the House: use the House effects instead</span></label>`;
     const n = K.counter.length;
@@ -339,15 +388,13 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
     const disc = K.pending ? discHTML() : "";
     const bar = watch
       ? `<div class="bar"><span class="cost">${cost}</span><span class="watching">${K.pending ? "Rolling a new pair…" : `${esc(spec.actorName || "The cook")} is cooking…`}</span></div>`
-      : `<div class="bar"><span class="cost">${cost}</span><button type="button" class="btn" data-cancel>Cancel</button><button type="button" class="btn cook" data-cook ${p.ok && !K.pending ? "" : "disabled"}>Cook</button></div>`;
+      : `<div class="bar">${K.pending ? "" : modes}<span class="cost">${cost}</span><button type="button" class="btn" data-cancel>Cancel</button><button type="button" class="btn cook" data-cook ${p.ok && !K.pending ? "" : "disabled"}>Cook</button></div>`;
     const intro = !painted; painted = true;
-    host.innerHTML = `<div class="gk${intro ? " intro" : ""}" role="dialog" aria-label="Kitchen">${hdr}
-      <div><div class="lbl">Pantry · click or drag a jar to the counter</div><div class="jars" data-drop="pantry">${jars}</div></div>
+    host.innerHTML = `<div class="gk${intro ? " intro" : ""}${fold.all ? " is-folded" : ""}" role="dialog" aria-label="Kitchen">${hdr}
+      <div class="row1" title="Click or drag a jar onto the counter"><div class="jars" data-drop="pantry">${jars}</div><span class="to">→</span><div class="counter" data-drop="counter">${ch}</div></div>
       ${dishes}
-      <div><div class="lbl">Counter</div><div class="counter" data-drop="counter">${ch}</div></div>
-      <div class="pairs">${ph}</div>
+      ${ph ? `<div class="pairs">${ph}</div>` : ""}
       ${disc}
-      ${K.pending ? "" : modes}
       ${o && !K.pending ? `<div class="opts">${o}</div>` : ""}
       ${bar}
     </div>`;
@@ -394,6 +441,8 @@ async function mountKitchen({ spec = {}, externalCancel = null, mirror = false, 
   root.addEventListener("click", (ev) => {
     if (watch || suppressClick) return;
     const t = ev.target;
+    const fb = t.closest("[data-fold]");
+    if (fb) { if (fb.dataset.fold === "all") fold.all = !fold.all; else fold.dishesOpen = !fold.dishesOpen; saveFold(); return render(); }
     if (t.closest("[data-cancel]")) return finish(null);
     if (t === root) return;   // a click on the backdrop does nothing (no accidental cancel)
     const dc = t.closest("[data-dish]");
