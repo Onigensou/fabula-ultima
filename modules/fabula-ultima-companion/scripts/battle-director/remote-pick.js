@@ -121,10 +121,10 @@ async function renderLocalPick({ kind, spec = {}, externalCancel = null }) {
     });
   }
   if (kind === REMOTE_PICK_KINDS.GOURMET_KITCHEN) {
-    const { openKitchen } = await import("../gourmet/gourmet-kitchen.js");
-    // The cook's own copy sends every change to the other players (gourmet-kitchen-watch.js);
-    // the GM's racing copy stays quiet so the cook never gets a watcher window over theirs.
-    return await openKitchen({ spec, externalCancel, mirror: !game.user?.isGM });
+    const { openCookingMenu } = await import("../gourmet/gourmet-menu.js");
+    // The Cooking menu (saved dishes; Free cooking = the Kitchen). The cook's own Kitchen sends every change to the
+    // other players (gourmet-kitchen-watch.js); the GM's racing copy stays quiet so the cook never gets a watcher over theirs.
+    return await openCookingMenu({ spec, externalCancel, mirror: !game.user?.isGM });
   }
   if (kind === REMOTE_PICK_KINDS.TAMER_PAY) {
     const { askChoice } = await import("../tamer/tamer-msg.js");

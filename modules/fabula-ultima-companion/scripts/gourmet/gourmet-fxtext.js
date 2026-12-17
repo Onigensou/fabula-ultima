@@ -38,6 +38,27 @@ export function tagEffect(escaped) {
     .replace(ELEM_RE, (m) => `@Dmg[${cap1(m)}]`);
 }
 
+/** What KIND of effect a d12 result is, with its icon (user 12-17). */
+export const CAT = Object.freeze({
+  heal:    { icon: "fa-heart-pulse",       name: "Recovery",      hint: "restores HP or MP" },
+  cure:    { icon: "fa-kit-medical",       name: "Cure",          hint: "removes a status" },
+  resist:  { icon: "fa-shield-halved",     name: "Resistance",    hint: "resist one element" },
+  boost:   { icon: "fa-circle-up",         name: "Attribute up",  hint: "one attribute +1 die size" },
+  status:  { icon: "fa-skull-crossbones",  name: "Status",        hint: "inflicts a status" },
+  damage:  { icon: "fa-burst",             name: "Damage",        hint: "deals damage" },
+  weak:    { icon: "fa-bullseye",          name: "Weakness",      hint: "Marinate: more damage of one type" },
+  lock:    { icon: "fa-ban",               name: "Lock",          hint: "blocks an action next turn" },
+  element: { icon: "fa-wand-magic-sparkles", name: "Element shift", hint: "all their damage becomes one type" },
+  unk:     { icon: "fa-question",          name: "Not found",     hint: "cook it to find out" },
+});
+export const CAT_OF = Object.freeze({ 1: "cure", 2: "status", 3: "heal", 4: "heal", 5: "damage", 6: "weak", 7: "lock", 8: "lock", 9: "lock", 10: "resist", 11: "boost", 12: "element" });
+export const catOf = (e) => CAT[e ? CAT_OF[e.roll] ?? "element" : "unk"];
+/** The icon for one effect: the attribute's sheet icon for an attribute die, else the category glyph. */
+export function catIconHTML(e) {
+  if (e?.roll === 11) { const a = ATTR[e.pick] ?? ATTR[cap1(e.pick)]; if (a) return `<img class="gx-cat-img" src="${a.img}" alt="">`; }
+  return `<i class="fa-solid ${catOf(e).icon}" aria-hidden="true"></i>`;
+}
+
 export const GX_CSS = `
 .gx-attr { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: #3a3228; white-space: nowrap; vertical-align: middle; }
 .gx-attr img { width: 1.25em; height: 1.25em; border: 0; object-fit: contain; }
@@ -46,4 +67,5 @@ export const GX_CSS = `
 .gx-attr.is-down i { color: #c0392b; }
 .gx-el { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: var(--gx-c); white-space: nowrap; }
 .gx-el i { font-size: .9em; }
+.gx-cat-img { width: 13px; height: 13px; object-fit: contain; vertical-align: -2px; border: 0; }
 `;

@@ -9,7 +9,7 @@
  *   v: 1,
  *   pantry: { bitter, salty, sour, sweet, umami, pick },        // counts; pick = a 6 on the taste die, waiting for a taste
  *   book:   { "bitter+sweet": { roll: 1-12, pick: "Dazed" | "fire" | "Might" | "" } },   // the Cookbook, 15 pairs
- *   dishes: [ { id, tastes: [...], name, icon } ],              // saved dishes (r2: name + food icon)
+ *   dishes: [ { id, tastes: [...], name, icon, side } ],        // saved dishes (r2: name + food icon; r4: side = the battle menu tab, "serve" | "strike")
  *   house:  { tastes: [3], effects: [3 ids], type: "light" | "dark" } | null,   // Specialty of the House
  *   started: true,                                              // the first-learn 10 ingredients were given
  *   ayce:   { scene: "<combat or scene id>" } | null            // All You Can Eat used in this scene
@@ -88,7 +88,7 @@ export function normalize(raw) {
   }
   st.dishes = (Array.isArray(raw.dishes) ? raw.dishes : [])
     .filter((d) => d && Array.isArray(d.tastes) && d.tastes.length >= 2 && d.tastes.length <= 4 && d.tastes.every(isTaste))
-    .map((d) => ({ id: String(d.id || ""), tastes: sortTastes(d.tastes), name: String(d.name ?? "").slice(0, 40) || autoName(d.tastes), icon: String(d.icon ?? "") }))
+    .map((d) => ({ id: String(d.id || ""), tastes: sortTastes(d.tastes), name: String(d.name ?? "").slice(0, 40) || autoName(d.tastes), icon: String(d.icon ?? ""), side: d.side === "strike" ? "strike" : d.side === "serve" ? "serve" : "" }))
     .filter((d) => d.id);
   const h = raw.house;
   if (h && Array.isArray(h.tastes) && Array.isArray(h.effects)) {
@@ -347,20 +347,31 @@ export function autoName(tastes) {
 export const sameTastes = (a, b) => a.length === b.length && sortTastes(a).join() === sortTastes(b).join();
 export function dishFor(state, tastes) { return normalize(state).dishes.find((d) => sameTastes(d.tastes, tastes)) ?? null; }
 /** Save (or replace) a dish for these tastes. */
-export function saveDish(state, { id, tastes, name, icon }) {
+/** Which battle-menu tab a dish belongs in when nobody chose: the side most of its known effects want (Serve on a tie). */
+const SIDE_OF_ROLL = { 1: 1, 3: 1, 4: 1, 10: 1, 11: 1, 2: -1, 5: -1, 6: -1, 7: -1, 8: -1, 9: -1 };
+export function guessSide(state, tastes) {
+  const st = normalize(state);
+  let n = 0;
+  for (const k of pairsOf(tastes)) { const e = st.book[k]; if (e) n += SIDE_OF_ROLL[e.roll] ?? 0; }
+  return n < 0 ? "strike" : "serve";
+}
+export const sideOfDish = (state, d) => (d?.side === "serve" || d?.side === "strike" ? d.side : guessSide(state, d?.tastes ?? []));
+export function saveDish(state, { id, tastes, name, icon, side }) {
   const st = normalize(state);
   if (!Array.isArray(tastes) || tastes.length < 2 || tastes.length > 4 || !tastes.every(isTaste)) return { state: st, ok: false };
-  const d = { id: String(id), tastes: sortTastes(tastes), name: String(name || autoName(tastes)).trim().slice(0, 40) || autoName(tastes), icon: String(icon || "") };
+  const d = { id: String(id), tastes: sortTastes(tastes), name: String(name || autoName(tastes)).trim().slice(0, 40) || autoName(tastes), icon: String(icon || ""),
+    side: side === "serve" || side === "strike" ? side : guessSide(st, tastes) };
   st.dishes = st.dishes.filter((x) => x.id !== d.id && !sameTastes(x.tastes, d.tastes));
   st.dishes.push(d);
   return { state: st, ok: true, dish: d };
 }
-export function editDish(state, id, { name, icon } = {}) {
+export function editDish(state, id, { name, icon, side } = {}) {
   const st = normalize(state);
   const d = st.dishes.find((x) => x.id === id);
   if (!d) return { state: st, ok: false };
   if (name != null) { const v = String(name).trim().slice(0, 40); if (v) d.name = v; }
   if (icon != null) d.icon = String(icon);
+  if (side === "serve" || side === "strike") d.side = side;
   return { state: st, ok: true, dish: d };
 }
 export function deleteDish(state, id) {

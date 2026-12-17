@@ -15,7 +15,7 @@ import { isGourmet, stateOf, capFor, skillsOf, skillItem, levelOf, op } from "./
 import { registerClassPage } from "../shared/class-pages.js";
 import { renderLinkedText } from "../linked-text/lt-render.js";
 import { playPickupSfx, playDropSfx } from "./gourmet-sfx.js";
-import { tagEffect, attrChip, elemChip, GX_CSS } from "./gourmet-fxtext.js";
+import { tagEffect, attrChip, elemChip, GX_CSS, CAT, CAT_OF, catOf } from "./gourmet-fxtext.js";
 
 const T = R.TASTES, TN = R.TNAME;
 const STATUS_RE = /\b(Dazed|Enraged|Poisoned|Shaken|Slow|Weak)\b/gi;   // picks are stored lower-case
@@ -105,21 +105,7 @@ const SIDE_HINT = Object.freeze({ serve: "use on allies", strike: "use on enemie
 const ATTR_ABBR = Object.freeze({ Dexterity: "DEX", Insight: "INS", Might: "MIG", Willpower: "WLP" });
 const cap1 = (s) => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1);
 const sideOf = (e) => (e ? SIDE[e.roll] ?? "either" : "unk");
-/** What KIND of effect a d12 result is, with an icon, so a cell reads at a glance (user 12-17). */
-const CAT = Object.freeze({
-  heal:    { icon: "fa-heart-pulse",       name: "Recovery",      hint: "restores HP or MP" },
-  cure:    { icon: "fa-kit-medical",       name: "Cure",          hint: "removes a status" },
-  resist:  { icon: "fa-shield-halved",     name: "Resistance",    hint: "resist one element" },
-  boost:   { icon: "fa-circle-up",         name: "Attribute up",  hint: "one attribute +1 die size" },
-  status:  { icon: "fa-skull-crossbones",  name: "Status",        hint: "inflicts a status" },
-  damage:  { icon: "fa-burst",             name: "Damage",        hint: "deals damage" },
-  weak:    { icon: "fa-bullseye",          name: "Weakness",      hint: "Marinate: more damage of one type" },
-  lock:    { icon: "fa-ban",               name: "Lock",          hint: "blocks an action next turn" },
-  element: { icon: "fa-wand-magic-sparkles", name: "Element shift", hint: "all their damage becomes one type" },
-  unk:     { icon: "fa-question",          name: "Not found",     hint: "cook it to find out" },
-});
-const CAT_OF = Object.freeze({ 1: "cure", 2: "status", 3: "heal", 4: "heal", 5: "damage", 6: "weak", 7: "lock", 8: "lock", 9: "lock", 10: "resist", 11: "boost", 12: "element" });
-const catOf = (e) => CAT[e ? CAT_OF[e.roll] ?? "element" : "unk"];
+// CAT / CAT_OF / catOf: gourmet-fxtext.js (shared with the battle Cooking menu).
 /** Two short HTML lines for a cell: [what, detail]. Elements wear their damage colour, attributes the sheet's die icon (user 12-17). */
 function shortFx(e, lv) {
   const hi = lv >= 30, p = escH(cap1(e.pick)), el = elemChip(escH(e.pick));
@@ -203,6 +189,7 @@ function dishRight(api, P) {
       <span class="cp-bigicon${P.canEdit ? " pm-hit" : ""}" ${P.canEdit ? `data-action="gc-icon" title="Change the icon"` : ""}>${d.icon ? `<img src="${esc(d.icon)}" alt="">` : ""}</span>
       <div class="grow"><span class="pm-label">Name</span>${P.canEdit ? `<input type="text" class="pm-search gc-name" maxlength="40" value="${esc(draft)}" data-id="${esc(d.id)}">` : `<div class="pm-detail-name">${esc(d.name)}</div>`}<div class="row">${d.tastes.map(chip).join("")}</div></div></div>
     <p><b>What it does now</b></p><ul class="cp-ul">${dishEffects(P, d.tastes).map((x) => `<li>${x}</li>`).join("")}</ul>
+    <p><b>In battle</b> <span class="pm-sub">· which Cooking tab it sits in</span></p><div class="row">${["serve", "strike"].map((sd) => `<button type="button" class="pm-btn${P.canEdit ? " pm-hit" : ""} gc-sideb${R.sideOfDish(st, d) === sd ? " is-on" : ""}" ${P.canEdit ? `data-action="gc-dside" data-id="${sd}"` : "disabled"}>${sd === "serve" ? "Serve · allies" : "Strike · enemies"}</button>`).join("")}</div>
     <p class="pm-sub">The Kitchen shows it with this name and icon.${api.pv.confirmDel === d.id ? ` <b>Press Delete again to delete it.</b>` : ""}</p></div>`;
 }
 
@@ -406,6 +393,8 @@ const CSS = `
 .fu-cls-gourmet .fg-c b { font: 700 13.5px/1.05 Signika, sans-serif; }
 .fu-cls-gourmet .fg-c b i { font-size: 11px; margin-right: 4px; color: #3a3228; opacity: .78; }
 .fu-cls-gourmet .fg-c.s-unk b i { display: none; }
+.fu-cls-gourmet button.gc-sideb { width: auto; flex: none; }
+.fu-cls-gourmet button.gc-sideb.is-on { background: #3a3228; color: #f6f1e6; border-color: #3a3228; }
 .fu-cls-gourmet .fg-cat { display: flex; align-items: center; gap: 7px; margin-top: -4px; }
 .fu-cls-gourmet .fg-cat i { width: 14px; text-align: center; color: #3a3228; }
 .fu-cls-gourmet .fg-c small { font: 600 11.5px/1.1 Signika, sans-serif; color: #5a4a36; }
@@ -574,6 +563,12 @@ registerClassPage({
     switch (a) {
       case "gc-sel": if (pv.sel[api.tab] !== el.dataset.sel) { pv.sel[api.tab] = el.dataset.sel; pv.confirmDel = null; api.play(api.SND.move, 0.4); api.render(); } return;
       case "gc-side": pv.side = pv.side === el.dataset.side ? "" : el.dataset.side; api.play(api.SND.move, 0.4); api.render(); return;
+      case "gc-dside": {
+        const d = P.st.dishes.find((x) => x.id === sel);
+        if (!d || !P.canEdit || R.sideOfDish(P.st, d) === el.dataset.id) return;
+        await run(api, "editDish", { id: d.id, side: el.dataset.id }, el.dataset.id === "serve" ? "Now under Serve" : "Now under Strike");
+        api.render(); return;
+      }
       case "gc-put": return putFromBag(api, el.dataset.id, false);
       case "gc-putall": return putFromBag(api, el.dataset.id, true);
       case "gc-save": return saveLast(api);

@@ -90,13 +90,13 @@ const OPS = {
     const r = R.learnPair(st, key, roll, pick);
     return r.ok ? { state: r.state, result: { key } } : { error: r.reason };
   },
-  saveDish(actor, st, { tastes, name, icon }) {
-    const r = R.saveDish(st, { id: foundry.utils.randomID(8), tastes, name, icon });
+  saveDish(actor, st, { tastes, name, icon, side }) {
+    const r = R.saveDish(st, { id: foundry.utils.randomID(8), tastes, name, icon, side });
     if (r.ok && r.state.last && R.sameTastes(r.state.last.tastes, tastes)) r.state.last = null;
     return r.ok ? { state: r.state, result: { dish: r.dish } } : { error: "bad-dish" };
   },
-  editDish(actor, st, { id, name, icon }) {
-    const r = R.editDish(st, id, { name, icon });
+  editDish(actor, st, { id, name, icon, side }) {
+    const r = R.editDish(st, id, { name, icon, side });
     return r.ok ? { state: r.state, result: { dish: r.dish } } : { error: "no-dish" };
   },
   deleteDish(actor, st, { id }) {

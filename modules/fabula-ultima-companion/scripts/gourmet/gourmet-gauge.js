@@ -94,3 +94,44 @@ export function installGauge() {
     },
   });
 }
+
+// ── Cost preview (battle Cooking menu, mockup r4): while a dish is highlighted, each jar it uses gets a red "−n" tag
+// (or "need n" when short) and "after cooking: N" sits by Held. The jar keeps showing what you HAVE. need = { taste: n } | null.
+const PREVIEW_CSS_ID = "fu-gg-preview-css";
+export function previewGaugeCost(actorId, need) {
+  if (!document.getElementById(PREVIEW_CSS_ID)) {
+    const st = document.createElement("style");
+    st.id = PREVIEW_CSS_ID;
+    st.textContent = `
+.fu-gg-jar .fu-gg-take { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); z-index: 2; padding: 0 5px; border-radius: 7px; white-space: nowrap;
+  font: 900 11px/14px var(--dhud-ui, Inter, sans-serif); font-style: normal; color: #fff; background: #c4473a; box-shadow: 0 1px 3px rgba(0,0,0,.35); pointer-events: none; }
+.fu-gg-jar.is-cost { box-shadow: 0 0 0 2px rgba(196,71,58,.65); }
+.fu-gg-jar.is-short { box-shadow: 0 0 0 2px #b3261e; }
+.fu-gg-jar.is-short .fu-gg-take { background: #7a1a12; }
+.fu-gg-jar.zero.is-short { filter: none; opacity: 1; }
+.fu-gg-jar.zero.is-short img { filter: grayscale(.85); opacity: .5; }
+.fu-gg-after { font: 700 11px var(--dhud-ui, Inter, sans-serif); color: #6a5d4c; white-space: nowrap; }
+.fu-gg-after b { color: #9b2f24; font-size: 13px; }
+.fu-gg-after em { color: #b3261e; font-style: normal; font-weight: 800; }`;
+    document.head.appendChild(st);
+  }
+  const roots = document.querySelectorAll(`.dhud-unit[data-actor-id="${globalThis.CSS.escape(String(actorId ?? ""))}"] .fu-gg`);
+  const actor = game.actors?.get(actorId);
+  const st = actor ? stateOf(actor) : null;
+  for (const g of roots) {
+    g.querySelectorAll(".fu-gg-take, .fu-gg-after").forEach((el) => el.remove());
+    const jars = [...g.querySelectorAll(".fu-gg-jars .fu-gg-jar:not(.pick)")];
+    jars.forEach((j) => j.classList.remove("is-cost", "is-short"));
+    if (!need || !st) continue;
+    let short = false, used = 0;
+    R.TASTES.forEach((t, i) => {
+      const n = Number(need[t]) || 0, j = jars[i];
+      if (!n || !j) return;
+      const lack = n > st.pantry[t];
+      short ||= lack; used += n;
+      j.classList.add("is-cost"); if (lack) j.classList.add("is-short");
+      j.insertAdjacentHTML("afterbegin", `<i class="fu-gg-take">${lack ? `need ${n}` : `−${n}`}</i>`);
+    });
+    g.querySelector(".fu-gg-jars")?.insertAdjacentHTML("afterend", `<span class="fu-gg-after">${short ? "<em>Not enough</em>" : `after cooking: <b>${R.heldOf(st) - used}</b>`}</span>`);
+  }
+}

@@ -74,9 +74,33 @@ async function askKitchen(spec, ctx) {
       kind: REMOTE_PICK_KINDS.GOURMET_KITCHEN, onTimeoutValue: null, spec,
     });
   }
-  const { openKitchen } = await import("./gourmet-kitchen.js");
-  // No player to route to (the GM cooks for an NPC or an offline cook): the players watch the GM's Kitchen.
-  return await openKitchen({ spec, mirror: true });
+  const { openCookingMenu } = await import("./gourmet-menu.js");
+  // No player to route to (the GM cooks for an NPC or an offline cook): the Cooking menu on the GM desk; a Free
+  // cooking from it opens the Kitchen, which the players watch.
+  return await openCookingMenu({ spec, mirror: true });
+}
+
+/** Who a Serve dish can go to, for the Cooking menu's own ally step (same pool as ck_tgt: the combat's allies). */
+async function servePool(ctx, actor) {
+  try {
+    const { tokenMatchesTargetCategory } = await import("../battle-director/skill-targeting.js");
+    const reactorToken = ctx.reactorToken ?? actor.getActiveTokens?.()?.[0]?.document ?? null;
+    const combat = game.combat;
+    const docs = combat ? combat.combatants.contents.map((c) => c.token).filter(Boolean) : [];
+    const out = [], seen = new Set();
+    for (const t of docs) {
+      if (!t?.actor || seen.has(t.uuid)) continue;
+      if (!tokenMatchesTargetCategory(t, "ally", { reactorToken, reactorActor: actor })) continue;
+      const hp = resOf(t.actor, "current_hp"), max = resOf(t.actor, "max_hp");
+      if (max > 0 && hp <= 0) continue;   // knocked out: food can't reach them
+      seen.add(t.uuid);
+      out.push({ uuid: t.uuid, name: t.name ?? t.actor.name, img: t.actor.img ?? t.texture?.src ?? "", hp, max });
+    }
+    // the cook first, then the rest in turn order
+    const me = out.findIndex((u) => fromUuidSync(u.uuid)?.actor?.id === actor.id);
+    if (me > 0) out.unshift(out.splice(me, 1)[0]);
+    return out;
+  } catch (e) { console.warn(TAG, "serve pool failed; the skill's own picker will ask", e); return []; }
 }
 
 // ── gourmet_kitchen ──────────────────────────────────────────────────────
@@ -86,6 +110,7 @@ export async function runKitchen(row, ctx) {
   const actor = ctx.reactorActor;
   if (!actor) return { ok: false, kind: "gourmet_kitchen", reason: "no-actor", abort: true };
   const spec = kitchenSpec(actor, { conflict: inConflict(ctx), sceneKey: sceneKeyOf(ctx) });
+  if (spec.conflict) spec.allies = await servePool(ctx, actor);
   const plan = await askKitchen(spec, ctx);
   if (!plan || !Array.isArray(plan.counter)) {
     for (const k of ["ck_plan", "ck_mode", "ck_n", "ck_ip", "ck_mp"]) delete v[k];
@@ -95,6 +120,16 @@ export async function runKitchen(row, ctx) {
   if (!check.ok) {
     ui.notifications?.warn(check.errors[0] ?? "That dish can't be cooked.");
     return { ok: true, kind: "gourmet_kitchen", applied: [], reason: "invalid", abort: true };
+  }
+  // A Serve dish from the Cooking menu already picked who eats it: hand those to ck_tgt (replayed, no second picker).
+  const picked = check.mode === "serve" && Array.isArray(plan.targets) ? plan.targets.filter((u) => (spec.allies ?? []).some((a) => a.uuid === u)) : null;
+  if (picked?.length) {
+    plan.extra = picked.length - 1;
+    if (!ctx.payload._capturedTargets) ctx.payload._capturedTargets = {};
+    ctx.payload._capturedTargets.ck_tgt = picked;
+    const re = R.planCook({ ...planArgs(plan, spec), state: stateAfter(spec.state, plan) });
+    if (!re.ok) { ui.notifications?.warn(re.errors[0] ?? "That dish can't be cooked."); delete ctx.payload._capturedTargets.ck_tgt; return { ok: true, kind: "gourmet_kitchen", applied: [], reason: "invalid", abort: true }; }
+    Object.assign(check, { extra: re.extra, cost: re.cost });
   }
   v.ck_plan = JSON.stringify(plan);
   v.ck_mode = check.mode === "serve" ? 1 : check.knife ? 3 : 2;

@@ -309,7 +309,8 @@ export function goButtonHTML(label = "Select") {
 }
 
 // ── skill card (portrait card flip) ──────────────────────────────────────────
-// entry: { key, name, kind, img, iconHTML, chips:[{text,tone}], body, reason } | null
+// entry: { key, name, kind, img, iconHTML, chips:[{text,tone}], body, bodyHtml, reason } | null
+// bodyHtml: the card's text as HTML the CALLER built and escaped (a class menu's formatted card); wins over body.
 // Portrait <-> description always FLIPS. `quiet` decides a description ->
 // description swap: a short cross-fade (the reaction hand's hover, where the
 // pointer runs across several cards) instead of the instant text swap.
@@ -400,7 +401,7 @@ function cardFaceHTML(e) {
   return `<div class="dhv-shead">${ic}<div style="min-width:0">${e.from ? `<div class="dhv-sfrom">From ${escapeHtml(e.from)}</div>` : ""}<div class="dhv-sname">${escapeHtml(e.name)}</div></div></div>
     ${chips ? `<div class="dhv-schips">${chips}</div>` : ""}<div class="dhv-srule"></div>
     ${e.reason ? `<div class="dhv-swhy">${escapeHtml(e.reason)}</div>` : ""}
-    <div class="dhv-sbody"><div class="in">${paras || `<p class="enh">No description.</p>`}</div></div>`;
+    <div class="dhv-sbody"><div class="in">${e.bodyHtml ?? (paras || `<p class="enh">No description.</p>`)}</div></div>`;
 }
 export function scrollPlateCard(host, dir) {
   const body = host?.pcard?.querySelector(".dhv-sbody");

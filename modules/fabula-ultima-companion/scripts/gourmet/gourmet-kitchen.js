@@ -83,7 +83,8 @@ function ensureStyles() {
 #${ROOT_ID} .jar .tn { font: 800 9.5px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--tc); }
 #${ROOT_ID} .jar .pm { position: absolute; top: -9px; right: -8px; display: flex; gap: 2px; }
 #${ROOT_ID} .jar .pm span { width: 22px; height: 18px; border-radius: 9px; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff; cursor: pointer; }
-#${ROOT_ID} .dishes { display: flex; flex-wrap: wrap; gap: 6px; }
+#${ROOT_ID} .dishes { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+#${ROOT_ID} .dishes > * { flex: none; }
 #${ROOT_ID} .dish { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; background: rgba(255,255,255,.75);
   border: 1px solid rgba(122,106,85,.45); cursor: pointer; font: 700 12.5px Signika, Inter, sans-serif; touch-action: none; user-select: none; }
 #${ROOT_ID} .dish.no { opacity: .45; cursor: not-allowed; }
