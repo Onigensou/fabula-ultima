@@ -8,6 +8,7 @@ import * as R from "./gourmet-rules.js";
 import { TASTE_ICON, TASTE_COLOR } from "./gourmet-bag.js";
 import { isGourmet, stateOf, capFor, skillsOf, touchesState, skillItem } from "./gourmet-store.js";
 import { registerClassGauge } from "../shared/class-gauges.js";
+import { bagTasteTotals, matsOf, clickCount } from "./gourmet-mats.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const last = new Map();   // actorId → { taste: count } at the last draw (for the pop)
@@ -20,11 +21,12 @@ function popped(actor, st) {
   if (!prev) return new Set();
   return new Set(Object.keys(now).filter((k) => now[k] !== prev[k]));
 }
-const tip = (st, cap) => `Pantry ${R.heldOf(st)} / ${cap}: ` + R.TASTES.map((t) => `${R.TNAME[t]} ${st.pantry[t]}`).join(", ") + (st.pantry.pick ? `, Pick ${st.pantry.pick}` : "");
+// r7: a jar = Pantry taste + this character's bag materials of that taste
+const tip = (st, cap, bag = {}) => `Pantry ${R.heldOf(st)} / ${cap}: ` + R.TASTES.map((t) => `${R.TNAME[t]} ${st.pantry[t]}${bag[t] ? ` + ${bag[t]} mat.` : ""}`).join(", ") + (st.pantry.pick ? `, Pick ${st.pantry.pick}` : "");
 
 function plate(actor) {
-  const st = stateOf(actor), cap = capFor(actor), pop = popped(actor, st), sk = skillsOf(actor);
-  const jars = R.TASTES.map((t) => `<span class="fu-gg-jar${st.pantry[t] ? "" : " zero"}${pop.has(t) ? " pop" : ""}" style="--tc:${TASTE_COLOR[t]}"><img src="${TASTE_ICON[t]}" alt=""><b>${st.pantry[t]}</b></span>`).join("")
+  const st = stateOf(actor), cap = capFor(actor), pop = popped(actor, st), sk = skillsOf(actor), bag = bagTasteTotals(actor);
+  const jars = R.TASTES.map((t) => { const n = st.pantry[t] + bag[t]; return `<span class="fu-gg-jar${n ? "" : " zero"}${pop.has(t) ? " pop" : ""}" style="--tc:${TASTE_COLOR[t]}"><img src="${TASTE_ICON[t]}" alt=""><b>${n}</b></span>`; }).join("")
     + (st.pantry.pick ? `<span class="fu-gg-jar pick${pop.has("pick") ? " pop" : ""}"><span>?</span><b>${st.pantry.pick}</b></span>` : "");
   let ayce = "";
   if (sk.ayce) {
@@ -32,7 +34,7 @@ function plate(actor) {
     const img = skillItem(actor, "ayce")?.img ?? "";
     ayce = `<span class="fu-gg-sep"></span><span class="fu-gg-plate${spent ? " spent" : ""}" data-tooltip="All You Can Eat: ${spent ? "used this scene" : "ready"}">${img ? `<img src="${esc(img)}" alt="">` : ""}</span>`;
   }
-  return `<div class="dhud-ritem fu-gg" data-gourmet-gauge role="button" data-tooltip="${esc(tip(st, cap))}"><span class="dhud-lbl">Pantry</span><span class="fu-gg-jars">${jars}</span>`
+  return `<div class="dhud-ritem fu-gg" data-gourmet-gauge role="button" data-tooltip="${esc(tip(st, cap, bag))}"><span class="dhud-lbl">Pantry</span><span class="fu-gg-jars">${jars}</span>`
     + `<span class="fu-gg-cap"><span class="dhud-lbl">Held</span><span class="v">${R.heldOf(st)}/${cap}</span></span>${ayce}</div>`;
 }
 
@@ -83,7 +85,7 @@ export function installGauge() {
   registerClassGauge({
     id: "gourmet",
     applies: (actor) => isGourmet(actor),
-    sig: (actor) => { const st = stateOf(actor); return [st.pantry, capFor(actor), st.ayce?.scene === sceneKey(), skillsOf(actor).ayce]; },
+    sig: (actor) => { const st = stateOf(actor); return [st.pantry, bagTasteTotals(actor), capFor(actor), st.ayce?.scene === sceneKey(), skillsOf(actor).ayce]; },
     plate, card, css: CSS,
     touches: (diff) => touchesState(diff),
     mount(host, actor) {
@@ -118,6 +120,7 @@ export function previewGaugeCost(actorId, need) {
   const roots = document.querySelectorAll(`.dhud-unit[data-actor-id="${globalThis.CSS.escape(String(actorId ?? ""))}"] .fu-gg`);
   const actor = game.actors?.get(actorId);
   const st = actor ? stateOf(actor) : null;
+  const have = actor && st ? clickCount(st.pantry, matsOf(actor)) : null;   // r7: what a click can use (Pantry + safe materials)
   for (const g of roots) {
     g.querySelectorAll(".fu-gg-take, .fu-gg-after").forEach((el) => el.remove());
     const jars = [...g.querySelectorAll(".fu-gg-jars .fu-gg-jar:not(.pick)")];
@@ -127,7 +130,7 @@ export function previewGaugeCost(actorId, need) {
     R.TASTES.forEach((t, i) => {
       const n = Number(need[t]) || 0, j = jars[i];
       if (!n || !j) return;
-      const lack = n > st.pantry[t];
+      const lack = n > (have?.[t] ?? st.pantry[t]);
       short ||= lack; used += n;
       j.classList.add("is-cost"); if (lack) j.classList.add("is-short");
       j.insertAdjacentHTML("afterbegin", `<i class="fu-gg-take">${lack ? `need ${n}` : `−${n}`}</i>`);

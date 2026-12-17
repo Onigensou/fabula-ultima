@@ -21,6 +21,7 @@
  */
 import * as R from "./gourmet-rules.js";
 import { TASTE_ICON, TASTE_COLOR } from "./gourmet-bag.js";
+import { autoSrc, clickCount } from "./gourmet-mats.js";
 import { tagEffect, catIconHTML, GX_CSS } from "./gourmet-fxtext.js";
 import { previewGaugeCost } from "./gourmet-gauge.js";
 import { ensureDrawerStyles, footerHTML, escapeHtml as esc, keysBlockedFor } from "../battle-director/drawer-views.js";
@@ -105,13 +106,16 @@ const onKeys = (view, fn) => {
 
 // ── the dish model ──
 function needOf(tastes) { const n = {}; for (const t of tastes) n[t] = (n[t] || 0) + 1; return n; }
+// r7: a dish's ingredients by the auto-pick rule (Pantry first, then Common / Uncommon bag materials; never protected ones)
+const srcOf = (spec, d) => autoSrc(R.normalize(spec.state).pantry, spec.mats ?? [], d.tastes);
+const haveOf = (spec) => clickCount(R.normalize(spec.state).pantry, spec.mats ?? []);
 function planFor(spec, d, { extra = 0, knife = false } = {}) {
-  return R.planCook({ state: spec.state, counter: d.tastes, skills: spec.skills, lv: spec.lv, conflict: spec.conflict, mode: d.side, knife, extra, sceneKey: spec.sceneKey, ip: spec.ip, mp: spec.mp });
+  return R.planCook({ state: spec.state, counter: d.tastes, src: srcOf(spec, d).src ?? undefined, skills: spec.skills, lv: spec.lv, conflict: spec.conflict, mode: d.side, knife, extra, sceneKey: spec.sceneKey, ip: spec.ip, mp: spec.mp });
 }
 function missingOf(spec, d) {
-  const st = R.normalize(spec.state), n = needOf(d.tastes);
-  const t = R.TASTES.find((x) => (n[x] || 0) > st.pantry[x]);
-  if (t) return `Needs ${n[t]} ${R.TNAME[t]} (you have ${st.pantry[t]})`;
+  const have = haveOf(spec), n = needOf(d.tastes);
+  const t = R.TASTES.find((x) => (n[x] || 0) > have[x]);
+  if (t) return `Needs ${n[t]} ${R.TNAME[t]} (you have ${have[t]})${srcOf(spec, d).protOnly ? " · protected ones: drag them in from Free cooking" : ""}`;
   const p = planFor(spec, d);
   return p.ok ? "" : (p.errors[0] ?? "Can't cook it now.");
 }
@@ -119,19 +123,21 @@ const effectsOf = (spec, d) => { const st = R.normalize(spec.state); return R.pa
 const usesText = (d) => { const n = needOf(d.tastes); return R.TASTES.filter((t) => n[t]).map((t) => `${n[t]} ${R.TNAME[t]}`).join(", "); };
 
 function costIcons(spec, d) {
-  const st = R.normalize(spec.state), n = needOf(d.tastes);
-  return `<span class="mcost-row">${R.TASTES.filter((t) => n[t]).map((t) => `<span class="mct${n[t] > st.pantry[t] ? " is-short" : ""}" style="--tc:${TASTE_COLOR[t]}" data-tooltip="Uses ${n[t]} ${R.TNAME[t]} · you have ${st.pantry[t]}"><img src="${TASTE_ICON[t]}" alt="${R.TNAME[t]}">${n[t]}</span>`).join("")}</span>`;
+  const have = haveOf(spec), n = needOf(d.tastes);
+  return `<span class="mcost-row">${R.TASTES.filter((t) => n[t]).map((t) => `<span class="mct${n[t] > have[t] ? " is-short" : ""}" style="--tc:${TASTE_COLOR[t]}" data-tooltip="Uses ${n[t]} ${R.TNAME[t]} · you have ${have[t]}"><img src="${TASTE_ICON[t]}" alt="${R.TNAME[t]}">${n[t]}</span>`).join("")}</span>`;
 }
 
 let _linked = null;
 const fxHTML = (spec, e) => (_linked ?? ((s) => s))(tagEffect(esc(R.effectText(e, spec.lv)).replace(STATUS_RE, (m) => `@Status[${m.charAt(0).toUpperCase()}${m.slice(1).toLowerCase()}]`)));
 
 function dishCard(spec, d, { knife = false } = {}) {
-  const st = R.normalize(spec.state), serve = d.side === "serve", n = needOf(d.tastes), miss = missingOf(spec, d);
+  const have = haveOf(spec), serve = d.side === "serve", n = needOf(d.tastes), miss = missingOf(spec, d);
   const uses = `<div class="muses"><span class="muses-h">Uses</span>${R.TASTES.filter((t) => n[t]).map((t) => {
-    const short = n[t] > st.pantry[t];
-    return `<span class="mu${short ? " is-short" : ""}" style="--tc:${TASTE_COLOR[t]}"><img src="${TASTE_ICON[t]}" alt=""><span class="mu-n">${R.TNAME[t]}</span><b class="mu-q">−${n[t]}</b><span class="mu-have">${short ? `you have ${st.pantry[t]}` : `${st.pantry[t]} → <b>${st.pantry[t] - n[t]}</b>`}</span></span>`;
+    const short = n[t] > have[t];
+    return `<span class="mu${short ? " is-short" : ""}" style="--tc:${TASTE_COLOR[t]}"><img src="${TASTE_ICON[t]}" alt=""><span class="mu-n">${R.TNAME[t]}</span><b class="mu-q">−${n[t]}</b><span class="mu-have">${short ? `you have ${have[t]}` : `${have[t]} → <b>${have[t] - n[t]}</b>`}</span></span>`;
   }).join("")}</div>`;
+  const src = srcOf(spec, d).src ?? [], matNames = src.filter(Boolean).map((x) => (spec.mats ?? []).find((m) => m.id === x.id)?.name).filter(Boolean);
+  const matLine = matNames.length ? `<p class="enh">From the bag: ${esc(matNames.join(", "))}</p>` : "";
   const fx = effectsOf(spec, d).map((e) => `<p class="mfx"><span class="mfx-ic">${catIconHTML(e)}</span><span>${fxHTML(spec, e)}</span></p>`).join("");
   const two = d.tastes.length === 2, hasKnife = (spec.skills?.knife ?? 0) > 0;
   const enh = serve
@@ -141,13 +147,13 @@ function dishCard(spec, d, { knife = false } = {}) {
     key: `gourmet-dish|${d.id}|${knife ? 1 : 0}|${miss}`, kind: "Cooking", from: `Cooking · ${serve ? "Serve" : "Strike"}`, name: d.name,
     img: d.icon || null, iconHTML: d.icon ? "" : `<i class="fa-solid fa-utensils"></i>`,
     chips: [{ text: serve ? "Serve · allies" : "Strike · enemies", tone: serve ? "mserve" : "mstrike" }, { text: d.tastes.map((t) => R.TNAME[t]).join(" + "), tone: "tag" }],
-    reason: miss, bodyHtml: uses + fx + (enh ? `<p class="enh">${esc(enh)}</p>` : ""),
+    reason: miss, bodyHtml: uses + matLine + fx + (enh ? `<p class="enh">${esc(enh)}</p>` : ""),
   };
 }
 const kitchenCard = (spec) => ({
   key: "gourmet-kitchen", kind: "Cooking", from: "Cooking", name: "Free cooking", img: null, iconHTML: `<i class="fa-solid fa-kitchen-set"></i>`,
-  chips: [{ text: "Kitchen", tone: "tag" }], reason: "",
-  bodyHtml: `<p>Opens the Kitchen with your whole Pantry.</p><p>Cook <b>any</b> 2 or 3 ingredients, find new pairs (${15 - Object.keys(R.normalize(spec.state).book).length} left to find)`
+  chips: [{ text: "The Pot", tone: "tag" }], reason: "",
+  bodyHtml: `<p>Opens the Pot with your whole Pantry and the materials in your bag.</p><p>Cook <b>any</b> 2 or 3 ingredients, find new pairs (${15 - Object.keys(R.normalize(spec.state).book).length} left to find)`
     + `${spec.skills?.salt ? ", use <b>Salt and Pepper</b>" : ""}${spec.skills?.ayce ? ", <b>All You Can Eat</b>" : ""}${spec.skills?.specialty ? " or your <b>House Recipe</b>" : ""}.</p><p class="enh">Anything you cook there can be saved as a dish afterwards.</p>`,
 });
 
@@ -163,7 +169,7 @@ function listStep(host, spec, actorId) {
   const rows = () => {
     const list = tab === "all" ? [...dishes.filter((d) => d.side === "serve"), ...dishes.filter((d) => d.side === "strike")] : dishes.filter((d) => d.side === tab);
     const ok = list.filter((d) => !missingOf(spec, d)), no = list.filter((d) => missingOf(spec, d));
-    return [...ok, ...no, { id: "__kitchen", kitchen: true, name: "Free cooking (Kitchen)…" }];
+    return [...ok, ...no, { id: "__kitchen", kitchen: true, name: "Free cooking (the Pot)…" }];
   };
   const view = document.createElement("div");
   view.className = "dhv-view gm-menu is-in";
@@ -180,7 +186,7 @@ function listStep(host, spec, actorId) {
     const r = rs[cur], miss = r.kitchen ? "" : missingOf(spec, r);
     const tabs = `<span class="dhv-tabs">${TABS.map((t) => `<span class="dhv-tab${tab === t ? " is-on" : ""}" data-tab="${t}">${TAB_NAME[t]}<span class="n">${count[t]}</span></span>`).join("")}`
       + `${canKnife(r) ? `<span class="dhv-tab is-knife${knife ? " is-on" : ""}" data-knife="1" data-tooltip="Knife and Fork (K): this Strike deals damage (HR 0)"><i class="fa-solid fa-utensils"></i> K&amp;F${knife ? " ✓" : ""}</span>` : ""}</span>`;
-    const text = r.kitchen ? "Open the Kitchen: any ingredients, new pairs, Season, All You Can Eat"
+    const text = r.kitchen ? "Open the Pot: any ingredients, materials, new pairs, Season, All You Can Eat"
       : miss ? `<span class="bad">${esc(miss)}</span>`
       : `Uses <span class="cnt">${esc(usesText(r))}</span> · ${effectsOf(spec, r).map((e) => esc(R.effectText(e, spec.lv))).join(" · ")}`;
     view.innerHTML = `<div class="dhv-main"><div class="dhv-list${rs.length > 6 ? " is-more" : ""}"><div class="dhv-sec">${TAB_NAME[tab]}<span class="h">${tab === "all" ? "· blue = Serve (allies), orange = Strike (enemies)" : tab === "serve" ? "· on you or allies" : "· a free attack; every enemy hit gets the dish"}</span></div>${rs.map(rowHTML).join("")}</div></div>`
@@ -285,8 +291,8 @@ function serveStep(host, spec, actorId, d) {
   return { promise, cancel: () => finish(null) };
 }
 
-const planOf = (d, { extra = 0, knife = false, targets = null } = {}) => ({
-  mode: d.side, counter: [...d.tastes], season: null, order: [], off: {}, spec: false, specOn: {}, extra, knife,
+const planOf = (spec, d, { extra = 0, knife = false, targets = null } = {}) => ({
+  mode: d.side, counter: [...d.tastes], src: srcOf(spec, d).src ?? [], season: null, order: [], off: {}, spec: false, specOn: {}, extra, knife,
   learned: [], pickTo: [], name: d.name, icon: d.icon || "", dishId: d.id, fromMenu: true, ...(targets ? { targets } : {}),
 });
 
@@ -311,12 +317,12 @@ export async function openCookingMenu({ spec, externalCancel = null, mirror = fa
       if (cancelled || !pick) return null;
       if (pick.kitchen) { close(); return await openK(); }
       const d = pick.dish;
-      if (d.side === "strike") return planOf(d, { knife: !!pick.knife });
+      if (d.side === "strike") return planOf(spec, d, { knife: !!pick.knife });
       live = serveStep(host, spec, actorId, d);
       const who = await live.promise;
       if (cancelled) return null;
       if (!who) { host.setCrumb?.("Cooking"); continue; }   // Back: the list again
-      return planOf(d, { extra: who.extra, targets: who.targets });
+      return planOf(spec, d, { extra: who.extra, targets: who.targets });
     }
   } catch (e) {
     console.warn(TAG, "menu failed; opening the Kitchen instead", e);

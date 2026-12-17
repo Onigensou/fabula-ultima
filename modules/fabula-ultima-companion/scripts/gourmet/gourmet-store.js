@@ -10,6 +10,7 @@
  * API: FUCompanion.api.gourmet
  */
 import * as R from "./gourmet-rules.js";
+import { tasteOfItem as tasteOfItemSync } from "./gourmet-bag.js";
 import { registerHandler, request, installNet, isActingGM } from "../advancement/advancement-net.js";
 import { skillLevelOf } from "../shared/skill-level.js";
 
@@ -120,21 +121,41 @@ const OPS = {
    * state and the ingredients taken, all in one write. args: { plan, lv, conflict, sceneKey, ip, mp }
    * Returns the effect specs to run (pair effects in order, or the House effects).
    */
-  cook(actor, st0, { plan, lv, conflict, sceneKey, ip, mp }) {
+  async cook(actor, st0, { plan, lv, conflict, sceneKey, ip, mp }) {
     if (!plan || !Array.isArray(plan.counter)) return { error: "no-plan" };
+    // r7: bag materials in the pot (plan.src[i] = { id }): still there, still that taste, enough of them
+    const mats = matSlots(actor, plan);
+    if (mats.error) return { error: mats.error };
     let st = st0;
     for (const t of plan.pickTo ?? []) { const r = R.setPick(st, t); if (!r.ok) return { error: "no-pick" }; st = r.state; }
     for (const l of plan.learned ?? []) { const r = R.learnPair(st, l.key, l.roll, l.pick); if (!r.ok) return { error: `pair-${r.reason}` }; st = r.state; }
     const p = R.planCook({
-      state: st, counter: plan.counter, season: plan.season, order: plan.order, off: plan.off, spec: plan.spec, specOn: plan.specOn,
+      state: st, counter: plan.counter, src: plan.src, season: plan.season, order: plan.order, off: plan.off, spec: plan.spec, specOn: plan.specOn,
       skills: skillsOf(actor), lv, conflict, mode: plan.mode, knife: plan.knife, extra: plan.extra, ip, mp, sceneKey,
     });
     if (!p.ok) return { error: p.errors[0] ?? "invalid" };
-    if (p.unknown.length) return { error: "unknown-pair" };
-    st = R.consume(st, plan.counter, { ayce: p.ayce, sceneKey });
+    if (p.unknown.length && !p.useHouse) return { error: "unknown-pair" };
+    st = R.consume(st, plan.counter, { ayce: p.ayce, sceneKey, src: plan.src });
+    const { takeFromBag } = await import("./gourmet-bag.js");
+    for (const [id, n] of mats.need) { const took = await takeFromBag(actor, actor.items.get(id), n); if (took < n) return { error: "mat-gone" }; }
     st.last = !p.useHouse && !R.dishFor(st, p.tastes) ? { tastes: R.sortTastes(p.tastes) } : st.last;
     const specs = p.useHouse ? p.house.map((h) => h.spec).filter(Boolean) : p.active.filter((a) => !a.why).map((a) => a.spec).filter(Boolean);
     return { state: st, result: { specs, mode: p.mode, knife: p.knife, tastes: p.tastes } };
+  },
+  /**
+   * Out of battle (Party Menu > Class > Open the Pot, r6): the same cook, then the dish lands on one party member here
+   * (results 1-4 only; 5-12 need a conflict). args: { plan, lv, eaterUuid }
+   */
+  async cookOut(actor, st0, { plan, lv, eaterUuid }) {
+    const eater = eaterUuid ? await fromUuid(eaterUuid) : actor;
+    const who = eater?.actor ?? eater;
+    if (!who) return { error: "no-eater" };
+    const res = await OPS.cook(actor, st0, { plan: { ...plan, mode: "serve", knife: false, extra: 0 }, lv, conflict: false, sceneKey: null, ip: Number(actor.system?.props?.current_ip) || 0, mp: Number(actor.system?.props?.current_mp) || 0 });
+    if (res.error) return res;
+    const ipCost = plan.season ? 2 : 0;
+    if (ipCost) await actor.update({ "system.props.current_ip": Math.max(0, (Number(actor.system?.props?.current_ip) || 0) - ipCost) });
+    const applied = await applyOutOfBattle(who, res.result.specs);
+    return { state: res.state, result: { ...res.result, eater: who.name, applied } };
   },
   /** The dish icon library (decision 11): Forge Item Icon/Food/, one tab per folder. Browsed by the GM (players may lack file browsing). No write. */
   async listIcons() {
@@ -173,6 +194,54 @@ const OPS = {
     return { state: r.state, result: { taste, added: r.added } };
   },
 };
+
+/** r7: the plan's bag materials, checked against the actor's real items. → { need: Map(id → n) } | { error } */
+function matSlots(actor, plan) {
+  const need = new Map();
+  const src = Array.isArray(plan.src) ? plan.src : [];
+  for (let i = 0; i < plan.counter.length; i++) {
+    const s = src[i];
+    if (!s?.id) continue;
+    const item = actor.items.get(s.id);
+    if (!item) return { error: "mat-gone" };
+    if (tasteOfItemSync(item) !== plan.counter[i]) return { error: "mat-taste" };
+    need.set(s.id, (need.get(s.id) ?? 0) + 1);
+  }
+  for (const [id, n] of need) if ((parseInt(actor.items.get(id)?.system?.props?.item_quantity) || 0) < n) return { error: "mat-short" };
+  return { need };
+}
+
+/** A dish outside a conflict, straight onto the eater: HP / MP (to max), cures, inflicts. */
+async function applyOutOfBattle(actor, specs) {
+  const out = [];
+  const P = actor.system?.props ?? {};
+  const upd = {};
+  const add = (k, n) => {
+    const cur = Number(upd[`system.props.current_${k}`] ?? P[`current_${k}`]) || 0, max = Number(P[`max_${k}`]) || 0;
+    upd[`system.props.current_${k}`] = max ? Math.min(max, cur + n) : cur + n;
+  };
+  const statusId = (name) => (CONFIG.statusEffects ?? []).find((s) => String(s.id).toLowerCase() === String(name).toLowerCase() || String(game.i18n?.localize?.(s.name ?? s.label ?? "") ?? "").toLowerCase() === String(name).toLowerCase())?.id ?? null;
+  for (const s of specs ?? []) {
+    try {
+      if (s.kind === "hp" || s.kind === "mp") { add(s.kind, s.amount); out.push(s.kind); }
+      else if (s.kind === "hpmp") { add("hp", s.amount); add("mp", s.amount); out.push("hpmp"); }
+      else if (s.kind === "cure" || s.kind === "cureOne") {
+        let left = s.kind === "cureOne" ? 1 : Infinity;
+        for (const name of s.statuses ?? []) {
+          if (left < 1) break;
+          const low = String(name).toLowerCase();
+          const hits = actor.effects.filter((e) => String(e.name ?? "").toLowerCase() === low || e.statuses?.has?.(low));
+          if (hits.length) { await actor.deleteEmbeddedDocuments("ActiveEffect", hits.map((e) => e.id)); left--; out.push(`cure:${name}`); }
+        }
+      } else if (s.kind === "inflict") {
+        const id = statusId(s.status);
+        if (id && actor.toggleStatusEffect) { await actor.toggleStatusEffect(id, { active: true }); out.push(`inflict:${s.status}`); }
+      }
+    } catch (e) { console.warn(TAG, "out-of-battle effect failed", s, e); }
+  }
+  if (Object.keys(upd).length) await actor.update(upd);
+  return out;
+}
 
 const chains = new Map();   // actorId → promise (one op at a time per actor)
 

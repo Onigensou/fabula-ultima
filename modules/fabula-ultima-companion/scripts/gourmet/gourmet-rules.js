@@ -253,6 +253,7 @@ export const specialtyText = (id, lv, type) => SPECIALTY.find((s) => s.id === id
  * @param {object} o
  *   state       the Gourmet's state
  *   counter     tastes put on the counter, as taken from the jars (2-3, or 4 with All You Can Eat)
+ *   src         per counter slot: null = a Pantry taste, { id } = a bag material (gourmet-mats.js; the GM checks the items)
  *   season      { i, to } | null — Salt and Pepper: counter[i] counts as `to` (2 IP)
  *   order       pair keys in the player's order (missing ones go last)
  *   off         { [pairKey]: true } effects left out (the book: forgo, the same way for all targets)
@@ -281,7 +282,8 @@ export function planCook(o) {
   if (n > max) errors.push(n === 4 ? "All You Can Eat is used for this scene." : "Too many ingredients.");
   // the jars must hold what is on the counter
   const need = {};
-  for (const t of counter) need[t] = (need[t] || 0) + 1;
+  const src = Array.isArray(o.src) ? o.src : [];
+  counter.forEach((t, i) => { if (!src[i]) need[t] = (need[t] || 0) + 1; });
   for (const t of Object.keys(need)) if (st.pantry[t] < need[t]) errors.push(`Not enough ${TNAME[t]}.`);
   // Salt and Pepper
   let season = null;
@@ -330,9 +332,9 @@ export function planCook(o) {
 }
 
 /** Take the counter's ingredients out of the Pantry and mark All You Can Eat. Call after planCook said ok. */
-export function consume(state, counter, { ayce = false, sceneKey = null } = {}) {
+export function consume(state, counter, { ayce = false, sceneKey = null, src = null } = {}) {
   const st = normalize(state);
-  for (const t of counter) if (isTaste(t) && st.pantry[t] > 0) st.pantry[t]--;
+  counter.forEach((t, i) => { if (!src?.[i] && isTaste(t) && st.pantry[t] > 0) st.pantry[t]--; });
   if (ayce) st.ayce = { scene: String(sceneKey ?? "scene") };
   return st;
 }

@@ -1,7 +1,7 @@
 /**
  * Gourmet — the Party Menu class page (approved mockup r2, decisions 1, 6, 10, 11, 12).
- *   Pantry    the five taste jars + Pick, the cap bar, and the bag's ingredients: drag one onto the Pantry (or pick
- *             it and press Enter) to put it in, one way (decision 1).
+ *   Pantry    the five taste jars + Pick (Pantry + bag materials, r7), the cap bar, the Pot button, and the Materials
+ *             grid of this character's bag (tabs by taste; materials count as ingredients where they are).
  *   Cookbook  the flavour grid (mockup r3): the 15 pairs as a taste-by-taste chart, coloured by Serve / Strike / Either.
  *   Dishes    saved dishes: rename, choose a Forge food icon (Item Icon/Food/, a tab per folder), delete; the last
  *             unsaved cook waits on top with Save as dish (the Kitchen closes on Cook, so the save lives here).
@@ -10,12 +10,14 @@
  * Jelly motion is scoped to this page (decision 12).
  */
 import * as R from "./gourmet-rules.js";
-import { TASTE_ICON, TASTE_COLOR, bagIngredients } from "./gourmet-bag.js";
+import { TASTE_ICON, TASTE_COLOR } from "./gourmet-bag.js";
+import { matsOf, gridHTML as matGrid, tipHTML as matTip, gridCSS as matGridCSS, clickCount } from "./gourmet-mats.js";
 import { isGourmet, stateOf, capFor, skillsOf, skillItem, levelOf, op } from "./gourmet-store.js";
 import { registerClassPage } from "../shared/class-pages.js";
 import { renderLinkedText } from "../linked-text/lt-render.js";
 import { playPickupSfx, playDropSfx } from "./gourmet-sfx.js";
-import { tagEffect, attrChip, elemChip, GX_CSS, CAT, CAT_OF, catOf } from "./gourmet-fxtext.js";
+import { tagEffect, attrChip, elemChip, GX_CSS, CAT, CAT_OF, catOf, catIconHTML } from "./gourmet-fxtext.js";
+const POT_IMG = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/pht.png";
 
 const T = R.TASTES, TN = R.TNAME;
 const STATUS_RE = /\b(Dazed|Enraged|Poisoned|Shaken|Slow|Weak)\b/gi;   // picks are stored lower-case
@@ -38,13 +40,14 @@ function page(api) {
   const dots = (ts) => `<span class="tz">${ts.map((t) => `<i style="--tc:${tc(t)}"></i>`).join("")}</span>`;
   const chip = (t) => `<span class="tl2" style="--tc:${tc(t)}"><i></i>${TN[t]}</span>`;
   const canEdit = actor.isOwner;
-  return { st, cap, lv, fx, kb, dots, chip, canEdit, esc };
+  const mats = matsOf(actor), have = clickCount(st.pantry, mats);
+  return { st, cap, lv, fx, kb, dots, chip, canEdit, esc, mats, have };
 }
 
 /** The ids the arrows walk through on the current tab. */
 function selList(api, P) {
   const { st } = P;
-  if (api.tab === "pantry") return [...T.map((t) => `jar:${t}`), ...(st.pantry.pick ? ["jar:pick"] : []), ...bagIngredients(api.actor).map((b) => `bag:${b.id}`)];
+  if (api.tab === "pantry") return [...T.map((t) => `jar:${t}`), ...(st.pantry.pick ? ["jar:pick"] : []), ...P.mats.filter((m) => !api.pv.mtab || m.taste === api.pv.mtab).map((m) => `mat:${m.id}`)];
   if (api.tab === "book") return R.allPairs();
   if (api.tab === "dish") return [...(st.last ? ["last"] : []), ...st.dishes.map((d) => d.id)];
   if (api.tab === "house") return st.house ? st.house.effects : [];
@@ -61,38 +64,40 @@ function curSel(api, P) {
 }
 
 // ── Pantry ──
+/** The shared Materials grid, wired to the Party Menu's clicks (data-action) instead of the Pot's drag. */
+const menuGrid = (html) => html.replace(/class="mt-tab/g, 'class="pm-hit mt-tab').replace(/data-mtab="/g, 'data-action="gc-mtab" data-mtab="')
+  .replace(/class="mt-cell/g, 'class="pm-hit mt-cell').replace(/data-mat="([^"]*)"/g, 'data-action="gc-sel" data-sel="mat:$1"').replace(/ draggable="false"/g, "");
 function pantryLeft(api, P) {
-  const { st, cap, dots, esc } = P;
-  const sel = curSel(api, P), held = R.heldOf(st), bag = bagIngredients(api.actor);
+  const { st, cap, esc, mats } = P;
+  const sel = curSel(api, P), held = R.heldOf(st);
   const landed = api.pv.landed; api.pv.landed = null;
-  const jars = T.map((t) => `<div class="cpj pm-hit${st.pantry[t] ? "" : " zero"}${sel === `jar:${t}` ? " is-sel" : ""}${landed === t ? " landed" : ""}" style="--tc:${tc(t)}" data-action="gc-sel" data-sel="jar:${t}" data-gdrop="pantry"><img src="${TASTE_ICON[t]}" alt=""><span class="n">${st.pantry[t]}</span><span class="t">${TN[t]}</span></div>`).join("")
-    + `<div class="cpj pick pm-hit${st.pantry.pick ? "" : " zero"}${sel === "jar:pick" ? " is-sel" : ""}" style="--tc:${tc("pick")}" data-action="gc-sel" data-sel="jar:pick" data-gdrop="pantry"><span class="q">?</span><span class="n">${st.pantry.pick}</span><span class="t">Pick</span></div>`;
-  const list = bag.map((b) => `<div class="pm-skill pm-hit cp-drag${sel === `bag:${b.id}` ? " is-sel is-cursor" : ""}" data-action="gc-sel" data-sel="bag:${esc(b.id)}" ${P.canEdit ? `data-gdrag="${esc(b.id)}"` : ""} style="--tc:${tc(b.taste)}"><img src="${esc(b.img)}" alt=""><span class="pm-skill-name">${esc(b.name)}</span><span class="pm-skill-cost">×${b.qty}</span>${dots([b.taste])}</div>`).join("");
-  return `<div class="cp-cap"><span class="pm-label">Pantry</span><span class="bar"><i style="width:${Math.min(100, (held / cap) * 100)}%"></i></span><span>${held} / ${cap}</span></div>
-    <div class="cp-jars" data-gdrop="pantry">${jars}</div>
-    <div class="pm-section"><span>In the bag</span><b>${bag.reduce((n, b) => n + b.qty, 0)}</b></div>
-    <div class="cp-list">${list || `<div class="pm-empty">No ingredients in the bag.</div>`}</div>
-    ${bag.length && P.canEdit ? `<div class="cp-drop" data-gdrop="pantry">Drag a bag ingredient onto the Pantry, or pick it and press Enter.</div>` : ""}`;
+  const mm = (t) => mats.filter((m) => m.taste === t).reduce((n, m) => n + m.qty, 0);
+  const jars = T.map((t) => `<div class="cpj pm-hit${st.pantry[t] + mm(t) ? "" : " zero"}${sel === `jar:${t}` ? " is-sel" : ""}${landed === t ? " landed" : ""}" style="--tc:${tc(t)}" data-action="gc-sel" data-sel="jar:${t}"><img src="${TASTE_ICON[t]}" alt=""><span class="n">${st.pantry[t] + mm(t)}</span><span class="t">${TN[t]}</span><span class="plusm">${st.pantry[t]} + ${mm(t)} mat.</span></div>`).join("")
+    + `<div class="cpj pick pm-hit${st.pantry.pick ? "" : " zero"}${sel === "jar:pick" ? " is-sel" : ""}" style="--tc:${tc("pick")}" data-action="gc-sel" data-sel="jar:pick"><span class="q">?</span><span class="n">${st.pantry.pick}</span><span class="t">Pick</span></div>`;
+  const msel = String(sel ?? "").startsWith("mat:") ? sel.slice(4) : null;
+  return `<div class="cp-lime"><div class="cp-cap"><span class="pm-label">Pantry</span><span class="bar"><i style="width:${Math.min(100, (held / cap) * 100)}%"></i></span><span>${held} / ${cap}</span>${P.canEdit ? `<button type="button" class="cp-potbtn pm-hit" data-action="gc-pot" data-tooltip="Open the Pot: cook now (P)" aria-label="Open the Pot"><img src="${POT_IMG}" alt=""></button>` : ""}</div>
+    <div class="cp-jars">${jars}</div>
+    <div class="pm-section"><span>Materials in the bag</span><b>${mats.reduce((n, m) => n + m.qty, 0)}</b></div>
+    <div class="cp-mats">${menuGrid(matGrid(mats, api.pv.mtab ?? "", {}, tc, { sel: msel }))}</div>
+    <div class="cp-matnote">Materials count as ingredients of their taste: no need to move them. Locked ones (rare, or a hot-pot recipe core) are only used when you drag them into the Pot yourself.</div></div>`;
 }
 function pantryRight(api, P) {
-  const { st, fx, chip, kb, esc } = P;
+  const { st, fx, esc, mats } = P;
   const sel = curSel(api, P) ?? "";
   const [k, id] = sel.split(":");
-  if (k === "bag") {
-    const b = bagIngredients(api.actor).find((x) => x.id === id);
-    if (!b) return `<div class="pm-empty">Pick a jar or a bag ingredient.</div>`;
-    const room = Math.max(0, P.cap - R.heldOf(st));
-    return `<div class="pm-detail-head"><img src="${esc(b.img)}" alt=""><div><div class="pm-detail-name">${esc(b.name)}</div><div class="pm-sub">Ingredient · ${TN[b.taste]} taste</div></div></div>
-      <div class="cp-detail"><p>${b.qty} in the bag. Put it in the Pantry to cook with it: it becomes one <b>${TN[b.taste]}</b>.</p><p class="pm-sub">One way: the Pantry only counts tastes.${room ? "" : " The Pantry is full."}</p>
-      ${P.canEdit ? `<div class="row">${chip(b.taste)}<button type="button" class="pm-btn pm-hit" data-action="gc-put" data-id="${esc(b.id)}" ${room ? "" : "disabled"}>Put in Pantry ${kb("Enter")}</button>${b.qty > 1 ? `<button type="button" class="pm-btn pm-hit" data-action="gc-putall" data-id="${esc(b.id)}" ${room ? "" : "disabled"}>Put ${Math.min(b.qty, room)}</button>` : ""}</div>` : ""}</div>`;
+  const wrap = (h) => `<div class="cp-lime">${h}</div>`;
+  if (k === "mat") {
+    const m = mats.find((x) => x.id === id);
+    return wrap(m ? `<div class="cp-detail">${matTip(m, 0, tc)}</div>` : `<div class="pm-empty">Pick a jar or a material.</div>`);
   }
-  if (k === "jar" && id === "pick") return `<div class="pm-detail-head"><div><div class="pm-detail-name">Pick ingredients</div><div class="pm-sub">${st.pantry.pick} waiting</div></div></div><div class="cp-detail"><p>A 6 on the taste die: you choose its taste. Set it in the Kitchen (drag the “?” jar onto a taste).</p></div>`;
+  if (k === "jar" && id === "pick") return wrap(`<div class="pm-detail-head"><div><div class="pm-detail-name">Pick ingredients</div><div class="pm-sub">${st.pantry.pick} waiting</div></div></div><div class="cp-detail"><p>A 6 on the taste die: you choose its taste. Set it in the Pot (click a colour under the “?” jar).</p></div>`);
   if (k === "jar" && T.includes(id)) {
     const known = R.allPairs().filter((p) => p.split("+").includes(id) && st.book[p]);
-    return `<div class="pm-detail-head"><img src="${TASTE_ICON[id]}" alt=""><div><div class="pm-detail-name">${TN[id]}</div><div class="pm-sub">Pantry jar · ${st.pantry[id]} held</div></div></div>
-      <div class="cp-detail"><p><b>Pairs with ${TN[id]} you know</b></p>${known.length ? `<ul class="cp-ul">${known.map((p) => `<li>${p.split("+").map((x) => TN[x]).join(" + ")}: ${fx(R.effectText(st.book[p], P.lv))}</li>`).join("")}</ul>` : `<p class="pm-sub">None yet.</p>`}</div>`;
+    const mm = mats.filter((m) => m.taste === id).reduce((n, m) => n + m.qty, 0);
+    return wrap(`<div class="pm-detail-head"><img src="${TASTE_ICON[id]}" alt=""><div><div class="pm-detail-name">${TN[id]}</div><div class="pm-sub">Pantry jar · ${st.pantry[id]} held + ${mm} in materials</div></div></div>
+      <div class="cp-detail"><p><b>Pairs with ${TN[id]} you know</b></p>${known.length ? `<ul class="cp-ul">${known.map((p) => `<li>${p.split("+").map((x) => TN[x]).join(" + ")}: ${fx(R.effectText(st.book[p], P.lv))}</li>`).join("")}</ul>` : `<p class="pm-sub">None yet.</p>`}</div>`);
   }
-  return `<div class="pm-empty">Pick a jar or a bag ingredient.</div>`;
+  return wrap(`<div class="pm-empty">Pick a jar or a material.</div>`);
 }
 
 // ── Cookbook: the flavour grid (approved mockup r3, 12-17) ──
@@ -168,29 +173,38 @@ function bookRight(api, P) {
 function dishEffects(P, tastes) {
   return R.pairsOf(tastes).map((k) => (P.st.book[k] ? P.fx(R.effectText(P.st.book[k], P.lv)) : `${k.split("+").map((x) => TN[x]).join(" + ")}: not found yet`));
 }
+/** r6: what a dish uses (taste icon + amount; red when short) and its effect chips in Serve / Strike colours. */
+function costHTML(P, ts) {
+  const c = {}; ts.forEach((t) => { c[t] = (c[t] || 0) + 1; });
+  return `<span class="cp-cost">${T.filter((t) => c[t]).map((t) => `<span class="cp-ci${P.have[t] < c[t] ? " short" : ""}" style="--tc:${tc(t)}" data-tooltip="${c[t]} ${TN[t]} (you have ${P.have[t]})"><img src="${TASTE_ICON[t]}" alt="${TN[t]}"><b>${c[t]}</b></span>`).join("")}</span>`;
+}
+function fxChips(P, d) {
+  return `<span class="cp-fxc">${R.pairsOf(d.tastes).map((k) => { const e = P.st.book[k], sd = sideOf(e); return `<span class="cp-fx s-${sd}" data-tooltip="${e ? P.esc(R.effectText(e, P.lv)) : "Not found yet"}">${e ? catIconHTML(e) : "?"}</span>`; }).join("")}</span>`;
+}
 function dishLeft(api, P) {
   const { st, dots, esc } = P;
   const sel = curSel(api, P);
   const last = st.last ? `<div class="pm-section"><span>Last cooked</span><b></b></div><div class="cp-list one"><div class="pm-skill pm-hit${sel === "last" ? " is-sel is-cursor" : ""}" data-action="gc-sel" data-sel="last"><span class="pm-skill-name">${esc(R.autoName(st.last.tastes))}</span>${dots(st.last.tastes)}</div></div>` : "";
-  return `${last}<div class="pm-section"><span>Saved dishes</span><b>${st.dishes.length}</b></div><div class="cp-list one">${st.dishes.map((d) => `<div class="pm-skill pm-hit${sel === d.id ? " is-sel is-cursor" : ""}" data-action="gc-sel" data-sel="${esc(d.id)}">${d.icon ? `<img src="${esc(d.icon)}" alt="">` : `<span class="noimg"></span>`}<span class="pm-skill-name">${esc(d.name)}</span>${dots(d.tastes)}</div>`).join("") || `<div class="pm-empty">Cook in the Kitchen, then Save as dish here.</div>`}</div>`;
+  return `<div class="cp-lime">${last}<div class="pm-section"><span>Saved dishes</span><b>${st.dishes.length}</b></div><div class="cp-list one">${st.dishes.map((d) => `<div class="pm-skill pm-hit cp-dishrow${sel === d.id ? " is-sel is-cursor" : ""}" data-action="gc-sel" data-sel="${esc(d.id)}">${d.icon ? `<img src="${esc(d.icon)}" alt="">` : `<span class="noimg"></span>`}<span class="pm-skill-name">${esc(d.name)}</span>${fxChips(P, d)}${costHTML(P, d.tastes)}</div>`).join("") || `<div class="pm-empty">Cook in the Pot, then press Save as dish.</div>`}</div></div>`;
 }
 function dishRight(api, P) {
   const { st, chip, kb, esc } = P;
   const sel = curSel(api, P);
   if (sel === "last" && st.last) {
-    return `<div class="pm-detail-head"><div><div class="pm-detail-name">${esc(R.autoName(st.last.tastes))}</div><div class="pm-sub">Your last cook · not saved</div></div></div>
+    return `<div class="cp-lime"><div class="pm-detail-head"><div><div class="pm-detail-name">${esc(R.autoName(st.last.tastes))}</div><div class="pm-sub">Your last cook · not saved</div></div></div>
       <div class="cp-detail"><div class="row">${st.last.tastes.map(chip).join("")}</div><p><b>What it does now</b></p><ul class="cp-ul">${dishEffects(P, st.last.tastes).map((x) => `<li>${x}</li>`).join("")}</ul>
-      ${P.canEdit ? `<div class="row"><button type="button" class="pm-btn pm-hit" data-action="gc-save">Save as dish ${kb("Enter")}</button></div><p class="pm-sub">Keeps these tastes with a name and an icon of your choice.</p>` : ""}</div>`;
+      ${P.canEdit ? `<div class="row"><button type="button" class="pm-btn pm-hit" data-action="gc-save">Save as dish ${kb("Enter")}</button></div><p class="pm-sub">Keeps these tastes with a name and an icon of your choice.</p>` : ""}</div></div>`;
   }
   const d = st.dishes.find((x) => x.id === sel);
-  if (!d) return `<div class="pm-empty">Pick a dish.</div>`;
+  if (!d) return `<div class="cp-lime"><div class="pm-empty">Pick a dish.</div></div>`;
   const draft = api.pv.draft?.[d.id] ?? d.name;
-  return `<div class="cp-detail"><div class="row top">
+  const fxList = R.pairsOf(d.tastes).map((k) => { const e = st.book[k], sd = sideOf(e); return `<li class="s-${sd}"><span class="cp-fxi">${e ? catIconHTML(e) : "?"}</span><span>${e ? P.fx(R.effectText(e, P.lv)) : `${k.split("+").map((x) => TN[x]).join(" + ")}: not found yet`}</span></li>`; }).join("");
+  return `<div class="cp-lime"><div class="cp-detail"><div class="row top">
       <span class="cp-bigicon${P.canEdit ? " pm-hit" : ""}" ${P.canEdit ? `data-action="gc-icon" title="Change the icon"` : ""}>${d.icon ? `<img src="${esc(d.icon)}" alt="">` : ""}</span>
       <div class="grow"><span class="pm-label">Name</span>${P.canEdit ? `<input type="text" class="pm-search gc-name" maxlength="40" value="${esc(draft)}" data-id="${esc(d.id)}">` : `<div class="pm-detail-name">${esc(d.name)}</div>`}<div class="row">${d.tastes.map(chip).join("")}</div></div></div>
-    <p><b>What it does now</b></p><ul class="cp-ul">${dishEffects(P, d.tastes).map((x) => `<li>${x}</li>`).join("")}</ul>
+    <p><b>Uses</b> ${costHTML(P, d.tastes)}</p><p><b>What it does now</b></p><ul class="cp-ul cp-fxul">${fxList}</ul>
     <p><b>In battle</b> <span class="pm-sub">· which Cooking tab it sits in</span></p><div class="row">${["serve", "strike"].map((sd) => `<button type="button" class="pm-btn${P.canEdit ? " pm-hit" : ""} gc-sideb${R.sideOfDish(st, d) === sd ? " is-on" : ""}" ${P.canEdit ? `data-action="gc-dside" data-id="${sd}"` : "disabled"}>${sd === "serve" ? "Serve · allies" : "Strike · enemies"}</button>`).join("")}</div>
-    <p class="pm-sub">The Kitchen shows it with this name and icon.${api.pv.confirmDel === d.id ? ` <b>Press Delete again to delete it.</b>` : ""}</p></div>`;
+    <p class="pm-sub">The Pot and the battle Cooking menu show it with this name and icon.${api.pv.confirmDel === d.id ? ` <b>Press Delete again to delete it.</b>` : ""}</p></div></div>`;
 }
 
 // ── House ──
@@ -273,13 +287,6 @@ async function run(api, name, args, okMsg) {
   api.play(api.SND.ok, 0.5);
   if (okMsg) api.toast(typeof okMsg === "function" ? okMsg(res) : okMsg);
   return res;
-}
-async function putFromBag(api, itemId, all) {
-  const b = bagIngredients(api.actor).find((x) => x.id === itemId);
-  if (!b) return;
-  const res = await run(api, "putFromBag", { itemUuid: b.uuid, qty: all ? b.qty : 1 }, (r) => `${r.added} ${TN[r.taste]} into the Pantry`);
-  if (res) { api.pv.landed = res.taste; if (!bagIngredients(api.actor).some((x) => x.id === itemId)) api.pv.sel.pantry = `jar:${res.taste}`; }
-  api.render();
 }
 async function saveLast(api) {
   const st = stateOf(api.actor);
@@ -414,49 +421,64 @@ const CSS = `
 `;
 
 // ── drag (pointer events; bag → Pantry) ──
-function mountDrag(api) {
-  const root = api.root();
-  if (!root || root.__gcDrag) return;
-  root.__gcDrag = true;
-  root.addEventListener("pointerdown", (ev) => {
-    const src = ev.target.closest?.(".fu-cls-gourmet [data-gdrag]");
-    if (!src || ev.button !== 0) return;
-    const id = src.dataset.gdrag, sx = ev.clientX, sy = ev.clientY;
-    let ghost = null, over = null;
-    const zoneAt = (x, y) => document.elementFromPoint(x, y)?.closest?.("[data-gdrop]")?.closest(".cp-jars, .cp-drop") ?? null;
-    const move = (e) => {
-      if (!ghost && Math.hypot(e.clientX - sx, e.clientY - sy) < 6) return;
-      if (!ghost) {
-        ghost = document.createElement("div");
-        ghost.className = "fu-gc-ghost";
-        ghost.style.setProperty("--tc", getComputedStyle(src).getPropertyValue("--tc"));
-        const im = src.querySelector("img");
-        if (im) ghost.innerHTML = `<img src="${im.src}" alt="">`;
-        document.body.appendChild(ghost);
-        playPickupSfx();
-      }
-      ghost.style.left = `${e.clientX}px`; ghost.style.top = `${e.clientY}px`;
-      const z = zoneAt(e.clientX, e.clientY);
-      if (z !== over) { over?.classList.remove("drop-on"); over = z; over?.classList.add("drop-on"); }
-    };
-    const up = (e) => {
-      window.removeEventListener("pointermove", move, true);
-      window.removeEventListener("pointerup", up, true);
-      over?.classList.remove("drop-on");
-      if (!ghost) return;
-      ghost.remove();
-      // The click that follows a drag must not select the row under the pointer.
-      const eat = (c) => { c.stopPropagation(); c.preventDefault(); };
-      window.addEventListener("click", eat, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener("click", eat, true), 0);
-      if (zoneAt(e.clientX, e.clientY) && root.isConnected) { playDropSfx(); putFromBag(api, id, false); }
-    };
-    window.addEventListener("pointermove", move, true);
-    window.addEventListener("pointerup", up, true);
-  });
+const LIME_CSS = `
+.fu-cls-gourmet .cp-lime { --lm-edge: #a8d763; --lm-edge2: #7cbf2f; --lm-deep: #367a0f; --lm-ink: #243d14; --lm-soft: #4d6a33;
+  background: radial-gradient(120% 90% at 0 0, #fbfff2 0, #f4fbe6 55%, #e7f6cc 100%); border: 2.5px solid var(--lm-edge2); border-radius: 16px; padding: 10px 12px; color: var(--lm-ink); margin-top: 4px; }
+.fu-cls-gourmet .cp-lime .pm-section { margin-left: 0; color: var(--lm-soft); }
+.fu-cls-gourmet .cp-lime .pm-section b { background: var(--lm-deep); color: #fff; }
+.fu-cls-gourmet .cp-lime .pm-skill { background: #fff; border: 2px solid var(--lm-edge); border-radius: 12px; padding: 4px 8px; margin: 2px 0; color: var(--lm-ink); }
+.fu-cls-gourmet .cp-lime .pm-skill.is-sel { border-color: var(--lm-deep); box-shadow: 0 0 0 3px rgba(124,191,47,.35); background: #f6fdea; }
+.fu-cls-gourmet .cp-lime .cp-list { padding-left: 0; }
+.fu-cls-gourmet .cp-lime .cpj { background: #fff; border-radius: 14px; }
+.fu-cls-gourmet .cp-lime .cpj.is-sel { box-shadow: 0 0 0 3px #367a0f, 0 0 12px rgba(155,224,63,.6); }
+.fu-cls-gourmet .cp-lime .cp-cap { color: var(--lm-soft); align-items: center; }
+.fu-cls-gourmet .cp-lime .cp-cap .bar i { background: linear-gradient(90deg, #7cbf2f, #4e9a1c); }
+.fu-cls-gourmet .cp-lime .pm-detail-name { color: #2a6209; }
+.fu-cls-gourmet .cp-lime input[type="text"] { border: 2px solid var(--lm-edge2); border-radius: 10px; background: #fff; color: var(--lm-ink); }
+.fu-cls-gourmet .cp-lime .gc-sideb.is-on { background: var(--lm-deep); color: #fff; border-color: var(--lm-deep); }
+.fu-cls-gourmet .cp-dishrow .pm-skill-name { flex: 1 1 auto; }
+.fu-cls-gourmet .cp-fxc { display: flex; gap: 3px; flex: none; }
+.fu-cls-gourmet .cp-fx { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font: 900 12px Inter, sans-serif; color: #fff; }
+.fu-cls-gourmet .cp-fx img, .fu-cls-gourmet .cp-fx .mcat-img { width: 16px; height: 16px; }
+.fu-cls-gourmet .cp-fx.s-serve { background: #2f6fb8; } .fu-cls-gourmet .cp-fx.s-strike { background: #c8571d; } .fu-cls-gourmet .cp-fx.s-either { background: #1d8a80; }
+.fu-cls-gourmet .cp-fx.s-unk { background: #fff; color: #7a8a6a; border: 2px dashed #b9c9a6; }
+.fu-cls-gourmet .cp-cost { display: inline-flex; gap: 4px; flex: none; margin-left: 6px; vertical-align: middle; }
+.fu-cls-gourmet .cp-ci { display: inline-flex; align-items: center; gap: 1px; padding: 1px 6px 1px 2px; border-radius: 999px; border: 2px solid var(--tc); background: #fff; }
+.fu-cls-gourmet .cp-ci img { width: 20px; height: 20px; border-radius: 0; }
+.fu-cls-gourmet .cp-ci b { font: 900 13px Inter, sans-serif; color: #243d14; }
+.fu-cls-gourmet .cp-ci.short { border-color: #c0392b; background: #fff1ee; } .fu-cls-gourmet .cp-ci.short b { color: #c0392b; }
+.fu-cls-gourmet .cp-fxul { list-style: none; padding: 0; margin-left: 0; display: grid; gap: 5px; }
+.fu-cls-gourmet .cp-fxul li { display: flex; align-items: center; gap: 8px; }
+.fu-cls-gourmet .cp-fxi { width: 26px; height: 26px; flex: none; border-radius: 8px; display: grid; place-items: center; color: #fff; font: 900 12px Inter, sans-serif; background: #b9c9a6; }
+.fu-cls-gourmet .cp-fxi img, .fu-cls-gourmet .cp-fxi .mcat-img { width: 18px; height: 18px; }
+.fu-cls-gourmet .cp-fxul li.s-serve .cp-fxi { background: #2f6fb8; } .fu-cls-gourmet .cp-fxul li.s-strike .cp-fxi { background: #c8571d; } .fu-cls-gourmet .cp-fxul li.s-either .cp-fxi { background: #1d8a80; }
+.fu-cls-gourmet .cp-mats { margin-top: 6px; }
+.fu-cls-gourmet .cp-mats .mt-grid { max-height: none; }
+.fu-cls-gourmet .cp-matnote { margin-top: 8px; font: 600 13px Inter, sans-serif; color: #4d6a33; background: rgba(255,255,255,.6); border: 2px dashed #a8d763; border-radius: 12px; padding: 7px 10px; }
+.fu-cls-gourmet .cpj .plusm { font: 800 11px Inter, sans-serif; color: #4d6a33; }
+.fu-cls-gourmet .mt-tiph b { font-size: 20px; }
+.fu-cls-gourmet .mt-tabs { gap: 4px; } .fu-cls-gourmet .mt-tab { padding: 2px 8px 2px 6px; font-size: 12px; }
+.fu-cls-gourmet .cp-potbtn { flex: none; width: 46px; height: 46px; margin: -6px 0 -6px 8px; padding: 0; border-radius: 14px; border: 2.5px solid #4e9a1c; background: radial-gradient(circle at 50% 35%, #fbfff2, #d9f3ad); display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 3px 0 #2a6209, 0 0 0 3px rgba(155,224,63,.35); animation: cpPotIdle 2.4s ease-in-out infinite; line-height: 1; }
+.fu-cls-gourmet .cp-potbtn img { width: 36px; height: 36px; image-rendering: pixelated; object-fit: contain; border: 0; }
+.fu-cls-gourmet .cp-potbtn:hover { transform: translateY(-2px) rotate(-4deg) scale(1.06); animation: none; }
+.fu-cls-gourmet .cp-potbtn:active { transform: scale(1.1,.88); }
+@keyframes cpPotIdle { 0%,100% { transform: none; } 50% { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .fu-cls-gourmet .cp-potbtn { animation: none; } }
+` + matGridCSS(".fu-cls-gourmet");
+const CSS_ALL = CSS + LIME_CSS + GX_CSS.replace(/^\./gm, ".fu-cls-gourmet .");
+/** r6: cook out of battle — the Pot over the Party Menu (Serve only; one party member eats it). */
+let potOpen = false;
+async function openPot(api) {
+  if (potOpen || !api.actor?.isOwner) return;
+  potOpen = true;
+  try {
+    const [{ openKitchen }, { kitchenSpec }] = await Promise.all([import("./gourmet-kitchen.js"), import("./gourmet-cook.js")]);
+    await openKitchen({ spec: kitchenSpec(api.actor, { conflict: false }) });
+  } catch (e) { console.warn("[FU Gourmet] the Pot failed to open", e); }
+  finally { potOpen = false; try { api.render(); } catch { /* the menu closed */ } }
 }
 
-const CSS_ALL = CSS + GX_CSS.replace(/^\./gm, ".fu-cls-gourmet .");
 registerClassPage({
   id: "gourmet",
   label: "Gourmet",
@@ -470,14 +492,14 @@ registerClassPage({
     const P = page(api);
     if (api.tab === "book") return bookLeft(api, P);
     if (api.tab === "dish") return dishLeft(api, P);
-    if (api.tab === "house") return houseLeft(api, P);
+    if (api.tab === "house") return `<div class="cp-lime">${houseLeft(api, P)}</div>`;
     return pantryLeft(api, P);
   },
   right(api) {
     const P = page(api);
     if (api.tab === "book") return bookRight(api, P);
     if (api.tab === "dish") return dishRight(api, P);
-    if (api.tab === "house") return houseRight(api, P);
+    if (api.tab === "house") return `<div class="cp-lime">${houseRight(api, P)}</div>`;
     return pantryRight(api, P);
   },
   overlay(api) { return api.pv.picker ? pickerHTML(api, page(api)) : ""; },
@@ -486,15 +508,16 @@ registerClassPage({
     const P = page(api);
     if (!P.canEdit || api.pv.picker) return [];
     const sel = curSel(api, P) ?? "";
-    if (api.tab === "pantry" && sel.startsWith("bag:")) return [{ key: "Enter", label: "Put in Pantry", icon: "fa-jar" }];
-    if (api.tab === "dish" && sel === "last") return [{ key: "Enter", label: "Save as dish", icon: "fa-bookmark" }];
-    if (api.tab === "dish" && sel) return [{ key: "i", label: "Icon", icon: "fa-image" }, { key: "Delete", label: "Delete", icon: "fa-trash" }];
-    if (api.tab === "house" && !P.st.house) return [{ key: "Enter", label: "Set House Recipe", icon: "fa-star" }];
-    return [];
+    // r6/r7: Open the Pot on every tab (cooking out of battle); Materials jumps to the Pantry tab's grid
+    const out = [{ key: "p", label: "Open the Pot", icon: "fa-bowl-food" }];
+    if (api.tab !== "pantry") out.push({ key: "m", label: "Materials", icon: "fa-boxes-stacked" });
+    if (api.tab === "dish" && sel === "last") out.push({ key: "Enter", label: "Save as dish", icon: "fa-bookmark" });
+    else if (api.tab === "dish" && sel) out.push({ key: "i", label: "Icon", icon: "fa-image" }, { key: "Delete", label: "Delete", icon: "fa-trash" });
+    if (api.tab === "house" && !P.st.house) out.push({ key: "Enter", label: "Set House Recipe", icon: "fa-star" });
+    return out;
   },
 
   mount(api) {
-    mountDrag(api);
     const inp = api.root()?.querySelector(".fu-cls-gourmet input.gc-name");
     if (inp && !inp.__gc) { inp.__gc = true; inp.addEventListener("change", () => rename(api, inp.dataset.id, inp.value)); }
   },
@@ -537,8 +560,9 @@ registerClassPage({
     }
     if (!P.canEdit) return false;
     const sel = curSel(api, P) ?? "";
+    if (k === "p" || k === "P") { openPot(api); return true; }
+    if ((k === "m" || k === "M") && api.tab !== "pantry") { api.setTab?.("pantry"); api.play(api.SND.move, 0.4); api.render(); return true; }
     if (k === "Enter") {
-      if (api.tab === "pantry" && sel.startsWith("bag:")) { putFromBag(api, sel.slice(4), false); return true; }
       if (api.tab === "dish" && sel === "last") { saveLast(api); return true; }
       if (api.tab === "house" && !P.st.house) { this.click(api, "gc-hs-set"); return true; }
       return true;
@@ -569,8 +593,8 @@ registerClassPage({
         await run(api, "editDish", { id: d.id, side: el.dataset.id }, el.dataset.id === "serve" ? "Now under Serve" : "Now under Strike");
         api.render(); return;
       }
-      case "gc-put": return putFromBag(api, el.dataset.id, false);
-      case "gc-putall": return putFromBag(api, el.dataset.id, true);
+      case "gc-pot": return openPot(api);
+      case "gc-mtab": api.pv.mtab = el.dataset.mtab ?? ""; api.play(api.SND.move, 0.4); api.render(); return;
       case "gc-save": return saveLast(api);
       case "gc-icon": {
         const d = P.st.dishes.find((x) => x.id === sel);

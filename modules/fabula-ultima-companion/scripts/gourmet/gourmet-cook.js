@@ -15,6 +15,7 @@
 import * as R from "./gourmet-rules.js";
 import { skillsOf, stateOf, levelOf, op as storeOp, SKILL_NAMES, skillItem } from "./gourmet-store.js";
 
+import { matsOf } from "./gourmet-mats.js";
 const TAG = "[FU Gourmet]";
 const Cap = (s) => String(s ?? "").charAt(0).toUpperCase() + String(s ?? "").slice(1);
 
@@ -43,6 +44,8 @@ export function kitchenSpec(actor, { conflict = true, sceneKey = null } = {}) {
     title: "Kitchen", actorName: actor?.name ?? "", actorImg: actor?.img ?? "", actorUuid: actor?.uuid ?? null,
     state: stateOf(actor), skills: skillsOf(actor), lv: levelOf(actor), conflict,
     ip: resOf(actor, "current_ip"), mp: resOf(actor, "current_mp"), sceneKey,
+    mats: matsOf(actor),   // r7: this character's bag materials
+    icons: { cooking: skillItem(actor, "cooking")?.img ?? "", ayce: skillItem(actor, "ayce")?.img ?? "", specialty: skillItem(actor, "specialty")?.img ?? "" },
   };
 }
 
@@ -149,7 +152,7 @@ function stateAfter(raw, plan) {
 }
 function planArgs(plan, spec) {
   return {
-    counter: plan.counter, season: plan.season, order: plan.order, off: plan.off, spec: plan.spec, specOn: plan.specOn,
+    counter: plan.counter, src: plan.src, season: plan.season, order: plan.order, off: plan.off, spec: plan.spec, specOn: plan.specOn,
     skills: spec.skills, lv: spec.lv, conflict: spec.conflict, mode: plan.mode, knife: plan.knife, extra: plan.extra,
     ip: spec.ip, mp: spec.mp, sceneKey: spec.sceneKey,
   };
