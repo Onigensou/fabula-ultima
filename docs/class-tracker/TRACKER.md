@@ -12,8 +12,9 @@ Nothing claimed right now. See PIPELINE.md to claim a class.
 ## Summary
 
 - 🟢 **Complete** (38): Ace of Cards, Arcanist, Arcanist (Variant), Chanter, Chimerist, Commander, Dancer, Darkblade, Elementalist, Entropist, Esper, Floralist, Fury, Gourmet, Guardian, Hexer, Hunter, Illusionist, Invoker, Loremaster, Merchant, Monk, Mutant, Necromancer, Orator, Pilot, Reaper, Rogue, Sharpshooter, Slayer, Spell Fencer, Spiritist, Symbolist, Tamer, Tinkerer, Universal, Wayfarer, Weaponmaster
+- 🔵 **Anims owed** (1): Tailor
 - 🟡 **Partial** (3): Berserker, Matador, Revolver
-- 🔴 **Mostly text-only** (2): Pirate, Tailor
+- 🔴 **Mostly text-only** (1): Pirate
 
 ## Live classes
 
@@ -57,11 +58,11 @@ Nothing claimed right now. See PIPELINE.md to claim a class.
 | 🟢 | Universal | Universal | Complete | 5/5 | – | 0 |  |  |  |
 | 🟢 | Wayfarer | Book | Complete | 9/9 | 1/1 | 4 |  |  |  |
 | 🟢 | Weaponmaster | Book | Complete | 16/16 | 1/1 | 8 |  |  |  |
+| 🔵 | Tailor | Custom | Anims owed | 8/8 | 0/3 | 0 | Onigensou |  | Shipped 2026-12-18 (v1.0.820): all 8 skills automated by migration 2026-12-18-tailor (Model link, Measured + rider, Life Thread split, Our Bond IP, Looking Fabulous! Style max SL 3, Marionette summon, Down to Size, Extra Spindle), Party Menu Model + Sewing Table, camp Sewing Table, 8 anims (family tlr). The anim flags land at the next GM boot, so the tracker counts them after the next world export. Owed: real-table look, camp on a player client, Champion Recovery, rider anim, Level Up pick. |
 | 🟡 | Berserker | Custom | Partial | 6/7 | 0/3 | 0 |  |  |  |
 | 🟡 | Matador | Custom | Partial | 17/18 | 6/11 | 12 |  |  |  |
 | 🟡 | Revolver | Custom | Partial | 13/22 | 0/2 | 0 |  |  |  |
 | 🔴 | Pirate | Custom | Mostly text-only | 3/20 | 0/12 | 0 |  |  |  |
-| 🔴 | Tailor | Custom | Mostly text-only | 0/8 | 0/3 | 0 |  |  |  |
 
 ## Prototype classes
 
@@ -108,6 +109,9 @@ Heroics that are text-only on more than one class sheet. One fix ticks every cla
 ### Tinkerer · Complete
 - Not counted (narrative/GM): Upgrade (H)
 
+### Tailor · Anims owed
+- [ ] Anims: Dance of the Marionette (H), Down to Size (H), Taking Measurement
+
 ### Berserker · Partial
 - [ ] Logic: Inner Rage (H)
 - [ ] Anims: Berserk, Berserker Showdown (H), Rumble!
@@ -123,10 +127,6 @@ Heroics that are text-only on more than one class sheet. One fix ticks every cla
 ### Pirate · Mostly text-only
 - [ ] Logic: Anchor Smash, Arm Hook, Barrel Bomb, Blade&Gun, Blood Chalice, Boarding Action Tactic, Boardside Cannon Salvo (H), Cursed Dagger, Daring Spendor (H), Expirenced Barrelman, Grenadose, Hook Throw, Magic Conch, Pirate Gadget, Plundering Assault, Spare Bullet, X Marks the Spot
 - [ ] Anims: Anchor Smash, Arm Hook, Barrel Bomb, Blood Chalice, Boardside Cannon Salvo (H), Cannon, Cursed Dagger, Grenadose, Hook Throw, Magic Conch, Magic Monocular, Spare Bullet
-
-### Tailor · Mostly text-only
-- [ ] Logic: Dance of the Marionette (H), Down to Size (H), Extra Spindle (H), Looking Fabulous!, Our Bond Is Unbreakable, Shared Attribution, Tailor-Made, Taking Measurement
-- [ ] Anims: Dance of the Marionette (H), Down to Size (H), Taking Measurement
 
 ### Pyromancer · Design
 - [ ] Logic: Combustion (H), Conflagration, Demolition, Fire Wall, Flame Weapon, Flarestorm, Heat Body, Immolation, Incineration (H), Kindle Fire, Pyromancy, Self Destruct, Total Destruction
