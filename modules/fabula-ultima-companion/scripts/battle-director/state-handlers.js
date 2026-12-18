@@ -5236,6 +5236,8 @@ const Target = {
       }
       director.ctx.actionResult = freezeActionResult({
         ...(ritualCk?.negotiation ? { negotiation: ritualCk.negotiation, noAccuracyParts: true, extraCheckParts: negParts } : {}),
+        // Complete Ritual is a Magic Check, not an Accuracy Check (FU core: rituals roll a Magic Check): no Accuracy bonuses, Magic Check ones count.
+        ...(row.id === "ritual_complete" ? { magicCheck: true } : {}),
         kind: "Objective",
         attacker: attackerSnap,
         attackerActorRef: attackerSnap.actorUuid,
@@ -6182,7 +6184,7 @@ const Compute = {
         // Chimerist's pick), known only now that the pre-roll menus are picked.
         const ritualPair = ritualPushPair(ar, preActivateMenuPicks, liveActor);
         if (ritualPair) {
-          arForProfile = { ...arForProfile, rolledA1: ritualPair[0], rolledA2: ritualPair[1] };
+          arForProfile = { ...arForProfile, rolledA1: ritualPair[0], rolledA2: ritualPair[1], magicCheck: true };
           log(`Skill COMPUTE: ritual push rolls ${ritualPair[0]} + ${ritualPair[1]}`);
         }
         try { if (await (await import("../ace/ace-passives.js")).spendDoubleOrNothing(liveActor, { kind: ar.kind, skillUuid: ar.skillUuid ?? null, targets: (Array.isArray(allTargets) ? allTargets : []).map((t) => t?.tokenUuid) })) arForProfile = { ...arForProfile, doubleOrNothing: true }; } catch (e) { warn("Double or Nothing threw", e); }

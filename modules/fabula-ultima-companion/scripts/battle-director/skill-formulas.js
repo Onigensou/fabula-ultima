@@ -4638,7 +4638,7 @@ export function attributeModParts({ actor, key, total, label, sign = 1 } = {}) {
 // falls back to the generic label.
 const _CHECK_ATTRS = new Set(["mig", "dex", "ins", "wlp"]);
 
-export function resolveAccuracyParts({ actor = null, props = null, kind = null, attrs = null, weaponKey = null } = {}) {
+export function resolveAccuracyParts({ actor = null, props = null, kind = null, attrs = null, weaponKey = null, magicCheckOnly = false } = {}) {
   const p = props ?? actor?.system?.props ?? null;
   if (!p) return [];
   const parts = [];
@@ -4660,7 +4660,8 @@ export function resolveAccuracyParts({ actor = null, props = null, kind = null, 
     if (total !== 0) parts.push(...attributeModParts({ actor, key, total, label }));
   };
   add("check_mod_all", "Check (All)");
-  add("check_mod_accuracy", "Accuracy");          // all accuracy checks (strike + magic)
+  // A Magic Check that is not an attack (Begin / Channel / Complete Ritual) skips Accuracy: magicCheckOnly.
+  if (!magicCheckOnly) add("check_mod_accuracy", "Accuracy");          // all accuracy checks (strike + magic)
   if (kind === "melee")  add("check_mod_melee",  "Check (Melee)");
   if (kind === "ranged") add("check_mod_ranged", "Check (Ranged)");
   if (kind === "magic")  add("check_mod_magic",  "Check (Magic)");

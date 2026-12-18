@@ -407,7 +407,7 @@ function computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice,
     A1 = ar?.rolledA1 || "INS"; A2 = ar?.rolledA2 || "INS";
     baseBonus = ar?.checkBonus | 0;
     if (baseBonus !== 0) bonusParts.push({ source: ar?.skillName || "Skill", amount: baseBonus });
-    accKind = String(ar?.skillType).toLowerCase() === "spell" ? "magic" : null;
+    accKind = (String(ar?.skillType).toLowerCase() === "spell" || ar?.magicCheck) ? "magic" : null;
     // Extra flat parts the action's own rules add (Tamer Negotiation: the creature's question, In tune +2 / Clash −2).
     for (const p of Array.isArray(ar?.extraCheckParts) ? ar.extraCheckParts : []) {
       const n = Number(p?.amount) || 0;
@@ -436,7 +436,8 @@ function computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice,
   if (!ar?.noAccuracyParts && (kind === "Attack" || kind === "Skill" || kind === "Spell" || (kind !== "Hinder" && kind !== "Study" && required))) {
     if (kind === "Attack" || accKind != null || required) {
       const accWeaponKey = kind === "Attack" ? (String(weapon?.weaponType ?? "").toLowerCase() || null) : null;
-      const accParts = resolveAccuracyParts({ actor: liveAttacker, props, kind: accKind, attrs: [A1, A2], weaponKey: accWeaponKey });
+      // A ritual's Magic Check (ar.magicCheck) is not an attack: Check (All) + Check (Magic) + attribute dice, no Accuracy.
+      const accParts = resolveAccuracyParts({ actor: liveAttacker, props, kind: accKind, attrs: [A1, A2], weaponKey: accWeaponKey, magicCheckOnly: ar?.magicCheck === true });
       for (const p of accParts) { baseBonus += p.amount; bonusParts.push(p); }
     }
   }
