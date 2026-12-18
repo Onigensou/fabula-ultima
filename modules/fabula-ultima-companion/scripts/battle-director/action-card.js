@@ -3000,7 +3000,9 @@ function buildDamagePreviewHTML({ damage, roll, legendSuffix = "" }) {
   // HR line — when HR is forced to 0, name the ACTUAL source (Two-Weapon vs a
   // free-action grant like Hawkeye take-aim / Soaring Strike) via
   // damage.hrZeroReason; fall back to "no Check rolled" for a no-Check action.
-  const hrLine = (concealed && !damage.ignoreHR)
+  const hrLine = damage.fixedBy
+    ? `<p><b>HR:</b> — (damage set by ${escapeHtml(damage.fixedBy)})</p>`
+    : (concealed && !damage.ignoreHR)
     ? `<p><b>HR:</b> hidden — 1 to ${maxHR} (Fickle)</p>`
     : (!damage.ignoreHR && roll)
     ? `<p><b>HR:</b> ${hrVal} (from accuracy roll)</p>`
@@ -3016,6 +3018,8 @@ function buildDamagePreviewHTML({ damage, roll, legendSuffix = "" }) {
     // still not print the fumble line.
     : (roll?.isFumble && !concealed)
     ? `<p><b>Final:</b> — (fumble auto-misses)</p>`
+    : damage.fixedBy
+      ? `<p style="margin-top:6px;"><b>Final on hit:</b> set to <b>${damage.finalIfHit ?? 0}</b> by ${escapeHtml(damage.fixedBy)}</p>`
     : cardReactionBonus > 0
       ? `<p style="margin-top:6px;"><b>Final on hit:</b> ${hrVal} + ${baseVal} + ${cardReactionBonus} (passive) = <b>${damage.finalIfHit ?? 0}</b></p>`
       : `<p style="margin-top:6px;"><b>Final on hit:</b> ${hrVal} + ${baseVal} = <b>${damage.finalIfHit ?? 0}</b></p>`;
@@ -10369,16 +10373,26 @@ export async function postActionCard({ director, kind, payload }) {
               const newElement = repEntry?.bonusBreakdown?.element ?? repEntry?.element ?? null;
               const elementChanged = !!newElement &&
                 String(newElement).toLowerCase() !== String(baseDamage.element ?? "").toLowerCase();
-              const patchedDamage = (reactionDelta !== 0 || elementChanged)
+              // A "set" op (Glowstick: "deals 0 damage") FIXES the number — the
+              // HR and every earlier bonus are gone, so the headline is the op's
+              // result, not finalIfHit + a delta (which went negative: "-13 +HR").
+              const setFixed = ops.some((o) => o?.op === "set");
+              const setTo = setFixed ? Math.max(0, Math.floor(Number(repEntry?.bonusBreakdown?.to) || 0)) : null;
+              const patchedDamage = (reactionDelta !== 0 || elementChanged || setFixed)
                 ? {
                     ...baseDamage,
                     ...(elementChanged ? { element: newElement } : {}),
-                    base: (Number(baseDamage.base) || 0) + reactionDelta,
+                    base: setFixed ? setTo : (Number(baseDamage.base) || 0) + reactionDelta,
                     baseParts: [
                       ...(Array.isArray(baseDamage.baseParts) ? baseDamage.baseParts : []),
                       ...reactionParts,
                     ],
-                    finalIfHit: (Number(baseDamage.finalIfHit) || 0) + reactionDelta,
+                    finalIfHit: setFixed ? setTo : Math.max(0, (Number(baseDamage.finalIfHit) || 0) + reactionDelta),
+                    ...(setFixed ? {
+                      ignoreHR: true,
+                      cardReactionBonus: 0,
+                      fixedBy: reactionParts.map((p) => p.source).filter(Boolean).at(-1) ?? "Reaction",
+                    } : {}),
                   }
                 : baseDamage;
               // If the ROLL itself changed (check_reroll), payload.damage carries the
