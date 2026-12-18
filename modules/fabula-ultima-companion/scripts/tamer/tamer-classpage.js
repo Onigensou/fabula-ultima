@@ -158,7 +158,7 @@ function fuseLeft(api, P) {
 }
 function fuseRight(api, P) {
   const F = fusePick(api), a = F.sock[0] ? find(P, F.sock[0]) : null, b = F.sock[1] ? find(P, F.sock[1]) : null;
-  if (!a || !b) return `<div class="fu-tm bxw"><div class="tm-panel bxp">${head("Result")}<div class="tm-detl empty">Two creatures make one. It keeps one parent's attitude and affinities, and up to two of their attacks.</div><div class="tm-host" data-tmhost></div></div></div>`;
+  if (!a || !b) return `<div class="fu-tm bxw"><div class="tm-panel bxp">${head("Result")}<div class="tm-detl empty">Two creatures make one. It keeps one parent's attitude and affinities, and up to two of their attacks.</div></div></div>`;
   const elite = P.sk.elite > 0 && (R.slotsOf(a) === 2 || R.slotsOf(b) === 2), max = elite ? 3 : 2;
   const nm = F.name || R.defaultFuseName(F.parent ? b : a, F.parent ? a : b);
   const res = R.fuse(a, b, { parent: F.parent, attacks: F.atks, name: nm, eliteRecruitment: P.sk.elite > 0, key: "__res" });
@@ -179,7 +179,6 @@ function fuseRight(api, P) {
       ${sec("Attacks", `<small class="tm-secn">up to ${max}${elite ? " · elite parent: the result is elite" : ""}</small>`)}<div class="fz-atks">${atks}</div>
       <div class="tm-fo bx-fo"><button type="button" class="tm-btn" data-action="tm-fuse"${can ? "" : " disabled"}>Fuse</button><button type="button" class="tm-btn ghost" data-action="tm-unsock" data-id="all">Clear</button></div>
       ${res && !res.ok ? `<p class="bx-note">${esc(res.reason)}</p>` : spent ? '<p class="bx-note">Spent creatures can\'t be fused until the scene ends.</p>' : ""}
-      <div class="tm-host" data-tmhost></div>
     </div></div></div>`;
 }
 
@@ -311,10 +310,17 @@ registerClassPage({
       const r = await storeOp(P.a, "fuse", { a: a.key, b: b.key, parent: F.parent, attacks: F.atks, name });
       api.busy(false);
       if (!r?.ok) { say(api, r?.reason === "no-charge" ? "You've already fused since your last rest." : r?.reason === "full" ? "The result is elite and your Seal has no room for it." : `That fusion didn't work (${r?.reason ?? "error"}).`, true); return; }
-      const host = api.root()?.querySelector?.(".fu-cls-tamer [data-tmhost]");
+      // tm_fuse on its own stage over the whole menu (the page redraws under it as the stock changes)
       const art = (c) => ({ src: c.battler || c.img, nat: -1, attitude: c.attitude });
-      try { await (await import("./tamer-fuse.js")).playFuse(host, { a: art(a), b: art(b), fused: art(r.creature), keep: F.parent }); } catch (e) { console.warn("[FU Tamer] fuse anim", e); }
-      api.pv.fuse = null; api.pv.sel = r.creature?.key ?? null; api.pv.msgAt = Date.now(); api.pv.msg = `${r.creature?.name ?? "The new creature"} is born. The fusion charge is spent until your next rest.`; api.render();
+      try { await (await import("./tamer-fuse.js")).playFuseStage({ a: art(a), b: art(b), fused: art(r.creature), keep: F.parent }); } catch (e) { console.warn("[FU Tamer] fuse anim", e); }
+      // land on the result: its sheet, on the tab where it now lives (the Seal → Stock, the Box → Box at its box)
+      const key = r.creature?.key ?? null, P2 = page(api), L = key ? BX.locate({ creatures: P2.v.creatures, box: P2.box }, key) : null;
+      api.pv.fuse = null; api.pv.sel = key;
+      if (L?.z === "box") { api.pv.bi = L.b; api.setTab?.("box"); } else api.setTab?.("stock");
+      api.pv.lastTab = L?.z === "box" ? "box" : "stock";
+      api.pv.msgAt = Date.now(); api.pv.msg = `${r.creature?.name ?? "The new creature"} is born. The fusion charge is spent until your next rest.`; api.render();
+      requestAnimationFrame(() => { const el = api.root()?.querySelector?.(`.fu-cls-tamer [data-key="${CSS.escape(key ?? "")}"], .fu-cls-tamer [data-action="tm-sel"][data-id="${CSS.escape(key ?? "")}"]`);
+        if (el) { el.classList.remove("jelly"); void el.offsetWidth; el.classList.add("jelly"); } });
     }
   },
 });

@@ -24,7 +24,7 @@ function spr(root, art, x, y, h, dir, rgb) {
   const isVid = /\.webm$/i.test(art.src ?? "");
   const m = document.createElement(isVid ? "video" : "img");
   if (isVid) { m.autoplay = true; m.loop = true; m.muted = true; m.playsInline = true; }
-  m.src = art.src; Object.assign(m.style, { position: "absolute", left: "0", bottom: "0", height: `${h}px`, width: "auto", transform: `translateX(-50%) scaleX(${dir * (art.nat || -1) * -1})`, filter: `drop-shadow(0 0 2px rgba(${rgb},1)) drop-shadow(0 0 10px rgba(${rgb},.7))` });
+  m.src = art.src; Object.assign(m.style, { position: "absolute", left: "0", bottom: "0", height: `${h}px`, width: "auto", maxWidth: "none", maxHeight: "none", border: "0", imageRendering: "pixelated", transform: `translateX(-50%) scaleX(${dir * (art.nat || -1) * -1})`, filter: `drop-shadow(0 0 2px rgba(${rgb},1)) drop-shadow(0 0 10px rgba(${rgb},.7))` });
   const w = el(root, { left: `${x}px`, top: `${y}px`, width: "0", height: "0", zIndex: 3, transformOrigin: "50% 100%" }); w.appendChild(m);
   const S = { el: w, m, x, y, h, rgb, art, sx: 1, sy: 1, op: 1, dir };
   S.set = (o) => { Object.assign(S, o); w.style.left = `${S.x}px`; w.style.top = `${S.y}px`; w.style.zIndex = S.z ?? 3; w.style.opacity = S.op; w.style.transform = `scale(${S.sx},${S.sy})`;
@@ -88,4 +88,26 @@ export async function playFuse(host, { a, b, fused, keep = 0 } = {}) {
     await wait(T.born * 0.55); sfx("BattleCursor_2", 0.2); await tween(260, E.outBack, (u) => { nf.style.width = `${170 * k * u}px`; });
     await wait(T.hold);
   } finally { on = false; root.remove(); }
+}
+
+/**
+ * The fusion on its own stage, over the whole Party Menu (Tamer demo 12-19: the class page redraws when the stock changes,
+ * which threw the in-window host away mid-animation, so only the sounds were left). A fixed layer on <body>: the menu dims
+ * behind it, tm_fuse plays at full size in a centred stage (same beats, sounds, tune), then the layer fades out onto the
+ * page underneath, already showing the result. Nothing in the menu can cut it off.
+ */
+export async function playFuseStage(arts = {}) {
+  const fade = (node, from, to, ms) => tween(ms, E.sine, (u) => { node.style.opacity = String(lerp(from, to, u)); });
+  const layer = document.createElement("div");
+  layer.className = "fu-tm-fusestage";
+  Object.assign(layer.style, { position: "fixed", inset: "0", zIndex: "100000", pointerEvents: "auto", opacity: "0",
+    background: "radial-gradient(ellipse at 50% 62%, rgba(40,30,60,.9), rgba(6,4,10,.97) 70%)" });
+  // the whole screen is the stage: the white flash fills it, the ring + creatures stand at the centre
+  const host = el(layer, { inset: "0", overflow: "hidden" });
+  document.body.appendChild(layer);
+  try {
+    await fade(layer, 0, 1, 220);
+    await playFuse(host, arts);
+  } catch (e) { console.warn("[FU Tamer] fuse stage", e); }
+  finally { await fade(layer, Number(layer.style.opacity) || 1, 0, 260).catch(() => {}); layer.remove(); }
 }
