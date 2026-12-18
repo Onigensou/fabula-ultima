@@ -818,6 +818,7 @@
           "isReaction": false,
           "level": "1",
           "max_level": "1",
+          "menu_hidden": true,
           "name": "Revelation",
           "optional_params": {},
           "rolled_atr1": "-",

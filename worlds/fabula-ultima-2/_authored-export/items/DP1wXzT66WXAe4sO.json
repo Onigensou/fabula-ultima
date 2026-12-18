@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tlr",
+        "move": "tl_marionette",
+        "turn": "none"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -26,11 +33,74 @@
     "props": {
       "check_bonus": "0",
       "class": "Tailor",
-      "cost": "X IP",
+      "cost": "2–6 IP",
       "damage_bonus": "0",
-      "description": "<p>Together with your Group, create your <strong>Marionette</strong>, a soldier-rank NPC of <strong>construct</strong> type, under your control. It counts as an ally and has its own turn during conflicts. If you surrender, fall unconscious, build a new Marionette, or your Marionette is reduced to 0 Hit Points, it is immediately <strong>destroyed</strong>. You may also willingly dismiss your Marionette before or after an action.</p>\n<p>You may perform the <strong>Inventory</strong> action and spend 2 to 6 Inventory Points to build your Marionette and make it join the current scene — if you use this Skill during a conflict, the Marionette joins the scene at the <strong>end</strong> of the current round. The Marionette has the following features:</p>\n<ul>\n  <li><strong>Level 10</strong> (gains the bonuses to Checks and Damage as per Step 8 of the Core Rulebook; it doesn’t gain EXP nor Level Up).</li>\n  <li><strong>Maximum Hit Points</strong> equal to 【(the Marionette’s base Might die size × Inventory Points spent to build the Marionette) + half your level】.</li>\n  <li><strong>No Mind Points</strong> — any MP cost incurred by the Marionette is taken from your MP.</li>\n  <li><strong>Mindless (Special Rule)</strong>: the Marionette is immune to the \n    <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\">Shaken</a> and <a class=\"content-link\" data-uuid=\"JournalEntry.e9wABGGGFg7b9OMD\" data-id=\"e9wABGGGFg7b9OMD\" data-type=\"JournalEntry\">Confused</a> status effects (doesn’t cost NPC Skill Points).</li>\n  <li><strong>Construct-type</strong> NPC bonuses: <strong>Resistance</strong> to \n    <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a> damage; <strong>immunity</strong> to \n    <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage and the \n    <a class=\"content-link\" data-uuid=\"JournalEntry.JltwIqzHbBKhkD45\" data-id=\"JltwIqzHbBKhkD45\" data-type=\"JournalEntry\">Poisoned</a> status; +2 Skill Points for customization.</li>\n  <li><strong>One vulnerability</strong> of your choice.</li>\n</ul>\n",
+      "description": "<p>Together with your Group, create your <strong>Marionette</strong>, a soldier-rank NPC of <strong>construct</strong> type, under your control. It counts as an ally and has its own turn during conflicts. If you surrender, fall unconscious, build a new Marionette, or your Marionette is reduced to 0 Hit Points, it is immediately <strong>destroyed</strong>. You may also willingly dismiss your Marionette before or after an action.</p>\n<p>You may perform the <strong>Inventory</strong> action and spend 2 to 6 Inventory Points to build your Marionette and make it join the current scene — if you use this Skill during a conflict, the Marionette joins the scene at the <strong>end</strong> of the current round. The Marionette has the following features:</p>\n<ul>\n  <li><strong>Level 10</strong> (gains the bonuses to Checks and Damage as per Step 8 of the Core Rulebook; it doesn’t gain EXP nor Level Up).</li>\n  <li><strong>Maximum Hit Points</strong> equal to 【(the Marionette’s base Might die size × Inventory Points spent to build the Marionette) + half your level】.</li>\n  <li><strong>No Mind Points</strong> — any MP cost incurred by the Marionette is taken from your MP.</li>\n  <li><strong>Mindless (Special Rule)</strong>: the Marionette is immune to the \n    <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\">Shaken</a> and <a class=\"content-link\" data-uuid=\"JournalEntry.e9wABGGGFg7b9OMD\" data-id=\"e9wABGGGFg7b9OMD\" data-type=\"JournalEntry\">Confused</a> status effects (doesn’t cost NPC Skill Points).</li>\n  <li><strong>Construct-type</strong> NPC bonuses: <strong>Resistance</strong> to \n    <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a> damage; <strong>immunity</strong> to \n    <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage and the \n    <a class=\"content-link\" data-uuid=\"JournalEntry.JltwIqzHbBKhkD45\" data-id=\"JltwIqzHbBKhkD45\" data-type=\"JournalEntry\">Poisoned</a> status; +2 Skill Points for customization.</li>\n  <li><strong>One vulnerability</strong> of your choice.</li>\n</ul>\n<p><strong>Changed:</strong> Level equal to half your level (minimum 10). Its attributes are all d8. Maximum HP <strong>【8 × Inventory Points spent + your level】</strong>. It also falls apart when you rest.</p>",
       "duration": "Special",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "dm_ip, dm_old, dm_sum, dm_pay, dm_anim, dm_vuln",
+          "effect_kind": "chain",
+          "effect_label": "dm_go"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "tailor_marionette_vuln",
+          "effect_label": "dm_vuln"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "tailor_marionette_anim",
+          "effect_label": "dm_anim"
+        },
+        "3": {
+          "$deleted": false,
+          "effect_kind": "prompt_number",
+          "effect_label": "dm_ip",
+          "prompt_default": "min(6, CUR_IP)",
+          "prompt_label": "Inventory Points for your Marionette",
+          "prompt_max": "min(6, CUR_IP)",
+          "prompt_min": "2",
+          "prompt_var": "tl_mar"
+        },
+        "4": {
+          "$deleted": false,
+          "effect_kind": "destroy_summon",
+          "effect_label": "dm_old",
+          "suppress_defeat": true,
+          "target_ref": "own_summon_tokens_marionette"
+        },
+        "5": {
+          "$deleted": false,
+          "effect_kind": "summon",
+          "effect_label": "dm_sum",
+          "summon_act_this_round": "false",
+          "summon_actor": "Actor.TlrMarionette001",
+          "summon_at": "formation",
+          "summon_count": "1",
+          "summon_kind": "marionette",
+          "summon_max": "1",
+          "summon_overrides": "{\"level\":\"max(10, floor(CHAR_LEVEL / 2))\",\"max_hp\":\"8 * VAR_TL_MAR + CHAR_LEVEL\",\"current_hp\":\"8 * VAR_TL_MAR + CHAR_LEVEL\"}"
+        },
+        "6": {
+          "$deleted": false,
+          "consume_amount": "VAR_TL_MAR",
+          "consume_resource": "ip",
+          "effect_kind": "consume_resource",
+          "effect_label": "dm_pay",
+          "target_ref": "self"
+        },
+        "7": {
+          "$deleted": false,
+          "effect_kind": "destroy_summon",
+          "effect_label": "dm_ko",
+          "suppress_defeat": true,
+          "target_ref": "own_summon_tokens_marionette"
+        }
+      },
       "heroic_requirement": "You must have mastered the Tailor Class",
+      "implementation_note": "Automated: Skills → Dance of the Marionette → how many IP (2–6). Your Marionette joins at the end of the round (one at a time; a new one replaces the old). Level half yours (min 10), all d8, HP 8 × IP + your level. It is destroyed if you fall. Its look and name: summon bindings (Party Menu), like a Numen.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
@@ -38,7 +108,17 @@
       "level": "1",
       "max_level": "1",
       "name": "Dance of the Marionette",
+      "on_activate_effect_ref": "dm_go",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "reaction_effect_ref": "dm_ko",
+          "reaction_passive_mode": "force",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_knocked_out"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

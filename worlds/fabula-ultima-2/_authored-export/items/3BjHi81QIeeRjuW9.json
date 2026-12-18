@@ -16,6 +16,7 @@
       "coreAction": "objective:tamer_help",
       "objectiveGate": "TAMER_TALK_LIVE > 0",
       "objectiveGateReason": "Nobody is negotiating right now",
+      "objectiveHide": "TAMER_NEGOTIATE > 0",
       "objectiveScope": "pc"
     }
   },

@@ -46,9 +46,10 @@
           "class": "Tailor",
           "cost": "-",
           "damage_bonus": "0",
-          "description": "<p>During a <strong>rest</strong> scene, you may destroy an item with a quality to add that quality to an item of the same type that doesn’t have a quality. <strong>Rare Items</strong> created this way are worth <strong>【80 × Your Tailor Level at the time of Creation】</strong> extra zenit.</p>",
+          "description": "<p>Once per rest scene, you may destroy an item with a quality to add that quality to an item of the same type that doesn't have a quality. Rare Items created this way are worth <strong>【80 × your Tailor level】</strong> extra zenit.</p>",
           "duration": "-",
           "heroic_requirement": "",
+          "implementation_note": "Automated: camp → Sewing Table (or Party Menu → Class → Tailor → Sewing Table), once per rest. Pick a donor with a quality and a receiver of the same type without one.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -102,15 +103,25 @@
           "class": "Tailor",
           "cost": "-",
           "damage_bonus": "0",
-          "description": "<p>You and your <strong>Model</strong> gain a bonus equal to <strong>【Number of Equipped Rare Items】</strong> in <strong>【❗ Objective】</strong> actions and Opposed Checks related to your demeanor, appearance, or equipment.</p>",
+          "description": "<p>Each item you have equipped gives <strong>Style</strong> by its rarity: Uncommon 1, Rare 2, Legendary 3. You and your <strong>Model</strong> gain +1 for every 3 <strong>Style</strong> (at most <strong>【SL】</strong>) on <strong>【❗ Objective】</strong> actions and Opposed Checks related to your demeanor, appearance, or equipment.</p>",
           "duration": "-",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "check_buff_action": "persuade,intimidation,dancing,appearance",
+              "check_buff_amount": "TAILOR_FAB",
+              "effect_kind": "check_buff",
+              "effect_label": "lf_buff"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: your Style (equipped items: Uncommon 1, Rare 2, Legendary 3) gives you and your Model +1 per 3 Style, at most SL, on checks tagged persuade, intimidation, dancing or appearance. Not yet on battle Objectives (no social Objectives exist).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
           "level": "1",
-          "max_level": "1",
+          "max_level": "3",
           "name": "Looking Fabulous!",
           "optional_params": {},
           "rolled_atr1": "-",
@@ -141,6 +152,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tlr",
+            "move": "tl_thread",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -160,15 +178,46 @@
           "damage_bonus": "0",
           "description": "<p>When you or your <strong>Model</strong> are threatened by an enemy’s damaging <strong>【⚔️ Attack】</strong>, <strong>【📕 Spell】</strong>, or <strong>other effect</strong>, either of you may spend 1 Inventory Point to sew a <strong>Life Thread</strong>. If you do, reduce any incoming damage by an amount equal to <strong>【SL】</strong> (before applying Affinities), then split the damage evenly. Damage taken in this way counts towards abilities that rely on a damage trigger.</p>",
           "duration": "-",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "sa_pay, sa_thread",
+              "effect_kind": "chain",
+              "effect_label": "sa_go"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "tailor_thread_pay",
+              "effect_label": "sa_pay"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "life_thread",
+              "effect_label": "sa_thread"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: when an enemy's damaging action targets you or your Model (not both), you're asked to sew a Life Thread. Either of you may spend the 1 IP: when both can, you pick who. The other one joins the hit: damage −SL before Affinities, then the HP loss is split evenly (an odd point stays on the target). Not on Massive actions.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "5",
           "name": "Shared Attribution",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "TAILOR_LINKED_SUBJECT == 1 && TAILOR_PAIR_TARGETED == 0 && INCOMING_DAMAGE > 0 && (CUR_IP >= 1 || TAILOR_MODEL_IP >= 1)",
+              "reaction_action_intent": "harmful",
+              "reaction_effect_ref": "sa_go",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "all",
+              "reaction_trigger": "creature_targeted_by_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width:100%; text-align:center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>Damage Reduced (before Affinities)</strong></p></td></tr><tr><td><p>1</p></td><td><p>1</p></td></tr><tr><td><p>2</p></td><td><p>2</p></td></tr><tr><td><p>3</p></td><td><p>3</p></td></tr><tr><td><p>4</p></td><td><p>4</p></td></tr><tr><td><p>5</p></td><td><p>5</p></td></tr></tbody></table>",
@@ -198,6 +247,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tlr",
+            "move": "tl_measure",
+            "turn": "tl_measure"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -215,9 +271,18 @@
           "class": "Tailor",
           "cost": "20 MP",
           "damage_bonus": "0",
-          "description": "<p>By using the <strong>【🥋 Equipment】</strong> action and spending 20 Mind Points, you can designate an ally you can see as your <strong>Model</strong> until they surrender, leave the scene, the current scene ends, or you designate another ally as the <strong>Model</strong>. The last enemy that dealt damage to you or your <strong>Model</strong> takes <strong>【SL + Your Bond Strength towards the other】</strong> extra damage from you and your Model’s Attacks and Spells.</p>",
+          "description": "<p>As an <strong>【🥋 Equipment】</strong> action, spend 20 Mind Points to choose an ally as your <strong>Model</strong>. Outside of conflicts this takes no action. Your <strong>Model</strong> stays until you choose another, they leave the party, or you rest.</p><p>The last enemy that dealt damage to you or your <strong>Model</strong> is <strong>Measured</strong>. You and your <strong>Model</strong> deal <strong>【SL + your Bond strength toward your Model】</strong> extra damage to it with Attacks and Spells.</p><p><strong>Skill Enhancement</strong> Lv. 20 ― +2 extra damage · Lv. 30 ― +3 · Lv. 40 ― +4 · Lv. 50 ― +5.</p>",
           "duration": "Scene",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "tailor_model",
+              "effect_label": "tm_go",
+              "target_ref": "action_targets"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: Skills → Taking Measurement → pick an ally (your action this turn, 20 MP). Outside battle: Party Menu → Class → Tailor → Model (free, 20 MP). The ally gets the Model status, you get the Tailor status. The last enemy that damages either of you becomes Measured; your and your Model's Attacks and Spells deal it the extra damage (shown on the Measured status). The link ends when you pick another Model or rest.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
@@ -225,6 +290,7 @@
           "level": "1",
           "max_level": "4",
           "name": "Taking Measurement",
+          "on_activate_effect_ref": "tm_go",
           "optional_params": {},
           "rolled_atr1": "-",
           "rolled_atr2": "-",
@@ -255,6 +321,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tlr",
+            "move": "tl_marionette",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -270,11 +343,74 @@
         "props": {
           "check_bonus": "0",
           "class": "Tailor",
-          "cost": "X IP",
+          "cost": "2–6 IP",
           "damage_bonus": "0",
-          "description": "<p>Together with your Group, create your <strong>Marionette</strong>, a soldier-rank NPC of <strong>construct</strong> type, under your control. It counts as an ally and has its own turn during conflicts. If you surrender, fall unconscious, build a new Marionette, or your Marionette is reduced to 0 Hit Points, it is immediately <strong>destroyed</strong>. You may also willingly dismiss your Marionette before or after an action.</p>\n<p>You may perform the <strong>Inventory</strong> action and spend 2 to 6 Inventory Points to build your Marionette and make it join the current scene — if you use this Skill during a conflict, the Marionette joins the scene at the <strong>end</strong> of the current round. The Marionette has the following features:</p>\n<ul>\n  <li><strong>Level 10</strong> (gains the bonuses to Checks and Damage as per Step 8 of the Core Rulebook; it doesn’t gain EXP nor Level Up).</li>\n  <li><strong>Maximum Hit Points</strong> equal to 【(the Marionette’s base Might die size × Inventory Points spent to build the Marionette) + half your level】.</li>\n  <li><strong>No Mind Points</strong> — any MP cost incurred by the Marionette is taken from your MP.</li>\n  <li><strong>Mindless (Special Rule)</strong>: the Marionette is immune to the \n    <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\">Shaken</a> and <a class=\"content-link\" data-uuid=\"JournalEntry.e9wABGGGFg7b9OMD\" data-id=\"e9wABGGGFg7b9OMD\" data-type=\"JournalEntry\">Confused</a> status effects (doesn’t cost NPC Skill Points).</li>\n  <li><strong>Construct-type</strong> NPC bonuses: <strong>Resistance</strong> to \n    <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a> damage; <strong>immunity</strong> to \n    <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage and the \n    <a class=\"content-link\" data-uuid=\"JournalEntry.JltwIqzHbBKhkD45\" data-id=\"JltwIqzHbBKhkD45\" data-type=\"JournalEntry\">Poisoned</a> status; +2 Skill Points for customization.</li>\n  <li><strong>One vulnerability</strong> of your choice.</li>\n</ul>\n",
+          "description": "<p>Together with your Group, create your <strong>Marionette</strong>, a soldier-rank NPC of <strong>construct</strong> type, under your control. It counts as an ally and has its own turn during conflicts. If you surrender, fall unconscious, build a new Marionette, or your Marionette is reduced to 0 Hit Points, it is immediately <strong>destroyed</strong>. You may also willingly dismiss your Marionette before or after an action.</p>\n<p>You may perform the <strong>Inventory</strong> action and spend 2 to 6 Inventory Points to build your Marionette and make it join the current scene — if you use this Skill during a conflict, the Marionette joins the scene at the <strong>end</strong> of the current round. The Marionette has the following features:</p>\n<ul>\n  <li><strong>Level 10</strong> (gains the bonuses to Checks and Damage as per Step 8 of the Core Rulebook; it doesn’t gain EXP nor Level Up).</li>\n  <li><strong>Maximum Hit Points</strong> equal to 【(the Marionette’s base Might die size × Inventory Points spent to build the Marionette) + half your level】.</li>\n  <li><strong>No Mind Points</strong> — any MP cost incurred by the Marionette is taken from your MP.</li>\n  <li><strong>Mindless (Special Rule)</strong>: the Marionette is immune to the \n    <a class=\"content-link\" data-uuid=\"JournalEntry.ImFKpNNGjstom7Q9\" data-id=\"ImFKpNNGjstom7Q9\" data-type=\"JournalEntry\">Shaken</a> and <a class=\"content-link\" data-uuid=\"JournalEntry.e9wABGGGFg7b9OMD\" data-id=\"e9wABGGGFg7b9OMD\" data-type=\"JournalEntry\">Confused</a> status effects (doesn’t cost NPC Skill Points).</li>\n  <li><strong>Construct-type</strong> NPC bonuses: <strong>Resistance</strong> to \n    <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a> damage; <strong>immunity</strong> to \n    <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage and the \n    <a class=\"content-link\" data-uuid=\"JournalEntry.JltwIqzHbBKhkD45\" data-id=\"JltwIqzHbBKhkD45\" data-type=\"JournalEntry\">Poisoned</a> status; +2 Skill Points for customization.</li>\n  <li><strong>One vulnerability</strong> of your choice.</li>\n</ul>\n<p><strong>Changed:</strong> Level equal to half your level (minimum 10). Its attributes are all d8. Maximum HP <strong>【8 × Inventory Points spent + your level】</strong>. It also falls apart when you rest.</p>",
           "duration": "Special",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "dm_ip, dm_old, dm_sum, dm_pay, dm_anim, dm_vuln",
+              "effect_kind": "chain",
+              "effect_label": "dm_go"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "tailor_marionette_vuln",
+              "effect_label": "dm_vuln"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "tailor_marionette_anim",
+              "effect_label": "dm_anim"
+            },
+            "3": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "dm_ip",
+              "prompt_default": "min(6, CUR_IP)",
+              "prompt_label": "Inventory Points for your Marionette",
+              "prompt_max": "min(6, CUR_IP)",
+              "prompt_min": "2",
+              "prompt_var": "tl_mar"
+            },
+            "4": {
+              "$deleted": false,
+              "effect_kind": "destroy_summon",
+              "effect_label": "dm_old",
+              "suppress_defeat": true,
+              "target_ref": "own_summon_tokens_marionette"
+            },
+            "5": {
+              "$deleted": false,
+              "effect_kind": "summon",
+              "effect_label": "dm_sum",
+              "summon_act_this_round": "false",
+              "summon_actor": "Actor.TlrMarionette001",
+              "summon_at": "formation",
+              "summon_count": "1",
+              "summon_kind": "marionette",
+              "summon_max": "1",
+              "summon_overrides": "{\"level\":\"max(10, floor(CHAR_LEVEL / 2))\",\"max_hp\":\"8 * VAR_TL_MAR + CHAR_LEVEL\",\"current_hp\":\"8 * VAR_TL_MAR + CHAR_LEVEL\"}"
+            },
+            "6": {
+              "$deleted": false,
+              "consume_amount": "VAR_TL_MAR",
+              "consume_resource": "ip",
+              "effect_kind": "consume_resource",
+              "effect_label": "dm_pay",
+              "target_ref": "self"
+            },
+            "7": {
+              "$deleted": false,
+              "effect_kind": "destroy_summon",
+              "effect_label": "dm_ko",
+              "suppress_defeat": true,
+              "target_ref": "own_summon_tokens_marionette"
+            }
+          },
           "heroic_requirement": "You must have mastered the Tailor Class",
+          "implementation_note": "Automated: Skills → Dance of the Marionette → how many IP (2–6). Your Marionette joins at the end of the round (one at a time; a new one replaces the old). Level half yours (min 10), all d8, HP 8 × IP + your level. It is destroyed if you fall. Its look and name: summon bindings (Party Menu), like a Numen.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -282,7 +418,17 @@
           "level": "1",
           "max_level": "1",
           "name": "Dance of the Marionette",
+          "on_activate_effect_ref": "dm_go",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "reaction_effect_ref": "dm_ko",
+              "reaction_passive_mode": "force",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_knocked_out"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Any",
@@ -311,6 +457,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tlr",
+            "move": "tl_bondpay",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -330,15 +483,50 @@
           "damage_bonus": "0",
           "description": "<p>Your <strong>bond strength</strong> towards your Model gains a bonus equal to 【SL】. When your Model performs the <strong>Inventory</strong> action and would spend Inventory Points, you may pay up to 【SL + 1】 Inventory Points in their stead.</p>\n",
           "duration": "-",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "ob_n, ob_pay",
+              "effect_kind": "chain",
+              "effect_label": "ob_go"
+            },
+            "1": {
+              "$deleted": false,
+              "effect_kind": "prompt_number",
+              "effect_label": "ob_n",
+              "prompt_default": "min(SL + 1, ACTION_EFFECTIVE_COST_IP, CUR_IP)",
+              "prompt_label": "Inventory Points you pay for your Model",
+              "prompt_max": "min(SL + 1, ACTION_EFFECTIVE_COST_IP, CUR_IP)",
+              "prompt_min": "1",
+              "prompt_var": "tl_bond"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "tailor_bond_pay",
+              "effect_label": "ob_pay"
+            }
+          },
           "heroic_requirement": "",
+          "implementation_note": "Automated: your Bond toward your Model counts +SL for Taking Measurement. After your Model uses an item that cost Inventory Points, you're asked how many of them to pay instead (up to SL + 1): they go back to your Model and come out of yours.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "2",
           "name": "Our Bond Is Unbreakable",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "TAILOR_SUBJECT_IS_MODEL == 1 && ACTION_EFFECTIVE_COST_IP > 0 && ACTION_IS_ITEM_CREATE == 0 && CUR_IP > 0",
+              "reaction_effect_ref": "ob_go",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "ally",
+              "reaction_trigger": "creature_completes_item"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width:100%; text-align:center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>Bond Strength Bonus</strong></p></td><td><p><strong>Max IP You Can Pay For Model</strong></p></td></tr><tr><td><p>1</p></td><td><p>+1</p></td><td><p>2</p></td></tr><tr><td><p>2</p></td><td><p>+2</p></td><td><p> 3</p></td></tr></tbody></table>",
@@ -368,6 +556,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tlr",
+            "move": "tl_downsize",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -383,11 +578,20 @@
         "props": {
           "check_bonus": "0",
           "class": "Tailor",
-          "cost": "X MP",
+          "cost": "20–40 MP",
           "damage_bonus": "0",
           "description": "<p>You may use an action and spend up to 40 Mind Points to choose one creature you can see. For every 20 Mind Points spent this way, choose one Attribute; the chosen Attribute’s die size is reduced by one, to a minimum of d6. This effect can stack with status effects and is independent. A Villain NPC may <strong>Recover</strong> to end this effect.</p>\n<ul>\n  <li>Dexterity</li>\n  <li>Insight</li>\n  <li>Might</li>\n  <li>Willpower</li>\n</ul>\n",
           "duration": "Scene",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "tailor_downsize",
+              "effect_label": "ds_go",
+              "target_ref": "action_targets"
+            }
+          },
           "heroic_requirement": "You must have mastered the Tailor Class",
+          "implementation_note": "Automated: Skills → Down to Size → pick a creature → pick 1 or 2 Attributes (20 MP each). Each die drops one size, not below d6; stacks with Slow / Dazed / Weak / Shaken. Shown as a Down to Size status (debuff) for the scene.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -395,11 +599,12 @@
           "level": "1",
           "max_level": "1",
           "name": "Down to Size",
+          "on_activate_effect_ref": "ds_go",
           "optional_params": {},
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Range",
-          "skill_target": "X Creature",
+          "skill_target": "One Creature",
           "skill_type": "Active",
           "type_damage": "",
           "use_optional_params": false
@@ -424,6 +629,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tlr",
+            "move": "tl_spindle",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -439,11 +651,20 @@
         "props": {
           "check_bonus": "0",
           "class": "Tailor",
-          "cost": "",
+          "cost": "10–20 MP",
           "damage_bonus": "0",
-          "description": "<p>Before or after performing an action during your turn, you may spend up to <strong>X Mind Points</strong>. For every <strong>10 Mind Points</strong> spent this way, you may have one <strong>Spell</strong> effect that is affecting you also affect your <strong>Model</strong> (the effects applied this way expire together with yours).</p>",
+          "description": "<p>Before or after performing an action during your turn, you may spend up to <strong>X Mind Points</strong>. For every <strong>10 Mind Points</strong> spent this way, you may have one <strong>Spell</strong> effect that is affecting you also affect your <strong>Model</strong> (the effects applied this way expire together with yours).</p><p><strong>X = 20</strong> (up to two Spell effects each turn).</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "tailor_spindle",
+              "effect_label": "es_go",
+              "target_ref": "self"
+            }
+          },
           "heroic_requirement": "You must have mastered the Tailor Class",
+          "implementation_note": "Automated: a free action in Skills, before or after your action. Pick up to two Spell effects on you (10 MP each); your Model gets a copy that ends together with yours.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -451,11 +672,13 @@
           "level": "1",
           "max_level": "1",
           "name": "Extra Spindle",
+          "on_activate_effect_ref": "es_go",
           "optional_params": {},
           "rolled_atr1": "-",
           "rolled_atr2": "-",
+          "skill_free_action": true,
           "skill_range": "",
-          "skill_target": "X Creatur",
+          "skill_target": "Self",
           "skill_type": "Passive",
           "type_damage": "",
           "use_optional_params": false

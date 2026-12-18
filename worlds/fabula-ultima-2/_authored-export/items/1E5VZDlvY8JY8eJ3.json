@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tlr",
+        "move": "tl_downsize",
+        "turn": "none"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -26,11 +33,20 @@
     "props": {
       "check_bonus": "0",
       "class": "Tailor",
-      "cost": "X MP",
+      "cost": "20–40 MP",
       "damage_bonus": "0",
       "description": "<p>You may use an action and spend up to 40 Mind Points to choose one creature you can see. For every 20 Mind Points spent this way, choose one Attribute; the chosen Attribute’s die size is reduced by one, to a minimum of d6. This effect can stack with status effects and is independent. A Villain NPC may <strong>Recover</strong> to end this effect.</p>\n<ul>\n  <li>Dexterity</li>\n  <li>Insight</li>\n  <li>Might</li>\n  <li>Willpower</li>\n</ul>\n",
       "duration": "Scene",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "effect_kind": "tailor_downsize",
+          "effect_label": "ds_go",
+          "target_ref": "action_targets"
+        }
+      },
       "heroic_requirement": "You must have mastered the Tailor Class",
+      "implementation_note": "Automated: Skills → Down to Size → pick a creature → pick 1 or 2 Attributes (20 MP each). Each die drops one size, not below d6; stacks with Slow / Dazed / Weak / Shaken. Shown as a Down to Size status (debuff) for the scene.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
@@ -38,12 +54,13 @@
       "level": "1",
       "max_level": "1",
       "name": "Down to Size",
+      "on_activate_effect_ref": "ds_go",
       "optional_params": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
       "skill_range": "Range",
-      "skill_target": "X Creature",
+      "skill_target": "One Creature",
       "skill_type": "Active",
       "type_damage": "",
       "use_optional_params": false

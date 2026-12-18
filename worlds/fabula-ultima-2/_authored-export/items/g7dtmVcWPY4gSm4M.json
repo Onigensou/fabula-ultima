@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tlr",
+        "move": "tl_spindle",
+        "turn": "none"
+      }
     }
   },
   "folder": "2OplVa9fwLYbzD8b",
@@ -27,17 +34,25 @@
       "active_effect_config_table": {},
       "check_bonus": "0",
       "class": "Tailor",
-      "cost": "",
+      "cost": "10–20 MP",
       "damage_bonus": "0",
       "defense_target_type": "def",
-      "description": "<p>Before or after performing an action during your turn, you may spend up to <strong>X Mind Points</strong>. For every <strong>10 Mind Points</strong> spent this way, you may have one <strong>Spell</strong> effect that is affecting you also affect your <strong>Model</strong> (the effects applied this way expire together with yours).</p>",
+      "description": "<p>Before or after performing an action during your turn, you may spend up to <strong>X Mind Points</strong>. For every <strong>10 Mind Points</strong> spent this way, you may have one <strong>Spell</strong> effect that is affecting you also affect your <strong>Model</strong> (the effects applied this way expire together with yours).</p><p><strong>X = 20</strong> (up to two Spell effects each turn).</p>",
       "details_roller": "Show",
       "duration": "",
-      "effect_table": {},
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "effect_kind": "tailor_spindle",
+          "effect_label": "es_go",
+          "target_ref": "self"
+        }
+      },
       "heroic_requirement": "You must have mastered the Tailor Class",
       "id": "g7dtmVcWPY4gSm4M",
       "ignore_hr": false,
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Granblue%20Fantasy/50px-Ability_m_2045_3.png",
+      "implementation_note": "Automated: a free action in Skills, before or after your action. Pick up to two Spell effects on you (10 MP each); your Model gets a copy that ends together with yours.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": true,
@@ -47,15 +62,16 @@
       "level": "1",
       "max_level": "1",
       "name": "Extra Spindle",
-      "on_activate_effect_ref": "",
+      "on_activate_effect_ref": "es_go",
       "optional_params": {},
       "reaction_config_table": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",
+      "skill_free_action": true,
       "skill_information": "",
       "skill_range": "",
-      "skill_target": "X Creatur",
+      "skill_target": "Self",
       "skill_type": "Passive",
       "type_damage": "",
       "use_optional_params": false,

@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tlr",
+        "move": "tl_bondpay",
+        "turn": "none"
+      }
     }
   },
   "folder": "AfNKgbXlrakE1AI2",
@@ -30,15 +37,50 @@
       "damage_bonus": "0",
       "description": "<p>Your <strong>bond strength</strong> towards your Model gains a bonus equal to 【SL】. When your Model performs the <strong>Inventory</strong> action and would spend Inventory Points, you may pay up to 【SL + 1】 Inventory Points in their stead.</p>\n",
       "duration": "-",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "ob_n, ob_pay",
+          "effect_kind": "chain",
+          "effect_label": "ob_go"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "prompt_number",
+          "effect_label": "ob_n",
+          "prompt_default": "min(SL + 1, ACTION_EFFECTIVE_COST_IP, CUR_IP)",
+          "prompt_label": "Inventory Points you pay for your Model",
+          "prompt_max": "min(SL + 1, ACTION_EFFECTIVE_COST_IP, CUR_IP)",
+          "prompt_min": "1",
+          "prompt_var": "tl_bond"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "tailor_bond_pay",
+          "effect_label": "ob_pay"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: your Bond toward your Model counts +SL for Taking Measurement. After your Model uses an item that cost Inventory Points, you're asked how many of them to pay instead (up to SL + 1): they go back to your Model and come out of yours.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "2",
       "name": "Our Bond Is Unbreakable",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "TAILOR_SUBJECT_IS_MODEL == 1 && ACTION_EFFECTIVE_COST_IP > 0 && ACTION_IS_ITEM_CREATE == 0 && CUR_IP > 0",
+          "reaction_effect_ref": "ob_go",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "ally",
+          "reaction_trigger": "creature_completes_item"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

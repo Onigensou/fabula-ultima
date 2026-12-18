@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tlr",
+        "move": "tl_thread",
+        "turn": "none"
+      }
     }
   },
   "folder": "AfNKgbXlrakE1AI2",
@@ -30,15 +37,46 @@
       "damage_bonus": "0",
       "description": "<p>When you or your <strong>Model</strong> are threatened by an enemy’s damaging <strong>【⚔️ Attack】</strong>, <strong>【📕 Spell】</strong>, or <strong>other effect</strong>, either of you may spend 1 Inventory Point to sew a <strong>Life Thread</strong>. If you do, reduce any incoming damage by an amount equal to <strong>【SL】</strong> (before applying Affinities), then split the damage evenly. Damage taken in this way counts towards abilities that rely on a damage trigger.</p>",
       "duration": "-",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "sa_pay, sa_thread",
+          "effect_kind": "chain",
+          "effect_label": "sa_go"
+        },
+        "1": {
+          "$deleted": false,
+          "effect_kind": "tailor_thread_pay",
+          "effect_label": "sa_pay"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "life_thread",
+          "effect_label": "sa_thread"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: when an enemy's damaging action targets you or your Model (not both), you're asked to sew a Life Thread. Either of you may spend the 1 IP: when both can, you pick who. The other one joins the hit: damage −SL before Affinities, then the HP loss is split evenly (an odd point stays on the target). Not on Massive actions.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "5",
       "name": "Shared Attribution",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "TAILOR_LINKED_SUBJECT == 1 && TAILOR_PAIR_TARGETED == 0 && INCOMING_DAMAGE > 0 && (CUR_IP >= 1 || TAILOR_MODEL_IP >= 1)",
+          "reaction_action_intent": "harmful",
+          "reaction_effect_ref": "sa_go",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "all",
+          "reaction_trigger": "creature_targeted_by_action"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

@@ -11,6 +11,13 @@
   "flags": {
     "custom-system-builder": {
       "version": "4.6.4"
+    },
+    "fabula-ultima-companion": {
+      "animSolo": {
+        "family": "tlr",
+        "move": "tl_measure",
+        "turn": "tl_measure"
+      }
     }
   },
   "folder": "AfNKgbXlrakE1AI2",
@@ -28,9 +35,18 @@
       "class": "Tailor",
       "cost": "20 MP",
       "damage_bonus": "0",
-      "description": "<p>By using the <strong>【🥋 Equipment】</strong> action and spending 20 Mind Points, you can designate an ally you can see as your <strong>Model</strong> until they surrender, leave the scene, the current scene ends, or you designate another ally as the <strong>Model</strong>. The last enemy that dealt damage to you or your <strong>Model</strong> takes <strong>【SL + Your Bond Strength towards the other】</strong> extra damage from you and your Model’s Attacks and Spells.</p>",
+      "description": "<p>As an <strong>【🥋 Equipment】</strong> action, spend 20 Mind Points to choose an ally as your <strong>Model</strong>. Outside of conflicts this takes no action. Your <strong>Model</strong> stays until you choose another, they leave the party, or you rest.</p><p>The last enemy that dealt damage to you or your <strong>Model</strong> is <strong>Measured</strong>. You and your <strong>Model</strong> deal <strong>【SL + your Bond strength toward your Model】</strong> extra damage to it with Attacks and Spells.</p><p><strong>Skill Enhancement</strong> Lv. 20 ― +2 extra damage · Lv. 30 ― +3 · Lv. 40 ― +4 · Lv. 50 ― +5.</p>",
       "duration": "Scene",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "effect_kind": "tailor_model",
+          "effect_label": "tm_go",
+          "target_ref": "action_targets"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: Skills → Taking Measurement → pick an ally (your action this turn, 20 MP). Outside battle: Party Menu → Class → Tailor → Model (free, 20 MP). The ally gets the Model status, you get the Tailor status. The last enemy that damages either of you becomes Measured; your and your Model's Attacks and Spells deal it the extra damage (shown on the Measured status). The link ends when you pick another Model or rest.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
@@ -38,6 +54,7 @@
       "level": "1",
       "max_level": "4",
       "name": "Taking Measurement",
+      "on_activate_effect_ref": "tm_go",
       "optional_params": {},
       "rolled_atr1": "-",
       "rolled_atr2": "-",

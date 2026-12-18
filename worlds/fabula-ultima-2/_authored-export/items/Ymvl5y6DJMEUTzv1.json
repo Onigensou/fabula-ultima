@@ -44,7 +44,9 @@
           "exclude_self": true,
           "iteration_mode": "together",
           "mode": "exact",
-          "skip_when_passive": false
+          "skip_when_passive": false,
+          "target_filter": "HAS_SKILL_MAGICHANT == 1 || HAS_SKILL_DANCE == 1",
+          "target_prompt": "Glowstick: which Chanter or Dancer?"
         },
         "2": {
           "$deleted": false,

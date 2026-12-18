@@ -37,7 +37,7 @@
       "duration": "Instantaneous",
       "effect_table": {
         "0": {
-          "chain_steps": "ck_kitchen, ck_tgt, ck_pay, ck_ip, ck_mp, ck_anim, ck_serve, ck_strike, ck_knife",
+          "chain_steps": "ck_kitchen, ck_tgt, ck_more, ck_pay, ck_ip, ck_mp, ck_anim, ck_serve, ck_strike, ck_knife",
           "effect_kind": "chain",
           "effect_label": "ck_go"
         },
@@ -84,14 +84,14 @@
         "6": {
           "effect_kind": "gourmet_anim",
           "effect_label": "ck_anim",
-          "target_ref": "ck_tgt"
+          "target_ref": "ck_tgt,ck_more"
         },
         "7": {
           "condition_formula": "VAR_CK_MODE == 1",
           "effect_kind": "gourmet_serve",
           "effect_label": "ck_serve",
           "on_condition_fail": "skip",
-          "target_ref": "ck_tgt"
+          "target_ref": "ck_tgt,ck_more"
         },
         "8": {
           "action_ref": "Attack",
@@ -117,6 +117,18 @@
           "effect_kind": "gourmet_dish",
           "effect_label": "ck_hit",
           "target_ref": "hit_action_targets"
+        },
+        "11": {
+          "allow_empty": true,
+          "auto_target": "skip",
+          "candidate_source": "action_targets",
+          "category": "ally",
+          "condition_formula": "VAR_CK_MODE == 1",
+          "effect_kind": "targeting",
+          "effect_label": "ck_more",
+          "exclude_self": true,
+          "mode": "all",
+          "on_condition_fail": "skip"
         }
       },
       "heroic_requirement": "",

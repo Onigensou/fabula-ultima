@@ -28,15 +28,25 @@
       "class": "Tailor",
       "cost": "-",
       "damage_bonus": "0",
-      "description": "<p>You and your <strong>Model</strong> gain a bonus equal to <strong>【Number of Equipped Rare Items】</strong> in <strong>【❗ Objective】</strong> actions and Opposed Checks related to your demeanor, appearance, or equipment.</p>",
+      "description": "<p>Each item you have equipped gives <strong>Style</strong> by its rarity: Uncommon 1, Rare 2, Legendary 3. You and your <strong>Model</strong> gain +1 for every 3 <strong>Style</strong> (at most <strong>【SL】</strong>) on <strong>【❗ Objective】</strong> actions and Opposed Checks related to your demeanor, appearance, or equipment.</p>",
       "duration": "-",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "check_buff_action": "persuade,intimidation,dancing,appearance",
+          "check_buff_amount": "TAILOR_FAB",
+          "effect_kind": "check_buff",
+          "effect_label": "lf_buff"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: your Style (equipped items: Uncommon 1, Rare 2, Legendary 3) gives you and your Model +1 per 3 Style, at most SL, on checks tagged persuade, intimidation, dancing or appearance. Not yet on battle Objectives (no social Objectives exist).",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": false,
       "level": "1",
-      "max_level": "1",
+      "max_level": "3",
       "name": "Looking Fabulous!",
       "optional_params": {},
       "rolled_atr1": "-",

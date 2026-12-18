@@ -507,6 +507,7 @@
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "Any",
+          "skill_tags": "chant",
           "skill_target": "Self",
           "skill_type": "Active",
           "type_damage": "",

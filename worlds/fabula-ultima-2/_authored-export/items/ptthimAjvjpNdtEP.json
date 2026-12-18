@@ -30,15 +30,65 @@
       "damage_bonus": "0",
       "description": "<p>When you <strong>use the </strong>【💥<strong>Cooking】 Skill</strong> and choose to apply the effects of the <strong>delicacy</strong> to yourself or an ally you can see, you may spend up to <strong>[SL × 10] MP</strong>. For every <strong>10 MP</strong> you spend this way, apply the <strong>delicacy’s</strong> effects to an <strong>additional ally</strong> you can see.</p>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "chain_steps": "mwl_add, mwl_cost",
+          "effect_kind": "chain",
+          "effect_label": "mwl_do"
+        },
+        "1": {
+          "effect_kind": "add_target",
+          "effect_label": "mwl_add",
+          "menu_description": "Spend 10 MP per extra ally (up to SL): they eat the dish too.",
+          "menu_label": "Made with Love",
+          "target_ref": "mwl_pick"
+        },
+        "2": {
+          "cost_amount": "10 * ADDED_TARGET_COUNT",
+          "cost_operation": "add",
+          "cost_resource": "mp",
+          "effect_kind": "adjust_cost",
+          "effect_label": "mwl_cost",
+          "on_empty": "abort",
+          "target_ref": "self"
+        },
+        "3": {
+          "auto_confirm_when_obvious": false,
+          "auto_target": "confirm",
+          "candidate_source": "combat",
+          "category": "ally",
+          "count": "SL",
+          "effect_kind": "targeting",
+          "effect_label": "mwl_pick",
+          "exclude": "ck_tgt",
+          "exclude_action_targets": true,
+          "exclude_self": true,
+          "mode": "up_to",
+          "skip_when_passive": false,
+          "target_prompt": "Made with Love: who else eats?"
+        }
+      },
       "heroic_requirement": "",
+      "implementation_note": "Automated: on a Serve cook (Cooking), a Made with Love button appears on the action card. Tap it to pick up to SL more allies, 10 MP each; they eat the dish too.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "3",
       "name": "Made with Love",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "VAR_CK_MODE == 1",
+          "reaction_action_kind": "Skill",
+          "reaction_effect_ref": "mwl_do",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_performs_action"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

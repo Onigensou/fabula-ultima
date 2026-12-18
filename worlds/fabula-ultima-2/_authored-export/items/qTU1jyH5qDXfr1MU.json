@@ -173,6 +173,7 @@
       "isOffensiveSpell": false,
       "level": "1",
       "max_level": "1",
+      "menu_hidden": true,
       "name": "Gravitokinesis",
       "optional_params": {},
       "rolled_atr1": "-",

@@ -24665,6 +24665,18 @@
         "effects": 0
       },
       {
+        "id": "TlrMarionette001",
+        "name": "Marionette",
+        "type": "character",
+        "items": [
+          {
+            "id": "66xUo1aiHztqfqhx",
+            "name": "Strike"
+          }
+        ],
+        "effects": 0
+      },
+      {
         "id": "l1zHhFSYjeMqiJ3g",
         "name": "Martelle?",
         "type": "character",
