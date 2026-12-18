@@ -136,6 +136,8 @@ export function tailorFormula(name, actor, payload) {
           || (payload?.targetActorUuids ?? []).includes(a?.uuid);
         return has(actor) && has(m) ? 1 : 0;
       }
+      case "TAILOR_MODEL_IP": return Number(modelOf(actor)?.system?.props?.current_ip) || 0;
+      case "TAILOR_SUBJECT_IS_MODEL": { const m = modelOf(actor), s = subjectOf(payload); return m && s && s.uuid === m.uuid ? 1 : 0; }
       case "TAILOR_STYLE": return styleOf(actor);
       case "TAILOR_FAB": return fabOf(actor);
       default: return 0;

@@ -565,6 +565,7 @@
     "scripts/nfa/nfa-anim.js",
     "scripts/floralist/floralist-boot.js",
     "scripts/pilot/pilot-boot.js",
+    "scripts/tailor/tailor-boot.js",
     "scripts/reaper/reaper-edge.js",
     "scripts/slayer/slayer-boot.js",
     "scripts/hexer/hexer-boot.js",

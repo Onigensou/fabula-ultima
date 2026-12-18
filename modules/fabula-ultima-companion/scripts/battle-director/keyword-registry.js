@@ -171,6 +171,10 @@ const KW_EXTRA = [
   ["Collected Soul", "RprCollSoulKwd01", "RPR/arcane_circle.png"],
   ["Reaper's Dirge", "RprDirgeKwd00001", "RPR/enshroud.png"],
   ["Lost Soul",     "RprLostSoulKwd01", "RPR/whorl_of_death.png"],
+  // Tailor class (2026-12-18; journals by data-migrations/2026-12-18-tailor.js): the link, the mark, the social stat.
+  ["Model",         "TailorModelKw001", "05_SCH/art_of_war.png"],
+  ["Measured",      "TailorMeasureK01", "11_BRD/foe_requiem.png"],
+  ["Style",         "TailorStyleKw001", "DNC/Last_Dance.png"],
   // High Fantasy / Dark Fantasy Heroics (2026-12-14; journals by data-migrations/2026-12-14-hfa-heroics.js).
   ["Bravery Point", "HfaBraveryKwd001", "07_MNK/meditation.png"],
   ["Weak Point",    "HfaWeakPtKwd0001", "11_BRD/foe_requiem.png"],
@@ -312,6 +316,9 @@ const DESC = {
   "RprDirgeKwd00001": "<ul><li><p>The Reaper's Soul techniques. Each one costs <strong>Collected Souls</strong>.</p></li><li><p>Learn one each time you gain a level of <strong>Soulkeeper's Rite</strong>.</p></li></ul>",
   "RprBeyondDthKw01": "<ul><li><p>You stand at <strong>1</strong> HP and gain <strong>1</strong> extra turn.</p></li><li><p>You can't recover HP.</p></li><li><p>When you reduce a non-undead creature to 0 HP, your HP becomes your Crisis score and this ends.</p></li><li><p>Ends after your next turn, and you fall to 0 HP.</p></li></ul>",
   "RprLostSoulKwd01": "<ul><li><p>An undead spirit on the enemy side. <strong>1</strong> HP. Takes no turns.</p></li><li><p>When it falls, it counts as a creature you reduced to 0 HP.</p></li></ul>",
+  "TailorModelKw001": "<ul><li><p>The ally a Tailor chose with <strong>Taking Measurement</strong>.</p></li><li><p>Shares the Tailor's extra damage on the <strong>Measured</strong> foe, their Life Threads and Our Bond's Inventory Points.</p></li><li><p>Stays until the Tailor chooses another, the Model leaves the party, or the Tailor rests.</p></li></ul>",
+  "TailorMeasureK01": "<ul><li><p>The last enemy that dealt damage to a Tailor or their <strong>Model</strong>.</p></li><li><p>The Tailor and the Model deal it extra damage with Attacks and Spells (SL + Bond + level bonus).</p></li><li><p>Moves to the next enemy that damages either of them.</p></li></ul>",
+  "TailorStyleKw001": "<ul><li><p>Total rarity of your equipped gear: Uncommon 1, Rare 2, Legendary 3 per item.</p></li><li><p><strong>Looking Fabulous!</strong>: every 3 Style gives you and your Model +1 (up to SL) on checks about demeanor, appearance or equipment.</p></li></ul>",
   "HfaBraveryKwd001": "<ul><li><p>Gain 1 when you make a melee attack with a <strong>brawling</strong> weapon while wearing no martial armor and no shield.</p></li><li><p>Your brawling melee attacks deal extra damage equal to your Bravery Points.</p></li><li><p>With <strong>5</strong> or more at the end of your turn, or at the end of the conflict, spend them all: recover <strong>10</strong> HP and MP.</p></li></ul>",
   "HfaCurtainKwd001": "<ul><li><p>You can't perform dances in any way.</p></li><li><p>Ends at the end of your next turn.</p></li></ul>",
   "NfaNappingKwd001": "<ul><li><p>You can't hear or see.</p></li><li><p>Your Defense and Magic Defense are <strong>5</strong> and can't be changed. You can still use Protect.</p></li><li><p>Ends at the start of your next turn, when you lose HP, or when an attack or offensive spell hits you.</p></li></ul>",

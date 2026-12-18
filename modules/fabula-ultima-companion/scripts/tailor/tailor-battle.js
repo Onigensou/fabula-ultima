@@ -221,7 +221,7 @@ export async function runSpindle(row, ctx) {
   await runRows([
     { effect_label: "sp_ask", effect_kind: "open_action_menu", menu_title: "Extra Spindle", menu_subtitle: `Copy onto ${m.name} · 10 MP each (up to ${can})`,
       menu_pick_count: String(can), menu_option_refs: [...refs, "sp_no"].join(", "),
-      menu_option_labels: [...list.map((e) => e.name), "Not now"].join("|"), menu_option_icons: [...list.map((e) => e.img ?? ""), ""].join("|") },
+      menu_option_labels: [...list.map((e) => e.name), "Not now"].join("|") },
     ...list.map((e, i) => ({ effect_label: refs[i], effect_kind: "tailor_spindle_copy", menu_label: e.name, tl_ae: e.uuid })),
     { effect_label: "sp_no", effect_kind: "tailor_noop", menu_label: "Not now" },
   ], ["sp_ask"], [], ctx, { sourceLabel: "Extra Spindle" });
@@ -261,7 +261,7 @@ export async function runDownsize(row, ctx) {
       menu_option_labels: open.map(([k, n]) => `${n} (d${dieOf(foe, k)} → d${dieOf(foe, k) - 2})`).join("|") },
     ...open.map(([k, n], i) => ({ effect_label: refs[i], effect_kind: "tailor_downsize_pick", menu_label: n, tl_attr: k, tl_foe: foe.uuid })),
   ], ["ds_ask"], [tok], ctx, { sourceLabel: "Down to Size" });
-  const steps = ctx._tlSteps ?? 0;
+  const steps = Math.max(0, Math.round((mp - (Number(t.system?.props?.current_mp) || 0)) / 20));
   if (steps) cue("tl_downsize", { caster: tokenOf(t), target: sync(tok) ?? tokenOf(foe), steps });
   return done("tailor_downsize", { res: res.map((x) => x.ok), steps });
 }
@@ -282,7 +282,6 @@ export async function runDownsizePick(row, ctx) {
       directorAppliedBy: { reactorActorUuid: t.uuid, reactorTokenUuid: tokenOf(t)?.uuid ?? null, effectLabel: "tl_downsize", lifetimeMode: "persistent_counter",
         skillUuid: R.skillItem(t, R.SKILLS.downsize)?.uuid ?? null } } } }]);
   await t.update({ "system.props.current_mp": mp - 20 });
-  ctx._tlSteps = (ctx._tlSteps ?? 0) + 1;
   return done("tailor_downsize_pick", { attr: k });
 }
 

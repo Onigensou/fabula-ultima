@@ -2232,7 +2232,7 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       case "TAMER_INTERCEPT": case "TAMER_FUSE_READY": case "TAMER_TALK_LIVE": case "TAMER_NEGOTIATE": case "TAMER_UNLEASH":
         return tamerFormula(name, actor, payload);
       // Tailor (custom class): the rider vs this link's Measured foe, Life Thread gates, Looking Fabulous! (tailor-rules.js)
-      case "TAILOR_RIDER": case "TAILOR_LINKED_SUBJECT": case "TAILOR_PAIR_TARGETED": case "TAILOR_STYLE": case "TAILOR_FAB":
+      case "TAILOR_RIDER": case "TAILOR_LINKED_SUBJECT": case "TAILOR_PAIR_TARGETED": case "TAILOR_STYLE": case "TAILOR_FAB": case "TAILOR_MODEL_IP": case "TAILOR_SUBJECT_IS_MODEL":
         return tailorFormula(name, actor, payload);
       case "IS_NPC": {
         const sp = actor?.system?.props ?? {};

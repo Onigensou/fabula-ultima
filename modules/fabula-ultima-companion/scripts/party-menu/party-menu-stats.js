@@ -431,7 +431,7 @@ const TAGS = [["any", "Any check", "fa-asterisk"], ["study", "Study", "fa-book-o
   ["strength", "Strength", "fa-dumbbell"], ["mobility", "Mobility", "fa-person-running"], ["intimidation", "Intimidation", "fa-face-angry"],
   ["persuade", "Persuading", "fa-comments"], ["tracking", "Tracking", "fa-paw"], ["lockpick", "Lockpicking", "fa-key"],
   ["stealing", "Stealing", "fa-hand-holding"], ["dancing", "Dancing", "fa-music"], ["cooking", "Cooking", "fa-utensils"],
-  ["repair", "Repairing", "fa-screwdriver-wrench"], ["digging", "Digging", "fa-trowel"]];
+  ["repair", "Repairing", "fa-screwdriver-wrench"], ["digging", "Digging", "fa-trowel"], ["appearance", "Appearance", "fa-shirt"]];
 
 // Gear the character CARRIES but hasn't equipped, whose passive would add to a tag: shown "+N if equipped".
 function unequippedHints(actor) {

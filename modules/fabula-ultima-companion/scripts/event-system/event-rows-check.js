@@ -323,7 +323,7 @@
     ["", "(nothing)"], ["any", "Any"], ["study", "Study"], ["stealth", "Stealth"], ["strength", "Strength"],
     ["mobility", "Mobility"], ["intimidation", "Intimidation"], ["tracking", "Tracking"], ["lockpick", "Lockpicking"],
     ["dancing", "Dancing"], ["stealing", "Stealing"], ["cooking", "Cooking"], ["repair", "Repairing"],
-    ["digging", "Digging"], ["persuade", "Persuading"]
+    ["digging", "Digging"], ["persuade", "Persuading"], ["appearance", "Appearance"]
   ];
 
   function prepare(row) {

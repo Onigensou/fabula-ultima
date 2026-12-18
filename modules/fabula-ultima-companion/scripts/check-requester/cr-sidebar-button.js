@@ -74,6 +74,7 @@ Hooks.once("ready", () => {
       { label: "Repairing",    value: "repair" },
       { label: "Digging",      value: "digging" },
       { label: "Persuading",   value: "persuade" },
+      { label: "Appearance",   value: "appearance" },
     ];
 
     // ── DB resolver ───────────────────────────────────────────────────────
