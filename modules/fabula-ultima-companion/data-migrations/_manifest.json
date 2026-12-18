@@ -1278,6 +1278,10 @@
     {
       "key": "2026-12-18-skill-menu-traps",
       "path": "data-migrations/2026-12-18-skill-menu-traps.js"
+    },
+    {
+      "key": "2026-12-19-fafnir-encounter",
+      "path": "data-migrations/2026-12-19-fafnir-encounter.js"
     }
   ]
 }
