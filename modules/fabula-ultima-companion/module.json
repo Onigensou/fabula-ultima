@@ -378,6 +378,7 @@
     "scripts/event-system/event-rows-card-duel.js",
     "scripts/event-system/event-rows-emote.js",
     "scripts/event-system/event-rows-lightning.js",
+    "scripts/event-system/event-rows-ambience.js",
     "scripts/event-system/event-rows-banner.js",
     "scripts/event-system/event-rows-title.js",
     "scripts/event-system/event-rows-credits.js",
