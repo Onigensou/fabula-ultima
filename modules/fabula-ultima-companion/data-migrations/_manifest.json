@@ -1262,6 +1262,10 @@
     {
       "key": "2026-12-17-gourmet-made-with-love",
       "path": "data-migrations/2026-12-17-gourmet-made-with-love.js"
+    },
+    {
+      "key": "2026-12-18-chanter-glowstick",
+      "path": "data-migrations/2026-12-18-chanter-glowstick.js"
     }
   ]
 }

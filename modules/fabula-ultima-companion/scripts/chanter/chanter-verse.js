@@ -20,6 +20,13 @@ const parse = (s) => { try { return typeof s === "string" ? JSON.parse(s) : (s ?
 const itemOf = (actor, name) => (actor?.items?.contents ?? [...(actor?.items ?? [])]).find((i) => i.name === name) ?? null;
 const combatKey = (ctx) => String(ctx?.dCombat?.combatId ?? ctx?.director?.dCombat?.combatId ?? game.combat?.id ?? "scene");
 export const TARGET_LABEL = { 1: "mc_low", 2: "mc_med", 3: "mc_high" };
+/** The turn being played (round + who acts + which of their turns): "one verse per turn" counts per TURN, so a free
+ *  verse on an ally's turn (Glowstick) still works after the singer sang on their own (user 2026-12-18). */
+export function turnKey(ctx) {
+  const dc = ctx?.dCombat ?? ctx?.director?.dCombat ?? null;
+  if (dc) { const c = dc.current ?? null; return `${combatKey(ctx)}:${dc.round ?? 0}:${c?.actorId ?? c?.tokenUuid ?? c?.name ?? ""}:${c?.turnsRemaining ?? ""}`; }
+  return `${game.combat?.id ?? "scene"}:${game.combat?.round ?? 0}:${game.combat?.turn ?? 0}`;
+}
 
 /** Themes playing on the singer's side (names of their keys), for the half-cost rule. */
 export function sideThemeKeys(actor) {
@@ -91,7 +98,9 @@ export async function runCompose(row, ctx) {
   if (v.mc_plan) return { ok: true, kind: "chanter_compose", applied: [], reused: true };
   const actor = ctx.reactorActor;
   if (!actor) return { ok: false, kind: "chanter_compose", reason: "no-actor", abort: true };
-  if ((actor.effects?.contents ?? []).some((e) => !e.disabled && e.name === R.NAMES.sung)) {
+  const sungAe = (actor.effects?.contents ?? []).some((e) => !e.disabled && e.name === R.NAMES.sung);
+  const sungTurn = actor.getFlag?.(NS, "chanter.lastVerse")?.turn ?? null;
+  if (sungAe && (!sungTurn || sungTurn === turnKey(ctx))) {
     ui.notifications?.warn(`${actor.name} already sang a verse this turn.`);
     return { ok: true, kind: "chanter_compose", applied: [], reason: "one-per-turn", abort: true };
   }
@@ -190,7 +199,7 @@ export async function runSing(row, ctx) {
   const applied = uuids.length ? await runRows(rows, rows.map((r) => r.effect_label), uuids, ctx, { templates }) : [];
   // one verse per turn (gone at the singer's next turn start)
   await runRows([{ effect_label: "vx_sung", effect_kind: "apply_ae", ae_template_ref: R.NAMES.sung, ae_duplicate_mode: "replace", ae_lifetime_mode: "target_turn_start", ae_duration_rounds: "1", target_ref: "self" }], ["vx_sung"], [], ctx, { templates });
-  try { await actor.setFlag(NS, "chanter.lastVerse", { ...plan, combat: combatKey(ctx), round: ctx.dCombat?.round ?? game.combat?.round ?? 0 }); } catch (e) { console.warn(TAG, "lastVerse flag", e); }
+  try { await actor.setFlag(NS, "chanter.lastVerse", { ...plan, combat: combatKey(ctx), round: ctx.dCombat?.round ?? game.combat?.round ?? 0, turn: turnKey(ctx) }); } catch (e) { console.warn(TAG, "lastVerse flag", e); }
   console.log(TAG, `${actor.name} sings ${plan.tone} ${key.name} (${plan.volume}) on ${uuids.length} target(s)`);
 
   const after = await afterVerse(actor, plan, key, uuids, ctx, templates);
