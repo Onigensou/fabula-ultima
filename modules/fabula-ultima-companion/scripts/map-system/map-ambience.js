@@ -65,6 +65,41 @@
  *                                                    w = width in map px. A single file instead:
  *                                                    { src, x, y, w, alpha, blend: "add", front }
  *     }
+ *
+ *   Fafnir Encounter (Treasure Hoard mockup r9), all in PAINTING px (from the map
+ *   image's top-left; the scene's padding is added here):
+ *       candles: { items: [[x, y, r, "c" | "f" | "w"]], level: 1, violet: 0 }
+ *                                                    candle glows (c), a fire bowl (f, 15% wider),
+ *                                                    wall sconces (w, 60% as bright); each
+ *                                                    flickers on its own. level dims or lifts them
+ *                                                    all, violet (0..1) turns them violet with a
+ *                                                    pale flame. MapAmbience.setCandles() changes
+ *                                                    both live (the Set Ambience event row); the
+ *                                                    scene flag ambienceState.candles keeps the
+ *                                                    result. A candle on a bobbing tile rides it;
+ *                                                    the rest slide with the walk parallax.
+ *       clouds: { sheets: [{ poly: [[x, y]…], pivot: [x, y], layers: [{ s, spin, dx, dy, a }] }],
+ *                 blur: 24, density: 1.2, flash: 1.1, under: true }
+ *                                                    the cloud sea per hole: each sheet turns
+ *                                                    round its own pivot, masked by its polygon
+ *                                                    softened by blur px instead of the weight
+ *                                                    map's green; under: below the map's tiles
+ *                                                    (floating debris passes over it)
+ *       mist:   { polys: [[[x, y]…]], spawn: [[x0, x1, y0, y1]], every: [ms, ms], cap: 40,
+ *                 density: 1.2 }                     soft puffs welling up out of the holes,
+ *                                                    clipped to them, under the tiles, brighter
+ *                                                    in a lightning strike
+ *       glints: { poly: [[x, y]…], max: 9, chance: 0.08 }
+ *                                                    gold glints: a four-point twinkle with a
+ *                                                    warm glow, chance per 60 fps frame
+ *       motes:  { box: [x0, y0, x1, y1], respawn: [y0, y1], count: 64, rise: [5, 13],
+ *                 size: [0.8, 2], color: 0xffe2a0 }  warm dust rising in a box, twinkling, over
+ *                                                    the tokens; back to the respawn band at y0 + 30
+ *       shafts: { items: [[x, w, lean, phase]], linear: true, alpha: 0.085, color: 0xe2d6ff,
+ *                 pulse: [1.9, 0.75, 0.25], sway: [4.3, 14] }
+ *                                                    four-number items lean on their own; pulse =
+ *                                                    [period s, base, swing], sway = [period s, px];
+ *                                                    linear: the mockup's straight fade
  *   spores/puffs/drips spawn from the surface FX mask
  *   (assets/surface-fx/<background>.webp, see map-surface-fx.js).
  *   Scene Config "Ambient FX" set to OFF (surfaceFxEnabled false) stops all of it.
@@ -121,8 +156,19 @@ void main() {
 
   const state = { cfg: null, root: null, glowLayer: null, frontLayer: null, wisp: null, glows: [], motes: [], tick: null, t0: performance.now(), last: performance.now(),
     cand: null, spores: [], puffs: [], drips: [], dripGfx: null, puffT: 0, dripT: 0, buildId: 0,
-    clipVideos: [], clipTextures: [], shafts: [], mistCand: null, clouds: null, flash: 0 };
-  let dotTex = null, glowTex = null, sporeTex = null, puffTex = null, whiteGlowTex = null, shaftTex = null;
+    clipVideos: [], clipTextures: [], shafts: [], mistCand: null, clouds: null, flash: 0,
+    candles: [], candleNow: { level: 1, violet: 0 }, candleTween: null, under: [], mist: null, glints: null, boxMotes: null };
+  let dotTex = null, glowTex = null, sporeTex = null, puffTex = null, whiteGlowTex = null, shaftTex = null, linShaftTex = null, candleTex = null, softTex = null;
+  let cloudCanvas = null;   // the noise the cloud sheets tile; the mist puffs are cut from it
+  const SORT_UNDER_TILES = -1e9;   // map-storm.js UNDER_TILES: clouds here, mist puffs +1, the abyss storm +2
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  // Painting px -> canvas px (the scene's padding).
+  const P = (x, y) => { const d = canvas.dimensions; return [d.sceneX + +x, d.sceneY + +y]; };
+  const inPoly = (px, py, poly) => { let ins = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) ins = !ins; } return ins; };
+  const polyOk = (p) => Array.isArray(p) && p.length >= 3 && p.every((q) => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1]));
+  // The hoard mockup's candle flicker (fafnir.js flick(), t in ms).
+  const candleFlick = (ms, i) => 0.72 + 0.16 * Math.sin(ms / 97 + i * 1.7) + 0.12 * Math.sin(ms / 43 + i * 4.1) * Math.sin(ms / 311 + i);
   const WEIGHT_DIR = "modules/fabula-ultima-companion/assets/walk-depth";
   const EMBER = 0xffaa64;
   // A candle's flicker: three uneven sines (Sacrificial Altar mockup, flick()).
@@ -225,6 +271,27 @@ void main() {
       g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
       whiteGlowTex = PIXI.Texture.from(c);
     }
+    if (!candleTex) {      // the hoard mockup's candle gradient: .55, .22 at 35%, 0 (sprite alpha carries the .55)
+      const c = document.createElement("canvas"); c.width = c.height = 128;
+      const g = c.getContext("2d"), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,255,255,0.4)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+      candleTex = PIXI.Texture.from(c);
+    }
+    if (!softTex) {        // a plain radial fade, 1 to 0 (a glint's glow)
+      const c = document.createElement("canvas"); c.width = c.height = 64;
+      const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      softTex = PIXI.Texture.from(c);
+    }
+    if (!linShaftTex) {    // the hoard mockup's shaft: a straight fade, top to foot
+      const c = document.createElement("canvas"); c.width = 8; c.height = 256;
+      const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 8, 256);
+      linShaftTex = PIXI.Texture.from(c);
+    }
     if (!shaftTex) {       // a light shaft: bright at the top, gone at the foot
       const c = document.createElement("canvas"); c.width = 8; c.height = 256;
       const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256);
@@ -254,6 +321,7 @@ void main() {
       img.data[i] = Math.min(255, 150 * lift); img.data[i + 1] = Math.min(255, 134 * lift); img.data[i + 2] = Math.min(255, 186 * lift); img.data[i + 3] = 255 * al;
     }
     x.putImageData(img, 0, 0);
+    cloudCanvas = c;
     cloudTex = PIXI.Texture.from(c);
     cloudTex.baseTexture.wrapMode = PIXI.WRAP_MODES.REPEAT;
     return cloudTex;
@@ -302,9 +370,56 @@ void main() {
     img.src = `${WEIGHT_DIR}/${key}.webp`;
   }
 
+  // Cloud sheets (Treasure Hoard): one churn per hole, each masked by its own polygon,
+  // blurred (the mockup blurs its half-size mask 12 px = 24 map px). Same two stacks.
+  function buildCloudSheets(cfg) {
+    const dim = canvas.dimensions, tex = cloudTexture(), blur = Number.isFinite(+cfg.blur) ? +cfg.blur : 24;
+    const dens = Number(cfg.density) || 1, under = cfg.under === true;
+    const sheets = [];
+    for (const sh of cfg.sheets) {
+      if (!polyOk(sh?.poly) || !Array.isArray(sh.layers) || !sh.layers.length) continue;
+      // the mask at half size, as the mockup's
+      const k = 0.5, c = document.createElement("canvas"); c.width = Math.ceil(dim.sceneWidth * k); c.height = Math.ceil(dim.sceneHeight * k);
+      const raw = document.createElement("canvas"); raw.width = c.width; raw.height = c.height;
+      const r = raw.getContext("2d"); r.fillStyle = "#fff"; r.beginPath();
+      sh.poly.forEach(([x, y], i) => (i ? r.lineTo(x * k, y * k) : r.moveTo(x * k, y * k))); r.closePath(); r.fill();
+      const m = c.getContext("2d"); m.filter = `blur(${blur * k}px)`; m.drawImage(raw, 0, 0); m.filter = "none";
+      const maskTex = PIXI.Texture.from(c);
+      const layers = sh.layers.map((L) => ({ s: +L.s || 2, spin: +L.spin || 0, dx: +L.dx || 0, dy: +L.dy || 0, a: Number.isFinite(+L.a) ? +L.a : 0.4 }));
+      const pivot = Array.isArray(sh.pivot) ? [+sh.pivot[0], +sh.pivot[1]] : [dim.sceneWidth / 2, dim.sceneHeight];
+      const stack = (add) => {
+        const box = new PIXI.Container();
+        box.elevation = 0; box.eventMode = "none";
+        if (under) { box.sortLayer = PrimaryCanvasGroup.SORT_LAYERS.TILES; box.sort = SORT_UNDER_TILES; }
+        else { box.sortLayer = PrimaryCanvasGroup.SORT_LAYERS.TOKENS; box.sort = SORT_BEHIND - 0.5; }
+        box.position.set(dim.sceneX, dim.sceneY);
+        const sprites = layers.map((L) => {
+          const t = new PIXI.TilingSprite(tex, dim.sceneWidth, dim.sceneHeight);
+          t.alpha = clamp(L.a * dens, 0, 1);
+          if (add) t.blendMode = PIXI.BLEND_MODES.ADD;
+          box.addChild(t);
+          return t;
+        });
+        const mask = new PIXI.Sprite(maskTex); mask.width = dim.sceneWidth; mask.height = dim.sceneHeight;
+        box.addChild(mask); box.mask = mask;
+        canvas.primary.addChild(box);
+        return { box, sprites };
+      };
+      const one = { layers, pivot, normal: stack(false), lit: stack(true), maskTex };
+      one.lit.box.alpha = 0;
+      sheets.push(one);
+    }
+    state.clouds = { sheets, flashK: Number.isFinite(+cfg.flash) ? +cfg.flash : 0.7 };
+    placeClouds((performance.now() - state.t0) / 1000);
+  }
+
   // The mockup's pattern transform: translate(P) rotate(spin t) translate(-P + drift t) scale(s).
   function placeClouds(t) {
-    const C = state.clouds; if (!C) return;
+    const C0 = state.clouds; if (!C0) return;
+    if (C0.sheets) { for (const sh of C0.sheets) placeCloudSet({ ...sh, flashK: C0.flashK }, t); return; }
+    placeCloudSet(C0, t);
+  }
+  function placeCloudSet(C, t) {
     const still = reduceMotion(), sec = still ? 0 : t;
     C.layers.forEach((L, i) => {
       const th = sec * L.spin, cs = Math.cos(th), sn = Math.sin(th);
@@ -361,8 +476,12 @@ void main() {
 
   function teardown() {
     if (state.tick) { try { canvas.app.ticker.remove(state.tick); } catch (_) {} state.tick = null; }
-    for (const c of [state.glowLayer, state.frontLayer, state.wisp, state.clouds?.normal?.box, state.clouds?.lit?.box]) { try { c?.parent?.removeChild(c); c?.destroy({ children: true }); } catch (_) {} }
+    const sheetBoxes = (state.clouds?.sheets ?? []).flatMap((sh) => [sh.normal?.box, sh.lit?.box]);
+    for (const c of [state.glowLayer, state.frontLayer, state.wisp, state.clouds?.normal?.box, state.clouds?.lit?.box, ...sheetBoxes, ...state.under]) { try { c?.parent?.removeChild(c); c?.destroy({ children: true }); } catch (_) {} }
     try { state.clouds?.maskTex?.destroy(true); } catch (_) {}
+    for (const sh of state.clouds?.sheets ?? []) { try { sh.maskTex?.destroy(true); } catch (_) {} }
+    state.candleTween?.done?.();
+    state.under = []; state.candles = []; state.candleTween = null; state.mist = null; state.glints = null; state.boxMotes = null;
     state.clouds = null; state.flash = 0; state.held = null;
     state.glowLayer = state.frontLayer = state.wisp = null;
     for (const v of state.clipVideos) { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (_) {} }
@@ -468,6 +587,166 @@ void main() {
     return null;
   }
 
+  // ── Treasure Hoard (Fafnir Encounter mockup r9) ──
+
+  function candleState(scene) {
+    const k = scene?.flags?.[MODULE_ID]?.ambienceState?.candles;
+    return k && typeof k === "object" ? k : null;
+  }
+  function buildCandles(scene, cc) {
+    const kept = candleState(scene);
+    state.candleNow = { level: Number.isFinite(+kept?.level) ? +kept.level : Number.isFinite(+cc.level) ? +cc.level : 1,
+      violet: Number.isFinite(+kept?.violet) ? +kept.violet : Number.isFinite(+cc.violet) ? +cc.violet : 0 };
+    cc.items.forEach((it, i) => {
+      if (!Array.isArray(it) || !Number.isFinite(+it[0]) || !Number.isFinite(+it[1]) || !(+it[2] > 0)) return;
+      const [x, y] = P(it[0], it[1]), kind = String(it[3] || "c");
+      const s = new PIXI.Sprite(candleTex); s.anchor.set(0.5); s.blendMode = PIXI.BLEND_MODES.ADD;
+      let flame = null;
+      if (kind !== "w") { flame = new PIXI.Sprite(dotTex); flame.anchor.set(0.5); flame.blendMode = PIXI.BLEND_MODES.ADD; flame.tint = 0xe6d2ff; flame.width = 4.4 * 16 / 15; flame.height = 9 * 16 / 15; }
+      state.glowLayer.addChild(s); if (flame) state.glowLayer.addChild(flame);
+      state.candles.push({ s, flame, x, y, r: +it[2], kind, i, tile: bobOffset(x, y) });
+    });
+  }
+  // Where a candle is drawn: riding its bobbing tile, else slid with the walk parallax.
+  function candleAt(c) {
+    const tile = c.tile;
+    if (tile?.mesh && !tile.mesh.destroyed) {
+      const d = tile.document;
+      return [c.x + tile.mesh.x - (d.x + d.width / 2), c.y + tile.mesh.y - (d.y + d.height / 2)];
+    }
+    const o = globalThis.FUCompanion?.api?.walkParallax?.offsetAt?.(c.x, c.y);
+    return o ? [c.x + o.x, c.y + o.y] : [c.x, c.y];
+  }
+  function stepCandles(ms, still) {
+    const tw = state.candleTween;
+    if (tw) {
+      const u = clamp((performance.now() - tw.t0) / tw.ms, 0, 1), e = u * u * (3 - 2 * u);
+      state.candleNow = { level: lerp(tw.from.level, tw.to.level, e), violet: lerp(tw.from.violet, tw.to.violet, e) };
+      if (u >= 1) { state.candleTween = null; tw.done?.(); }
+    }
+    const { level, violet: vio } = state.candleNow;
+    const col = (Math.round(lerp(255, 185, vio)) << 16) | (Math.round(lerp(176, 130, vio)) << 8) | Math.round(lerp(104, 255, vio));
+    for (const c of state.candles) {
+      if (c.s.destroyed) continue;
+      const f = (still ? 0.85 : candleFlick(ms, c.i)) * level * (c.kind === "w" ? 0.6 : 1);
+      const rr = c.r * (0.75 + 0.35 * level) * (c.kind === "f" ? 1.15 : 1);
+      const [x, y] = candleAt(c);
+      c.s.position.set(x, y); c.s.width = c.s.height = rr * 2; c.s.tint = col; c.s.alpha = clamp(0.55 * f, 0, 1);
+      if (c.flame) { c.flame.position.set(x, y - 2); c.flame.alpha = vio > 0.05 ? clamp(0.5 * vio * f, 0, 1) : 0; }
+    }
+  }
+  /** Tween the candles to { level, violet } over seconds; resolves when done. */
+  function setCandles({ level, violet, seconds } = {}) {
+    const from = { ...state.candleNow };
+    const to = { level: Number.isFinite(+level) ? +level : from.level, violet: Number.isFinite(+violet) ? clamp(+violet, 0, 1) : from.violet };
+    const ms = Math.max(0, (Number(seconds) || 0) * 1000);
+    state.candleTween?.done?.();
+    if (!ms || !state.candles.length) { state.candleNow = to; state.candleTween = null; return Promise.resolve(); }
+    return new Promise((done) => { state.candleTween = { from, to, ms, t0: performance.now(), done }; });
+  }
+
+  function underLayer(sort) {
+    const c = new PIXI.Container();
+    c.elevation = 0; c.sortLayer = PrimaryCanvasGroup.SORT_LAYERS.TILES; c.sort = sort; c.eventMode = "none";
+    canvas.primary.addChild(c); state.under.push(c);
+    return c;
+  }
+  // The mockup's PUFFS: four 128 px crops of the cloud noise, faded round the edge.
+  let mistTexs = null;
+  function mistTextures() {
+    cloudTexture();
+    if (mistTexs && cloudCanvas) return mistTexs;
+    mistTexs = [0, 1, 2, 3].map((i) => {
+      const N = 128, p = document.createElement("canvas"); p.width = p.height = N;
+      const q = p.getContext("2d"); q.drawImage(cloudCanvas, i * 64, (i % 2) * 96, 128, 128, 0, 0, N, N);
+      q.globalCompositeOperation = "destination-in";
+      const gr = q.createRadialGradient(N / 2, N / 2, 8, N / 2, N / 2, N / 2); gr.addColorStop(0, "#000"); gr.addColorStop(1, "rgba(0,0,0,0)");
+      q.fillStyle = gr; q.fillRect(0, 0, N, N);
+      return PIXI.Texture.from(p);
+    });
+    return mistTexs;
+  }
+  function buildMist(m) {
+    const polys = m.polys.filter(polyOk).map((p) => p.map(([x, y]) => [+x, +y]));
+    const box = underLayer(SORT_UNDER_TILES + 1);
+    const mask = new PIXI.Graphics(); mask.beginFill(0xffffff);
+    for (const p of polys) mask.drawPolygon(p.flatMap(([x, y]) => P(x, y)));
+    mask.endFill(); box.addChild(mask); box.mask = mask;
+    const spawn = (Array.isArray(m.spawn) ? m.spawn : []).filter((b) => Array.isArray(b) && b.length === 4);
+    state.mist = { polys, spawn, box, list: [], next: 0, every: Array.isArray(m.every) ? m.every.map(Number) : [140, 280], cap: Number(m.cap) || 40,
+      dens: clamp(Number.isFinite(+m.density) ? +m.density : 1, 0, 1.5), texs: mistTextures() };
+  }
+  function stepMist(ms) {
+    const M = state.mist;
+    if (ms > M.next && M.list.length < M.cap && M.polys.length) {
+      M.next = ms + rnd(M.every[0], M.every[1]);
+      const side = Math.random() < 0.5 ? 0 : 1, poly = M.polys[Math.min(side, M.polys.length - 1)], b = M.spawn[side] ?? M.spawn[0];
+      if (b) {
+        let x, y, n = 0;
+        do { x = rnd(b[0], b[1]); y = rnd(b[2], b[3]); n++; } while (!inPoly(x, y, poly) && n < 30);
+        if (n < 30) {
+          const spr = new PIXI.Sprite(M.texs[Math.floor(rnd(0, 4))]); spr.anchor.set(0.5); M.box.addChild(spr);
+          M.list.push({ spr, x, y, vx: (side ? 1 : -1) * rnd(4, 16), vy: -rnd(10, 24), r0: rnd(50, 90), t0: ms, life: rnd(5000, 8000), rot: rnd(0, 6), vr: rnd(-0.12, 0.12) });
+        }
+      }
+    }
+    const lift = state.flash;
+    M.list = M.list.filter((p) => {
+      const u = (ms - p.t0) / p.life;
+      if (u >= 1 || p.spr.destroyed) { try { p.spr.destroy(); } catch (_) {} return false; }
+      const sec = (ms - p.t0) / 1000, r = p.r0 * (1 + u * 1.8), [x, y] = P(p.x + p.vx * sec, p.y + p.vy * sec);
+      p.spr.position.set(x, y); p.spr.rotation = p.rot + p.vr * sec; p.spr.width = r * 2; p.spr.height = r * 1.4;
+      p.spr.alpha = clamp(Math.min(1, u * 5) * (1 - u) * 0.6 * M.dens * (1 + lift * 0.8), 0, 1);
+      return true;
+    });
+  }
+
+  function stepGlints(ms, dt) {
+    const G = state.glints, gfx = G.gfx;
+    if (!gfx || gfx.destroyed) return;
+    // the mockup rolls its chance once a frame at 60 fps
+    if (G.list.length < G.max && Math.random() < 1 - Math.pow(1 - G.chance, dt * 60)) {
+      const xs = G.poly.map((p) => p[0]), ys = G.poly.map((p) => p[1]);
+      let x, y, n = 0;
+      do { x = rnd(Math.min(...xs), Math.max(...xs)); y = rnd(Math.min(...ys), Math.max(...ys)); n++; } while (!inPoly(x, y, G.poly) && n < 20);
+      const glow = new PIXI.Sprite(softTex); glow.anchor.set(0.5); glow.blendMode = PIXI.BLEND_MODES.ADD; glow.tint = 0xffdc8c;
+      state.glowLayer.addChild(glow);
+      G.list.push({ x, y, t0: ms, life: rnd(500, 900), s: rnd(5, 10), glow });
+    }
+    gfx.clear();
+    G.list = G.list.filter((q) => {
+      const u = (ms - q.t0) / q.life;
+      if (u >= 1) { try { q.glow.destroy(); } catch (_) {} return false; }
+      const k = Math.sin(u * Math.PI), sz = q.s * k, [x, y] = P(q.x, q.y);
+      gfx.beginFill(0xfff0be, 0.9 * k); gfx.drawEllipse(x, y, sz, sz * 0.12); gfx.drawEllipse(x, y, sz * 0.12, sz); gfx.endFill();
+      q.glow.position.set(x, y); q.glow.width = q.glow.height = Math.max(0.01, sz * 1.6); q.glow.alpha = 0.5 * k;
+      return true;
+    });
+  }
+
+  function buildBoxMotes(mo) {
+    const [x0, y0, x1, y1] = mo.box.map(Number), rs = Array.isArray(mo.respawn) ? mo.respawn.map(Number) : [y1 - 120, y1 + 20];
+    const rise = Array.isArray(mo.rise) ? mo.rise.map(Number) : [5, 13], size = Array.isArray(mo.size) ? mo.size.map(Number) : [0.8, 2];
+    const color = Number.isFinite(+mo.color) ? +mo.color : 0xffe2a0, list = [];
+    for (let i = 0; i < (Number(mo.count) || 64); i++) {
+      const sprite = new PIXI.Sprite(dotTex); sprite.anchor.set(0.5); sprite.blendMode = PIXI.BLEND_MODES.ADD; sprite.tint = color;
+      const r = rnd(size[0], size[1]); sprite.width = sprite.height = 2 * r * 16 / 15;
+      state.frontLayer.addChild(sprite);
+      list.push({ sprite, x: rnd(x0, x1), y: rnd(y0, y1), v: rnd(rise[0], rise[1]), ph: rnd(0, 6.3) });
+    }
+    state.boxMotes = { list, x0, x1, top: y0 - 30, rs };
+  }
+  function stepBoxMotes(ms, dt) {
+    const B = state.boxMotes;
+    for (const m of B.list) {
+      if (m.sprite.destroyed) continue;
+      m.y -= m.v * dt;
+      if (m.y < B.top) { m.y = rnd(B.rs[0], B.rs[1]); m.x = rnd(B.x0, B.x1); }
+      const [x, y] = P(m.x + Math.sin(ms / 2100 + m.ph) * 8, m.y);
+      m.sprite.position.set(x, y); m.sprite.alpha = clamp(0.35 + 0.3 * Math.sin(ms / 700 + m.ph * 3), 0, 1);
+    }
+  }
+
   function build() {
     teardown();
     const scene = canvas?.scene;
@@ -489,26 +768,45 @@ void main() {
       state.glows.push({ s, x, y, i, tile: bobOffset(x, y), flicker: e.flicker === true, peak: e.alpha, wave: e.wave });
     });
 
+    // candles (Treasure Hoard), behind the tokens; the kept state from the last Set Ambience
+    if (cfg.candles && Array.isArray(cfg.candles.items)) buildCandles(scene, cfg.candles);
+
     // gas held at a ward line (Sealed Cavern Camp mockup), behind the tokens
     if (!still && cfg.held && Array.isArray(cfg.held.edge) && cfg.held.edge.length >= 2) buildHeld(cfg.held);
 
     // the cloud sea (Sacrificial Altar mockup), still for reduced motion
-    if (cfg.clouds && Array.isArray(cfg.clouds.layers) && cfg.clouds.layers.length) buildClouds(scene, cfg.clouds, state.buildId);
+    if (cfg.clouds && Array.isArray(cfg.clouds.sheets) && cfg.clouds.sheets.length) {
+      try { buildCloudSheets(cfg.clouds); } catch (e) { console.warn(TAG, "cloud sheets failed", e); }
+    } else if (cfg.clouds && Array.isArray(cfg.clouds.layers) && cfg.clouds.layers.length) buildClouds(scene, cfg.clouds, state.buildId);
+
+    // mist puffs out of the holes, under the tiles
+    if (!still && cfg.mist && Array.isArray(cfg.mist.polys) && cfg.mist.polys.some(polyOk)) buildMist(cfg.mist);
 
     // light shafts from the top edge
     if (cfg.shafts && Array.isArray(cfg.shafts.items)) {
       const d = canvas.dimensions, sh = cfg.shafts;
-      for (const [x, w, ph] of cfg.shafts.items) {
-        const plane = new PIXI.SimplePlane(shaftTex, 2, 2);
+      const num3 = (v) => (Array.isArray(v) && v.every((q) => Number.isFinite(+q)) ? v.map(Number) : null);
+      const pulse = num3(sh.pulse), sway = num3(sh.sway);
+      for (const it of cfg.shafts.items) {
+        // [x, w, phase], or [x, w, lean, phase] with its own lean
+        const [x, w] = it, own = it.length >= 4, lean = own ? +it[2] : (Number.isFinite(+sh.lean) ? +sh.lean : -150), ph = +(own ? it[3] : it[2]) || 0;
+        const plane = new PIXI.SimplePlane(sh.linear ? linShaftTex : shaftTex, 2, 2);
         plane.blendMode = PIXI.BLEND_MODES.ADD; plane.tint = Number.isFinite(+sh.color) ? +sh.color : 0xdccdff;
         state.glowLayer.addChild(plane);
-        state.shafts.push({ plane, x: d.sceneX + +x, top: d.sceneY, w: +w || 80, ph: +ph || 0, len: +sh.length || 820, lean: Number.isFinite(+sh.lean) ? +sh.lean : -150, alpha: Number.isFinite(+sh.alpha) ? +sh.alpha : 0.1 });
+        state.shafts.push({ plane, x: d.sceneX + +x, top: d.sceneY, w: +w || 80, ph, len: +sh.length || 820, lean, alpha: Number.isFinite(+sh.alpha) ? +sh.alpha : 0.1, pulse, sway });
       }
+    }
+
+    // gold glints on the hoard, behind the tokens
+    if (!still && cfg.glints && polyOk(cfg.glints.poly)) {
+      const gl = cfg.glints, gfx = new PIXI.Graphics(); gfx.blendMode = PIXI.BLEND_MODES.ADD; state.glowLayer.addChild(gfx);
+      state.glints = { poly: gl.poly.map(([x, y]) => [+x, +y]), max: Number(gl.max) || 9, chance: Number.isFinite(+gl.chance) ? +gl.chance : 0.08, list: [], gfx };
     }
 
     // motes and sparks
     state.frontLayer = layer(SORT_FRONT);
-    if (!still && cfg.motes) {
+    if (!still && cfg.motes && Array.isArray(cfg.motes.box) && cfg.motes.box.length === 4) buildBoxMotes(cfg.motes);
+    else if (!still && cfg.motes) {
       if (cfg.motes.fromMist) loadMistCandidates(scene, state.buildId);
       for (let i = 0; i < (Number(cfg.motes.count) || 70); i++) {
         const sprite = new PIXI.Sprite(dotTex);
@@ -718,11 +1016,19 @@ void main() {
       }
 
       placeClouds(t);
+      const ms = t * 1000;
+      if (state.candles.length) stepCandles(ms, still);
+      if (!still && state.mist) stepMist(ms);
+      if (!still && state.glints) stepGlints(ms, dt);
+      if (!still && state.boxMotes) stepBoxMotes(ms, dt);
 
       for (const s of state.shafts) {
         if (s.plane.destroyed) continue;
-        const a = still ? s.alpha : s.alpha * (0.5 + 0.5 * (0.5 + 0.5 * Math.sin(t / 2.6 + s.ph)));
-        const sway = still ? 0 : Math.sin(t / 5.2 + s.ph) * 18, bx = s.x + s.lean + sway, by = s.top + s.len, w1 = s.w * 2.4;
+        // pulse/sway given: the hoard mockup's own (alpha x (base + swing sin), no 1.6 gain)
+        const a = s.pulse
+          ? s.alpha * (still ? s.pulse[1] : s.pulse[1] + s.pulse[2] * Math.sin(t / s.pulse[0] + s.ph)) / 1.6
+          : still ? s.alpha : s.alpha * (0.5 + 0.5 * (0.5 + 0.5 * Math.sin(t / 2.6 + s.ph)));
+        const sway = still ? 0 : s.sway ? Math.sin(t / s.sway[0] + s.ph) * s.sway[1] : Math.sin(t / 5.2 + s.ph) * 18, bx = s.x + s.lean + sway, by = s.top + s.len, w1 = s.w * 2.4;
         const buf = s.plane.geometry.getBuffer("aVertexPosition");
         buf.data.set([s.x - s.w / 2, s.top, s.x + s.w / 2, s.top, bx - w1 / 2, by, bx + w1 / 2, by]);
         buf.update();
@@ -770,8 +1076,20 @@ void main() {
     }
   });
 
+  // The kept candle state changed (Set Ambience, on the GM): adopt it without a rebuild.
+  Hooks.on("updateScene", (scene, change) => {
+    const k = change?.flags?.[MODULE_ID]?.ambienceState?.candles;
+    if (scene?.id !== canvas?.scene?.id || !k || state.candleTween) return;
+    if (Number.isFinite(+k.level)) state.candleNow.level = +k.level;
+    if (Number.isFinite(+k.violet)) state.candleNow.violet = +k.violet;
+  });
+
   window.oni.MapAmbience = {
     installed: true, rebuild: build, FLAG,
+    /** Tween this map's candles to { level, violet } over seconds (this client only). */
+    setCandles,
+    /** The candles right now: { level, violet }, or null on a map without them. */
+    candles: () => (state.candles.length ? { ...state.candleNow } : null),
     /** A lightning strike's light on the clouds right now, 0..1 (map-storm.js, every frame of a strike). */
     setFlash: (v) => { state.flash = Math.max(0, Math.min(1.5, Number(v) || 0)); }
   };
