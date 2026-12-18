@@ -4424,8 +4424,9 @@ export function applyCardTargetMutationDelta(rootEl, delta) {
     const legendText = legendEl ? legendEl.textContent.trim() : null;
     const oldTotal = parseInt(accFieldset.querySelector(".fud-bf-acc .total")?.textContent ?? "", 10);
     const noDefIcon = !accFieldset.querySelector(".strike-icon");
+    const isNeg = !!rootEl.querySelector(".fud-tm-neg");
     accFieldset.outerHTML = buildAccuracyHTML({
-      roll: delta.accuracyRoll,
+      roll: isNeg ? { ...delta.accuracyRoll, opportunities: false } : delta.accuracyRoll,
       isSpellish: !!delta.accuracyIsSpellish,
       hideDefenseIcon: noDefIcon,
       legendOverride: legendText || null,
@@ -5690,7 +5691,7 @@ function buildHinderCard({ attacker, target, roll, dl, success }) {
 // legacy CreateActionCard pattern for skills/spells: range • (weapon
 // type | "Arcane" for spells) • "Skill"/"Spell" • sub-type • cost.
 
-function buildSkillSubtitleHTML({ skillType, skillRange, rawCost, isSpellish, weaponCategory = null }) {
+function buildSkillSubtitleHTML({ skillType, skillRange, rawCost, isSpellish, weaponCategory = null, primary = null }) {
   const bullets = [];
   if (skillRange) bullets.push(escapeHtml(skillRange));
   // Weapon-type bullet: the family a weaponless skill declares
@@ -5701,7 +5702,7 @@ function buildSkillSubtitleHTML({ skillType, skillRange, rawCost, isSpellish, we
   } else if (isSpellish) {
     bullets.push(`${weaponIconHTML("arcane")}Arcane`);
   }
-  bullets.push(isSpellish ? "Spell" : "Skill");
+  bullets.push(primary ?? (isSpellish ? "Spell" : "Skill"));
   // Sub-type for Skills only (Active / Passive / Other). For Spells the
   // primary bullet already says "Spell".
   const stRaw = String(skillType ?? "").toLowerCase();
@@ -6215,7 +6216,7 @@ function buildSkillCard(payload) {
     : fallbackIcon;
 
   const titleText = cardTitle || skillName || (isSpellish ? "Spell" : "Skill");
-  const subtitle = buildSkillSubtitleHTML({ skillType, skillRange, rawCost, isSpellish, weaponCategory: actionWeaponCategory ?? null });
+  const subtitle = buildSkillSubtitleHTML({ skillType, skillRange, rawCost, isSpellish, weaponCategory: actionWeaponCategory ?? null, primary: negotiation ? "Objective" : null });
 
   // Damage / Heal preview — fires for both elemental damage AND
   // recipe-grant skills (Heal, MP-restore). `damage` carries the
@@ -6260,9 +6261,10 @@ function buildSkillCard(payload) {
   // no Check at all — no-Check skills like Heal show the dice for SL but
   // don't compare vs anything.
   // Tamer Negotiation: a plain Check vs the creature's DL (Dark Fantasy Atlas p.66), not an Accuracy Check vs a Defense.
+  // (its critical's opportunity is the talk's own +2 / Haggle choice: no "Opportunity!" note)
   const accuracyHTML = roll
     ? tryBuild("skillAccuracy", () => buildAccuracyHTML({
-        roll,
+        roll: negotiation ? { ...roll, opportunities: false } : roll,
         isSpellish: vsMDef,
         hideDefenseIcon: !!negotiation,
         ...(negotiation ? { legendOverride: `Negotiation Check · ${negotiation.label ?? ""}`, legendSuffix: `vs DL ${negotiation.dl}` } : {}),

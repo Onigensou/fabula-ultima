@@ -170,10 +170,10 @@ function gmPrompt(hook) {
 }
 /**
  * The Tamer answers the creature's question (kind "ask") or picks a critical's +2 / Haggle (kind "crit") on the rows the move
- * shows. spec: { kind, hook } → { pick } (the row index). externalCancel: the remote-pick host's cancel → { pick: null }.
+ * shows. spec: { mode: "ask" | "crit", hook } → { pick } (the row index). externalCancel: the remote-pick host's cancel → { pick: null }.
  */
 export function askRows({ spec = {}, externalCancel = null } = {}) {
-  const kind = spec.kind ?? "ask";
+  const kind = spec.mode ?? "ask";
   return new Promise((resolve) => {
     let done = false;
     const finish = (pick) => { if (done) return; done = true; if (S.askR?.kind === kind) S.askR = null; S.el?.classList.remove("live"); resolve({ pick }); };
@@ -185,11 +185,16 @@ export function askRows({ spec = {}, externalCancel = null } = {}) {
       all.forEach((r, i) => { r.addEventListener("click", () => finish(i)); r.addEventListener("mouseenter", () => all.forEach((x) => x.classList.toggle("cur", x === r))); });
     };
     S.askR = { kind, attach };
-    try { externalCancel?.(() => finish(null)); } catch { /* */ }
+    onCancel(externalCancel, () => finish(null));
     if (S.rows && S.rowsKind === kind) attach(kind);
     // no talk window at all (no animation): nothing to click; the caller's default answer stands
     else setTimeout(() => { if (!done && !S.el) finish(null); }, 30000);
   });
+}
+
+// the remote-pick host's cancel: a thenable (renderLocalPick's close signal) or a register-callback function
+function onCancel(ext, fn) {
+  try { if (ext && typeof ext.then === "function") ext.then(fn, () => {}); else if (typeof ext === "function") ext(fn); } catch { /* */ }
 }
 
 /** the move's ops (every client, playback time) */
@@ -230,7 +235,7 @@ export function askChoice({ spec = {}, externalCancel = null } = {}) {
       for (const r of [pay, ref]) r.addEventListener("mouseenter", () => { if (r.classList.contains("off")) return; box.querySelectorAll(".tm-row").forEach((x) => x.classList.toggle("cur", x === r)); });
     };
     S.ask = { attach };
-    try { externalCancel?.(() => finish(false)); } catch { /* */ }
+    onCancel(externalCancel, () => finish(false));
     if (S.rows) attach();
     else {
       // the move shows the rows at its choice beat; if no window is up soon (no animation / fast-forward), open our own

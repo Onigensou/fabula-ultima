@@ -9469,7 +9469,8 @@ const Resolve = {
     // A Chain grants ONE Opportunity for the whole sequence — whichever strike
     // crit first (user rule 2026-10-29); strike 1 being the card changes nothing.
     const _critOpportunity = chainSeparate ? !!ar.chainPlan.attackerOpportunity : !!ar.roll?.opportunities;
-    if (_critOpportunity && !anyTargetDeniesCritOpportunity(ar) && !attackerDeniesOwnCritOpportunity(ar)) {
+    // Tamer Negotiation: a critical's opportunity is spent on the clock (+2 sections or Haggle, asked in the talk itself)
+    if (_critOpportunity && !ar.negotiation && !anyTargetDeniesCritOpportunity(ar) && !attackerDeniesOwnCritOpportunity(ar)) {
       director.ctx.hasPendingOpportunity = {
         actorUuid:    ar.attackerActorRef ?? ar.attacker?.actorUuid ?? null,
         actorName:    ar.attacker?.name ?? "?",

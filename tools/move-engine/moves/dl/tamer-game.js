@@ -90,5 +90,7 @@ tnCard = async function (C, att, r, before) {
 tnGmPause = async function (C) { tnHook("gm", { hook: TN_H.gm || null }); sfx("Bell3", .3); await moveAsk(TN_H.gm || null, { maxMs: 600000 }); };
 // a card that never resolved (rewind / abort): no roll, no verdict; the window is closed, the camera pulls back
 const tmTalkT = () => { const T = tmT("tn_flow"); if (!T) return null;
-  return { ...T, name: "Negotiate · the talk (game)", beats: T.beats.map((b) => (/^The (roll|verdict)$/.test(String(b.name)) ? { ...b, run: async (C) => { if (!C.cancel) return b.run(C); } } : b)) }; };
+  // the wrapper's "done" is the ◆ (the verdict); the game waits for the real end (fuTamerTalkEnd.<card hook>) before the turn goes on
+  const end = { name: "the end (game)", run: async () => { if (TN_H.card) meOnce(() => { try { Hooks.callAll("fuTamerTalkEnd." + TN_H.card); } catch (e) {} }); } };
+  return { ...T, name: "Negotiate · the talk (game)", beats: [...T.beats.map((b) => (/^The (roll|verdict)$/.test(String(b.name)) ? { ...b, run: async (C) => { if (!C.cancel) return b.run(C); } } : b)), end] }; };
 def("tm_play", (() => { const m = String(TM_GV.m || ""); return (TM_KEYS.includes(m) && (TF_GAME.art || !TM_NEED_ART.includes(m)) && (m === "tm_talk" ? tmTalkT() : tmT(m))) || { name: "nothing (game)", beats: [] }; })());
