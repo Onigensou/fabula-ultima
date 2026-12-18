@@ -181,6 +181,13 @@ export const CSS = `
 .fu-tl-ghost .tl-pcard { width: 86px; height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border-radius: 6px; background: linear-gradient(180deg, #f6ecd6, #dcc79e); box-shadow: inset 0 0 0 2px #8a6a3a; font: 800 12.5px Inter, sans-serif; color: #3a2614; }
 .fu-tl-ghost .tl-pcard img { width: 58px; height: 58px; border-radius: 4px; object-fit: cover; }
 .fu-tl-ghost .tl-pcard > :not(img):not(.nm) { display: none; }
+#fud-party-menu .fu-tl :is(img, video, canvas) { border: 0; }
+.fu-tl-ghost :is(img, video, canvas) { border: 0; }
+#fud-party-menu .fu-tl .pm-section { margin-left: 0; }
+#fud-party-menu .fu-tl .tl-sewrow .pm-btn { flex: none; white-space: nowrap; }
+/* the menu at 1080p is shorter than the mockup stage (404px): the sprite fits the stage it gets */
+#fud-party-menu .fu-tl .tl-sstage { container-type: size; flex: 0 1 404px; min-height: 300px; }
+#fud-party-menu .fu-tl .tl-sfig .tl-spr.big { height: min(300px, calc(100cqh - 90px)); }
 @media (prefers-reduced-motion: reduce) {
   #fud-party-menu .fu-tl, #fud-party-menu .fu-tl * { animation: none !important; transition: none !important; }
 }

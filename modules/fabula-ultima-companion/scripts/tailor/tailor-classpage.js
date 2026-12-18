@@ -73,7 +73,7 @@ function data(api) {
   const gear = R.equippedGear(t).map((i) => ({ n: i.name, r: rarOf(i), pts: R.rarityStyle(i) }));
   const icon = (name) => R.skillItem(t, name)?.img || "icons/svg/item-bag.svg";
   const bondTo = (a) => (a ? R.bondToward(t, game.actors?.get(a.id)) : 0);
-  const riderFor = (a) => (sl.measure ? sl.measure + bondTo(a) + sl.bond + lvb : 0);
+  const riderFor = (a) => (!a ? R.riderOf(t) : sl.measure ? sl.measure + bondTo(a) + sl.bond + lvb : 0);
   return { t, tv, sl, lvb, model: model ? model.id : null, allies, ally: (id) => allies.find((x) => x.id === id) ?? null,
     style, fab, gear, icon, bondTo, riderFor, tlv: tailorLevel(t), ipcap: sl.bond + 1, used: sewnThisRest(t) };
 }
@@ -137,7 +137,7 @@ function hdr(api, D) {
 }
 const TABS = [{ id: "model", label: "Model" }, { id: "sew", label: "Sewing Table" }];
 function tabRow(api, D) {
-  return `<div class="pm-tabs">${TABS.map((t) => `<span class="pm-tab pm-hit ${t.id === api.tab ? "is-on" : ""}" data-action="cls-tab" data-id="${t.id}">${t.label}</span>`).join("")}${api.kbd("Tab")}${hdr(api, D)}</div>`;
+  return `<div class="pm-tabs">${TABS.map((t) => `<span class="pm-tab pm-hit ${t.id === api.tab ? "is-on" : ""}" data-action="cls-tab" data-id="${t.id}">${t.label}</span>`).join("")}${api.kbd("Tab")}${api.tab === "sew" ? `<span class="tl-hdr"><span ${T("htlv")}>Tailor ${D.tlv}</span></span>` : hdr(api, D)}</div>`;
 }
 function modelTab(api, D) {
   const P = api.pv, kb = api.kbd;
@@ -289,6 +289,7 @@ async function sew(api) {
   finally { P.working = false; api.busy(false); }
   if (!res?.ok) { api.play(api.SND.buzz, 0.5); api.toast(why(res, "The thread snapped")); await load(api); api.render(); return; }
   const icons = [r.img, d.img, ...(P.bag ?? []).filter((b) => b.t === r.t && b.id !== d.id && b.id !== r.id).map((b) => b.img)].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 4);
+  P.rItem = { ...r, q: res.quality ?? d.q, rar: "Rare" };
   P.done = { itemUuid: res.itemUuid, name: r.n, icon: r.img, icons, type: r.t, quality: res.quality ?? d.q, base: r.z, bonus: res.bonus ?? 80 * D.tlv, saved: false };
   api.play(api.SND.done, 0.6);
   api.toast(`${d.n} unpicked · ${P.done.quality} sewn onto ${r.n}`);
