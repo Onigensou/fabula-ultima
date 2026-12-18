@@ -1,8 +1,129 @@
 {
   "sceneId": "KvNYZ6DkF9IK3U6h",
   "name": "FafnirCastle_Map003",
-  "tokens": [],
-  "tokensFull": [],
+  "tokens": [
+    {
+      "name": "Keren",
+      "actorId": "t6E3CQ0pGxwLgXrn",
+      "actorLink": true
+    }
+  ],
+  "tokensFull": [
+    {
+      "name": "Keren",
+      "displayName": 0,
+      "actorLink": true,
+      "appendNumber": false,
+      "prependAdjective": false,
+      "width": 1,
+      "height": 1,
+      "texture": {
+        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Keren/Keren_Standard.png",
+        "anchorX": 0.5,
+        "anchorY": 0.5,
+        "offsetX": 0,
+        "offsetY": 0,
+        "fit": "contain",
+        "scaleX": 1.14,
+        "scaleY": 1.14,
+        "rotation": 0,
+        "tint": "#ffffff",
+        "alphaThreshold": 0.75
+      },
+      "hexagonalShape": 0,
+      "lockRotation": false,
+      "rotation": 0,
+      "alpha": 1,
+      "disposition": 1,
+      "displayBars": 50,
+      "bar1": {
+        "attribute": null
+      },
+      "bar2": {
+        "attribute": null
+      },
+      "light": {
+        "negative": false,
+        "priority": 0,
+        "alpha": 0.15,
+        "angle": 360,
+        "bright": 0,
+        "color": "#eea149",
+        "coloration": 1,
+        "dim": 0,
+        "attenuation": 0.5,
+        "luminosity": 0.5,
+        "saturation": 0,
+        "contrast": 0,
+        "shadows": 0,
+        "animation": {
+          "type": "flame",
+          "speed": 2,
+          "intensity": 4,
+          "reverse": false
+        },
+        "darkness": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "sight": {
+        "enabled": false,
+        "range": 5,
+        "angle": 360,
+        "visionMode": "basic",
+        "color": null,
+        "attenuation": 0.1,
+        "brightness": 0,
+        "saturation": 0,
+        "contrast": 0
+      },
+      "detectionModes": [],
+      "occludable": {
+        "radius": 0
+      },
+      "ring": {
+        "enabled": false,
+        "colors": {
+          "ring": null,
+          "background": null
+        },
+        "effects": 0,
+        "subject": {
+          "scale": 1,
+          "texture": null
+        }
+      },
+      "flags": {
+        "barbrawl": {
+          "resourceBars": {}
+        },
+        "wall-height": {
+          "tokenHeight": 0
+        },
+        "token-z": {
+          "zIndex": 0
+        },
+        "token-variants": {
+          "randomImgDefault": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/Image/Overworld%20Tokens/Hina%20Party/Hina_Standard.png",
+          "disableHUDButton": false
+        },
+        "hex-size-support": {
+          "hideBorder": true,
+          "hideFill": true
+        }
+      },
+      "actorId": "t6E3CQ0pGxwLgXrn",
+      "x": 833,
+      "y": 152,
+      "_id": "gEJMhDG8TBmAciTx",
+      "elevation": 0,
+      "sort": 0,
+      "locked": false,
+      "hidden": false,
+      "_regions": []
+    }
+  ],
   "notes": [],
   "tileCount": 18,
   "full": {
@@ -89,7 +210,7 @@
             "isDungeon": false,
             "navigationName": "Fafnir Castle - Chain Bridges",
             "sceneVisited": true,
-            "wellspring_air": false,
+            "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
             "wellspring_bolt": true,
@@ -309,7 +430,8 @@
             "LixQZmGS3f4XG1q3": {
               "initialType": "story",
               "currentType": "story",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Story_Tile.png"
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Story_Tile.png",
+              "expired": true
             },
             "sJFAsJbfPBqQr7Ao": {
               "initialType": "vertigo",
@@ -329,7 +451,8 @@
             "xZO7bh6UmJKpMmPk": {
               "initialType": "story",
               "currentType": "story",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Story_Tile.png"
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Story_Tile.png",
+              "expired": true
             },
             "8RZ5ragikGsegjAx": {
               "initialType": "blank",
@@ -343,7 +466,7 @@
             },
             "Ou3whjPu4CrJnB8D": {
               "initialType": "skill_check",
-              "currentType": "skill_check",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/SkillCheck_Tile.png"
             },
             "jimkjVwMSKyl00fq": {
@@ -358,7 +481,7 @@
             },
             "EN1o4MdvcH8CkPjM": {
               "initialType": "gathering",
-              "currentType": "gathering",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Gathering_Tile.png"
             },
             "JuOtXrXbp2Uo5w5G": {
@@ -368,18 +491,18 @@
             },
             "8k0uoEKE6fjlvutT": {
               "initialType": "gold",
-              "currentType": "gold",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Gold_Tile.png"
             },
             "7HC0sPZRxATc4C2Y": {
-              "initialType": "healing",
-              "currentType": "healing",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Healing_Tile.png"
+              "initialType": "skill_check",
+              "currentType": "skill_check",
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/SkillCheck_Tile.png"
             },
             "e3c9e8MVCmaER3eH": {
-              "initialType": "blank",
-              "currentType": "blank",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Blank_Tile.png"
+              "initialType": "camp",
+              "currentType": "camp",
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Camp_Tile.png"
             },
             "HAORhxeGeRrIbZgc": {
               "initialType": "door",
@@ -391,6 +514,31 @@
               "currentType": "random_battle",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Random_Battle_Tile.png"
             }
+          },
+          "visitedTiles": {
+            "DzUGZGD2GMtkQxLc": true,
+            "LixQZmGS3f4XG1q3": true,
+            "JVDRLFCZPavcc9mp": true,
+            "sJFAsJbfPBqQr7Ao": true,
+            "OYtVRyjV94h1jkn1": true,
+            "D66zfeyriTbaMTO1": true,
+            "xZO7bh6UmJKpMmPk": true,
+            "8RZ5ragikGsegjAx": true,
+            "8fvZJBsFxYqhNAhL": true,
+            "Ou3whjPu4CrJnB8D": true,
+            "jimkjVwMSKyl00fq": true,
+            "EN1o4MdvcH8CkPjM": true,
+            "dZbOGBFIrOEwJVb5": true,
+            "JuOtXrXbp2Uo5w5G": true,
+            "8k0uoEKE6fjlvutT": true,
+            "7HC0sPZRxATc4C2Y": true,
+            "e3c9e8MVCmaER3eH": true
+          },
+          "vertigo": {
+            "movesRemaining": 2,
+            "maxMoves": 5,
+            "sourceTileId": "JuOtXrXbp2Uo5w5G",
+            "sawBlind": true
           }
         }
       }
@@ -460,7 +608,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359077000,
-      "modifiedTime": 1797081344492,
+      "modifiedTime": 1797103539453,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

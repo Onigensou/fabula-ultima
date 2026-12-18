@@ -90,7 +90,7 @@
             "isDungeon": false,
             "navigationName": "Fafnir Castle - Treasury",
             "sceneVisited": false,
-            "wellspring_air": false,
+            "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
             "wellspring_bolt": true,
@@ -266,7 +266,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359087985,
-      "modifiedTime": 1797081002516,
+      "modifiedTime": 1797089334808,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

@@ -123,8 +123,8 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "The Portrait Hall",
-            "sceneVisited": false,
-            "wellspring_air": false,
+            "sceneVisited": true,
+            "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
             "wellspring_bolt": true,
@@ -423,7 +423,8 @@
         },
         "silentBgm": true,
         "fafnirStory": "hall"
-      }
+      },
+      "battle-transitions": {}
     },
     "_id": "cch3TQgHB7utdJ9B",
     "active": false,
@@ -446,7 +447,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1797081180046,
-      "modifiedTime": 1797081471291,
+      "modifiedTime": 1797090607041,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "regions": [

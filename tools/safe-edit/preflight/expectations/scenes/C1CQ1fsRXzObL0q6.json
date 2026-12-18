@@ -104,8 +104,7 @@
       "battle-transitions": {
         "version": "1.1.6",
         "autoTrigger": false,
-        "sequence": [],
-        "isTriggered": false
+        "sequence": []
       },
       "sequencer": {
         "effects": []
@@ -139,7 +138,7 @@
             "cameraFollowToken": false,
             "sceneMode": "conflict",
             "conflictEvent": "draconic-presence",
-            "sceneVisited": false,
+            "sceneVisited": true,
             "scanRadius": null,
             "fastTravelEnabled": true,
             "disableTransition": false,
@@ -147,7 +146,7 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "",
-            "wellspring_air": false,
+            "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
             "wellspring_bolt": true,
@@ -166,14 +165,7 @@
             "h": 788
           }
         },
-        "campSceneUuid": "",
-        "draconicPresencePair": {
-          "combatId": "LEySkWH0TvKLjxMz",
-          "pair": [
-            "guard",
-            "mp"
-          ]
-        }
+        "campSceneUuid": ""
       },
       "custom-system-builder": {},
       "1000-fish": {},
@@ -247,7 +239,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791438127459,
-      "modifiedTime": 1797083383479,
+      "modifiedTime": 1797100904115,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

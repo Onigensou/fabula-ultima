@@ -109,7 +109,8 @@
           "navigation": true,
           "players": true,
           "sidebar": false
-        }
+        },
+        "editViewbox": false
       },
       "fabula-ultima-companion": {
         "oniFabula": {
@@ -122,8 +123,8 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "Artifact Vault",
-            "sceneVisited": false,
-            "wellspring_air": false,
+            "sceneVisited": true,
+            "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
             "wellspring_bolt": true,
@@ -365,7 +366,8 @@
         },
         "silentBgm": false,
         "fafnirStory": "vault"
-      }
+      },
+      "battle-transitions": {}
     },
     "_id": "7E8xeZIg9br4BbHe",
     "active": false,
@@ -388,7 +390,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1797081185009,
-      "modifiedTime": 1797081344496,
+      "modifiedTime": 1797097374657,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "regions": [

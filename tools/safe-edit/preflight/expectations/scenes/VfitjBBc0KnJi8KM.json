@@ -147,7 +147,7 @@
             "isDungeon": false,
             "navigationName": "Fafnir Castle - Interior",
             "sceneVisited": true,
-            "wellspring_air": false,
+            "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
             "wellspring_bolt": true,
@@ -212,7 +212,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791552431810,
-      "modifiedTime": 1797081344469,
+      "modifiedTime": 1797089334592,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     }
   }

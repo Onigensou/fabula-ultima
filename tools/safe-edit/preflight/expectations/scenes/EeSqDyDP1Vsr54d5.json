@@ -241,11 +241,13 @@
       "hidden": true,
       "_id": "3rkhi4ov2ACjbxSQ",
       "x": 605,
-      "y": 559,
+      "y": 629,
       "elevation": 0,
       "sort": 0,
       "locked": true,
-      "_regions": []
+      "_regions": [
+        "6nvG1DNkIxf0ZBJ8"
+      ]
     },
     {
       "actorLink": false,
@@ -627,11 +629,13 @@
       "hidden": true,
       "_id": "GSiHd2U9A4RwCgTg",
       "x": 615,
-      "y": 912,
+      "y": 982,
       "elevation": 0,
       "sort": 0,
       "locked": true,
-      "_regions": []
+      "_regions": [
+        "6nvG1DNkIxf0ZBJ8"
+      ]
     },
     {
       "texture": {
@@ -758,7 +762,7 @@
       "height": 1,
       "x": 605,
       "y": 559,
-      "hidden": false,
+      "hidden": true,
       "alpha": 1,
       "displayName": 0,
       "displayBars": 0,
@@ -768,7 +772,12 @@
       "flags": {
         "fabula-ultima-companion": {
           "fafnirStoryBuild": true,
-          "wantName": "Egg c2a"
+          "wantName": "Egg c2a",
+          "poseOriginal": {
+            "src": "modules/fabula-ultima-companion/assets/fafnir-story/egg1.webp",
+            "facingLocked": null
+          },
+          "facingLocked": true
         },
         "hex-size-support": {
           "hideBorder": true
@@ -862,7 +871,7 @@
       "height": 1,
       "x": 615,
       "y": 912,
-      "hidden": false,
+      "hidden": true,
       "alpha": 1,
       "displayName": 0,
       "displayBars": 0,
@@ -872,7 +881,12 @@
       "flags": {
         "fabula-ultima-companion": {
           "fafnirStoryBuild": true,
-          "wantName": "Egg c1b"
+          "wantName": "Egg c1b",
+          "poseOriginal": {
+            "src": "modules/fabula-ultima-companion/assets/fafnir-story/egg1.webp",
+            "facingLocked": null
+          },
+          "facingLocked": true
         },
         "hex-size-support": {
           "hideBorder": true
@@ -966,7 +980,7 @@
       "height": 1,
       "x": 308,
       "y": 912,
-      "hidden": false,
+      "hidden": true,
       "alpha": 1,
       "displayName": 0,
       "displayBars": 0,
@@ -976,7 +990,12 @@
       "flags": {
         "fabula-ultima-companion": {
           "fafnirStoryBuild": true,
-          "wantName": "Egg c1a"
+          "wantName": "Egg c1a",
+          "poseOriginal": {
+            "src": "modules/fabula-ultima-companion/assets/fafnir-story/egg1.webp",
+            "facingLocked": null
+          },
+          "facingLocked": true
         },
         "hex-size-support": {
           "hideBorder": true
@@ -1429,11 +1448,13 @@
       "hidden": true,
       "_id": "mx4Pt2vYY5vnVWTt",
       "x": 308,
-      "y": 912,
+      "y": 982,
       "elevation": 0,
       "sort": 0,
       "locked": true,
-      "_regions": []
+      "_regions": [
+        "6nvG1DNkIxf0ZBJ8"
+      ]
     },
     {
       "texture": {
@@ -1584,8 +1605,7 @@
       "battle-transitions": {
         "version": "1.1.6",
         "autoTrigger": false,
-        "sequence": [],
-        "isTriggered": false
+        "sequence": []
       },
       "LockView": {
         "editViewbox": false,
@@ -1626,8 +1646,8 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "Hatchery",
-            "sceneVisited": false,
-            "wellspring_air": false,
+            "sceneVisited": true,
+            "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
             "wellspring_bolt": true,
@@ -2137,7 +2157,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359080420,
-      "modifiedTime": 1797081356791,
+      "modifiedTime": 1797096899680,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "regions": [

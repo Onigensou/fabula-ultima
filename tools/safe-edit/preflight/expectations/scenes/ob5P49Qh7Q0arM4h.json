@@ -8,11 +8,6 @@
       "actorLink": false
     },
     {
-      "name": "Hina",
-      "actorId": "t6E3CQ0pGxwLgXrn",
-      "actorLink": true
-    },
-    {
       "name": "Older Guard",
       "actorId": "tJCXrTtfLkrN9E57",
       "actorLink": false
@@ -205,7 +200,7 @@
       "width": 1,
       "actorId": "tJCXrTtfLkrN9E57",
       "x": 555,
-      "y": 360,
+      "y": 780,
       "hidden": true,
       "_id": "DsdyM4ACq9NSgteh",
       "elevation": 0,
@@ -219,8 +214,8 @@
       "actorLink": false,
       "width": 0.5,
       "height": 0.5,
-      "x": 614,
-      "y": 112,
+      "x": 610,
+      "y": 64,
       "hidden": true,
       "displayName": 0,
       "displayBars": 0,
@@ -494,126 +489,12 @@
       "width": 1,
       "actorId": "tJCXrTtfLkrN9E57",
       "x": 635,
-      "y": 360,
+      "y": 780,
       "hidden": true,
       "_id": "cO5aoMOltQVvJcOS",
       "elevation": 0,
       "sort": 1,
       "locked": false,
-      "_regions": []
-    },
-    {
-      "name": "Hina",
-      "displayName": 0,
-      "actorLink": true,
-      "appendNumber": false,
-      "prependAdjective": false,
-      "width": 1,
-      "height": 1,
-      "texture": {
-        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Hina/Hina_Standard.png",
-        "anchorX": 0.5,
-        "anchorY": 0.5,
-        "offsetX": 0,
-        "offsetY": 0,
-        "fit": "contain",
-        "scaleX": 1.14,
-        "scaleY": 1.14,
-        "rotation": 0,
-        "tint": "#ffffff",
-        "alphaThreshold": 0.75
-      },
-      "hexagonalShape": 0,
-      "lockRotation": false,
-      "rotation": 0,
-      "alpha": 1,
-      "disposition": 1,
-      "displayBars": 50,
-      "bar1": {
-        "attribute": null
-      },
-      "bar2": {
-        "attribute": null
-      },
-      "light": {
-        "negative": false,
-        "priority": 0,
-        "alpha": 0.15,
-        "angle": 360,
-        "bright": 0,
-        "color": "#eea149",
-        "coloration": 1,
-        "dim": 0,
-        "attenuation": 0.5,
-        "luminosity": 0.5,
-        "saturation": 0,
-        "contrast": 0,
-        "shadows": 0,
-        "animation": {
-          "type": "flame",
-          "speed": 2,
-          "intensity": 4,
-          "reverse": false
-        },
-        "darkness": {
-          "min": 0,
-          "max": 1
-        }
-      },
-      "sight": {
-        "enabled": false,
-        "range": 5,
-        "angle": 360,
-        "visionMode": "basic",
-        "color": null,
-        "attenuation": 0.1,
-        "brightness": 0,
-        "saturation": 0,
-        "contrast": 0
-      },
-      "detectionModes": [],
-      "occludable": {
-        "radius": 0
-      },
-      "ring": {
-        "enabled": false,
-        "colors": {
-          "ring": null,
-          "background": null
-        },
-        "effects": 0,
-        "subject": {
-          "scale": 1,
-          "texture": null
-        }
-      },
-      "flags": {
-        "barbrawl": {
-          "resourceBars": {}
-        },
-        "wall-height": {
-          "tokenHeight": 0
-        },
-        "token-z": {
-          "zIndex": 0
-        },
-        "token-variants": {
-          "randomImgDefault": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/Image/Overworld%20Tokens/Hina%20Party/Hina_Standard.png",
-          "disableHUDButton": false
-        },
-        "hex-size-support": {
-          "hideBorder": true,
-          "hideFill": true
-        }
-      },
-      "actorId": "t6E3CQ0pGxwLgXrn",
-      "x": 600,
-      "y": 1101,
-      "_id": "pjW4CVxyg8spQbQx",
-      "elevation": 0,
-      "sort": 0,
-      "locked": false,
-      "hidden": false,
       "_regions": []
     }
   ],
@@ -703,7 +584,7 @@
             "isDungeon": false,
             "navigationName": "Fafnir Castle - Grand Hall",
             "sceneVisited": true,
-            "wellspring_air": false,
+            "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
             "wellspring_bolt": true,
@@ -912,7 +793,7 @@
             },
             "VdjsqaSA4AnfXn4b": {
               "initialType": "gold",
-              "currentType": "gold",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Gold_Tile.png"
             },
             "cVCC5BmsHiBzjrCX": {
@@ -928,11 +809,12 @@
             "VnJmQo68myOAFFUQ": {
               "initialType": "story",
               "currentType": "story",
-              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Story_Tile.png"
+              "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Story_Tile.png",
+              "expired": true
             },
             "Kfrpk7IQkshvdWBI": {
               "initialType": "skill_check",
-              "currentType": "skill_check",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/SkillCheck_Tile.png"
             },
             "qRNhzYVXt6GdWs1D": {
@@ -942,12 +824,12 @@
             },
             "t7kZcAiYlKeDKR5k": {
               "initialType": "gathering",
-              "currentType": "gathering",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Gathering_Tile.png"
             },
             "AfFcGl0Xb0PJ9quq": {
               "initialType": "skill_check",
-              "currentType": "skill_check",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/SkillCheck_Tile.png"
             },
             "lDLJuKm3sbcHEmA2": {
@@ -962,7 +844,7 @@
             },
             "IU5Z2YiGjf9TM0eW": {
               "initialType": "consumable",
-              "currentType": "consumable",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Consumeable_Tile.png"
             },
             "W5DiULEnhVDwZKml": {
@@ -972,13 +854,32 @@
             },
             "bZ1pkQU6rRJSvSBI": {
               "initialType": "item",
-              "currentType": "item",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Item_Tile.png"
             }
           },
           "visitedTiles": {
             "9nLlU9T1WLpqndSW": true,
-            "lH7AMNWGeL8dUFnx": true
+            "lH7AMNWGeL8dUFnx": true,
+            "93rcpDUvgEJeLYao": true,
+            "VdjsqaSA4AnfXn4b": true,
+            "cVCC5BmsHiBzjrCX": true,
+            "kIZoXViEqQ8yuwjW": true,
+            "VnJmQo68myOAFFUQ": true,
+            "kDPKgoMveetXLsFx": true,
+            "IU5Z2YiGjf9TM0eW": true,
+            "Kfrpk7IQkshvdWBI": true,
+            "W5DiULEnhVDwZKml": true,
+            "bZ1pkQU6rRJSvSBI": true,
+            "qRNhzYVXt6GdWs1D": true,
+            "t7kZcAiYlKeDKR5k": true,
+            "AfFcGl0Xb0PJ9quq": true,
+            "lDLJuKm3sbcHEmA2": true
+          },
+          "fogRevealed": {
+            "VdjsqaSA4AnfXn4b": true,
+            "IU5Z2YiGjf9TM0eW": true,
+            "qRNhzYVXt6GdWs1D": true
           }
         }
       }
@@ -1048,7 +949,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359073526,
-      "modifiedTime": 1797081344477,
+      "modifiedTime": 1797093063775,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

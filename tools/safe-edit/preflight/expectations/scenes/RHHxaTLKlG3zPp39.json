@@ -160,7 +160,7 @@
       "hidden": false,
       "x": 503,
       "y": 293,
-      "_id": "5bqE2RYl4U0Mg9MU",
+      "_id": "0wDY4p6FKIEOIFIo",
       "elevation": 0,
       "locked": false,
       "_regions": [
@@ -294,313 +294,14 @@
       "actorId": "LnlydRl7Ed7agd1g",
       "hidden": false,
       "sort": 1,
-      "x": 356,
-      "y": 312,
+      "x": 368,
+      "y": 314,
       "elevation": 0,
       "locked": false,
       "_regions": [
         "ZSQ6LW3XUhmAZw1C"
       ],
       "_id": "8wLHeTpwLXabAIte"
-    },
-    {
-      "name": "Keren",
-      "displayName": 0,
-      "actorLink": true,
-      "appendNumber": false,
-      "prependAdjective": false,
-      "width": 1,
-      "height": 1,
-      "texture": {
-        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Keren/Keren_Standard.png",
-        "anchorX": 0.5,
-        "anchorY": 0.5,
-        "offsetX": 0,
-        "offsetY": 0,
-        "fit": "contain",
-        "scaleX": 1.47,
-        "scaleY": 1.47,
-        "rotation": 0,
-        "tint": "#ffffff",
-        "alphaThreshold": 0.75
-      },
-      "hexagonalShape": 0,
-      "lockRotation": false,
-      "rotation": 0,
-      "alpha": 1,
-      "disposition": 1,
-      "displayBars": 0,
-      "bar1": {
-        "attribute": null
-      },
-      "bar2": {
-        "attribute": null
-      },
-      "light": {
-        "negative": false,
-        "priority": 0,
-        "alpha": 0.5,
-        "angle": 360,
-        "bright": 0,
-        "color": null,
-        "coloration": 1,
-        "dim": 0,
-        "attenuation": 0.5,
-        "luminosity": 0.5,
-        "saturation": 0,
-        "contrast": 0,
-        "shadows": 0,
-        "animation": {
-          "type": null,
-          "speed": 5,
-          "intensity": 5,
-          "reverse": false
-        },
-        "darkness": {
-          "min": 0,
-          "max": 1
-        }
-      },
-      "sight": {
-        "enabled": false,
-        "range": 0,
-        "angle": 360,
-        "visionMode": "basic",
-        "color": null,
-        "attenuation": 0.1,
-        "brightness": 0,
-        "saturation": 0,
-        "contrast": 0
-      },
-      "detectionModes": [],
-      "occludable": {
-        "radius": 0
-      },
-      "ring": {
-        "enabled": false,
-        "colors": {
-          "ring": null,
-          "background": null
-        },
-        "effects": 0,
-        "subject": {
-          "scale": 1,
-          "texture": null
-        }
-      },
-      "flags": {
-        "barbrawl": {
-          "resourceBars": {}
-        },
-        "wall-height": {
-          "tokenHeight": 0
-        },
-        "token-z": {
-          "zIndex": 0
-        },
-        "token-variants": {
-          "randomImgDefault": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Keren/Keren_Standard.png",
-          "disableHUDButton": false
-        },
-        "hex-size-support": {
-          "hideBorder": true,
-          "hideFill": false
-        },
-        "fabula-ultima-companion": {
-          "campMember": true,
-          "campHome": {
-            "x": 733,
-            "y": 360,
-            "facing": null,
-            "facingDir": null
-          },
-          "facing": "left",
-          "facingDir": "downLeft",
-          "pose": {
-            "spotId": "AKzLGewpaBrItfgY",
-            "pose": "sleep",
-            "mirror": false,
-            "scale": 1
-          }
-        }
-      },
-      "actorId": "gdJZ1L1kv5mjTTMr",
-      "sort": 0,
-      "hidden": false,
-      "x": 846,
-      "y": 293,
-      "_id": "FJMuh7mtw0qTgRyQ",
-      "elevation": 0,
-      "locked": false,
-      "_regions": [
-        "ZSQ6LW3XUhmAZw1C"
-      ]
-    },
-    {
-      "name": "Zarg",
-      "displayName": 0,
-      "actorLink": true,
-      "appendNumber": false,
-      "prependAdjective": false,
-      "width": 1,
-      "height": 1,
-      "texture": {
-        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Zarg/Zarg_Standard.png",
-        "anchorX": 0.5,
-        "anchorY": 0.5,
-        "offsetX": 0,
-        "offsetY": 0,
-        "fit": "contain",
-        "scaleX": 1.56,
-        "scaleY": 1.56,
-        "rotation": 0,
-        "tint": "#ffffff",
-        "alphaThreshold": 0.75
-      },
-      "hexagonalShape": 0,
-      "lockRotation": false,
-      "rotation": 0,
-      "alpha": 1,
-      "disposition": 1,
-      "displayBars": 0,
-      "bar1": {
-        "attribute": null
-      },
-      "bar2": {
-        "attribute": null
-      },
-      "light": {
-        "negative": false,
-        "priority": 0,
-        "alpha": 0.5,
-        "angle": 360,
-        "bright": 0,
-        "color": null,
-        "coloration": 1,
-        "dim": 0,
-        "attenuation": 0.5,
-        "luminosity": 0.5,
-        "saturation": 0,
-        "contrast": 0,
-        "shadows": 0,
-        "animation": {
-          "type": null,
-          "speed": 5,
-          "intensity": 5,
-          "reverse": false
-        },
-        "darkness": {
-          "min": 0,
-          "max": 1
-        }
-      },
-      "sight": {
-        "enabled": false,
-        "range": 0,
-        "angle": 360,
-        "visionMode": "basic",
-        "color": null,
-        "attenuation": 0.1,
-        "brightness": 0,
-        "saturation": 0,
-        "contrast": 0
-      },
-      "detectionModes": [],
-      "occludable": {
-        "radius": 0
-      },
-      "ring": {
-        "enabled": false,
-        "colors": {
-          "ring": null,
-          "background": null
-        },
-        "effects": 0,
-        "subject": {
-          "scale": 1,
-          "texture": null
-        }
-      },
-      "flags": {
-        "barbrawl": {
-          "resourceBars": {}
-        },
-        "wall-height": {
-          "tokenHeight": 0
-        },
-        "token-z": {
-          "zIndex": 0
-        },
-        "token-variants": {
-          "randomImgDefault": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Zarg/Zarg_Standard.png",
-          "disableHUDButton": false
-        },
-        "hex-size-support": {
-          "hideBorder": true,
-          "hideFill": false
-        },
-        "fabula-ultima-companion": {
-          "campMember": true,
-          "campHome": {
-            "x": 740,
-            "y": 570,
-            "facing": null,
-            "facingDir": null
-          },
-          "facing": "left",
-          "facingDir": "downLeft",
-          "pose": {
-            "spotId": "TB2ksNa8Zv6OohWM",
-            "pose": "sleep",
-            "mirror": false,
-            "scale": 1
-          }
-        },
-        "tokenmagic": {
-          "filters": [
-            {
-              "tmFilters": {
-                "tmFilterId": "fudFlyLift",
-                "tmFilterInternalId": "6dHZWb9Fwzs870C6",
-                "tmFilterType": "transform",
-                "tmFilterOwner": "JQGNzKpDPHJmcUIW",
-                "tmParams": {
-                  "filterType": "transform",
-                  "filterId": "fudFlyLift",
-                  "padding": 50,
-                  "translationY": 0.08,
-                  "animated": {
-                    "translationY": {
-                      "animType": "cosOscillation",
-                      "val1": 0.03,
-                      "val2": 0.13,
-                      "loopDuration": 3000
-                    }
-                  },
-                  "updateId": "C7sMAXCnRZtrkqhO",
-                  "rank": null,
-                  "enabled": true,
-                  "placeableId": "MCFUD6gySyGc2TMR",
-                  "filterInternalId": "6dHZWb9Fwzs870C6",
-                  "filterOwner": "JQGNzKpDPHJmcUIW",
-                  "placeableType": "Token"
-                }
-              }
-            }
-          ]
-        }
-      },
-      "actorId": "Z4CFy505cD3nzl1W",
-      "sort": 0,
-      "hidden": false,
-      "x": 936,
-      "y": 519,
-      "_id": "MCFUD6gySyGc2TMR",
-      "elevation": 0,
-      "locked": false,
-      "_regions": [
-        "ZSQ6LW3XUhmAZw1C"
-      ]
     },
     {
       "name": "Blanche",
@@ -728,7 +429,273 @@
       "hidden": false,
       "x": 370,
       "y": 501,
-      "_id": "crUTSZM5I5klqAao",
+      "_id": "GOkBKizL3xeVNWiB",
+      "elevation": 0,
+      "locked": false,
+      "_regions": [
+        "ZSQ6LW3XUhmAZw1C"
+      ]
+    },
+    {
+      "name": "Keren",
+      "displayName": 0,
+      "actorLink": true,
+      "appendNumber": false,
+      "prependAdjective": false,
+      "width": 1,
+      "height": 1,
+      "texture": {
+        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Keren/Keren_Standard.png",
+        "anchorX": 0.5,
+        "anchorY": 0.5,
+        "offsetX": 0,
+        "offsetY": 0,
+        "fit": "contain",
+        "scaleX": 1.47,
+        "scaleY": 1.47,
+        "rotation": 0,
+        "tint": "#ffffff",
+        "alphaThreshold": 0.75
+      },
+      "hexagonalShape": 0,
+      "lockRotation": false,
+      "rotation": 0,
+      "alpha": 1,
+      "disposition": 1,
+      "displayBars": 0,
+      "bar1": {
+        "attribute": null
+      },
+      "bar2": {
+        "attribute": null
+      },
+      "light": {
+        "negative": false,
+        "priority": 0,
+        "alpha": 0.5,
+        "angle": 360,
+        "bright": 0,
+        "color": null,
+        "coloration": 1,
+        "dim": 0,
+        "attenuation": 0.5,
+        "luminosity": 0.5,
+        "saturation": 0,
+        "contrast": 0,
+        "shadows": 0,
+        "animation": {
+          "type": null,
+          "speed": 5,
+          "intensity": 5,
+          "reverse": false
+        },
+        "darkness": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "sight": {
+        "enabled": false,
+        "range": 0,
+        "angle": 360,
+        "visionMode": "basic",
+        "color": null,
+        "attenuation": 0.1,
+        "brightness": 0,
+        "saturation": 0,
+        "contrast": 0
+      },
+      "detectionModes": [],
+      "occludable": {
+        "radius": 0
+      },
+      "ring": {
+        "enabled": false,
+        "colors": {
+          "ring": null,
+          "background": null
+        },
+        "effects": 0,
+        "subject": {
+          "scale": 1,
+          "texture": null
+        }
+      },
+      "flags": {
+        "barbrawl": {
+          "resourceBars": {}
+        },
+        "wall-height": {
+          "tokenHeight": 0
+        },
+        "token-z": {
+          "zIndex": 0
+        },
+        "token-variants": {
+          "randomImgDefault": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Keren/Keren_Standard.png",
+          "disableHUDButton": false
+        },
+        "hex-size-support": {
+          "hideBorder": true,
+          "hideFill": false
+        },
+        "fabula-ultima-companion": {
+          "campMember": true,
+          "campHome": {
+            "x": 733,
+            "y": 360,
+            "facing": null,
+            "facingDir": null
+          },
+          "facing": "left",
+          "facingDir": "downLeft",
+          "pose": {
+            "spotId": "AKzLGewpaBrItfgY",
+            "pose": "sleep",
+            "mirror": false,
+            "scale": 1
+          }
+        }
+      },
+      "actorId": "gdJZ1L1kv5mjTTMr",
+      "sort": 0,
+      "hidden": false,
+      "x": 846,
+      "y": 293,
+      "_id": "PrRBYycVsBg0WIiK",
+      "elevation": 0,
+      "locked": false,
+      "_regions": [
+        "ZSQ6LW3XUhmAZw1C"
+      ]
+    },
+    {
+      "name": "Zarg",
+      "displayName": 0,
+      "actorLink": true,
+      "appendNumber": false,
+      "prependAdjective": false,
+      "width": 1,
+      "height": 1,
+      "texture": {
+        "src": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Zarg/Zarg_Standard.png",
+        "anchorX": 0.5,
+        "anchorY": 0.5,
+        "offsetX": 0,
+        "offsetY": 0,
+        "fit": "contain",
+        "scaleX": 1.56,
+        "scaleY": 1.56,
+        "rotation": 0,
+        "tint": "#ffffff",
+        "alphaThreshold": 0.75
+      },
+      "hexagonalShape": 0,
+      "lockRotation": false,
+      "rotation": 0,
+      "alpha": 1,
+      "disposition": 1,
+      "displayBars": 0,
+      "bar1": {
+        "attribute": null
+      },
+      "bar2": {
+        "attribute": null
+      },
+      "light": {
+        "negative": false,
+        "priority": 0,
+        "alpha": 0.5,
+        "angle": 360,
+        "bright": 0,
+        "color": null,
+        "coloration": 1,
+        "dim": 0,
+        "attenuation": 0.5,
+        "luminosity": 0.5,
+        "saturation": 0,
+        "contrast": 0,
+        "shadows": 0,
+        "animation": {
+          "type": null,
+          "speed": 5,
+          "intensity": 5,
+          "reverse": false
+        },
+        "darkness": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "sight": {
+        "enabled": false,
+        "range": 0,
+        "angle": 360,
+        "visionMode": "basic",
+        "color": null,
+        "attenuation": 0.1,
+        "brightness": 0,
+        "saturation": 0,
+        "contrast": 0
+      },
+      "detectionModes": [],
+      "occludable": {
+        "radius": 0
+      },
+      "ring": {
+        "enabled": false,
+        "colors": {
+          "ring": null,
+          "background": null
+        },
+        "effects": 0,
+        "subject": {
+          "scale": 1,
+          "texture": null
+        }
+      },
+      "flags": {
+        "barbrawl": {
+          "resourceBars": {}
+        },
+        "wall-height": {
+          "tokenHeight": 0
+        },
+        "token-z": {
+          "zIndex": 0
+        },
+        "token-variants": {
+          "randomImgDefault": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Zarg/Zarg_Standard.png",
+          "disableHUDButton": false
+        },
+        "hex-size-support": {
+          "hideBorder": true,
+          "hideFill": false
+        },
+        "fabula-ultima-companion": {
+          "campMember": true,
+          "campHome": {
+            "x": 740,
+            "y": 570,
+            "facing": null,
+            "facingDir": null
+          },
+          "facing": "left",
+          "facingDir": "downLeft",
+          "pose": {
+            "spotId": "TB2ksNa8Zv6OohWM",
+            "pose": "sleep",
+            "mirror": false,
+            "scale": 1
+          }
+        }
+      },
+      "actorId": "Z4CFy505cD3nzl1W",
+      "sort": 0,
+      "hidden": false,
+      "x": 936,
+      "y": 519,
+      "_id": "bL4xcQcifxaKPQLI",
       "elevation": 0,
       "locked": false,
       "_regions": [
@@ -883,13 +850,15 @@
         }
       },
       "actorId": "srAH3OHOoK0tvFih",
-      "x": 1143,
-      "y": 568,
+      "x": 1170,
+      "y": 575,
       "hidden": false,
       "elevation": 0,
       "sort": 0,
       "locked": false,
-      "_regions": [],
+      "_regions": [
+        "ZSQ6LW3XUhmAZw1C"
+      ],
       "_id": "pYIzIrpdJiypVqrk"
     }
   ],
@@ -1027,7 +996,7 @@
             "isDungeon": false,
             "navigationName": "Fafnir Castle - Camp",
             "sceneVisited": true,
-            "wellspring_air": false,
+            "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
             "wellspring_bolt": true,
@@ -1270,19 +1239,7 @@
           },
           "draft": "claude-2026-12-05"
         },
-        "draftScene": "claude-2026-12-05",
-        "campSummonsReturn": [
-          {
-            "userId": "yL2PQxh3R9ddt0te",
-            "ownerActorId": "dafTLBUscCDNgq8H",
-            "key": "FeyWndFairyAct01"
-          },
-          {
-            "userId": "2vy7wrEUqBy0kzsU",
-            "ownerActorId": "gdJZ1L1kv5mjTTMr",
-            "key": "HhQa0gNYyZG25imR+EfJbHRGk2eIi14d7"
-          }
-        ]
+        "draftScene": "claude-2026-12-05"
       },
       "fxmaster": {
         "filters": {
@@ -1318,7 +1275,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1796475740713,
-      "modifiedTime": 1796500919319,
+      "modifiedTime": 1797100954533,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "lights": [

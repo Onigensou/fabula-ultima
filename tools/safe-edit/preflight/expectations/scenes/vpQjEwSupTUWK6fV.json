@@ -89,7 +89,7 @@
             "isDungeon": false,
             "navigationName": "Fafnir Castle - Royal Approach",
             "sceneVisited": true,
-            "wellspring_air": false,
+            "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
             "wellspring_bolt": true,
@@ -485,7 +485,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359084392,
-      "modifiedTime": 1797081002498,
+      "modifiedTime": 1797089334791,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [

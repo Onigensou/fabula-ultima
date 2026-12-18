@@ -339,7 +339,7 @@
             "isDungeon": false,
             "navigationName": "Fafnir Castle - Entrance",
             "sceneVisited": true,
-            "wellspring_air": false,
+            "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
             "wellspring_bolt": true,
@@ -712,7 +712,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359069589,
-      "modifiedTime": 1796499529081,
+      "modifiedTime": 1797089334646,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "regions": [

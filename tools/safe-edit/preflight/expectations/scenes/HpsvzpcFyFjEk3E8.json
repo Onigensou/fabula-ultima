@@ -53,8 +53,8 @@
       "name": "Cage Cart A",
       "width": 3.5,
       "height": 2,
-      "x": -144,
-      "y": 422,
+      "x": 1346,
+      "y": 392,
       "hidden": true,
       "alpha": 1,
       "displayName": 0,
@@ -136,7 +136,9 @@
           "texture": null
         }
       },
-      "_regions": []
+      "_regions": [
+        "Jkbd7xzNTTMpx4pm"
+      ]
     },
     {
       "name": "Caged Wolf",
@@ -334,12 +336,14 @@
       "actorId": "KZ7jQ3mXrfqu42yO",
       "hidden": true,
       "_id": "6Hflras48oLF9ToW",
-      "x": -19,
-      "y": 462,
+      "x": 1471,
+      "y": 431,
       "elevation": 0,
       "sort": 0,
       "locked": true,
-      "_regions": []
+      "_regions": [
+        "Jkbd7xzNTTMpx4pm"
+      ]
     },
     {
       "actorLink": false,
@@ -527,12 +531,14 @@
       "actorId": "rftRuHZwWx5SiNpH",
       "hidden": true,
       "_id": "V7fSOxHd8bMcPv7q",
-      "x": -19,
-      "y": 462,
+      "x": 1471,
+      "y": 431,
       "elevation": 0,
       "sort": 0,
       "locked": true,
-      "_regions": []
+      "_regions": [
+        "Jkbd7xzNTTMpx4pm"
+      ]
     },
     {
       "name": "Caged Goblin",
@@ -720,12 +726,14 @@
       "actorId": "hwfRiQQSsYK4CdhJ",
       "hidden": true,
       "_id": "ZHkLXXBHDXDeXhHC",
-      "x": -19,
-      "y": 457,
+      "x": 1471,
+      "y": 426,
       "elevation": 0,
       "sort": 0,
       "locked": true,
-      "_regions": []
+      "_regions": [
+        "Jkbd7xzNTTMpx4pm"
+      ]
     },
     {
       "actorLink": false,
@@ -836,7 +844,9 @@
         },
         "fabula-ultima-companion": {
           "fafnirStoryBuild": true,
-          "wantName": "Young Dire Orc"
+          "wantName": "Young Dire Orc",
+          "facingDir": "left",
+          "facing": "right"
         }
       },
       "height": 1,
@@ -913,12 +923,14 @@
       "actorId": "rftRuHZwWx5SiNpH",
       "hidden": true,
       "_id": "dLAzRUof8ZugXMOG",
-      "x": -19,
-      "y": 462,
+      "x": 1471,
+      "y": 431,
       "elevation": 0,
       "sort": 0,
       "locked": true,
-      "_regions": []
+      "_regions": [
+        "Jkbd7xzNTTMpx4pm"
+      ]
     },
     {
       "texture": {
@@ -939,8 +951,8 @@
       "name": "Cage Cart B",
       "width": 3.5,
       "height": 2,
-      "x": -144,
-      "y": 422,
+      "x": 1346,
+      "y": 392,
       "hidden": true,
       "alpha": 1,
       "displayName": 0,
@@ -1022,7 +1034,9 @@
           "texture": null
         }
       },
-      "_regions": []
+      "_regions": [
+        "Jkbd7xzNTTMpx4pm"
+      ]
     }
   ],
   "notes": [],
@@ -1145,8 +1159,8 @@
             "isTown": false,
             "isDungeon": false,
             "navigationName": "Cage Corridor",
-            "sceneVisited": false,
-            "wellspring_air": false,
+            "sceneVisited": true,
+            "wellspring_air": true,
             "wellspring_earth": false,
             "wellspring_fire": false,
             "wellspring_bolt": true,
@@ -1364,7 +1378,8 @@
         },
         "silentBgm": true,
         "fafnirStory": "cages"
-      }
+      },
+      "battle-transitions": {}
     },
     "_id": "HpsvzpcFyFjEk3E8",
     "active": false,
@@ -1387,7 +1402,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1797081182562,
-      "modifiedTime": 1797081509239,
+      "modifiedTime": 1797093911801,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "regions": [
