@@ -326,6 +326,7 @@ const chanterVerse = () => import("../chanter/chanter-verse.js");
 const floralistGarden = () => import("../floralist/floralist-garden.js");
 const pilotVehicle = () => import("../pilot/pilot-vehicle.js");
 const tailorBattle = () => import("../tailor/tailor-battle.js");
+const tailorMarionette = () => import("../tailor/tailor-marionette.js");
 // The holder's Double Portion / Pep Talk on an HP / MP recovery about to be written.
 async function campRecovery(actor, resource, amount) {
   if (!(amount > 0) || !findCampBuff(actor, resource === "hp" ? "doublePortion" : resource === "mp" ? "pepTalk" : "")) return amount;
@@ -6599,6 +6600,8 @@ const EFFECT_KIND_DISPATCH = {
   tailor_downsize_pick: (row, ctx) => tailorBattle().then((m) => m.runDownsizePick(row, ctx)),
   tailor_noop: (row, ctx) => tailorBattle().then((m) => m.runNoop(row, ctx)),
   tailor_marionette_anim: (row, ctx) => tailorBattle().then((m) => m.runMarionetteAnim(row, ctx)),
+  tailor_marionette_vuln: (row, ctx) => tailorMarionette().then((m) => m.runVuln(row, ctx)),
+  tailor_marionette_vuln_pick: (row, ctx) => tailorMarionette().then((m) => m.runVulnPick(row, ctx)),
   life_thread: (row) => ({ ok: true, kind: "life_thread", applied: [], reason: "applied-at-card-mutation-phase" }),
   // Hunter (hunter/hunter-rows.js): one kind, the op in `hunter_op` (trap pre/anim/split/lose_action/ae, Lock-On, Throw Trap, Track).
   hunter:              (row, ctx) => import("../hunter/hunter-rows.js").then((m) => m.run(row, ctx)),
@@ -6844,6 +6847,8 @@ export const EFFECT_KIND_LABELS = {
   tailor_downsize_pick: "Tailor: shrink one Attribute die",
   tailor_noop: "Tailor No-op (a menu's 'not now' option)",
   tailor_marionette_anim: "Tailor: the Marionette's bow (animation)",
+  tailor_marionette_vuln: "Tailor: choose the Marionette's vulnerability (menu)",
+  tailor_marionette_vuln_pick: "Tailor: set one Marionette vulnerability",
   life_thread: "Life Thread (Tailor + Model split a hit; Shared Attribution)",
   hunter:              "Hunter (hunter_op: pre | anim | split | lose_action | ae | lock | lock_end | relock | throw | track_start | pursuit_* | track_end)",
   deal_damage:         "Deal Damage",
@@ -7144,6 +7149,8 @@ const EFFECT_KIND_PREVIEW = {
   tailor_downsize_pick: () => null,
   tailor_noop: () => null,
   tailor_marionette_anim: () => null,
+  tailor_marionette_vuln: () => null,
+  tailor_marionette_vuln_pick: () => null,
   life_thread: () => null,
   hunter: () => null,
   polymorph_revert: () => null,

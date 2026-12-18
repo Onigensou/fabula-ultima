@@ -111,7 +111,8 @@ export const SPEC = {
       implementation_note: "Automated: Skills → Dance of the Marionette → how many IP (2–6). Your Marionette joins at the end of the round (one at a time; a new one replaces the old). Level half yours (min 10), all d8, HP 8 × IP + your level. It is destroyed if you fall. Its look and name: summon bindings (Party Menu), like a Numen." },
     reactions: [{ reaction_effect_ref: "dm_ko", reaction_trigger: "creature_knocked_out", reaction_passive_mode: "force", reaction_source: "self" }],
     effects: [
-      { effect_label: "dm_go", effect_kind: "chain", chain_steps: "dm_ip, dm_old, dm_sum, dm_pay, dm_anim" },
+      { effect_label: "dm_go", effect_kind: "chain", chain_steps: "dm_ip, dm_old, dm_sum, dm_pay, dm_anim, dm_vuln" },
+      { effect_label: "dm_vuln", effect_kind: "tailor_marionette_vuln" },
       { effect_label: "dm_anim", effect_kind: "tailor_marionette_anim" },
       { effect_label: "dm_ip", effect_kind: "prompt_number", prompt_var: "tl_mar", prompt_min: "2", prompt_max: "min(6, CUR_IP)", prompt_default: "min(6, CUR_IP)",
         prompt_label: "Inventory Points for your Marionette" },
