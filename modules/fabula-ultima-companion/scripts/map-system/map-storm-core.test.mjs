@@ -7,7 +7,7 @@
 // "below" never draws bolts or clips, timings stay inside their ranges.
 // ============================================================================
 
-import { readStormConfig, nextDelayMs, pickStrike, patternFor, levelAt, patternLength, makeBolt, thunderFor, DEFAULT_SOUNDS } from "./map-storm-core.js";
+import { readStormConfig, nextDelayMs, pickStrike, patternFor, levelAt, patternLength, makeBolt, thunderFor, DEFAULT_SOUNDS, pickAbyssStrike, abyssLevels, inPoly } from "./map-storm-core.js";
 
 let pass = 0, fail = 0;
 const ok = (label, cond) => { if (cond) pass++; else { fail++; console.log("FAIL", label); } };
@@ -71,6 +71,30 @@ ok("thunder near delay", tn.delayMs === 300 && tn.volume === A.volume && tn.src 
 const tf = thunderFor(A, { sheet: true, far: 2 }, () => 1);
 ok("sheet thunder later + quieter", tf.delayMs === 900 + 1300 * 2 && tf.volume < A.volume);
 ok("below thunder pitched down", thunderFor(B, { sheet: true, far: 1 }, () => 0.5).rate < 0.8);
+
+// abyss (Fafnir Encounter): strikes inside the holes, in the from band; the mockup's timings
+const HOLES = [[[0, 774], [157, 822], [290, 725], [399, 629], [520, 629], [520, 750], [484, 846], [399, 919], [363, 1086], [0, 1086]],
+  [[1028, 725], [1137, 725], [1149, 774], [1209, 846], [1391, 870], [1451, 846], [1451, 1086], [1209, 1086], [1137, 967], [1064, 870]]];
+const Y = readStormConfig({ mode: "abyss", holes: HOLES, from: [600, 1086] });
+ok("abyss mode", Y.mode === "abyss" && Y.holes.length === 2);
+ok("abyss defaults", Y.every[0] === 2.4 && Y.every[1] === 6.2 && Y.volume === 0.2 && Y.flash === 0 && Y.mapFlash === 0);
+ok("abyss no holes = off", readStormConfig({ mode: "abyss", holes: [] }) === null);
+ok("abyss thunder rate 0.7", thunderFor(Y, { far: 1 }, () => 0.5).rate === 0.7);
+ok("abyss thunder delay 300-900", thunderFor(Y, { far: 1 }, () => 0).delayMs === 300 && thunderFor(Y, { far: 1 }, () => 0.999).delayMs <= 900);
+let inside = 0, band = 0, bolts = 0;
+for (let i = 0; i < 300; i++) {
+  const st = pickAbyssStrike(Y);
+  if (!st) continue;
+  if (HOLES.some((h) => inPoly(st.x, st.y, h))) inside++;
+  if (st.y >= 600 && st.y <= 1086) band++;
+  const rise = st.y - st.pts[0][1];
+  if (st.pts.length === 7 && rise >= 90 && rise <= 170 && st.pts[6][1] === st.y) bolts++;
+}
+ok("abyss strikes in holes", inside === 300 && band === 300);
+ok("abyss bolt 6 segments, 90-170 up", bolts === 300);
+ok("abyss bolt shows 0-170 and 230-300", abyssLevels(100).bolt && !abyssLevels(200).bolt && abyssLevels(250).bolt && !abyssLevels(320).bolt);
+ok("abyss lift linear 600", abyssLevels(0).lift === 1 && Math.abs(abyssLevels(300).lift - 0.5) < 1e-9 && abyssLevels(600).lift === 0);
+ok("abyss glow 0.5 fading 650", abyssLevels(0).glow === 0.5 && abyssLevels(650).glow === 0);
 
 console.log(`map-storm-core: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -6,7 +6,9 @@
 //   drawn behind the tokens and cut out of the ground's outline, so it sits
 //   behind the cliff. A soft violet glow lights the sky round it.
 // - below (Fafnir Castle - Entrance): no bolts; the clouds under the map flare.
-// - Both: the churning mist (exploration-parallax.js) lights up for the strike,
+// - abyss (Fafnir Encounter, the Treasure Hoard): short bolts deep in the holes onto
+//   the cloud sea, clipped to them, under the map's tiles (floating debris draws over).
+// - All: the churning mist (exploration-parallax.js) lights up for the strike,
 //   the screen flickers faintly, and thunder follows a moment later on the
 //   Ambient channel (deeper and quieter below).
 //
@@ -16,12 +18,14 @@
 // Approved in the Sacrificial Altar mockup (2026-11-19).
 // ============================================================================
 
-import { readStormConfig, nextDelayMs, pickStrike, patternFor, patternLength, levelAt, makeBolt, thunderFor } from "./map-storm-core.js";
+import { readStormConfig, nextDelayMs, pickStrike, patternFor, patternLength, levelAt, makeBolt, thunderFor, pickAbyssStrike, abyssLevels, ABYSS } from "./map-storm-core.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const TAG = "[ONI][MapStorm]";
 const SORT_BEHIND = -100000;      // with map-ambience's glows: over the map, behind tokens
 const FLASH_ID = "oni-map-storm-flash";
+// Under the map's tiles (map-ambience's cloud sea sits at UNDER_TILES and its mist puffs at +1).
+export const UNDER_TILES = -1e9;
 
 const state = { cfg: null, layer: null, gfx: null, glowTex: null, strikes: [], nextAt: 0, tick: null, sceneId: null };
 const reduceMotion = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
@@ -40,6 +44,17 @@ function glowTexture() {
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   state.glowTex = PIXI.Texture.from(c);
   return state.glowTex;
+}
+
+// The abyss glow: the mockup's radial gradient, rgba(200,160,255,1) at the middle to rgba(120,80,220,0) at the rim.
+function abyssGlowTexture() {
+  if (state.abyssTex && !state.abyssTex.baseTexture?.destroyed) return state.abyssTex;
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d"), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, "rgba(200,160,255,1)"); gr.addColorStop(1, "rgba(120,80,220,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  state.abyssTex = PIXI.Texture.from(c);
+  return state.abyssTex;
 }
 
 function flashEl() {
@@ -73,6 +88,7 @@ function build() {
 
   const layer = new PIXI.Container();
   layer.elevation = 0; layer.sortLayer = PrimaryCanvasGroup.SORT_LAYERS.TOKENS; layer.sort = SORT_BEHIND - 1; layer.eventMode = "none";
+  if (cfg.mode === "abyss") { layer.sortLayer = PrimaryCanvasGroup.SORT_LAYERS.TILES; layer.sort = UNDER_TILES + 2; }
   canvas.primary.addChild(layer);
   state.layer = layer;
   state.gfx = new PIXI.Graphics(); state.gfx.blendMode = PIXI.BLEND_MODES.ADD;
@@ -86,6 +102,16 @@ function build() {
     t.elevation = 0; t.sortLayer = PrimaryCanvasGroup.SORT_LAYERS.TOKENS; t.sort = SORT_BEHIND - 2; t.eventMode = "none";
     canvas.primary.addChild(t);
     state.tint = t;
+  }
+
+  // Abyss: everything clipped to the holes.
+  if (cfg.mode === "abyss") {
+    const d = canvas.dimensions, m = new PIXI.Graphics();
+    m.beginFill(0xffffff);
+    for (const poly of cfg.holes) m.drawPolygon(poly.flatMap(([x, y]) => [d.sceneX + x, d.sceneY + y]));
+    m.endFill();
+    layer.addChild(m);
+    layer.mask = m;
   }
 
   // The ground's outline cut out of the sky: bolts and their glow stay behind it.
@@ -104,23 +130,24 @@ function build() {
   canvas.app.ticker.add(state.tick);
 }
 
-function strike() {
+function strikeAbyss() {
   const cfg = state.cfg, d = canvas.dimensions;
-  const s = pickStrike(cfg);                       // map-local px
-  s.bolt = cfg.mode === "above" && !s.sheet ? makeBolt(s.x, s.y) : null;
-  if (s.bolt) for (const line of [s.bolt.main, ...s.bolt.branches]) for (const p of line) { p[0] += d.sceneX; p[1] += d.sceneY; }
-  s.x += d.sceneX; s.y += d.sceneY;              // canvas px from here on
+  const s = pickAbyssStrike(cfg);
+  if (!s) return;
+  s.x += d.sceneX; s.y += d.sceneY;
+  for (const p of s.pts) { p[0] += d.sceneX; p[1] += d.sceneY; }
   s.t0 = performance.now();
-  s.pat = patternFor(cfg, s);
-  const glow = new PIXI.Sprite(glowTexture());
-  glow.anchor.set(0.5); glow.blendMode = PIXI.BLEND_MODES.ADD; glow.tint = 0xbaa6ff; glow.alpha = 0;
-  const r = cfg.mode === "below" ? 300 : s.sheet ? 260 : 380;
-  glow.width = glow.height = r * 2;
-  glow.position.set(s.x, cfg.mode === "below" ? s.y + 60 : d.sceneY + (s.y - d.sceneY) * 0.7);
+  const glow = new PIXI.Sprite(abyssGlowTexture());
+  glow.anchor.set(0.5); glow.blendMode = PIXI.BLEND_MODES.ADD; glow.alpha = 0;
+  glow.width = glow.height = ABYSS.glow.r * 2;
+  glow.position.set(s.x, s.y + ABYSS.glow.dy);
   state.layer.addChildAt(glow, 0);
   s.glow = glow;
   state.strikes.push(s);
+  thunder(cfg, s);
+}
 
+function thunder(cfg, s) {
   const th = thunderFor(cfg, s);
   const sceneId = state.sceneId;
   setTimeout(() => {
@@ -135,6 +162,26 @@ function strike() {
   }, th.delayMs);
 }
 
+function strike() {
+  const cfg = state.cfg, d = canvas.dimensions;
+  if (cfg.mode === "abyss") return strikeAbyss();
+  const s = pickStrike(cfg);                       // map-local px
+  s.bolt = cfg.mode === "above" && !s.sheet ? makeBolt(s.x, s.y) : null;
+  if (s.bolt) for (const line of [s.bolt.main, ...s.bolt.branches]) for (const p of line) { p[0] += d.sceneX; p[1] += d.sceneY; }
+  s.x += d.sceneX; s.y += d.sceneY;              // canvas px from here on
+  s.t0 = performance.now();
+  s.pat = patternFor(cfg, s);
+  const glow = new PIXI.Sprite(glowTexture());
+  glow.anchor.set(0.5); glow.blendMode = PIXI.BLEND_MODES.ADD; glow.tint = 0xbaa6ff; glow.alpha = 0;
+  const r = cfg.mode === "below" ? 300 : s.sheet ? 260 : 380;
+  glow.width = glow.height = r * 2;
+  glow.position.set(s.x, cfg.mode === "below" ? s.y + 60 : d.sceneY + (s.y - d.sceneY) * 0.7);
+  state.layer.addChildAt(glow, 0);
+  s.glow = glow;
+  state.strikes.push(s);
+  thunder(cfg, s);
+}
+
 function tick() {
   try {
     const cfg = state.cfg, gfx = state.gfx;
@@ -144,7 +191,21 @@ function tick() {
 
     gfx.clear();
     let flash = 0;
-    state.strikes = state.strikes.filter((s) => {
+    if (cfg.mode === "abyss") {
+      state.strikes = state.strikes.filter((s) => {
+        const ms = now - s.t0;
+        if (ms >= ABYSS.lifeMs) { s.glow?.destroy(); return false; }
+        const L = abyssLevels(ms);
+        flash = Math.max(flash, L.lift);
+        s.glow.alpha = L.glow;
+        if (L.bolt) for (const ln of ABYSS.lines) {
+          gfx.lineStyle({ width: ln.width, color: ln.color, alpha: ln.alpha, join: "miter", cap: "butt" });
+          gfx.moveTo(s.pts[0][0], s.pts[0][1]);
+          for (let i = 1; i < s.pts.length; i++) gfx.lineTo(s.pts[i][0], s.pts[i][1]);
+        }
+        return true;
+      });
+    } else state.strikes = state.strikes.filter((s) => {
       const ms = now - s.t0;
       if (ms > patternLength(s.pat) + 40) { s.glow?.destroy(); return false; }
       const k = levelAt(s.pat, ms);
