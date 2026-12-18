@@ -20,10 +20,13 @@ const ANIM_OUT_MS = 140;
 
 export const duelistOf = (actor) => gp(actor, `flags.${MODULE_ID}.${FLAG_DUELIST}`, null);
 // A token's own setup wins over its actor's (townsfolk who share one actor: Midgard's residents, villagers, knights).
+// A token flagged faDuelist: false never duels there, whatever its actor says (a captive in a story scene:
+// Princess Hilde sealed on the Treasure Hoard).
 // → { cfg, perToken, key } or null; key = the party's "beaten" record for this duelist.
 export function duelistFor(token) {
   const doc = token?.document ?? token ?? null;
   const own = gp(doc, `flags.${MODULE_ID}.${FLAG_DUELIST}`, null);
+  if (own === false) return null;
   if (own) return { cfg: own, perToken: true, key: npcKeyOf({ tokenUuid: doc?.uuid, perToken: true }) };
   const actor = token?.actor ?? doc?.actor ?? null, cfg = duelistOf(actor);
   return cfg ? { cfg, perToken: false, key: npcKeyOf({ actorId: actor?.id }) } : null;

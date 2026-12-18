@@ -71,7 +71,7 @@ export const DEBRIS = [{"id":"isle_L","x":3,"y":567,"w":292,"h":264,"bob":{"amp"
 const FAFNIR_ACTOR = "P1uCkpNnxLRBNqZr", HILDE_ACTOR = "yghaJlx5fcj6DtfX", MARKER_ACTOR = "TnOKgQbmyxFzD6Oe";
 export const TOKENS = [
   { part: "fafnir", name: "Fafnir", actor: FAFNIR_ACTOR, x: 786, y: 355, hidden: true, anchorY: 0.91, quiet: true },
-  { part: "hilde", name: "Hilde", actor: HILDE_ACTOR, x: 808, y: 290, hidden: false, quiet: true, sealed: { ground: 432, prison: true } },
+  { part: "hilde", name: "Hilde", actor: HILDE_ACTOR, x: 808, y: 290, hidden: false, quiet: true, noDuel: true, sealed: { ground: 432, prison: true } },
   { part: "crater", name: "Hoard Crater", actor: MARKER_ACTOR, x: 786, y: 455, hidden: true, marker: true },
 ];
 
@@ -145,6 +145,21 @@ export const ROWS = [
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
+// A cutscene figure shows nothing over its sprite: no name plate, no Foundry bars and no Bar Brawl bars
+// (Bar Brawl falls back to bar1/bar2 when a token has no bars of its own). The HUDs show HP/ZP in-system.
+function quietPatch(doc) {
+  const p = { displayName: 0, displayBars: 0, "bar1.attribute": null, "bar2.attribute": null };
+  for (const id of Object.keys(doc.flags?.barbrawl?.resourceBars ?? {})) {
+    for (const k of ["gmVisibility", "ownerVisibility", "otherVisibility"]) p["flags.barbrawl.resourceBars." + id + "." + k] = 0;
+  }
+  return p;
+}
+function isQuiet(doc) {
+  // displayBars is not checked: Bar Brawl sets it back to ALWAYS and hides each bar by its own visibility.
+  if (doc.displayName !== 0 || doc.bar1?.attribute || doc.bar2?.attribute) return false;
+  return Object.values(doc.flags?.barbrawl?.resourceBars ?? {}).every((b) => !b?.gmVisibility && !b?.ownerVisibility && !b?.otherVisibility);
+}
+
 export async function migrate(game, log) {
   const out = [];
   const scene = game.scenes.get(SCENE_ID) ?? game.scenes.getName(SCENE_NAME);
@@ -181,7 +196,8 @@ export async function migrate(game, log) {
     if (had) {
       const fix = {};
       if (t.anchorY !== undefined && had.texture?.anchorY !== t.anchorY) fix["texture.anchorY"] = t.anchorY;
-      if (t.quiet && (had.displayName !== 0 || had.displayBars !== 0)) { fix.displayName = 0; fix.displayBars = 0; }
+      if (t.quiet && !isQuiet(had)) Object.assign(fix, quietPatch(had));
+      if (t.noDuel && had.flags?.[M]?.faDuelist !== false) fix["flags." + M + ".faDuelist"] = false;
       if (Object.keys(fix).length) { await had.update(fix); out.push(`${t.name}: ${Object.keys(fix).join(", ")}`); }
       else out.push(`${t.name}: already there`);
       continue;
@@ -191,13 +207,13 @@ export async function migrate(game, log) {
     const td = (await actor.getTokenDocument({ hidden: !!t.hidden })).toObject(); delete td._id;
     td.name = t.name; td.hidden = !!t.hidden; td.lockRotation = true;
     if (t.anchorY !== undefined) td.texture = { ...td.texture, anchorY: t.anchorY };
-    if (t.quiet) { td.displayName = 0; td.displayBars = 0; }   // a cutscene figure: no name plate, no bars (as the mockup)
     if (t.marker) { td.width = 1; td.height = 1; td.disposition = 0; td.displayName = 0; td.displayBars = 0; td.actorLink = false; td.texture = { ...td.texture, src: "icons/svg/target.svg" }; }
     const gw = (td.width || 1) * grid, gh = (td.height || 1) * grid;
     td.x = Math.round(px + t.x - gw / 2); td.y = Math.round(py + t.y - gh / 2);
-    td.flags = { ...td.flags, [M]: { ...(td.flags?.[M] ?? {}), [TAG]: t.part, ...(t.marker ? { depthExempt: true } : {}), ...(t.sealed ? { sealed: t.sealed } : {}) } };
+    td.flags = { ...td.flags, [M]: { ...(td.flags?.[M] ?? {}), [TAG]: t.part, ...(t.marker ? { depthExempt: true } : {}), ...(t.sealed ? { sealed: t.sealed } : {}), ...(t.noDuel ? { faDuelist: false } : {}) } };
     const [doc] = await scene.createEmbeddedDocuments("Token", [td]);
     if (doc && doc.name !== t.name) await doc.update({ name: t.name });   // Token Mold renames new tokens
+    if (doc && t.quiet && !isQuiet(doc)) await doc.update(quietPatch(doc));   // after create: Bar Brawl adds its bars on create
     out.push(`${t.name}: placed`);
   }
 
