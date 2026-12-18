@@ -138,6 +138,25 @@
     }));
   }
 
+  // Where a token's drawn feet are on this client (the bottom of its mesh, as Jump To
+  // measures them) and its drawn height. Null when the token is not drawn here.
+  function tokenFeet(token) {
+    const mesh = token?.mesh;
+    if (!mesh || mesh.destroyed) return null;
+    const heightPx = Math.abs(mesh.height);
+    return { x: mesh.x, y: mesh.y + heightPx * (1 - mesh.anchor.y), heightPx };
+  }
+
+  // Jump To's dust at a token's feet, on every client (Move Token's "dust on arrival").
+  const KIND_DUST = "token.ggDust";
+  Client.register(KIND_DUST, (data, info) => {
+    if (!canvas?.ready) return;
+    const feet = tokenFeet(canvas.tokens?.get(data?.tokenId));
+    if (!feet) return;
+    const landing = data?.landing !== false;
+    ggDust(feet.x, feet.y, dustSize(feet.heightPx, landing), landing, info?.sourceId ?? "");
+  });
+
   // Plays on this client.
   function ggDust(x, y, size, landing, sourceId = "") {
     const worldFx = window.oni.EventSystem.WorldFx;
@@ -1156,6 +1175,8 @@
     installed: true,
     SMOKE,
     ggDust,
+    KIND_DUST,
+    tokenFeet,
     dustSize,
     dustPuffs,
     takeHeld,

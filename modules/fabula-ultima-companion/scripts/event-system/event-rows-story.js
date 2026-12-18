@@ -470,6 +470,7 @@
   // Move Token
   // ------------------------------------------------------------
   const MOVE_TARGETS = [["party", "The party"], ["source", "This event's token"], ["token", "A named token"]];
+  const MOVE_DUST = [["none", "None"], ["landing", "Guilty Gear landing dust (as Jump To)"]];
 
   function prepareMove(row) {
     row.target = MOVE_TARGETS.some(([k]) => k === row.target) ? row.target : "token";
@@ -477,6 +478,7 @@
     row.path = String(row.path ?? "");
     row.speed = Math.max(40, Math.min(2000, Logic.toNumber(row.speed, 240)));
     row.wait = row.wait !== false;
+    row.dust = row.dust === "landing" ? "landing" : "none";
   }
 
   function moveDoc(row, scene, context) {
@@ -512,6 +514,11 @@
         await sleep(duration + 40);
         cur = to;
       }
+      // A heavy landing: Jump To's dust at its feet, on every screen.
+      if (row.dust === "landing") {
+        const kind = window.oni.EventSystem.RowsToken?.KIND_DUST;
+        if (kind) Client.run(context?.tileId, kind, { tokenId: doc.id, landing: true });
+      }
     };
     if (row.wait) await run(); else run().catch(e => console.warn(INSTALL_TAG, "Move Token failed.", e));
     return { ok: true, type: "moveToken", steps: steps.length };
@@ -521,7 +528,7 @@
     type: "moveToken",
     label: "Move Token",
     category: "Token",
-    defaultData: { type: "moveToken", target: "token", name: "", path: "", speed: 240, wait: true },
+    defaultData: { type: "moveToken", target: "token", name: "", path: "", speed: 240, dust: "none", wait: true },
     prepare: prepareMove,
     summary: (row) => `${row?.target === "party" ? "the party" : row?.target === "source" ? "this token" : (row?.name || "(no token)")} → ${String(row?.path || "").slice(0, 40)}`,
     execute: executeMove,
@@ -535,7 +542,9 @@
           "Marker token names or x, y points, separated by ;. Walks them in order."),
         kit.field("Speed", `<div class="oni-event-inline-row">${kit.numberInput("oni-mt-speed", row.speed, { min: 40, max: 2000, step: 10 })}
             <span>px per second (240 walk, 600+ run)</span>
-            <label><input type="checkbox" class="oni-mt-wait" ${row.wait ? "checked" : ""} /> wait until it arrives</label></div>`)
+            <label><input type="checkbox" class="oni-mt-wait" ${row.wait ? "checked" : ""} /> wait until it arrives</label></div>`),
+        kit.field("Dust on arrival", `<select class="oni-mt-dust">${kit.options(MOVE_DUST, row.dust === "landing" ? "landing" : "none")}</select>`,
+          "Guilty Gear dust at its feet when it gets there, sized to the token, as Jump To's landing.")
       );
       const sel = body.querySelector(".oni-mt-target"), nm = body.querySelector(".oni-mt-name");
       const sync = () => { nm.hidden = sel.value !== "token"; };
@@ -547,6 +556,7 @@
       name: kit.readText(rowEl, ".oni-mt-name", "").trim(),
       path: kit.readText(rowEl, ".oni-mt-path", "").trim(),
       speed: kit.readNumber(rowEl, ".oni-mt-speed", 240),
+      dust: kit.readText(rowEl, ".oni-mt-dust", "none") === "landing" ? "landing" : "none",
       wait: !!kit.own(rowEl, ".oni-mt-wait")?.checked
     })
   });

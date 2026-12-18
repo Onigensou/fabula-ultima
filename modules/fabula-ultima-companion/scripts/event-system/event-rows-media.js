@@ -863,19 +863,25 @@
     return { x: (x * wt.a) + wt.tx, y: (y * wt.d) + wt.ty, scale: wt.a };
   }
 
+  // On a token: its centre, or its drawn feet (the bottom of its picture, as Jump To's dust).
+  function tokenPoint(token, at) {
+    if (at !== "feet") return () => token.center;
+    return () => window.oni.EventSystem.RowsToken?.tokenFeet?.(token) ?? token.center;
+  }
+
   function anchorFor(data, sourceId) {
     if (data.where === "token") {
       const wanted = String(data.name ?? "").trim().toLowerCase();
       const token = (canvas.tokens?.placeables ?? []).find(t =>
         String(t.name ?? "").trim().toLowerCase() === wanted
         || String(t.actor?.name ?? "").trim().toLowerCase() === wanted);
-      return token ? () => token.center : null;
+      return token ? tokenPoint(token, data.at) : null;
     }
 
     const tokenId = data.where === "party" ? data.partyTokenId : sourceId;
     const token = canvas.tokens?.get(tokenId);
     // token.center follows the drawn token while it walks.
-    if (token) return () => token.center;
+    if (token) return tokenPoint(token, data.at);
 
     const tile = canvas.scene?.tiles?.get(sourceId);
     if (data.where === "source" && tile) {
@@ -1017,6 +1023,7 @@
       where: "screen",
       name: "",
       fit: "contain",
+      at: "centre",
       scalePct: 100,
       opacity: 1,
       layer: "over",
@@ -1052,6 +1059,7 @@
         where: PLACES.some(([value]) => value === row?.where) ? row.where : "screen",
         name: String(row?.name ?? ""),
         partyTokenId: context?.tokenId ?? null,
+        at: row?.at === "feet" ? "feet" : "centre",
         fit: row?.fit === "cover" ? "cover" : "contain",
         scalePct: clampNumber(row?.scalePct, 1, 1000, 100),
         opacity: clampNumber(row?.opacity, 0, 1, 1),
@@ -1090,6 +1098,11 @@
         `<div class="oni-event-row-anim-name-wrap">${kit.field(
           "Token name",
           `<input type="text" class="oni-event-row-anim-name" value="${kit.escapeHTML(row.name ?? "")}" placeholder="Name of a token on this scene" />`
+        )}</div>`,
+        `<div class="oni-event-row-anim-at-wrap">${kit.field(
+          "On the token",
+          `<select class="oni-event-row-anim-at">${kit.options([["centre", "Its centre"], ["feet", "Its feet"]], row.at === "feet" ? "feet" : "centre")}</select>`,
+          "Feet: the bottom of its picture, for dust and anything on the ground. The clip's middle goes there."
         )}</div>`,
         `<div class="oni-event-row-anim-fit-wrap">${kit.field(
           "Fit",
@@ -1149,6 +1162,7 @@
       const sync = () => {
         const fullscreen = whereEl.value === "screen";
         body.querySelector(".oni-event-row-anim-name-wrap").hidden = whereEl.value !== "token";
+        body.querySelector(".oni-event-row-anim-at-wrap").hidden = fullscreen;
         body.querySelector(".oni-event-row-anim-fit-wrap").hidden = !fullscreen;
         body.querySelector(".oni-event-row-anim-scale-wrap").hidden = fullscreen;
         body.querySelector(".oni-event-row-anim-layer-wrap").hidden = fullscreen;
@@ -1167,6 +1181,7 @@
       src: kit.readText(rowEl, ".oni-event-row-anim-src", "").trim(),
       where: kit.readText(rowEl, ".oni-event-row-anim-where", "screen"),
       name: kit.readText(rowEl, ".oni-event-row-anim-name", "").trim(),
+      at: kit.readText(rowEl, ".oni-event-row-anim-at", "centre") === "feet" ? "feet" : "centre",
       fit: kit.readText(rowEl, ".oni-event-row-anim-fit", "contain"),
       scalePct: clampNumber(kit.readNumber(rowEl, ".oni-event-row-anim-scale", 100), 1, 1000, 100),
       opacity: clampNumber(kit.readNumber(rowEl, ".oni-event-row-anim-opacity", 1), 0, 1, 1),
