@@ -10,7 +10,8 @@
  * Nothing is written: it returns a PLAN that chanter-verse re-checks (verseProblem) before anything is paid.
  *   openComposer({ spec, externalCancel, mirror }) → Promise<{ volume, key, tone, chord } | null>
  *   watchComposer({ spec }) → { apply(state), close(info) }      read-only copy for the other players (chanter-watch.js)
- * Keys: Enter = Sing, Esc = Cancel, 1/2/3 = volume, ←/→ = key, ↑/↓ = tone.
+ * Keys: Enter = Sing, Esc = Cancel, 1/2/3 = volume, ←/→ = key, ↑/↓ = tone. The volume fader also drags (snaps to a stop).
+ * Power Chord: one On/Off toggle; R.chordPay picks ×2 MP, or 1 FP when the MP is short (the plan carries "mp" / "fp").
  */
 import * as R from "./chanter-rules.js";
 import { hostClassHud } from "../shared/class-hud-host.js";
@@ -61,7 +62,22 @@ function ensureStyles() {
 #${ROOT_ID} .fd { display: grid; grid-template-columns: 26px 1fr; gap: 10px; height: 262px; padding: 6px 8px; border-radius: 12px; background: rgba(255,255,255,.45); box-shadow: inset 0 0 0 1px rgba(122,106,85,.35); }
 #${ROOT_ID} .fd-track { position: relative; width: 12px; margin: 14px auto; border-radius: 99px; background: #3a3228; box-shadow: inset 0 2px 4px rgba(0,0,0,.6); }
 #${ROOT_ID} .fd-fill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 99px; background: linear-gradient(#ffd37a, #e07a2c); transition: height .35s cubic-bezier(.3,1.5,.5,1); }
-#${ROOT_ID} .fd-knob { position: absolute; left: 50%; width: 30px; height: 18px; margin-left: -15px; border-radius: 5px; background: linear-gradient(#fff8e6, #c9a768); border: 1px solid #7a5a2a; box-shadow: 0 3px 6px rgba(0,0,0,.4); transition: bottom .35s cubic-bezier(.3,1.5,.5,1); }
+#${ROOT_ID} .fd-track { cursor: ns-resize; touch-action: none; }
+#${ROOT_ID} .fd-track::before { content: ""; position: absolute; inset: -12px -14px; }
+#${ROOT_ID} .fd-fill { overflow: hidden; }
+#${ROOT_ID} .fd-fill.max { box-shadow: 0 0 10px #ffb347, 0 0 3px #fff3c4; }
+#${ROOT_ID} .fd-fill.max::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0 30%, rgba(255,255,255,.9) 50%, transparent 70% 100%); background-size: 100% 300%; animation: fuChShimmer 1.3s linear infinite; }
+@keyframes fuChShimmer { from { background-position: 0 100%; } to { background-position: 0 -200%; } }
+#${ROOT_ID} .fd.dragging .fd-fill, #${ROOT_ID} .fd.dragging .fd-knob { transition: none; }
+#${ROOT_ID} .fd-knob.max { box-shadow: 0 3px 6px rgba(0,0,0,.4), 0 0 10px #ffd37a; }
+#${ROOT_ID} .cz-chordtg { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px 2px 2px; border-radius: 99px; border: 1px solid #6a5a7a; background: #3c2d47; color: #f6ebd3 !important; font: 700 11px Inter, sans-serif; cursor: pointer; width: auto; flex: none; }
+#${ROOT_ID} .cz-chordtg img { width: 22px; height: 22px; border-radius: 50%; border: 0; }
+#${ROOT_ID} .cz-chordtg .sw { min-width: 30px; padding: 0 7px; border-radius: 99px; background: #241a2c; color: #b9a98e; font: 800 10.5px/18px Inter, sans-serif; text-align: center; }
+#${ROOT_ID} .cz-chordtg.on { border-color: #e8b44c; box-shadow: 0 0 10px rgba(232,180,76,.6); }
+#${ROOT_ID} .cz-chordtg.on .sw { background: #e8b44c; color: #3a2606; }
+#${ROOT_ID} .cz-chordtg:disabled { opacity: .45; cursor: default; }
+#${ROOT_ID}.spec .cz-chordtg { pointer-events: none; }
+#${ROOT_ID} .fd-knob { position: absolute; left: 50%; width: 30px; height: 18px; margin-left: -15px; border-radius: 5px; background: linear-gradient(#fff8e6, #c9a768); border: 1px solid #7a5a2a; box-shadow: 0 3px 6px rgba(0,0,0,.4); transform: translateY(50%); transition: bottom .35s cubic-bezier(.3,1.5,.5,1); }
 #${ROOT_ID} .fd-stops { display: grid; grid-template-rows: repeat(3, 1fr); gap: 6px; }
 #${ROOT_ID} .fd-stop { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 10px; border: 2px solid transparent; background: transparent; cursor: pointer; text-align: left; touch-action: none; }
 #${ROOT_ID} .fd-stop:hover { background: rgba(255,255,255,.6); }
@@ -223,20 +239,26 @@ function initialState(spec) {
   return { vol, key: key?.name ?? "", tone: tone ?? "", chord: "none", fx: "" };
 }
 
+// fader stops, % of the track: High = the very top (user 2026-12-18: "at max the slider should be max")
+const FADER_P = { low: 0, medium: 50, high: 100 };
+const nearestVol = (p) => (p < 25 ? "low" : p < 75 ? "medium" : "high");
+const chordPayOf = (spec, H) => R.chordPay({ on: H.chord === "on", volume: H.vol, keyName: H.key, themeKeys: spec.themeKeys ?? [], mp: spec.mp ?? 0, fp: spec.fp ?? 0 });
 function view(spec, H, { spectate = false } = {}) {
   const known = spec.keys ?? [];
   const all = wheelKeys(known);
   const K = all.find((k) => k.name === H.key) ?? known[0] ?? all[0];
   const v = R.VOLUMES[H.vol];
-  const cost = R.verseCost({ volume: H.vol, keyName: H.key, chord: H.chord, themeKeys: spec.themeKeys ?? [] });
+  const pay = chordPayOf(spec, H);
+  const cost = R.verseCost({ volume: H.vol, keyName: H.key, chord: pay, themeKeys: spec.themeKeys ?? [] });
   const ro = spectate ? "disabled" : "";
   const sk = spec.skills ?? {};
   const isKnown = (k) => known.some((x) => x.name === k.name);
   const nm = esc(spec.actorName ?? "");
 
   // fader (docked: no level bars, the stops carry the cost + reach)
-  const fader = `<div class="cz-fader"><div class="cz-h">Volume</div><div class="fd">
-    <div class="fd-track"><div class="fd-fill" style="height:${{ low: 16, medium: 50, high: 84 }[H.vol]}%"></div><div class="fd-knob" style="bottom:${{ low: 6, medium: 40, high: 74 }[H.vol]}%"></div></div>
+  const P = H.dragP ?? FADER_P[H.vol], top = H.vol === "high" && H.dragP == null;
+  const fader = `<div class="cz-fader"><div class="cz-h">Volume</div><div class="fd${H.dragP != null ? " dragging" : ""}">
+    <div class="fd-track" data-tooltip="Drag or click: snaps to Low / Medium / High"><div class="fd-fill${top ? " max" : ""}" style="height:${Math.max(8, P)}%"></div><div class="fd-knob${top ? " max" : ""}" style="bottom:${P}%"></div></div>
     <div class="fd-stops">${["high", "medium", "low"].map((id) => { const o = R.VOLUMES[id]; return `<button type="button" class="fd-stop${H.vol === id ? " on" : ""}" data-hz="vol" data-v="${id}" data-drag="vol:${id}" data-tooltip="${esc(`${o.name}: ${o.mp} MP, ${o.who}`)}" ${ro}><span class="dynm">${DYN[id]}</span><span class="fd-t"><b>${o.name}</b><small>${o.mp} MP · ${{ low: "one", medium: "allies", high: "enemies" }[id]}</small></span></button>`; }).join("")}</div></div></div>`;
 
   // key wheel, docked (compact ring; the chosen key sits in the hub)
@@ -278,7 +300,13 @@ function view(spec, H, { spectate = false } = {}) {
   const odd = R.oddWarning(H.vol, H.tone);
   const short = (spec.mp ?? 0) < cost.mp || (spec.fp ?? 0) < cost.fp;
   const canSing = !!keyObj && (spec.tones ?? []).includes(H.tone) && !short;
-  const chordRow = spec.chord ? `<div class="cz-chord${H.vol === "low" ? " off" : ""}"><img src="${esc(R.ICON.chord)}" alt="" data-tooltip="Power Chord">${["none", "mp", "fp"].map((o) => `<button type="button" class="cz-tg${H.chord === o ? " on" : ""}" data-hz="chord" data-v="${o}" ${ro || (H.vol === "low" && o !== "none" ? "disabled" : "")}>${{ none: "Off", mp: "×2 MP", fp: "1 FP" }[o]}</button>`).join("")}</div>` : "";
+  // Power Chord = one On/Off toggle (user 2026-12-18); the cost pill shows what it takes, the tooltip panel explains it.
+  const chordOn = H.chord === "on" && H.vol !== "low";
+  const chordNow = H.vol === "low" ? "Needs Medium or High volume."
+    : !chordOn ? "Off. On = the verse costs ×2 MP (1 Fabula Point instead when your MP is short)."
+    : pay === "fp" ? "On: not enough MP for ×2, so it spends 1 Fabula Point." : `On: the verse costs ×2 MP (${cost.mp} MP).`;
+  const chordTip = `<div style="max-width:340px;text-align:left"><b>Power Chord</b><p style="margin:4px 0">${esc(spec.chordText || "Medium or High verse: double its MP cost or spend 1 Fabula Point; until the start of your next turn, you and every ally who can hear you crit on any doubles on an Accuracy Check.")}</p><p style="margin:4px 0 0"><i>${esc(chordNow)}</i></p></div>`;
+  const chordRow = spec.chord ? `<button type="button" class="cz-chordtg${chordOn ? " on" : ""}" data-hz="chord" data-v="toggle" data-tooltip="${esc(chordTip)}" data-tooltip-direction="UP" ${ro || (H.vol === "low" ? "disabled" : "")}><img src="${esc(R.ICON.chord)}" alt="">Power Chord<span class="sw">${chordOn ? "On" : "Off"}</span></button>` : "";
 
   return `<div class="cz${spectate ? " spec" : ""}" style="--kc:${esc(K?.col ?? "#e07ab8")}">
     <div class="cz-top"><span class="cz-face">${spec.actorImg ? `<img src="${esc(spec.actorImg)}" alt="">` : ""}</span><span class="cz-title"><i>${esc(spec.title ?? "Sing a Verse")}</i></span>
@@ -375,6 +403,7 @@ export async function openComposer({ spec = {}, externalCancel = null, mirror = 
   await linker();
   ensureStyles();
   const root = mountRoot(false);
+  play(SND.open, 0.5);
   const H = initialState(spec);
   // Owner: above the plate. GM: docked in the desk, following the singer's picks while on Watch (class-hud-host.js).
   root.__hudHost = hostClassHud({ root, host: root.querySelector(".host"), kind: "chanter", actorRef: spec.actorUuid, watch: false, ownerPlace: placeHost, label: "Verse Wheel", sfx: { sel: "[data-hz],[data-drag],button" },
@@ -405,7 +434,7 @@ export async function openComposer({ spec = {}, externalCancel = null, mirror = 
     if (g === "key" && !known.some((k) => k.name === v)) return false;
     if (g === "tone" && !(spec.tones ?? []).includes(v)) return false;
     if (g === "vol" && !R.VOLUMES[v]) return false;
-    if (g === "chord" && (!spec.chord || (H.vol === "low" && v !== "none"))) return false;
+    if (g === "chord") { if (!spec.chord || H.vol === "low") return false; v = H.chord === "on" ? "none" : "on"; }
     H[g] = v; H.fx = g;
     if (g === "vol" && v === "low") H.chord = "none";
     play(SND.pick, 0.45);
@@ -413,7 +442,7 @@ export async function openComposer({ spec = {}, externalCancel = null, mirror = 
     return true;
   };
   const sing = () => {
-    const plan = { volume: H.vol, key: H.key, tone: H.tone, chord: H.chord };
+    const plan = { volume: H.vol, key: H.key, tone: H.tone, chord: chordPayOf(spec, H) };
     const btn = root.querySelector('[data-hz="sing"]');
     if (!btn || btn.disabled) return;
     play(SND.sing, 0.6);
@@ -451,6 +480,20 @@ export async function openComposer({ spec = {}, externalCancel = null, mirror = 
 
   // drag a gem / tone key / volume stop onto its bar of the score line
   let DR = null, suppressClick = false;
+  // volume fader: drag the knob or click the track; it follows the pointer and snaps to the nearest stop on release
+  let FD = null;
+  const faderAt = (e) => { const r = FD.track.getBoundingClientRect(); return Math.max(0, Math.min(100, ((r.bottom - e.clientY) / Math.max(1, r.height)) * 100)); };
+  root.addEventListener("pointerdown", (e) => {
+    if (e.button > 0 || done || root.__hudHost?.locked) return;
+    const track = e.target.closest(".fd-track");
+    if (!track || root.classList.contains("spec")) return;
+    e.preventDefault();
+    FD = { track };
+    H.dragP = faderAt(e);
+    const v = nearestVol(H.dragP);
+    if (v !== H.vol) setPick("vol", v);
+    render();
+  });
   root.addEventListener("pointerdown", (e) => {
     if (e.button > 0) return;
     const d = e.target.closest("[data-drag]");
@@ -459,6 +502,7 @@ export async function openComposer({ spec = {}, externalCancel = null, mirror = 
     DR = { g, v: rest.join(":"), x: e.clientX, y: e.clientY, on: false, el: null };
   });
   function onMove(e) {
+    if (FD) { e.preventDefault(); H.dragP = faderAt(e); const v = nearestVol(H.dragP); if (v !== H.vol) setPick("vol", v); render(); return; }
     if (!DR) return;
     if (!DR.on) {
       if (Math.hypot(e.clientX - DR.x, e.clientY - DR.y) < 8) return;
@@ -473,6 +517,7 @@ export async function openComposer({ spec = {}, externalCancel = null, mirror = 
     DR.el.style.left = `${e.clientX}px`; DR.el.style.top = `${e.clientY}px`;
   }
   function onUp(e) {
+    if (FD) { FD = null; delete H.dragP; suppressClick = true; setTimeout(() => { suppressClick = false; }, 0); render(); return; }
     if (!DR) return;
     const d = DR; DR = null;
     if (!d.on) return;

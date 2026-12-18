@@ -6291,12 +6291,27 @@ const Compute = {
           const _gate = makeStudiedGate(attacker);
           cardFxPreview = [];
           for (const t of cardTargets) {
-            const mine = _fx.filter((r) => !r._for || r._for === t.tokenUuid);
-            if (!mine.length) continue;
+            const mine0 = _fx.filter((r) => !r._for || r._for === t.tokenUuid);
+            if (!mine0.length) continue;
+            // grant rows (display only, user 2026-12-18 Magichant Calm): the recovery each target gets, capped at its max
+            const grants = mine0.filter((r) => String(r.effect_kind ?? "").toLowerCase() === "grant");
+            const mine = mine0.filter((r) => String(r.effect_kind ?? "").toLowerCase() !== "grant");
+            let rows = null;
+            if (mine.length) {
             const table = { cardfx: { effect_label: "cardfx", effect_kind: "chain", chain_steps: mine.map((_, i) => `cfx${i}`).join(", ") } };
             mine.forEach((r, i) => { const { _for, ...row } = r; table[`cfx${i}`] = { ...row, effect_label: `cfx${i}`, target_ref: "action_targets" }; });
-            const rows = await SE().previewEffectDamage({ effectTable: table, startRef: "cardfx", targets: [t], casterActor: _caster, skill,
+            rows = await SE().previewEffectDamage({ effectTable: table, startRef: "cardfx", targets: [t], casterActor: _caster, skill,
               round: director.dCombat?.round ?? 0, chainVars: preActivateVars });
+            }
+            if (grants.length) {
+              const _ta = (await fromUuid(t.tokenUuid).catch(() => null))?.actor ?? (t.actorUuid ? await fromUuid(t.actorUuid).catch(() => null) : null);
+              const P = _ta?.system?.props ?? {};
+              const st = { hp: Number(P.current_hp) || 0, maxHp: Number(P.max_hp) || 0, mp: Number(P.current_mp) || 0, maxMp: Number(P.max_mp) || 0 };
+              const lines = grants.map((g) => { const res = String(g.grant_resource ?? "hp").toLowerCase() === "mp" ? "mp" : "hp"; const want = Math.max(0, Math.floor(Number(g.grant_amount) || 0));
+                const room = res === "mp" ? Math.max(0, st.maxMp - st.mp) : Math.max(0, st.maxHp - st.hp); return { resource: res, heal: true, amount: Math.min(want, room) }; });
+              if (rows?.length) rows[0].lines.push(...lines);
+              else if (_ta) rows = [{ tokenUuid: t.tokenUuid ?? null, actorUuid: t.actorUuid ?? _ta.uuid, name: t.name ?? _ta.name, disposition: t.disposition ?? null, hp: st.hp, maxHp: st.maxHp, mp: st.mp, maxMp: st.maxMp, lines }];
+            }
             for (const r of rows ?? []) { r.studied = _gate(t) !== false; cardFxPreview.push(r); }
           }
           if (!cardFxPreview.length) cardFxPreview = null;

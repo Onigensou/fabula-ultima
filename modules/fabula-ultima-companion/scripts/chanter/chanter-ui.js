@@ -8,6 +8,7 @@ import * as R from "./chanter-rules.js";
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
 export const SND = Object.freeze({
+  open: `${FORGE}Sound/BattleCursor_1.wav`,          // the composer opens (user 2026-12-18)
   pick: `${FORGE}Sound/BattleCursor_2.wav`,          // each pick (jelly pop)
   sing: `${FORGE}Sound/Success_1.wav`,               // Sing (the library has no "Musical1"; cute list chime)
   theme: `${FORGE}Sound/Soundboard/Bell3.ogg`,       // a theme song starts

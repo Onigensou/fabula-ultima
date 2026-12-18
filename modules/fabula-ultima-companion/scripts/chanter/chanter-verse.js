@@ -42,7 +42,9 @@ export function verseSpec(actor) {
     title: "Sing a Verse", actorName: actor?.name ?? "", actorImg: actor?.img ?? "", actorUuid: actor?.uuid ?? null,
     keys, tones, allTones: [...R.TONES], bookKeys: Object.values(R.BOOK_KEYS),
     mp: Number(p.current_mp) || 0, fp: Number(p.current_fp) || 0,
-    chord: !!itemOf(actor, "Power Chord"), theme: R.themeOf(actor), playing: R.playingTheme(actor),
+    chord: !!itemOf(actor, "Power Chord"),
+    chordText: String(itemOf(actor, "Power Chord")?.system?.props?.description ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
+    theme: R.themeOf(actor), playing: R.playingTheme(actor),
     themeKeys: sideThemeKeys(actor),
     calm: R.calmAmount(actor), frantic: R.franticAmount(actor),
     lv: Number(p.level) || 1,
@@ -100,7 +102,7 @@ export async function runCompose(row, ctx) {
   }
   const plan = await askVerse(spec, ctx);
   if (!plan) {
-    for (const k of ["mc_plan", "mc_vol", "mc_mp", "mc_fp"]) delete v[k];
+    for (const k of ["mc_plan", "mc_vol", "mc_mp", "mc_fp", ...CARD_VARS]) delete v[k];
     return { ok: true, kind: "chanter_compose", applied: [], reason: "cancelled", abort: true };
   }
   const bad = verseProblem(spec, plan);
@@ -110,8 +112,33 @@ export async function runCompose(row, ctx) {
   v.mc_vol = R.VOLUMES[plan.volume].n;
   v.mc_mp = cost.mp;
   v.mc_fp = cost.fp;
+  fillCard(v, actor, plan, cost, spec);
   console.log(TAG, `${actor.name} composes ${plan.tone} ${plan.key} (${plan.volume}${plan.chord && plan.chord !== "none" ? `, Power Chord ${plan.chord}` : ""}) — ${cost.mp} MP${cost.half ? " (theme half)" : ""}`);
   return { ok: true, kind: "chanter_compose", applied: [], value: v.mc_vol };
+}
+
+// ── the action card (display only; user 2026-12-18): the title stays "Magichant"; the Effect, targets, cost and the
+// Result rows show the verse that was composed (state-handlers COMPUTE seam card_desc / card_targets / card_fx / card_cost,
+// as Ace of Cards). Damage rows go through previewEffectDamage (affinities); Calm's recovery shows as + rows.
+const CARD_VARS = ["card_desc", "card_targets", "card_fx", "card_cost"];
+function fillCard(v, actor, plan, cost, spec) {
+  for (const k of CARD_VARS) delete v[k];
+  const key = spec.keys.find((k) => k.name === plan.key);
+  const vol = R.VOLUMES[plan.volume];
+  if (!key || !vol) return;
+  const B = (s) => `<strong>${s}</strong>`;
+  const line = R.describeVerse(actor, { volume: plan.volume, key, tone: plan.tone })
+    .replace(/\b(\d+)\b/g, (m) => B(m))
+    .replace(/\b(Dazed|Shaken|Slow|Weak)\b/g, "@Status[$1]")
+    .replace(new RegExp(`\\b${key.type}\\b`, "g"), `@Dmg[${R.Cap(key.type)}]`);
+  const who = { low: "One creature", medium: "Every ally (not you)", high: "Every enemy" }[plan.volume];
+  const parts = [`<p>${B(`${vol.name} · ${key.name} · ${plan.tone}`)}</p>`, `<p>${who}: ${line}</p>`];
+  if (plan.chord && plan.chord !== "none") parts.push(`<p>${B("Power Chord")}: until the start of your next turn, you and every ally who can hear you score a critical on any doubles on an Accuracy Check.</p>`);
+  v.card_desc = parts.join("");
+  v.card_targets = `@${TARGET_LABEL[vol.n]}`;
+  v.card_cost = `${cost.mp} MP${cost.fp ? " + 1 FP" : ""}`;
+  if (plan.tone === "Frantic") v.card_fx = JSON.stringify([{ effect_kind: "deal_damage", damage_amount: String(R.franticAmount(actor)), damage_element: key.type, damage_cause: "damage" }]);
+  else if (plan.tone === "Calm") v.card_fx = JSON.stringify([{ effect_kind: "grant", grant_resource: key.rec, grant_amount: String(R.calmAmount(actor)) }]);
 }
 
 // ── helpers ──────────────────────────────────────────────────────────────

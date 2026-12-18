@@ -139,6 +139,17 @@ export function verseCost({ volume, keyName, chord = "none", themeKeys = [] } = 
   return { mp, fp: chord === "fp" && volume !== "low" ? 1 : 0, half, base: v.mp };
 }
 
+/**
+ * Power Chord is one On/Off toggle in the composer (user 2026-12-18, option a): On pays by doubling the MP; when the
+ * singer can't afford the doubled MP but holds a Fabula Point, it pays 1 FP instead. → "none" | "mp" | "fp".
+ */
+export function chordPay({ on = false, volume, keyName, themeKeys = [], mp = 0, fp = 0 } = {}) {
+  if (!on || volume === "low" || !VOLUMES[volume]) return "none";
+  const dbl = verseCost({ volume, keyName, chord: "mp", themeKeys });
+  if (mp >= dbl.mp) return "mp";
+  return fp >= 1 ? "fp" : "mp";
+}
+
 /** Odd combo warning (decision ch-odd: allowed, with a red line). */
 export function oddWarning(volume, tone) {
   const hurts = tone === "Frantic" || tone === "Haunting" || tone === "Menacing";

@@ -69,6 +69,8 @@ export const elementLabel = (el) => {
  */
 export function lineText(line) {
   const n = Math.max(0, Math.floor(Number(line?.amount) || 0));
+  // a recovery line (card_fx grant row, e.g. Magichant's Calm verse): "+46 HP" / "+46 MP"
+  if (line?.heal) return { num: `+${n}`, unit: line.resource === "mp" ? "MP" : "HP" };
   if (line?.resource === "mp") return { num: `−${n}`, unit: "MP" };
   if (line?.affinity === "IM") return { num: null, unit: "Immune" };
   const el = elementLabel(line?.element);
@@ -78,5 +80,5 @@ export function lineText(line) {
 
 /** The affinity the row's colour + pill follow: the first HP line's (MP loss has none). */
 export function rowAffinity(lines) {
-  return (lines ?? []).find((l) => l?.resource !== "mp")?.affinity ?? "NE";
+  return (lines ?? []).find((l) => l?.resource !== "mp" && !l?.heal)?.affinity ?? "NE";
 }
