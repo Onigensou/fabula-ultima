@@ -1,0 +1,4 @@
+{ "_comment": "Tailor 12-18, feat/tailor: Training Ground battle + Hina (test Tailor), Zarg (Model), Keren, and the Tailor class sheet",
+  "scenes": ["Training Ground"], "viewScene": "Training Ground",
+  "actors": { "types": ["_template"], "flags": ["isField"], "folders": [],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Zarg", "Keren", "Blanche", "Tailor", "Training Dummy", "Imp"] } }
