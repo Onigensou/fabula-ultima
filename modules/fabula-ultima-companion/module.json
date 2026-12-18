@@ -569,6 +569,7 @@
     "scripts/reaper/reaper-edge.js",
     "scripts/slayer/slayer-boot.js",
     "scripts/hexer/hexer-boot.js",
+    "scripts/tailor/tailor-anim.js",
     "scripts/battle-director/skillful-dosage.js",
     "scripts/levelup-system/levelup-api.js",
     "scripts/levelup-system/levelup-app.js",

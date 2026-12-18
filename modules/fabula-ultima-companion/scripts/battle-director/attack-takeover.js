@@ -167,6 +167,8 @@ export async function soloSpec(item, variant = null, ar = null) {
   if (f.family === "ritual") return (await import("../ritual-system/ritual-anim.js")).soloSpec(f, variant, ar, item);
   // Slayer (Dark Fantasy Atlas): the slayer_anim row's plan or the Weak Point rider (ar = the rider's foe / hitter / amount)
   if (f.family === "sly") return (await import("../slayer/slayer-anim.js")).soloSpec(f, variant, ar, item);
+  // Tailor (custom class): the row's / turn's take or plan; code calls pass the Model, foes and puppet (tailor-anim.js)
+  if (f.family === "tlr") return (await import("../tailor/tailor-anim.js")).soloSpec(f, variant, ar, item);
   return { script: await scriptFor([f.move], null), variant: JSON.stringify({ solo: f.move, take: variant === "snap" ? 1 : /^\d+$/.test(String(variant ?? "")) ? Number(variant) : Number(f.take ?? 0) }) };
 }
 
