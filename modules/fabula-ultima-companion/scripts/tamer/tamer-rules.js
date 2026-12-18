@@ -103,6 +103,9 @@ export function talkSections({ total, dl, crit = false, fumble = false } = {}) {
   return 1 + (m >= 6 ? 2 : m >= 3 ? 1 : 0) + (crit ? 2 : 0);
 }
 export const TALK_SECTIONS = 4;
+// Negotiate r3: which answer to each attitude's 2 questions is in tune (+2); the other clashes (−2). Mirrors TN_LINES[att].q[i].fit
+// (class-design/dark-low-classes/anim/tamer-talk.js = moves/dl/tamer-talk.js); test/tamer-dry.js checks they agree.
+export const TALK_FIT = Object.freeze({ eager: [0, 0], angry: [0, 1], sneaky: [1, 0], scared: [1, 0] });
 
 /** the price: 1d6 × mult (× 2 elite). → { res, amount, die, label } */
 export function priceOf(attitude, die, { elite = false } = {}) {

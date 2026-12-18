@@ -4423,11 +4423,16 @@ export function applyCardTargetMutationDelta(rootEl, delta) {
     const legendEl = accFieldset.querySelector("legend");
     const legendText = legendEl ? legendEl.textContent.trim() : null;
     const oldTotal = parseInt(accFieldset.querySelector(".fud-bf-acc .total")?.textContent ?? "", 10);
+    const noDefIcon = !accFieldset.querySelector(".strike-icon");
     accFieldset.outerHTML = buildAccuracyHTML({
       roll: delta.accuracyRoll,
       isSpellish: !!delta.accuracyIsSpellish,
+      hideDefenseIcon: noDefIcon,
       legendOverride: legendText || null,
     });
+    // Tamer Negotiation: the Result row follows the new total (an Invoke can change the sections)
+    const negEl = rootEl.querySelector(".fud-tm-neg");
+    if (negEl) { try { const neg = JSON.parse(negEl.getAttribute("data-neg") || "null"); if (neg) negEl.closest("fieldset").outerHTML = buildNegotiationResultHTML(neg, delta.accuracyRoll); } catch { /* keep the old row */ } }
     // Fickle: the total span holds a RANGE ("5 - 27"), and both writes below
     // would replace it with the real number — animateCardNumber falls back to
     // setting the target value outright when the start value isn't numeric.
@@ -6147,12 +6152,46 @@ function buildTimedStrikesPreviewHTML(ts) {
   </div>`;
 }
 
+// ── Tamer Negotiation: the Result row (approved r3 mockup) ─────────────────────
+// neg = { attitude, label, dl, before, price: { label, mult, elite } }. The sections follow the house rules on the
+// Negotiation Clock: pass 1, pass by 3+ 2, pass by 6+ 3; a critical also offers +2 or Haggle; a fumble costs 1.
+const NEG_RGB = { eager: "255,178,64", angry: "232,56,72", sneaky: "168,104,255", scared: "140,212,255" };
+const NEG_PRICE_CLR = { MP: "#3d7fc4", HP: "#c23b3b", zenit: "#a8841c", IP: "#3c9a5c" };
+export function negotiationOutcome(neg, roll) {
+  const total = Number(roll?.total), dl = Number(neg?.dl) || 0;
+  if (!Number.isFinite(total) || roll?.total == null) return null;
+  const fumble = !!roll?.isFumble, crit = !fumble && !!roll?.isCrit, margin = total - dl, pass = !fumble && (crit || total >= dl);
+  const sections = fumble ? -1 : !pass ? 0 : 1 + (margin >= 3 ? 1 : 0) + (margin >= 6 ? 1 : 0);
+  const tier = fumble ? "fumble" : !pass ? "miss" : crit ? "crit" : margin >= 3 ? "strong" : "pass";
+  return { total, dl, margin, pass, crit, fumble, sections, tier };
+}
+function buildNegotiationResultHTML(neg, roll) {
+  const o = negotiationOutcome(neg, roll), before = Math.max(0, Math.min(4, Number(neg?.before) || 0));
+  const rgb = NEG_RGB[neg?.attitude] ?? NEG_RGB.eager;
+  const after = o ? Math.max(0, Math.min(4, before + o.sections)) : before;
+  const pip = (i) => {
+    const on = i < Math.min(before, after), add = i >= before && i < after, lose = i >= after && i < before;
+    const bg = on ? `rgb(${rgb})` : add ? `rgba(${rgb},.45)` : lose ? "rgba(232,56,72,.55)" : "rgba(0,0,0,.06)";
+    return `<i style="display:block;width:10px;height:10px;transform:rotate(45deg);border:1.5px solid rgba(150,110,50,.9);background:${bg};${add ? `box-shadow:0 0 0 1.5px rgb(${rgb});` : ""}"></i>`;
+  };
+  const head = !o ? "" : o.tier === "fumble" ? `<b style="color:#c8202f">Fumble</b> → it takes offence: −1 section`
+    : o.tier === "miss" ? `<b style="color:#7a6a58">Short by ${-o.margin}</b> → no progress`
+    : o.tier === "crit" ? `<b style="color:#b07a10">Critical!</b> → +${o.sections}, then +2 or Haggle`
+    : `<b style="color:#2f7a3c">Pass by ${o.margin}</b> → +${o.sections} section${o.sections > 1 ? "s" : ""}`;
+  const p = neg?.price ?? {}, lab = String(p.label ?? "");
+  const price = lab ? `If it joins: 1d6 ${Number(p.mult) > 1 ? `× ${Number(p.mult)} ` : ""}<b style="color:${NEG_PRICE_CLR[lab] ?? "inherit"}">${escapeHtml(lab)}</b>${p.elite ? " (elite ×2)" : ""} · ` : "";
+  const data = escapeHtml(JSON.stringify(neg ?? {}));
+  return `<fieldset class="fud-bf-section"><legend>Result</legend><div class="fud-tm-neg" data-neg="${data}">
+    <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:12.5px"><span>${head}</span><span style="display:flex;gap:5px;margin-left:auto">${[0, 1, 2, 3].map(pip).join("")}</span></div>
+    <div style="margin-top:5px;font-size:11.5px;opacity:.8">${price}clock ${before}/4 → ${after}/4</div></div></fieldset>`;
+}
+
 function buildSkillCard(payload) {
   const {
     attacker, skillName, skillImg, skillType, skillRange,
     damageType, hasDamage, hasHealing, rawCost, targets, roll, damage,
     perTargetResults, descriptionHtml, defenseTargetType, timedStrikes,
-    actionWeaponCategory, effectDamagePreview, cardTitle, cardImg, cardTargets,
+    actionWeaponCategory, effectDamagePreview, cardTitle, cardImg, cardTargets, negotiation,
   } = payload ?? {};
 
   // Visual identity (title icon, subtitle, "Spell" label) — driven by
@@ -6197,8 +6236,10 @@ function buildSkillCard(payload) {
   // Show whenever we have rows — that includes status-only offensive
   // Checks (Torpor / Hallucination / Enrage) where the per-target rows
   // exist for hit/miss visibility but carry zero damage.
-  const hasPerTargetRows = Array.isArray(perTargetResults) && perTargetResults.length > 0;
-  const perTargetHTML = hasPerTargetRows
+  const hasPerTargetRows = !negotiation && Array.isArray(perTargetResults) && perTargetResults.length > 0;
+  const perTargetHTML = negotiation
+    ? tryBuild("negotiationResult", () => buildNegotiationResultHTML(negotiation, roll))
+    : hasPerTargetRows
     ? tryBuild("skillPerTarget", () => buildPerTargetHTML({
         perTargetResults,
         weapon: null,
@@ -6218,11 +6259,13 @@ function buildSkillCard(payload) {
   // (offensive status spells route vs MDEF too). Hide it only when there's
   // no Check at all — no-Check skills like Heal show the dice for SL but
   // don't compare vs anything.
+  // Tamer Negotiation: a plain Check vs the creature's DL (Dark Fantasy Atlas p.66), not an Accuracy Check vs a Defense.
   const accuracyHTML = roll
     ? tryBuild("skillAccuracy", () => buildAccuracyHTML({
         roll,
         isSpellish: vsMDef,
-        hideDefenseIcon: false,
+        hideDefenseIcon: !!negotiation,
+        ...(negotiation ? { legendOverride: `Negotiation Check · ${negotiation.label ?? ""}`, legendSuffix: `vs DL ${negotiation.dl}` } : {}),
       }))
     : "";
 
@@ -6360,6 +6403,8 @@ const ACTION_CARD_RENDER_KEYS = [
   "costSerialized", "descriptionHtml", "timedStrikes",
   // A pre_activate pick's own name / icon for the card header (display only; Ace of Cards' set played).
   "cardTitle", "cardImg", "cardTargets",
+  // Tamer Negotiation (approved r3): { attitude, label, dl, before, price } → the Negotiation Check legend + its Result row.
+  "negotiation",
   // Ultima actions (Domination / Escape / Recovery):
   "ultimaCost", "dominanceCost",
   "reason",

@@ -16,9 +16,9 @@ const NS = "fabula-ultima-companion";
 const TAG = "[FU Tamer Anim]";
 let _anims = null;
 const anims = () => (_anims ??= import("./tamer-anims.js"));
-export const TAKES = Object.freeze(["tm_negotiate", "tm_recruit", "tm_strike", "tm_allout", "tm_intercept", "tm_rapidfuse", "tm_unleash"]);
+export const TAKES = Object.freeze(["tm_talk", "tm_negotiate", "tm_recruit", "tm_strike", "tm_allout", "tm_intercept", "tm_rapidfuse", "tm_unleash"]);
 const TAKE_SET = new Set(TAKES);
-const CAM = new Set(["tm_negotiate", "tm_allout"]);
+const CAM = new Set(["tm_talk", "tm_negotiate", "tm_allout"]);
 /** skill name → [move, turn]; "none": code or a row plays it */
 export const ANIM_SOLO = Object.freeze({
   "Negotiate": ["tm_negotiate", "none"], "All-Out Attack": ["tm_allout", "none"], "Hybridization": ["tm_rapidfuse", "none"],
@@ -27,7 +27,7 @@ export const ANIM_SOLO = Object.freeze({
 // the page's element order (TM_EL) for the "el" / "rs" tunes
 const TM_EL = ["physical", "fire", "ice", "bolt", "earth", "air", "light", "dark", "poison"];
 const elIdx = (e) => Math.max(0, TM_EL.indexOf(R.normElement(e) || "physical"));
-const NUM_KEYS = ["att", "attB", "out", "before", "ans", "lines", "res", "el", "rs", "x2", "door", "n", "splash", "pick"];
+const NUM_KEYS = ["att", "attB", "out", "before", "ans", "q", "lines", "res", "el", "rs", "x2", "door", "n", "splash", "pick"];
 const uuidOf = (t) => (typeof t === "string" ? t : t?.document?.uuid ?? t?.uuid ?? t?.tokenUuid ?? null);
 
 /** a creature (stock entry or creatureInfo) → the move's art { src, nat, hb } */
@@ -44,9 +44,11 @@ export function variantOf(plan = {}) {
   if (plan.art) v.art = plan.art;
   if (plan.name) v.name = String(plan.name);
   if (plan.hold) v.hold = String(plan.hold);
+  // Negotiate r3 (tm_talk): the moveAsk hooks { ask, gm, card, crit, pay } the game releases with data (tamer-play release)
+  if (plan.hooks && typeof plan.hooks === "object") v.hooks = Object.fromEntries(Object.entries(plan.hooks).filter(([, h]) => typeof h === "string"));
   return v;
 }
-const scriptOf = (A, m) => (CAM.has(m) ? A.TM_CAM_SCRIPT : A.TM_SCRIPT);
+const scriptOf = (A, m) => (m === "tm_talk" ? A.TM_TALK_SCRIPT : CAM.has(m) ? A.TM_CAM_SCRIPT : A.TM_SCRIPT);
 const log = (v, extra) => { try { globalThis.__FU_TAMER_ANIM_LOG?.push?.({ m: v.m, plan: JSON.stringify(v), ...extra }); } catch { /* */ } };
 
 /** attack-takeover soloSpec dispatch (family "tamer") → { script, variant, targetTokenUuids? } | null */
@@ -102,7 +104,7 @@ export async function allOutTakeover(ar) {
 /** the item that carries a code-played take (any Tamer skill with animSolo family "tamer") */
 function carrierItem(actor, m) {
   const items = actor?.items?.contents ?? [];
-  const byName = { tm_negotiate: "Negotiate", tm_recruit: "Negotiate", tm_intercept: "Interceptor", tm_rapidfuse: "Rapid Hybridization", tm_unleash: "Unleash", tm_strike: "Negotiate" };
+  const byName = { tm_talk: "Negotiate", tm_negotiate: "Negotiate", tm_recruit: "Negotiate", tm_intercept: "Interceptor", tm_rapidfuse: "Rapid Hybridization", tm_unleash: "Unleash", tm_strike: "Negotiate" };
   return items.find((i) => i.name === byName[m] && i.flags?.[NS]?.animSolo?.family === "tamer")
     ?? items.find((i) => i.flags?.[NS]?.animSolo?.family === "tamer") ?? null;
 }

@@ -5214,7 +5214,19 @@ const Target = {
       const ritualCk = ritualCheckOverride(row.id, attackerActor) ?? tamerCheckOverride(row.id, attackerActor, objTargeting.targetUuids);
       // Tamer Negotiate / Help Negotiate: the creature's attitude pair vs its DL; an ineligible creature goes back to the pick
       if (ritualCk?.error) { ui.notifications?.warn(ritualCk.error); director.enqueue({ type: INTENTS.TARGET_BACK }); return; }
+      // Tamer Negotiate (approved r3): she walks up, the creature asks one question in the stage window; the answer is
+      // In tune +2 / Clash −2 / the roleplay answer ±0 on the Negotiation Check. The talk move waits in the close-up
+      // for the card's roll (tamer-play.js beginTalk / runTalk). Accuracy bonuses never apply to this Check.
+      let negParts = [];
+      if (ritualCk?.negotiation && !ritualCk.negotiation.help) {
+        try {
+          const TP = await import("../tamer/tamer-play.js");
+          const t = await TP.beginTalk({ director, actor: attackerActor, targetUuids: objTargeting.targetUuids, remotePrompt: buildActingRemotePrompt(director, attackerActor) });
+          if (t?.part) negParts = [t.part];
+        } catch (e) { warn("Tamer talk: the question failed; the check goes on without it", e); }
+      }
       director.ctx.actionResult = freezeActionResult({
+        ...(ritualCk?.negotiation ? { negotiation: ritualCk.negotiation, noAccuracyParts: true, extraCheckParts: negParts } : {}),
         kind: "Objective",
         attacker: attackerSnap,
         attackerActorRef: attackerSnap.actorUuid,

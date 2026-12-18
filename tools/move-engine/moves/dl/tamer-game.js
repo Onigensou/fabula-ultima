@@ -61,5 +61,34 @@ const tmBoard = () => ({ name: "the board", run: async (C) => { tmPick(C); } });
 const tmStrip = (beats) => (beats || []).filter((b) => !/^Stand-in · /.test(String((b && b.name) || "")));
 const tmT = (key) => { const S = SK[key]; if (!S) return null; return { ...S, name: S.name + " (game)", beats: [tmBoard(), ...tmStrip(S.beats)] }; };
 const TM_NEED_ART = ["tm_strike", "tm_allout", "tm_intercept", "tm_rapidfuse", "tm_unleash"];   // tmArt falls back to the page sprites otherwise
-const TM_KEYS = ["tm_negotiate", "tm_recruit", "tm_strike", "tm_allout", "tm_intercept", "tm_rapidfuse", "tm_unleash"];
-def("tm_play", (() => { const m = String(TM_GV.m || ""); return (TM_KEYS.includes(m) && (TF_GAME.art || !TM_NEED_ART.includes(m)) && tmT(m)) || { name: "nothing (game)", beats: [] }; })());
+const TM_KEYS = ["tm_talk", "tm_negotiate", "tm_recruit", "tm_strike", "tm_allout", "tm_intercept", "tm_rapidfuse", "tm_unleash"];
+// ── Negotiate r3 = tn_flow (moves/dl/tamer-talk.js, byte copy of the approved page's tamer-talk.js) as tm_talk. Every wait for a
+// person is a moveAsk (engine 1.5.0): the move plays up to it and waits; the game (scripts/tamer/tamer-play.js) releases the hook on
+// every client with data in globalThis.__FU_TAMER_DATA[hook], and the rest of the move is planned from that answer.
+//   hooks.ask   the question's row   { pick }             hooks.gm   "Do Something Else...": the GM's Continue
+//   hooks.card  the card's roll       { roll, before, pd, pmul } | { cancel }  (Confirm → RESOLVE; an abort pulls back)
+//   hooks.crit  +2 sections / Haggle  { pick }             hooks.pay  Pay / Refuse { pick }
+const TN_H = TM_GV.hooks && typeof TM_GV.hooks === "object" ? TM_GV.hooks : {};
+const tnData = (h) => (h && globalThis.__FU_TAMER_DATA && globalThis.__FU_TAMER_DATA[h]) || null;
+// the GM's side waits for the move to reach the card before it shows the card (the window has closed by then)
+const tnAt = (h) => { if (h) meOnce(() => { try { Hooks.callAll("fuTamerTalkAt." + h); } catch (e) {} }); };
+tnRows = async function (C, S, att, opts, pick, dwell, o = {}) {
+  const pay = !!(o && o.sub), crit = !pay && opts[0] === TN_CRIT_OPTS[0], kind = pay ? "pay" : crit ? "crit" : "ask", h = TN_H[kind] || null;
+  tnHook(pay ? "choice" : "ask", { opts, kind, hook: h });
+  sfx("BattleCursor_2", .22); await wait(160);
+  await moveAsk(h, { maxMs: 1800000 });
+  const d = tnData(h), p = d && Number.isFinite(+d.pick) ? +d.pick : pay ? 1 : crit ? 0 : 2;
+  tnHook("picked", { pick: p, ans: pay ? (p === 0 ? "pay" : "refuse") : null }); sfx("BattleCursor_4", .3); await wait(480);
+  return p; };
+tnCard = async function (C, att, r, before) {
+  tnAt(TN_H.card);
+  await moveAsk(TN_H.card || null, { maxMs: 1800000 });
+  const d = tnData(TN_H.card);
+  if (!d || d.cancel || !d.roll) { C.cancel = true; return r; }
+  if (Array.isArray(d.pd)) C.pd = d.pd; if (d.pmul) C.pmul = d.pmul; if (d.before != null) C.before = d.before;
+  return d.roll; };
+tnGmPause = async function (C) { tnHook("gm", { hook: TN_H.gm || null }); sfx("Bell3", .3); await moveAsk(TN_H.gm || null, { maxMs: 600000 }); };
+// a card that never resolved (rewind / abort): no roll, no verdict; the window is closed, the camera pulls back
+const tmTalkT = () => { const T = tmT("tn_flow"); if (!T) return null;
+  return { ...T, name: "Negotiate · the talk (game)", beats: T.beats.map((b) => (/^The (roll|verdict)$/.test(String(b.name)) ? { ...b, run: async (C) => { if (!C.cancel) return b.run(C); } } : b)) }; };
+def("tm_play", (() => { const m = String(TM_GV.m || ""); return (TM_KEYS.includes(m) && (TF_GAME.art || !TM_NEED_ART.includes(m)) && (m === "tm_talk" ? tmTalkT() : tmT(m))) || { name: "nothing (game)", beats: [] }; })());

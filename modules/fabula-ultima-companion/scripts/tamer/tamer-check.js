@@ -59,7 +59,13 @@ export function liveTalk() {
   return null;
 }
 
-/** state-handlers hook → null (not ours) | { rolledA1, rolledA2, dl } | { error } */
+// the action card's Negotiation block (action-card.js buildNegotiationResultHTML): the check's legend + the Result row
+const PRICE_LABEL = { mp: "MP", hp: "HP", zenit: "zenit", ip: "IP" };
+function negotiationCard(att, dl, before, elite) {
+  const c = R.COST[att] ?? R.COST.eager;
+  return { attitude: att, label: R.ATT_LABEL[att] ?? "", dl, before, price: { label: PRICE_LABEL[c.res] ?? c.label, mult: c.mult, elite: !!elite } };
+}
+/** state-handlers hook → null (not ours) | { rolledA1, rolledA2, dl, negotiation } | { error } */
 export function tamerCheckOverride(id, actor, targetUuids = []) {
   try {
     if (id === OBJ_NEGOTIATE) {
@@ -70,14 +76,17 @@ export function tamerCheckOverride(id, actor, targetUuids = []) {
       const st = stateOf(actor);
       const att = st.talk && st.talk.targetTokenUuid === info.tokenUuid ? st.talk.attitude : attitudeFor(info).attitude;
       const [a1, a2] = R.PAIR[att];
-      return { rolledA1: a1, rolledA2: a2, dl: R.negotiationDL(info.level, levelOf(actor)) };
+      const dl = R.negotiationDL(info.level, levelOf(actor));
+      const before = st.talk && st.talk.targetTokenUuid === info.tokenUuid ? Number(st.talk.filled) || 0 : 0;
+      return { rolledA1: a1, rolledA2: a2, dl, negotiation: negotiationCard(att, dl, before, info.rank === "elite") };
     }
     if (id === OBJ_HELP) {
       const live = liveTalk();
       if (!live) return { error: "There are no talks to help with." };
       if (live.tamer === actor || live.tamer?.id === actor?.id) return { error: "Use Negotiate to keep your own talks going." };
       const [a1, a2] = R.PAIR[live.talk.attitude] ?? R.PAIR.eager;
-      return { rolledA1: a1, rolledA2: a2, dl: Number(live.talk.dl) || 10 };
+      const dl = Number(live.talk.dl) || 10;
+      return { rolledA1: a1, rolledA2: a2, dl, negotiation: { ...negotiationCard(live.talk.attitude, dl, Number(live.talk.filled) || 0, !!live.talk.elite), help: true } };
     }
   } catch (e) { console.warn("[FU Tamer] check override", e); }
   return null;

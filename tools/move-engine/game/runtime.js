@@ -149,13 +149,23 @@ function tween(ms, ease, fn) {
 function meAdvance() { IN_TW++; for (const tw of TWS) { if (tw.dryFin || tw.start > VT) continue; const u = tw.ms > 0 ? (VT - tw.start) / tw.ms : 1; if (u < 1) { try { tw.fn(tw.ease(Math.max(0, u))); } catch (e) {} } } IN_TW--; }
 const ME_MC = new MessageChannel(); let ME_MC_RES = null; ME_MC.port1.onmessage = () => { const r = ME_MC_RES; ME_MC_RES = null; if (r) r(); };
 const meYield = () => new Promise((r) => { ME_MC_RES = r; ME_MC.port2.postMessage(0); });
-async function meDrive(main, { maxMs = 60000, tailMs = 8000 } = {}) {
-  let done = false, err = null, endVT = null;
-  main().then(() => { done = true; endVT = VT; }, (e) => { done = true; err = e; });
+// 1.5.0: the drive state lives on ME_DRIVE so a move paused at a moveAsk can be driven on after its release (meAskGo).
+let ME_DRIVE = null;
+async function meDrive(main, opts = {}) {
+  const D = ME_DRIVE = { done: false, err: null, endVT: null, maxMs: opts.maxMs || 60000, tailMs: opts.tailMs || 8000, paused: false };
+  main().then(() => { D.done = true; D.endVT = VT; }, (e) => { D.done = true; D.err = e; });
+  return meDriveLoop(D);
+}
+const meQMin = () => { let m = Infinity; for (const d of ME_Q) if (d.target < m) m = d.target; return m; };
+async function meDriveLoop(D) {
+  const { maxMs, tailMs } = D; D.paused = false;
   for (let n = 0; n < 200000; n++) {
     await meYield();
-    if (err) throw err;
+    if (D.err) throw D.err;
+    const done = D.done, endVT = D.endVT;
     meProbeOpen();
+    // moveAsk: nothing left before the ask point → stop planning here; the rest is planned once the game answers
+    if (ME_ASK && !done && meQMin() > ME_ASK.at) { D.paused = true; return ME_ASK.at; }
     if (!ME_Q.length) { if (done) break; throw new Error("move stalled at " + VT + " ms: it awaits something the game runtime never resolves"); }
     ME_Q.sort((a, b) => a.target - b.target || a.seq - b.seq);
     if (done && ME_Q[0].target > endVT + tailMs) break;      // a forgotten loop after the move ended
@@ -163,7 +173,7 @@ async function meDrive(main, { maxMs = 60000, tailMs = 8000 } = {}) {
     const d = ME_Q.shift(); VT = d.target; meAdvance(); d.res();
   }
   meProbeOpen();
-  return endVT == null ? VT : endVT;
+  return D.endVT == null ? VT : D.endVT;
 }
 
 // ───────── recorded effects
@@ -427,6 +437,12 @@ function mePaint(g, a, st, img, alpha, liveFilter) {
   g.translate(wx, wy - st.air * KP); if (st.rot) g.rotate(st.rot * Math.PI / 180); g.scale(T.flip * st.kx * r, st.ky * r); g.globalAlpha = alpha;
   g.drawImage(img, -T.w / 2, -T.h * T.foot, T.w, T.h); g.restore(); }
 function meFrame(t, S) {
+  // moveAsk: while the rest of the move is being planned, paint only what was planned before, from the board at the ask
+  const FZ = ME_ASK_RUN && ME_ASK_RUN.freeze;
+  if (FZ) { const live = meBoardSnap(); meBoardPut(FZ.board); try { return meFrameBody(t, S, FZ.n); } finally { meBoardPut(live); } }
+  return meFrameBody(t, S, null);
+}
+function meFrameBody(t, S, LIM) {
   // test hook (inert unless a test sets both globals): globalThis.__MOVE_SHOT_AT = [{ at, name }], __MOVE_SHOT(shot) is called at
   // the start of the first frame AFTER the one that passed `at`, while the board + overlay still show that frame
   const SA = globalThis.__MOVE_SHOT_AT;
@@ -434,8 +450,9 @@ function meFrame(t, S) {
     if (s.pending && !s.taken) { s.taken = true; s.frameT = s.seenT; try { globalThis.__MOVE_SHOT(s); } catch (e) { console.warn("[move-engine] shot threw", e); } }
     else if (!s.pending && t >= s.at) { s.pending = true; s.seenT = Math.round(t); } }
   REC_ON = false; IN_TW++;
-  while (ME_STEP_I < STEPS.length && STEPS[ME_STEP_I].at <= t) { const s = STEPS[ME_STEP_I++]; s.o[s.k] = s.v; }
-  for (const tw of TWS) { if (tw.start > t) break; const u = tw.ms > 0 ? (t - tw.start) / tw.ms : 1;
+  const nSteps = LIM ? LIM.steps : STEPS.length, nTws = LIM ? LIM.tws : TWS.length;
+  while (ME_STEP_I < nSteps && STEPS[ME_STEP_I].at <= t) { const s = STEPS[ME_STEP_I++]; s.o[s.k] = s.v; }
+  for (let i = 0; i < nTws; i++) { const tw = TWS[i]; if (tw.start > t) break; const u = tw.ms > 0 ? (t - tw.start) / tw.ms : 1;
     if (u >= 1) { if (!tw.fin) { tw.fin = true; try { tw.fn(tw.ease(1)); } catch (e) {} } } else { try { tw.fn(tw.ease(Math.max(0, u))); } catch (e) {} } }
   IN_TW--;
   // actors: plain moves go through the timeline's own token painting; a filtered one (flashActor) is painted here
@@ -446,7 +463,7 @@ function meFrame(t, S) {
     if (st.glowK > 0 && st.glowC) { q.pose = "blank"; const ra = meRaw(a); S.world.push({ z: 20, draw: (g) => mePaintGlow(g, ra, st, st.alpha) }); }
     else if (st.filter) { q.pose = "blank"; const ra = meRaw(a); S.world.push({ z: 20, draw: (g) => mePaint(g, ra, st, meArt(ra.key, st.pose), st.alpha, st.filter) }); } }
   // sprite props (1.3.0): alive between their creation and remove(); the mockup's z-index decides above / below the battlers
-  const props = ME_PROPS.filter((e) => t >= e.t0 && !e.raw.dead);
+  const props = (LIM ? ME_PROPS.slice(0, LIM.props) : ME_PROPS).filter((e) => t >= e.t0 && !e.raw.dead);
   if (props.length) { const capZ = Math.round(OY(meRaw(CASTER)));
     const under = props.filter((e) => e.raw.under), back = props.filter((e) => !e.raw.under && e.raw.z < capZ), front = props.filter((e) => !e.raw.under && e.raw.z >= capZ);
     const byZ = (L) => L.slice().sort((a, b) => a.raw.z - b.raw.z || a.t0 - b.t0);
@@ -456,13 +473,13 @@ function meFrame(t, S) {
   // the camera (cfg.camera): FCAM's focus point in mockup px → world, relative to the rest view
   if (ME_CAM) { const f = toW({ x: FCAM.x, y: FCAM.y }), c0 = toW({ x: W / 2, y: H / 2 }); S.cam = { cx: TL.REST.cx + (f.x - c0.x), cy: TL.REST.cy + (f.y - c0.y), zoom: FCAM.z }; }
   // afterimages (pose read the first frame they show)
-  const live = ME_AFTER.filter((x) => t >= x.t0 && t < x.t0 + x.ms);
+  const live = (LIM ? ME_AFTER.slice(0, LIM.after) : ME_AFTER).filter((x) => t >= x.t0 && t < x.t0 + x.ms);
   if (live.length) { for (const x of live) if (!x.snap) x.snap = meSnap(x.a);
     S.world.push({ z: 19, draw: (g) => { for (const x of live) mePaint(g, x.a, x.snap, meBaked(x.a.key, x.filter, x.snap.pose), x.op * (1 - EASE.sine((t - x.t0) / x.ms)) * x.snap.alpha); } }); }
   // particles: their own draw code, in mockup px
   const dt0 = t - ME_LAST_T; ME_LAST_T = t;
   const byLayer = {};
-  for (const e of ME_PARTS) { if (t < e.t0 || e.dead) continue; const p = e.p; const dt = Math.min(50, e.seen ? dt0 : t - e.t0); e.seen = true; p.t += dt;
+  for (let i = 0, nP = LIM ? LIM.parts : ME_PARTS.length; i < nP; i++) { const e = ME_PARTS[i]; if (t < e.t0 || e.dead) continue; const p = e.p; const dt = Math.min(50, e.seen ? dt0 : t - e.t0); e.seen = true; p.t += dt;
     if (p.t >= p.life || p.dead) { e.dead = true; continue; } meStepParticle(p, dt); (byLayer[e.layer] = byLayer[e.layer] || []).push(p); }
   for (const L in byLayer) { const list = byLayer[L];
     if (L === "screen") { S.screen.push({ draw: (g) => { const k = g.H / H; g.save(); g.translate((g.W - W * k) / 2, 0); g.scale(k, k); for (const p of list) { g.save(); g.globalCompositeOperation = p.comp || "lighter"; p.draw(g, p, p.t / p.life); g.restore(); } g.restore(); } }); continue; }
@@ -487,6 +504,59 @@ function moveHold(hook, { maxMs = 600000 } = {}) {
     n: { tws: TWS.length, steps: STEPS.length, parts: ME_PARTS.length, sfx: ME_SFX.length, trk: TRK.length, props: ME_PROPS.length, after: ME_AFTER.length, once: ME_ONCE.length } };
   if (hook) { try { Hooks.once(hook, () => { H.fired = true; }); } catch (e) {} }
   return Promise.resolve();
+}
+// ───────── moveAsk (engine 1.5.0): a hold whose AFTER is planned only once the game answers. The dry run stops at the ask;
+// playback plays up to it and waits there (the board keeps its last frame) until Hooks `hook` fires on this client (or maxMs
+// passes); then the rest of the move is dry-run from that point, reading whatever the game stored for the answer, and played
+// on from the release. Any number of asks, one after another; the move's code after an ask may branch on the answer.
+// Do not mix with moveHold in one move.
+let ME_ASK = null, ME_ASK_SHIFT = 0, ME_ASK_RUN = null;
+function moveAsk(hook, { maxMs = 600000 } = {}) {
+  traceEv("ask", { hook, maxMs });
+  if (PHASE !== "dry") return Promise.resolve();
+  return new Promise((res) => { const A = ME_ASK = { at: VT, hook, maxMs, res, fired: false, go: false };
+    if (hook) { try { Hooks.once(hook, () => { A.fired = true; }); } catch (e) {} } });
+}
+// the board's recorded state (actors, screen, camera, props) → a copy / put back: the continuation plans from the board as
+// it stands at the ask, and the frames painted while it plans show that state, not the planner's
+function meBoardSnap() { return { a: ME_ACTORS.map((a) => { const r = meRaw(a); return [r, Object.assign({}, r), Object.assign({}, meRaw(r.el.style)), Object.assign({}, meRaw(r.media.style))]; }),
+  scr: Object.assign({}, meRaw(SCR)), cam: ME_CAM ? Object.assign({}, meRaw(FCAM)) : null, props: ME_PROPS.map((e) => [e.raw, Object.assign({}, e.raw)]) }; }
+function meBoardPut(B) { for (const [r, v, es, ms] of B.a) { for (const k of Object.keys(r)) if (!(k in v)) delete r[k]; Object.assign(r, v); Object.assign(meRaw(r.el.style), es); Object.assign(meRaw(r.media.style), ms); }
+  Object.assign(meRaw(SCR), B.scr); if (B.cam) Object.assign(meRaw(FCAM), B.cam); for (const [r, v] of B.props) Object.assign(r, v); }
+const meCounts = () => ({ tws: TWS.length, steps: STEPS.length, parts: ME_PARTS.length, sfx: ME_SFX.length, trk: TRK.length, props: ME_PROPS.length, after: ME_AFTER.length, once: ME_ONCE.length });
+// playback, every frame: the ask point reached and answered (or timed out) → plan the rest, shift it to now, play it
+function meAskCheck(t) { const A = ME_ASK, R = ME_ASK_RUN; if (!A || !R || A.go || R.busy) return;
+  const reach = A.at + ME_ASK_SHIFT; if (t < reach || !(A.fired || t >= reach + A.maxMs)) return;
+  A.go = true; R.busy = true; meAskGo(A, t).catch((e) => { console.error("[move-engine] moveAsk continuation threw", e); R.total = 0; }).finally(() => { R.busy = false; }); }
+async function meAskGo(A, t) {
+  const R = ME_ASK_RUN, n = meCounts(), board = meBoardSnap();
+  R.freeze = { n, board };
+  const shift = Math.max(0, t - A.at); traceEv("release", { D: Math.round(t - (A.at + ME_ASK_SHIFT)), hook: A.hook });
+  ME_ASK = null; PHASE = "dry"; REC_ON = true; VT = A.at;
+  A.res();
+  let end;
+  try { end = await meDriveLoop(ME_DRIVE); } finally { REC_ON = false; PHASE = "play"; meBoardPut(board); }
+  ME_ASK_SHIFT = shift;
+  for (const tw of TWS.slice(n.tws)) { tw.start += shift; tw.fin = false; }
+  for (const st of STEPS.slice(n.steps)) st.at += shift;
+  for (const e of ME_PARTS.slice(n.parts)) e.t0 += shift;
+  for (const c of ME_SFX.slice(n.sfx)) c.at += shift;
+  for (const tr of TRK.slice(n.trk)) { tr.t0 += shift; if (tr.t1 < 1e8) tr.t1 += shift; }
+  for (const e of ME_PROPS.slice(n.props)) { e.t0 += shift; Object.assign(e.raw, e.init); }
+  for (const x of ME_AFTER.slice(n.after)) x.t0 += shift;
+  ME_ONCE.slice(n.once).forEach((o) => { let did = false; TRK.push({ t0: o.at + shift, t1: 1e9, fn: () => { if (did) return; did = true; try { o.fn(); } catch (e) { console.warn("[move-engine] cue threw", e); } } }); });
+  await meLoadProps(); for (const id of ME_GLOWS) { const i = id.indexOf("|"); meGlow(id.slice(0, i), id.slice(i + 1)); }
+  const g = ME_FIRST_HIT != null ? ME_FIRST_HIT : ME_MARK;
+  if (R.gate && R.gate.t0 >= 1e11 && g != null && g >= A.at) R.gate.t0 = g + shift;
+  if (ME_DRIVE.paused) R.total = Infinity;
+  else { const fin = (ME_DRIVE.endVT == null ? end : ME_DRIVE.endVT) + shift; let tot = fin;
+    for (const tw of TWS.slice(n.tws)) tot = Math.max(tot, tw.start + tw.ms);
+    for (const e of ME_PARTS.slice(n.parts)) if (e.p.life < 1e8) tot = Math.max(tot, e.t0 + e.p.life);
+    for (const x of ME_AFTER.slice(n.after)) tot = Math.max(tot, x.t0 + x.ms);
+    for (const tr of TRK.slice(n.trk)) if (tr.clip && tr.t1 < 1e8) tot = Math.max(tot, tr.t1);
+    R.total = Math.min(tot + (ME_CFG.tailMs || 0), fin + 4000);
+    if (R.gate && R.gate.t0 >= 1e11) R.gate.t0 = fin; }
+  R.freeze = null;
 }
 // playback: hold back every item recorded after the hold ([object, time key] pairs), then release them at board time t
 const ME_HOLD_BIG = 1e9;
@@ -519,7 +589,9 @@ async function MOVE_PLAY(key, opts = {}) {
   TRACE.on = !!(ME_CFG.trace || globalThis.__MOVE_TRACE_ON); TRACE.now = () => VT; traceReset(meRaw(CASTER)); moveSeed(ME_CFG.seed);
   PHASE = "dry"; REC_ON = true; VT = 0;
   const t0 = performance.now();
-  const end = await meDrive(async () => { for (let i = 0; i < spec.beats.length; i++) { if (skip.has(i)) continue; const b = spec.beats[i]; BEAT = i; traceEv("beat", { i, name: b.name }); await b.run(C); } traceEv("end"); });
+  let end = await meDrive(async () => { for (let i = 0; i < spec.beats.length; i++) { if (skip.has(i)) continue; const b = spec.beats[i]; BEAT = i; traceEv("beat", { i, name: b.name }); await b.run(C); } traceEv("end"); });
+  // dry-only (tests): answer every moveAsk at once through cfg.onAsk(hook) (it sets what the game would store) and plan on
+  if (ME_CFG.dryOnly) while (ME_DRIVE.paused && ME_ASK) { const A = ME_ASK; ME_ASK = null; if (typeof ME_CFG.onAsk === "function") await ME_CFG.onAsk(A.hook, VT); A.res(); end = await meDriveLoop(ME_DRIVE); }
   const dryMs = Math.round(performance.now() - t0);
   REC_ON = false; PHASE = "play";
   for (const [r, v, es, ms] of init) { for (const k of Object.keys(r)) if (!(k in v)) delete r[k]; Object.assign(r, v); Object.assign(meRaw(r.el.style), es); Object.assign(meRaw(r.media.style), ms); }
@@ -544,16 +616,19 @@ async function MOVE_PLAY(key, opts = {}) {
     for (const fl of fl0) if (fl) mePropBaked(ME_PIMG.get(e.init.src), e.init.src, fl, e.init.h); }
   for (const id of ME_GLOWS) { const i = id.indexOf("|"); meGlow(id.slice(0, i), id.slice(i + 1)); }
   const nTrk0 = TRK.length;
-  TM.hold(0, ME_HOLD ? 1e12 : total, (t, S) => { meHoldCheck(t); meFrame(t, S); });
+  const ASKING = !!(ME_DRIVE && ME_DRIVE.paused);
+  if (ASKING && ME_HOLD) throw new Error("moveAsk and moveHold in one move");
+  if (ASKING) { ME_ASK_RUN = { total: Infinity, gate: null, busy: false, freeze: null }; if (ME_FIRST_HIT == null && ME_MARK == null) ME_GATE = 1e12; }
+  TM.hold(0, ME_HOLD || ASKING ? 1e12 : total, (t, S) => { meHoldCheck(t); meAskCheck(t); meFrame(t, S); });
   const onceTracks = [];
   ME_ONCE.forEach((o, i) => { let did = false; const tr = { t0: o.at, t1: 1e9, fn: () => { if (did) return; did = true; try { o.fn(); } catch (e) { console.warn("[move-engine] cue threw", e); } } }; TRK.push(tr); if (ME_HOLD && i >= ME_HOLD.n.once) onceTracks.push(tr); });
   let gateTrack;
   { let did = false; gateTrack = { t0: ME_GATE, t1: 1e9, fn: () => { if (did) return; did = true;
     if (ME_NUM_AT.size && typeof oni.impactOffsets === "function") { const map = {}; for (const [u, at] of ME_NUM_AT) map[u] = Math.max(0, Math.round(at - ME_GATE)); try { oni.impactOffsets(map); } catch (e) {} }
-    oni.fireDone(); } }; TRK.push(gateTrack); }
+    oni.fireDone(); } }; TRK.push(gateTrack); if (ASKING) ME_ASK_RUN.gate = gateTrack; }
   // moveHold: the tracks made here (frame painter, cues, gate) are not the dry run's; only cues and a gate recorded after it wait
   if (ME_HOLD) { const keep = TRK.splice(nTrk0); meHoldArm(onceTracks, gateTrack); TRK.push(...keep); }
-  const totalFn = ME_HOLD ? () => (ME_HOLD.D == null ? Infinity : total + ME_HOLD.D) : total;
+  const totalFn = ME_HOLD ? () => (ME_HOLD.D == null ? Infinity : total + ME_HOLD.D) : ASKING ? () => ME_ASK_RUN.total : total;
   const wall0 = performance.now();
   try { await TL.run(TRK, { total: totalFn, sfx: ME_SFX, onStart: () => { report.wall0 = performance.now(); const h = ctx.params.readyHook; if (h) { try { Hooks.callAll(h); } catch (e) {} } } }); }
   finally { for (const f of ME_CLEANUP) { try { f(); } catch (e) {} } }

@@ -8,13 +8,20 @@
  *   choice { opts, hold }              the answer rows show (read-only on every client but the one that answers)
  *   picked { ans }                     the picked row flashes once
  *   close                              the panel slides out
+ * Negotiate r3 (tm_talk, approved mockup BmS4o3a7WnrKnVb3Zh2PJU):
+ *   ask    { opts, kind, hook }        the answer rows for the creature's question (kind "ask") or a critical (kind "crit")
+ *   picked { pick }                    the picked row (by index) flashes, the rows go
+ *   check  { a, b, bonus, total, dl, tier, sections, ms } the card's roll replayed: the dice tumble and land, the total vs DL, the stamp
+ *   drain  { filled }                  a lit pip drains (fumble)
+ *   gm     { hook }                    "Do Something Else...": a GM's Continue (GM clients only) releases the hook
+ * askRows({ spec }) (remote pick TAMER_ASK on the Tamer's player, or here): makes the ask rows live → { pick }.
  * askChoice({ spec }) (the remote pick TAMER_PAY on the Tamer's player, or the GM): makes the rows live and resolves
  * { pay: true | false }. Pay is greyed when the Tamer can't pay (HP would drop to 0, not enough MP / IP / zenit): the reason
  * shows in our own tooltip panel. If the window isn't up (no animation, fast-forward), it opens on its own with the price.
  */
 const ID = "fu-tamer-msg";
 const CSS_ID = "fu-tamer-msg-css";
-const S = { el: null, txt: null, pips: [], rows: null, timer: null, ask: null, rgb: "255,178,64" };
+const S = { el: null, txt: null, pips: [], rows: null, rowsKind: null, timer: null, ask: null, askR: null, plate: null, rgb: "255,178,64" };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const RGB = { eager: "255,178,64", angry: "232,56,72", sneaky: "168,104,255", scared: "140,212,255" };
 const RES_LABEL = { mp: "MP", hp: "HP", zenit: "zenit", ip: "IP" };
@@ -48,6 +55,22 @@ function css() {
 #${ID}.live .tm-rows{pointer-events:auto}
 #${ID}.live .tm-row:not(.off){cursor:pointer}
 #${ID}.live .tm-row:not(.off):hover{background:rgba(var(--tm-rgb),.18)}
+#${ID} .tm-plate{position:absolute;right:22px;top:30px;height:60px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;color:rgb(240,230,205);opacity:0;transition:opacity .16s}
+#${ID} .tm-plate.on{opacity:1}
+#${ID} .tm-die{display:flex;flex-direction:column;align-items:center;width:46px}
+#${ID} .tm-die b{width:38px;height:38px;border:2px solid rgba(214,170,90,.95);border-radius:7px;background:rgba(255,250,236,.08);display:flex;align-items:center;justify-content:center;font-size:21px;color:#fff}
+#${ID} .tm-die i{font-style:normal;margin-top:3px;font-size:11px;letter-spacing:.06em;opacity:.8}
+#${ID} .tm-chip{padding:1px 7px;border-radius:9px;border:1.5px solid currentColor;font-weight:700;font-size:14px}
+#${ID} .tm-tot{min-width:34px;text-align:center;font-weight:700;font-size:30px;color:#fff;opacity:0;transform:scale(1.5);transition:opacity .2s,transform .2s cubic-bezier(.3,1.6,.5,1)}
+#${ID} .tm-tot.on{opacity:1;transform:none}
+#${ID} .tm-stamp{margin-left:6px;padding:3px 10px;border:2px solid;font-weight:800;font-size:15px;letter-spacing:.08em;text-align:center;line-height:1.15;opacity:0;transform:rotate(-6deg) scale(1.6);transition:opacity .22s,transform .22s cubic-bezier(.3,1.6,.5,1)}
+#${ID} .tm-stamp.on{opacity:1;transform:rotate(-6deg) scale(1)}
+#${ID} .tm-stamp small{display:block;font-weight:600;font-size:11px;letter-spacing:.04em}
+#${ID} .tm-pip.drain{animation:fu-tm-drain .42s ease-out}
+@keyframes fu-tm-drain{0%{background:rgba(232,56,72,1);box-shadow:0 0 12px rgba(232,56,72,1)}100%{background:rgba(0,0,0,.4);box-shadow:none}}
+.fu-tm-gm{position:fixed;right:16px;top:16px;z-index:101;padding:10px 14px;background:rgba(14,10,20,.96);border:2px solid rgba(214,170,90,.95);color:rgb(240,230,205);font:600 15px 'Trebuchet MS',sans-serif}
+.fu-tm-gm small{display:block;font-weight:500;font-size:12.5px;opacity:.8;margin:3px 0 8px}
+.fu-tm-gm button{padding:4px 14px;border:1.5px solid rgba(214,170,90,.95);background:rgba(214,170,90,.18);color:rgb(240,230,205);font:700 13px 'Trebuchet MS',sans-serif;cursor:pointer;width:auto}
 #${ID} .tm-wait{position:absolute;right:18px;bottom:calc(100% + 14px);font-size:14px;color:rgba(240,230,205,.75);font-style:italic}
 .fu-tm-tip{position:fixed;z-index:100;max-width:280px;padding:8px 11px;background:rgba(14,10,20,.97);border:1.5px solid rgba(214,170,90,.9);color:rgb(240,230,205);font:500 14px/1.4 'Trebuchet MS','Segoe UI',sans-serif;pointer-events:none}
 .fu-tm-k-mp{color:#6fb8ff}.fu-tm-k-hp{color:#ff6a6a}.fu-tm-k-z{color:#f2cf5b}.fu-tm-k-ip{color:#7fdc9a}`;
@@ -87,30 +110,100 @@ function tip(target, html) {
   target.addEventListener("mouseleave", () => { t?.remove(); t = null; });
 }
 /** the answer rows (read-only); askChoice turns them live */
-function rows(opts = ["Pay", "Refuse"]) {
+function rows(opts = ["Pay", "Refuse"], kind = "pay") {
   if (!S.el) return null;
-  if (S.rows) return S.rows;
+  if (S.rows && S.rowsKind === kind) return S.rows;
+  S.rows?.remove(); S.rowsKind = kind;
   const box = document.createElement("div"); box.className = "tm-rows";
   box.innerHTML = opts.map((o, i) => `<div class="tm-row${i === 0 ? " cur" : ""}" data-i="${i}">${esc(o)}</div>`).join("");
   S.el.appendChild(box); S.rows = box;
   requestAnimationFrame(() => box.classList.add("on"));
   return box;
 }
-function picked(ans) {
+function picked(ans, idx = null) {
   const box = S.rows; if (!box) return;
-  const i = ans === "pay" ? 0 : 1;
+  const i = Number.isFinite(Number(idx)) && idx !== null ? Number(idx) : ans === "pay" ? 0 : 1;
+  if (S.rowsKind !== "pay") { S.rowsKind = null; S.rows = null; setTimeout(() => { box.classList.remove("on"); setTimeout(() => box.remove(), 160); }, 480); }
   box.querySelectorAll(".tm-row").forEach((r, k) => { r.classList.toggle("cur", k === i); r.classList.toggle("picked", k === i); });
   S.el?.classList.remove("live"); S.el?.querySelector(".tm-wait")?.remove();
+}
+
+// ── Negotiate r3: the roll plate (the mockup's tnPlate timings: fade 160, tumble, total pop 200, hold × .4, stamp 220, hold × .6)
+const STAMP = { fumble: ["FUMBLE", "232,56,72"], miss: ["MISS", "150,150,160"], pass: ["PASS", "214,170,90"], strong: ["PASS", "255,222,150"], crit: ["CRITICAL", "255,222,150"] };
+function plate(d = {}) {
+  if (!S.el) return;
+  unplate();
+  const tumble = Number(d.ms?.tumble) || 520, hold = Number(d.ms?.hold) || 900;
+  S.txt.textContent = "Negotiation Check"; S.txt.style.opacity = ".75"; S.txt.style.right = "430px";
+  const [sw, rgb] = STAMP[d.tier] ?? STAMP.pass, n = Number(d.sections) || 0;
+  const sec = n > 0 ? `+${n} section${n === 1 ? "" : "s"}` : n < 0 ? "−1 section" : "no progress";
+  const P = document.createElement("div"); P.className = "tm-plate";
+  const die = (x) => `<span class="tm-die"><b>?</b><i>${esc(x?.attr)} d${Number(x?.size) || 0}</i></span>`;
+  P.innerHTML = `${die(d.a)}<span style="opacity:.7">+</span>${die(d.b)}${(d.bonus ?? []).map((b) => `<span class="tm-chip" style="color:${b.value > 0 ? "#7fdc9a" : "#ff8a8a"}">${b.value > 0 ? "+" : "−"}${Math.abs(b.value)}</span>`).join("")}
+    <span style="opacity:.7">=</span><span class="tm-tot">${Number(d.total) || 0}</span><span style="font-size:14px;opacity:.8">vs DL ${Number(d.dl) || 0}</span>
+    <span class="tm-stamp" style="border-color:rgb(${rgb});color:rgb(${rgb})">${sw}<small>${sec}</small></span>`;
+  S.el.appendChild(P); S.plate = P;
+  const faces = [...P.querySelectorAll(".tm-die b")], t0 = performance.now();
+  requestAnimationFrame(() => P.classList.add("on"));
+  const spin = setInterval(() => { const u = (performance.now() - t0 - 160) / tumble; if (u < 0) return;
+    if (u >= .85 || !P.isConnected) { clearInterval(spin); faces[0].textContent = Number(d.a?.v) || 0; faces[1].textContent = Number(d.b?.v) || 0; faces.forEach((f) => (f.style.transform = "")); return; }
+    faces[0].textContent = 1 + Math.floor(Math.random() * (Number(d.a?.size) || 6)); faces[1].textContent = 1 + Math.floor(Math.random() * (Number(d.b?.size) || 6));
+    faces.forEach((f) => (f.style.transform = `rotate(${Math.sin(u * 40) * 14}deg)`)); }, 50);
+  setTimeout(() => { clearInterval(spin); if (!P.isConnected) return; faces[0].textContent = Number(d.a?.v) || 0; faces[1].textContent = Number(d.b?.v) || 0; faces.forEach((f) => (f.style.transform = "")); P.querySelector(".tm-tot")?.classList.add("on"); }, 160 + tumble);
+  setTimeout(() => { if (P.isConnected) P.querySelector(".tm-stamp")?.classList.add("on"); }, 160 + tumble + 200 + hold * .4);
+}
+function unplate() {
+  const P = S.plate; S.plate = null;
+  if (S.txt) { S.txt.style.right = ""; S.txt.style.opacity = ""; }
+  if (P) { P.classList.remove("on"); setTimeout(() => P.remove(), 170); }
+}
+// "Do Something Else...": the GM's free-narration Continue (GM clients only; the first GM to press it goes on for everyone)
+function gmPrompt(hook) {
+  if (!hook || !game.user?.isGM) return;
+  document.querySelector(".fu-tm-gm")?.remove();
+  const box = document.createElement("div"); box.className = "fu-tm-gm";
+  box.innerHTML = `GM · Free narration<small>The table plays out what the Tamer did. No bonus either way.</small><button type="button">Continue</button>`;
+  document.body.appendChild(box);
+  const off = Hooks.once(hook, () => box.remove());
+  box.querySelector("button").addEventListener("click", async () => { box.remove(); try { Hooks.off(hook, off); } catch { /* */ }
+    (await import("./tamer-play.js")).release(hook, "refuse", { go: true }); }, { once: true });
+}
+/**
+ * The Tamer answers the creature's question (kind "ask") or picks a critical's +2 / Haggle (kind "crit") on the rows the move
+ * shows. spec: { kind, hook } → { pick } (the row index). externalCancel: the remote-pick host's cancel → { pick: null }.
+ */
+export function askRows({ spec = {}, externalCancel = null } = {}) {
+  const kind = spec.kind ?? "ask";
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (pick) => { if (done) return; done = true; if (S.askR?.kind === kind) S.askR = null; S.el?.classList.remove("live"); resolve({ pick }); };
+    const attach = (k) => {
+      if (done || (k && k !== kind) || S.rowsKind !== kind) return;
+      const box = S.rows; if (!box) return;
+      S.el.classList.add("live");
+      const all = [...box.querySelectorAll(".tm-row")];
+      all.forEach((r, i) => { r.addEventListener("click", () => finish(i)); r.addEventListener("mouseenter", () => all.forEach((x) => x.classList.toggle("cur", x === r))); });
+    };
+    S.askR = { kind, attach };
+    try { externalCancel?.(() => finish(null)); } catch { /* */ }
+    if (S.rows && S.rowsKind === kind) attach(kind);
+    // no talk window at all (no animation): nothing to click; the caller's default answer stands
+    else setTimeout(() => { if (!done && !S.el) finish(null); }, 30000);
+  });
 }
 
 /** the move's ops (every client, playback time) */
 export function stageMsg(op, d = {}) {
   try {
     if (op === "open") build(d.name ?? "", d.att ?? "eager", Number(d.clock) || 0);
-    else if (op === "say") say(d.text, d.charMs);
-    else if (op === "clock") { const p = S.pips[(Number(d.filled) || 1) - 1]; p?.classList.add("lit"); if (d.full) S.pips.forEach((q) => q.classList.add("lit")); }
-    else if (op === "choice") { rows(d.opts); S.ask?.attach?.(); }
-    else if (op === "picked") picked(d.ans);
+    else if (op === "say") { unplate(); say(d.text, d.charMs); }
+    else if (op === "clock") { unplate(); const p = S.pips[(Number(d.filled) || 1) - 1]; p?.classList.add("lit"); if (d.full) S.pips.forEach((q) => q.classList.add("lit")); }
+    else if (op === "choice") { rows(d.opts, "pay"); S.ask?.attach?.(); }
+    else if (op === "ask") { rows(d.opts, d.kind ?? "ask"); S.askR?.attach?.(d.kind ?? "ask"); }
+    else if (op === "picked") { picked(d.ans, d.pick ?? null); if (S.el) S.el.classList.remove("live"); }
+    else if (op === "check") plate(d);
+    else if (op === "drain") { unplate(); const p = S.pips[(Number(d.filled) || 1) - 1]; if (p) { p.classList.remove("lit"); p.classList.add("drain"); } }
+    else if (op === "gm") gmPrompt(d.hook);
     else if (op === "close") close();
   } catch (e) { console.warn("[FU Tamer msg]", e); }
 }
@@ -130,7 +223,7 @@ export function askChoice({ spec = {}, externalCancel = null } = {}) {
       S.el.classList.add("live");
       const [pay, ref] = box.querySelectorAll(".tm-row");
       const p = spec.price ?? {};
-      if (p.amount) pay.innerHTML = `Pay<span class="tm-cost ${RES_CLASS[p.res] ?? ""}">${esc(p.amount)} ${esc(RES_LABEL[p.res] ?? p.label ?? "")}</span>`;
+      if (p.amount) pay.innerHTML = `Pay<span class="tm-cost ${RES_CLASS[p.res] ?? ""}">${esc(p.amount)} ${esc(RES_LABEL[p.res] ?? p.label ?? "")}${p.haggled ? ` (haggled: ${esc(p.haggled.dice?.join(", "))} → ${esc(p.haggled.die)})` : ""}</span>`;
       if (!spec.can) { pay.classList.add("off"); pay.classList.remove("cur"); ref.classList.add("cur"); tip(pay, esc(spec.reason ?? "You can't pay this.")); }
       else pay.addEventListener("click", () => finish(true));
       ref.addEventListener("click", () => finish(false));

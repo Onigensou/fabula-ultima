@@ -139,7 +139,10 @@ export async function runTalk(row, ctx) {
       await storeOp(tamer, "talkStart", { talk });
     }
   }
-  if (!info || info.defeated) { await storeOp(tamer, "talkClear"); if (talk?.clockId) await dropClock(talk.clockId); return { ok: true, kind: "tamer_talk", reason: "gone" }; }
+  if (!info || info.defeated) { const s0 = !help ? takeTalk(info?.tokenUuid) : null; if (s0) await release(s0.hooks.card, "refuse", { cancel: true });
+    await storeOp(tamer, "talkClear"); if (talk?.clockId) await dropClock(talk.clockId); return { ok: true, kind: "tamer_talk", reason: "gone" }; }
+  const sess = !help ? takeTalk(info.tokenUuid) : null;
+  if (sess) return await runTalkR3({ tamer, talk, info, sess, ctx });
   const before = Number(talk.filled) || 0;
   const add = R.talkSections({ total, dl: talk.dl, crit, fumble });
   const filled = Math.min(R.TALK_SECTIONS, before + add), full = filled >= R.TALK_SECTIONS;
@@ -172,6 +175,130 @@ export async function runTalk(row, ctx) {
   if (pay) return await recruitFlow(tamer, talk, info, price, ctx);
   return await refuseFlow(tamer, talk, info, ctx, can.ok ? "refused" : "cannot-pay");
 }
+// ── Negotiate r3 (approved mockup BmS4o3a7WnrKnVb3Zh2PJU, 2026-12-18): the talk wraps the card ─────────────────
+// TARGET (state-handlers → beginTalk): tm_talk starts on every client (no gate): the seal, the walk-up, the camera, the
+// creature's question in the stage window. The Tamer answers there (remote pick TAMER_ASK); "Do Something Else..." waits for
+// a GM's free-narration Continue. The answer is the card's ±2; the move then waits in the close-up (moveAsk) for the card.
+// RESOLVE (runTalk → runTalkR3): the card's own roll goes to the move (the window replays it), the clock moves by the house
+// rules (pass 1 / by 3+ 2 / by 6+ 3; a critical asks +2 or Haggle; a fumble costs 1 section and Provokes it at the Tamer),
+// a full clock asks the price (Pay / Refuse). An action that never reaches RESOLVE releases the move with cancel (pull back).
+const TALKS = new Map();   // creature token uuid → session (the GM's side)
+const waitHook = (name, ms) => new Promise((res) => { let done = false; const id = Hooks.once(name, (...a) => { if (done) return; done = true; res(a.length ? a : true); });
+  setTimeout(() => { if (done) return; done = true; try { Hooks.off(name, id); } catch { /* */ } res(null); }, ms); });
+function takeTalk(tokenUuid) { const s = tokenUuid ? TALKS.get(tokenUuid) : null; if (!s || s.done) return null; s.done = true; TALKS.delete(tokenUuid); return s; }
+/** an answer row in the stage window (ask: the question, crit: +2 / Haggle) → slot index */
+async function askRows(actor, spec, remotePrompt, auto) {
+  const { noHumanToAsk } = await SE();
+  if (noHumanToAsk({ remotePrompt })) return auto;
+  const user = ownerUserOf(actor);
+  if (remotePrompt?.channel && user && user !== game.user?.id) {
+    const { remotePick, REMOTE_PICK_KINDS } = await import("../battle-director/remote-pick.js");
+    const r = await remotePick({ channel: remotePrompt.channel, targetUserId: user, combatId: remotePrompt.combatId ?? null, kind: REMOTE_PICK_KINDS.TAMER_ASK, onTimeoutValue: { pick: auto }, spec });
+    return Number.isFinite(Number(r?.pick)) ? Number(r.pick) : auto;
+  }
+  const r = await (await import("./tamer-msg.js")).askRows({ spec });
+  return Number.isFinite(Number(r?.pick)) ? Number(r.pick) : auto;
+}
+/** state-handlers' Objective TARGET (Negotiate, not Help) → { part } the card's answer bonus, or null (no question: sims, tests) */
+export async function beginTalk({ director, actor, targetUuids = [], remotePrompt = null } = {}) {
+  const { noHumanToAsk } = await SE();
+  if (noHumanToAsk({ remotePrompt }) || seam().noTalk) return null;
+  const info = creatureInfo(targetUuids?.[0]);
+  if (!info?.tokenUuid) return null;
+  const old = TALKS.get(info.tokenUuid); if (old && !old.done) { old.done = true; await release(old.hooks.card, "refuse", { cancel: true }); }
+  const st = stateOf(actor), same = st.talk && st.talk.targetTokenUuid === info.tokenUuid;
+  const att = same ? st.talk.attitude : attitudeFor(info).attitude, before = same ? Number(st.talk.filled) || 0 : 0;
+  const q = seam().q === 0 || seam().q === 1 ? seam().q : Math.floor(Math.random() * 2);
+  const base = `fuTamerTalk.${foundry.utils.randomID(8)}`;
+  const hooks = { ask: `${base}.ask`, gm: `${base}.gm`, card: `${base}.card`, crit: `${base}.crit`, pay: `${base}.pay` };
+  const sess = { hooks, att, before, q, actorUuid: actor.uuid, tokenUuid: info.tokenUuid, done: false, anim: null, director };
+  TALKS.set(info.tokenUuid, sess);
+  const atCard = waitHook(`fuTamerTalkAt.${hooks.card}`, 20000);
+  const caster = tokenOf(actor);
+  sess.anim = await play(actor, { m: "tm_talk", cfg: { att: R.ATTITUDES.indexOf(att), q: q + 1, before }, name: info.name, art: { a: artOf(info) }, hooks },
+    { caster, targets: [info.tokenUuid, ...fieldOthers([caster, info.tokenUuid])], gated: false });
+  // no talk on the stage (fast-forward, hidden, no token): no question either; the old talk plays at RESOLVE
+  const early = sess.anim?.played ? await Promise.race([sess.anim.endPromise?.catch?.(() => null), new Promise((r) => setTimeout(() => r("running"), 1500))]) : null;
+  if (!sess.anim?.played || (early !== "running" && !early?.played)) { TALKS.delete(info.tokenUuid); sess.done = true; return null; }
+  // the question: its answer rows show in the stage window; the Tamer picks (the GM for a GM-run Tamer)
+  const fit = R.TALK_FIT[att]?.[q] ?? 0;
+  const auto = seam().ans === 0 ? fit : seam().ans === 1 ? 1 - fit : seam().ans === 2 ? 2 : fit;
+  const slot = await askRows(actor, { kind: "ask", hook: hooks.ask, tamer: actor.name, creature: info.name }, remotePrompt, auto);
+  const ans = slot === 2 ? 2 : slot === fit ? 0 : 1;
+  sess.ans = ans;
+  await release(hooks.ask, "refuse", { pick: slot });
+  if (ans === 2) {   // "Do Something Else...": the table plays it out; a GM's Continue (stage window) goes on
+    if (seam().gm !== false && !(await waitHook(hooks.gm, 600000))) await release(hooks.gm, "refuse", { go: true });
+  }
+  await atCard;
+  watchTalk(sess);
+  return { part: ans === 0 ? { source: "Your answer: In tune", amount: 2 } : ans === 1 ? { source: "Your answer: Clash", amount: -2 } : null };
+}
+/** the action backed out (GM rewind / abort / a new turn) before RESOLVE: the move pulls back */
+function watchTalk(sess) {
+  const live = new Set(["TARGET", "COMPUTE", "CONFIRM", "ANIMATION", "RESOLVE", "REACTION", "REACTIONS"]);
+  const t = setInterval(async () => {
+    if (sess.done) { clearInterval(t); return; }
+    const d = activeDirector(), state = String(d?.fsm?.state ?? d?.state ?? "").toUpperCase();
+    const ar = d?.ctx?.actionResult;
+    if (d === sess.director && (live.has(state) || state.startsWith("REACT")) && (!ar || ar.objectiveId === "tamer_negotiate")) return;
+    if (TALKS.get(sess.tokenUuid) === sess) TALKS.delete(sess.tokenUuid);
+    sess.done = true; clearInterval(t); await release(sess.hooks.card, "refuse", { cancel: true });
+  }, 1000);
+}
+/** the card's roll → { a, b, bonus, total, dl, tier, sections, margin } (the move's plate + verdict) */
+function talkRoll(roll, dl) {
+  const total = Number(roll?.total) || 0, fumble = !!roll?.isFumble, crit = !fumble && !!roll?.isCrit, margin = total - dl, pass = !fumble && (crit || total >= dl);
+  const sections = fumble ? -1 : !pass ? 0 : 1 + (margin >= 3 ? 1 : 0) + (margin >= 6 ? 1 : 0);
+  return { a: { attr: roll?.A1 ?? "", size: Number(roll?.dA) || 0, v: Number(roll?.rA) || 0 }, b: { attr: roll?.A2 ?? "", size: Number(roll?.dB) || 0, v: Number(roll?.rB) || 0 },
+    bonus: (roll?.checkBonusParts ?? []).filter((p) => Number(p?.amount)).map((p) => ({ label: String(p.source ?? ""), value: Number(p.amount) })),
+    total, dl, margin, pass, crit, fumble, sections, tier: fumble ? "fumble" : !pass ? "miss" : crit ? "crit" : margin >= 3 ? "strong" : "pass" };
+}
+async function runTalkR3({ tamer, talk, info, sess, ctx }) {
+  const ar = activeDirector()?.ctx?.actionResult ?? null;
+  const r = talkRoll(ar?.roll ?? { total: ctx.payload?.checkTotal, isCrit: ctx.payload?.isCrit, isFumble: ctx.payload?.isFumble }, Number(talk.dl) || 10);
+  const before = Number(talk.filled) || 0, cost = R.COST[talk.attitude] ?? R.COST.eager;
+  const pd = [await rollD6(), await rollD6()];
+  await release(sess.hooks.card, "refuse", { roll: r, before, pd, pmul: cost.mult * (talk.elite ? 2 : 1) });
+  let filled = r.fumble ? Math.max(0, before - 1) : Math.min(R.TALK_SECTIONS, before + Math.max(0, r.sections)), haggle = false;
+  if (r.crit && filled < R.TALK_SECTIONS) {
+    const pick = await askRows(tamer, { kind: "crit", hook: sess.hooks.crit, tamer: tamer.name, creature: talk.name }, ctx.remotePrompt ?? null, seam().crit === 1 ? 1 : 0);
+    await release(sess.hooks.crit, "refuse", { pick });
+    if (pick === 1) haggle = true; else filled = Math.min(R.TALK_SECTIONS, filled + 2);
+  } else if (r.crit) haggle = true;
+  if (filled > before) await fillClock(talk.clockId, filled - before);
+  else if (filled < before) { const C = clocks(); if (C && talk.clockId) { try { await C.advance(talk.clockId, { direction: C.POLE?.LOW ?? "low", sections: before - filled, cause: "Negotiate: fumble" }); } catch (e) { console.warn(TAG, e); } } }
+  const full = filled >= R.TALK_SECTIONS;
+  const price = full ? R.priceOf(talk.attitude, haggle ? Math.min(pd[0], pd[1]) : pd[0], { elite: talk.elite }) : null;
+  if (price && haggle) price.haggled = { dice: pd, die: Math.min(pd[0], pd[1]) };
+  await storeOp(tamer, "talkSet", { patch: { filled, logLine: { who: tamer.name, total: r.total, dl: r.dl, add: filled - before, crit: r.crit, fumble: r.fumble, ans: sess.ans ?? null, haggle }, ...(price ? { price } : {}) } });
+  if (r.fumble) await provokeAt(tamer, info, ctx);
+  if (!full) { await sess.anim?.endPromise?.catch?.(() => {}); return { ok: true, kind: "tamer_talk", add: filled - before, filled, tier: r.tier }; }
+  const have = { hp: Number(props(tamer).current_hp) || 0, mp: Number(props(tamer).current_mp) || 0, ip: Number(props(tamer).current_ip) || 0, zenit: Number(props(tamer).zenit) || 0 };
+  const can = R.canPay(price, have);
+  const spec = { actorUuid: tamer.uuid, tamer: tamer.name, creature: talk.name, attitude: talk.attitude, price, can: can.ok, reason: can.reason ?? null, hold: sess.hooks.pay, opts: ["Pay", "Refuse"] };
+  let ans = null;
+  try { ans = await ask("TAMER_PAY", spec, ctx, tamer, autoPay); } catch (e) { console.warn(TAG, "pay ask", e); }
+  const paid = !!ans?.pay && can.ok;
+  await release(sess.hooks.pay, paid ? "pay" : "refuse", { pick: paid ? 0 : 1 });
+  await sess.anim?.endPromise?.catch?.(() => {});
+  if (paid) return await recruitFlow(tamer, talk, info, price, ctx);
+  return await refuseFlow(tamer, talk, info, ctx, can.ok ? "refused" : "cannot-pay");
+}
+/** fumble (house rule): the creature is Provoked at the Tamer until the end of its next turn (the shared Provoked status) */
+async function provokeAt(tamer, info, ctx) {
+  if (!info?.tokenUuid) return;
+  try {
+    const { applyEffectByLabel } = await SE();
+    const table = { tm_one: { effect_kind: "targeting", effect_label: "tm_one", candidate_source: "action_targets", mode: "all", auto_target: "skip", allow_empty: true },
+      tm_taunt: { effect_kind: "apply_ae", effect_label: "tm_taunt", ae_template_ref: "Provoked", ae_duplicate_mode: "replace", ae_lifetime_mode: "target_turn_end", ae_duration_rounds: "1", target_ref: "tm_one" } };
+    const d = activeDirector();
+    await applyEffectByLabel("tm_taunt", { director: d ?? null, dCombat: d?.dCombat ?? null, reactorActor: tamer, reactorToken: await fromUuid(tokenOf(tamer)).catch(() => null),
+      skill: skillItem(tamer, "negotiate"), payload: { _chainVars: {} }, runtimeEffectTable: table, effect_table: table,
+      actionTargetUuids: [info.tokenUuid], hitActionTargetUuids: [info.tokenUuid], sourceLabel: "Negotiate", isPassive: true, remotePrompt: null });
+  } catch (e) { console.warn(TAG, "fumble provoke", e); }
+}
+
 /** every other battler token on the field (the director's roster), for the moves that fade the rest of the field */
 function fieldOthers(skip = []) {
   try { return (activeDirector()?.dCombat?.combatants ?? []).filter((c) => !c?.defeated).map((c) => c?.tokenDoc?.uuid ?? c?.tokenUuid ?? null).filter((u) => u && !skip.includes(u)); }
@@ -182,15 +309,16 @@ async function rollD6() {
   try { const r = await new Roll("1d6").evaluate(); return Number(r.total) || 1; } catch { return 1 + Math.floor(Math.random() * 6); }
 }
 /** release a held move on every client (its hook fires everywhere; the GM fires it here too) */
-export async function release(hook, ans = "refuse") {
+export async function release(hook, ans = "refuse", data = null) {
   if (!hook) return;
-  onRelease({ hook, ans });
-  try { game.socket?.emit?.(`module.${MOD}`, { type: "FU_TAMER_RELEASE", hook, ans }); } catch { /* */ }
+  onRelease({ hook, ans, data });
+  try { game.socket?.emit?.(`module.${MOD}`, { type: "FU_TAMER_RELEASE", hook, ans, data }); } catch { /* */ }
 }
-/** every client: note the answer (the held move reads it at playback), then release the hold */
-export function onRelease({ hook, ans } = {}) {
+/** every client: note the answer (the held move reads it at playback; a moveAsk continuation plans from data), then release */
+export function onRelease({ hook, ans, data = null } = {}) {
   if (!hook) return;
   (globalThis.__FU_TAMER_ANS ??= {})[hook] = ans === "pay" ? "pay" : "refuse";
+  if (data != null) (globalThis.__FU_TAMER_DATA ??= {})[hook] = data;
   try { Hooks.callAll(hook); } catch { /* */ }
 }
 async function pay(tamer, price) {

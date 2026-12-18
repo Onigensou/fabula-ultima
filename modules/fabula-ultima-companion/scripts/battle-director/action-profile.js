@@ -408,6 +408,11 @@ function computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice,
     baseBonus = ar?.checkBonus | 0;
     if (baseBonus !== 0) bonusParts.push({ source: ar?.skillName || "Skill", amount: baseBonus });
     accKind = String(ar?.skillType).toLowerCase() === "spell" ? "magic" : null;
+    // Extra flat parts the action's own rules add (Tamer Negotiation: the creature's question, In tune +2 / Clash −2).
+    for (const p of Array.isArray(ar?.extraCheckParts) ? ar.extraCheckParts : []) {
+      const n = Number(p?.amount) || 0;
+      if (n !== 0) { bonusParts.push({ source: String(p.source ?? "Bonus"), amount: n }); baseBonus += n; }
+    }
   }
 
   const dA = attacker?.attributes?.[A1] ?? 8;
@@ -426,7 +431,9 @@ function computeCheck({ view, ar, attacker, weapon, primary, liveAttacker, dice,
 
   // Actor-status accuracy family (RWM etc.) — Attack + Skill/Spell. Hinder/Study
   // don't fold these today (parity).
-  if (kind === "Attack" || kind === "Skill" || kind === "Spell" || (kind !== "Hinder" && kind !== "Study" && required)) {
+  // A plain Check that the rules do not call an Accuracy Check (Tamer Negotiation, Dark Fantasy Atlas p.66) takes no
+  // accuracy bonuses at all: ar.noAccuracyParts.
+  if (!ar?.noAccuracyParts && (kind === "Attack" || kind === "Skill" || kind === "Spell" || (kind !== "Hinder" && kind !== "Study" && required))) {
     if (kind === "Attack" || accKind != null || required) {
       const accWeaponKey = kind === "Attack" ? (String(weapon?.weaponType ?? "").toLowerCase() || null) : null;
       const accParts = resolveAccuracyParts({ actor: liveAttacker, props, kind: accKind, attrs: [A1, A2], weaponKey: accWeaponKey });

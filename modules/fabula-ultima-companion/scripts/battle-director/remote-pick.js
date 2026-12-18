@@ -27,7 +27,7 @@ function waitLabelOf(kind, spec) {
   if (kind === REMOTE_PICK_KINDS.CHANTER_VERSE) return "composing a verse";
   if (kind === REMOTE_PICK_KINDS.MONK_BEADS) return spec?.mode === "fortress" ? "raising a bead ward" : spec?.mode === "beaded" ? "choosing a weapon" : "releasing Soul Beads";
   if (kind === REMOTE_PICK_KINDS.FLORALIST_GARDEN) return "tending the garden";
-  if (kind === REMOTE_PICK_KINDS.TAMER_PAY) return "answering the creature";
+  if (kind === REMOTE_PICK_KINDS.TAMER_PAY || kind === REMOTE_PICK_KINDS.TAMER_ASK) return "answering the creature";
   if (kind === REMOTE_PICK_KINDS.TAMER_PANEL) return spec?.mode === "fuse" ? "fusing two creatures" : "taking in a creature";
   if (kind === REMOTE_PICK_KINDS.PILOT_PANEL) return spec?.mode === "heart" ? "choosing Heart in the Engine" : "reconfiguring the vehicle";
   const t = String(spec?.title ?? spec?.label ?? "").replace(/<[^>]*>/g, "").trim();
@@ -50,6 +50,7 @@ export const REMOTE_PICK_KINDS = Object.freeze({
   MONK_BEADS: "reaction-pick-monk-beads",           // monk-panel.openBeadPanel (Soul Renewal, Spirit Shot, Spiritual Fortress, Beaded Weapon)
   TAMER_PAY: "reaction-pick-tamer-pay",             // tamer-msg.askChoice (Negotiate: Pay / Refuse in the stage message window)
   TAMER_PANEL: "reaction-pick-tamer-panel",         // tamer-panel.openPanelPick (recruit keep + release, Rapid Hybridization fusion)
+  TAMER_ASK: "reaction-pick-tamer-ask",             // tamer-msg.askRows (Negotiate r3: the creature's question, the critical's +2 / Haggle)
 });
 
 // Every kind renderLocalPick knows how to draw. The player-side responder
@@ -129,6 +130,10 @@ async function renderLocalPick({ kind, spec = {}, externalCancel = null }) {
   if (kind === REMOTE_PICK_KINDS.TAMER_PAY) {
     const { askChoice } = await import("../tamer/tamer-msg.js");
     return await askChoice({ spec, externalCancel });
+  }
+  if (kind === REMOTE_PICK_KINDS.TAMER_ASK) {
+    const { askRows } = await import("../tamer/tamer-msg.js");
+    return await askRows({ spec, externalCancel });
   }
   if (kind === REMOTE_PICK_KINDS.TAMER_PANEL) {
     const { openPanelPick } = await import("../tamer/tamer-panel.js");
