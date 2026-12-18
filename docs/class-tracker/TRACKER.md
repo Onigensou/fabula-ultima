@@ -58,7 +58,7 @@ Nothing claimed right now. See PIPELINE.md to claim a class.
 | 🟢 | Universal | Universal | Complete | 5/5 | – | 0 |  |  |  |
 | 🟢 | Wayfarer | Book | Complete | 9/9 | 1/1 | 4 |  |  |  |
 | 🟢 | Weaponmaster | Book | Complete | 16/16 | 1/1 | 8 |  |  |  |
-| 🔵 | Tailor | Custom | Anims owed | 8/8 | 0/3 | 0 | Onigensou |  | Shipped 2026-12-18 (v1.0.820): all 8 skills automated by migration 2026-12-18-tailor (Model link, Measured + rider, Life Thread split, Our Bond IP, Looking Fabulous! Style max SL 3, Marionette summon, Down to Size, Extra Spindle), Party Menu Model + Sewing Table, camp Sewing Table, 8 anims (family tlr). The anim flags land at the next GM boot, so the tracker counts them after the next world export. Owed: real-table look, camp on a player client, Champion Recovery, rider anim, Level Up pick. |
+| 🔵 | Tailor | Custom | Anims owed | 8/8 | 0/3 | 0 | Onigensou |  | Shipped 2026-12-18 (v1.0.820): all 8 skills automated by migration 2026-12-18-tailor (Model link, Measured + rider, Life Thread split, Our Bond IP, Looking Fabulous! Style max SL 3, Marionette summon, Down to Size, Extra Spindle), Party Menu Model + Sewing Table, camp Sewing Table, 8 anims (family tlr). The anim flags land at the next GM boot, so the tracker counts them after the next world export. r2 (migration 2026-12-18-tailor-r2): Down to Size Villains only, Life Thread payer menu (book text), chalk flare on the first hit vs a newly Measured foe. Owed: real-table look, camp on a player client, Level Up pick. |
 | 🟡 | Berserker | Custom | Partial | 6/7 | 0/3 | 0 |  |  |  |
 | 🟡 | Matador | Custom | Partial | 17/18 | 6/11 | 12 |  |  |  |
 | 🟡 | Revolver | Custom | Partial | 13/22 | 0/2 | 0 |  |  |  |

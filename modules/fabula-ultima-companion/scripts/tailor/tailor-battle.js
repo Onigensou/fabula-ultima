@@ -61,10 +61,13 @@ const LINK_ROWS = [
     reaction_damage_source: "enemy", reaction_resource_filter: "hp", reaction_cause_filter: "damage" },
   { reaction_effect_ref: "tl_rider", reaction_trigger: "creature_will_deal_damage", reaction_passive_mode: "force", reaction_source: "self",
     condition_formula: "DAMAGE_IS_HP == 1 && TAILOR_RIDER > 0 && (ACTION_IS_ATTACK == 1 || ACTION_IS_SPELL == 1)" },
+  { reaction_effect_ref: "tl_rider_cue", reaction_trigger: "creature_lose_resource", reaction_passive_mode: "force", reaction_source: "enemy",
+    reaction_resource_filter: "hp", reaction_cause_filter: "damage" },
 ];
 const LINK_EFFECTS = [
   { effect_label: "tl_mark", effect_kind: "tailor_mark" },
   { effect_label: "tl_rider", effect_kind: "adjust_damage", damage_operation: "add", damage_stage: "outgoing", damage_amount: "TAILOR_RIDER" },
+  { effect_label: "tl_rider_cue", effect_kind: "tailor_rider_cue" },
 ];
 const FAB_ROW = { effect_label: "tl_fab", effect_kind: "check_buff", check_buff_action: "persuade,intimidation,dancing,appearance", check_buff_amount: "TAILOR_FAB" };
 
@@ -80,10 +83,15 @@ function linkTpl(kind, tailor, model) {
     flags: { [NS]: {
       category: "buff", directorPermanent: true, crossScene: true, uncleansable: true,
       tailorModel: isModel ? { tailorUuid: tailor.uuid } : { modelUuid: model.uuid },
-      reactionConfig: { reaction_config_table: rowT(LINK_ROWS), effect_table: rowT(isModel ? [...LINK_EFFECTS, FAB_ROW] : LINK_EFFECTS) },
+      reactionConfig: linkReactionConfig(isModel),
     } },
     _otherName: other.name,
   };
+}
+
+/** The link AE's reaction config (used by setModel and by migrations that refresh live links). */
+export function linkReactionConfig(isModel) {
+  return { reaction_config_table: rowT(LINK_ROWS), effect_table: rowT(isModel ? [...LINK_EFFECTS, FAB_ROW] : LINK_EFFECTS) };
 }
 
 async function deleteAes(actor, pred) {
@@ -168,9 +176,22 @@ export async function runThreadPay(row, ctx) {
   const t = ctx.reactorActor, m = R.modelOf(t);
   if (!t || !m) return { ok: false, kind: "tailor_thread_pay", abort: true, applied: [] };
   const ip = (a) => Number(a?.system?.props?.current_ip) || 0;
-  const payer = ip(t) >= 1 ? t : ip(m) >= 1 ? m : null;
-  if (!payer) { ui.notifications?.warn?.("Life Thread: no IP left"); return { ok: false, kind: "tailor_thread_pay", abort: true, applied: [] }; }
-  await payer.update({ "system.props.current_ip": ip(payer) - 1 });
+  const can = [t, m].filter((a) => ip(a) >= 1);
+  if (!can.length) { ui.notifications?.warn?.("Life Thread: no IP left"); return { ok: false, kind: "tailor_thread_pay", abort: true, applied: [] }; }
+  const before = ip(t) + ip(m), t0 = ip(t);
+  let payer = can[0];
+  if (can.length === 2) {
+    await runRows([
+      { effect_label: "lt_who", effect_kind: "open_action_menu", menu_title: "Life Thread", menu_subtitle: "Who spends 1 Inventory Point?",
+        menu_pick_count: "1", menu_option_refs: "lt_t, lt_m", menu_option_labels: `${t.name} (${ip(t)} IP)|${m.name} (${ip(m)} IP)` },
+      { effect_label: "lt_t", effect_kind: "tailor_thread_payer", menu_label: t.name, tl_payer: t.uuid },
+      { effect_label: "lt_m", effect_kind: "tailor_thread_payer", menu_label: m.name, tl_payer: m.uuid },
+    ], ["lt_who"], [], ctx, { sourceLabel: "Shared Attribution" });
+    if (ip(t) + ip(m) >= before) return { ok: false, kind: "tailor_thread_pay", abort: true, applied: [], reason: "no-payer" };
+    payer = ip(t) < t0 ? t : m;
+  } else {
+    await payer.update({ "system.props.current_ip": ip(payer) - 1 });
+  }
   cue({ m: "tl_thread", model: tokenOf(m), foe: ctx.payload?.attackerTokenUuid ?? undefined }, tokenOf(t));
   return done("tailor_thread_pay", { payer: payer.name });
 }
@@ -273,7 +294,7 @@ export async function runDownsizePick(row, ctx) {
   const have = (foe.effects?.contents ?? []).find((e) => e.name === name && e.flags?.[NS]?.tailorDownsize);
   const changes = [...(have?.changes ?? []).filter((c) => c.key !== `bonus_${k}`), { key: `bonus_${k}`, mode: 2, priority: 2, value: "-2" }];
   const attrs = changes.map((c) => c.key.replace("bonus_", "").toUpperCase()).join(", ");
-  const data = { changes, description: `<p>${attrs} die one size smaller (not below d6). Lasts the scene; a Villain (or a Champion) may Recover to end it.</p>` };
+  const data = { changes, description: `<p>${attrs} die one size smaller (not below d6). Lasts the scene; a Villain may Recover to end it.</p>` };
   if (have) await have.update(data);
   else await foe.createEmbeddedDocuments("ActiveEffect", [{ name, img: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Tree%20of%20Savior/Wizard/icon_wizar_thurisaz.png",
     transfer: false, disabled: false, statuses: [], system: { tags: ["debuff"] }, ...data,
@@ -285,6 +306,28 @@ export async function runDownsizePick(row, ctx) {
 }
 
 export async function runNoop() { return done("tailor_noop"); }
+
+/** Shared Attribution: one payer option of the "who spends 1 IP" menu. */
+export async function runThreadPayer(row) {
+  const a = row?.tl_payer ? sync(row.tl_payer) : null;
+  const n = Number(a?.system?.props?.current_ip) || 0;
+  if (!a || n < 1) return done("tailor_thread_payer", { reason: "no-ip" });
+  await a.update({ "system.props.current_ip": n - 1 });
+  return done("tailor_thread_payer", { payer: a.name });
+}
+
+/** The rider's chalk flare: the first hit by the Tailor or Model on this link's Measured foe since the mark moved there. */
+export async function runRiderCue(row, ctx) {
+  const me = ctx.reactorActor, p = ctx.payload ?? {};
+  const t = R.linkedTailor(me);
+  const foe = sync(p.subjectActorUuid ?? p.sourceActorUuid);
+  if (!t || !foe || p.causeActorUuid !== me?.uuid) return done("tailor_rider_cue", { reason: "not-mine" });
+  const mark = R.measuredBy(foe, t);
+  if (!mark || mark.flags?.[NS]?.tailorMark?.riderShown) return done("tailor_rider_cue", { reason: mark ? "shown" : "not-measured" });
+  await mark.update({ [`flags.${NS}.tailorMark.riderShown`]: true }).catch(() => {});
+  cue({ m: "tl_rider", foe: p.subjectTokenUuid ?? tokenOf(foe)?.uuid ?? null }, tokenOf(me));
+  return done("tailor_rider_cue", { foe: foe.name });
+}
 
 // ─────────────────────────────────────────── Dance of the Marionette: the bow (after the summon row)
 export async function runMarionetteAnim(row, ctx) {

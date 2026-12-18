@@ -1270,6 +1270,10 @@
     {
       "key": "2026-12-18-tailor",
       "path": "data-migrations/2026-12-18-tailor.js"
+    },
+    {
+      "key": "2026-12-18-tailor-r2",
+      "path": "data-migrations/2026-12-18-tailor-r2.js"
     }
   ]
 }
