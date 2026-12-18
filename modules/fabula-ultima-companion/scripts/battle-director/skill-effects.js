@@ -6598,6 +6598,7 @@ const EFFECT_KIND_DISPATCH = {
   tailor_downsize: (row, ctx) => tailorBattle().then((m) => m.runDownsize(row, ctx)),
   tailor_downsize_pick: (row, ctx) => tailorBattle().then((m) => m.runDownsizePick(row, ctx)),
   tailor_noop: (row, ctx) => tailorBattle().then((m) => m.runNoop(row, ctx)),
+  tailor_marionette_anim: (row, ctx) => tailorBattle().then((m) => m.runMarionetteAnim(row, ctx)),
   life_thread: (row) => ({ ok: true, kind: "life_thread", applied: [], reason: "applied-at-card-mutation-phase" }),
   // Hunter (hunter/hunter-rows.js): one kind, the op in `hunter_op` (trap pre/anim/split/lose_action/ae, Lock-On, Throw Trap, Track).
   hunter:              (row, ctx) => import("../hunter/hunter-rows.js").then((m) => m.run(row, ctx)),
@@ -6842,6 +6843,7 @@ export const EFFECT_KIND_LABELS = {
   tailor_downsize: "Tailor: Down to Size menu",
   tailor_downsize_pick: "Tailor: shrink one Attribute die",
   tailor_noop: "Tailor No-op (a menu's 'not now' option)",
+  tailor_marionette_anim: "Tailor: the Marionette's bow (animation)",
   life_thread: "Life Thread (Tailor + Model split a hit; Shared Attribution)",
   hunter:              "Hunter (hunter_op: pre | anim | split | lose_action | ae | lock | lock_end | relock | throw | track_start | pursuit_* | track_end)",
   deal_damage:         "Deal Damage",
@@ -7141,6 +7143,7 @@ const EFFECT_KIND_PREVIEW = {
   tailor_downsize: () => null,
   tailor_downsize_pick: () => null,
   tailor_noop: () => null,
+  tailor_marionette_anim: () => null,
   life_thread: () => null,
   hunter: () => null,
   polymorph_revert: () => null,

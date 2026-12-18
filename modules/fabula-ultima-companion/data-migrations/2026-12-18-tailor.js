@@ -67,11 +67,13 @@ export const ADD = {
 const LINKED = "TAILOR_LINKED_SUBJECT == 1";
 export const SPEC = {
   "Taking Measurement": {
+    animSolo: { family: "tlr", move: "tl_measure", turn: "tl_measure" },
     props: { on_activate_effect_ref: "tm_go", skill_target: "One Ally", cost: "20 MP",
       implementation_note: "Automated: Skills → Taking Measurement → pick an ally (your action this turn, 20 MP). Outside battle: Party Menu → Class → Tailor → Model (free, 20 MP). The ally gets the Model status, you get the Tailor status. The last enemy that damages either of you becomes Measured; your and your Model's Attacks and Spells deal it the extra damage (shown on the Measured status). The link ends when you pick another Model or rest." },
     effects: [{ effect_label: "tm_go", effect_kind: "tailor_model", target_ref: "action_targets" }],
   },
   "Shared Attribution": {
+    animSolo: { family: "tlr", move: "tl_thread", turn: "none" },
     props: { isReaction: true,
       implementation_note: "Automated: when an enemy's damaging action targets you or your Model (not both), you're asked to sew a Life Thread (1 IP: yours, or your Model's if you have none). The other one joins the hit: damage −SL before Affinities, then the HP loss is split evenly (an odd point stays on the target). Not on Massive actions." },
     reactions: [{ reaction_effect_ref: "sa_go", reaction_trigger: "creature_targeted_by_action", reaction_passive_mode: "ask", reaction_source: "all",
@@ -83,6 +85,7 @@ export const SPEC = {
     ],
   },
   "Our Bond Is Unbreakable": {
+    animSolo: { family: "tlr", move: "tl_bondpay", turn: "none" },
     props: { isReaction: true,
       implementation_note: "Automated: your Bond toward your Model counts +SL for Taking Measurement. After your Model uses an item that cost Inventory Points, you're asked how many of them to pay instead (up to SL + 1): they go back to your Model and come out of yours." },
     reactions: [{ reaction_effect_ref: "ob_go", reaction_trigger: "creature_completes_item", reaction_passive_mode: "ask", reaction_source: "ally",
@@ -103,11 +106,13 @@ export const SPEC = {
     props: { implementation_note: "Automated: camp → Sewing Table (or Party Menu → Class → Tailor → Sewing Table), once per rest. Pick a donor with a quality and a receiver of the same type without one." },
   },
   "Dance of the Marionette": {
+    animSolo: { family: "tlr", move: "tl_marionette", turn: "none" },
     props: { on_activate_effect_ref: "dm_go", cost: "2–6 IP", skill_target: "Self",
       implementation_note: "Automated: Skills → Dance of the Marionette → how many IP (2–6). Your Marionette joins at the end of the round (one at a time; a new one replaces the old). Level half yours (min 10), all d8, HP 8 × IP + your level. It is destroyed if you fall. Its look and name: summon bindings (Party Menu), like a Numen." },
     reactions: [{ reaction_effect_ref: "dm_ko", reaction_trigger: "creature_knocked_out", reaction_passive_mode: "force", reaction_source: "self" }],
     effects: [
-      { effect_label: "dm_go", effect_kind: "chain", chain_steps: "dm_ip, dm_old, dm_sum, dm_pay" },
+      { effect_label: "dm_go", effect_kind: "chain", chain_steps: "dm_ip, dm_old, dm_sum, dm_pay, dm_anim" },
+      { effect_label: "dm_anim", effect_kind: "tailor_marionette_anim" },
       { effect_label: "dm_ip", effect_kind: "prompt_number", prompt_var: "tl_mar", prompt_min: "2", prompt_max: "min(6, CUR_IP)", prompt_default: "min(6, CUR_IP)",
         prompt_label: "Inventory Points for your Marionette" },
       { effect_label: "dm_old", effect_kind: "destroy_summon", target_ref: "own_summon_tokens_marionette", suppress_defeat: true },
@@ -119,11 +124,13 @@ export const SPEC = {
     ],
   },
   "Down to Size": {
+    animSolo: { family: "tlr", move: "tl_downsize", turn: "none" },
     props: { on_activate_effect_ref: "ds_go", skill_target: "One Creature", cost: "20–40 MP",
       implementation_note: "Automated: Skills → Down to Size → pick a creature → pick 1 or 2 Attributes (20 MP each). Each die drops one size, not below d6; stacks with Slow / Dazed / Weak / Shaken. Shown as a Down to Size status (debuff) for the scene." },
     effects: [{ effect_label: "ds_go", effect_kind: "tailor_downsize", target_ref: "action_targets" }],
   },
   "Extra Spindle": {
+    animSolo: { family: "tlr", move: "tl_spindle", turn: "none" },
     props: { on_activate_effect_ref: "es_go", skill_free_action: true, skill_target: "Self", cost: "10–20 MP",
       implementation_note: "Automated: a free action in Skills, before or after your action. Pick up to two Spell effects on you (10 MP each); your Model gets a copy that ends together with yours." },
     effects: [{ effect_label: "es_go", effect_kind: "tailor_spindle", target_ref: "self" }],
@@ -136,6 +143,7 @@ async function patchItem(name, it, out) {
   const d = String(it.system?.props?.description ?? "");
   if (TEXT[name] && d !== TEXT[name]) upd["system.props.description"] = TEXT[name];
   if (ADD[name] && !d.includes(ADD[name])) upd["system.props.description"] = d + ADD[name];
+  if (s?.animSolo && !same(it.flags?.[M]?.animSolo, s.animSolo)) upd[`flags.${M}.animSolo`] = s.animSolo;
   if (s?.reactions) upsertRows(it, "reaction_config_table", "reaction_effect_ref", s.reactions, upd);
   if (s?.effects) upsertRows(it, "effect_table", "effect_label", s.effects, upd);
   if (Object.keys(upd).length) { await it.update(upd); out.push(`~ ${where(it)}: ${Object.keys(upd).length} change(s)`); }

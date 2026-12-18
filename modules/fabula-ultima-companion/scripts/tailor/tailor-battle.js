@@ -26,12 +26,11 @@ const rowT = (rows) => Object.fromEntries(rows.map((r, i) => [String(i), { $dele
 const ICON = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Granblue%20Fantasy/50px-Ability_Croquis_d%27Ete.png";
 
 /** Play a Tailor take if the anim port is loaded (scripts/tailor/tailor-anims.js); never blocks the rules. */
-export function cue(move, opts = {}) {
-  try {
-    const api = globalThis.FUCompanion?.api?.tailorAnim;
-    if (typeof api?.play === "function") return Promise.resolve(api.play(move, opts)).catch((e) => console.warn(TAG, `anim ${move}`, e));
-  } catch (e) { console.warn(TAG, `anim ${move}`, e); }
-  return Promise.resolve();
+export function cue(plan, sourceToken) {
+  const u = (t) => t?.uuid ?? t?.document?.uuid ?? t ?? null;
+  const p = {}; for (const [k, v] of Object.entries(plan ?? {})) p[k] = (v && typeof v === "object" && !Array.isArray(v)) ? u(v) : v;
+  return import("./tailor-anim.js").then((A) => A.play(p, { sourceTokenUuid: u(sourceToken) }))
+    .catch((e) => { console.warn(TAG, `anim ${plan?.m}`, e); return { ok: false }; });
 }
 
 async function runRows(rows, labels, uuids, ctx, { sourceLabel = "Tailor" } = {}) {
@@ -160,7 +159,7 @@ export async function runMark(row, ctx) {
   if (!t || !atk || atk.uuid === t.uuid || atk.uuid === R.modelOf(t)?.uuid) return done("tailor_mark", { reason: "no-attacker" });
   if (!R.hostileTo(atk.uuid, me.uuid)) return done("tailor_mark", { reason: "not-enemy" });
   const moved = await markFoe(t, atk, ctx);
-  if (moved) cue("tl_mark", { caster: tokenOf(t), from: tokenOf(me), target: tokenOf(atk) });
+  if (moved) cue({ m: "tl_mark", model: me.uuid === t.uuid ? undefined : tokenOf(me), foe: tokenOf(atk) }, tokenOf(t));
   return done("tailor_mark", { foe: atk.name, moved });
 }
 
@@ -172,7 +171,7 @@ export async function runThreadPay(row, ctx) {
   const payer = ip(t) >= 1 ? t : ip(m) >= 1 ? m : null;
   if (!payer) { ui.notifications?.warn?.("Life Thread: no IP left"); return { ok: false, kind: "tailor_thread_pay", abort: true, applied: [] }; }
   await payer.update({ "system.props.current_ip": ip(payer) - 1 });
-  cue("tl_thread", { caster: tokenOf(t), model: tokenOf(m), target: (ctx.payload?.attackerTokenUuid ? sync(ctx.payload.attackerTokenUuid) : null) });
+  cue({ m: "tl_thread", model: tokenOf(m), foe: ctx.payload?.attackerTokenUuid ?? undefined }, tokenOf(t));
   return done("tailor_thread_pay", { payer: payer.name });
 }
 
@@ -190,7 +189,7 @@ export async function runBondPay(row, ctx) {
   if (n <= 0) return done("tailor_bond_pay", { paid: 0 });
   await t.update({ "system.props.current_ip": ipOf(t) - n });
   await m.update({ "system.props.current_ip": ipOf(m) + n });
-  cue("tl_bondpay", { caster: tokenOf(t), model: tokenOf(m) });
+  await cue({ m: "tl_bondpay", model: tokenOf(m) }, tokenOf(t));
   return done("tailor_bond_pay", { paid: n });
 }
 
@@ -238,7 +237,7 @@ export async function runSpindleCopy(row, ctx) {
   data.origin = src.origin ?? null;
   await m.createEmbeddedDocuments("ActiveEffect", [data]);
   await t.update({ "system.props.current_mp": mp - 10 });
-  cue("tl_spindle", { caster: tokenOf(t), model: tokenOf(m), copies: 1, color: null });
+  cue({ m: "tl_spindle", model: tokenOf(m), copies: 1 }, tokenOf(t));
   return done("tailor_spindle_copy", { copied: src.name });
 }
 
@@ -262,7 +261,7 @@ export async function runDownsize(row, ctx) {
     ...open.map(([k, n], i) => ({ effect_label: refs[i], effect_kind: "tailor_downsize_pick", menu_label: n, tl_attr: k, tl_foe: foe.uuid })),
   ], ["ds_ask"], [tok], ctx, { sourceLabel: "Down to Size" });
   const steps = Math.max(0, Math.round((mp - (Number(t.system?.props?.current_mp) || 0)) / 20));
-  if (steps) cue("tl_downsize", { caster: tokenOf(t), target: sync(tok) ?? tokenOf(foe), steps });
+  if (steps) cue({ m: "tl_downsize", foe: tok, steps }, tokenOf(t));
   return done("tailor_downsize", { res: res.map((x) => x.ok), steps });
 }
 export async function runDownsizePick(row, ctx) {
@@ -286,6 +285,16 @@ export async function runDownsizePick(row, ctx) {
 }
 
 export async function runNoop() { return done("tailor_noop"); }
+
+// ─────────────────────────────────────────── Dance of the Marionette: the bow (after the summon row)
+export async function runMarionetteAnim(row, ctx) {
+  const t = ctx.reactorActor;
+  const toks = (canvas?.tokens?.placeables ?? []).filter((p) => p.actor?.flags?.[NS]?.tailorMarionette);
+  const puppet = toks.at(-1)?.document ?? null;
+  const ip = Math.max(2, Math.min(6, Math.trunc(Number(ctx.payload?._chainVars?.tl_mar ?? 2) || 2)));
+  await cue({ m: "tl_marionette", ip, ...(puppet ? { puppet } : {}) }, tokenOf(t));
+  return done("tailor_marionette_anim", { puppet: puppet?.name ?? null });
+}
 
 // ─────────────────────────────────────────── hooks (primary GM)
 const isPrimaryGM = () => game.user?.isGM && (!game.users?.activeGM || game.users.activeGM.id === game.user.id);
