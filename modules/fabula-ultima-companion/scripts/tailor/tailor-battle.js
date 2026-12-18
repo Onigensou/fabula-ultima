@@ -318,6 +318,10 @@ export function installTailorHooks() {
   // "Your Model stays until … you rest."
   Hooks.on("fabula.restPerformed", async (actors) => {
     if (!isPrimaryGM()) return;
-    for (const a of actors ?? []) if (R.modelOf(a)) await clearModel(a);
+    for (const a of actors ?? []) {
+      if (R.modelOf(a)) await clearModel(a);
+      // Tailor-Made: the Sewing Table is open again after a rest (tailor-store.js SEW_FLAG).
+      if (a?.flags?.[NS]?.tailorSewn) await a.unsetFlag(NS, "tailorSewn").catch(() => {});
+    }
   });
 }

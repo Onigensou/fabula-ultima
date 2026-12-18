@@ -360,6 +360,14 @@
       desc:          "Still your mind and calm your spirit through quiet contemplation. Once before the next rest, when you spend MP, you may reduce that cost by 30 (to a minimum of 0).",
     },
     {
+      key:           "sewing_table",
+      name:          "Sewing Table",
+      target:        "Yourself",
+      icon:          "fas fa-cut",
+      requiredClass: "Tailor",
+      desc:          "Tailor-Made: unpick a quality from one of your items and sew it onto another of the same type with none. The new item becomes Rare and is worth more. Once per rest.",
+    },
+    {
       key:           "mending",
       name:          "Mending",
       target:        "One ally",
