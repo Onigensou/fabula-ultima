@@ -5,7 +5,8 @@
 // scripts/tamer/tamer-anim.js hands the plan over as the variant (JSON):
 //   m       the take (TM_KEYS)
 //   L       target lists as [from, to) ranges into TARGETS: { allies, foes } → TF_GAME (Interceptor: allies [0,1], foes [1,2])
-//   art     { a, b, fused }: { src, nat, hb } the creature art (the Tamer Stock's battler) → TF_GAME.art
+//   art     { a, b, fused }: { src, nat, hb, bh? } the creature art (the Tamer Stock's battler) → TF_GAME.art; bh = its height
+//           on the board at depth 1 (scene px, scripts/tamer/tamer-anim.js sizeArt): the art keeps the size it had as a monster
 //   name    the creature's display name (the message window's name tab)
 //   hold    Negotiate, clock full: the hook the Pay / Refuse answer releases (moveHold); the answer is read at playback from
 //           globalThis.__FU_TAMER_ANS[hold] ("pay" | "refuse"), set on every client with the release
@@ -14,7 +15,7 @@
 // globalThis.FUCompanion.api.tamer.stageMsg(op, data). The page's stand-in beats ("Stand-in · …") never play here.
 const TM_GV = (() => { try { const v = JSON.parse(moveVariant() || "null"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } })();
 { const L = TM_GV.L || {}, cut = (r) => (Array.isArray(r) ? TARGETS.slice(Math.max(0, r[0] | 0), Math.max(0, r[1] | 0)) : null);
-  const art = TM_GV.art && typeof TM_GV.art === "object" ? TM_GV.art : {}, ok = (x) => (x && x.src ? { src: x.src, nat: Number(x.nat) || -1, hb: Number(x.hb) || 202 } : null);
+  const art = TM_GV.art && typeof TM_GV.art === "object" ? TM_GV.art : {}, ok = (x) => (x && x.src ? { src: x.src, nat: Number(x.nat) || -1, hb: Number(x.bh) > 0 && typeof KP === "number" && KP > 0 ? Number(x.bh) / KP : (Number(x.hb) || 202) } : null);
   const A = ok(art.a), B = ok(art.b) || A, F = ok(art.fused) || A;
   TF_GAME = { allies: cut(L.allies), foes: cut(L.foes), art: A ? { a: A, b: B, fused: F } : null, name: TM_GV.name ? String(TM_GV.name) : null, host: null,
     msg: (op, d) => { const data = JSON.parse(JSON.stringify(d || {})); meOnce(() => { try { const api = globalThis.FUCompanion && globalThis.FUCompanion.api && globalThis.FUCompanion.api.tamer; if (api && api.stageMsg) api.stageMsg(op, data); } catch (e) {} }); } }; }

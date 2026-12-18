@@ -30,10 +30,47 @@ const elIdx = (e) => Math.max(0, TM_EL.indexOf(R.normElement(e) || "physical"));
 const NUM_KEYS = ["att", "attB", "out", "before", "ans", "q", "lines", "res", "el", "rs", "x2", "door", "n", "splash", "pick"];
 const uuidOf = (t) => (typeof t === "string" ? t : t?.document?.uuid ?? t?.uuid ?? t?.tokenUuid ?? null);
 
-/** a creature (stock entry or creatureInfo) → the move's art { src, nat, hb } */
+/** a creature (stock entry, talk or creatureInfo) → the move's art { src, nat, hb, su, tu } (su / tu: where sizeArt reads its size) */
 export function artOf(c) {
   const src = c?.battler || c?.img || null;
-  return src ? { src, nat: -1, hb: 202 } : null;
+  return src ? { src, nat: -1, hb: 202, su: c.sourceUuid ?? c.targetActorUuid ?? c.actorUuid ?? null, tu: c.targetTokenUuid ?? c.tokenUuid ?? null } : null;
+}
+// ── the creature's size on the board (Tamer demo 2026-12-19: a recruited Wind Slime attacked at an orc's size) ──
+// bh = the height the board draws the monster at depth 1, in scene px: the token's (else its actor's prototype token's) size,
+// texture scale and fit over the image's own size, as Foundry fits the mesh. The move turns it into its hb (bh / KP), so a
+// creature keeps the size it had as a monster. Unknown (no source, image fails to load) → the move's 202 stays.
+const BH = new Map();
+async function boardHeight(su, tu) {
+  const k = `${su ?? ""}|${tu ?? ""}`; if (BH.has(k)) return BH.get(k);
+  let bh = null;
+  try {
+    const tok = tu ? await fromUuid(tu).catch(() => null) : null;
+    const act = !tok && su ? await fromUuid(su).catch(() => null) : null;
+    const d = tok ?? act?.prototypeToken ?? null, src = d?.texture?.src;
+    const g = Number(canvas?.grid?.size ?? canvas?.scene?.grid?.size) || 0;
+    if (d && src && g > 0) {
+      const load = foundry.canvas?.loadTexture ?? globalThis.loadTexture;
+      const tex = await load(src).catch(() => null);
+      const iw = Number(tex?.width) || 0, ih = Number(tex?.height) || 0;
+      if (iw > 0 && ih > 0) {
+        const w = (Number(d.width) || 1) * g, h = (Number(d.height) || 1) * g, fit = d.texture?.fit ?? "contain";
+        const k2 = fit === "fill" || fit === "height" ? h / ih : fit === "width" ? w / iw : fit === "cover" ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
+        const v = ih * k2 * Math.abs(Number(d.texture?.scaleY) || 1);
+        if (Number.isFinite(v) && v > 0) bh = Math.round(v * 10) / 10;
+      }
+    }
+  } catch (e) { console.warn(TAG, "board height", e); }
+  BH.set(k, bh); return bh;
+}
+/** fill each art's bh in a variant (async: the image's size); su / tu leave the variant */
+export async function sizeArt(v) {
+  const art = v?.art; if (!art || typeof art !== "object") return v;
+  for (const x of Object.values(art)) {
+    if (!x || typeof x !== "object") continue;
+    if (!(Number(x.bh) > 0) && (x.su || x.tu)) { const bh = await boardHeight(x.su, x.tu); if (bh) x.bh = bh; }
+    delete x.su; delete x.tu;
+  }
+  return v;
 }
 /** plan (from tamer-play) → the variant tamer-game.js reads */
 export function variantOf(plan = {}) {
@@ -58,7 +95,7 @@ export async function soloSpec(f, variant = null, ar = null, item = null) {
   if (typeof variant === "string" && variant.trim().startsWith("{")) { try { plan = JSON.parse(variant); } catch { plan = null; } }
   if (!plan && (variant === "tm_strike" || f?.turn === "tm_strike") && item) plan = strikePlan(item, ar);
   if (!plan) { const m = TAKE_SET.has(variant) ? variant : null; if (!m) return null; plan = { m }; }
-  const v = variantOf(plan);
+  const v = await sizeArt(variantOf(plan));
   if (v.m === "none" || !A.TAKES.includes(v.m)) return null;
   const targets = ar ? (ar.targets ?? []).map(uuidOf).filter(Boolean) : null;
   log(v, { targets: targets?.length ?? null });
@@ -93,7 +130,7 @@ export async function allOutTakeover(ar) {
       const plan = { m: "tm_allout", n: Math.max(1, Math.min(4, ready.length || 1)), art: { a: arts[0] ?? null, b: arts[1] ?? arts[0] ?? null, fused: arts[2] ?? arts[0] ?? null },
         L: { foes: [0, (ar.targets ?? []).length || 1] } };
       if (!plan.art.a) return null;
-      const v = variantOf(plan), A = await anims();
+      const v = await sizeArt(variantOf(plan)), A = await anims();
       log(v, { takeover: true });
       return { mode: "takeover", moves: ["tm_allout"], variant: JSON.stringify(v), script: A.TM_CAM_SCRIPT };
     }
@@ -115,7 +152,7 @@ function carrierItem(actor, m) {
  */
 export async function playTake({ actor, plan, casterTokenUuid, targets = [], gated = true } = {}) {
   try {
-    const v = variantOf(plan);
+    const v = await sizeArt(variantOf(plan));
     if (v.m === "none") return { played: false, reason: "unknown-take" };
     if (!casterTokenUuid) return { played: false, reason: "no-token" };
     const tg = [...new Set((Array.isArray(targets) ? targets : [targets]).map(uuidOf).filter((u) => u && u !== casterTokenUuid))];

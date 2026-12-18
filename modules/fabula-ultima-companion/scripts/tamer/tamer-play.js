@@ -95,7 +95,7 @@ async function play(actor, plan, { caster = null, targets = [], gated = true } =
   try { const A = await import("./tamer-anim.js"); return await A.playTake({ actor, plan, casterTokenUuid: caster ?? tokenOf(actor), targets, gated }); }
   catch (e) { console.warn(TAG, "anim", e); return { played: false }; }
 }
-const artOf = (c) => (c && (c.battler || c.img) ? { src: c.battler || c.img, nat: -1, hb: 202 } : null);
+const artOf = (c) => (c && (c.battler || c.img) ? { src: c.battler || c.img, nat: -1, hb: 202, su: c.sourceUuid ?? c.targetActorUuid ?? c.actorUuid ?? null, tu: c.targetTokenUuid ?? c.tokenUuid ?? null } : null);
 const TM_EL = ["physical", "fire", "ice", "bolt", "earth", "air", "light", "dark", "poison"];   // the page's element order
 const elIdx = (e) => Math.max(0, TM_EL.indexOf(R.normElement(e) || "physical"));
 

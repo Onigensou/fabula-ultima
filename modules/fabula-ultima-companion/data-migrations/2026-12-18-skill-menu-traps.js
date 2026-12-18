@@ -11,10 +11,12 @@
  *   Revelation (Arcanist)        read as "owns Revelation" by the Arcanum dismiss rule (skill-effects ownsRevelation)
  * Also: the Objective option Negotiate targets "One enemy" (was "One creature": the picker offered you and your allies,
  * every one of them refused by the Negotiate check).
+ * Also: Help Negotiate leaves a Tamer's Objective list (flag objectiveHide "TAMER_NEGOTIATE > 0"): the Tamer keeps their own
+ * talks going with Negotiate, and picking Help there was refused ("Use Negotiate ...") (Tamer demo 2026-12-19).
  * Found by the class-wide scan of castable skills with no on-cast effect (tools note in the commit). Idempotent.
  */
 export const key = "2026-12-18-skill-menu-traps";
-export const description = "Negotiate, Atmo/Gravito/Photokinesis and Revelation leave the Skill menu (automated elsewhere; casting them did nothing); Objective Negotiate targets One enemy.";
+export const description = "Negotiate, Atmo/Gravito/Photokinesis and Revelation leave the Skill menu (automated elsewhere; casting them did nothing); Objective Negotiate targets One enemy; Help Negotiate is off a Tamer's own Objective list.";
 
 export const HIDE = Object.freeze({
   yRQsyxvsol3UGPlO: "Negotiate",
@@ -50,6 +52,12 @@ export async function migrate(game, log = () => {}) {
   if (obj && String(obj.system?.props?.skill_target ?? "") !== "One enemy") {
     await obj.update({ "system.props.skill_target": "One enemy" });
     out.push(`target One enemy: ${where(obj)}`);
+  }
+  const HIDE_HELP = "TAMER_NEGOTIATE > 0";
+  for (const help of game.items.filter((i) => i.flags?.["fabula-ultima-companion"]?.coreAction === "objective:tamer_help")) {
+    if (help.getFlag("fabula-ultima-companion", "objectiveHide") === HIDE_HELP) continue;
+    await help.setFlag("fabula-ultima-companion", "objectiveHide", HIDE_HELP);
+    out.push(`help hidden from Tamers: ${where(help)}`);
   }
   if (!out.length) out.push("= skill menu traps already hidden");
   for (const l of out) log(l);

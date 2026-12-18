@@ -184,6 +184,19 @@ function defaultScopeAllows(item, actor) {
 // to be usable. Falsy dims the row and stamps `objective_gate_reason` on it (the
 // same shown-not-hidden treatment the Ultima picker and the action-gating blades
 // use). Run's boss gate is authored as `ENEMY_BOSS_COUNT == 0`.
+// `objectiveHide` — a formula that, when TRUTHY, hides the option from this actor (not dimmed: gone). Throws show it.
+function hiddenFor(item, actor) {
+  const formula = objectiveMeta(item, "objectiveHide", "objective_hide_formula");
+  if (!formula) return false;
+  try {
+    const resolver = buildSkillResolver({ actor, payload: null, skill: item, round: 0 });
+    return !!evaluateFormula(formula, resolver, 0);
+  } catch (e) {
+    warn(`objectives: hide formula on "${item?.name}" threw — showing it`, e);
+    return false;
+  }
+}
+
 function gateReasonFor(item, actor) {
   const formula = objectiveMeta(item, "objectiveGate", "objective_gate_formula");
   if (!formula) return null;
@@ -284,6 +297,9 @@ export function collectObjectives({ actor, director = null } = {}) {
     if (named(denies) || named(plan.deny)) continue;
     if (!(defaultScopeAllows(item, actor) || named(grants) || named(plan.grant))) continue;
 
+    // `objectiveHide`: a formula that, when TRUTHY, takes the option off this actor's list entirely (an option that can never
+    // be right for them: the Tamer has Negotiate, so Help Negotiate is never theirs). An explicit grant still shows it.
+    if (!(named(grants) || named(plan.grant)) && hiddenFor(item, actor)) continue;
     const gate = named(plan.allow) ? null : gateReasonFor(item, actor);
     const cost = costInfoFor(item, actor);
     rows.push({

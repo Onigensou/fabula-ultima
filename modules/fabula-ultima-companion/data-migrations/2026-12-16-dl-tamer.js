@@ -82,7 +82,7 @@ const HELP_OBJ = {
   coreAction: "objective:tamer_help",
   name: "Help Negotiate",
   img: SK_ICON + "LuCielSkill22.png",
-  flags: { objectiveScope: "pc", objectiveGate: "TAMER_TALK_LIVE > 0", objectiveGateReason: "Nobody is negotiating right now" },
+  flags: { objectiveScope: "pc", objectiveGate: "TAMER_TALK_LIVE > 0", objectiveGateReason: "Nobody is negotiating right now", objectiveHide: "TAMER_NEGOTIATE > 0" },
   props: {
     skill_type: "Active", isCheck: true, isReaction: false, rolled_atr1: "DEX", rolled_atr2: "INS", skill_target: "Self", cost: "", max_level: "1",
     pre_activate_effect_ref: "", on_activate_effect_ref: "th_go",
