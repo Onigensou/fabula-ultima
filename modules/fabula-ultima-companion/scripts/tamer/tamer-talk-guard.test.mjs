@@ -1,0 +1,20 @@
+// node tamer/tamer-talk-guard.test.mjs — the "in talks" guard on fake actors (house rule 2026-12-18)
+import assert from "node:assert/strict";
+const NS = "fabula-ultima-companion";
+const mk = (name, disp, owner, talk = null) => ({ name, uuid: `Actor.${name}`, hasPlayerOwner: owner, prototypeToken: { disposition: disp }, flags: talk ? { [NS]: { tamerStock: { talk } } } : {} });
+const tamer = mk("Tamer", 1, true, { targetTokenUuid: "Tok.looker", name: "Looker", clockId: "c1" });
+const guest = mk("Kalina", 1, false), pc = mk("Fjord", 1, true), foe = mk("Slime", -1, false);
+globalThis.game = { actors: { contents: [tamer, guest, pc, foe] } };
+const notes = []; globalThis.ui = { notifications: { warn: (m) => notes.push(m) } };
+const G = await import("./tamer-talk-guard.js");
+assert.equal(G.talkShieldOf("Tok.looker", guest)?.tamer, tamer, "guest on the Tamer's side is shielded");
+assert.equal(G.talkShieldOf("Tok.looker", pc)?.tamer, tamer, "a PC on the Tamer's side too (All/random use it)");
+assert.equal(G.talkShieldOf("Tok.looker", foe), null, "the other side is not");
+assert.equal(G.talkShieldOf("Tok.slime", guest), null, "other creatures are not");
+assert.equal(G.isAiPerformer(guest), true); assert.equal(G.isAiPerformer(pc), false);
+assert.deepEqual(G.withoutTalkShielded([{ tokenUuid: "Tok.looker" }, { tokenUuid: "Tok.slime" }], guest).map((e) => e.tokenUuid), ["Tok.slime"], "All list skips it");
+assert.deepEqual(G.withoutTalkShielded(["Tok.looker", "Tok.slime"], foe), ["Tok.looker", "Tok.slime"], "enemy All list keeps it");
+G.warnTalkPick(["Tok.looker"], pc); assert.equal(notes.length, 1); assert.match(notes[0], /breaks off the talk/);
+G.warnTalkPick(["Tok.slime"], pc); assert.equal(notes.length, 1, "no warning off the talk");
+tamer.flags = {}; assert.equal(G.talkShieldOf("Tok.looker", guest), null, "talk over: shield off");
+console.log("tamer-talk-guard: all ok");

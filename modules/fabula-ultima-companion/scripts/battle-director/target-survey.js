@@ -99,6 +99,7 @@ import { applyNoxMassiveGate } from "./massive-keyword.js";
 import { isNoxServant } from "./nox-servant.js";
 import { isSymbol, symbolData } from "./symbols.js";
 import { applyStealLockExclusion } from "./steal-lock.js";
+import { withoutTalkShielded } from "../tamer/tamer-talk-guard.js";
 
 // ── skill_target text parsing ────────────────────────────────────────────────
 
@@ -650,13 +651,21 @@ export function surveyActionTargets({
   eligible = applyStealLockExclusion(eligible, { action, actorOf: (e) => eligibleActor(e, dCombat) });
   eligible = applyActionPoolFocus(eligible, { action, dCombat, round: theRound });
 
-  const plan = resolveTargetPlan({
+  let plan = resolveTargetPlan({
     actor, skill: action, skillTargetText: targetText,
     eligibleCount: eligible.length,
     round: theRound,
     maxMpCost,
     freeOfCost,
   });
+  // Tamer "in talks" (house rule 2026-12-18): All / random targeting from the Tamer's side skips the creature she negotiates with.
+  if (plan.mode === "all" || plan.mode === "random") {
+    const kept = withoutTalkShielded(eligible, actor, dCombat);
+    if (kept.length !== eligible.length) {
+      eligible = kept;
+      plan = resolveTargetPlan({ actor, skill: action, skillTargetText: targetText, eligibleCount: eligible.length, round: theRound, maxMpCost, freeOfCost });
+    }
+  }
 
   // ⚠ `available` is the LENGTH of the real picker payload, built in full —
   // affinities, conditions, defenses and all — only to be counted. That looks

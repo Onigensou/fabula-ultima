@@ -16,6 +16,7 @@ import { tokensGrappledBy, grapplerOf } from "./grappled.js";
 import { wornItem, itemAttackBonuses } from "../shared/equipped-gear.js";
 import { canWieldInArmorSlot } from "../shared/hand-slots.js";
 import { resolveCreatureAttacks } from "../tamer/tamer-attacks.js";
+import { talkShieldOf, isAiPerformer } from "../tamer/tamer-talk-guard.js";
 import { UNARMED_STRIKE_ID, unarmedStrikeItem, unarmedShape, unarmedAttackRules, followsUnarmed, isEmptyHand, unarmedTargetText } from "../shared/unarmed.js";
 
 const FLAG_NS = "fabula-ultima-companion";
@@ -2392,6 +2393,12 @@ export function snapshotEligibleTargetsFromDCombat(dCombat, attackerSnapshot, { 
     if (c.id !== attackerSnapshot?.combatantId && hasUnconditionalTargetBlock(actor)) continue;
     if (c.id !== attackerSnapshot?.combatantId
       && isTargetBlockedFor(actor, attackerActor, { attackerDisp: attackerSnapshot?.disposition, targetDisp: c.disposition ?? token.disposition ?? 0, targetTokenUuid: token.uuid, dCombat })) continue;
+    // Tamer "in talks" (house rule 2026-12-18): an AI on the Tamer's side (a GM guest) never targets the creature she negotiates with.
+    // (The Tamer herself keeps it: her own Negotiate / Help picks it again.)
+    if (c.id !== attackerSnapshot?.combatantId && isAiPerformer(attackerActor)) {
+      const sh = talkShieldOf(token.uuid, attackerActor, dCombat);
+      if (sh && sh.tamer !== attackerActor && sh.tamer.uuid !== attackerActor?.uuid) continue;
+    }
     const disp = c.disposition ?? token.disposition ?? 0;
     const hp = readPropNum(actor, ["current_hp", "hp"]);
     // Downed creatures belong to a KO pool only (see targetsKnockedOut).

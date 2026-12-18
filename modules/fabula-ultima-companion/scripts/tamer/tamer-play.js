@@ -377,6 +377,16 @@ async function refuseFlow(tamer, talk, info, ctx, why) {
   chat(tamer, `${esc(talk.name)} loses patience and leaves the scene.`);
   return { ok: true, kind: "tamer_talk", refused: why };
 }
+/** house rule 2026-12-18: the Tamer's side attacked the creature in talks → the talk is off (clock lost, no scene) */
+export async function breakOffTalks(tokenUuids, performer, dCombat = null) {
+  const { talksHitBy } = await import("./tamer-talk-guard.js");
+  for (const x of talksHitBy(tokenUuids, performer, dCombat)) {
+    const s0 = takeTalk(x.talk.targetTokenUuid); if (s0) await release(s0.hooks.card, "refuse", { cancel: true });
+    await storeOp(x.tamer, "talkClear");
+    if (x.talk.clockId) await dropClock(x.talk.clockId);
+    chat(x.tamer, `${esc(performer?.name ?? "Someone")} attacks <b>${esc(x.talk.name)}</b>. The talk with ${esc(x.tamer.name)} is off.`);
+  }
+}
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function chat(actor, html) { try { ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="fu-tamer-chat">${html}</div>` }); } catch { /* */ } }
 

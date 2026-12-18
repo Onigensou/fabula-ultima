@@ -55,7 +55,7 @@ const D10 = ["dex", "ins", "mig", "wlp"].flatMap((k) => [[`system.props.${k}_bas
 const origHint = SimMode.takePickHint.bind(SimMode);
 const stockOf = (a) => a.getFlag(NS, "tamerStock") ?? {};
 const brief = (a) => { const s = stockOf(a); return { creatures: (s.creatures ?? []).map((c) => `${c.name}:${c.attitude}:${c.rs ?? "-"}/${c.vu ?? "-"}:${c.spent ? "spent" : "ready"}:${(c.attacks ?? []).map((x) => x.name).join("+")}`),
-  talk: s.talk ? `${s.talk.name}:${s.talk.attitude}:${s.talk.filled}/${R.TALK_SECTIONS}:dl${s.talk.dl}` : null,
+  talk: s.talk ? `${s.talk.name}#${String(s.talk.targetTokenUuid ?? "").slice(-3)}:${s.talk.attitude}:${s.talk.filled}/${R.TALK_SECTIONS}:dl${s.talk.dl}` : null,
   // Negotiate r3: the last check's line (total, sections added, crit / fumble, the answer, haggle)
   last: s.talk?.log?.length ? JSON.stringify(s.talk.log[s.talk.log.length - 1]) : null,
   // the visible Negotiation clock must match the talk (12-18: the advance had no direction → stayed 0 while the talk said 3/4)
@@ -128,7 +128,7 @@ async function run(label, o) {
     res.post = simLast; res.stockLog = stockLog.slice(0, 30); res.mp = mpLog.slice(0, 30); res.hp = hpLog.slice(0, 40); res.removed = removed;
     res.ae = aeLog.filter((t) => /^[+-]LEND/.test(t) || !/Guard|Defend|Turn|Acted|Action|Battle|Stand|Focus|Brainwave|Grave|Realms|Resonance|Next |Advantage|Numen|Stripped|Fencer|Crisis|Poisoned|Gorge|Adoration|Counter|Protect|Oath/i.test(t)).slice(0, 60);
     res.anim = (globalThis.__FU_TAMER_ANIM_LOG ?? []).map((x) => (typeof x === "string" ? x : `${x.m ?? "?"}${x.skipped ? "(skip)" : ""}${x.plan ? "<" + String(x.plan).slice(0, 140) + ">" : ""}`));
-    res.chat = game.messages.contents.slice(-8).map((m) => String(m.content).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()).filter((t) => /stock|leaves|Unleash|joins|Tamer/i.test(t)).slice(-4);
+    res.chat = game.messages.contents.slice(-8).map((m) => String(m.content).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()).filter((t) => /stock|leaves|Unleash|joins|Tamer|talk with/i.test(t)).slice(-4);
     res.reward = (() => { try { const s = game.settings.get(NS, "bdRewardSnapshot"); return s?.expByActorId ? Object.values(s.expByActorId).slice(0, 4) : null; } catch { return null; } })();
     res.notes = notes.slice(0, 40); res.cons = cons.slice(0, 40); res.bd = L.slice(0, 120);
   } catch (e) { res.err = String(e?.stack ?? e).slice(0, 400); }
@@ -160,6 +160,10 @@ await run("r3_crit_haggle", { skills: [["Negotiate", 2]], casts: [{ objective: "
 await run("r3_fumble", { skills: [["Negotiate", 2]], casts: [{ objective: "tamer_negotiate" }], rounds: 1, u: 0.9999, hintFoe: true, seam: { r3: { ans: 2 } } });
 // a middle roll with the roleplay answer (±0): the check carries no answer part
 await run("r3_roleplay", { skills: [["Negotiate", 2]], casts: [{ objective: "tamer_negotiate" }], rounds: 1, u: 0.5, hintFoe: true, seam: { r3: { ans: 2 } } });
+
+// "in talks" (house rule 2026-12-18): the Tamer's own Attack on the creature in talks breaks the talk off (talk null, chat line);
+// AI party members skip it (the pool), so its HP only drops from the Tamer's hit
+await run("r3_breakoff", { skills: [["Negotiate", 2]], casts: [{ objective: "tamer_negotiate" }, { attack: true, targets: "enemy" }], rounds: 2, u: 0.5, hintFoe: true, seam: { r3: { ans: 2 } } });
 
 // tamer.never (boss / story flag): Negotiate is refused at the target pick
 await run("never", { skills: [["Negotiate", 2]], casts: [{ objective: "tamer_negotiate" }], rounds: 1, hintFoe: true, impFlag: { never: true } });

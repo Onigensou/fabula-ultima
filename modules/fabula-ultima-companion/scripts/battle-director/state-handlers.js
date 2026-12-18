@@ -494,6 +494,14 @@ async function resolveAction(director, ar, opts = {}) {
   // when the Item is gone, but damage still lands.
   const CARD_DRIVEN_KINDS = new Set(["Attack", "Skill"]);
   if (!skill && !CARD_DRIVEN_KINDS.has(ar.kind)) { warn("resolveAction: backing item not found", ar.skillUuid); return; }
+  // Tamer "in talks" (house rule 2026-12-18): a harmful action from the Tamer's side landing on the creature she negotiates
+  // with breaks the talk off (the clock is lost). AI + All/random never get here with it (the target pools skip it).
+  if (!ar.negotiation && (ar.kind === "Attack" || ar.hasDamage || String(ar.actionIntent ?? "").toLowerCase() === "harmful")) {
+    try {
+      const uu = [...new Set([...(ar.targets ?? []).map((t) => t?.tokenUuid), ...(director?.ctx?.pickedTargetUuids ?? [])].filter(Boolean))];
+      if (uu.length) { const TP = await import("../tamer/tamer-play.js"); await TP.breakOffTalks(uu, casterActor, director?.dCombat ?? null); }
+    } catch (e) { warn("resolveAction: Tamer talk break-off threw", e); }
+  }
 
   // What step 1 actually took out of the pool. The settlement pass after the
   // on_activate chain (§3b) reconciles against this, so an `adjust_cost` row
@@ -1314,7 +1322,8 @@ async function resolveAction(director, ar, opts = {}) {
   //     is isDamagingAction via isAttackAction yet often has hasDamage=false, so
   //     gating on hasDamage would let this block fire a SECOND miss on top of the
   //     damage loop's (line ~529) — the double-MISS bug.
-  if (!isDamagingAction && ar.canMiss && hits.length) {
+  // A Negotiation Check hits no one: its roll plate + the creature's reaction say how it went (no MISS float).
+  if (!isDamagingAction && ar.canMiss && hits.length && !ar.negotiation) {
     for (const r of hits) {
       if (!r.hit) impactPresenter.present(r.tokenUuid, () => playMissVfx({ tokenUuid: r.tokenUuid }));
     }

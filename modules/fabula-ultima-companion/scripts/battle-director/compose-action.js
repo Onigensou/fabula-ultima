@@ -49,6 +49,7 @@ import { buildSkillResolver, evaluateFormula } from "./skill-formulas.js";
 import { resolveTargetPlan, restoresHp } from "./target-survey.js";
 import { applyNoxMassiveGate } from "./massive-keyword.js";
 import { applyStealLockExclusion } from "./steal-lock.js";
+import { withoutTalkShielded, warnTalkPick } from "../tamer/tamer-talk-guard.js";
 import { isNoxServant } from "./nox-servant.js";
 import { freeActions } from "./free-actions.js";
 import { weightedModeBlock, weightedAttackCommandBlock, weaponsForMode } from "./weighted-rules.js";
@@ -827,7 +828,7 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
       // GM-side roulette resolves the actual target; pre-compose none.
       targetUuids = [];
     } else if (plan.mode === "all") {
-      targetUuids = filtered.map((e) => e.tokenUuid);
+      targetUuids = withoutTalkShielded(filtered, actorDoc).map((e) => e.tokenUuid);
     } else {
       if (plan.capNote) ui.notifications?.info(plan.capNote);
       const result = await raceCancel(
@@ -845,6 +846,7 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
         return { cancelled: true, reason: result?.cancelled ? "target-cancelled" : "target-failed", picked };
       }
       targetUuids = [...result.tokenUuids];
+      warnTalkPick(targetUuids, actorDoc);
     }
   }
 
@@ -989,7 +991,7 @@ async function composeAttackNpc({ director, snap, eligible, cancelSentinel, gran
   if (plan.mode === "random") {
     targetUuids = [];
   } else if (plan.mode === "all") {
-    targetUuids = filtered.map((e) => e.tokenUuid);
+    targetUuids = withoutTalkShielded(filtered, actor).map((e) => e.tokenUuid);
   } else {
     if (plan.capNote) ui.notifications?.info(plan.capNote);
     const result = await raceCancel(
@@ -1293,9 +1295,11 @@ export async function resolveTargetsForSource({ director, snap, actor, eligible,
   }
   if (plan.mode === "random") return { cancelled: false, targetUuids: [] };
   if (plan.mode === "all") {
+    // Tamer "in talks" (house rule 2026-12-18): an All move from the Tamer's side skips the creature she negotiates with.
+    const allList = withoutTalkShielded(targetList, actor);
     const r = await raceCancel(
       requestTargeting({
-        director, eligible: targetList, mode: "exact", count: targetList.length, lockSelection: true, healWarn: restoresHp(source),
+        director, eligible: allList, mode: "exact", count: allList.length, lockSelection: true, healWarn: restoresHp(source),
         titleText: `${snap.name}: ${source.name} (all ${categoryLabel})`, externalCancel: cancelSentinel,
       }),
       cancelSentinel,
@@ -1322,6 +1326,7 @@ export async function resolveTargetsForSource({ director, snap, actor, eligible,
   if (!result || !result.ok) {
     return { cancelled: true, reason: result?.cancelled ? "target-cancelled" : "target-failed" };
   }
+  if (intent === "harmful") warnTalkPick(result.tokenUuids, actor);
   return { cancelled: false, targetUuids: [...result.tokenUuids] };
 }
 
