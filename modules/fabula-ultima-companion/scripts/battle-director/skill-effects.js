@@ -325,6 +325,7 @@ const monkPlay = () => import("../monk/monk-play.js");
 const chanterVerse = () => import("../chanter/chanter-verse.js");
 const floralistGarden = () => import("../floralist/floralist-garden.js");
 const pilotVehicle = () => import("../pilot/pilot-vehicle.js");
+const tailorBattle = () => import("../tailor/tailor-battle.js");
 // The holder's Double Portion / Pep Talk on an HP / MP recovery about to be written.
 async function campRecovery(actor, resource, amount) {
   if (!(amount > 0) || !findCampBuff(actor, resource === "hp" ? "doublePortion" : resource === "mp" ? "pepTalk" : "")) return amount;
@@ -6588,6 +6589,16 @@ const EFFECT_KIND_DISPATCH = {
   pilot_sync_with: (row, ctx) => pilotVehicle().then((m) => m.runSyncWith(row, ctx)),
   pilot_sync_next: (row, ctx) => pilotVehicle().then((m) => m.runSyncNext(row, ctx)),
   pilot_noop: (row, ctx) => pilotVehicle().then((m) => m.runNoop(row, ctx)),
+  tailor_model: (row, ctx) => tailorBattle().then((m) => m.runModel(row, ctx)),
+  tailor_mark: (row, ctx) => tailorBattle().then((m) => m.runMark(row, ctx)),
+  tailor_thread_pay: (row, ctx) => tailorBattle().then((m) => m.runThreadPay(row, ctx)),
+  tailor_bond_pay: (row, ctx) => tailorBattle().then((m) => m.runBondPay(row, ctx)),
+  tailor_spindle: (row, ctx) => tailorBattle().then((m) => m.runSpindle(row, ctx)),
+  tailor_spindle_copy: (row, ctx) => tailorBattle().then((m) => m.runSpindleCopy(row, ctx)),
+  tailor_downsize: (row, ctx) => tailorBattle().then((m) => m.runDownsize(row, ctx)),
+  tailor_downsize_pick: (row, ctx) => tailorBattle().then((m) => m.runDownsizePick(row, ctx)),
+  tailor_noop: (row, ctx) => tailorBattle().then((m) => m.runNoop(row, ctx)),
+  life_thread: (row) => ({ ok: true, kind: "life_thread", applied: [], reason: "applied-at-card-mutation-phase" }),
   // Hunter (hunter/hunter-rows.js): one kind, the op in `hunter_op` (trap pre/anim/split/lose_action/ae, Lock-On, Throw Trap, Track).
   hunter:              (row, ctx) => import("../hunter/hunter-rows.js").then((m) => m.run(row, ctx)),
   deal_damage:         dealDamageRun,        // UNIFIED (see dealDamageRun)
@@ -6822,6 +6833,16 @@ export const EFFECT_KIND_LABELS = {
   pilot_sync_with: "Pilot Sync With (pilot_sync's menu option: synchronize with the picked PC)",
   pilot_sync_next: "Pilot Sync Next (turn end: the partner may act right after you)",
   pilot_noop: "Pilot No-op (a prompt's 'not now' option)",
+  tailor_model: "Tailor: choose your Model (Taking Measurement)",
+  tailor_mark: "Tailor: Measure the enemy that damaged you or your Model",
+  tailor_thread_pay: "Tailor: pay 1 IP for a Life Thread",
+  tailor_bond_pay: "Tailor: pay part of your Model's item IP (Our Bond)",
+  tailor_spindle: "Tailor: Extra Spindle menu",
+  tailor_spindle_copy: "Tailor: copy one Spell effect onto your Model",
+  tailor_downsize: "Tailor: Down to Size menu",
+  tailor_downsize_pick: "Tailor: shrink one Attribute die",
+  tailor_noop: "Tailor No-op (a menu's 'not now' option)",
+  life_thread: "Life Thread (Tailor + Model split a hit; Shared Attribution)",
   hunter:              "Hunter (hunter_op: pre | anim | split | lose_action | ae | lock | lock_end | relock | throw | track_start | pursuit_* | track_end)",
   deal_damage:         "Deal Damage",
   equip_swap:          "Equip Swap",
@@ -7111,6 +7132,16 @@ const EFFECT_KIND_PREVIEW = {
   pilot_sync_with: () => null,
   pilot_sync_next: () => null,
   pilot_noop: () => null,
+  tailor_model: () => null,
+  tailor_mark: () => null,
+  tailor_thread_pay: () => null,
+  tailor_bond_pay: () => null,
+  tailor_spindle: () => null,
+  tailor_spindle_copy: () => null,
+  tailor_downsize: () => null,
+  tailor_downsize_pick: () => null,
+  tailor_noop: () => null,
+  life_thread: () => null,
   hunter: () => null,
   polymorph_revert: () => null,
   destroy_summon: () => null,

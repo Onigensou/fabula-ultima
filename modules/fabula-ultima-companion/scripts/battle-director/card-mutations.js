@@ -783,6 +783,106 @@ async function applyShieldRedirectMutation(ctx, cand, row) {
   return "applied";
 }
 
+// ── Life Thread (Tailor · Shared Attribution, effect_kind "life_thread") ──────
+// A foe's damaging action targets the Tailor or the Tailor's Model (not both).
+// RAW: reduce the incoming damage by SL BEFORE affinities, then split it evenly
+// between the two. Approved order (plan pick sa-order): −SL, then the hit's own
+// target's affinities, then the HP loss is split; an odd point stays on the target.
+// Here (Phase 1): a "reduce SL" op on the defended row (Spiritual Fortress's path:
+// folded into resolveIncomingReduction, so before affinities) and the PARTNER added
+// as a new slot, marked out of the consequence chain. The split itself runs after
+// the recompute (applyLifeThreadSplit), on the defended row's final number.
+// Massive actions fail safe (no split), like the shield.
+async function applyLifeThreadMutation(ctx, cand, row) {
+  cand._insertRefused = false;
+  const reactor = cand.reactorActorUuid ? await fromUuid(cand.reactorActorUuid).catch(() => null) : null;
+  if (!reactor) return "failed";
+  const R = await import("../tailor/tailor-rules.js");
+  const model = R.modelOf(reactor);
+  if (!model) { log(`life_thread: ${reactor.name} has no Model`); return "failed"; }
+  const subj = cand.subjectActorUuid ?? cand.payloadAtFire?.subjectActorUuid ?? null;
+  const defendedUuid = subj === model.uuid ? model.uuid : subj === reactor.uuid ? reactor.uuid : null;
+  if (!defendedUuid) return "failed";
+  const partner = defendedUuid === reactor.uuid ? model : reactor;
+  if (await actionIsMassive(ctx.ar)) { log("life_thread: Massive action — no split"); return "failed"; }
+  const defIdx = ctx.targets.findIndex((t) => t?.actorUuid === defendedUuid);
+  if (defIdx === -1) return "failed";
+  if (ctx.targets.some((t) => t?.actorUuid === partner.uuid)) { log(`life_thread: ${partner.name} is already a target`); return "failed"; }
+  const partnerTok = canvas?.tokens?.placeables?.find((t) => t.actor?.uuid === partner.uuid)?.document
+    ?? partner?.getActiveTokens?.()?.[0]?.document ?? null;
+  if (!partnerTok) { warn(`life_thread: ${partner.name} has no token`); return "failed"; }
+  { const g = canInsertTarget(partner, ctx.ar, { tokenUuid: partnerTok.uuid });
+    if (!g.ok) { cand.dropReason = g.reason; cand._insertRefused = true; warn(`life_thread: refused — ${g.reason}`); return "failed"; } }
+
+  const sl = R.slOf(reactor, R.SKILLS.shared) || 1;
+  const via = cand.carrierName ?? "Life Thread";
+  // −SL before affinities on the defended row (re-entrant: a second pass replaces its own op).
+  const { applyAdjustOp } = await import("./skill-formulas.js");
+  const pt = ctx.perTargets[defIdx];
+  if (pt) {
+    const prior = pt.damageOverride ?? null;
+    const priorOps = (Array.isArray(prior?.ops) ? prior.ops : []).filter((o) => o?.via !== "Life Thread");
+    const oldDmg = Math.max(0, Number(pt.damage ?? 0) || 0);
+    const newDmg = Math.max(0, Math.floor(applyAdjustOp(oldDmg, "reduce", sl)));
+    const baseFrom = prior ? Number(prior.from ?? oldDmg) : oldDmg;
+    ctx.perTargets[defIdx] = { ...pt, damage: newDmg,
+      damageOverride: { from: baseFrom, to: newDmg, op: "reduce", amount: sl, ops: [...priorOps, { op: "reduce", amount: sl, via: "Life Thread" }], via: "Life Thread", reactorName: reactor.name } };
+  }
+  // The partner joins as a slot; its number is set by the split, never by its own Defense or affinity.
+  const { applyAffinityToDamage, snapshotTargetForToken } = await import("./snapshot.js");
+  const snap = snapshotTargetForToken(partnerTok);
+  const per = (snap && await rederiveTargetRow(ctx.ar, snap))
+    ?? recomputePerTargetForRedirect({ ar: ctx.ar, reactor: partner, reactorTok: partnerTok, applyAffinityToDamage });
+  const defendedName = ctx.targets[defIdx]?.name ?? "?";
+  per.lifeThreadOf = defendedName;
+  ctx.targets.push({
+    ...(snap ?? { actorUuid: partner.uuid, tokenUuid: partnerTok.uuid, name: partner.name, tokenImg: partnerTok.texture?.src ?? partner.img,
+      disposition: partnerTok.disposition, defense: per.defense }),
+    lifeThreadOf: defendedName, shieldedOutOfChain: true,
+  });
+  ctx.perTargets.push(per);
+  (ctx.lifeLinks ??= []).push({
+    defendedTokenUuid: ctx.targets[defIdx]?.tokenUuid ?? null, defendedActorUuid: defendedUuid, defendedName,
+    partnerTokenUuid: partnerTok.uuid, partnerActorUuid: partner.uuid, partnerName: partner.name, sl, via,
+  });
+  log(`life_thread: ${reactor.name} sews ${defendedName} ↔ ${partner.name} (−${sl} before affinities, then split)`);
+  return "applied";
+}
+
+// Life Thread split, AFTER the per-target recompute: the defended row's final damage
+// (−SL and its own affinity already in) is halved; the partner takes the floor half,
+// FORCED (no Defense, no affinity of its own), and is kept off the hit list so the
+// action's on-hit statuses don't reach it. A miss / immune / absorb splits nothing.
+// Pure — exported for the headless harness.
+export function applyLifeThreadSplit(perTargetResults, hitTokenUuids, lifeLinks) {
+  const rows = Array.isArray(perTargetResults) ? perTargetResults.map((r) => ({ ...r })) : [];
+  let hits = Array.isArray(hitTokenUuids) ? [...hitTokenUuids] : null;
+  for (const link of lifeLinks ?? []) {
+    const def = rows.find((r) => r.tokenUuid === link.defendedTokenUuid);
+    const par = rows.find((r) => r.tokenUuid === link.partnerTokenUuid);
+    if (!par) continue;
+    const code = String(def?.affinity ?? "NE").toUpperCase();
+    const total = def?.hit && code !== "AB" ? Math.max(0, Number(def.damage) || 0) : 0;
+    const half = Math.floor(total / 2);
+    if (def && half > 0) {
+      def.damage = total - half;
+      def.damageModParts = [...(Array.isArray(def.damageModParts) ? def.damageModParts : []).map((p) => ({ ...p })),
+        { source: `Life Thread (${link.partnerName} takes half)`, amount: -half }];
+      def.lifeThread = { partner: link.partnerName, kept: total - half, shared: half };
+    }
+    par.damage = half;
+    par.rawDamage = half;
+    par.hit = half > 0;
+    par.affinity = "NE";
+    if (def?.element) par.element = def.element;
+    par.damageModParts = half > 0 ? [{ source: `Life Thread: half of ${link.defendedName}'s hit`, amount: half }] : [];
+    par.lifeThread = { with: link.defendedName, shared: half };
+    if (hits) hits = hits.filter((u) => u !== link.partnerTokenUuid);
+    log(`life_thread split: ${link.defendedName} ${total} → ${total - half}; ${link.partnerName} takes ${half} (forced, no statuses)`);
+  }
+  return { perTargetResults: rows, hitTokenUuids: hits };
+}
+
 // PV-capped split for every shield_redirect link, applied AFTER the per-target
 // recompute (it needs the recomputed phantasm damage). For each link:
 //   - the phantasm takes the hit NORMALLY (its DEF/MDEF + affinity already applied
@@ -2333,6 +2433,13 @@ export async function applyTargetSetMutation({ ar, accepted, costOnlyAccepted = 
     perTargetResults = split.perTargetResults;
     hitTokenUuids = split.hitTokenUuids;
   }
+  // Tailor's Life Thread — after the shield (a phantasm soak comes first; the thread splits what lands).
+  const lifeLinks = Array.isArray(mut.lifeLinks) ? mut.lifeLinks : [];
+  if (lifeLinks.length) {
+    const split = applyLifeThreadSplit(perTargetResults, hitTokenUuids, lifeLinks);
+    perTargetResults = split.perTargetResults;
+    hitTokenUuids = split.hitTokenUuids;
+  }
   // GM absolute damage — applied LAST, after every engine pass including the
   // shield split, because a hand-set number is the final figure and must not be
   // re-soaked by anything downstream. Hit/DEF were threaded into the recompute
@@ -2643,6 +2750,10 @@ export async function applyAcceptedCardMutations(arSnapshot, acceptedCardReactio
         const result = await applyShieldRedirectMutation(ctx, cand, row);
         if (result === "applied") mutationsApplied += 1;
         else if (result === "cancelled") { cancelled = true; break; }
+      } else if (kind === "life_thread") {
+        // Tailor's Life Thread — the partner joins as a slot + a lifeLink; the split runs post-recompute.
+        const result = await applyLifeThreadMutation(ctx, cand, row);
+        if (result === "applied") mutationsApplied += 1;
       }
     }
     if (cancelled) break;
@@ -2828,6 +2939,7 @@ export async function applyAcceptedCardMutations(arSnapshot, acceptedCardReactio
     grantOverride: ctx.grantOverride ?? null,
     costOverride: ctx.costOverride ?? null,
     shieldLinks: ctx.shieldLinks ?? null,
+    lifeLinks: ctx.lifeLinks ?? null,
     // The POST-mutation roll. A mutation that changes the dice (check_reroll)
     // reassigns ctx.ar, so this is the authoritative roll the recompute must read
     // — NOT the caller's original `ar`. Surfacing it here is what lets

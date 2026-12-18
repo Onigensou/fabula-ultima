@@ -48,6 +48,7 @@ import { companionOf } from "../shared/companion-rule.js";
 import { wornItem } from "../shared/equipped-gear.js";
 import { skillLevelOf } from "../shared/skill-level.js";
 import { tamerFormula } from "../tamer/tamer-formulas.js";
+import { tailorFormula } from "../tailor/tailor-rules.js";
 import { UNARMED_STRIKE_ID, isUnarmedUuid, unarmedShape, followsUnarmed, countsAsUnarmed, hasUnarmedStrike, unarmedTargetText } from "../shared/unarmed.js";
 
 // snapshot.getBlockedActionLabels, registered by snapshot.js at load (it already
@@ -2230,6 +2231,9 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       case "TAMER_STOCK": case "TAMER_STOCK_READY": case "TAMER_ATTITUDES": case "TAMER_ATTITUDE_MAX":
       case "TAMER_INTERCEPT": case "TAMER_FUSE_READY": case "TAMER_TALK_LIVE": case "TAMER_NEGOTIATE": case "TAMER_UNLEASH":
         return tamerFormula(name, actor, payload);
+      // Tailor (custom class): the rider vs this link's Measured foe, Life Thread gates, Looking Fabulous! (tailor-rules.js)
+      case "TAILOR_RIDER": case "TAILOR_LINKED_SUBJECT": case "TAILOR_PAIR_TARGETED": case "TAILOR_STYLE": case "TAILOR_FAB":
+        return tailorFormula(name, actor, payload);
       case "IS_NPC": {
         const sp = actor?.system?.props ?? {};
         return (String(sp.npc_rank ?? "").trim() || String(sp.species ?? "").trim()) ? 1 : 0;
