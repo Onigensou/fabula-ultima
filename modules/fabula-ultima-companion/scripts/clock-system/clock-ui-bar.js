@@ -196,11 +196,18 @@ async function _spawnIn(entry, clock) {
   await _sleep(CLOCK_TUNE.panelInMs);
   if (!root.isConnected) return;
 
-  entry.shown = clock.value;
-  _paint(entry, clock, clock.value);      // still `.spawning`: the slow fill
+  // The LIVE clock, not the one captured at creation: a change landing during
+  // beats 1-2 is skipped by syncClockBar (still `.spawning`), so painting the
+  // stale snapshot left a created-then-filled clock at 0% (Tamer Negotiate).
+  const now = store.get(clock.id) ?? clock;
+  entry.shown = now.value;
+  _paint(entry, now, now.value);          // still `.spawning`: the slow fill
 
   await _sleep(CLOCK_TUNE.barFillMs);
   root.classList.remove("spawning");
+  // ...and one that lands during the fill itself catches up here.
+  const after = store.get(clock.id);
+  if (after && root.isConnected && !entry.exiting) _advanceTo(entry, after);
 }
 
 /**

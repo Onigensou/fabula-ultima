@@ -55,7 +55,9 @@ const D10 = ["dex", "ins", "mig", "wlp"].flatMap((k) => [[`system.props.${k}_bas
 const origHint = SimMode.takePickHint.bind(SimMode);
 const stockOf = (a) => a.getFlag(NS, "tamerStock") ?? {};
 const brief = (a) => { const s = stockOf(a); return { creatures: (s.creatures ?? []).map((c) => `${c.name}:${c.attitude}:${c.rs ?? "-"}/${c.vu ?? "-"}:${c.spent ? "spent" : "ready"}:${(c.attacks ?? []).map((x) => x.name).join("+")}`),
-  talk: s.talk ? `${s.talk.name}:${s.talk.attitude}:${s.talk.filled}/${R.TALK_SECTIONS}:dl${s.talk.dl}` : null, fuse: s.fuseCharges ?? null, lend: s.lend ? `${s.lend.name}:${s.lend.rs}/${s.lend.vu}` : null,
+  talk: s.talk ? `${s.talk.name}:${s.talk.attitude}:${s.talk.filled}/${R.TALK_SECTIONS}:dl${s.talk.dl}` : null,
+  // the visible Negotiation clock must match the talk (12-18: the advance had no direction → stayed 0 while the talk said 3/4)
+  clock: (() => { const c = s.talk?.clockId ? FUCompanion.api.clocks.get?.(s.talk.clockId) : null; return c ? `${c.value}/${c.sections}${c.value === s.talk.filled ? "" : " MISMATCH"}` : null; })(), fuse: s.fuseCharges ?? null, lend: s.lend ? `${s.lend.name}:${s.lend.rs}/${s.lend.vu}` : null,
   attackItems: a.items.filter((i) => i.flags?.[NS]?.tamerAttack).map((i) => `${i.name}[${i.flags[NS].animSolo?.move ?? "-"}]`) }; };
 function creatureFrom(name, attitude, rs, vu, rank = "soldier") {
   return { key: R.newKey(), name, species: "demon", rank, level: 30, attitude, rs, vu, attacks: CK.basicAttacksOf(imp), img: imp.img, battler: imp.system.props.sprite_battle ?? null,
@@ -91,7 +93,7 @@ async function run(label, o) {
     let simLast = null;
     // the sim battles a copy ("Keren [SIM]"): seed its HP / MP / FP as the scenario asks, follow its stock
     const hC = Hooks.on("preCreateActor", (doc) => { if (doc.name !== simName) return; doc.updateSource({ "system.props.current_hp": o.hp ?? a.system.props.max_hp, "system.props.current_mp": o.mp ?? a.system.props.max_mp, "system.props.fabula_point": o.fp ?? 3 }); });
-    const hS = Hooks.on("updateActor", (x, diff) => { if (!isMe(x)) return; if (foundry.utils.hasProperty(diff, `flags.${NS}.tamerStock`)) { const b = brief(x); simLast = b; stockLog.push(`${b.creatures.join(" ; ")} | talk ${b.talk} | lend ${b.lend} | fuse ${b.fuse}`); } });
+    const hS = Hooks.on("updateActor", (x, diff) => { if (!isMe(x)) return; if (foundry.utils.hasProperty(diff, `flags.${NS}.tamerStock`)) { const b = brief(x); simLast = b; stockLog.push(`${b.creatures.join(" ; ")} | talk ${b.talk} | clock ${b.clock} | lend ${b.lend} | fuse ${b.fuse}`); } });
     const hI = Hooks.on("createItem", (it) => { if (isMe(it.parent) && it.flags?.[NS]?.tamerAttack) stockLog.push(`+item ${it.name}`); });
     const pre = new Map(); const h1p = Hooks.on("preUpdateActor", (x, diff) => { if (diff?.system?.props) pre.set(x.uuid, { hp: x.system.props.current_hp, mp: x.system.props.current_mp, fp: x.system.props.fabula_point }); });
     const h1 = Hooks.on("updateActor", (x, diff) => { const d = diff?.system?.props ?? {}; const p = pre.get(x.uuid) ?? {};

@@ -1274,6 +1274,10 @@
     {
       "key": "2026-12-18-tailor-r2",
       "path": "data-migrations/2026-12-18-tailor-r2.js"
+    },
+    {
+      "key": "2026-12-18-skill-menu-traps",
+      "path": "data-migrations/2026-12-18-skill-menu-traps.js"
     }
   ]
 }

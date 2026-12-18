@@ -109,7 +109,9 @@ async function newClock(tamer, info) {
   } catch (e) { console.warn(TAG, "clock", e); return null; }
 }
 async function dropClock(id) { const C = clocks(); if (C && id) { try { await C.discard(id, { cause: "tamer-talk" }); } catch { /* gone */ } } }
-async function fillClock(id, n) { const C = clocks(); if (C && id && n > 0) { try { await C.advance(id, { sections: n, cause: "Negotiate" }); } catch (e) { console.warn(TAG, e); } } }
+// The clock store needs a direction: with neither side nor direction, signFor() is 0 and the
+// advance is a silent no-op (the talk counted 3/4 while the clock showed 0/4, Tamer demo 12-18).
+async function fillClock(id, n) { const C = clocks(); if (C && id && n > 0) { try { await C.advance(id, { direction: C.POLE?.HIGH ?? "high", sections: n, cause: "Negotiate" }); } catch (e) { console.warn(TAG, e); } } }
 
 export async function runTalk(row, ctx) {
   const performer = ctx.reactorActor;

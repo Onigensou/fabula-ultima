@@ -3499,10 +3499,12 @@ function applyComposedBundleAndAdvance(director, winnerBundle) {
         director.ctx.pickedTargetUuids = [...winnerBundle.targetUuids];
       }
     } else if (winnerBundle.command === "Objective") {
-      // Targets are picked in TARGET from the option's own skill_target, not in
-      // compose — the option Item isn't resolved until the GM has validated the
-      // pick. Only the id travels.
-      director.ctx.pickedTargetUuids = null;
+      // A targeted option ("One creature": Negotiate) is picked on the acting
+      // player's client (compose-action objectiveBundle) and travels here like a
+      // Skill's; TARGET re-validates it (usingPreComposed). Untargeted / self / all
+      // options send none and TARGET resolves them as before.
+      director.ctx.pickedTargetUuids = Array.isArray(winnerBundle.targetUuids) && winnerBundle.targetUuids.length
+        ? [...winnerBundle.targetUuids] : null;
     }
     // Guard: bundle.coverTokenUuid (null = skip, string = ally) is
     //   consumed by TARGET's Guard branch via ctx._composedBundle.

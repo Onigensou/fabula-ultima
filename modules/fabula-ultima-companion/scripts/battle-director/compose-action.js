@@ -318,7 +318,7 @@ async function composeActionChain({
         // ONE command; the picked option travels as `objectiveId` on the bundle
         // (the Item pattern), so TARGET/COMPUTE/CONFIRM/RESOLVE stay shared and
         // content can extend the list without touching the FSM.
-        result = await composeObjective({ director, snap, objectiveSpec, cancelSentinel, freeActionGrant });
+        result = await composeObjective({ director, snap, eligible, objectiveSpec, cancelSentinel, freeActionGrant });
         break;
       case "Ultima":
         // Boss Ultima menu — ListPicker over the three Ultima actions. The
@@ -1567,7 +1567,7 @@ async function composeGuard({ director, snap, eligible, cancelSentinel }) {
 // choice rides `objectiveId`, so a runtime-granted option needs no FSM branch of
 // its own. The GM re-derives and re-validates that id against the live actor at
 // DECLARE before anything is spent — a player client's bundle is never trusted.
-async function composeObjective({ director, snap, objectiveSpec, cancelSentinel, freeActionGrant = null }) {
+async function composeObjective({ director, snap, eligible = null, objectiveSpec, cancelSentinel, freeActionGrant = null }) {
   const rows = objectiveSpec?.rows ?? [];
   if (!rows.length) {
     ui.notifications?.info(`${snap?.name ?? "This creature"} has no Objective actions available.`);
@@ -1578,7 +1578,7 @@ async function composeObjective({ director, snap, objectiveSpec, cancelSentinel,
   const preset = _presetObjective; _presetObjective = null;
   if (preset) {
     const row = rows.find((r) => r.id === preset.id);
-    if (row && !row.disabledReason) return { cancelled: false, bundle: { command: "Objective", objectiveId: row.id } };
+    if (row && !row.disabledReason) return await objectiveBundle({ director, snap, eligible, cancelSentinel, row });
     ui.notifications?.warn(row ? `${row.name}: ${row.disabledReason}` : "That option is not available now.");
   }
   // Inside a free action the option does not use the action, whatever its text opens with.
@@ -1608,7 +1608,34 @@ async function composeObjective({ director, snap, objectiveSpec, cancelSentinel,
     cancelSentinel,
   );
   if (!picked) return { cancelled: true, reason: "objective-cancelled" };
-  return { cancelled: false, bundle: { command: "Objective", objectiveId: picked } };
+  return await objectiveBundle({ director, snap, eligible, cancelSentinel, row: rows.find((r) => r.id === picked) ?? { id: picked } });
+}
+
+// An option that names a target ("One creature": Negotiate) is picked HERE, on the acting
+// player's own client, like a Skill. Left to TARGET, the GM-side picker opened on the GM's
+// screen and the player's turn hung (Tamer demo 2026-12-18). Self / all / untargeted options
+// keep the old path (no targets travel; TARGET resolves them without a pick). The GM still
+// re-validates the targets (resolveActionTargets usingPreComposed + the option's own check).
+const OBJ_NO_PICK = /^(?:-|none|self|)$|\ball\b/i;
+async function objectiveBundle({ director, snap, eligible, cancelSentinel, row }) {
+  const bundle = { command: "Objective", objectiveId: row.id };
+  let item = null;
+  try { item = row.uuid ? (fromUuidSync(row.uuid) ?? await fromUuid(row.uuid)) : null; } catch { item = null; }
+  const text = String(item?.system?.props?.skill_target ?? "").trim();
+  if (!item || OBJ_NO_PICK.test(text) || !eligible) return { cancelled: false, bundle };
+  let actor = null;
+  try { actor = await fromUuid(snap.actorUuid); } catch { /* optional */ }
+  const tr = await resolveTargetsForSource({ director, snap, actor, eligible, source: item, cancelSentinel });
+  if (tr.cancelled) return { cancelled: true, reason: tr.reason ?? "target-cancelled" };
+  // The option's own eligibility (Negotiate: species / rank / never-listens), said on
+  // THIS client: refused at TARGET, the reason toasted on the GM's screen only.
+  try {
+    const { tamerCheckOverride } = await import("../tamer/tamer-check.js");
+    const ck = tamerCheckOverride(row.id, actor, tr.targetUuids ?? []);
+    if (ck?.error) { ui.notifications?.warn(ck.error); return { cancelled: true, reason: "target-cancelled" }; }
+  } catch (e) { warn("objectiveBundle: eligibility check threw", e); }
+  if (tr.targetUuids?.length) bundle.targetUuids = [...tr.targetUuids];
+  return { cancelled: false, bundle };
 }
 
 // Option descriptions are authored as CSB rich text. The picker's `secondary`
