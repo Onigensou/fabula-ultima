@@ -1059,6 +1059,10 @@ function onKey(ev) {
   if (!S.open || S.modal) return;
   // The Party Talk box sits above the menu; its keys are its own (Enter sends, Esc closes it).
   if (ev.target?.closest?.("#oni-party-talk")) return;
+  // A page's own text box (class-page names etc.) owns every key: Backspace, Delete, arrows,
+  // and Z / X as letters. It handles its own Enter / Escape. pm-search boxes keep the menu's routing.
+  const field = ev.target?.matches?.("textarea, input:not([type]), input[type=text], input[type=search], [contenteditable=true]");
+  if (field && !ev.target.classList.contains("pm-search")) return;
   const typing = ev.target?.classList?.contains("pm-search");
   if (!typing && isToggleKey(ev)) {
     ev.preventDefault(); ev.stopPropagation();
