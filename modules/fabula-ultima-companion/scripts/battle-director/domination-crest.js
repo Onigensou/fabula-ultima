@@ -6,7 +6,9 @@
 // (Octopath boost / FFXIII stagger gem) — players read at a glance whether
 // the boss is holding its Domination charge.
 //
-// VISIBILITY CONTRACT: every BOSS token shows the crest at all times — an
+// VISIBILITY CONTRACT: every BOSS token on a CONFLICT-mode scene (scene flag
+// oniFabula.general.sceneMode === "conflict") shows the crest at all times;
+// on any other scene mode (field, town, story...) no crest is drawn. An
 // empty socket advertises "this monster has the Domination mechanic" (it is
 // not supposed to be a surprise). The gem lights when the pool AE holds a
 // charge; gaining one plays a white GLEAM ignition + a decide-cursor cue.
@@ -32,6 +34,7 @@ import { log, warn } from "./logger.js";
 import { findDominancePointAe, actorIsBoss, DOMINANCE_POINT_CAP } from "./domination.js";
 import { playSfx } from "./director-sfx.js";
 import { viewOrigin } from "./unit-anchors.js";
+import { isConflictScene } from "../conflict-event/conflict-event-binding.js";
 
 const FLAG_NS = "fabula-ultima-companion";
 const STYLE_ID = "fud-dominance-crest-style";
@@ -257,7 +260,8 @@ function crestTick() {
 // only drives how many gems are lit.
 function syncActorCrest(actor) {
   if (!actor) return;
-  const isBoss = actorIsBoss(actor);
+  // Crests belong to battles only: off a conflict scene, treat as non-boss.
+  const isBoss = isConflictScene(canvas?.scene) && actorIsBoss(actor);
   const pool = readCharges(actor);
   let tokens = [];
   try { tokens = actor.getActiveTokens?.(true) ?? []; } catch {}
@@ -355,6 +359,11 @@ export function initDominationCrest() {
     setTimeout(() => { try { syncActorCrest(tokenDoc.actor); } catch (e) { warn("dominance-crest: createToken sync threw", e); } }, 100);
   });
   Hooks.on("renderTokenConfig", injectCrestOffsetConfig);
+  // Scene mode flipped in/out of Conflict on the viewed scene → re-gate now.
+  Hooks.on("updateScene", (scene, changes) => {
+    if (scene?.id !== canvas?.scene?.id || !changes?.flags) return;
+    try { rescanCanvas(); } catch (e) { warn("dominance-crest: updateScene rescan threw", e); }
+  });
   Hooks.on("canvasReady", () => {
     // Defer one tick past the canvasReady storm so token placeables (and any
     // reload-recovery scene switching) settle before the first bounds pass.
