@@ -8,6 +8,7 @@
  *   fuseCharges: 0|1,          // Hybridization: one fusion per rest (tm-fuse-count)
  *   lend: { key, name, rs, vu, why } | null,   // the affinities the Tamer carries now (HUD Active strip)
  *   guard: key | null,         // Interceptor: the creature that guards first (HUD Guard toggle)
+ *   box: { boxes: [{ name, wall, slots }] },   // the Creature Box (tamer-box.js): storage, counts for nothing in play
  * }
  * A creature is a SNAPSHOT (the source monster may be gone). Its basic attacks are also real hidden items on the Tamer
  * (tm-store), kept in step by syncAttackItems after every stock write (GM). Every write runs on ONE GM (advancement-net relay).
@@ -16,6 +17,7 @@
 import * as R from "./tamer-rules.js";
 import { registerHandler, request, installNet, isActingGM } from "../advancement/advancement-net.js";
 import { skillLevelOf } from "../shared/skill-level.js";
+import * as BX from "./tamer-box.js";
 
 export const MOD = "fabula-ultima-companion";
 export const FLAG = "tamerStock";
@@ -56,12 +58,12 @@ export const levelOf = (actor) => Number(actor?.system?.props?.level ?? 0) || 0;
 export const capOfActor = (actor) => { const sk = skillsOf(actor); return R.capOf({ negotiate: sk.negotiate, expanded: expandedOf(actor).length }); };
 export const sceneKeyNow = () => { try { const d = globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.(); return d ? `combat:${d.dCombat?.id ?? d.id ?? "live"}` : `scene:${canvas?.scene?.id ?? "none"}`; } catch { return "scene:none"; } };
 
-const blank = () => ({ creatures: [], talk: null, fuseCharges: 0, lend: null, guard: null });
+const blank = () => ({ creatures: [], talk: null, fuseCharges: 0, lend: null, guard: null, box: BX.defaultBox() });
 export function stateOf(actor) {
   const raw = actor?.flags?.[MOD]?.[FLAG];
   if (!raw || typeof raw !== "object") return blank();
   return { creatures: Array.isArray(raw.creatures) ? raw.creatures.filter((c) => c && c.key) : [], talk: raw.talk ?? null,
-    fuseCharges: Number(raw.fuseCharges) > 0 ? 1 : 0, lend: raw.lend ?? null, guard: raw.guard ?? null };
+    fuseCharges: Number(raw.fuseCharges) > 0 ? 1 : 0, lend: raw.lend ?? null, guard: raw.guard ?? null, box: BX.normBox(raw.box) };
 }
 /** what the HUD / chip / All-Out read: the creatures with a live "spent" mark (spent this scene) */
 export function liveView(actor, st = stateOf(actor)) {
@@ -70,23 +72,44 @@ export function liveView(actor, st = stateOf(actor)) {
     creatures: st.creatures.map((c) => ({ ...c, spentNow: R.isSpent(c, sk) })) };
 }
 
+/** Box swaps (Seal <-> Box) only while resting: the active scene is a camp. The world setting opens them anywhere (demo / GM tools). */
+export const BOX_SETTING = "tamerBoxAnywhere";
+export function boxOpen() {
+  try { if (game.settings.get(MOD, BOX_SETTING)) return true; } catch {}
+  const sc = game.scenes?.active;
+  return sc?.flags?.[MOD]?.oniFabula?.general?.sceneMode === "camp";
+}
+
 // ── the GM-side ops ────────────────────────────────────────────────────────
 const findC = (st, key) => st.creatures.find((c) => c.key === key) ?? null;
 const OPS = {
   talkStart: (actor, st, { talk } = {}) => ({ state: { ...st, talk: { filled: 0, log: [], ...talk } }, result: {} }),
   talkSet: (actor, st, { patch } = {}) => (st.talk ? { state: { ...st, talk: { ...st.talk, ...(patch ?? {}), log: (st.talk.log ?? []).concat(patch?.logLine ? [patch.logLine] : []).slice(-8) } }, result: {} } : { error: "no-talk" }),
   talkClear: (actor, st) => ({ state: { ...st, talk: null }, result: {} }),
-  /** args { creature, release: [keys] } */
-  recruit: (actor, st, { creature, release = [] } = {}) => {
+  /** args { creature, release: [keys], box: [keys] (Seal creatures sent to the Box to make room — house rule), toBox (the newcomer goes straight to the Box) } */
+  recruit: (actor, st, { creature, release = [], box = [], toBox = false } = {}) => {
     if (!creature?.key) return { error: "bad-creature" };
     const cap = capOfActor(actor);
-    if (!R.roomFor(st.creatures, creature, cap, release)) return { error: "full" };
-    const creatures = st.creatures.filter((c) => !release.includes(c.key)).concat([{ spent: null, ...creature }]);
-    return { state: { ...st, creatures, talk: null }, result: { released: release } };
+    if (toBox) {
+      const spot = BX.firstFree(st.box); if (!spot) return { error: "box-full" };
+      const nb = BX.normBox(st.box); nb.boxes[spot.b].slots[spot.i] = { ...creature, spent: null };
+      return { state: { ...st, box: nb, talk: null }, result: { boxed: [creature.key] } };
+    }
+    if (!R.roomFor(st.creatures, creature, cap, release.concat(box))) return { error: "full" };
+    let s2 = st;
+    if (box.length) { const r = BX.sendToBox(st, box); if (r.error) return r; s2 = r.state; }
+    const creatures = s2.creatures.filter((c) => !release.includes(c.key)).concat([{ spent: null, ...creature }]);
+    return { state: { ...s2, creatures, talk: null, lend: release.includes(s2.lend?.key) ? null : s2.lend, guard: release.includes(s2.guard) ? null : s2.guard },
+      result: { released: release, boxed: box } };
   },
-  release: (actor, st, { key } = {}) => (findC(st, key) ? { state: { ...st, creatures: st.creatures.filter((c) => c.key !== key), lend: st.lend?.key === key ? null : st.lend }, result: {} } : { error: "no-creature" }),
-  rename: (actor, st, { key, name } = {}) => { const nm = String(name ?? "").trim().slice(0, 40); if (!nm || !findC(st, key)) return { error: "bad-name" };
-    return { state: { ...st, creatures: st.creatures.map((c) => (c.key === key ? { ...c, name: nm } : c)) }, result: {} }; },
+  /** Seal or Box */
+  release: (actor, st, { key } = {}) => { const r = BX.remove(st, key); return r.error ? r : { state: r.state, result: {} }; },
+  rename: (actor, st, { key, name } = {}) => { const nm = String(name ?? "").trim().slice(0, 40); if (!nm) return { error: "bad-name" };
+    const r = BX.patch(st, key, (c) => ({ ...c, name: nm })); return r.error ? r : { state: r.state, result: {} }; },
+  /** the Creature Box: move / swap between the Seal and the Box (only while resting: boxOpen) and rename a box */
+  boxMove: (actor, st, { from, to } = {}) => { if (!boxOpen()) return { error: "not-resting" };
+    const r = BX.move(st, from, to, capOfActor(actor)); return r.error ? r : { state: r.state, result: {} }; },
+  boxRename: (actor, st, { b, name } = {}) => { const r = BX.renameBox(st, b, name); return r.error ? r : { state: r.state, result: {} }; },
   /** Interceptor: the creature is out until the scene ends */
   spend: (actor, st, { key, sceneKey = sceneKeyNow() } = {}) => { const c = findC(st, key); if (!c) return { error: "no-creature" }; if (R.isSpent(c, sceneKey)) return { error: "spent" };
     return { state: { ...st, creatures: st.creatures.map((x) => (x.key === key ? { ...x, spent: sceneKey } : x)) }, result: {} }; },
@@ -94,11 +117,16 @@ const OPS = {
   /** Hybridization (rest charge) / Rapid Hybridization (rapid: true, no charge). args { a, b, parent, attacks, name, rapid } */
   fuse: (actor, st, { a, b, parent = 0, attacks = [], name = "", rapid = false, sceneKey = sceneKeyNow() } = {}) => {
     if (!rapid && st.fuseCharges < 1) return { error: "no-charge" };
-    const A = findC(st, a), B = findC(st, b);
+    // Rapid Hybridization (in battle) fuses Seal creatures only; Hybridization at rest may take Box creatures too
+    const A = rapid ? findC(st, a) : BX.creatureAt(st, a), B = rapid ? findC(st, b) : BX.creatureAt(st, b);
     if (!A || !B) return { error: "no-creature" };
     if (R.isSpent(A, sceneKey) || R.isSpent(B, sceneKey)) return { error: "spent" };
     const r = R.fuse(A, B, { parent, attacks, name, eliteRecruitment: skillsOf(actor).elite > 0 });
     if (!r.ok) return { error: r.reason };
+    if (!findC(st, a) || !findC(st, b)) {   // a Box parent: the result takes parent a's place (Seal or Box)
+      const p = BX.fusePlace(st, a, b, r.creature, capOfActor(actor)); if (p.error) return p;
+      return { state: { ...p.state, fuseCharges: 0 }, result: { creature: r.creature } };
+    }
     const creatures = st.creatures.filter((c) => c.key !== a && c.key !== b).concat([r.creature]);
     return { state: { ...st, creatures, fuseCharges: rapid ? st.fuseCharges : 0, lend: st.lend && [a, b].includes(st.lend.key) ? null : st.lend }, result: { creature: r.creature } };
   },
@@ -121,7 +149,7 @@ async function handle(payload) {
     const out = await fn(actor, stateOf(actor), args, { user });
     if (out?.error) return { ok: false, reason: out.error };
     if (out?.state) await actor.update({ [`flags.${MOD}.${FLAG}`]: out.state }, { fuTamer: op });
-    if (["recruit", "release", "fuse", "rename"].includes(op)) { try { await syncAttackItems(actor); } catch (e) { console.error(TAG, "attack items", e); } }
+    if (["recruit", "release", "fuse", "rename", "boxMove"].includes(op)) { try { await syncAttackItems(actor); } catch (e) { console.error(TAG, "attack items", e); } }
     return { ok: true, ...(out?.result ?? {}) };
   };
   const prev = chains.get(actor.id) ?? Promise.resolve();

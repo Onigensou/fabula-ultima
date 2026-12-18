@@ -1,0 +1,149 @@
+/* Tamer — the Party Menu class page (Stock / Box / Fusion) in the Tether Seal skin. Ported from the approved mockup r3
+   (scratchpad stash-mock r2.css + r3.css, https://claude.ai/artifact/Gn8jX4uHcsN1VpD81xJA82, approved 12-19). Builds on tamer-panel.css
+   (.fu-tm tokens + tm-* parts). Selectors: mockup #stage → .fu-tm, #left/#right → the class page's list / detail windows. */
+@keyframes bxBreath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.98)}}
+@keyframes bxJelly{0%{transform:scale(.6,1.3)}45%{transform:scale(1.15,.88)}70%{transform:scale(.95,1.05)}100%{transform:scale(1,1)}}
+@keyframes bxShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+
+/* r2: Box tab in the Tether Seal skin */
+#fud-party-menu .fu-cls-tamer .pm-skill-list:has(.bxw), #fud-party-menu .fu-cls-tamer .pm-scroll:has(.bxw) { height: 100%; }
+#fud-party-menu .fu-tm.bxw { height: 100%; font-family: Inter, Signika, sans-serif; }
+#fud-party-menu .fu-tm.bxw .tm-panel.bxp { animation: none; height: 100%; display: flex; flex-direction: column; padding-bottom: 0; }
+#fud-party-menu .fu-tm.bxw .tm-head { flex: none; }
+#fud-party-menu .fu-tm.bxw .bx-nav { display: flex; align-items: center; gap: 6px; margin-left: 10px; }
+#fud-party-menu .fu-tm.bxw .bx-arrow { width: 26px; height: 26px; border: 0; cursor: pointer; color: var(--tq); background: #1b1724; font: 900 11px Inter, sans-serif; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+#fud-party-menu .fu-tm.bxw .bx-arrow:hover { color: #0a0a0a; background: var(--tq); }
+#fud-party-menu .fu-tm.bxw .bx-name { min-width: 170px; text-align: center; padding: 3px 14px; font: 900 13px Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #0a0a0a; background: var(--wall-c); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); cursor: text; }
+#fud-party-menu .fu-tm.bxw .bx-name small { font: 800 10px Inter, sans-serif; margin-right: 6px; opacity: .7; }
+#fud-party-menu .fu-tm.bxw .bx-name input { width: 140px; font: 800 12px Inter, sans-serif; border: 0; padding: 0 4px; }
+#fud-party-menu .fu-tm.bxw .bx-seal { height: auto; padding: 6px 8px; gap: 10px; }
+#fud-party-menu .fu-tm.bxw .bx-sealgrid { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+#fud-party-menu .fu-tm.bxw .bx-sc { margin-left: 0; }
+#fud-party-menu .fu-tm.bxw .bx-grid { flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 52px; gap: 5px; padding: 6px; align-content: start;
+  background: var(--wall); box-shadow: inset 0 0 0 1px #3a3350; }
+#fud-party-menu .fu-tm.bxw .tm-card.mini { height: 52px; }
+#fud-party-menu .fu-tm.bxw .tm-card.mini .tm-cport video, #fud-party-menu .fu-tm.bxw .tm-card.mini .tm-cport img { position: absolute; left: 0; bottom: -10px; width: 100%; height: 125%; object-fit: contain; object-position: 50% 100%; image-rendering: pixelated; }
+#fud-party-menu .fu-tm.bxw .tm-card.mini .tm-cname { font-size: 11.5px; max-width: 62%; text-align: right; line-height: 1.05; }
+#fud-party-menu .fu-tm.bxw .tm-card.sel { box-shadow: 0 0 0 2px var(--tq), 0 0 12px rgba(62,230,197,.6); }
+#fud-party-menu .fu-tm.bxw .tm-card.drop { box-shadow: 0 0 0 2px #fff, 0 0 14px var(--tq); }
+#fud-party-menu .fu-tm.bxw .bx-empty { background: rgba(10,8,14,.55); box-shadow: inset 0 0 0 1px #2a2436; }
+#fud-party-menu .fu-tm.bxw .bx-empty span { position: absolute; inset: 0; background: url("https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lu/LuCielSkill22.png") center/22px no-repeat; opacity: .12; }
+#fud-party-menu .fu-tm.bxw .bx-empty.drop { background: rgba(62,230,197,.22); }
+#fud-party-menu .fu-tm.bxw .bxp.moving .bx-empty { box-shadow: inset 0 0 0 1px var(--tqd); }
+#fud-party-menu .fu-tm.bxw .bxp.locked .bx-grid, #fud-party-menu .fu-tm.bxw .bxp.locked .bx-sealgrid { filter: saturate(.7) brightness(.9); }
+#fud-party-menu .fu-tm.bxw .tm-help { margin-top: 6px; }
+#fud-party-menu .fu-tm.bxw .bx-loc { margin-left: auto; margin-right: 28px; font: 700 11.5px Inter, sans-serif; color: var(--dim); }
+#fud-party-menu .fu-tm.bxw .tm-detl { flex: 1; overflow: hidden; }
+#fud-party-menu .fu-tm.bxw .tm-detl.empty { margin: 8px 0; }
+#fud-party-menu .fu-tm.bxw .tm-dport { height: 150px; }
+#fud-party-menu .fu-tm.bxw .tm-dport > video { position: absolute; left: 6px; bottom: -8px; width: 52%; height: 120%; object-fit: contain; object-position: 50% 100%; image-rendering: pixelated; }
+#fud-party-menu .fu-tm.bxw .bx-fo { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#fud-party-menu .fu-tm.bxw .bx-fo .tm-btn { flex: 1 1 30%; }
+#fud-party-menu .fu-tm.bxw .bx-note { margin: 8px 0; font: 600 12px Inter, sans-serif; color: var(--dim); }
+#fud-party-menu .fu-tm.bxw .jelly { animation: bxJelly .5s cubic-bezier(.3,1.6,.5,1); }
+#fud-party-menu .fu-tm.bxw .shake { animation: bxShake .36s ease; }
+#fu-tm-boxghost .tm-card { width: 110px; }
+/* r2 fit */
+#fud-party-menu .fu-cls-tamer .pm-skill-list:has(.bxw) { padding: 2px 4px; overflow: hidden; }
+#fud-party-menu .fu-cls-tamer .pm-scroll:has(.bxw) { padding: 0; overflow: hidden; }
+#fud-party-menu .fu-tm.bxw .tm-slab b { white-space: nowrap; font-size: 15px; }
+#fud-party-menu .fu-tm.bxw .bx-name { white-space: nowrap; min-width: 0; flex: 1; font-size: 12px; }
+#fud-party-menu .fu-tm.bxw .bx-nav { flex: 1; min-width: 0; margin-right: 26px; }
+#fud-party-menu .fu-tm.bxw .bx-grid { flex: none; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 50px; gap: 4px; }
+#fud-party-menu .fu-tm.bxw .tm-card.mini { height: 50px; }
+#fud-party-menu .fu-tm.bxw .tm-card.mini .tm-cname { font-size: 10.5px; max-width: 66%; }
+#fud-party-menu .fu-tm.bxw .tm-sec .bx-ct { font: italic 900 14px Inter, sans-serif; color: #fff; margin-left: 6px; }
+#fud-party-menu .fu-tm.bxw .tm-help { margin-top: auto; }
+#fud-party-menu .fu-tm.bxw .tm-btn:disabled { cursor: default; color: #6b6578; background: #221e2c; }
+
+/* r3: open-field Box (no card frames) + dark Stock / Fusion tabs */
+.fu-tm.bxw .bx-sealrow { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; height: 92px; }
+#fud-party-menu .fu-tm.bxw .bx-seal { padding: 4px 8px; }
+#fud-party-menu .fu-tm.bxw .bx-field { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 0 2px; padding: 4px 6px 2px;
+  background: var(--wall-bg, #1a1626); box-shadow: inset 0 0 0 1px #3a3350, inset 0 -40px 60px rgba(0,0,0,.25); position: relative; }
+#fud-party-menu .fu-tm.bxw .bx-field::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--wall-c) 35%, transparent), transparent 70%); pointer-events: none; }
+
+/* one creature standing on the field */
+.fu-tm .op { position: relative; border: 0; padding: 0; background: none; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; min-height: 0; outline: none; }
+#fud-party-menu .fu-tm .op-ring { position: absolute; left: 50%; bottom: 6px; width: 64%; height: 12px; transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ac, #fff) 45%, transparent), transparent); opacity: .75; transition: opacity .15s, box-shadow .15s; }
+#fud-party-menu .fu-tm .op.empty .op-ring { background: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); opacity: 1; }
+#fud-party-menu .fu-tm .op-spr { position: relative; z-index: 1; height: 100%; width: 100%; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 9px; pointer-events: none; transition: transform .15s; }
+#fud-party-menu .fu-tm .op-spr :is(img, video) { max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0,0,0,.45)); animation: bxBreath 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+#fud-party-menu .fu-tm .op:nth-child(3n) .op-spr :is(img, video) { animation-delay: -1.2s; } #fud-party-menu .fu-tm .op:nth-child(3n+1) .op-spr :is(img, video) { animation-delay: -2.4s; }
+#fud-party-menu .fu-tm .op-tag { position: absolute; z-index: 3; left: 50%; top: 2px; transform: translateX(-50%); white-space: nowrap; padding: 2px 8px 2px 4px; font: 800 11px/1.2 Inter, sans-serif; color: #fff;
+  background: #0d0b12; box-shadow: inset 0 0 0 1px var(--ac), 0 2px 6px rgba(0,0,0,.5); clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); opacity: 0; pointer-events: none; transition: opacity .12s; }
+#fud-party-menu .fu-tm .op-tag i { font: 900 9px Inter, sans-serif; font-style: normal; text-transform: uppercase; color: #0a0a0a; background: var(--ac); padding: 0 4px; margin-right: 4px; }
+#fud-party-menu .fu-tm .op-tag em { font: italic 900 9px Inter, sans-serif; color: var(--dim, #9a93ab); margin-right: 1px; }
+#fud-party-menu .fu-tm .op:hover .op-tag, #fud-party-menu .fu-tm .op:focus-visible .op-tag, #fud-party-menu .fu-tm .op.sel .op-tag { opacity: 1; }
+#fud-party-menu .fu-tm .op:hover .op-spr { transform: translateY(-3px); }
+#fud-party-menu .fu-tm .op:hover .op-ring, #fud-party-menu .fu-tm .op:focus-visible .op-ring { opacity: 1; }
+#fud-party-menu .fu-tm .op.sel .op-ring { opacity: 1; box-shadow: 0 0 0 2px var(--tq), 0 0 12px var(--tq); }
+#fud-party-menu .fu-tm .op.sel .op-spr { transform: translateY(-4px) scale(1.06); }
+#fud-party-menu .fu-tm .op.drop .op-ring { opacity: 1; box-shadow: 0 0 0 2px #fff, 0 0 14px var(--tq); }
+#fud-party-menu .fu-tm .bxp.moving .op.empty .op-ring { box-shadow: inset 0 0 0 1px var(--tq); }
+#fud-party-menu .fu-tm .bxp.locked .bx-field, #fud-party-menu .fu-tm .bxp.locked .bx-sealrow { filter: saturate(.75) brightness(.92); }
+#fud-party-menu .fu-tm .bx-sealrow .op-tag { top: auto; bottom: -1px; opacity: 1; font-size: 10.5px; }
+#fud-party-menu .fu-tm .bx-sealrow .op-spr { padding-bottom: 18px; }
+#fud-party-menu .fu-tm .bx-sealrow .op-ring { bottom: 14px; }
+#fud-party-menu .fu-tm .bx-sealrow .op { background: linear-gradient(180deg, transparent, rgba(62,230,197,.07)); box-shadow: inset 0 -2px 0 var(--ac, #2a2436); }
+#fud-party-menu .fu-tm .bx-sealrow .op.empty { box-shadow: inset 0 -2px 0 #2a2436; }
+#fu-tm-boxghost .op { width: 96px; height: 96px; } #fu-tm-boxghost .op-tag { display: none; }
+
+/* Stock tab */
+.fu-tm.bxw .st-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 2px; }
+#fud-party-menu .fu-tm.bxw .st-grid .tm-card { height: 168px; }
+#fud-party-menu .fu-tm.bxw .st-empty { display: grid; place-items: center; font: 800 11px Inter, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #4c4560; background: rgba(10,8,14,.55); box-shadow: inset 0 0 0 1px #2a2436; }
+#fud-party-menu .fu-tm.bxw .tm-card .tm-cport :is(img, video) { image-rendering: pixelated; }
+#fud-party-menu .fu-tm.bxw .tm-me { display: inline-flex; align-items: center; gap: 6px; font: 800 13px Inter, sans-serif; color: #fff; }
+#fud-party-menu .fu-tm.bxw .tm-me img { width: 28px; height: 28px; object-fit: cover; object-position: top; border-radius: 2px; }
+#fud-party-menu .fu-tm.bxw .tm-from { margin-left: auto; font: 600 11px Inter, sans-serif; color: var(--dim); }
+#fud-party-menu .fu-tm.bxw .st-bon { display: flex; flex-direction: column; gap: 6px; padding: 4px 2px; font: 600 12.5px Inter, sans-serif; color: var(--txt); }
+#fud-party-menu .fu-tm.bxw .st-bon > span { display: flex; align-items: center; gap: 6px; padding: 5px 8px; background: #15121c; box-shadow: inset 3px 0 0 var(--tq); }
+#fud-party-menu .fu-tm.bxw .st-bon img { width: 18px; height: 18px; }
+#fud-party-menu .fu-tm.bxw .st-bon > span > span em { font: italic 900 14px Inter, sans-serif; color: var(--tq); }
+
+/* Fusion tab */
+.fu-tm.bxw .fz-row { display: flex; align-items: stretch; gap: 8px; padding: 6px 4px; }
+#fud-party-menu .fu-tm.bxw .fz-plus { align-self: center; font: 900 22px Inter, sans-serif; color: var(--tq); }
+#fud-party-menu .fu-tm.bxw .fz-sock { flex: 1; position: relative; height: 132px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; padding: 0 0 6px; border: 0;
+  background: rgba(10,8,14,.55); box-shadow: inset 0 0 0 1px #3a3350; color: var(--dim); font: 800 12px Inter, sans-serif; }
+#fud-party-menu .fu-tm.bxw .fz-sock.on { cursor: pointer; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ac) 18%, transparent)); box-shadow: inset 0 0 0 2px var(--ac); color: #fff; }
+#fud-party-menu .fu-tm.bxw .fz-sock .op-spr { height: 86px; padding-bottom: 4px; }
+#fud-party-menu .fu-tm.bxw .fz-sock .op-ring { bottom: 38px; }
+#fud-party-menu .fu-tm.bxw .fz-sock small { font: 600 10.5px Inter, sans-serif; color: var(--dim); }
+#fud-party-menu .fu-tm.bxw .fz-pool { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: 62px; gap: 0 2px; padding: 2px 4px; }
+#fud-party-menu .fu-tm.bxw .fz-scroll { flex: 1; min-height: 0; overflow: auto; align-content: start; background: rgba(10,8,14,.35); }
+#fud-party-menu .fu-tm.bxw .fz-op .op-tag { font-size: 10px; }
+#fud-party-menu .fu-tm.bxw .fz-op.sel .op-tag { opacity: 1; }
+#fud-party-menu .fu-tm.bxw .fz-port > :is(img, video) { position: absolute; left: 6px; bottom: -8px; width: 52%; height: 120%; object-fit: contain; object-position: 50% 100%; image-rendering: pixelated; }
+#fud-party-menu .fu-tm.bxw .fz-ghost :is(img, video) { position: absolute; left: 30%; bottom: -8px; height: 90%; opacity: .45; image-rendering: pixelated; filter: hue-rotate(40deg); }
+#fud-party-menu .fu-tm.bxw .fz-name { width: 100%; padding: 5px 8px; border: 0; font: 800 13px Inter, sans-serif; color: #fff; background: #15121c; box-shadow: inset 0 0 0 1px #3a3350; }
+#fud-party-menu .fu-tm.bxw .fz-name:focus { outline: none; box-shadow: inset 0 0 0 2px var(--tq); }
+#fud-party-menu .fu-tm.bxw .fz-par, #fud-party-menu .fu-tm.bxw .fz-atks { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 4px; }
+#fud-party-menu .fu-tm.bxw .tm-par :is(img, video) { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; }
+#fud-party-menu .fu-tm.bxw .tm-atpick img { width: 18px; height: 18px; }
+#fud-party-menu .fu-tm.bxw .fz-op.sel .op-ring { box-shadow: 0 0 0 2px var(--tq), 0 0 12px var(--tq); }
+/* r3 fit: sprites stand taller than their spot (open field, they may overlap the row behind) */
+.fu-tm.bxw .bx-field .op-spr { position: absolute; left: -6%; right: -6%; bottom: 0; width: auto; height: 150%; }
+#fud-party-menu .fu-tm.bxw .bx-field .op:hover, #fud-party-menu .fu-tm.bxw .bx-field .op.sel { z-index: 4; }
+#fud-party-menu .fu-tm.bxw .bx-field .op-tag { top: -34%; }
+#fud-party-menu .fu-tm.bxw .bx-field { gap: 0 4px; padding-top: 22px; }
+#fud-party-menu .fu-tm.bxw .bx-sealrow { height: 84px; }
+#fud-party-menu .fu-tm.bxw .bx-field .op-spr { height: 122%; left: 0; right: 0; }
+#fud-party-menu .fu-tm.bxw .bx-sealrow { height: 70px; }
+#fud-party-menu .fu-tm.bxw .bx-field { padding-top: 12px; }
+#fud-party-menu .fu-tm.bxw .bx-field .op-tag { top: -16%; }
+
+/* game-only: the fusion animation host over the result sheet, the inline confirm row, the seal ghost */
+.fu-tm.bxw .tm-detl { position: relative; }
+#fud-party-menu .fu-tm.bxw .tm-host { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+#fud-party-menu .fu-tm.bxw .tm-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+#fud-party-menu .fu-tm.bxw .tm-confirm .tm-lbl { flex: 1 1 100%; font: 700 12px Inter, sans-serif; color: var(--txt); }
+#fud-party-menu .fu-tm.bxw .tm-name-in { flex: 1; padding: 5px 8px; border: 0; font: 800 13px Inter, sans-serif; color: #fff; background: #15121c; box-shadow: inset 0 0 0 1px #3a3350; }
+#fud-party-menu .fu-tm.bxw .st-exp { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px; }
+#fu-tm-boxghost { position: fixed; z-index: 100000; pointer-events: none; transform: translate(-50%, -70%) scale(1.15) rotate(-4deg); filter: drop-shadow(0 8px 8px rgba(0,0,0,.35)); }
+#fu-tm-boxghost[hidden] { display: none; }
+/* Foundry's core img border draws a box round every sprite */
+.fu-tm.bxw img, #fud-party-menu .fu-tm.bxw video, #fu-tm-boxghost img, #fu-tm-boxghost video { border: 0; border-radius: 0; }
+#fud-party-menu .fu-tm.bxw .tm-me img { border-radius: 2px; }

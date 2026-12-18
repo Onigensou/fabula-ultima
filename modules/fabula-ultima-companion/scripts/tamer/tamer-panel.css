@@ -413,3 +413,7 @@ body.tm-dragging, body.tm-dragging * { cursor: grabbing !important; }
 .fu-tm .tm-fo.tm-confirm > .tm-lbl { min-width: 0; flex: 1 1 auto; }
 @keyframes tmConfirmIn { 0% { opacity: 0; transform: scale(.96, 1.06); } 100% { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .fu-tm .tm-fo.tm-confirm { animation: none; } }
+
+/* the Creature Box (house rule): a full Seal sends the picked creature to the Box; the two choices sit under the cards */
+.fu-tm .tm-boxrow { display: flex; gap: 6px; margin-top: 6px; }
+.fu-tm .tm-boxrow .tm-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; font-size: 11px; padding: 4px 8px; }

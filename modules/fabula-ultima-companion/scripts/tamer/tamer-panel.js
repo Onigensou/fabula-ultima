@@ -39,7 +39,7 @@ const segs = (n, col, cls = "") => `<span class="tm-segs${cls}" style="--ac:${co
 const portOf = (c) => c?.img || c?.battler || SEAL_ICON;
 const actorOf = (uuid) => { try { return uuid ? globalThis.fromUuidSync?.(uuid) ?? null : null; } catch { return null; } };
 
-function ensureStyles() {
+export function ensureStyles() {
   if (document.getElementById(CSS_ID)) return;
   const l = document.createElement("link"); l.id = CSS_ID; l.rel = "stylesheet"; l.href = CSS_URL; document.head.appendChild(l);
 }
@@ -172,10 +172,12 @@ function recruitHTML(V) {
     <div class="tm-step done"><span class="tm-stepn">1</span><span class="tm-steph">Price</span><span class="tm-stepb"><span class="tm-paid">Paid on the stage: ${pr?.amount ?? 0} ${esc(pr?.label ?? "")}</span></span></div>
     <div class="tm-step${P.rs && P.vu ? " done" : ""}"><span class="tm-stepn">2</span><span class="tm-steph">Keep one of each</span>
       <span class="tm-stepb"><span class="tm-pickl rs">RS</span>${chips("rs", P.spec.rsOpts)}<span class="tm-pickl vu">VU</span>${chips("vu", P.spec.vuOpts)}</span></div>
-    ${P.spec.needRoom ? `<div class="tm-step col${after <= V.cap ? " done" : ""}"><span class="tm-stepn">3</span><span class="tm-steph">Stock full · release</span>
+    ${P.spec.needRoom ? `<div class="tm-step col${after <= V.cap ? " done" : ""}"><span class="tm-stepn">3</span><span class="tm-steph">Stock full · ${P.keep === false ? "release" : "send to Box"}</span>
+      ${H.ro ? "" : `<span class="tm-stepb"><button type="button" class="tm-btn ghost" data-tmz="keepmode">${P.keep === false ? "Send to Box instead" : "Release instead"}</button><button type="button" class="tm-btn ghost" data-tmz="newtobox">Newcomer to Box</button></span>`}
       <div class="tm-relrow"><span class="tm-newc">${card({ ...c, key: "__new" }, { mini: true, drag: true })}<small>newcomer</small></span><span class="tm-arrowr"></span>
-      ${miniGrid(V, (x) => ({ mark: rel.includes(x.key) ? "Release" : "", dim: rel.length && !rel.includes(x.key) }))}</div></div>` : ""}
-    ${help(esc(H.msg || (after > V.cap ? "Drag the newcomer onto a creature to release it, or click that creature." : `Ready: ${esc(c.name)} joins.`)),
+      ${miniGrid(V, (x) => ({ mark: rel.includes(x.key) ? (P.keep === false ? "Release" : "To Box") : "", dim: rel.length && !rel.includes(x.key) }))}</div>
+      ${H.ro ? "" : `<div class="tm-boxrow"><button type="button" class="tm-btn ghost" data-tmz="keepmode">${P.keep === false ? "Send to Box instead" : "Release instead"}</button><button type="button" class="tm-btn ghost" data-tmz="newtobox">Newcomer to Box</button></div>`}</div>` : ""}
+    ${help(esc(H.msg || (after > V.cap ? (P.keep === false ? "Drag the newcomer onto a creature to release it, or click that creature." : "Drag the newcomer onto a creature to send it to your Box, or click that creature.") : `Ready: ${esc(c.name)} joins.`)),
       H.ro ? "" : `<button type="button" class="tm-btn ghost" data-tmz="back">Let it go</button><button type="button" class="tm-btn go" data-tmz="recruit"${ready ? "" : " disabled"}>Recruit</button>`, !!H.msg)}</div>`;
 }
 function fuseHTML(V) {
@@ -282,7 +284,11 @@ async function onClick(ev) {
   const z = d.tmz;
   if (z === "x") { close(); return; }
   if (z === "back") { finish(null); return; }
-  if (z === "recruit") { finish({ ok: true, rs: H.pick.rs, vu: H.pick.vu, release: H.pick.release ?? [] }); return; }
+  if (z === "recruit") { const P = H.pick, rel = P.release ?? [], boxing = P.keep !== false; finish({ ok: true, rs: P.rs, vu: P.vu, release: boxing ? [] : rel, box: boxing ? rel : [] }); return; }
+  // house rule (the Creature Box): a full Seal sends the picked creature to the Box by default; "Release instead" flips it
+  if (z === "keepmode") { H.pick.keep = H.pick.keep === false; H.msg = ""; paint(); return; }
+  if (z === "newtobox") { const P = H.pick; if ((P.spec.rsOpts.length && !P.rs) || (P.spec.vuOpts.length && !P.vu)) { H.msg = "Keep one Resistance and one Vulnerability first."; paint(); return; }
+    finish({ ok: true, rs: P.rs, vu: P.vu, release: [], box: [], toBox: true }); return; }
   if (z === "fuse") { const P = H.pick; finish({ a: P.sock[0], b: P.sock[1], parent: P.parent, attacks: P.atks, name: (H.root.querySelector("[data-tmname]")?.value ?? P.name ?? "").trim() }); return; }
   if (!actor || !H.sel) return;
   if (z === "guard") { const on = V.guardKey === H.sel; await storeOp(actor, "setGuard", { key: on ? null : H.sel }); paint(); return; }

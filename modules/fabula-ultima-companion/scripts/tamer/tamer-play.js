@@ -356,17 +356,17 @@ async function recruitFlow(tamer, talk, info, price, ctx) {
   if (!pick?.ok) return await refuseFlow(tamer, talk, info, ctx, "backed-out");   // backing out of the release = refuse
   creature.rs = ch.rs.includes(pick.rs) ? pick.rs : ch.rs[0] ?? null;
   creature.vu = ch.vu.includes(pick.vu) ? pick.vu : ch.vu[0] ?? null;
-  const rel = Array.isArray(pick.release) ? pick.release : [];
-  if (!R.roomFor(st.creatures, creature, cap, rel)) return await refuseFlow(tamer, talk, info, ctx, "no-room");
+  const rel = Array.isArray(pick.release) ? pick.release : [], boxed = Array.isArray(pick.box) ? pick.box : [], toBox = !!pick.toBox;
+  if (!toBox && !R.roomFor(st.creatures, creature, cap, rel.concat(boxed))) return await refuseFlow(tamer, talk, info, ctx, "no-room");
   await pay(tamer, price);
-  const res = await storeOp(tamer, "recruit", { creature, release: rel });
+  const res = await storeOp(tamer, "recruit", { creature, release: rel, box: boxed, toBox });
   if (!res?.ok) { console.warn(TAG, "recruit op", res); return { ok: false, kind: "tamer_talk", reason: res?.reason }; }
   if (talk.clockId) await dropClock(talk.clockId);
   const anim = await play(tamer, { m: "tm_recruit", att: R.ATTITUDES.indexOf(talk.attitude), out: 0, art: { a: artOf(creature) } }, { targets: [talk.targetTokenUuid] });
   await anim?.endPromise?.catch?.(() => {});
   await leaveBattle(info, { exp: true });
-  chat(tamer, `<b>${esc(creature.name)}</b> joins ${esc(tamer.name)}'s stock (${R.ATT_LABEL[creature.attitude]}). Paid ${price.amount} ${price.label}.`);
-  return { ok: true, kind: "tamer_talk", recruited: creature.key, released: rel };
+  chat(tamer, `<b>${esc(creature.name)}</b> joins ${esc(tamer.name)}'s ${toBox ? "Box" : "stock"} (${R.ATT_LABEL[creature.attitude]}). Paid ${price.amount} ${price.label}.${boxed.length ? ` ${boxed.map((k) => esc(st.creatures.find((c) => c.key === k)?.name ?? "")).join(", ")} went to the Box.` : ""}`);
+  return { ok: true, kind: "tamer_talk", recruited: creature.key, released: rel, boxed, toBox };
 }
 async function refuseFlow(tamer, talk, info, ctx, why) {
   await storeOp(tamer, "talkClear");

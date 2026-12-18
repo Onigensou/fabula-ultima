@@ -32,7 +32,11 @@ function registerApi() {
     unleashPool: async (actor) => (await import("./tamer-unleash.js")).poolFor(actor),
   };
 }
-Hooks.once("init", () => { registerApi(); installGauge(); installPanel(); installLendWatch(); installBattleEnd(); installUnleash(); });
+function registerSettings() {
+  // the Creature Box: Seal <-> Box swaps open anywhere (demo / GM tools); off = only while resting at camp
+  try { game.settings.register(Store.MOD, Store.BOX_SETTING, { scope: "world", config: false, type: Boolean, default: false }); } catch (e) { console.warn("[FU Tamer] setting", e); }
+}
+Hooks.once("init", () => { registerSettings(); registerApi(); installGauge(); installPanel(); installLendWatch(); installBattleEnd(); installUnleash(); });
 Hooks.once("ready", () => {
   // Negotiate: the GM releases the held move on every client with the Tamer's answer
   try { game.socket?.on?.(`module.${Store.MOD}`, (m) => { if (m?.type === "FU_TAMER_RELEASE") onRelease(m); }); } catch (e) { console.warn("[FU Tamer] socket", e); }

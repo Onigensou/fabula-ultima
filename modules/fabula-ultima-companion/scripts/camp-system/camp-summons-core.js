@@ -129,10 +129,30 @@ export async function campSummonsOf(owner) {
       if (c.kind === "summon" && c.owner?.id === owner.id) add([c.actor]);
     }
   } catch (e) { console.warn(TAG, "party summons unreadable", e); }
+  // a Tamer's recruited creatures (Seal and Box, tamerStock): one at a time, wearing the creature's own name. The token is a
+  // copy of the original monster's actor; a creature whose monster is gone can't come out.
+  for (const g of tamerGroups(owner)) out.push(g);
   for (const item of owner.items ?? []) {
     const raw = item.flags?.[MOD]?.[SKILL_FLAG];
     if (!Array.isArray(raw)) continue;
     for (const group of raw) add((Array.isArray(group) ? group : [group]).map(actorFrom));
+  }
+  return out;
+}
+
+function tamerGroups(owner) {
+  const st = owner?.flags?.[MOD]?.tamerStock;
+  if (!st || typeof st !== "object") return [];
+  const all = [...(Array.isArray(st.creatures) ? st.creatures : []), ...((st.box?.boxes ?? []).flatMap((b) => (b?.slots ?? []).filter(Boolean)))];
+  const out = [];
+  for (const c of all) {
+    let a = actorFrom(c?.sourceUuid);
+    if (a?.isToken) a = game.actors?.get(a.id) ?? null;   // an unlinked monster: its world actor
+    // the battle token is gone: "Scene.x.Token.y.Actor.<id>" still names the world actor
+    if (!a) a = game.actors?.get(/Actor\.([A-Za-z0-9]{16})$/.exec(str(c?.sourceUuid))?.[1] ?? "") ?? null;
+    if (!a || !c?.key) continue;
+    const name = String(c.name ?? a.name);
+    out.push({ key: `tamer:${c.key}`, name, actors: [a], sprites: [campSpriteOf(a)], names: [name], tamer: true });
   }
   return out;
 }
@@ -263,8 +283,8 @@ async function spawnGroup(scene, owner, userId, group) {
   const data = group.actors.map((actor, i) => {
     const d = actor.prototypeToken.toObject();
     const spot = spots[i];
-    d.texture = { ...d.texture, src: campSpriteOf(actor) };
-    d.name = actor.name;
+    d.texture = { ...d.texture, src: group.sprites?.[i] ?? campSpriteOf(actor) };
+    d.name = group.names?.[i] ?? actor.name;
     d.appendNumber = false;
     d.prependAdjective = false;
     const facing = Math.sign(member.texture?.scaleX ?? 1) || 1;
