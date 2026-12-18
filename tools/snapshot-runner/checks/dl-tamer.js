@@ -56,6 +56,8 @@ const origHint = SimMode.takePickHint.bind(SimMode);
 const stockOf = (a) => a.getFlag(NS, "tamerStock") ?? {};
 const brief = (a) => { const s = stockOf(a); return { creatures: (s.creatures ?? []).map((c) => `${c.name}:${c.attitude}:${c.rs ?? "-"}/${c.vu ?? "-"}:${c.spent ? "spent" : "ready"}:${(c.attacks ?? []).map((x) => x.name).join("+")}`),
   talk: s.talk ? `${s.talk.name}:${s.talk.attitude}:${s.talk.filled}/${R.TALK_SECTIONS}:dl${s.talk.dl}` : null,
+  // Negotiate r3: the last check's line (total, sections added, crit / fumble, the answer, haggle)
+  last: s.talk?.log?.length ? JSON.stringify(s.talk.log[s.talk.log.length - 1]) : null,
   // the visible Negotiation clock must match the talk (12-18: the advance had no direction → stayed 0 while the talk said 3/4)
   clock: (() => { const c = s.talk?.clockId ? FUCompanion.api.clocks.get?.(s.talk.clockId) : null; return c ? `${c.value}/${c.sections}${c.value === s.talk.filled ? "" : " MISMATCH"}` : null; })(), fuse: s.fuseCharges ?? null, lend: s.lend ? `${s.lend.name}:${s.lend.rs}/${s.lend.vu}` : null,
   attackItems: a.items.filter((i) => i.flags?.[NS]?.tamerAttack).map((i) => `${i.name}[${i.flags[NS].animSolo?.move ?? "-"}]`) }; };
@@ -93,7 +95,7 @@ async function run(label, o) {
     let simLast = null;
     // the sim battles a copy ("Keren [SIM]"): seed its HP / MP / FP as the scenario asks, follow its stock
     const hC = Hooks.on("preCreateActor", (doc) => { if (doc.name !== simName) return; doc.updateSource({ "system.props.current_hp": o.hp ?? a.system.props.max_hp, "system.props.current_mp": o.mp ?? a.system.props.max_mp, "system.props.fabula_point": o.fp ?? 3 }); });
-    const hS = Hooks.on("updateActor", (x, diff) => { if (!isMe(x)) return; if (foundry.utils.hasProperty(diff, `flags.${NS}.tamerStock`)) { const b = brief(x); simLast = b; stockLog.push(`${b.creatures.join(" ; ")} | talk ${b.talk} | clock ${b.clock} | lend ${b.lend} | fuse ${b.fuse}`); } });
+    const hS = Hooks.on("updateActor", (x, diff) => { if (!isMe(x)) return; if (foundry.utils.hasProperty(diff, `flags.${NS}.tamerStock`)) { const b = brief(x); simLast = b; stockLog.push(`${b.creatures.join(" ; ")} | talk ${b.talk} | clock ${b.clock} | lend ${b.lend} | fuse ${b.fuse} | last ${b.last}`); } });
     const hI = Hooks.on("createItem", (it) => { if (isMe(it.parent) && it.flags?.[NS]?.tamerAttack) stockLog.push(`+item ${it.name}`); });
     const pre = new Map(); const h1p = Hooks.on("preUpdateActor", (x, diff) => { if (diff?.system?.props) pre.set(x.uuid, { hp: x.system.props.current_hp, mp: x.system.props.current_mp, fp: x.system.props.fabula_point }); });
     const h1 = Hooks.on("updateActor", (x, diff) => { const d = diff?.system?.props ?? {}; const p = pre.get(x.uuid) ?? {};
@@ -149,6 +151,16 @@ await run("elite_pay", { skills: [["Negotiate", 2], ["Elite Recruitment", 1]], c
 // a partial talk (d10s on 5: 10 vs DL 10 → 1 section), then Blanche helps (Help Negotiate) in the same round
 await run("help", { skills: [["Negotiate", 2]], allies: ["Blanche"], allyProps: { Blanche: Object.fromEntries(D10) },
   casts: [{ objective: "tamer_negotiate" }, { caster: "Blanche", objective: "tamer_help" }], rounds: 2, u: 0.5, hintFoe: true, seam: { die: 1, pay: false } });
+// ── Negotiate r3 (approved 2026-12-18): the question's answer on the check, the critical's choice, the fumble ──
+// crit dice (both max), in tune (+2), +2 sections: 3 + 2 → full; price die 2, Pay → recruited
+await run("r3_crit_plus2", { skills: [["Negotiate", 2]], casts: [{ objective: "tamer_negotiate" }], rounds: 1, u: 0.0001, hintFoe: true, seam: { die: 2, pay: true, r3: { ans: 0, crit: 0 } } });
+// crit dice, clash (−2), Haggle: 3 sections, no full clock, the talk says haggle
+await run("r3_crit_haggle", { skills: [["Negotiate", 2]], casts: [{ objective: "tamer_negotiate" }], rounds: 1, u: 0.0001, hintFoe: true, seam: { r3: { ans: 1, crit: 1 } } });
+// fumble dice (both 1): no section, the creature is Provoked (at the Tamer) until the end of its next turn
+await run("r3_fumble", { skills: [["Negotiate", 2]], casts: [{ objective: "tamer_negotiate" }], rounds: 1, u: 0.9999, hintFoe: true, seam: { r3: { ans: 2 } } });
+// a middle roll with the roleplay answer (±0): the check carries no answer part
+await run("r3_roleplay", { skills: [["Negotiate", 2]], casts: [{ objective: "tamer_negotiate" }], rounds: 1, u: 0.5, hintFoe: true, seam: { r3: { ans: 2 } } });
+
 // tamer.never (boss / story flag): Negotiate is refused at the target pick
 await run("never", { skills: [["Negotiate", 2]], casts: [{ objective: "tamer_negotiate" }], rounds: 1, hintFoe: true, impFlag: { never: true } });
 // Creature attack: the Pitchfork of a stocked imp (RS fire, VU ice) — 10 MP, Keren lends fire RS / ice VU until her next turn
