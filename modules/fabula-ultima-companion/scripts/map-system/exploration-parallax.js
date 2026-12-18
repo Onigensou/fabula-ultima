@@ -47,6 +47,11 @@
 //     self: true,                                         no clean plate: the mist reads the painting itself
 //     breath: [period s, amp, r, g, b] }                  the mist breathes a colour (the seal's 4 s pulse)
 //
+// Things on the painting that must slide with it (debris tiles, candle glows:
+// tile-bob.js, map-ambience.js) ask walkParallax.offsetAt(x, y): the same
+// shift the shader gives the texel under them, read from a CPU copy of the
+// weight map's red channel. { x: 0, y: 0 } when parallax is off.
+//
 // Live tuning: FUCompanion.api.walkParallax.tune({ far: 0.4, near: 0.25, dof: 0.5, churn: 46, speed: 0.14 })
 // (session only; copy the numbers into the scene's flags to keep them).
 // ============================================================================
@@ -236,6 +241,36 @@ function teardownMesh() {
   if (state.blurRT) { try { state.blurRT.destroy(true); } catch { /* */ } state.blurRT = null; }
   state.bgTex = null;
   state.mistTex = null;
+  state.wcpu = null;
+}
+
+/** The weight map's red channel on the CPU, for offsetAt. Null if it cannot be read. */
+async function cpuWeights(src) {
+  try {
+    const res = await fetch(src);
+    if (!res.ok) return null;
+    const bmp = await createImageBitmap(await res.blob());
+    const c = document.createElement("canvas");
+    c.width = bmp.width; c.height = bmp.height;
+    const cx = c.getContext("2d", { willReadFrequently: true });
+    cx.drawImage(bmp, 0, 0);
+    const rgba = cx.getImageData(0, 0, bmp.width, bmp.height).data;
+    const r = new Uint8Array(bmp.width * bmp.height);
+    for (let i = 0; i < r.length; i++) r[i] = rgba[i * 4];
+    bmp.close?.();
+    return { w: c.width, h: c.height, r };
+  } catch (e) { warn("weight map not readable on the CPU; things on it will not follow the shift", e); return null; }
+}
+
+/** Map px the painting under (x, y) is drawn shifted by, right now. */
+function offsetAt(x, y) {
+  const W = state.wcpu, r = state.rect, m = state.mesh, cfg = state.cfg;
+  if (!W || !r || !m || m.destroyed || !cfg) return { x: 0, y: 0 };
+  const X = clamp(Math.round((x - r.x) / r.w * W.w), 0, W.w - 1);
+  const Y = clamp(Math.round((y - r.y) / r.h * W.h), 0, W.h - 1);
+  const w = W.r[Y * W.w + X] / 255 * 2 - 1;
+  const a = w > 0 ? w * cfg.far : w * cfg.near;
+  return { x: a * (canvas.stage.pivot.x - x), y: a * (canvas.stage.pivot.y - y) };
 }
 
 async function buildMesh() {
@@ -252,6 +287,8 @@ async function buildMesh() {
   try { weightTex = await loadTexture(cfg.weightMap); } catch { weightTex = null; }
   if (canvas?.scene?.id !== sceneId || canvas.primary?.background?.texture !== bgTex) return;
   if (!weightTex?.valid) { warn(`no weight map at ${cfg.weightMap}; parallax off for this scene`); state.cfg = null; return; }
+  const wcpu = await cpuWeights(cfg.weightMap);
+  if (canvas?.scene?.id !== sceneId || canvas.primary?.background?.texture !== bgTex) return;
   let mistTex = null;
   if (cfg.mist && cfg.look.self) mistTex = bgTex;
   else if (cfg.mist) {
@@ -289,6 +326,7 @@ async function buildMesh() {
   state.bgTex = bgTex;
   state.mistTex = mistTex;
   state.rect = rect;
+  state.wcpu = wcpu;
   onTick();
 }
 
@@ -364,5 +402,7 @@ Hooks.once("ready", () => {
     setFlash(v) { state.flash = clamp(Number(v) || 0, 0, 1.5); },
     /** True when the churning mist is drawn (so a storm can rely on it for its cloud light). */
     mistOn: () => !!(state.mesh && state.mistTex),
+    /** Map px the painting at (x, y) is drawn shifted by this frame; { x: 0, y: 0 } when off. */
+    offsetAt,
   };
 });
