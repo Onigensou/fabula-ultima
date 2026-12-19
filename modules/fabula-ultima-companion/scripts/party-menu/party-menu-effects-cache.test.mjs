@@ -53,3 +53,29 @@ test("object prop change and removed prop are detected", () => {
   assert.deepEqual(mod.changedPropKeys(snap, noDef), ["def"]);
   assert.deepEqual(mod.changedPropKeys(snap, { ...base }), []);
 });
+
+// The cold build opens the one-pass scope the AE syntax files read (__fuActorPrepScope).
+const r0 = src.indexOf("function rebuild(actor, effects, sig) {"), r1 = src.indexOf("function rebuildRows(");
+const liftRebuild = (body) => new Function("rebuildRows", `${src.slice(r0, r1)}; return rebuild;`)(body);
+
+test("a cold build runs inside a fresh scope for its own actor", () => {
+  assert.ok(r0 > 0 && r1 > r0, "rebuild markers found");
+  const actor = { id: "a" }, seen = [];
+  const rebuild = liftRebuild((...args) => { seen.push({ scope: globalThis.__fuActorPrepScope, args }); return "rows"; });
+  assert.equal(rebuild(actor, ["e"], "sig"), "rows");
+  rebuild(actor, ["e"], "sig");
+  assert.deepEqual(seen[0].args, [actor, ["e"], "sig"]);
+  assert.equal(seen[0].scope.actor, actor);
+  assert.equal(seen[0].scope.caches.size, 0);
+  assert.notEqual(seen[0].scope, seen[1].scope, "never shared between two builds");
+  assert.equal(globalThis.__fuActorPrepScope, undefined, "closed after the build");
+});
+
+test("the outer scope comes back, also when the build throws", () => {
+  const outer = { actor: { id: "outer" }, caches: new Map() };
+  globalThis.__fuActorPrepScope = outer;
+  try {
+    assert.throws(() => liftRebuild(() => { throw new Error("boom"); })({ id: "a" }, [], ""), /boom/);
+    assert.equal(globalThis.__fuActorPrepScope, outer);
+  } finally { delete globalThis.__fuActorPrepScope; }
+});

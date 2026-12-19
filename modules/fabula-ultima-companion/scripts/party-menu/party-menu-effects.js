@@ -490,7 +490,20 @@ function fillBaseline(actor, entry, effects) {
 }
 const _later = (fn) => (typeof requestIdleCallback === "function" ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 50));
 
+/**
+ * A cold build. Every change is dry-applied, and each apply() used to list the actor's effects again for the
+ * AE syntax files (2/3 of the build: a 60-250 ms hitch on the battle HUD whenever one effect came or went).
+ * Nothing can change the effects during this synchronous pass, so open the scope those files already use
+ * during an actor's prepare (csb-derivation-perf.js): they list them once. The amounts are still computed afresh.
+ */
 function rebuild(actor, effects, sig) {
+  const prevScope = globalThis.__fuActorPrepScope;
+  globalThis.__fuActorPrepScope = { actor, caches: new Map() };
+  try { return rebuildRows(actor, effects, sig); }
+  finally { globalThis.__fuActorPrepScope = prevScope; }
+}
+
+function rebuildRows(actor, effects, sig) {
   const describe = globalThis.FUCompanion?.AELifetime?.describe;
   const ctx = { actor, sb: sandboxOf(actor) };
   const groups = new Map();
