@@ -471,7 +471,7 @@
             },
             "jimkjVwMSKyl00fq": {
               "initialType": "event",
-              "currentType": "event",
+              "currentType": "blank",
               "initialTexture": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Event_Tile.png"
             },
             "OYtVRyjV94h1jkn1": {
@@ -608,7 +608,7 @@
       "systemId": "custom-system-builder",
       "systemVersion": "4.8.5",
       "createdTime": 1791359077000,
-      "modifiedTime": 1797103539453,
+      "modifiedTime": 1797682766915,
       "lastModifiedBy": "JQGNzKpDPHJmcUIW"
     },
     "walls": [
