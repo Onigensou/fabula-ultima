@@ -60,7 +60,15 @@
 
       try {
         await cfg.handler(tileDoc, tokenDoc, scene, context ?? {});
-        return { ok: true, cleared: cfg.clearAfterTrigger };
+        // Per-tile "Blank after use": a one-time beat on a tile type that
+        // normally stays (an Event tile leading into a side room) empties
+        // itself once played. A teleporter on the tile keeps working: it fires
+        // from turnEnd and never looks at the type. "Persist after trigger"
+        // still wins over this (callers check it after dispatch).
+        const blankRaw = tileDoc?.getFlag?.(DP.MODULE_ID ?? "fabula-ultima-companion",
+          `${DP.PATHING_ROOT_KEY ?? "dungeonPathing"}.blankAfterUse`);
+        const blankAfterUse = blankRaw === true || blankRaw === "true";
+        return { ok: true, cleared: cfg.clearAfterTrigger || blankAfterUse };
       } catch (e) {
         console.error(`[DungeonPathing][TileEventRegistry] Handler error for "${typeKey}":`, e);
         return { ok: false, cleared: false };

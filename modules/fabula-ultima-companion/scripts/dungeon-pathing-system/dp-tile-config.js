@@ -324,6 +324,8 @@
       const currentType     = (scene && tileId) ? (DP.TileState?.getCurrentType(scene, tileId) ?? "") : "";
       const visitedTile     = (scene && tileId) ? (DP.TileState?.isVisited(scene, tileId) ?? false) : false;
       const persists        = persistFlag       === true || persistFlag       === "true";
+      const blankAfterUseFlag = tileDoc?.getFlag(MODULE_ID, `${pathingKey}.blankAfterUse`) ?? false;
+      const blankAfterUse   = blankAfterUseFlag === true || blankAfterUseFlag === "true";
       const usable          = usableFlag        === true || usableFlag        === "true";
       // fogMode with backward compat for old boolean fog flag (treated as shroud)
       const fogMode         = rawFogMode || ((legacyFogFlag === true || legacyFogFlag === "true") ? "shroud" : "");
@@ -438,6 +440,22 @@
           <p class="notes">
             When checked, this tile stays active after its event fires and will not be blanked out.
             Use for persistent locations like camp sites or recurring encounters.
+          </p>
+        </div>
+
+        <div class="form-group">
+          <label>Blank after use</label>
+          <div class="form-fields">
+            <input type="checkbox"
+                   name="flags.${MODULE_ID}.${pathingKey}.blankAfterUse"
+                   data-dtype="Boolean"
+                   ${blankAfterUse ? "checked" : ""} />
+          </div>
+          <p class="notes">
+            When checked, this tile turns blank once its event has played, even if
+            its type normally stays (like an Event tile). For one-time side events.
+            A doorway on the tile still works afterwards. Persist after trigger wins
+            if both are checked.
           </p>
         </div>
 
