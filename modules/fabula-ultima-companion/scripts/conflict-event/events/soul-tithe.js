@@ -1045,10 +1045,10 @@ let _statusFreeWarned = false;
  * Returns { def, mdef } as rounded integers, or null (caller keeps the template's 6/6).
  * `ActorClass` and `preds` are injectable for tests.
  */
-export function ownerStatusFreeSheet(owner, { ActorClass, preds, useMemo = false, prime = false, fast = true } = {}) {
+export function ownerStatusFreeSheet(owner, { ActorClass, preds, useMemo = false, prime = false, fast = true, onStale = null, cloneKind = "soul-tithe:sheet-miss" } = {}) {
   const t0 = typeof performance !== "undefined" ? performance.now() : 0;
   const measure = (name) => { try { if (t0) performance.measure(name, { start: t0, end: performance.now() }); } catch { /* no perf API */ } };
-  let kind = prime ? "soul-tithe:sheet-prime" : "soul-tithe:sheet-miss";
+  let kind = prime ? "soul-tithe:sheet-prime" : cloneKind;
   try {
     if (!owner) return null;
     const live = _liveEffects(owner);
@@ -1069,14 +1069,51 @@ export function ownerStatusFreeSheet(owner, { ActorClass, preds, useMemo = false
     if (value) kind = prime ? "soul-tithe:sheet-prime-live" : "soul-tithe:sheet-live";
     else {
       if (prime) return null;   // a capture never clones: the clone is the 40-140 ms stall
+      // Spawn (2026-12-19): a value known under an older signature stands in now; the exact inputs are
+      // handed to onStale, and the caller clones them after the show (settleProvisionalSheets).
+      const old = onStale && memoKey ? _sheetMemo.get(memoKey) : null;
+      if (old?.value) {
+        let snap = null;
+        try { snap = _sheetSnapshot(owner, { ActorClass, drop, sig, memoKey }); } catch { /* clone now instead */ }
+        if (snap) { onStale(snap); kind = "soul-tithe:sheet-stale"; return { ...old.value }; }
+      }
       value = _computeOwnerStatusFreeSheet(owner, { ActorClass, preds, drop });
     }
     if (memoKey && value) _sheetMemo.set(memoKey, { sig, value });
     return value ? { ...value } : null;
   } finally {
     // Named apart so a Staging run can count them: sheet (memo hit), sheet-live (fast path),
-    // sheet-miss (clone), sheet-prime-* (a capture; never clones).
+    // sheet-miss (clone inside the spawn), sheet-stale (an older value stood in), sheet-seed (clone at
+    // conflict start), sheet-prime-* (a capture; never clones). sheet-settle: see settleSheetSnapshot.
     measure(kind);
+  }
+}
+
+/** The exact inputs of a status-free sheet: the owner's source minus the dropped effects, and its signature. */
+function _sheetSnapshot(owner, { ActorClass, drop, sig, memoKey }) {
+  const data = owner.toObject();
+  data.effects = (data.effects ?? []).filter((e) => !drop.has(e._id));
+  return { data, sig, memoKey, ActorClass };
+}
+
+/** Test seam (Snapshot Runner): the snapshot the spawn would keep for this owner right now. */
+export function ownerSheetSnapshotForTest(owner, { preds = _predsCache } = {}) {
+  const drop = transientEffectIds(_liveEffects(owner), preds);
+  return _sheetSnapshot(owner, { drop, sig: _sheetSignature(owner, drop), memoKey: owner.uuid ?? owner.id ?? "?" });
+}
+
+/**
+ * Clone a snapshot (CSB derives DEF / MDEF from the spawn-time inputs, not the live owner) and record
+ * the value under the snapshot's signature. Returns { def, mdef } or null.
+ */
+export function settleSheetSnapshot(snap) {
+  const t0 = typeof performance !== "undefined" ? performance.now() : 0;
+  try {
+    const value = _cloneSheetValue(snap?.data, snap?.ActorClass);
+    if (value && snap.memoKey && snap.sig) _sheetMemo.set(snap.memoKey, { sig: snap.sig, value });
+    return value ? { ...value } : null;
+  } finally {
+    try { if (t0) performance.measure("soul-tithe:sheet-settle", { start: t0, end: performance.now() }); } catch { /* no perf API */ }
   }
 }
 
@@ -1105,6 +1142,64 @@ const _sheetMemo = new Map();
 export function clearOwnerSheetMemo() { _sheetMemo.clear(); _itemSigCache.clear(); }
 /** Test / Staging seam: how many owners have a memoised sheet. */
 export function ownerSheetMemoSize() { return _sheetMemo.size; }
+/** Whether the value kept for this owner is the one for its inputs right now. */
+export function ownerSheetIsCurrent(owner, { preds = _predsCache } = {}) {
+  const hit = _sheetMemo.get(owner?.uuid ?? owner?.id ?? "?");
+  return !!hit && hit.sig === _sheetSignature(owner, transientEffectIds(_liveEffects(owner), preds));
+}
+
+/** One frame (rAF) with a timer fallback: a hidden tab runs no rAF. */
+function framePause() {
+  return new Promise((res) => {
+    let done = false;
+    const go = () => { if (!done) { done = true; res(); } };
+    try { globalThis.requestAnimationFrame?.(go); } catch { /* timer below */ }
+    setTimeout(go, 50);
+  });
+}
+
+/**
+ * After the show, before anyone can target a fragment: clone each provisional owner sheet from its
+ * spawn-time snapshot, one hero per frame, and correct the fragment's DEF / MDEF mods once if the
+ * exact value differs from the one it was born with. Never throws; a failure keeps the born value.
+ * `pause` false (nobody watches): no frame between heroes, a hidden tab would stretch it to ~1 s each.
+ */
+export async function settleProvisionalSheets(ctx, list, { pause = true } = {}) {
+  for (let i = 0; i < (list?.length ?? 0); i++) {
+    const r = list[i];
+    try {
+      if (i && pause) await framePause();
+      const td = r.combatant?.tokenDoc;
+      if (!td || (td.parent?.tokens?.get && !td.parent.tokens.get(td.id))) continue;   // the fragment is gone
+      const value = settleSheetSnapshot(r.snap);
+      if (!value) { ctx.warn(`${r.name}: exact DEF/MDEF unavailable, fragment keeps its provisional mods`); continue; }
+      const mods = fragmentDefenseMods({ ownerDef: value.def, ownerMdef: value.mdef, fragDex: r.fragDex, fragIns: r.fragIns });
+      if (!mods || (mods.def_mod === r.born?.def_mod && mods.mdef_mod === r.born?.mdef_mod)) continue;
+      await r.combatant.actorDoc.update({ "system.props.def_mod": mods.def_mod, "system.props.mdef_mod": mods.mdef_mod });
+      ctx.log(`${r.name}: DEF/MDEF mods settled ${r.born?.def_mod}/${r.born?.mdef_mod} -> ${mods.def_mod}/${mods.mdef_mod}`);
+    } catch (e) { try { ctx.warn(`${r.name}: DEF/MDEF settle threw — provisional mods kept`, e); } catch { /* */ } }
+  }
+}
+
+let _seedRun = Promise.resolve();
+/** Test seam: resolves when the last conflict-start seeding has finished. */
+export function seedOwnerSheetsDone() { return _seedRun; }
+/**
+ * Conflict start: a hero that enters carrying a status, with no value or an out-of-date one (the memo outlives a
+ * battle; gear changed since), is cloned once. A frame before each, so the conflict's own path never pays it.
+ */
+export function seedOwnerSheets(actors, { preds = _predsCache } = {}) {
+  _seedRun = (async () => {
+    for (const a of actors ?? []) {
+      try {
+        if (!a?.uuid || ownerSheetIsCurrent(a, { preds })) continue;
+        await framePause();
+        ownerStatusFreeSheet(a, { preds, cloneKind: "soul-tithe:sheet-seed" });
+      } catch { /* seeding never breaks the conflict */ }
+    }
+  })();
+  return _seedRun;
+}
 
 // ---- Free capture: record a hero's sheet whenever it holds NO transient effect ----
 // 2026-12-13 stall fix: the idle PRIME (a 40-140 ms clone per hero, ~260 runs a battle, 7 paid
@@ -1270,6 +1365,17 @@ function _computeOwnerStatusFreeSheet(owner, { ActorClass, preds, drop } = {}) {
     drop ??= transientEffectIds(_liveEffects(owner), preds);
     const data = owner.toObject();
     data.effects = (data.effects ?? []).filter((e) => !drop.has(e._id));
+    return _cloneSheetValue(data, Cls);
+  } catch (e) {
+    if (!_statusFreeWarned) { _statusFreeWarned = true; console.warn("[soul-tithe] status-free owner sheet failed", e); }
+    return null;
+  }
+}
+
+function _cloneSheetValue(data, ActorClass) {
+  try {
+    const Cls = ActorClass ?? globalThis.CONFIG?.Actor?.documentClass ?? globalThis.Actor?.implementation;
+    if (!data || !Cls) return null;
     const clone = new Cls(data);
     const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
     const def = num(clone.system?.props?.defense), mdef = num(clone.system?.props?.magic_defense);
@@ -1344,8 +1450,8 @@ async function fragmentSpawnIo() {
 }
 
 /** One fragment, through the batch (titheWound). */
-async function spawnFragment(ctx, owner, slot, amount, round, { hold = false, permanent = false, servant = false } = {}) {
-  const [c] = await spawnFragments(ctx, [{ owner, slot, amount, hold, permanent, servant }], round);
+async function spawnFragment(ctx, owner, slot, amount, round, { hold = false, permanent = false, servant = false, pending = null } = {}) {
+  const [c] = await spawnFragments(ctx, [{ owner, slot, amount, hold, permanent, servant }], round, pending);
   return c ?? null;
 }
 
@@ -1357,8 +1463,9 @@ async function spawnFragment(ctx, owner, slot, amount, round, { hold = false, pe
  * actor is synthetic: spawned enemy tokens are unlinked), so no write follows it.
  * `reqs` = [{ owner, slot, amount, hold, permanent, servant }]. Returns an array aligned with `reqs`: the new
  * combatant, or null for a refused / failed spawn (the others still get theirs).
+ * `pending` (array): gets one record per fragment born with a provisional DEF/MDEF (settleProvisionalSheets).
  */
-async function spawnFragments(ctx, reqs, round) {
+async function spawnFragments(ctx, reqs, round, pending = null) {
   const out = reqs.map(() => null);
   if (!reqs.length) return out;
   const blocked = await spawnBlocked(ctx);
@@ -1389,8 +1496,8 @@ async function spawnFragments(ctx, reqs, round) {
     const name = fragmentName(owner.actorDoc?.name);
     const ownerTexture = owner.tokenDoc?.texture ?? owner.actorDoc?.prototypeToken?.texture ?? null;
     const ownerSprite = owner.actorDoc?.system?.props?.sprite_battle || ownerTexture?.src || "";
-    let free = null;
-    try { free = ownerStatusFreeSheet(owner.actorDoc, { preds }); }
+    let free = null, snap = null;
+    try { free = ownerStatusFreeSheet(owner.actorDoc, { preds, onStale: pending ? (x) => { snap = x; } : null }); }
     catch (e) { ctx.warn("status-free owner sheet unavailable", e); }
     const defMods = fragmentDefenseMods({
       ownerDef: free?.def, ownerMdef: free?.mdef,
@@ -1444,7 +1551,7 @@ async function spawnFragments(ctx, reqs, round) {
       },
     };
     // exactCenter: the enemy formation would otherwise pick the spot and ignore the slot.
-    return { k, name, amount, permanent, round, tokenId, mark, exactCenter: fragmentAnchor(stage, slot, placement), tokenData };
+    return { k, name, amount, permanent, round, tokenId, mark, snap, defMods, fragDex: tplProps.dex_base ?? 6, fragIns: tplProps.ins_base ?? 6, exactCenter: fragmentAnchor(stage, slot, placement), tokenData };
   });
   let created = [];
   try {
@@ -1473,6 +1580,7 @@ async function spawnFragments(ctx, reqs, round) {
     c.turnsPerRound = 0;
     c.turnsRemaining = 0;
     ctx.log(`${p.name} spawned at ${p.amount} HP`);
+    if (p.snap && pending) pending.push({ combatant: c, snap: p.snap, born: p.defMods, name: p.name, fragDex: p.fragDex, fragIns: p.fragIns });
     out[p.k] = c;
   }
   return out;
@@ -1662,7 +1770,11 @@ let destroyShowOverride = null;
 export function setDestroyShowPlayer(fn) { destroyShowOverride = typeof fn === "function" ? fn : null; }
 
 /** Will anyone see the show: this window, or another client's. */
+let showOverride = null;
+/** Test seam: { watched() -> bool, present(ctx, kind, items) -> clock|null } in place of the real show. Null restores. */
+export function setTitheShowIo(io) { showOverride = io && typeof io === "object" ? io : null; }
 async function watched() {
+  if (showOverride?.watched) return !!(await showOverride.watched());
   try {
     const { shouldRender, hasOtherViewers } = await import("../../battle-director/presentation-clock.js");
     return shouldRender() || hasOtherViewers();
@@ -1675,6 +1787,7 @@ async function watched() {
  * once as before. Skip the show, never the rules.
  */
 async function present(ctx, kind, items) {
+  if (showOverride?.present) return showOverride.present(ctx, kind, items);
   try {
     if (!items.length) return null;
     const fx = await import("../soul-fx/soul-fx-runtime.js");
@@ -1917,6 +2030,7 @@ async function runLock(ctx, round, { only = null, servant = null, tearDown = fal
   const audience = await watched();
   const locks = [];
   const spawns = [];   // { lock, req }: every new fragment of this pass, spawned together below
+  const pending = [];  // fragments born with a provisional DEF/MDEF: settled after the show
   let spawned = false;
   for (let slot = 0; slot < party.length; slot++) {
     const owner = party[slot];
@@ -1960,33 +2074,38 @@ async function runLock(ctx, round, { only = null, servant = null, tearDown = fal
   // field to be destroyed. Every new fragment of the pass in ONE create, before the show and
   // so before any tear; a spawn that fails drops only its own player's lock.
   if (spawns.length) {
-    const made = await spawnFragments(ctx, spawns.map((s) => s.req), round);
+    const made = await spawnFragments(ctx, spawns.map((s) => s.req), round, pending);
     spawns.forEach((s, k) => {
       if (s.respawned && made[k]) ctx.log(`${s.lock.actor.name}'s permanent fragment returns at full (${heldFrom(s.lock.actor)})`);
       s.lock.frag = made[k] ?? null;
       if (s.lock.frag) spawned = true;
     });
   }
-  const ready = locks.filter((l) => l.frag);
-  // The show: every tear a beat after the last, in party order, and each player's
-  // loss written at their own tear, so the bar drops with the soul leaving.
-  const show = audience ? await present(ctx, "tithe", ready.map((l, i) => ({
-    ownerTokenId: l.owner.tokenDoc?.id, fragTokenId: l.frag.tokenDoc?.id, merge: !l.isNew, delay: i * SHOW_STAGGER_S,
-  }))) : null;
-  for (let i = 0; i < ready.length; i++) {
-    const { actor, wound, frag, isNew, clampHp } = ready[i];
-    if (show) await show.at(i, show.T.TITHE.TEAR);
-    await addStolen(actor, wound);
-    // ONE owner write: the touch (an AE change fires no updateActor; the HUD, the banner and Crisis follow it)
-    // carrying the clamp when there is one (the Servant tear is not "Max down to current HP").
-    await touchActor(actor, clampHp);
-    const max = heldFrom(actor);
-    const hp = isNew ? max : woundedFragmentHp({ hp: propNum(frag.actorDoc, "current_hp"), oldMax: propNum(frag.actorDoc, "max_hp"), wound, max });
-    await setFragmentHp(frag, hp, max);   // a new fragment was born at exactly this: no write
-    ctx.log(`${actor.name} locked — lost ${wound} Max HP, now ${propNum(actor, "current_hp")}/${propNum(actor, "max_hp")}`);
+  try {
+    const ready = locks.filter((l) => l.frag);
+    // The show: every tear a beat after the last, in party order, and each player's
+    // loss written at their own tear, so the bar drops with the soul leaving.
+    const show = audience ? await present(ctx, "tithe", ready.map((l, i) => ({
+      ownerTokenId: l.owner.tokenDoc?.id, fragTokenId: l.frag.tokenDoc?.id, merge: !l.isNew, delay: i * SHOW_STAGGER_S,
+    }))) : null;
+    for (let i = 0; i < ready.length; i++) {
+      const { actor, wound, frag, isNew, clampHp } = ready[i];
+      if (show) await show.at(i, show.T.TITHE.TEAR);
+      await addStolen(actor, wound);
+      // ONE owner write: the touch (an AE change fires no updateActor; the HUD, the banner and Crisis follow it)
+      // carrying the clamp when there is one (the Servant tear is not "Max down to current HP").
+      await touchActor(actor, clampHp);
+      const max = heldFrom(actor);
+      const hp = isNew ? max : woundedFragmentHp({ hp: propNum(frag.actorDoc, "current_hp"), oldMax: propNum(frag.actorDoc, "max_hp"), wound, max });
+      await setFragmentHp(frag, hp, max);   // a new fragment was born at exactly this: no write
+      ctx.log(`${actor.name} locked — lost ${wound} Max HP, now ${propNum(actor, "current_hp")}/${propNum(actor, "max_hp")}`);
+    }
+    if (spawned) await refreshRoster(ctx);
+    if (show) await show.done;
+  } finally {
+    // Whatever the show or a write above did: no fragment goes on with a provisional DEF/MDEF, and nobody can target one first.
+    await settleProvisionalSheets(ctx, pending, { pause: audience });
   }
-  if (spawned) await refreshRoster(ctx);
-  if (show) await show.done;
 }
 
 /**
@@ -2388,6 +2507,8 @@ registerConflictEvent({
       // Load the predicates once, then one free capture per hero (reads only, never clones).
       await engineAePredicates();
       primeOwnerSheets(heroes);
+      // A hero that enters carrying a status could not be captured: clone it once, off the conflict's path.
+      seedOwnerSheets(heroes);
     } catch (e) { console.warn("[soul-tithe] conflict-start sheet capture failed", e); /* capturing never blocks the conflict */ }
     for (const c of fragmentCombatants(ctx)) await removeFragment(ctx, c);
     await sweepLeftovers(ctx);
@@ -2953,24 +3074,27 @@ registerConflictEvent({
         // The fragment first, as in the lock: no Max HP lost to nothing on the field.
         let frag = liveFragmentOf(ctx, actor.uuid);
         const isNew = !frag;
+        const pending = [];
         if (isNew) {
-          frag = await spawnFragment(ctx, owner, slot, heldFrom(actor) + wound, round, { hold: audience });
+          frag = await spawnFragment(ctx, owner, slot, heldFrom(actor) + wound, round, { hold: audience, pending });
           if (!frag) continue;
           spawned = true;
         }
-        const show = audience ? await present(ctx, "tithe", [{
-          ownerTokenId: owner.tokenDoc?.id, fragTokenId: frag.tokenDoc?.id, merge: !isNew, delay: 0,
-        }]) : null;
-        if (show) await show.at(0, show.T.TITHE.TEAR);
-        await addStolen(actor, wound);
-        // Also the touch: the HUD, the banner and Crisis follow updateActor.
-        await actor.update({ "system.props.current_hp": Math.min(ownerHp, ownerMax - wound) }, { diff: false });
-        const max = heldFrom(actor);
-        const hp = isNew ? max : woundedFragmentHp({ hp: propNum(frag.actorDoc, "current_hp"), oldMax: propNum(frag.actorDoc, "max_hp"), wound, max });
-        await setFragmentHp(frag, hp, max);
-        any = true;
-        ctx.log(`${actor.name} torn at once — lost ${wound} Max HP, fragment ${hp}/${max}`);
-        if (show) await show.done;
+        try {
+          const show = audience ? await present(ctx, "tithe", [{
+            ownerTokenId: owner.tokenDoc?.id, fragTokenId: frag.tokenDoc?.id, merge: !isNew, delay: 0,
+          }]) : null;
+          if (show) await show.at(0, show.T.TITHE.TEAR);
+          await addStolen(actor, wound);
+          // Also the touch: the HUD, the banner and Crisis follow updateActor.
+          await actor.update({ "system.props.current_hp": Math.min(ownerHp, ownerMax - wound) }, { diff: false });
+          const max = heldFrom(actor);
+          const hp = isNew ? max : woundedFragmentHp({ hp: propNum(frag.actorDoc, "current_hp"), oldMax: propNum(frag.actorDoc, "max_hp"), wound, max });
+          await setFragmentHp(frag, hp, max);
+          any = true;
+          ctx.log(`${actor.name} torn at once — lost ${wound} Max HP, fragment ${hp}/${max}`);
+          if (show) await show.done;
+        } finally { await settleProvisionalSheets(ctx, pending, { pause: audience }); }   // as in the lock
       }
       if (spawned) await refreshRoster(ctx);
       if (any) await saveNow(ctx);
