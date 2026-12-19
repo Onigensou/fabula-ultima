@@ -19,7 +19,7 @@
       "battleStand": {
         "back": 110,
         "keepSize": true,
-        "x": -275
+        "x": 0
       },
       "bossCycle": {
         "carryRoundEffects": true,

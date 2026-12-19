@@ -10,47 +10,50 @@
   },
   "effects": [
     {
-      "_id": "BLzXWv6WLDlHSaFB",
+      "_id": "2pFGXvQnPKnlA95X",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1797087466664,
+        "createdTime": 1797709283055,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
-      "changes": [],
-      "description": "<p><em>Heart of Darkness:</em> armed for this scene.</p>",
+      "changes": [
+        {
+          "key": "extra_damage_mod_all",
+          "mode": 2,
+          "priority": null,
+          "value": "5"
+        }
+      ],
+      "description": "<p>A precisely-composed box of razor-flavored cuts, prepared with the precision of a duellist. Everyone who eats gains <strong>+5 bonus damage</strong> until the next rest.</p>",
       "disabled": false,
       "duration": {
         "combat": null,
         "rounds": null,
         "seconds": null,
         "startRound": null,
-        "startTime": null,
+        "startTime": 298800,
         "startTurn": null,
         "turns": null
       },
       "flags": {
         "custom-system-builder": {
           "isFromTemplate": false,
-          "originalId": "TQINaXFTRwWZBJvx",
-          "originalParentId": "EGYilCNAGvl2BldF",
-          "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.EGYilCNAGvl2BldF.ActiveEffect.TQINaXFTRwWZBJvx"
+          "originalId": "2pFGXvQnPKnlA95X",
+          "originalParentId": "dafTLBUscCDNgq8H",
+          "originalUuid": "Actor.dafTLBUscCDNgq8H.ActiveEffect.2pFGXvQnPKnlA95X"
         },
         "fabula-ultima-companion": {
-          "category": "buff",
-          "chargeKey": "hod_ready",
-          "charges": 1,
-          "chargesMax": 1,
-          "directorAppliedBy": {
-            "appliedAtRound": 0,
-            "effectLabel": "hod_refresh",
-            "reactorActorUuid": "Actor.dafTLBUscCDNgq8H",
-            "reactorTokenUuid": "Scene.C1CQ1fsRXzObL0q6.Token.jxtdMKu97QuaZUz0",
-            "skillUuid": "Actor.dafTLBUscCDNgq8H.Item.EGYilCNAGvl2BldF"
+          "campRestCharges": 0,
+          "cookingDish": {
+            "dishId": "L8Eti1B1z8U6G9fA",
+            "family": "sour",
+            "instant": {},
+            "tier": 3
           },
-          "directorPermanent": true
+          "foodBuff": true
         },
         "statuscounter": {
           "config": {
@@ -61,16 +64,16 @@
           "visible": false
         }
       },
-      "img": "icons/magic/unholy/silhouette-evil-horned-giant.webp",
-      "name": "Heart of Darkness Ready",
-      "origin": "Actor.dafTLBUscCDNgq8H.Item.EGYilCNAGvl2BldF",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Food/NEO%20The%20World%20Ends%20with%20you/NEO_Food_043_Between-Act_Bento.webp",
+      "name": "Grand Tangy Wandering Shark Chowder",
+      "origin": "Item.L8Eti1B1z8U6G9fA",
       "sort": 0,
       "statuses": [
-        "fud-heart-of-darkness-ready"
+        "permanent"
       ],
       "system": {
         "tags": [
-          "ready"
+          "food"
         ]
       },
       "tint": "#ffffff",
@@ -119,7 +122,7 @@
           "directorPermanent": true,
           "hudResourceColor": "#ff6a00",
           "lifetimeMode": "",
-          "luckySevenUsedScene": "EeSqDyDP1Vsr54d5",
+          "luckySevenUsedScene": "MlM1tFJD6YIeOh1L",
           "reactionConfig": {
             "effect_table": {
               "0": {
@@ -242,126 +245,6 @@
       ],
       "system": {
         "tags": []
-      },
-      "tint": "#ffffff",
-      "transfer": false,
-      "type": "base"
-    },
-    {
-      "_id": "gEEbYqsCoWWqUU23",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1796493648557,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "changes": [],
-      "description": "Once before the next rest, when you lose HP for any reason, you may choose to reduce that HP loss by 65%.",
-      "disabled": false,
-      "duration": {
-        "combat": null,
-        "rounds": null,
-        "seconds": null,
-        "startRound": null,
-        "startTime": 298800,
-        "startTurn": null,
-        "turns": null
-      },
-      "flags": {
-        "custom-system-builder": {
-          "isFromTemplate": false,
-          "originalId": "gEEbYqsCoWWqUU23",
-          "originalParentId": "dafTLBUscCDNgq8H",
-          "originalUuid": "Actor.dafTLBUscCDNgq8H.ActiveEffect.gEEbYqsCoWWqUU23"
-        },
-        "fabula-ultima-companion": {
-          "campRestCharges": 0,
-          "daydreamReduction": 65
-        },
-        "statuscounter": {
-          "config": {
-            "multiplyEffect": true,
-            "type": "default"
-          },
-          "value": 1,
-          "visible": false
-        }
-      },
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Laby/ShiningRomanticaSkill3.png",
-      "name": "Daydream",
-      "origin": "Actor.dafTLBUscCDNgq8H",
-      "sort": 0,
-      "statuses": [
-        "permanent"
-      ],
-      "system": {},
-      "tint": "#ffffff",
-      "transfer": false,
-      "type": "base"
-    },
-    {
-      "_id": "GUYGDGGigEuo4SK4",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1797103255589,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "changes": [],
-      "description": "<p>A hulking bone-in roast crusted with sea salt and rendered fat — practically a wall on a plate. Grants <strong>90 Shield</strong> immediately.</p>",
-      "disabled": false,
-      "duration": {
-        "combat": null,
-        "rounds": null,
-        "seconds": null,
-        "startRound": null,
-        "startTime": 298800,
-        "startTurn": null,
-        "turns": null
-      },
-      "flags": {
-        "custom-system-builder": {
-          "isFromTemplate": false,
-          "originalId": "GUYGDGGigEuo4SK4",
-          "originalParentId": "dafTLBUscCDNgq8H",
-          "originalUuid": "Actor.dafTLBUscCDNgq8H.ActiveEffect.GUYGDGGigEuo4SK4"
-        },
-        "fabula-ultima-companion": {
-          "campRestCharges": 0,
-          "cookingDish": {
-            "dishId": "jAooP1bMhGYfaXJ0",
-            "family": "salty",
-            "instant": {
-              "shield": 90
-            },
-            "tier": 3
-          },
-          "foodBuff": true
-        },
-        "statuscounter": {
-          "config": {
-            "multiplyEffect": true,
-            "type": "default"
-          },
-          "value": 1,
-          "visible": false
-        }
-      },
-      "img": "icons/consumables/food/shank-meat-bone-glazed-brown.webp",
-      "name": "Grand Brined Golem Heart Skewers",
-      "origin": "Item.jAooP1bMhGYfaXJ0",
-      "sort": 0,
-      "statuses": [
-        "permanent"
-      ],
-      "system": {
-        "tags": [
-          "food"
-        ]
       },
       "tint": "#ffffff",
       "transfer": false,
@@ -495,6 +378,74 @@
       "tint": "#ffffff",
       "transfer": false,
       "type": "base"
+    },
+    {
+      "_id": "OezUpyqLoaTSX0ax",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797693887171,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p><em>Heart of Darkness:</em> armed for this scene.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "TQINaXFTRwWZBJvx",
+          "originalParentId": "EGYilCNAGvl2BldF",
+          "originalUuid": "Actor.dafTLBUscCDNgq8H.Item.EGYilCNAGvl2BldF.ActiveEffect.TQINaXFTRwWZBJvx"
+        },
+        "fabula-ultima-companion": {
+          "category": "buff",
+          "chargeKey": "hod_ready",
+          "charges": 1,
+          "chargesMax": 1,
+          "directorAppliedBy": {
+            "appliedAtRound": 0,
+            "effectLabel": "hod_refresh",
+            "reactorActorUuid": "Actor.dafTLBUscCDNgq8H",
+            "reactorTokenUuid": "Scene.7zYxzBQAw6FkcIyM.Token.QCxDqb4yCKQFFpn5",
+            "skillUuid": "Actor.dafTLBUscCDNgq8H.Item.EGYilCNAGvl2BldF"
+          },
+          "directorPermanent": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "icons/magic/unholy/silhouette-evil-horned-giant.webp",
+      "name": "Heart of Darkness Ready",
+      "origin": "Actor.dafTLBUscCDNgq8H.Item.EGYilCNAGvl2BldF",
+      "sort": 0,
+      "statuses": [
+        "fud-heart-of-darkness-ready"
+      ],
+      "system": {
+        "tags": [
+          "ready"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
     }
   ],
   "flags": {
@@ -538,6 +489,7 @@
         "off": "bedINxyHei0RA2aY"
       },
       "faPity": {
+        "obsidrax": 1,
         "succubus": 1
       },
       "fishCaught": [
@@ -690,7 +642,18 @@
       "opp_lucky": 0,
       "opp_misfortune": 0,
       "opp_sooth": 0,
-      "opp_succor": 0
+      "opp_succor": 0,
+      "skill_level_bonus_aegis_field": 1,
+      "skill_level_bonus_brief_respite_passive": 0,
+      "skill_level_bonus_glacies_finis": 0,
+      "skill_level_bonus_glimmerwing_earring_passive": 1,
+      "skill_level_bonus_glimmerwing_robe_passive": 1,
+      "skill_level_bonus_glowstick_passive": 0,
+      "skill_level_bonus_icarus_wing_gear_skill": 0,
+      "skill_level_bonus_protect": 0,
+      "skill_level_bonus_rock_your_world": 0,
+      "skill_level_bonus_shield_of_rejuvenation_passive": 0,
+      "skill_level_bonus_sprout_ward": 1
     },
     "theatre": {
       "baseinsert": "",
@@ -832,7 +795,7 @@
       "name": "",
       "optalign": "top",
       "settings": {
-        "emote": "meh",
+        "emote": "sad",
         "textcolor": null,
         "textflyin": "typewriter",
         "textfont": null,
@@ -1779,6 +1742,118 @@
         "templateSystemUniqueVersion": 3202566307,
         "unique": false,
         "uniqueId": "a9elI6g2FZ6qPY51"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "1yoOzTNhuZetuXh4",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797709147182,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "fish": {
+            "likes": "salty",
+            "shape": "round",
+            "size": 1.1
+          }
+        }
+      },
+      "folder": "M5VOqokm97pmFqrA",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Blind_manta_icon1.png",
+      "name": "Tempest Manta",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><em>This large manta ray has swum the electrified currents of the Valley for centuries. Lethal electrical voltage courses through its body.</em></p>",
+          "dragon_ef": "100",
+          "effect_table": {},
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "zhgbWslDKK1nb1G6",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Blind_manta_icon1.png",
+          "ingredient_taste": "salty",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "0",
+          "isEquipped": false,
+          "isIngredient": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "300",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": "1",
+          "item_rarity": "Legendary",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Tempest Manta",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reaction_config_table": {},
+          "recipe_dish_uuid": "",
+          "recipe_kind": "",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "skill_tags": "",
+          "skill_target": "One Enemy",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.zhgbWslDKK1nb1G6",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "zhgbWslDKK1nb1G6"
       },
       "type": "equippableItem"
     },
@@ -3161,6 +3236,133 @@
       "type": "equippableItem"
     },
     {
+      "_id": "7i6lbjCiANspNtEu",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797698002537,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/909.gif",
+      "name": "Jellopy",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p>A small crystallization created by some monsters.</p>",
+          "dragon_ef": "100",
+          "effect_table": {},
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "L1ki1clOnOhpl7wN",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/RO/909.gif",
+          "ingredient_taste": "sweet",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isIngredient": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "3",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Common",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Jellopy",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reaction_config_table": {},
+          "recipe_dish_uuid": "",
+          "recipe_kind": "",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "skill_target": "One Enemy",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.L1ki1clOnOhpl7wN",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "L1ki1clOnOhpl7wN"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "7S9f0RR7IfYa0lIv",
       "_stats": {
         "compendiumSource": "Item.KtD7PgidI510dvHa",
@@ -3622,6 +3824,117 @@
       "type": "equippableItem"
     },
     {
+      "_id": "9DJ7wUS7kgNZJhuP",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797709095090,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "fish": {
+            "likes": "sweet",
+            "shape": "std",
+            "size": 1
+          }
+        }
+      },
+      "folder": "M5VOqokm97pmFqrA",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Silverfish_icon1.png",
+      "name": "Golden Koi",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><em>Solid, impossible gold from nose to tail, and somehow still alive. Most fishers see one once and never again.</em></p>",
+          "dragon_ef": "100",
+          "effect_table": {},
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "lTqvatWNAQ4vdfkM",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Silverfish_icon1.png",
+          "ingredient_taste": "sweet",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "0",
+          "isEquipped": false,
+          "isIngredient": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "500",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": "1",
+          "item_rarity": "Legendary",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Golden Koi",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reaction_config_table": {},
+          "recipe_dish_uuid": "",
+          "recipe_kind": "",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "skill_target": "One Enemy",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.lTqvatWNAQ4vdfkM",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "lTqvatWNAQ4vdfkM"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "9GquE1k7ZaVvMLfS",
       "_stats": {
         "compendiumSource": "Item.sHMfimeSyKQcj8bM",
@@ -4017,7 +4330,7 @@
           "item_cost": "10",
           "item_def_bonus": "0",
           "item_mdef_bonus": "0",
-          "item_quantity": 10,
+          "item_quantity": 9,
           "item_rarity": "Common",
           "item_type": "consumable",
           "mimic_ef": "100",
@@ -4041,118 +4354,6 @@
         "templateSystemUniqueVersion": 3202566307,
         "unique": false,
         "uniqueId": "BuOjiNzcT4CY6iue"
-      },
-      "type": "equippableItem"
-    },
-    {
-      "_id": "ABALNkOozj1Nr2Nk",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1796500812717,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.8.5"
-        },
-        "fabula-ultima-companion": {
-          "fish": {
-            "likes": "sour",
-            "shape": "std",
-            "size": 1.15
-          }
-        }
-      },
-      "folder": "M5VOqokm97pmFqrA",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/Mahi-mahi_icon2.png",
-      "name": "Magnificent Mahi-mahi",
-      "ownership": {
-        "JQGNzKpDPHJmcUIW": 3,
-        "default": 0
-      },
-      "sort": 0,
-      "system": {
-        "container": null,
-        "props": {
-          "active_effect_config_table": {},
-          "aquatic_ef": "100",
-          "automaton_ef": "100",
-          "avian_ef": "100",
-          "beast_ef": "100",
-          "category": "Arcane",
-          "celestial_ef": "100",
-          "check": "Check",
-          "check_bonus": "0",
-          "construct_ef": "100",
-          "damage_bonus": "0",
-          "demiHuman_ef": "100",
-          "demon_ef": "100",
-          "description": "<p><em>Blazes gold and green as it breaches, then dulls the moment it is landed. Worth the sight alone.</em></p>",
-          "dragon_ef": "100",
-          "effect_table": {},
-          "elemental_ef": "100",
-          "enforcer_ef": "100",
-          "fey_ef": "100",
-          "flora_ef": "100",
-          "fungus_ef": "100",
-          "golem_ef": "100",
-          "gorger_ef": "100",
-          "hand_slots": "One-handed",
-          "human_ef": "100",
-          "humanoid_ef": "100",
-          "id": "ZHfjikNnFjGQr8Kq",
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/Mahi-mahi_icon2.png",
-          "ingredient_taste": "umami",
-          "ingredient_taste2": "",
-          "insect_ef": "100",
-          "ip_cost": "0",
-          "isEquipped": false,
-          "isIngredient": true,
-          "isKey": false,
-          "isMartial": false,
-          "isModule": false,
-          "isRelatedItem": false,
-          "isSet": false,
-          "isUnique": false,
-          "item_baseDef": "0",
-          "item_baseMdef": "0",
-          "item_cost": "250",
-          "item_def_bonus": "0",
-          "item_mdef_bonus": "0",
-          "item_quantity": "1",
-          "item_rarity": "Legendary",
-          "item_type": "material",
-          "mimic_ef": "100",
-          "monster_ef": "100",
-          "name": "Magnificent Mahi-mahi",
-          "optional_params": {},
-          "plant_ef": "100",
-          "reaction_config_table": {},
-          "recipe_dish_uuid": "",
-          "recipe_kind": "",
-          "refine_count": "0",
-          "refine_level": "0",
-          "reptilian_ef": "100",
-          "rolled_atr1": "DEX",
-          "rolled_atr2": "DEX",
-          "set_name": "<Set Name>",
-          "skill_tags": "",
-          "skill_target": "One Enemy",
-          "soldier_ef": "100",
-          "spirit_ef": "100",
-          "type_damage": "Physical",
-          "undead_ef": "100",
-          "uuid": "Item.ZHfjikNnFjGQr8Kq",
-          "vehicle_ef": "100",
-          "weapon_range": "Melee"
-        },
-        "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": 3202566307,
-        "unique": false,
-        "uniqueId": "ZHfjikNnFjGQr8Kq"
       },
       "type": "equippableItem"
     },
@@ -4671,7 +4872,7 @@
               "key": "system.props.damage_receiving_mod_physical",
               "mode": 2,
               "priority": 20,
-              "value": "4"
+              "value": "5"
             }
           ],
           "description": "Boost Physical damage reduction",
@@ -4806,7 +5007,7 @@
       },
       "folder": "y2rCDkOoxKBkdu0x",
       "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Bradium%20Shield.gif",
-      "name": "+4 Shield of Egis",
+      "name": "+5 Shield of Egis",
       "ownership": {
         "2vy7wrEUqBy0kzsU": 3,
         "6DmgigM5jq76r0Gd": 3,
@@ -4889,8 +5090,8 @@
           "optional_params": {},
           "plant_ef": "100",
           "reaction_config_table": {},
-          "refine_count": 4,
-          "refine_level": 4,
+          "refine_count": 24,
+          "refine_level": 5,
           "reptilian_ef": "100",
           "rolled_atr1": "DEX",
           "rolled_atr2": "DEX",
@@ -5086,6 +5287,134 @@
         "template": "ZoiV53VaLzeRsEps",
         "templateSystemUniqueVersion": 3202566307,
         "unique": false
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "BKOTMtySzidZ0JdT",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797698845849,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "3.2.4"
+        },
+        "fabula-ultima-companion": {
+          "carryLimit": 1,
+          "rosterSource": "1bAmygPgkEEVuGph"
+        }
+      },
+      "folder": "VzpCG9mySsd9sQSL",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/mirror.png",
+      "name": "Magic Mirror",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 4800000,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<ul>\n<li>You may use this item immediately when you are targeted by a spell, <strong>Negate</strong> the spell and <strong>Reflect&nbsp;</strong>it back to the caster.</li>\n<li>You may only hold 1 copy of this item in your inventory.</li>\n</ul>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isReaction": true,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "1000",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Rare",
+          "item_skill_passive": {
+            "DzPCCPnqF7PioX20": {
+              "skill_description": "<ul>\n<li>You may use this item immediately when you are targeted by a spell, <strong>Negate</strong> the spell and <strong>Reflect&nbsp;</strong>it back to the caster.</li>\n<li>You may only hold 1 copy of this item in your inventory.</li>\n</ul>"
+            }
+          },
+          "item_type": "consumable",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Magic Mirror",
+          "optional_params": {},
+          "plant_ef": "100",
+          "related_item_list": {
+            "DzPCCPnqF7PioX20": {
+              "related_item_description": "<ul>\n<li>You may use this item immediately when you are targeted by a spell, <strong>Negate</strong> the spell and <strong>Reflect&nbsp;</strong>it back to the caster.</li>\n<li>You may only hold 1 copy of this item in your inventory.</li>\n</ul>"
+            }
+          },
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "1bAmygPgkEEVuGph"
       },
       "type": "equippableItem"
     },
@@ -5375,62 +5704,6 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "mwMWruQEVG6DRGCq"
-      },
-      "type": "equippableItem"
-    },
-    {
-      "_id": "CfVrnpPkIM6MgXSl",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1796497871743,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.8.5"
-        }
-      },
-      "folder": "36rowiHAcXnIPsKK",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Food/Ingredient/turnip_gph.webp",
-      "name": "Turnip",
-      "ownership": {
-        "JQGNzKpDPHJmcUIW": 3,
-        "default": 0
-      },
-      "sort": 0,
-      "system": {
-        "container": null,
-        "props": {
-          "active_effect_config_table": {},
-          "description": "<p><em>A stout root, peppery and bitter at the skin. Field rations for a hundred generations of soldiers who had nothing better.</em></p>",
-          "effect_table": {},
-          "ingredient_taste": "bitter",
-          "ingredient_taste2": "",
-          "ip_cost": "0",
-          "isEquipped": false,
-          "isIngredient": true,
-          "isKey": false,
-          "isMartial": false,
-          "isModule": false,
-          "isRelatedItem": false,
-          "isSet": false,
-          "isUnique": false,
-          "item_cost": "15",
-          "item_quantity": 1,
-          "item_rarity": "Common",
-          "item_type": "material",
-          "name": "Turnip",
-          "optional_params": {},
-          "recipe_dish_uuid": "",
-          "recipe_kind": ""
-        },
-        "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": 3202566307,
-        "unique": false,
-        "uniqueId": "FoodTurnip000001"
       },
       "type": "equippableItem"
     },
@@ -5925,6 +6198,62 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "IqREaj1FVwVrCiUI"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "ECR8d4hJnvQilwTD",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797698002849,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Food/Ingredient/turnip_gph.webp",
+      "name": "Turnip",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "description": "<p><em>A stout root, peppery and bitter at the skin. Field rations for a hundred generations of soldiers who had nothing better.</em></p>",
+          "effect_table": {},
+          "ingredient_taste": "bitter",
+          "ingredient_taste2": "",
+          "ip_cost": "0",
+          "isEquipped": false,
+          "isIngredient": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_cost": "15",
+          "item_quantity": 1,
+          "item_rarity": "Common",
+          "item_type": "material",
+          "name": "Turnip",
+          "optional_params": {},
+          "recipe_dish_uuid": "",
+          "recipe_kind": ""
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "FoodTurnip000001"
       },
       "type": "equippableItem"
     },
@@ -10391,6 +10720,105 @@
       "type": "equippableItem"
     },
     {
+      "_id": "ImQL5g01IAwmAZbA",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797698846730,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/mirror.png",
+      "name": "Magic Mirror (Passive)",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": "BKOTMtySzidZ0JdT",
+        "props": {
+          "cost": "",
+          "description": "<ul>\n<li>You may use this item immediately when you are targeted by a spell, <strong>Negate</strong> the spell and <strong>Reflect&nbsp;</strong>it back to the caster.</li>\n<li>You may only hold 1 copy of this item in your inventory.</li>\n</ul>",
+          "effect_table": {
+            "0": {
+              "chain_steps": "mirror_redirect, mirror_spend",
+              "effect_kind": "chain",
+              "effect_label": "mirror_reflect"
+            },
+            "1": {
+              "auto_confirm_when_obvious": true,
+              "auto_target": "skip",
+              "candidate_source": "trigger_attacker",
+              "count": "1",
+              "effect_kind": "targeting",
+              "effect_label": "mirror_caster",
+              "iteration_mode": "together",
+              "mode": "exact",
+              "skip_when_passive": true
+            },
+            "2": {
+              "destination_ref": "mirror_caster",
+              "effect_kind": "redirect_target",
+              "effect_label": "mirror_redirect",
+              "rebuild_card": true,
+              "redirect_merge": true,
+              "target_ref": "action_targets"
+            },
+            "3": {
+              "consume_item_name": "Magic Mirror",
+              "effect_kind": "consume_item",
+              "effect_label": "mirror_spend"
+            },
+            "4": {
+              "auto_confirm_when_obvious": true,
+              "auto_target": "skip",
+              "candidate_source": "self",
+              "count": "1",
+              "effect_kind": "targeting",
+              "effect_label": "mirror_me",
+              "iteration_mode": "together",
+              "mode": "exact",
+              "skip_when_passive": true
+            }
+          },
+          "id": "DzPCCPnqF7PioX20",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/mirror.png",
+          "isCheck": false,
+          "isReaction": true,
+          "name": "Magic Mirror (Passive)",
+          "on_activate_effect_ref": "",
+          "reaction_config_table": {
+            "0": {
+              "condition_formula": "ACTION_IS_SPELL == 1",
+              "reaction_action_intent": "harmful",
+              "reaction_effect_ref": "mirror_reflect",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_trigger": "creature_targeted_by_action"
+            }
+          },
+          "skill_description": "<ul>\n<li>You may use this item immediately when you are targeted by a spell, <strong>Negate</strong> the spell and <strong>Reflect&nbsp;</strong>it back to the caster.</li>\n<li>You may only hold 1 copy of this item in your inventory.</li>\n</ul>",
+          "skill_target": "Self",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "uuid": "Item.DzPCCPnqF7PioX20"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "DzPCCPnqF7PioX20"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "IMWxbdIzANjFcFdA",
       "_stats": {
         "compendiumSource": null,
@@ -11618,6 +12046,84 @@
         "templateSystemUniqueVersion": 3202566307,
         "unique": false,
         "uniqueId": "epTljNMoOwYyy3FD"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "jqVAQD2Hx724BJ65",
+      "_stats": {
+        "compendiumSource": "Item.P2ZlEmmK2DUhao0y",
+        "coreVersion": "12.343",
+        "createdTime": 1797698851833,
+        "duplicateSource": "Item.cneU6dfTzI13k0U2",
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.4"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Epic%207/show%20-%202025-07-20T213818.767.png",
+      "name": "Mega-Elixir",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 100000,
+      "system": {
+        "container": "ozgfeuxTqE3hUeOP",
+        "props": {
+          "action_command": "item",
+          "active_effect_config_table": {},
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "animation_script": "",
+          "check_bonus": "0",
+          "class": "",
+          "cost": "-",
+          "damage_bonus": "0",
+          "defense_target_type": "def",
+          "description": "<ul><li><p>Target creature <strong>recovers 100 MP</strong></p></li></ul>",
+          "duration": "Instantaneous",
+          "effect_table": {
+            "0": {
+              "effect_kind": "grant",
+              "effect_label": "megaelixir_mp",
+              "grant_amount": "100",
+              "grant_resource": "mp",
+              "target_ref": "action_targets"
+            }
+          },
+          "heroic_requirement": "",
+          "isCheck": false,
+          "isFacet": false,
+          "isHeroic": false,
+          "isOffensiveSpell": false,
+          "isReaction": false,
+          "level": "1",
+          "max_level": "1",
+          "name": "Mega-Elixir",
+          "on_activate_effect_ref": "megaelixir_mp",
+          "optional_params": {},
+          "reaction_config_table": {},
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_default": "",
+          "skill_animation_mode": "default",
+          "skill_information": "",
+          "skill_range": "Any",
+          "skill_tags": "potion",
+          "skill_target": "One Creature",
+          "skill_type": "Item",
+          "type_damage": "",
+          "use_optional_params": false
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "Vt0MPszloAOQXcus"
       },
       "type": "equippableItem"
     },
@@ -13599,6 +14105,123 @@
       "type": "equippableItem"
     },
     {
+      "_id": "ogznByuR6x7CapkO",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797698189196,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "rosterSource": "TerrariumCamp001",
+          "terrarium": "camp"
+        }
+      },
+      "folder": "VzpCG9mySsd9sQSL",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/Dungeon%20Tile/Special%20Tile/Camp_Tile.png",
+      "name": "Terrarium: Camp",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 3000001,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<ul><li><p>Turn target <strong>adjacent</strong> <strong>tile</strong> into a <strong>Camp Tile</strong>.</p></li><li><p>Dungeon only. Doesn't use a step or end the turn.</p></li></ul>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "500",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Rare",
+          "item_type": "consumable",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Terrarium: Camp",
+          "optional_params": {},
+          "plant_ef": "100",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "GSggw21CziniktM7"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "ojqd6ZT7l4wzxMnd",
       "_stats": {
         "compendiumSource": null,
@@ -13897,61 +14520,136 @@
       "type": "equippableItem"
     },
     {
-      "_id": "P3zkWuQvvTqaCWzs",
+      "_id": "ozgfeuxTqE3hUeOP",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1795888066048,
+        "createdTime": 1797698851046,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
       "flags": {
         "custom-system-builder": {
-          "version": "4.8.5"
+          "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "rosterSource": "kMbhsJ2cDIFndrKy"
         }
       },
-      "folder": "36rowiHAcXnIPsKK",
-      "img": "icons/consumables/food/salt-seasoning-spice-pink.webp",
-      "name": "Rock Salt",
+      "folder": "VzpCG9mySsd9sQSL",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion4.png",
+      "name": "Mega-Elixir",
       "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
         "JQGNzKpDPHJmcUIW": 3,
-        "default": 0
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
       },
-      "sort": 0,
+      "sort": 3500000,
       "system": {
         "container": null,
         "props": {
           "active_effect_config_table": {},
-          "description": "<p><em>Coarse pink crystals chipped from a seam. The oldest seasoning there is.</em></p>",
-          "effect_table": {},
-          "id": "F00dStap1eSa1t00",
-          "img": "icons/consumables/food/salt-seasoning-spice-pink.webp",
-          "ingredient_taste": "salty",
-          "ingredient_taste2": "",
-          "ip_cost": "0",
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<ul><li><p>Target creature recovers <strong>100</strong> MP.</p></li></ul>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "insect_ef": "100",
+          "ip_cost": "6",
           "isEquipped": false,
-          "isIngredient": true,
           "isKey": false,
           "isMartial": false,
           "isModule": false,
           "isRelatedItem": false,
           "isSet": false,
           "isUnique": false,
-          "item_cost": "8",
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "600",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
           "item_quantity": 1,
-          "item_rarity": "Common",
-          "item_type": "material",
-          "name": "Rock Salt",
+          "item_rarity": "Rare",
+          "item_skill_active": {
+            "Vt0MPszloAOQXcus": {
+              "id": "${item.id}",
+              "name": "Mega-Elixir",
+              "skill_cost": "-",
+              "skill_description": "<ul><li><p>Target creature <strong>recovers 100 MP</strong></p></li></ul>",
+              "skill_maxLevel": 1,
+              "uuid": "Item.Vt0MPszloAOQXcus"
+            }
+          },
+          "item_type": "consumable",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Mega-Elixir",
           "optional_params": {},
-          "recipe_dish_uuid": "",
-          "recipe_kind": "",
-          "uuid": "Item.F00dStap1eSa1t00"
+          "plant_ef": "100",
+          "related_item_list": {
+            "Vt0MPszloAOQXcus": {
+              "id": "${item.id}",
+              "name": "Mega-Elixir",
+              "related_item_description": "<ul><li><p>Target creature <strong>recovers 100 MP</strong></p></li></ul>",
+              "uuid": "Item.Vt0MPszloAOQXcus"
+            }
+          },
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
         },
         "template": "ZoiV53VaLzeRsEps",
         "templateSystemUniqueVersion": 3202566307,
         "unique": false,
-        "uniqueId": "F00dStap1eSa1t00"
+        "uniqueId": "kMbhsJ2cDIFndrKy"
       },
       "type": "equippableItem"
     },
@@ -18377,7 +19075,7 @@
           "active_effect_config_table": {},
           "animation_damage_timing_offset": "0",
           "animation_damage_timing_options": "default",
-          "animation_script": "<p>// =============================================================================</p><p>// ⭐ Wandering Flame — Zero Power: Meteor Impact (cinematic finisher)</p><p>// =============================================================================</p><p>// OUTER script: runs on the GM client (BD ANIMATION state). Resolves the</p><p>// caster + party targets, builds the PIXI \"scriptSource\", and broadcasts it to</p><p>// every client via game.ONI.pseudo.play. A per-run doneHook fires at the</p><p>// meteor's impact (whiteout peak); the outer then emits oni:animationEnd so BD</p><p>// applies the skill's damage on impact. All beats are drawn as PIXI objects on</p><p>// canvas.stage and driven by canvas.app.ticker tweens.</p><p>//</p><p>// Never emits on the reserved \"world\" socket (host-crash class) — cross-client</p><p>// playback is the pseudo channel; hook emits are local-only.</p><p>// -----------------------------------------------------------------------------</p><p>(async () =&gt; {</p><p></p><p>const TAG = \"[ONI][Anim][ZeroPower][MeteorImpact]\";</p><p>const ANIM_KEY = \"oni.zeroPower.meteorImpact\";</p><p></p><p>// ── Assets ───────────────────────────────────────────────────────────────</p><p>const METEOR_URL = \"modules/JB2A_DnD5e/Library/Generic/Celestial_Bodies/PlanetAtmo_05_Regular_Red_800x800.webm\";</p><p>const EXPLOSION_URL = \"modules/boss-loot-assets-free/artwork/05-spell/level3/fireaball/Fireball_1_CARTOON_EXPLOSION_ORANGE_1200x1200.webm\";</p><p>const WF_FALLBACK = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/WanderingFlame_Standard.png\";</p><p></p><p>const CUTIN_SFX = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Overdrive.wav\"; // universal cut-in sting</p><p>const JUMP_SFX = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/SE_BTL_HighJump.ogg\";</p><p>const CHARGE_SFX = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/ChargingA.wav\";</p><p>const WHOOSH_SFX = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/Fire1.ogg\";</p><p>const IMPACT_SFX = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Amalthea_Explosion.ogg\";</p><p>const LAND_SFX = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/SE_DOWNC.wav\";</p><p></p><p>// ── Tuning (all timings ms, all sizes are screen fractions/px) ─────────────</p><p>// Pacing target: \"slow but impending\" — long menacing build, ominous holds.</p><p>const CFG = {</p><p>// Beat 0 — boss cut-in (token sprite as portrait)</p><p>cutinDimAlpha: 0.74, cutinDimFadeMs: 340,</p><p>cutinSlideInMs: 620, cutinHoldMs: 1500, cutinSlideOutMs: 520,</p><p>cutinPortraitHeightRatio: 0.94, cutinPortraitX: 0.34, cutinPortraitY: 0.54,</p><p>// Beat 1 — jump (fast, snappy)</p><p>jumpCrouchMs: 170, jumpUpMs: 320,</p><p>// Beat 2 — hard cut to sky, then boss slowly slides down = camera pan-up illusion</p><p>cutToBlackMs: 150, cutFromBlackMs: 240, skySlideInMs: 1750, wfSettleHoldMs: 320,</p><p>// Beat 3 — STUTTERED meteor charge (grows huge, overflows top of screen)</p><p>meteorGrowSteps: 6, meteorStepGrowMs: 230, meteorStepHoldMs: 300, meteorHoldMs: 900,</p><p>// Beat 3b — camera zoom-out reveal (shrink WF + meteor together)</p><p>zoomOutMs: 640, zoomOutScale: 0.26, zoomHoldMs: 460, zoomCenterX: 0.5, zoomCenterY: 0.5,</p><p>// Beat 4 — throw (diagonal SE)</p><p>throwWindupMs: 500, throwMs: 680,</p><p>// Beat 5 — pan down to black, then lift a black curtain up (pan-down illusion)</p><p>panDownMs: 660, panBlackHoldMs: 260, panRevealMs: 1550, battlefieldHoldMs: 360,</p><p>// Beat 6 — crash (larger + slower descent = impending impact)</p><p>crashHangMs: 520, crashInMs: 1750,</p><p>// Beat 7 — whiteout (damage lands here); hold full white before fading back</p><p>whiteInMs: 240, whiteHoldMs: 3000, whiteOutMs: 680,</p><p>// Beat 8 — WF falls back to its spot</p><p>fallInMs: 860, landSquashMs: 240, endPadMs: 340,</p><p></p><p>// Sizes (× screen height, converted to world px at runtime)</p><p>wfSkySizeH: 0.32, meteorStartSizeH: 0.06, meteorMaxSizeH: 3.4, meteorGlowMul: 1.12,</p><p>crashStartSizeH: 0.45, crashEndSizeH: 0.92, explosionSizeH: 1.1, dustSizeH: 0.34, shadowMaxSizeH: 0.62,</p><p></p><p>// Screen-fraction anchors</p><p>wfSkyX: 0.42, wfSkyY: 0.80,</p><p>// meteor DRIFTS upward as it grows: starts low &amp; visible (no empty early</p><p>// phase), ends centered high so at absurd size its lower half looms over the</p><p>// boss while the boss stays visible beneath it (chucking it).</p><p>meteorSkyX: 0.44, meteorSkyYStart: 0.10, meteorSkyYEnd: -1.0,</p><p>throwOffX: 1.6, throwOffY: 1.7,</p><p>crashStartX: 0.10, crashStartY: -0.22,</p><p>impactFallbackX: 0.5, impactFallbackY: 0.60,</p><p></p><p>// Audio</p><p>cutinSfxVol: 0.85, jumpVol: 0.7, chargeVol: 0.6, whooshVol: 0.5, impactVol: 0.9, landVol: 0.5,</p><p></p><p>// Layers (z on canvas.stage)</p><p>zSky: 3000, zShadow: 3350, zProjectile: 3400, zExplosion: 3500, zCaster: 3600,</p><p>zCutinDim: 9000, zCutin: 9050, zWhite: 999999,</p><p></p><p>totalTimeoutMs: 30000,</p><p>};</p><p></p><p>// ── Token resolution (from BD payload / globals) ───────────────────────────</p><p>const P = globalThis.__PAYLOAD ?? payload ?? {};</p><p></p><p>function tokFromUuid(u) {</p><p>try { const d = fromUuidSync?.(u); return d?.object ?? (d?.documentName === \"Token\" ? d.object : null) ?? null; }</p><p>catch (_) { return null; }</p><p>}</p><p>function resolveSource() {</p><p>const cands = [P?.casterTokenUuid, P?.sourceTokenUuid, P?.tokenUuid];</p><p>for (const c of cands) { const t = tokFromUuid(c); if (t) return t; }</p><p>const ctrl = canvas?.tokens?.controlled?.[0];</p><p>return ctrl ?? null;</p><p>}</p><p>function resolveTargets() {</p><p>const out = [];</p><p>const arg = Array.isArray(targets) ? targets : [];</p><p>for (const t of arg) if (t?.center) out.push(t);</p><p>if (!out.length &amp;&amp; Array.isArray(globalThis.__TARGETS))</p><p>for (const t of globalThis.__TARGETS) if (t?.center) out.push(t);</p><p>if (!out.length)</p><p>for (const u of (P?.targetTokenUuids ?? [])) { const t = tokFromUuid(u); if (t) out.push(t); }</p><p>const seen = new Set();</p><p>return out.filter(t =&gt; { const k = t?.document?.uuid ?? t?.id; if (!k || seen.has(k)) return false; seen.add(k); return true; });</p><p>}</p><p></p><p>const sourceToken = resolveSource();</p><p>const partyTargets = resolveTargets();</p><p></p><p>if (!sourceToken) { console.warn(TAG, \"no caster token — aborting\"); return; }</p><p>if (typeof game?.ONI?.pseudo?.play !== \"function\") { console.error(TAG, \"ONI Pseudo API missing\"); return; }</p><p></p><p>const wfUrl = sourceToken.actor?.img || WF_FALLBACK;</p><p></p><p>const doneHook = ANIM_KEY + \".done.\" + (foundry?.utils?.randomID?.(8) ?? String(Date.now()));</p><p></p><p>function onceHook(name, timeoutMs) {</p><p>return new Promise((resolve) =&gt; {</p><p>let settled = false;</p><p>const timer = setTimeout(() =&gt; { if (settled) return; settled = true; Hooks.off(name, h); resolve({ ok: false, timeout: true }); }, timeoutMs);</p><p>const h = (d) =&gt; { if (settled) return; settled = true; clearTimeout(timer); Hooks.off(name, h); resolve(d ?? { ok: true }); };</p><p>Hooks.on(name, h);</p><p>});</p><p>}</p><p>function emitLocal(name, data) { try { Hooks.callAll(name, data); } catch (_) {} }</p><p></p><p>// ── Inner PIXI script (runs on EVERY client) ───────────────────────────────</p><p>// NOTE: no backticks and no ${ } inside this template — it is String.raw'd.</p><p>const scriptSource = String.raw`</p><p>const caster = ctx.casterToken;</p><p>const targetTokens = ctx.targetTokens || [];</p><p>const cfg = ctx.params.cfg;</p><p>const A = ctx.params.assets;</p><p></p><p>if (!caster) { throw new Error(\"MeteorImpact pseudo: missing casterToken\"); }</p><p></p><p>const stage = canvas.stage;</p><p>stage.sortableChildren = true;</p><p>const ticker = canvas.app.ticker;</p><p>const W = canvas.app.renderer.screen.width;</p><p>const H = canvas.app.renderer.screen.height;</p><p></p><p>// Snapshot the camera transform once (camera is never moved — all motion is</p><p>// overlays, so a per-client camera lock/offset can't desync us).</p><p>const WT = stage.worldTransform.clone();</p><p>const ZOOM = Math.abs(stage.scale?.x || 1) || 1;</p><p>const S2W = (fx, fy) =&gt; WT.applyInverse(new PIXI.Point(fx * W, fy * H));</p><p>const wLen = (screenPx) =&gt; screenPx / ZOOM; // screen px -&gt; world px</p><p>const hPx = (frac) =&gt; wLen(frac * H); // screen-height fraction -&gt; world px</p><p></p><p>const waitMs = (ms) =&gt; new Promise(r =&gt; setTimeout(r, Number(ms) || 0));</p><p>const clamp = (n, a, b) =&gt; Math.max(a, Math.min(b, n));</p><p>const lerp = (a, b, t) =&gt; a + (b - a) * t;</p><p>const easeOutCubic = (t) =&gt; 1 - Math.pow(1 - t, 3);</p><p>const easeInCubic = (t) =&gt; t * t * t;</p><p>const easeInOutCubic = (t) =&gt; t &lt; 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;</p><p></p><p>const spawned = [];</p><p>function track(o) { if (o) spawned.push(o); return o; }</p><p>function alive(o) { return !!o &amp;&amp; !o.destroyed &amp;&amp; !!o.position; }</p><p>function addChildTo(parent, o, z) { o.zIndex = Number(z)||0; parent.sortableChildren = true; parent.addChild(o); parent.sortChildren?.(); return o; }</p><p>function destroyObj(o) {</p><p>try { if (o &amp;&amp; o._vid) { o._vid.pause(); o._vid.src = \"\"; o._vid.load?.(); } } catch(_) {}</p><p>try { if (o?.parent) o.parent.removeChild(o); } catch(_) {}</p><p>try { o?.destroy?.({ children: true }); } catch(_) {}</p><p>}</p><p></p><p>function tween(onUpdate, from, to, durMs, easeFn) {</p><p>easeFn = easeFn || easeInOutCubic;</p><p>return new Promise(resolve =&gt; {</p><p>const start = performance.now();</p><p>const dur = Math.max(1, Number(durMs) || 1);</p><p>const step = () =&gt; {</p><p>const t = clamp((performance.now() - start) / dur, 0, 1);</p><p>try { onUpdate(lerp(from, to, easeFn(t)), t); }</p><p>catch (e) { ticker.remove(step); resolve(false); return; }</p><p>if (t &gt;= 1) { ticker.remove(step); resolve(true); }</p><p>};</p><p>ticker.add(step);</p><p>});</p><p>}</p><p>function fadeAlpha(o, from, to, durMs, easeFn) {</p><p>if (!alive(o)) return Promise.resolve(false);</p><p>o.alpha = from;</p><p>return tween(v =&gt; { if (!alive(o)) throw 0; o.alpha = v; }, from, to, durMs, easeFn || easeOutCubic);</p><p>}</p><p>function tweenXY(o, fromX, toX, fromY, toY, durMs, easeFn, onStep) {</p><p>if (!alive(o)) return Promise.resolve(false);</p><p>return tween((_v, t) =&gt; {</p><p>if (!alive(o)) throw 0;</p><p>const e = (easeFn || easeInOutCubic)(t);</p><p>o.x = lerp(fromX, toX, e); o.y = lerp(fromY, toY, e);</p><p>try { onStep &amp;&amp; onStep(t, e); } catch(_) {}</p><p>}, 0, 1, durMs, (x)=&gt;x);</p><p>}</p><p></p><p>const loadTex = globalThis.loadTextureSafe ?? loadTexture;</p><p></p><p>async function makeImageSprite(url) {</p><p>const tex = await loadTex(url);</p><p>const sp = new PIXI.Sprite(tex);</p><p>sp.anchor.set(0.5);</p><p>return sp;</p><p>}</p><p>// Fresh per use so we never mutate Foundry's shared texture cache.</p><p>async function makeVideoSprite(url, loop) {</p><p>const vid = document.createElement(\"video\");</p><p>vid.src = url; vid.muted = true; vid.loop = !!loop; vid.playsInline = true;</p><p>vid.autoplay = true; vid.preload = \"auto\"; vid.crossOrigin = \"anonymous\";</p><p>try { await vid.play(); } catch(_) {}</p><p>const tex = PIXI.Texture.from(vid);</p><p>const sp = new PIXI.Sprite(tex);</p><p>sp.anchor.set(0.5);</p><p>sp._vid = vid;</p><p>return sp;</p><p>}</p><p>function sizeSquare(sp, worldPx) { sp.width = worldPx; sp.height = worldPx; }</p><p></p><p>function playAudio(src, vol, rate) {</p><p>try {</p><p>const a = new Audio(src); a.preload = \"auto\";</p><p>a.volume = clamp(Number(vol)||0, 0, 1);</p><p>a.playbackRate = clamp(Number(rate)||1, 0.5, 4);</p><p>a.play().catch(()=&gt;{});</p><p>return a;</p><p>} catch(_) { return null; }</p><p>}</p><p></p><p>// Screenshake on the rendered board (overlays live in it, so they shake too).</p><p>const SHAKE_STYLE_ID = \"fud-meteor-shake-style\";</p><p>function ensureShakeStyle() {</p><p>if (document.getElementById(SHAKE_STYLE_ID)) return;</p><p>const css = \"@keyframes fud-meteor-shake{0%,100%{transform:translate(0,0)}\"</p><p>+ \"10%{transform:translate(-12px,9px)}20%{transform:translate(11px,-8px)}\"</p><p>+ \"30%{transform:translate(-9px,-10px)}40%{transform:translate(9px,9px)}\"</p><p>+ \"50%{transform:translate(-8px,6px)}60%{transform:translate(8px,-6px)}\"</p><p>+ \"70%{transform:translate(-5px,5px)}80%{transform:translate(5px,4px)}\"</p><p>+ \"90%{transform:translate(-3px,-3px)}}\"</p><p>+ \".fud-meteor-shake{animation:fud-meteor-shake .62s cubic-bezier(.36,.07,.19,.97) both;}\";</p><p>const st = document.createElement(\"style\"); st.id = SHAKE_STYLE_ID; st.textContent = css;</p><p>document.head.appendChild(st);</p><p>}</p><p>function screenShake() {</p><p>try {</p><p>ensureShakeStyle();</p><p>const board = canvas.app?.view ?? document.getElementById(\"board\");</p><p>if (!board) return;</p><p>board.classList.remove(\"fud-meteor-shake\");</p><p>void board.offsetWidth;</p><p>board.classList.add(\"fud-meteor-shake\");</p><p>setTimeout(() =&gt; { try { board.classList.remove(\"fud-meteor-shake\"); } catch(_){} }, 720);</p><p>} catch(_) {}</p><p>}</p><p></p><p>// Radial glow / dust puff sprite from a generated canvas texture.</p><p>function makeRadial(colorInner, colorOuter) {</p><p>const cv = document.createElement(\"canvas\"); cv.width = 256; cv.height = 256;</p><p>const g = cv.getContext(\"2d\");</p><p>const grd = g.createRadialGradient(128,128,0,128,128,128);</p><p>grd.addColorStop(0, colorInner); grd.addColorStop(0.5, colorOuter); grd.addColorStop(1, \"rgba(0,0,0,0)\");</p><p>g.fillStyle = grd; g.beginPath(); g.arc(128,128,128,0,Math.PI*2); g.fill();</p><p>const sp = new PIXI.Sprite(PIXI.Texture.from(cv));</p><p>sp.anchor.set(0.5); sp.blendMode = PIXI.BLEND_MODES.ADD;</p><p>return sp;</p><p>}</p><p>// Night-to-ember sky gradient covering the viewport (+margins).</p><p>function makeSkyGradient(worldW, worldH) {</p><p>const cv = document.createElement(\"canvas\"); cv.width = 8; cv.height = 256;</p><p>const g = cv.getContext(\"2d\");</p><p>const grd = g.createLinearGradient(0,0,0,256);</p><p>grd.addColorStop(0, \"#05060f\"); grd.addColorStop(0.55, \"#0c0a1c\"); grd.addColorStop(1, \"#3a1220\");</p><p>g.fillStyle = grd; g.fillRect(0,0,8,256);</p><p>const sp = new PIXI.Sprite(PIXI.Texture.from(cv));</p><p>sp.anchor.set(0,0); sp.width = worldW; sp.height = worldH;</p><p>return sp;</p><p>}</p><p></p><p>// Facing sign taken from the RENDERED mesh scale (folds in Mirror-Horizontal +</p><p>// texture.scaleX + facing) — the ground truth for which way the token looks.</p><p>const baseMesh = caster.mesh ?? caster.icon;</p><p>const casterSignX = Math.sign(baseMesh?.scale?.x || 1) || 1;</p><p>const casterSignY = Math.sign(baseMesh?.scale?.y || 1) || 1;</p><p></p><p>// ── Caster clone (matches the rendered token sprite, incl. flip) ───────────</p><p>function makeCasterClone() {</p><p>const sp = new PIXI.Sprite(baseMesh?.texture ?? PIXI.Texture.EMPTY);</p><p>sp.anchor.set(0.5);</p><p>sp.x = caster.center.x; sp.y = caster.center.y;</p><p>if (baseMesh) {</p><p>sp.width = Math.abs(baseMesh.width); sp.height = Math.abs(baseMesh.height); sp.angle = baseMesh.angle ?? 0;</p><p>}</p><p>sp.scale.x = Math.abs(sp.scale.x) * casterSignX;</p><p>sp.scale.y = Math.abs(sp.scale.y) * casterSignY;</p><p>return sp;</p><p>}</p><p></p><p>// ── State / cleanup ────────────────────────────────────────────────────────</p><p>const origTokRenderable = caster.renderable ?? true;</p><p>const origMeshRenderable = baseMesh?.renderable ?? true;</p><p>let doneFired = false;</p><p>function fireDone(res) { if (doneFired) return; doneFired = true; try { Hooks.callAll(ctx.params.doneHook, res || { ok: true }); } catch(_) {} }</p><p></p><p>// Hide the WHOLE token container via 'renderable' (not 'visible'): Foundry's</p><p>// refresh recomputes 'visible' from the vision system and would un-hide the</p><p>// token the moment the clone leaves, and setting visible=false sticks so the</p><p>// token never comes back. renderable=false isn't touched by refresh, and a</p><p>// per-tick guard re-asserts it against any cull pass. Restore un-sets it and</p><p>// fires a renderFlags refresh so Foundry recomputes the correct final state.</p><p>let hideGuard = null;</p><p>function startHideGuard() {</p><p>if (hideGuard) return;</p><p>hideGuard = () =&gt; { try { caster.renderable = false; if (baseMesh) baseMesh.renderable = false; } catch(_){} };</p><p>ticker.add(hideGuard);</p><p>}</p><p>function stopHideGuard() { if (hideGuard) { try { ticker.remove(hideGuard); } catch(_){} hideGuard = null; } }</p><p>function restoreCaster() {</p><p>stopHideGuard();</p><p>try {</p><p>caster.renderable = origTokRenderable;</p><p>if (baseMesh) { baseMesh.renderable = origMeshRenderable; baseMesh.visible = true; }</p><p>caster.renderFlags?.set?.({ refreshVisibility: true, refreshMesh: true, refreshState: true });</p><p>} catch(_){}</p><p>}</p><p>function cleanupAll() { for (const o of spawned.splice(0)) destroyObj(o); }</p><p></p><p>// Impact point (party centroid, else fallback anchor) in world coords.</p><p>let impactW;</p><p>if (targetTokens.length) {</p><p>let sx = 0, sy = 0;</p><p>for (const t of targetTokens) { sx += t.center.x; sy += t.center.y; }</p><p>impactW = { x: sx / targetTokens.length, y: sy / targetTokens.length };</p><p>} else {</p><p>impactW = S2W(cfg.impactFallbackX, cfg.impactFallbackY);</p><p>}</p><p></p><p>// ── The sky \"view\" container (pans as one unit) ────────────────────────────</p><p>const skyView = new PIXI.Container();</p><p>skyView.sortableChildren = true;</p><p>const H_world = wLen(H) * 1.35; // one screen-height (+margin) in world px</p><p>const coverTL = S2W(-0.18, -0.18);</p><p>const coverW = S2W(1.18, -0.18).x - coverTL.x;</p><p>const coverH = S2W(-0.18, 1.18).y - coverTL.y;</p><p></p><p>try {</p><p>ensureShakeStyle();</p><p>startHideGuard(); // keep the real token hidden for the whole sequence</p><p></p><p>// ---- Beat 0: boss cut-in (token sprite as portrait) ------------------</p><p>const cutDim = new PIXI.Graphics();</p><p>cutDim.beginFill(0x000000, 1); cutDim.drawRect(coverTL.x, coverTL.y, coverW, coverH); cutDim.endFill();</p><p>cutDim.alpha = 0;</p><p>addChildTo(stage, cutDim, cfg.zCutinDim); track(cutDim);</p><p>await fadeAlpha(cutDim, 0, cfg.cutinDimAlpha, cfg.cutinDimFadeMs, easeOutCubic);</p><p>playAudio(A.cutin, cfg.cutinSfxVol, 1.0);</p><p></p><p>const portrait = await makeImageSprite(A.wf);</p><p>const pH = hPx(cfg.cutinPortraitHeightRatio);</p><p>const pAspect = (portrait.texture.width &amp;&amp; portrait.texture.height) ? (portrait.texture.width / portrait.texture.height) : 0.72;</p><p>portrait.height = pH; portrait.width = pH * pAspect;</p><p>portrait.scale.x = Math.abs(portrait.scale.x) * casterSignX;</p><p>const pRest = S2W(cfg.cutinPortraitX, cfg.cutinPortraitY);</p><p>const pOff = S2W(-0.45, cfg.cutinPortraitY);</p><p>portrait.x = pOff.x; portrait.y = pRest.y;</p><p>addChildTo(stage, portrait, cfg.zCutin); track(portrait);</p><p>await tweenXY(portrait, portrait.x, pRest.x, portrait.y, pRest.y, cfg.cutinSlideInMs, easeOutCubic);</p><p>await waitMs(cfg.cutinHoldMs);</p><p>const pExit = S2W(1.45, cfg.cutinPortraitY);</p><p>await tweenXY(portrait, portrait.x, pExit.x, portrait.y, pRest.y, cfg.cutinSlideOutMs, easeInCubic);</p><p>destroyObj(portrait);</p><p>await fadeAlpha(cutDim, cfg.cutinDimAlpha, 0, cfg.cutinDimFadeMs, easeInCubic);</p><p>destroyObj(cutDim);</p><p></p><p>// ---- Beat 1: quick crouch + fast leap off the top --------------------</p><p>const clone = track(makeCasterClone());</p><p>addChildTo(stage, clone, cfg.zCaster);</p><p>const homeX = clone.x, homeY = clone.y;</p><p>const baseSy = clone.scale.y, baseSx = clone.scale.x;</p><p></p><p>await tween(v =&gt; { if (!alive(clone)) throw 0; clone.scale.y = baseSy * v; clone.y = homeY + (1 - v) * hPx(0.02); },</p><p>1, 0.80, cfg.jumpCrouchMs, easeOutCubic);</p><p>playAudio(A.jump, cfg.jumpVol, 1.0);</p><p>const topY = S2W(0.5, -0.4).y;</p><p>await Promise.all([</p><p>tweenXY(clone, homeX, homeX + hPx(0.01), homeY, topY, cfg.jumpUpMs, easeInCubic),</p><p>tween(v =&gt; { if (!alive(clone)) throw 0; clone.scale.y = v; clone.scale.x = baseSx &lt; 0 ? -Math.abs(v) : Math.abs(v); },</p><p>Math.abs(baseSy) * 0.80, Math.abs(baseSy) * 1.06, cfg.jumpUpMs, easeOutCubic),</p><p>]);</p><p>destroyObj(clone);</p><p></p><p>// ---- Beat 2: hard cut to the sky, then boss SLOWLY slides down --------</p><p>// (the slow descent from the top sells a slow upward camera pan).</p><p>const cutBlack = new PIXI.Graphics();</p><p>cutBlack.beginFill(0x000000, 1); cutBlack.drawRect(coverTL.x, coverTL.y, coverW, coverH); cutBlack.endFill();</p><p>cutBlack.alpha = 0;</p><p>addChildTo(stage, cutBlack, cfg.zCutinDim); track(cutBlack);</p><p>await fadeAlpha(cutBlack, 0, 1, cfg.cutToBlackMs, easeInCubic);</p><p></p><p>// Build the sky (static) with WF parked above the top edge.</p><p>const sky = makeSkyGradient(coverW, coverH);</p><p>sky.x = coverTL.x; sky.y = coverTL.y;</p><p>addChildTo(skyView, sky, 0);</p><p>const wfSky = await makeImageSprite(A.wf);</p><p>const wfW = hPx(cfg.wfSkySizeH);</p><p>const wfAspect = (wfSky.texture.height &amp;&amp; wfSky.texture.width) ? (wfSky.texture.height / wfSky.texture.width) : 1.35;</p><p>wfSky.width = wfW; wfSky.height = wfW * wfAspect;</p><p>wfSky.scale.x = Math.abs(wfSky.scale.x) * casterSignX; // match token facing</p><p>const wfRest = S2W(cfg.wfSkyX, cfg.wfSkyY);</p><p>const wfTop = S2W(cfg.wfSkyX, -0.4);</p><p>wfSky.x = wfRest.x; wfSky.y = wfTop.y; wfSky.alpha = 1;</p><p>addChildTo(skyView, wfSky, 2); track(wfSky);</p><p>addChildTo(stage, skyView, cfg.zSky); track(skyView);</p><p>skyView.y = 0; // static — the pan illusion comes from WF sliding, not the layer</p><p></p><p>await fadeAlpha(cutBlack, 1, 0, cfg.cutFromBlackMs, easeOutCubic);</p><p>destroyObj(cutBlack);</p><p></p><p>// Slow descent into frame (camera pan-up illusion).</p><p>await tweenXY(wfSky, wfSky.x, wfRest.x, wfSky.y, wfRest.y, cfg.skySlideInMs, easeOutCubic);</p><p>await waitMs(cfg.wfSettleHoldMs);</p><p></p><p>// ---- Beat 3: STUTTERED meteor charge (grows huge + DRIFTS upward) -----</p><p>playAudio(A.charge, cfg.chargeVol, 1.0);</p><p>const mCx = S2W(cfg.meteorSkyX, 0).x; // constant x</p><p>const mYStart = S2W(cfg.meteorSkyX, cfg.meteorSkyYStart).y; // low + visible</p><p>const mYEnd = S2W(cfg.meteorSkyX, cfg.meteorSkyYEnd).y; // high (final loom)</p><p>const glow = makeRadial(\"rgba(255,220,150,0.95)\", \"rgba(255,90,20,0.5)\");</p><p>glow.x = mCx; glow.y = mYStart;</p><p>const startS = hPx(cfg.meteorStartSizeH);</p><p>const maxS = hPx(cfg.meteorMaxSizeH);</p><p>sizeSquare(glow, startS * cfg.meteorGlowMul); glow.alpha = 0;</p><p>addChildTo(skyView, glow, 3); track(glow);</p><p></p><p>const meteor = await makeVideoSprite(A.meteor, true);</p><p>meteor.x = mCx; meteor.y = mYStart; meteor.alpha = 0;</p><p>sizeSquare(meteor, startS);</p><p>addChildTo(skyView, meteor, 4); track(meteor);</p><p></p><p>fadeAlpha(meteor, 0, 1, 280, easeOutCubic);</p><p>fadeAlpha(glow, 0, 0.85, 280, easeOutCubic);</p><p></p><p>// As the meteor swells it drifts up (center rises), so its lower cap stays in</p><p>// frame the whole time and the top overflows more the bigger it gets.</p><p>const fracs = [0.14, 0.28, 0.44, 0.62, 0.82, 1.0];</p><p>const steps = Math.min(cfg.meteorGrowSteps, fracs.length);</p><p>let curS = startS, curY = mYStart;</p><p>for (let i = 0; i &lt; steps; i++) {</p><p>const nextS = startS + (maxS - startS) * fracs[i];</p><p>const nextY = lerp(mYStart, mYEnd, fracs[i]);</p><p>const s0 = curS, s1 = nextS, y0 = curY, y1 = nextY;</p><p>// spurt: snap larger while drifting up</p><p>await tween((_v, t) =&gt; {</p><p>if (!alive(meteor)) throw 0;</p><p>const e = easeOutCubic(t);</p><p>const s = lerp(s0, s1, e), yy = lerp(y0, y1, e);</p><p>sizeSquare(meteor, s); meteor.x = mCx; meteor.y = yy; meteor.rotation += 0.004;</p><p>if (alive(glow)) { sizeSquare(glow, s * cfg.meteorGlowMul); glow.x = mCx; glow.y = yy; }</p><p>}, 0, 1, cfg.meteorStepGrowMs, (x)=&gt;x);</p><p>curS = nextS; curY = nextY;</p><p>// stutter: shudder in place during the hold</p><p>const jx = mCx, jy = curY; const amp = hPx(0.007);</p><p>await tween((_v, t) =&gt; { if (!alive(meteor)) throw 0; const k = amp * (1 - t); meteor.x = jx + (Math.random()*2-1)*k; meteor.y = jy + (Math.random()*2-1)*k; if (alive(glow)) { glow.x = meteor.x; glow.y = meteor.y; } },</p><p>0, 1, cfg.meteorStepHoldMs, (x)=&gt;x);</p><p>meteor.x = jx; meteor.y = jy; if (alive(glow)) { glow.x = jx; glow.y = jy; }</p><p>}</p><p>await waitMs(cfg.meteorHoldMs);</p><p></p><p>// ---- Beat 3b: camera ZOOM-OUT reveal ---------------------------------</p><p>// Quickly shrink WF + meteor + glow together toward a common center so the</p><p>// FULL meteor comes into frame — hammering its scale before the throw.</p><p>playAudio(A.charge, cfg.chargeVol * 0.6, 0.8);</p><p>const C = S2W(cfg.zoomCenterX, cfg.zoomCenterY);</p><p>const mHome = { x: meteor.x, y: meteor.y, s: Math.abs(meteor.width) };</p><p>const wHome = { x: wfSky.x, y: wfSky.y, w: Math.abs(wfSky.width), h: Math.abs(wfSky.height) };</p><p>await tween((f) =&gt; {</p><p>if (!alive(meteor)) throw 0;</p><p>meteor.x = (mHome.x - C.x) * f + C.x; meteor.y = (mHome.y - C.y) * f + C.y;</p><p>sizeSquare(meteor, mHome.s * f);</p><p>if (alive(glow)) { glow.x = meteor.x; glow.y = meteor.y; sizeSquare(glow, mHome.s * f * cfg.meteorGlowMul); }</p><p>if (alive(wfSky)) {</p><p>wfSky.x = (wHome.x - C.x) * f + C.x; wfSky.y = (wHome.y - C.y) * f + C.y;</p><p>wfSky.width = wHome.w * f; wfSky.height = wHome.h * f;</p><p>wfSky.scale.x = Math.abs(wfSky.scale.x) * casterSignX;</p><p>}</p><p>}, 1, cfg.zoomOutScale, cfg.zoomOutMs, easeInOutCubic);</p><p>await waitMs(cfg.zoomHoldMs);</p><p></p><p>// ---- Beat 4: throw the meteor diagonally SE (shrinks with distance) ---</p><p>const wfHomeX = wfSky.x;</p><p>await tweenXY(wfSky, wfHomeX, wfHomeX - hPx(0.04), wfSky.y, wfSky.y, cfg.throwWindupMs, easeOutCubic);</p><p>playAudio(A.whoosh, cfg.whooshVol, 0.9);</p><p>const throwEnd = S2W(cfg.throwOffX, cfg.throwOffY);</p><p>const throwS = Math.abs(meteor.width) || maxS;</p><p>await Promise.all([</p><p>tweenXY(wfSky, wfSky.x, wfHomeX + hPx(0.03), wfSky.y, wfSky.y, cfg.throwMs * 0.45, easeOutCubic),</p><p>tweenXY(meteor, meteor.x, throwEnd.x, meteor.y, throwEnd.y, cfg.throwMs, easeInCubic,</p><p>(t) =&gt; { const s = throwS * lerp(1, 0.26, t); sizeSquare(meteor, s); if (alive(glow)) { glow.x = meteor.x; glow.y = meteor.y; sizeSquare(glow, s * cfg.meteorGlowMul); } meteor.rotation += 0.06; }),</p><p>]);</p><p>destroyObj(meteor); destroyObj(glow);</p><p></p><p>// ---- Beat 5: pan down to BLACK, then lift the curtain ----------------</p><p>// A black curtain sits BELOW the sky so sliding the sky up reveals BLACK, not</p><p>// the live scene (fixes the \"overlay peeling off a static battlefield\" look).</p><p>// Then the curtain lifts up + fades = camera-pan-down illusion. No real camera</p><p>// motion, so any per-client camera lock/zoom can't desync it.</p><p>const curtain = new PIXI.Graphics();</p><p>const cuTL = S2W(-0.25, -0.3), cuBR = S2W(1.25, 1.3);</p><p>curtain.beginFill(0x000000, 1);</p><p>curtain.drawRect(cuTL.x, cuTL.y, cuBR.x - cuTL.x, cuBR.y - cuTL.y);</p><p>curtain.endFill();</p><p>addChildTo(stage, curtain, cfg.zSky - 2); track(curtain);</p><p></p><p>// Pan to black: slide the sky up off the top → the curtain (black) shows.</p><p>await tween(v =&gt; { if (!alive(skyView)) throw 0; skyView.y = v; }, 0, -H_world, cfg.panDownMs, easeInOutCubic);</p><p>destroyObj(skyView);</p><p>await waitMs(cfg.panBlackHoldMs);</p><p></p><p>// Reveal: lift the curtain up + fade out → battlefield \"slides\" into view.</p><p>await tween((_v, t) =&gt; {</p><p>if (!alive(curtain)) throw 0;</p><p>const e = easeInOutCubic(t);</p><p>curtain.y = -H_world * e; // slide up by a full screen height</p><p>curtain.alpha = 1 - e; // fade as it lifts</p><p>}, 0, 1, cfg.panRevealMs, (x)=&gt;x);</p><p>destroyObj(curtain);</p><p>await waitMs(cfg.battlefieldHoldMs);</p><p></p><p>// ---- Beat 6: the meteor crashes onto the party (big, slow, impending) -</p><p>const crashStart = S2W(cfg.crashStartX, cfg.crashStartY);</p><p>// Growing ground-shadow telegraph under the impact point.</p><p>const shadow = makeRadial(\"rgba(15,8,4,0.8)\", \"rgba(15,8,4,0.35)\");</p><p>shadow.blendMode = PIXI.BLEND_MODES.NORMAL;</p><p>shadow.x = impactW.x; shadow.y = impactW.y;</p><p>sizeSquare(shadow, hPx(0.05)); shadow.scale.y *= 0.5; shadow.alpha = 0;</p><p>addChildTo(stage, shadow, cfg.zShadow); track(shadow);</p><p></p><p>const crash = await makeVideoSprite(A.meteor, true);</p><p>crash.x = crashStart.x; crash.y = crashStart.y;</p><p>sizeSquare(crash, hPx(cfg.crashStartSizeH));</p><p>addChildTo(stage, crash, cfg.zProjectile); track(crash);</p><p>const ctrail = makeRadial(\"rgba(255,210,140,0.9)\", \"rgba(255,80,10,0.55)\");</p><p>addChildTo(stage, ctrail, cfg.zProjectile - 1); track(ctrail);</p><p></p><p>// Hang ominously at the top, then plunge (easeIn = slow → SLAM).</p><p>await waitMs(cfg.crashHangMs);</p><p>playAudio(A.whoosh, cfg.whooshVol * 0.8, 0.7);</p><p>await tweenXY(crash, crashStart.x, impactW.x, crashStart.y, impactW.y, cfg.crashInMs, easeInCubic,</p><p>(t) =&gt; {</p><p>const s = hPx(lerp(cfg.crashStartSizeH, cfg.crashEndSizeH, t));</p><p>sizeSquare(crash, s); crash.rotation += 0.05;</p><p>if (alive(ctrail)) { ctrail.x = crash.x; ctrail.y = crash.y; sizeSquare(ctrail, s * 1.5); ctrail.alpha = 0.85 * (1 - t) + 0.15; }</p><p>if (alive(shadow)) { const ss = hPx(lerp(0.05, cfg.shadowMaxSizeH, t)); shadow.width = ss; shadow.height = ss * 0.5; shadow.alpha = 0.2 + 0.65 * t; }</p><p>});</p><p>destroyObj(crash); destroyObj(ctrail); destroyObj(shadow);</p><p></p><p>// Impact: explosion + shake + boom.</p><p>const boom = await makeVideoSprite(A.explosion, false);</p><p>boom.x = impactW.x; boom.y = impactW.y;</p><p>sizeSquare(boom, hPx(cfg.explosionSizeH));</p><p>addChildTo(stage, boom, cfg.zExplosion); track(boom);</p><p>screenShake();</p><p>playAudio(A.impact, cfg.impactVol, 1.0);</p><p>if (boom._vid) boom._vid.addEventListener(\"ended\", () =&gt; destroyObj(boom), { once: true });</p><p></p><p>// ---- Beat 7: whiteout — damage lands here ----------------------------</p><p>const white = new PIXI.Graphics();</p><p>white.beginFill(0xffffff, 1);</p><p>white.drawRect(coverTL.x, coverTL.y, coverW, coverH);</p><p>white.endFill();</p><p>white.alpha = 0;</p><p>addChildTo(stage, white, cfg.zWhite); track(white);</p><p>await fadeAlpha(white, 0, 1, cfg.whiteInMs, easeInOutCubic);</p><p></p><p>fireDone({ ok: true }); // &lt;-- BD applies the skill's damage now</p><p></p><p>await waitMs(cfg.whiteHoldMs);</p><p>destroyObj(boom);</p><p></p><p>// ---- Beat 8: WF falls back to its original position ------------------</p><p>const faller = track(makeCasterClone());</p><p>faller.x = homeX; faller.y = S2W(0.5, -0.3).y;</p><p>addChildTo(stage, faller, cfg.zCaster);</p><p></p><p>await fadeAlpha(white, 1, 0, cfg.whiteOutMs, easeInOutCubic);</p><p>destroyObj(white);</p><p></p><p>await tweenXY(faller, faller.x, homeX, faller.y, homeY, cfg.fallInMs, easeInCubic);</p><p>// landing squash + dust</p><p>playAudio(A.land, cfg.landVol, 1.0);</p><p>const dust = makeRadial(\"rgba(255,230,190,0.85)\", \"rgba(180,120,70,0.4)\");</p><p>dust.x = homeX; dust.y = homeY + hPx(0.02);</p><p>sizeSquare(dust, hPx(cfg.dustSizeH) * 0.5); dust.alpha = 0.9;</p><p>addChildTo(stage, dust, cfg.zCaster - 1); track(dust);</p><p>await Promise.all([</p><p>tween(v =&gt; { if (!alive(faller)) throw 0; faller.scale.y = Math.abs(faller.scale.y) * (v &lt; 0.5 ? lerp(1, 0.8, v*2) : lerp(0.8, 1, (v-0.5)*2)); }, 0, 1, cfg.landSquashMs, easeInOutCubic),</p><p>tween(v =&gt; { if (alive(dust)) { sizeSquare(dust, hPx(cfg.dustSizeH) * (0.5 + v)); dust.alpha = 0.9 * (1 - v); } }, 0, 1, cfg.landSquashMs * 2, easeOutCubic),</p><p>]);</p><p>destroyObj(dust);</p><p></p><p>restoreCaster();</p><p>destroyObj(faller);</p><p>await waitMs(cfg.endPadMs);</p><p>cleanupAll();</p><p>} catch (err) {</p><p>console.error(\"[ONI][Pseudo][MeteorImpact]\", err);</p><p>fireDone({ ok: false, error: String(err &amp;&amp; err.message || err) });</p><p>} finally {</p><p>restoreCaster();</p><p>cleanupAll();</p><p>}</p><p>`;</p><p></p><p>// ── Orchestration (GM) ─────────────────────────────────────────────────────</p><p>try {</p><p>emitLocal(\"oni:animationStart\", { type: ANIM_KEY, sceneId: canvas.scene?.id ?? null });</p><p></p><p>const waitDone = onceHook(doneHook, CFG.totalTimeoutMs);</p><p></p><p>await game.ONI.pseudo.play({</p><p>scriptId: ANIM_KEY,</p><p>scriptSource,</p><p>casterTokenUuid: sourceToken.document.uuid,</p><p>targetTokenUuids: partyTargets.map(t =&gt; t.document.uuid),</p><p>params: {</p><p>doneHook,</p><p>cfg: CFG,</p><p>assets: {</p><p>wf: wfUrl, meteor: METEOR_URL, explosion: EXPLOSION_URL,</p><p>cutin: CUTIN_SFX, jump: JUMP_SFX, charge: CHARGE_SFX, whoosh: WHOOSH_SFX, impact: IMPACT_SFX, land: LAND_SFX,</p><p>},</p><p>},</p><p>meta: { source: \"Zero Power: Meteor Impact\" },</p><p>});</p><p></p><p>const result = await waitDone;</p><p>if (!result?.ok) console.warn(TAG, \"pseudo reported non-OK / timeout\", result);</p><p>} catch (err) {</p><p>console.error(TAG, \"orchestration crashed\", err);</p><p>} finally {</p><p>emitLocal(\"oni:animationEnd\", { type: ANIM_KEY, timestamp: Date.now() });</p><p>}</p><p></p><p>})();</p><p></p>",
+          "animation_script": "<p>// =============================================================================</p><p>// ⭐ Wandering Flame — Zero Power: Meteor Impact (cinematic finisher)</p><p>// =============================================================================</p><p>// OUTER script: runs on the GM client (BD ANIMATION state). Resolves the</p><p>// caster + party targets, builds the PIXI \"scriptSource\", and broadcasts it to</p><p>// every client via game.ONI.pseudo.play. A per-run doneHook fires at the</p><p>// meteor's impact (whiteout peak); the outer then emits oni:animationEnd so BD</p><p>// applies the skill's damage on impact. All beats are drawn as PIXI objects on</p><p>// canvas.stage and driven by canvas.app.ticker tweens.</p><p>//</p><p>// Never emits on the reserved \"world\" socket (host-crash class) — cross-client</p><p>// playback is the pseudo channel; hook emits are local-only.</p><p>// -----------------------------------------------------------------------------</p><p>(async () =&gt; {</p><p></p><p>const TAG = \"[ONI][Anim][ZeroPower][MeteorImpact]\";</p><p>const ANIM_KEY = \"oni.zeroPower.meteorImpact\";</p><p></p><p>// ── Assets ───────────────────────────────────────────────────────────────</p><p>const METEOR_URL = \"modules/JB2A_DnD5e/Library/Generic/Celestial_Bodies/PlanetAtmo_05_Regular_Red_800x800.webm\";</p><p>const EXPLOSION_URL = \"modules/boss-loot-assets-free/artwork/05-spell/level3/fireaball/Fireball_1_CARTOON_EXPLOSION_ORANGE_1200x1200.webm\";</p><p>const WF_FALLBACK = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/WanderingFlame_Standard.png\";</p><p></p><p>const CUTIN_SFX = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Overdrive.wav\"; // universal cut-in sting</p><p>const JUMP_SFX = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/SE_BTL_HighJump.ogg\";</p><p>const CHARGE_SFX = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/ChargingA.wav\";</p><p>const WHOOSH_SFX = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/Fire1.ogg\";</p><p>const IMPACT_SFX = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Amalthea_Explosion.ogg\";</p><p>const LAND_SFX = \"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/SE_DOWNC.wav\";</p><p></p><p>// ── Tuning (all timings ms, all sizes are screen fractions/px) ─────────────</p><p>// Pacing target: \"slow but impending\" — long menacing build, ominous holds.</p><p>const CFG = {</p><p>// Beat 0 — boss cut-in (token sprite as portrait)</p><p>cutinDimAlpha: 0.74, cutinDimFadeMs: 340,</p><p>cutinSlideInMs: 620, cutinHoldMs: 1500, cutinSlideOutMs: 520,</p><p>cutinPortraitHeightRatio: 0.94, cutinArt: \"battler\", skyArt: \"battler\", cutinBattlerHeightRatio: 0.94, skyBattlerHeightRatio: 0.40, battlerAlphaCut: 200, cutinPortraitX: 0.34, cutinPortraitY: 0.54,</p><p>// Beat 1 — jump (fast, snappy)</p><p>jumpCrouchMs: 170, jumpUpMs: 320,</p><p>// Beat 2 — hard cut to sky, then boss slowly slides down = camera pan-up illusion</p><p>cutToBlackMs: 150, cutFromBlackMs: 240, skySlideInMs: 1750, wfSettleHoldMs: 320,</p><p>// Beat 3 — STUTTERED meteor charge (grows huge, overflows top of screen)</p><p>meteorGrowSteps: 6, meteorStepGrowMs: 230, meteorStepHoldMs: 300, meteorHoldMs: 900,</p><p>// Beat 3b — camera zoom-out reveal (shrink WF + meteor together)</p><p>zoomOutMs: 640, zoomOutScale: 0.26, zoomHoldMs: 460, zoomCenterX: 0.5, zoomCenterY: 0.5,</p><p>// Beat 4 — throw (diagonal SE)</p><p>throwWindupMs: 500, throwMs: 680,</p><p>// Beat 5 — pan down to black, then lift a black curtain up (pan-down illusion)</p><p>panDownMs: 660, panBlackHoldMs: 260, panRevealMs: 1550, battlefieldHoldMs: 360,</p><p>// Beat 6 — crash (larger + slower descent = impending impact)</p><p>crashHangMs: 520, crashInMs: 1750,</p><p>// Beat 7 — whiteout (damage lands here); hold full white before fading back</p><p>whiteInMs: 240, whiteHoldMs: 3000, whiteOutMs: 680,</p><p>// Beat 8 — WF falls back to its spot</p><p>fallInMs: 860, landSquashMs: 240, endPadMs: 340,</p><p></p><p>// Sizes (× screen height, converted to world px at runtime)</p><p>wfSkySizeH: 0.32, meteorStartSizeH: 0.06, meteorMaxSizeH: 3.4, meteorGlowMul: 1.12,</p><p>crashStartSizeH: 0.45, crashEndSizeH: 0.92, explosionSizeH: 1.1, dustSizeH: 0.34, shadowMaxSizeH: 0.62,</p><p></p><p>// Screen-fraction anchors</p><p>wfSkyX: 0.42, wfSkyY: 0.80,</p><p>// meteor DRIFTS upward as it grows: starts low &amp; visible (no empty early</p><p>// phase), ends centered high so at absurd size its lower half looms over the</p><p>// boss while the boss stays visible beneath it (chucking it).</p><p>meteorSkyX: 0.44, meteorSkyYStart: 0.10, meteorSkyYEnd: -1.0,</p><p>throwOffX: 1.6, throwOffY: 1.7,</p><p>crashStartX: 0.10, crashStartY: -0.22,</p><p>impactFallbackX: 0.5, impactFallbackY: 0.60,</p><p></p><p>// Audio</p><p>cutinSfxVol: 0.85, jumpVol: 0.7, chargeVol: 0.6, whooshVol: 0.5, impactVol: 0.9, landVol: 0.5,</p><p></p><p>// Layers (z on canvas.stage)</p><p>zSky: 3000, zShadow: 3350, zProjectile: 3400, zExplosion: 3500, zCaster: 3600,</p><p>zCutinDim: 9000, zCutin: 9050, zWhite: 999999,</p><p></p><p>totalTimeoutMs: 30000,</p><p>};</p><p></p><p>// ── Token resolution (from BD payload / globals) ───────────────────────────</p><p>const P = globalThis.__PAYLOAD ?? payload ?? {};</p><p></p><p>function tokFromUuid(u) {</p><p>try { const d = fromUuidSync?.(u); return d?.object ?? (d?.documentName === \"Token\" ? d.object : null) ?? null; }</p><p>catch (_) { return null; }</p><p>}</p><p>function resolveSource() {</p><p>const cands = [P?.casterTokenUuid, P?.sourceTokenUuid, P?.tokenUuid];</p><p>for (const c of cands) { const t = tokFromUuid(c); if (t) return t; }</p><p>const ctrl = canvas?.tokens?.controlled?.[0];</p><p>return ctrl ?? null;</p><p>}</p><p>function resolveTargets() {</p><p>const out = [];</p><p>const arg = Array.isArray(targets) ? targets : [];</p><p>for (const t of arg) if (t?.center) out.push(t);</p><p>if (!out.length &amp;&amp; Array.isArray(globalThis.__TARGETS))</p><p>for (const t of globalThis.__TARGETS) if (t?.center) out.push(t);</p><p>if (!out.length)</p><p>for (const u of (P?.targetTokenUuids ?? [])) { const t = tokFromUuid(u); if (t) out.push(t); }</p><p>const seen = new Set();</p><p>return out.filter(t =&gt; { const k = t?.document?.uuid ?? t?.id; if (!k || seen.has(k)) return false; seen.add(k); return true; });</p><p>}</p><p></p><p>const sourceToken = resolveSource();</p><p>const partyTargets = resolveTargets();</p><p></p><p>if (!sourceToken) { console.warn(TAG, \"no caster token — aborting\"); return; }</p><p>if (typeof game?.ONI?.pseudo?.play !== \"function\") { console.error(TAG, \"ONI Pseudo API missing\"); return; }</p><p></p><p>const wfUrl = sourceToken.actor?.img || WF_FALLBACK;</p><p>const batUrl = String(sourceToken.actor?.system?.props?.sprite_battle ?? \"\").trim() || sourceToken.document?.texture?.src || wfUrl;</p><p></p><p>const doneHook = ANIM_KEY + \".done.\" + (foundry?.utils?.randomID?.(8) ?? String(Date.now()));</p><p></p><p>function onceHook(name, timeoutMs) {</p><p>return new Promise((resolve) =&gt; {</p><p>let settled = false;</p><p>const timer = setTimeout(() =&gt; { if (settled) return; settled = true; Hooks.off(name, h); resolve({ ok: false, timeout: true }); }, timeoutMs);</p><p>const h = (d) =&gt; { if (settled) return; settled = true; clearTimeout(timer); Hooks.off(name, h); resolve(d ?? { ok: true }); };</p><p>Hooks.on(name, h);</p><p>});</p><p>}</p><p>function emitLocal(name, data) { try { Hooks.callAll(name, data); } catch (_) {} }</p><p></p><p>// ── Inner PIXI script (runs on EVERY client) ───────────────────────────────</p><p>// NOTE: no backticks and no ${ } inside this template — it is String.raw'd.</p><p>const scriptSource = String.raw`</p><p>const caster = ctx.casterToken;</p><p>const targetTokens = ctx.targetTokens || [];</p><p>const cfg = ctx.params.cfg;</p><p>const A = ctx.params.assets;</p><p></p><p>if (!caster) { throw new Error(\"MeteorImpact pseudo: missing casterToken\"); }</p><p></p><p>const stage = canvas.stage;</p><p>stage.sortableChildren = true;</p><p>const ticker = canvas.app.ticker;</p><p>const W = canvas.app.renderer.screen.width;</p><p>const H = canvas.app.renderer.screen.height;</p><p></p><p>// Snapshot the camera transform once (camera is never moved — all motion is</p><p>// overlays, so a per-client camera lock/offset can't desync us).</p><p>const WT = stage.worldTransform.clone();</p><p>const ZOOM = Math.abs(stage.scale?.x || 1) || 1;</p><p>const S2W = (fx, fy) =&gt; WT.applyInverse(new PIXI.Point(fx * W, fy * H));</p><p>const wLen = (screenPx) =&gt; screenPx / ZOOM; // screen px -&gt; world px</p><p>const hPx = (frac) =&gt; wLen(frac * H); // screen-height fraction -&gt; world px</p><p></p><p>const waitMs = (ms) =&gt; new Promise(r =&gt; setTimeout(r, Number(ms) || 0));</p><p>const clamp = (n, a, b) =&gt; Math.max(a, Math.min(b, n));</p><p>const lerp = (a, b, t) =&gt; a + (b - a) * t;</p><p>const easeOutCubic = (t) =&gt; 1 - Math.pow(1 - t, 3);</p><p>const easeInCubic = (t) =&gt; t * t * t;</p><p>const easeInOutCubic = (t) =&gt; t &lt; 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;</p><p></p><p>const spawned = [];</p><p>function track(o) { if (o) spawned.push(o); return o; }</p><p>function alive(o) { return !!o &amp;&amp; !o.destroyed &amp;&amp; !!o.position; }</p><p>function addChildTo(parent, o, z) { o.zIndex = Number(z)||0; parent.sortableChildren = true; parent.addChild(o); parent.sortChildren?.(); return o; }</p><p>function destroyObj(o) {</p><p>try { if (o &amp;&amp; o._vid) { o._vid.pause(); o._vid.src = \"\"; o._vid.load?.(); } } catch(_) {}</p><p>try { if (o?.parent) o.parent.removeChild(o); } catch(_) {}</p><p>try { o?.destroy?.({ children: true }); } catch(_) {}</p><p>}</p><p></p><p>function tween(onUpdate, from, to, durMs, easeFn) {</p><p>easeFn = easeFn || easeInOutCubic;</p><p>return new Promise(resolve =&gt; {</p><p>const start = performance.now();</p><p>const dur = Math.max(1, Number(durMs) || 1);</p><p>const step = () =&gt; {</p><p>const t = clamp((performance.now() - start) / dur, 0, 1);</p><p>try { onUpdate(lerp(from, to, easeFn(t)), t); }</p><p>catch (e) { ticker.remove(step); resolve(false); return; }</p><p>if (t &gt;= 1) { ticker.remove(step); resolve(true); }</p><p>};</p><p>ticker.add(step);</p><p>});</p><p>}</p><p>function fadeAlpha(o, from, to, durMs, easeFn) {</p><p>if (!alive(o)) return Promise.resolve(false);</p><p>o.alpha = from;</p><p>return tween(v =&gt; { if (!alive(o)) throw 0; o.alpha = v; }, from, to, durMs, easeFn || easeOutCubic);</p><p>}</p><p>function tweenXY(o, fromX, toX, fromY, toY, durMs, easeFn, onStep) {</p><p>if (!alive(o)) return Promise.resolve(false);</p><p>return tween((_v, t) =&gt; {</p><p>if (!alive(o)) throw 0;</p><p>const e = (easeFn || easeInOutCubic)(t);</p><p>o.x = lerp(fromX, toX, e); o.y = lerp(fromY, toY, e);</p><p>try { onStep &amp;&amp; onStep(t, e); } catch(_) {}</p><p>}, 0, 1, durMs, (x)=&gt;x);</p><p>}</p><p></p><p>const loadTex = globalThis.loadTextureSafe ?? loadTexture;</p><p></p><p>async function makeImageSprite(url) {</p><p>const tex = await loadTex(url);</p><p>const sp = new PIXI.Sprite(tex);</p><p>sp.anchor.set(0.5);</p><p>return sp;</p><p>}</p><p>// Fresh per use so we never mutate Foundry's shared texture cache.</p><p>async function makeVideoSprite(url, loop) {</p><p>const vid = document.createElement(\"video\");</p><p>vid.src = url; vid.muted = true; vid.loop = !!loop; vid.playsInline = true;</p><p>vid.autoplay = true; vid.preload = \"auto\"; vid.crossOrigin = \"anonymous\";</p><p>try { await vid.play(); } catch(_) {}</p><p>const tex = PIXI.Texture.from(vid);</p><p>const sp = new PIXI.Sprite(tex);</p><p>sp.anchor.set(0.5);</p><p>sp._vid = vid;</p><p>return sp;</p><p>}</p><p>async function makeBattlerSprite(url) {</p><p>const u = String(url || \"\").split(\"?\")[0].toLowerCase();</p><p>const isVid = u.endsWith(\".webm\") || u.endsWith(\".mp4\") || u.endsWith(\".m4v\") || u.endsWith(\".ogv\");</p><p>let src = null, vid = null;</p><p>if (isVid) {</p><p>vid = document.createElement(\"video\");</p><p>vid.src = url; vid.muted = true; vid.loop = true; vid.playsInline = true; vid.autoplay = true; vid.preload = \"auto\"; vid.crossOrigin = \"anonymous\";</p><p>await new Promise((r) =&gt; { if (vid.readyState &gt;= 2) return r(); vid.addEventListener(\"loadeddata\", r, { once: true }); setTimeout(r, 3000); });</p><p>try { await vid.play(); } catch(_) {}</p><p>src = vid;</p><p>} else {</p><p>src = new Image(); src.crossOrigin = \"anonymous\"; src.src = url;</p><p>await new Promise((r) =&gt; { src.onload = r; src.onerror = r; setTimeout(r, 3000); });</p><p>}</p><p>const w = (vid ? vid.videoWidth : src.naturalWidth) || 110, h = (vid ? vid.videoHeight : src.naturalHeight) || 254;</p><p>const cv = document.createElement(\"canvas\"); cv.width = w; cv.height = h;</p><p>const g = cv.getContext(\"2d\", { willReadFrequently: true });</p><p>const cut = Number(cfg.battlerAlphaCut ?? 200);</p><p>const tex = PIXI.Texture.from(cv, { scaleMode: PIXI.SCALE_MODES.NEAREST });</p><p>const draw = () =&gt; {</p><p>g.clearRect(0, 0, w, h);</p><p>try { g.drawImage(src, 0, 0, w, h); } catch(_) { return; }</p><p>const d = g.getImageData(0, 0, w, h), a = d.data;</p><p>for (let i = 3; i &lt; a.length; i += 4) a[i] = a[i] &lt; cut ? 0 : 255;</p><p>g.putImageData(d, 0, 0);</p><p>tex.baseTexture.update();</p><p>};</p><p>draw();</p><p>const sp = new PIXI.Sprite(tex);</p><p>sp.anchor.set(0.5);</p><p>sp._vid = vid;</p><p>if (vid) {</p><p>const tick = () =&gt; { if (sp.destroyed) { canvas.app.ticker.remove(tick); return; } draw(); };</p><p>canvas.app.ticker.add(tick);</p><p>}</p><p>return sp;</p><p>}</p><p>function sizeSquare(sp, worldPx) { sp.width = worldPx; sp.height = worldPx; }</p><p></p><p>function playAudio(src, vol, rate) {</p><p>try {</p><p>const a = new Audio(src); a.preload = \"auto\";</p><p>a.volume = clamp(Number(vol)||0, 0, 1);</p><p>a.playbackRate = clamp(Number(rate)||1, 0.5, 4);</p><p>a.play().catch(()=&gt;{});</p><p>return a;</p><p>} catch(_) { return null; }</p><p>}</p><p></p><p>// Screenshake on the rendered board (overlays live in it, so they shake too).</p><p>const SHAKE_STYLE_ID = \"fud-meteor-shake-style\";</p><p>function ensureShakeStyle() {</p><p>if (document.getElementById(SHAKE_STYLE_ID)) return;</p><p>const css = \"@keyframes fud-meteor-shake{0%,100%{transform:translate(0,0)}\"</p><p>+ \"10%{transform:translate(-12px,9px)}20%{transform:translate(11px,-8px)}\"</p><p>+ \"30%{transform:translate(-9px,-10px)}40%{transform:translate(9px,9px)}\"</p><p>+ \"50%{transform:translate(-8px,6px)}60%{transform:translate(8px,-6px)}\"</p><p>+ \"70%{transform:translate(-5px,5px)}80%{transform:translate(5px,4px)}\"</p><p>+ \"90%{transform:translate(-3px,-3px)}}\"</p><p>+ \".fud-meteor-shake{animation:fud-meteor-shake .62s cubic-bezier(.36,.07,.19,.97) both;}\";</p><p>const st = document.createElement(\"style\"); st.id = SHAKE_STYLE_ID; st.textContent = css;</p><p>document.head.appendChild(st);</p><p>}</p><p>function screenShake() {</p><p>try {</p><p>ensureShakeStyle();</p><p>const board = canvas.app?.view ?? document.getElementById(\"board\");</p><p>if (!board) return;</p><p>board.classList.remove(\"fud-meteor-shake\");</p><p>void board.offsetWidth;</p><p>board.classList.add(\"fud-meteor-shake\");</p><p>setTimeout(() =&gt; { try { board.classList.remove(\"fud-meteor-shake\"); } catch(_){} }, 720);</p><p>} catch(_) {}</p><p>}</p><p></p><p>// Radial glow / dust puff sprite from a generated canvas texture.</p><p>function makeRadial(colorInner, colorOuter) {</p><p>const cv = document.createElement(\"canvas\"); cv.width = 256; cv.height = 256;</p><p>const g = cv.getContext(\"2d\");</p><p>const grd = g.createRadialGradient(128,128,0,128,128,128);</p><p>grd.addColorStop(0, colorInner); grd.addColorStop(0.5, colorOuter); grd.addColorStop(1, \"rgba(0,0,0,0)\");</p><p>g.fillStyle = grd; g.beginPath(); g.arc(128,128,128,0,Math.PI*2); g.fill();</p><p>const sp = new PIXI.Sprite(PIXI.Texture.from(cv));</p><p>sp.anchor.set(0.5); sp.blendMode = PIXI.BLEND_MODES.ADD;</p><p>return sp;</p><p>}</p><p>// Night-to-ember sky gradient covering the viewport (+margins).</p><p>function makeSkyGradient(worldW, worldH) {</p><p>const cv = document.createElement(\"canvas\"); cv.width = 8; cv.height = 256;</p><p>const g = cv.getContext(\"2d\");</p><p>const grd = g.createLinearGradient(0,0,0,256);</p><p>grd.addColorStop(0, \"#05060f\"); grd.addColorStop(0.55, \"#0c0a1c\"); grd.addColorStop(1, \"#3a1220\");</p><p>g.fillStyle = grd; g.fillRect(0,0,8,256);</p><p>const sp = new PIXI.Sprite(PIXI.Texture.from(cv));</p><p>sp.anchor.set(0,0); sp.width = worldW; sp.height = worldH;</p><p>return sp;</p><p>}</p><p></p><p>// Facing sign taken from the RENDERED mesh scale (folds in Mirror-Horizontal +</p><p>// texture.scaleX + facing) — the ground truth for which way the token looks.</p><p>const baseMesh = caster.mesh ?? caster.icon;</p><p>const casterSignX = Math.sign(baseMesh?.scale?.x || 1) || 1;</p><p>const casterSignY = Math.sign(baseMesh?.scale?.y || 1) || 1;</p><p></p><p>// ── Caster clone (matches the rendered token sprite, incl. flip) ───────────</p><p>function makeCasterClone() {</p><p>const sp = new PIXI.Sprite(baseMesh?.texture ?? PIXI.Texture.EMPTY);</p><p>sp.anchor.set(0.5);</p><p>sp.x = caster.center.x; sp.y = caster.center.y;</p><p>if (baseMesh) {</p><p>sp.width = Math.abs(baseMesh.width); sp.height = Math.abs(baseMesh.height); sp.angle = baseMesh.angle ?? 0;</p><p>}</p><p>sp.scale.x = Math.abs(sp.scale.x) * casterSignX;</p><p>sp.scale.y = Math.abs(sp.scale.y) * casterSignY;</p><p>return sp;</p><p>}</p><p></p><p>// ── State / cleanup ────────────────────────────────────────────────────────</p><p>const origTokRenderable = caster.renderable ?? true;</p><p>const origMeshRenderable = baseMesh?.renderable ?? true;</p><p>let doneFired = false;</p><p>function fireDone(res) { if (doneFired) return; doneFired = true; try { Hooks.callAll(ctx.params.doneHook, res || { ok: true }); } catch(_) {} }</p><p></p><p>// Hide the WHOLE token container via 'renderable' (not 'visible'): Foundry's</p><p>// refresh recomputes 'visible' from the vision system and would un-hide the</p><p>// token the moment the clone leaves, and setting visible=false sticks so the</p><p>// token never comes back. renderable=false isn't touched by refresh, and a</p><p>// per-tick guard re-asserts it against any cull pass. Restore un-sets it and</p><p>// fires a renderFlags refresh so Foundry recomputes the correct final state.</p><p>let hideGuard = null;</p><p>function startHideGuard() {</p><p>if (hideGuard) return;</p><p>hideGuard = () =&gt; { try { caster.renderable = false; if (baseMesh) baseMesh.renderable = false; } catch(_){} };</p><p>ticker.add(hideGuard);</p><p>}</p><p>function stopHideGuard() { if (hideGuard) { try { ticker.remove(hideGuard); } catch(_){} hideGuard = null; } }</p><p>function restoreCaster() {</p><p>stopHideGuard();</p><p>try {</p><p>caster.renderable = origTokRenderable;</p><p>if (baseMesh) { baseMesh.renderable = origMeshRenderable; baseMesh.visible = true; }</p><p>caster.renderFlags?.set?.({ refreshVisibility: true, refreshMesh: true, refreshState: true });</p><p>} catch(_){}</p><p>}</p><p>function cleanupAll() { for (const o of spawned.splice(0)) destroyObj(o); }</p><p></p><p>// Impact point (party centroid, else fallback anchor) in world coords.</p><p>let impactW;</p><p>if (targetTokens.length) {</p><p>let sx = 0, sy = 0;</p><p>for (const t of targetTokens) { sx += t.center.x; sy += t.center.y; }</p><p>impactW = { x: sx / targetTokens.length, y: sy / targetTokens.length };</p><p>} else {</p><p>impactW = S2W(cfg.impactFallbackX, cfg.impactFallbackY);</p><p>}</p><p></p><p>// ── The sky \"view\" container (pans as one unit) ────────────────────────────</p><p>const skyView = new PIXI.Container();</p><p>skyView.sortableChildren = true;</p><p>const H_world = wLen(H) * 1.35; // one screen-height (+margin) in world px</p><p>const coverTL = S2W(-0.18, -0.18);</p><p>const coverW = S2W(1.18, -0.18).x - coverTL.x;</p><p>const coverH = S2W(-0.18, 1.18).y - coverTL.y;</p><p></p><p>try {</p><p>ensureShakeStyle();</p><p>startHideGuard(); // keep the real token hidden for the whole sequence</p><p></p><p>// ---- Beat 0: boss cut-in (token sprite as portrait) ------------------</p><p>const cutDim = new PIXI.Graphics();</p><p>cutDim.beginFill(0x000000, 1); cutDim.drawRect(coverTL.x, coverTL.y, coverW, coverH); cutDim.endFill();</p><p>cutDim.alpha = 0;</p><p>addChildTo(stage, cutDim, cfg.zCutinDim); track(cutDim);</p><p>await fadeAlpha(cutDim, 0, cfg.cutinDimAlpha, cfg.cutinDimFadeMs, easeOutCubic);</p><p>playAudio(A.cutin, cfg.cutinSfxVol, 1.0);</p><p></p><p>const cutBat = cfg.cutinArt === \"battler\" &amp;&amp; A.bat;</p><p>const portrait = cutBat ? await makeBattlerSprite(A.bat) : await makeImageSprite(A.wf);</p><p>const pH = hPx(cutBat ? cfg.cutinBattlerHeightRatio : cfg.cutinPortraitHeightRatio);</p><p>const pAspect = (portrait.texture.width &amp;&amp; portrait.texture.height) ? (portrait.texture.width / portrait.texture.height) : 0.72;</p><p>portrait.height = pH; portrait.width = pH * pAspect;</p><p>portrait.scale.x = Math.abs(portrait.scale.x) * casterSignX;</p><p>const pRest = S2W(cfg.cutinPortraitX, cfg.cutinPortraitY);</p><p>const pOff = S2W(-0.45, cfg.cutinPortraitY);</p><p>portrait.x = pOff.x; portrait.y = pRest.y;</p><p>addChildTo(stage, portrait, cfg.zCutin); track(portrait);</p><p>await tweenXY(portrait, portrait.x, pRest.x, portrait.y, pRest.y, cfg.cutinSlideInMs, easeOutCubic);</p><p>await waitMs(cfg.cutinHoldMs);</p><p>const pExit = S2W(1.45, cfg.cutinPortraitY);</p><p>await tweenXY(portrait, portrait.x, pExit.x, portrait.y, pRest.y, cfg.cutinSlideOutMs, easeInCubic);</p><p>destroyObj(portrait);</p><p>await fadeAlpha(cutDim, cfg.cutinDimAlpha, 0, cfg.cutinDimFadeMs, easeInCubic);</p><p>destroyObj(cutDim);</p><p></p><p>// ---- Beat 1: quick crouch + fast leap off the top --------------------</p><p>const clone = track(makeCasterClone());</p><p>addChildTo(stage, clone, cfg.zCaster);</p><p>const homeX = clone.x, homeY = clone.y;</p><p>const baseSy = clone.scale.y, baseSx = clone.scale.x;</p><p></p><p>await tween(v =&gt; { if (!alive(clone)) throw 0; clone.scale.y = baseSy * v; clone.y = homeY + (1 - v) * hPx(0.02); },</p><p>1, 0.80, cfg.jumpCrouchMs, easeOutCubic);</p><p>playAudio(A.jump, cfg.jumpVol, 1.0);</p><p>const topY = S2W(0.5, -0.4).y;</p><p>await Promise.all([</p><p>tweenXY(clone, homeX, homeX + hPx(0.01), homeY, topY, cfg.jumpUpMs, easeInCubic),</p><p>tween(v =&gt; { if (!alive(clone)) throw 0; clone.scale.y = v; clone.scale.x = baseSx &lt; 0 ? -Math.abs(v) : Math.abs(v); },</p><p>Math.abs(baseSy) * 0.80, Math.abs(baseSy) * 1.06, cfg.jumpUpMs, easeOutCubic),</p><p>]);</p><p>destroyObj(clone);</p><p></p><p>// ---- Beat 2: hard cut to the sky, then boss SLOWLY slides down --------</p><p>// (the slow descent from the top sells a slow upward camera pan).</p><p>const cutBlack = new PIXI.Graphics();</p><p>cutBlack.beginFill(0x000000, 1); cutBlack.drawRect(coverTL.x, coverTL.y, coverW, coverH); cutBlack.endFill();</p><p>cutBlack.alpha = 0;</p><p>addChildTo(stage, cutBlack, cfg.zCutinDim); track(cutBlack);</p><p>await fadeAlpha(cutBlack, 0, 1, cfg.cutToBlackMs, easeInCubic);</p><p></p><p>// Build the sky (static) with WF parked above the top edge.</p><p>const sky = makeSkyGradient(coverW, coverH);</p><p>sky.x = coverTL.x; sky.y = coverTL.y;</p><p>addChildTo(skyView, sky, 0);</p><p>const skyBat = cfg.skyArt === \"battler\" &amp;&amp; A.bat;</p><p>const wfSky = skyBat ? await makeBattlerSprite(A.bat) : await makeImageSprite(A.wf);</p><p>const wfW = hPx(cfg.wfSkySizeH);</p><p>const wfAspect = (wfSky.texture.height &amp;&amp; wfSky.texture.width) ? (wfSky.texture.height / wfSky.texture.width) : 1.35;</p><p>if (skyBat) { wfSky.height = hPx(cfg.skyBattlerHeightRatio); wfSky.width = wfSky.height / wfAspect; } else { wfSky.width = wfW; wfSky.height = wfW * wfAspect; }</p><p>wfSky.scale.x = Math.abs(wfSky.scale.x) * casterSignX; // match token facing</p><p>const wfRest = S2W(cfg.wfSkyX, cfg.wfSkyY);</p><p>const wfTop = S2W(cfg.wfSkyX, -0.4);</p><p>wfSky.x = wfRest.x; wfSky.y = wfTop.y; wfSky.alpha = 1;</p><p>addChildTo(skyView, wfSky, 2); track(wfSky);</p><p>addChildTo(stage, skyView, cfg.zSky); track(skyView);</p><p>skyView.y = 0; // static — the pan illusion comes from WF sliding, not the layer</p><p></p><p>await fadeAlpha(cutBlack, 1, 0, cfg.cutFromBlackMs, easeOutCubic);</p><p>destroyObj(cutBlack);</p><p></p><p>// Slow descent into frame (camera pan-up illusion).</p><p>await tweenXY(wfSky, wfSky.x, wfRest.x, wfSky.y, wfRest.y, cfg.skySlideInMs, easeOutCubic);</p><p>await waitMs(cfg.wfSettleHoldMs);</p><p></p><p>// ---- Beat 3: STUTTERED meteor charge (grows huge + DRIFTS upward) -----</p><p>playAudio(A.charge, cfg.chargeVol, 1.0);</p><p>const mCx = S2W(cfg.meteorSkyX, 0).x; // constant x</p><p>const mYStart = S2W(cfg.meteorSkyX, cfg.meteorSkyYStart).y; // low + visible</p><p>const mYEnd = S2W(cfg.meteorSkyX, cfg.meteorSkyYEnd).y; // high (final loom)</p><p>const glow = makeRadial(\"rgba(255,220,150,0.95)\", \"rgba(255,90,20,0.5)\");</p><p>glow.x = mCx; glow.y = mYStart;</p><p>const startS = hPx(cfg.meteorStartSizeH);</p><p>const maxS = hPx(cfg.meteorMaxSizeH);</p><p>sizeSquare(glow, startS * cfg.meteorGlowMul); glow.alpha = 0;</p><p>addChildTo(skyView, glow, 3); track(glow);</p><p></p><p>const meteor = await makeVideoSprite(A.meteor, true);</p><p>meteor.x = mCx; meteor.y = mYStart; meteor.alpha = 0;</p><p>sizeSquare(meteor, startS);</p><p>addChildTo(skyView, meteor, 4); track(meteor);</p><p></p><p>fadeAlpha(meteor, 0, 1, 280, easeOutCubic);</p><p>fadeAlpha(glow, 0, 0.85, 280, easeOutCubic);</p><p></p><p>// As the meteor swells it drifts up (center rises), so its lower cap stays in</p><p>// frame the whole time and the top overflows more the bigger it gets.</p><p>const fracs = [0.14, 0.28, 0.44, 0.62, 0.82, 1.0];</p><p>const steps = Math.min(cfg.meteorGrowSteps, fracs.length);</p><p>let curS = startS, curY = mYStart;</p><p>for (let i = 0; i &lt; steps; i++) {</p><p>const nextS = startS + (maxS - startS) * fracs[i];</p><p>const nextY = lerp(mYStart, mYEnd, fracs[i]);</p><p>const s0 = curS, s1 = nextS, y0 = curY, y1 = nextY;</p><p>// spurt: snap larger while drifting up</p><p>await tween((_v, t) =&gt; {</p><p>if (!alive(meteor)) throw 0;</p><p>const e = easeOutCubic(t);</p><p>const s = lerp(s0, s1, e), yy = lerp(y0, y1, e);</p><p>sizeSquare(meteor, s); meteor.x = mCx; meteor.y = yy; meteor.rotation += 0.004;</p><p>if (alive(glow)) { sizeSquare(glow, s * cfg.meteorGlowMul); glow.x = mCx; glow.y = yy; }</p><p>}, 0, 1, cfg.meteorStepGrowMs, (x)=&gt;x);</p><p>curS = nextS; curY = nextY;</p><p>// stutter: shudder in place during the hold</p><p>const jx = mCx, jy = curY; const amp = hPx(0.007);</p><p>await tween((_v, t) =&gt; { if (!alive(meteor)) throw 0; const k = amp * (1 - t); meteor.x = jx + (Math.random()*2-1)*k; meteor.y = jy + (Math.random()*2-1)*k; if (alive(glow)) { glow.x = meteor.x; glow.y = meteor.y; } },</p><p>0, 1, cfg.meteorStepHoldMs, (x)=&gt;x);</p><p>meteor.x = jx; meteor.y = jy; if (alive(glow)) { glow.x = jx; glow.y = jy; }</p><p>}</p><p>await waitMs(cfg.meteorHoldMs);</p><p></p><p>// ---- Beat 3b: camera ZOOM-OUT reveal ---------------------------------</p><p>// Quickly shrink WF + meteor + glow together toward a common center so the</p><p>// FULL meteor comes into frame — hammering its scale before the throw.</p><p>playAudio(A.charge, cfg.chargeVol * 0.6, 0.8);</p><p>const C = S2W(cfg.zoomCenterX, cfg.zoomCenterY);</p><p>const mHome = { x: meteor.x, y: meteor.y, s: Math.abs(meteor.width) };</p><p>const wHome = { x: wfSky.x, y: wfSky.y, w: Math.abs(wfSky.width), h: Math.abs(wfSky.height) };</p><p>await tween((f) =&gt; {</p><p>if (!alive(meteor)) throw 0;</p><p>meteor.x = (mHome.x - C.x) * f + C.x; meteor.y = (mHome.y - C.y) * f + C.y;</p><p>sizeSquare(meteor, mHome.s * f);</p><p>if (alive(glow)) { glow.x = meteor.x; glow.y = meteor.y; sizeSquare(glow, mHome.s * f * cfg.meteorGlowMul); }</p><p>if (alive(wfSky)) {</p><p>wfSky.x = (wHome.x - C.x) * f + C.x; wfSky.y = (wHome.y - C.y) * f + C.y;</p><p>wfSky.width = wHome.w * f; wfSky.height = wHome.h * f;</p><p>wfSky.scale.x = Math.abs(wfSky.scale.x) * casterSignX;</p><p>}</p><p>}, 1, cfg.zoomOutScale, cfg.zoomOutMs, easeInOutCubic);</p><p>await waitMs(cfg.zoomHoldMs);</p><p></p><p>// ---- Beat 4: throw the meteor diagonally SE (shrinks with distance) ---</p><p>const wfHomeX = wfSky.x;</p><p>await tweenXY(wfSky, wfHomeX, wfHomeX - hPx(0.04), wfSky.y, wfSky.y, cfg.throwWindupMs, easeOutCubic);</p><p>playAudio(A.whoosh, cfg.whooshVol, 0.9);</p><p>const throwEnd = S2W(cfg.throwOffX, cfg.throwOffY);</p><p>const throwS = Math.abs(meteor.width) || maxS;</p><p>await Promise.all([</p><p>tweenXY(wfSky, wfSky.x, wfHomeX + hPx(0.03), wfSky.y, wfSky.y, cfg.throwMs * 0.45, easeOutCubic),</p><p>tweenXY(meteor, meteor.x, throwEnd.x, meteor.y, throwEnd.y, cfg.throwMs, easeInCubic,</p><p>(t) =&gt; { const s = throwS * lerp(1, 0.26, t); sizeSquare(meteor, s); if (alive(glow)) { glow.x = meteor.x; glow.y = meteor.y; sizeSquare(glow, s * cfg.meteorGlowMul); } meteor.rotation += 0.06; }),</p><p>]);</p><p>destroyObj(meteor); destroyObj(glow);</p><p></p><p>// ---- Beat 5: pan down to BLACK, then lift the curtain ----------------</p><p>// A black curtain sits BELOW the sky so sliding the sky up reveals BLACK, not</p><p>// the live scene (fixes the \"overlay peeling off a static battlefield\" look).</p><p>// Then the curtain lifts up + fades = camera-pan-down illusion. No real camera</p><p>// motion, so any per-client camera lock/zoom can't desync it.</p><p>const curtain = new PIXI.Graphics();</p><p>const cuTL = S2W(-0.25, -0.3), cuBR = S2W(1.25, 1.3);</p><p>curtain.beginFill(0x000000, 1);</p><p>curtain.drawRect(cuTL.x, cuTL.y, cuBR.x - cuTL.x, cuBR.y - cuTL.y);</p><p>curtain.endFill();</p><p>addChildTo(stage, curtain, cfg.zSky - 2); track(curtain);</p><p></p><p>// Pan to black: slide the sky up off the top → the curtain (black) shows.</p><p>await tween(v =&gt; { if (!alive(skyView)) throw 0; skyView.y = v; }, 0, -H_world, cfg.panDownMs, easeInOutCubic);</p><p>destroyObj(skyView);</p><p>await waitMs(cfg.panBlackHoldMs);</p><p></p><p>// Reveal: lift the curtain up + fade out → battlefield \"slides\" into view.</p><p>await tween((_v, t) =&gt; {</p><p>if (!alive(curtain)) throw 0;</p><p>const e = easeInOutCubic(t);</p><p>curtain.y = -H_world * e; // slide up by a full screen height</p><p>curtain.alpha = 1 - e; // fade as it lifts</p><p>}, 0, 1, cfg.panRevealMs, (x)=&gt;x);</p><p>destroyObj(curtain);</p><p>await waitMs(cfg.battlefieldHoldMs);</p><p></p><p>// ---- Beat 6: the meteor crashes onto the party (big, slow, impending) -</p><p>const crashStart = S2W(cfg.crashStartX, cfg.crashStartY);</p><p>// Growing ground-shadow telegraph under the impact point.</p><p>const shadow = makeRadial(\"rgba(15,8,4,0.8)\", \"rgba(15,8,4,0.35)\");</p><p>shadow.blendMode = PIXI.BLEND_MODES.NORMAL;</p><p>shadow.x = impactW.x; shadow.y = impactW.y;</p><p>sizeSquare(shadow, hPx(0.05)); shadow.scale.y *= 0.5; shadow.alpha = 0;</p><p>addChildTo(stage, shadow, cfg.zShadow); track(shadow);</p><p></p><p>const crash = await makeVideoSprite(A.meteor, true);</p><p>crash.x = crashStart.x; crash.y = crashStart.y;</p><p>sizeSquare(crash, hPx(cfg.crashStartSizeH));</p><p>addChildTo(stage, crash, cfg.zProjectile); track(crash);</p><p>const ctrail = makeRadial(\"rgba(255,210,140,0.9)\", \"rgba(255,80,10,0.55)\");</p><p>addChildTo(stage, ctrail, cfg.zProjectile - 1); track(ctrail);</p><p></p><p>// Hang ominously at the top, then plunge (easeIn = slow → SLAM).</p><p>await waitMs(cfg.crashHangMs);</p><p>playAudio(A.whoosh, cfg.whooshVol * 0.8, 0.7);</p><p>await tweenXY(crash, crashStart.x, impactW.x, crashStart.y, impactW.y, cfg.crashInMs, easeInCubic,</p><p>(t) =&gt; {</p><p>const s = hPx(lerp(cfg.crashStartSizeH, cfg.crashEndSizeH, t));</p><p>sizeSquare(crash, s); crash.rotation += 0.05;</p><p>if (alive(ctrail)) { ctrail.x = crash.x; ctrail.y = crash.y; sizeSquare(ctrail, s * 1.5); ctrail.alpha = 0.85 * (1 - t) + 0.15; }</p><p>if (alive(shadow)) { const ss = hPx(lerp(0.05, cfg.shadowMaxSizeH, t)); shadow.width = ss; shadow.height = ss * 0.5; shadow.alpha = 0.2 + 0.65 * t; }</p><p>});</p><p>destroyObj(crash); destroyObj(ctrail); destroyObj(shadow);</p><p></p><p>// Impact: explosion + shake + boom.</p><p>const boom = await makeVideoSprite(A.explosion, false);</p><p>boom.x = impactW.x; boom.y = impactW.y;</p><p>sizeSquare(boom, hPx(cfg.explosionSizeH));</p><p>addChildTo(stage, boom, cfg.zExplosion); track(boom);</p><p>screenShake();</p><p>playAudio(A.impact, cfg.impactVol, 1.0);</p><p>if (boom._vid) boom._vid.addEventListener(\"ended\", () =&gt; destroyObj(boom), { once: true });</p><p></p><p>// ---- Beat 7: whiteout — damage lands here ----------------------------</p><p>const white = new PIXI.Graphics();</p><p>white.beginFill(0xffffff, 1);</p><p>white.drawRect(coverTL.x, coverTL.y, coverW, coverH);</p><p>white.endFill();</p><p>white.alpha = 0;</p><p>addChildTo(stage, white, cfg.zWhite); track(white);</p><p>await fadeAlpha(white, 0, 1, cfg.whiteInMs, easeInOutCubic);</p><p></p><p>fireDone({ ok: true }); // &lt;-- BD applies the skill's damage now</p><p></p><p>await waitMs(cfg.whiteHoldMs);</p><p>destroyObj(boom);</p><p></p><p>// ---- Beat 8: WF falls back to its original position ------------------</p><p>const faller = track(makeCasterClone());</p><p>faller.x = homeX; faller.y = S2W(0.5, -0.3).y;</p><p>addChildTo(stage, faller, cfg.zCaster);</p><p></p><p>await fadeAlpha(white, 1, 0, cfg.whiteOutMs, easeInOutCubic);</p><p>destroyObj(white);</p><p></p><p>await tweenXY(faller, faller.x, homeX, faller.y, homeY, cfg.fallInMs, easeInCubic);</p><p>// landing squash + dust</p><p>playAudio(A.land, cfg.landVol, 1.0);</p><p>const dust = makeRadial(\"rgba(255,230,190,0.85)\", \"rgba(180,120,70,0.4)\");</p><p>dust.x = homeX; dust.y = homeY + hPx(0.02);</p><p>sizeSquare(dust, hPx(cfg.dustSizeH) * 0.5); dust.alpha = 0.9;</p><p>addChildTo(stage, dust, cfg.zCaster - 1); track(dust);</p><p>await Promise.all([</p><p>tween(v =&gt; { if (!alive(faller)) throw 0; faller.scale.y = Math.abs(faller.scale.y) * (v &lt; 0.5 ? lerp(1, 0.8, v*2) : lerp(0.8, 1, (v-0.5)*2)); }, 0, 1, cfg.landSquashMs, easeInOutCubic),</p><p>tween(v =&gt; { if (alive(dust)) { sizeSquare(dust, hPx(cfg.dustSizeH) * (0.5 + v)); dust.alpha = 0.9 * (1 - v); } }, 0, 1, cfg.landSquashMs * 2, easeOutCubic),</p><p>]);</p><p>destroyObj(dust);</p><p></p><p>restoreCaster();</p><p>destroyObj(faller);</p><p>await waitMs(cfg.endPadMs);</p><p>cleanupAll();</p><p>} catch (err) {</p><p>console.error(\"[ONI][Pseudo][MeteorImpact]\", err);</p><p>fireDone({ ok: false, error: String(err &amp;&amp; err.message || err) });</p><p>} finally {</p><p>restoreCaster();</p><p>cleanupAll();</p><p>}</p><p>`;</p><p></p><p>// ── Orchestration (GM) ─────────────────────────────────────────────────────</p><p>try {</p><p>emitLocal(\"oni:animationStart\", { type: ANIM_KEY, sceneId: canvas.scene?.id ?? null });</p><p></p><p>const waitDone = onceHook(doneHook, CFG.totalTimeoutMs);</p><p></p><p>await game.ONI.pseudo.play({</p><p>scriptId: ANIM_KEY,</p><p>scriptSource,</p><p>casterTokenUuid: sourceToken.document.uuid,</p><p>targetTokenUuids: partyTargets.map(t =&gt; t.document.uuid),</p><p>params: {</p><p>doneHook,</p><p>cfg: CFG,</p><p>assets: {</p><p>wf: wfUrl, bat: batUrl, meteor: METEOR_URL, explosion: EXPLOSION_URL,</p><p>cutin: CUTIN_SFX, jump: JUMP_SFX, charge: CHARGE_SFX, whoosh: WHOOSH_SFX, impact: IMPACT_SFX, land: LAND_SFX,</p><p>},</p><p>},</p><p>meta: { source: \"Zero Power: Meteor Impact\" },</p><p>});</p><p></p><p>const result = await waitDone;</p><p>if (!result?.ok) console.warn(TAG, \"pseudo reported non-OK / timeout\", result);</p><p>} catch (err) {</p><p>console.error(TAG, \"orchestration crashed\", err);</p><p>} finally {</p><p>emitLocal(\"oni:animationEnd\", { type: ANIM_KEY, timestamp: Date.now() });</p><p>}</p><p></p><p>})();</p><p></p><p></p>",
           "arcanum_role": "dismiss",
           "check_bonus": "0",
           "check_mode": "none",
@@ -20619,7 +21317,7 @@
       "affinity_6": "AB",
       "affinity_7": "VU",
       "affinity_8": "NA",
-      "affinity_9": "RS",
+      "affinity_9": "NA",
       "animation_table": {},
       "anomaly_status": 0,
       "arcane_ef": "100",
@@ -20662,7 +21360,7 @@
       "character_zenit_multiplier": 1,
       "charm_status": 0,
       "check_mod_accuracy": 0,
-      "check_mod_all": 0,
+      "check_mod_all": 2,
       "check_mod_init": 0,
       "check_mod_magic": 6,
       "check_mod_melee": 0,
@@ -20802,6 +21500,14 @@
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.AZa51hSQB8Mrpntg"
         },
+        "BKOTMtySzidZ0JdT": {
+          "consume_description": "<ul>\n<li>You may use this item immediately when you are targeted by a spell, <strong>Negate</strong> the spell and <strong>Reflect&nbsp;</strong>it back to the caster.</li>\n<li>You may only hold 1 copy of this item in your inventory.</li>\n</ul>",
+          "id": "${item.id}",
+          "name": "Magic Mirror",
+          "quantity": 1,
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.BKOTMtySzidZ0JdT"
+        },
         "CSzfxaSU6jSL0qRI": {
           "consume_description": "<ul><li>Reduce the next damage instance on target creature by <strong>15</strong></li></ul>",
           "id": "${item.id}",
@@ -20934,7 +21640,7 @@
           "consume_description": "<ul><li><p>Target creature <strong>recovers 30 HP</strong></p></li></ul>",
           "id": "${item.id}",
           "name": "Apple Juice",
-          "quantity": 10,
+          "quantity": 9,
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.a8JhFjRNZzGh14ba"
         },
@@ -21034,6 +21740,14 @@
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.md8EqZ2fJnD2IbH1"
         },
+        "ogznByuR6x7CapkO": {
+          "consume_description": "<ul><li><p>Turn target <strong>adjacent</strong> <strong>tile</strong> into a <strong>Camp Tile</strong>.</p></li><li><p>Dungeon only. Doesn't use a step or end the turn.</p></li></ul>",
+          "id": "${item.id}",
+          "name": "Terrarium: Camp",
+          "quantity": 1,
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.ogznByuR6x7CapkO"
+        },
         "ojqd6ZT7l4wzxMnd": {
           "consume_description": "<ul><li><p>Summon a <strong>random monster </strong>to the scene, this monster follows the <strong>companion rules </strong>and disappear at the end of the scene</p></li></ul>",
           "id": "${item.id}",
@@ -21041,6 +21755,14 @@
           "quantity": 1,
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.ojqd6ZT7l4wzxMnd"
+        },
+        "ozgfeuxTqE3hUeOP": {
+          "consume_description": "<ul><li><p>Target creature recovers <strong>100</strong> MP.</p></li></ul>",
+          "id": "${item.id}",
+          "name": "Mega-Elixir",
+          "quantity": 1,
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.ozgfeuxTqE3hUeOP"
         },
         "pkZ7oNvlLnQF3Sl3": {
           "consume_description": "<ul><li><p>Deals <strong>40 <a class=\"content-link\" data-uuid=\"Item.ZyOMe6IkUTlBzfjw\" data-id=\"ZyOMe6IkUTlBzfjw\" data-type=\"Item\">Earth</a> </strong>damage to target creature</p></li></ul>",
@@ -21247,7 +21969,7 @@
       "emotion_5_3": "affection",
       "emotion_6_1": "admiration",
       "emotion_6_2": "",
-      "emotion_6_3": "",
+      "emotion_6_3": "affection",
       "emotion_temp_1": "",
       "emotion_temp_2": "",
       "emotion_temp_3": "hatred",
@@ -21259,7 +21981,7 @@
       "experience": 1.84,
       "experience_ui": "0",
       "extra_damage_mod_air": 0,
-      "extra_damage_mod_all": 0,
+      "extra_damage_mod_all": 4,
       "extra_damage_mod_arcane": 0,
       "extra_damage_mod_bolt": 0,
       "extra_damage_mod_bow": 0,
@@ -21282,7 +22004,7 @@
       "extra_damage_mod_spell": 0,
       "extra_damage_mod_sword": 0,
       "extra_damage_mod_thrown": 0,
-      "fabula_point": "8",
+      "fabula_point": 10,
       "fatigue_status": 0,
       "firearm_ef": "100",
       "flail_ef": "100",
@@ -22140,6 +22862,13 @@
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.4Lo8gr20LL6SOAdK"
         },
+        "7i6lbjCiANspNtEu": {
+          "id": "${item.id}",
+          "key_description": "<p>A small crystallization created by some monsters.</p>",
+          "name": "Jellopy",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.7i6lbjCiANspNtEu"
+        },
         "ABALNkOozj1Nr2Nk": {
           "id": "${item.id}",
           "key_description": "<p><em>Blazes gold and green as it breaches, then dulls the moment it is landed. Worth the sight alone.</em></p>",
@@ -22153,6 +22882,13 @@
           "name": "Turnip",
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.CfVrnpPkIM6MgXSl"
+        },
+        "ECR8d4hJnvQilwTD": {
+          "id": "${item.id}",
+          "key_description": "<p><em>A stout root, peppery and bitter at the skin. Field rations for a hundred generations of soldiers who had nothing better.</em></p>",
+          "name": "Turnip",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.ECR8d4hJnvQilwTD"
         },
         "H19ZXeoB6oFIkxWr": {
           "id": "${item.id}",
@@ -22265,6 +23001,13 @@
           "name": "Charred Bone",
           "roll": "",
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.YoqyyNf50pKLkXVi"
+        },
+        "aXS2q8S2vtyczT2P": {
+          "id": "${item.id}",
+          "key_description": "<p><em>An ancient lifeforce essence containing faint power of the dragons.</em></p>",
+          "name": "Draconic Essence",
+          "roll": "",
+          "uuid": "Actor.dafTLBUscCDNgq8H.Item.aXS2q8S2vtyczT2P"
         },
         "aZqI8oIgflGaXSk3": {
           "id": "${item.id}",
@@ -22414,7 +23157,7 @@
           "uuid": "Actor.dafTLBUscCDNgq8H.Item.z2uXsQXcbUcNBGFI"
         }
       },
-      "max_hp": 167,
+      "max_hp": 166,
       "max_ip": 6,
       "max_mp": 135,
       "memories_list": {
@@ -22886,7 +23629,7 @@
       "off_base_mod_1": "0",
       "off_base_mod_2": "+2",
       "off_details": "<ul><li><p>You may cast the spell <a class=\"content-link\" data-uuid=\"Item.E0SS6NYLKUyvisTv\" data-id=\"E0SS6NYLKUyvisTv\" data-type=\"Item\">Aegis Field</a></p></li></ul>",
-      "off_hand": "+4 Shield of Egis",
+      "off_hand": "+5 Shield of Egis",
       "off_hand_attack": "",
       "off_mod_1": 0,
       "off_mod_2": 2,
@@ -23122,7 +23865,7 @@
       "rolled_atr2": "MIG",
       "shaken_status": 0,
       "shield_type": "PHYSICAL",
-      "shield_value": 90,
+      "shield_value": 0,
       "silence_status": 0,
       "skill_active_list": {
         "0OCE2n8Axtv463yq": {
@@ -25202,7 +25945,7 @@
       "wlp_base": "10",
       "wlp_current": 10,
       "your_class_name": "Night Guidance",
-      "zenit": 6684,
+      "zenit": 5840,
       "zero_label": "Zero Power",
       "zero_power_description": "<p style=\"text-align: center\"><strong>Choose and trigger 3 oppertunity choice.</strong></p>",
       "zero_power_macro": "",

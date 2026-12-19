@@ -23,7 +23,7 @@
     "JQGNzKpDPHJmcUIW": 3,
     "default": 0
   },
-  "seed": 54,
+  "seed": 746,
   "sort": 0,
   "sorting": "a",
   "sounds": [
@@ -121,7 +121,7 @@
       "path": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/OST/The_Great_Seal.ogg",
       "repeat": true,
       "sort": 0,
-      "volume": 0.13
+      "volume": 0.09
     },
     {
       "_id": "BR2cnoyk48unTodY",
@@ -212,6 +212,24 @@
           "adaptive": {
             "baseUrl": "ost/nidhogg-battle/assets/stems/",
             "score": "nidhogg"
+          },
+          "adaptiveTurn": {
+            "at": 17989554.849999998,
+            "cur": {
+              "alt": 0,
+              "at": 19042121.7,
+              "epoch": 19041898.099999998,
+              "key": "[\"acting\",\"party\",\"Z4CFy505cD3nzl1W\",\"\"]",
+              "kind": "partyActing",
+              "status": {
+                "actorId": "Z4CFy505cD3nzl1W",
+                "eligibleActorIds": [],
+                "phase": "acting",
+                "side": "party"
+              }
+            },
+            "key": "[\"acting\",\"enemy\",\"UfL16aNJqFM6Zw55\",\"\"]",
+            "n": 28
           }
         },
         "monks-sound-enhancements": {

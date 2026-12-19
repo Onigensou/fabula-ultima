@@ -62,7 +62,12 @@
       "opp_lucky": 0,
       "opp_misfortune": 0,
       "opp_sooth": 0,
-      "opp_succor": 0
+      "opp_succor": 0,
+      "skill_level_bonus_assassin_s_blade_passive": 0,
+      "skill_level_bonus_jormungand_passive": 0,
+      "skill_level_bonus_near_death_sword_passive": 0,
+      "skill_level_bonus_noble_dress_passive": 0,
+      "skill_level_bonus_regen": 0
     }
   },
   "folder": "b6xZrcMjGI3ARizQ",

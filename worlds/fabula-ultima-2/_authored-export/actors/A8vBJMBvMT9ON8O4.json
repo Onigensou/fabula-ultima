@@ -56,7 +56,7 @@
             "appliedAtRound": 0,
             "effectLabel": "kg_bond",
             "reactorActorUuid": "Actor.A8vBJMBvMT9ON8O4",
-            "reactorTokenUuid": "Scene.C1CQ1fsRXzObL0q6.Token.BnJuEJPitUlur5xU",
+            "reactorTokenUuid": "Scene.7zYxzBQAw6FkcIyM.Token.XhL5UjLxhYRXaSvB",
             "skillUuid": "Actor.A8vBJMBvMT9ON8O4.Item.eYFMzrOX2InBxKzD"
           },
           "directorPermanent": true
@@ -83,11 +83,11 @@
       "type": "base"
     },
     {
-      "_id": "vQeKn4iWj22bshZv",
+      "_id": "uuBXYyJPvGCIBn8P",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1796490687533,
+        "createdTime": 1797706199364,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
@@ -108,9 +108,9 @@
         "custom-system-builder": {
           "isFromTemplate": false,
           "isPredefined": true,
-          "originalId": "vQeKn4iWj22bshZv",
+          "originalId": "uuBXYyJPvGCIBn8P",
           "originalParentId": "A8vBJMBvMT9ON8O4",
-          "originalUuid": "Actor.A8vBJMBvMT9ON8O4.ActiveEffect.vQeKn4iWj22bshZv"
+          "originalUuid": "Actor.A8vBJMBvMT9ON8O4.ActiveEffect.uuBXYyJPvGCIBn8P"
         },
         "dfreds-convenient-effects": {
           "ceEffectId": "ce-flying",

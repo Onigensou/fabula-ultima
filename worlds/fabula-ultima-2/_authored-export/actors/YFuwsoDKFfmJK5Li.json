@@ -1487,7 +1487,7 @@
       "critical_damage_bonus": 0,
       "critical_damage_multiplier": 1,
       "critical_dice_range": 0,
-      "current_hp": "160",
+      "current_hp": 160,
       "current_ip": "0",
       "current_mp": "80",
       "cut_in_critical": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/Carlbero_Standard.png",

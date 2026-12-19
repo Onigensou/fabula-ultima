@@ -10,96 +10,30 @@
   },
   "effects": [
     {
-      "_id": "B1LUsWhvdP7m39gm",
+      "_id": "CeQW0NA6K4ogr8pl",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1797103256245,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "changes": [],
-      "description": "<p>A hulking bone-in roast crusted with sea salt and rendered fat — practically a wall on a plate. Grants <strong>90 Shield</strong> immediately.</p>",
-      "disabled": false,
-      "duration": {
-        "combat": null,
-        "rounds": null,
-        "seconds": null,
-        "startRound": null,
-        "startTime": 298800,
-        "startTurn": null,
-        "turns": null
-      },
-      "flags": {
-        "custom-system-builder": {
-          "isFromTemplate": false,
-          "originalId": "B1LUsWhvdP7m39gm",
-          "originalParentId": "uJFaNQCSvwwsr2AW",
-          "originalUuid": "Actor.uJFaNQCSvwwsr2AW.ActiveEffect.B1LUsWhvdP7m39gm"
-        },
-        "fabula-ultima-companion": {
-          "campRestCharges": 0,
-          "cookingDish": {
-            "dishId": "jAooP1bMhGYfaXJ0",
-            "family": "salty",
-            "instant": {
-              "shield": 90
-            },
-            "tier": 3
-          },
-          "foodBuff": true
-        },
-        "statuscounter": {
-          "config": {
-            "multiplyEffect": true,
-            "type": "default"
-          },
-          "value": 1,
-          "visible": false
-        }
-      },
-      "img": "icons/consumables/food/shank-meat-bone-glazed-brown.webp",
-      "name": "Grand Brined Golem Heart Skewers",
-      "origin": "Item.jAooP1bMhGYfaXJ0",
-      "sort": 0,
-      "statuses": [
-        "permanent"
-      ],
-      "system": {
-        "tags": [
-          "food"
-        ]
-      },
-      "tint": "#ffffff",
-      "transfer": false,
-      "type": "base"
-    },
-    {
-      "_id": "wO1tSN0j88PkSMge",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1797103539520,
+        "createdTime": 1797709432349,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
       "changes": [
         {
-          "key": "flags.fabula-ultima-companion.wellspring_earth",
+          "key": "flags.fabula-ultima-companion.wellspring_bolt",
           "mode": 5,
           "priority": 20,
           "value": "1"
         },
         {
-          "key": "affinity_5",
+          "key": "affinity_3",
           "mode": 5,
           "priority": 3,
           "value": "aeAffinityFloor(\"RS\")"
         }
       ],
-      "description": "<p>Change the damage type to earth. That damage ignores Resistances.</p>",
+      "description": "<p>Change the damage type to bolt. That damage ignores Resistances.</p>",
       "disabled": false,
       "duration": {
         "combat": null,
@@ -113,14 +47,14 @@
       "flags": {
         "custom-system-builder": {
           "isFromTemplate": false,
-          "originalId": "wO1tSN0j88PkSMge",
+          "originalId": "CeQW0NA6K4ogr8pl",
           "originalParentId": "uJFaNQCSvwwsr2AW",
-          "originalUuid": "Actor.uJFaNQCSvwwsr2AW.ActiveEffect.wO1tSN0j88PkSMge"
+          "originalUuid": "Actor.uJFaNQCSvwwsr2AW.ActiveEffect.CeQW0NA6K4ogr8pl"
         },
         "fabula-ultima-companion": {
           "crossScene": true,
           "directorPermanent": true,
-          "innerWellspring": "earth",
+          "innerWellspring": "bolt",
           "reactionConfig": {
             "effect_table": {
               "0": {
@@ -129,7 +63,7 @@
                 "effect_label": "iw_retype"
               },
               "1": {
-                "change_element": "earth",
+                "change_element": "bolt",
                 "effect_kind": "change_damage_element",
                 "effect_label": "iw_element"
               },
@@ -141,7 +75,7 @@
             },
             "reaction_config_table": {
               "0": {
-                "condition_formula": "DAMAGE_IS_MP == 0 && TRIGGER_DAMAGE_IS_EARTH == 0",
+                "condition_formula": "DAMAGE_IS_MP == 0 && TRIGGER_DAMAGE_IS_BOLT == 0",
                 "reaction_effect_ref": "iw_retype",
                 "reaction_passive_mode": "ask",
                 "reaction_source": "self",
@@ -159,16 +93,87 @@
           "visible": false
         }
       },
-      "img": "icons/magic/earth/projectile-boulder-dust.webp",
-      "name": "Inner Wellspring (Earth)",
+      "img": "icons/magic/lightning/bolt-strike-blue.webp",
+      "name": "Inner Wellspring (Lightning)",
       "origin": "Actor.uJFaNQCSvwwsr2AW.Item.P83dOfskJgWE9QVL",
       "sort": 0,
       "statuses": [
-        "fud-inner-wellspring-earth"
+        "fud-inner-wellspring-bolt"
       ],
       "system": {
         "tags": [
           "inner_wellspring"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "pNPxgyifqR3nyHkM",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797709283475,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "extra_damage_mod_all",
+          "mode": 2,
+          "priority": null,
+          "value": "5"
+        }
+      ],
+      "description": "<p>A precisely-composed box of razor-flavored cuts, prepared with the precision of a duellist. Everyone who eats gains <strong>+5 bonus damage</strong> until the next rest.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": 298800,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "pNPxgyifqR3nyHkM",
+          "originalParentId": "uJFaNQCSvwwsr2AW",
+          "originalUuid": "Actor.uJFaNQCSvwwsr2AW.ActiveEffect.pNPxgyifqR3nyHkM"
+        },
+        "fabula-ultima-companion": {
+          "campRestCharges": 0,
+          "cookingDish": {
+            "dishId": "L8Eti1B1z8U6G9fA",
+            "family": "sour",
+            "instant": {},
+            "tier": 3
+          },
+          "foodBuff": true
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Food/NEO%20The%20World%20Ends%20with%20you/NEO_Food_043_Between-Act_Bento.webp",
+      "name": "Grand Tangy Wandering Shark Chowder",
+      "origin": "Item.L8Eti1B1z8U6G9fA",
+      "sort": 0,
+      "statuses": [
+        "permanent"
+      ],
+      "system": {
+        "tags": [
+          "food"
         ]
       },
       "tint": "#ffffff",
@@ -211,12 +216,13 @@
       "entranceStyle": "fiftyFifty",
       "equipSlots": {
         "acc1": "JT5pvl5buIjL9JHX",
-        "acc2": "LhbpNyjfIiObDMtw",
+        "acc2": "yB3wwFu4LdagjiQG",
         "main": "oM6Bo3Hc4wV9ICa9",
         "off": "gIpWy4EMVRNOayB2"
       },
       "faPity": {
         "kirin": 1,
+        "obsidrax": 1,
         "succubus": 1
       },
       "fishCaught": [
@@ -237,8 +243,8 @@
         "float": false
       },
       "innerWellspring": {
-        "current": "earth",
-        "setAt": 1797103539242,
+        "current": "bolt",
+        "setAt": 1797709431968,
         "tonight": null
       },
       "layoutRef": "6bb548d77fabe22c",
@@ -250,6 +256,8 @@
       "opp_succor": 0,
       "skill_level_bonus_defensive_mastery": 1,
       "skill_level_bonus_fortress": 2,
+      "skill_level_bonus_frying_pan_passive": 0,
+      "skill_level_bonus_hekat_shield_passive": 0,
       "skill_level_bonus_provoke": 1
     },
     "theatre": {
@@ -371,7 +379,7 @@
       "name": "",
       "optalign": "top",
       "settings": {
-        "emote": "meh",
+        "emote": "surprised",
         "textcolor": null,
         "textflyin": "typewriter",
         "textfont": null,
@@ -3665,111 +3673,6 @@
       "type": "equippableItem"
     },
     {
-      "_id": "D60GZWI9hc1ZEgmE",
-      "_stats": {
-        "compendiumSource": null,
-        "coreVersion": "12.343",
-        "createdTime": 1794065314852,
-        "duplicateSource": null,
-        "systemId": "custom-system-builder",
-        "systemVersion": "4.8.5"
-      },
-      "flags": {
-        "custom-system-builder": {
-          "version": "4.8.5"
-        }
-      },
-      "folder": "M5VOqokm97pmFqrA",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Tiger_cod_icon1.png",
-      "name": "Hearty Cod",
-      "ownership": {
-        "JQGNzKpDPHJmcUIW": 3,
-        "default": 0
-      },
-      "sort": 0,
-      "system": {
-        "container": null,
-        "props": {
-          "active_effect_config_table": {},
-          "aquatic_ef": "100",
-          "automaton_ef": "100",
-          "avian_ef": "100",
-          "beast_ef": "100",
-          "category": "Arcane",
-          "celestial_ef": "100",
-          "check": "Check",
-          "check_bonus": "0",
-          "construct_ef": "100",
-          "damage_bonus": "0",
-          "demiHuman_ef": "100",
-          "demon_ef": "100",
-          "description": "<p><em>Thick, dense, and honest. One fillet has carried a whole camp through a cold night.</em></p>",
-          "dragon_ef": "100",
-          "effect_table": {},
-          "elemental_ef": "100",
-          "enforcer_ef": "100",
-          "fey_ef": "100",
-          "flora_ef": "100",
-          "fungus_ef": "100",
-          "golem_ef": "100",
-          "gorger_ef": "100",
-          "hand_slots": "One-handed",
-          "human_ef": "100",
-          "humanoid_ef": "100",
-          "id": "unAiIGTSSYpmonn8",
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fish/70px-Tiger_cod_icon1.png",
-          "ingredient_taste": "umami",
-          "ingredient_taste2": "",
-          "insect_ef": "100",
-          "ip_cost": "0",
-          "isEquipped": false,
-          "isIngredient": true,
-          "isKey": false,
-          "isMartial": false,
-          "isModule": false,
-          "isRelatedItem": false,
-          "isSet": false,
-          "isUnique": false,
-          "item_baseDef": "0",
-          "item_baseMdef": "0",
-          "item_cost": "100",
-          "item_def_bonus": "0",
-          "item_mdef_bonus": "0",
-          "item_quantity": "1",
-          "item_rarity": "Rare",
-          "item_type": "material",
-          "mimic_ef": "100",
-          "monster_ef": "100",
-          "name": "Hearty Cod",
-          "optional_params": {},
-          "plant_ef": "100",
-          "reaction_config_table": {},
-          "recipe_dish_uuid": "",
-          "recipe_kind": "",
-          "refine_count": "0",
-          "refine_level": "0",
-          "reptilian_ef": "100",
-          "rolled_atr1": "DEX",
-          "rolled_atr2": "DEX",
-          "set_name": "<Set Name>",
-          "skill_tags": "",
-          "skill_target": "One Enemy",
-          "soldier_ef": "100",
-          "spirit_ef": "100",
-          "type_damage": "Physical",
-          "undead_ef": "100",
-          "uuid": "Item.unAiIGTSSYpmonn8",
-          "vehicle_ef": "100",
-          "weapon_range": "Melee"
-        },
-        "template": "ZoiV53VaLzeRsEps",
-        "templateSystemUniqueVersion": 3202566307,
-        "unique": false,
-        "uniqueId": "unAiIGTSSYpmonn8"
-      },
-      "type": "equippableItem"
-    },
-    {
       "_id": "d6mATM6tehgS82Nb",
       "_stats": {
         "compendiumSource": null,
@@ -6454,6 +6357,128 @@
       "type": "equippableItem"
     },
     {
+      "_id": "J7erWn5IszIObNFn",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797698003447,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Genshin/Item_Black_Bronze_Horn.webp",
+      "name": "Mystic Horn",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><em>A horn capable of storing a vast amount of magical energy.</em></p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "qwLfGN1ahEvnV4Tg",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Genshin/Item_Black_Bronze_Horn.webp",
+          "ingredient_taste": "bitter",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isIngredient": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "400",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Uncommon",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Mystic Horn",
+          "optional_params": {},
+          "plant_ef": "100",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.qwLfGN1ahEvnV4Tg",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "qwLfGN1ahEvnV4Tg"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "JFKwNvEQPxHTM5Ap",
       "_stats": {
         "compendiumSource": null,
@@ -7750,7 +7775,7 @@
             }
           ],
           "description": "",
-          "disabled": false,
+          "disabled": true,
           "duration": {
             "combat": null,
             "rounds": null,
@@ -7825,7 +7850,7 @@
           "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Weapon/FF%20Brave%20Exvius%20Weapon/Instrument/Icon-Rune_Bell.webp",
           "insect_ef": "100",
           "ip_cost": "",
-          "isEquipped": true,
+          "isEquipped": false,
           "isKey": false,
           "isMartial": false,
           "isModule": false,
@@ -8239,6 +8264,128 @@
         "templateSystemUniqueVersion": 3202566307,
         "unique": false,
         "uniqueId": "ky7HMdQIZBJxlPqx"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "n9YhUr0WPG8aX4cF",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797698003671,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "36rowiHAcXnIPsKK",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Genshin/Item_Noctilucous_Jade.webp",
+      "name": "Obsidian",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 0,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check": "Check",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<p><em>Volcanic glass, black and sharp enough to cut the hand that picks it up.</em></p>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "id": "Ct03jR1j4OXXr55R",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Material/Genshin/Item_Noctilucous_Jade.webp",
+          "ingredient_taste": "",
+          "ingredient_taste2": "",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": false,
+          "isIngredient": false,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": false,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "120",
+          "item_def_bonus": "0",
+          "item_mdef_bonus": "0",
+          "item_quantity": 1,
+          "item_rarity": "Common",
+          "item_type": "material",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Obsidian",
+          "optional_params": {},
+          "plant_ef": "100",
+          "refine_count": "0",
+          "refine_level": "0",
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "<Set Name>",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "uuid": "Item.Ct03jR1j4OXXr55R",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "Ct03jR1j4OXXr55R"
       },
       "type": "equippableItem"
     },
@@ -8986,6 +9133,100 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "UFZJI9rL2wImnHoh"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "pE6rM36iQ8XCCBkg",
+      "_stats": {
+        "compendiumSource": "Item.P2ZlEmmK2DUhao0y",
+        "coreVersion": "12.343",
+        "createdTime": 1797699107613,
+        "duplicateSource": "Item.cneU6dfTzI13k0U2",
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.4"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion/8a55d0840792a95596fa37808f93e478.jpg",
+      "name": "Goddess Tear",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": "zReeCF3ec6Igk0My",
+        "props": {
+          "action_command": "item",
+          "active_effect_config_table": {},
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "animation_script": "",
+          "check_bonus": "0",
+          "class": "",
+          "cost": "-",
+          "damage_bonus": "0",
+          "defense_target_type": "def",
+          "description": "<ul><li><p>Fully restore the target <strong>HP </strong>and <strong>MP</strong></p></li></ul>",
+          "duration": "Instantaneous",
+          "effect_table": {
+            "0": {
+              "chain_steps": "gtear_hp, gtear_mp",
+              "effect_kind": "chain",
+              "effect_label": "gtear_use"
+            },
+            "1": {
+              "effect_kind": "grant",
+              "effect_label": "gtear_hp",
+              "grant_amount": "9999",
+              "grant_resource": "hp",
+              "target_ref": "action_targets"
+            },
+            "2": {
+              "effect_kind": "grant",
+              "effect_label": "gtear_mp",
+              "grant_amount": "9999",
+              "grant_resource": "mp",
+              "target_ref": "action_targets"
+            }
+          },
+          "heroic_requirement": "",
+          "id": "sIkLqWqs6rtZI2cU",
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion/8a55d0840792a95596fa37808f93e478.jpg",
+          "isCheck": false,
+          "isFacet": false,
+          "isHeroic": false,
+          "isOffensiveSpell": false,
+          "isReaction": false,
+          "level": "1",
+          "max_level": "1",
+          "name": "Goddess Tear",
+          "on_activate_effect_ref": "gtear_use",
+          "optional_params": {},
+          "reaction_config_table": {},
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_default": "",
+          "skill_animation_mode": "default",
+          "skill_description": "<ul><li><p>Fully restore the target <strong>HP </strong>and <strong>MP</strong></p></li></ul>",
+          "skill_information": "",
+          "skill_range": "Any",
+          "skill_tags": "",
+          "skill_target": "One Creature",
+          "skill_type": "Item",
+          "type_damage": "",
+          "use_optional_params": false,
+          "uuid": "Item.sIkLqWqs6rtZI2cU"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "sIkLqWqs6rtZI2cU"
       },
       "type": "equippableItem"
     },
@@ -14925,6 +15166,83 @@
       "type": "equippableItem"
     },
     {
+      "_id": "wVTQd9J2c8kfJJ1R",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797699209480,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/beast.png",
+      "name": "Draconic Roar",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": "yB3wwFu4LdagjiQG",
+        "props": {
+          "animation_damage_timing_offset": "630",
+          "animation_damage_timing_options": "offset",
+          "animation_preload_urls": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/RPG%20Maker%20MV/037_shout.webm\nhttps://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/RPG%20Maker%20MV/054_powerdown_1.webm\nhttps://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/Monster1.ogg",
+          "animation_script": "<p>// Draconic Roar — generated by tools/anim-studio/lib/dungeon-templates.js</p><p>// Re-run tools/safe-edit/bin/_build-dungeon-animations.js to regenerate.</p><p>(async () =&gt; {</p><p></p><p>const CFG = {\"totalTimeoutMs\":20000,\"mode\":\"roar\",\"t\":{\"dist\":60,\"back\":2237,\"total\":2790},\"sfx\":[{\"at\":380,\"url\":\"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/Monster1.ogg\",\"v\":0.48999999999999994}]};</p><p>const ASSETS = {\"clips\":{\"shout\":{\"url\":\"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/RPG%20Maker%20MV/037_shout.webm\",\"w\":1736,\"h\":1736,\"dur\":800,\"ax\":0.5,\"ay\":0.5,\"ro\":false},\"pd1\":{\"url\":\"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Animation/RPG%20Maker%20MV/054_powerdown_1.webm\",\"w\":508,\"h\":656,\"dur\":867,\"ax\":0.5,\"ay\":0.628,\"ro\":false}},\"images\":{}};</p><p>const ANIM_KEY = \"oni.dungeon.party.hina-roar\";</p><p>const TAG = \"[ONI][Anim][Draconic Roar]\";</p><p></p><p>const P = globalThis.__PAYLOAD ?? payload ?? {};</p><p>function tokFromUuid(u) { try { const d = fromUuidSync?.(u); return d?.object ?? null; } catch (_) { return null; } }</p><p>function resolveSource() {</p><p>  for (const c of [P?.casterTokenUuid, P?.sourceTokenUuid, P?.tokenUuid]) { const t = tokFromUuid(c); if (t) return t; }</p><p>  return canvas?.tokens?.controlled?.[0] ?? null;</p><p>}</p><p>function resolveTargets() {</p><p>  const out = [];</p><p>  const arg = Array.isArray(targets) ? targets : [];</p><p>  for (const t of arg) if (t?.center) out.push(t);</p><p>  if (!out.length &amp;&amp; Array.isArray(globalThis.__TARGETS)) for (const t of globalThis.__TARGETS) if (t?.center) out.push(t);</p><p>  return out;</p><p>}</p><p>const sourceToken  = resolveSource();</p><p>const partyTargets = resolveTargets();</p><p></p><p>const doneHook = 'oni.anim.' + ANIM_KEY + '.' + (foundry?.utils?.randomID?.(8) ?? String(Date.now()));</p><p>const readyHook = doneHook + '.ready';</p><p>function onceHook(hookName, timeoutMs) {</p><p>  return new Promise((resolve) =&gt; {</p><p>    let settled = false;</p><p>    const timer = setTimeout(() =&gt; { if (settled) return; settled = true; Hooks.off(hookName, h); resolve({ ok: false, timeout: true }); }, timeoutMs);</p><p>    const h = (d) =&gt; { if (settled) return; settled = true; clearTimeout(timer); Hooks.off(hookName, h); resolve(d ?? { ok: true }); };</p><p>    Hooks.on(hookName, h);</p><p>  });</p><p>}</p><p>function emitLocal(n, d) { try { Hooks.callAll(n, d); } catch (_) {} }</p><p></p><p>const scriptSource = String.raw`</p><p>// ── Party kit (prepended to every party shot by party-signatures.js) ─────────</p><p>// Ports of the approved \"Party Action Animations\" mockup helpers onto</p><p>// oni.timeline. Mockup px were drawn for a ~300 px tall battler, so every size</p><p>// and distance below is multiplied by U = caster height / 300.</p><p>// Storage rules: no backticks and no dollar-brace anywhere in this file.</p><p>const cfg = ctx.params.cfg || {};</p><p>const A = ctx.params.assets || {};</p><p>const caster = ctx.casterToken;</p><p>const targets = (ctx.targetTokens || []).filter((t) =&gt; t &amp;&amp; t.center &amp;&amp; (!caster || t.id !== caster.id));</p><p></p><p>// boot(extra): the timeline with the caster as 'c', targets as t0..tn, plus extra tokens.</p><p>async function boot(extra) {</p><p>  const tokens = {};</p><p>  if (caster) tokens.c = cfg.foot ? { token: caster, foot: cfg.foot } : { token: caster };</p><p>  const TG = [];</p><p>  targets.forEach((t, i) =&gt; { const k = 't' + i; TG.push(k); tokens[k] = cfg.targetFoot ? { token: t, foot: cfg.targetFoot } : { token: t }; });</p><p>  Object.assign(tokens, extra || {});</p><p>  // live: the party shots never move the camera, so they run on the LIVE board (oni-timeline</p><p>  // spec.live): idle bounce, depth, 3D parallax keep running; only touched tokens are taken over.</p><p>  // depthRef: clip sizes are authored for the caster; on a 3D / depth-map stage the engine</p><p>  // rescales a clip placed on another battler (or on the floor) by the depth ratio to it.</p><p>  const tl = oni.timeline({ tokens, clips: A.clips || {}, images: A.images || {}, live: cfg.live !== false, depthRef: caster ? 'c' : null });</p><p>  await tl.load();</p><p>  const T = []; const m = tl.mk(T);</p><p>  const TOK = tl.TOK;</p><p>  const U = ((TOK.c &amp;&amp; TOK.c.h) || 300) / 300;</p><p>  K._tl = tl; K._c0 = TOK.c ? tl.feet(TOK.c) : null;</p><p>  return { tl, T, m, TOK, TG, U, E: tl.E };</p><p>}</p><p>const K = {};</p><p>K.ready = () =&gt; { const h = ctx.params.readyHook; if (h) { try { Hooks.callAll(h); } catch (e) {} } };</p><p>K.dirOf = (TOK, k) =&gt; (TOK[k] &amp;&amp; TOK[k].dir) || -1;</p><p>K.feet = (tl, k) =&gt; { const t = tl.TOK[k]; return tl.feet(t); };</p><p>K.mid = (tl, k) =&gt; { const t = tl.TOK[k]; const f = tl.feet(t); return { x: f.x, y: f.y - t.h * 0.5 }; };</p><p>K.head = (tl, k) =&gt; { const t = tl.TOK[k]; const f = tl.feet(t); return { x: f.x, y: f.y - t.h * 0.92 }; };</p><p>// BD places a summon at caster_front: caster centre +/- max(1.15 cell, meshW/2 + 0.65 cell) toward stage centre.</p><p>K.summonSpot = (tl, k) =&gt; { const t = tl.TOK[k]; const f = tl.feet(t); const g = tl.GRID; const sx = (tl.REST.cx &lt; f.x) ? -1 : 1; return { x: f.x + sx * Math.max(1.15 * g, t.w / 2 + 0.65 * g), y: f.y }; };</p><p>// CSS-filter tint for white GG mask clips (the mockup recipe: sepia gives ~38deg, then rotate).</p><p>K.tintF = (hue, sat, br) =&gt; 'sepia(1) saturate(' + (sat || 5) + ') hue-rotate(' + Math.round(hue - 38) + 'deg) brightness(' + (br || 1.1) + ')';</p><p>// Depth size of a body (phantasm skin, painted copy) whose feet are at p, relative to the</p><p>// caster where it stands (1 on a flat stage). Set by boot() once the timeline exists.</p><p>K.depth = (p) =&gt; (K._tl &amp;&amp; K._tl.depthRatio &amp;&amp; K._c0) ? K._tl.depthRatio(K._c0, p) : 1;</p><p>K.ease = (E, name) =&gt; (name &amp;&amp; E[name]) || E.ioQ;</p><p>// A token path: keys = [[t, dx, dy, ease?], ...]; held between keys, nothing before/after.</p><p>K.path = (m, E, k, keys) =&gt; {</p><p>  const t0 = keys[0][0], t1 = keys[keys.length - 1][0];</p><p>  m.hold(t0, t1 + 1, (tl, S) =&gt; {</p><p>    const t = tl + t0; const q = S.tok[k]; if (!q) return;</p><p>    for (let i = 1; i &lt; keys.length; i++) {</p><p>      const a = keys[i - 1], b = keys[i];</p><p>      if (t &lt;= b[0]) { const u = (b[0] === a[0]) ? 1 : K.ease(E, b[3])(Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])))); q.dx += a[1] + (b[1] - a[1]) * u; q.dy += a[2] + (b[2] - a[2]) * u; return; }</p><p>    }</p><p>  });</p><p>};</p><p>// Step out toward the enemy and back. dist in mockup px.</p><p>K.step = (m, E, U, dir, k, out, hold, back, dist) =&gt; K.path(m, E, k, [[out, 0, 0], [out + 380, dir * dist * U, 0, 'ioQ'], [back, dir * dist * U, 0], [back + 460, 0, 0, 'ioQ']]);</p><p>// RO hexagram cast circle under k's feet. Eases in (scale .55 to 1 + fade, 380 ms),</p><p>// loops while channelling, fades out (420 ms) when released. Ground layer (z 2).</p><p>K.circle = (tl, m, U, k, at, hold, hue, o) =&gt; {</p><p>  o = o || {}; const f0 = tl.feet(tl.TOK[k]); const f = { x: f0.x + (o.dx || 0), y: f0.y }; const s = (o.scale || 1) * Math.max(0.8, tl.TOK[k].w / (170 * U)) * U;</p><p>  const dur = hold + 420; const w = 112 * 1.9 * 0.85 * 2.0 * s;</p><p>  const shift = 'hue-rotate(' + Math.round(hue - 268) + 'deg) brightness(1.35)';</p><p>  const alpha = (u) =&gt; { const t = u * dur; return t &lt; 380 ? t / 380 : t &gt; hold ? Math.max(0, 1 - (t - hold) / 420) : 1; };</p><p>  const live = (t) =&gt; ({ x: f.x, y: f.y + 4 * U, w: w * (t &lt; 380 ? 0.55 + 0.45 * tl.E.outQ(t / 380) : t &gt; hold ? 1 + 0.08 * (t - hold) / 420 : 1) });</p><p>  m.clip('mc', at, { x: f.x, y: f.y, w, z: 2, add: true, loop: true, hold: dur, filter: shift, alpha, live });</p><p>  if (o.ring) {</p><p>    const rw = (A.clips[o.ring] ? A.clips[o.ring].w : 592) * 1.9 * 0.85 * 0.95 * s;</p><p>    m.clip(o.ring, at, { x: f.x, y: f.y, w: rw, z: 2, add: true, loop: true, hold: dur, filter: 'hue-rotate(' + Math.round(hue - 265) + 'deg) brightness(1.1)', alpha, live: (t) =&gt; ({ x: f.x, y: f.y + 4 * U, w: rw * (t &lt; 380 ? 0.55 + 0.45 * tl.E.outQ(t / 380) : 1) }) });</p><p>  }</p><p>  // the caster's glow while channelling</p><p>  m.tint(at, hold, k, 'hsl(' + hue + ',90%,70%)', (u) =&gt; 0.35 * Math.sin(Math.PI * u));</p><p>};</p><p>// Wisp (port of battle-director/particles/wisps.js draw) on a travel path:</p><p>// lift lift px off from, then home along an arc to to. Trail = the path sampled into the past.</p><p>K.wisp = (m, at, from, to, o) =&gt; {</p><p>  o = o || {}; const U = o.U || 1; const rgb = o.rgb || '110,180,255'; const rad = (o.rad || 7) * U;</p><p>  const liftMs = o.liftMs || 380, travelMs = o.travelMs || 900, lift = (o.lift || 46) * U, arcH = (o.arcH || 120) * U;</p><p>  const ph = o.phase != null ? o.phase : Math.random() * 6.28, sw = (o.sway || 16) * U;</p><p>  const pos = (e) =&gt; {</p><p>    const up = { x: from.x + Math.sin(ph) * 18 * U, y: from.y - lift };</p><p>    if (e &lt; liftMs) { const k = 1 - (1 - e / liftMs) * (1 - e / liftMs); return { x: from.x + (up.x - from.x) * k, y: from.y + (up.y - from.y) * k }; }</p><p>    const k = Math.min(1, (e - liftMs) / travelMs), q = k &lt; 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;</p><p>    return { x: up.x + (to.x - up.x) * q + Math.sin(k * 9 + ph) * sw * (1 - k), y: up.y + (to.y - up.y) * q - Math.sin(k * Math.PI) * arcH };</p><p>  };</p><p>  const end = liftMs + travelMs;</p><p>  m.hold(at, at + end, (e, S) =&gt; {</p><p>    S.world.push({ z: 60, draw: (g) =&gt; {</p><p>      const a = Math.min(1, e / 180); const p = pos(e);</p><p>      g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';</p><p>      const n = 20; let prev = null;</p><p>      for (let i = n; i &gt;= 0; i--) { const q = pos(Math.max(0, e - i * 16)); if (prev) { const f = 1 - i / n; g.strokeStyle = 'rgba(' + rgb + ',' + (0.42 * f * a).toFixed(3) + ')'; g.lineWidth = rad * 2.4 * f; g.beginPath(); g.moveTo(prev.x, prev.y); g.lineTo(q.x, q.y); g.stroke(); } prev = q; }</p><p>      const hr = rad * 7; let gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, hr);</p><p>      gr.addColorStop(0, 'rgba(' + rgb + ',' + (0.5 * a).toFixed(3) + ')'); gr.addColorStop(0.35, 'rgba(' + rgb + ',' + (0.16 * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');</p><p>      g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, hr, 0, 6.283); g.fill();</p><p>      const tw = 0.6 + 0.4 * Math.sin(e * 0.013 + ph), L = rad * 7.5 * tw;</p><p>      g.save(); g.translate(p.x, p.y); g.rotate(ph + e * 0.002);</p><p>      for (let q2 = 0; q2 &lt; 4; q2++) { const len = q2 &lt; 2 ? L : L * 0.5; g.save(); g.rotate(q2 * Math.PI / 2 + (q2 &gt;= 2 ? Math.PI / 4 : 0)); const lg = g.createLinearGradient(-len, 0, len, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, 'rgba(255,255,255,' + ((q2 &lt; 2 ? 0.85 : 0.45) * a * tw).toFixed(3) + ')'); lg.addColorStop(1, 'rgba(255,255,255,0)'); g.strokeStyle = lg; g.lineWidth = 1.4 * U; g.beginPath(); g.moveTo(-len, 0); g.lineTo(len, 0); g.stroke(); g.restore(); }</p><p>      g.restore();</p><p>      gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 1.9); gr.addColorStop(0, 'rgba(255,255,255,' + a.toFixed(3) + ')'); gr.addColorStop(0.5, 'rgba(255,255,255,' + (0.7 * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');</p><p>      g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, rad * 1.9, 0, 6.283); g.fill();</p><p>      g.restore();</p><p>    } });</p><p>  });</p><p>  return at + end;</p><p>};</p><p>// Glass shards (or embers) flung from pt; deterministic per seed.</p><p>K.shards = (tl, m, at, pt, color, n, spread, U, seed) =&gt; {</p><p>  const r = tl.rng(seed || 7); const P2 = [];</p><p>  for (let i = 0; i &lt; n; i++) P2.push({ a: r() * 6.283, d: spread * U * (0.5 + r() * 0.6), r0: r() * 6.28, rs: (r() - 0.5) * 16, ms: 700 + r() * 300 });</p><p>  m.hold(at, at + 1000, (e, S) =&gt; S.world.push({ z: 62, draw: (g) =&gt; {</p><p>    for (const s of P2) { const u = Math.min(1, e / s.ms); if (u &gt;= 1) continue; const k = 1 - (1 - u) * (1 - u);</p><p>      g.save(); g.translate(pt.x + Math.cos(s.a) * s.d * k, pt.y + Math.sin(s.a) * s.d * k + 90 * U * u * u); g.rotate(s.r0 + s.rs * u); g.scale(1 - 0.5 * u, 1 - 0.5 * u);</p><p>      g.globalAlpha = 1 - u; g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(-8 * U, -11 * U, 8 * U, 11 * U); gr.addColorStop(0, '#fff'); gr.addColorStop(1, color); g.fillStyle = gr;</p><p>      g.beginPath(); g.moveTo(0, -11 * U); g.lineTo(8 * U, -2 * U); g.lineTo(3 * U, 11 * U); g.lineTo(-8 * U, 4 * U); g.closePath(); g.fill(); g.restore(); }</p><p>  } }));</p><p>};</p><p>// A soft glowing orb travelling an arc (from, to) over ms.</p><p>K.orb = (m, at, from, to, ms, h, color, size, U) =&gt; {</p><p>  m.hold(at, at + ms, (e, S) =&gt; { const k = e / ms, q = k &lt; 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; const x = from.x + (to.x - from.x) * q, y = from.y + (to.y - from.y) * q - Math.sin(k * Math.PI) * h * U;</p><p>    S.world.push({ z: 61, draw: (g) =&gt; { const r = size * U; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, color); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); g.restore(); } }); });</p><p>};</p><p>// GG twinkle sparks around pt (mask clip, tinted).</p><p>K.twinkles = (m, at, pt, color, n, spread, U, seed) =&gt; {</p><p>  const r = Math.random; for (let i = 0; i &lt; n; i++) m.clip('twinkle', at + i * 70, { x: pt.x + (r() - 0.5) * spread * 2 * U, y: pt.y + (r() - 0.5) * spread * 2 * U, w: 64 * 1.6 * 0.85 * U, z: 63, add: true, filter: color });</p><p>};</p><p></p><p>// ── Phantasm skins: draw(g, x, feetY, alpha, scale, t) at a feet point. ──</p><p>//   mirage  = Illusionist default: a violet double of the CASTER (red/cyan split, flicker).</p><p>//   foxfire = Keren: her Fox fire summon art (A.images.foxfire), a pink spirit flame.</p><p>K.skin = (tl, name, U) =&gt; {</p><p>  if (name === 'foxfire') {</p><p>    const img = tl.IMG.foxfire; const size = 120 * U;</p><p>    return { h: size + 40 * U, draw(g, x, y, a, s, t) { if (!img || a &lt;= 0) return; const iw = img.naturalWidth || img.width || 1, ih = img.naturalHeight || img.height || 1; const h = size * (s || 1), w = h * iw / ih; const fl = 1 + 0.06 * Math.sin(t / 60);</p><p>      g.save(); g.translate(x, y - 40 * U); g.scale(1 / fl, fl); g.globalAlpha = a; g.shadowColor = '#ff6fb4'; g.shadowBlur = 18 * U; g.drawImage(img, -w / 2, -h, w, h); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * 0.35; g.drawImage(img, -w / 2, -h, w, h); g.restore(); } };</p><p>  }</p><p>  const art = tl.art('c'); const T0 = tl.TOK.c;</p><p>  return { h: T0 ? T0.h : 300 * U, draw(g, x, y, a, s, t) { if (!art || !T0 || a &lt;= 0) return; const w = T0.w * (s || 1), h = T0.h * (s || 1); const j = (Math.floor(t / 70) % 12 === 0) ? 9 * U : 4 * U;</p><p>    const one = (f, al, ox, add) =&gt; { g.save(); g.translate(x + ox, y); g.scale(T0.flip, 1); g.globalAlpha = al; g.filter = f; if (add) g.globalCompositeOperation = 'lighter'; g.drawImage(art, -w / 2, -h * T0.foot, w, h); g.restore(); };</p><p>    one('grayscale(1) sepia(1) saturate(4) hue-rotate(225deg) brightness(1.35) drop-shadow(0 0 8px #b98cff)', a * (0.72 + 0.08 * Math.sin(t / 70)), 0, false);</p><p>    one('grayscale(1) sepia(1) saturate(8) hue-rotate(-50deg)', a * 0.32, -j, true);</p><p>    one('grayscale(1) sepia(1) saturate(8) hue-rotate(140deg)', a * 0.32, j, true); } };</p><p>};</p><p>// Draw a phantasm along posFn(e) -&gt; { x, y (feet), a, s } between t0 and t1, with afterimages when moving.</p><p>K.phantasm = (m, skin, t0, t1, posFn, trail) =&gt; {</p><p>  m.hold(t0, t1, (e, S) =&gt; S.world.push({ z: 30, draw: (g) =&gt; {</p><p>    if (trail) for (let i = 4; i &gt;= 1; i--) { const q = posFn(Math.max(0, e - i * 60)); const p0 = posFn(e); if (Math.hypot(q.x - p0.x, q.y - p0.y) &lt; 4) continue; g.save(); g.filter = 'blur(2px)'; skin.draw(g, q.x, q.y, (q.a || 1) * 0.3 * (1 - i / 5), (q.s || 1) * K.depth(q), e); g.restore(); }</p><p>    const p = posFn(e); skin.draw(g, p.x, p.y, p.a == null ? 1 : p.a, (p.s || 1) * K.depth(p), e);</p><p>  } }));</p><p>};</p><p>// Ring under a point on the ground (z 2), expanding; used as an arrival / selection mark.</p><p>K.groundRing = (m, at, ms, pt, r0, r1, color, U, dashed) =&gt; {</p><p>  m.hold(at, at + ms, (e, S) =&gt; S.world.push({ z: 2, draw: (g) =&gt; { const u = e / ms; const r = (r0 + (r1 - r0) * (dashed ? 1 : u)) * U; g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = color; g.lineWidth = 4 * U; g.globalAlpha = dashed ? 0.9 : 1 - u; if (dashed) { g.setLineDash([10 * U, 8 * U]); g.lineDashOffset = -e / 20; } g.beginPath(); g.ellipse(pt.x, pt.y, r, r * 0.37, 0, 0, 6.283); g.stroke(); g.restore(); } }));</p><p>};</p><p></p><p>// ── shot ──</p><p>// Hina: the step-out actives (approved mockup). cfg.mode picks one:</p><p>//   pulse (Avatar of Vengeance: Pulse) | roar (Draconic Roar) | bimagus | book (Encyclopedia Strike)</p><p>if (!caster) { K.ready(); oni.fireDone(); return; }</p><p>const mode = cfg.mode;</p><p>if ((mode === 'pulse' || mode === 'roar' || mode === 'book') &amp;&amp; !targets.length) { K.ready(); oni.fireDone(); return; }</p><p>const B = await boot(); const { tl, T, m, TOK, TG, U, E } = B;</p><p>const t = cfg.t; const dir = K.dirOf(TOK, 'c'); const NT = TG.length;</p><p>const at = (k, pos) =&gt; pos === 'feet' ? K.feet(tl, k) : K.mid(tl, k);</p><p>const fx = (key, tt, pt, o) =&gt; { o = o || {}; const d = A.clips[key]; if (!d) return; m.clip(key, tt, { x: pt.x, y: pt.y, w: d.w * 0.85 * (o.scale || 1) * (d.ro ? 1.9 : 1) * U, z: o.z || 50, add: !!o.add, filter: o.filter }); };</p><p>const hurt = (tt, k) =&gt; { m.tint(tt, 220, k, '#ffffff', (u) =&gt; 0.6 * (1 - u)); const d = -K.dirOf(TOK, k); m.hold(tt, tt + 300, (e, S) =&gt; { const q = S.tok[k]; if (q) q.dx += d * Math.sin(e / 300 * Math.PI * 4) * 9 * U * (1 - e / 300); }); };</p><p>const flashA = (tt, k) =&gt; m.tint(tt, 220, k, '#ffffff', (u) =&gt; 0.6 * (1 - u));</p><p>const dist = t.dist || 46;</p><p>K.step(m, E, U, dir, 'c', 0, 0, t.back, dist);</p><p>const cf = K.feet(tl, 'c'); const out = { x: cf.x + dir * dist * U, y: cf.y };</p><p>const outMid = { x: out.x, y: out.y - TOK.c.h * 0.5 };</p><p>if (mode === 'pulse') {</p><p>  // the Avatar's red light: a glow behind her (the mockup's drop-shadow) + a warm tint,</p><p>  // rising over 400 ms and kept until the last burst is done</p><p>  const a0 = 380, a1 = t.auraEnd;</p><p>  m.hold(a0, a1, (e, S) =&gt; { const k = Math.min(1, E.sine(Math.min(1, e / 400))) * (e &gt; a1 - a0 - 200 ? (a1 - a0 - e) / 200 : 1); const q = S.tok.c; const f = K.feet(tl, 'c'); const x = f.x + q.dx, y = f.y + q.dy - TOK.c.h * 0.5;</p><p>    S.world.push({ z: 4, draw: (g) =&gt; { const r = TOK.c.h * 0.62; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,90,31,' + (0.55 * k).toFixed(3) + ')'); gr.addColorStop(0.6, 'rgba(255,90,31,' + (0.22 * k).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,90,31,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); g.restore(); } });</p><p>    if (0.3 * k &gt; q.tintA) { q.tint = '#ffb27a'; q.tintA = 0.3 * k; } });</p><p>  TG.forEach((k, i) =&gt; { fx('fire1', 780 + i * 150, at(k, 'feet'), { scale: 0.75 }); flashA(780 + i * 150 + 67, k); });</p><p>} else if (mode === 'roar') {</p><p>  m.dim(0, 400, 0.4);</p><p>  fx('shout', 380, outMid, { scale: 0.55, add: true });</p><p>  m.shake(630, 600, 16 * U); TG.forEach((k) =&gt; hurt(630, k));</p><p>  TG.forEach((k, i) =&gt; fx('pd1', 1130 + i * 120, at(k, 'feet')));</p><p>  m.undim(t.back, 500, 0.4);</p><p>} else if (mode === 'bimagus') {</p><p>  // two sigil orbs (gold, blue) circle her for 1300 ms; the half of the orbit behind</p><p>  // her draws under her sprite</p><p>  const cols = ['#ffd36a', '#8fd0ff'];</p><p>  m.hold(380, 1680, (e, S) =&gt; { const u = E.sine(e / 1300);</p><p>    for (let i = 0; i &lt; 2; i++) { const a = u * Math.PI * 4 + i * Math.PI; const x = outMid.x + Math.cos(a) * 70 * U, y = outMid.y + Math.sin(a) * 26 * U; const col = cols[i];</p><p>      S.world.push({ z: Math.sin(a) &gt; 0 ? 60 : 4, draw: (g) =&gt; { const r = 20 * U; const gr = g.createRadialGradient(x, y, 0, x, y, r * 1.414); gr.addColorStop(0, '#fff'); gr.addColorStop(0.18, '#fff'); gr.addColorStop(0.4, col); gr.addColorStop(0.72, 'rgba(0,0,0,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); g.restore(); } }); } });</p><p>  fx('pu2', 980, out);</p><p>} else if (mode === 'book') {</p><p>  // the Encyclopedia spins (900 deg) along an arc (height 150) from her hand to the target</p><p>  const k = TG[0]; const tc = at(k, 'mid'); const hand = { x: out.x + dir * 34 * U, y: out.y - TOK.c.h * 0.45 };</p><p>  m.hold(380, 1000, (e, S) =&gt; { const u = e / 620; const x = hand.x + (tc.x - hand.x) * u, y = hand.y + (tc.y - hand.y) * u - Math.sin(u * Math.PI) * 150 * U; const rot = u * 900 * Math.PI / 180;</p><p>    S.world.push({ z: 60, draw: (g) =&gt; { const w = 46 * U, h = 58 * U; g.save(); g.translate(x, y); g.rotate(rot);</p><p>      g.shadowColor = 'rgba(0,0,0,0.4)'; g.shadowBlur = 4 * U; g.shadowOffsetY = 2 * U;</p><p>      g.fillStyle = '#8e4426'; g.fillRect(-w / 2, -h / 2, w, h); g.shadowColor = 'rgba(0,0,0,0)';</p><p>      g.fillStyle = '#5b2a17'; g.fillRect(-w / 2, -h / 2, w * 0.18, h);</p><p>      g.fillStyle = '#f1e2bf'; g.fillRect(w / 2 - 5 * U, -h / 2 + 2 * U, 5 * U, h - 4 * U);</p><p>      g.restore(); } }); });</p><p>  fx('hit', 1000, tc, { scale: 1.3 }); m.shake(1000, 260, 8 * U); hurt(1000, k);</p><p>  K.twinkles(m, 1000, tc, K.tintF(45, 4, 1.3), 6, 40, U);</p><p>}</p><p>await tl.run(T, { total: t.total, sfx: (cfg.sfx || []).filter((c) =&gt; !c.n || c.n &lt;= NT), onStart: K.ready });</p><p>oni.fireDone();</p><p></p><p>`;</p><p></p><p>try {</p><p>  const waitReady = onceHook(readyHook, 8000);</p><p>  const waitDone = onceHook(doneHook, CFG.totalTimeoutMs || 20000);</p><p>  await game.ONI.pseudo.play({</p><p>    scriptId: ANIM_KEY,</p><p>    scriptSource,</p><p>    casterTokenUuid: sourceToken?.document?.uuid ?? null,</p><p>    targetTokenUuids: partyTargets.map(t =&gt; t.document.uuid),</p><p>    params: { doneHook, readyHook, cfg: CFG, assets: ASSETS, strikes: Array.isArray(P?.strikes) ? P.strikes : [] },</p><p>    meta: { source: \"Draconic Roar\" },</p><p>  });</p><p>  await waitReady;</p><p>  emitLocal('oni:animationStart', { type: ANIM_KEY, sceneId: canvas.scene?.id ?? null, sourceTokenId: sourceToken?.id ?? null });</p><p>  const result = await waitDone;</p><p>  if (!result?.ok) console.warn(TAG, 'pseudo non-OK / timeout', result);</p><p>} catch (err) {</p><p>  console.error(TAG, 'orchestration crashed', err);</p><p>} finally {</p><p>  emitLocal('oni:animationEnd', { type: ANIM_KEY, timestamp: Date.now(), sourceTokenId: sourceToken?.id ?? null });</p><p>}</p><p></p><p>})();</p>",
+          "cost": "30 MP",
+          "description": "<p>Deals <strong>【HR + 13】</strong> non-elemental damage to all enemies and inflicts each with a random <strong>basic debuff</strong>. An enemy whose level is lower than yours suffers a <strong>stronger debuff</strong> instead.</p>",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "roar_damage,roar_debuff",
+              "effect_kind": "chain",
+              "effect_label": "roar_chain"
+            },
+            "1": {
+              "$deleted": false,
+              "attacker_name": "Draconic Roar",
+              "damage_amount": "HR + 13",
+              "damage_element": "none",
+              "damage_ignore_affinity": true,
+              "effect_kind": "deal_damage",
+              "effect_label": "roar_damage",
+              "target_ref": "hit_action_targets"
+            },
+            "2": {
+              "$deleted": false,
+              "ae_duplicate_mode": "replace",
+              "ae_name_pool": "Dazed,Shaken,Slow,Weak",
+              "ae_name_pool_alt": "Enraged,Poisoned",
+              "ae_pool_alt_condition": "TARGET_LEVEL < CHAR_LEVEL",
+              "effect_kind": "apply_ae",
+              "effect_label": "roar_debuff",
+              "target_ref": "hit_action_targets"
+            }
+          },
+          "isCheck": true,
+          "isOffensiveSpell": false,
+          "level": "0",
+          "name": "Draconic Roar",
+          "on_activate_effect_ref": "roar_chain",
+          "skill_animation_mode": "custom",
+          "skill_target": "All Enemy",
+          "skill_type": "Active",
+          "type_damage": ""
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "O7KjXoyMd4zoGh5c"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "WZWSw7mdfoIPOzqS",
       "_stats": {
         "compendiumSource": "Item.XsODbvZry66Fs6xS",
@@ -15309,6 +15627,391 @@
       "type": "equippableItem"
     },
     {
+      "_id": "yB3wwFu4LdagjiQG",
+      "_stats": {
+        "compendiumSource": "Item.YpRxmj2S5mNfkal2",
+        "coreVersion": "12.343",
+        "createdTime": 1797699209297,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "dgN5MuxyUvdV9AZz",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.skill_level_bonus_draconic_roar",
+              "mode": 2,
+              "priority": null,
+              "value": "${isEquipped ? 1 : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": 298800,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "fabula-ultima-companion": {
+              "gearSkillGrant": true,
+              "hidden": true
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/beast.png",
+          "name": "Draconic Roar SL+1",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "kJy6rXmsi3gsY6KG",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "bonus_magic_defense",
+              "mode": 2,
+              "priority": 2,
+              "value": "${isEquipped ? (item_mdef_bonus * 1) : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": 2,
+            "startTime": 298800,
+            "startTurn": 5,
+            "turns": null
+          },
+          "flags": {
+            "core": {
+              "overlay": false
+            },
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "isPredefined": true,
+              "originalId": "83eTxDPjJ8Hh9IfC",
+              "originalParentId": "0gIBYzSpjdXS6f25",
+              "originalUuid": "Item.0gIBYzSpjdXS6f25.ActiveEffect.83eTxDPjJ8Hh9IfC"
+            },
+            "dfreds-convenient-effects": {
+              "ceEffectId": "ce-mdef-up",
+              "isBackup": false,
+              "isConvenient": true,
+              "isDynamic": false,
+              "isTemporary": false,
+              "isViewable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Granblue%20Fantasy/Status_DefenseUpStack.webp",
+          "name": "MDEF UP",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": []
+          },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
+          "_id": "MKUcySYdEJ2lP5Nf",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": null,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "bonus_defense",
+              "mode": 2,
+              "priority": 2,
+              "value": "${isEquipped ? (item_def_bonus * 1) : 0}$"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": 2,
+            "startTime": 298800,
+            "startTurn": 5,
+            "turns": null
+          },
+          "flags": {
+            "core": {
+              "overlay": false
+            },
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "isPredefined": true,
+              "originalId": "83eTxDPjJ8Hh9IfC",
+              "originalParentId": "0gIBYzSpjdXS6f25",
+              "originalUuid": "Item.0gIBYzSpjdXS6f25.ActiveEffect.83eTxDPjJ8Hh9IfC"
+            },
+            "dfreds-convenient-effects": {
+              "ceEffectId": "ce-def-up",
+              "isBackup": false,
+              "isConvenient": true,
+              "isDynamic": false,
+              "isTemporary": false,
+              "isViewable": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Buff%20Icon/Granblue%20Fantasy/Status_DefenseUp.webp",
+          "name": "DEF UP",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": []
+          },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "defUpMdefUpHelperKeyPatchBackup_v1": {
+            "createdAt": 1777708864741,
+            "effects": [
+              {
+                "changes": [
+                  {
+                    "key": "defense",
+                    "mode": 2,
+                    "priority": 3,
+                    "value": "${isEquipped ? 1 : 0}$"
+                  }
+                ],
+                "id": "MKUcySYdEJ2lP5Nf",
+                "name": "DEF UP"
+              },
+              {
+                "changes": [
+                  {
+                    "key": "magic_defense",
+                    "mode": 2,
+                    "priority": 1,
+                    "value": "${isEquipped ? 1 : 0}$"
+                  }
+                ],
+                "id": "kJy6rXmsi3gsY6KG",
+                "name": "MDEF UP"
+              }
+            ],
+            "itemId": "hxPlRSwOxHShzdRK",
+            "itemName": "Dragonskull Helm",
+            "itemType": "accessory",
+            "itemUuid": "Actor.dafTLBUscCDNgq8H.Item.hxPlRSwOxHShzdRK",
+            "owner": {
+              "actor": "Hina",
+              "actorUuid": "Actor.dafTLBUscCDNgq8H",
+              "source": "Actor-owned Item"
+            }
+          }
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/beast.png",
+      "name": "Dragonskull Helm",
+      "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
+        "JQGNzKpDPHJmcUIW": 3,
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
+      },
+      "sort": 300000,
+      "system": {
+        "container": null,
+        "props": {
+          "active_effect_config_table": {},
+          "aquatic_ef": "100",
+          "automaton_ef": "100",
+          "avian_ef": "100",
+          "beast_ef": "100",
+          "category": "Arcane",
+          "celestial_ef": "100",
+          "check_bonus": "0",
+          "construct_ef": "100",
+          "damage_bonus": "0",
+          "demiHuman_ef": "100",
+          "demon_ef": "100",
+          "description": "<ul><li><p><strong>+1 DEF / +1 MDEF</strong></p></li><li><p>You may perform the skill 【💥<strong>@UUID[Item.hIiWUGkuayYqQNeb]{Draconic Roar}</strong>】</p></li></ul>",
+          "dragon_ef": "100",
+          "elemental_ef": "100",
+          "enforcer_ef": "100",
+          "fey_ef": "100",
+          "flavor_text": "<p><em>A tribal ornament in the shape of a Dragon Skull, looks very intimidating</em></p>",
+          "flora_ef": "100",
+          "fungus_ef": "100",
+          "golem_ef": "100",
+          "gorger_ef": "100",
+          "hand_slots": "One-handed",
+          "human_ef": "100",
+          "humanoid_ef": "100",
+          "insect_ef": "100",
+          "ip_cost": "",
+          "isEquipped": true,
+          "isKey": false,
+          "isMartial": false,
+          "isModule": false,
+          "isRelatedItem": true,
+          "isSet": false,
+          "isUnique": false,
+          "item_baseDef": "0",
+          "item_baseMdef": "0",
+          "item_cost": "2500",
+          "item_def_bonus": "1",
+          "item_mdef_bonus": "1",
+          "item_quantity": 1,
+          "item_rarity": "Rare",
+          "item_skill_active": {
+            "O7KjXoyMd4zoGh5c": {
+              "id": "${item.id}",
+              "name": "Draconic Roar",
+              "skill_cost": "30 MP",
+              "skill_description": "<p>Deals <strong>【HR + 13】</strong> non-elemental damage to all enemies and inflicts each with a random <strong>basic debuff</strong>. An enemy whose level is lower than yours suffers a <strong>stronger debuff</strong> instead.</p>",
+              "skill_maxLevel": "",
+              "uuid": "Actor.dafTLBUscCDNgq8H.Item.O7KjXoyMd4zoGh5c"
+            },
+            "Qd9b9T6zTFKe9aP7": {
+              "id": "${item.id}",
+              "name": "Draconic Roar",
+              "skill_cost": "30 MP",
+              "skill_description": "<p>Deals <strong>【HR + 13】</strong> non-elemental damage to all enemies and inflicts each with a random <strong>basic debuff</strong>. An enemy whose level is lower than yours suffers a <strong>stronger debuff</strong> instead.</p>",
+              "skill_maxLevel": 1,
+              "uuid": "Actor.dafTLBUscCDNgq8H.Item.Qd9b9T6zTFKe9aP7"
+            },
+            "hIiWUGkuayYqQNeb": {
+              "id": "${item.id}",
+              "name": "Draconic Roar",
+              "skill_cost": "30 MP",
+              "skill_description": "<p>Deals <strong>【HR + 13】</strong> non-elemental damage to all enemies and inflicts each with a random <strong>basic debuff</strong>. An enemy whose level is lower than yours suffers a <strong>stronger debuff</strong> instead.</p>",
+              "skill_maxLevel": 1,
+              "uuid": "Item.hIiWUGkuayYqQNeb"
+            }
+          },
+          "item_type": "accessory",
+          "mimic_ef": "100",
+          "monster_ef": "100",
+          "name": "Dragonskull Helm",
+          "optional_params": {},
+          "plant_ef": "100",
+          "related_item_list": {
+            "O7KjXoyMd4zoGh5c": {
+              "id": "${item.id}",
+              "name": "Draconic Roar",
+              "related_item_description": "<p>Deals <strong>【HR + 13】</strong> non-elemental damage to all enemies and inflicts each with a random <strong>basic debuff</strong>. An enemy whose level is lower than yours suffers a <strong>stronger debuff</strong> instead.</p>",
+              "uuid": "Actor.dafTLBUscCDNgq8H.Item.O7KjXoyMd4zoGh5c"
+            },
+            "Qd9b9T6zTFKe9aP7": {
+              "id": "${item.id}",
+              "name": "Draconic Roar",
+              "related_item_description": "<p>Deals <strong>【HR + 13】</strong> non-elemental damage to all enemies and inflicts each with a random <strong>basic debuff</strong>. An enemy whose level is lower than yours suffers a <strong>stronger debuff</strong> instead.</p>",
+              "uuid": "Actor.dafTLBUscCDNgq8H.Item.Qd9b9T6zTFKe9aP7"
+            },
+            "hIiWUGkuayYqQNeb": {
+              "id": "${item.id}",
+              "name": "Draconic Roar",
+              "related_item_description": "<p>Deals <strong>【HR + 13】</strong> non-elemental damage to all enemies and inflicts each with a random <strong>basic debuff</strong>. An enemy whose level is lower than yours suffers a <strong>stronger debuff</strong> instead.</p>",
+              "uuid": "Item.hIiWUGkuayYqQNeb"
+            }
+          },
+          "reptilian_ef": "100",
+          "rolled_atr1": "DEX",
+          "rolled_atr2": "DEX",
+          "set_name": "",
+          "soldier_ef": "100",
+          "spirit_ef": "100",
+          "type_damage": "Physical",
+          "undead_ef": "100",
+          "vehicle_ef": "100",
+          "weapon_range": "Melee"
+        },
+        "template": "ZoiV53VaLzeRsEps",
+        "templateSystemUniqueVersion": 3202566307,
+        "unique": false,
+        "uniqueId": "YpRxmj2S5mNfkal2"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "ZmZelFTyII167BrS",
       "_stats": {
         "compendiumSource": "Item.zgb1ZKLnw50WNjlG",
@@ -15476,28 +16179,51 @@
       "type": "equippableItem"
     },
     {
-      "_id": "ZSXv43q6SLctaFBn",
+      "_id": "zReeCF3ec6Igk0My",
       "_stats": {
         "compendiumSource": null,
         "coreVersion": "12.343",
-        "createdTime": 1796497872701,
+        "createdTime": 1797699107415,
         "duplicateSource": null,
         "systemId": "custom-system-builder",
         "systemVersion": "4.8.5"
       },
       "flags": {
         "custom-system-builder": {
-          "version": "4.8.5"
+          "version": "4.6.4"
         }
       },
-      "folder": "36rowiHAcXnIPsKK",
-      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Food/Genshin/Item_Starshroom.webp",
-      "name": "Moonshroom",
+      "folder": "VzpCG9mySsd9sQSL",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Potion/8a55d0840792a95596fa37808f93e478.jpg",
+      "name": "Goddess Tear",
       "ownership": {
+        "2vy7wrEUqBy0kzsU": 3,
+        "6DmgigM5jq76r0Gd": 3,
+        "7hKw8KGsimboeDif": 3,
+        "9sFgrDy4MvAgoCmQ": 3,
+        "Am7qxPOavfKeDGPd": 3,
         "JQGNzKpDPHJmcUIW": 3,
-        "default": 0
+        "JvF9tXvr7aaiS06m": 3,
+        "KD5d0efqHETPpIux": 3,
+        "LT3Z8EnRdMVk5ncQ": 3,
+        "MwTL6zXFCEpVBTpI": 3,
+        "NozW36XIGEGx7oVH": 3,
+        "NpGkA7uxaarkPiwS": 3,
+        "ULBTZPjtza939Mvy": 3,
+        "WQGFvLStTZeWGpak": 3,
+        "default": 3,
+        "eGu3tuw7HwJd2bpx": 3,
+        "iLeUVmwqnze8ulOI": 3,
+        "mE5aEkDlrQJIYyhG": 3,
+        "nSGZ1sz1rdKao0kz": 3,
+        "nXC7OD7u5Zw5UDDU": 3,
+        "t41knaXNbgCEygM5": 3,
+        "tz9BP9MKfNGf2P3n": 3,
+        "wNzPmItLYCKE1I8t": 3,
+        "yL2PQxh3R9ddt0te": 3,
+        "yUfwoVmEPVdFG3AY": 3
       },
-      "sort": 0,
+      "sort": 2100000,
       "system": {
         "container": null,
         "props": {
@@ -15508,18 +16234,17 @@
           "beast_ef": "100",
           "category": "Arcane",
           "celestial_ef": "100",
-          "check": "Check",
           "check_bonus": "0",
           "construct_ef": "100",
           "damage_bonus": "0",
           "demiHuman_ef": "100",
           "demon_ef": "100",
-          "description": "A luminescent fungus that grows only under moonlight. Rich, earthy, deeply savoury.",
+          "description": "<ul><li><p>Fully restore the target <strong>HP </strong>and <strong>MP</strong></p></li></ul>",
           "dragon_ef": "100",
-          "effect_table": {},
           "elemental_ef": "100",
           "enforcer_ef": "100",
           "fey_ef": "100",
+          "flavor_text": "<p><em>A very rare liquid that is said to not exist in the world anymore</em></p>",
           "flora_ef": "100",
           "fungus_ef": "100",
           "golem_ef": "100",
@@ -15527,14 +16252,9 @@
           "hand_slots": "One-handed",
           "human_ef": "100",
           "humanoid_ef": "100",
-          "id": "7OvlYY62jp1Br152",
-          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/Food/Genshin/Item_Starshroom.webp",
-          "ingredient_taste": "umami",
-          "ingredient_taste2": "",
           "insect_ef": "100",
-          "ip_cost": "0",
+          "ip_cost": "",
           "isEquipped": false,
-          "isIngredient": true,
           "isKey": false,
           "isMartial": false,
           "isModule": false,
@@ -15543,39 +16263,32 @@
           "isUnique": false,
           "item_baseDef": "0",
           "item_baseMdef": "0",
-          "item_cost": "0",
+          "item_cost": "1200",
           "item_def_bonus": "0",
           "item_mdef_bonus": "0",
           "item_quantity": 1,
-          "item_rarity": "Uncommon",
-          "item_type": "material",
+          "item_rarity": "Rare",
+          "item_type": "consumable",
           "mimic_ef": "100",
           "monster_ef": "100",
-          "name": "Moonshroom",
+          "name": "Goddess Tear",
           "optional_params": {},
           "plant_ef": "100",
-          "reaction_config_table": {},
-          "recipe_dish_uuid": "",
-          "recipe_kind": "",
-          "refine_count": "0",
-          "refine_level": "0",
           "reptilian_ef": "100",
           "rolled_atr1": "DEX",
           "rolled_atr2": "DEX",
-          "set_name": "<Set Name>",
-          "skill_target": "One Enemy",
+          "set_name": "",
           "soldier_ef": "100",
           "spirit_ef": "100",
           "type_damage": "Physical",
           "undead_ef": "100",
-          "uuid": "Item.7OvlYY62jp1Br152",
           "vehicle_ef": "100",
           "weapon_range": "Melee"
         },
         "template": "ZoiV53VaLzeRsEps",
         "templateSystemUniqueVersion": 3202566307,
         "unique": false,
-        "uniqueId": "7OvlYY62jp1Br152"
+        "uniqueId": "a7QM5eiDwGGrBPL4"
       },
       "type": "equippableItem"
     }
@@ -15784,8 +16497,8 @@
   "system": {
     "activeConditionalModifierGroups": [],
     "props": {
-      "accessory2_details": "<ul><li><p>You gain a new <strong>Opportunity</strong>, 【⏳<strong>Calamity</strong>】</p></li></ul><blockquote><p>Deals <strong>【1d50】</strong> non-elemental damage to all enemies.</p></blockquote>",
-      "accessory2_name": "Doomsayer's Bell",
+      "accessory2_details": "<ul><li><p><strong>+1 DEF / +1 MDEF</strong></p></li><li><p>You may perform the skill 【💥<strong>@UUID[Item.hIiWUGkuayYqQNeb]{Draconic Roar}</strong>】</p></li></ul>",
+      "accessory2_name": "Dragonskull Helm",
       "accessory_details": "<ul><li><p><strong>【Provoke】SL+1</strong></p></li><li><p>+1 <strong>DEF </strong>this bonus <strong>doubles </strong>if you are in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a></p></li></ul>",
       "accessory_name": "Matador Cape",
       "activation": 1,
@@ -16093,7 +16806,7 @@
       "critical_damage_multiplier": 1,
       "critical_dice_range": 0,
       "current_hp": 195,
-      "current_ip": "10",
+      "current_ip": 10,
       "current_mp": 95,
       "curse_status": 0,
       "cut_in_critical": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/Image/Cut-in/Blanche_Cut-in002.png",
@@ -16200,7 +16913,7 @@
       "extra_damage_mod_spell": 0,
       "extra_damage_mod_sword": 0,
       "extra_damage_mod_thrown": 0,
-      "fabula_point": 6,
+      "fabula_point": 9,
       "fatigue_status": 0,
       "firearm_ef": "100",
       "flail_ef": "100",
@@ -17067,7 +17780,7 @@
       "rolled_atr2": "MIG",
       "shaken_status": 0,
       "shield_type": "",
-      "shield_value": 90,
+      "shield_value": 0,
       "silence_status": 0,
       "skill_active_list": {
         "0bJVBvEP9ESLcbxs": {
@@ -17724,7 +18437,7 @@
       "wlp_base": "6",
       "wlp_current": 6,
       "your_class_name": "Housekeeper",
-      "zenit": 7884,
+      "zenit": 15700,
       "zero_label": "Zero Power",
       "zero_power_description": "<p>You and any number of allies you can see recover from all status effects and recover an amount of Hit Points equal to <strong>【40 + half your level】</strong></p>",
       "zero_power_macro": "",

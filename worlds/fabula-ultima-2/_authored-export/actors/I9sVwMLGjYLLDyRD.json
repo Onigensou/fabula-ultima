@@ -62,7 +62,8 @@
       "opp_lucky": 0,
       "opp_misfortune": 0,
       "opp_sooth": 0,
-      "opp_succor": 0
+      "opp_succor": 0,
+      "skill_level_bonus_apple_o_archer": 0
     },
     "theatre": {
       "settings": {

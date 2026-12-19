@@ -63,7 +63,11 @@
       "opp_lucky": 0,
       "opp_misfortune": 0,
       "opp_sooth": 0,
-      "opp_succor": 0
+      "opp_succor": 0,
+      "skill_level_bonus_blindfold_gear_skill": 0,
+      "skill_level_bonus_looting_bow_passive": 0,
+      "skill_level_bonus_shooting_star_fragment_passive": 0,
+      "skill_level_bonus_soul_ring_passive": 0
     }
   },
   "folder": "b6xZrcMjGI3ARizQ",

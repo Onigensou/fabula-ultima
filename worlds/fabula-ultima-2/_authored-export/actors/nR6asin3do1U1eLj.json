@@ -36,7 +36,12 @@
       "defeatStyle": "crystal_death",
       "layoutRef": "46d57f8f0b9b6811",
       "noRewards": true,
+      "opp_calamity": 0,
+      "opp_calm": 0,
       "opp_lucky": 0,
+      "opp_misfortune": 0,
+      "opp_sooth": 0,
+      "opp_succor": 0,
       "reviveKillImmune": true,
       "sealingCrystal": true,
       "spriteShadow": false
@@ -238,7 +243,7 @@
       "src": "worlds/fabula-ultima-2/assets/Beastiary/sealing-crystal-sprite.png",
       "tint": "#ffffff"
     },
-    "width": 3.6
+    "width": 3.5
   },
   "sort": 100000,
   "system": {

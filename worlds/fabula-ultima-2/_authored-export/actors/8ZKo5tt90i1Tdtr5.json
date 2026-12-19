@@ -43,7 +43,10 @@
       "opp_lucky": 0,
       "opp_misfortune": 0,
       "opp_sooth": 0,
-      "opp_succor": 0
+      "opp_succor": 0,
+      "skill_level_bonus_bandit_raid": 0,
+      "skill_level_bonus_gae_bolg_passive": 0,
+      "skill_level_bonus_muscly_arm_passive": 0
     }
   },
   "folder": "MJiFIdO1Fzd4tOu2",
