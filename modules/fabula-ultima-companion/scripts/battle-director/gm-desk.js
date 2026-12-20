@@ -726,9 +726,31 @@ export function buildDesk(partyIds = []) {
   D.roster.addEventListener("dblclick", onRosterDblClick);
   D.roster.addEventListener("pointerover", onRosterOver);
   D.roster.addEventListener("pointerleave", () => { if (D.hover) { D.hover = null; positionRing(true); } });
+  // Perf (12-19 perf-watch, GM 12-35 fps in the Nidhogg fight): every frame only
+  // while a description is drifting; otherwise a light check every 250 ms.
+  let autoNext = 0;
   let autoRaf = requestAnimationFrame(function autoLoop(t) {
-    try { autoScrollDetails(t); } catch (e) { warn("[GmDesk] description auto-scroll failed", e); }
+    if (t >= autoNext) {
+      let moving = false;
+      try { moving = autoScrollDetails(t); } catch (e) { warn("[GmDesk] description auto-scroll failed", e); }
+      autoNext = moving ? 0 : t + 250;
+    }
     autoRaf = requestAnimationFrame(autoLoop);
+  });
+  // Perf: the open chat log (~480 messages by the end of a session) makes every
+  // style recalc on the GM page costly. Fold the sidebar while the desk is up and
+  // reopen it after the battle if it was open (delayed so a desk rebuild doesn't flicker).
+  clearTimeout(_sbRestoreT); _sbRestoreT = null;
+  try { if (ui.sidebar && !ui.sidebar._collapsed) { ui.sidebar.collapse(); _sbReopen = true; } } catch { /* */ }
+  D.offFns.push(() => {
+    if (!_sbReopen) return;
+    clearTimeout(_sbRestoreT);
+    _sbRestoreT = setTimeout(() => {
+      _sbRestoreT = null;
+      if (deskActive()) return;
+      _sbReopen = false;
+      try { if (ui.sidebar?._collapsed) ui.sidebar.expand(); } catch { /* */ }
+    }, 600);
   });
   D.offFns.push(() => cancelAnimationFrame(autoRaf));
   D.chd.addEventListener("click", (e) => {
@@ -764,7 +786,7 @@ export function buildDesk(partyIds = []) {
   for (const [h, fn] of hooks) { const id = Hooks.on(h, fn); D.offFns.push(() => Hooks.off(h, id)); }
   const timer = setInterval(tick, 250);
   D.offFns.push(() => clearInterval(timer));
-  const onResize = () => { D.placeKey = ""; place(); };
+  const onResize = () => { D.placeKey = ""; D.viewRect = null; place(); };
   window.addEventListener("resize", onResize);
   D.offFns.push(() => window.removeEventListener("resize", onResize));
 
@@ -2003,8 +2025,13 @@ const AUTO_WAIT_MS = 3000;     // on an item before it starts moving
 const AUTO_PX_PER_S = 14;      // slow enough to read along
 const AUTO_REST_MS = 2500;     // at the end, before going back up
 const _autoDd = new WeakMap(); // .dd element → { sig, phase, at, pos, manual }
+let _sbReopen = false, _sbRestoreT = null;   // chat sidebar folded by the desk (perf)
+// Returns true while a description is drifting (the loop then runs every frame).
+// Layout (scrollHeight) is read only when a wait ends or while drifting, never
+// every frame for every box (perf-watch 12-19: forced layout per frame).
 function autoScrollDetails(now) {
-  if (!D.root?.isConnected) return;
+  if (!D.root?.isConnected) return false;
+  let moving = false;
   for (const dd of D.root.querySelectorAll(".gmd-layer:not(.is-off) .gmd-detail .dd")) {
     const text = dd.textContent ?? "";
     const sig = `${text.length}:${text.slice(0, 60)}`;
@@ -2020,21 +2047,30 @@ function autoScrollDetails(now) {
       Object.assign(st, { sig, phase: "wait", at: now, pos: 0, manual: false });
       dd.scrollTop = 0;
     }
-    const max = dd.scrollHeight - dd.clientHeight;
-    if (st.manual || max <= 1) continue;
-    if (dd.matches(":hover")) { st.at = now; continue; }   // reading it: hold
+    if (st.manual) continue;
     if (st.phase === "wait") {
-      if (now - st.at >= AUTO_WAIT_MS) { st.phase = "down"; st.at = now; st.pos = dd.scrollTop; }
-    } else if (st.phase === "down") {
+      if (now - st.at < AUTO_WAIT_MS) continue;
+      if (dd.matches(":hover")) { st.at = now; continue; }   // reading it: hold
+      const max = dd.scrollHeight - dd.clientHeight;
+      if (max <= 1) { st.at = now; continue; }                // fits: look again after the next wait
+      Object.assign(st, { phase: "down", at: now, pos: dd.scrollTop, max });
+    }
+    if (st.phase === "down") {
+      if (dd.matches(":hover")) { st.at = now; continue; }   // reading it: hold
+      const max = dd.scrollHeight - dd.clientHeight;
       st.pos = Math.min(max, st.pos + (AUTO_PX_PER_S * Math.min(100, now - st.at)) / 1000);
       st.at = now;
       dd.scrollTop = st.pos;
-      if (st.pos >= max) st.phase = "rest";
-    } else if (st.phase === "rest" && now - st.at >= AUTO_REST_MS) {
-      dd.scrollTo({ top: 0, behavior: "smooth" });
-      Object.assign(st, { phase: "wait", at: now, pos: 0 });
+      if (st.pos >= max) st.phase = "rest"; else moving = true;
+    } else if (st.phase === "rest") {
+      if (dd.matches(":hover")) { st.at = now; continue; }
+      if (now - st.at >= AUTO_REST_MS) {
+        dd.scrollTo({ top: 0, behavior: "smooth" });
+        Object.assign(st, { phase: "wait", at: now, pos: 0 });
+      }
     }
   }
+  return moving;
 }
 function onDeskOver(e) {
   const el = e.target.closest?.(HOVER_SEL) ?? null;
@@ -2178,7 +2214,11 @@ function positionRing(force = false) {
   if (!tok || !canvas?.stage) { hideRing(); return; }
   if (!D.ring) { D.ring = document.createElement("div"); D.ring.className = "gmd-ring"; document.body.appendChild(D.ring); }
   try {
-    const wt = canvas.stage.worldTransform, rect = canvas.app.view.getBoundingClientRect();
+    // Perf: this runs on every 3D-stage frame; the canvas view rect only changes on
+    // resize, so cache it for a second instead of forcing layout each frame.
+    const nowMs = performance.now();
+    if (!D.viewRect || nowMs - (D.viewRectAt ?? 0) > 1000) { D.viewRect = canvas.app.view.getBoundingClientRect(); D.viewRectAt = nowMs; }
+    const wt = canvas.stage.worldTransform, rect = D.viewRect;
     const c = tok.center, p = new PIXI.Point();
     wt.apply({ x: c.x, y: c.y }, p);
     // Under the 3D camera token.center is already the drawn body; match its size too.

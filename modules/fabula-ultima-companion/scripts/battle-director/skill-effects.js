@@ -5901,6 +5901,10 @@ async function applyAdaptWeaponKeywordEffect(row, ctx) {
     return { label: String(k.label ?? k.keyword), icon: term.icon ?? null,
       description: held && String(held.keyword) === String(k.keyword) ? "Already on your weapon" : null };
   });
+  // User 12-20: when the weapon already holds a keyword, the bearer may keep it
+  // ("until you've chosen a new keyword"). Last option; closing the menu also keeps it.
+  const keepIdx = held ? options.length : -1;
+  if (held) options.push({ label: `Keep ${held.label ?? held.keyword}`, icon: null, description: "Your weapon keeps its current keyword" });
   let idx = 0;
   const seam = globalThis.__FU_ADAPT_KEYWORD_TEST;   // runner checks: the label to pick
   if (typeof seam === "string" && seam) {
@@ -5914,8 +5918,12 @@ async function applyAdaptWeaponKeywordEffect(row, ctx) {
       skip_when_passive: false,
     };
     const { chosenIndices, cancelled } = await selectMenuPicks(pickRow, ctx, options);
-    // "Choose one" is not optional: closing the menu keeps the first keyword.
-    idx = (!cancelled && Number.isInteger(chosenIndices?.[0])) ? chosenIndices[0] : 0;
+    // Closing the menu keeps the held keyword; with none held, "choose one" takes the first.
+    idx = (!cancelled && Number.isInteger(chosenIndices?.[0])) ? chosenIndices[0] : (held ? keepIdx : 0);
+  }
+  if (held && idx === keepIdx) {
+    log(`skill-effects.adapt_weapon_keyword: ${actor.name}'s ${weapon.name} keeps "${held.label ?? held.keyword}"`);
+    return { ok: true, kind: "adapt_weapon_keyword", applied: [], kept: true, keyword: String(held.keyword), label: String(held.label ?? held.keyword), weaponName: weapon.name };
   }
   const pick = list[idx] ?? list[0];
   const value = { keyword: String(pick.keyword), label: String(pick.label ?? pick.keyword), key: pick.key ?? null };
