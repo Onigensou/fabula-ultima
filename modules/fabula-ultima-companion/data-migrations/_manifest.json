@@ -1282,6 +1282,10 @@
     {
       "key": "2026-12-19-fafnir-encounter",
       "path": "data-migrations/2026-12-19-fafnir-encounter.js"
+    },
+    {
+      "key": "2026-12-20-nidhogg-crystal-name",
+      "path": "data-migrations/2026-12-20-nidhogg-crystal-name.js"
     }
   ]
 }
