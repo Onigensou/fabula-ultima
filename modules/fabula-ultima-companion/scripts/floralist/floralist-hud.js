@@ -124,22 +124,33 @@ ${P} .fl-now { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: 
 ${P} .fl-now b, ${P} .fl-next b { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; font: 800 10.5px Inter, sans-serif; background: var(--sc); color: #10180e; }
 ${P} .fl-next { opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 ${P} .fl-next b { background: #e9e1cc; color: #5b4a30; }
-${P} .fl-peek { display: flex; flex-direction: column; gap: 2px; font: 600 11.5px/1.25 Inter, sans-serif; max-height: 112px; overflow: auto; }
+${P} .fl-peek { display: flex; flex-direction: column; gap: 4px; font: 600 11.5px/1.3 Inter, sans-serif; max-height: 190px; overflow: auto; padding-right: 2px; }
+${P} .fl-row { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: start; gap: 7px; padding: 4px 6px 4px 4px; border-radius: 7px;
+  background: rgba(255,255,255,.45); box-shadow: inset 0 0 0 1px rgba(58,50,40,.14); }
+${P} .fl-row > em { display: grid; place-items: center; height: 20px; border-radius: 5px; font: 800 11px Inter, sans-serif; font-style: normal; white-space: nowrap;
+  background: color-mix(in srgb, var(--rc) 55%, #3a3228); color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+${P} .fl-row > span i { font-style: normal; display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 5px; font: 800 9.5px/15px Inter, sans-serif; letter-spacing: .03em; vertical-align: 1px; }
+${P} .fl-row.now { background: color-mix(in srgb, var(--rc) 24%, #fffaf0); box-shadow: inset 0 0 0 2px var(--rc); }
+${P} .fl-row.now > span i { background: var(--rc); color: #10180e; }
+${P} .fl-row.next > span i { background: #e9e1cc; color: #5b4a30; box-shadow: inset 0 0 0 1px #b7935a; }
+${P} .fl-row.past { opacity: .45; }
+${P} .fl-row.extra { grid-template-columns: minmax(0, 1fr); font-style: italic; }
 ${P} .fl-peekh { display: flex; align-items: center; gap: 8px; }
 ${P} .fl-peek b { font: 800 14px Signika, sans-serif; color: #2d5a1a; }
-${P} .fl-peek em { font-style: normal; font-weight: 800; margin-right: 5px; padding: 0 5px; border-radius: 5px; background: #3a3228; color: #f6f1e6; }
+${P} .fl-peek > em { font-style: normal; font-weight: 800; margin-right: 5px; padding: 0 5px; border-radius: 5px; background: #3a3228; color: #f6f1e6; }
 ${P} .fl-go { margin-left: auto; flex: none; height: 26px; width: auto; padding: 0 12px; border: 0; border-radius: 8px; cursor: pointer; font: 800 12px Inter, sans-serif; color: #10180e;
   background: linear-gradient(#f6c25a, #e8a43a); box-shadow: 0 0 0 1px #6b5a3c, 0 2px 0 #6b5a3c; line-height: 1; }
 ${P} .fl-go:disabled { cursor: default; opacity: .5; filter: grayscale(.6); }
 ${P} .fl-go:not(:disabled):active { transform: scale(1.08, .9); transition: transform .07s; }
 ${P} .fl-shelf { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(58,50,40,.18); }
-${P} .fl-pkt { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border-radius: 50%; cursor: grab; touch-action: none; user-select: none;
+${P} .fl-pkt { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 38px; height: 38px; padding: 0; border-radius: 50%; cursor: grab; touch-action: none; user-select: none;
   background: linear-gradient(#fbf6ea, #e9dfc6); box-shadow: 0 0 0 1px #8a7457, 0 2px 0 #6b5a3c; }
 ${P} .fl-pkt img { width: 32px; height: 32px; border-radius: 50%; box-shadow: 0 0 0 2px var(--pc); pointer-events: none; border: 0; }
 ${P} .fl-pkt.cur { opacity: .45; cursor: default; }
 ${P} .fl-pkt.hv { box-shadow: 0 0 0 3px #e8a43a, 0 2px 0 #6b5a3c; }
 ${P} .fl-pkt:hover { transform: translateY(-2px) scale(1.05); transition: transform .18s cubic-bezier(.3,1.6,.5,1); }
 ${P} .fl-pkt:focus-visible { outline: 3px solid #e8a43a; outline-offset: 2px; }
+${P} .fl-shelf .fl-go { margin-left: 8px; height: 32px; padding: 0 18px; min-width: 96px; font-size: 13px; }
 ${P} .fl-shl { margin-left: auto; font: 600 10.5px Inter, sans-serif; color: #8a7457; white-space: nowrap; }
 .fl-ghost { position: fixed; z-index: 9999; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 3px #e8a43a, 0 8px 18px rgba(0,0,0,.5); animation: flJelly .4s cubic-bezier(.3,1.6,.5,1); }
 @media (prefers-reduced-motion: reduce) { ${P} .fl-card, ${P} .fl-spr, ${P} .fl-pot { animation: none !important; } }
@@ -250,6 +261,7 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
 
   const root = document.createElement("div");
   root.id = ROOT_ID;
+  root.dataset.mode = spec.mode ?? "peek";
   if (watch) root.classList.add("is-watch");
   root.innerHTML = `<div class="host"></div>`;
   document.body.appendChild(root);
@@ -299,9 +311,11 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
       ${planted ? `<span class="fl-pot${H.pop ? " pop" : ""}" title="Growth Clock ${G.t}/4">${ring(G.t, s.col, 40, 5, H.pop ? G.t - 1 : -1)}</span>` : ""}${ro ? `<span class="fl-pill watch">Watching · ${esc(spec.actorName)}</span>` : planted ? `<span class="fl-pill">Growth ${G.t}/4</span>` : '<span class="fl-pill">Chloromancy · 20 MP</span>'}${ro || H.ask ? "" : '<button type="button" class="fl-x" data-flz="close" aria-label="Close the garden">×</button>'}</div>`;
     let txt;
     if (hv) {
-      const same = planted && hv.id === G.seed, early = planted && !same && G.t < 1, dis = ro || !picking || same || early;
-      const go = !planted ? "Plant · 20 MP" : same ? "Growing now" : early ? "Graft needs 1 section" : "Graft · Clock stays";
-      txt = `<div class="fl-peek"><div class="fl-peekh"><b>${esc(hv.n)}</b>${picking ? `<button type="button" class="fl-go" data-flz="go"${dis ? " disabled" : ""}>${go}</button>` : ""}</div>${hv.rows.map((r) => `<span><em>T ${r.lo}${r.hi !== r.lo ? "-" + r.hi : ""}</em>${fx(r.text)}</span>`).join("")}${hv.extra ? `<span>${fx(hv.extra)}</span>` : ""}</div>`;
+      const same = planted && hv.id === G.seed;
+      txt = `<div class="fl-peek"><div class="fl-peekh"><b>${esc(hv.n)}</b></div>${hv.rows.map((r) => {
+        const st = !planted ? "" : same && G.t >= r.lo && G.t <= r.hi ? "now" : G.t + 1 >= r.lo && G.t + 1 <= r.hi && G.t < 4 ? "next" : same && r.hi < G.t ? "past" : "";
+        const tag = st === "now" ? "NOW" : st === "next" ? (same ? "NEXT" : "AFTER GRAFT") : "";
+        return `<div class="fl-row${st ? " " + st : ""}" style="--rc:${hv.col}"><em>T ${r.lo}${r.hi !== r.lo ? "-" + r.hi : ""}</em><span>${tag ? `<i>${tag}</i>` : ""}${fx(r.text)}</span></div>`; }).join("")}${hv.extra ? `<div class="fl-row extra"><span>${fx(hv.extra)}</span></div>` : ""}</div>`;
     } else if (!planted) {
       txt = picking ? `<p class="fl-hint">Click a seed, then <b>Plant</b> (20 MP), or drag it onto the plot. Click a seed to read it.</p>`
         : `<p class="fl-hint">Plant a seed with <b>Chloromancy</b> (an action, 20 MP). A different seed on a plant with 1+ sections lit is <b>Graft</b> (the Clock stays).</p>`;
@@ -312,8 +326,12 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
     const chips = planted && !hv ? [`<span class="fl-fx${G.t >= 1 ? "" : " off"}">${icons.graft ? `<img src="${esc(icons.graft)}" alt="">` : ""}Graft ${G.t >= 1 ? "ready" : "needs 1 section"}</span>`,
       s.types && pickEl && live ? `<span class="fl-fx on"><span style="width:10px;height:10px;border-radius:50%;background:${TCOL[pickEl]}"></span>${TNAME[pickEl]}</span>` : "",
       spec.thumb ? `<span class="fl-fx${G.thumbSpent ? " off" : " on"}">${icons.thumb ? `<img src="${esc(icons.thumb)}" alt="">` : ""}Green Thumb</span>` : ""].join("") : "";
+    const hvSame = planted && hv && hv.id === G.seed, hvEarly = planted && hv && !hvSame && G.t < 1;
+    const goDis = !hv || hvSame || hvEarly;
+    const goLbl = planted ? "Graft" : "Plant";
+    const goTip = !hv ? "Click a seed first" : hvSame ? "Already growing" : hvEarly ? "Needs 1 section lit" : planted ? "The Clock stays" : "20 MP";
     const shelf = ro || !picking ? "" : `<div class="fl-shelf">${known.map((id) => { const k = SEED[id], cur = planted && id === G.seed;
-      return `<span class="fl-pkt${cur ? " cur" : ""}${hv && hv.id === id ? " hv" : ""}" data-seed="${id}" role="button" tabindex="0" aria-pressed="${!!(hv && hv.id === id)}" style="--pc:${k.col}" data-tooltip="${esc(k.n)}"><img src="${esc(k.icon)}" alt="" draggable="false"></span>`; }).join("")}<span class="fl-shl">click a seed, then ${planted ? "Graft" : "Plant"} · or drag it onto the plot</span></div>`;
+      return `<span class="fl-pkt${cur ? " cur" : ""}${hv && hv.id === id ? " hv" : ""}" data-seed="${id}" role="button" tabindex="0" aria-pressed="${!!(hv && hv.id === id)}" style="--pc:${k.col}" data-tooltip="${esc(k.n)}"><img src="${esc(k.icon)}" alt="" draggable="false"></span>`; }).join("")}<span class="fl-shl">${hv ? "or drag it onto the plot" : "click a seed to read it · drag onto the plot"}</span><button type="button" class="fl-go" data-flz="go" data-tooltip="${esc(goTip)}"${goDis ? " disabled" : ""}>${goLbl}</button></div>`;
     const plot = planted ? plotSprites(s) : (H.shown = null, picking && H.hover ? '<span class="fl-drop">Click to<br>plant</span>' : `<span class="fl-drop">${picking ? "Pick<br>a seed" : "Empty"}</span>`);
     return `<div class="fl-card fl-bed${ro ? " ro" : ""}" style="--sc:${planted ? s.col : "#8fe39a"}">${askHTML()}${head}
       <div class="fl-bmain"><div class="fl-plot${planted ? "" : " empty"}${H.pop ? " grow" : ""}" data-drop="1">${plot}</div>

@@ -65,23 +65,21 @@ const CSS = `
  * not mirrored). Your own chip: above your plate. An ally's chip (or a GM): read only, above their card / in the desk.
  * A second click closes it. A real Garden (a plant pick, a watched turn) is never closed or replaced by a peek.
  */
-let _peek = null;   // { root, close }
+// The panel root carries data-mode (floralist-hud.js): only a "peek" panel is closed by the chip. (The old check kept
+// the root found right after opening, but the panel mounts after an await, so it was null and a 2nd click did nothing.)
+let _opening = false;
 export async function peek(actor, { readOnly = false } = {}) {
   const hud = await import("./floralist-hud.js");
   const cur = document.getElementById("fu-floralist-garden");
-  if (_peek && _peek.root === cur && cur?.isConnected) { const p = _peek; _peek = null; p.close(); return; }
-  _peek = null;
-  if (hud.isOpen()) return;
-  const { baseSpec } = await import("./floralist-garden.js");
-  const spec = { ...baseSpec(actor), mode: "peek" };
-  if (readOnly) {
-    const h = await hud.watchGarden({ spec });
-    _peek = { root: document.getElementById("fu-floralist-garden"), close: () => h.close() };
-  } else {
-    const p = hud.openGarden({ spec, mirror: false });
-    _peek = { root: document.getElementById("fu-floralist-garden"), close: () => hud.closeGarden() };
-    p.finally?.(() => { _peek = null; });
-  }
+  if (cur?.isConnected && cur.dataset.mode === "peek") { cur.__flFinish?.(null); return; }
+  if (hud.isOpen() || _opening) return;
+  _opening = true;
+  try {
+    const { baseSpec } = await import("./floralist-garden.js");
+    const spec = { ...baseSpec(actor), mode: "peek" };
+    if (readOnly) await hud.watchGarden({ spec });
+    else { hud.openGarden({ spec, mirror: false }); await new Promise((r) => setTimeout(r, 0)); }
+  } finally { _opening = false; }
 }
 
 Hooks.once("init", () => {
