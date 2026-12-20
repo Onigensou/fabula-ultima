@@ -64,7 +64,8 @@
           "exclude_self": true,
           "iteration_mode": "together",
           "mode": "exact",
-          "skip_when_passive": true
+          "skip_when_passive": true,
+          "target_filter": "AE_COUNT_CRISIS > 0"
         },
         "4": {
           "ae_template_ref": "Flying",
@@ -87,7 +88,7 @@
           "effect_kind": "free_action",
           "effect_label": "ev_strike",
           "source_label": "Einherjar's Vow",
-          "target_ref": "cause_actor"
+          "target_ref": "trigger_attacker"
         }
       },
       "id": "VkdPlatePsv00001",
