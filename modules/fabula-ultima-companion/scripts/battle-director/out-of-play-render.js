@@ -16,9 +16,16 @@ import { isOutOfPlay } from "./out-of-play.js";
 import { holdShadow } from "../sealing-crystal/crystal-host-lib.js";
 
 const _held = new Map();   // tokenId -> token we have hidden
+const _eventMode = new WeakMap();   // token -> its eventMode before we took its hitbox
 
 function hide(t) {
   try { if (t.mesh) t.mesh.alpha = 0; } catch { /* gone */ }
+  // No hitbox either (to-do B3): Nidhogg's hidden Crystal box covered the
+  // Dragon King's sprite, so Foundry's hover (and the ALT-hover inspect card)
+  // went to the Crystal. Off the field = no pointer events, on every client.
+  try {
+    if (t.eventMode !== "none") { if (!_eventMode.has(t)) _eventMode.set(t, t.eventMode); t.eventMode = "none"; }
+  } catch { /* gone */ }
   for (const k of ["bars", "nameplate", "effects", "tooltip", "border", "targetArrows", "targetPips"]) {
     const o = t[k];
     if (o && !o.destroyed && o.visible) o.visible = false;
@@ -28,6 +35,7 @@ function hide(t) {
 function restore(t) {
   if (!t || t.destroyed) return;
   holdShadow(t, 1);
+  try { if (_eventMode.has(t)) { t.eventMode = _eventMode.get(t) ?? "static"; _eventMode.delete(t); } } catch { /* gone */ }
   try { t.renderFlags?.set?.({ refreshState: true, refreshBars: true, refreshNameplate: true, refreshEffects: true, refreshVisibility: true }); } catch { /* older core */ }
 }
 

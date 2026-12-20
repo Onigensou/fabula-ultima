@@ -49,6 +49,7 @@ import { playSfx, preloadSfx } from "../director-sfx.js";
 import { SFX_NAV, SFX_OPEN } from "./study-visuals.js";
 import { equipSlot } from "./hero-render.js";
 import { installStudyReveal, releaseStudy } from "./study-reveal.js";
+import { isOutOfPlay } from "../out-of-play.js";
 
 const NS = "fabula-ultima-companion";
 const TAG = "[fu-inspect]";
@@ -107,6 +108,11 @@ function rosterSides() {
 function inspectable(token) {
   if (!token?.actor || !token.mesh || !token.visible || token.document?.hidden && !game.user?.isGM) return false;
   if (Number(token.document?.alpha ?? 1) <= 0.05) return false;
+  // Out of play (Nidhogg's Crystal while the Dragon King fights, the fallen
+  // dragon through the Crystal Round): not on the field, so no hitbox at all.
+  // Its 3.5x5.5 box sat over the dragon's sprite and ALT-hover opened the
+  // Crystal's card (to-do B3). Everyone, GM included: it "is not there".
+  if (isOutOfPlay(token.actor)) return false;
   const sides = rosterSides();
   return sides ? sides.has(token.id) : true;
 }
