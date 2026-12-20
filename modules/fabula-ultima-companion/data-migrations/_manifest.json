@@ -1290,6 +1290,10 @@
     {
       "key": "2026-12-20-nidhogg-crystal-name",
       "path": "data-migrations/2026-12-20-nidhogg-crystal-name.js"
+    },
+    {
+      "key": "2026-12-20-swimsuit-base-die",
+      "path": "data-migrations/2026-12-20-swimsuit-base-die.js"
     }
   ]
 }
