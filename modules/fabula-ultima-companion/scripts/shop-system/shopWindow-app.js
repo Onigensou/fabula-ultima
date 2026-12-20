@@ -40,9 +40,12 @@ const SHOP_CATEGORIES = [
   { key: "consumable", emoji: "🧪",  label: "Consumable" },
   { key: "recipe",     emoji: "📖",  label: "Recipe"     },
   { key: "material",   emoji: "🪵",  label: "Material"   },
-  // Key items a shop sells are fishing tackle today (Hako's rods, item_type "key").
-  // The tab only shows when the shop stocks one, like every other category.
-  { key: "key",        emoji: "🎣",  label: "Tackle"     },
+  // Key items split in two (12-20): fishing rods (item_type "key" + the
+  // fishingRod flag) are Tackle; every other key item (Hako's Skeletal Key)
+  // is a Key Item. It used to be one "key" tab labelled Tackle, so the
+  // Skeletal Key showed up as fishing gear. Both tabs only show when stocked.
+  { key: "tackle",     emoji: "🎣",  label: "Tackle"     },
+  { key: "key",        emoji: "🔑",  label: "Key Items"  },
 ];
 
 const _openWindows = new Map(); // actorUuid -> Dialog
@@ -104,6 +107,12 @@ export class ShopWindowApp {
   static _str(item, path, def = "") { return String(gp(item, path, def) ?? def).trim(); }
 
   static _itemType(item)  { return this._str(item, "system.props.item_type", "").toLowerCase(); }
+  /** Shop tab: item_type, except fishing rods (key items with the fishingRod flag) go to Tackle. */
+  static _shopCategory(item) {
+    const t = this._itemType(item);
+    if (t === "key" && item?.flags?.["fabula-ultima-companion"]?.fishingRod) return "tackle";
+    return t;
+  }
   static _itemCost(item)  { return Math.max(0, this._num(item, "system.props.item_cost", 0)); }
   static _itemQty(item)   { return Math.max(0, this._num(item, "system.props.item_quantity", 0)); }
   // Martial weapon / armor / shield: a gold ◆ pip after the row's name (same rule as the party menu).
@@ -722,9 +731,9 @@ export class ShopWindowApp {
     const tabs = SHOP_CATEGORIES.map(c => {
       const items   = itemsByCategory[c.key] ?? [];
       const isEmpty = items.length === 0;
-      // The Tackle tab is shop-specific: hide it instead of greying it out, so
-      // shops without key items keep their usual seven tabs.
-      if (c.key === "key" && isEmpty) return "";
+      // Tackle / Key Items are shop-specific: hide them instead of greying
+      // them out, so shops without key items keep their usual seven tabs.
+      if ((c.key === "key" || c.key === "tackle") && isEmpty) return "";
       const hasNew  = items.some(it => newItemIds.has(it.uuid));
       const badge   = hasNew ? `<span class="fu-tab-new-badge">New!</span>` : "";
       return `<div class="fu-shop-tab${activeTab === c.key ? " active" : ""}${isEmpty ? " fu-tab-empty" : ""}"
@@ -968,7 +977,7 @@ export class ShopWindowApp {
     const readItems = () => {
       const byCat = Object.fromEntries(SHOP_CATEGORIES.map(c => [c.key, []]));
       for (const item of actor.items.contents) {
-        const t = ShopWindowApp._itemType(item);
+        const t = ShopWindowApp._shopCategory(item);
         if (byCat[t]) byCat[t].push(item);
       }
       return byCat;

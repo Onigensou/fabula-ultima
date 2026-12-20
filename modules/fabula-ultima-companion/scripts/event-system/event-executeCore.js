@@ -474,6 +474,13 @@
       // walk is still catching up over the network, and a moving token could
       // be refused for a tile it has already reached.
       const stepIn = data.startMode === Logic?.START_MODES?.STEP_IN;
+      // GM-button events: a player can never start one (their client never
+      // offers it, and this refuses a forged request).
+      if (!preset && data.startMode === Logic?.START_MODES?.GM && requesterId
+          && !game.users?.get(requesterId)?.isGM) {
+        DBG.warn(DEBUG_SCOPE, "Execution blocked: GM-only event requested by a player.", { tileId: safeTileId, requesterId });
+        return { ok: false, reason: "gmOnly", tileId: safeTileId };
+      }
       if (!stepIn && !preset) {
         const proximity = await checkProximityForTile(tileDoc, partyToken, null);
         if (!proximity.ok) {
@@ -889,6 +896,10 @@
             continue;
           }
 
+          // GM-button events exist on GM screens only.
+          const gmOnly = data.startMode === Logic?.START_MODES?.GM;
+          if (Logic && !Logic.canSeeStartButton(data.startMode, !!game.user?.isGM)) continue;
+
           if (isTileRunningAnywhere(tile.id)) continue;
           if (!isEventAvailable(tile, data)) continue;
 
@@ -905,7 +916,8 @@
             tileId: tile.id,
             tileName: tile.document?.name || tile.name || "Event Tile",
             distance: d,
-            proximityPx: data.proximityPx
+            proximityPx: data.proximityPx,
+            gmOnly
           };
 
           if (isTokenSource(tile)) {

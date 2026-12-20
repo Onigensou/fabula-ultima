@@ -432,12 +432,16 @@
                 <select name="flags.${SCOPE}.startMode" class="oni-event-start-mode">
                   <option value="button">When the party presses the ! button</option>
                   <option value="stepIn">When the party steps in</option>
+                  <option value="gm">When the GM presses the ! button (GM only)</option>
                 </select>
               </div>
               <p class="notes">
                 Steps in: the event starts by itself as the party enters its range, with no button
                 and nobody pressing anything. A tile under the landing spot starts on arrival.
                 Pair it with Once only for a cutscene.
+                GM only: players never see this event's "!"; the GM gets a red "!" in range and
+                starts it when the story calls for it (a boss fight, a scripted beat).
+                Use a large Proximity Range to offer it anywhere on the map.
               </p>
             </div>
 

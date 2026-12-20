@@ -153,7 +153,7 @@ class RosterConsole {
         <div class="fu-rc-row"><span>Legendary cap</span>${num("legendaryCap", cfg.legendaryCap)}<span></span></div></div>
       <div class="fu-rc-box"><h3>Variety &amp; rules</h3>
         <div class="fu-rc-row"><span>Repeat weight</span>${num("repeatWeight", cfg.repeatWeight, 0.05)}<span class="fu-rc-sub">for items in the roster being replaced</span></div>
-        <div class="fu-rc-row"><span>Cooldown (h)</span>${num("cooldownHours", cfg.cooldownHours)}<span class="fu-rc-sub">one restock per Rest within this window</span></div>
+        <div class="fu-rc-row"><span>Cooldown (h)</span>${num("cooldownHours", cfg.cooldownHours)}<span class="fu-rc-sub">0 = every Rest restocks; else one restock per window</span></div>
         <label><input type="checkbox" data-cfg="stockRules" ${cfg.stockRules ? "checked" : ""}> Skip monster-stealable items and items another shop sells now</label>
         <div class="fu-rc-row"><span>Allowed sets</span><span class="fu-rc-sub">${cfg.allowedSets.length ? cfg.allowedSets.map(esc).join(", ") : "none: set pieces never roll"}</span><span></span></div>
         <button type="button" class="fu-rc-btn" data-act="defaults">Reset rules to defaults</button></div></div>`;

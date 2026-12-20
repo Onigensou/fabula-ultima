@@ -380,7 +380,7 @@ export async function setLocked(actor, locked) {
   await saveState(actor, { ...state, locked: !!locked });
   await whisper(actor, `<div class="fu-roster-card"><h3>${locked ? "🔒" : "🔓"} ${esc(actor.name)}: roster ${locked ? "locked" : "unlocked"}</h3><p>${locked
     ? "Rests keep this equipment until you unlock it. Consumables still refill."
-    : "The next Rest after the cooldown rerolls the equipment."}</p></div>`);
+    : "The next Rest rerolls the equipment."}</p></div>`);
 }
 
 /** Merge a partial state change (console edits). */
@@ -391,7 +391,8 @@ export async function patchState(actor, patch) {
 
 /**
  * Called by RestAPI.perform() (awaited) after the party is restored.
- * Once per cooldown: refill consumables, and reroll unless locked.
+ * Every Rest (or once per window when config.cooldownHours > 0): refill
+ * consumables, and reroll unless locked.
  */
 export async function onRest() {
   if (!game.user?.isGM || !isPrimaryGM()) return;
@@ -400,7 +401,7 @@ export async function onRest() {
       const state = getState(actor);
       const cfg = resolveConfig(state.config);
       const since = Date.now() - Number(state.lastRestockAt || 0);
-      if (since < cfg.cooldownHours * 3600e3) {
+      if (cfg.cooldownHours > 0 && since < cfg.cooldownHours * 3600e3) {
         await whisper(actor, `<div class="fu-roster-card"><h3>${esc(actor.name)} kept her stock</h3><p>She already restocked ${Math.max(1, Math.round(since / 3600e3))} h ago (one restock per ${cfg.cooldownHours} h). Use Reroll in the roster console to force one.</p></div>`);
         continue;
       }

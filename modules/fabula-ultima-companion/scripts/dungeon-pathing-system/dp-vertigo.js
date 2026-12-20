@@ -630,6 +630,21 @@
     console.debug(TAG, "cleared.");
   }
 
+  /**
+   * GM: lift Vertigo on EVERY scene that holds it, not only the viewed one.
+   * The party rests on the camp scene (and can be cleansed off-scene), so a
+   * canvas-scene-only clear left the dungeon's flag behind and the veil came
+   * back on return (12-19: Vertigo survived a Rest).
+   */
+  async function clearEverywhereAsGM() { return serialize(() => _clearEverywhereAsGM()); }
+  async function _clearEverywhereAsGM() {
+    if (!game.user?.isGM) return 0;
+    const hit = game.scenes.filter(s => !!readState(s));
+    for (const scene of hit) await writeState(scene, null);
+    if (hit.length) console.debug(TAG, `cleared on ${hit.length} scene(s): ${hit.map(s => s.name).join(", ")}`);
+    return hit.length;
+  }
+
   // ---------------------------------------------------------------------------
   // Hooks
   // ---------------------------------------------------------------------------
@@ -717,8 +732,9 @@
       if (!game.user?.isGM) return;
       if (DP.isPrimaryGM && !DP.isPrimaryGM()) return;
       if (!isBlindEffect(eff)) return;
-      const scene = canvas?.scene;
-      if (!readState(scene)) return;
+      // Any scene, not just the viewed one: a cleanse can happen off the
+      // dungeon (camp, inn, a battle scene).
+      if (!game.scenes.some(s => !!readState(s))) return;
       const parentId = eff?.parent?.id;
       if (!parentId) return;
 
@@ -726,9 +742,18 @@
         const members = await resolveParty();
         if (!members.some(a => a?.id === parentId)) return; // not a party member
         if (await partyHasBlind()) return;                  // someone is still Blind
-        await writeState(scene, null);
+        await clearEverywhereAsGM();
         console.debug(TAG, "ended early — Blind was cleansed from the party.");
       })().catch(e => console.warn(TAG, "cleanse check failed:", e));
+    });
+
+    // A camp Rest cleanses Vertigo outright (the rest sweep removes Blind too,
+    // but this must not depend on how Blind was applied). RestAPI.perform()
+    // fires this on the GM that ran the rest.
+    Hooks.on("fabula.restPerformed", () => {
+      if (!game.user?.isGM) return;
+      if (DP.isPrimaryGM && !DP.isPrimaryGM()) return;
+      clearEverywhereAsGM().catch(e => console.warn(TAG, "rest clear failed:", e));
     });
 
     console.debug(TAG, "Vertigo subsystem loaded.");
@@ -755,6 +780,8 @@
     applyAsGM,
     tickAsGM,
     clearAsGM,
+    clearEverywhereAsGM,
+    readState,
 
     /** Afflict the party from any client. */
     async apply(scene, tileId, moves) {
