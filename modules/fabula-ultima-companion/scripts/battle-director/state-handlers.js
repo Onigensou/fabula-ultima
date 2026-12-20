@@ -1260,7 +1260,13 @@ async function resolveAction(director, ar, opts = {}) {
               : [],
             // The full hit (overkill included) for the Battle Grade's MVP damage: a Chain's
             // one write carries the strikes' total, so this is the whole action on the target.
-            ...(_lg.valueDirection === "loss" && Number.isFinite(Number(dmgRes.dealt)) ? { extra: { dealt: Number(dmgRes.dealt) } } : {}),
+            // amount (finalValue) includes what a Shield soaked; shieldAbsorbed lets
+            // a reader that needs the HP actually lost (the battle-grade kill check)
+            // take it back out.
+            ...(_lg.valueDirection === "loss" ? { extra: {
+              ...(Number.isFinite(Number(dmgRes.dealt)) ? { dealt: Number(dmgRes.dealt) } : {}),
+              shieldAbsorbed: Math.max(0, Number(_lg.shieldAbsorbed) || 0),
+            } } : {}),
           });
 
         }
@@ -9628,6 +9634,18 @@ const OpportunityWindow = {
     const oppSys = globalThis.ONI?.OpportunitySystem;
     if (!opp || !oppSys?.offer) {
       warn("OPPORTUNITY_WINDOW: OpportunitySystem not available — skipping");
+      director.enqueue({ type: INTENTS.INTERNAL_DONE });
+      return;
+    }
+
+    // A crit that was the killing blow: the battle's end is already decided (the
+    // last foe is down, or its ending began on the hit), so there is nothing left
+    // to spend the Opportunity on, and the picker would open UNDER the ending's
+    // black (gap left by the 12-19 Nidhogg-end fix). Re-check the wipe first: the
+    // HP watcher can still be settling the killing blow when this state opens.
+    try { checkSideWipe(director); } catch (e) { warn("OPPORTUNITY_WINDOW: side-wipe check threw", e); }
+    if (battleEndDecided(director)) {
+      log(`OPPORTUNITY_WINDOW — battle end decided; ${opp.actorName}'s Opportunity is not offered`);
       director.enqueue({ type: INTENTS.INTERNAL_DONE });
       return;
     }
