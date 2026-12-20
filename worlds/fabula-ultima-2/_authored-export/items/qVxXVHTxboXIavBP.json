@@ -1,0 +1,109 @@
+{
+  "_id": "qVxXVHTxboXIavBP",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1793919752816,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    }
+  },
+  "folder": "bDfcPFnRMfWtXTYe",
+  "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+  "name": "Lord of Soul: Spend 6 ZP",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "tP4GtzqXT2jOexjd",
+    "props": {
+      "class": "Unique",
+      "cost": "",
+      "description": "<p>Every ally, you included, recovers <strong>80 HP</strong> on this Dismiss. Allies at 0 HP are not revived.</p><p>Pass to deal only the 50 damage.</p>",
+      "duration": "-",
+      "effect_table": {
+        "0": {
+          "chain_steps": "los_overload_cost,los_overload_pool,los_overload_heal",
+          "consume_self": false,
+          "effect_kind": "chain",
+          "effect_label": "los_overload",
+          "from_resource": "",
+          "menu_label": "",
+          "to_resource": ""
+        },
+        "1": {
+          "consume_amount": "6",
+          "consume_resource": "zero_power",
+          "consume_self": false,
+          "cost_amount": "6",
+          "cost_operation": "add",
+          "cost_resource": "zero_power",
+          "effect_kind": "adjust_cost",
+          "effect_label": "los_overload_cost",
+          "from_resource": "",
+          "grant_amount": "",
+          "grant_resource": "",
+          "menu_label": "",
+          "on_empty": "abort",
+          "target_ref": "self",
+          "to_resource": ""
+        },
+        "2": {
+          "auto_target": "skip",
+          "candidate_source": "combat",
+          "category": "ally",
+          "effect_kind": "targeting",
+          "effect_label": "los_overload_pool",
+          "exclude_self": false,
+          "mode": "all",
+          "target_filter": "CUR_HP >= 1"
+        },
+        "3": {
+          "effect_kind": "grant",
+          "effect_label": "los_overload_heal",
+          "grant_amount": "80",
+          "grant_resource": "hp",
+          "target_ref": "los_overload_pool"
+        }
+      },
+      "isReaction": true,
+      "level": "1",
+      "max_level": "1",
+      "menu_hidden": true,
+      "name": "Lord of Soul: Spend 6 ZP",
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "",
+          "reaction_action_kind": "",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "los_overload",
+          "reaction_max_per_round": "",
+          "reaction_origin_filter": "",
+          "reaction_passive_mode": "ask",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "",
+          "reaction_responder": "",
+          "reaction_source": "self",
+          "reaction_source_skill": "Lord of Soul: Dismiss",
+          "reaction_status_filter": "",
+          "reaction_trigger": "creature_will_deal_damage",
+          "requires_skill": ""
+        }
+      },
+      "skill_target": "Self",
+      "skill_type": "Passive"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": true,
+    "uniqueId": "qVxXVHTxboXIavBP"
+  },
+  "type": "equippableItem"
+}

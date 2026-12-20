@@ -1,0 +1,272 @@
+{
+  "_id": "3KcH7FRc0jAYAj5A",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1783796224766,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "effects": [
+    {
+      "_id": "eRBmptMqR0XzGoYP",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1783830963951,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "Until the start of your next turn, all damage from your attacks and spells becomes poison.",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": 1,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "eRBmptMqR0XzGoYP",
+          "originalParentId": "3KcH7FRc0jAYAj5A",
+          "originalUuid": "Item.3KcH7FRc0jAYAj5A.ActiveEffect.eRBmptMqR0XzGoYP"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "dance",
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "change_element": "poison",
+                "effect_kind": "change_damage_element",
+                "effect_label": "nd_poison_override"
+              }
+            },
+            "name": "Nidhogg Dance (Poison)",
+            "reaction_config_table": {
+              "0": {
+                "condition_formula": "max(ACTION_IS_ATTACK, ACTION_IS_SPELL)",
+                "reaction_effect_ref": "nd_poison_override",
+                "reaction_passive_mode": "force",
+                "reaction_source": "self",
+                "reaction_trigger": "creature_will_deal_damage"
+              }
+            }
+          },
+          "tags": [
+            "buff"
+          ]
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lithia/FortuneFinderSkill3.png",
+      "name": "Nidhogg Dance (Poison Element)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-nidhogg-dance-poison"
+      ],
+      "system": {
+        "tags": [
+          "buff"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "eUJ6nBaCVB69FZOw",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1783830963951,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "affinity_9",
+          "mode": 5,
+          "priority": 3,
+          "value": "aeAffinityFloor(\"RS\")"
+        }
+      ],
+      "description": "Until the start of your next turn, you have Resistance to poison damage.",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": 1,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "eUJ6nBaCVB69FZOw",
+          "originalParentId": "3KcH7FRc0jAYAj5A",
+          "originalUuid": "Item.3KcH7FRc0jAYAj5A.ActiveEffect.eUJ6nBaCVB69FZOw"
+        },
+        "fabula-ultima-companion": {
+          "aeFamily": "dance",
+          "tags": [
+            "buff"
+          ]
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lithia/FortuneFinderSkill3.png",
+      "name": "Nidhogg Dance (Poison Resist)",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-nidhogg-dance-poison"
+      ],
+      "system": {
+        "tags": [
+          "buff"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    }
+  },
+  "folder": "Znj7aiFjgis6Gg3i",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lithia/FortuneFinderSkill3.png",
+  "name": "Nidhogg Dance",
+  "ownership": {
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "active_effect_config_table": {},
+      "animation_damage_timing_offset": "0",
+      "animation_damage_timing_options": "default",
+      "animation_preload_urls": "",
+      "animation_script": "",
+      "check_bonus": "0",
+      "class": "Unique",
+      "cost": "",
+      "damage_bonus": "0",
+      "defense_target_type": "def",
+      "description": "<p><strong>Choose one option:</strong></p>\n<ul>\n    <li>You gain Resistance to poison</li>\n    <li>All damage dealt by your attacks and spells becomes poison</li>\n</ul>",
+      "duration": "Until the start of your next turn",
+      "effect_table": {
+        "0": {
+          "allowed_types": "",
+          "check_bonus_formula": "",
+          "consume_self": false,
+          "damage_bonus_formula": "",
+          "effect_kind": "open_action_menu",
+          "effect_label": "nd_pick",
+          "free_hr_as_zero": false,
+          "free_mode": false,
+          "free_of_cost": false,
+          "from_resource": "",
+          "max_mp_cost": "",
+          "menu_hide_disabled": false,
+          "menu_label": "",
+          "menu_option_colors": "",
+          "menu_option_descriptions": "",
+          "menu_option_icons": "",
+          "menu_option_labels": "Gain Resistance to Poison|All your damage becomes Poison",
+          "menu_option_refs": "nd_resist, nd_element",
+          "menu_pick_count": "",
+          "menu_subtitle": "Choose one benefit (until the start of your next turn).",
+          "menu_title": "Nidhogg Dance",
+          "target_ref": "",
+          "to_resource": ""
+        },
+        "1": {
+          "ae_duplicate_mode": "replace_family",
+          "ae_family": "dance",
+          "ae_initial_charges": "",
+          "ae_initial_charges_max": "",
+          "ae_template_ref": "Nidhogg Dance (Poison Resist)",
+          "consume_self": false,
+          "effect_kind": "apply_ae",
+          "effect_label": "nd_resist",
+          "from_resource": "",
+          "menu_label": "",
+          "target_ref": "action_targets",
+          "to_resource": ""
+        },
+        "2": {
+          "ae_duplicate_mode": "replace_family",
+          "ae_family": "dance",
+          "ae_initial_charges": "",
+          "ae_initial_charges_max": "",
+          "ae_template_ref": "Nidhogg Dance (Poison Element)",
+          "consume_self": false,
+          "effect_kind": "apply_ae",
+          "effect_label": "nd_element",
+          "from_resource": "",
+          "menu_label": "",
+          "target_ref": "action_targets",
+          "to_resource": ""
+        }
+      },
+      "heroic_requirement": "",
+      "ignore_hr": false,
+      "isCheck": false,
+      "isFacet": true,
+      "isHeroic": false,
+      "isOffensiveSpell": false,
+      "isReaction": true,
+      "isZeroPower": false,
+      "level": "1",
+      "max_level": "1",
+      "name": "Nidhogg Dance",
+      "on_activate_effect_ref": "nd_pick",
+      "optional_params": {},
+      "pre_activate_effect_ref": "nd_pick",
+      "reaction_config_table": {},
+      "rolled_atr1": "-",
+      "rolled_atr2": "-",
+      "skill_animation_mode": "default",
+      "skill_information": "",
+      "skill_range": "Any",
+      "skill_tags": "dance, managed",
+      "skill_target": "Self",
+      "skill_type": "Active",
+      "type_damage": "",
+      "use_optional_params": false
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "3KcH7FRc0jAYAj5A"
+  },
+  "type": "equippableItem"
+}

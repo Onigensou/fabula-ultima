@@ -1,0 +1,191 @@
+{
+  "_id": "96qP6UvQkrhJcNha",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1784055615477,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "effects": [
+    {
+      "_id": "EGuPGCXYsTl0LsPQ",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1784088993603,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Merged with the <strong>Lord of Soul</strong>. Whenever an enemy takes Poison damage, the ally with the lowest HP percentage recovers 3% of their Max HP.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "EGuPGCXYsTl0LsPQ",
+          "originalParentId": "96qP6UvQkrhJcNha",
+          "originalUuid": "Item.96qP6UvQkrhJcNha.ActiveEffect.EGuPGCXYsTl0LsPQ"
+        },
+        "fabula-ultima-companion": {
+          "arcanumMerge": true,
+          "arcanumUniqueId": "tP4GtzqXT2jOexjd",
+          "directorPermanent": true,
+          "reactionConfig": {
+            "effect_table": {
+              "0": {
+                "action_ref": "merged_arcanum:dismiss",
+                "effect_kind": "free_action",
+                "effect_label": "dismiss_free"
+              }
+            },
+            "reaction_config_table": {
+              "0": {
+                "condition_formula": "ARCANUM_DISMISS_LOCKED == 0",
+                "reaction_effect_ref": "dismiss_free",
+                "reaction_passive_mode": "ask",
+                "reaction_source": "self",
+                "reaction_trigger": "turn_start"
+              },
+              "1": {
+                "condition_formula": "ARCANUM_DISMISS_LOCKED == 0",
+                "reaction_effect_ref": "dismiss_free",
+                "reaction_passive_mode": "ask",
+                "reaction_source": "self",
+                "reaction_trigger": "turn_end"
+              }
+            }
+          }
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+      "name": "Lord of Soul",
+      "origin": null,
+      "sort": 0,
+      "statuses": [
+        "fud-arcanum-merge"
+      ],
+      "system": {
+        "tags": [
+          "arcanum-merge",
+          "buff"
+        ]
+      },
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    }
+  ],
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    }
+  },
+  "folder": "bDfcPFnRMfWtXTYe",
+  "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+  "name": "Lord of Soul: Merge",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "tP4GtzqXT2jOexjd",
+    "props": {
+      "arcanum_role": "merge",
+      "class": "Unique",
+      "cost": "",
+      "description": "<p>You <strong>merge</strong> with the Lord of Soul. While merged, whenever an <strong>enemy</strong> takes <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage, the <strong>ally with the lowest HP percentage</strong> (you included, never one at 0 HP) recovers <strong>【3% of their Max HP】</strong> <em>(rounded up)</em>. Envenomed damage counts. The Dismiss blast does not.</p>",
+      "details_roller": "Show",
+      "effect_table": {
+        "0": {
+          "ae_duplicate_mode": "replace",
+          "ae_template_ref": "Lord of Soul",
+          "effect_kind": "apply_ae",
+          "effect_label": "los_merge_apply",
+          "target_ref": "self"
+        },
+        "1": {
+          "chain_steps": "los_pick,los_heal",
+          "effect_kind": "chain",
+          "effect_label": "los_regen"
+        },
+        "2": {
+          "allow_empty": true,
+          "auto_target": "skip",
+          "candidate_source": "combat",
+          "category": "ally",
+          "count": "1",
+          "effect_kind": "targeting",
+          "effect_label": "los_pick",
+          "exclude_self": false,
+          "mode": "exact",
+          "skip_when_passive": true,
+          "target_filter": "CUR_HP >= 1",
+          "target_sort": "lowest_hp_pct"
+        },
+        "3": {
+          "effect_kind": "grant",
+          "effect_label": "los_heal",
+          "grant_amount": "ceil(TARGET_MAX_HP * 0.03)",
+          "grant_resource": "hp",
+          "target_ref": "los_pick"
+        }
+      },
+      "id": "96qP6UvQkrhJcNha",
+      "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+      "isReaction": true,
+      "level": "1",
+      "max_level": "1",
+      "menu_hidden": true,
+      "name": "Lord of Soul: Merge",
+      "on_activate_effect_ref": "los_merge_apply",
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "TRIGGER_DAMAGE_IS_POISON == 1",
+          "reaction_action_kind": "",
+          "reaction_cause_filter": "",
+          "reaction_effect_ref": "los_regen",
+          "reaction_max_per_round": "",
+          "reaction_origin_filter": "!Lord of Soul: Dismiss",
+          "reaction_passive_mode": "force",
+          "reaction_requires_weapon_used": false,
+          "reaction_resource_filter": "hp",
+          "reaction_responder": "",
+          "reaction_source": "enemy",
+          "reaction_source_skill": "",
+          "reaction_status_filter": "",
+          "reaction_trigger": "creature_lose_resource",
+          "requires_skill": ""
+        }
+      },
+      "skill_target": "",
+      "skill_type": "Passive",
+      "uuid": "Item.96qP6UvQkrhJcNha"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": true,
+    "uniqueId": "96qP6UvQkrhJcNha"
+  },
+  "type": "equippableItem"
+}

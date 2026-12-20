@@ -291,6 +291,12 @@
         "parent": "eZWKkXNgeaFs6HSS"
       },
       {
+        "id": "L5A2ek12ivAW9WoX",
+        "name": "Blanche",
+        "type": "Item",
+        "parent": "turkl6ysIERs05Ft"
+      },
+      {
         "id": "StlstAqDh6NoAddL",
         "name": "Blue's PC",
         "type": "Actor",
@@ -1089,6 +1095,12 @@
         "parent": "SVTl3Xx6rQbe8a52"
       },
       {
+        "id": "bDfcPFnRMfWtXTYe",
+        "name": "Hina",
+        "type": "Item",
+        "parent": "turkl6ysIERs05Ft"
+      },
+      {
         "id": "wzRhLN0bJhZyzzKF",
         "name": "Hook",
         "type": "Macro",
@@ -1195,6 +1207,12 @@
         "name": "Kanno's PC",
         "type": "Actor",
         "parent": "eZWKkXNgeaFs6HSS"
+      },
+      {
+        "id": "qSfFeIhsV4lJGygm",
+        "name": "Keren",
+        "type": "Item",
+        "parent": "turkl6ysIERs05Ft"
       },
       {
         "id": "tp52625NWIbnzyLu",
@@ -2295,6 +2313,12 @@
         "parent": "JkuUv7T8PCSZgcEO"
       },
       {
+        "id": "turkl6ysIERs05Ft",
+        "name": "Unique Skill",
+        "type": "Item",
+        "parent": "w7jZN8CMjtlWQtyW"
+      },
+      {
         "id": "MeHDukSM0bajBTX4",
         "name": "Unique Weapon",
         "type": "Item",
@@ -2407,6 +2431,12 @@
         "name": "Wonderous Gachapon",
         "type": "RollTable",
         "parent": null
+      },
+      {
+        "id": "Znj7aiFjgis6Gg3i",
+        "name": "Zarg",
+        "type": "Item",
+        "parent": "turkl6ysIERs05Ft"
       },
       {
         "id": "HxH8pRIAy3tVzGFP",
@@ -9083,6 +9113,36 @@
         "effects": 0
       },
       {
+        "id": "tP4GtzqXT2jOexjd",
+        "name": "Lord of Soul",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "BmYLFHgdXJQyCHkN",
+        "name": "Lord of Soul: Dismiss",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "96qP6UvQkrhJcNha",
+        "name": "Lord of Soul: Merge",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
+        "id": "zDTcotPwGowhboYk",
+        "name": "Lord of Soul: Pulse",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "qVxXVHTxboXIavBP",
+        "name": "Lord of Soul: Spend 6 ZP",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "YG9PlfMHTtXbHmSE",
         "name": "Lorebook",
         "type": "equippableItem",
@@ -10479,6 +10539,12 @@
         "name": "Nibbers",
         "type": "equippableItem",
         "effects": 0
+      },
+      {
+        "id": "3KcH7FRc0jAYAj5A",
+        "name": "Nidhogg Dance",
+        "type": "equippableItem",
+        "effects": 2
       },
       {
         "id": "iIqKGbNqe4X2LYcR",
@@ -12947,6 +13013,18 @@
         "effects": 1
       },
       {
+        "id": "I8fp1pFovWsRD7au",
+        "name": "Soul Infusion",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
+        "id": "x1h3fQychxjJDxPI",
+        "name": "Soul Invocation",
+        "type": "equippableItem",
+        "effects": 1
+      },
+      {
         "id": "HANfcVGjWEeGQ9JG",
         "name": "Soul Mirror Trap",
         "type": "equippableItem",
@@ -13005,6 +13083,12 @@
         "name": "Soulkeeper’s Rite",
         "type": "equippableItem",
         "effects": 1
+      },
+      {
+        "id": "VQZ8P6L4IDJyYGmD",
+        "name": "Soulkinesis",
+        "type": "equippableItem",
+        "effects": 0
       },
       {
         "id": "lY3yHlUGfobc7nZv",
@@ -17427,6 +17511,10 @@
           {
             "id": "rF5CJVQ7sYryBTW9",
             "name": "Smoke Bomb"
+          },
+          {
+            "id": "6qk41xBfbQ7xv41Y",
+            "name": "Soul Invocation"
           },
           {
             "id": "IKoueQY7zfZuB0OW",
@@ -22337,6 +22425,26 @@
             "name": "Liquid Hope"
           },
           {
+            "id": "Z1zAEoJzju6VNy7J",
+            "name": "Lord of Soul"
+          },
+          {
+            "id": "AWH5jG7Ffva2nh23",
+            "name": "Lord of Soul: Dismiss"
+          },
+          {
+            "id": "r1PqHGBld0lA41Hh",
+            "name": "Lord of Soul: Merge"
+          },
+          {
+            "id": "qmrK0lnMFrfH0NgT",
+            "name": "Lord of Soul: Pulse"
+          },
+          {
+            "id": "l4FtYlAAbRCwAkTu",
+            "name": "Lord of Soul: Spend 6 ZP"
+          },
+          {
             "id": "20QAZWYIlUg4Uj6B",
             "name": "Love Potion"
           },
@@ -23656,6 +23764,10 @@
           {
             "id": "C2MFTGRQarhyLGWh",
             "name": "Soul Steal"
+          },
+          {
+            "id": "2wJ82l2GxbyGPZqQ",
+            "name": "Soulkinesis"
           },
           {
             "id": "kQUxVOAy4sSW4EOi",
@@ -29447,6 +29559,10 @@
             "name": "Myrmidon Dance"
           },
           {
+            "id": "07rXfOoc8gEceq6e",
+            "name": "Nidhogg Dance"
+          },
+          {
             "id": "tImoyJ8c71GeEmSi",
             "name": "Ninja Log"
           },
@@ -29525,6 +29641,10 @@
           {
             "id": "SopXXY9q83NQSm2x",
             "name": "Skull Orb"
+          },
+          {
+            "id": "ZRHrAliPFGJfdpb6",
+            "name": "Soul Infusion"
           },
           {
             "id": "xy4AK6F2VzIVj53R",

@@ -1,0 +1,71 @@
+{
+  "_id": "VQZ8P6L4IDJyYGmD",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1781834216199,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {}
+  },
+  "folder": "qSfFeIhsV4lJGygm",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/SwordKnightPassive1.png",
+  "name": "Soulkinesis",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "active_effect_config_table": {},
+      "animation_damage_timing_offset": "0",
+      "animation_damage_timing_options": "default",
+      "check_bonus": "0",
+      "class": "Unique",
+      "cost": "5+ MP",
+      "custom_logic_action": "",
+      "custom_logic_resolution": "",
+      "damage_bonus": "",
+      "defense_target_type": "def",
+      "description": "<ul><li><strong><em>Trigger:</em></strong> When you deal damage.</li></ul><p>That damage becomes <strong>Poison</strong>, and its source deals extra damage equal to <strong>2 + the number of filled sections in your Brainwave Clock</strong>.</p><p>The cost is <strong>5 MP</strong> (or, if your Brainwave Clock has 2 or more filled sections, <strong>5 MP per filled section</strong>). Using this gift fills <strong>1 section</strong> of your Brainwave Clock.</p><p><em>A gift of the soul Nidhogg left behind: it belongs to you alone, and counts as one of your gifts, so only one of Thermokinesis or Soulkinesis can apply to the same damage.</em></p>",
+      "duration": "Instantaneous",
+      "effect_table": {},
+      "heroic_requirement": "",
+      "ignore_hr": false,
+      "implementation_note": "Automated through Psychic Gifts: when you deal damage, pick Poison there (one gift per event; it sits beside Fire / Ice and your other kinesis gifts). Keren's copy only.",
+      "isCheck": false,
+      "isFacet": true,
+      "isHeroic": false,
+      "isOffensiveSpell": false,
+      "isReaction": false,
+      "isZeroPower": false,
+      "level": "1",
+      "max_level": "1",
+      "name": "Soulkinesis",
+      "optional_params": {},
+      "reaction_config_table": {},
+      "rolled_atr1": "-",
+      "rolled_atr2": "-",
+      "skill_animation_default": "",
+      "skill_animation_mode": "default",
+      "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Filled Sections</strong></p></td><td><p><strong>MP Cost to Use Gift</strong></p></td><td><p><strong>Extra Damage</strong></p></td></tr><tr><td><p>0</p></td><td><p>5</p></td><td><p>2</p></td></tr><tr><td><p>1</p></td><td><p>5</p></td><td><p>3</p></td></tr><tr><td><p>2</p></td><td><p>10</p></td><td><p>4</p></td></tr><tr><td><p>3</p></td><td><p>15</p></td><td><p>5</p></td></tr><tr><td><p>4</p></td><td><p>20</p></td><td><p>6</p></td></tr></tbody></table>",
+      "skill_range": "Any",
+      "skill_target": "Self",
+      "skill_type": "Passive",
+      "type_damage": "",
+      "use_optional_params": false
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "VQZ8P6L4IDJyYGmD"
+  },
+  "type": "equippableItem"
+}

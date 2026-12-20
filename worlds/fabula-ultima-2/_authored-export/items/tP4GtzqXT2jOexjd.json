@@ -1,0 +1,72 @@
+{
+  "_id": "tP4GtzqXT2jOexjd",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1784055614623,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "isArcanum": true
+    }
+  },
+  "folder": "bDfcPFnRMfWtXTYe",
+  "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+  "name": "Lord of Soul",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "class": "Arcanum",
+      "description": "<p><strong>Merge:</strong> whenever an enemy takes Poison damage, the ally with the lowest HP percentage (you included) recovers 3% of their Max HP.</p><p><strong>Pulse:</strong> uses your action, no MP. Up to three creatures suffer Envenomed.</p><p><strong>Dismiss:</strong> free, at the start or end of your turn. 50 Poison damage to all enemies, then the merge ends. For 6 ZP, every ally also recovers 80 HP.</p>",
+      "domain": "Soul, Poison",
+      "element": "poison",
+      "id": "tP4GtzqXT2jOexjd",
+      "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+      "item_skill_active": {
+        "BmYLFHgdXJQyCHkN": {
+          "id": "${item.id}",
+          "name": "Lord of Soul: Dismiss",
+          "skill_cost": "",
+          "skill_description": "<p><em>As a free action, before or after your action on your turn,</em> you release the Lord of Soul in a final surge, dealing <strong>【50】 <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage</strong> to <strong>all enemies</strong> and ending the merge.</p><p>As you do, you may spend <strong>【6 Zero Power】</strong> so that <strong>every ally</strong>, you included, recovers <strong>【80 HP】</strong>. Allies at 0 HP are not revived.</p>",
+          "skill_maxLevel": 1,
+          "uuid": "Item.BmYLFHgdXJQyCHkN"
+        },
+        "zDTcotPwGowhboYk": {
+          "id": "${item.id}",
+          "name": "Lord of Soul: Pulse",
+          "skill_cost": "",
+          "skill_description": "<p>You call on the Lord of Soul's venom, inflicting <strong>Envenomed</strong> on up to <strong>three creatures</strong> you can see.</p>",
+          "skill_maxLevel": 1,
+          "uuid": "Item.zDTcotPwGowhboYk"
+        }
+      },
+      "item_skill_passive": {
+        "96qP6UvQkrhJcNha": {
+          "id": "${item.id}",
+          "name": "Lord of Soul: Merge",
+          "skill_cost": "",
+          "skill_description": "<p>You <strong>merge</strong> with the Lord of Soul. While merged, whenever an <strong>enemy</strong> takes <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage, the <strong>ally with the lowest HP percentage</strong> (you included, never one at 0 HP) recovers <strong>【3% of their Max HP】</strong> <em>(rounded up)</em>. Envenomed damage counts. The Dismiss blast does not.</p>",
+          "skill_maxLevel": 1,
+          "uuid": "Item.96qP6UvQkrhJcNha"
+        }
+      },
+      "name": "Lord of Soul",
+      "uuid": "Item.tP4GtzqXT2jOexjd"
+    },
+    "template": "5TXvwHYuBKpa2L4N",
+    "templateSystemUniqueVersion": 4207140005,
+    "unique": true,
+    "uniqueId": "tP4GtzqXT2jOexjd"
+  },
+  "type": "equippableItem"
+}
