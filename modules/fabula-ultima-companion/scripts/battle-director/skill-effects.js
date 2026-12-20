@@ -9431,6 +9431,23 @@ async function applyApplyAeEffect(row, ctx) {
   for (const token of tokens) {
     const actor = token.actor;
     if (!actor) continue;
+    // Diagnostic (session 2026-12-19, open case): Hina's Acceleration landed on her Soul Fragment, and
+    // the path could not be rebuilt offline. Name the route whenever a status lands on a fragment from
+    // its owner's own side, so the next occurrence shows which pick produced it.
+    try {
+      const ownerUuid = (token.document ?? token)?.flags?.[FLAG_NS]?.soulFragmentOwner;
+      const performer = ctx.reactorActor ?? ctx.casterActor ?? null;
+      if (ownerUuid) {
+        const owner = await fromUuid(ownerUuid).catch(() => null);
+        const ownerDisp = owner?.getActiveTokens?.()?.[0]?.document?.disposition ?? null;
+        const perfDisp = performer?.getActiveTokens?.()?.[0]?.document?.disposition ?? null;
+        if (ownerDisp != null && ownerDisp === perfDisp) {
+          warn(`apply_ae: "${aeRef || "(pool)"}" lands on ${token.name ?? actor.name} (Soul Fragment of ${owner?.name ?? "?"}) `
+            + `from ${performer?.name ?? "?"} via "${row.effect_label}" target_ref=${row.target_ref ?? ""} `
+            + `actionTargets=${JSON.stringify(ctx.actionTargetUuids ?? ctx.payload?.targetTokenUuids ?? ctx.payload?.targets ?? null)}`);
+        }
+      }
+    } catch { /* diagnostic only */ }
     // Per-target AE template. Pool mode picks one at random (alt pool when the
     // per-target condition holds — caster resolver with this target as subject);
     // single-template mode reuses the up-front `sharedTemplate`.

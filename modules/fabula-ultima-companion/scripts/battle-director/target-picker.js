@@ -1111,12 +1111,23 @@ export function requestTargeting({ director, eligible, mode = "exact", count = 1
           x: event.clientX - rect.left,
           y: event.clientY - rect.top,
         });
-        const hit = canvas?.tokens?.placeables?.find?.((tok) => {
+        // Every token whose drawn box holds the point. Boxes overlap on the 3D stage (big
+        // sprites, a Soul Fragment born in its owner's art), and the first placeable used to
+        // win, so a click on Hina could pick the box behind her (Acceleration landed on her
+        // Soul Fragment, session 2026-12-19). Now: a pickable target beats an unpickable one,
+        // then the box the point sits deepest inside (nearest its centre, size-relative).
+        const hits = [];
+        for (const tok of (canvas?.tokens?.placeables ?? [])) {
           const d = drawn3d(tok);
           const b = d ? { x: d.x, y: d.y, width: d.w, height: d.h } : tok?.bounds;
-          if (!b) return false;
-          return local.x >= b.x && local.x <= b.x + b.width && local.y >= b.y && local.y <= b.y + b.height;
-        });
+          if (!b || !(b.width > 0) || !(b.height > 0)) continue;
+          if (local.x < b.x || local.x > b.x + b.width || local.y < b.y || local.y > b.y + b.height) continue;
+          const dx = (local.x - (b.x + b.width / 2)) / b.width;
+          const dy = (local.y - (b.y + b.height / 2)) / b.height;
+          hits.push({ tok, pickable: rings.has(tok?.document?.uuid), depth: dx * dx + dy * dy });
+        }
+        hits.sort((a, b) => (Number(b.pickable) - Number(a.pickable)) || (a.depth - b.depth));
+        const hit = hits[0]?.tok ?? null;
         if (hit) {
           event.preventDefault?.();
           event.stopPropagation?.();
