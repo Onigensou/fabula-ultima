@@ -56,6 +56,7 @@ import { deskDotClass } from "./turn-priority-ui.js";
 import { srxKeyOf, srxCarryOver, srxOpenRows, srxNeedsAutoPass } from "./srx-carry.js";
 import { createRowBatcher } from "./row-batcher.js";
 import { createIdleQueue, installChipWarmup } from "./desk-chip-warmup.js";
+import { gaugesFor, mountGauges } from "../shared/class-gauges.js";
 // installChipWarmup();   // perf A3 warm-up DISABLED by lead 12-12: each job is 25-91 ms and its idle timeout pushed jobs into show frames (perf-remeasure-2.md). Re-enable only once a cold effectRowsOf is cheap.
 const MODULE_ID = "fabula-ultima-companion";
 const STYLE_ID = "fud-gm-desk-style";
@@ -364,6 +365,9 @@ function ensureStyles() {
 .gmd-ur .x2 .zp { color: #8a4a08; }
 .gmd-ur .x2 .clk { display: inline-flex; align-items: center; gap: 2px; } .gmd-ur .x2 .clk svg { width: 11px; height: 11px; }
 .gmd-ur .x2 { overflow: visible; }
+/* Class gauge chip (an ally card's chip, shrunk to the row's 12px line; to-do #20). */
+.gmd-ur .x2 .gmd-gauge { display: inline-flex; align-items: center; height: 14px; max-width: 150px; overflow: visible; pointer-events: auto; cursor: pointer; }
+.gmd-ur .x2 .gmd-gauge > * { transform: scale(.72); transform-origin: left center; }
 .gmd-ur .x2 .sx { margin-left: auto; display: flex; gap: 4px; align-items: center; height: 15px; }
 .gmd-ur .x2 .sx .dhud-st, .gmd-ur .x2 .sx .dhud-rdy { width: 15px; height: 15px; border-width: 1.5px; font-size: 7.5px; }
 .gmd-ur .x2 .sx .dhud-st b { right: -5px; bottom: -4px; min-width: 10px; height: 10px; font-size: 7px; line-height: 8px; padding: 0 2px; }
@@ -1414,16 +1418,29 @@ function paintRow(r) {
   r.q(".stamp").textContent = ko ? "KO" : crisis ? "Crisis" : "";
   // Party extras (what the GM's party cards showed): IP pips, ZP, Clocks.
   let x2 = "";
-  if (info && (D.party.has(String(u.actorId)) || D.party.has(String(actor?.id)))) {
+  let gaugeHtml = "";
+  const isPartyRow = !!(info && (D.party.has(String(u.actorId)) || D.party.has(String(actor?.id))));
+  if (isPartyRow) {
     const ip = info.ip;
     if (ip) x2 += `<span class="ipd" title="IP ${ip.v} / ${ip.m}">${Array.from({ length: Math.min(ip.m, 12) }, (_, i) => `<i class="${i < ip.v ? "on" : ""}"></i>`).join("")}</span>`;
     if (info.zp && info.zpName) x2 += `<span class="zp" title="${esc(info.zpName)}">ZP ${info.zp.v}/${info.zp.m}</span>`;
+    // Class gauge chips (Tamer stock, Ace hand, Monk beads, Floralist clocks…):
+    // the GM has no party cards, so a PC with no player owner had no way to
+    // open its class HUD at all (to-do #20). Same chip as an ally's card; a
+    // click opens the read-only look docked in the desk console
+    // (class-gauges.js peekReadOnly: a GM always looks, a real prompt replaces it).
+    try { gaugeHtml = gaugesFor(actor, "card").html || ""; } catch { gaugeHtml = ""; }
+    if (gaugeHtml) x2 += `<span class="gmd-gauge">${gaugeHtml}</span>`;
   }
   for (const c of info?.clocks ?? []) x2 += `<span class="clk" title="${esc(c.name)} ${c.v}${c.m ? ` / ${c.m}` : ""}">${clockSVG(c.v, c.m ?? 0)}${c.m ? `${c.v}/${c.m}` : `✦${c.v}`}</span>`;
   // Statuses (token status plan "G + E"): the GM has no HUD cards, so every
   // unit row carries the same pips and Ready chips, right-aligned.
   if (actor) x2 += deskStatusHTML(actor, r);
-  if (r._x2 !== x2) { r.q(".x2").innerHTML = x2; r._x2 = x2; }
+  if (r._x2 !== x2) {
+    const x2El = r.q(".x2");
+    x2El.innerHTML = x2; r._x2 = x2;
+    if (gaugeHtml) { const g = x2El.querySelector(".gmd-gauge"); if (g) { try { mountGauges(g, actor, "card"); } catch (e) { warn("[GmDesk] class gauge mount failed", e); } } }
+  }
   // Status slot: ▶ when this unit may take the turn now, else the dot.
   const st = r.q(".st");
   const ti = D.take ? D.take.entries.findIndex((e) => e.combatantId === u.id) : -1;
