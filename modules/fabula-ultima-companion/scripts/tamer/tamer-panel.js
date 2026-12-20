@@ -375,7 +375,9 @@ export function installPanel() {
   });
   // the stock / talk changed: repaint an open window (the owner's and a watcher's)
   Hooks.on("updateActor", (a, diff) => { if (H.view !== "closed" && a?.uuid === H.actorUuid && foundry.utils.hasProperty(diff ?? {}, `flags.${MOD}.tamerStock`)) { if (H.ro) receiveWatch({ op: "state", id: H.id, state: snapshot() }, { force: true }); else paint(); } });
-  Hooks.on("fu-director-stopped", () => { if (H.view !== "closed" && !H.resolve) close(); });
+  // The battle stopped: close the window, a pending pick too (it answers null: the recruit / fusion backs out). A pick
+  // left waiting kept its caller (RESOLVE) waiting with the battle gone (bug 12-19 #21).
+  Hooks.on("fu-director-stopped", () => { if (H.view !== "closed" || H.resolve) close(); });
 }
 export const _test = { H, viewModel, panelHTML, snapshot };
 void stateOf;
