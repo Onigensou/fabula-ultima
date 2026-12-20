@@ -61,9 +61,12 @@ async function ask(kind, spec, ctx, actor, auto) {
   const { remotePick, REMOTE_PICK_KINDS } = await import("../battle-director/remote-pick.js");
   const K = REMOTE_PICK_KINDS[kind];
   const user = ownerUserOf(actor);
-  const channel = ctx?.remotePrompt?.channel ?? null;
+  // The channel comes from the chain's route, else the director's own (a Tamer
+  // ask reached from a chain run without a route still goes to the player, to-do #27).
+  const dir = activeDirector();
+  const channel = ctx?.remotePrompt?.channel ?? dir?.intentChannel ?? null;
   if (channel && user && user !== game.user?.id) {
-    return await remotePick({ channel, targetUserId: user, combatId: ctx.remotePrompt.combatId ?? null, kind: K, onTimeoutValue: auto(spec), spec });
+    return await remotePick({ channel, targetUserId: user, combatId: ctx?.remotePrompt?.combatId ?? dir?.combatId ?? null, kind: K, onTimeoutValue: auto(spec), spec });
   }
   if (kind === "TAMER_PAY") return (await import("./tamer-msg.js")).askChoice({ spec });
   return (await import("./tamer-panel.js")).openPanelPick({ spec, mirror: true });

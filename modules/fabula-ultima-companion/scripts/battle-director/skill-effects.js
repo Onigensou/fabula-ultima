@@ -1092,6 +1092,13 @@ export async function applyDamageToTarget({
           // Passive fallback (passive-anim.js): damage dealt by a damage-reaction
           // follow-up is a redirect (Earthen Wire) — an arc from the wearer.
           fctx.__passiveRec = { records: [] };
+          // A pick in the defender's own follow-up (a targeting / menu row)
+          // opens on the DEFENDER's player, like the opt-in before it
+          // (promptDefenderOptIn); before, it fell to the GM (to-do #27).
+          try {
+            const fuOwner = (!SimMode.active && dirf?.intentChannel) ? ownerUserIdForDamageTarget(target) : null;
+            if (fuOwner && fuOwner !== game.user?.id) fctx.remotePrompt = { channel: dirf.intentChannel, targetUserId: fuOwner, combatId: dirf.combatId ?? null };
+          } catch { /* local pick */ }
           for (const frow of (fu.rows ?? [])) {
             try { await applyEffectRow(frow, fctx); }
             catch (e) { warn(`applyDamageToTarget: follow-up "${frow.effect_label}" failed`, e); }
@@ -3074,7 +3081,10 @@ export async function firePreAcceptedCandidate({ director, casterActor, candidat
     menuPicks: Array.isArray(candidate.chosenMenuPicks) ? candidate.chosenMenuPicks : null,
     // Route any RESOLVE-time / add_target pick to the reaction owner's client
     // when the GM is firing a player-applied reaction. Null = local (GM/NPC).
-    remotePrompt: remotePrompt ?? null,
+    // Falls back to the route the card stamped on the candidate when the player
+    // applied it (or it auto-fired for a player's PC), so RESOLVE call sites
+    // that pass none still re-ask THAT player, not the GM (to-do #27).
+    remotePrompt: remotePrompt ?? candidate?._remotePrompt ?? null,
     // Caster attribution for AE-carried deal_damage riders (Searing Brand's
     // explosion credits Fafnir, not the bearer). Null for item carriers.
     appliedByActorUuid,
