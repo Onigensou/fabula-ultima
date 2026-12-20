@@ -1273,6 +1273,77 @@
       "type": "equippableItem"
     },
     {
+      "_id": "2wJ82l2GxbyGPZqQ",
+      "_stats": {
+        "compendiumSource": "Item.VQZ8P6L4IDJyYGmD",
+        "coreVersion": "12.343",
+        "createdTime": 1781834216199,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {}
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Els/SwordKnightPassive1.png",
+      "name": "Soulkinesis",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "active_effect_config_table": {},
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "check_bonus": "0",
+          "class": "Unique",
+          "cost": "5+ MP",
+          "custom_logic_action": "",
+          "custom_logic_resolution": "",
+          "damage_bonus": "",
+          "defense_target_type": "def",
+          "description": "<ul><li><strong><em>Trigger:</em></strong> When you deal damage.</li></ul><p>That damage becomes <strong>Poison</strong>, and its source deals extra damage equal to <strong>2 + the number of filled sections in your Brainwave Clock</strong>.</p><p>The cost is <strong>5 MP</strong> (or, if your Brainwave Clock has 2 or more filled sections, <strong>5 MP per filled section</strong>). Using this gift fills <strong>1 section</strong> of your Brainwave Clock.</p><p><em>A gift of the soul Nidhogg left behind: it belongs to you alone, and counts as one of your gifts, so only one of Thermokinesis or Soulkinesis can apply to the same damage.</em></p>",
+          "duration": "Instantaneous",
+          "effect_table": {},
+          "heroic_requirement": "",
+          "ignore_hr": false,
+          "implementation_note": "Automated through Psychic Gifts: when you deal damage, pick Poison there (one gift per event; it sits beside Fire / Ice and your other kinesis gifts). Keren's copy only.",
+          "isCheck": false,
+          "isFacet": true,
+          "isHeroic": false,
+          "isOffensiveSpell": false,
+          "isReaction": false,
+          "isZeroPower": false,
+          "level": "1",
+          "max_level": "1",
+          "name": "Soulkinesis",
+          "optional_params": {},
+          "reaction_config_table": {},
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_default": "",
+          "skill_animation_mode": "default",
+          "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Filled Sections</strong></p></td><td><p><strong>MP Cost to Use Gift</strong></p></td><td><p><strong>Extra Damage</strong></p></td></tr><tr><td><p>0</p></td><td><p>5</p></td><td><p>2</p></td></tr><tr><td><p>1</p></td><td><p>5</p></td><td><p>3</p></td></tr><tr><td><p>2</p></td><td><p>10</p></td><td><p>4</p></td></tr><tr><td><p>3</p></td><td><p>15</p></td><td><p>5</p></td></tr><tr><td><p>4</p></td><td><p>20</p></td><td><p>6</p></td></tr></tbody></table>",
+          "skill_range": "Any",
+          "skill_target": "Self",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "use_optional_params": false
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "VQZ8P6L4IDJyYGmD"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "4A5VhtRnxluDI78z",
       "_stats": {
         "compendiumSource": "Item.TpHy6WcxSkQRhgtS",
@@ -7914,9 +7985,9 @@
               "$deleted": false,
               "effect_kind": "open_action_menu",
               "effect_label": "pg_kin_offer",
-              "menu_option_descriptions": "Thermokinesis: becomes Fire; +2 damage (+1 per filled section)|Thermokinesis: becomes Ice; +2 damage (+1 per filled section)|Atmokinesis: becomes Air; +2 damage (+1 per filled section)|Atmokinesis: becomes Bolt; +2 damage (+1 per filled section)|Gravitokinesis: becomes Earth; +2 damage (+1 per filled section); flying creatures hit must land|Gravitokinesis: becomes Physical; +2 damage (+1 per filled section); flying creatures hit must land|Photokinesis: becomes Dark; +2 damage (+1 per filled section)|Photokinesis: becomes Light; +2 damage (+1 per filled section)",
-              "menu_option_labels": "Fire|Ice|Air|Bolt|Earth|Physical|Dark|Light",
-              "menu_option_refs": "pg_k_fire,pg_k_ice,pg_k_air,pg_k_bolt,pg_k_earth,pg_k_physical,pg_k_dark,pg_k_light",
+              "menu_option_descriptions": "Thermokinesis: becomes Fire; +2 damage (+1 per filled section)|Thermokinesis: becomes Ice; +2 damage (+1 per filled section)|Atmokinesis: becomes Air; +2 damage (+1 per filled section)|Atmokinesis: becomes Bolt; +2 damage (+1 per filled section)|Gravitokinesis: becomes Earth; +2 damage (+1 per filled section); flying creatures hit must land|Gravitokinesis: becomes Physical; +2 damage (+1 per filled section); flying creatures hit must land|Photokinesis: becomes Dark; +2 damage (+1 per filled section)|Photokinesis: becomes Light; +2 damage (+1 per filled section)|Soulkinesis: becomes Poison; +2 damage (+1 per filled section)",
+              "menu_option_labels": "Fire|Ice|Air|Bolt|Earth|Physical|Dark|Light|Poison",
+              "menu_option_refs": "pg_k_fire,pg_k_ice,pg_k_air,pg_k_bolt,pg_k_earth,pg_k_physical,pg_k_dark,pg_k_light,pg_k_poison",
               "menu_pick_count": "1",
               "menu_subtitle": "One gift: the damage changes type and deals 2 extra damage, +1 per filled Brainwave section",
               "menu_title": "Psychic Gifts"
@@ -8133,6 +8204,20 @@
               "effect_kind": "play_animation",
               "effect_label": "pg_anim_light",
               "target_ref": "hit_action_targets"
+            },
+            "32": {
+              "$deleted": false,
+              "chain_steps": "pg_pay, pg_el_poison, pg_bonus, pg_fill",
+              "condition_formula": "HAS_SKILL_SOULKINESIS >= 1",
+              "effect_kind": "chain",
+              "effect_label": "pg_k_poison",
+              "menu_label": "Poison"
+            },
+            "33": {
+              "$deleted": false,
+              "change_element": "poison",
+              "effect_kind": "change_damage_element",
+              "effect_label": "pg_el_poison"
             }
           },
           "heroic_requirement": "",
@@ -8162,7 +8247,7 @@
             },
             "1": {
               "$deleted": false,
-              "condition_formula": "HAS_SKILL_THERMOKINESIS + HAS_SKILL_ATMOKINESIS + HAS_SKILL_GRAVITOKINESIS + HAS_SKILL_PHOTOKINESIS >= 1",
+              "condition_formula": "HAS_SKILL_THERMOKINESIS + HAS_SKILL_ATMOKINESIS + HAS_SKILL_GRAVITOKINESIS + HAS_SKILL_PHOTOKINESIS + HAS_SKILL_SOULKINESIS >= 1",
               "reaction_effect_ref": "pg_kin_offer",
               "reaction_passive_mode": "ask",
               "reaction_source": "self",
@@ -8170,7 +8255,7 @@
             },
             "2": {
               "$deleted": false,
-              "condition_formula": "HAS_SKILL_PSYCHIC_FIELD == 1 && (HAS_SKILL_THERMOKINESIS + HAS_SKILL_ATMOKINESIS + HAS_SKILL_GRAVITOKINESIS + HAS_SKILL_PHOTOKINESIS >= 1)",
+              "condition_formula": "HAS_SKILL_PSYCHIC_FIELD == 1 && (HAS_SKILL_THERMOKINESIS + HAS_SKILL_ATMOKINESIS + HAS_SKILL_GRAVITOKINESIS + HAS_SKILL_PHOTOKINESIS + HAS_SKILL_SOULKINESIS >= 1)",
               "reaction_effect_ref": "pg_kin_offer",
               "reaction_passive_mode": "ask",
               "reaction_source": "ally",
@@ -8331,6 +8416,48 @@
           "type": "base"
         },
         {
+          "_id": "rYB3r1xUcDTklUeR",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797757096669,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "override_all_damage_type",
+              "mode": 5,
+              "priority": 20,
+              "value": "Poison"
+            }
+          ],
+          "description": "<p>This Numen was shaped from the <strong>Nidhogg</strong> essence: its damage is <strong>poison</strong>.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {},
+          "img": "icons/magic/symbols/runes-star-blue.webp",
+          "name": "Numen Essence: Nidhogg (Poison)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": []
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
           "_id": "UGDArEBXYCbF8THS",
           "_stats": {
             "compendiumSource": null,
@@ -8444,7 +8571,7 @@
           "cost": "50 MP",
           "damage_bonus": "",
           "defense_target_type": "def",
-          "description": "<p>You can now have up to <strong>4</strong> active Phantasms, but one of them must necessarily be <strong>Numen</strong>. Also, you cannot have more than one Numen Phantasm active at a time. This Phantasm cannot be used in any of the Illusionist’s Skills or Spells.</p>\n<p>Numen is bound by the same set of special rules as any other Phantasm, with the following exceptions:</p>\n<ul>\n  <li>Numen Phantasms cost <strong>50 MP</strong> to cast.</li>\n  <li>Numen’s Phantasmal Vitality equals <strong>twice your base Insight die size plus your level</strong>.</li>\n  <li>Once active, Numen acts at the <strong>end of your turn</strong>: it performs a <strong>free action</strong> — one Attack or Skill of its own — chosen and driven automatically. It holds no turn of its own, and does not benefit from Spells that grant additional actions.</li>\n</ul>\n\n<p>When creating a Numen Phantasm you are prompted to choose one <strong>essence</strong>, which dictates Numen’s damage type for as long as it remains on the field:</p>\n<ul>\n  <li><strong>Ravana</strong> — <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a></li>\n  <li><strong>Asura</strong> — <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a></li>\n  <li><strong>Diablos</strong> — <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a></li>\n</ul>\n\n<p>The target hit by Numen suffers <strong>【HR + 14】</strong> damage.</p>\n<p>Damage dealt by Numen <strong>ignores Resistances and Immunities</strong>.</p>\n<p>The <strong>range</strong> of the attack is determined by your current weapon.</p>\n\n<hr>\n\n<p><em>Numen’s Phantasmal Vitality, MP and damage are all derived from you at the moment of summoning — its own sheet holds only the unscaled baseline.</em></p>\n<p><strong>Skill Enhancement Lv. 20</strong> ― <em>Numen’s on-hit damage</em> increases to <strong>18</strong>.</p>\n<p><strong>Skill Enhancement Lv. 40</strong> ― <em>Numen’s on-hit damage</em> increases to <strong>20</strong>.</p>\n",
+          "description": "<p>You can now have up to <strong>4</strong> active Phantasms, but one of them must necessarily be <strong>Numen</strong>. Also, you cannot have more than one Numen Phantasm active at a time. This Phantasm cannot be used in any of the Illusionist’s Skills or Spells.</p>\n<p>Numen is bound by the same set of special rules as any other Phantasm, with the following exceptions:</p>\n<ul>\n  <li>Numen Phantasms cost <strong>50 MP</strong> to cast.</li>\n  <li>Numen’s Phantasmal Vitality equals <strong>twice your base Insight die size plus your level</strong>.</li>\n  <li>Once active, Numen acts at the <strong>end of your turn</strong>: it performs a <strong>free action</strong> — one Attack or Skill of its own — chosen and driven automatically. It holds no turn of its own, and does not benefit from Spells that grant additional actions.</li>\n</ul>\n\n<p>When creating a Numen Phantasm you are prompted to choose one <strong>essence</strong>, which dictates Numen’s damage type for as long as it remains on the field:</p>\n<ul>\n  <li><strong>Ravana</strong> — <a class=\"content-link\" data-uuid=\"Item.XpKZuGo3VmT0TlTu\" data-id=\"XpKZuGo3VmT0TlTu\" data-type=\"Item\">Physical</a></li>\n  <li><strong>Asura</strong> — <a class=\"content-link\" data-uuid=\"Item.IQaK3IzvfFp4I1xB\" data-id=\"IQaK3IzvfFp4I1xB\" data-type=\"Item\">Light</a></li>\n  <li><strong>Diablos</strong> — <a class=\"content-link\" data-uuid=\"Item.vKU8UYT6DBhgOjtE\" data-id=\"vKU8UYT6DBhgOjtE\" data-type=\"Item\">Dark</a></li>\n  <li><strong>Nidhogg</strong> — <strong>Poison</strong> <em>(only for those who carry Nidhogg’s gift, Soulkinesis)</em></li>\n</ul>\n\n<p>The target hit by Numen suffers <strong>【HR + 14】</strong> damage.</p>\n<p>Damage dealt by Numen <strong>ignores Resistances and Immunities</strong>.</p>\n<p>The <strong>range</strong> of the attack is determined by your current weapon.</p>\n\n<hr>\n\n<p><em>Numen’s Phantasmal Vitality, MP and damage are all derived from you at the moment of summoning — its own sheet holds only the unscaled baseline.</em></p>\n<p><strong>Skill Enhancement Lv. 20</strong> ― <em>Numen’s on-hit damage</em> increases to <strong>18</strong>.</p>\n<p><strong>Skill Enhancement Lv. 40</strong> ― <em>Numen’s on-hit damage</em> increases to <strong>20</strong>.</p>\n",
           "details_roller": "Show",
           "duration": "Scene",
           "effect_table": {
@@ -8617,8 +8744,8 @@
               "menu_option_colors": "",
               "menu_option_descriptions": "",
               "menu_option_icons": "",
-              "menu_option_labels": "Ravana (Physical)|Asura (Light)|Diablos (Dark)",
-              "menu_option_refs": "numen_ess_ravana, numen_ess_asura, numen_ess_diablos",
+              "menu_option_labels": "Ravana (Physical)|Asura (Light)|Diablos (Dark)|Nidhogg (Poison)",
+              "menu_option_refs": "numen_ess_ravana, numen_ess_asura, numen_ess_diablos, numen_ess_nidhogg",
               "menu_pick_count": "",
               "menu_subtitle": "",
               "menu_title": "Create Phantasm: Numen - choose an essence",
@@ -8741,6 +8868,29 @@
               "target_filter": "",
               "target_prompt": "",
               "target_ref": ""
+            },
+            "14": {
+              "$deleted": false,
+              "ae_chance_percent": "",
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "scene",
+              "ae_family": "",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_name_pool": "",
+              "ae_pool_tag": "",
+              "ae_template_ref": "Numen Essence: Nidhogg (Poison)",
+              "condition_formula": "HAS_SKILL_SOULKINESIS >= 1",
+              "consume_self": false,
+              "count": "",
+              "effect_kind": "apply_ae",
+              "effect_label": "numen_ess_nidhogg",
+              "menu_color": "",
+              "menu_description": "",
+              "menu_label": "",
+              "on_condition_fail": "",
+              "target_prompt": "",
+              "target_ref": "numen_target"
             }
           },
           "gadget_alchemy_tier": "",

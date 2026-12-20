@@ -2141,6 +2141,279 @@
   "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Character/Zarg/Portrait/Zarg_Portrait.png",
   "items": [
     {
+      "_id": "07rXfOoc8gEceq6e",
+      "_stats": {
+        "compendiumSource": "Item.3KcH7FRc0jAYAj5A",
+        "coreVersion": "12.343",
+        "createdTime": 1783796224766,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "eRBmptMqR0XzGoYP",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1783830963951,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "Until the start of your next turn, all damage from your attacks and spells becomes poison.",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": 1,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "eRBmptMqR0XzGoYP",
+              "originalParentId": "3KcH7FRc0jAYAj5A",
+              "originalUuid": "Item.3KcH7FRc0jAYAj5A.ActiveEffect.eRBmptMqR0XzGoYP"
+            },
+            "fabula-ultima-companion": {
+              "aeFamily": "dance",
+              "reactionConfig": {
+                "effect_table": {
+                  "0": {
+                    "change_element": "poison",
+                    "effect_kind": "change_damage_element",
+                    "effect_label": "nd_poison_override"
+                  }
+                },
+                "name": "Nidhogg Dance (Poison)",
+                "reaction_config_table": {
+                  "0": {
+                    "condition_formula": "max(ACTION_IS_ATTACK, ACTION_IS_SPELL)",
+                    "reaction_effect_ref": "nd_poison_override",
+                    "reaction_passive_mode": "force",
+                    "reaction_source": "self",
+                    "reaction_trigger": "creature_will_deal_damage"
+                  }
+                }
+              },
+              "tags": [
+                "buff"
+              ]
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lithia/FortuneFinderSkill3.png",
+          "name": "Nidhogg Dance (Poison Element)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-nidhogg-dance-poison"
+          ],
+          "system": {
+            "tags": [
+              "buff"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
+          "_id": "eUJ6nBaCVB69FZOw",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1783830963951,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_9",
+              "mode": 5,
+              "priority": 3,
+              "value": "aeAffinityFloor(\"RS\")"
+            }
+          ],
+          "description": "Until the start of your next turn, you have Resistance to poison damage.",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": 1,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "eUJ6nBaCVB69FZOw",
+              "originalParentId": "3KcH7FRc0jAYAj5A",
+              "originalUuid": "Item.3KcH7FRc0jAYAj5A.ActiveEffect.eUJ6nBaCVB69FZOw"
+            },
+            "fabula-ultima-companion": {
+              "aeFamily": "dance",
+              "tags": [
+                "buff"
+              ]
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lithia/FortuneFinderSkill3.png",
+          "name": "Nidhogg Dance (Poison Resist)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-nidhogg-dance-poison"
+          ],
+          "system": {
+            "tags": [
+              "buff"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lithia/FortuneFinderSkill3.png",
+      "name": "Nidhogg Dance",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "active_effect_config_table": {},
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "animation_preload_urls": "",
+          "animation_script": "",
+          "check_bonus": "0",
+          "class": "Unique",
+          "cost": "",
+          "damage_bonus": "0",
+          "defense_target_type": "def",
+          "description": "<p><strong>Choose one option:</strong></p>\n<ul>\n    <li>You gain Resistance to poison</li>\n    <li>All damage dealt by your attacks and spells becomes poison</li>\n</ul>",
+          "duration": "Until the start of your next turn",
+          "effect_table": {
+            "0": {
+              "allowed_types": "",
+              "check_bonus_formula": "",
+              "consume_self": false,
+              "damage_bonus_formula": "",
+              "effect_kind": "open_action_menu",
+              "effect_label": "nd_pick",
+              "free_hr_as_zero": false,
+              "free_mode": false,
+              "free_of_cost": false,
+              "from_resource": "",
+              "max_mp_cost": "",
+              "menu_hide_disabled": false,
+              "menu_label": "",
+              "menu_option_colors": "",
+              "menu_option_descriptions": "",
+              "menu_option_icons": "",
+              "menu_option_labels": "Gain Resistance to Poison|All your damage becomes Poison",
+              "menu_option_refs": "nd_resist, nd_element",
+              "menu_pick_count": "",
+              "menu_subtitle": "Choose one benefit (until the start of your next turn).",
+              "menu_title": "Nidhogg Dance",
+              "target_ref": "",
+              "to_resource": ""
+            },
+            "1": {
+              "ae_duplicate_mode": "replace_family",
+              "ae_family": "dance",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_template_ref": "Nidhogg Dance (Poison Resist)",
+              "consume_self": false,
+              "effect_kind": "apply_ae",
+              "effect_label": "nd_resist",
+              "from_resource": "",
+              "menu_label": "",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "2": {
+              "ae_duplicate_mode": "replace_family",
+              "ae_family": "dance",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_template_ref": "Nidhogg Dance (Poison Element)",
+              "consume_self": false,
+              "effect_kind": "apply_ae",
+              "effect_label": "nd_element",
+              "from_resource": "",
+              "menu_label": "",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            }
+          },
+          "heroic_requirement": "",
+          "ignore_hr": false,
+          "isCheck": false,
+          "isFacet": true,
+          "isHeroic": false,
+          "isOffensiveSpell": false,
+          "isReaction": true,
+          "isZeroPower": false,
+          "level": "1",
+          "max_level": "1",
+          "name": "Nidhogg Dance",
+          "on_activate_effect_ref": "nd_pick",
+          "optional_params": {},
+          "pre_activate_effect_ref": "nd_pick",
+          "reaction_config_table": {},
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_mode": "default",
+          "skill_information": "",
+          "skill_range": "Any",
+          "skill_tags": "dance, managed",
+          "skill_target": "Self",
+          "skill_type": "Active",
+          "type_damage": "",
+          "use_optional_params": false
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "3KcH7FRc0jAYAj5A"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "0T9UbMLEaKutXWOr",
       "_stats": {
         "compendiumSource": null,
@@ -13498,6 +13771,72 @@
           "type": "base"
         },
         {
+          "_id": "tN23qUnDuTbWo49x",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797757096680,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "affinity_9",
+              "mode": 5,
+              "priority": 90,
+              "value": "aeAffinityBreak(\"VU\")"
+            }
+          ],
+          "description": "Until the start of the soul-infuser's next turn, this creature is Vulnerable to poison (Immunity and Absorption are unaffected).",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": 1,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "tN23qUnDuTbWo49x",
+              "originalParentId": "H663NG14lmAbBtzp",
+              "originalUuid": "Actor.Z4CFy505cD3nzl1W.Item.H663NG14lmAbBtzp.ActiveEffect.tN23qUnDuTbWo49x"
+            },
+            "fabula-ultima-companion": {
+              "tags": [
+                "debuff"
+              ]
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lithia/FortuneFinderSkill3.png",
+          "name": "Soul Infusion (Poison Vulnerable)",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-soul-infusion"
+          ],
+          "system": {
+            "tags": [
+              "debuff"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
           "_id": "vqWiVsVVLKENWoOW",
           "_stats": {
             "compendiumSource": null,
@@ -13824,7 +14163,7 @@
           "cost": "-",
           "damage_bonus": "",
           "defense_target_type": "def",
-          "description": "<p>You can produce <strong>infusions</strong> and other gadgets on the fly.</p><p><strong>Infusions.</strong> When you successfully <strong>hit one or more targets with an attack</strong>, you may spend <strong>2 Inventory Points</strong> to produce a special infusion and apply its effect to that attack. If the attack had the <em>multi</em> property, the effect applies to <strong>each</strong> target. You cannot apply more than one infusion to the same attack; producing and using an infusion are both part of the attack.</p><ul><li><strong>Cryo / Pyro / Volt:</strong> deal 5 extra damage; the attack's damage becomes <strong>ice / fire / bolt</strong>.</li><li><strong>Cyclone / Exorcism / Seismic / Shadow:</strong> deal 5 extra damage; the attack's damage becomes <strong>air / light / earth / dark</strong>.</li><li><strong>Venom:</strong> deal 5 extra damage; the attack's damage becomes <strong>poison</strong>; each creature hit suffers <strong>poisoned</strong>.</li><li><strong>Vampire:</strong> heal HP equal to <strong>half the damage dealt</strong>. <em>Single-target attacks only.</em></li></ul>",
+          "description": "<p>You can produce <strong>infusions</strong> and other gadgets on the fly.</p><p><strong>Infusions.</strong> When you successfully <strong>hit one or more targets with an attack</strong>, you may spend <strong>2 Inventory Points</strong> to produce a special infusion and apply its effect to that attack. If the attack had the <em>multi</em> property, the effect applies to <strong>each</strong> target. You cannot apply more than one infusion to the same attack; producing and using an infusion are both part of the attack.</p><ul><li><strong>Cryo / Pyro / Volt:</strong> deal 5 extra damage; the attack's damage becomes <strong>ice / fire / bolt</strong>.</li><li><strong>Cyclone / Exorcism / Seismic / Shadow:</strong> deal 5 extra damage; the attack's damage becomes <strong>air / light / earth / dark</strong>.</li><li><strong>Venom:</strong> deal 5 extra damage; the attack's damage becomes <strong>poison</strong>; each creature hit suffers <strong>poisoned</strong>.</li><li><strong>Vampire:</strong> heal HP equal to <strong>half the damage dealt</strong>. <em>Single-target attacks only.</em></li><li><strong>Soul</strong> <em>(gift of Nidhogg's soul, costs <strong>3 Inventory Points</strong>)</em>: deal 5 extra damage; the attack's damage becomes <strong>poison</strong>; each creature hit is <strong>Vulnerable to poison</strong> until the start of your next turn (Immunity and Absorption are unaffected; the infused hit itself does not benefit).</li></ul>",
           "duration": "Instantaneous",
           "effect_table": {
             "0": {
@@ -13837,12 +14176,12 @@
               "free_mode": false,
               "max_mp_cost": "",
               "menu_option_colors": "",
-              "menu_option_descriptions": "+5; becomes Ice|+5; becomes Fire|+5; becomes Bolt|+5; becomes Air|+5; becomes Light|+5; becomes Earth|+5; becomes Dark|+5; becomes Poison + Poisoned|Single-target: heal 50% of damage dealt",
+              "menu_option_descriptions": "+5; becomes Ice|+5; becomes Fire|+5; becomes Bolt|+5; becomes Air|+5; becomes Light|+5; becomes Earth|+5; becomes Dark|+5; becomes Poison + Poisoned|Single-target: heal 50% of damage dealt|+5; becomes Poison; each creature hit is Vulnerable to Poison until your next turn. Costs 3 IP",
               "menu_option_icons": "",
-              "menu_option_labels": "Cryo|Pyro|Volt|Cyclone|Exorcism|Seismic|Shadow|Venom|Vampire",
-              "menu_option_refs": "inf_cryo,inf_pyro,inf_volt,inf_cyclone,inf_exorcism,inf_seismic,inf_shadow,inf_venom,inf_vampire",
+              "menu_option_labels": "Cryo|Pyro|Volt|Cyclone|Exorcism|Seismic|Shadow|Venom|Vampire|Soul (3 IP)",
+              "menu_option_refs": "inf_cryo,inf_pyro,inf_volt,inf_cyclone,inf_exorcism,inf_seismic,inf_shadow,inf_venom,inf_vampire,inf_soul",
               "menu_pick_count": "1",
-              "menu_subtitle": "Spend 2 IP — the attack's damage changes",
+              "menu_subtitle": "Spend 2 IP (Soul: 3 IP) — the attack's damage changes",
               "menu_title": "Produce an Infusion",
               "target_ref": ""
             },
@@ -14724,6 +15063,32 @@
               "effect_kind": "play_animation",
               "effect_label": "mt_ov_anim",
               "target_ref": "mt_ov_pick"
+            },
+            "119": {
+              "consume_amount": "3",
+              "consume_resource": "ip",
+              "effect_kind": "consume_resource",
+              "effect_label": "inf_pay3",
+              "grant_amount": "",
+              "grant_resource": "",
+              "on_empty": "abort",
+              "target_ref": "self"
+            },
+            "120": {
+              "chain_steps": "inf_pay3,inf_el_poison,inf_plus5,inf_soul_vu",
+              "condition_formula": "SL_SOUL_INFUSION >= 1",
+              "effect_kind": "chain",
+              "effect_label": "inf_soul",
+              "menu_label": "Soul"
+            },
+            "121": {
+              "ae_duplicate_mode": "replace",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_template_ref": "Soul Infusion (Poison Vulnerable)",
+              "effect_kind": "apply_ae",
+              "effect_label": "inf_soul_vu",
+              "target_ref": "hit_action_targets"
             }
           },
           "gadget_alchemy_tier": "",
@@ -25989,6 +26354,69 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "rJeqysQwMBULVHQY"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "ZRHrAliPFGJfdpb6",
+      "_stats": {
+        "compendiumSource": "Item.I8fp1pFovWsRD7au",
+        "coreVersion": "12.343",
+        "createdTime": 1783717352696,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lithia/FortuneFinderSkill3.png",
+      "name": "Soul Infusion",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 400000,
+      "system": {
+        "props": {
+          "active_effect_config_table": {},
+          "check_bonus": "0",
+          "class": "Unique",
+          "cost": "",
+          "damage_bonus": "0",
+          "defense_target_type": "def",
+          "description": "<p><strong>Gift of Nidhogg's soul.</strong> You can infuse your attacks with a stolen soul. When you use <strong>Gadgets</strong> to produce an infusion, <strong>Soul</strong> joins the list. It costs <strong>3 Inventory Points</strong> instead of 2 (discounts such as Deep Pockets still apply, to a minimum of 1).</p><ul><li>The attack deals <strong>5 extra damage</strong> and its damage becomes <strong>poison</strong>.</li><li>Each creature the attack hits is <strong>Vulnerable to poison until the start of your next turn</strong> (Neutral and Resistant become Vulnerable; Immunity and Absorption are unaffected). The infused hit itself does not benefit from the Vulnerability.</li><li>The usual infusion rules apply: only one infusion per attack, and it applies to each target of a multi attack.</li></ul>",
+          "duration": "",
+          "heroic_requirement": "",
+          "ignore_hr": false,
+          "isCheck": false,
+          "isFacet": false,
+          "isHeroic": false,
+          "isOffensiveSpell": false,
+          "isReaction": false,
+          "isZeroPower": false,
+          "level": "1",
+          "max_level": "1",
+          "name": "Soul Infusion",
+          "optional_params": {},
+          "reaction_config_table": {},
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_mode": "default",
+          "skill_information": "",
+          "skill_range": "",
+          "skill_target": "-",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "use_optional_params": false
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "I8fp1pFovWsRD7au"
       },
       "type": "equippableItem"
     }

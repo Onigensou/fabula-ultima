@@ -1,0 +1,123 @@
+{
+  "_id": "x1h3fQychxjJDxPI",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1780644526809,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "effects": [
+    {
+      "_id": "W7C8wrQL4DEudi8P",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797757096587,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "flags.fabula-ultima-companion.wellspring_poison",
+          "mode": 5,
+          "priority": 20,
+          "value": "1"
+        }
+      ],
+      "description": "<p>The <strong>soul wellspring</strong> is always available to Blanche’s invocations.</p>",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "W7C8wrQL4DEudi8P",
+          "originalParentId": "x1h3fQychxjJDxPI",
+          "originalUuid": "Item.x1h3fQychxjJDxPI.ActiveEffect.W7C8wrQL4DEudi8P"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "icons/magic/unholy/strike-body-life-soul-green.webp",
+      "name": "Soul Invocation",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    }
+  ],
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    }
+  },
+  "folder": "L5A2ek12ivAW9WoX",
+  "img": "icons/magic/unholy/strike-body-life-soul-green.webp",
+  "name": "Soul Invocation",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "props": {
+      "active_effect_config_table": {},
+      "animation_damage_timing_offset": "0",
+      "animation_damage_timing_options": "default",
+      "check_bonus": "0",
+      "class": "Unique",
+      "cost": "-",
+      "damage_bonus": "",
+      "defense_target_type": "def",
+      "description": "<p>The <strong>soul wellspring</strong> is always available to you, wherever you are. When you perform an <strong>invocation</strong>, you may choose one of these:</p><ul><li><strong>Soul Blast:</strong> the target suffers <strong>30 Poison</strong> damage.</li><li><strong>Soul Hex:</strong> the target suffers <strong>5</strong> extra damage from <strong>Poison</strong> and <strong>Dark</strong> sources until the start of your next turn. It is a <strong>“hex” invocation</strong>.</li><li><strong>Blight:</strong> the target suffers <strong>20 Poison</strong> damage and is <strong>Poisoned</strong>.</li><li><strong>Soul Leech:</strong> the target loses <strong>40</strong> Mind Points. You recover <strong>half</strong> of the Mind Points it actually lost (rounded down).</li></ul><p>The amounts are those of a character of level 40 or higher, and follow your level like your other invocations.</p><p><em>A gift of the soul Nidhogg left behind: it belongs to you alone.</em></p>",
+      "duration": "-",
+      "heroic_requirement": "",
+      "ignore_hr": false,
+      "isCheck": false,
+      "isFacet": false,
+      "isHeroic": false,
+      "isOffensiveSpell": false,
+      "isReaction": false,
+      "isZeroPower": false,
+      "level": "1",
+      "max_level": "1",
+      "name": "Soul Invocation",
+      "optional_params": {},
+      "reaction_config_table": {},
+      "rolled_atr1": "-",
+      "rolled_atr2": "-",
+      "skill_animation_default": "",
+      "skill_animation_mode": "default",
+      "skill_information": "",
+      "skill_range": "",
+      "skill_target": "-",
+      "skill_type": "Passive",
+      "type_damage": "",
+      "use_optional_params": false
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "x1h3fQychxjJDxPI"
+  },
+  "type": "equippableItem"
+}

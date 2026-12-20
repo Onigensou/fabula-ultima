@@ -52,7 +52,7 @@ import { applyStealLockExclusion } from "./steal-lock.js";
 import { withoutTalkShielded, warnTalkPick } from "../tamer/tamer-talk-guard.js";
 import { isNoxServant } from "./nox-servant.js";
 import { freeActions } from "./free-actions.js";
-import { weightedModeBlock, weightedAttackCommandBlock, weaponsForMode } from "./weighted-rules.js";
+import { weightedModeBlock, weightedAttackCommandBlock, weaponsForMode, attackPassTargetText } from "./weighted-rules.js";
 import { getNpcAttackItems } from "./actor-shape.js";
 import { buildUltimaMenuSpec } from "./domination.js";
 import { buildObjectiveMenuSpec } from "./objectives.js";
@@ -757,7 +757,13 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
   // even when the weapon snapshot predates it.
   // Shadow Mask: a multi-target attack cannot select a `multi_offensive` bearer.
   // Hidden: a single-target attack cannot select a `single_target` bearer.
-  const attackShape = { isAttack: true, skillTargetText: String(currentWeapon?.skillTarget ?? "") };
+  // A two-weapon pass has lost Multi, so it is judged as the single-target attack it is (same text as the GM side).
+  const attackShape = {
+    isAttack: true,
+    skillTargetText: String(attackMode).startsWith("two-weapon")
+      ? attackPassTargetText(attackMode, currentWeapon)
+      : String(currentWeapon?.skillTarget ?? ""),
+  };
   // A weapon flagged `attacksAllies` (Velvet Tyrant's Discipline) may also swing at an ally (never at
   // the attacker itself). Every other weapon keeps the enemies-only pool.
   const selfUuid = token?.document?.uuid ?? token?.uuid ?? null;

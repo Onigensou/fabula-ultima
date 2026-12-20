@@ -2200,6 +2200,129 @@
       "type": "equippableItem"
     },
     {
+      "_id": "6qk41xBfbQ7xv41Y",
+      "_stats": {
+        "compendiumSource": "Item.x1h3fQychxjJDxPI",
+        "coreVersion": "12.343",
+        "createdTime": 1780644526809,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "W7C8wrQL4DEudi8P",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797757096654,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.wellspring_poison",
+              "mode": 5,
+              "priority": 20,
+              "value": "1"
+            }
+          ],
+          "description": "<p>The <strong>soul wellspring</strong> is always available to Blanche’s invocations.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "W7C8wrQL4DEudi8P",
+              "originalParentId": "x1h3fQychxjJDxPI",
+              "originalUuid": "Item.x1h3fQychxjJDxPI.ActiveEffect.W7C8wrQL4DEudi8P"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/magic/unholy/strike-body-life-soul-green.webp",
+          "name": "Soul Invocation",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {},
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "icons/magic/unholy/strike-body-life-soul-green.webp",
+      "name": "Soul Invocation",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "active_effect_config_table": {},
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "check_bonus": "0",
+          "class": "Unique",
+          "cost": "-",
+          "damage_bonus": "",
+          "defense_target_type": "def",
+          "description": "<p>The <strong>soul wellspring</strong> is always available to you, wherever you are. When you perform an <strong>invocation</strong>, you may choose one of these:</p><ul><li><strong>Soul Blast:</strong> the target suffers <strong>30 Poison</strong> damage.</li><li><strong>Soul Hex:</strong> the target suffers <strong>5</strong> extra damage from <strong>Poison</strong> and <strong>Dark</strong> sources until the start of your next turn. It is a <strong>“hex” invocation</strong>.</li><li><strong>Blight:</strong> the target suffers <strong>20 Poison</strong> damage and is <strong>Poisoned</strong>.</li><li><strong>Soul Leech:</strong> the target loses <strong>40</strong> Mind Points. You recover <strong>half</strong> of the Mind Points it actually lost (rounded down).</li></ul><p>The amounts are those of a character of level 40 or higher, and follow your level like your other invocations.</p><p><em>A gift of the soul Nidhogg left behind: it belongs to you alone.</em></p>",
+          "duration": "-",
+          "heroic_requirement": "",
+          "ignore_hr": false,
+          "isCheck": false,
+          "isFacet": false,
+          "isHeroic": false,
+          "isOffensiveSpell": false,
+          "isReaction": false,
+          "isZeroPower": false,
+          "level": "1",
+          "max_level": "1",
+          "name": "Soul Invocation",
+          "optional_params": {},
+          "reaction_config_table": {},
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_default": "",
+          "skill_animation_mode": "default",
+          "skill_information": "",
+          "skill_range": "",
+          "skill_target": "-",
+          "skill_type": "Passive",
+          "type_damage": "",
+          "use_optional_params": false
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": false,
+        "uniqueId": "x1h3fQychxjJDxPI"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "7WQWW0NBLf3HnAXv",
       "_stats": {
         "compendiumSource": "Item.P2ZlEmmK2DUhao0y",
@@ -13126,6 +13249,80 @@
       },
       "effects": [
         {
+          "_id": "01tUGuTS8tbtL3gL",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797757096661,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "flags.fabula-ultima-companion.damage_taken_increased_poison",
+              "mode": 2,
+              "priority": 20,
+              "value": "5 + SL_WELLSPRING_EXPANSION * min(1, HAS_WEAPON_CATEGORY_ARCANE + HAS_WEAPON_CATEGORY_BOW + HAS_WEAPON_CATEGORY_BRAWLING + HAS_WEAPON_CATEGORY_FLAIL + HAS_WEAPON_CATEGORY_SWORD + HAS_WEAPON_CATEGORY_THROWN)"
+            },
+            {
+              "key": "flags.fabula-ultima-companion.damage_taken_increased_dark",
+              "mode": 2,
+              "priority": 20,
+              "value": "5 + SL_WELLSPRING_EXPANSION * min(1, HAS_WEAPON_CATEGORY_ARCANE + HAS_WEAPON_CATEGORY_BOW + HAS_WEAPON_CATEGORY_BRAWLING + HAS_WEAPON_CATEGORY_FLAIL + HAS_WEAPON_CATEGORY_SWORD + HAS_WEAPON_CATEGORY_THROWN)"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": 1,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "01tUGuTS8tbtL3gL",
+              "originalParentId": "wecgr398559brY1I",
+              "originalUuid": "Actor.uJFaNQCSvwwsr2AW.Item.wecgr398559brY1I.ActiveEffect.01tUGuTS8tbtL3gL"
+            },
+            "fabula-ultima-companion": {
+              "hexElements": [
+                "poison",
+                "dark"
+              ],
+              "hexVulnerability": true
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/magic/unholy/strike-body-life-soul-green.webp",
+          "name": "Soul Hex",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-hex-soul"
+          ],
+          "system": {
+            "tags": [
+              "hex"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
           "_id": "6JiAJjXaVWM9ANhl",
           "_stats": {
             "compendiumSource": null,
@@ -13613,6 +13810,102 @@
           "type": "base"
         },
         {
+          "_id": "NRZBRGs5Tqan0qBX",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797757096662,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Blanche recovers half of the Mind Points that <strong>Soul Leech</strong> takes from its target (rounded down).</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": 1,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "NRZBRGs5Tqan0qBX",
+              "originalParentId": "wecgr398559brY1I",
+              "originalUuid": "Actor.uJFaNQCSvwwsr2AW.Item.wecgr398559brY1I.ActiveEffect.NRZBRGs5Tqan0qBX"
+            },
+            "fabula-ultima-companion": {
+              "reactionConfig": {
+                "effect_table": {
+                  "0": {
+                    "$deleted": false,
+                    "effect_kind": "grant",
+                    "effect_label": "slc_recover",
+                    "grant_amount": "floor(TRIGGER_AMOUNT / 2)",
+                    "grant_resource": "mp",
+                    "target_ref": "self"
+                  },
+                  "1": {
+                    "$deleted": false,
+                    "ae_template_ref": "Soul Leech",
+                    "count": "all",
+                    "effect_kind": "remove_ae",
+                    "effect_label": "slc_end",
+                    "target_ref": "self"
+                  }
+                },
+                "name": "Soul Leech",
+                "reaction_config_table": {
+                  "0": {
+                    "$deleted": false,
+                    "condition_formula": "CAUSE_IS_SELF == 1",
+                    "reaction_cause_filter": "grant",
+                    "reaction_effect_ref": "slc_recover",
+                    "reaction_origin_filter": "Invocation",
+                    "reaction_passive_mode": "force",
+                    "reaction_resource_filter": "mp",
+                    "reaction_source": "all",
+                    "reaction_trigger": "creature_lose_resource"
+                  },
+                  "1": {
+                    "$deleted": false,
+                    "condition_formula": "",
+                    "reaction_effect_ref": "slc_end",
+                    "reaction_passive_mode": "force",
+                    "reaction_source": "self",
+                    "reaction_trigger": "creature_finishes_action"
+                  }
+                }
+              }
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/magic/unholy/strike-body-life-soul-green.webp",
+          "name": "Soul Leech",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-soul-leech"
+          ],
+          "system": {
+            "tags": []
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        },
+        {
           "_id": "s9SQVgNMeqK8CyBT",
           "_stats": {
             "compendiumSource": null,
@@ -14060,7 +14353,7 @@
           "cost": "5 MP",
           "damage_bonus": "0",
           "defense_target_type": "def",
-          "description": "<p>You may use an action and spend 5 Mind Points to perform an <strong>invocation</strong>, drawing energy from one of the <strong>wellsprings</strong> present on the scene (see <strong>Invoker's</strong> <strong>Unique Mechanic</strong>). Your <strong>【SL】</strong> in this Skill determines which invocations you have access to.</p>",
+          "description": "<p>You may use an action and spend 5 Mind Points to perform an <strong>invocation</strong>, drawing energy from one of the <strong>wellsprings</strong> present on the scene (see <strong>Invoker's</strong> <strong>Unique Mechanic</strong>). Your <strong>【SL】</strong> in this Skill determines which invocations you have access to.</p><p><strong>Soul Invocation</strong> <em>(Nidhogg’s gift)</em>: the <strong>soul wellspring</strong> is always available to you. It offers <strong>Soul Blast</strong>, <strong>Soul Hex</strong>, <strong>Blight</strong> and <strong>Soul Leech</strong>.</p>",
           "details_roller": "Show",
           "duration": "",
           "effect_table": {
@@ -14086,7 +14379,7 @@
               "menu_option_descriptions": "",
               "menu_option_icons": "",
               "menu_option_labels": "",
-              "menu_option_refs": "aero_blast, aero_hex, breeze, twister, geo_blast, geo_hex, growth, quicksand, pyro_blast, pyro_hex, burst, smoke, electro_blast, electro_hex, static, thunder, hydro_blast, hydro_hex, chill, frostbite, moon_blast, moon_hex, whisper, midnight, sun_blast, sun_hex, laughter, midday",
+              "menu_option_refs": "aero_blast, aero_hex, breeze, twister, geo_blast, geo_hex, growth, quicksand, pyro_blast, pyro_hex, burst, smoke, electro_blast, electro_hex, static, thunder, hydro_blast, hydro_hex, chill, frostbite, moon_blast, moon_hex, whisper, midnight, sun_blast, sun_hex, laughter, midday, soul_blast, soul_hex, blight, soul_leech",
               "menu_pick_count": "",
               "menu_subtitle": "Draw energy from a wellspring present on the scene.",
               "menu_title": "Invocation",
@@ -15039,6 +15332,149 @@
               "menu_label": "Midday",
               "target_ref": "action_targets",
               "to_resource": ""
+            },
+            "51": {
+              "condition_formula": "HAS_SKILL_SOUL_INVOCATION >= 1 && WELLSPRING_POISON_AVAILABLE",
+              "consume_self": false,
+              "damage_amount": "20 + 5*(CASTER_LEVEL>=20) + 5*(CASTER_LEVEL>=40) + SL_WELLSPRING_EXPANSION * min(1, HAS_WEAPON_CATEGORY_ARCANE + HAS_WEAPON_CATEGORY_BOW + HAS_WEAPON_CATEGORY_BRAWLING + HAS_WEAPON_CATEGORY_FLAIL + HAS_WEAPON_CATEGORY_SWORD + HAS_WEAPON_CATEGORY_THROWN)",
+              "damage_cause": "damage",
+              "damage_element": "poison",
+              "damage_ignore_affinity": false,
+              "damage_keywords": "",
+              "damage_resource": "hp",
+              "effect_kind": "deal_damage",
+              "effect_label": "soul_blast",
+              "emit_status": "",
+              "emit_trigger": "",
+              "from_resource": "",
+              "menu_color": "#6fd88a",
+              "menu_description": "Deal ${20 + 5*(CHAR_LEVEL>=20) + 5*(CHAR_LEVEL>=40) + SL_WELLSPRING_EXPANSION * min(1, HAS_WEAPON_CATEGORY_ARCANE + HAS_WEAPON_CATEGORY_BOW + HAS_WEAPON_CATEGORY_BRAWLING + HAS_WEAPON_CATEGORY_FLAIL + HAS_WEAPON_CATEGORY_SWORD + HAS_WEAPON_CATEGORY_THROWN)} poison damage.",
+              "menu_label": "Soul Blast",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "52": {
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "",
+              "ae_family": "",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_name_pool": "",
+              "ae_pool_tag": "",
+              "ae_template_ref": "Soul Hex",
+              "condition_formula": "HAS_SKILL_SOUL_INVOCATION >= 1 && WELLSPRING_POISON_AVAILABLE && AE_COUNT_BENDING == 0",
+              "consume_self": false,
+              "effect_kind": "apply_ae",
+              "effect_label": "soul_hex",
+              "from_resource": "",
+              "menu_color": "#6fd88a",
+              "menu_description": "Target takes +${5 + SL_WELLSPRING_EXPANSION * min(1, HAS_WEAPON_CATEGORY_ARCANE + HAS_WEAPON_CATEGORY_BOW + HAS_WEAPON_CATEGORY_BRAWLING + HAS_WEAPON_CATEGORY_FLAIL + HAS_WEAPON_CATEGORY_SWORD + HAS_WEAPON_CATEGORY_THROWN)} damage from poison & dark until the start of your next turn.",
+              "menu_label": "Soul Hex",
+              "target_prompt": "",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "53": {
+              "chain_steps": "blight_dmg, blight_status",
+              "condition_formula": "HAS_SKILL_SOUL_INVOCATION >= 1 && WELLSPRING_POISON_AVAILABLE",
+              "consume_self": false,
+              "effect_kind": "chain",
+              "effect_label": "blight",
+              "from_resource": "",
+              "menu_color": "#6fd88a",
+              "menu_description": "Deal ${10 + 5*(CHAR_LEVEL>=20) + 5*(CHAR_LEVEL>=40)} poison damage; target is Poisoned.",
+              "menu_label": "Blight",
+              "to_resource": ""
+            },
+            "54": {
+              "condition_formula": "",
+              "consume_self": false,
+              "damage_amount": "10 + 5*(CASTER_LEVEL>=20) + 5*(CASTER_LEVEL>=40)",
+              "damage_cause": "damage",
+              "damage_element": "poison",
+              "damage_ignore_affinity": false,
+              "damage_keywords": "",
+              "damage_resource": "hp",
+              "effect_kind": "deal_damage",
+              "effect_label": "blight_dmg",
+              "emit_status": "",
+              "emit_trigger": "",
+              "from_resource": "",
+              "menu_color": "",
+              "menu_description": "",
+              "menu_label": "",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "55": {
+              "ae_duplicate_mode": "replace_per_caster",
+              "ae_duration_rounds": "",
+              "ae_family": "",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_name_pool": "",
+              "ae_pool_tag": "",
+              "ae_template_ref": "Poisoned",
+              "condition_formula": "",
+              "consume_self": false,
+              "effect_kind": "apply_ae",
+              "effect_label": "blight_status",
+              "from_resource": "",
+              "menu_color": "",
+              "menu_description": "",
+              "menu_label": "",
+              "target_prompt": "",
+              "target_ref": "action_targets",
+              "to_resource": ""
+            },
+            "56": {
+              "chain_steps": "soul_leech_mark, soul_leech_drain",
+              "condition_formula": "HAS_SKILL_SOUL_INVOCATION >= 1 && WELLSPRING_POISON_AVAILABLE",
+              "consume_self": false,
+              "effect_kind": "chain",
+              "effect_label": "soul_leech",
+              "from_resource": "",
+              "menu_color": "#6fd88a",
+              "menu_description": "Target loses ${20 + 10*(CHAR_LEVEL>=20) + 10*(CHAR_LEVEL>=40)} MP; you recover half of what it lost.",
+              "menu_label": "Soul Leech",
+              "to_resource": ""
+            },
+            "57": {
+              "ae_duplicate_mode": "replace",
+              "ae_duration_rounds": "1",
+              "ae_family": "",
+              "ae_initial_charges": "",
+              "ae_initial_charges_max": "",
+              "ae_name_pool": "",
+              "ae_pool_tag": "",
+              "ae_template_ref": "Soul Leech",
+              "condition_formula": "IN_CONFLICT > 0",
+              "consume_self": false,
+              "effect_kind": "apply_ae",
+              "effect_label": "soul_leech_mark",
+              "from_resource": "",
+              "menu_color": "",
+              "menu_description": "",
+              "menu_label": "",
+              "target_prompt": "",
+              "target_ref": "self",
+              "to_resource": ""
+            },
+            "58": {
+              "condition_formula": "",
+              "consume_self": false,
+              "effect_kind": "grant",
+              "effect_label": "soul_leech_drain",
+              "from_resource": "",
+              "grant_amount": "-1 * (20 + 10*(CASTER_LEVEL>=20) + 10*(CASTER_LEVEL>=40))",
+              "grant_operation": "",
+              "grant_resource": "mp",
+              "grant_round": "",
+              "menu_color": "",
+              "menu_description": "",
+              "menu_label": "",
+              "target_ref": "action_targets",
+              "to_resource": ""
             }
           },
           "gadget_alchemy_tier": "",
@@ -15067,7 +15503,7 @@
           "skill_animation_mode": "custom",
           "skill_information": "",
           "skill_range": "",
-          "skill_tags": "invocation, wsair@aero_blast, wsair@aero_hex, wsair@breeze, wsair@twister, wsearth@geo_blast, wsearth@geo_hex, wsearth@growth, wsearth@quicksand, wsfire@pyro_blast, wsfire@pyro_hex, wsfire@burst, wsfire@smoke, wsbolt@electro_blast, wsbolt@electro_hex, wsbolt@static, wsbolt@thunder, wsice@hydro_blast, wsice@hydro_hex, wsice@chill, wsice@frostbite, wsdark@moon_blast, wsdark@moon_hex, wsdark@whisper, wsdark@midnight, wslight@sun_blast, wslight@sun_hex, wslight@laughter, wslight@midday, invhex@aero_hex, invhex@geo_hex, invhex@pyro_hex, invhex@electro_hex, invhex@hydro_hex, invhex@moon_hex, invhex@sun_hex",
+          "skill_tags": "invocation, wsair@aero_blast, wsair@aero_hex, wsair@breeze, wsair@twister, wsearth@geo_blast, wsearth@geo_hex, wsearth@growth, wsearth@quicksand, wsfire@pyro_blast, wsfire@pyro_hex, wsfire@burst, wsfire@smoke, wsbolt@electro_blast, wsbolt@electro_hex, wsbolt@static, wsbolt@thunder, wsice@hydro_blast, wsice@hydro_hex, wsice@chill, wsice@frostbite, wsdark@moon_blast, wsdark@moon_hex, wsdark@whisper, wsdark@midnight, wslight@sun_blast, wslight@sun_hex, wslight@laughter, wslight@midday, invhex@aero_hex, invhex@geo_hex, invhex@pyro_hex, invhex@electro_hex, invhex@hydro_hex, invhex@moon_hex, invhex@sun_hex, wspoison@soul_blast, wspoison@soul_hex, wspoison@blight, wspoison@soul_leech, invhex@soul_hex",
           "skill_target": "One creature",
           "skill_type": "Active",
           "target_eligibility": "",

@@ -4358,6 +4358,101 @@
       "type": "equippableItem"
     },
     {
+      "_id": "AWH5jG7Ffva2nh23",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1784055616933,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+      "name": "Lord of Soul: Dismiss",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": "Z1zAEoJzju6VNy7J",
+        "props": {
+          "active_effect_config_table": {},
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "animation_script": "",
+          "arcanum_role": "dismiss",
+          "check_bonus": "0",
+          "check_mode": "none",
+          "class": "Unique",
+          "cost": "",
+          "damage_bonus": "50",
+          "defense_target_type": "def",
+          "description": "<p>Release the Lord of Soul: <strong>50 <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage</strong> to all enemies, and the merge ends.</p><p>You can spend <strong>6 ZP</strong> to have every ally recover 80 HP.</p>",
+          "details_roller": "Show",
+          "duration": "-",
+          "effect_table": {
+            "0": {
+              "consume_self": false,
+              "count": "all",
+              "effect_kind": "remove_tagged_ae",
+              "effect_label": "los_dismiss_unmerge",
+              "filter_tag": "arcanum-merge",
+              "from_resource": "",
+              "menu_label": "",
+              "target_ref": "self",
+              "to_resource": ""
+            }
+          },
+          "gadget_alchemy_tier": "",
+          "gadget_infusion_tier": "",
+          "gadget_magitech_tier": "",
+          "heroic_requirement": "",
+          "id": "BmYLFHgdXJQyCHkN",
+          "ignore_hr": false,
+          "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+          "isCheck": false,
+          "isFacet": false,
+          "isHeroic": false,
+          "isOffensiveSpell": false,
+          "isReaction": false,
+          "isZeroPower": false,
+          "level": "1",
+          "max_level": "1",
+          "menu_hidden": true,
+          "name": "Lord of Soul: Dismiss",
+          "on_activate_effect_ref": "los_dismiss_unmerge",
+          "optional_params": {},
+          "pre_activate_effect_ref": "",
+          "reaction_config_table": {},
+          "rolled_atr1": "-",
+          "rolled_atr2": "-",
+          "skill_animation_default": "",
+          "skill_animation_mode": "default",
+          "skill_information": "",
+          "skill_range": "",
+          "skill_tags": "",
+          "skill_target": "All enemies",
+          "skill_type": "Active",
+          "target_eligibility": "",
+          "type_damage": "poison",
+          "use_optional_params": false,
+          "uuid": "Item.BmYLFHgdXJQyCHkN"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": true,
+        "uniqueId": "BmYLFHgdXJQyCHkN"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "bE3GTkhzcDOwzf8w",
       "_stats": {
         "compendiumSource": null,
@@ -12622,6 +12717,115 @@
       "type": "equippableItem"
     },
     {
+      "_id": "l4FtYlAAbRCwAkTu",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1793919752816,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+      "name": "Lord of Soul: Spend 6 ZP",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": "Z1zAEoJzju6VNy7J",
+        "props": {
+          "class": "Unique",
+          "cost": "",
+          "description": "<p>Every ally, you included, recovers <strong>80 HP</strong> on this Dismiss. Allies at 0 HP are not revived.</p><p>Pass to deal only the 50 damage.</p>",
+          "duration": "-",
+          "effect_table": {
+            "0": {
+              "chain_steps": "los_overload_cost,los_overload_pool,los_overload_heal",
+              "consume_self": false,
+              "effect_kind": "chain",
+              "effect_label": "los_overload",
+              "from_resource": "",
+              "menu_label": "",
+              "to_resource": ""
+            },
+            "1": {
+              "consume_amount": "6",
+              "consume_resource": "zero_power",
+              "consume_self": false,
+              "cost_amount": "6",
+              "cost_operation": "add",
+              "cost_resource": "zero_power",
+              "effect_kind": "adjust_cost",
+              "effect_label": "los_overload_cost",
+              "from_resource": "",
+              "grant_amount": "",
+              "grant_resource": "",
+              "menu_label": "",
+              "on_empty": "abort",
+              "target_ref": "self",
+              "to_resource": ""
+            },
+            "2": {
+              "auto_target": "skip",
+              "candidate_source": "combat",
+              "category": "ally",
+              "effect_kind": "targeting",
+              "effect_label": "los_overload_pool",
+              "exclude_self": false,
+              "mode": "all",
+              "target_filter": "CUR_HP >= 1"
+            },
+            "3": {
+              "effect_kind": "grant",
+              "effect_label": "los_overload_heal",
+              "grant_amount": "80",
+              "grant_resource": "hp",
+              "target_ref": "los_overload_pool"
+            }
+          },
+          "isReaction": true,
+          "level": "1",
+          "max_level": "1",
+          "menu_hidden": true,
+          "name": "Lord of Soul: Spend 6 ZP",
+          "reaction_config_table": {
+            "0": {
+              "condition_formula": "",
+              "reaction_action_kind": "",
+              "reaction_cause_filter": "",
+              "reaction_effect_ref": "los_overload",
+              "reaction_max_per_round": "",
+              "reaction_origin_filter": "",
+              "reaction_passive_mode": "ask",
+              "reaction_requires_weapon_used": false,
+              "reaction_resource_filter": "",
+              "reaction_responder": "",
+              "reaction_source": "self",
+              "reaction_source_skill": "Lord of Soul: Dismiss",
+              "reaction_status_filter": "",
+              "reaction_trigger": "creature_will_deal_damage",
+              "requires_skill": ""
+            }
+          },
+          "skill_target": "Self",
+          "skill_type": "Passive"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": true,
+        "uniqueId": "qVxXVHTxboXIavBP"
+      },
+      "type": "equippableItem"
+    },
+    {
       "_id": "LblTgsIc2Vi98eHt",
       "_stats": {
         "compendiumSource": null,
@@ -15330,6 +15534,261 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "eW2d3HmbS2ur9hax"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "qmrK0lnMFrfH0NgT",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1784055616193,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+      "name": "Lord of Soul: Pulse",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": "Z1zAEoJzju6VNy7J",
+        "props": {
+          "animation_damage_timing_offset": "0",
+          "animation_damage_timing_options": "default",
+          "animation_preload_urls": "",
+          "animation_script": "",
+          "arcanum_role": "pulse",
+          "class": "Unique",
+          "cost": "",
+          "description": "<p><strong>Uses your action.</strong> Up to three creatures you can see suffer Envenomed.</p>",
+          "details_roller": "Show",
+          "effect_table": {
+            "0": {
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Envenomed",
+              "effect_kind": "apply_ae",
+              "effect_label": "los_pulse",
+              "target_ref": "action_targets"
+            }
+          },
+          "id": "zDTcotPwGowhboYk",
+          "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+          "level": "1",
+          "max_level": "1",
+          "menu_hidden": false,
+          "name": "Lord of Soul: Pulse",
+          "on_activate_effect_ref": "los_pulse",
+          "skill_animation_mode": "default",
+          "skill_tags": "pulse",
+          "skill_target": "Up to three creatures",
+          "skill_type": "Active",
+          "uuid": "Item.zDTcotPwGowhboYk"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": true,
+        "uniqueId": "zDTcotPwGowhboYk"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "r1PqHGBld0lA41Hh",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1784055615477,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "effects": [
+        {
+          "_id": "EGuPGCXYsTl0LsPQ",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1784088993603,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [],
+          "description": "<p>Merged with the <strong>Lord of Soul</strong>. Whenever an enemy takes Poison damage, the ally with the lowest HP percentage recovers 3% of their Max HP.</p>",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "EGuPGCXYsTl0LsPQ",
+              "originalParentId": "96qP6UvQkrhJcNha",
+              "originalUuid": "Item.96qP6UvQkrhJcNha.ActiveEffect.EGuPGCXYsTl0LsPQ"
+            },
+            "fabula-ultima-companion": {
+              "arcanumMerge": true,
+              "arcanumUniqueId": "tP4GtzqXT2jOexjd",
+              "directorPermanent": true,
+              "reactionConfig": {
+                "effect_table": {
+                  "0": {
+                    "action_ref": "merged_arcanum:dismiss",
+                    "effect_kind": "free_action",
+                    "effect_label": "dismiss_free"
+                  }
+                },
+                "reaction_config_table": {
+                  "0": {
+                    "condition_formula": "ARCANUM_DISMISS_LOCKED == 0",
+                    "reaction_effect_ref": "dismiss_free",
+                    "reaction_passive_mode": "ask",
+                    "reaction_source": "self",
+                    "reaction_trigger": "turn_start"
+                  },
+                  "1": {
+                    "condition_formula": "ARCANUM_DISMISS_LOCKED == 0",
+                    "reaction_effect_ref": "dismiss_free",
+                    "reaction_passive_mode": "ask",
+                    "reaction_source": "self",
+                    "reaction_trigger": "turn_end"
+                  }
+                }
+              }
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+          "name": "Lord of Soul",
+          "origin": null,
+          "sort": 0,
+          "statuses": [
+            "fud-arcanum-merge"
+          ],
+          "system": {
+            "tags": [
+              "arcanum-merge",
+              "buff"
+            ]
+          },
+          "tint": "#ffffff",
+          "transfer": false,
+          "type": "base"
+        }
+      ],
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+      "name": "Lord of Soul: Merge",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "container": "Z1zAEoJzju6VNy7J",
+        "props": {
+          "arcanum_role": "merge",
+          "class": "Unique",
+          "cost": "",
+          "description": "<p>You <strong>merge</strong> with the Lord of Soul. While merged, whenever an <strong>enemy</strong> takes <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage, the <strong>ally with the lowest HP percentage</strong> (you included, never one at 0 HP) recovers <strong>【3% of their Max HP】</strong> <em>(rounded up)</em>. Envenomed damage counts. The Dismiss blast does not.</p>",
+          "details_roller": "Show",
+          "effect_table": {
+            "0": {
+              "ae_duplicate_mode": "replace",
+              "ae_template_ref": "Lord of Soul",
+              "effect_kind": "apply_ae",
+              "effect_label": "los_merge_apply",
+              "target_ref": "self"
+            },
+            "1": {
+              "chain_steps": "los_pick,los_heal",
+              "effect_kind": "chain",
+              "effect_label": "los_regen"
+            },
+            "2": {
+              "allow_empty": true,
+              "auto_target": "skip",
+              "candidate_source": "combat",
+              "category": "ally",
+              "count": "1",
+              "effect_kind": "targeting",
+              "effect_label": "los_pick",
+              "exclude_self": false,
+              "mode": "exact",
+              "skip_when_passive": true,
+              "target_filter": "CUR_HP >= 1",
+              "target_sort": "lowest_hp_pct"
+            },
+            "3": {
+              "effect_kind": "grant",
+              "effect_label": "los_heal",
+              "grant_amount": "ceil(TARGET_MAX_HP * 0.03)",
+              "grant_resource": "hp",
+              "target_ref": "los_pick"
+            }
+          },
+          "id": "96qP6UvQkrhJcNha",
+          "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+          "isReaction": true,
+          "level": "1",
+          "max_level": "1",
+          "menu_hidden": true,
+          "name": "Lord of Soul: Merge",
+          "on_activate_effect_ref": "los_merge_apply",
+          "reaction_config_table": {
+            "0": {
+              "condition_formula": "TRIGGER_DAMAGE_IS_POISON == 1",
+              "reaction_action_kind": "",
+              "reaction_cause_filter": "",
+              "reaction_effect_ref": "los_regen",
+              "reaction_max_per_round": "",
+              "reaction_origin_filter": "!Lord of Soul: Dismiss",
+              "reaction_passive_mode": "force",
+              "reaction_requires_weapon_used": false,
+              "reaction_resource_filter": "hp",
+              "reaction_responder": "",
+              "reaction_source": "enemy",
+              "reaction_source_skill": "",
+              "reaction_status_filter": "",
+              "reaction_trigger": "creature_lose_resource",
+              "requires_skill": ""
+            }
+          },
+          "skill_target": "",
+          "skill_type": "Passive",
+          "uuid": "Item.96qP6UvQkrhJcNha"
+        },
+        "template": "j0F5Msw5RZ8aIB3j",
+        "templateSystemUniqueVersion": 2125250754,
+        "unique": true,
+        "uniqueId": "96qP6UvQkrhJcNha"
       },
       "type": "equippableItem"
     },
@@ -20637,6 +21096,78 @@
         "templateSystemUniqueVersion": 2125250754,
         "unique": false,
         "uniqueId": "Xf6q7cCeuczSTfXp"
+      },
+      "type": "equippableItem"
+    },
+    {
+      "_id": "Z1zAEoJzju6VNy7J",
+      "_stats": {
+        "compendiumSource": "Item.tP4GtzqXT2jOexjd",
+        "coreVersion": "12.343",
+        "createdTime": 1784055614623,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "flags": {
+        "custom-system-builder": {
+          "version": "4.8.5"
+        },
+        "fabula-ultima-companion": {
+          "isArcanum": true
+        }
+      },
+      "folder": "ft3358qUh5ZDldYQ",
+      "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+      "name": "Lord of Soul",
+      "ownership": {
+        "JQGNzKpDPHJmcUIW": 3,
+        "default": 0
+      },
+      "sort": 0,
+      "system": {
+        "props": {
+          "class": "Arcanum",
+          "description": "<p><strong>Merge:</strong> whenever an enemy takes Poison damage, the ally with the lowest HP percentage (you included) recovers 3% of their Max HP.</p><p><strong>Pulse:</strong> uses your action, no MP. Up to three creatures suffer Envenomed.</p><p><strong>Dismiss:</strong> free, at the start or end of your turn. 50 Poison damage to all enemies, then the merge ends. For 6 ZP, every ally also recovers 80 HP.</p>",
+          "domain": "Soul, Poison",
+          "element": "poison",
+          "id": "tP4GtzqXT2jOexjd",
+          "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+          "item_skill_active": {
+            "AWH5jG7Ffva2nh23": {
+              "id": "${item.id}",
+              "name": "Lord of Soul: Dismiss",
+              "skill_cost": "",
+              "skill_description": "<p><em>As a free action, before or after your action on your turn,</em> you release the Lord of Soul in a final surge, dealing <strong>【50】 <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage</strong> to <strong>all enemies</strong> and ending the merge.</p><p>As you do, you may spend <strong>【6 Zero Power】</strong> so that <strong>every ally</strong>, you included, recovers <strong>【80 HP】</strong>. Allies at 0 HP are not revived.</p>",
+              "skill_maxLevel": 1,
+              "uuid": "Actor.dafTLBUscCDNgq8H.Item.AWH5jG7Ffva2nh23"
+            },
+            "qmrK0lnMFrfH0NgT": {
+              "id": "${item.id}",
+              "name": "Lord of Soul: Pulse",
+              "skill_cost": "",
+              "skill_description": "<p>You call on the Lord of Soul's venom, inflicting <strong>Envenomed</strong> on up to <strong>three creatures</strong> you can see.</p>",
+              "skill_maxLevel": 1,
+              "uuid": "Actor.dafTLBUscCDNgq8H.Item.qmrK0lnMFrfH0NgT"
+            }
+          },
+          "item_skill_passive": {
+            "r1PqHGBld0lA41Hh": {
+              "id": "${item.id}",
+              "name": "Lord of Soul: Merge",
+              "skill_cost": "",
+              "skill_description": "<p>You <strong>merge</strong> with the Lord of Soul. While merged, whenever an <strong>enemy</strong> takes <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage, the <strong>ally with the lowest HP percentage</strong> (you included, never one at 0 HP) recovers <strong>【3% of their Max HP】</strong> <em>(rounded up)</em>. Envenomed damage counts. The Dismiss blast does not.</p>",
+              "skill_maxLevel": 1,
+              "uuid": "Actor.dafTLBUscCDNgq8H.Item.r1PqHGBld0lA41Hh"
+            }
+          },
+          "name": "Lord of Soul",
+          "uuid": "Item.tP4GtzqXT2jOexjd"
+        },
+        "template": "5TXvwHYuBKpa2L4N",
+        "templateSystemUniqueVersion": 4207140005,
+        "unique": true,
+        "uniqueId": "tP4GtzqXT2jOexjd"
       },
       "type": "equippableItem"
     },

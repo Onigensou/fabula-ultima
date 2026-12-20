@@ -124,6 +124,20 @@ export function modeDropsHighRoll(mode, multiAttack = null) {
 }
 
 /**
+ * The targeting text ONE pass of a weapon attack uses. Two-weapon rules: "each attack loses the
+ * multi property and cannot gain it", so every pass of a "two-weapon*" mode aims at one target of
+ * the weapon's own side ("All Enemy" too, as compose-action does for the first pass); a random
+ * weapon stays random. Any other mode keeps the authored text.
+ */
+export function attackPassTargetText(mode, weapon) {
+  if (weapon?.hasRoulette) return "One Random Creature";   // older weapons, before skill_target
+  const text = String(weapon?.skillTarget ?? "").trim() || "One Enemy";
+  if (!String(mode ?? "").startsWith("two-weapon")) return text;
+  const side = /creature/i.test(text) ? "Creature" : /enem/i.test(text) ? "Enemy" : /\ball(?:y|ies)\b/i.test(text) ? "Ally" : "Enemy";
+  return /\brandom\b/i.test(text) ? `One Random ${side}` : `One ${side}`;
+}
+
+/**
  * Why the given swing list is illegal under Weighted, or null when it's fine.
  *   weapons  — the weapons this attack swings (one entry per pass)
  *   dropsHr  — the attack mode forces HR = 0 (two-weapon, non-keepHr multi)

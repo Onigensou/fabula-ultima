@@ -1,0 +1,15 @@
+{
+  "_comment": "Soul gifts (post-Nidhogg PC skills): the party + King Gorger vs three NEUTRAL-poison enemies on Training Ground, plus the non-owners T5/T7/T10 compare against. sourceWorld is a full COPY of the world with the 47 gift documents applied (the live world does not have them). node bin/build-snapshot.mjs --profile soulgifts --snapshot snap-soulgifts",
+  "sourceWorld": "C:/Users/Nougat/AppData/Local/Temp/claude/s/912394808608/scratchpad/soul-world",
+  "scenes": ["Training Ground"],
+  "viewScene": "Training Ground",
+  "actors": {
+    "types": ["_template"],
+    "flags": ["isField"],
+    "folders": ["Companion"],
+    "names": ["Test Caster", "Test Target Ally", "Test Target Enemy", "Hina", "Keren", "Blanche", "Zarg",
+      "King Gorger", "King Gorger (Wild)", "Dire Orc", "Imp", "Training Dummy", "Hellhound",
+      "Chiyo", "Fjord", "Invoker", "Esper", "Illusionist", "Tinkerer"]
+  },
+  "place": { "scene": "Training Ground", "from": "Training Ground", "actors": ["Hina", "Keren", "Blanche", "Zarg", "Dire Orc", "Imp", "Training Dummy"] }
+}

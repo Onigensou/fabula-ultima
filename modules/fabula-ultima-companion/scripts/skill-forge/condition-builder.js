@@ -94,6 +94,7 @@ const CATALOGUE = [
   ["ALLY_COUNT",            "Number of allies",                "number"],
   ["ENEMY_COUNT",           "Number of enemies",               "number"],
   ["ROUND",                 "Current round",                   "number"],
+  ["IN_CONFLICT",           "In a conflict (incl. Free Round)", "number"],
   ["CHAR_LEVEL",            "My character level",              "number"],
   ["TARGET_CURRENT_HP",     "The target's current HP",         "number"],
   ["TARGET_MAX_HP",         "The target's maximum HP",         "number"],

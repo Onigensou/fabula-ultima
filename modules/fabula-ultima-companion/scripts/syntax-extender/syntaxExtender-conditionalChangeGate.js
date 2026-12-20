@@ -48,6 +48,15 @@
  *                                            today) it becomes NA; anything else is kept.
  *                                            The Chanter's Haunting tone: "loses Resistance
  *                                            (if they have it)" — IM / AB / VU untouched.
+ *   aeAffinityBreak(value)                 — single-arg. A grade of VU, NA or RS becomes
+ *                                            `value`; IM and AB are kept.
+ *                                            aeAffinityBreak("VU") = "becomes Vulnerable,
+ *                                            unless Immune or Absorbing". Judged on the
+ *                                            FINISHED grade: after every grant, strip, step
+ *                                            and cap, so a resistance buff can't cancel it
+ *                                            and an IM lowered to RS / NA by another effect
+ *                                            is broken too. Only aeAffinityLock beats it.
+ *                                            Use with mode 5 (OVERRIDE).
  *
  *   aeChargesWhen("key>=n", value)       — active while the bearer has an effect whose charge counter
  *                                            (flags.fabula-ultima-companion.chargeKey = key) holds n+ charges
@@ -85,7 +94,7 @@
   const TRACE_TAG = "[ONI][AE-Gate][TRACE]";
   const VERSION = "6.6.0-affinity-ladder-2026-11-26";
 
-  const HELPERS = ["aeWhen", "aeUuidWhen", "aeStatusWhen", "aeEquippedWhen", "aeNotEquippedWhen", "aeSlotEquippedWhen", "aeAffinityFloor", "aeAffinityStep", "aeAffinityCap", "aeAffinityStrip", "aeSceneSpellWhen", "aeClassCount", "aeBuffDebuffWhen", "aeAttrCap", "aeChargesWhen", "aeAffinityLock"];
+  const HELPERS = ["aeWhen", "aeUuidWhen", "aeStatusWhen", "aeEquippedWhen", "aeNotEquippedWhen", "aeSlotEquippedWhen", "aeAffinityFloor", "aeAffinityStep", "aeAffinityCap", "aeAffinityStrip", "aeAffinityBreak", "aeSceneSpellWhen", "aeClassCount", "aeBuffDebuffWhen", "aeAttrCap", "aeChargesWhen", "aeAffinityLock"];
 
   const PATCH_FLAGS = {
     actorPatched: "__oniAeConditionalGateActorPatched",
@@ -294,7 +303,7 @@
 
   function hasGateSyntax(value) {
     return typeof value === "string"
-      && /\b(?:aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeAffinityStrip|aeSceneSpellWhen|aeClassCount|aeBuffDebuffWhen|aeAttrCap|aeChargesWhen|aeAffinityLock)\s*\(/i.test(value);
+      && /\b(?:aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeAffinityStrip|aeAffinityBreak|aeSceneSpellWhen|aeClassCount|aeBuffDebuffWhen|aeAttrCap|aeChargesWhen|aeAffinityLock)\s*\(/i.test(value);
   }
 
   // Does the actor have any equipped item matching the requested type
@@ -942,7 +951,7 @@ function hasEffectStatus(actor, statusId, currentEffect = null) {
     // is active (i.e. current affinity isn't IM/AB); the affinity step takes
     // the signed rung count, quotes optional (aeAffinityStep(-1) parses too).
     const match1 = text.match(
-      /^\s*(?:\$\{\s*)?(aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeAffinityStrip|aeSceneSpellWhen|aeClassCount|aeBuffDebuffWhen|aeAttrCap)\s*\(\s*(?:(['"])(.*?)\2|([-+]?\d+(?:\.\d+)?))\s*\)\s*(?:\}\$)?\s*$/i
+      /^\s*(?:\$\{\s*)?(aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeAffinityStrip|aeAffinityBreak|aeSceneSpellWhen|aeClassCount|aeBuffDebuffWhen|aeAttrCap)\s*\(\s*(?:(['"])(.*?)\2|([-+]?\d+(?:\.\d+)?))\s*\)\s*(?:\}\$)?\s*$/i
     );
 
     if (match1) {
@@ -1100,6 +1109,13 @@ if (helperNorm === "aewhen") {
   const currentVal = String(props[k] ?? "NA").trim().toUpperCase();
   active = true;
   computedValue = currentVal === String(parsed.trueValue ?? "").trim().toUpperCase() ? "NA" : currentVal;
+} else if (helperNorm === "aeaffinitybreak") {
+  // VU / NA / RS (or a blank) become the value; IM and AB are kept.
+  const k = String(change?.key ?? "").trim().replace(/^system\.props\./, "");
+  const props = actor?.system?.props ?? {};
+  const currentVal = String(props[k] ?? "NA").trim().toUpperCase();
+  active = true;
+  computedValue = (currentVal === "IM" || currentVal === "AB") ? currentVal : String(parsed.trueValue ?? "").trim().toUpperCase();
 } else if (helperNorm === "aeaffinitycap") {
   // CEILING on the same ladder: anything above the cap drops to it, anything at
   // or below it is kept (Anomaly = cap "NA": AB/IM/RS→NA, NA/VU untouched). Reads
@@ -1376,6 +1392,10 @@ function getBaseValueForChange(actor, change) {
   //      Oils, Soul Master) → lowering steps (aeAffinityStep(-n): Element Gorge).
   //      Cap before the lowering step: Gorge on an Anomaly'd Immune creature reads
   //      the NA the cap left and worsens it to VU — both debuffs count.
+  //   3. break (aeAffinityBreak(X)), on the finished grade: VU / NA / RS → X, IM / AB kept.
+  //      Last, so it answers "what is this creature right now": a raise to IM saves the
+  //      bearer, and an IM that a cap or a lowering step brought to RS or below does not.
+  //      Several breaks on one element: the lowest X wins. aeAffinityLock beats everything.
   //
   // A false gate grants nothing (it no longer writes "NA"). The bucket is keyed per
   // effect + change, so a change applied twice in one pass can't count twice, and it
@@ -1413,7 +1433,7 @@ function getBaseValueForChange(actor, change) {
   // Combine grants per core p.92, then apply the modifiers. Exported for tests.
   function resolveAffinityLadder(base, entries) {
     const grants = [affinityCode(base) ?? "NA"];
-    let up = 0, down = 0, cap = null, lock = null;
+    let up = 0, down = 0, cap = null, brk = null, lock = null;
     const strip = new Set();
     for (const e of entries) {
       if (e.kind === "lock") { const c = affinityCode(e.value); if (c) lock = c; continue; }
@@ -1421,6 +1441,7 @@ function getBaseValueForChange(actor, change) {
       else if (e.kind === "step") { if (e.n > 0) up += e.n; else down += e.n; }
       else if (e.kind === "strip") { const c = affinityCode(e.value); if (c) strip.add(c); }
       else if (e.kind === "cap") { const i = AFF_LADDER.indexOf(affinityCode(e.value) ?? ""); if (i >= 0) cap = cap === null ? i : Math.min(cap, i); }
+      else if (e.kind === "break") { const i = AFF_LADDER.indexOf(affinityCode(e.value) ?? ""); if (i >= 0) brk = brk === null ? i : Math.min(brk, i); }
     }
     const has = (c) => grants.includes(c);
     let code = has("AB") ? "AB" : has("IM") ? "IM" : (has("RS") && has("VU")) ? "NA" : has("RS") ? "RS" : has("VU") ? "VU" : "NA";
@@ -1430,6 +1451,7 @@ function getBaseValueForChange(actor, change) {
     i = clamp(i + up);
     if (cap !== null) i = Math.min(i, cap);
     i = clamp(i + down);
+    if (brk !== null && i <= AFF_LADDER.indexOf("RS")) i = brk;   // IM / AB are kept
     return lock ?? AFF_LADDER[i];
   }
 
@@ -1456,6 +1478,8 @@ function getBaseValueForChange(actor, change) {
       entry = { kind: "cap", value: parsed.trueValue };
     } else if (helper === "aeaffinitystrip") {
       entry = { kind: "strip", value: parsed.trueValue };
+    } else if (helper === "aeaffinitybreak") {
+      entry = { kind: "break", value: parsed.trueValue };
     } else if (helper === "aeaffinityfloor") {
       entry = { kind: "grant", value: parsed.trueValue };
     } else if (helper === "aeaffinitylock") {
@@ -2284,7 +2308,7 @@ function getBaseValueForChange(actor, change) {
 
     globalThis.FUCompanion.api.activeEffectConditionalGate = {
       // Pure affinity-ladder resolution (tests): base code + entries
-      // [{kind:"grant",value}|{kind:"step",n}|{kind:"cap",value}] → final code.
+      // [{kind:"grant",value}|{kind:"step",n}|{kind:"cap",value}|{kind:"break",value}] → final code.
       resolveAffinityLadder(base, entries = []) {
         return resolveAffinityLadder(base, entries);
       },

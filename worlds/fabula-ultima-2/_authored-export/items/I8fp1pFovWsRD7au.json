@@ -1,0 +1,62 @@
+{
+  "_id": "I8fp1pFovWsRD7au",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1783717352696,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    }
+  },
+  "folder": "Znj7aiFjgis6Gg3i",
+  "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Lithia/FortuneFinderSkill3.png",
+  "name": "Soul Infusion",
+  "ownership": {
+    "default": 0
+  },
+  "sort": 400000,
+  "system": {
+    "props": {
+      "active_effect_config_table": {},
+      "check_bonus": "0",
+      "class": "Unique",
+      "cost": "",
+      "damage_bonus": "0",
+      "defense_target_type": "def",
+      "description": "<p><strong>Gift of Nidhogg's soul.</strong> You can infuse your attacks with a stolen soul. When you use <strong>Gadgets</strong> to produce an infusion, <strong>Soul</strong> joins the list. It costs <strong>3 Inventory Points</strong> instead of 2 (discounts such as Deep Pockets still apply, to a minimum of 1).</p><ul><li>The attack deals <strong>5 extra damage</strong> and its damage becomes <strong>poison</strong>.</li><li>Each creature the attack hits is <strong>Vulnerable to poison until the start of your next turn</strong> (Neutral and Resistant become Vulnerable; Immunity and Absorption are unaffected). The infused hit itself does not benefit from the Vulnerability.</li><li>The usual infusion rules apply: only one infusion per attack, and it applies to each target of a multi attack.</li></ul>",
+      "duration": "",
+      "heroic_requirement": "",
+      "ignore_hr": false,
+      "isCheck": false,
+      "isFacet": false,
+      "isHeroic": false,
+      "isOffensiveSpell": false,
+      "isReaction": false,
+      "isZeroPower": false,
+      "level": "1",
+      "max_level": "1",
+      "name": "Soul Infusion",
+      "optional_params": {},
+      "reaction_config_table": {},
+      "rolled_atr1": "-",
+      "rolled_atr2": "-",
+      "skill_animation_mode": "default",
+      "skill_information": "",
+      "skill_range": "",
+      "skill_target": "-",
+      "skill_type": "Passive",
+      "type_damage": "",
+      "use_optional_params": false
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "I8fp1pFovWsRD7au"
+  },
+  "type": "equippableItem"
+}

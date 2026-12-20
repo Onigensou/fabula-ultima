@@ -1,0 +1,19 @@
+{
+  "_id": "Znj7aiFjgis6Gg3i",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1784055614039,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "color": null,
+  "description": "",
+  "flags": {},
+  "folder": "turkl6ysIERs05Ft",
+  "name": "Zarg",
+  "sort": 400000,
+  "sorting": "a",
+  "type": "Item"
+}

@@ -40,7 +40,7 @@
 import { log, warn } from "./logger.js";
 import { resolveTargetRef as resolveBdTargetRef, makeChainContext as makeBdChainContext } from "./skill-targeting.js";
 import { deriveCheck, decideHit, checkHitChance } from "./check.js";
-import { resolvesVsMagicDefense, applyAffinityToDamage as applyAffinityToOverflow } from "./snapshot.js";
+import { resolvesVsMagicDefense, applyAffinityToDamage as applyAffinityToOverflow, actionMpSurchargeFor } from "./snapshot.js";
 import { canInsertTarget, actionIsHarmful } from "./target-insert-guard.js";
 import { applyKeywordAffinity } from "./damage-ruleset.js";
 import {
@@ -114,7 +114,8 @@ function expandEffectChain(effectTable, startLabel) {
 // reachable at the card-mutation phase — used to fold an overcharge tier's
 // adjust_cost into the spell's cost (Cataclysm). With no picks it descends into
 // no menus, so the menu-only rows are exactly the chosen option's chain.
-function expandEffectChainWithPicks(effectTable, startLabel, picks, resolveLabel = null) {
+// `keep(row)` false drops a row and everything under it.
+function expandEffectChainWithPicks(effectTable, startLabel, picks, resolveLabel = null, keep = null) {
   const out = [];
   const byLabel = new Map();
   for (const r of Object.values(effectTable ?? {})) {
@@ -129,7 +130,7 @@ function expandEffectChainWithPicks(effectTable, startLabel, picks, resolveLabel
     if (!label || seen.has(label)) return;
     seen.add(label);
     const row = byLabel.get(label);
-    if (!row) return;
+    if (!row || (keep && !keep(row))) return;
     const kind = String(row.effect_kind ?? "").trim().toLowerCase();
     if (kind === "chain") {
       for (const s of splitRefs(row.chain_steps)) walk(s);
@@ -1886,25 +1887,234 @@ async function applyAdjustCostMutation(ctx, cand, row) {
   return "applied";
 }
 
+// Menu picks are stored as the INTERPOLATED display label, so the matcher must
+// interpolate the raw `${...}` option templates with the SAME context the menu
+// was built from (the reaction's reactor + payloadAtFire) — else a dynamic-label
+// option (Lucky Seven) never matches and its set_check_die silently no-ops.
+async function menuLabelResolver(ctx, cand) {
+  try {
+    const { interpolateMenuText } = await import("./skill-effects.js");
+    const { reactor, skill } = await resolveReactionReactorSkill(ctx, cand);
+    const interpCtx = {
+      reactorActor: reactor,
+      payload: cand.payloadAtFire ?? null,
+      skill,
+      dCombat: ctx.dCombat ?? { round: ctx.ar?.round ?? 0 },
+    };
+    return (raw) => interpolateMenuText(raw, interpCtx);
+  } catch (e) {
+    warn("card-mutations: menu-label interp ctx build failed — falling back to raw match", e);
+    return null;
+  }
+}
+
+// The rows a candidate runs: its plain chain, the menu options it picked, and the one option a price
+// check is trying (`_tryOption`, see gateAddOn).
+async function candidateRows(ctx, cand, effectTable, keep = null) {
+  const picks = Array.isArray(cand.chosenMenuPicks) && cand.chosenMenuPicks.length ? cand.chosenMenuPicks : null;
+  const rows = expandEffectChainWithPicks(effectTable, cand.ref, picks, picks ? await menuLabelResolver(ctx, cand) : null, keep);
+  return cand._tryOption ? [...rows, ...expandEffectChainWithPicks(effectTable, cand._tryOption, null, null, keep)] : rows;
+}
+
 // Compose ONLY the `adjust_cost` rows of the given candidates into an override map,
-// touching nothing else. The Apply-click gate for an extra-target purchase (Barrage)
-// needs the surcharge BEFORE it fires the chain: the purchase is now billed with the
-// action at RESOLVE, so no `consume_resource` remains in the chain to abort on an
-// empty pool — the affordability check has to be made explicitly, against
-// base + surcharge. Same rows, same evaluator as the Phase 2c commit, so the gate
-// can't disagree with what gets debited.
+// touching nothing else. Same rows, same evaluator as the commit (Phases 2 / 2b / 2c),
+// so a price check can't disagree with what gets debited.
 export async function composeCostOverride(arSnapshot, cands) {
   const ctx = { ar: arSnapshot, targets: [], perTargets: [] };
   for (const cand of cands ?? []) {
     const effectTable = await readEffectTableForCandidate(cand);
     if (!effectTable) continue;
-    for (const row of expandEffectChain(effectTable, cand.ref)) {
+    for (const row of await candidateRows(ctx, cand, effectTable)) {
       if (String(row.effect_kind ?? "").trim().toLowerCase() !== "adjust_cost") continue;
       try { await applyAdjustCostMutation(ctx, cand, row); }
       catch (e) { warn("composeCostOverride: adjust_cost row threw", e); }
     }
   }
   return ctx.costOverride ?? null;
+}
+
+// ── The bill: what one creature owes on a card that has not resolved yet ──
+// An add-on's benefit is folded in at CONFIRM but its price is taken at the END of RESOLVE, after the
+// action's own cost. So until RESOLVE every "can they pay?" must count the action and the add-ons applied
+// before this one, or the benefit comes free.
+// ⚠ ONLY BEFORE RESOLVE. From RESOLVE on the cost has left the pool; reserving it would count it twice.
+
+// A `keep` for rows whose condition_formula holds now (a failed one is skipped when it fires, so costs nothing).
+function rowConditionHolds(evaluateFormula, resolver) {
+  return (row) => {
+    const cond = String(row?.condition_formula ?? "").trim();
+    if (!cond) return true;
+    try { return !!(Number(evaluateFormula(cond, resolver, 0)) || 0); } catch { return false; }
+  };
+}
+
+// Sum of the `consume_resource` rows a creature spends on itself. A drain takes what is left: not a price.
+function addSelfSpends(bill, rows, { effectTable, actor, resolver, evaluateFormula, se, discount = null }) {
+  const byLabel = new Map(Object.values(effectTable ?? {}).filter((r) => r && !r.$deleted)
+    .map((r) => [String(r.effect_label ?? "").trim(), r]));
+  for (const row of rows) {
+    if (String(row.effect_kind ?? "").trim().toLowerCase() !== "consume_resource") continue;
+    if (!se.targetRefIsSelf(row.target_ref, byLabel)) continue;
+    if (String(row.on_empty ?? "").trim().toLowerCase() === "drain") continue;
+    const res = String(row.consume_resource ?? row.grant_resource ?? "").trim().toLowerCase();
+    let n = 0;
+    try { n = Number(evaluateFormula(row.consume_amount ?? row.grant_amount, resolver, 0)) || 0; } catch { n = 0; }
+    // An adjust_cost discount also lowers the skill's own in-chain price (consumeResourceApply).
+    if (n > 0 && Number(discount?.[res]) < 0) {
+      const cut = Math.min(n, -Number(discount[res]));
+      n -= cut; discount[res] += cut;
+    }
+    if (res === "ip") n = se.ipReducedAmount(n, actor);
+    if (n > 0) bill[res] = (bill[res] ?? 0) + n;
+  }
+}
+
+/**
+ * What `actor` owes on this card: { mp, ip, hp, … }.
+ *   ar        the action result (its costSerialized / costOverride, as RESOLVE will read them)
+ *   accepted  the add-ons applied so far (any reactor's)
+ *   freeCast  the action itself costs nothing (free_of_cost); its add-ons still do
+ * The action's own cost is counted for the creature performing it; anyone else owes only their own add-ons.
+ */
+export async function actionBill({ ar, actor, accepted = [], freeCast = false } = {}) {
+  const bill = {};
+  if (!ar || !actor) return bill;
+  const { evaluateFormula, buildSkillResolver } = await import("./skill-formulas.js");
+  const se = await import("./skill-effects.js");
+  const takerUuid = ar.attackerActorRef ?? ar.attacker?.actorUuid ?? null;
+  const round = ar.round ?? 0;
+  if (takerUuid && actor.uuid === takerUuid) {
+    const { computeEffectiveCost, mergeCostOverrides } = await import("./skill-cost.js");
+    const override = mergeCostOverrides(ar.costOverride ?? null, await composeCostOverride(ar, accepted));
+    // 1. The native cost and the surcharges on it (RESOLVE step 1).
+    if (!freeCast) {
+      Object.assign(bill, computeEffectiveCost(ar.costSerialized, override));
+      if (ar.itemSelection?.mode === "create" && (Number(ar.costSerialized?.ip) || 0) > 0) bill.ip = Math.max(1, bill.ip ?? 0);
+      const tax = actionMpSurchargeFor(actor, ar.kind, ar.skillType ?? "");
+      if (tax > 0) bill.mp = (bill.mp ?? 0) + tax;
+      for (const [res, paid] of Object.entries(ar.castRelease?.paid ?? {})) bill[res] = Math.max(0, (bill[res] ?? 0) - (Number(paid) || 0));
+    }
+    // 2. The price inside the skill's own chain (Strike's 10 MP; RESOLVE step 3). A menu not answered yet counts 0.
+    const uuid = ar.skillUuid ?? (ar.kind === "Attack" ? ar.weapon?.uuid : null) ?? null;
+    const skill = uuid ? await fromUuid(uuid).catch(() => null) : null;
+    if (skill?.system?.props) {
+      const { getRuntimeSkillView } = await import("./skill-recipes.js");
+      const view = getRuntimeSkillView(skill);
+      const label = String(view?.fire_points?.on_activate_effect_ref ?? "").trim();
+      if (label) {
+        const targets = (ar.targets ?? []).map((t) => t?.tokenUuid).filter(Boolean);
+        const payload = {
+          targets, targetTokenUuids: targets, hitTargets: ar.hitTokenUuids ?? targets,
+          hr: ar.roll?.hr ?? 0, total: ar.roll?.total ?? 0, isCrit: !!ar.roll?.isCrit, isFumble: !!ar.roll?.isFumble,
+          actionIntent: ar.actionIntent, _chainVars: ar.preActivateVars ?? {},
+        };
+        const resolver = buildSkillResolver({ actor, payload, skill, round });
+        const interp = { reactorActor: actor, payload, skill, dCombat: { round } };
+        const rows = expandEffectChainWithPicks(view.effect_table, label, Object.values(ar.preActivateMenuPicks ?? {}).flat(),
+          (raw) => se.interpolateMenuText(raw, interp), rowConditionHolds(evaluateFormula, resolver));
+        addSelfSpends(bill, rows, { effectTable: view.effect_table, actor, resolver, evaluateFormula, se, discount: override ? { ...override } : null });
+      }
+    }
+  }
+  // 3. What each add-on of THIS creature spends when it fires (RESOLVE step 6). Surcharges are in 1.
+  for (const cand of accepted ?? []) {
+    if ((cand?.reactorActorUuid ?? takerUuid) !== actor.uuid) continue;
+    if (Array.isArray(cand.appliesToTargetUuids) && !cand.appliesToTargetUuids.length) continue;   // hit nobody: never fires
+    const effectTable = await readEffectTableForCandidate(cand);
+    if (!effectTable) continue;
+    const { skill } = await resolveReactionReactorSkill({ ar }, cand);
+    const resolver = buildSkillResolver({ actor, payload: cand.payloadAtFire ?? null, skill, round });
+    const rows = await candidateRows({ ar }, cand, effectTable, rowConditionHolds(evaluateFormula, resolver));
+    addSelfSpends(bill, rows, { effectTable, actor, resolver, evaluateFormula, se });
+  }
+  return bill;
+}
+
+// The options of a menu this add-on has not answered yet; [null] = nothing to choose (or a list built
+// at runtime, which cannot be priced here).
+async function openMenuOptions(cand, actor, round) {
+  if (Array.isArray(cand.chosenMenuPicks)) return [null];
+  const effectTable = await readEffectTableForCandidate(cand);
+  if (!effectTable) return [null];
+  const { evaluateFormula, buildSkillResolver } = await import("./skill-formulas.js");
+  const { skill } = await resolveReactionReactorSkill({}, cand);
+  const holds = rowConditionHolds(evaluateFormula, buildSkillResolver({ actor, payload: cand.payloadAtFire ?? null, skill, round }));
+  const menus = expandEffectChainWithPicks(effectTable, cand.ref, null, null, holds)
+    .filter((r) => String(r.effect_kind ?? "").trim().toLowerCase() === "open_action_menu" && r.free_mode !== true);
+  const rowOf = (ref) => Object.values(effectTable).find((r) => r && !r.$deleted && String(r.effect_label ?? "").trim() === ref);
+  const refs = menus.flatMap((m) => String(m.menu_option_refs ?? "").split(/[,\n]/).map((s) => s.trim()).filter(Boolean))
+    .filter((ref) => { const r = rowOf(ref); return r && holds(r); });
+  return refs.length ? refs : [null];
+}
+
+/**
+ * Can `actor` pay for add-on `cand` on top of the action and `accepted`? Compares the whole bill, but only in
+ * the resources this add-on raises. A menu still to be answered is payable when ANY of its options is.
+ * → { ok, badge, short: [{ resource, required, current }] }
+ */
+export async function gateAddOn({ ar, actor, accepted = [], cand, freeCast = false } = {}) {
+  const fits = { ok: true, badge: null, short: [] };
+  if (!ar || !actor || !cand) return fits;
+  const rows = Object.values((await readEffectTableForCandidate(cand)) ?? {});
+  if (!rows.some((r) => /^(consume_resource|adjust_cost)$/i.test(String(r?.effect_kind ?? "").trim()))) return fits;   // has no price at all
+  const { resourceShortfalls, lowResourceBadge } = await import("./skill-effects.js");
+  const others = (accepted ?? []).filter((c) => c !== cand);
+  const before = await actionBill({ ar, actor, accepted: others, freeCast });
+  let short = null;
+  for (const option of await openMenuOptions(cand, actor, ar.round ?? 0)) {
+    const after = await actionBill({ ar, actor, accepted: [...others, option ? { ...cand, _tryOption: option } : cand], freeCast });
+    const raised = Object.fromEntries(Object.entries(after).filter(([res, n]) => n > (before[res] ?? 0)));
+    const miss = resourceShortfalls(actor, raised);
+    if (!miss.length) return fits;
+    short ??= miss;
+  }
+  return { ok: false, badge: lowResourceBadge(short), short };
+}
+
+// The add-ons of `accepted` that do not fit the bill, first applied first kept. A discount, a `force` row
+// (a surcharge the creature cannot refuse) and an extra target already on the card (`fixed`, `_addTarget`)
+// are never dropped; they count first. → [{ cand, badge }]
+export async function unpayableAddOns({ ar, accepted, fixed = [], attackerActor = null, freeCast = false }) {
+  const actors = new Map();
+  const gate = async (cand, others) => {
+    const uuid = cand.reactorActorUuid ?? attackerActor?.uuid ?? null;
+    if (!actors.has(uuid)) actors.set(uuid, uuid && uuid !== attackerActor?.uuid ? await fromUuid(uuid).catch(() => null) : attackerActor);
+    return gateAddOn({ ar, actor: actors.get(uuid), accepted: others, cand, freeCast });
+  };
+  const all = [...fixed, ...(accepted ?? [])];
+  const over = [];
+  for (const cand of accepted ?? []) {
+    if (cand?.mode === "force" || cand?._addTarget) continue;
+    if (!(await gate(cand, all)).ok) over.push(cand);
+  }
+  const kept = all.filter((c) => !over.includes(c));
+  const out = [];
+  for (const cand of over) {
+    const g = await gate(cand, kept);
+    if (g.ok) kept.push(cand); else out.push({ cand, badge: g.badge });
+  }
+  return out;
+}
+
+/**
+ * CONFIRM, after every scan: mark the add-ons the bill leaves no room for. The auto ones that fit (`on`,
+ * `force`) count as applied. `unavailableKind: "bill"` = dimmed, but the card lifts it when the bill drops.
+ */
+export async function gateCardAddOns({ ar, cands, attackerActor, freeCast = false } = {}) {
+  const live = (cands ?? []).filter((c) => c && c.available !== false);
+  const mark = (c, badge) => {
+    c.available = false; c.unavailableKind = "bill"; c.unavailableReason = badge;
+    log(`gateCardAddOns: ${c.carrierName ?? c.carrierUuid} does not fit the bill — ${badge}`);
+  };
+  const auto = live.filter((c) => c.mode === "on" || c.mode === "force");
+  for (const { cand, badge } of await unpayableAddOns({ ar, accepted: auto, attackerActor, freeCast })) mark(cand, badge);
+  const accepted = auto.filter((c) => c.available !== false);
+  for (const cand of live.filter((c) => c.mode === "ask")) {
+    const actor = cand.reactorActorUuid && cand.reactorActorUuid !== attackerActor?.uuid
+      ? await fromUuid(cand.reactorActorUuid).catch(() => null) : attackerActor;
+    const g = await gateAddOn({ ar, actor, accepted, cand, freeCast });
+    if (!g.ok) mark(cand, g.badge);
+  }
 }
 
 // ── Grant adjustment (effect_kind: "adjust_grant", card-mutation path) ───
@@ -2149,7 +2359,9 @@ export async function applyAddTargetSplices(arSnapshot, cands) {
 // keeps the mutated rows (which still carry the redirect markers).
 // `_cb` is a TEST-ONLY cache-bust token for the dynamic imports (headless
 // harness iteration). Production callers omit it → plain boot-cached imports.
-export async function applyTargetSetMutation({ ar, accepted, costOnlyAccepted = null, attackerActor = null, round = 0, _cb = null, remotePrompt = null } = {}) {
+// `billAr` / `freeCast`: the action result the price is read from (the card preview's `ar` is a trimmed copy)
+// and whether the action itself is free; see actionBill.
+export async function applyTargetSetMutation({ ar, accepted, costOnlyAccepted = null, attackerActor = null, round = 0, _cb = null, remotePrompt = null, billAr = ar, freeCast = false } = {}) {
   const sfx = _cb ? `?cb=${_cb}` : "";
   // A GM target removal can make an accepted reaction MOOT — see
   // dropGmRemovedReactions. Applied FIRST, before the card-mutation half runs,
@@ -2176,6 +2388,18 @@ export async function applyTargetSetMutation({ ar, accepted, costOnlyAccepted = 
     log(`GM target edit: ${gmReactionCut.dropped.length} accepted reaction(s) dropped — their reactor or every subject was removed`
       + ` (${gmReactionCut.dropped.map((c) => c?.carrierName ?? "?").join(", ")})`);
   }
+  // An applied add-on the bill has outgrown (a GM edit, a lost discount): out BEFORE its benefit is folded in,
+  // so benefit and price go together. Same pattern as the two refusals below.
+  try {
+    for (const c of gmReactionCut.kept) if (String(c?.dropReason ?? "").startsWith("Low ")) c.dropReason = null;   // last pass's verdict
+    const low = await unpayableAddOns({ ar: billAr, accepted: gmReactionCut.kept, fixed: costOnlyAccepted ?? [], attackerActor, freeCast });
+    if (low.length) {
+      const gone = new Set(low.map((x) => x.cand));
+      for (const { cand, badge } of low) { cand.dropReason = badge; log(`${cand.carrierName ?? cand.carrierUuid}: dropped — ${badge}`); }
+      gmReactionCut.kept = gmReactionCut.kept.filter((c) => !gone.has(c));
+      gmReactionCut.dropped = [...gmReactionCut.dropped, ...gone];
+    }
+  } catch (e) { warn("applyTargetSetMutation: add-on price check threw — nothing dropped", e); }
   accepted = gmReactionCut.kept;
   const mut = await applyAcceptedCardMutations(ar, accepted, remotePrompt, costOnlyAccepted);
   if (mut.cancelled) return { cancelled: true };
@@ -2884,22 +3108,7 @@ export async function applyAcceptedCardMutations(arSnapshot, acceptedCardReactio
     const effectTable = await readEffectTableForCandidate(cand);
     if (!effectTable) continue;
     const plainLabels = new Set(expandEffectChain(effectTable, cand.ref).map((r) => r.effect_label));
-    // Menu picks are stored as the INTERPOLATED display label, so the matcher must
-    // interpolate the raw `${...}` option templates with the SAME context the menu
-    // was built from (the reaction's reactor + payloadAtFire) — else a dynamic-label
-    // option (Lucky Seven) never matches and its set_check_die silently no-ops.
-    let resolveLabel = null;
-    try {
-      const { interpolateMenuText } = await import("./skill-effects.js");
-      const { reactor, skill } = await resolveReactionReactorSkill(ctx, cand);
-      const interpCtx = {
-        reactorActor: reactor,
-        payload: cand.payloadAtFire ?? null,
-        skill,
-        dCombat: ctx.dCombat ?? { round: ctx.ar?.round ?? 0 },
-      };
-      resolveLabel = (raw) => interpolateMenuText(raw, interpCtx);
-    } catch (e) { warn("card-mutations Phase 2b: menu-label interp ctx build failed — falling back to raw match", e); }
+    const resolveLabel = await menuLabelResolver(ctx, cand);
     const rows = expandEffectChainWithPicks(effectTable, cand.ref, cand.chosenMenuPicks, resolveLabel);
     for (const row of rows) {
       if (plainLabels.has(row.effect_label)) continue;   // already handled in Phase 2

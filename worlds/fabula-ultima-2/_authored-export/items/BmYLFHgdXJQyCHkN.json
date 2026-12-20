@@ -1,0 +1,95 @@
+{
+  "_id": "BmYLFHgdXJQyCHkN",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1784055616933,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    }
+  },
+  "folder": "bDfcPFnRMfWtXTYe",
+  "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+  "name": "Lord of Soul: Dismiss",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "tP4GtzqXT2jOexjd",
+    "props": {
+      "active_effect_config_table": {},
+      "animation_damage_timing_offset": "0",
+      "animation_damage_timing_options": "default",
+      "animation_script": "",
+      "arcanum_role": "dismiss",
+      "check_bonus": "0",
+      "check_mode": "none",
+      "class": "Unique",
+      "cost": "",
+      "damage_bonus": "50",
+      "defense_target_type": "def",
+      "description": "<p>Release the Lord of Soul: <strong>50 <a class=\"content-link\" data-uuid=\"Item.tDcCWc67Ary9nVxe\" data-id=\"tDcCWc67Ary9nVxe\" data-type=\"Item\">Poison</a> damage</strong> to all enemies, and the merge ends.</p><p>You can spend <strong>6 ZP</strong> to have every ally recover 80 HP.</p>",
+      "details_roller": "Show",
+      "duration": "-",
+      "effect_table": {
+        "0": {
+          "consume_self": false,
+          "count": "all",
+          "effect_kind": "remove_tagged_ae",
+          "effect_label": "los_dismiss_unmerge",
+          "filter_tag": "arcanum-merge",
+          "from_resource": "",
+          "menu_label": "",
+          "target_ref": "self",
+          "to_resource": ""
+        }
+      },
+      "gadget_alchemy_tier": "",
+      "gadget_infusion_tier": "",
+      "gadget_magitech_tier": "",
+      "heroic_requirement": "",
+      "id": "BmYLFHgdXJQyCHkN",
+      "ignore_hr": false,
+      "img": "icons/magic/fire/flame-burning-skull-orange.webp",
+      "isCheck": false,
+      "isFacet": false,
+      "isHeroic": false,
+      "isOffensiveSpell": false,
+      "isReaction": false,
+      "isZeroPower": false,
+      "level": "1",
+      "max_level": "1",
+      "menu_hidden": true,
+      "name": "Lord of Soul: Dismiss",
+      "on_activate_effect_ref": "los_dismiss_unmerge",
+      "optional_params": {},
+      "pre_activate_effect_ref": "",
+      "reaction_config_table": {},
+      "rolled_atr1": "-",
+      "rolled_atr2": "-",
+      "skill_animation_default": "",
+      "skill_animation_mode": "default",
+      "skill_information": "",
+      "skill_range": "",
+      "skill_tags": "",
+      "skill_target": "All enemies",
+      "skill_type": "Active",
+      "target_eligibility": "",
+      "type_damage": "poison",
+      "use_optional_params": false,
+      "uuid": "Item.BmYLFHgdXJQyCHkN"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": true,
+    "uniqueId": "BmYLFHgdXJQyCHkN"
+  },
+  "type": "equippableItem"
+}
