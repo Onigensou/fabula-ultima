@@ -168,6 +168,7 @@ import { witnessNpcAbility, witnessFiredCandidate, witnessAffinityHits } from ".
 import { SimMode } from "./sim/sim-mode.js";
 import { stillInEntry } from "./force-skip-guard.js";
 import { clearTurnForCut, forfeitQueuedActivations } from "./pending-activations.js";
+import { battleEndDecided } from "./battle-end/end-decided.js";
 import { runBossPendingBeat, runBossConflictStart, runBossRoundBoundary, bossBannerWarm, bossRoundEndTrigger, bossSkipsRoundEndSweep, bossHoldsConflictEvent, bossHoldsSideWipe, extraActivationsClosed } from "./boss-rules/boss-rules.js";
 
 // Install a director-scoped watcher that releases Guard / Covered AEs
@@ -3542,6 +3543,24 @@ const Declare = {
     // This entry's identity: a GM Next Turn can move the FSM on while the
     // autopilot decide below is awaited (see force-skip-guard.stillInEntry).
     const declareEpoch = director._stateEpoch;
+    // The battle is already over (a side wiped while a window was open, e.g. the
+    // killing blow's reactions or a free action queued behind it): no action
+    // starts. Bug 12-19: after the Nidhogg ending the FSM opened DECLARE of round
+    // 6 with nobody to act and waited there. A free action unwinds through
+    // FREE_ACTION_WINDOW (which drops the rest of the queue and returns to its
+    // window, whose next state routes the ended combat); a turn goes straight to
+    // BATTLE_ENDING, as TURN_START does.
+    if (director.dCombat?.started && director.dCombat.ended) {
+      director.ctx.endOfCombat = true;
+      if (topIsFreeAction(director.ctx)) {
+        log("DECLARE: combat already ended — dropping the free action");
+        director.enqueue({ type: INTENTS.TIMEOUT });
+        return;
+      }
+      log("DECLARE: combat already ended — routing to BATTLE_ENDING");
+      await director.transitionTo(STATES.BATTLE_ENDING);
+      return;
+    }
     let snap = director.ctx.turnSnapshot;
     if (!snap) {
       warn("DECLARE entered without turnSnapshot");
@@ -10311,6 +10330,14 @@ const FreeActionWindow = {
     // is spent or destroyed: a full Cast / gauge stays full and its TURN_START tick
     // re-queues it in the Crystal Round. An action that already started (its frame
     // was just popped above) has finished normally.
+    // Same once the battle's end is decided (a side wiped, the last foe's ending
+    // begun): nothing more acts. The window's exit routes the ended combat.
+    if (!freeActionQueue.isEmpty() && battleEndDecided(director)) {
+      try {
+        const r = await forfeitQueuedActivations("battle over");
+        log(`FREE_ACTION_WINDOW: dropped: battle over (${r.forfeited.join(", ") || "-"})`);
+      } catch (e) { warn("FREE_ACTION_WINDOW: battle-over drop threw", e); freeActionQueue.clear(); }
+    }
     if (!freeActionQueue.isEmpty() && extraActivationsClosed(director)) {
       try {
         const r = await forfeitQueuedActivations("round closed");

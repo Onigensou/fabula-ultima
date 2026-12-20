@@ -52,6 +52,7 @@ import { STAYS_DOWN_TRIGGER, hasStaysDownReactor, beginStaysDown, endStaysDown, 
 import { bossRuleOwnsFall } from "./boss-rules/boss-rules.js";
 import { isOutOfPlay } from "./out-of-play.js";
 import { createRemovalGate } from "./defeat-removal-gate.js";
+import { markBattleEndDecided, clearBattleEndDecided } from "./battle-end/end-decided.js";
 
 // Property paths — kept identical to the legacy auto-defeat hook.
 const PATH_DB_OPTION = "system.props.option_autoDefeat";
@@ -257,6 +258,9 @@ export async function startDefeatOnHit({ tokenUuid, actor, hpAfter, causeTokenUu
       try { lastFoe = !!director && isLastFoe(director, tokenUuid); } catch { lastFoe = false; }
       entry.style = style;
       entry.lastFoe = lastFoe;
+      // The last foe's ending has begun (the Sealing Crystal ends on black): from
+      // here no reaction menu opens and no new action starts (end-decided.js).
+      if (lastFoe) { entry.director = director; markBattleEndDecided(director, `last foe ${actor.name}`); }
       // the music first: the playback's own start-up (a cinematic's) must not queue the cut behind it
       stopBgmForDefeat(director, style, tokenUuid);
       entry.playing = playDefeatFx({ tokenUuid, style, causeTokenUuid, lastFoe }).catch(() => {});
@@ -289,7 +293,9 @@ function cancelDefeatOnHit(actor, tokenUuid) {
   if (!tokenUuid || !_defeatPlaying.has(tokenUuid)) return;
   const hp = num(get(actor, PATH_HP));
   if (hp == null || hp <= 0) return;
+  const entry = _defeatPlaying.get(tokenUuid);
   _defeatPlaying.delete(tokenUuid);
+  if (entry?.lastFoe && entry.director) clearBattleEndDecided(entry.director);
   log(`defeat-reactor: ${actor?.name} is back up (HP ${hp}) — undoing the defeat begun on the hit`);
   restoreDefeatFx(tokenUuid);
   resumeBgmAfterUndoneDefeat(tokenUuid);
