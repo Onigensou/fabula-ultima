@@ -118,19 +118,20 @@ ${P} .fl-spr.in { animation: flIn .62s cubic-bezier(.3,1.6,.5,1) both; transform
 ${P} .fl-burst { position: relative; width: 0; height: 0; align-self: end; justify-self: center; margin-bottom: 30px; pointer-events: none; }
 ${P} .fl-burst i { position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; background: var(--sc); box-shadow: 0 0 4px var(--sc); opacity: 0; animation: flMote .7s .12s ease-out forwards; }
 @keyframes flMote { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--d))); } }
-${P} .fl-side { display: flex; flex-direction: column; justify-content: center; gap: 5px; min-width: 0; }
+${P} .fl-side { display: flex; flex-direction: column; justify-content: center; gap: 5px; min-width: 0; padding: 3px; }
 ${P} .fl-now, ${P} .fl-next, ${P} .fl-hint { margin: 0; font: 600 12.5px/1.3 Inter, sans-serif; color: #3a3228; }
-${P} .fl-now { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+${P} .fl-now { padding: 4px 7px; border-radius: 7px; background: color-mix(in srgb, var(--sc) 20%, #fffaf0); box-shadow: inset 0 0 0 2px var(--sc), 0 0 0 2px #e8a43a, 0 0 10px 1px color-mix(in srgb, var(--sc) 70%, #e8a43a); }
+${P} .fl-now .cl { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 ${P} .fl-now b, ${P} .fl-next b { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; font: 800 10.5px Inter, sans-serif; background: var(--sc); color: #10180e; }
 ${P} .fl-next { opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 ${P} .fl-next b { background: #e9e1cc; color: #5b4a30; }
-${P} .fl-peek { display: flex; flex-direction: column; gap: 4px; font: 600 11.5px/1.3 Inter, sans-serif; max-height: 190px; overflow: auto; padding-right: 2px; }
+${P} .fl-peek { display: flex; flex-direction: column; gap: 4px; font: 600 11.5px/1.3 Inter, sans-serif; max-height: 190px; overflow: auto; padding: 4px; }
 ${P} .fl-row { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: start; gap: 7px; padding: 4px 6px 4px 4px; border-radius: 7px;
   background: rgba(255,255,255,.45); box-shadow: inset 0 0 0 1px rgba(58,50,40,.14); }
 ${P} .fl-row > em { display: grid; place-items: center; height: 20px; border-radius: 5px; font: 800 11px Inter, sans-serif; font-style: normal; white-space: nowrap;
   background: color-mix(in srgb, var(--rc) 55%, #3a3228); color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
 ${P} .fl-row > span i { font-style: normal; display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 5px; font: 800 9.5px/15px Inter, sans-serif; letter-spacing: .03em; vertical-align: 1px; }
-${P} .fl-row.now { background: color-mix(in srgb, var(--rc) 24%, #fffaf0); box-shadow: inset 0 0 0 2px var(--rc); }
+${P} .fl-row.now { background: color-mix(in srgb, var(--rc) 24%, #fffaf0); box-shadow: inset 0 0 0 2px var(--rc), 0 0 0 2px #e8a43a, 0 0 10px 1px color-mix(in srgb, var(--rc) 70%, #e8a43a); }
 ${P} .fl-row.now > span i { background: var(--rc); color: #10180e; }
 ${P} .fl-row.next > span i { background: #e9e1cc; color: #5b4a30; box-shadow: inset 0 0 0 1px #b7935a; }
 ${P} .fl-row.past { opacity: .45; }
@@ -320,7 +321,7 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
       txt = picking ? `<p class="fl-hint">Click a seed, then <b>Plant</b> (20 MP), or drag it onto the plot. Click a seed to read it.</p>`
         : `<p class="fl-hint">Plant a seed with <b>Chloromancy</b> (an action, 20 MP). A different seed on a plant with 1+ sections lit is <b>Graft</b> (the Clock stays).</p>`;
     } else {
-      txt = `<p class="fl-now"><b>${G.t ? "Now" : "Planted"}</b>${G.t >= 4 ? "Full bloom: it leaves your garden now and the Clock empties." : live ? fx(live.text) : G.t ? "No effect at this section." : "T 1 starts after your next turn end."}</p>${next ? `<p class="fl-next"><b>Next</b>${fx(next.text)}</p>` : ""}`;
+      txt = `<p class="fl-now"><span class="cl"><b>${G.t ? "Now" : "Planted"}</b>${G.t >= 4 ? "Full bloom: it leaves your garden now and the Clock empties." : live ? fx(live.text) : G.t ? "No effect at this section." : "T 1 starts after your next turn end."}</span></p>${next ? `<p class="fl-next"><b>Next</b>${fx(next.text)}</p>` : ""}`;
     }
     const pickEl = planted ? G.pick?.[G.seed] : null;
     const chips = planted && !hv ? [`<span class="fl-fx${G.t >= 1 ? "" : " off"}">${icons.graft ? `<img src="${esc(icons.graft)}" alt="">` : ""}Graft ${G.t >= 1 ? "ready" : "needs 1 section"}</span>`,
