@@ -1877,12 +1877,25 @@ async function resolveAction(director, ar, opts = {}) {
     const _hbWeaponRange = ar.weapon?.range ?? ar.weapon?.weapon_range ?? null;
     const _hbIsRanged = _hbWeaponRange ? /ranged|distance/i.test(String(_hbWeaponRange)) : false;
     const _hbIsMelee  = _hbWeaponRange ? /melee/i.test(String(_hbWeaponRange)) : false;
+    // The action's keywords a struck creature can adapt to (Aenigma of Adaptation):
+    // its inherent set (item / weapon / AE-granted) + any its description names
+    // (the card's chips). Per hit, the reaction-granted ones ride r.keywords.
+    // `actionKeywordList` on the payload; ACTION_KEYWORD_COUNT reads its length.
+    let _hbKwTokens = [], _hbKwDesc = "";
+    try {
+      _hbKwTokens = await actionKeywordsForActionResult(ar).catch(() => []);
+      if (isAttackAction) _hbKwDesc = String(ar.weapon?.descriptionHtml ?? "");
+      else if (skill) _hbKwDesc = String(skill.system?.props?.description ?? "");
+    } catch (e) { warn("creature_hit_by_action: reading the action's keywords threw", e); }
+    const { adaptableKeywords } = await import("./adapt-keyword.js");
     const _seenHitActors = new Set();
     for (const r of hits) {
       if (!r || !r.hit) continue;
       const _hitKey = r.actorUuid ?? r.tokenUuid;
       if (_hitKey && _seenHitActors.has(_hitKey)) continue;
       if (_hitKey) _seenHitActors.add(_hitKey);
+      const _hbKeywords = adaptableKeywords([..._hbKwTokens, ...(Array.isArray(r.keywords) ? r.keywords : [])], _hbKwDesc)
+        .map(({ keyword, label, key }) => ({ keyword, label, key }));
       const _hitActor = (await fromUuid(r.tokenUuid))?.actor ?? null;
       if (!_hitActor) continue;
       queuePostResolveTrigger(director, {
@@ -1947,9 +1960,26 @@ async function resolveAction(director, ar, opts = {}) {
           // trigger (Fjord / Oki / Kiki / Weaponmaster / the world Counterattack)
           // is silently filtered out on every weapon Attack.
           actionIntent:      ar.actionIntent ?? (isAttackAction ? "harmful" : null),
+          // [{ keyword, label, key }] — see adapt-keyword.js (Aenigma of Adaptation).
+          actionKeywordList: _hbKeywords,
         },
       });
     }
+  }
+
+  // Aenigma of Adaptation: a weapon holds its adapted keyword "until its next attack".
+  // This Attack used it (its keyword was folded into the profile at snapshot time),
+  // so it is spent now. Each pass of a two-weapon attack clears its own weapon.
+  if (isAttackAction && ar.weapon?.uuid) {
+    try {
+      const w = await fromUuid(ar.weapon.uuid).catch(() => null);
+      const { adaptedKeywordOf, NS: _AK_NS, ADAPT_FLAG } = await import("./adapt-keyword.js");
+      const held = adaptedKeywordOf(w);
+      if (held && w?.unsetFlag) {
+        await w.unsetFlag(_AK_NS, ADAPT_FLAG);
+        log(`Aenigma of Adaptation: ${w.parent?.name ?? "?"}'s ${w.name} attacked — "${held.label ?? held.keyword}" is spent`);
+      }
+    } catch (e) { warn("Aenigma of Adaptation: clearing the adapted keyword threw", e); }
   }
 
   // 7d. Per-missed-target `creature_miss_action` (resolution_phase). Fires for

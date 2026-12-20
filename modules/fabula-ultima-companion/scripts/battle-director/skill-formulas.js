@@ -1836,6 +1836,11 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       // off it: Stubborn Scion's "when you CREATE an elemental shard".
       case "ACTION_IS_ITEM_CREATE":
         return String(payload?.itemMode ?? "").toLowerCase() === "create" ? 1 : 0;
+      // How many keywords a struck creature could adapt to from the action that hit it
+      // (creature_hit_by_action payload.actionKeywordList, adapt-keyword.js). Aenigma of
+      // Adaptation gates on ACTION_KEYWORD_COUNT > 0: "if the triggering action has keywords".
+      case "ACTION_KEYWORD_COUNT":
+        return Array.isArray(payload?.actionKeywordList) ? payload.actionKeywordList.length : 0;
       // 1 if the action targets EXACTLY ONE creature AND that creature carries MY
       // Focus (per-applier, status fud-focus), else 0. Powers Hypercognition's
       // "SL × 2 if your focus is the only target" cost discount. Mirrors

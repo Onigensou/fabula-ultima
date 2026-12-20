@@ -5790,6 +5790,62 @@ function previewTimedStrikes(row, pctx = {}) {
   };
 }
 
+// ── adapt_weapon_keyword ─────────────────────────────────────────────────
+// Aenigma of Adaptation: "When you get hit by an attack, skill or spell, if the
+// triggering action has keywords, choose one of that keyword. This weapon gain the
+// chosen keyword until its next attack or until you've chosen a new keyword."
+// Fires on creature_hit_by_action; the options are the hit's payload.actionKeywordList
+// (state-handlers §7c-bis). The weapon is the gear that holds this passive (its
+// `system.container`), or the carrier itself when it IS a weapon. The pick opens on the
+// bearer's player (ctx.remotePrompt, routed by the standalone auto-fire) through the
+// shared option menu; nobody to ask (sim / headless) → the first keyword. The choice is
+// the weapon's flags.<NS>.adaptedKeyword — read by snapshot, spent by its next Attack.
+// Row fields: menu_title, menu_subtitle (optional).
+async function applyAdaptWeaponKeywordEffect(row, ctx) {
+  if (ctx?.captureMode || ctx?.mode === "preview") return { ok: true, kind: "adapt_weapon_keyword", skipped: true };
+  const actor = ctx.reactorActor ?? null;
+  if (!actor) return { ok: false, kind: "adapt_weapon_keyword", reason: "no-actor" };
+  const AK = await import("./adapt-keyword.js");
+  const list = Array.isArray(ctx?.payload?.actionKeywordList) ? ctx.payload.actionKeywordList : [];
+  if (!list.length) return { ok: true, kind: "adapt_weapon_keyword", applied: [], reason: "no-keywords" };
+  const isWeapon = (it) => String(it?.system?.props?.item_type ?? "").toLowerCase() === "weapon";
+  const cid = String(ctx.skill?.system?.container ?? "").trim();
+  const weapon = isWeapon(ctx.skill) ? ctx.skill : (cid ? (actor.items?.get?.(cid) ?? null) : null);
+  if (!weapon || !isWeapon(weapon)) return { ok: false, kind: "adapt_weapon_keyword", reason: "no-weapon" };
+  const held = AK.adaptedKeywordOf(weapon);
+  const options = list.map((k) => {
+    const term = AK.adaptableTerm(k.keyword) ?? {};
+    return { label: String(k.label ?? k.keyword), icon: term.icon ?? null,
+      description: held && String(held.keyword) === String(k.keyword) ? "Already on your weapon" : null };
+  });
+  let idx = 0;
+  const seam = globalThis.__FU_ADAPT_KEYWORD_TEST;   // runner checks: the label to pick
+  if (typeof seam === "string" && seam) {
+    const i = options.findIndex((o) => o.label.toLowerCase() === seam.toLowerCase());
+    idx = i >= 0 ? i : 0;
+  } else if (!(SimMode.active || globalThis.__FU_HARNESS_HEADLESS__ === true || typeof document === "undefined")) {
+    const pickRow = {
+      ...row,
+      menu_title: row.menu_title ?? `${weapon.name}: choose a keyword`,
+      menu_subtitle: row.menu_subtitle ?? "Your weapon gains it until its next attack.",
+      skip_when_passive: false,
+    };
+    const { chosenIndices, cancelled } = await selectMenuPicks(pickRow, ctx, options);
+    // "Choose one" is not optional: closing the menu keeps the first keyword.
+    idx = (!cancelled && Number.isInteger(chosenIndices?.[0])) ? chosenIndices[0] : 0;
+  }
+  const pick = list[idx] ?? list[0];
+  const value = { keyword: String(pick.keyword), label: String(pick.label ?? pick.keyword), key: pick.key ?? null };
+  try {
+    await weapon.setFlag(AK.NS, AK.ADAPT_FLAG, value);
+  } catch (e) {
+    warn("skill-effects.adapt_weapon_keyword: setFlag failed", e);
+    return { ok: false, kind: "adapt_weapon_keyword", reason: "write-failed" };
+  }
+  log(`skill-effects.adapt_weapon_keyword: ${actor.name}'s ${weapon.name} gains "${value.label}"${held ? ` (was "${held.label ?? held.keyword}")` : ""}`);
+  return { ok: true, kind: "adapt_weapon_keyword", applied: [weapon.uuid], keyword: value.keyword, label: value.label, weaponName: weapon.name };
+}
+
 // ── transform_weapon ─────────────────────────────────────────────────────
 //
 // Transform the weapon that carries this row (its CSB container; else the
@@ -6617,6 +6673,7 @@ const EFFECT_KIND_DISPATCH = {
   show_species:        applyShowSpeciesEffect,
   timed_strikes:       applyTimedStrikesEffect,
   transform_weapon:    applyTransformWeaponEffect,
+  adapt_weapon_keyword: applyAdaptWeaponKeywordEffect,
   adjust_damage:       (row) => ({ ok: true, kind: "adjust_damage", applied: [], reason: "data-only" }),
   // check_buff: a PASSIVE marker, not an executed effect. It declares "+N to a
   // named action's Check" (check_buff_action = csv of action_commands, e.g.
@@ -6865,6 +6922,7 @@ export const EFFECT_KIND_LABELS = {
   show_species:        "Show Species (a system message on every client names each target's Species — Genoclepsis)",
   timed_strikes:       "Timed Strikes (N weapon strikes, each scaled by a player timing gauge — Renzokuken)",
   transform_weapon:    "Transform Weapon (switch this weapon to another form, spending its free transform — Gunblade)",
+  adapt_weapon_keyword: "Adapt Weapon Keyword (on being hit: pick one of the action's keywords; this weapon gains it until its next attack — Aenigma of Adaptation)",
   adjust_damage:       "Adjust Damage",
   check_buff:          "Check Buff (passive +N to a named action's Check — read at COMPUTE, e.g. +2 Study)",
   change_damage_element: "Change Damage Element (override in-flight element)",
@@ -6921,6 +6979,9 @@ const EFFECT_KIND_PREVIEW = {
 
   // Renzokuken's per-strike numbers + fumble→perfect range (see previewTimedStrikes).
   timed_strikes: (row, pctx) => previewTimedStrikes(row, pctx),
+
+  // Writes a flag on the bearer's weapon after a hit; nothing on the card.
+  adapt_weapon_keyword: () => null,
 
   // add_target augments the action's target set; the host (Barrage) renders the
   // extra rows. Surface a neutral marker so a chain audit can list it.
