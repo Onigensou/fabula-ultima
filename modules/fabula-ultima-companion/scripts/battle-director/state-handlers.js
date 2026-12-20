@@ -1624,6 +1624,9 @@ async function resolveAction(director, ar, opts = {}) {
             reactorToken: ar.attacker?.tokenUuid ? (fromUuidSync(ar.attacker.tokenUuid) ?? { uuid: ar.attacker.tokenUuid }) : null,
             hitActionTargetUuids: _hitTokenUuids,
             payload: { hitTargets: _hitTokenUuids, targetTokenUuids: _hitTokenUuids, ...(ar.freeActionGrant?.carryVars ? { _chainVars: { ...ar.freeActionGrant.carryVars } } : {}) },
+            // Same route as the RESOLVE chain: a rider that ever prompts asks the
+            // acting player, not the GM (to-do #27).
+            remotePrompt: buildActingRemotePrompt(director, casterActor),
           };
           for (const ref of _onHitRefs) {
             try { await SE().applyEffectByLabel(String(ref).trim(), riderCtx); }
@@ -4300,7 +4303,17 @@ async function resolveActionTargets(director, attackerSnap, opts = {}) {
   // unrouted it opened on the GM and the player saw nothing.
   const _presetFreeAction = topIsFreeAction(director.ctx)
     && !!freeActions.get(attackerSnap?.actorId)?.preset;
-  const remote = _presetFreeAction ? buildActingRemotePrompt(director, attackerActor) : null;
+  // Universal rule (to-do #27, 12-20): a pick the TARGET phase still has to ask
+  // for, on an action a PLAYER (or support GM) composed on their own client,
+  // belongs to them too — not to the host's screen. Compose leaves these to
+  // TARGET on purpose: the second pass of a two-weapon attack (Zarg's Double
+  // Arrow bow, to-do #14, "Skip Second Attack"), the random-target roulette's
+  // Confirm, and multi-step target_sequence picks (Blazing Tether). The host
+  // still races a local copy (remote-pick.js). A GM-composed action (no remote
+  // composer) stays local, so a GM driving a PC is never sent to its player.
+  const _composerId = director.ctx?._composedByUserId ?? null;
+  const _remoteComposed = !!_composerId && _composerId !== game.user?.id;
+  const remote = (_presetFreeAction || _remoteComposed) ? buildActingRemotePrompt(director, attackerActor) : null;
   const _presetShown = _presetFreeAction ? freeActions.get(attackerSnap?.actorId)?.preset?.presentation ?? null : null;
 
   // ── target_sequence — multi-step declarative targeting ──────────────────

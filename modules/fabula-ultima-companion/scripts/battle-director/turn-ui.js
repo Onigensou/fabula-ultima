@@ -421,6 +421,27 @@ function spawnMenu({ token, combatId, onPick, onPassive, enabledLabels = null, b
     if (NON_ACTION_COMMANDS.has(label)) return true;
     return enabledSet.has(label);
   }
+  // Per-command state (enabled / stamp / help text). Recomputed by
+  // setUnavailable() when the acting actor's HP/MP/IP change while the menu is
+  // up (to-do #18): before, "Low MP" stayed until the menu was reopened.
+  function computeItemState(it) {
+    const label = it.label;
+    it.enabled = isEnabledLabel(label);
+    it.blockReason = blockedReasons.get(label) ?? null;
+    const unavailable = unavailableReasons.get(label) ?? null;
+    it.unavailable = unavailable;
+    it.disabledText = it.blockReason
+      ? `Blocked by ${it.blockReason}.`
+      : unavailable
+        ? unavailable
+        : (enabledLabels?.length ? `Not part of this free action. Allowed: ${enabledLabels.join(", ")}.` : "Not available.");
+    it.softTag = it.enabled || it.blockReason ? null : (unavailable ? unavailableTags.get(label) : freeActionTag);
+  }
+  function paintItemState(it) {
+    it.wrap.classList.toggle("is-disabled", !it.enabled);
+    it.btn.classList.remove("is-blocked", "is-unavailable", "fud-disabled");
+    if (!it.enabled) it.btn.classList.add(it.blockReason ? "is-blocked" : it.unavailable ? "is-unavailable" : "fud-disabled");
+  }
 
   const root = document.createElement("div");
   root.className = "fud-octopath";
@@ -507,28 +528,19 @@ function spawnMenu({ token, combatId, onPick, onPassive, enabledLabels = null, b
       wrap.appendChild(btn);
       colEl.appendChild(wrap);
 
-      const enabled = isEnabledLabel(label);
-      const blockReason = blockedReasons.get(label) ?? null;
-      const unavailable = unavailableReasons.get(label) ?? null;
-      const disabledText = blockReason
-        ? `Blocked by ${blockReason}.`
-        : unavailable
-          ? unavailable
-          : (enabledLabels?.length ? `Not part of this free action. Allowed: ${enabledLabels.join(", ")}.` : "Not available.");
-      const softTag = enabled || blockReason ? null : (unavailable ? unavailableTags.get(label) : freeActionTag);
-      const it = { wrap, btn, label, key, enabled, blockReason, softTag, disabledText, c, r: cells.length };
+      const it = { wrap, btn, label, key, enabled: false, blockReason: null, softTag: null, disabledText: "", c, r: cells.length };
+      computeItemState(it);
       // Mark the WRAP (.item) disabled so the shared director-ui-sfx delegated
       // listener (which matches '[id^="fud-octopath-"] .item' and checks
       // .is-disabled) stays quiet on hover/click of a non-working command.
-      wrap.classList.toggle("is-disabled", !enabled);
-      if (!enabled) btn.classList.add(blockReason ? "is-blocked" : unavailable ? "is-unavailable" : "fud-disabled");
+      paintItemState(it);
       btn.addEventListener("pointerenter", () => setCursor(it.c, it.r, { sfx: false }));
-      if (enabled) {
-        btn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          activate(it);
-        });
-      }
+      // Always wired; activate() checks it.enabled, so a command that becomes
+      // usable mid-menu (HP/MP restored, to-do #18) clicks without a respawn.
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        activate(it);
+      });
       cells.push(it);
       items.push(it);
     }
@@ -713,7 +725,34 @@ function spawnMenu({ token, combatId, onPick, onPassive, enabledLabels = null, b
     log("Turn UI cleaned up for", token?.name);
   }
 
-  return { cleanup, root };
+  // Live refresh of the "nothing to spend it on" greying (to-do #18). Called by
+  // compose-action when the acting actor's HP/MP/IP change while the menu is
+  // open; repaints in place (no respawn, cursor and dock stay put).
+  function setUnavailable(list) {
+    unavailableReasons.clear();
+    unavailableTags.clear();
+    for (const d of (Array.isArray(list) ? list : [])) {
+      const l = String(d?.label ?? "").trim();
+      if (!l) continue;
+      unavailableReasons.set(l, String(d?.reason ?? "").trim() || "Not available.");
+      unavailableTags.set(l, String(d?.tag ?? "").trim() || "None");
+    }
+    let changed = false;
+    for (const it of items) {
+      const before = `${it.enabled}|${it.softTag}|${it.disabledText}`;
+      computeItemState(it);
+      if (before === `${it.enabled}|${it.softTag}|${it.disabledText}`) continue;
+      changed = true;
+      paintItemState(it);
+      if (it.blockReason) applyBladeStamp(it.wrap, it.btn, it.blockReason);
+      else if (it.softTag) applyBladeStamp(it.wrap, it.btn, it.softTag, { soft: true });
+      else { try { it.wrap.querySelector(":scope > .blade-stamp")?.remove(); } catch {} }
+    }
+    if (changed) setCursor(curC, curR, { sfx: false });
+    return changed;
+  }
+
+  return { cleanup, root, setUnavailable };
 }
 
 // Public surface used by state handlers AND by the player-side

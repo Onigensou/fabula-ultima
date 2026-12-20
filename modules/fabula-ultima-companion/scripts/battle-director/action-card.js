@@ -10610,6 +10610,20 @@ export async function postActionCard({ director, kind, payload }) {
               ? await fromUuid(p.reactorActorUuid).catch(() => null)
               : (payload?.attackerActor ?? null);
             if (!reactorActor) continue;
+            // Universal rule (to-do #27): an auto-fired reaction's real choice
+            // (option menu, element, its redirect/add-target pick) belongs to the
+            // REACTOR's player, like a pill they applied themselves
+            // (recordPillDecision) and like lifecycle auto-passives
+            // (standalone-reactions autoRemotePrompt). Before, it opened on the
+            // GM's screen only. GM-run / offline / sim: stays local.
+            let autoRoute = null;
+            if (!SimMode.active && director?.intentChannel) {
+              const ownerId = ownerUserIdForActor(reactorActor);
+              if (ownerId && ownerId !== game.user?.id) {
+                autoRoute = { channel: director.intentChannel, targetUserId: ownerId, combatId: director.combatId };
+                setCandRuntime(p, "_remotePrompt", autoRoute);
+              }
+            }
             // Auto-hides while an option-menu actually renders (picker-overlay
             // hooks); an auto-resolved menu shows no UI, so the freshly-spawned
             // card no longer flashes out-and-in on appearance.
@@ -10617,6 +10631,7 @@ export async function postActionCard({ director, kind, payload }) {
               casterActor: reactorActor, candidate: p, payload: p.payloadAtFire ?? null,
               dCombat: director?.dCombat ?? null,
               isPassive: true,   // honor skip_when_passive; still prompts a real choice
+              remotePrompt: autoRoute,
             });
             if (menuRes?.hasMenu && !menuRes.cancelled) {
               p.chosenMenuPicks = Array.isArray(menuRes.picks) ? menuRes.picks : [];
