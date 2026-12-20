@@ -3981,7 +3981,7 @@ function _actorIsFlying(actor) {
     (id && e.statuses?.has?.(id)) || String(e.name ?? "").trim().toLowerCase() === "flying"));
 }
 
-function directorOpponentsOf(actor) {
+export function directorOpponentsOf(actor) {
   if (!actor) return [];
   let list = [];
   try {
