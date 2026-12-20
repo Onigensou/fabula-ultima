@@ -293,6 +293,33 @@ export function redirectSlotIndex(targets = [], srcActorUuid = null) {
   return own !== -1 ? own : targets.findIndex((t) => t?.actorUuid === srcActorUuid);
 }
 
+// Does this chain CHOOSE whom to cover? True when a redirect's target_ref names a
+// targeting row over the action's own targets (Protect, Prophetic Defender, Illusory
+// Shield). A redirect of the reactor's own slot (Mirror Shield, Torment) does not.
+//   effectTable: the carrier's whole table   rows: the rows its chain reaches
+export function rowsChooseOwnTarget(effectTable, rows) {
+  const low = (v) => String(v ?? "").trim().toLowerCase();
+  const pools = new Set(Object.values(effectTable ?? {})
+    .filter((r) => r && !r.$deleted && low(r.effect_kind) === "targeting" && low(r.candidate_source) === "action_targets")
+    .map((r) => String(r.effect_label ?? "").trim()).filter(Boolean));
+  return (rows ?? []).some((r) => ["redirect_target", "shield_redirect"].includes(low(r?.effect_kind))
+    && pools.has(String(r.target_ref ?? "").trim()));
+}
+
+// The slots such a reaction may still cover: each creature holding its OWN slot, once.
+// A slot already taken over is out (every Protect moves one hit), and so is a creature
+// in `claimed` (another accepted redirect picked it but may not have moved it yet).
+// The reactor is left out only when passed: its skill's own row decides that in the picker.
+export function coverableTargets(targets = [], { reactorActorUuid = null, claimed = [] } = {}) {
+  const out = new Set([reactorActorUuid, ...(claimed ?? [])]);
+  return (targets ?? []).filter((t) => {
+    const a = t?.actorUuid;
+    if (!a || t.redirectedFrom || out.has(a)) return false;
+    out.add(a);
+    return true;
+  });
+}
+
 // Original token → the token now holding its slot, from the card's redirected
 // slots. A creature that is still on the card can be a source too: Blanche left her
 // own slot but stands in Zarg's.

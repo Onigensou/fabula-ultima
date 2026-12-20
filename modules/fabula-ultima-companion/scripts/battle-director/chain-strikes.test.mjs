@@ -381,6 +381,52 @@ eq("seek is a separate chain", isSeparateChain({ count: 3, mode: "seek" }), true
   eq("no origin recorded: the last holder", [...redirectSwaps([{ ...slot("Hina"), redirectedFrom: { tokenUuid: "Kina" } }])], [["Kina", "Hina"]]);
 }
 
+// ── who a "take their place" reaction may still cover ───────────────────────
+{
+  const { coverableTargets, redirectSlotIndex, rowsChooseOwnTarget } = await import("./chain-strikes.js");
+  const slot = (n, extra = {}) => ({ actorUuid: `Actor.${n}`, tokenUuid: n, ...extra });
+  const cover = (targets, by, whom) => targets.map((t, k) => (k !== redirectSlotIndex(targets, `Actor.${whom}`) ? t
+    : slot(by, { redirectedFrom: { actorUuid: t.actorUuid, tokenUuid: t.tokenUuid } })));
+  const sees = (targets, by, claimed = []) => coverableTargets(targets, {
+    reactorActorUuid: by && `Actor.${by}`, claimed: claimed.map((n) => `Actor.${n}`) }).map((t) => t.tokenUuid);
+  const zb = ["Zarg", "Blanche"].map((n) => slot(n)), zbk = [...zb, slot("Keren")];
+  eq("Hina sees both", sees(zb, "Hina"), ["Zarg", "Blanche"]);
+  eq("Blanche never covers herself", sees(zb, "Blanche"), ["Zarg"]);
+  const bz = cover(zb, "Blanche", "Zarg");
+  eq("Blanche covered Zarg: Hina sees Blanche once", sees(bz, "Hina"), ["Blanche"]);
+  eq("Blanche covered Zarg: nobody left for her", sees(bz, "Blanche"), []);
+  eq("Hina covered Blanche: Blanche still sees Zarg", sees(cover(zb, "Hina", "Blanche"), "Blanche"), ["Zarg"]);
+  eq("Hina covered Zarg: nobody left for Blanche", sees(cover(zb, "Hina", "Zarg"), "Blanche"), []);
+  // Claimed, slot not moved yet: the picker walks card order, so it must give the same answer.
+  for (const card of [zb, [...zb].reverse()]) {
+    const on = `card [${card.map((t) => t.tokenUuid)}], only claimed`;
+    eq(`${on}: Blanche accepted first`, sees(card, "Hina", ["Zarg"]), ["Blanche"]);
+    eq(`${on}: Hina accepted first (Blanche)`, sees(card, "Blanche", ["Blanche"]), ["Zarg"]);
+    eq(`${on}: Hina accepted first (Zarg)`, sees(card, "Blanche", ["Zarg"]), []);
+  }
+  eq("three targets, Hina covered Zarg: Blanche sees Keren", sees(cover(zbk, "Hina", "Zarg"), "Blanche"), ["Keren"]);
+  eq("three targets, both covered: Hina could still take Blanche's", sees(cover(cover(zbk, "Hina", "Zarg"), "Blanche", "Keren"), "Hina"), ["Blanche"]);
+  eq("one target, covered: nobody", sees(cover([slot("Zarg")], "Blanche", "Zarg"), "Hina"), []);
+  eq("two slots of one creature: one entry", sees([slot("Zarg"), slot("Zarg"), slot("Blanche")], "Hina"), ["Zarg", "Blanche"]);
+  eq("reactor not passed: kept", sees([slot("Hina"), slot("Zarg")], null), ["Hina", "Zarg"]);
+  eq("reactor passed: only herself left = nobody", sees([slot("Hina")], "Hina"), []);
+  eq("an added creature holds its own slot", sees([slot("Keren", { addedVia: { via: "Grappling" } })], "Hina"), ["Keren"]);
+  eq("no list, no actor", [coverableTargets(null), coverableTargets([null, { tokenUuid: "x" }])], [[], []]);
+
+  // Which reactions choose: the shape of the authored rows.
+  const pool = { effect_kind: "targeting", effect_label: "incoming", candidate_source: "action_targets" };
+  const self = { effect_kind: "targeting", effect_label: "me", candidate_source: "self" };
+  const picks = (redirect, ...more) => { const t = { 0: pool, 1: self, 2: redirect, ...more }; return rowsChooseOwnTarget(t, [redirect]); };
+  eq("Protect chooses", picks({ effect_kind: "redirect_target", target_ref: "incoming", destination_ref: "me" }), true);
+  eq("Illusory Shield chooses", picks({ effect_kind: "shield_redirect", target_ref: "incoming", destination_ref: "me" }), true);
+  eq("Mirror Shield (own slot, no target_ref) does not", picks({ effect_kind: "redirect_target", destination_ref: "me" }), false);
+  eq("a fixed pool does not", picks({ effect_kind: "redirect_target", target_ref: "me" }), false);
+  eq("Magic Mirror (reserved ref, no row) does not", picks({ effect_kind: "redirect_target", target_ref: "action_targets" }), false);
+  eq("another effect on that pool does not", picks({ effect_kind: "adjust_defense", target_ref: "incoming" }), false);
+  eq("a deleted row does not count", rowsChooseOwnTarget({ 0: { ...pool, $deleted: true } }, [{ effect_kind: "redirect_target", target_ref: "incoming" }]), false);
+  eq("no table", rowsChooseOwnTarget(null, null), false);
+}
+
 // ── volley: N shots, flat bonuses counted once ───────────────────────────────
 {
   const {

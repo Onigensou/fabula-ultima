@@ -38,11 +38,11 @@
 //                      could redirect to a chosen ally.
 
 import { log, warn } from "./logger.js";
-import { resolveTargetRef as resolveBdTargetRef, makeChainContext as makeBdChainContext } from "./skill-targeting.js";
+import { resolveTargetRef as resolveBdTargetRef, makeChainContext as makeBdChainContext, tokenMatchesTargetCategory } from "./skill-targeting.js";
 import { deriveCheck, decideHit, checkHitChance } from "./check.js";
 import { resolvesVsMagicDefense, applyAffinityToDamage as applyAffinityToOverflow, actionMpSurchargeFor } from "./snapshot.js";
 import { canInsertTarget, actionIsHarmful } from "./target-insert-guard.js";
-import { redirectSlotIndex } from "./chain-strikes.js";
+import { redirectSlotIndex, coverableTargets, rowsChooseOwnTarget } from "./chain-strikes.js";
 import { applyKeywordAffinity } from "./damage-ruleset.js";
 import {
   composeGmRoll, gmDamageInput, composeGmDefenseOverrides, gmHitOverrideMap,
@@ -106,6 +106,42 @@ function expandEffectChain(effectTable, startLabel) {
     out.push(row);
   })(startLabel);
   return out;
+}
+
+// A "when targeted" reaction that picks for itself whom to cover. Its scan-time subject is only the first
+// creature it matched on, so the offer and the pick follow whoever is left instead. False when the carrier
+// cannot be read, and when the reactor answers for its own slot (Magic Mirror): those keep their subject.
+export async function choosesOwnTarget(cand) {
+  const reactor = cand?.reactorActorUuid ?? null;
+  if (!reactor || reactor === (cand.payloadAtFire?.subjectActorUuid ?? cand.subjectActorUuid)) return false;
+  const table = await readEffectTableForCandidate(cand);
+  return !!table && rowsChooseOwnTarget(table, expandEffectChain(table, cand.ref));
+}
+
+// Creatures the OTHER accepted redirects picked. Phase 1 walks card order, not accept order, so one further
+// down the list has not moved its slot yet. (shield_redirect is no claim: the defended ally keeps its slot.)
+async function claimedByOthers(ctx, cand) {
+  const out = [];
+  for (const c of ctx.accepted ?? []) {
+    const picks = c?.pickedSubjectActorUuids ?? (c?.pickedSubjectActorUuid ? [c.pickedSubjectActorUuid] : []);
+    if (c === cand || !picks.length) continue;
+    const rows = expandEffectChain(await readEffectTableForCandidate(c), c.ref);
+    if (rows.some((r) => String(r.effect_kind ?? "").trim().toLowerCase() === "redirect_target")) out.push(...picks);
+  }
+  return out;
+}
+
+// A redirect that moved no slot. One that chooses its own target leaves the accepted set (dropInsertRefused),
+// so it spends nothing; any other stays accepted. The pick is kept: when the reaction that got there first is
+// taken back, the next pass finds the slot again.
+const NO_LONGER_TARGETED = "No longer targeted";
+async function failNoSlot(cand) {
+  if (await choosesOwnTarget(cand)) { cand.dropReason = NO_LONGER_TARGETED; cand._insertRefused = true; }
+  return "failed";
+}
+function clearRefusal(cand) {
+  cand._insertRefused = false;
+  if (cand.dropReason === NO_LONGER_TARGETED) cand.dropReason = null;
 }
 
 // Like expandEffectChain, but ALSO descends into the player's CHOSEN
@@ -398,7 +434,21 @@ async function pickRedirectSubjects({ cand, row, reactor, reactorTok, ctx }) {
   // arSnapshot. isPassive:false → the resolver prompts when multiple
   // valid candidates exist and mode requires a pick. `skill` carries the
   // carrier item so the picker title can show the skill name.
-  const allTargetTokenUuids = (ctx.ar?.targets ?? [])
+  // A reaction that chooses whom to cover is offered only what it can still
+  // cover: not a creature the GM took off, nor one another redirect took.
+  const choosing = await choosesOwnTarget(cand);
+  let pool = !choosing ? (ctx.ar?.targets ?? []) : coverableTargets(
+    applyGmTargetRemovals(ctx.ar?.targets ?? [], [], ctx.ar?.gmOverride ?? null).targets,
+    { claimed: await claimedByOthers(ctx, cand) });
+  // "When an ally is targeted" covers allies only: an enemy on the same card is never listed.
+  if (choosing && cand.reactionSource === "ally") {
+    pool = pool.filter((t) => {
+      const tok = t?.tokenUuid ? (globalThis.fromUuidSync?.(t.tokenUuid) ?? null) : null;
+      return !tok || tokenMatchesTargetCategory(tok, "ally", { reactorToken: reactorTok });
+    });
+  }
+  if (choosing && !pool.length) return done([]);
+  const allTargetTokenUuids = pool
     .map((t) => t?.tokenUuid)
     .filter(Boolean);
   const chainCtx = makeBdChainContext({
@@ -427,6 +477,8 @@ async function pickRedirectSubjects({ cand, row, reactor, reactorTok, ctx }) {
       log(`redirect: player cancelled target pick for ${cand.carrierName}`);
       return { uuids: [], cancelled: true };
     }
+    // Nobody left it may cover: the scan-time subject is gone too, so no fallback.
+    if (choosing && (resolved?.ok || resolved?.reason === "no-candidates")) return done([]);
     warn(`redirect: BD target resolver failed (${resolved?.reason}); falling back to scan-time subject`);
     return done(cand.subjectActorUuid ? [cand.subjectActorUuid] : []);
   }
@@ -463,7 +515,7 @@ async function pickRedirectSubjects({ cand, row, reactor, reactorTok, ctx }) {
 //
 // Returns "applied" | "cancelled" (player aborted a picker) | "failed".
 async function applyRedirectTargetMutation(ctx, cand, row) {
-  cand._insertRefused = false;   // set by the insert guard below; read by applyCardMutations (moves it out of the accepted set)
+  clearRefusal(cand);   // set by the insert guard / failNoSlot below; read by applyCardMutations (moves it out of the accepted set)
   const reactorUuid = cand.reactorActorUuid;
   if (!reactorUuid) { warn(`redirect: missing reactor on candidate`); return "failed"; }
   const reactor = await fromUuid(reactorUuid);
@@ -493,7 +545,7 @@ async function applyRedirectTargetMutation(ctx, cand, row) {
   } else {
     sourceActorUuids = [reactorUuid];
   }
-  if (!sourceActorUuids.length) return "failed";
+  if (!sourceActorUuids.length) return failNoSlot(cand);
 
   // ── DESTINATION: the replacement creature ──
   // destination_ref → resolved (cached); absent → the reactor.
@@ -605,7 +657,7 @@ async function applyRedirectTargetMutation(ctx, cand, row) {
 
   if (touchedSlots === 0) {
     warn(`redirect: no matching source slots for [${sourceActorUuids.join(", ")}]`);
-    return "failed";
+    return failNoSlot(cand);
   }
   return "applied";
 }
@@ -623,7 +675,7 @@ async function applyRedirectTargetMutation(ctx, cand, row) {
 //          target_ref: <threatened ally>, destination_ref: <own_summons phantasm> }
 // Returns "applied" | "cancelled" (player aborted a picker) | "failed".
 async function applyShieldRedirectMutation(ctx, cand, row) {
-  cand._insertRefused = false;
+  clearRefusal(cand);
   const reactorUuid = cand.reactorActorUuid;
   if (!reactorUuid) { warn("shield_redirect: missing reactor on candidate"); return "failed"; }
   const reactor = await fromUuid(reactorUuid);
@@ -644,9 +696,9 @@ async function applyShieldRedirectMutation(ctx, cand, row) {
   const defendedUuids = await resolveRedirectSubjects({ cand, row, reactor, reactorTok, ctx });
   if (cand._pickerCancelled) return "cancelled";
   const defendedUuid = defendedUuids[0];
-  if (!defendedUuid) return "failed";
+  if (!defendedUuid) return failNoSlot(cand);
   const defIdx = ctx.targets.findIndex((t) => t?.actorUuid === defendedUuid);
-  if (defIdx === -1) { warn(`shield_redirect: defended ${defendedUuid} not in target set`); return "failed"; }
+  if (defIdx === -1) { warn(`shield_redirect: defended ${defendedUuid} not in target set`); return failNoSlot(cand); }
 
   // ── PHANTASM: pick one own summon (cache on the candidate like redirect dest). ──
   let phantActorUuid = cand.pickedShieldPhantasmUuid ?? null;
@@ -2982,6 +3034,7 @@ export async function applyAcceptedCardMutations(arSnapshot, acceptedCardReactio
   // today — `reactorActorUuid` is the discriminator). A cancelled
   // picker short-circuits the whole pipeline so the caller can revert
   // the provisional pill decision.
+  ctx.accepted = acceptedCardReactions ?? [];   // read by claimedByOthers
   for (const cand of acceptedCardReactions ?? []) {
     // A performer-side reflect (Soul Mirror: the bearer's own offensive spell turns on itself) carries no
     // reactorActorUuid: its redirect_source "all_targets" rows run with the performer as the reactor; nothing else does.

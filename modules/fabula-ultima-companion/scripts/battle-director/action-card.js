@@ -36,7 +36,7 @@ import { plateSettled } from "./director-player-hud.js";
 import { computeEffectiveCost, formatCostMap } from "./skill-cost.js";
 import { displayElement } from "./skill-formulas.js";
 import { formatRange, chainAccuracyRange, isDrawnChainPreviewSpec, extendChainPreview } from "./chain-preview.js";
-import { followRedirects, redirectSwaps } from "./chain-strikes.js";
+import { followRedirects, redirectSwaps, coverableTargets } from "./chain-strikes.js";
 import { lookupTerm, lookupLinkTerm } from "./keyword-registry.js";
 import { absorbKeywordValue, absorbKeywordLinkTail, isSeparatorResidue, normalizeKeywordLabel } from "./keyword-value.js";
 import { DAMAGE as DAMAGE_TYPE_STYLE } from "../linked-text/lt-terms.js";
@@ -9384,6 +9384,9 @@ export async function postActionCard({ director, kind, payload }) {
     //      lists; a candidate that now comes back unavailable is stale. A
     //      candidate the re-scan does NOT return is left alone (absence is not a
     //      failed condition — see feedback_candidate_absence_is_not_condition_failure).
+    // A "when targeted" reaction that CHOOSES whom to cover (Protect) is judged on
+    // every creature it can still cover, not only the one it was first matched on:
+    // it is re-bound to the first that passes, and is stale only when none does.
     async function computeStaleReactions({ sk, cm, billAr, applied, mutTargets, recomputed, effectPreview, negated = false }) {
       if (negated) return [];
       const keyOf = (p) => `${p.rowKey}:${p.carrierUuid}`;
@@ -9405,15 +9408,41 @@ export async function postActionCard({ director, kind, payload }) {
         return docs.get(u);
       };
 
-      const rescans = new Map();   // `${reactor}|${trigger}` → candidates
+      // Slots a redirect can move: the action's own (one the GM adds joins after the redirects ran).
+      const ownTok = new Set((billAr?.targets ?? payload?.targets ?? []).map((t) => t?.tokenUuid).filter(Boolean));
+      // The payload of `p` as if `t` were the creature it answers for. A clone: one
+      // payload object is shared by every reactor matched on that target.
+      const payloadFor = (p, t) => {
+        if (t.actorUuid === p.payloadAtFire.subjectActorUuid) return p.payloadAtFire;
+        const row = rows.find((r) => t.tokenUuid && r?.tokenUuid === t.tokenUuid) ?? rows.find((r) => r?.actorUuid === t.actorUuid);
+        return {
+          ...p.payloadAtFire,
+          sourceActorUuid: t.actorUuid, subjectActorUuid: t.actorUuid, subjectTokenUuid: t.tokenUuid ?? null,
+          incomingDamage: row?.hit ? Math.max(0, Number(row.damage ?? 0) || 0) : 0,
+        };
+      };
+
+      const rescans = new Map();   // `${reactor}|${trigger}|${subject}` → candidates
       const out = [];
       for (const p of pending) {
         const trig = String(p.phaseTrigger ?? "");
         let reason = null;
+        let bindings = null;   // payloads to try, one per creature still coverable; null = the subject is fixed
+        if (trig === "creature_targeted_by_action" && p.payloadAtFire) {
+          // Back to the first match every pass, so a rollback restores it.
+          if (p._firstBinding) Object.assign(p, p._firstBinding);
+          if (await cm?.choosesOwnTarget?.(p)) {
+            const first = p.payloadAtFire.subjectActorUuid;
+            bindings = coverableTargets(targets.filter((t) => ownTok.has(t?.tokenUuid)), { reactorActorUuid: reactorUuidOf(p) })
+              .sort((a, b) => (b.actorUuid === first) - (a.actorUuid === first))
+              .map((t) => payloadFor(p, t));
+          }
+        }
 
         // 1. trigger premise
         if (trig === "creature_will_deal_damage" && effectPreview?.damageNullified) reason = "The attack no longer deals damage";
-        if (!reason && trig === "creature_targeted_by_action") {
+        if (bindings && !bindings.length) reason = "No longer targeted";
+        if (!reason && !bindings && trig === "creature_targeted_by_action") {
           const subTok = p.payloadAtFire?.subjectTokenUuid ?? null;
           const subAct = p.payloadAtFire?.subjectActorUuid ?? null;
           if ((subTok && !targetTok.has(subTok)) || (!subTok && subAct && !targetAct.has(subAct))) reason = "No longer targeted";
@@ -9442,26 +9471,36 @@ export async function postActionCard({ director, kind, payload }) {
         }
         // 4. its own gates, re-read against the post-mutation target lists
         if (!reason && typeof sk?.findPassiveCandidates === "function" && p.payloadAtFire) {
-          const rk = `${reactorUuidOf(p)}|${trig}`;
-          if (!rescans.has(rk)) {
-            const actor = await doc(reactorUuidOf(p));
-            const live = {
-              ...p.payloadAtFire,
-              ...("targets" in p.payloadAtFire ? { targets: [...targetTok] } : {}),
-              ...("targetTokenUuids" in p.payloadAtFire ? { targetTokenUuids: [...targetTok] } : {}),
-              ...("hitTargets" in p.payloadAtFire ? { hitTargets: hitTok } : {}),
-              ...("hitTargetTokenUuids" in p.payloadAtFire ? { hitTargetTokenUuids: hitTok } : {}),
-            };
-            let got = [];
-            try { got = actor ? (await sk.findPassiveCandidates({ casterActor: actor, trigger: trig, includeUnavailable: true, payload: live })) ?? [] : []; }
-            catch (e) { warn(`computeStaleReactions: re-scan threw for ${p.carrierName ?? p.carrierUuid}`, e); }
-            rescans.set(rk, got);
-          }
-          const again = rescans.get(rk).find((c) => String(c.rowKey) === String(p.rowKey) && String(c.carrierUuid) === String(p.carrierUuid));
-          if (again && again.available === false) {
-            reason = again.unavailableKind === "cost" ? (again.unavailableReason || "Can't pay for it now")
+          let bound = null;
+          for (const at of bindings ?? [p.payloadAtFire]) {
+            const rk = `${reactorUuidOf(p)}|${trig}|${at.subjectTokenUuid ?? at.subjectActorUuid ?? ""}`;
+            if (!rescans.has(rk)) {
+              const actor = await doc(reactorUuidOf(p));
+              const live = {
+                ...at,
+                ...("targets" in at ? { targets: [...targetTok] } : {}),
+                ...("targetTokenUuids" in at ? { targetTokenUuids: [...targetTok] } : {}),
+                ...("hitTargets" in at ? { hitTargets: hitTok } : {}),
+                ...("hitTargetTokenUuids" in at ? { hitTargetTokenUuids: hitTok } : {}),
+              };
+              let got = [];
+              try { got = actor ? (await sk.findPassiveCandidates({ casterActor: actor, trigger: trig, includeUnavailable: true, payload: live })) ?? [] : []; }
+              catch (e) { warn(`computeStaleReactions: re-scan threw for ${p.carrierName ?? p.carrierUuid}`, e); }
+              rescans.set(rk, got);
+            }
+            const again = rescans.get(rk).find((c) => String(c.rowKey) === String(p.rowKey) && String(c.carrierUuid) === String(p.carrierUuid));
+            // Moving to ANOTHER creature needs a real offer there: an enemy left on the card returns nothing.
+            if (again ? again.available !== false : at === p.payloadAtFire) { bound = at; break; }
+            if (!again) continue;
+            reason ??= again.unavailableKind === "cost" ? (again.unavailableReason || "Can't pay for it now")
               : again.unavailableKind === "blocked" ? (again.unavailableReason || "Blocked")
               : "No longer applies";
+          }
+          if (bound) reason = null;
+          else reason ??= "No longer targeted";
+          if (bound && bound !== p.payloadAtFire) {
+            if (!p._firstBinding) setCandRuntime(p, "_firstBinding", { subjectActorUuid: p.subjectActorUuid, subjectTokenUuid: p.subjectTokenUuid, payloadAtFire: p.payloadAtFire });
+            Object.assign(p, { subjectActorUuid: bound.subjectActorUuid, subjectTokenUuid: bound.subjectTokenUuid, payloadAtFire: bound });
           }
         }
         if (reason) out.push({ rowKey: p.rowKey, carrierUuid: p.carrierUuid, carrierName: p.carrierName ?? null, reason });
@@ -9764,6 +9803,8 @@ export async function postActionCard({ director, kind, payload }) {
         // pick first must open it on the same screen. Read by card-mutations'
         // pickRouteFor. Without it the pick opened GM-only (bug list 11-08 #2).
         if (cand) { setCandRuntime(cand, "_remotePrompt", remotePrompt); setCandRuntime(cand, "_subjectPick", null); }
+        // A fresh Apply asks afresh: after a GM "Ask again" the old pick may have gone to another Protect.
+        if (cand) { cand.pickedSubjectActorUuid = null; cand.pickedSubjectActorUuids = null; }
         if (cand) {
           try {
             const se = await import(hotUrl("./skill-effects.js"));
@@ -9816,6 +9857,17 @@ export async function postActionCard({ director, kind, payload }) {
           if (cand) { cand.chosenMenuPicks = null; cand.previewEffects = null; cand.previewDamageNullified = false; setCandRuntime(cand, "_subjectPick", null); setCandRuntime(cand, "_remotePrompt", null); }
           revertRemotePill();
           log(`recordPillDecision: ${rowKey}:${carrierUuid} apply cancelled — pill stays pending`);
+          return;
+        }
+        // Another Protect took its creature while it was being applied (two pickers
+        // at once): nothing moved or was spent, so it is undecided again. The second
+        // pass re-gates it: usable if someone is left to cover, withdrawn if not.
+        if (cand?._insertRefused && cand.dropReason === "No longer targeted") {
+          clearReactionDecision(`${rowKey}:${carrierUuid}`);
+          cand.chosenMenuPicks = null; cand.previewEffects = null; cand.previewDamageNullified = false;
+          revertRemotePill();
+          log(`recordPillDecision: ${rowKey}:${carrierUuid} had no creature left to cover — pill back to undecided`);
+          try { await recomputeTargetPreviews(); } catch (e) { warn("recordPillDecision: recompute after a refused cover threw", e); }
           return;
         }
 
@@ -12163,7 +12215,8 @@ function restoreReactionPillToActionable(pillEl) {
     try { clearTimeout(pillEl._fudSubmitTimer); } catch {}
     pillEl._fudSubmitTimer = null;
   }
-  pillEl.dataset.fudReactionPending = "1";
+  // Marked "no longer applies" meanwhile: it comes back when that mark lifts.
+  pillEl.dataset[pillEl.dataset.fudReactionMoot === "1" ? "fudReactionMootPending" : "fudReactionPending"] = "1";
   delete pillEl.dataset.fudReactionSubmitting;
   pillEl.classList.remove("is-submitting");
 }
