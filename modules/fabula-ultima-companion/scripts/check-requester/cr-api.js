@@ -2213,8 +2213,28 @@
   const COSTROLL_OPEN  = "COSTROLL_OPEN";
   const COSTROLL_ROLL  = "COSTROLL_ROLL";
   const COSTROLL_CLOSE = "COSTROLL_CLOSE";
-  const _costSessions = new Map(); // sessionId -> { resolve, value, actorUuid, timer }
+  // Owner pressed Roll (or the GM timed it out): every OTHER client animates the
+  // same die on its own copy, so the whole table sees the result (to-do #5,
+  // 12-19: Keren's "Bodyguard Recovery" result only showed on her screen; the
+  // others had "Waiting for player…" and then the panel vanished).
+  const COSTROLL_REVEAL = "COSTROLL_REVEAL";
+  const COSTROLL_LINGER_MS = 1400;  // watchers read the landed die before the close
+  const _costSessions = new Map(); // sessionId -> { resolve, value, actorUuid, timer, revealed }
   let _costBackdrop = null;
+
+  // Animate the landed value on THIS client's copy (watchers). Idempotent.
+  function revealCostOverlay(sessionId) {
+    const bd = _costBackdrop;
+    if (!bd || bd.dataset.crc !== String(sessionId) || bd._crcRevealed) return;
+    bd._crcRevealed = true;
+    const d = bd._crcData ?? {};
+    const panel = bd.querySelector(`[data-crc="${CSS.escape(String(sessionId))}"].oni-cr-panel`) ?? bd.querySelector(".oni-cr-panel");
+    const rollRow = bd.querySelector('[data-zone="roll"]');
+    const waiting = bd.querySelector('[data-zone="waiting"]');
+    if (rollRow) rollRow.style.display = "none";
+    if (waiting) waiting.style.display = "none";
+    animateDie(panel, "A", d.value, d.faces, { intense: false }).catch(() => {});
+  }
 
   function buildCostOverlayHtml(d) {
     const isVideo = /\.(webm|mp4|ogg)(\?|$)/i.test(d.tokenImg ?? "");
@@ -2265,6 +2285,7 @@
     bd.style.zIndex = "2147483647";
     bd.dataset.crc = d.sessionId;
     bd.innerHTML = buildCostOverlayHtml(d);
+    bd._crcData = d;
     document.body.appendChild(bd);
     hydrateVideos(bd, ".oni-cr-portrait video");
     _costBackdrop = bd;
@@ -2280,7 +2301,12 @@
     }
     if (!btn) return;
     btn.addEventListener("click", async () => {
+      if (bd._crcRevealed) return;
       btn.disabled = true;
+      bd._crcRevealed = true;
+      // Everyone else rolls the same die on their copy, in step with ours.
+      try { game.socket.emit(SOCKET_CH, { type: COSTROLL_REVEAL, payload: { sessionId: d.sessionId } }); } catch (_) {}
+      if (game.user?.isGM) { const s = _costSessions.get(d.sessionId); if (s) s.revealed = true; }
       const panel = bd.querySelector(`[data-crc="${CSS.escape(d.sessionId)}"]`);
       const dice = panel?.querySelector('[data-zone="dice"]');
       if (rollRow) rollRow.style.display = "none";
@@ -2313,6 +2339,17 @@
     const s = _costSessions.get(sessionId);
     if (s?.timer) clearTimeout(s.timer);
     _costSessions.delete(sessionId);
+    // Timed out with nobody pressing Roll: show the GM's roll to the table
+    // anyway, then hold the panel so every client reads the landed die.
+    try {
+      if (!s?.revealed) {
+        game.socket.emit(SOCKET_CH, { type: COSTROLL_REVEAL, payload: { sessionId } });
+        revealCostOverlay(sessionId);
+        await wait(COSTROLL_LINGER_MS + 1200);
+      } else {
+        await wait(COSTROLL_LINGER_MS);
+      }
+    } catch (_) {}
     game.socket.emit(SOCKET_CH, { type: COSTROLL_CLOSE, payload: { sessionId } });
     closeCostOverlay();
     return result ?? rolled;
@@ -2329,9 +2366,15 @@
       } else if (msg.type === COSTROLL_ROLL) {
         if (!game.user?.isGM) return;
         const s = _costSessions.get(msg.payload?.sessionId);
-        if (s) { if (s.timer) clearTimeout(s.timer); s.resolve(s.value); }
+        if (s) { s.revealed = true; if (s.timer) clearTimeout(s.timer); s.resolve(s.value); }
+      } else if (msg.type === COSTROLL_REVEAL) {
+        const s = game.user?.isGM ? _costSessions.get(msg.payload?.sessionId) : null;
+        if (s) s.revealed = true;
+        revealCostOverlay(msg.payload?.sessionId);
       } else if (msg.type === COSTROLL_CLOSE) {
-        closeCostOverlay();
+        // Only the panel this close names (a newer cost roll may already be up).
+        const id = msg.payload?.sessionId;
+        if (!id || !_costBackdrop || _costBackdrop.dataset.crc === String(id)) closeCostOverlay();
       }
     });
   }
@@ -2381,9 +2424,43 @@
     emitOpposedLoss,
   };
 
+  // =========================================================================
+  // Step aside for a Battle Director picker
+  // =========================================================================
+  // A check's overlay stays up (dimmed backdrop, z 100010) until its crits'
+  // Opportunities resolve (request() awaits processCheckCrits). An Opportunity
+  // that picks a target (Advantage) opens the director's canvas target picker,
+  // which sits UNDER that overlay: the result cards covered the tokens and the
+  // GM could not click the picker (bug 12-20, Requiem of Soul group check).
+  // While any director picker is up (target-picker / list-picker / drawer views
+  // send fud.actionPickerOpen / Close, paired) the overlays are hidden on THIS
+  // client, then come back for the rest of the check.
+  const YIELD_CLASS = "oni-cr-yield";
+  let _pickersUp = 0;
+  function ensureYieldStyle() {
+    const id = "oni-cr-yield-style";
+    if (document.getElementById(id)) return;
+    const st = document.createElement("style");
+    st.id = id;
+    st.textContent = `body.${YIELD_CLASS} #oni-cr-backdrop, body.${YIELD_CLASS} #oni-gc-backdrop { visibility: hidden !important; pointer-events: none !important; }`;
+    document.head.appendChild(st);
+  }
+  function setupPickerYield() {
+    Hooks.on("fud.actionPickerOpen", () => {
+      _pickersUp += 1;
+      ensureYieldStyle();
+      document.body.classList.add(YIELD_CLASS);
+    });
+    Hooks.on("fud.actionPickerClose", () => {
+      _pickersUp = Math.max(0, _pickersUp - 1);
+      if (!_pickersUp) document.body.classList.remove(YIELD_CLASS);
+    });
+  }
+
   Hooks.once("ready", () => {
     setupSocket();
     setupCostSocket();
+    setupPickerYield();
     console.debug(TAG, "Ready. ONI.CheckRequester available.");
   });
 })();

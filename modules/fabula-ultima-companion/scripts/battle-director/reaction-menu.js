@@ -71,6 +71,13 @@ function ensureBaseStyles() {
       z-index:var(--z-index-canvas, 0);
       pointer-events:none;
     }
+    /* A reaction that must still be answered while the Sealing Crystal's death
+       holds the screen (crystal-death-show.js, overlay z 10050) draws above it:
+       under the ending's black a player could not see the prompt the battle was
+       waiting on (bug 12-19). The token menu, and the player's reaction hand
+       while it has something to answer (its Pass card is dealt). */
+    body:has(> #fud-crystal-death-fx) .fud-react-menu{ z-index:10060; }
+    body:has(> #fud-crystal-death-fx) .dhud-plate-root:has(.rxh-pass:not(.is-hidden)){ z-index:10060; }
     .fud-react-menu .pivot{ position:absolute; width:0; height:0; pointer-events:none }
     .fud-react-menu .item{ position:absolute; transform-origin:left center; pointer-events:auto }
 

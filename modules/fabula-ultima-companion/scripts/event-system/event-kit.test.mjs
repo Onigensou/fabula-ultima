@@ -225,6 +225,10 @@ check("nameKey: spacing, case and underscores are one name",
 
   check("start mode: anything unknown means the button",
     Logic.normalizeStartMode(undefined) === "button" && Logic.normalizeStartMode("nonsense") === "button" && Logic.normalizeStartMode("stepIn") === "stepIn");
+  check("start mode: gm is kept", Logic.normalizeStartMode("gm") === "gm");
+  check("gm start: only a GM sees the button",
+    Logic.canSeeStartButton("gm", true) && !Logic.canSeeStartButton("gm", false)
+    && Logic.canSeeStartButton("button", false) && !Logic.canSeeStartButton("stepIn", true));
   const stepIn = (o) => Logic.stepInStep({ inRange: true, wasInside: false, busy: false, available: true, ...o });
   check("step in: entering range starts it", stepIn().start && stepIn().inside);
   check("step in: standing in range does not start it again", !stepIn({ wasInside: true }).start && stepIn({ wasInside: true }).inside);

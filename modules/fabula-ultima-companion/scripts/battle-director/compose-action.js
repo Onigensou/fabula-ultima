@@ -229,7 +229,7 @@ async function composeActionChain({
     if (externallyCancelled) break;
     const command = await waitForOctopathClick({
       director, token, combatId, actorUuid, cancelSentinel,
-      unavailableLabels,
+      unavailableLabels, snap, refreshUnavailable: !grant,
       enabledLabels: grant?.enabledLabels ?? null,
       budgetText: grant ? `${grant.sourceLabel ?? "Free"} Free Action` : null,
       // Action-gating debuffs (Frightened/Silence/…) — frozen Array<{label,
@@ -406,19 +406,22 @@ export function pickObjectiveFromPanel(actorId, objectiveId) {
 
 // Spawn TurnUI, return a Promise that resolves with the command label
 // or null if cancelled. Cleans up the Octopath in either path.
-function waitForOctopathClick({ director, token, combatId, actorUuid, cancelSentinel, enabledLabels = null, budgetText = null, disabledLabels = null, unavailableLabels = null, showUltima = false }) {
+function waitForOctopathClick({ director, token, combatId, actorUuid, cancelSentinel, enabledLabels = null, budgetText = null, disabledLabels = null, unavailableLabels = null, showUltima = false, snap = null, refreshUnavailable = false }) {
   return new Promise((resolve) => {
     let resolved = false;
+    let hookId = null, refreshTimer = null;
     const finish = (value) => {
       if (resolved) return;
       resolved = true;
+      if (hookId != null) { try { Hooks.off("updateActor", hookId); } catch {} hookId = null; }
+      if (refreshTimer) { clearTimeout(refreshTimer); refreshTimer = null; }
       if (_openMenu?.finish === finish) _openMenu = null;
       try { TurnUI.despawn({ director, combatId }); } catch {}
       resolve(value);
     };
     cancelSentinel.then(() => finish(null));
     _openMenu = { actorId: actorUuid ? String(actorUuid).split(".").pop() : null, enabledLabels, finish };
-    TurnUI.spawn({
+    const rec = TurnUI.spawn({
       director, token, combatId, actorUuid,
       onPick: (command) => finish(command),
       enabledLabels,
@@ -431,6 +434,25 @@ function waitForOctopathClick({ director, token, combatId, actorUuid, cancelSent
       // Octopath stays open (TurnUI.spawn doesn't auto-close on Passive
       // click) so the player can pick a real command after toggling.
     });
+    // To-do #18: the Low HP / Low MP / Low IP greying was computed once when
+    // the menu opened, so healing mid-turn left Skill greyed until the player
+    // backed out of a command. Recompute on the acting actor's updates
+    // (debounced) and repaint in place. Not inside a free action (no greying).
+    const watchId = snap?.actorId ?? (actorUuid ? String(actorUuid).split(".").pop() : null);
+    if (refreshUnavailable && watchId && typeof rec?.setUnavailable === "function") {
+      hookId = Hooks.on("updateActor", (actor) => {
+        if (resolved || actor?.id !== watchId) return;
+        if (refreshTimer) clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(async () => {
+          refreshTimer = null;
+          if (resolved) return;
+          try {
+            const list = await unavailableCommands(snap, actorUuid);
+            if (!resolved) rec.setUnavailable(list);
+          } catch (e) { warn("composeAction: live Low HP/MP refresh threw", e); }
+        }, 150);
+      });
+    }
   });
 }
 

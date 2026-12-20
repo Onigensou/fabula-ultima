@@ -117,13 +117,25 @@ let res = await R.reroll(hako, { reason: "Reroll", refill: false });
   ok("lock: consumable refilled", String(top().find((i) => i.name === "Vaccine").system.props.item_quantity) === "5", top().find((i) => i.name === "Vaccine").system.props.item_quantity);
 }
 
-// 8. cooldown: a second Rest within 12 h keeps everything
+// 8. default (cooldown 0): a second Rest an hour later rerolls again
+//    (12-19 bug: the old 12 h window swallowed every Rest after the first)
 {
   await R.setLocked(hako, false);
   await R.patchState(hako, { lastRestockAt: Date.now() - 3600e3 });
+  const before = R.getState(hako).history.length;
+  await R.onRest();
+  const h = R.getState(hako).history;
+  ok("default: second Rest rerolls", h.length === Math.min(before + 1, 30) && h.at(-1).reason === "Rest", h.at(-1));
+}
+
+// 8b. an opt-in cooldown still keeps the roster inside its window
+{
+  const cfg0 = R.getState(hako).config ?? null;
+  await R.patchState(hako, { config: { ...(cfg0 ?? {}), cooldownHours: 12 }, lastRestockAt: Date.now() - 3600e3 });
   const eq = names();
   await R.onRest();
   ok("cooldown: second Rest keeps roster", JSON.stringify(names()) === JSON.stringify(eq));
+  await R.patchState(hako, { config: cfg0 });
 }
 
 // 9. the real Rest path (RestAPI.perform awaits the restock)

@@ -37,7 +37,12 @@ export const DEFAULT_CONFIG = Object.freeze({
   signature: true,
   repeatWeight: 0.25,
   stockRules: true,        // skip monster-stealable + sold-in-another-shop items
-  cooldownHours: 12,       // a second Rest the same night keeps the roster
+  // 0 = every camp Rest restocks. It was 12 h until 12-20: a session rests two
+  // or three times, so every Rest after the first (including the end-of-night
+  // Rest the next session's save slot is taken at) silently kept the old
+  // stock, and the GM rerolled by hand (12-12, 12-19). A reload mid-Rest is
+  // already guarded by the camp RESOLVED marker "rest:shopRoster" (rest-api.js).
+  cooldownHours: 0,
   allowedSets: [],         // set names whose pieces may roll (per set, GM call)
 });
 

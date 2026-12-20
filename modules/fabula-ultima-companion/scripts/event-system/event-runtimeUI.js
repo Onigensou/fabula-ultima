@@ -204,6 +204,15 @@
   opacity: 1;
 }
 
+/* GM-only event ("Starts: GM only"): players never get this button */
+.${C.INTERACT_BUTTON_CLASS || "oni-event-btn"}.is-gm {
+  background: rgba(150,28,28,0.95);
+  border-color: rgba(60,8,8,0.9);
+}
+.${C.INTERACT_BUTTON_CLASS || "oni-event-btn"}.is-gm .mark {
+  color: #fff3e0;
+}
+
 .${C.INTERACT_BUTTON_CLASS || "oni-event-btn"}.is-hiding {
   transform: translate(-50%, -50%) scale(0.78);
   opacity: 0;
@@ -350,7 +359,10 @@
       // A talk button joins the NPC's overhead row (window.oni.Interact).
       if (this.kind === "talk") this.el.dataset.tokenId = token.id;
       this.desiredVisible = true;
-      this.el.title = candidate?.tileName ? `${this.defaultTitle}: ${candidate.tileName}` : this.defaultTitle;
+      const gm = !!candidate?.gmOnly;
+      this.el.classList.toggle("is-gm", gm);
+      const base = gm ? "GM only" : this.defaultTitle;
+      this.el.title = candidate?.tileName ? `${base}: ${candidate.tileName}` : base;
 
       this.place(token, overrideXY);
       this._show();

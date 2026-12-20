@@ -168,6 +168,7 @@ import { witnessNpcAbility, witnessFiredCandidate, witnessAffinityHits } from ".
 import { SimMode } from "./sim/sim-mode.js";
 import { stillInEntry } from "./force-skip-guard.js";
 import { clearTurnForCut, forfeitQueuedActivations } from "./pending-activations.js";
+import { battleEndDecided } from "./battle-end/end-decided.js";
 import { runBossPendingBeat, runBossConflictStart, runBossRoundBoundary, bossBannerWarm, bossRoundEndTrigger, bossSkipsRoundEndSweep, bossHoldsConflictEvent, bossHoldsSideWipe, extraActivationsClosed } from "./boss-rules/boss-rules.js";
 
 // Install a director-scoped watcher that releases Guard / Covered AEs
@@ -1257,6 +1258,9 @@ async function resolveAction(director, ar, opts = {}) {
             appliedEffectTags: _lg.valueDirection === "loss"
               ? SE().collectAppliedIncreaseTags(targetActor, r.element ?? ar.damageType)
               : [],
+            // The full hit (overkill included) for the Battle Grade's MVP damage: a Chain's
+            // one write carries the strikes' total, so this is the whole action on the target.
+            ...(_lg.valueDirection === "loss" && Number.isFinite(Number(dmgRes.dealt)) ? { extra: { dealt: Number(dmgRes.dealt) } } : {}),
           });
 
         }
@@ -1620,6 +1624,9 @@ async function resolveAction(director, ar, opts = {}) {
             reactorToken: ar.attacker?.tokenUuid ? (fromUuidSync(ar.attacker.tokenUuid) ?? { uuid: ar.attacker.tokenUuid }) : null,
             hitActionTargetUuids: _hitTokenUuids,
             payload: { hitTargets: _hitTokenUuids, targetTokenUuids: _hitTokenUuids, ...(ar.freeActionGrant?.carryVars ? { _chainVars: { ...ar.freeActionGrant.carryVars } } : {}) },
+            // Same route as the RESOLVE chain: a rider that ever prompts asks the
+            // acting player, not the GM (to-do #27).
+            remotePrompt: buildActingRemotePrompt(director, casterActor),
           };
           for (const ref of _onHitRefs) {
             try { await SE().applyEffectByLabel(String(ref).trim(), riderCtx); }
@@ -1877,12 +1884,25 @@ async function resolveAction(director, ar, opts = {}) {
     const _hbWeaponRange = ar.weapon?.range ?? ar.weapon?.weapon_range ?? null;
     const _hbIsRanged = _hbWeaponRange ? /ranged|distance/i.test(String(_hbWeaponRange)) : false;
     const _hbIsMelee  = _hbWeaponRange ? /melee/i.test(String(_hbWeaponRange)) : false;
+    // The action's keywords a struck creature can adapt to (Aenigma of Adaptation):
+    // its inherent set (item / weapon / AE-granted) + any its description names
+    // (the card's chips). Per hit, the reaction-granted ones ride r.keywords.
+    // `actionKeywordList` on the payload; ACTION_KEYWORD_COUNT reads its length.
+    let _hbKwTokens = [], _hbKwDesc = "";
+    try {
+      _hbKwTokens = await actionKeywordsForActionResult(ar).catch(() => []);
+      if (isAttackAction) _hbKwDesc = String(ar.weapon?.descriptionHtml ?? "");
+      else if (skill) _hbKwDesc = String(skill.system?.props?.description ?? "");
+    } catch (e) { warn("creature_hit_by_action: reading the action's keywords threw", e); }
+    const { adaptableKeywords } = await import("./adapt-keyword.js");
     const _seenHitActors = new Set();
     for (const r of hits) {
       if (!r || !r.hit) continue;
       const _hitKey = r.actorUuid ?? r.tokenUuid;
       if (_hitKey && _seenHitActors.has(_hitKey)) continue;
       if (_hitKey) _seenHitActors.add(_hitKey);
+      const _hbKeywords = adaptableKeywords([..._hbKwTokens, ...(Array.isArray(r.keywords) ? r.keywords : [])], _hbKwDesc)
+        .map(({ keyword, label, key }) => ({ keyword, label, key }));
       const _hitActor = (await fromUuid(r.tokenUuid))?.actor ?? null;
       if (!_hitActor) continue;
       queuePostResolveTrigger(director, {
@@ -1947,9 +1967,26 @@ async function resolveAction(director, ar, opts = {}) {
           // trigger (Fjord / Oki / Kiki / Weaponmaster / the world Counterattack)
           // is silently filtered out on every weapon Attack.
           actionIntent:      ar.actionIntent ?? (isAttackAction ? "harmful" : null),
+          // [{ keyword, label, key }] — see adapt-keyword.js (Aenigma of Adaptation).
+          actionKeywordList: _hbKeywords,
         },
       });
     }
+  }
+
+  // Aenigma of Adaptation: a weapon holds its adapted keyword "until its next attack".
+  // This Attack used it (its keyword was folded into the profile at snapshot time),
+  // so it is spent now. Each pass of a two-weapon attack clears its own weapon.
+  if (isAttackAction && ar.weapon?.uuid) {
+    try {
+      const w = await fromUuid(ar.weapon.uuid).catch(() => null);
+      const { adaptedKeywordOf, NS: _AK_NS, ADAPT_FLAG } = await import("./adapt-keyword.js");
+      const held = adaptedKeywordOf(w);
+      if (held && w?.unsetFlag) {
+        await w.unsetFlag(_AK_NS, ADAPT_FLAG);
+        log(`Aenigma of Adaptation: ${w.parent?.name ?? "?"}'s ${w.name} attacked — "${held.label ?? held.keyword}" is spent`);
+      }
+    } catch (e) { warn("Aenigma of Adaptation: clearing the adapted keyword threw", e); }
   }
 
   // 7d. Per-missed-target `creature_miss_action` (resolution_phase). Fires for
@@ -3542,6 +3579,24 @@ const Declare = {
     // This entry's identity: a GM Next Turn can move the FSM on while the
     // autopilot decide below is awaited (see force-skip-guard.stillInEntry).
     const declareEpoch = director._stateEpoch;
+    // The battle is already over (a side wiped while a window was open, e.g. the
+    // killing blow's reactions or a free action queued behind it): no action
+    // starts. Bug 12-19: after the Nidhogg ending the FSM opened DECLARE of round
+    // 6 with nobody to act and waited there. A free action unwinds through
+    // FREE_ACTION_WINDOW (which drops the rest of the queue and returns to its
+    // window, whose next state routes the ended combat); a turn goes straight to
+    // BATTLE_ENDING, as TURN_START does.
+    if (director.dCombat?.started && director.dCombat.ended) {
+      director.ctx.endOfCombat = true;
+      if (topIsFreeAction(director.ctx)) {
+        log("DECLARE: combat already ended — dropping the free action");
+        director.enqueue({ type: INTENTS.TIMEOUT });
+        return;
+      }
+      log("DECLARE: combat already ended — routing to BATTLE_ENDING");
+      await director.transitionTo(STATES.BATTLE_ENDING);
+      return;
+    }
     let snap = director.ctx.turnSnapshot;
     if (!snap) {
       warn("DECLARE entered without turnSnapshot");
@@ -4253,7 +4308,17 @@ async function resolveActionTargets(director, attackerSnap, opts = {}) {
   // unrouted it opened on the GM and the player saw nothing.
   const _presetFreeAction = topIsFreeAction(director.ctx)
     && !!freeActions.get(attackerSnap?.actorId)?.preset;
-  const remote = _presetFreeAction ? buildActingRemotePrompt(director, attackerActor) : null;
+  // Universal rule (to-do #27, 12-20): a pick the TARGET phase still has to ask
+  // for, on an action a PLAYER (or support GM) composed on their own client,
+  // belongs to them too — not to the host's screen. Compose leaves these to
+  // TARGET on purpose: the second pass of a two-weapon attack (Zarg's Double
+  // Arrow bow, to-do #14, "Skip Second Attack"), the random-target roulette's
+  // Confirm, and multi-step target_sequence picks (Blazing Tether). The host
+  // still races a local copy (remote-pick.js). A GM-composed action (no remote
+  // composer) stays local, so a GM driving a PC is never sent to its player.
+  const _composerId = director.ctx?._composedByUserId ?? null;
+  const _remoteComposed = !!_composerId && _composerId !== game.user?.id;
+  const remote = (_presetFreeAction || _remoteComposed) ? buildActingRemotePrompt(director, attackerActor) : null;
   const _presetShown = _presetFreeAction ? freeActions.get(attackerSnap?.actorId)?.preset?.presentation ?? null : null;
 
   // ── target_sequence — multi-step declarative targeting ──────────────────
@@ -8724,7 +8789,7 @@ const Confirm = {
           recomputedRoll = r.roll ?? recomputedRoll;
           // Study has no per-target rows to judge an accuracy override against:
           // its total IS the result, so the bonus (Planning) goes into the roll.
-          const studyBonus = String(ar.kind ?? "") === "Study" && r.accuracyRoll && r.accuracyOverride && !r.accuracyOverride.rerolled;
+          const studyBonus = String(ar.kind ?? "") === "Study" && r.accuracyRoll && r.accuracyOverride;   // after a reroll too: rerolledAccuracyRoll = new dice + bonuses
           if (studyBonus) recomputedRoll = { ...r.accuracyRoll };
           // Only override the headline damage when the ROLL actually changed (reroll);
           // other mutations keep their existing payload-derived headline path.
@@ -10324,6 +10389,14 @@ const FreeActionWindow = {
     // is spent or destroyed: a full Cast / gauge stays full and its TURN_START tick
     // re-queues it in the Crystal Round. An action that already started (its frame
     // was just popped above) has finished normally.
+    // Same once the battle's end is decided (a side wiped, the last foe's ending
+    // begun): nothing more acts. The window's exit routes the ended combat.
+    if (!freeActionQueue.isEmpty() && battleEndDecided(director)) {
+      try {
+        const r = await forfeitQueuedActivations("battle over");
+        log(`FREE_ACTION_WINDOW: dropped: battle over (${r.forfeited.join(", ") || "-"})`);
+      } catch (e) { warn("FREE_ACTION_WINDOW: battle-over drop threw", e); freeActionQueue.clear(); }
+    }
     if (!freeActionQueue.isEmpty() && extraActivationsClosed(director)) {
       try {
         const r = await forfeitQueuedActivations("round closed");

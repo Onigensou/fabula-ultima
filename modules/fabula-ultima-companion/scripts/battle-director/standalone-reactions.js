@@ -34,6 +34,7 @@ import { Journal } from "./sim/sim-journal.js";
 import { INTENTS } from "./intents.js";
 import { readEnemyInitScore } from "./director-initiative.js";
 import { hotUrl } from "./hot-reload.js";
+import { battleEndDecided } from "./battle-end/end-decided.js";
 
 // ── Idempotency persistence (A) ─────────────────────────────────────
 //
@@ -441,6 +442,18 @@ export async function dispatchReactionMenu({
     // start firing rows the card/menu path could never have surfaced.
     const isField = !!reactor?.flags?.[STANDALONE_FLAG_NS]?.isField;
     if (!(isField && director && phase !== "ask")) {
+      return { cancelled: false, fired: [] };
+    }
+    phase = "forced";
+  }
+  // The battle's end is decided (a side wiped, or the last foe's ending began
+  // on the killing blow): no reaction menu opens any more. One opened after the
+  // Sealing Crystal's last-foe death sat under the ending's black on a player's
+  // screen and the FSM waited on it forever (bug 12-19). Automatic rows still
+  // run so the state the battle end reads stays consistent.
+  if (phase !== "forced" && director && battleEndDecided(director)) {
+    if (phase === "ask") {
+      log(`reaction[${trigger}]: battle end decided — no ask menu for ${reactor?.name}`);
       return { cancelled: false, fired: [] };
     }
     phase = "forced";

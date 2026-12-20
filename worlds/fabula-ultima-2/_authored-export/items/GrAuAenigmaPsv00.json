@@ -1,0 +1,71 @@
+{
+  "_id": "GrAuAenigmaPsv00",
+  "_stats": {
+    "compendiumSource": null,
+    "coreVersion": "12.343",
+    "createdTime": 1797749331124,
+    "duplicateSource": null,
+    "systemId": "custom-system-builder",
+    "systemVersion": "4.8.5"
+  },
+  "flags": {
+    "custom-system-builder": {
+      "version": "4.8.5"
+    },
+    "fabula-ultima-companion": {
+      "gearAuthoring": "created"
+    }
+  },
+  "folder": "ft3358qUh5ZDldYQ",
+  "img": "https://img.altema.jp/valkyrieconnect/sobi/ico/1816.jpg",
+  "name": "Aenigma of Adaptation (Passive)",
+  "ownership": {
+    "JQGNzKpDPHJmcUIW": 3,
+    "default": 0
+  },
+  "sort": 0,
+  "system": {
+    "container": "sLUFIsIYIAmmO0lI",
+    "props": {
+      "cost": "",
+      "description": "<ul><li><p>When you get hit by an <strong>attack,</strong> <strong>skill</strong> or <strong>spell</strong>, if the triggering action has <strong>keywords</strong>, choose one of that keyword. This weapon gain the chosen keyword until its next attack or until you've chosen a new keyword.</p></li></ul>",
+      "effect_table": {
+        "0": {
+          "effect_kind": "adapt_weapon_keyword",
+          "effect_label": "aoa_pick",
+          "menu_subtitle": "Your weapon gains one keyword until its next attack.",
+          "menu_title": "Aenigma of Adaptation"
+        }
+      },
+      "id": "GrAuAenigmaPsv00",
+      "img": "https://img.altema.jp/valkyrieconnect/sobi/ico/1816.jpg",
+      "isCheck": false,
+      "isReaction": true,
+      "level": "0",
+      "max_level": 1,
+      "name": "Aenigma of Adaptation (Passive)",
+      "on_activate_effect_ref": "",
+      "reaction_config_table": {
+        "0": {
+          "condition_formula": "ACTION_KEYWORD_COUNT > 0",
+          "reaction_action_intent": "harmful",
+          "reaction_effect_ref": "aoa_pick",
+          "reaction_passive_mode": "on",
+          "reaction_passive_target": "self",
+          "reaction_source": "self",
+          "reaction_trigger": "creature_hit_by_action"
+        }
+      },
+      "skill_description": "<ul><li><p>When you get hit by an <strong>attack,</strong> <strong>skill</strong> or <strong>spell</strong>, if the triggering action has <strong>keywords</strong>, choose one of that keyword. This weapon gain the chosen keyword until its next attack or until you've chosen a new keyword.</p></li></ul>",
+      "skill_target": "Self",
+      "skill_type": "Passive",
+      "type_damage": "",
+      "uuid": "Item.GrAuAenigmaPsv00"
+    },
+    "template": "j0F5Msw5RZ8aIB3j",
+    "templateSystemUniqueVersion": 2125250754,
+    "unique": false,
+    "uniqueId": "GrAuAenigmaPsv00"
+  },
+  "type": "equippableItem"
+}

@@ -573,6 +573,8 @@ async function applyRedirectTargetMutation(ctx, cand, row) {
       continue;
     }
     const originalName = ctx.targets[idx]?.name ?? "?";
+    // The source slot's token: a Chain's pre-assigned strikes (pick) name tokens and follow it (chain-plan).
+    const originalTokenUuid = ctx.targets[idx]?.tokenUuid ?? null;
     if (merge && destHeld()) {
       // targets / perTargets are index-aligned (the swap below writes both at idx): splice both at idx.
       ctx.targets.splice(idx, 1);
@@ -590,7 +592,7 @@ async function applyRedirectTargetMutation(ctx, cand, row) {
         actorUuid: destActor.uuid, tokenUuid: destTokDoc.uuid, name: destActor.name,
         tokenImg: destTokDoc.texture?.src ?? destActor.img, disposition: destTokDoc.disposition, defense: per.defense,
       }),
-      redirectedFrom: { actorUuid: srcUuid, name: originalName, via: cand.carrierName ?? "redirect" },
+      redirectedFrom: { actorUuid: srcUuid, tokenUuid: originalTokenUuid, name: originalName, via: cand.carrierName ?? "redirect" },
     };
     ctx.perTargets[idx] = per;
     touchedSlots += 1;
@@ -1180,9 +1182,48 @@ async function applyAdjustAccuracyMutation(ctx, cand, row) {
     via,
     reactorName: cand?.reactorActorName ?? null,
     parts,
+    // A dice swap earlier in the pass (Divination) stays on record, so the card still shows the new dice.
+    ...(prev?.rerolled && prev?.newRoll ? { rerolled: true, newRoll: prev.newRoll } : {}),
   };
   log(`adjust_accuracy: ${op} ${amount} — total ${runningTotal} → ${newTotal} (via ${via})`);
   return "applied";
+}
+
+// A dice swap (check_reroll / set_check_die) REPLACES the dice, never the additive
+// bonuses the pass already folded (Spellweave "+1 Accuracy per Resonance"): those
+// stay in `parts` and on top of the new dice's total. Before, the swap rebuilt the
+// override from scratch, so a bonus read before it was lost from the total, and the
+// card's breakdown (rerolled branch) never listed a bonus read after it (Keren,
+// session 2026-12-19: right total, Spellweave missing from the breakdown).
+export function diceSwapOverride(prev, { from, to, via, reactorName = null, newRoll }) {
+  const parts = Array.isArray(prev?.parts) ? prev.parts.filter((p) => p && !p.gm) : [];
+  const add = parts.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  const total = Number(to) + add;
+  return {
+    from: Number(prev?.from ?? from),
+    to: total,
+    blocked: total <= 0,
+    via,
+    reactorName,
+    rerolled: true,
+    newRoll,
+    ...(parts.length ? { parts } : {}),
+  };
+}
+
+// The accuracy fieldset's roll after a dice swap: the new dice, plus every additive
+// part the pass carried (listed in the breakdown and counted in the total).
+export function rerolledAccuracyRoll(ov) {
+  const base = { ...(ov?.newRoll ?? {}) };
+  const parts = Array.isArray(ov?.parts) ? ov.parts.filter((p) => p && Number(p.amount) !== 0) : [];
+  if (!parts.length) return base;
+  const sum = parts.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  return {
+    ...base,
+    checkBonus: (Number(base.checkBonus) || 0) + sum,
+    checkBonusParts: [...(base.checkBonusParts ?? []), ...parts],
+    total: Number.isFinite(Number(ov?.to)) ? Number(ov.to) : (Number(base.total) || 0) + sum,
+  };
 }
 
 // ── Baked dice (a roll-changing reaction an Invoke was built on) ──────────
@@ -1327,15 +1368,13 @@ async function applyCheckRerollMutation(ctx, cand, row) {
   // blocked/negated check. A reroll REPLACES the dice (not an additive modifier), so it
   // has no `parts`.
   ctx.ar = { ...ctx.ar, roll: newRoll };
-  ctx.accuracyOverride = {
+  ctx.accuracyOverride = diceSwapOverride(ctx.accuracyOverride, {
     from: Number(roll.total ?? 0),
     to: newTotal,
-    blocked: newTotal <= 0,
     via,
     reactorName: cand?.reactorActorName ?? null,
-    rerolled: true,
     newRoll,
-  };
+  });
   noteRollChanger(ctx, cand);
 
   log(`check_reroll:${roll.rA}+${roll.rB}=${roll.total} → ${newRoll.rA}+${newRoll.rB}=${newTotal} (via ${via})`);
@@ -1425,15 +1464,13 @@ async function applySetCheckDieMutation(ctx, cand, row) {
   // check_reroll, so the shared recompute owns the result. A die SET replaces the
   // dice (not an additive modifier) → no `parts`.
   ctx.ar = { ...ctx.ar, roll: newRoll };
-  ctx.accuracyOverride = {
+  ctx.accuracyOverride = diceSwapOverride(ctx.accuracyOverride, {
     from: Number(roll.total ?? 0),
     to: newTotal,
-    blocked: newTotal <= 0,
     via,
     reactorName: cand?.reactorActorName ?? null,
-    rerolled: true,
     newRoll,
-  };
+  });
 
   // Deferred durable charge write (generic): the replaced die's old face → the
   // carrier AE's charge, committed EXACTLY once by the commit path (never on a
@@ -2695,7 +2732,7 @@ export async function applyTargetSetMutation({ ar, accepted, costOnlyAccepted = 
     // total), keeping its modifier breakdown (a reroll leaves checkBonus untouched).
     // The SAME builder the initial card uses then repaints the fieldset, so a reroll
     // displays exactly like an accuracy adjustment, only with the real new dice.
-    accuracyRoll = { ...accuracyOverride.newRoll };
+    accuracyRoll = rerolledAccuracyRoll(accuracyOverride);
   } else if (accuracyOverride && !accuracyOverride.blocked
       && Array.isArray(accuracyOverride.parts) && accuracyOverride.parts.length && ar?.roll) {
     const sumParts = accuracyOverride.parts.reduce((s, p) => s + (Number(p.amount) || 0), 0);
