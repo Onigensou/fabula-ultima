@@ -2381,9 +2381,43 @@
     emitOpposedLoss,
   };
 
+  // =========================================================================
+  // Step aside for a Battle Director picker
+  // =========================================================================
+  // A check's overlay stays up (dimmed backdrop, z 100010) until its crits'
+  // Opportunities resolve (request() awaits processCheckCrits). An Opportunity
+  // that picks a target (Advantage) opens the director's canvas target picker,
+  // which sits UNDER that overlay: the result cards covered the tokens and the
+  // GM could not click the picker (bug 12-20, Requiem of Soul group check).
+  // While any director picker is up (target-picker / list-picker / drawer views
+  // send fud.actionPickerOpen / Close, paired) the overlays are hidden on THIS
+  // client, then come back for the rest of the check.
+  const YIELD_CLASS = "oni-cr-yield";
+  let _pickersUp = 0;
+  function ensureYieldStyle() {
+    const id = "oni-cr-yield-style";
+    if (document.getElementById(id)) return;
+    const st = document.createElement("style");
+    st.id = id;
+    st.textContent = `body.${YIELD_CLASS} #oni-cr-backdrop, body.${YIELD_CLASS} #oni-gc-backdrop { visibility: hidden !important; pointer-events: none !important; }`;
+    document.head.appendChild(st);
+  }
+  function setupPickerYield() {
+    Hooks.on("fud.actionPickerOpen", () => {
+      _pickersUp += 1;
+      ensureYieldStyle();
+      document.body.classList.add(YIELD_CLASS);
+    });
+    Hooks.on("fud.actionPickerClose", () => {
+      _pickersUp = Math.max(0, _pickersUp - 1);
+      if (!_pickersUp) document.body.classList.remove(YIELD_CLASS);
+    });
+  }
+
   Hooks.once("ready", () => {
     setupSocket();
     setupCostSocket();
+    setupPickerYield();
     console.debug(TAG, "Ready. ONI.CheckRequester available.");
   });
 })();
