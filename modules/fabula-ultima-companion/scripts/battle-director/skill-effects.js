@@ -1117,6 +1117,9 @@ export async function applyDamageToTarget({
       valueDirection: "loss",
       fired,
       shieldAbsorbed: absorbed,
+      // The whole hit before the HP floor of 0 cut it: overkill counts toward MVP damage
+      // (grade-tally; user 2026-12-20). Only meaningful when the hit dropped HP to 0.
+      dealt: Math.max(0, Math.floor(Number(damage) || 0)),
       // HP right after this hit, before the follow-ups above ran.
       hpAfterHit: newHp,
     };
@@ -8659,6 +8662,8 @@ async function dealDamageApply(row, ctx, d) {
             // Tag-provenance of any AE-sourced increase applied to this line —
             // element-gated. Only meaningful on an HP loss (heals don't hex).
             appliedEffectTags: delta < 0 ? collectAppliedIncreaseTags(actor, element) : [],
+            // The full hit (overkill included) for the Battle Grade's MVP damage.
+            ...(delta < 0 && Number.isFinite(Number(res?.dealt)) ? { extra: { dealt: Number(res.dealt) } } : {}),
           });
         }
       }

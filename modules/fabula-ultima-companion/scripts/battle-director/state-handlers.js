@@ -1257,6 +1257,9 @@ async function resolveAction(director, ar, opts = {}) {
             appliedEffectTags: _lg.valueDirection === "loss"
               ? SE().collectAppliedIncreaseTags(targetActor, r.element ?? ar.damageType)
               : [],
+            // The full hit (overkill included) for the Battle Grade's MVP damage: a Chain's
+            // one write carries the strikes' total, so this is the whole action on the target.
+            ...(_lg.valueDirection === "loss" && Number.isFinite(Number(dmgRes.dealt)) ? { extra: { dealt: Number(dmgRes.dealt) } } : {}),
           });
 
         }
