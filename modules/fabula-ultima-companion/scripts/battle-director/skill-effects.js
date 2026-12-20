@@ -1524,7 +1524,7 @@ function actorIpReduction(actor) {
   const n = Number(actor?.system?.props?.ip_reduction_value);
   return Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0;
 }
-function ipReducedAmount(amount, actor) {
+export function ipReducedAmount(amount, actor) {
   return amount > 0 ? Math.max(1, amount - actorIpReduction(actor)) : amount;
 }
 
@@ -1573,7 +1573,40 @@ export function estimatePerformReactionCost(attackerActor, skill, { forcedOnly =
   return out;
 }
 
-export function analyzeChainCost(effectTable, startLabel, actor, skill = null, payload = {}) {
+// Is this target_ref the creature itself: "self", or the label of a targeting row whose pool is `self`
+// (cps_self, is_self)? `byLabel`: Map of effect_label → row.
+export function targetRefIsSelf(ref, byLabel) {
+  const r = String(ref ?? "").trim() || "self";
+  if (r === "self") return true;
+  const row = byLabel?.get?.(r);
+  return String(row?.effect_kind ?? "").trim().toLowerCase() === "targeting"
+    && String(row.candidate_source ?? "").trim().toLowerCase() === "self";
+}
+
+// The resources of `debit` this actor cannot pay. `reserved` = what is already spoken for (the action's
+// own cost + the add-ons applied before this one); only the resources in `debit` are compared.
+export function resourceShortfalls(actor, debit, reserved = null) {
+  const out = [];
+  for (const [resource, required] of Object.entries(debit ?? {})) {
+    const def = RESOURCE_PROPS[resource];
+    if (!def) continue;
+    const current = Number(actor?.system?.props?.[def.prop] ?? 0) || 0;
+    if (resource === "ip" && bearsSymbol(actor, "creation") && inBattle()) continue;   // Symbol of Creation can pay it
+    if (resource === "fp" && globalThis.FUCompanion?.api?.merchant?.canPayFabula?.(actor, required)) continue;   // For a Better Future: Trade Points
+    if (current - (Number(reserved?.[resource]) || 0) < required) out.push({ kind: "resource", resource, required, current });
+  }
+  return out;
+}
+
+// "Low MP", "Low MP/HP"; null when nothing is short.
+export function lowResourceBadge(shortfalls) {
+  if (!shortfalls?.length) return null;
+  return "Low " + shortfalls.map((s) => (s.resource === "zero_power" ? "ZP" : s.resource.toUpperCase())).join("/");
+}
+
+// `reserved`: see resourceShortfalls. Only a caller that still has the action's cost AHEAD of it (a card
+// before RESOLVE) passes it; afterwards the pool already shows it.
+export function analyzeChainCost(effectTable, startLabel, actor, skill = null, payload = {}, { reserved = null } = {}) {
   const out = {
     ok: false, debit: {}, chargeDebit: {}, variable: false,
     sufficient: true, shortfalls: [], badge: null,
@@ -1606,8 +1639,7 @@ export function analyzeChainCost(effectTable, startLabel, actor, skill = null, p
     const r = byLabel.get(lbl); if (!r) return false;
     const k = String(r.effect_kind ?? "").trim().toLowerCase();
     if (k === "consume_resource") {
-      const tref = String(r.target_ref ?? "self").trim() || "self";
-      return tref === "self" && !!RESOURCE_PROPS[String(r.consume_resource ?? "").trim().toLowerCase()];
+      return targetRefIsSelf(r.target_ref, byLabel) && !!RESOURCE_PROPS[String(r.consume_resource ?? "").trim().toLowerCase()];
     }
     // A surcharge folded into the ACTION's cost is still the reactor's own spend.
     if (k === "adjust_cost") {
@@ -1630,8 +1662,7 @@ export function analyzeChainCost(effectTable, startLabel, actor, skill = null, p
     if (kind === "consume_resource") {
       // Only the actor's OWN spend is a cost — a consume targeting an enemy
       // (e.g. an MP-drain) is a mechanic, not the caster's cost.
-      const tref = String(row.target_ref ?? "self").trim() || "self";
-      if (tref !== "self") return;
+      if (!targetRefIsSelf(row.target_ref, byLabel)) return;
       // A DRAIN is not a cost. `on_empty:"drain"` takes whatever is left rather
       // than demanding the full amount, so being short must NOT mark the row
       // unavailable — otherwise a forced HP-loss curse (Cursed Sword) switches
@@ -1722,7 +1753,7 @@ export function analyzeChainCost(effectTable, startLabel, actor, skill = null, p
           let anyAffordable = false;
           let cheapest = null;
           for (const r of optRefs) {
-            const s = analyzeChainCost(effectTable, r, actor, skill);
+            const s = analyzeChainCost(effectTable, r, actor, skill, payload, { reserved });
             if (!s.ok || s.sufficient) { anyAffordable = true; break; }
             const tot = Object.values(s.debit).reduce((a, b) => a + b, 0)
                       + Object.values(s.chargeDebit).reduce((a, b) => a + b, 0);
@@ -1766,17 +1797,8 @@ export function analyzeChainCost(effectTable, startLabel, actor, skill = null, p
   out.variable = variable;
 
   // Resource shortfalls.
-  for (const [resource, required] of Object.entries(debit)) {
-    const def = RESOURCE_PROPS[resource];
-    if (!def) continue;
-    const current = Number(actor.system?.props?.[def.prop] ?? 0) || 0;
-    if (resource === "ip" && bearsSymbol(actor, "creation") && inBattle()) continue;   // Symbol of Creation can pay it
-    if (resource === "fp" && globalThis.FUCompanion?.api?.merchant?.canPayFabula?.(actor, required)) continue;   // For a Better Future: Trade Points
-    if (current < required) {
-      out.shortfalls.push({ kind: "resource", resource, required, current });
-      out.sufficient = false;
-    }
-  }
+  out.shortfalls.push(...resourceShortfalls(actor, debit, reserved));
+  if (out.shortfalls.length) out.sufficient = false;
   // Charge shortfalls — sum the reactor's matching enabled charge AEs
   // for each required key. findChargeAEsOnActor excludes disabled AEs.
   for (const [chargeKey, required] of Object.entries(chargeDebit)) {
@@ -1797,9 +1819,7 @@ export function analyzeChainCost(effectTable, startLabel, actor, skill = null, p
     const resShort   = out.shortfalls.filter((s) => s.kind === "resource");
     const chargeShort = out.shortfalls.filter((s) => s.kind === "charge");
     const parts = [];
-    if (resShort.length) {
-      parts.push("Low " + resShort.map((s) => (s.resource === "zero_power" ? "ZP" : s.resource.toUpperCase())).join("/"));
-    }
+    if (resShort.length) parts.push(lowResourceBadge(resShort));
     if (chargeShort.length) parts.push("No Charge");
     out.badge = parts.join(", ");
   }
@@ -11539,7 +11559,7 @@ function buildMenuOptions(row, ctx) {
   const optionShortfall = (ref) => {
     if (replaying || !costTable || !ctx?.reactorActor) return null;
     try {
-      const c = analyzeChainCost(costTable, ref, ctx.reactorActor, ctx.skill ?? null, ctx.payload ?? {});
+      const c = analyzeChainCost(costTable, ref, ctx.reactorActor, ctx.skill ?? null, ctx.payload ?? {}, { reserved: ctx.costReserved ?? null });
       return c.ok && !c.sufficient ? (c.badge || "Can't afford") : null;
     } catch (e) {
       warn(`skill-effects.open_action_menu: cost check threw for option "${ref}" — showing anyway`, e);
@@ -12032,7 +12052,9 @@ function describeMenuOptionEffect(optionRow, ctx) {
 // ctx.menuPicks) plus human-readable effect descriptors (for the card's Effect
 // panel). COMMITS NOTHING — the AEs / costs apply later at RESOLVE. Returns
 // { ok, cancelled, hasMenu, picks: string[], effects: [...] }.
-export async function previewReactionMenu({ casterActor, candidate, payload, dCombat, picks = null, isPassive = false, remotePrompt = null, harnessNumbers = null } = {}) {
+// `reserved`: what the chooser already owes on this card (card-mutations actionBill); an option that does
+// not fit next to it is dimmed.
+export async function previewReactionMenu({ casterActor, candidate, payload, dCombat, picks = null, isPassive = false, remotePrompt = null, harnessNumbers = null, reserved = null } = {}) {
   if (!candidate?.ref || !casterActor) return { ok: true, cancelled: false, hasMenu: false, picks: [], effects: [] };
 
   // Resolve the carrier's effect_table (mirror firePreAcceptedCandidate).
@@ -12075,6 +12097,7 @@ export async function previewReactionMenu({ casterActor, candidate, payload, dCo
     remotePrompt: remotePrompt ?? null,
   });
   ctx.menuPreviewPass = true;   // this IS the choice: `picks` here are not a replay (isMenuReplay)
+  ctx.costReserved = reserved;
 
   // Collect open_action_menu rows reachable from candidate.ref (chain-aware,
   // skipping free_mode rows which run a separate flow). Read-only walk.

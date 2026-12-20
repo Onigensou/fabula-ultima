@@ -31,7 +31,7 @@ import { isGone, noteGmWaiting, watchGone, trackWait } from "./player-presence.j
 import { INTENTS } from "./intents.js";
 import { gatherEquipmentSlots } from "./equipment-swap.js";
 import { describeCandidateForTooltip } from "./item-resource.js";
-import { resourceLabel, RESOURCE_REGISTRY } from "./resources.js";
+import { resourceLabel } from "./resources.js";
 import { plateSettled } from "./director-player-hud.js";
 import { computeEffectiveCost, formatCostMap } from "./skill-cost.js";
 import { displayElement } from "./skill-formulas.js";
@@ -5868,7 +5868,10 @@ function buildReactionPills(cardReactions) {
     // ("Low IP"). No Apply/Skip (nothing to do) and not auto-applied (the
     // on/force auto-accept skips available===false). Condition-unavailable was
     // already filtered out above.
-    if (p.available === false) {
+    // An ask pill the BILL leaves no room for is the exception: it is drawn already parked (below), so the
+    // re-gate can lift it when a discount is applied.
+    const billShort = p.mode === "ask" && p.available === false && p.unavailableKind === "bill";
+    if (p.available === false && !billShort) {
       const reason = escapeHtml(p.unavailableReason ?? "Unavailable");
       return `
         <div class="fud-bf-reaction-pill is-unavailable ${sideClass}" data-fud-reaction-key="${safeKey}" data-fud-reaction-carrier="${safeCarrier}"${reactorAttr}${ownerAttr}${tipAttrs} aria-disabled="true">
@@ -5891,14 +5894,19 @@ function buildReactionPills(cardReactions) {
     // the pending-counter paths (assemble/commit/cascade/resolve/restore) can
     // count only the gating ones. See [[director-player-driven-input]].
     const gatingAttr = isThirdParty ? ` data-fud-reaction-gating="1"` : "";
-    return `
-      <div class="fud-bf-reaction-pill is-ask ${sideClass}" data-fud-reaction-key="${safeKey}" data-fud-reaction-carrier="${safeCarrier}"${reactorAttr}${ownerAttr}${gatingAttr} data-fud-reaction-pending="1"${tipAttrs}>
-        ${iconHtml}
-        ${nameBlock}
-        <div class="fud-bf-reaction-actions">
+    const actionsHtml = `<div class="fud-bf-reaction-actions">
           <div class="fud-btn fud-btn-reaction fud-btn-reaction-apply" data-fud-reaction-action="apply" role="button" tabindex="0">Apply</div>
           <div class="fud-btn fud-btn-reaction fud-btn-reaction-skip" data-fud-reaction-action="skip" role="button" tabindex="0">Skip</div>
-        </div>
+        </div>`;
+    // Parked = the exact state the moot patch in applyCardTargetMutationDelta writes, so that patch can undo it.
+    const stateAttr = billShort
+      ? ` data-fud-reaction-pending="0" data-fud-reaction-moot="1" data-fud-reaction-moot-pending="1" data-fud-reaction-moot-prev="${escapeHtml(actionsHtml)}"`
+      : ` data-fud-reaction-pending="1"`;
+    return `
+      <div class="fud-bf-reaction-pill is-ask ${billShort ? "is-moot " : ""}${sideClass}" data-fud-reaction-key="${safeKey}" data-fud-reaction-carrier="${safeCarrier}"${reactorAttr}${ownerAttr}${gatingAttr}${stateAttr}${tipAttrs}>
+        ${iconHtml}
+        ${nameBlock}
+        ${billShort ? `<span class="fud-bf-reaction-status" data-fud-reaction-moot-chip="1">${escapeHtml(p.unavailableReason ?? "Can't pay")}</span>` : actionsHtml}
       </div>`;
   }).join("");
 }
@@ -8313,7 +8321,7 @@ export function paintChainRangeCard(rootEl, preview = undefined, { roll = null }
 function assembleActionCardRoot({ card, cardReactions, rootId, payload = null, kind = null }) {
   const list = Array.isArray(cardReactions) ? cardReactions : [];
   stampReactionTones(list, payload);
-  const askPassives = list.filter((p) => p?.mode === "ask" && p?.available !== false);
+  const askPassives = list.filter((p) => p?.mode === "ask" && (p?.available !== false || p?.unavailableKind === "bill"));
   const reactionRowHtml = list.length ? buildReactionPillRow(list) : "";
   // `initialPending` (ALL actionable ask pills) arms the GM's REACTION_CHOICE
   // listener loop so the owner can apply their OWN reactions too — keep it total.
@@ -8322,7 +8330,7 @@ function assembleActionCardRoot({ card, cardReactions, rootId, payload = null, k
   // the owner's own reactions never do. Both must stay in sync with the
   // per-pill data-fud-reaction-gating flag the counter paths read.
   const initialPending = askPassives.length;
-  const initialGating = askPassives.filter((p) => !!p?.reactorActorUuid).length;
+  const initialGating = askPassives.filter((p) => !!p?.reactorActorUuid && p.available !== false).length;
   // GM edit launch button — rendered only for GM clients. The host's rendered
   // HTML is also broadcast verbatim to players for non-local-render kinds, so
   // the mirror handler STRIPS this node for non-GMs as well; that strip is the
@@ -9338,6 +9346,16 @@ export async function postActionCard({ director, kind, payload }) {
       }
     }
 
+    // The Applied reactions other than `cand`, and what its creature owes on this card without it (the action's
+    // own cost + those): an option of its menu has to fit next to that.
+    const appliedCandidates = (cand) => (cardReactions ?? []).filter((p) => p !== cand && reactionDecisionMap.get(`${p.rowKey}:${p.carrierUuid}`) === "apply");
+    async function owedBesides(cand, actor) {
+      try {
+        const cm = await import(hotUrl("./card-mutations.js"));
+        return await cm.actionBill({ ar: director?.ctx?.actionResult ?? payload, actor, accepted: appliedCandidates(cand), freeCast: !!payload?.freeCast });
+      } catch (e) { warn("owedBesides threw — menu priced against the pool only", e); return null; }
+    }
+
     // ── Re-gate pending reactions after a decision changed the action ──────
     // Reactions are offered once, at CONFIRM, against the action as it was. An
     // Applied reaction can then remove what another one needs (Warning Shot
@@ -9357,17 +9375,17 @@ export async function postActionCard({ director, kind, payload }) {
     //      is not shown (a hidden immunity, a masked miss) — re-gating on those
     //      would leak the studied-gate verdict through the pill.
     //   2. Nothing left to add — an add_target reaction with no spare creature.
-    //   3. Shared budget — this reactor's Applied reactions plus this one cost
-    //      more than it has (each was affordable alone at offer time).
+    //   3. The bill — the action, the Applied reactions and this one together cost
+    //      more than its reactor has (card-mutations gateAddOn).
     //   4. Its own gates — the reactor re-scanned with the post-mutation target
     //      lists; a candidate that now comes back unavailable is stale. A
     //      candidate the re-scan does NOT return is left alone (absence is not a
     //      failed condition — see feedback_candidate_absence_is_not_condition_failure).
-    async function computeStaleReactions({ sk, mutTargets, recomputed, effectPreview, negated = false }) {
+    async function computeStaleReactions({ sk, cm, billAr, applied, mutTargets, recomputed, effectPreview, negated = false }) {
       if (negated) return [];
       const keyOf = (p) => `${p.rowKey}:${p.carrierUuid}`;
       const pending = (cardReactions ?? []).filter((p) =>
-        p && p.mode === "ask" && p.available !== false && !reactionDecisionMap.has(keyOf(p)));
+        p && p.mode === "ask" && (p.available !== false || p.unavailableKind === "bill") && !reactionDecisionMap.has(keyOf(p)));
       if (!pending.length) return [];
       const targets = Array.isArray(mutTargets) && mutTargets.length ? mutTargets : (payload?.targets ?? []);
       const targetTok = new Set(targets.map((t) => t?.tokenUuid).filter(Boolean));
@@ -9377,27 +9395,12 @@ export async function postActionCard({ director, kind, payload }) {
       const attackerUuid = payload?.attackerActor?.uuid ?? payload?.attackerActorUuid ?? null;
       const reactorUuidOf = (p) => p.reactorActorUuid ?? attackerUuid;
 
-      // What each reactor has already committed to spend on this card.
       const docs = new Map();
       const doc = async (u) => {
         if (!u) return null;
         if (!docs.has(u)) docs.set(u, await fromUuid(u).catch(() => null));
         return docs.get(u);
       };
-      const debitOf = async (p) => {
-        const item = await doc(p.carrierUuid), actor = await doc(reactorUuidOf(p));
-        if (!item || !actor || !p.ref || typeof sk?.analyzeChainCost !== "function") return {};
-        const c = sk.analyzeChainCost(item.system?.props?.effect_table ?? {}, p.ref, actor, item, p.payloadAtFire ?? {});
-        return c?.ok ? (c.debit ?? {}) : {};
-      };
-      const committed = new Map();
-      for (const p of cardReactions ?? []) {
-        if (reactionDecisionMap.get(keyOf(p)) !== "apply") continue;
-        const r = reactorUuidOf(p);
-        const sum = committed.get(r) ?? {};
-        for (const [res, n] of Object.entries(await debitOf(p))) sum[res] = (sum[res] ?? 0) + (Number(n) || 0);
-        committed.set(r, sum);
-      }
 
       const rescans = new Map();   // `${reactor}|${trigger}` → candidates
       const out = [];
@@ -9429,18 +9432,10 @@ export async function postActionCard({ director, kind, payload }) {
             : eligible.filter((e) => e?.tokenUuid && !targetTok.has(e.tokenUuid));
           if (!spare.length) reason = "No other target";
         }
-        // 3. shared budget
-        if (!reason) {
-          const spent = committed.get(reactorUuidOf(p));
-          if (spent && Object.keys(spent).length) {
-            const actor = await doc(reactorUuidOf(p));
-            for (const [res, n] of Object.entries(await debitOf(p))) {
-              const def = RESOURCE_REGISTRY[res];
-              if (!def || !(n > 0)) continue;
-              const have = Number(actor?.system?.props?.[def.prop] ?? 0) || 0;
-              if ((spent[res] ?? 0) + n > have) { reason = `Not enough ${def.label} left`; break; }
-            }
-          }
+        // 3. the bill
+        if (!reason && typeof cm?.gateAddOn === "function") {
+          const g = await cm.gateAddOn({ ar: billAr, actor: await doc(reactorUuidOf(p)), accepted: applied, cand: p, freeCast: !!payload?.freeCast });
+          if (!g.ok) reason = g.badge;
         }
         // 4. its own gates, re-read against the post-mutation target lists
         if (!reason && typeof sk?.findPassiveCandidates === "function" && p.payloadAtFire) {
@@ -9467,6 +9462,8 @@ export async function postActionCard({ director, kind, payload }) {
           }
         }
         if (reason) out.push({ rowKey: p.rowKey, carrierUuid: p.carrierUuid, carrierName: p.carrierName ?? null, reason });
+        // Parked by the CONFIRM price check and payable now: a normal pill again.
+        else if (p.unavailableKind === "bill") { p.available = true; p.unavailableKind = null; p.unavailableReason = null; }
       }
       if (out.length) log(`computeStaleReactions: ${out.length} pending reaction(s) no longer apply — ${out.map((c) => `${c.carrierName}: ${c.reason}`).join("; ")}`);
       return out;
@@ -9660,7 +9657,7 @@ export async function postActionCard({ director, kind, payload }) {
           // player, the picker is on THEIR screen and fires the hooks there, so
           // the GM card correctly stays visible.
           let res = null;
-          try { res = await payload.onAddTargetApply(addTargetCand, remotePrompt); }
+          try { res = await payload.onAddTargetApply(addTargetCand, remotePrompt, appliedCandidates(addTargetCand)); }
           catch (e) { warn("recordPillDecision: onAddTargetApply threw", e); }
           if (!res?.ok) {
             clearReactionDecision(`${rowKey}:${carrierUuid}`);
@@ -9780,6 +9777,7 @@ export async function postActionCard({ director, kind, payload }) {
                 payload: cand.payloadAtFire ?? null,
                 dCombat: director?.dCombat ?? null,
                 remotePrompt,
+                reserved: await owedBesides(cand, reactorActor),
               });
               if (menuRes?.cancelled) {
                 clearReactionDecision(`${rowKey}:${carrierUuid}`);
@@ -10042,6 +10040,7 @@ export async function postActionCard({ director, kind, payload }) {
             attackerActor: payload.attackerActor,
             round: director?.dCombat?.round ?? 0,
             remotePrompt,
+            billAr: base, freeCast: !!payload?.freeCast,
           });
           if (mutationResult?.cancelled) {
             // Caller (recordPillDecision) reads `cancelled` to rewind
@@ -10502,7 +10501,8 @@ export async function postActionCard({ director, kind, payload }) {
           // (a GM rolling the first reaction back) lifts the mark again.
           try {
             delta.staleReactions = await computeStaleReactions({
-              sk, mutTargets, recomputed, effectPreview: delta.effectPreview,
+              sk, cm, billAr: base, applied: mutationResult.acceptedAfterGm ?? accepted,
+              mutTargets, recomputed, effectPreview: delta.effectPreview,
               // A negated / blocked action auto-skips every pending pill below;
               // marking them here as well would fight that sweep.
               negated: !!(mutationResult.negated || mutationResult.accuracyOverride?.blocked),
@@ -10617,6 +10617,7 @@ export async function postActionCard({ director, kind, payload }) {
             const menuRes = await se.previewReactionMenu({
               casterActor: reactorActor, candidate: p, payload: p.payloadAtFire ?? null,
               dCombat: director?.dCombat ?? null,
+              reserved: await owedBesides(p, reactorActor),
               isPassive: true,   // honor skip_when_passive; still prompts a real choice
             });
             if (menuRes?.hasMenu && !menuRes.cancelled) {

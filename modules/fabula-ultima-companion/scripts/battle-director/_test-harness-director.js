@@ -147,6 +147,11 @@ async function loadDeps(reuseToken = null) {
     // both go through — what a reaction probe has to drive if its verdict is to
     // mean anything about play.
     applyTargetSetMutation: cardMutations.applyTargetSetMutation,
+    // Add-on prices count the action's own cost, as at CONFIRM and at the Apply-click.
+    gateCardAddOns: cardMutations.gateCardAddOns,
+    unpayableAddOns: cardMutations.unpayableAddOns,
+    actionBill: cardMutations.actionBill,
+    previewReactionMenu: skillEffects.previewReactionMenu,
     gmReactionKey: gmOverrideMod.gmReactionKey,
     gmReactionDecisionChanges: gmOverrideMod.gmReactionDecisionChanges,
     isGmEditableReaction: gmOverrideMod.isGmEditableReaction,
@@ -412,6 +417,11 @@ async function buildPerformsActionPayload(ar) {
   return payloadForTrigger;   // trigger: "creature_performs_action"
 }
 
+// previewReactionMenu with the options priced next to the action's bill, as action-card's Apply-click does.
+function previewNextToBill(deps, { ar, actor, accepted = [] }) {
+  return async (args) => deps.previewReactionMenu({ ...args, reserved: await deps.actionBill({ ar, actor, accepted }) });
+}
+
 async function applyAcceptedReactionsToActionResult({ ar, attackerActor, accept, dCombat, deps, picks = null, harnessNumbers = null }) {
   if (!accept) return ar;
   if (!Array.isArray(ar?.perTargetResults) || !ar.perTargetResults.length) return ar;
@@ -491,12 +501,18 @@ async function applyAcceptedReactionsToActionResult({ ar, attackerActor, accept,
   // Warning Shot / Bone Crusher family testable at all.
   // Gets them the way live does (previewReactionMenu, which refuses a pick the caster cannot pay);
   // a refused candidate is dropped and reported in `refusedPicks`.
+  // Price first, as live: the accepted reactions must fit next to the action's own cost.
+  for (const { cand: c, badge } of await deps.unpayableAddOns({ ar, accepted: [...byKey.values()], attackerActor })) {
+    for (const [k, x] of [...byKey.entries()]) if (x === c) byKey.delete(k);
+    for (const s of scanLog) if (s.rowKey === c.rowKey && s.carrierName === c.carrierName) Object.assign(s, { available: false, unavailableKind: "bill", unavailableReason: badge });
+  }
   const refusedPicks = [];
   if (Array.isArray(picks) && picks.length) {
     for (const [k, c] of [...byKey.entries()]) {
       // The chooser is the candidate's own reactor, as at the live Apply-click.
       const chooser = (c.reactorActorUuid ? await fromUuid(c.reactorActorUuid).catch(() => null) : null) ?? attackerActor;
-      const r = await stampMenuPicks(c, picks, { casterActor: chooser, payload: c.payloadAtFire, dCombat, harnessNumbers });
+      const r = await stampMenuPicks(c, picks, { casterActor: chooser, payload: c.payloadAtFire, dCombat, harnessNumbers,
+        previewReactionMenu: previewNextToBill(deps, { ar, actor: chooser, accepted: [...byKey.values()].filter((x) => x !== c) }) });
       if (r.refused) { refusedPicks.push(r.refused); byKey.delete(k); } else byKey.set(k, r.candidate);
     }
   }
@@ -634,6 +650,8 @@ async function probeCardReactions({
   depsToken = null,
   // Also scan BYSTANDER reactors for creature_performs_action, as live CONFIRM does.
   observers = false,
+  // Opt-in, as on runDirectorSkillCompute: without it a skill's native cost is missing from the bill.
+  liveCost = false,
 } = {}) {
   const _wg = _guardWrites("probeCardReactions");
   if (!game.user?.isGM) return { ok: false, reason: "gm_only" };
@@ -649,7 +667,7 @@ async function probeCardReactions({
       ? await runDirectorAttackCompute({
           attackerTokenUuid: casterTokenUuid, targetTokenUuids, mode: attackMode, npcAttackItemUuid, force, depsToken })
       : await runDirectorSkillCompute({
-          skillUuid, casterTokenUuid, targetTokenUuids, force, picks, harnessNumbers, depsToken });
+          skillUuid, casterTokenUuid, targetTokenUuids, force, picks, harnessNumbers, liveCost, depsToken });
     if (!computed.ok) return { ok: false, reason: "compute_failed", computed };
     ar = computed.actionResult;
   }
@@ -772,13 +790,21 @@ async function probeCardReactions({
       hint: "The trigger never offered a reaction here — check the attacker OWNS the carrier (a performer-side reaction only fires for its own actor) and that the scene/canvas matches the fixtures." };
   }
 
+  // CONFIRM's price check, after every scan (the scan log says so too).
+  await deps.gateCardAddOns({ ar, cands: candidates, attackerActor });
+  for (const c of candidates.filter((x) => x.unavailableKind === "bill")) {
+    for (const s of scanLog) if (s.rowKey === c.rowKey && s.carrierName === c.carrierName) Object.assign(s, { available: false, unavailableKind: "bill", unavailableReason: c.unavailableReason });
+  }
+
   // ── Fire each one, alone, through the real entrypoint ──────────────────────
   const baseline = await probeOneAcceptedSet({ ar, accepted: [], attackerActor, round, deps, gmOverride });
   const results = [];
   for (const cand of candidates) {
     // Menu picks are cached on the candidate at Apply-click in play; without them
     // an open_action_menu chain prompts for real and hangs a headless run.
-    const sp = await stampMenuPicks(cand, picks, { casterActor: (cand.reactorActorUuid ? await fromUuid(cand.reactorActorUuid).catch(() => null) : null) ?? attackerActor, payload: cand.payloadAtFire, harnessNumbers });
+    const chooser = (cand.reactorActorUuid ? await fromUuid(cand.reactorActorUuid).catch(() => null) : null) ?? attackerActor;
+    const sp = await stampMenuPicks(cand, picks, { casterActor: chooser, payload: cand.payloadAtFire, harnessNumbers,
+      previewReactionMenu: previewNextToBill(deps, { ar, actor: chooser }) });
     if (sp.refused) {
       results.push({ key: `${cand.rowKey}::${cand.carrierUuid}`, carrierName: cand.carrierName ?? null, rowKey: cand.rowKey ?? null, ref: cand.ref ?? null,
         available: cand.available !== false, fired: false, firesIfForced: false, changed: false, refusedPicks: sp.refused });

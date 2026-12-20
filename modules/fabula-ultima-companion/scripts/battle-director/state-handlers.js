@@ -4222,6 +4222,11 @@ function isFreeOfCostCast(director, actorId) {
   return !!(freeActions.get(actorId ?? null)?.freeOfCost && topIsFreeAction(director?.ctx));
 }
 
+// The same fact before RESOLVE, for the add-on price checks (card-mutations actionBill): only these kinds skip their debit.
+function actionPaysNothing(director, ar) {
+  return ["Skill", "Item", "Objective"].includes(ar?.kind) && isFreeOfCostCast(director, ar.attacker?.actorId);
+}
+
 async function resolveActionTargets(director, attackerSnap, opts = {}) {
   const {
     skillTargetText:    rawText       = "One Enemy",
@@ -7983,6 +7988,14 @@ const Confirm = {
       await (await import(hotUrl("./target-insert-guard.js"))).dropBlockedInsertions(ar, cardReactions);
     } catch (e) { warn("CONFIRM: Massive negate filter threw", e); }
 
+    // Price: an add-on must fit next to the action's own cost, which is still in the pool here. The scans above
+    // only compared it with the pool.
+    const freeCast = actionPaysNothing(director, ar);
+    try {
+      const { gateCardAddOns } = await import(hotUrl("./card-mutations.js"));
+      await gateCardAddOns({ ar, cands: cardReactions, attackerActor, freeCast });
+    } catch (e) { warn("CONFIRM: add-on price check threw — offered as scanned", e); }
+
     // Pre-card splice for FORCE add_target reactions (the Grappled shared-space
     // splash — a grappler's "Grappling" AE adds its grappled victim(s) when the
     // grappler is attacked). These are deterministic (no player choice), so we
@@ -8165,6 +8178,7 @@ const Confirm = {
         perTargetResults: cardPerTargets,
         chainPreview: cardChainPreview,
         cardReactions,
+        freeCast,   // host only: the card's own price checks
         // GM-side callback the Barrage (creature_performs_action) pill's "Apply"
         // runs on the POST-ROLL card. Fires the reaction's add_target chain
         // (JRPG picker + MP cost), then projects the picked target(s) against
@@ -8175,13 +8189,13 @@ const Confirm = {
         // Cancel / empty pick / unaffordable → { ok:false } leaves the pill
         // actionable (nothing is spent at Apply — the purchase is billed with
         // the action's own cost at RESOLVE).
-        onAddTargetApply: async (cand, remotePrompt = null) => {
+        onAddTargetApply: async (cand, remotePrompt = null, applied = []) => {
           try {
             // Affordability gate for the extra-target purchase. The surcharge is an
             // `adjust_cost` row folded into THIS action's cost (debited once at
             // RESOLVE), so there's no in-chain consume_resource left to abort on an
-            // empty pool — check base + surcharge against the caster's pools here,
-            // before the picker opens. Same composer the commit uses.
+            // empty pool — check the whole bill (action + `applied` add-ons + this one)
+            // against the caster's pools here, before the picker opens.
             //
             // Run TWICE for a per-target surcharge (Linked Invocation: 10 MP each,
             // up to SL): once before the picker (`addedCount` null → the row's
@@ -8196,15 +8210,13 @@ const Confirm = {
               if (addedCount != null) {
                 cand.payloadAtFire = { ...(cand.payloadAtFire ?? {}), _addedTargetCount: addedCount };
               }
-              const { composeCostOverride } = await import(hotUrl("./card-mutations.js"));
-              const surcharge = await composeCostOverride(arNow, [cand]).catch((e) => {
-                warn("CONFIRM onAddTargetApply: surcharge compose threw", e); return null;
+              const { gateAddOn } = await import(hotUrl("./card-mutations.js"));
+              const gate = await gateAddOn({ ar: arNow, actor: attackerActor, accepted: applied, cand, freeCast }).catch((e) => {
+                warn("CONFIRM onAddTargetApply: price check threw", e); return { ok: true };
               });
-              if (!surcharge) return true;
-              const effective = computeEffectiveCost(arNow.costSerialized, surcharge);
-              const gate = checkAffordable(attackerActor, new Map(Object.entries(effective)));
               if (gate.ok) return true;
-              const missing = gate.missing.map((m) => `${m.need} ${m.label} (have ${m.has})`).join(", ");
+              const missing = formatCostMap(Object.fromEntries(gate.short.map((s) => [s.resource, s.required])))
+                + ` (have ${gate.short.map((s) => s.current).join(" · ")})`;
               ui.notifications?.warn(`${cand?.carrierName ?? "Reaction"}: not enough ${missing}.`);
               log(`CONFIRM onAddTargetApply: unaffordable (${missing}) at ${addedCount ?? 1} extra target(s) — pill stays pending`);
               return false;
@@ -8700,7 +8712,7 @@ const Confirm = {
         const { applyTargetSetMutation, buildCheckAdjustedEvents } = await import(hotUrl("./card-mutations.js"));
         const r = await applyTargetSetMutation({
           ar: liveAr, accepted: applied, costOnlyAccepted: costOnly,
-          attackerActor, round: director.dCombat?.round ?? 0,
+          attackerActor, round: director.dCombat?.round ?? 0, freeCast,
         });
         negated = !!r.negated;
         if (!r.cancelled) {
@@ -8727,8 +8739,10 @@ const Confirm = {
           if (Array.isArray(r.acceptedAfterGm)) acceptedAfterGm = r.acceptedAfterGm;
           if (r.gmDroppedReactions?.length) {
             {
-            const massiveN = r.gmDroppedReactions.filter((d) => d?.dropReason).length;
-            const gmN = r.gmDroppedReactions.length - massiveN;
+            const lowN = r.gmDroppedReactions.filter((d) => String(d?.dropReason ?? "").startsWith("Low ")).length;
+            const massiveN = r.gmDroppedReactions.filter((d) => d?.dropReason).length - lowN;
+            const gmN = r.gmDroppedReactions.length - massiveN - lowN;
+            if (lowN) log(`CONFIRM: ${lowN} accepted reaction(s) dropped — the bill no longer fits`);
             if (gmN) log(`CONFIRM: ${gmN} accepted reaction(s) dropped by a GM target removal`);
             if (massiveN) log(`CONFIRM: ${massiveN} negate reaction(s) refused — Massive: cannot be negated`);
           }
