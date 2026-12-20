@@ -334,6 +334,16 @@ eq("seek is a separate chain", isSeparateChain({ count: 3, mode: "seek" }), true
   eq("random: nobody standing keeps the pick", redrawOffCard([["H"]], pool, () => false), [["H"]]);
 }
 
+// ── pick: a strike on a creature Protect took off the card follows the swap ──
+{
+  const { followRedirects } = await import("./chain-strikes.js");
+  // Rending Fangs `chain 2 pick` on Zarg (Z) + Kina (K); Hina (H) Protects Kina.
+  const swaps = new Map([["K", "H"]]);
+  eq("pick: protected strike goes to the protector", followRedirects([["Z"], ["K"]], swaps), [["Z"], ["H"]]);
+  eq("pick: no swap, nothing moves", followRedirects([["Z"], ["K"]], new Map()), [["Z"], ["K"]]);
+  eq("pick: every strike on the protected creature follows", followRedirects([["K"], ["K"]], swaps), [["H"], ["H"]]);
+}
+
 // ── volley: N shots, flat bonuses counted once ───────────────────────────────
 {
   const {

@@ -84,6 +84,9 @@ eq("additive bonus re-bases on the strike's roll",
 eq("Crossfire set 0 stays absolute",
   rebaseAccuracyOverride({ from: 12, to: 0, parts: [], via: "Crossfire" }, { total: 15 }).to, 0);
 eq("a reroll belonged to strike 1", rebaseAccuracyOverride({ from: 8, to: 13, rerolled: true }, { total: 10 }), null);
+eq("a reroll's additive bonuses still ride every strike (Divination + Spellweave)",
+  rebaseAccuracyOverride({ from: 6, to: 12, rerolled: true, newRoll: { total: 11 }, parts: [{ source: "Spellweave", amount: 1 }] }, { total: 10 }),
+  { from: 10, to: 11, blocked: false, via: null, reactorName: null, parts: [{ source: "Spellweave", amount: 1 }] });
 eq("GM accuracy parts belong to strike 1",
   rebaseAccuracyOverride({ from: 10, to: 16, gm: true, parts: [{ source: "Aim", amount: 2 }, { source: "GM adjustment", amount: 4, gm: true }] }, { total: 7 }).to,
   9);

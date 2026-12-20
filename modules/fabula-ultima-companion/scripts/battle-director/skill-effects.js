@@ -22,7 +22,7 @@ import { arWeaponType } from "./action-weapon-category.js";
 import { watchGone } from "./player-presence.js";
 import { stageOf } from "./director-camera.js";
 import { readTimedStrikeConfig, strikeDamage, finisherDamage } from "./timed-strikes-rules.js";
-import { resolveOutgoingDamageParts } from "./skill-formulas.js";
+import { resolveOutgoingDamageParts, directorOpponentsOf } from "./skill-formulas.js";
 import * as EffectDamageRules from "./effect-damage-preview-rules.js";
 import { shortSkillName, evaluateFormula, buildSkillResolver, isFormulaString, resolveRestoreParts, sumRestoreParts, applyGrantAdjust, applyAdjustOp, isNullifyOp, effectiveDamageOps, readAdjustment, applyHealReceiving, applyMpReceiving, arcanumQuickSummonLock, shouldReverseHeal, isHealReversedActor, isReviveKillImmune, rowIgnoresUndead, summonerUuidOf } from "./skill-formulas.js";
 import { pickFromList } from "./list-picker.js";
@@ -1117,6 +1117,9 @@ export async function applyDamageToTarget({
       valueDirection: "loss",
       fired,
       shieldAbsorbed: absorbed,
+      // The whole hit before the HP floor of 0 cut it: overkill counts toward MVP damage
+      // (grade-tally; user 2026-12-20). Only meaningful when the hit dropped HP to 0.
+      dealt: Math.max(0, Math.floor(Number(damage) || 0)),
       // HP right after this hit, before the follow-ups above ran.
       hpAfterHit: newHp,
     };
@@ -1920,6 +1923,51 @@ function rowGrantsExtraActivation(row) {
   return false;
 }
 
+// A reaction whose whole effect is a free ATTACK (plus its animation): Reaper's
+// Cross Reaping ("when you reduce a creature to 0 HP, perform a free attack").
+// With no opponent left standing it has nothing to hit, so it is not offered
+// (session 2026-12-19: it procced on the last monster). A chain with any other
+// effect (a heal, a status, a resource) keeps its offer. Pure.
+export function reactionIsOnlyFreeAttack(effectTable, refLabel) {
+  const startRef = String(refLabel ?? "").trim();
+  if (!startRef) return false;
+  const byLabel = new Map();
+  for (const r of Object.values(effectTable ?? {})) {
+    if (!r || r.$deleted) continue;
+    const label = String(r.effect_label ?? "").trim();
+    if (label) byLabel.set(label, r);
+  }
+  const seen = new Set();
+  const queue = [startRef];
+  let attacks = 0;
+  while (queue.length) {
+    const label = queue.shift();
+    if (seen.has(label)) continue;
+    seen.add(label);
+    const row = byLabel.get(label);
+    if (!row) return false;   // an unresolved step: don't guess
+    const kind = String(row.effect_kind ?? "").trim().toLowerCase();
+    if (kind === "chain") {
+      for (const s of String(row.chain_steps ?? "").split(/[,\n]/).map((x) => x.trim()).filter(Boolean)) queue.push(s);
+      continue;
+    }
+    if (kind === "play_animation") continue;
+    if (kind === "free_action" && /^attack$/i.test(String(row.action_ref ?? "").trim())) { attacks += 1; continue; }
+    return false;
+  }
+  return attacks > 0;
+}
+
+// True only when a Battle Director fight is running and no opponent of `actor`
+// is left standing (living, visible, targetable). Outside a fight: false.
+function noOpponentStanding(actor) {
+  try {
+    const dc = globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.()?.dCombat;
+    if (!dc?.combatants) return false;
+    return directorOpponentsOf(actor).length === 0;
+  } catch { return false; }
+}
+
 // Walk a reaction row's effect chain from `reaction_effect_ref` through any
 // `chain` steps and `open_action_menu` options (refs + inline); true when
 // `pred` holds for any reachable row. Pure.
@@ -2656,6 +2704,10 @@ export async function findPassiveCandidates({ casterActor, trigger, payload, inc
       if (!chainCond.ok) {
         return { available: false, unavailableKind: "condition", unavailableReason: "Conditions not met" };
       }
+    }
+    // A free attack with nobody left to hit does nothing: not offered, not auto-fired.
+    if (reactionIsOnlyFreeAttack(effectTable, refLabel) && noOpponentStanding(casterActor)) {
+      return { available: false, unavailableKind: "condition", unavailableReason: "No target left" };
     }
     const cost = analyzeChainCost(effectTable, refLabel, casterActor, carrierForFormula);
     if (cost.ok && !cost.sufficient) {
@@ -8671,6 +8723,8 @@ async function dealDamageApply(row, ctx, d) {
             // Tag-provenance of any AE-sourced increase applied to this line —
             // element-gated. Only meaningful on an HP loss (heals don't hex).
             appliedEffectTags: delta < 0 ? collectAppliedIncreaseTags(actor, element) : [],
+            // The full hit (overkill included) for the Battle Grade's MVP damage.
+            ...(delta < 0 && Number.isFinite(Number(res?.dealt)) ? { extra: { dealt: Number(res.dealt) } } : {}),
           });
         }
       }
@@ -9443,6 +9497,23 @@ async function applyApplyAeEffect(row, ctx) {
   for (const token of tokens) {
     const actor = token.actor;
     if (!actor) continue;
+    // Diagnostic (session 2026-12-19, open case): Hina's Acceleration landed on her Soul Fragment, and
+    // the path could not be rebuilt offline. Name the route whenever a status lands on a fragment from
+    // its owner's own side, so the next occurrence shows which pick produced it.
+    try {
+      const ownerUuid = (token.document ?? token)?.flags?.[FLAG_NS]?.soulFragmentOwner;
+      const performer = ctx.reactorActor ?? ctx.casterActor ?? null;
+      if (ownerUuid) {
+        const owner = await fromUuid(ownerUuid).catch(() => null);
+        const ownerDisp = owner?.getActiveTokens?.()?.[0]?.document?.disposition ?? null;
+        const perfDisp = performer?.getActiveTokens?.()?.[0]?.document?.disposition ?? null;
+        if (ownerDisp != null && ownerDisp === perfDisp) {
+          warn(`apply_ae: "${aeRef || "(pool)"}" lands on ${token.name ?? actor.name} (Soul Fragment of ${owner?.name ?? "?"}) `
+            + `from ${performer?.name ?? "?"} via "${row.effect_label}" target_ref=${row.target_ref ?? ""} `
+            + `actionTargets=${JSON.stringify(ctx.actionTargetUuids ?? ctx.payload?.targetTokenUuids ?? ctx.payload?.targets ?? null)}`);
+        }
+      }
+    } catch { /* diagnostic only */ }
     // Per-target AE template. Pool mode picks one at random (alt pool when the
     // per-target condition holds — caster resolver with this target as subject);
     // single-template mode reuses the up-front `sharedTemplate`.

@@ -270,6 +270,18 @@ export function redrawOffCard(strikeTargets = [], pool = [], standing = () => tr
   }));
 }
 
+// Pick / Separate mode: a strike aimed at a creature Protect took off the card
+// follows the swap to the creature that took its place ("you take their place").
+// Before this the strike kept the old target, found no card row and was lost
+// (Nox Hound Rending Fangs `chain 2 pick` vs Hina's Protect, session 2026-12-19:
+// the protected strike hit no one). Drawn modes keep redrawOffCard instead.
+//   strikeTargets: string[][]   one list per strike (token uuids)
+//   swaps:         Map(oldTokenUuid → newTokenUuid), from the card's redirected slots
+export function followRedirects(strikeTargets = [], swaps = new Map()) {
+  if (!swaps?.size) return strikeTargets;
+  return (strikeTargets ?? []).map((list) => (list ?? []).map((u) => (u && swaps.has(u) ? swaps.get(u) : u)));
+}
+
 // Apply one strike's damage to a target's running state. Mirrors the engine's
 // order: affinity has already been applied by the caller (amount is final);
 // absorb heals up to max HP; otherwise shield soaks first, then HP.

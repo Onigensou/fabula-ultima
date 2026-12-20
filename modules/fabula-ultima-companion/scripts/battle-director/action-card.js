@@ -8081,6 +8081,11 @@ function chainBulletHTML(chain, targets) {
       if (chain.mode === "seek") tip += " A strike on a creature already at 0 HP seeks another target.";
     } else if (Array.isArray(chain.strikeTargets) && chain.strikeTargets.length) {
       const nameOf = new Map((Array.isArray(targets) ? targets : []).map((t) => [t?.tokenUuid, t?.name ?? "?"]));
+      // A strike on a creature Protect swapped off the card goes to its protector (chain-plan followRedirects).
+      for (const t of (Array.isArray(targets) ? targets : [])) {
+        const src = t?.redirectedFrom?.tokenUuid;
+        if (src && !nameOf.has(src)) nameOf.set(src, t?.name ?? "?");
+      }
       const counts = new Map();
       for (const list of chain.strikeTargets) for (const u of list ?? []) counts.set(u, (counts.get(u) ?? 0) + 1);
       tip += ` Strikes: ${[...counts].map(([u, c]) => `${nameOf.get(u) ?? "?"} ×${c}`).join(", ")}.`;

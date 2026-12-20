@@ -131,6 +131,17 @@ function push(ev) {
   scheduleSave();
 }
 
+// MVP damage for one loss. Overkill counts (user 2026-12-20): the hit that drops a
+// creature to 0 HP is credited in full, as dealt (`dealt`: the hit before the HP floor
+// cut it, never more than the hit itself), not only the HP it had left. Any other hit
+// counts what it took. Pure.
+export function creditedDamage(amount, dealt, after) {
+  const a = Math.max(0, num(amount));
+  const d = num(dealt, NaN);
+  if (!Number.isFinite(d) || !(Number.isFinite(after) && after <= 0)) return a;
+  return Math.max(a, Math.floor(d));
+}
+
 // ── The settle reactor ───────────────────────────────────────────────────────
 
 export async function gradeTallyReactor(d, cfg) {
@@ -148,13 +159,17 @@ export async function gradeTallyReactor(d, cfg) {
       const t = keyOf(p.subjectActorUuid ?? p.sourceActorUuid), a = keyOf(p.causeActorUuid);
       if (!t) break;
       const amount = num(p.amount);
-      if (p.isDamage) push({ k: "dmg", a, t, v: amount, c: !!p.isCrit, di: p.damageInstance ?? null, dmg: true });
       // Down / defeated: the snapshot is the subject BEFORE this loss (a killed
       // soldier's token is gone by the time the event runs).
       const before = num(p.subjectSnapshot?.hp, NaN);
       let after = Number.isFinite(before) ? before - amount : NaN;
       if (!Number.isFinite(after)) {
         try { after = num(prop(cfg.casterActor, "current_hp"), NaN); } catch { after = NaN; }
+      }
+      if (p.isDamage) {
+        // Overkill only on a foe: a PC dropped to 0 soaks what they had left, not the whole blow.
+        const v = sideOf(t) === "enemy" ? creditedDamage(amount, p.dealt, after) : amount;
+        push({ k: "dmg", a, t, v, c: !!p.isCrit, di: p.damageInstance ?? null, dmg: true, ...(v > amount ? { ov: v - amount } : {}) });
       }
       const tl = load();
       if (Number.isFinite(after) && after <= 0) {

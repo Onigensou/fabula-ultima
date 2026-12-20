@@ -1257,6 +1257,9 @@ async function resolveAction(director, ar, opts = {}) {
             appliedEffectTags: _lg.valueDirection === "loss"
               ? SE().collectAppliedIncreaseTags(targetActor, r.element ?? ar.damageType)
               : [],
+            // The full hit (overkill included) for the Battle Grade's MVP damage: a Chain's
+            // one write carries the strikes' total, so this is the whole action on the target.
+            ...(_lg.valueDirection === "loss" && Number.isFinite(Number(dmgRes.dealt)) ? { extra: { dealt: Number(dmgRes.dealt) } } : {}),
           });
 
         }
@@ -8743,7 +8746,7 @@ const Confirm = {
           recomputedRoll = r.roll ?? recomputedRoll;
           // Study has no per-target rows to judge an accuracy override against:
           // its total IS the result, so the bonus (Planning) goes into the roll.
-          const studyBonus = String(ar.kind ?? "") === "Study" && r.accuracyRoll && r.accuracyOverride && !r.accuracyOverride.rerolled;
+          const studyBonus = String(ar.kind ?? "") === "Study" && r.accuracyRoll && r.accuracyOverride;   // after a reroll too: rerolledAccuracyRoll = new dice + bonuses
           if (studyBonus) recomputedRoll = { ...r.accuracyRoll };
           // Only override the headline damage when the ROLL actually changed (reroll);
           // other mutations keep their existing payload-derived headline path.

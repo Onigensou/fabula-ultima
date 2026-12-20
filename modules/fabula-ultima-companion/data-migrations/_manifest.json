@@ -1286,6 +1286,10 @@
     {
       "key": "2026-12-20-unautomated-gear",
       "path": "data-migrations/2026-12-20-unautomated-gear.js"
+    },
+    {
+      "key": "2026-12-20-nidhogg-crystal-name",
+      "path": "data-migrations/2026-12-20-nidhogg-crystal-name.js"
     }
   ]
 }
