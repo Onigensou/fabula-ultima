@@ -78,7 +78,7 @@ function effectiveCostFields(ar) {
 // resolveDamageElementOverride) moved to action-profile.js (single-source COMPUTE).
 import { evaluateFormula, buildSkillResolver } from "./skill-formulas.js";
 import { freeActions } from "./free-actions.js";
-import { isWeightedWeapon, weaponKey, weightedActorKey, weightedBlockReason, weightedModeBlock, modeDropsHighRoll, weaponsForMode } from "./weighted-rules.js";
+import { isWeightedWeapon, weaponKey, weightedActorKey, weightedBlockReason, weightedModeBlock, modeDropsHighRoll, weaponsForMode, attackPassTargetText } from "./weighted-rules.js";
 import { isActorDefeated } from "./defeat-reactor.js";
 import { createImpactPresenter, takeImpactOffsets, rememberImpactPresenter, drainImpactPresentation } from "./impact-offsets.js";
 import { makeChainContext, resolveTargetRef } from "./skill-targeting.js";
@@ -5607,9 +5607,8 @@ const Target = {
     // hasRoulette on older weapons is bridged to "One Random Creature"
     // during the transition; authors should migrate to skill_target.
     const currentWeapon = director.ctx.pendingPasses?.[0];
-    const weaponSkillTarget = currentWeapon?.hasRoulette
-      ? "One Random Creature"
-      : (currentWeapon?.skillTarget || "One Enemy");
+    // Every pass of a multi-pass ("two-weapon*") attack loses Multi: one target.
+    const weaponSkillTarget = attackPassTargetText(director.ctx.attackMode, currentWeapon);
 
     // Build multi-pass title + cancel label.
     const totalPasses    = director.ctx.totalPasses ?? 1;
