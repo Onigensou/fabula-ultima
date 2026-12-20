@@ -11,6 +11,7 @@
 import { anyTargetDeniesCritOpportunity, attackerDeniesOwnCritOpportunity } from "./snapshot.js";
 import { log, warn, err } from "./logger.js";
 import { orderAcceptedForFire } from "./card-reaction-order.js";
+import { addTargetKind } from "./add-target-kind.js";
 import { watchGone, noteGmWaiting, trackWait } from "./player-presence.js";
 import { runStudyReveal } from "./unit-inspect/study-reveal.js";
 import { isGmOverrideEmpty, summarizeGmOverride, dropGmRemovedReactions } from "./gm-card-override.js";
@@ -7481,22 +7482,10 @@ const Confirm = {
           // off it). Mirrors the creature_targeted_by_action scan's payloadAtFire.
           cand.payloadAtFire = performPayload;
           if (cand.usesAddTarget) {
-            // add_target makes sense on an Attack (Barrage) OR a single-target
-            // HEALING item (Potion Rain — spread a created potion to allies).
-            // Skip every other kind so the tag doesn't leak onto spells/etc.
-            const isAttack = ar.kind === "Attack";
-            const isHealSpread = ar.kind === "Item" && !!ar.hasHealing
-              && (ar.targets?.length ?? 0) === 1;
-            // Buff-spread (Follow my lead): a beneficial, non-damaging,
-            // non-healing action with no accuracy roll (a self-buff "dance")
-            // may share its benefit with an added ally. Pairs with the
-            // buff-spread branch in onAddTargetApply.
-            const isBuffSpread = !ar.roll && !ar.hasDamage && !ar.hasHealing;
-            // Rolled-skill spread (Rondo of Nightmare): a Skill/Spell with a
-            // Check. Pairs with the rolled-skill branch in onAddTargetApply
-            // (add-target-rolled-spread.js).
-            const isRolledSpread = !!ar.roll && String(ar.kind ?? "").toLowerCase() === "skill";
-            if (!isAttack && !isHealSpread && !isBuffSpread && !isRolledSpread) continue;
+            // Only an action whose added target onAddTargetApply can give a result of its own (add-target-kind.js).
+            const addKind = addTargetKind(ar);
+            if (!addKind) continue;
+            const isAttack = addKind === "attack";
             // Two-weapon attacks (Double Arrow's double shot, classic TWF) lose
             // the multi property and CANNOT gain it (RAW Two-Weapon Fighting).
             // Block EVERY add_target reaction on a two-weapon pass — generic, so
@@ -8343,7 +8332,7 @@ const Confirm = {
                 // reads as "Potion Rain does nothing" (bug list 11-08 #12). Say why.
                 const noOne = /no-candidates|no-targets|no-eligible/.test(String(resH?.reason ?? ""));
                 return { ok: false, cancelled: !!resH?.cancelled,
-                  notice: noOne ? `${cand?.carrierName ?? "Reaction"}: there is no other ally ${baseArH.skillName ?? "this"} can reach.` : null };
+                  notice: noOne ? `${cand?.carrierName ?? "Reaction"}: there is no other ${baseArH.hasDamage ? "creature" : "ally"} ${baseArH.skillName ?? "this"} can reach.` : null };
               }
               // Resolve the picked allies into target snapshots. Build the pool
               // fresh from the combat (any side) — director.ctx.eligibleTargets is
@@ -8376,7 +8365,8 @@ const Confirm = {
               const viewH = getRuntimeActionView(hSkill);
               const profileH = await computeActionProfile({
                 view: viewH, ar: scaledAr, attacker: hAttacker, targets: allSnapsH, dice: null,
-                ctx: { round: director.dCombat?.round ?? 0, chainVars: baseArH.preActivateVars },
+                // the grant COMPUTE folded in (a free action's bonus), or the original target's number would change
+                ctx: { round: director.dCombat?.round ?? 0, chainVars: baseArH.preActivateVars, grant: baseArH.freeActionGrant ?? null, doubleOrNothing: !!baseArH.doubleOrNothing },
               });
               const deltaH = projectProfileToActionResult(profileH, scaledAr, allSnapsH);
               const newRowsH = deltaH.perTargetResults ?? [];
