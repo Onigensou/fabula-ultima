@@ -4,6 +4,7 @@
 // view rather than racing with live document mutations.
 
 import { warn } from "./logger.js";
+import { withAdaptedKeyword, withAdaptedKeywordHtml } from "./adapt-keyword.js";
 import { aliasCategories } from "./weapon-alias.js";
 import { crisisThreshold } from "./crisis-reactor.js";
 import { getActorKind, getNpcAttackItems } from "./actor-shape.js";
@@ -398,7 +399,8 @@ export function resolveAttackerWeapon(actor, { which = "main" } = {}) {
     // Effect prose (e.g. "On hit, inflicts Bleed") — surfaced in the action
     // card's Effect section. Mirrors the NPC pseudo-weapon so a PC weapon with
     // an on-hit effect shows it on the attack card too.
-    descriptionHtml: String(weaponItem?.system?.props?.description ?? ""),
+    // + the keyword Aenigma of Adaptation gave it (flags.<NS>.adaptedKeyword), as a chip.
+    descriptionHtml: withAdaptedKeywordHtml(weaponItem?.system?.props?.description ?? "", weaponItem),
     // Inherent always-on action keywords declared on the weapon Item via its
     // `action_keywords` prop (comma/newline list — the SAME keyword vocabulary
     // skills use, e.g. "pierce"). An Attack's `view.source` is null, so
@@ -406,7 +408,8 @@ export function resolveAttackerWeapon(actor, { which = "main" } = {}) {
     // (parity with a skill's inherent keywords). This is how a weapon carries a
     // mechanical action keyword like Pierce (Windpiercer) — no bespoke per-quality
     // boolean; a future benign weapon is just action_keywords:"benign".
-    actionKeywords: [String(weaponItem?.system?.props?.action_keywords ?? ""), String(wOverlay?.keywords ?? "")].filter((x) => x.trim()).join(", "),
+    // + the keyword Aenigma of Adaptation gave this weapon until its next attack (adapt-keyword.js).
+    actionKeywords: withAdaptedKeyword([String(weaponItem?.system?.props?.action_keywords ?? ""), String(wOverlay?.keywords ?? "")].filter((x) => x.trim()).join(", "), weaponItem),
     // Ally whip (Velvet Tyrant's Discipline, 2026-12-07): this weapon's 【Attack】 may target an ally
     // (compose-action adds the allies to the pool) and hits an ally automatically (action-profile).
     ...(weaponItem?.flags?.[FLAG_NS]?.attacksAllies === true ? { attacksAllies: true } : {}),
@@ -961,8 +964,8 @@ export function resolveArmorSlotWeapon(actor) {
     imageUrl: item.img ?? null,
     uuid: item.uuid ?? null,
     skillTarget: String(p.skill_target ?? "").trim(),
-    descriptionHtml: String(p.description ?? ""),
-    actionKeywords: String(p.action_keywords ?? ""),
+    descriptionHtml: withAdaptedKeywordHtml(p.description ?? "", item),
+    actionKeywords: withAdaptedKeyword(p.action_keywords ?? "", item),
     weighted: actorGrantedWeaponKeywords(actor).includes("weighted"),
     defenseTargetType: actorAttacksTargetMagicDefense(actor)
       ? "mdef"
@@ -1501,8 +1504,8 @@ export function resolveVersatileWeapons(actor) {
         uuid: item.uuid ?? null,
         // As authored — see the weapon snapshot's skillTarget note above.
         skillTarget: String(p.skill_target ?? "").trim(),
-        descriptionHtml: String(p.description ?? ""),
-        actionKeywords: String(p.action_keywords ?? ""),
+        descriptionHtml: withAdaptedKeywordHtml(p.description ?? "", item),
+        actionKeywords: withAdaptedKeyword(p.action_keywords ?? "", item),
         weighted: actorGrantedWeaponKeywords(actor).includes("weighted"),
         defenseTargetType: String(p.defense_target_type ?? "").trim().toLowerCase(),
       }));
