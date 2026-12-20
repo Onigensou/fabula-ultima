@@ -42,6 +42,7 @@ import { resolveTargetRef as resolveBdTargetRef, makeChainContext as makeBdChain
 import { deriveCheck, decideHit, checkHitChance } from "./check.js";
 import { resolvesVsMagicDefense, applyAffinityToDamage as applyAffinityToOverflow, actionMpSurchargeFor } from "./snapshot.js";
 import { canInsertTarget, actionIsHarmful } from "./target-insert-guard.js";
+import { redirectSlotIndex } from "./chain-strikes.js";
 import { applyKeywordAffinity } from "./damage-ruleset.js";
 import {
   composeGmRoll, gmDamageInput, composeGmDefenseOverrides, gmHitOverrideMap,
@@ -567,7 +568,8 @@ async function applyRedirectTargetMutation(ctx, cand, row) {
   const destHeld = () => ctx.targets.some((t) => t?.actorUuid === destActor.uuid);
   let touchedSlots = 0;
   for (const srcUuid of sourceActorUuids) {
-    const idx = ctx.targets.findIndex((t) => t?.actorUuid === srcUuid);
+    // Its own slot first: a creature that already took an ally's place holds two.
+    const idx = redirectSlotIndex(ctx.targets, srcUuid);
     if (idx === -1) {
       warn(`redirect: source ${srcUuid} not found in ar.targets — skipping slot`);
       continue;
@@ -575,6 +577,8 @@ async function applyRedirectTargetMutation(ctx, cand, row) {
     const originalName = ctx.targets[idx]?.name ?? "?";
     // The source slot's token: a Chain's pre-assigned strikes (pick) name tokens and follow it (chain-plan).
     const originalTokenUuid = ctx.targets[idx]?.tokenUuid ?? null;
+    // Who the slot was FIRST aimed at: kept when the same slot is swapped a second time.
+    const originTokenUuid = ctx.targets[idx]?.redirectedFrom?.originTokenUuid ?? originalTokenUuid;
     if (merge && destHeld()) {
       // targets / perTargets are index-aligned (the swap below writes both at idx): splice both at idx.
       ctx.targets.splice(idx, 1);
@@ -592,7 +596,7 @@ async function applyRedirectTargetMutation(ctx, cand, row) {
         actorUuid: destActor.uuid, tokenUuid: destTokDoc.uuid, name: destActor.name,
         tokenImg: destTokDoc.texture?.src ?? destActor.img, disposition: destTokDoc.disposition, defense: per.defense,
       }),
-      redirectedFrom: { actorUuid: srcUuid, tokenUuid: originalTokenUuid, name: originalName, via: cand.carrierName ?? "redirect" },
+      redirectedFrom: { actorUuid: srcUuid, tokenUuid: originalTokenUuid, originTokenUuid, name: originalName, via: cand.carrierName ?? "redirect" },
     };
     ctx.perTargets[idx] = per;
     touchedSlots += 1;

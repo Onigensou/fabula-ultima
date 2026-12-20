@@ -36,6 +36,7 @@ import { plateSettled } from "./director-player-hud.js";
 import { computeEffectiveCost, formatCostMap } from "./skill-cost.js";
 import { displayElement } from "./skill-formulas.js";
 import { formatRange, chainAccuracyRange, isDrawnChainPreviewSpec, extendChainPreview } from "./chain-preview.js";
+import { followRedirects, redirectSwaps } from "./chain-strikes.js";
 import { lookupTerm, lookupLinkTerm } from "./keyword-registry.js";
 import { absorbKeywordValue, absorbKeywordLinkTail, isSeparatorResidue, normalizeKeywordLabel } from "./keyword-value.js";
 import { DAMAGE as DAMAGE_TYPE_STYLE } from "../linked-text/lt-terms.js";
@@ -8095,13 +8096,10 @@ function chainBulletHTML(chain, targets) {
       if (chain.mode === "seek") tip += " A strike on a creature already at 0 HP seeks another target.";
     } else if (Array.isArray(chain.strikeTargets) && chain.strikeTargets.length) {
       const nameOf = new Map((Array.isArray(targets) ? targets : []).map((t) => [t?.tokenUuid, t?.name ?? "?"]));
-      // A strike on a creature Protect swapped off the card goes to its protector (chain-plan followRedirects).
-      for (const t of (Array.isArray(targets) ? targets : [])) {
-        const src = t?.redirectedFrom?.tokenUuid;
-        if (src && !nameOf.has(src)) nameOf.set(src, t?.name ?? "?");
-      }
+      // A strike on a creature Protect covers goes to its protector, as the plan will do it (chain-plan).
+      const strikeLists = followRedirects(chain.strikeTargets, redirectSwaps(targets));
       const counts = new Map();
-      for (const list of chain.strikeTargets) for (const u of list ?? []) counts.set(u, (counts.get(u) ?? 0) + 1);
+      for (const list of strikeLists) for (const u of list ?? []) counts.set(u, (counts.get(u) ?? 0) + 1);
       tip += ` Strikes: ${[...counts].map(([u, c]) => `${nameOf.get(u) ?? "?"} ×${c}`).join(", ")}.`;
       if (chain.mode === "seek") tip += " A strike on a creature already at 0 HP seeks another target.";
     }

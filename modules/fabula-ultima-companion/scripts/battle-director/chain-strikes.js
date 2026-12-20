@@ -277,9 +277,32 @@ export function redrawOffCard(strikeTargets = [], pool = [], standing = () => tr
 // the protected strike hit no one). Drawn modes keep redrawOffCard instead.
 //   strikeTargets: string[][]   one list per strike (token uuids)
 //   swaps:         Map(oldTokenUuid → newTokenUuid), from the card's redirected slots
+// Each strike moves ONCE, never along a chain of swaps: every Protect moves one hit.
+// Give it only lists that name the ORIGINAL targets, and only once.
 export function followRedirects(strikeTargets = [], swaps = new Map()) {
   if (!swaps?.size) return strikeTargets;
   return (strikeTargets ?? []).map((list) => (list ?? []).map((u) => (u && swaps.has(u) ? swaps.get(u) : u)));
+}
+
+// Which slot a redirect of this creature moves: its OWN slot. A slot it already
+// took over from an ally moves only when it has no slot of its own, so with Blanche
+// covering Zarg and Hina covering Blanche, Hina takes the hit aimed at Blanche and
+// Blanche keeps Zarg's, whichever Protect came first. -1 when it holds no slot.
+export function redirectSlotIndex(targets = [], srcActorUuid = null) {
+  const own = targets.findIndex((t) => t?.actorUuid === srcActorUuid && !t?.redirectedFrom);
+  return own !== -1 ? own : targets.findIndex((t) => t?.actorUuid === srcActorUuid);
+}
+
+// Original token → the token now holding its slot, from the card's redirected
+// slots. A creature that is still on the card can be a source too: Blanche left her
+// own slot but stands in Zarg's.
+export function redirectSwaps(targets = []) {
+  const swaps = new Map();
+  for (const t of targets ?? []) {
+    const src = t?.redirectedFrom?.originTokenUuid ?? t?.redirectedFrom?.tokenUuid ?? null;
+    if (src && t.tokenUuid && !swaps.has(src)) swaps.set(src, t.tokenUuid);
+  }
+  return swaps;
 }
 
 // Apply one strike's damage to a target's running state. Mirrors the engine's

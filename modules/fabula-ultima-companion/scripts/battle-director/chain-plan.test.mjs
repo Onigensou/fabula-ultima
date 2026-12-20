@@ -7,7 +7,8 @@
 // from the confirmed card (accuracy re-base, the one-shot block), plus the
 // keyword gate, random-target narrowing, the RESOLVE hit view, and the hit
 // counter's counting rules. buildChainPlan itself needs a live director
-// (dice, recompute) and is covered by the live run, not here.
+// (dice, recompute) and is covered by the live run; only who each strike is
+// aimed at is checked here.
 // ============================================================================
 
 const {
@@ -278,6 +279,30 @@ eq("row: element falls back to the action's", ev({ hit: true, damage: 5 }, { dam
   eq("volley strike + element", strikeArFor(ar, { ...spec, elements: ["ice", "fire"] }, 3)._strikeElement, "fire");
   eq("volley strike 3 shot index", strikeArFor(ar, spec, 3)._volley.targets.B, { shots: 1, shot: 0 });
   eq("random strikes carry no volley", strikeArFor(ar, { ...spec, mode: "random" }, 2), ar);
+}
+
+// ── who each strike is aimed at once Protect has changed the card ────────────
+{
+  const { buildChainPlan } = await import("./chain-plan.js");
+  // Creatures at 0 HP: the plan names every strike's target without rolling later strikes.
+  globalThis.fromUuid = async (u) => ({ actor: { uuid: `Actor.${u}`, name: u, system: { props: { current_hp: 0, max_hp: 10 } } } });
+  const slot = (u, from = null) => ({ actorUuid: `Actor.${u}`, tokenUuid: u, name: u, ...(from ? { redirectedFrom: { actorUuid: `Actor.${from}`, tokenUuid: from, originTokenUuid: from } } : {}) });
+  const arOf = (targets, chain) => ({ kind: "Skill", chain, roll: { rA: 1, rB: 2 }, targets, perTargetResults: targets.map((t) => ({ ...t, hit: true, damage: 1 })) });
+  const aimed = (plan) => plan.strikes.map((s) => s.outcomes.map((o) => o.tokenUuid));
+  const pick = drawChainTargets({ count: 2, mode: "pick" }, ["Blanche", "Zarg"]).spec;
+
+  eq("pick: no Protect", aimed(await buildChainPlan(null, arOf([slot("Blanche"), slot("Zarg")], pick))), [["Blanche"], ["Zarg"]]);
+  // Hina covers Blanche, Blanche covers Zarg.
+  const both = arOf([slot("Hina", "Blanche"), slot("Blanche", "Zarg")], pick);
+  const first = await buildChainPlan(null, both);
+  eq("pick: each Protect moves one strike", aimed(first), [["Hina"], ["Blanche"]]);
+  eq("pick: the action keeps the original lists", both.chain.strikeTargets, [["Blanche"], ["Zarg"]]);
+  eq("pick: the plan hands back no strike lists", "strikeTargets" in first || "spec" in first || "chain" in first, false);
+  eq("pick: planned again, no strike moves twice", aimed(await buildChainPlan(null, { ...both, chainPlan: first })), [["Hina"], ["Blanche"]]);
+  // Separate: every strike hits everyone on the card as it now stands.
+  const sep = drawChainTargets({ count: 2, mode: "separate" }, ["Blanche", "Zarg"]).spec;
+  eq("separate: no lists before Protect", "strikeTargets" in sep, false);
+  eq("separate: strikes are not moved again", aimed(await buildChainPlan(null, { ...both, chain: sep })), [["Hina", "Blanche"], ["Hina", "Blanche"]]);
 }
 
 console.log(`chain-plan: ${passed} passed, ${failed} failed`);

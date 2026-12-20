@@ -344,6 +344,43 @@ eq("seek is a separate chain", isSeparateChain({ count: 3, mode: "seek" }), true
   eq("pick: every strike on the protected creature follows", followRedirects([["K"], ["K"]], swaps), [["H"], ["H"]]);
 }
 
+// ── pick: each Protect moves ONE hit ─────────────────────────────────────────
+{
+  const { followRedirects, redirectSlotIndex, redirectSwaps } = await import("./chain-strikes.js");
+  const slot = (n) => ({ actorUuid: `Actor.${n}`, tokenUuid: n });
+  // One accepted Protect, written to the slot the way card-mutations does it.
+  const protect = (targets, [by, covered]) => {
+    const i = redirectSlotIndex(targets, `Actor.${covered}`);
+    if (i === -1) return targets;
+    const was = targets[i];
+    return targets.map((t, k) => (k !== i ? t : { ...slot(by), redirectedFrom: {
+      actorUuid: was.actorUuid, tokenUuid: was.tokenUuid, originTokenUuid: was.redirectedFrom?.originTokenUuid ?? was.tokenUuid } }));
+  };
+  // Rending Fangs `chain 2 pick` on the card's creatures, then the Protects in accept order.
+  const play = (card, protects) => {
+    const targets = protects.reduce(protect, card.map(slot));
+    const { strikeTargets } = assignStrikeTargets({ count: 2, mode: "pick", picks: card });
+    const strikes = followRedirects(strikeTargets, redirectSwaps(targets)).flat();
+    return { card: targets.map((t) => t.tokenUuid), takes: Object.fromEntries(card.map((u, i) => [u, strikes[i]])) };
+  };
+  const bz = ["Blanche", "Zarg"], hb = ["Hina", "Blanche"];   // [protector, protected]
+  for (const card of [["Zarg", "Blanche"], ["Blanche", "Zarg"]]) {
+    const at = (z, b) => ({ card: card.map((u) => (u === "Zarg" ? z : b)), takes: Object.fromEntries(card.map((u) => [u, u === "Zarg" ? z : b])) });
+    const on = `card [${card}]`;
+    eq(`${on}: no Protect`, play(card, []), at("Zarg", "Blanche"));
+    eq(`${on}: Hina covers Blanche`, play(card, [hb]), at("Zarg", "Hina"));
+    eq(`${on}: Blanche covers Zarg, both hit her`, play(card, [bz]), at("Blanche", "Blanche"));
+    eq(`${on}: both, Blanche's Protect first`, play(card, [bz, hb]), at("Blanche", "Hina"));
+    eq(`${on}: both, Hina's Protect first`, play(card, [hb, bz]), at("Blanche", "Hina"));
+  }
+  // Blanche has no slot of her own: Hina takes over the slot Blanche took from Zarg.
+  eq("a slot swapped twice follows to the last protector", play(["Zarg", "Kina"], [bz, hb]), { card: ["Hina", "Kina"], takes: { Zarg: "Hina", Kina: "Kina" } });
+  eq("no slot to move", redirectSlotIndex([slot("Zarg")], "Actor.Hina"), -1);
+  eq("no redirect, no swap", [redirectSwaps([slot("Zarg")]).size, redirectSwaps(null).size], [0, 0]);
+  // A slot that names only its last holder still maps.
+  eq("no origin recorded: the last holder", [...redirectSwaps([{ ...slot("Hina"), redirectedFrom: { tokenUuid: "Kina" } }])], [["Kina", "Hina"]]);
+}
+
 // ── volley: N shots, flat bonuses counted once ───────────────────────────────
 {
   const {
