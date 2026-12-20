@@ -35,7 +35,7 @@
 
 import { log, warn } from "./logger.js";
 import {
-  parseChainKeyword, resolveChainCount, assignStrikeTargets, createStrikeWalker, redirectSeek, redrawOffCard,
+  parseChainKeyword, resolveChainCount, assignStrikeTargets, createStrikeWalker, redirectSeek, redrawOffCard, followRedirects,
   breakdownForTarget, summarizeTarget, fallbackBeatMs,
   planSingleChain, singleBreakdown, isDrawnChainMode, volleyShotContext,
 } from "./chain-strikes.js";
@@ -294,6 +294,17 @@ export async function buildChainPlan(director, ar, rng = Math.random) {
   let strikeTargets = Array.isArray(spec.strikeTargets) && spec.strikeTargets.length === spec.count
     ? spec.strikeTargets
     : assignStrikeTargets({ count: spec.count, mode: "same", cardTargets }).strikeTargets;
+  // Pick / Separate: a strike aimed at a creature Protect took off the card goes to
+  // the creature that took its place (followRedirects). Drawn modes re-draw below.
+  if (!isDrawnChainMode(spec.mode)) {
+    const swaps = await redirectSwapsOf(ar, cardTargets, strikeTargets);
+    const followed = followRedirects(strikeTargets, swaps);
+    if (JSON.stringify(followed) !== JSON.stringify(strikeTargets)) {
+      log(`Chain ${spec.count} (${spec.mode}): strike(s) follow a redirect onto the creature that took the slot`);
+      strikeTargets = followed;
+      spec = { ...spec, strikeTargets };
+    }
+  }
   // Random / Volley: a strike drawn onto a creature Protect took off the card is
   // re-drawn among the card's targets now standing (redrawOffCard); Seek does the
   // same strike by strike below. The re-drawn lists also drive the Volley shares.
@@ -371,6 +382,29 @@ export async function buildChainPlan(director, ar, rng = Math.random) {
 
   const result = walker.finish();
   return toPlainPlan(result, { spec, meta, ar });
+}
+
+// Off-card token → on-card token, from the card's redirected slots (Protect). The
+// slot records the source token (card-mutations); a record with only the source
+// ACTOR is matched through the off-card strike tokens' actors.
+async function redirectSwapsOf(ar, cardTargets, strikeTargets) {
+  const swaps = new Map();
+  const onCard = new Set(cardTargets);
+  const offCard = [...new Set((strikeTargets ?? []).flat().filter((u) => u && !onCard.has(u)))];
+  if (!offCard.length) return swaps;
+  for (const t of (ar?.targets ?? [])) {
+    const rf = t?.redirectedFrom;
+    if (!rf || !t?.tokenUuid) continue;
+    let src = rf.tokenUuid ?? null;
+    if (!src && rf.actorUuid) {
+      for (const u of offCard) {
+        const tok = await fromUuid(u).catch(() => null);
+        if (tok?.actor?.uuid === rf.actorUuid) { src = u; break; }
+      }
+    }
+    if (src && !onCard.has(src) && !swaps.has(src)) swaps.set(src, t.tokenUuid);
+  }
+  return swaps;
 }
 
 // HP / shield / one-shot blocker per card target, from the live sheets.

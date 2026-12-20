@@ -572,6 +572,8 @@ async function applyRedirectTargetMutation(ctx, cand, row) {
       continue;
     }
     const originalName = ctx.targets[idx]?.name ?? "?";
+    // The source slot's token: a Chain's pre-assigned strikes (pick) name tokens and follow it (chain-plan).
+    const originalTokenUuid = ctx.targets[idx]?.tokenUuid ?? null;
     if (merge && destHeld()) {
       // targets / perTargets are index-aligned (the swap below writes both at idx): splice both at idx.
       ctx.targets.splice(idx, 1);
@@ -589,7 +591,7 @@ async function applyRedirectTargetMutation(ctx, cand, row) {
         actorUuid: destActor.uuid, tokenUuid: destTokDoc.uuid, name: destActor.name,
         tokenImg: destTokDoc.texture?.src ?? destActor.img, disposition: destTokDoc.disposition, defense: per.defense,
       }),
-      redirectedFrom: { actorUuid: srcUuid, name: originalName, via: cand.carrierName ?? "redirect" },
+      redirectedFrom: { actorUuid: srcUuid, tokenUuid: originalTokenUuid, name: originalName, via: cand.carrierName ?? "redirect" },
     };
     ctx.perTargets[idx] = per;
     touchedSlots += 1;
