@@ -162,7 +162,10 @@ export async function gradeTallyReactor(d, cfg) {
       // Down / defeated: the snapshot is the subject BEFORE this loss (a killed
       // soldier's token is gone by the time the event runs).
       const before = num(p.subjectSnapshot?.hp, NaN);
-      let after = Number.isFinite(before) ? before - amount : NaN;
+      // The attack path's amount includes what a Shield soaked (HP untouched by it):
+      // only the rest left the HP bar, so a shielded survivor is not counted killed.
+      const hpLost = Math.max(0, amount - Math.max(0, num(p.shieldAbsorbed)));
+      let after = Number.isFinite(before) ? before - hpLost : NaN;
       if (!Number.isFinite(after)) {
         try { after = num(prop(cfg.casterActor, "current_hp"), NaN); } catch { after = NaN; }
       }

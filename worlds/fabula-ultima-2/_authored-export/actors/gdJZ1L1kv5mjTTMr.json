@@ -4072,8 +4072,8 @@
             {
               "key": "override_dex",
               "mode": 5,
-              "priority": 2,
-              "value": "${and(isEquipped, ae(\"Wet\")) ? 12 : 0}$"
+              "priority": 60,
+              "value": "${and(isEquipped, ae(\"Wet\")) ? max(12 + target.bonus_dex, 1) : 0}$"
             }
           ],
           "description": "",
