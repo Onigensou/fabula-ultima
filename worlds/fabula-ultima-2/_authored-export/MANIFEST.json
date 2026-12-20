@@ -20342,10 +20342,6 @@
         "type": "character",
         "items": [
           {
-            "id": "tBTYveBygnzGudaw",
-            "name": "All-Out Attack"
-          },
-          {
             "id": "3UOmqmsbDG3xgXl6",
             "name": "Caelestis Oculus"
           },
@@ -20354,32 +20350,12 @@
             "name": "Card Vanguard"
           },
           {
-            "id": "FxfcXOKfll13bdD4",
-            "name": "Cooking"
-          },
-          {
             "id": "7jI7gPsc7ifHDXwe",
             "name": "Double or Nothing"
           },
           {
             "id": "f4b4ntafToWxWKkn",
             "name": "High or Low"
-          },
-          {
-            "id": "oVlVRWX6ic4lPag7",
-            "name": "Hybridization"
-          },
-          {
-            "id": "qNZvznrW0Ps3mwCW",
-            "name": "Interceptor"
-          },
-          {
-            "id": "4x6l9EHnFjUhOcea",
-            "name": "Knife and Fork"
-          },
-          {
-            "id": "Q3Yw2MHYHaXUBF7B",
-            "name": "Made with Love"
           },
           {
             "id": "Draw8GQXoDNsSMyu",
@@ -20394,28 +20370,12 @@
             "name": "Mulligan"
           },
           {
-            "id": "TCOZkDEzhUVQVau4",
-            "name": "Negotiate"
-          },
-          {
             "id": "UOMKHttTjz2PSqIV",
             "name": "Sage Robe"
           },
           {
-            "id": "XG18UY583hD585oR",
-            "name": "Salt and Pepper"
-          },
-          {
-            "id": "8LfvSzvPI42C0CZc",
-            "name": "Tackle (Slime)"
-          },
-          {
             "id": "aTzzYpteC5joprOs",
             "name": "Trap Card"
-          },
-          {
-            "id": "CkaKL9do5aKo1bQG",
-            "name": "Unleash"
           }
         ],
         "effects": 0
