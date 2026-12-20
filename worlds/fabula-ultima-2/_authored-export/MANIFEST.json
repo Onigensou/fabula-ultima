@@ -2747,6 +2747,12 @@
         "effects": 0
       },
       {
+        "id": "GrAuAenigmaPsv00",
+        "name": "Aenigma of Adaptation (Passive)",
+        "type": "equippableItem",
+        "effects": 0
+      },
+      {
         "id": "9CQtKbavogKoqYcU",
         "name": "Aeon Core",
         "type": "equippableItem",
@@ -10406,7 +10412,7 @@
         "id": "xJdDdjPYgccjyK7Y",
         "name": "Myth of Sisyphus",
         "type": "equippableItem",
-        "effects": 0
+        "effects": 1
       },
       {
         "id": "9IpX7RUeGs8pxha4",
@@ -24880,7 +24886,7 @@
       },
       {
         "id": "nR6asin3do1U1eLj",
-        "name": "Nidhogg",
+        "name": "Nidhogg's Soul Crystal",
         "type": "character",
         "items": [],
         "effects": 0

@@ -8,6 +8,98 @@
     "systemId": "custom-system-builder",
     "systemVersion": "4.8.5"
   },
+  "effects": [
+    {
+      "_id": "MythSisyphusAe01",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797749330290,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [
+        {
+          "key": "override_wlp",
+          "mode": 5,
+          "priority": 60,
+          "value": "${isEquipped ? max(12 + target.bonus_wlp, 1) : 0}$"
+        },
+        {
+          "key": "condition_despair",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"IM\")"
+        },
+        {
+          "key": "condition_bane",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"IM\")"
+        },
+        {
+          "key": "condition_frightened",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"IM\")"
+        },
+        {
+          "key": "condition_weak",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"IM\")"
+        },
+        {
+          "key": "condition_shaken",
+          "mode": 5,
+          "priority": 20,
+          "value": "aeAffinityFloor(\"IM\")"
+        }
+      ],
+      "description": "",
+      "disabled": false,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "MythSisyphusAe01",
+          "originalParentId": "xJdDdjPYgccjyK7Y",
+          "originalUuid": "Item.xJdDdjPYgccjyK7Y.ActiveEffect.MythSisyphusAe01"
+        },
+        "fabula-ultima-companion": {
+          "gearAuthoring": "ae"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": null,
+      "name": "Myth of Sisyphus",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {
+        "tags": []
+      },
+      "tint": "#ffffff",
+      "transfer": true,
+      "type": "base"
+    }
+  ],
   "flags": {
     "custom-system-builder": {
       "version": "3.2.4"

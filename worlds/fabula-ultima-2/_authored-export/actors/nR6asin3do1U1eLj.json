@@ -59,7 +59,7 @@
   },
   "folder": "4gMC1IxdJlF59BSi",
   "img": "worlds/fabula-ultima-2/assets/Beastiary/sealing-crystal-portrait.png",
-  "name": "Nidhogg",
+  "name": "Nidhogg's Soul Crystal",
   "ownership": {
     "JQGNzKpDPHJmcUIW": 3,
     "WQGFvLStTZeWGpak": 3,
@@ -200,7 +200,7 @@
       "shadows": 0
     },
     "lockRotation": false,
-    "name": "Nidhogg",
+    "name": "Nidhogg's Soul Crystal",
     "occludable": {
       "radius": 0
     },
@@ -416,7 +416,7 @@
       "mig_current": 12,
       "mimic": false,
       "minimum_critical_dice": 6,
-      "name": "Nidhogg",
+      "name": "Nidhogg's Soul Crystal",
       "normal_spell_list": null,
       "npc_rank": "soldier",
       "override_all_damage_type": "None",

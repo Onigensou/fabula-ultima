@@ -11026,6 +11026,96 @@
           "type": "base"
         },
         {
+          "_id": "MythSisyphusAe01",
+          "_stats": {
+            "compendiumSource": null,
+            "coreVersion": "12.343",
+            "createdTime": 1797749330397,
+            "duplicateSource": null,
+            "systemId": "custom-system-builder",
+            "systemVersion": "4.8.5"
+          },
+          "changes": [
+            {
+              "key": "override_wlp",
+              "mode": 5,
+              "priority": 60,
+              "value": "${isEquipped ? max(12 + target.bonus_wlp, 1) : 0}$"
+            },
+            {
+              "key": "condition_despair",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"IM\")"
+            },
+            {
+              "key": "condition_bane",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"IM\")"
+            },
+            {
+              "key": "condition_frightened",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"IM\")"
+            },
+            {
+              "key": "condition_weak",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"IM\")"
+            },
+            {
+              "key": "condition_shaken",
+              "mode": 5,
+              "priority": 20,
+              "value": "aeAffinityFloor(\"IM\")"
+            }
+          ],
+          "description": "",
+          "disabled": false,
+          "duration": {
+            "combat": null,
+            "rounds": null,
+            "seconds": null,
+            "startRound": null,
+            "startTime": null,
+            "startTurn": null,
+            "turns": null
+          },
+          "flags": {
+            "custom-system-builder": {
+              "isFromTemplate": false,
+              "originalId": "MythSisyphusAe01",
+              "originalParentId": "mBwEFA8kEhaUJmR9",
+              "originalUuid": "Actor.gdJZ1L1kv5mjTTMr.Item.mBwEFA8kEhaUJmR9.ActiveEffect.MythSisyphusAe01"
+            },
+            "fabula-ultima-companion": {
+              "gearAuthoring": "ae"
+            },
+            "statuscounter": {
+              "config": {
+                "multiplyEffect": true,
+                "type": "default"
+              },
+              "value": 1,
+              "visible": false
+            }
+          },
+          "img": null,
+          "name": "Myth of Sisyphus",
+          "origin": null,
+          "sort": 0,
+          "statuses": [],
+          "system": {
+            "tags": []
+          },
+          "tint": "#ffffff",
+          "transfer": true,
+          "type": "base"
+        },
+        {
           "_id": "sVcwTrpu2g9cSCVZ",
           "_stats": {
             "compendiumSource": null,
@@ -15419,7 +15509,7 @@
       "critical_dice_range": 0,
       "current_hp": "60",
       "current_ip": "8",
-      "current_mp": "75",
+      "current_mp": 65,
       "curse_status": 0,
       "cut_in_critical": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/The%20Legend%20of%20Dragonslayer/Image/Cut-in/Keren_Cut-in002.png",
       "cut_in_fumble": "",
@@ -17424,7 +17514,7 @@
       },
       "wet_status": 0,
       "wither_status": 0,
-      "wlp_base": "12",
+      "wlp_base": "10",
       "wlp_current": 12,
       "your_class_name": "",
       "zenit": 191,
