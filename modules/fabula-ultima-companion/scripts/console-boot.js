@@ -8,6 +8,9 @@
  *    boot window and show normally after it.
  * 2. Boot dialogs. Known third-party "news" dialogs opened during boot are
  *    skipped (answered as if dismissed) and logged to the console.
+ *    Monk's Player Settings "Data Sync" (a V1 Dialog.wait at ready) is
+ *    answered "Ignore": the user's ignore-id is moved up to their save-id,
+ *    exactly what its Ignore button does, so it stays quiet until a newer save.
  * 3. Start unpaused. Foundry pauses every world at launch; the main GM's client
  *    unpauses for everyone on its first entry in this tab.
  * 4. Chat sidebar collapsed on every client at ready (chat = ledger only).
@@ -36,6 +39,19 @@
 
   // Modules whose dialogs are skipped while booting (answered as dismissed).
   const BOOT_DIALOG_BLOCK = new Set(["theripper-premium-hub"]);
+  // V1 Dialog.wait at boot, by module → what to do instead of showing it.
+  // Monk's Player Settings "Data Sync": every user already had ignore-id set
+  // (12-19), but its save-id moves up on every client-settings save, so a stale
+  // ignore-id brought the dialog back. Answer it the way its Ignore button does.
+  const MPS = "monks-player-settings";
+  const BOOT_DIALOG_V1 = new Map([[MPS, (title) => {
+    if (title !== "Data Sync") return false;
+    try {
+      const saveId = game.user?.flags?.[MPS]?.["save-id"] || 0;
+      game.user?.update?.({ [`flags.${MPS}.ignore-id`]: saveId })?.catch?.(() => {});
+    } catch (_) {}
+    return true;
+  }]]);
 
   const log = [];
   let readyAt = null;
@@ -122,6 +138,31 @@
     D2.__fucConsoleBoot = true;
   }
 
+  // V1 Dialog.wait (Monk's modules still use it). A top-level class in
+  // foundry.js: a global binding, not a globalThis property.
+  function blockBootDialogsV1() {
+    const D1 = typeof Dialog !== "undefined" ? Dialog : globalThis.Dialog;
+    if (!D1 || typeof D1.wait !== "function" || D1.wait.__fucConsoleBoot) return;
+    const orig = D1.wait;
+    const wait = function (data = {}, options = {}) {
+      try {
+        if (enabled() && booting()) {
+          const src = sourceOf(new Error().stack);
+          const handle = BOOT_DIALOG_V1.get(src);
+          const title = String(data?.title ?? "");
+          if (handle && handle(title)) {
+            record({ t: Date.now(), source: src, level: "dialog", message: `${title} (answered Ignore)`, boot: true });
+            console.info(`[ONI][ConsoleBoot] skipped boot dialog from ${src}: ${title} (answered Ignore)`);
+            return Promise.resolve(null);
+          }
+        }
+      } catch (_) {}
+      return orig.apply(this, arguments);
+    };
+    wait.__fucConsoleBoot = true;
+    D1.wait = wait;
+  }
+
   // ── Setting + API ───────────────────────────────────────────────────────
   Hooks.once("init", () => {
     game.settings.register(MOD, SETTING, {
@@ -134,6 +175,7 @@
       requiresReload: true,
     });
     blockBootDialogs();
+    blockBootDialogsV1();
   });
 
   // ── 3 + 4. Unpause + collapse sidebar ───────────────────────────────────
