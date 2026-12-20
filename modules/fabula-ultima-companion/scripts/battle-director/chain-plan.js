@@ -179,10 +179,16 @@ function withoutZeroingOps(ov) {
 // Re-base the card's accuracy override onto a later strike's own roll.
 export function rebaseAccuracyOverride(ov, strikeRoll) {
   if (!ov || !strikeRoll) return null;
-  if (ov.rerolled) return null;                       // the card's dice were replaced: strike 1's event
   const reactionParts = (Array.isArray(ov.parts) ? ov.parts : []).filter((p) => !p?.gm);
   const additive = reactionParts.reduce((s, p) => s + (Number(p?.amount) || 0), 0);
   const total = Number(strikeRoll.total ?? 0) || 0;
+  // The card's dice were replaced (a reroll): that swap was strike 1's, but the additive
+  // reaction bonuses carried beside it (diceSwapOverride) still re-apply to every strike.
+  if (ov.rerolled) {
+    if (!reactionParts.length) return null;
+    const to = total + additive;
+    return { from: total, to, blocked: to <= 0, via: ov.via ?? null, reactorName: ov.reactorName ?? null, parts: reactionParts };
+  }
   // A `set` op (Crossfire, "accuracy becomes 0") is not an additive part, so the
   // span from→to no longer equals the parts' sum. It stays absolute.
   const setInPlay = !ov.gm && Math.round((Number(ov.to) - Number(ov.from)) - additive) !== 0;
