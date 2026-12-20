@@ -367,12 +367,23 @@
     return evalCondition(settings?.availableWhen, reader);
   }
 
-  // How an event starts: from its "!" button (RPG Maker's Action Button), or
-  // by itself when the party steps into its range (Player Touch).
-  const START_MODES = { BUTTON: "button", STEP_IN: "stepIn" };
+  // How an event starts: from its "!" button (RPG Maker's Action Button), by
+  // itself when the party steps into its range (Player Touch), or from a "!"
+  // only the GM sees and presses (a story beat the GM calls, e.g. starting a
+  // boss fight; replaces one-off "Start X" macros).
+  const START_MODES = { BUTTON: "button", STEP_IN: "stepIn", GM: "gm" };
 
   function normalizeStartMode(raw) {
-    return raw === START_MODES.STEP_IN ? START_MODES.STEP_IN : START_MODES.BUTTON;
+    if (raw === START_MODES.STEP_IN) return START_MODES.STEP_IN;
+    if (raw === START_MODES.GM) return START_MODES.GM;
+    return START_MODES.BUTTON;
+  }
+
+  // GM-button events: offered on GM clients only, and only a GM may start one.
+  function canSeeStartButton(startMode, isGM) {
+    if (startMode === START_MODES.STEP_IN) return false;
+    if (startMode === START_MODES.GM) return !!isGM;
+    return true;
   }
 
   // One scan of a step-in event. It fires on the step in, not on standing
@@ -540,6 +551,7 @@
     START_MODES,
     normalizeStartMode,
     stepInStep,
+    canSeeStartButton,
 
     substituteVars,
 
